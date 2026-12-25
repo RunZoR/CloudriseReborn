@@ -3,6 +3,7 @@
 ## Am echten Client bestätigt
 
 - Verbindung, Verschlüsselung (XTEA), Kompression (Oodle Network), Anmeldung
+- Startfenster (`launcher.cmd`), Weg „Dieser PC“ ohne Passwort: baut und startet Server und Spiel, der Client meldet sich an (bis zur Charaktererstellung gesehen)
 - Charakter erstellen, Charakterliste, Auswahl
 - Eintritt in die Spielwelt auf Karte 5, Laufen, Lauftempo 100
 - Lebenspunkte, normales Bild
@@ -41,7 +42,7 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
-- Startfenster (`launcher.cmd`): `launcher.ps1 -Selbsttest` prüft die Eingaben. Fehlermeldungen aus `start.ps1` (falscher Spielordner, Anmeldung ohne Server) und das Anlegen eines Verwalterkontos mit Umlauten im Passwort sind einzeln geprüft. Noch nicht darüber Server oder Spiel gestartet, ebenso nicht LAN und Beitreten.
+- Startfenster mit Passwort, LAN, Beitreten und „Nur den Server starten“: Eingaben (`launcher.ps1 -Selbsttest`), Fehlermeldungen und das Anlegen eines Kontos sind einzeln geprüft, nie mit Server und Spiel gespielt.
 - Der Server bestimmt die Betriebsart. `--start-info` meldet die geplanten Einstellungen, `--status` den tatsächlich laufenden Server zum Datenordner. Der Starter übernimmt lokale Anmeldung, Passwortpflicht oder LAN und die Ports daraus. Im Selbsttest sind die Statusabfrage, die Sperre gegen einen zweiten Server und das Ende der Anzeige geprüft. Ein Wechsel der Betriebsart braucht weiter einen Neustart.
 - Sichtweite zwischen Spielern (`Game.Sight.cs`), Umgebungschat nur in Sichtweite. Kartenchat und Flüstern funktionieren im Test auch auf Abstand. Beim Wiedersehen kommen Buff und Tempo wieder an. NPCs und Gegner bleiben kartenweit sichtbar. Der Selbsttest startet den Testserver neu und prüft auf Karte 5 für alle 50 Verbindungen, wen sie sehen, erst zusammen, dann zweimal 25 und wieder zusammen. Die großen Schritte dürfen die Testspieler als Verwalter machen. Das ist kein Dauertest.
 - Drehen im Stand mit Typ 14 und gleichem Start und Ziel. Beim Sprung kommen Fähigkeit 1000011 (Typ 15) und die gemeldeten Höhen (Typ 14) an. Ob der zweite Client die Drehung und Sprunganimation zeigt, ist offen. Die Sonderrahmen 16 und 18 werden bisher nicht gesendet.
