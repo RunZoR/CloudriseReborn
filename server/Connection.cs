@@ -49,7 +49,18 @@ sealed class Connection(TcpClient tcp, System.Net.IPAddress from, int id, Game g
     // CancelAsync: the clean-up must not run inside the caller, which may be going through the list of players
     public void Kick(string why) { Log("Verbindung wird getrennt: " + why); _ = _closed.CancelAsync(); }
 
-    public void Log(string s) => Program.Log($"[{id}] {s}");
+    // A player must not be able to fill the log: that would hide what else happened, and writing it holds up the others.
+    readonly Bucket _lines = new(100, 3000);
+    int _unsaid;
+    public void Log(string s)
+    {
+        lock (_lines)
+        {
+            if (game.HasPasswords && !_lines.Take()) { _unsaid++; return; }
+            if (_unsaid > 0) { Program.Log($"[{id}] ({_unsaid} Zeilen ausgelassen)"); _unsaid = 0; }
+        }
+        Program.Log($"[{id}] {s}");
+    }
 
     public async Task RunAsync(CancellationToken server)
     {
@@ -174,8 +185,12 @@ sealed class Connection(TcpClient tcp, System.Net.IPAddress from, int id, Game g
     const int PingReply = -1;
     readonly Channel<(int Type, byte[] Payload)> _out = Channel.CreateBounded<(int, byte[])>(new BoundedChannelOptions(8192) { SingleReader = true });
 
+    const long MostWaiting = 32_000_000; // bytes for a client that does not fetch them
+    long _waiting;
+
     public void Post(int type, byte[] payload)
     {
+        if (Interlocked.Add(ref _waiting, payload.Length) > MostWaiting) { if (!_closed.IsCancellationRequested) Kick("der Client nimmt die Daten zu langsam ab"); return; }
         if (!_out.Writer.TryWrite((type, payload)) && !_closed.IsCancellationRequested) Kick("der Client nimmt die Daten zu langsam ab");
     }
 
@@ -187,6 +202,7 @@ sealed class Connection(TcpClient tcp, System.Net.IPAddress from, int id, Game g
         {
             await foreach (var (type, payload) in _out.Reader.ReadAllAsync(stop))
             {
+                Interlocked.Add(ref _waiting, -payload.Length);
                 if (type != PingReply) { await WriteFrame(type, payload, stop); continue; }
                 for (int i = 0; i < payload.Length; i += 2) XorWord(payload, i, _sendCtr);
                 _sendCtr += 0xD736;

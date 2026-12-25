@@ -62,8 +62,25 @@ static partial class SelfTest
         return [.. m];
     }
 
+    /// <summary>A skill the way the client writes it, with one more value in its table.</summary>
+    static byte[] SkillFrame(object? extra, float aim = 1)
+    {
+        var table = Pickle.Pack(new LuaTable().Set("__dir", 0L).Set("x", extra));
+        table = [0x81, 0, 0, (byte)(extra is LuaTable ? 2 : 1), .. table[1..]];
+        var f = new List<byte>(new byte[165]);
+        f.AddRange(BitConverter.GetBytes(1032011)); f.AddRange(new byte[9]);
+        foreach (float v in (float[])[aim, 2, 3, 90]) f.AddRange(BitConverter.GetBytes(v));
+        f.AddRange([0, 0, (byte)table.Length, (byte)(table.Length >> 8), .. table, .. new byte[16]]);
+        return [.. f];
+    }
+
     static void Harmful()
     {
+        var fine = SkillFrame(new LuaTable(1.5, 2L));
+        Expect(World.Cast.From(fine)!.Checked()!.AsSpan().SequenceEqual(fine.AsSpan(165)), "eine ordentliche Fähigkeit geht unverändert an die anderen");
+        Expect(new[] { SkillFrame(new LText("x")), SkillFrame(new byte[] { 0xFF, 0xFE }), SkillFrame(1L, float.NaN), SkillFrame(1L)[..^1], [.. SkillFrame(1L), 0], new byte[178] }.All(f => World.Cast.From(f)!.Checked() is null),
+            "Objekte, rohe Daten und falsche Längen in Fähigkeiten gehen nicht an andere Spieler");
+        Expect(new Game(Path.Combine(Path.GetTempPath(), "cloudrise-none")).Admit("x", "local", IPAddress.Parse("192.168.1.9")) is null, "ohne Passwörter kommt kein anderer Rechner hinein");
         Expect(Throws<InvalidDataException>(() => Pickle.Unpack([1, .. Enumerable.Repeat((byte)13, 1_000_000)])), "endlos verschachtelte Objekte werden abgelehnt");
         Expect(Throws<InvalidDataException>(() => Pickle.Unpack([0xFF, 0xFF, 0xFF, 0xFF, 0])) && Throws<InvalidDataException>(() => Pickle.Unpack([0xFF, 1])), "falsche LZ4-Größen werden abgelehnt");
         Expect(Throws<InvalidDataException>(() => Pickle.Unpack([1, 11, 0xFF, 0xFF, 0xFF, 0x7F])), "eine Tabelle mit falscher Größe auch");
@@ -154,8 +171,10 @@ static partial class SelfTest
         Expect(a.Redeem(a.Issue(chef, here), "Chef", here) is null, "auch ein spät mit dem alten Passwortstand ausgestelltes Ticket ist ungültig");
         Expect(!a.Register("CHEF", "noch ein Wort", _ => false) && !a.Register("alt", "noch ein Wort", n => n == "alt") && !a.Register("kurz", "kurz", _ => false) && !a.Register("../x", "noch ein Wort", _ => false),
             "vergebene Namen, alte Charaktere und schlechte Angaben werden abgelehnt");
-        var tries = new Tries(3, TimeSpan.FromMinutes(1));
+        var tries = new Tries<IPAddress>(3, TimeSpan.FromMinutes(1));
         Expect(tries.Count(here) && tries.Count(here) && tries.Count(here) && !tries.Count(here) && tries.Count(there), "zu viele Versuche sperren die Adresse");
+        var names = new Tries<string>(2, TimeSpan.FromMinutes(1));
+        Expect(names.Count("a") && names.Count("a") && !names.Count("a") && names.Count("b"), "auch die Versuche für ein Konto sind begrenzt");
         var door = new Doorman(2, 3);
         Expect(door.Enter(there) && door.Enter(there) && !door.Enter(there) && door.Enter(here) && !door.Enter(here), "Verbindungen je Adresse und insgesamt sind begrenzt");
         door.Leave(there);

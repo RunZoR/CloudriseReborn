@@ -15,7 +15,7 @@ sealed partial class Game
     /// <summary>What the rules remember about a player.</summary>
     public sealed class Watch
     {
-        public readonly Bucket Steps = new(MostSpeed, MostDash), Casts = new(6, 15), Lines = new(1, 8);
+        public readonly Bucket Steps = new(MostSpeed, MostDash), Casts = new(6, 15), Lines = new(1, 8), Work = new(10, 60);
         public long? LostSince; // since when its positions have been impossible
         public string Said = "";
         public long SaidAt;

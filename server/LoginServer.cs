@@ -18,7 +18,11 @@ sealed class LoginServer(Accounts accounts, X509Certificate2 certificate, Func<s
     const int MostLine = 1024;
     static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
     readonly Doorman _door = new(4, 100);
-    readonly Tries _wrong = new(10, TimeSpan.FromMinutes(5)), _new = new(5, TimeSpan.FromHours(1));
+    readonly Tries<IPAddress> _wrong = new(10, TimeSpan.FromMinutes(5)), _new = new(5, TimeSpan.FromHours(1));
+    // Many computers may try the same account together. Whoever has logged in from an address before is not held up by that.
+    readonly Tries<string> _guessed = new(30, TimeSpan.FromMinutes(15));
+    readonly HashSet<(string Account, IPAddress From)> _known = []; // under itself
+    const int MostKnown = 100_000;
     readonly SemaphoreSlim _hashing = new(Math.Max(1, Environment.ProcessorCount / 4)); // checking a password is hard work on purpose
 
     sealed record Request(string? op, string? account, string? password);
@@ -70,6 +74,10 @@ sealed class LoginServer(Accounts accounts, X509Certificate2 certificate, Func<s
         bool register = r.op == "register";
         if (register && !Config.Now.Registration) return No("closed");
         if (!_wrong.Count(from) || register && !_new.Count(from)) { Program.Log($"Anmeldung von {from} abgelehnt: zu viele Versuche"); return No("wait"); }
+        var key = name.ToLowerInvariant();
+        bool known;
+        lock (_known) known = IPAddress.IsLoopback(from) || _known.Contains((key, from));
+        if (!register && !known && !_guessed.Count(key)) { Program.Log($"Anmeldung von {from} abgelehnt: zu viele Versuche für dasselbe Konto"); return No("wait"); }
         Accounts.Entry? account;
         await _hashing.WaitAsync(stop);
         try
@@ -80,6 +88,8 @@ sealed class LoginServer(Accounts accounts, X509Certificate2 certificate, Func<s
         finally { _hashing.Release(); }
         if (account is null) { Program.Log($"Falsches Passwort oder unbekanntes Konto, von {from}"); return No("wrong"); }
         _wrong.Forgive(from);
+        if (!register && !known) _guessed.Forgive(key);
+        lock (_known) { if (_known.Count >= MostKnown) _known.Clear(); _known.Add((key, from)); }
         if (account.Banned) { Program.Log($"Gesperrtes Konto {account.Name} abgewiesen, von {from}"); return No("banned"); }
         Program.Log($"Konto {account.Name} {(register ? "angelegt" : "angemeldet")}, von {from}");
         return new() { ["ok"] = true, ["ticket"] = accounts.Issue(account, from), ["account"] = account.Name, ["server"] = Config.Now.ServerName };
