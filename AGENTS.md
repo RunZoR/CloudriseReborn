@@ -31,6 +31,7 @@ Funktionen, auch Housing. Der Projektinhaber schreibt Deutsch, Antworten bitte a
 | `docs/STAND.md` | Stand, Fahrplan, offene Fragen, Sackgassen |
 | `docs/PLAN.md` | Alle kommenden Aufgaben mit Fundstellen, Fallen, passendem Modell und Reihenfolge. Vor einer neuen Aufgabe ihren Abschnitt lesen |
 | `docs/PROTOKOLL.md` | Alles Bekannte über Nachrichten und Datenformate |
+| `docs/COMMANDS.md` | Die Verwalterbefehle im Chat (englisch), gehört zu `server/Game.Commands.cs` |
 | `docs/WERKZEUGE.md` | Wie man Skripte und Tabellen des Clients liest |
 | `CHANGELOG.md` | Was sich wann geändert hat |
 | `discord/`, `.github/workflows/discord-changelog.yml` | Richtet den Discord-Server ein und postet neue Changelog-Einträge dorthin |

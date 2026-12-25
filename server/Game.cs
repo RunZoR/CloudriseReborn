@@ -92,6 +92,8 @@ sealed partial class Game
     public async Task Handle(Connection c, int msg, object?[] a, CancellationToken stop)
     {
         if (await TradeMessage(c, msg, a, stop)) return;
+        // Commands may change another player. They take the gates themselves and never two at once.
+        if (msg == 115 && a.ElementAtOrDefault(1) is string line && line.StartsWith('!')) { await Command(c, line, stop); return; }
         // The gate keeps the swap of a trade away from the bag while the player's own message changes it.
         await c.Gate.WaitAsync(stop);
         try { await Dispatch(c, msg, a, stop); }
@@ -129,6 +131,13 @@ sealed partial class Game
     // Players on loaded maps. Game.Sight keeps the cells under the same lock.
     readonly Lock _world = new();
     readonly Dictionary<long, Connection> _online = [];
+
+    // Everybody who has logged in, also while choosing a character or loading a map.
+    readonly HashSet<Connection> _signedIn = []; // under _world
+    Connection[] SignedIn() { lock (_world) return [.. _signedIn]; }
+
+    /// <summary>The connection is gone for good.</summary>
+    public void OnClosed(Connection c) { lock (_world) _signedIn.Remove(c); }
 
     Connection[] OnMap(int map) { lock (_world) return [.. _online.Values.Where(o => o.Place.Map == map)]; }
 

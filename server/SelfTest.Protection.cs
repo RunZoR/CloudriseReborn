@@ -31,6 +31,7 @@ static partial class SelfTest
             var at = (IPEndPoint)listener.LocalEndpoint;
             await LoggingIn((IPEndPoint)logins.LocalEndpoint, at, LoginServer.Fingerprint(certificate), accounts, stop.Token);
             await Rules(at, accounts, stop.Token);
+            await Commands(at, accounts, stop.Token);
             await Garbage(at, accounts, stop.Token);
             Expect(!serve.IsCompleted && !login.IsCompleted, "der Server läuft nach allem noch");
             stop.Cancel();

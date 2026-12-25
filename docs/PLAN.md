@@ -92,7 +92,7 @@ Das Werkzeug findet nur Module, die ihre Nachrichten auf die üblichen Arten anm
 | Daten aus Tabellen erzeugen | `server/Content.cs`: Tabelle mit Tiefe in `Depths`, eigene `Write…`-Methode, Zeile in `Export`, `Version` erhöhen |
 | Etwas mit Zeit | `server/Cooldowns.cs`, `server/Buffs.cs` |
 | Zwei Spieler im Test | Schritt mit `FromA()` in `server/SelfTest.World.cs` |
-| Testbefehle im Spiel | `!start`, `!karte N`, `!npc <Nr>`, `!gegner <Nr>`, `!item <Nr> [Anzahl]`, `!stufe <1..73>`, `!buff <Nr>` |
+| Befehle im Spiel | `server/Game.Commands.cs`, Liste in `docs/COMMANDS.md`. Neue Befehle dort und in `Help` eintragen |
 
 ### Fallen, die schon Zeit gekostet haben
 

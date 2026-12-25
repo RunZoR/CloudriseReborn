@@ -1,0 +1,53 @@
+# Admin commands
+
+Type them into the game's chat line. They start with `!`. Only administrators can use them, the server checks the role for every command.
+Answers are shown to the administrator only, as chat lines starting with `Server:`.
+
+Checked with the automated self-test. Apart from `!map`, `!start`, `!npc`, `!level`, `!item`, `!enemy` and `!buff`, the commands
+have not been tried in the real game client yet.
+
+## Becoming an administrator
+
+- **Playing alone on your own PC (default start):** there are no passwords and everybody is an administrator. Nothing to do.
+- **With passwords:** `.\start.cmd -Accounts -Account <name>` (or `-Lan`). If the account has no password yet, you choose one and the
+  account becomes administrator. Characters from the default start belong to the account `local`.
+- **An existing account:** stop nothing, run on the server PC
+  `dotnet run -c Release --project server -- --grant-admin <name> --data data` and sign in again.
+  `--revoke-admin <name>` takes the role away, which counts from the next command on.
+
+Players who register themselves are never administrators.
+
+## Commands
+
+`player` is the name of a character that is online. Spaces in names work. Without a player the command applies to you.
+Parts in parentheses are optional.
+
+| Command | What it does |
+|---|---|
+| `!help (command)` | Lists the commands |
+| `!who` | Players online with level and map |
+| `!where (player)` | Map and position |
+| `!level N (player)` | Set the level, 1 to 73 |
+| `!item ID (count) (player)` | Give items, up to 1000 at once. What finds no room arrives when there is some |
+| `!money AMOUNT (player)` | Give silver (up to 1,000,000,000 at once), a negative amount takes it away |
+| `!heal (player)` | Full health, qi and class points |
+| `!tp player` | Travel to a player |
+| `!summon player` | Bring a player to you |
+| `!map N` | Travel to a map that has a travel point |
+| `!start` | Travel to the starting point |
+| `!npc ID` | Travel to an NPC |
+| `!announce text` | Message to everybody, in the world chat |
+| `!kick player` | Disconnect a player |
+| `!ban player-or-account` | Lock the account and disconnect it. A player who is offline has to be named by the account. Needs accounts with passwords |
+| `!unban account` | Unlock the account |
+| `!enemy ID` | Put an enemy at your position, for testing (default 615) |
+| `!buff ID` | Give yourself a buff, for testing |
+
+The German forms `!karte`, `!stufe`, `!gegner` and `!hilfe` work too, `!goto` is the same as `!tp`.
+
+## Good to know
+
+- Item, NPC and enemy IDs are the numbers of the client's own tables. There is no search by name yet.
+- There is no revive command: a fallen character stands up by itself after five seconds.
+- Administrators cannot be banned. Take the role away first.
+- A ban locks the account, not the person: with open registration they can create a new account.

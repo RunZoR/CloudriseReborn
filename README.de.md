@@ -97,8 +97,8 @@ Gruppen, Handel und erste Buffs funktionieren ebenfalls. Fähigkeiten lernen, Gi
 
 Was bestätigt und was nur geraten ist, steht in [docs/STAND.md](docs/STAND.md).
 
-Chatbefehle: `!karte <Nummer>` reist auf eine Karte mit Reisepunkt, `!start` zurück zum Startpunkt,
-`!npc <Nummer>` springt zu einem NPC (zum Testen).
+Verwalter haben Chatbefehle für Stufe, Gegenstände, Silber, Teleport, Heilen, Kicken, Sperren und Servernachrichten.
+`!help` im Spiel zeigt sie, die Beschreibung (englisch) steht in [docs/COMMANDS.md](docs/COMMANDS.md).
 
 ## Was mit deinem Spiel passiert
 

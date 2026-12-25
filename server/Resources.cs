@@ -28,6 +28,8 @@ sealed class Resources(int vocation, bool second)
         }
     }
 
+    public void Fill() => (Qi, Points) = (MaxQi, MaxPoints);
+
     public void Gain(bool points, double amount, double share) => Set(points, (points ? Points : Qi) + amount + share * (points ? MaxPoints : MaxQi));
 
     void Set(bool points, double value)

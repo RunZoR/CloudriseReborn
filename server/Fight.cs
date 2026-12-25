@@ -138,6 +138,21 @@ sealed class Fight(Action<int, long, int, byte[]> frameToViewers, Action<int, lo
         }
     }
 
+    /// <summary>Full health, qi and points of the class, for the commands of the administrators.</summary>
+    public void Restore(long pid)
+    {
+        lock (_lock)
+        {
+            if (where(pid) is not { } at) return;
+            bool fighting = _players.TryGetValue(pid, out var p);
+            if (fighting) p!.Part = 1;
+            frameToViewers(at.Map, pid, World.SyncUpdate, World.Health(pid, 1, fighting));
+            if (resourcesOf(pid) is not { } r) return;
+            r.Fill();
+            frameToPlayer(pid, World.SyncUpdate, World.Resource(pid, r));
+        }
+    }
+
     static (double Damage, bool Critical) Damage(double mean, double chance, double bonus = 0)
     {
         bool critical = Random.Shared.NextDouble() < chance;

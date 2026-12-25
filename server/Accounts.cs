@@ -17,9 +17,10 @@ sealed class Accounts(string dataDir)
     public static readonly TimeSpan TicketTime = TimeSpan.FromMinutes(3); // the game needs a while to start
 
     /// <summary>Rounds is kept with the hash, so that it can be raised later.</summary>
-    public sealed record Entry(string Name, string Salt, string Hash, int Rounds, bool Admin, DateTime Created);
-    public sealed record Summary(string Name, bool Admin, DateTime Created);
+    public sealed record Entry(string Name, string Salt, string Hash, int Rounds, bool Admin, DateTime Created, bool Banned = false);
+    public sealed record Summary(string Name, bool Admin, DateTime Created, bool Banned = false);
     public enum AdminChange { Changed, Unchanged, NotFound, LastAdmin }
+    public enum BanChange { Changed, Unchanged, NotFound, IsAdmin }
     sealed record Ticket(string Account, string PasswordSalt, IPAddress From, DateTime Until);
 
     readonly Lock _ticketLock = new();
@@ -68,7 +69,7 @@ sealed class Accounts(string dataDir)
         using var access = LockFile();
         if (access is null) return [];
         return Load().Values.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(e => new Summary(e.Name, e.Admin, e.Created)).ToArray();
+            .Select(e => new Summary(e.Name, e.Admin, e.Created, e.Banned)).ToArray();
     }
 
     public AdminChange SetAdmin(string name, bool admin)
@@ -85,6 +86,21 @@ sealed class Accounts(string dataDir)
         return AdminChange.Changed;
     }
 
+    /// <summary>A banned account cannot log in any more. An administrator has to lose that role first.</summary>
+    public BanChange SetBanned(string name, bool banned)
+    {
+        using var access = LockFile();
+        if (access is null) return BanChange.NotFound;
+        var all = Load();
+        var key = Key(name);
+        if (!all.TryGetValue(key, out var entry)) return BanChange.NotFound;
+        if (entry.Banned == banned) return BanChange.Unchanged;
+        if (banned && entry.Admin) return BanChange.IsAdmin;
+        all[key] = entry with { Banned = banned };
+        Save(all);
+        return BanChange.Changed;
+    }
+
     /// <summary>For the owner of the server: creates the account or gives it a new password. An account once made administrator stays one.</summary>
     public void SetPassword(string name, string password, bool admin)
     {
@@ -94,7 +110,7 @@ sealed class Accounts(string dataDir)
         {
             var all = Load();
             var old = all.GetValueOrDefault(Key(name));
-            all[Key(name)] = new(old?.Name ?? name, salt, hash, Rounds, admin || old is { Admin: true }, old?.Created ?? DateTime.UtcNow);
+            all[Key(name)] = new(old?.Name ?? name, salt, hash, Rounds, admin || old is { Admin: true }, old?.Created ?? DateTime.UtcNow, !admin && old is { Banned: true });
             Save(all);
         }
     }
@@ -164,6 +180,6 @@ sealed class Accounts(string dataDir)
         Ticket? t;
         lock (_ticketLock) if (!_tickets.Remove(Digest(ticket), out t)) return null;
         if (t.Until <= (now ?? DateTime.UtcNow) || !t.From.Equals(Plain(from)) || Key(t.Account) != Key(name)) return null;
-        return Find(t.Account) is { } entry && entry.Salt == t.PasswordSalt ? entry : null;
+        return Find(t.Account) is { Banned: false } entry && entry.Salt == t.PasswordSalt ? entry : null;
     }
 }

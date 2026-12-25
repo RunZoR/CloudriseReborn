@@ -16,6 +16,7 @@ $texts = @{
     wait     = 'Zu viele Versuche. Bitte einige Minuten warten.'
     taken    = 'Diesen Kontonamen gibt es schon. Bitte einen anderen wählen.'
     closed   = 'Dieser Server lässt keine neuen Konten zu. Bitte den Betreiber fragen.'
+    banned   = 'Dieses Konto ist gesperrt. Bitte den Betreiber fragen.'
     wrong    = 'Kontoname oder Passwort ist falsch. Ein neues Konto anlegen: start.cmd mit -NeuesKonto'
 }
 $knownFile = Join-Path $PSScriptRoot 'data\known-servers.json'

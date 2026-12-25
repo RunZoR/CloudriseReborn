@@ -73,10 +73,13 @@ sealed partial class Game
         return accounts.Redeem(ticket, account, from) is { } e ? (e.Name, e.Admin) : null;
     }
 
-    public Task OnLogin(Connection c, CancellationToken stop) =>
+    public Task OnLogin(Connection c, CancellationToken stop)
+    {
+        lock (_world) _signedIn.Add(c);
         // 414 = PROTOG2C_SET_NET_CONNECTED
-        c.Send(stop, 414, (int)TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow).TotalSeconds,
+        return c.Send(stop, 414, (int)TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow).TotalSeconds,
             new LuaTable().Set("times_remain", 0).Set("coins_remain", 0).Set("bind_coins_remain", 0).Set("cards_endtime", 0), Uid);
+    }
 
     Task SendActors(Connection c, CancellationToken stop)
     {

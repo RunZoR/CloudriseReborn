@@ -97,8 +97,8 @@ Groups, trading and some buffs also work. Learning skills, guilds and housing ar
 
 Details on what is confirmed and what is only a guess are in [docs/STAND.md](docs/STAND.md) (German).
 
-Chat commands: `!map <number>` travels to a map that has a travel point, `!start` returns to the starting point,
-`!npc <number>` jumps to an NPC (for testing).
+Administrators have chat commands to set levels, give items and silver, teleport, heal, kick, ban and announce.
+Type `!help` in the game, or read [docs/COMMANDS.md](docs/COMMANDS.md).
 
 ## What happens to your game
 

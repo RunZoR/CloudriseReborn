@@ -80,6 +80,7 @@ sealed class LoginServer(Accounts accounts, X509Certificate2 certificate, Func<s
         finally { _hashing.Release(); }
         if (account is null) { Program.Log($"Falsches Passwort oder unbekanntes Konto, von {from}"); return No("wrong"); }
         _wrong.Forgive(from);
+        if (account.Banned) { Program.Log($"Gesperrtes Konto {account.Name} abgewiesen, von {from}"); return No("banned"); }
         Program.Log($"Konto {account.Name} {(register ? "angelegt" : "angemeldet")}, von {from}");
         return new() { ["ok"] = true, ["ticket"] = accounts.Issue(account, from), ["account"] = account.Name, ["server"] = Config.Now.ServerName };
     }

@@ -100,6 +100,7 @@ sealed class Connection(TcpClient tcp, System.Net.IPAddress from, int id, Game g
         finally
         {
             try { game.OnDisconnect(this); } catch (Exception e) { Log("Abmelden: " + e); }
+            game.OnClosed(this);
             _out.Writer.TryComplete();
             _closed.Cancel();
             await writer;

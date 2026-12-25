@@ -4,6 +4,7 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New admin commands in the chat line: set level, give items and silver, heal, teleport to players or summon them, announce, kick, ban and unban. Type `!help` in the game or read docs/COMMANDS.md. Tested with the self-test only, not yet in the game client.
 - CloudriseReborn is now public on GitHub, licensed under the AGPL-3.0.
 - The project is now licensed under the AGPL-3.0. If you run a modified server for others, you have to share its source code too.
 

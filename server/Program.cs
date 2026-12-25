@@ -160,7 +160,7 @@ static class Program
             {
                 var entries = accounts.List();
                 Console.WriteLine("Konto\tRolle\tErstellt (UTC)");
-                foreach (var e in entries) Console.WriteLine($"{e.Name}\t{(e.Admin ? "Verwalter" : "Spieler")}\t{e.Created.ToUniversalTime():o}");
+                foreach (var e in entries) Console.WriteLine($"{e.Name}\t{(e.Admin ? "Verwalter" : e.Banned ? "gesperrt" : "Spieler")}\t{e.Created.ToUniversalTime():o}");
                 return 0;
             }
             if (command == "--create-admin") return CreateAdmin(accounts, name);
