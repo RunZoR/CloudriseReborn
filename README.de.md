@@ -117,7 +117,7 @@ unverändert. Der Client legt beim Start selbst `settings\`, `ExportFace\`, `Exp
 
 **Diese Version bitte nicht ins Internet stellen.** Passwörter und Schutz sind neu und noch nicht von anderen geprüft. Der Server
 lauscht nur auf `127.0.0.1` oder mit `-Lan` im eigenen Netz und lehnt öffentliche Adressen ab. Bitte `data\` nicht weitergeben, dort liegen auch die Konten.
-Charaktere, Protokoll und die erzeugten Spieldaten liegen in `data\`. Bitte `data\content` nicht weitergeben, dort stehen Texte des Spiels.
+Charaktere, Protokoll und die erzeugten Spieldaten liegen in `data\`. Charaktere und Konten stehen in einer SQLite-Datenbank, [docs/DATABASE.md](docs/DATABASE.md#datenbank) erklärt, wie man sie ansieht und ändert. Bitte `data\content` nicht weitergeben, dort stehen Texte des Spiels.
 
 ## Mitentwickeln
 

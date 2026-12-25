@@ -118,7 +118,7 @@ On start, the client itself creates `settings\`, `ExportFace\`, `ExportPrefab\`,
 **Do not put this version on the internet.** Passwords and protection are new and nobody else has reviewed them yet. The server only listens on `127.0.0.1`,
 or with `-Lan` on your private network, and refuses public addresses. Do not share `data\`, the accounts are stored there too.
 Do not forward the port in your router.
-Characters, the log and the generated game data are stored in `data\`. Please do not share `data\content`, it contains game texts.
+Characters, the log and the generated game data are stored in `data\`. Characters and accounts are in an SQLite database, [docs/DATABASE.md](docs/DATABASE.md) explains how to look at it and change it. Please do not share `data\content`, it contains game texts.
 
 ## Contributing
 
