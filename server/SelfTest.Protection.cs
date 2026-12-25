@@ -19,6 +19,8 @@ static partial class SelfTest
             Configuring();
             StatusReport(dir);
             Saving(dir);
+            Databases(Path.Combine(dir, "datenbank"));
+            OldAccounts(Path.Combine(dir, "alte-konten"));
             Tickets(dir);
             AccountRoles(Path.Combine(dir, "roles"));
             await AccountFile(Path.Combine(dir, "account-file"));
@@ -151,13 +153,15 @@ static partial class SelfTest
         Expect(Throws<InvalidDataException>(() => SafeFile.Read(file, Whole)) && new FileInfo(file).Length == 4, "sind beide beschädigt, bleibt alles liegen");
     }
 
+    static byte[] Raw(string file) { using var f = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); var all = new byte[f.Length]; f.ReadExactly(all); return all; }
+
     static void Tickets(string dir)
     {
         var a = new Accounts(dir);
         IPAddress here = IPAddress.Loopback, there = IPAddress.Parse("192.168.1.9");
         a.SetPassword("Chef", "ein gutes Wort", true);
         Expect(a.Check("chef", "ein gutes Wort") is { Admin: true, Name: "Chef" } && a.Check("Chef", "ein gutes wort") is null && a.Check("niemand", "ein gutes Wort") is null, "nur das richtige Passwort gilt");
-        Expect(!File.ReadAllText(Path.Combine(dir, Accounts.FileName)).Contains("gutes"), "das Passwort steht nicht in der Datei");
+        Expect(Directory.GetFiles(dir, "players.db*").Length > 0 && !Directory.GetFiles(dir, "players.db*").Any(f => Encoding.UTF8.GetString(Raw(f)).Contains("gutes")), "das Passwort steht nicht in der Datei");
         var chef = a.Find("Chef")!;
         var t = a.Issue(chef, here);
         Expect(a.Redeem(t, "chef", here)?.Name == "Chef" && a.Redeem(t, "chef", here) is null, "ein Ticket gilt einmal");
@@ -191,10 +195,10 @@ static partial class SelfTest
         var zora = a.Find("Zora")!;
         Expect(a.List().SequenceEqual(new Accounts.Summary[] { new("Ada", false, ada.Created), new("Zora", true, zora.Created) }),
             "die Liste sortiert Namen und zeigt Rolle und Erstellungsdatum");
-        var file = Path.Combine(dir, Accounts.FileName);
-        var before = File.ReadAllText(file);
+        string All() { using var c = Database.Open(Path.Combine(dir, Database.FileName), false); return string.Join("\n", Database.Rows(c, "SELECT * FROM accounts").Select(r => string.Join(",", r))); }
+        var before = All();
         Expect(a.SetAdmin("zora", false) == Accounts.AdminChange.LastAdmin && a.SetAdmin("fehlt", true) == Accounts.AdminChange.NotFound
-            && a.SetAdmin("Ada", false) == Accounts.AdminChange.Unchanged && File.ReadAllText(file) == before,
+            && a.SetAdmin("Ada", false) == Accounts.AdminChange.Unchanged && All() == before,
             "das letzte Verwalterkonto bleibt bestehen, Fehler und unveränderte Rollen schreiben nichts");
         var ticket = a.Issue(zora, IPAddress.Loopback);
         Expect(a.SetAdmin("ada", true) == Accounts.AdminChange.Changed && a.SetAdmin("ZORA", false) == Accounts.AdminChange.Changed,
@@ -213,13 +217,11 @@ static partial class SelfTest
             && b.Check("chef", "ein gutes Wort") is { Admin: true },
             "lokal ein Verwalterkonto anlegen, ohne ein bestehendes Konto zu verändern");
         a.SetPassword("Gast", "ein gutes Wort", false);
-        File.WriteAllBytes(Path.Combine(dir, Accounts.FileName), new byte[4]);
-
         var read = Task.Run(a.List);
         var write = Task.Run(() => b.CreateAdmin("Zora", "ein gutes Wort"));
         await Task.WhenAll(read, write);
-        Expect(write.Result && read.Result.Any(e => e.Name == "Chef") && a.List().Select(e => e.Name).SequenceEqual(new[] { "Chef", "Zora" }),
-            "gleichzeitiges Lesen und Schreiben stellen die Sicherung wieder her und behalten das neue Konto");
+        Expect(write.Result && read.Result.Any(e => e.Name == "Chef") && a.List().Select(e => e.Name).SequenceEqual(new[] { "Chef", "Gast", "Zora" }),
+            "gleichzeitiges Lesen und Schreiben behält alle Konten");
 
         var revocations = await Task.WhenAll(
             Task.Run(() => a.SetAdmin("Chef", false)),

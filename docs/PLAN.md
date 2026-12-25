@@ -89,7 +89,7 @@ Das Werkzeug findet nur Module, die ihre Nachrichten auf die üblichen Arten anm
 | Nachricht annehmen und beantworten | Eigene Methode je Thema, die `Game.Handle` fragt. Einfachstes Beispiel: `server/Game.Shops.cs` (29, 158, 287) mit `server/Shops.cs` |
 | Geld oder Gegenstände ändern | `Bag` in `server/Items.cs`, danach immer `ItemNews` aufrufen. Das meldet, zeigt und speichert |
 | Eigenschaft an alle in Sichtweite schicken | `World.Worn` samt Schleife in `Game.ItemNews` |
-| Dauerhaft speichern | `Game.Store` mit eigenem Schlüssel im Charakter. Alte Stände ohne den Schlüssel müssen lesbar bleiben |
+| Dauerhaft speichern | `Game.Store` mit einem Teil aus `IStorage`. Tabellen und Spalten in `server/Database.cs`, dort einen neuen Schritt an `Steps` anhängen, nie einen alten ändern |
 | Daten aus Tabellen erzeugen | `server/Content.cs`: Tabelle mit Tiefe in `Depths`, eigene `Write…`-Methode, Zeile in `Export`, `Version` erhöhen |
 | Etwas mit Zeit | `server/Cooldowns.cs`, `server/Buffs.cs` |
 | Zwei Spieler im Test | Schritt mit `FromA()` in `server/SelfTest.World.cs` |
@@ -118,7 +118,7 @@ So kommt eine neue Aufgabe in den Code, ohne den anderen Spuren in die Quere zu 
   Dazu eine Zeile in `Game.Handle`. Für Rahmen, die keine Skriptnachrichten sind, ebenso in `Game.HandleNative` (Vorbild `Game.Fight.cs`).
   Trifft die Bedingung hinter einem `case` nicht zu, wird das nächste Thema gefragt, am Ende steht „wird noch nicht beantwortet“ im Protokoll.
 - **Zustand je Spieler:** ein Objekt je Thema in `Connection`, keine einzelnen Felder.
-- **Speichern:** neuen Schlüssel auch in `ServerKeys` in `Game.cs` eintragen, sonst geht er an den Client.
+- **Speichern:** neuen Teil des Charakters auch in `IStorage.Parts` (`server/Storage.cs`) eintragen, sonst geht er an den Client. Dazu eigene Spalten oder Tabellen in `server/Database.cs`.
 - **Selbsttest:** eigene Datei `server/SelfTest.<Thema>.cs` und eine Zeile in `SelfTest.Run`. Alle Schritte teilen sich eine Verbindung und laufen nacheinander,
   zusammen höchstens 60 Sekunden (heute etwa 15).
 - **Spieldaten:** in `server/Content.cs` eine Methode je Ausgabedatei (`WriteItems` …), eine Zeile in `Export` und eine eigene Zeile in `Depths`.
@@ -273,9 +273,10 @@ Bezahldienste.** Namen, Preise oder Bilder aus dem Client kommen nie ins Reposit
 
 Stand der Funde: am 25.12.2026 aus Skripten und Tabellen gelesen, **nichts davon am Client ausprobiert**. „Vermutung“ heißt: beim Bauen zuerst prüfen.
 
-### D0 SQLite als Speicher: in Arbeit
+### D0 SQLite als Speicher: erledigt am 25.12.2026
 
-Läuft in einer eigenen Sitzung (Zweig `aufgabe/sqlite`). **Voraussetzung für S1:** Erst beginnen, wenn SQLite auf `main` ist, Guthaben und Käufe gehören dorthin.
+Charaktere und Konten stehen in `data/players.db`, Beschreibung in `docs/DATABASE.md`. Guthaben und Käufe aus S1 gehören als neuer Schritt in `Database.Steps`. Was zwei Dinge zugleich ändert
+(Geld weg, Ware da), kommt in einen Teil oder in `Together()`. **Weltdaten** (Quests, NPCs, Beute, Waren) kommen nicht in diese Datei, sondern später in eine eigene.
 
 ### S1 Shopfenster mit Waren, Guthaben und Kleidung (Opus, groß)
 
@@ -356,7 +357,7 @@ Zuerst messen, dann umbauen. Kandidaten, die beim Lesen aufgefallen sind (nicht 
 ## Weitere Vorgaben
 
 - **Admin-Befehle:** ein paar Ränge (etwa Spieler, Helfer, Spielleiter, Verwalter), jeder Befehl nennt seinen Mindestrang (heute nur Verwalter oder nicht, `Game.Commands.cs`, `Accounts.cs`).
-- **Datenbank:** Schema mit Versionen und automatischer Aktualisierung, läuft in der SQLite-Aufgabe mit (D0).
+- **Datenbank:** Schema mit Versionen und automatischer Aktualisierung, erledigt mit D0 (`Database.Steps`).
 
 ## Konzepte aus TrinityCore
 
