@@ -8,6 +8,8 @@ sealed partial class Game
         switch (type)
         {
             case 9 when c.InWorld && p.Length <= World.Cast.Most && World.Cast.From(p) is { } cast: // a skill
+                // Jumps and dashes get no answer, so only this line shows whether the client really used one. Administrators only, others would flood the log.
+                if (c.Admin) c.Log($"← Fähigkeit {cast.Skill}, {p.Length} Bytes");
                 if (!KnowsSkill(c, cast.Skill)) break;
                 if (Travel.Face(p) is { } look) c.Place = c.Place with { Face = look };
                 long me = Pid(c.Selected!);
