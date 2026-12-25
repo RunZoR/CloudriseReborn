@@ -5,13 +5,14 @@
 'use strict';
 const { execFileSync } = require('child_process');
 
-// Ein Eintrag ist eine Zeile mit „- “ samt ihren eingerückten Folgezeilen.
+// Ein Eintrag ist eine Zeile mit „- “ samt ihren eingerückten Folgezeilen (Einzelheiten, die nicht gepostet werden).
+// Die erste Zeile steht in liste[i].kopf, der ganze Eintrag in liste[i].alles. Format: AGENTS.md, „Changelog geht nach Discord“.
 function eintraege(text) {
   const liste = [];
   let offen = false;
   for (const zeile of text.split(/\r?\n/)) {
-    if (zeile.startsWith('- ')) { liste.push(zeile.slice(2).trim()); offen = true; }
-    else if (offen && /^\s+\S/.test(zeile)) liste[liste.length - 1] += ' ' + zeile.trim();
+    if (zeile.startsWith('- ')) { liste.push({ kopf: zeile.slice(2).trim(), alles: zeile.slice(2).trim() }); offen = true; }
+    else if (offen && /^\s+\S/.test(zeile)) liste[liste.length - 1].alles += ' ' + zeile.trim();
     else offen = false;
   }
   return liste;
@@ -19,13 +20,13 @@ function eintraege(text) {
 
 // Neu ist, was es vorher nicht gab. Wurde ein Eintrag nur hinten umformuliert, zählt er nicht noch einmal.
 function neue(alt, neu) {
-  const anfang = e => e.slice(0, 40);
+  const anfang = e => e.alles.slice(0, 40);
   const frei = new Map();
   for (const e of alt) frei.set(anfang(e), (frei.get(anfang(e)) || 0) + 1);
-  const unveraendert = new Set(alt);
+  const unveraendert = new Set(alt.map(e => e.alles));
   const rest = [];
   for (const e of neu) {
-    if (unveraendert.has(e)) frei.set(anfang(e), frei.get(anfang(e)) - 1);
+    if (unveraendert.has(e.alles)) frei.set(anfang(e), frei.get(anfang(e)) - 1);
     else rest.push(e);
   }
   return rest.filter(e => {
@@ -35,23 +36,41 @@ function neue(alt, neu) {
   });
 }
 
-// Höchstens 6000 Zeichen je Nachricht und 4096 je Kasten (Grenzen von Discord).
-function nachricht(liste) {
-  const kaesten = [''];
-  let gesamt = 0, gezeigt = 0;
-  for (const e of liste) {
-    const punkt = '• ' + (e.length > 1500 ? e.slice(0, 1497) + '…' : e) + '\n';
-    if (gesamt + punkt.length > 5700) break;
-    if (kaesten[kaesten.length - 1].length + punkt.length > 4000) kaesten.push('');
-    kaesten[kaesten.length - 1] += punkt;
-    gesamt += punkt.length;
-    gezeigt++;
+const GRUPPEN = { New: '✨ New', Improved: '🔧 Improved', Fixed: '🐛 Fixed' };
+const ALLES = 'https://github.com/RunZoR/CloudriseReborn/blob/main/CHANGELOG.md';
+
+const kuerzen = (t, max) => t.length > max ? t.slice(0, max - 1).replace(/\s+\S*$/, '') + '…' : t;
+const ersterSatz = t => (t.match(/^.*?[.!?](?=\s|$)/) || [t])[0];
+
+// Ein Stichpunkt. Passt der Eintrag nicht zum Format, bleibt sein erster Satz ohne Klammern und Codezeichen.
+function punkt({ kopf }) {
+  const [, art, rest] = kopf.match(/^(?:(New|Improved|Fixed):\s*)?(.*)$/);
+  const [, titel, satz] = rest.match(/^\*\*(.+?)\*\*\s*(.*)$/) || [null, null, rest];
+  let text = ersterSatz(satz.replace(/\s*\([^)]*\)/g, '').replace(/`/g, ''));
+  text = kuerzen(text, 180);
+  if (!titel) text = text.charAt(0).toUpperCase() + text.slice(1);
+  return { art: art || 'Improved', zeile: '• ' + (titel ? `**${titel}** ${text}` : text).trim() };
+}
+
+// Eine Nachricht mit einem Kasten, höchstens 4096 Zeichen (Grenze von Discord).
+function nachricht(liste, datum = new Date()) {
+  const punkte = liste.map(punkt);
+  let text = '', gezeigt = 0;
+  for (const [art, ueberschrift] of Object.entries(GRUPPEN)) {
+    let kopf = (text ? '\n' : '') + `**${ueberschrift}**\n`;
+    for (const p of punkte.filter(p => p.art === art)) {
+      if (text.length + kopf.length + p.zeile.length > 3900) break;
+      text += kopf + p.zeile + '\n';
+      kopf = '';
+      gezeigt++;
+    }
   }
-  if (gezeigt < liste.length) kaesten[kaesten.length - 1] += `… and ${liste.length - gezeigt} more changes.`;
+  if (gezeigt < punkte.length) text += `… and ${punkte.length - gezeigt} more changes.\n`;
+  const tag = datum.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' });
   return {
     username: 'CloudriseReborn',
     allowed_mentions: { parse: [] },
-    embeds: kaesten.map((text, i) => ({ ...(i ? {} : { title: 'New in CloudriseReborn' }), description: text, color: 0x4f8ad9 })),
+    embeds: [{ title: `CloudriseReborn update · ${tag}`, description: `${text}\n[Full changelog](${ALLES})`, color: 0x4f8ad9 }],
   };
 }
 
@@ -87,4 +106,5 @@ async function main() {
   console.log(`${liste.length} Einträge gepostet.`);
 }
 
-main().catch(e => { console.error(e.message); process.exitCode = 1; });
+module.exports = { eintraege, nachricht };
+if (require.main === module) main().catch(e => { console.error(e.message); process.exitCode = 1; });

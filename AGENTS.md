@@ -93,6 +93,15 @@ Bei jedem Push auf `main` postet GitHub die neuen Einträge aus `CHANGELOG.md` a
 nie ins Repository, in den Chat oder in Ausgaben: Der Token liegt in `data/discord-token.txt`, die Adresse als Secret
 `DISCORD_CHANGELOG_WEBHOOK` bei GitHub.
 
+**Format jedes neuen Eintrags:** erste Zeile `- New:`, `- Improved:` oder `- Fixed:`, dann ein fetter Kurztitel und höchstens ein einfacher Satz
+für Spieler. Nur diese erste Zeile wird gepostet, ohne Dateinamen, Klassennamen, Commit-Kennungen oder Prüfhinweise. Einzelheiten stehen
+eingerückt darunter. Ältere Einträge nicht umformulieren, sonst werden sie noch einmal gepostet.
+
+```markdown
+- New: **Double jump.** Press Space again in the air to jump higher.
+  All classes. The server switches the move on in `World.cs`. Tested with the self-test only.
+```
+
 ## Git
 
 **Der alte Verlauf darf nie hierher.** Dieses Repository begann am 25.12.2026 neu und soll öffentlich werden. Der Verlauf davor enthält Questtexte des
