@@ -15,6 +15,7 @@ sealed partial class Game
         ("level", "!level N (player): set the level, 1 to 73"),
         ("item", "!item ID (count) (player): give items"),
         ("money", "!money AMOUNT (player): give silver, a negative amount takes it away"),
+        ("coins", "!coins AMOUNT (player): give shop coins, a negative amount takes them away"),
         ("heal", "!heal (player): full health, qi and class points"),
         ("tp", "!tp player: travel to a player"),
         ("summon", "!summon player: bring a player to you"),
@@ -98,6 +99,18 @@ sealed partial class Game
                     t.Items!.Pay(amount);
                     await ItemNews(t, stop);
                     if (t != c) await Say($"{NameOf(t)} now has {t.Items.Money} silver");
+                });
+                break;
+            }
+            case "coins":
+            {
+                if (w.Length < 2 || !long.TryParse(w[1], out long amount)) { await Usage("coins"); break; }
+                amount = Math.Clamp(amount, -Mall.MostCoins, Mall.MostCoins);
+                await OnTarget(c, From(2), stop, async t =>
+                {
+                    t.Mall!.Pay(amount);
+                    await MallNews(t, stop);
+                    await Say($"{NameOf(t)} now has {t.Mall.Coins} shop coins");
                 });
                 break;
             }

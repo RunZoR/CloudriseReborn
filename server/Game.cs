@@ -18,6 +18,7 @@ sealed partial class Game
     public Game(string dataDir, Accounts? accounts = null)
     {
         _store = new Database(dataDir);
+        _mall = Mall.Load(dataDir);
         this.accounts = accounts;
         _fight = new(
             (map, owner, type, frame) => { lock (_world) foreach (var o in Viewers(owner, map)) o.Post(type, frame); },
@@ -108,7 +109,8 @@ sealed partial class Game
     static bool IsHeavy(int msg) => msg is 292 or 304 or 166 or 10 or 262 // characters, travelling
         or 11 or 307 or 172 // quests
         or 258 or 198 or 434 or 395 or 127 or 298 or 222 or 140 or 502 // items
-        or 29 or 158 or 287 or 243; // shops, trading
+        or 29 or 158 or 287 or 243 // shops, trading
+        or 177 or 34 or 429 or 322; // shop window, wardrobe
 
     async Task Dispatch(Connection c, int msg, object?[] a, CancellationToken stop)
     {
@@ -118,6 +120,7 @@ sealed partial class Game
             await QuestMessage(c, msg, a, stop) ||
             await ItemMessage(c, msg, a, stop) ||
             await ShopMessage(c, msg, a, stop) ||
+            await MallMessage(c, msg, a, stop) ||
             await TeamMessage(c, msg, a, stop) ||
             await ChatMessage(c, msg, a, stop);
         if (!handled) c.Log($"Nachricht {msg} wird noch nicht beantwortet");

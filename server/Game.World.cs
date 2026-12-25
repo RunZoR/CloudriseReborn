@@ -31,6 +31,7 @@ sealed partial class Game
                         var (kind, level, share) = won;
                         if (await Quests.Defeated(c, mine, kind, stop)) await SaveQuests(c, stop);
                         c.Items?.Pay((long)Math.Ceiling(Items.EnemyMoney * share));
+                        if (Config.Now.Shop.Enabled) c.Mall?.Pay((long)Math.Ceiling(Config.Now.Shop.EnemyCoins * share));
                         if (c.Items is { } own) own.Gain((long)Math.Ceiling(Levels.OfEnemy(level, own.Level) * share));
                         if (Items.Drop(c.Place.Map, kind, mine.Vocation, share) is { } drop) c.Items?.Give(drop, 1);
                     }
@@ -64,7 +65,9 @@ sealed partial class Game
                 c.Quests ??= Quests.State.From(actor[QuestKey] as LuaTable, actor["prop_base_vocation"] is long v ? (int)v : 0);
                 c.Items.CatchUp(c.Quests.Done.Where(Quests.All.ContainsKey).Select(id => Quests.All[id].Level));
                 c.Quests.Level = c.Items.Level;
-                c.Outfit = World.Outfit.From(c.Items);
+                c.Mall ??= MallOf(actor);
+                if (actor[IStorage.MallKey] is null) SaveMall(c); // the starting coins, once
+                c.Outfit = World.Outfit.From(c.Items, c.Mall);
                 c.Log($"← Karte geladen, Charakter {pid} betritt die Welt");
                 c.Resources ??= new(actor["prop_base_vocation"] is long way ? (int)way : 0, false);
                 c.Team = _teams.IdOf(pid);
@@ -77,6 +80,8 @@ sealed partial class Game
                 foreach (var e in _fight.On(c.Place.Map)) Present(c, e);
                 await Quests.Enter(c, c.Quests, stop);
                 await SaveQuests(c, stop); // some begin and end on arrival
+                await c.Send(stop, ExteriorAll, c.Mall.Wardrobe());
+                await SendCoins(c, stop);
                 if (_cooldowns.Of(Pid(c.Selected!)) is { Hash.Count: > 0 } resting) await c.Send(stop, Cooldowns.All, resting);
                 if (_cooldowns.ChargesOf(pid) is { Hash.Count: > 0 } used) await c.Send(stop, Cooldowns.AllCharges, used);
                 _fight.Arrived(pid);
@@ -105,6 +110,7 @@ sealed partial class Game
         c.Selected = null;
         c.Quests = null;
         c.Items = null;
+        c.Mall = null;
         c.Resources = null;
         c.Defeated.Clear();
     }

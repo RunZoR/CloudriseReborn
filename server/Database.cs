@@ -22,7 +22,7 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    static readonly string[] Steps = [First];
+    internal static readonly string[] Steps = [First, Second];
 
     const string First = """
         CREATE TABLE accounts (
@@ -96,7 +96,19 @@ sealed class Database : IStorage
             imported_at   TEXT NOT NULL
         ) STRICT;
         """;
-    static readonly string[] Children = ["character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties"];
+    // shop_coins is empty until the character first enters a world with a shop, then it gets the starting coins.
+    const string Second = """
+        ALTER TABLE characters ADD COLUMN shop_coins INTEGER CHECK (shop_coins >= 0);
+        CREATE TABLE character_exteriors (
+            character_id  INTEGER NOT NULL REFERENCES characters (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            exterior_id   INTEGER NOT NULL,
+            price         INTEGER NOT NULL DEFAULT 0 CHECK (price >= 0),
+            bought_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+            worn_slot     INTEGER,
+            PRIMARY KEY (character_id, exterior_id)
+        ) STRICT;
+        """;
+    static readonly string[] Children = ["character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_exteriors"];
 
     readonly string _dir;
     readonly SqliteConnection _read, _write; // the second one belongs to the writing thread
@@ -246,16 +258,17 @@ sealed class Database : IStorage
     // ---- changes that are not written yet ----
 
     /// <summary>What has changed for one character. Whole is a new character without its parts.</summary>
-    sealed record Change(string? Account = null, LuaTable? Whole = null, bool Gone = false, LuaTable? Items = null, LuaTable? Quests = null, LuaTable? Place = null)
+    sealed record Change(string? Account = null, LuaTable? Whole = null, bool Gone = false, LuaTable? Items = null, LuaTable? Quests = null, LuaTable? Place = null, LuaTable? Mall = null)
     {
         public Change Then(Change later) => Gone ? this : later.Gone ? later
-            : new(later.Account ?? Account, later.Whole ?? Whole, false, later.Items ?? Items, later.Quests ?? Quests, later.Place ?? Place);
+            : new(later.Account ?? Account, later.Whole ?? Whole, false, later.Items ?? Items, later.Quests ?? Quests, later.Place ?? Place, later.Mall ?? Mall);
 
         public static Change Part(string part, LuaTable value) => part switch
         {
             IStorage.ItemKey => new(Items: value),
             IStorage.QuestKey => new(Quests: value),
             IStorage.PlaceKey => new(Place: value),
+            IStorage.MallKey => new(Mall: value),
             _ => throw new ArgumentException(part),
         };
 
@@ -263,7 +276,7 @@ sealed class Database : IStorage
         {
             var whole = new LuaTable();
             whole.Hash.AddRange(actor.Hash.Where(kv => !IStorage.Parts.Contains(kv.Key)));
-            return new(account, whole, false, actor[IStorage.ItemKey] as LuaTable, actor[IStorage.QuestKey] as LuaTable, actor[IStorage.PlaceKey] as LuaTable);
+            return new(account, whole, false, actor[IStorage.ItemKey] as LuaTable, actor[IStorage.QuestKey] as LuaTable, actor[IStorage.PlaceKey] as LuaTable, actor[IStorage.MallKey] as LuaTable);
         }
     }
 
@@ -420,6 +433,11 @@ sealed class Database : IStorage
                 List(q["done"]).Select(id => new object?[] { N(id), "done", 0L })
                 .Concat(List(q["active"]).OfType<LuaTable>().Select(a => new object?[] { N(a.Array[0]), N(a.Array[1]) == 4 ? "ready" : "accepted", a.Array.Count > 2 ? N(a.Array[2]) : 0L }))
                 .DistinctBy(r => r[0]));
+        if (c.Mall is { } m)
+        {
+            Do(_write, "UPDATE characters SET shop_coins = @1 WHERE id = @0", pid, Math.Max(0, N(m["coins"])));
+            Sync("character_exteriors", pid, ["exterior_id"], ["price", "bought_at", "worn_slot"], List(m["owned"]).OfType<LuaTable>().Select(o => new[] { o.Array[0], o.Array[1], o.Array[2], N(o.Array[3]) == 0 ? null : o.Array[3] }));
+        }
         if (c.Items is not { } b) return;
         Do(_write, "UPDATE characters SET money = @1, level = @2, experience = @3, equipment_set = @4 WHERE id = @0", pid, Math.Max(0, N(b["money"])), Math.Max(1, N(b["level"]) - Uncounted), Math.Max(0, N(b["exp"])), N(b["set"]));
         Sync("character_equipment_sets", pid, ["number"], ["name", "short_name"], List(b["sets"]).OfType<LuaTable>().Select((s, i) => new[] { i + 1L, s.Array[0], s.Array[1] }));
@@ -478,7 +496,7 @@ sealed class Database : IStorage
         lock (_reading)
         {
             using var t = _read.BeginTransaction(deferred: true);
-            var rows = Rows(_read, "SELECT id, account, slot, name, class, level, experience, money, map, x, y, z, direction, equipment_set FROM characters WHERE account IN (@0, @1) ORDER BY slot, id", account, Unnamed(account));
+            var rows = Rows(_read, "SELECT id, account, slot, name, class, level, experience, money, map, x, y, z, direction, equipment_set, shop_coins FROM characters WHERE account IN (@0, @1) ORDER BY slot, id", account, Unnamed(account));
             list = [.. rows.Select(Actor)];
             foreach (var r in rows) if (!Equals(r[1], account)) Put((long)r[0]!, new(account));
         }
@@ -493,7 +511,7 @@ sealed class Database : IStorage
                 list.Add(actor);
             }
             if (actor is null) continue;
-            foreach (var (part, value) in new[] { (IStorage.ItemKey, change.Items), (IStorage.QuestKey, change.Quests), (IStorage.PlaceKey, change.Place) })
+            foreach (var (part, value) in new[] { (IStorage.ItemKey, change.Items), (IStorage.QuestKey, change.Quests), (IStorage.PlaceKey, change.Place), (IStorage.MallKey, change.Mall) })
                 if (value is not null) Replace(actor, part, value);
             if (change.Items is { } bag) ShowLevel(actor, N(bag["level"]));
         }
@@ -520,6 +538,9 @@ sealed class Database : IStorage
             if (i[6] is not null || i[7] is not null || !Items.IsEquip((int)(long)i[3]!)) item.Array.AddRange([FromJson(i[6]), FromJson(i[7])]);
             return (object?)item; // without values the bag draws new ones
         });
+        if (r[14] is long coins)
+            actor.Set(IStorage.MallKey, new LuaTable().Set("coins", coins)
+                .Set("owned", new LuaTable([.. Of("exterior_id, price, bought_at, worn_slot", "character_exteriors").Select(o => (object?)new LuaTable(o[0], o[1], o[2], o[3] ?? 0L))])));
         return actor.Set(IStorage.PlaceKey, new LuaTable(r[8..13]))
             .Set(IStorage.QuestKey, new LuaTable()
                 .Set("done", new LuaTable([.. quests.Where(q => q[1] is "done").Select(q => q[0])]))

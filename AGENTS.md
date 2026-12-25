@@ -30,6 +30,7 @@ Funktionen, auch Housing. Der Projektinhaber schreibt Deutsch, Antworten bitte a
 | `login.ps1` | Meldet ein Konto mit Passwort an und holt das Ticket für den Spielstart |
 | `tunnel.ps1` | Läuft im Internet-Modus beim Spieler: nimmt das Spiel auf 127.0.0.1 an und reicht es über TLS an den Server weiter |
 | `server.example.json` | Vorlage für `data/server.json`: Namen, Ports, LAN, Raten. Gelesen von `server/Config.cs` und `start.ps1` |
+| `data/shop.json` | Waren im Shopfenster. Entsteht beim ersten Start als Beispiel aus dem eigenen Client, gehört dem Betreiber, nicht im Git |
 | `docs/STAND.md` | Stand, Fahrplan, offene Fragen, Sackgassen |
 | `docs/PLAN.md` | Alle kommenden Aufgaben mit Fundstellen, Fallen, passendem Modell und Reihenfolge. Vor einer neuen Aufgabe ihren Abschnitt lesen |
 | `docs/PROTOKOLL.md` | Alles Bekannte über Nachrichten und Datenformate |
@@ -46,7 +47,7 @@ Funktionen, auch Housing. Der Projektinhaber schreibt Deutsch, Antworten bitte a
 Aufbau von `server/`: `Program` (Start, ohne Schalter nur 127.0.0.1), `Connection` (Verschlüsselung, Kompression,
 Rahmen), `Config` (Einstellungen), `Accounts` (Konten, Tickets), `LoginServer` (Anmeldung über TLS), `Limits` (Mengen je Zeit und Adresse), `Storage` (was das Spiel vom Speicher braucht), `Database` (dasselbe mit SQLite), `OldSaves` (übernimmt die Dateien von früher), `SafeFile` (absturzsichere Dateien, Sicherungen), `Game.Rules` (was der Server dem Client nicht glaubt), `Crypto`, `Oodle`, `Pickle` (Datenformat), `Game` (Verteilung der Nachrichten, Speichern; je Thema eine Datei `Game.<Thema>.cs`),
 `World` (Eintritt in die Welt, Eigenschaften, Bewegung), `Bot` (Testspieler ohne Fenster), `ClientFolder` (Spielordner finden), `ClientTables` (Archiv und Tabellen des
-Clients lesen), `Lzma`, `Ground` (begehbare Punkte einer Karte), `Content` (Spieldaten daraus erzeugen), `Travel` (Karten und Reisepunkte), `Areas` (Teilkarten für die Minimap), `Quests`, `Combat` (Fähigkeiten und Ausrüstung aus den Daten), `Cooldowns` (Abklingzeiten), `Resources` (Qi und Klassenpunkte), `Buffs` (Wirkungen auf Zeit), `Fight` (Treffer, Tod und Verhalten der Gegner), `Items` (Tasche, Ausrüstung, Geld, Belohnungen), `Equips` (Werte der Ausrüstung, Attribute), `Levels` (Erfahrung und Stufen), `Shops` (Läden), `Teams` (Gruppen), `Trades` (Handel), `SelfTest` (Ablauf; die Schritte je Thema in `SelfTest.<Thema>.cs`).
+Clients lesen), `Lzma`, `Ground` (begehbare Punkte einer Karte), `Content` (Spieldaten daraus erzeugen), `Travel` (Karten und Reisepunkte), `Areas` (Teilkarten für die Minimap), `Quests`, `Combat` (Fähigkeiten und Ausrüstung aus den Daten), `Cooldowns` (Abklingzeiten), `Resources` (Qi und Klassenpunkte), `Buffs` (Wirkungen auf Zeit), `Fight` (Treffer, Tod und Verhalten der Gegner), `Items` (Tasche, Ausrüstung, Geld, Belohnungen), `Equips` (Werte der Ausrüstung, Attribute), `Levels` (Erfahrung und Stufen), `Shops` (Läden), `Mall` (Shopfenster mit Shop-Münzen und Kleiderschrank, Waren in `data/shop.json`), `Teams` (Gruppen), `Trades` (Handel), `SelfTest` (Ablauf; die Schritte je Thema in `SelfTest.<Thema>.cs`).
 
 ## Befehle
 
