@@ -12,6 +12,7 @@ Wahl der Modelle sind Einschätzungen. „Vermutung“ heißt: beim Bauen zuerst
 ## Reihenfolge und Aufteilung
 
 Höchstens zwei bis drei Aufgaben gleichzeitig. Jede Spur arbeitet ihre Liste von oben nach unten ab.
+Vorrang hat seit dem 25.12.2026 der Shop, siehe „Shop, Reiten und Datenbank“.
 
 | Schritt | Spur A: Welt und Quests | Spur B: Miteinander | Spur C: Kampf und Technik |
 |---|---|---|---|
@@ -259,6 +260,92 @@ Aufbau in `AGENTS.md`, Stand und Lücken in `STAND.md`, Anmeldung in `PROTOKOLL.
 - Zuerst das Duell: Modul `duel` (5 empfangen), dann Angriffe zwischen Spielern in `Fight.cs`. Die Formel nimmt dort `pvpratio1`.
 - Arena danach: `arena_queue` (262), `pvprank`, `pvp5v5rank`, Modul `queue`. Braucht C4 (Instanzen).
 
+## Shop, Reiten und Datenbank
+
+Vom Projektinhaber freigegeben am 25.12.2026. Reihenfolge: SQLite, dann S1, S2, S3. Der Lasttest kommt später. Alles am Shop ist **pro Server
+einstellbar** (an oder aus, Waren, Preise, Startguthaben, wie man Währung verdient), Vorgabe für das Startguthaben ist 2000. **Keine Anbindung an echte
+Bezahldienste.** Namen, Preise oder Bilder aus dem Client kommen nie ins Repository.
+
+Stand der Funde: am 25.12.2026 aus Skripten und Tabellen gelesen, **nichts davon am Client ausprobiert**. „Vermutung“ heißt: beim Bauen zuerst prüfen.
+
+### D0 SQLite als Speicher: in Arbeit
+
+Läuft in einer eigenen Sitzung (Zweig `aufgabe/sqlite`). **Voraussetzung für S1:** Erst beginnen, wenn SQLite auf `main` ist, Guthaben und Käufe gehören dorthin.
+
+### S1 Shopfenster mit Waren, Guthaben und Kleidung (Opus, groß)
+
+Ziel: Das originale Shopfenster zeigt die Waren des Servers, jede Figur hat ihr Startguthaben, man kauft ein Kleidungsstück, behält es und zieht es an.
+
+**Wo was im Client steht**
+
+- Die Warenliste mit Preisen schickte früher der Server. Im Client wurde keine Warentabelle gefunden.
+- Logik in `modules/shoppingmall` (vor allem `mall_updata.lua`, dazu `shoppingmall.toc` mit allen Exporten, `exterior_equip.lua`), Anzeige in `addons/ShoppingMall`,
+  Aussehen allgemein in `modules/exterior`.
+
+**Nachrichten**
+
+| Richtung | Nummer | Bedeutung | Sicherheit |
+|---|---|---|---|
+| Client → Server | 177 (mit `Version`), 317, 339, 28, 31 | `requestGoodsList`, zusammen geschickt. 28 auch für Gutscheine | gelesen |
+| Server → Client | 778 | Warenliste, fünf Werte: Waren, zwei Tabellen (vermutlich Kaufzähler), Version, Tauschliste der Punkte | Vermutung (aus der Reihenfolge der Funktionen) |
+| Server → Client | 745 | Kaufzähler | Vermutung |
+| Client → Server | 34 | `SubmitOrderList`: 1, zu zahlender Betrag, gebundene Münzen, Liste (`id`, `num`, `price`, `customID`, `item_class`, `class2`, `face_data`), Gutschein, Geschenkziel | gelesen |
+| Server → Client | 306 | Ergebnis der Bestellung, 0 ist Erfolg, Fehlernummern stehen am Anfang von `mall_updata.lua` | gelesen, Nummer am Client prüfen |
+| Server → Client | 140 | Werbebanner (`on_banner_list`) | gelesen |
+| Server → Client | 414 | Anmeldung mit `coins_remain` und `bind_coins_remain`. Wir schicken heute 0 (`Game.Characters.cs`) | gelesen |
+| Server → Client | 368 | Guthaben ändern (`modules/net`): 2. Wert Münzen, 5. Wert gebundene Münzen | gelesen |
+| Client → Server | 90, 322, 429, 170, 327 | Anprobieren, Anlegen und Speichern des Aussehens (`exterior_equip`, `exterior_control`) | gelesen |
+| Server → Client | 102, 371, 736, 56, 705, 177, 437, 263, 355 | Stand des Aussehens (`exterior_updata`) | Bedeutung noch nicht gelesen |
+
+**Felder je Ware** (Funktion, die 778 liest): `id`, `name`, `icon`, `tips`, `class` (Reiter), `class2`, `customID` (Aussehen, Reittier, Begleiter oder Möbel),
+`itemID`, `item_class`, `price`, `discount_price`, `price_desc`, `BuyMoneyType` (Vorgabe 1), `sort`, `theme_sort`, `home_sort`, `marks` (mit `#` getrennt),
+`max_count`, `limit_count`, `can_present`, `can_pay`, `disable_bind`, `gifts`, `relate_ids`, `extra_param`, `stars_price`, `restrict_coupon`,
+`show_date_start`, `show_date_end`, `discount_count`, `discount_group`, `discount_date_start`, `discount_date_end`, `theme_date_start`, `theme_date_end`.
+Ohne Preis über 0 lässt der Client die Ware weg.
+
+Reiter (`class`): -1 Themen, 0 Startseite, 1 Outfits, 2 Frisuren, 3 Anhänger, 4 Gesicht, 5 Reittiere, 6 Sonstiges, 7 Wohnsitz, 8 Waffen, 9 Festkleidung,
+10 Fußspuren, 11 Begleiter.
+
+Währungen laut Client: Münzen (通宝), gebundene Münzen, Punkte (积分, eigener Punkteshop, Eigenschaft 373), Kristallstaub (尘晶, eigener Shop, Eigenschaft 329,
+Bestellung 286). Punkte bestellt man mit 533.
+
+**Kleidung in den Tabellen:** `exteriors` (3431 Zeilen, `klass` ist der Platz, `suite_ids` fasst Sets zusammen, dazu Geschlecht und Klasse).
+In `items` steht beim Kleidungsstück `effects.Effect_exterior` = Nummer des Aussehens. Zeilen erben über `__index`, vor dem Lesen zusammenführen.
+
+**Zu bauen:** Waren als Daten im Datenordner (nur Nummern und Preise), Einstellungen je Server, Guthaben je Figur oder Konto mit 2000 Start,
+Verwalterbefehl zum Vergeben, Verdienstregeln, Kauf prüfen (Regel 10: Preis, Guthaben und Besitz rechnet der Server), Besitz speichern, Aussehen an alle in Sichtweite.
+
+**Fertig, wenn** am Client ein Kleidungsstück gekauft, getragen und nach einem Neustart noch vorhanden ist und ein zweiter Client es sieht.
+
+### S2 Reiten und Fliegen, danach Mounts in den Shop (Opus, groß, am unsichersten)
+
+- Heute geht beides nicht: Der Server schickt keine Sammlung, und 85 (`UseCollection`) wird nicht beantwortet.
+- Module `item/collection` und `bind`. Client → Server 85 benutzen, 53 aufwerten. Server → Client 63, 245, 215, 773, 261, 558, 277, 41, 713, 587, 471 (Sammlung),
+  484, 542, 770 (Binden). Welche davon zum Aufsteigen nötig sind, zuerst lesen.
+- Reittiere: Tabelle `collection` mit `klass` 8 (99 Zeilen, Name in `hierarchy`, `ride_buff`, `ui_show`), `ride_action` (71). `subklass` 802 ist vermutlich
+  flugfähig, 801 am Boden. Der Gegenstand dazu hat `effects.Effect_mount` = Nummer in `collection`.
+- Aufsitzen setzt den Buff `ride_buff`, sein Skript liegt in `combat/buff/<Nr>`. Vermutung: `!buff <Nr>` zeigt schon etwas, das ist der billigste erste Versuch.
+- `Game.Rules.cs` begrenzt das Tempo mit geratenen Werten. Beim Fliegen mit einem gewöhnlichen Konto nach „Regel: …“ in `server.log` sehen.
+- **Fertig, wenn** ein gekauftes Reittier am Client läuft und fliegt und ein zweiter Client es sieht. Erst danach Reittiere als Waren anbieten.
+
+### S3 Shop-Verwaltung im Browser mit Monatsangeboten (Sonnet, mittel)
+
+- Oberfläche für den Serverbetreiber: Waren mit Namen und Bild sehen, in den Shop legen, Preise und Zeiträume setzen. Nur lokal erreichbar und mit Verwalteranmeldung.
+- Zeitlich begrenzte Angebote kennt das Fenster selbst (`show_date_*`, `discount_date_*`, `limit_count`).
+- Deutsche und englische Namen: `data/tables/locale/de.tab` und `en.tab` im Archiv (Spalten Nummer, Original, Übersetzung). Schlüssel ist der Text in `L("…")`.
+- Bilder: Atlanten `asset/interface/Resource/image/bigicon_exterior*.xml` mit `.dds` (TexturePacker), für Reittiere `bigicon_ridebg*`. In welchem Atlas die
+  kleinen Symbole der Gegenstände liegen, ist noch zu suchen. Alles wird beim Betreiber aus seinem Client erzeugt, nach `data/`.
+
+### L Lasttest mit 300 und mehr simulierten Spielern (Opus, mittel, später)
+
+Vorbilder sind `server/Bot.cs` und `server/SelfTest.Sight.cs` (50 Verbindungen). Messen: Antwortzeiten, Speicher, Schreiblast der Datenbank, viele Spieler an einem Ort.
+
+### Sackgassen zum Shop
+
+- Keine Warenliste und keine Preise im Client suchen.
+- Eine fehlende Herkunft in `item_source` kennzeichnet keine Shopware. Von 700 Kleidungssets haben nur 10 eine Herkunft. Bei Reittieren ist es nur ein Hinweis.
+- `exterior_config` ist keine Tabelle. Die Tabellen heißen `exteriors`, `collection`, `collection_item_source`, `exterior_chip_sheets`, `exterior_random_box`, `ride_action`.
+
 ## T Tests im Spiel (Sonnet, klein, immer nur einer)
 
 Offene Prüfungen stehen in `STAND.md` unter „Gebaut, aber nur im Selbsttest geprüft“. Wichtigste zuerst:
@@ -273,6 +360,6 @@ Vor jedem Test `gujianol.log` leer oder die letzte Zeile merken, danach neue Feh
 
 ## Noch nicht geplant
 
-Reittiere, Begleiter (`pet`), Ruf (`reputation`, 73), Titel (593), Erfolge (3495), Freunde (`social`), Angeln, Kartenspiel (`consolecard`), Aussehen (`exterior`, 3470) und Ereignisse.
+Begleiter (`pet`), Ruf (`reputation`, 73), Titel (593), Erfolge (3495), Freunde (`social`), Angeln, Kartenspiel (`consolecard`), übriges Aussehen und Ereignisse. Reittiere und der Shop stehen oben.
 Viele davon sind nach dem Muster von B2 und B3 einzeln für Sonnet geeignet. Beim Auswählen zuerst `nachrichten.js <Modul>` ansehen.
 Entscheidungen für den Projektinhaber: Lizenz, Veröffentlichung, Internetbetrieb.
