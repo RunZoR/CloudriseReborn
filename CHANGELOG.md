@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Sprint and sitting.** Double-tap forward outside of combat to sprint, and your character can now sit down to rest.
+  All classes, and a second attempt at the double jump without a dash. Tested with the self-test only.
 - New: **Slow fall.** While sprinting, press Shift in the air to float down.
   The server switches the move on. Tested with the self-test only.
 - New: **Shop window.** Spend shop coins on clothes, hairstyles, pendants and weapon looks. Every character starts with 2000 coins.

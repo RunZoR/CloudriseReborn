@@ -410,7 +410,7 @@ Größe und Modell sind Einschätzungen. Nummern sind Nachrichten vom Client, we
 - **Laufen und Sitzen hängen an zwei Dingen:** einem Schalter (wie beim Gleiten) und, mindestens beim Sprint, dem Eintrag in den gelernten Fähigkeiten (Eigenschaft 490).
   `combat/combat_require` nennt 979 für den Sprint (1000001, 1000002, 1000019), 981 für das Sitzen (1000003) und 982 für das langsame Fallen (1000060 bis 1000062).
   980 ist dem Namen nach der Sprint auf dem Wasser, 984 das Fliegen. `Combat.Learned` enthält 1000001, 1000003, 1000060 und auch die Sprünge 1000011 und 1000012 nicht.
-  **Vermutung:** Geht das langsame Fallen oder der Doppelsprung nicht, zuerst diese Einträge ergänzen. Der Sprint in `control/logic_move` prüft 490 nachweislich, und nur außerhalb des Kampfs.
+  **Vermutung:** Geht das langsame Fallen oder der Doppelsprung nicht, zuerst diese Einträge ergänzen. Der Sprint in `control/logic_move` prüft 490 nachweislich, und nur außerhalb des Kampfs. Eingebaut am 25.12.2026 (Einträge und Schalter 979 bis 982), am Client noch nicht geprüft.
 - **Nachricht 467 ist ein Sammelkanal** (`RemoteInvokeToServer`: Skriptdatei, Funktionsname, Werte). Rund 280 Funktionen der Fenster laufen darüber, etwa Antworten auf Partnergesten
   und Reitangebote, Wiederbelebungsknopf, Dungeon betreten, „im Wohnsitz festgesteckt“, Lehrstunden und Ereignisse. Der Server beantwortet 467 gar nicht.
   Zuerst einen Verteiler bauen, der den Funktionsnamen ins Protokoll schreibt, danach einzelne Funktionen.
