@@ -14,7 +14,7 @@ static class Items
     }
 
     /// <summary>What using an item does. Consume is how many are used up.</summary>
-    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives);
+    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0);
 
     sealed record File(Dictionary<int, int[]> Items, Dictionary<int, Use> Uses, Dictionary<int, int[]> Rewards, Dictionary<int, Dictionary<int, int[]>> Drops);
 
@@ -207,6 +207,8 @@ sealed class Bag
     void Tell(int place, int slot, LuaTable what) => _news.Add([ItemChange, new LuaTable(what.Set("loc", place).Set("slot", slot))]);
     void Created(int place, int slot, Item i) => Tell(place, slot, new LuaTable().Set("ins", 0).Set("crt", Record(i)));
     /// <summary>The client locks an item while it waits for an answer. An unknown instruction only unlocks it.</summary>
+    /// <summary>The client waits for an answer before the item can be used again.</summary>
+    public void Refuse(int place, int slot) => Unlock(place, slot);
     void Unlock(int place, int slot) { if (SizeOf(place) >= slot && slot > 0) Tell(place, slot, new LuaTable().Set("ins", 9)); }
 
     public void Pay(long amount)

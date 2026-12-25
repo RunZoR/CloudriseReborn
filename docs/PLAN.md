@@ -328,7 +328,8 @@ Verwalterbefehl zum Vergeben, Verdienstregeln, Kauf prüfen (Regel 10: Preis, Gu
 
 ### S2 Reiten und Fliegen, danach Mounts in den Shop (Opus, groß, am unsichersten)
 
-- Heute geht beides nicht: Der Server schickt keine Sammlung, und 85 (`UseCollection`) wird nicht beantwortet.
+**Gebaut am 25.12.2026** in `Mounts.cs`, `Game.Mounts.cs` und `Fight.Mounts.cs`, Mounts im Shop über `mount` in `data/shop.json`. Der neuere Stand steht in `PROTOKOLL.md` unter „Mounts“. Offen ist der Versuch am Client (Liste in `STAND.md`).
+
 - Module `item/collection` und `bind`. Client → Server 85 benutzen, 53 aufwerten. Server → Client 63, 245, 215, 773, 261, 558, 277, 41, 713, 587, 471 (Sammlung),
   484, 542, 770 (Binden). Welche davon zum Aufsteigen nötig sind, zuerst lesen.
 - Reittiere: Tabelle `collection` mit `klass` 8 (99 Zeilen, Name in `hierarchy`, `ride_buff`, `ui_show`), `ride_action` (71). `subklass` 802 ist vermutlich
@@ -451,7 +452,8 @@ Stand: **geht**, **teilweise**, **fehlt**, **offen** (nicht geprüft, ob der Cli
 | Sammlung „Zehn Inseln“, Bücher, Biografien, Musik | fehlt | mittel | Sonnet | `collection`, `book`, `biography` 490/228, `Gramophone` |
 | Nachrichtenmarken in der Welt, Flaschenpost, Fingerherz | fehlt | je klein bis mittel | Sonnet | `shadow_point`, `drift_bottle`, `finger_heart` |
 | Kartenspiel, Geheimreiche, Kampf-NPCs, Erkundung, Ereignisse | fehlt | groß | später | `consolecard`, `fairyland`, `fightnpc`, `explorer`, `activities/` über 467 |
-| Reittiere, Frisuren | in Arbeit | | | S2 und eigene Aufgabe |
+| Mounts | gebaut, am Client offen | | | S2 |
+| Frisuren | in Arbeit | | | eigene Aufgabe |
 | Post, Auktion, Gilden, Housing, Dungeons, Duell, Arena, Berufe | fehlt | groß | | B3, B4, B5, B6, C4, C6, A5 |
 
 ### Empfohlene ersten fünf

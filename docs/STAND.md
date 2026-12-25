@@ -74,6 +74,9 @@
 - Shopfenster und Kleiderschrank (`Mall.cs`, `Game.Mall.cs`, Waren in `data/shop.json`): Waren mit Reiter, Startseite, Angebotspreis und Zeitraum, Startguthaben 2000 je Figur, geprüfter Kauf, anziehen und ausziehen, für andere sichtbar,
   nach erneuter Anmeldung noch da, `!coins`, Münzen für Quests und auf Wunsch für Gegner. Datenbank auf Version 2 erweitert. **Alles nur gelesen, nichts davon am Client gesehen.** Dort zuerst prüfen: öffnet sich das Fenster ohne Sicherheitsabfrage
   (Eigenschaft 377), stimmen Bilder und Namen, läuft der Kauf durch, zieht der Client das Stück an, sieht ein zweiter Client es, stimmt die Frisur auf dem Kopf (Eigenschaften 109 und 128).
+- Mounts (`Mounts.cs`, `Game.Mounts.cs`, `Fight.Mounts.cs`, Datenbank Version 3): Gegenstand benutzen schaltet frei, Liste unter Skills > Mounts, Favoriten für die Reittaste, auf- und absteigen, Tempo am Boden, Fliegen, Sicht für andere,
+  Kauf im Shop. Ein Kartenwechsel lässt die Figur im Sattel, ein Treffer, eine Kampffähigkeit, der Tod und das Abmelden nicht. **Alles nur gelesen, nichts davon am Client gesehen.** Dort zuerst prüfen: steht das Mount nach dem Benutzen in der Liste,
+  sitzt die Figur richtig auf dem Modell, steigt man mit derselben Taste wieder ab, geht auf Karte 2 das Abheben (auf Karte 5 verbietet der Client das Fliegen), sieht ein zweiter Client es auch, wenn er erst später dazukommt.
 - Das Konto `local` und jeder Name mit vorhandenen Charakteren lassen sich nicht über das Netz anlegen, egal wie sie geschrieben sind. Ein Passwort bekommen sie nur am Server (`--create-admin`, `--set-password`, Start mit `-Internet`, `-Lan` oder `-Konten`).
 - Grenzen für Datenmenge und Verbindungen, Störversuche mit zufälligen Bytes, absturzsicheres Speichern
 - Gruppen: ablehnen, Bitte um Aufnahme (557) mit Annahme, Ablehnung und Prüfung ungültiger Antworten, entfernen, auflösen, Einstellungen, Plätze, Bereitschaft, Standorte auf der Karte, abgemeldete Mitglieder und geteilte Belohnung.
@@ -119,6 +122,7 @@
 - Standorte der übrigen Questobjekte: 3 Meter um den NPC, zu dem die Quest führt, sonst um den Auftraggeber oder den ersten Reisepunkt der
   Karte. Im Original liegen sie woanders.
 - Questorte: Mittelpunkt wie bei den Objekten, Umkreis 10 Meter. Der Client nennt nur Namen oder Nummern der Gebiete.
+- Mounts: Aufsteigen ohne Wartezeit. Im Flug erlaubt der Server das Dreifache des Tempos am Boden. Ohne Angabe in `ride_params` gelten die Vorgaben aus `OnRideBuffStart` (80 % schneller).
 - Shop: Preise 300, 600 und 1000 Münzen nach Qualität, 5 Münzen je Quest, Auswahl der Beispielwaren (die neuesten Stücke, die der Client selbst als Shopware führt)
 - Geld: 500 Silber je Quest, 20 je Gegner. Beute mit 30 % Wahrscheinlichkeit. Welche Gegenstände es gibt, steht im Client, Betrag und Häufigkeit nicht.
 - Geforderte Mengen: immer 1, auch bei Gegnern
@@ -162,8 +166,9 @@ Kanäle, Webhook und GitHub-Secret sind seit dem 25.12.2026 eingerichtet (`node 
   soll 5 Sekunden betäuben und heranziehen, bei uns hält es 0,8 Sekunden fest. Gegner geben noch keine Buffs.
 - Nach einem Kartenwechsel meldet der Client beim Aufbau der Fähigkeitenleiste „actor already freed“ (`SHORTCUTS.EVENT_SKILL_SLOT_UPDATE`).
   Beim Verlassen der Karte kommen `UpdateSynRangeLine` und `CloseOrOpenSceneEquip` mit fehlendem Akteur dazu. Ursache unbekannt, das Spiel läuft weiter.
-- Shop: Geschenke, Gutscheine, gebundene Münzen, Banner, Themenseite, Gesichter, Reittiere, Begleiter und Möbel fehlen. Drei zusätzliche Anhängerplätze (36 bis 38), Verschieben von Anhängern (170), andere Formen (327) und
+- Shop: Geschenke, Gutscheine, gebundene Münzen, Banner, Themenseite, Gesichter, Begleiter und Möbel fehlen. Drei zusätzliche Anhängerplätze (36 bis 38), Verschieben von Anhängern (170), andere Formen (327) und
   die Schalter zum Verbergen (147, 510) beantwortet der Server nicht. Ein Angebot, das während des Spielens beginnt, zeigt der Client erst nach neuem Laden der Warenliste.
+- Mounts: Aufwerten (53), eigene Bewegungen (`ride_action`) und Mounts für zwei Reiter fehlen. Drei Mounts ohne Modell und die zwei für ein Lager (camp) gibt es nicht. Eine Shopliste von früher bekommt keine Mounts dazu.
 - Die Rückkaufliste der Läden wird nicht gespeichert.
 - Gruppen: Die Beuteverteilung lässt sich einstellen, wirkt aber noch nicht. Sprachchat, Zusatznachrichten der Addons (473) und Gruppensuche fehlen.
 - Ausrüstung über Stufe 315 hat keine Werte, die Tabellen des Clients enden dort. Fassungen, Verstärken und besondere Werte fehlen.

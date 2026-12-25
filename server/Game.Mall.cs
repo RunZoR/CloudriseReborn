@@ -41,11 +41,11 @@ sealed partial class Game
 
     async Task Order(Connection c, object?[] a, CancellationToken stop)
     {
-        if (c.Mall is not { } s) return;
-        List<(int Id, int Price)> bought = [];
+        if (c.Mall is not { } s || c.Mounts is not { } mounts) return;
+        List<(Mall.Good Good, int Price)> bought = [];
         int result = !Config.Now.Shop.Enabled || !c.InWorld ? Mall.Closed
             : a.FirstOrDefault() is not 1L || Num(a.ElementAtOrDefault(1)) is not { } pay || Num(a.ElementAtOrDefault(2)) is not { } bound || pay != Math.Floor(pay) || Math.Abs(pay) > Mall.MostCoins ? Mall.Unknown
-            : _mall.Check(s, (long)pay, bound == 0 ? 0 : 1, a.ElementAtOrDefault(3), a.ElementAtOrDefault(4), a.ElementAtOrDefault(5), DateTime.UtcNow, out bought);
+            : _mall.Check(s, mounts, (long)pay, bound == 0 ? 0 : 1, a.ElementAtOrDefault(3), a.ElementAtOrDefault(4), a.ElementAtOrDefault(5), DateTime.UtcNow, out bought);
         if (result != Mall.Fine)
         {
             c.Log($"Einkauf abgelehnt ({result})");
@@ -53,15 +53,21 @@ sealed partial class Game
             if (result is Mall.NotSold or Mall.WrongPrice) await SendGoods(c, s, stop); // an offer has begun or ended since the client got the list
             return;
         }
-        foreach (var (id, price) in bought) s.Buy(id, price);
-        SaveMall(c); // coins and clothes in one piece
-        c.Log($"Einkauf: {string.Join(", ", bought.Select(b => $"{b.Id} für {b.Price}"))}, bleiben {s.Coins} Shop-Münzen");
-        foreach (var (id, _) in bought)
+        using (_store.Together()) // coins and goods in one piece
+        {
+            foreach (var (good, price) in bought) if (good.Mount == 0) s.Buy(good.Exterior, price); else s.Pay(-price);
+            SaveMall(c);
+            foreach (var (good, _) in bought) if (good.Mount != 0) mounts.Unlock(good.Mount);
+            if (bought.Any(b => b.Good.Mount != 0)) SaveMounts(c);
+        }
+        c.Log($"Einkauf: {string.Join(", ", bought.Select(b => $"{b.Good.Id} für {b.Price}"))}, bleiben {s.Coins} Shop-Münzen");
+        foreach (int id in bought.Where(b => b.Good.Mount != 0).Select(b => b.Good.Mount)) await TellMount(c, id, stop);
+        foreach (int id in bought.Where(b => b.Good.Mount == 0).Select(b => b.Good.Exterior))
         {
             await c.Send(stop, ExteriorActive, id, Mall.State.Record());
             await c.Send(stop, ExteriorReady, id, Mall.State.Record()); // now the client puts it on, if the player wanted that
         }
-        await c.Send(stop, MallCounts, s.Counts());
+        await c.Send(stop, MallCounts, s.Counts(mounts));
         await SendCoins(c, stop);
         await c.Send(stop, MallOrderResult, Mall.Fine);
     }
@@ -70,7 +76,7 @@ sealed partial class Game
     {
         var goods = Config.Now.Shop.Enabled ? _mall.List(s.Body, DateTime.UtcNow) : new LuaTable();
         c.Log($"→ {MallGoods} ({goods.Hash.Count} Waren)"); // the whole list would fill the log
-        await c.SendFrame(World.ScriptFrame, Pickle.Pack(MallGoods, goods, s.Counts(), new LuaTable(), 1, null), stop);
+        await c.SendFrame(World.ScriptFrame, Pickle.Pack(MallGoods, goods, s.Counts(c.Mounts!), new LuaTable(), 1, null), stop);
     }
 
     static async Task SendCoins(Connection c, CancellationToken stop)

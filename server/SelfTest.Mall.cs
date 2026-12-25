@@ -10,6 +10,9 @@ static partial class SelfTest
     {
         var now = new DateTime(2026, 6, 1, 12, 0, 0, DateTimeKind.Utc);
         var ids = Mall.All.Where(x => x.Value is { Klass: 3, Sold: true }).Select(x => x.Key).Take(2).ToArray();
+        int ride = Mounts.All.First(m => m.Value.Open).Key;
+        Expect(Mall.Parse($"[{{ \"mount\": {ride}, \"price\": 100 }}]").List(1, now).Hash.Single().Value is LuaTable { } sold && Convert.ToInt32(sold["class"]) == 5 && Convert.ToInt32(sold["customID"]) == ride && Throws<InvalidDataException>(() => Mall.Parse($"[{{ \"mount\": {ride}, \"exterior\": {ids[0]}, \"price\": 100 }}]"))
+            && Throws<InvalidDataException>(() => Mall.Parse("[{ \"mount\": 1, \"price\": 100 }]")), "Shop: Mounts in der Warenliste");
         string One(string more, int id = 0) => $"{{ \"exterior\": {(id == 0 ? ids[0] : id)}, \"price\": 100{more} }}";
         Expect(new[] { "", "{}", "[null]", $"[{One("")}, {One("")}]", $"[{One("", 99999999)}]", $"[{One(", \"prise\": 1")}]", $"[{One(", \"salePrice\": 100")}]", $"[{One(", \"until\": \"morgen\"")}]", $"[{{ \"exterior\": {ids[0]} }}]" }
             .All(t => Throws<InvalidDataException>(() => Mall.Parse(t))), "Shop: Fehler in der Warenliste werden gemeldet");
@@ -19,7 +22,7 @@ static partial class SelfTest
 
         Directory.CreateDirectory(dir);
         var example = Mall.Load(dir);
-        Expect(Enumerable.Range(1, 3).All(body => new[] { 1, 2, 3, 8, 9, 10 }.All(tab => example.Goods.Any(x => Mall.All[x.Exterior] is var e && e.Tab == tab && (e.Bodies >> body & 1) == 1))) && example.Goods.Count is > 50 and < 400,
+        Expect(Enumerable.Range(1, 3).All(body => new[] { 1, 2, 3, 8, 9, 10 }.All(tab => example.Goods.Any(x => x.Exterior != 0 && Mall.All[x.Exterior] is var e && e.Tab == tab && (e.Bodies >> body & 1) == 1))) && example.Goods.Count(x => x.Mount != 0) == 16 && example.Goods.Count is > 50 and < 400,
             "Shop: das Beispiel füllt jeden Reiter für jede Figur");
         File.WriteAllText(Path.Combine(dir, Mall.FileName), "kaputt");
         Expect(Mall.Load(dir).Goods.Count == 0 && File.ReadAllText(Path.Combine(dir, Mall.FileName)) == "kaputt", "Shop: eine fehlerhafte Liste bleibt liegen, der Server läuft weiter");
@@ -102,7 +105,7 @@ static partial class SelfTest
         buyerPid = (long)(await Get(buyer, 228))[1]!;
 
         await buyer.Send(0xFF, Pickle.Pack(177, 0));
-        var goods = ((LuaTable)(await Get(buyer, 778))[1]!).Hash.Select(kv => (LuaTable)kv.Value!).ToArray();
+        var goods = ((LuaTable)(await Get(buyer, 778))[1]!).Hash.Select(kv => (LuaTable)kv.Value!).Where(g => g["class"] is not 5L).ToArray();
         long Price(LuaTable g) => g["discount_price"] is long and > 0 and var sale ? sale : (long)g["price"]!;
         LuaTable Wish(LuaTable g, long? price = null, long count = 1) => new LuaTable().Set("id", g["id"]).Set("num", count).Set("price", price ?? Price(g)).Set("customID", g["customID"]);
         async Task<long> Order(long pay, long bound, object? gift, params LuaTable[] wishes)

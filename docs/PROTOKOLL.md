@@ -237,6 +237,24 @@ Alles aus `modules/shoppingmall`, `modules/exterior` und `modules/net` gelesen, 
 - Sichtbar wird es über Eigenschaft 222 mit denselben Plätzen, dazu 145 (Kleidung zeigen) und 128 bis 144 (Teil zeigen).
 - Eigenschaft 377 (Sicherheitssperre): ohne Bit 31 verlangt der Client vor dem Kauf eine Prüfung, die es hier nicht gibt. Wir schicken 2147483648: bekannt, keine Sperre gesetzt.
 
+### Mounts
+
+Aus `modules/item/collection`, `modules/traffic/ride`, `addons/SkillBook/Ride` und `combat/default/buff_default` gelesen, **am Client noch nicht geprüft**. Für den Client sind Mounts Sammlungen (Tabelle `collection`, `klass` 8).
+
+| Nummer | Richtung | Bedeutung |
+|---|---|---|
+| 713, 587, 471 | Server → Client | beim Eintritt: Sammlung leeren, Liste aus {Nr, Eintrag}, fertig. Eintrag: `clv` 1, `exp` 0, `count` 1, `stamp` Zeit |
+| 277, 41 | Server → Client | neu freigeschaltet (Nr, Eintrag, Grund), entfernt (Nr, nicht benutzt) |
+| 85 | Client → Server | Sammlung benutzen (Nr): aufsteigen, im Sattel absteigen |
+| 96 | Client → Server | Buff von Hand beenden (Kennung). Die Reittaste schickt es für den Buff des Mounts |
+| 167 → 466 | Client → Server | Favorit an oder aus. Antwort ist Eigenschaft 466, eine Liste von Nummern. Aus ihr wählt die Reittaste zufällig, leer tut sie nichts |
+| 542 | Server → Client | auf ein Modell setzen: Figur, Nummer in `model_binds_client`, Haltung (`action_id`), mit Bewegung, nil. Mit 0 und 0 wieder herunter |
+
+- Aufsteigen schickt nacheinander: Eigenschaften, Buff `ride_buff`, 542, Buff 10105 und bei flugfähigen auf erlaubten Karten 1090064, dann das Tempo. 10105 braucht als eigenen Wert (dritter Eintrag von 567) `{["buff.dwBindID"]=Modell}`.
+- `buff.ride_params`: 1 Modell, 2 Tempo am Boden (Vorgabe 0,8 dazu), 3 Tempo in der Luft (0), 4 Kunststück (1), 5 Ausweichen (0), 6 Spurt (1). Die letzten vier gehen in Eigenschaft 1328 und 479 bis 481.
+- Eigenschaft 984 schaltet das Fliegen frei, 477 verbietet es auf der Karte (`scene.is_ban_fly`). Abheben ist Fähigkeit 1000129, Bewegungen in der Luft 1000115 bis 1000118.
+- Der Gegenstand nennt die Sammlung in `effects.Effect_mount`. Im Shop ist ein Mount eine Ware mit Reiter 5 und der Sammlung als `customID`. Die Nummern überschneiden sich mit denen der Kleidung, deshalb zählt `id` bei Mounts ab 1000000.
+
 ### Gruppen
 
 Gelesen in `modules/team/team` und `modules/msgbox/msgbox`, am Client bestätigt sind 195, 24, 131, 125, 331, 656, 569, 572, 580, 702, 739, 759, 241 (`mem`) und 25. pid ist die Kennung des Charakters.

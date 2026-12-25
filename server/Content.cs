@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    const int Version = 30; // raise it when the exported files change, then they are created again
+    const int Version = 31; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -61,6 +61,7 @@ static class Content
         ["shops"] = 3, ["npcs"] = 3,
         ["player_course_lv"] = 3,
         ["exteriors"] = 4,
+        ["collection"] = 4, ["model_binds_client"] = 2,
         ["submaps"] = 3, ["areas"] = 3,
     };
 
@@ -100,6 +101,7 @@ static class Content
         WriteExteriors(from);
         WriteShops(from); // after the quests, which place the merchants
         WriteAreas(from);
+        WriteMounts(from);
     }
 
     static void WriteAreas(Source from) => Write("areas.json", AreaContent(from.Tables["areas"], from.Tables["submaps"]));
@@ -159,6 +161,25 @@ static class Content
                 x.GetValueOrDefault("exterior_class") is 0L && x.GetValueOrDefault("ui_show") is true);
         })), true);
 
+    /// <summary>Those whose model is missing are left out. What ride_params means is read from OnRideBuffStart in combat/default/buff_default.</summary>
+    static void WriteMounts(Source from)
+    {
+        var mounts = new SortedDictionary<int, Mounts.Mount>();
+        foreach (var x in from.Tables["collection"].Values.OfType<Table>().Where(x => Int(x, "klass") == Mounts.Kind))
+        {
+            var ride = Sub(Sub(from.Tables["buff"], (long)Int(x, "ride_buff")), "ride_params");
+            int bind = (int)Num(ride, 1L);
+            if (bind == 0 || Sub(from.Tables["model_binds_client"], (long)bind) is not { } model) continue;
+            double Or(long n, double other) => ride!.GetValueOrDefault(n) is long or double ? Num(ride, n) : other;
+            var first = Sub(Sub(x, "hierarchy"), 1L);
+            mounts[Int(x, "ID")] = new(Str(first, "name"), Str(first, "icon_id"), Int(first, "quality"), Int(x, "vocation_restriction"), Int(x, "level_restriction"),
+                Ints(Sub(x, "camp_restriction")).Contains(0), x.GetValueOrDefault("ui_show") is true, Int(x, "ride_buff"), bind, Int(model, "action_id"),
+                Or(2, 0.8), Or(3, 0), Int(model, "can_fly") > 0, Or(4, 1) > 0, Or(5, 0) > 0, Or(6, 1) > 0);
+        }
+        Program.Log($"{mounts.Count} Mounts, {mounts.Values.Count(m => m.Flies)} davon fliegen");
+        Write("mounts.json", new { mounts, noFlying = from.Tables["scene"].Where(s => s.Key is long && s.Value is Table m && Int(m, "is_ban_fly") != 0).Select(s => (long)s.Key).Order() }, true);
+    }
+
     static void WriteShops(Source from) => Write("shops.json", new { shops = ShopContent(from.Tables), merchants = from.Merchants });
 
     // Some tables use "2932" as a key, others 2932.
@@ -206,7 +227,8 @@ static class Content
             // "1_816;10#2_101;1": kind_number;count, sometimes followed by how it is bound
             var gives = Str(effects, "Effect_additem").Split('#').Select(g => g.Split(';', '_')).Where(g => g.Length >= 3 && g.Take(3).All(x => int.TryParse(x, out _)))
                 .Select(g => new[] { int.Parse(g[0]) << 24 | int.Parse(g[1]), int.Parse(g[2]) }).ToArray();
-            if (money != 0 || heal != 0 || gives.Length > 0) uses[tid] = new(Int(i, "consume_count"), money, heal, gives);
+            int mount = Sub(t["collection"], (long)(int.TryParse(Str(effects, "Effect_mount"), out int c) ? c : 0)) is { } x && Int(x, "klass") == Mounts.Kind ? c : 0;
+            if (money != 0 || heal != 0 || gives.Length > 0 || mount != 0) uses[tid] = new(Int(i, "consume_count"), money, heal, gives, mount);
         }
         var rewards = new SortedDictionary<int, SortedSet<int>>();
         var drops = new SortedDictionary<int, SortedDictionary<int, SortedSet<int>>>();
