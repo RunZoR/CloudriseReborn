@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Fixed: **Hairstyles in the world.** Characters with certain hairstyles no longer turn into a black bald head once they enter the game.
+  Affected characters do not need to be created again. The server dropped appearance data containing '|' (`World.cs`). Tested with the self-test only, not yet in the game.
 - Improved: **Server log.** It now shows the skills an administrator uses, to find out why the double jump does not work yet.
 - Fixed: **Minimap on multi-level maps.** The minimap now switches to the level you are on, so your arrow should stay in the middle.
   For example on the mountain at the start. Tested with the self-test only, not yet in the game.

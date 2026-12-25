@@ -109,6 +109,9 @@ static partial class SelfTest
         await Step(500);
         Expect(BinaryPrimitives.ReadInt64LittleEndian((await FromA()).AsSpan(55)) == -45 && a.LastType == 14, "Drehen im Stand");
         var newcomer = Bag.From(null, 3);
+        const string Look = "v:5;1:-1371,0;2:65543,255,16777215|196656,51,12618100,0;3:9;6:7";
+        var styled = World.Enter(1, new LuaTable().Set("prop_sys_avatar_feature_face", Look), new Place(3, 0, 0, 0, 0), World.Outfit.From(newcomer));
+        Expect(styled.AsSpan().IndexOf(System.Text.Encoding.ASCII.GetBytes(Look)) >= 0, "Frisur aus mehreren Teilen kommt in der Welt an");
         var entered = World.Enter(1, new LuaTable(), new Place(3, 0, 0, 0, 0), World.Outfit.From(newcomer), newcomer);
         var shown = World.Enter(1, new LuaTable(), new Place(3, 0, 0, 0, 0), World.Outfit.From(newcomer));
         foreach (int gate in new[] { 975, 976, 977, 978 })

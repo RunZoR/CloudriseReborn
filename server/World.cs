@@ -47,7 +47,9 @@ static class World
         p.AddVector(16, (float)at.X, (float)at.Y, (float)at.Z, (float)at.Face); // prop_base_position
         p.Add(105, Int("prop_sys_portrait", 0));
         p.Add(214, Int("prop_sys_avatar_feature", 0));
-        p.Add(215, actor["prop_sys_avatar_feature_face"] is string { Length: <= MostFace } face && face.All(ch => char.IsAsciiDigit(ch) || "v:;,.-".Contains(ch)) ? face : "");
+        // Face, hair and colors as the client's creation wrote them: "v:5;1:…;2:…|…". '|' separates the parts of a hairstyle
+        // (share/face_verification). Without it in this list the others, and the player in the world, saw a black bald head.
+        p.Add(215, actor["prop_sys_avatar_feature_face"] is string { Length: <= MostFace } face && face.All(ch => char.IsAsciiDigit(ch) || "v:;,.-|".Contains(ch)) ? face : "");
         int vocation = (int)Int("prop_base_vocation", 0);
         bool self = bag is not null;
         p.Add(9, outfit.Level); p.Add(10, 1); p.Add(11, 1);   // starting levels from vocation_templ
