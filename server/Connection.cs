@@ -36,6 +36,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public bool InWorld; // false while a map is loading: positions sent then belong to the old map
     readonly HashSet<long> _visible = []; // ids of all actors the client knows, the player included
     public Place Shown = Place.Birth; // what the other players were told last
+    public int Area; // the part of the map the client was last told
     public long ShownAt, LookedAround;
     public readonly System.Collections.Concurrent.ConcurrentQueue<(int Tid, int Level, double Share)> Defeated = []; // enemies whose defeat the quests do not know yet
     public bool Walking;

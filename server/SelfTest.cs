@@ -68,6 +68,7 @@ static partial class SelfTest
             Expect(BinaryPrimitives.ReadUInt16LittleEndian(enter.AsSpan(14)) == (1 | 9 << 12) && enter[16] == 6 && enter[23] == 0, "Name im Eigenschaftsblock");
             Expect((await c.Next()).Length == 8 && c.LastType == 8, "Eintritt abgeschlossen");
             Check();
+            MapParts();
             await Quest(c);
             await Travelling(c, (long)actor["pid"]!);
             await Places(c);

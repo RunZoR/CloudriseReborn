@@ -477,11 +477,13 @@ sealed class Database : IStorage
     public List<string> Names() { lock (_reading) return [.. Rows(_read, "SELECT name FROM characters").Select(r => (string)r[0]!)]; }
     public long LastId() { lock (_reading) return Number(_read, "SELECT coalesce(max(id), 0) FROM characters"); }
 
+    /// <summary>Small and upper case count as the same name, as for the accounts. For files whose owner is not known yet only the usual ways to write it can be tried.</summary>
     public bool HasCharacters(string account)
     {
-        if (_unreadable.Contains(Unnamed(account))) return true;
-        lock (_gate) if (_pending.Values.Concat(_writing.Values).Any(c => c.Whole is not null && c.Account == account)) return true;
-        lock (_reading) return Number(_read, "SELECT count(*) FROM characters WHERE account IN (@0, @1)", account, Unnamed(account)) > 0;
+        string exact = Unnamed(account), small = Unnamed(account.ToLowerInvariant());
+        if (_unreadable.Contains(exact) || _unreadable.Contains(small)) return true;
+        lock (_gate) if (_pending.Values.Concat(_writing.Values).Any(c => c.Whole is not null && string.Equals(c.Account, account, StringComparison.OrdinalIgnoreCase))) return true;
+        lock (_reading) return Number(_read, "SELECT count(*) FROM characters WHERE account = @0 COLLATE NOCASE OR account IN (@1, @2)", account, exact, small) > 0;
     }
 
     public List<LuaTable> Load(string account)

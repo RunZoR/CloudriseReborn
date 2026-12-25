@@ -4,7 +4,15 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
-- New: the shop window of the game has goods again. Every character starts with 2000 shop coins, buys clothes, hair, pendants and weapon looks, keeps them and wears them where others can see it. Quests give a few coins, admins can give more with `!coins`. The coins only exist in the game, there is no real money. If you run a server, you choose goods, prices, limited offers, starting coins and rewards yourself (`data/shop.json`, `data/server.json`) or turn the shop off. Tested with the self-test only, not yet in the real game client. Mounts are not in the shop yet.
+- New: **Shop window.** Spend shop coins on clothes, hairstyles, pendants and weapon looks. Every character starts with 2000 coins.
+  What you buy stays with the character, and others see what you wear. Quests give a few coins, admins can give more with `!coins`. The coins only exist in the game, there is no real money.
+  Hosts choose goods, prices, limited offers and rewards in `data/shop.json` and `data/server.json`, or turn the shop off. Mounts are not in the shop yet.
+  Tested with the self-test only, not yet in the game.
+- Improved: **Server log.** It now shows the skills an administrator uses, to find out why the double jump does not work yet.
+- Fixed: **Minimap on multi-level maps.** The minimap now switches to the level you are on, so your arrow should stay in the middle.
+  For example on the mountain at the start. Tested with the self-test only, not yet in the game.
+- Accounts used on the server's own PC without a password can no longer be claimed by other players, whatever the spelling. Only the host can give them a password. Please update before hosting for others.
+- New: dash (Shift), double jump and triple jump (Space again in the air) for all classes. The server now switches these moves on for your character. Tested with the self-test only, not yet in the game.
 - New: internet mode. Start a server that anyone can join with "Internet eröffnen" in the launcher, `start.cmd -Internet`, or `--internet` on Linux. Login and game are encrypted and passwords are always required. Without this choice the server stays on your own PC. The guide covers ports, firewall, admins, backups and joining: docs/HOSTING.md (English) and docs/HOSTING.de.md (German). Tested with a test player only, not yet with the real game or players from other networks, so start small.
 - New: the server runs on Linux without a window and without the game installed. Tested on Ubuntu 24.04.
 - Characters and accounts are now stored in an SQLite database (`data/players.db`) that you can open and edit yourself, for example with DB Browser for SQLite. Existing characters and accounts are taken over automatically at the first start, the old files stay as a backup. How to edit it safely: docs/DATABASE.md. Tested with the self-test, not yet in the game client.

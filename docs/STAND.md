@@ -39,9 +39,11 @@
 - Anmeldung mit Passwort: `login.ps1` holt das Ticket, der Client meldet sich damit an und bekommt die Serverliste. Ohne gültiges Ticket weist der Server ihn ab,
   der Client meldet „Account authentication has failed. Please try again later.“ (`error auth-failed`). Das Ticket steht nicht in seinem Protokoll. Der Servername aus `data/server.json` steht im Fenstertitel und in der Charakterauswahl, auch mit Umlaut.
 - Regeln beim Laufen, Springen, Kämpfen (Q, E, R) und Ansprechen eines NPC mit einem Verwalterkonto: ein Fehlalarm beim Sprung, behoben, danach nur im Selbsttest geprüft
+- Minimap auf Karten mit Teilkarten (Eigenschaft 227, `server/Areas.cs`): Auf Karte 5 passt sie, vom Projektinhaber am 25.12.2026 gesehen. Andere Karten und die Grenzen zwischen den Teilkarten sind nicht geprüft.
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
+- Ausweichen (Shift oder Richtungstaste zweimal), Doppel- und Dreifachsprung: Der Server setzt die Schalter 975 bis 978 der eigenen Figur auf 1. Vorher ging im Spiel weder Shift noch der zweite Sprung (vom Projektinhaber probiert). Dass es an den Schaltern lag, ist aus den Skripten gelesen. Im Original werden sie vermutlich erst im Lauf der ersten Quests freigeschaltet, hier sind sie von Anfang an an. Am Client: Ausweichen geht, der Doppelsprung noch nicht. Ursache offen. Zum Eingrenzen steht jede Fähigkeit eines Verwalters als „← Fähigkeit …“ in `server.log`. Aus den Skripten: Der zweite Sprung kommt nur, wenn `prop_move_space_state` in der Luft 3 ist und `prop_move_jump_lv` 1, beides setzt der Client selbst. Ob man damit den Höhenunterschied von rund 100 Metern zu NPC 5597 schafft, ist offen und eher nicht zu erwarten.
 - Startfenster mit Passwort, LAN, Beitreten und „Nur den Server starten“: Eingaben (`launcher.ps1 -Selbsttest`), Fehlermeldungen und das Anlegen eines Kontos sind einzeln geprüft, nie mit Server und Spiel gespielt.
 - Der Server bestimmt die Betriebsart. `--start-info` meldet die geplanten Einstellungen, `--status` den tatsächlich laufenden Server zum Datenordner. Der Starter übernimmt lokale Anmeldung, Passwortpflicht oder LAN und die Ports daraus. Im Selbsttest sind die Statusabfrage, die Sperre gegen einen zweiten Server und das Ende der Anzeige geprüft. Ein Wechsel der Betriebsart braucht weiter einen Neustart.
 - Verwalterbefehle im Chat (`Game.Commands.cs`, Liste in `docs/COMMANDS.md`): Stufe, Gegenstände, Silber, Heilen, Teleport, Holen, Ansage, Kicken, Sperren. Die Rolle wird bei jedem Befehl neu geprüft. Ob der echte Client die Antworten (Umgebungschat, Kanal 0) und die Ansage (Weltchat, Kanal 5) gut anzeigt, ist offen. `!level`, `!item`, `!map`, `!npc`, `!buff` gab es schon und sind am Client benutzt worden. Gesperrt wird das Konto (Tabelle `accounts`), nicht die Person.
@@ -71,6 +73,7 @@
 - Shopfenster und Kleiderschrank (`Mall.cs`, `Game.Mall.cs`, Waren in `data/shop.json`): Waren mit Reiter, Startseite, Angebotspreis und Zeitraum, Startguthaben 2000 je Figur, geprüfter Kauf, anziehen und ausziehen, für andere sichtbar,
   nach erneuter Anmeldung noch da, `!coins`, Münzen für Quests und auf Wunsch für Gegner. Datenbank auf Version 2 erweitert. **Alles nur gelesen, nichts davon am Client gesehen.** Dort zuerst prüfen: öffnet sich das Fenster ohne Sicherheitsabfrage
   (Eigenschaft 377), stimmen Bilder und Namen, läuft der Kauf durch, zieht der Client das Stück an, sieht ein zweiter Client es, stimmt die Frisur auf dem Kopf (Eigenschaften 109 und 128).
+- Das Konto `local` und jeder Name mit vorhandenen Charakteren lassen sich nicht über das Netz anlegen, egal wie sie geschrieben sind. Ein Passwort bekommen sie nur am Server (`--create-admin`, `--set-password`, Start mit `-Internet`, `-Lan` oder `-Konten`).
 - Grenzen für Datenmenge und Verbindungen, Störversuche mit zufälligen Bytes, absturzsicheres Speichern
 - Gruppen: ablehnen, Bitte um Aufnahme (557) mit Annahme, Ablehnung und Prüfung ungültiger Antworten, entfernen, auflösen, Einstellungen, Plätze, Bereitschaft, Standorte auf der Karte, abgemeldete Mitglieder und geteilte Belohnung.
 - Tasche: Verschieben, Stapeln, Teilen, Wegwerfen, Sets umbenennen. Beute von Gegnern.
@@ -95,6 +98,7 @@
 
 ## Geraten
 
+- Welche Teilkarte gilt: das kleinste Rechteck eines Kartenbilds, in dem die Figur steht (nur x und y, ohne Höhe). Wo sich Bilder überlappen, kann die falsche erscheinen.
 - Sichtweite in drei Dimensionen, Einblenden bis einschließlich 100 Meter, Ausblenden über 120 Meter. Dazwischen bleibt der bisherige Zustand bestehen.
 - Grenzen der Regeln: höchstens 20 Meter je Sekunde und 60 Meter auf einmal, Gespräch bis 15 Meter, 6 Fähigkeiten je Sekunde, Hilfe für andere bis 50 Meter
 - Gruppen: höchstens 40 Mitglieder, jedes darf einladen, Einladungen gelten 60 Sekunden. Eine Gruppe ohne angemeldete Mitglieder endet nach 10 Minuten, eine mit nur einem Mitglied sofort.

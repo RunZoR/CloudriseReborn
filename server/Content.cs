@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    const int Version = 29; // raise it when the exported files change, then they are created again
+    const int Version = 30; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -61,6 +61,7 @@ static class Content
         ["shops"] = 3, ["npcs"] = 3,
         ["player_course_lv"] = 3,
         ["exteriors"] = 4,
+        ["submaps"] = 3, ["areas"] = 3,
     };
 
     /// <summary>What the files are made from. Each file has its own method below, a new one also gets a line in <see cref="Export"/>.</summary>
@@ -98,6 +99,33 @@ static class Content
         WriteLevels(from);
         WriteExteriors(from);
         WriteShops(from); // after the quests, which place the merchants
+        WriteAreas(from);
+    }
+
+    static void WriteAreas(Source from) => Write("areas.json", AreaContent(from.Tables["areas"], from.Tables["submaps"]));
+
+    /// <summary>
+    /// The parts of a map that have their own picture on the minimap: the area number the client knows them by and the rectangle
+    /// of the picture. The picture's name carries it: "g10_left_top_width_height", top is the largest y.
+    /// </summary>
+    static SortedDictionary<int, Areas.Part[]> AreaContent(Table areas, Table submaps)
+    {
+        var numbers = new Dictionary<(int, int), int>(); // (map, submap) to area
+        foreach (var (k, v) in areas.OrderBy(a => a.Key is long n ? n : 0))
+            if (k is long key && v is Table a) numbers.TryAdd((Int(a, "map_id"), Int(a, "submap_id")), (int)(key & 0xFFF));
+        var parts = new Dictionary<int, List<Areas.Part>>();
+        foreach (var s in submaps.Values.OfType<Table>())
+        {
+            int map = Int(s, "map_id"), sub = Int(s, "submap_id");
+            var name = Str(s, "mapResoure").Split('_');
+            if (sub == 0 || s.GetValueOrDefault("isShow") is not true || name.Length != 5 || !numbers.TryGetValue((map, sub), out int area)) continue;
+            var at = name[1..].Select(n => double.TryParse(n, System.Globalization.CultureInfo.InvariantCulture, out double d) ? d : double.NaN).ToArray();
+            if (at.Any(double.IsNaN)) continue;
+            if (!parts.TryGetValue(map, out var list)) parts[map] = list = [];
+            list.Add(new(area, at[0], at[1], at[2], at[3]));
+        }
+        Program.Log($"{parts.Values.Sum(p => p.Count)} Teilkarten auf {parts.Count} Karten");
+        return new(parts.ToDictionary(p => p.Key, p => p.Value.OrderBy(x => x.Width * x.Height).ToArray()));
     }
 
     static void WriteTravel(Source from)

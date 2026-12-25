@@ -27,6 +27,11 @@ static partial class SelfTest
             AccountRoles(Path.Combine(dir, "roles"));
             await AccountFile(Path.Combine(dir, "account-file"));
             var accounts = new Accounts(dir);
+            using (var db = new Database(dir)) // somebody played here without a password before
+            {
+                db.Add("Besitzer", new LuaTable().Set("prop_base_name", "Zuerst da").Set("prop_base_vocation", 1L).Set("pid", 990001L).Set("slot", 1L));
+                Expect(db.Flush(TimeSpan.FromSeconds(5)), "Charakter ohne Passwortkonto gespeichert");
+            }
             var game = new Game(dir, accounts);
             using var certificate = LoginServer.Certificate(dir);
             TcpListener listener = new(IPAddress.Loopback, 0), logins = new(IPAddress.Loopback, 0);
@@ -272,6 +277,10 @@ static partial class SelfTest
         Expect(answer == "ok" && Id(await p.Next()) == 414, "mit dem Ticket ins Spiel");
         tcp.Dispose();
         Expect(accounts.Find("gast") is { Admin: false }, "wer sich selbst anlegt, ist kein Verwalter");
+        // The names are known from the public code: nobody may take the owner's account from outside, not even before it has characters.
+        Expect(Why(await Do("register", "besitzer", "Pässwört 1")) == "taken" && Why(await Do("register", "Local", "Pässwört 1")) == "taken" && Why(await Do("login", "local", "Pässwört 1")) == "wrong"
+            && accounts.Find("local") is null && accounts.Find("Besitzer") is null, "Konten des Besitzers kann von außen niemand beanspruchen");
+        Expect(accounts.CreateAdmin("local", "Pässwört 3") && accounts.CreateAdmin("Besitzer", "Pässwört 3") && accounts.Find("Besitzer") is { Admin: true }, "am Server selbst geht es");
         Expect(Why(await Do("register", "gast", "Pässwört 2")) == "taken" && Why(await Do("login", "Gast", "Pässwört 2")) == "wrong" && Why(await Do("login", "Fremd", "Pässwört 1")) == "wrong", "falsches Passwort und fremde Namen abgelehnt");
         Expect((await Do("login", "Gast", "Pässwört 1"))?.GetProperty("ok").GetBoolean() == true, "das richtige geht");
         Expect(Why(await Ask("{}")) == "invalid" && await Ask("kein JSON") is null && await Ask(new string('x', 5000)) is null, "Unsinn an der Anmeldung schadet nicht");

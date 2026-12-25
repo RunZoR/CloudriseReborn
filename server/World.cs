@@ -30,7 +30,7 @@ static class World
     public sealed record Outfit(int Level, LuaTable Worn, Stats Stats, bool Head = false)
     {
         /// <summary>Clothes from the shop stand next to the equipment in the same table, from slot 24 on. Where there are some the client shows them instead.</summary>
-        public static Outfit From(Bag bag, Mall.State? mall)
+        public static Outfit From(Bag bag, Mall.State? mall = null)
         {
             var worn = bag.Shown();
             foreach (var (slot, id) in mall?.Worn ?? []) worn.Set((long)slot, id);
@@ -86,11 +86,15 @@ static class World
         outfit.Stats.Add(p, self); p.Add(300, 1.0);
         (resources ?? new(vocation, false)).Add(p);
         p.Add(1325, 100);                                  // prop_move_speed in percent: the client code compares it with 100, buffs reset it to 100
+        if (team != 0) p.Add(102, team);                   // prop_sys_team_id. Without it the client drops its group on every new map
+        // prop_switch_jump, _dodge, _double_jump, _triple_jump: the client refuses a movement skill while its switch is not above 0.
+        // Last in the block: if the client refused one of them, nothing else would be lost.
+        if (self) for (int move = 975; move <= 978; move++) p.Add(move, 1);
+        if (self) p.Add(227, Areas.At(at.Map, at.X, at.Y));  // which part of the map the minimap shows
         for (int show = 114; show <= 125; show++) { p.Add(show, true); p.Add(show + 19, true); } // pendants, cloak, robe, footprint
         p.Add(145, true);                                  // prop_sys_show_exterior
         // prop_sys_security_lock_status: known, and no lock is set. Without it the shop asks for a verification that does not exist here.
         if (self) p.Add(377, 2147483648.0);
-        if (team != 0) p.Add(102, team);                   // prop_sys_team_id. Without it the client drops its group on every new map
 
         return Frame(pid, 1, 0, p);
     }
@@ -225,6 +229,9 @@ static class World
     public static byte[] Experience(long id, Bag bag) { var p = new Props(); p.Add(353, bag.Exp); return Update(id, p); }
     public static byte[] SetNames(long id, Bag bag) { var p = new Props(); p.Add(416, bag.SetNames()); return Update(id, p); }
     public static byte[] Purse(long id, long money) { var p = new Props(); p.Add(369, money); return Update(id, p); }
+
+    /// <summary>The part of the map a player is in, see <see cref="Areas"/>.</summary>
+    public static byte[] Area(long id, int area) { var p = new Props(); p.Add(227, area); return Update(id, p); }
 
     /// <summary>The group of a player, 0 for none.</summary>
     public static byte[] Team(long id, long team) { var p = new Props(); p.Add(102, team); return Update(id, p); }

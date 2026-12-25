@@ -47,7 +47,7 @@ Funktionen, auch Housing. Der Projektinhaber schreibt Deutsch, Antworten bitte a
 Aufbau von `server/`: `Program` (Start, ohne Schalter nur 127.0.0.1), `Connection` (Verschlüsselung, Kompression,
 Rahmen), `Config` (Einstellungen), `Accounts` (Konten, Tickets), `LoginServer` (Anmeldung über TLS), `Limits` (Mengen je Zeit und Adresse), `Storage` (was das Spiel vom Speicher braucht), `Database` (dasselbe mit SQLite), `OldSaves` (übernimmt die Dateien von früher), `SafeFile` (absturzsichere Dateien, Sicherungen), `Game.Rules` (was der Server dem Client nicht glaubt), `Crypto`, `Oodle`, `Pickle` (Datenformat), `Game` (Verteilung der Nachrichten, Speichern; je Thema eine Datei `Game.<Thema>.cs`),
 `World` (Eintritt in die Welt, Eigenschaften, Bewegung), `Bot` (Testspieler ohne Fenster), `ClientFolder` (Spielordner finden), `ClientTables` (Archiv und Tabellen des
-Clients lesen), `Lzma`, `Ground` (begehbare Punkte einer Karte), `Content` (Spieldaten daraus erzeugen), `Travel` (Karten und Reisepunkte), `Quests`, `Combat` (Fähigkeiten und Ausrüstung aus den Daten), `Cooldowns` (Abklingzeiten), `Resources` (Qi und Klassenpunkte), `Buffs` (Wirkungen auf Zeit), `Fight` (Treffer, Tod und Verhalten der Gegner), `Items` (Tasche, Ausrüstung, Geld, Belohnungen), `Equips` (Werte der Ausrüstung, Attribute), `Levels` (Erfahrung und Stufen), `Shops` (Läden), `Mall` (Shopfenster mit Shop-Münzen und Kleiderschrank, Waren in `data/shop.json`), `Teams` (Gruppen), `Trades` (Handel), `SelfTest` (Ablauf; die Schritte je Thema in `SelfTest.<Thema>.cs`).
+Clients lesen), `Lzma`, `Ground` (begehbare Punkte einer Karte), `Content` (Spieldaten daraus erzeugen), `Travel` (Karten und Reisepunkte), `Areas` (Teilkarten für die Minimap), `Quests`, `Combat` (Fähigkeiten und Ausrüstung aus den Daten), `Cooldowns` (Abklingzeiten), `Resources` (Qi und Klassenpunkte), `Buffs` (Wirkungen auf Zeit), `Fight` (Treffer, Tod und Verhalten der Gegner), `Items` (Tasche, Ausrüstung, Geld, Belohnungen), `Equips` (Werte der Ausrüstung, Attribute), `Levels` (Erfahrung und Stufen), `Shops` (Läden), `Mall` (Shopfenster mit Shop-Münzen und Kleiderschrank, Waren in `data/shop.json`), `Teams` (Gruppen), `Trades` (Handel), `SelfTest` (Ablauf; die Schritte je Thema in `SelfTest.<Thema>.cs`).
 
 ## Befehle
 
@@ -93,6 +93,15 @@ Bei jedem Push auf `main` postet GitHub die neuen Einträge aus `CHANGELOG.md` a
 **Neue Einträge in `CHANGELOG.md` immer auf Englisch**, weil alles in Discord englisch ist (ältere bleiben deutsch). Kurz und verständlich schreiben, ohne Geheimnisse, Adressen oder persönliche Angaben. Bot-Token und Webhook-Adresse kommen
 nie ins Repository, in den Chat oder in Ausgaben: Der Token liegt in `data/discord-token.txt`, die Adresse als Secret
 `DISCORD_CHANGELOG_WEBHOOK` bei GitHub.
+
+**Format jedes neuen Eintrags:** erste Zeile `- New:`, `- Improved:` oder `- Fixed:`, dann ein fetter Kurztitel und höchstens ein einfacher Satz
+für Spieler. Nur diese erste Zeile wird gepostet, ohne Dateinamen, Klassennamen, Commit-Kennungen oder Prüfhinweise. Einzelheiten stehen
+eingerückt darunter. Ältere Einträge nicht umformulieren, sonst werden sie noch einmal gepostet.
+
+```markdown
+- New: **Double jump.** Press Space again in the air to jump higher.
+  All classes. The server switches the move on in `World.cs`. Tested with the self-test only.
+```
 
 ## Git
 

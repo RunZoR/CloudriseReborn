@@ -68,7 +68,7 @@ sealed partial class Game
     /// <summary>Who logs in with this ticket. Null if nobody may.</summary>
     public (string Account, bool Admin)? Admit(string ticket, string account, System.Net.IPAddress from)
     {
-        if (accounts is null) return System.Net.IPAddress.IsLoopback(from) ? (account.Length == 0 ? "local" : account, true) : null; // never for another computer, whatever the settings say
+        if (accounts is null) return System.Net.IPAddress.IsLoopback(from) ? (account.Length == 0 ? Accounts.OwnerName : account, true) : null; // never for another computer, whatever the settings say
         return accounts.Redeem(ticket, account, from) is { } e ? (e.Name, e.Admin) : null;
     }
 
