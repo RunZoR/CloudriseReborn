@@ -64,7 +64,7 @@ static class SafeFile
     public static void BackUp(string data)
     {
         bool database = File.Exists(Path.Combine(data, Database.FileName)); // the files from before are in it
-        string[] files = Directory.Exists(data) ? [.. database ? [] : Directory.GetFiles(data, "actors_*.bin"), .. Directory.GetFiles(data, Accounts.FileName)] : [];
+        string[] files = Directory.Exists(data) ? database ? [] : [.. Directory.GetFiles(data, "actors_*.bin"), .. Directory.GetFiles(data, Accounts.OldFileName)] : [];
         if (files.Length == 0 && !database) return;
         var all = Path.Combine(data, "backup");
         var here = Path.Combine(all, DateTime.Now.ToString(Stamp));

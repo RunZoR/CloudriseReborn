@@ -34,19 +34,22 @@ static class Pickle
     static readonly UTF8Encoding Utf8 = new(false, false);
     const int MostPacked = 0x1000000; // a table may contain another one many times, so a small message can become huge
 
-    public static byte[] Pack(params object?[] values)
+    public static byte[] Pack(params object?[] values) => PackUpTo(MostPacked, values);
+
+    /// <summary>Stops as soon as it gets longer than this.</summary>
+    public static byte[] PackUpTo(int most, params object?[] values)
     {
         if (values.Length > 0x7E) throw new ArgumentException("too many values");
         var ms = new MemoryStream();
         ms.WriteByte((byte)values.Length);
-        foreach (var v in values) Write(ms, v, 0);
-        return ms.ToArray();
+        foreach (var v in values) Write(ms, v, 0, most);
+        return ms.Length <= most ? ms.ToArray() : throw new InvalidDataException("too much data");
     }
 
-    static void Write(Stream s, object? v, int depth)
+    static void Write(Stream s, object? v, int depth, int most)
     {
         if (depth > 0x20) throw new InvalidDataException("table too deep"); // same limit as the client
-        if (s.Length > MostPacked) throw new InvalidDataException("too much data");
+        if (s.Length > most) throw new InvalidDataException("too much data");
         Span<byte> b = stackalloc byte[9];
         switch (v)
         {
@@ -66,12 +69,12 @@ static class Pickle
             case LText l: s.WriteByte(13); WriteBytes(s, "LString"u8.ToArray()); WriteBytes(s, Utf8.GetBytes(l.Code)); break;
             case LuaTable t:
                 b[0] = 11; BinaryPrimitives.WriteInt32LittleEndian(b[1..], t.Array.Count); s.Write(b[..5]);
-                foreach (var item in t.Array) Write(s, item, depth + 1);
+                foreach (var item in t.Array) Write(s, item, depth + 1, most);
                 foreach (var (k, val) in t.Hash)
                 {
                     if (val is null) continue;
-                    Write(s, k, depth + 1);
-                    Write(s, val, depth + 1);
+                    Write(s, k, depth + 1, most);
+                    Write(s, val, depth + 1, most);
                 }
                 s.WriteByte(0);
                 break;

@@ -13,7 +13,9 @@ static class OldSaves
             .Where(f => !db.IsImported(Path.GetFileName(f))).OrderBy(File.GetCreationTimeUtc).ToArray();
         if (files.Length == 0) return;
         // The file only says whose it is by a hash. Whoever is not known here gets the characters when logging in.
-        var owners = new Accounts(dir).List().Select(a => a.Name).Append("local").DistinctBy(Database.Unnamed).ToDictionary(Database.Unnamed);
+        string[] known = [];
+        try { known = [.. new Accounts(dir).List().Select(a => a.Name)]; } catch (InvalidDataException e) { Program.Log("ACHTUNG: " + e.Message); }
+        var owners = known.Append("local").DistinctBy(Database.Unnamed).ToDictionary(Database.Unnamed);
         var all = new List<(string File, string Owner, List<LuaTable> Actors)>();
         foreach (var f in files)
         {

@@ -7,7 +7,7 @@ using Microsoft.Data.Sqlite;
 namespace CloudriseReborn;
 
 /// <summary>
-/// The characters in an SQLite file, in tables that people can read and change with a program such as DB Browser for SQLite (docs/DATABASE.md).
+/// The characters in an SQLite file, next to the accounts (see <see cref="Accounts"/>), in tables that people can read and change with a program such as DB Browser for SQLite (docs/DATABASE.md).
 /// One thread writes. The game only leaves the changes here and never waits for the disk. Changes of the same character that come
 /// before the next writing replace each other, and each writing is one transaction: after a crash the file is as it was after one of them.
 /// </summary>
@@ -25,6 +25,15 @@ sealed class Database : IStorage
     static readonly string[] Steps = [First];
 
     const string First = """
+        CREATE TABLE accounts (
+            name            TEXT    NOT NULL COLLATE NOCASE PRIMARY KEY CHECK (length(name) BETWEEN 2 AND 32),
+            role            TEXT    NOT NULL DEFAULT 'player' CHECK (role IN ('player', 'admin')),
+            banned          INTEGER NOT NULL DEFAULT 0 CHECK (banned IN (0, 1)),
+            created_at      TEXT    NOT NULL,
+            password_salt   TEXT    NOT NULL,
+            password_hash   TEXT    NOT NULL,
+            password_rounds INTEGER NOT NULL CHECK (password_rounds > 0)
+        ) STRICT;
         CREATE TABLE characters (
             id            INTEGER PRIMARY KEY,
             account       TEXT    NOT NULL,
@@ -97,12 +106,9 @@ sealed class Database : IStorage
     public Database(string dir)
     {
         _dir = Path.GetFullPath(dir);
-        Prepare(_dir);
-        _write = Open(PathIn(_dir));
+        _write = Ready(_dir, true);
         try
         {
-            Do(_write, "PRAGMA journal_mode = WAL");
-            Upgrade(_write, _dir, Steps);
             // Another program may have deleted a character without what belongs to it. The next one with this id must not get that.
             foreach (var table in Children) Do(_write, $"DELETE FROM {table} WHERE character_id NOT IN (SELECT id FROM characters)");
             _read = Open(PathIn(_dir));
@@ -110,6 +116,39 @@ sealed class Database : IStorage
         catch { _write.Dispose(); throw; }
         _writer = new Thread(WriteAll) { IsBackground = true, Name = "Datenbank" };
         _writer.Start();
+    }
+
+    /// <summary>Opens the database with the tables of today, whatever state it was in. Commands on the console may do this at the same time as the server.</summary>
+    public static SqliteConnection Ready(string dir, bool isServer = false)
+    {
+        using var alone = Alone(dir);
+        Prepare(dir, isServer);
+        var c = Open(PathIn(dir));
+        try
+        {
+            Do(c, "PRAGMA journal_mode = WAL");
+            Upgrade(c, dir, Steps);
+            return c;
+        }
+        catch { c.Dispose(); throw; }
+    }
+
+    /// <summary>Whether there is a database, or a copy from which it comes back.</summary>
+    public static bool Exists(string dir) => File.Exists(PathIn(dir)) || Copies(dir).Length > 0;
+    static string[] Copies(string dir) => Directory.Exists(BackupIn(dir)) ? Directory.GetFiles(BackupIn(dir), FileName, SearchOption.AllDirectories) : [];
+
+    // Keep this file in place: deleting it would let two processes lock different files.
+    static FileStream Alone(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        long start = Environment.TickCount64;
+        while (true)
+            try { return new FileStream(Path.Combine(dir, "players.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+            catch (IOException e) when ((e.HResult & 0xFFFF) is 11 or 32 or 33)
+            {
+                if (Environment.TickCount64 - start >= 30_000) throw new IOException("Die Datenbank ist belegt.", e);
+                Thread.Sleep(20);
+            }
     }
 
     /// <summary>Every step is done completely or not at all.</summary>
@@ -170,21 +209,21 @@ sealed class Database : IStorage
 
     /// <summary>
     /// Puts the newest good copy in the place of a damaged or missing file. Throws <see cref="InvalidDataException"/> if the file is damaged and
-    /// there is no copy, and then changes nothing.
+    /// there is no copy, and then changes nothing. A command on the console must not do this under a running server.
     /// </summary>
-    public static void Prepare(string dir)
+    public static void Prepare(string dir, bool isServer)
     {
         Directory.CreateDirectory(dir);
         var file = PathIn(dir);
         var state = Examine(file);
         if (state == Condition.Good) return;
-        var copies = Directory.Exists(BackupIn(dir)) ? Directory.GetFiles(BackupIn(dir), FileName, SearchOption.AllDirectories) : [];
-        var copy = copies.OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault(f => Examine(f) == Condition.Good);
+        var copy = Copies(dir).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault(f => Examine(f) == Condition.Good);
         if (copy is null)
         {
             if (state == Condition.Damaged) throw new InvalidDataException($"{FileName} ist beschädigt und es gibt keine lesbare Sicherung. Die Datei bleibt unverändert");
             return;
         }
+        using var claim = isServer ? null : ServerStatus.Claim(dir);
         Program.Log($"ACHTUNG: {FileName} {(state == Condition.Damaged ? "ist beschädigt" : "fehlt")}, die Sicherung vom {File.GetLastWriteTime(copy):dd.MM.yyyy HH:mm} wird benutzt");
         var stamp = $".defekt-{DateTime.Now:yyyyMMdd-HHmmss-fff}";
         foreach (var end in new[] { "", "-wal", "-shm" }) if (File.Exists(file + end)) File.Move(file + end, file + stamp + end);
@@ -354,7 +393,8 @@ sealed class Database : IStorage
         t.Commit();
     }
 
-    static string Now => DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+    public static string Now => DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+    const int Uncounted = Levels.First - 1; // the table has the level the player sees, from 1
     static readonly string[] OwnColumn = ["pid", "slot", "prop_base_name", "prop_base_vocation", "prop_base_lv"];
 
     void Write(long pid, Change c)
@@ -381,7 +421,7 @@ sealed class Database : IStorage
                 .Concat(List(q["active"]).OfType<LuaTable>().Select(a => new object?[] { N(a.Array[0]), N(a.Array[1]) == 4 ? "ready" : "accepted", a.Array.Count > 2 ? N(a.Array[2]) : 0L }))
                 .DistinctBy(r => r[0]));
         if (c.Items is not { } b) return;
-        Do(_write, "UPDATE characters SET money = @1, level = @2, experience = @3, equipment_set = @4 WHERE id = @0", pid, Math.Max(0, N(b["money"])), Math.Max(1, N(b["level"])), Math.Max(0, N(b["exp"])), N(b["set"]));
+        Do(_write, "UPDATE characters SET money = @1, level = @2, experience = @3, equipment_set = @4 WHERE id = @0", pid, Math.Max(0, N(b["money"])), Math.Max(1, N(b["level"]) - Uncounted), Math.Max(0, N(b["exp"])), N(b["set"]));
         Sync("character_equipment_sets", pid, ["number"], ["name", "short_name"], List(b["sets"]).OfType<LuaTable>().Select((s, i) => new[] { i + 1L, s.Array[0], s.Array[1] }));
         Sync("character_waiting_items", pid, ["position"], ["item_id", "count"], List(b["waiting"]).OfType<LuaTable>().Where(s => N(s.Array[1]) > 0).Select((s, i) => new object?[] { i + 1L, N(s.Array[0]), N(s.Array[1]) }));
         Sync("character_items", pid, ["place", "slot"], ["uid", "item_id", "count", "bound", "basic_values", "random_values"], List(b["items"]).OfType<LuaTable>().Where(i => N(i.Array[4]) > 0).Select(i =>
@@ -469,7 +509,8 @@ sealed class Database : IStorage
         var actor = new LuaTable().Set("prop_base_name", r[3]).Set("prop_base_vocation", r[4]);
         foreach (var p in Of("name, value", "character_properties")) if (!OwnColumn.Contains(p[0])) actor.Set(p[0]!, Rich(p[1]));
         actor.Set("pid", pid).Set("slot", r[2]);
-        ShowLevel(actor, (long)r[5]!);
+        long level = (long)r[5]! + Uncounted;
+        ShowLevel(actor, level);
         var quests = Of("quest_id, status, goals_reached", "character_quests");
         var items = Of("place, slot, uid, item_id, count, bound, basic_values, random_values", "character_items").Select(i =>
         {
@@ -481,7 +522,7 @@ sealed class Database : IStorage
             .Set(IStorage.QuestKey, new LuaTable()
                 .Set("done", new LuaTable([.. quests.Where(q => q[1] is "done").Select(q => q[0])]))
                 .Set("active", new LuaTable([.. quests.Where(q => q[1] is not "done").Select(q => (object?)new LuaTable(q[0], q[1] is "ready" ? 4L : 3L, q[2]))])))
-            .Set(IStorage.ItemKey, new LuaTable().Set("money", r[7]).Set("level", r[5]).Set("exp", r[6]).Set("set", r[13])
+            .Set(IStorage.ItemKey, new LuaTable().Set("money", r[7]).Set("level", level).Set("exp", r[6]).Set("set", r[13])
                 .Set("sets", new LuaTable([.. Of("number, name, short_name", "character_equipment_sets").Select(s => (object?)new LuaTable(s[1], s[2]))]))
                 .Set("items", new LuaTable([.. items]))
                 .Set("waiting", new LuaTable([.. Of("position, item_id, count", "character_waiting_items").Select(w => (object?)new LuaTable(w[1], w[2]))])));
@@ -528,6 +569,8 @@ sealed class Database : IStorage
         catch (JsonException e) { Program.Log("ACHTUNG: Werte eines Gegenstands in der Datenbank sind nicht lesbar: " + e.Message); return new(); }
     }
 
+    // ---- for whoever works with the file, all SQL is here and in Accounts ----
+
     static SqliteCommand Command(SqliteConnection c, string sql, object?[] values)
     {
         var command = c.CreateCommand();
@@ -541,9 +584,9 @@ sealed class Database : IStorage
         }
         return command;
     }
-    static int Do(SqliteConnection c, string sql, params object?[] values) { using var command = Command(c, sql, values); return command.ExecuteNonQuery(); }
-    static long Number(SqliteConnection c, string sql, params object?[] values) { using var command = Command(c, sql, values); return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture); }
-    static List<object?[]> Rows(SqliteConnection c, string sql, params object?[] values)
+    public static int Do(SqliteConnection c, string sql, params object?[] values) { using var command = Command(c, sql, values); return command.ExecuteNonQuery(); }
+    public static long Number(SqliteConnection c, string sql, params object?[] values) { using var command = Command(c, sql, values); return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture); }
+    public static List<object?[]> Rows(SqliteConnection c, string sql, params object?[] values)
     {
         using var command = Command(c, sql, values);
         using var r = command.ExecuteReader();

@@ -23,6 +23,23 @@ static partial class SelfTest
         command.ExecuteNonQuery();
     }
 
+    /// <summary>accounts.json from before the database, here damaged with a good copy next to it.</summary>
+    static void OldAccounts(string dir)
+    {
+        const string text = """{"chef":{"Name":"Chef","Salt":"AAAA","Hash":"AAAA","Rounds":5,"Admin":true,"Created":"2025-12-01T10:00:00.5Z"},"gast":{"Name":"Gast","Salt":"AAAA","Hash":"AAAA","Rounds":5,"Admin":false,"Created":"2025-12-02T10:00:00Z","Banned":true}}""";
+        Directory.CreateDirectory(dir);
+        var file = Path.Combine(dir, Accounts.OldFileName);
+        File.WriteAllBytes(file, new byte[4]);
+        File.WriteAllText(file + ".bak", text);
+        var a = new Accounts(dir);
+        Expect(a.Find("CHEF") is { Name: "Chef", Admin: true, Banned: false, Rounds: 5 } chef && chef.Created == new DateTime(2025, 12, 1, 10, 0, 0, 500, DateTimeKind.Utc)
+            && a.Find("gast") is { Admin: false, Banned: true } && File.ReadAllText(file) == text, "alte Konten kommen mit Rolle und Sperre in die Datenbank, notfalls aus der Sicherung");
+        a.SetPassword("Neu", "ein gutes Wort", false);
+        Outside(dir, "UPDATE accounts SET role = 'admin' WHERE name = 'neu'; DELETE FROM accounts WHERE name = 'gast'");
+        a = new Accounts(dir);
+        Expect(a.Find("Neu") is { Admin: true } && a.Find("Gast") is null && a.List().Length == 2, "von Hand geänderte Rollen gelten, gelöschte Konten kommen nicht aus der alten Datei zurück");
+    }
+
     static void Databases(string dir)
     {
         Directory.CreateDirectory(dir);
@@ -32,7 +49,7 @@ static partial class SelfTest
 
         // The files of today and of earlier versions
         var bag = Bag.From(null, 1);
-        bag.SetLevel(20);
+        bag.SetLevel(56);
         bag.Pay(1234);
         bag.Give(Items.Extension, 1);
         bag.NameSet(2, "Für den Boss", "B");
@@ -42,7 +59,7 @@ static partial class SelfTest
         quests.Active[some[2]] = 3;
         quests.Got[some[2]] = 1;
         quests.Active[some[3]] = 4;
-        var full = Actor("Alt", 1001).Set("prop_base_lv", 20L).Set(IStorage.QuestKey, quests.Save()).Set(IStorage.ItemKey, bag.Save()).Set(IStorage.PlaceKey, new Place(5, 1.5, -2, 3, 90).Save());
+        var full = Actor("Alt", 1001).Set("prop_base_lv", 56L).Set(IStorage.QuestKey, quests.Save()).Set(IStorage.ItemKey, bag.Save()).Set(IStorage.PlaceKey, new Place(5, 1.5, -2, 3, 90).Save());
         var early = Actor("Früh", 1001).Set(IStorage.QuestKey, new LuaTable().Set("done", new LuaTable([.. Quests.All.Keys.Take(40).Select(q => (object?)(long)q)])));
         SafeFile.Write(Old("local"), Pickle.Pack(new LuaTable(full)));
         File.SetCreationTimeUtc(Old("local"), DateTime.UtcNow.AddHours(-1));
@@ -53,10 +70,12 @@ static partial class SelfTest
         using (var db = new Database(dir))
         {
             OldSaves.Import(dir, db);
-            Expect(Canon(db.Load("local").Single()) == Canon(full), "Datenbank: alter Charakter kommt vollständig an");
+            var (came, was) = (Canon(db.Load("local").Single()), Canon(full));
+            if (came != was) Console.WriteLine($"  war {was}\n  ist {came}");
+            Expect(came == was, "Datenbank: alter Charakter kommt vollständig an");
             Expect(before.All(f => File.ReadAllBytes(f.Key).AsSpan().SequenceEqual(f.Value)), "die alten Dateien bleiben unverändert");
             var guest = db.Load("Gast").Single();
-            Expect((long)guest["pid"]! == 1002 && (long)((LuaTable)guest[IStorage.ItemKey]!)["level"]! > 1 && Equals(guest["prop_base_lv"], ((LuaTable)guest[IStorage.ItemKey]!)["level"]),
+            Expect((long)guest["pid"]! == 1002 && (long)((LuaTable)guest[IStorage.ItemKey]!)["level"]! > Levels.First && Equals(guest["prop_base_lv"], ((LuaTable)guest[IStorage.ItemKey]!)["level"]),
                 "doppelte Kennung ersetzt, Stufe aus den alten Quests nachgetragen");
             Expect(db.Flush(TimeSpan.FromSeconds(5)) && db.Load("Gast").Count == 1 && db.HasCharacters("Gast") && !db.HasCharacters("niemand"), "Konto ohne bekannten Namen findet seinen Charakter");
             Expect(db.HasCharacters("kaputt") && Throws<InvalidDataException>(() => db.Load("kaputt")), "beschädigter alter Spielstand sperrt nur dieses Konto");
@@ -68,11 +87,12 @@ static partial class SelfTest
             Expect(db.Load("local").Count == 1 && (long)db.Load("kaputt").Single()["pid"]! == 1003 && db.LastId() == 1003, "nichts wird zweimal übernommen, eine reparierte Datei nachträglich");
 
             // Somebody works in the file with another program
-            Outside(dir, "UPDATE characters SET money = 77, name = 'Neu' WHERE id = 1001; INSERT INTO character_items (character_id, place, slot, item_id) SELECT 1001, 2, 20, item_id FROM character_items WHERE character_id = 1001 AND place = 9 LIMIT 1");
+            Outside(dir, "UPDATE characters SET level = 1 / (level = 20) * 21 WHERE id = 1001"); // fails if it is not the level the player sees
+            Outside(dir, "UPDATE characters SET money = money - 1157, name = 'Neu' WHERE id = 1001; INSERT INTO character_items (character_id, place, slot, item_id) SELECT 1001, 2, 20, item_id FROM character_items WHERE character_id = 1001 AND place = 9 LIMIT 1");
             var changed = db.Load("local").Single();
             var mine = Bag.From((LuaTable)changed[IStorage.ItemKey]!, 1);
             var added = ((LuaTable)mine.Save()["items"]!).Array.Cast<LuaTable>().Single(i => i.Array[0] is 2L && i.Array[1] is 20L);
-            Expect((string)changed["prop_base_name"]! == "Neu" && mine.Money == 77 && (long)added.Array[2]! > 0 && ((LuaTable)added.Array[6]!).Array.Count > 0, "von Hand geänderte Werte gelten, ein neuer Gegenstand bekommt Kennung und Werte");
+            Expect((string)changed["prop_base_name"]! == "Neu" && mine.Money == 77 && mine.Level == Levels.First + 20 && (long)added.Array[2]! > 0 && ((LuaTable)added.Array[6]!).Array.Count > 0, "von Hand geänderte Werte gelten, ein neuer Gegenstand bekommt Kennung und Werte");
             Expect(Throws<SqliteException>(() => Outside(dir, "UPDATE characters SET level = 'zehn' WHERE id = 1001")) && Throws<SqliteException>(() => Outside(dir, "UPDATE characters SET money = -1 WHERE id = 1001")), "unmögliche Werte nimmt die Datenbank nicht an");
 
             using (var other = Database.Open(Path.Combine(dir, Database.FileName), false))

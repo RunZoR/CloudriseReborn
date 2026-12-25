@@ -20,6 +20,7 @@ static partial class SelfTest
             StatusReport(dir);
             Saving(dir);
             Databases(Path.Combine(dir, "datenbank"));
+            OldAccounts(Path.Combine(dir, "alte-konten"));
             Tickets(dir);
             AccountRoles(Path.Combine(dir, "roles"));
             await AccountFile(Path.Combine(dir, "account-file"));
@@ -63,8 +64,25 @@ static partial class SelfTest
         return [.. m];
     }
 
+    /// <summary>A skill the way the client writes it, with one more value in its table.</summary>
+    static byte[] SkillFrame(object? extra, float aim = 1)
+    {
+        var table = Pickle.Pack(new LuaTable().Set("__dir", 0L).Set("x", extra));
+        table = [0x81, 0, 0, (byte)(extra is LuaTable ? 2 : 1), .. table[1..]];
+        var f = new List<byte>(new byte[165]);
+        f.AddRange(BitConverter.GetBytes(1032011)); f.AddRange(new byte[9]);
+        foreach (float v in (float[])[aim, 2, 3, 90]) f.AddRange(BitConverter.GetBytes(v));
+        f.AddRange([0, 0, (byte)table.Length, (byte)(table.Length >> 8), .. table, .. new byte[16]]);
+        return [.. f];
+    }
+
     static void Harmful()
     {
+        var fine = SkillFrame(new LuaTable(1.5, 2L));
+        Expect(World.Cast.From(fine)!.Checked()!.AsSpan().SequenceEqual(fine.AsSpan(165)), "eine ordentliche Fähigkeit geht unverändert an die anderen");
+        Expect(new[] { SkillFrame(new LText("x")), SkillFrame(new byte[] { 0xFF, 0xFE }), SkillFrame(1L, float.NaN), SkillFrame(1L)[..^1], [.. SkillFrame(1L), 0], new byte[178] }.All(f => World.Cast.From(f)!.Checked() is null),
+            "Objekte, rohe Daten und falsche Längen in Fähigkeiten gehen nicht an andere Spieler");
+        Expect(new Game(Path.Combine(Path.GetTempPath(), "cloudrise-none")).Admit("x", "local", IPAddress.Parse("192.168.1.9")) is null, "ohne Passwörter kommt kein anderer Rechner hinein");
         Expect(Throws<InvalidDataException>(() => Pickle.Unpack([1, .. Enumerable.Repeat((byte)13, 1_000_000)])), "endlos verschachtelte Objekte werden abgelehnt");
         Expect(Throws<InvalidDataException>(() => Pickle.Unpack([0xFF, 0xFF, 0xFF, 0xFF, 0])) && Throws<InvalidDataException>(() => Pickle.Unpack([0xFF, 1])), "falsche LZ4-Größen werden abgelehnt");
         Expect(Throws<InvalidDataException>(() => Pickle.Unpack([1, 11, 0xFF, 0xFF, 0xFF, 0x7F])), "eine Tabelle mit falscher Größe auch");
@@ -135,13 +153,15 @@ static partial class SelfTest
         Expect(Throws<InvalidDataException>(() => SafeFile.Read(file, Whole)) && new FileInfo(file).Length == 4, "sind beide beschädigt, bleibt alles liegen");
     }
 
+    static byte[] Raw(string file) { using var f = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); var all = new byte[f.Length]; f.ReadExactly(all); return all; }
+
     static void Tickets(string dir)
     {
         var a = new Accounts(dir);
         IPAddress here = IPAddress.Loopback, there = IPAddress.Parse("192.168.1.9");
         a.SetPassword("Chef", "ein gutes Wort", true);
         Expect(a.Check("chef", "ein gutes Wort") is { Admin: true, Name: "Chef" } && a.Check("Chef", "ein gutes wort") is null && a.Check("niemand", "ein gutes Wort") is null, "nur das richtige Passwort gilt");
-        Expect(!File.ReadAllText(Path.Combine(dir, Accounts.FileName)).Contains("gutes"), "das Passwort steht nicht in der Datei");
+        Expect(Directory.GetFiles(dir, "players.db*").Length > 0 && !Directory.GetFiles(dir, "players.db*").Any(f => Encoding.UTF8.GetString(Raw(f)).Contains("gutes")), "das Passwort steht nicht in der Datei");
         var chef = a.Find("Chef")!;
         var t = a.Issue(chef, here);
         Expect(a.Redeem(t, "chef", here)?.Name == "Chef" && a.Redeem(t, "chef", here) is null, "ein Ticket gilt einmal");
@@ -155,8 +175,10 @@ static partial class SelfTest
         Expect(a.Redeem(a.Issue(chef, here), "Chef", here) is null, "auch ein spät mit dem alten Passwortstand ausgestelltes Ticket ist ungültig");
         Expect(!a.Register("CHEF", "noch ein Wort", _ => false) && !a.Register("alt", "noch ein Wort", n => n == "alt") && !a.Register("kurz", "kurz", _ => false) && !a.Register("../x", "noch ein Wort", _ => false),
             "vergebene Namen, alte Charaktere und schlechte Angaben werden abgelehnt");
-        var tries = new Tries(3, TimeSpan.FromMinutes(1));
+        var tries = new Tries<IPAddress>(3, TimeSpan.FromMinutes(1));
         Expect(tries.Count(here) && tries.Count(here) && tries.Count(here) && !tries.Count(here) && tries.Count(there), "zu viele Versuche sperren die Adresse");
+        var names = new Tries<string>(2, TimeSpan.FromMinutes(1));
+        Expect(names.Count("a") && names.Count("a") && !names.Count("a") && names.Count("b"), "auch die Versuche für ein Konto sind begrenzt");
         var door = new Doorman(2, 3);
         Expect(door.Enter(there) && door.Enter(there) && !door.Enter(there) && door.Enter(here) && !door.Enter(here), "Verbindungen je Adresse und insgesamt sind begrenzt");
         door.Leave(there);
@@ -173,10 +195,10 @@ static partial class SelfTest
         var zora = a.Find("Zora")!;
         Expect(a.List().SequenceEqual(new Accounts.Summary[] { new("Ada", false, ada.Created), new("Zora", true, zora.Created) }),
             "die Liste sortiert Namen und zeigt Rolle und Erstellungsdatum");
-        var file = Path.Combine(dir, Accounts.FileName);
-        var before = File.ReadAllText(file);
+        string All() { using var c = Database.Open(Path.Combine(dir, Database.FileName), false); return string.Join("\n", Database.Rows(c, "SELECT * FROM accounts").Select(r => string.Join(",", r))); }
+        var before = All();
         Expect(a.SetAdmin("zora", false) == Accounts.AdminChange.LastAdmin && a.SetAdmin("fehlt", true) == Accounts.AdminChange.NotFound
-            && a.SetAdmin("Ada", false) == Accounts.AdminChange.Unchanged && File.ReadAllText(file) == before,
+            && a.SetAdmin("Ada", false) == Accounts.AdminChange.Unchanged && All() == before,
             "das letzte Verwalterkonto bleibt bestehen, Fehler und unveränderte Rollen schreiben nichts");
         var ticket = a.Issue(zora, IPAddress.Loopback);
         Expect(a.SetAdmin("ada", true) == Accounts.AdminChange.Changed && a.SetAdmin("ZORA", false) == Accounts.AdminChange.Changed,
@@ -195,13 +217,11 @@ static partial class SelfTest
             && b.Check("chef", "ein gutes Wort") is { Admin: true },
             "lokal ein Verwalterkonto anlegen, ohne ein bestehendes Konto zu verändern");
         a.SetPassword("Gast", "ein gutes Wort", false);
-        File.WriteAllBytes(Path.Combine(dir, Accounts.FileName), new byte[4]);
-
         var read = Task.Run(a.List);
         var write = Task.Run(() => b.CreateAdmin("Zora", "ein gutes Wort"));
         await Task.WhenAll(read, write);
-        Expect(write.Result && read.Result.Any(e => e.Name == "Chef") && a.List().Select(e => e.Name).SequenceEqual(new[] { "Chef", "Zora" }),
-            "gleichzeitiges Lesen und Schreiben stellen die Sicherung wieder her und behalten das neue Konto");
+        Expect(write.Result && read.Result.Any(e => e.Name == "Chef") && a.List().Select(e => e.Name).SequenceEqual(new[] { "Chef", "Gast", "Zora" }),
+            "gleichzeitiges Lesen und Schreiben behält alle Konten");
 
         var revocations = await Task.WhenAll(
             Task.Run(() => a.SetAdmin("Chef", false)),

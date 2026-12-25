@@ -68,7 +68,7 @@ sealed partial class Game
     /// <summary>Who logs in with this ticket. Null if nobody may.</summary>
     public (string Account, bool Admin)? Admit(string ticket, string account, System.Net.IPAddress from)
     {
-        if (accounts is null) return (account.Length == 0 ? "local" : account, true);
+        if (accounts is null) return System.Net.IPAddress.IsLoopback(from) ? (account.Length == 0 ? "local" : account, true) : null; // never for another computer, whatever the settings say
         return accounts.Redeem(ticket, account, from) is { } e ? (e.Name, e.Admin) : null;
     }
 
@@ -89,7 +89,7 @@ sealed partial class Game
 
     async Task Create(Connection c, LuaTable? wish, CancellationToken stop)
     {
-        if (wish?["prop_base_name"] is not string { Length: > 0 and <= 40 } name || name.Any(char.IsControl) || string.IsNullOrWhiteSpace(name) || wish["prop_base_vocation"] is not long way || !Combat.IsClass(way))
+        if (wish?["prop_base_name"] is not string { Length: > 0 and <= 40 } name || name.Any(ch => char.IsControl(ch) || ch is '<' or '>') || string.IsNullOrWhiteSpace(name) || wish["prop_base_vocation"] is not long way || !Combat.IsClass(way))
         {
             c.Log("Erstellung ohne gültigen Namen oder Klasse abgelehnt");
             return;
@@ -97,7 +97,8 @@ sealed partial class Game
         var actor = new LuaTable();
         actor.Set("prop_base_name", name.Trim());
         foreach (var (k, v) in wish.Hash) if (k is string and not ("pid" or "slot" or "prop_base_name") && !IStorage.Parts.Contains(k)) actor.Set(k, v);
-        if (Pickle.Pack(actor).Length > MostActorData) { c.Log("Erstellung mit zu vielen Daten abgelehnt"); return; }
+        try { Pickle.PackUpTo(MostActorData, actor); }
+        catch (InvalidDataException) { c.Log("Erstellung mit zu vielen Daten abgelehnt"); return; }
         lock (_lock)
         {
             if (!_names.ContainsKey(NameKey(name)))

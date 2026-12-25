@@ -58,6 +58,8 @@
 - Der Betreiber legt mit `--create-admin <Name> --data <Ordner>` ein neues Verwalterkonto an. Bei belegtem Kontonamen endet der Befehl mit Code 3 und erhält das vorhandene Konto. Umgeleitete Passworteingabe erfolgt als UTF-8 ohne BOM.
 - Regeln für gewöhnliche Spieler (`Game.Rules.cs`): Tempo, Entfernung zu NPCs, fremde Fähigkeiten, Chatmenge, Zurücksetzen der Figur. Ob eine davon den echten Client zu Unrecht trifft, zeigen die Zeilen
   „Regel: …“ in `server.log`, die auch im Betrieb ohne Passwörter erscheinen. Noch nicht mit einem gewöhnlichen Konto am Client gespielt, auch nicht mit Reittier, Läden und Bank. Vor einem öffentlichen Betrieb durchsehen.
+- Zweite Sicherheitsprüfung (25.12.2026): Versuche je Konto begrenzt (30 in 15 Minuten, bekannte Adressen ausgenommen), Aufträge mit Dateizugriff gebremst (`IsHeavy`), Protokollzeilen und wartende Daten je Verbindung begrenzt.
+  Fähigkeiten gehen nur noch geprüft an andere Clients (`World.Cast.Checked`). Passt eine nicht zum gelesenen Aufbau, bekommen die anderen eine vom Server gebaute. Ob das den echten Client je trifft, ist offen: Dann sähen andere die Fähigkeit ohne Zielpunkt.
 - Grenzen für Datenmenge und Verbindungen, Störversuche mit zufälligen Bytes, absturzsicheres Speichern
 - Gruppen: ablehnen, Bitte um Aufnahme (557) mit Annahme, Ablehnung und Prüfung ungültiger Antworten, entfernen, auflösen, Einstellungen, Plätze, Bereitschaft, Standorte auf der Karte, abgemeldete Mitglieder und geteilte Belohnung.
 - Tasche: Verschieben, Stapeln, Teilen, Wegwerfen, Sets umbenennen. Beute von Gegnern.
@@ -129,7 +131,7 @@ Kanäle, Webhook und GitHub-Secret sind seit dem 25.12.2026 eingerichtet (`node 
 
 - Internetbetrieb bleibt gesperrt (`Program.IsPrivate`). Offen dafür: Prüfung des Codes durch eine zweite Sitzung, Test mit echten Mitspielern, Entscheidung des Projektinhabers. Das Spiel selbst ist nur schwach
   verschlüsselt: Wer den Weg dazwischen mitliest, sieht den Chat und könnte eine laufende Verbindung verändern. Das Passwort sieht er nicht.
-- Der Server lehnt Fähigkeiten ohne genug Qi noch nicht ab. Der hintere Teil von Fähigkeiten (Rahmentyp 9) geht ungeprüft an andere Clients, nur die Länge ist begrenzt.
+- Der Server lehnt Fähigkeiten ohne genug Qi noch nicht ab.
 - Verliert der Client die Verbindung, braucht er ein neues Ticket, also einen neuen Start über `start.cmd`.
 - Wer einen Tunnel oder Proxy vor den Server stellt, lässt alle als „dieser Rechner“ erscheinen. Dann greifen die Grenzen je Adresse nicht richtig.
 - Beim Eintritt meldet der Client in `gujianol.log`: alle 10 Sekunden `SetRotation` mit ungültigem Wert. Ursache unbekannt, das Spiel läuft weiter.
