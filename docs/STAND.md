@@ -141,6 +141,8 @@ Kanäle, Webhook und GitHub-Secret sind seit dem 25.12.2026 eingerichtet (`node 
 
 ## Bekannte Fehler und Lücken
 
+- Selbsttest: Der Schritt „Chatzeile kommt an“ (`SelfTest.World.cs`) ist einmal mit „pickle: unsupported tag 44“ gescheitert, drei Wiederholungen bestanden. Ursache ungeklärt.
+  Liegt in `%TEMP%\cloudrise-none` eine Datenbank aus einem neueren Zweig, scheitert der Teil Schutz. Dann mit anderem `TEMP` starten.
 - Im LAN ist das Spiel selbst nur schwach verschlüsselt: Wer den Weg dazwischen mitliest, sieht den Chat und könnte eine laufende Verbindung verändern. Das Passwort sieht er nicht. Im Internet-Modus schützt TLS beides.
 - Der Internet-Modus kennt nur IPv4. Gegen große Datenfluten (DDoS) hilft nur der Anbieter.
 - Der Server lehnt Fähigkeiten ohne genug Qi noch nicht ab.
