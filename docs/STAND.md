@@ -3,6 +3,7 @@
 ## Am echten Client bestätigt
 
 - Verbindung, Verschlüsselung (XTEA), Kompression (Oodle Network), Anmeldung
+- Startfenster (`launcher.cmd`), Weg „Dieser PC“ ohne Passwort: baut und startet Server und Spiel, der Client meldet sich an (bis zur Charaktererstellung gesehen)
 - Charakter erstellen, Charakterliste, Auswahl
 - Eintritt in die Spielwelt auf Karte 5, Laufen, Lauftempo 100
 - Lebenspunkte, normales Bild
@@ -41,6 +42,7 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
+- Startfenster mit Passwort, LAN, Beitreten und „Nur den Server starten“: Eingaben (`launcher.ps1 -Selbsttest`), Fehlermeldungen und das Anlegen eines Kontos sind einzeln geprüft, nie mit Server und Spiel gespielt.
 - Der Server bestimmt die Betriebsart. `--start-info` meldet die geplanten Einstellungen, `--status` den tatsächlich laufenden Server zum Datenordner. Der Starter übernimmt lokale Anmeldung, Passwortpflicht oder LAN und die Ports daraus. Im Selbsttest sind die Statusabfrage, die Sperre gegen einen zweiten Server und das Ende der Anzeige geprüft. Ein Wechsel der Betriebsart braucht weiter einen Neustart.
 - Verwalterbefehle im Chat (`Game.Commands.cs`, Liste in `docs/COMMANDS.md`): Stufe, Gegenstände, Silber, Heilen, Teleport, Holen, Ansage, Kicken, Sperren. Die Rolle wird bei jedem Befehl neu geprüft. Ob der echte Client die Antworten (Umgebungschat, Kanal 0) und die Ansage (Weltchat, Kanal 5) gut anzeigt, ist offen. `!level`, `!item`, `!map`, `!npc`, `!buff` gab es schon und sind am Client benutzt worden. Gesperrt wird das Konto (`accounts.json`), nicht die Person.
 - Sichtweite zwischen Spielern (`Game.Sight.cs`), Umgebungschat nur in Sichtweite. Kartenchat und Flüstern funktionieren im Test auch auf Abstand. Beim Wiedersehen kommen Buff und Tempo wieder an. NPCs und Gegner bleiben kartenweit sichtbar. Der Selbsttest startet den Testserver neu und prüft auf Karte 5 für alle 50 Verbindungen, wen sie sehen, erst zusammen, dann zweimal 25 und wieder zusammen. Die großen Schritte dürfen die Testspieler als Verwalter machen. Das ist kein Dauertest.
@@ -116,7 +118,7 @@
 
 ## Name
 
-Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/CloudriseReborn`). Der bisherige lokale Ordnername bleibt. Der neue Name ist am Client noch nicht angesehen. Ein angefangenes, ungeprüftes Startfenster liegt nur auf dem Zweig `aufgabe/launcher`.
+Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/CloudriseReborn`). Der bisherige lokale Ordnername bleibt. Der neue Name ist am Client noch nicht angesehen.
 
 ## Discord
 

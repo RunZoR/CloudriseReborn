@@ -25,6 +25,7 @@ Funktionen, auch Housing. Der Projektinhaber schreibt Deutsch, Antworten bitte a
 |---|---|
 | `server/` | Der Server, C# / .NET 10, ohne Fremdpakete |
 | `start.cmd`, `start.ps1` | Baut und startet Server und Spiel, findet den Spielordner |
+| `launcher.cmd`, `launcher.ps1`, `launcher.xaml` | Startfenster. Ruft `start.ps1 -Fenster` auf, Prüfung mit `launcher.ps1 -Selbsttest` (braucht `-STA`) |
 | `start-client.ps1` | Startet nur den Client gegen den lokalen Server |
 | `login.ps1` | Meldet ein Konto mit Passwort an und holt das Ticket für den Spielstart |
 | `server.example.json` | Vorlage für `data/server.json`: Namen, Ports, LAN, Raten. Gelesen von `server/Config.cs` und `start.ps1` |
