@@ -4,6 +4,7 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- CloudriseReborn is now public on GitHub, licensed under the AGPL-3.0.
 - The project is now licensed under the AGPL-3.0. If you run a modified server for others, you have to share its source code too.
 
 - Our Discord server is set up. New changelog entries are now posted here automatically.
