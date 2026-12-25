@@ -68,6 +68,9 @@
   zwei PCs in verschiedenen Netzen, ein öffentlich erreichbarer Server, viele Spieler über lange Zeit. Öffnen über `start.ps1 -Internet` ist auf 127.0.0.1 geprüft, über das Startfenster nur die Eingaben.
 - Linux ohne Fenster und ohne Spiel: Selbsttest auf Ubuntu 24.04 (WSL2) bestanden, dazu Dienst unter systemd mit eigenem Benutzer, Neustart nach Absturz, sauberes Ende, Sperre gegen einen zweiten Server, Dateirechte.
   `data/content` kommt von einem Windows-PC. Pakete gehen dort ungepackt hinaus, das ist am echten Client noch nicht gesehen.
+- Shopfenster und Kleiderschrank (`Mall.cs`, `Game.Mall.cs`, Waren in `data/shop.json`): Waren mit Reiter, Startseite, Angebotspreis und Zeitraum, Startguthaben 2000 je Figur, geprüfter Kauf, anziehen und ausziehen, für andere sichtbar,
+  nach erneuter Anmeldung noch da, `!coins`, Münzen für Quests und auf Wunsch für Gegner. Datenbank auf Version 2 erweitert. **Alles nur gelesen, nichts davon am Client gesehen.** Dort zuerst prüfen: öffnet sich das Fenster ohne Sicherheitsabfrage
+  (Eigenschaft 377), stimmen Bilder und Namen, läuft der Kauf durch, zieht der Client das Stück an, sieht ein zweiter Client es, stimmt die Frisur auf dem Kopf (Eigenschaften 109 und 128).
 - Grenzen für Datenmenge und Verbindungen, Störversuche mit zufälligen Bytes, absturzsicheres Speichern
 - Gruppen: ablehnen, Bitte um Aufnahme (557) mit Annahme, Ablehnung und Prüfung ungültiger Antworten, entfernen, auflösen, Einstellungen, Plätze, Bereitschaft, Standorte auf der Karte, abgemeldete Mitglieder und geteilte Belohnung.
 - Tasche: Verschieben, Stapeln, Teilen, Wegwerfen, Sets umbenennen. Beute von Gegnern.
@@ -111,6 +114,7 @@
 - Standorte der übrigen Questobjekte: 3 Meter um den NPC, zu dem die Quest führt, sonst um den Auftraggeber oder den ersten Reisepunkt der
   Karte. Im Original liegen sie woanders.
 - Questorte: Mittelpunkt wie bei den Objekten, Umkreis 10 Meter. Der Client nennt nur Namen oder Nummern der Gebiete.
+- Shop: Preise 300, 600 und 1000 Münzen nach Qualität, 5 Münzen je Quest, Auswahl der Beispielwaren (die neuesten Stücke, die der Client selbst als Shopware führt)
 - Geld: 500 Silber je Quest, 20 je Gegner. Beute mit 30 % Wahrscheinlichkeit. Welche Gegenstände es gibt, steht im Client, Betrag und Häufigkeit nicht.
 - Geforderte Mengen: immer 1, auch bei Gegnern
 - Erfahrung (`server/Levels.cs`): 3 Quests oder 25 Gegner der eigenen Stufe füllen eine Stufe. Laut Selbsttest reichen die Quests damit für 58 der 72
@@ -150,6 +154,8 @@ Kanäle, Webhook und GitHub-Secret sind seit dem 25.12.2026 eingerichtet (`node 
   soll 5 Sekunden betäuben und heranziehen, bei uns hält es 0,8 Sekunden fest. Gegner geben noch keine Buffs.
 - Nach einem Kartenwechsel meldet der Client beim Aufbau der Fähigkeitenleiste „actor already freed“ (`SHORTCUTS.EVENT_SKILL_SLOT_UPDATE`).
   Beim Verlassen der Karte kommen `UpdateSynRangeLine` und `CloseOrOpenSceneEquip` mit fehlendem Akteur dazu. Ursache unbekannt, das Spiel läuft weiter.
+- Shop: Geschenke, Gutscheine, gebundene Münzen, Banner, Themenseite, Gesichter, Reittiere, Begleiter und Möbel fehlen. Drei zusätzliche Anhängerplätze (36 bis 38), Verschieben von Anhängern (170), andere Formen (327) und
+  die Schalter zum Verbergen (147, 510) beantwortet der Server nicht. Ein Angebot, das während des Spielens beginnt, zeigt der Client erst nach neuem Laden der Warenliste.
 - Die Rückkaufliste der Läden wird nicht gespeichert.
 - Gruppen: Die Beuteverteilung lässt sich einstellen, wirkt aber noch nicht. Sprachchat, Zusatznachrichten der Addons (473) und Gruppensuche fehlen.
 - Ausrüstung über Stufe 315 hat keine Werte, die Tabellen des Clients enden dort. Fassungen, Verstärken und besondere Werte fehlen.

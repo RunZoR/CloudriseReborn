@@ -41,7 +41,7 @@ static partial class SelfTest
         Task Type(Peer p, string line) => p.Send(0xFF, Pickle.Pack(115, 0, line));
         async Task<string> Answer(string line) { await Type(boss, line); return (string)(await Get(boss, 378))[3]!; }
 
-        foreach (var line in new[] { "!help", "!who", "!level 50", "!money 1000", "!item 17077317", "!heal", "!summon Spielleiter", "!tp Spielleiter", "!announce Hallo",
+        foreach (var line in new[] { "!help", "!who", "!level 50", "!money 1000", "!coins 5", "!item 17077317", "!heal", "!summon Spielleiter", "!tp Spielleiter", "!announce Hallo",
             "!kick Spielleiter", "!ban Spielleiter", "!unban Opfer", "!map 3", "!enemy", "!buff 1034052" }) await Type(guest, line);
         Expect((await Until(guest)).Count == 0 && (await Until(boss)).Count == 0 && accounts.Find("Meister") is { Banned: false }, "ein gewöhnlicher Spieler darf keinen Befehl");
 

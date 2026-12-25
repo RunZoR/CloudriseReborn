@@ -1,0 +1,165 @@
+using System.Net;
+using System.Net.Sockets;
+
+namespace CloudriseReborn;
+
+/// <summary>The shop window: the file with the goods, orders that must not go through, buying, wearing, and what the database keeps.</summary>
+static partial class SelfTest
+{
+    static void MallFile(string dir)
+    {
+        var now = new DateTime(2026, 6, 1, 12, 0, 0, DateTimeKind.Utc);
+        var ids = Mall.All.Where(x => x.Value is { Klass: 3, Sold: true }).Select(x => x.Key).Take(2).ToArray();
+        string One(string more, int id = 0) => $"{{ \"exterior\": {(id == 0 ? ids[0] : id)}, \"price\": 100{more} }}";
+        Expect(new[] { "", "{}", "[null]", $"[{One("")}, {One("")}]", $"[{One("", 99999999)}]", $"[{One(", \"prise\": 1")}]", $"[{One(", \"salePrice\": 100")}]", $"[{One(", \"until\": \"morgen\"")}]", $"[{{ \"exterior\": {ids[0]} }}]" }
+            .All(t => Throws<InvalidDataException>(() => Mall.Parse(t))), "Shop: Fehler in der Warenliste werden gemeldet");
+        var g = Mall.Parse($"// Kommentar\n[{One(", \"salePrice\": 60, \"saleFrom\": \"2026-06-01 12:00\", \"saleUntil\": \"2026-06-02\", \"until\": \"2026-06-03\"")}]").Goods.Single();
+        Expect(g.PriceAt(now) == 60 && g.PriceAt(now.AddSeconds(-1)) == 100 && g.PriceAt(now.AddDays(1)) == 100 && g.IsOnSale(now.AddDays(1)) && !g.IsOnSale(now.AddDays(2)), "Shop: Angebote und Verkauf enden pünktlich");
+        Expect(!Mall.Parse($"[{One(", \"active\": false")}]").Goods.Single().IsOnSale(now) && Mall.Parse($"[{One(", \"active\": false")}]").List(1, now).Hash.Count == 0, "Shop: abgeschaltete Waren fehlen");
+
+        Directory.CreateDirectory(dir);
+        var example = Mall.Load(dir);
+        Expect(Enumerable.Range(1, 3).All(body => new[] { 1, 2, 3, 8, 9, 10 }.All(tab => example.Goods.Any(x => Mall.All[x.Exterior] is var e && e.Tab == tab && (e.Bodies >> body & 1) == 1))) && example.Goods.Count is > 50 and < 400,
+            "Shop: das Beispiel füllt jeden Reiter für jede Figur");
+        File.WriteAllText(Path.Combine(dir, Mall.FileName), "kaputt");
+        Expect(Mall.Load(dir).Goods.Count == 0 && File.ReadAllText(Path.Combine(dir, Mall.FileName)) == "kaputt", "Shop: eine fehlerhafte Liste bleibt liegen, der Server läuft weiter");
+    }
+
+    /// <summary>A database from before there was a shop.</summary>
+    static void MallDatabase(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        using (var c = Database.Open(Path.Combine(dir, Database.FileName))) Database.Upgrade(c, dir, Database.Steps[..1]);
+        Outside(dir, "INSERT INTO characters (id, account, slot, name, class, money, saved_at) VALUES (7, 'local', 1, 'Alt', 1, 55, '2026-01-01 00:00:00')");
+        int id = Mall.All.First(x => x.Value.Klass == 3 && x.Value.Fits(1, 1)).Key;
+        using (var db = new Database(dir))
+        {
+            var old = db.Load("local").Single();
+            Expect(old[IStorage.MallKey] is null && ((LuaTable)old[IStorage.ItemKey]!)["money"] is 55L && File.Exists(Path.Combine(dir, "backup", $"vor-version-{Database.Steps.Length}", Database.FileName)), "Shop: ältere Datenbank gesichert und erweitert, Charakter unverändert");
+            var s = Mall.State.From(null, 1, 1);
+            s.Buy(id, 300);
+            Expect(s.Coins == Config.Now.Shop.StartCoins - 300 && s.Wear(26, id) && !s.Wear(25, id) && Throws<InvalidOperationException>(() => s.Buy(id, 1)), "Shop: Startguthaben, Kauf, nur auf den passenden Platz");
+            db.Save(7, IStorage.MallKey, s.Save());
+            Expect(db.Flush(TimeSpan.FromSeconds(5)), "Shop: gespeichert");
+        }
+        using (var db = new Database(dir))
+        {
+            var s = Mall.State.From((LuaTable)db.Load("local").Single()[IStorage.MallKey]!, 1, 1);
+            Expect(s.Coins == Config.Now.Shop.StartCoins - 300 && s.Has(id) && s.Worn.Single() == (26, id), "Shop: Münzen, Kleidung und was angezogen ist nach einem Neustart");
+            Expect(!Mall.State.From((LuaTable)db.Load("local").Single()[IStorage.MallKey]!, 4, 1).Worn.Any(), "Shop: unpassende Kleidung wird nicht angezogen");
+            Expect(Throws<Microsoft.Data.Sqlite.SqliteException>(() => Outside(dir, "UPDATE characters SET shop_coins = -1")), "Shop: kein negatives Guthaben");
+            db.Delete(7);
+            Expect(db.Flush(TimeSpan.FromSeconds(5)), "Shop: Charakter gelöscht");
+            Outside(dir, "CREATE TABLE left_over (n INTEGER CHECK (n = 0)); INSERT INTO left_over SELECT count(*) FROM character_exteriors"); // fails if something is left
+        }
+    }
+
+    static async Task Malls(IPEndPoint game, Accounts accounts, CancellationToken stop)
+    {
+        accounts.SetPassword("Kundin", "ein gutes Wort", false);
+        accounts.SetPassword("Zuschauer", "ein gutes Wort", true);
+
+        async Task<object?[]> Get(Peer p, long id) { while (true) if (await p.Next() is var f && p.LastType == 0 && Pickle.Unpack(f) is var m && Equals(m[0], id)) return m; }
+        async Task<(Peer P, TcpClient Tcp, byte[] Enter, List<object?[]> Said)> Join(string account, string name, long pid = 0)
+        {
+            var (p, tcp, _) = await Enter(game, accounts.Issue(accounts.Find(account)!, IPAddress.Loopback), account, stop);
+            p.WithMall = true;
+            if (pid == 0)
+            {
+                await p.Send(0xFF, Pickle.Pack(304, new LuaTable().Set("prop_base_name", name).Set("prop_base_vocation", 1).Set("prop_base_skeleton", 1).Set(IStorage.MallKey, new LuaTable().Set("coins", 999999))));
+                pid = (long)((LuaTable)(await Get(p, 628))[1]!)["pid"]!;
+            }
+            await p.Send(0xFF, Pickle.Pack(10, pid));
+            await Get(p, 772);
+            await p.Send(3, new byte[21]);
+            byte[] enter;
+            do enter = await p.Next(); while (p.LastType != World.SyncEnter);
+            return (p, tcp, enter, await Until(p, []));
+        }
+        // Everything up to the answer to a clock message
+        async Task<List<object?[]>> Until(Peer p, List<byte[]> updates)
+        {
+            var all = new List<object?[]>();
+            await p.Send(2, new byte[13]);
+            while (true)
+            {
+                var f = await p.Next();
+                if (p.LastType == World.TimeSync) return all;
+                if (p.LastType == 0) all.Add(Pickle.Unpack(f));
+                if (p.LastType == World.SyncUpdate) updates.Add(f);
+            }
+        }
+        static bool Holds(byte[] frame, int id) => frame.AsSpan().IndexOf(Pickle.Pack(id).AsSpan(1)) >= 0;
+        static object?[]? Of(List<object?[]> all, long id) => all.LastOrDefault(m => Equals(m[0], id));
+
+        var (viewer, tcpViewer, _, _) = await Join("Zuschauer", "Zuschauer");
+        using var closingViewer = tcpViewer;
+        var (buyer, tcpBuyer, _, said) = await Join("Kundin", "Kundin");
+        using var closingBuyer = tcpBuyer;
+        Expect(Of(said, 102) is [_, LuaTable { Hash.Count: 0 }, ..] && Of(said, 368) is [_, _, 2000L, ..], "Shop: 2000 Münzen zum Start, ein mitgeschicktes Guthaben gilt nicht");
+        long buyerPid;
+        await buyer.Send(0xFF, Pickle.Pack(292));
+        buyerPid = (long)(await Get(buyer, 228))[1]!;
+
+        await buyer.Send(0xFF, Pickle.Pack(177, 0));
+        var goods = ((LuaTable)(await Get(buyer, 778))[1]!).Hash.Select(kv => (LuaTable)kv.Value!).ToArray();
+        long Price(LuaTable g) => g["discount_price"] is long and > 0 and var sale ? sale : (long)g["price"]!;
+        LuaTable Wish(LuaTable g, long? price = null, long count = 1) => new LuaTable().Set("id", g["id"]).Set("num", count).Set("price", price ?? Price(g)).Set("customID", g["customID"]);
+        async Task<long> Order(long pay, long bound, object? gift, params LuaTable[] wishes)
+        {
+            await buyer.Send(0xFF, Pickle.Pack(34, 1, pay, bound, new LuaTable([.. wishes]), null, gift));
+            return (long)(await Get(buyer, 306))[1]!;
+        }
+        Mall.Exterior What(LuaTable g) => Mall.All[(int)(long)g["customID"]!];
+        var mine = goods.Where(g => What(g).Fits(1, 1)).ToArray();
+        var coat = mine.First(g => What(g).Klass == 3 && g["discount_price"] is > 0L);
+        var hair = mine.First(g => What(g).Klass == 2);
+        var foreign = goods.First(g => !What(g).Fits(1, 1));
+        Expect(goods.All(g => g["marks"] is "" && g["relate_ids"] is "" && g["sort"] is long && g["class"] is long && g["name"] is LText) && goods.Any(g => g["home_sort"] is long) && coat["discount_date_end"] is string { Length: 19 }, "Shop: Waren vollständig, Startseite und Angebot mit Ende");
+
+        Expect(await Order(1, 0, null, Wish(coat, 1)) == 23 && await Order((long)coat["price"]!, 0, null, Wish(coat, (long)coat["price"]!)) == 23, "Shop: falscher Preis");
+        Expect(await Order(0, 0, null, Wish(coat)) == 1015 && await Order(-Price(coat), 0, null, Wish(coat)) == 1015, "Shop: falsche Summe");
+        Expect(await Order(Price(coat), Price(coat), null, Wish(coat)) == 25 && await Order(Price(coat), 0, new LuaTable().Set("pid", 1), Wish(coat)) == 20, "Shop: keine gebundenen Münzen, keine Geschenke");
+        Expect(await Order(Price(coat) * 2, 0, null, Wish(coat), Wish(coat)) == 24 && await Order(0, 0, null, Wish(coat, null, 0)) == 24 && await Order(-5, 0, null, Wish(coat, null, -1)) == 24, "Shop: jedes Stück nur einmal");
+        Expect(await Order(Price(foreign), 0, null, Wish(foreign)) == 306 && await Order(5, 0, null, new LuaTable().Set("id", 99999999).Set("num", 1).Set("price", 5)) == 4 && await Order(0, 0, null) == 101, "Shop: unpassend, unbekannt, leer");
+        var many = mine.OrderByDescending(Price).Take(8).ToArray();
+        Expect(await Order(many.Sum(Price), 0, null, [.. many.Select(g => Wish(g))]) == 2, "Shop: zu wenig Münzen, es wird nichts gekauft");
+        await buyer.Send(0xFF, Pickle.Pack(34)); // nonsense
+        Expect((long)(await Get(buyer, 306))[1]! == 4, "Shop: unvollständige Bestellung");
+        int id = (int)(long)coat["customID"]!, hairId = (int)(long)hair["customID"]!;
+        await buyer.Send(0xFF, Pickle.Pack(429, 26, id));
+        Expect(Of(await Until(buyer, []), 263) is null, "Shop: was man nicht hat, kann man nicht tragen");
+
+        await buyer.Send(0xFF, Pickle.Pack(34, 1, Price(coat) + Price(hair), 0, new LuaTable(Wish(coat), Wish(hair)), null, null));
+        said = await Until(buyer, []);
+        long left = 2000 - Price(coat) - Price(hair);
+        Expect(Of(said, 306) is [_, 0L, ..] && said.Count(m => Equals(m[0], 371L)) == 2 && said.Count(m => Equals(m[0], 437L)) == 2 && Of(said, 368)?[2] is long rest && rest == left
+            && ((LuaTable)Of(said, 745)![1]!)[(long)id] is 1L, "Shop: gekauft, Münzen abgezogen");
+        Expect(await Order(Price(coat), 0, null, Wish(coat)) == 308, "Shop: kein zweites Mal");
+
+        List<byte[]> own = [], seen = [];
+        await Until(viewer, []);
+        await buyer.Send(0xFF, Pickle.Pack(429, 25, id)); // a coat is no hair
+        await buyer.Send(0xFF, Pickle.Pack(429, 26, id));
+        await buyer.Send(0xFF, Pickle.Pack(429, 25, hairId));
+        said = await Until(buyer, own);
+        await Until(viewer, seen);
+        Expect(said.Count(m => Equals(m[0], 263L)) == 2 && Holds(own[^1], id) && Holds(own[^1], hairId) && Holds(seen[^1], id) && Holds(seen[^1], hairId), "Shop: angezogen, der andere Spieler sieht es");
+        await buyer.Send(0xFF, Pickle.Pack(322, 25));
+        await buyer.Send(0xFF, Pickle.Pack(322, 25));
+        said = await Until(buyer, own);
+        await Until(viewer, seen);
+        Expect(said.Count(m => Equals(m[0], 355L)) == 1 && !Holds(seen[^1], hairId) && Holds(seen[^1], id), "Shop: wieder ausgezogen");
+
+        await viewer.Send(0xFF, Pickle.Pack(115, 0, "!coins 500 Kundin"));
+        Expect((await Get(viewer, 378))[3] is string told && told.Contains($"{left + 500} shop coins") && Of(await Until(buyer, []), 368)?[2] is long more && more == left + 500, "Shop: Verwalter gibt Münzen");
+        tcpBuyer.Dispose();
+        while (true) { await viewer.Next(); if (viewer.LastType == World.SyncLeave) break; }
+        var (again, tcpAgain, enter, back) = await Join("Kundin", "", buyerPid);
+        using var closingAgain = tcpAgain;
+        Expect(Of(back, 368)?[2] is long kept && kept == left + 500 && Of(back, 102) is [_, LuaTable { Hash.Count: 2 }, _, LuaTable { Hash.Count: 1 }] && Holds(enter, id), "Shop: nach neuer Anmeldung noch da und angezogen");
+        byte[] met;
+        do met = await viewer.Next(); while (viewer.LastType != World.SyncEnter);
+        Expect(Holds(met, id), "Shop: wer dazukommt, sieht die Kleidung sofort");
+    }
+}

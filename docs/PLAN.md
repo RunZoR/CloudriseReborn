@@ -278,7 +278,10 @@ Stand der Funde: am 25.12.2026 aus Skripten und Tabellen gelesen, **nichts davon
 Charaktere und Konten stehen in `data/players.db`, Beschreibung in `docs/DATABASE.md`. Guthaben und Käufe aus S1 gehören als neuer Schritt in `Database.Steps`. Was zwei Dinge zugleich ändert
 (Geld weg, Ware da), kommt in einen Teil oder in `Together()`. **Weltdaten** (Quests, NPCs, Beute, Waren) kommen nicht in diese Datei, sondern später in eine eigene.
 
-### S1 Shopfenster mit Waren, Guthaben und Kleidung (Opus, groß)
+### S1 Shopfenster mit Waren, Guthaben und Kleidung: gebaut am 25.12.2026, Prüfung am Client offen
+
+Gebaut in `Mall.cs` und `Game.Mall.cs`, Nachrichten in `PROTOKOLL.md` unter „Shopfenster und Kleiderschrank“, dort steht der neuere Stand als hier. Offen ist nur der Versuch am Client (Liste in `STAND.md`).
+Für S2: Reittiere brauchen Reiter 5 und eine eigene Prüfung in `Mall.Check`, das neue Feld gehört in `Mall.Good`. Für S3: `Mall.Parse` prüft die Warenliste, geladen wird sie bisher nur beim Start.
 
 Ziel: Das originale Shopfenster zeigt die Waren des Servers, jede Figur hat ihr Startguthaben, man kauft ein Kleidungsstück, behält es und zieht es an.
 

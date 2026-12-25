@@ -20,6 +20,8 @@ static partial class SelfTest
             StatusReport(dir);
             Saving(dir);
             Databases(Path.Combine(dir, "datenbank"));
+            MallFile(Path.Combine(dir, "shop"));
+            MallDatabase(Path.Combine(dir, "shop-datenbank"));
             OldAccounts(Path.Combine(dir, "alte-konten"));
             Tickets(dir);
             AccountRoles(Path.Combine(dir, "roles"));
@@ -34,6 +36,7 @@ static partial class SelfTest
             await LoggingIn((IPEndPoint)logins.LocalEndpoint, at, LoginServer.Fingerprint(certificate), accounts, stop.Token);
             await Rules(at, accounts, stop.Token);
             await Commands(at, accounts, stop.Token);
+            await Malls(at, accounts, stop.Token);
             await Garbage(at, accounts, stop.Token);
             await Encrypted(Path.Combine(dir, "tls"), accounts, certificate, stop.Token);
             Expect(!serve.IsCompleted && !login.IsCompleted, "der Server läuft nach allem noch");

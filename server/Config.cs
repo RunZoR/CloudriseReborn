@@ -25,12 +25,22 @@ sealed record Config
     public bool Registration { get; init; } = true;
     public int MaxPlayers { get; init; } = 1000;
     public Rate Rates { get; init; } = new();
+    public Mall Shop { get; init; } = new();
 
     public sealed record Rate
     {
         public double Experience { get; init; } = 1;
         public double Money { get; init; } = 1;
         public double Drops { get; init; } = 1;
+    }
+
+    /// <summary>The shop window. The goods stand in their own file, see <see cref="CloudriseReborn.Mall"/>. The coins are only for the game.</summary>
+    public sealed record Mall
+    {
+        public bool Enabled { get; init; } = true;
+        public int StartCoins { get; init; } = 2000;
+        public int QuestCoins { get; init; } = 5;
+        public int EnemyCoins { get; init; }
     }
 
     /// <summary>What the running server uses.</summary>
@@ -74,6 +84,7 @@ sealed record Config
         Need(Address == "" || (Lan || Internet) && IPAddress.TryParse(Address, out var a) && a.ToString() == Address && Program.IsPrivate(a), "address muss eine Adresse aus dem Heimnetz sein und braucht lan: true");
         Need(MaxPlayers is >= 1 and <= 5000, "maxPlayers muss zwischen 1 und 5000 liegen");
         Need(Rates is not null && new[] { Rates.Experience, Rates.Money, Rates.Drops }.All(r => r is >= 0 and <= 100), "rates müssen zwischen 0 und 100 liegen");
+        Need(Shop is not null && new[] { Shop.StartCoins, Shop.QuestCoins, Shop.EnemyCoins }.All(n => n is >= 0 and <= 1_000_000), "die Münzen unter shop müssen zwischen 0 und 1000000 liegen");
         return this;
     }
 

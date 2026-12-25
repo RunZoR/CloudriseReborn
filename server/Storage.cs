@@ -7,8 +7,8 @@ namespace CloudriseReborn;
 interface IStorage : IDisposable
 {
     /// <summary>Parts of a character that are never sent to the client.</summary>
-    const string QuestKey = "server_quests", PlaceKey = "server_place", ItemKey = "server_items";
-    static readonly string[] Parts = [QuestKey, PlaceKey, ItemKey];
+    const string QuestKey = "server_quests", PlaceKey = "server_place", ItemKey = "server_items", MallKey = "server_mall";
+    static readonly string[] Parts = [QuestKey, PlaceKey, ItemKey, MallKey];
 
     /// <summary>The names of all characters, a name can be there more than once.</summary>
     List<string> Names();
