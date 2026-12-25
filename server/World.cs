@@ -14,6 +14,7 @@ static class World
     public const int ClientScript = 0, ClientTimeSync = 2, ClientEnter = 3, ClientLeave = 4, ClientGateScript = 0xFF;
 
     public const int LoadSceneMessage = 772, LogoutMessage = 330, ChatMessage = 378, CombatResult = 348;
+    const int MostFace = 0x4000;
     const long PropertiesVersion = 4706187382722034291; // the client compares this constant
 
     public static object?[] LoadScene(long pid, Place at) =>
@@ -46,7 +47,7 @@ static class World
         p.AddVector(16, (float)at.X, (float)at.Y, (float)at.Z, (float)at.Face); // prop_base_position
         p.Add(105, Int("prop_sys_portrait", 0));
         p.Add(214, Int("prop_sys_avatar_feature", 0));
-        p.Add(215, actor["prop_sys_avatar_feature_face"] as string ?? "");
+        p.Add(215, actor["prop_sys_avatar_feature_face"] is string { Length: <= MostFace } face && face.All(ch => char.IsAsciiDigit(ch) || "v:;,.-".Contains(ch)) ? face : "");
         int vocation = (int)Int("prop_base_vocation", 0);
         bool self = bag is not null;
         p.Add(9, outfit.Level); p.Add(10, 1); p.Add(11, 1);   // starting levels from vocation_templ
@@ -110,14 +111,59 @@ static class World
         const int Header = 165; // time, position and direction as in every movement of the client
         public static Cast? From(byte[] f) => f.Length < Header + 13 ? null
             : new(BinaryPrimitives.ReadInt32LittleEndian(f.AsSpan(Header)), BinaryPrimitives.ReadInt64LittleEndian(f.AsSpan(Header + 4)), f[Header..]);
+
+        /// <summary>
+        /// What the others may get: skill, target, switch (then four floats), aim and direction, u16, u16 length and a table, two floats, i64.
+        /// The clients of the others read this in machine code, so everything is checked and the table is written anew. Null if it is not built like that.
+        /// </summary>
+        public byte[]? Checked()
+        {
+            int at = 12;
+            if (Body[at] > 1) return null;
+            int floats = Body[at++] == 1 ? 8 : 4;
+            if (!Finite(at, floats)) return null;
+            at += floats * 4 + 2;
+            if (Body.Length < at + 2) return null;
+            int length = BinaryPrimitives.ReadUInt16LittleEndian(Body.AsSpan(at)), end = at + 2 + length;
+            if (Body.Length != end + 16 || !Finite(end, 2)) return null;
+            byte[] table = [];
+            if (length > 0)
+                try
+                {
+                    var values = Pickle.Unpack(Body[(at + 2)..end]);
+                    int tables = 0;
+                    if (values.Length > 8 || !values.All(v => Plain(v, ref tables, 0))) return null;
+                    table = Pickle.PackUpTo(Most, values);
+                    table = [(byte)(0x80 | values.Length), 0, (byte)(tables >> 8), (byte)tables, .. table[1..]]; // the way the client writes it
+                }
+                catch (InvalidDataException) { return null; }
+            return [.. Body[..at], (byte)table.Length, (byte)(table.Length >> 8), .. table, .. Body[end..]];
+        }
+
+        bool Finite(int at, int count)
+        {
+            if (Body.Length < at + count * 4) return false;
+            for (int i = 0; i < count; i++) if (!float.IsFinite(BinaryPrimitives.ReadSingleLittleEndian(Body.AsSpan(at + i * 4)))) return false;
+            return true;
+        }
+
+        static bool Plain(object? v, ref int tables, int depth)
+        {
+            if (v is null or bool or long or string { Length: <= 64 } || v is double d && double.IsFinite(d)) return true;
+            if (v is not LuaTable t || depth > 4 || ++tables > 64) return false;
+            foreach (var x in t.Array) if (!Plain(x, ref tables, depth + 1)) return false;
+            foreach (var (k, x) in t.Hash) if (k is not (long or string { Length: <= 64 }) || !Plain(x, ref tables, depth + 1)) return false;
+            return true;
+        }
     }
 
-    /// <summary>Another actor uses a skill. After the header this is what the client sent.</summary>
+    /// <summary>Another actor uses a skill. After the header this is what the client sent, or our own if that was not in order.</summary>
     public static byte[] Casting(long id, Place at, Cast cast)
     {
-        var f = new byte[31 + cast.Body.Length];
+        if (cast.Checked() is not { } body) return Casting(id, at, cast.Skill, cast.Target, at);
+        var f = new byte[31 + body.Length];
         MoveHead(f, id, at);
-        cast.Body.CopyTo(f, 31);
+        body.CopyTo(f, 31);
         return f;
     }
 

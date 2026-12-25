@@ -94,11 +94,18 @@ sealed partial class Game
         if (await TradeMessage(c, msg, a, stop)) return;
         // Commands may change another player. They take the gates themselves and never two at once.
         if (msg == 115 && a.ElementAtOrDefault(1) is string line && line.StartsWith('!')) { await Command(c, line, stop); return; }
+        if (HasPasswords && !c.Admin && IsHeavy(msg)) await c.Watch.Work.Wait(stop);
         // The gate keeps the swap of a trade away from the bag while the player's own message changes it.
         await c.Gate.WaitAsync(stop);
         try { await Dispatch(c, msg, a, stop); }
         finally { c.Gate.Release(); }
     }
+
+    /// <summary>Messages that read or write files. One player asking for them without end would hold up everybody.</summary>
+    static bool IsHeavy(int msg) => msg is 292 or 304 or 166 or 10 or 262 // characters, travelling
+        or 11 or 307 or 172 // quests
+        or 258 or 198 or 434 or 395 or 127 or 298 or 222 or 140 or 502 // items
+        or 29 or 158 or 287 or 243; // shops, trading
 
     async Task Dispatch(Connection c, int msg, object?[] a, CancellationToken stop)
     {
