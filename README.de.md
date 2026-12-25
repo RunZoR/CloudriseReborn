@@ -25,7 +25,7 @@ cd CloudriseReborn
 .\start.cmd
 ```
 
-Statt der letzten Zeile geht auch ein Doppelklick auf `start.cmd`. Das Skript
+Statt der letzten Zeile geht auch ein Doppelklick auf `start.cmd`, oder auf `launcher.cmd` für ein Startfenster ohne Befehle. Das Skript
 
 1. baut den Server,
 2. sucht den Spielordner über Steam und fragt danach, wenn es ihn nicht findet,

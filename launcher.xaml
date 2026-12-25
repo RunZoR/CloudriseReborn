@@ -138,6 +138,9 @@
             </StackPanel>
             <TextBlock x:Name="Status" Margin="0,16,0,14" Foreground="#ACBFC8" LineHeight="20"
                        AutomationProperties.LiveSetting="Polite"/>
+            <TextBox x:Name="Invite" Visibility="Collapsed" IsReadOnly="True" TextWrapping="Wrap" Height="Auto" MaxHeight="150"
+                     VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" Margin="0,0,0,14"
+                     AutomationProperties.Name="Angaben für Mitspieler"/>
             <Button x:Name="Launch" Background="#88DCC0" Foreground="#102E2B" Height="46"
                     FontSize="16" FontWeight="SemiBold" Content="Spiel starten" IsDefault="True"/>
         </StackPanel>

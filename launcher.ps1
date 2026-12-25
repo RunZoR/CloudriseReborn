@@ -5,7 +5,7 @@ Add-Type -AssemblyName PresentationFramework, System.Windows.Forms
 $window = [Windows.Markup.XamlReader]::Parse([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'launcher.xaml')))
 $window.MaxHeight = [System.Windows.SystemParameters]::WorkArea.Height * 0.94
 $ui = @{}
-foreach ($name in 'Local','Hosting','Joining','Inputs','Hint','Remote','Server','Port','LoginPort','Fingerprint','WithPassword','Account','Credentials','Secret','Create','Confirmation','Repeat','Folder','Browse','OnlyServer','Status','Launch') {
+foreach ($name in 'Local','Hosting','Joining','Inputs','Hint','Remote','Server','Port','LoginPort','Fingerprint','WithPassword','Account','Credentials','Secret','Create','Confirmation','Repeat','Folder','Browse','OnlyServer','Status','Invite','Launch') {
     $ui[$name] = $window.FindName($name)
     if (-not $ui[$name]) { throw "Fenster enthält kein Feld $name" }
 }
@@ -133,7 +133,8 @@ $timer.Add_Tick({
     if (-not $job.Pending.IsCompleted) { return }
     try {
         $result = $job.Shell.EndInvoke($job.Pending)
-        if ($job.Shell.HadErrors -or 'StartOK' -notin $result) {
+        # HadErrors taugt nicht: Es zählt auch Fehler mit, die das Skript selbst abgefangen hat.
+        if ('StartOK' -notin $result) {
             $problem = $job.Shell.Streams.Error | Select-Object -Last 1
             if (-not $problem) { $problem = $job.Shell.Streams.Information | Select-Object -Last 1 }
             if (-not $problem) { $problem = 'Start fehlgeschlagen. Prüfe Server und Spielordner.' }
@@ -141,6 +142,8 @@ $timer.Add_Tick({
         }
         $ui.Create.IsChecked = $false
         Update-Launcher
+        $invite = $result | Where-Object { $_.Invite } | Select-Object -First 1
+        if ($invite) { $ui.Invite.Text = $invite.Invite; $ui.Invite.Visibility = 'Visible' }
         Set-LauncherStatus $(if ($ui.OnlyServer.IsChecked -and -not $ui.Joining.IsChecked) { 'Server bereit. Zum Beenden im Serverfenster Strg+C drücken.' } else { 'Spiel gestartet. Dieses Fenster kannst du schließen.' })
     } catch { Set-LauncherStatus $_.Exception.GetBaseException().Message $true }
     finally { Close-LaunchJob }
@@ -153,6 +156,7 @@ $ui.Launch.Add_Click({
         $ui.Repeat.Clear()
         $ui.Inputs.IsEnabled = $false
         $ui.Launch.IsEnabled = $false
+        $ui.Invite.Visibility = 'Collapsed'
         Set-LauncherStatus 'Start läuft. Beim ersten Mal kann es etwas dauern …'
         $job.Shell = [PowerShell]::Create()
         [void]$job.Shell.AddCommand((Join-Path $PSScriptRoot 'start.ps1')).AddParameters($options)

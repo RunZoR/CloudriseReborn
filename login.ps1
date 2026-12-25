@@ -44,7 +44,10 @@ try {
     }
     else {
         Write-Host "Neuer Server $place. Sein Fingerabdruck ist:`n  $seen"
-        if ((Read-Host 'Stimmt er mit dem überein, den der Betreiber nennt? (j/n)') -notmatch '^[jJyY]') { throw 'Abgebrochen, es wurde kein Passwort gesendet.' }
+        # Ohne Konsole (Startfenster) kann niemand antworten.
+        try { $answer = Read-Host 'Stimmt er mit dem überein, den der Betreiber nennt? (j/n)' }
+        catch { throw "Neuer Server $place. Bitte den Fingerabdruck eintragen, den der Betreiber nennt. Es wurde kein Passwort gesendet." }
+        if ($answer -notmatch '^[jJyY]') { throw 'Abgebrochen, es wurde kein Passwort gesendet.' }
     }
     if ($known[$place] -ne $seen) {
         $known[$place] = $seen

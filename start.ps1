@@ -9,24 +9,37 @@ param(
     [Alias('Accounts')][switch]$Konten,              # auch ohne LAN Passwörter verlangen, mit -Lan immer
     [Alias('Register')][switch]$NeuesKonto,          # beim Server eines anderen ein Konto anlegen
     [string]$Fingerprint = '',  # Fingerabdruck, den der Betreiber des anderen Servers nennt
-    [int]$LoginPort = 0         # Port der Anmeldung, sonst Port + 100
+    [int]$LoginPort = 0,        # Port der Anmeldung, sonst Port + 100
+    [switch]$Fenster,           # vom Startfenster aufgerufen: nichts abfragen, Fehler zurückgeben
+    [securestring]$Password     # vom Startfenster, sonst wird abgefragt
 )
 $ErrorActionPreference = 'Stop'
+# Im Fenster sieht niemand die Konsole: Fehler gehen als Ausnahme zurück.
+function Stop-WithMessage([string]$Text) {
+    if ($Fenster) { throw $Text }
+    Write-Host $Text -ForegroundColor Red; exit 1
+}
+# Das Passwort geht nur an die Anmeldung weiter, wenn eines da ist.
+$secret = @{}
+if ($Password) { $secret.Password = $Password }
 if ($Server) {
     if (-not $Port) { $Port = 8001 }
     if (-not $LoginPort) { $LoginPort = $Port + 100 }
-    if ($Account -eq 'local') { Write-Host 'Bitte einen eigenen Kontonamen angeben: start.cmd -Server <Adresse> -Account <Name>' -ForegroundColor Red; exit 1 }
+    if ($Account -eq 'local') { Stop-WithMessage 'Bitte einen eigenen Kontonamen angeben: start.cmd -Server <Adresse> -Account <Name>' }
     $known = Join-Path $PSScriptRoot 'data\client-path.txt'
-    if (-not $Client -and -not (Test-Path -LiteralPath $known)) { $Client = (Read-Host 'Bitte den Ordner "Swords of Legends Online" eingeben').Trim('"', ' ') }
-    try { $login = & (Join-Path $PSScriptRoot 'login.ps1') -Server $Server -Port $LoginPort -Account $Account -Fingerprint $Fingerprint -NeuesKonto:$NeuesKonto }
-    catch { Write-Host $_.Exception.Message -ForegroundColor Red; exit 1 }
+    if (-not $Client -and -not (Test-Path -LiteralPath $known)) {
+        if ($Fenster) { throw 'Bitte den Spielordner wählen.' }
+        $Client = (Read-Host 'Bitte den Ordner "Swords of Legends Online" eingeben').Trim('"', ' ')
+    }
+    try { $login = & (Join-Path $PSScriptRoot 'login.ps1') -Server $Server -Port $LoginPort -Account $Account -Fingerprint $Fingerprint -NeuesKonto:$NeuesKonto @secret }
+    catch { Stop-WithMessage $_.Exception.Message }
     & (Join-Path $PSScriptRoot 'start-client.ps1') -Client $Client -Gate "${Server}:$Port" -Account $Account -Ticket $login.Ticket -ServerName $login.ServerName
+    if ($Fenster) { 'StartOK' }
     exit
 }
 $data = Join-Path $PSScriptRoot 'data'
 $exe = Join-Path $PSScriptRoot 'server\bin\Release\net10.0\CloudriseReborn.exe'
 
-function Stop-WithMessage([string]$Text) { Write-Host $Text -ForegroundColor Red; exit 1 }
 function Get-ServerStatus { & (Join-Path $PSScriptRoot 'server-status.ps1') -Data $data }
 $running = Get-ServerStatus
 if ($running) {
@@ -41,7 +54,10 @@ else {
     if (-not $sdk) { Stop-WithMessage 'Es fehlt das .NET 10 SDK: https://dotnet.microsoft.com/download/dotnet/10.0' }
     Write-Host 'Server wird gebaut ...'
     $build = dotnet build (Join-Path $PSScriptRoot 'server') -c Release -v q --nologo
-    if ($LASTEXITCODE -ne 0) { $build | Out-Host; Stop-WithMessage 'Der Server ließ sich nicht bauen.' }
+    if ($LASTEXITCODE -ne 0) {
+        if ($Fenster) { throw "Der Server ließ sich nicht bauen. Mehr dazu zeigt start.cmd.`n$($build | Select-Object -Last 3 | Out-String)" }
+        $build | Out-Host; Stop-WithMessage 'Der Server ließ sich nicht bauen.'
+    }
     $flags = @()
     if ($Lan) { $flags += '--lan' }
     if ($Konten) { $flags += '--accounts' }
@@ -63,7 +79,10 @@ Write-Host "Betriebsart des Servers: $($state.Mode)"
 $ErrorActionPreference = 'Continue'       # sonst bricht PowerShell 5 bei jeder Fehlerausgabe des Servers ab
 if (-not $Client) {
     & $exe --find-client --data $data 2>$null | Out-Null
-    if ($LASTEXITCODE -ne 0) { $Client = (Read-Host 'Spielordner nicht gefunden. Bitte den Ordner "Swords of Legends Online" eingeben').Trim('"', ' ') }
+    if ($LASTEXITCODE -ne 0) {
+        if ($Fenster) { throw 'Spielordner nicht gefunden. Bitte den Ordner "Swords of Legends Online" wählen.' }
+        $Client = (Read-Host 'Spielordner nicht gefunden. Bitte den Ordner "Swords of Legends Online" eingeben').Trim('"', ' ')
+    }
 }
 $find = @('--find-client', '--data', $data)
 if ($Client) { $find += '--client', $Client }
@@ -76,11 +95,21 @@ Write-Host "Spiel: $folder"
 if ($Konten) {
     & $exe --has-password $Account --data $data
     if ($LASTEXITCODE -eq 3) {
+        if ($Fenster) {
+            if (-not $NeuesKonto) { throw "Das Konto $Account hat noch kein Passwort. Setze den Haken bei 'Neues Verwalterkonto auf diesem PC anlegen'." }
+            # Windows PowerShell 5 gibt sonst nur ASCII an Programme weiter, Umlaute gingen verloren.
+            $OutputEncoding = New-Object Text.UTF8Encoding($false)
+            (New-Object Net.NetworkCredential('', $Password)).Password | & $exe --create-admin $Account --data $data | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Das Konto $Account ließ sich nicht anlegen." }
+        }
+        else {
         Write-Host "Das Konto $Account bekommt jetzt ein Passwort und wird Verwalter dieses Servers."
         & $exe --set-password $Account --admin --data $data
         if ($LASTEXITCODE -ne 0) { exit 1 }
+        }
     }
     elseif ($LASTEXITCODE -ne 0) { Stop-WithMessage 'Die Konten lassen sich nicht lesen.' }
+    elseif ($Fenster -and $NeuesKonto) { throw "Das Konto $Account gibt es schon. Entferne den Haken bei 'Neues Verwalterkonto auf diesem PC anlegen'." }
     $Fingerprint = (& $exe --fingerprint --data $data | Out-String).Trim()
     if ($LASTEXITCODE -ne 0 -or $Fingerprint -notmatch '^[0-9A-F]{64}$') { Stop-WithMessage 'Der Fingerabdruck des Servers fehlt.' }
 }
@@ -101,15 +130,19 @@ if ($Lan) {
     $ips = Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -match '^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)' } | ForEach-Object IPAddress
     if ($own -ne '127.0.0.1') { $ips = $own }
     Write-Host 'Mitspieler im selben Netz starten auf ihrem Rechner:'
-    foreach ($ip in $ips) { Write-Host "  start.cmd -Server $ip$(if ($Port -ne 8001) { " -Port $Port" })$(if ($LoginPort -ne $Port + 100) { " -LoginPort $LoginPort" }) -Account <Name> -NeuesKonto -Fingerprint $Fingerprint" }
+    $commands = foreach ($ip in $ips) { "start.cmd -Server $ip$(if ($Port -ne 8001) { " -Port $Port" })$(if ($LoginPort -ne $Port + 100) { " -LoginPort $LoginPort" }) -Account <Name> -NeuesKonto -Fingerprint $Fingerprint" }
+    foreach ($command in $commands) { Write-Host "  $command" }
+    # Das Startfenster zeigt dieselben Angaben zum Kopieren.
+    if ($Fenster) { [pscustomobject]@{ Invite = "Adresse: $($ips -join ', ')`nSpielport: $Port   Login-Port: $LoginPort`nFingerabdruck: $Fingerprint`n`n$($commands -join "`n")" } }
     Write-Host 'Beim zweiten Mal genügt der Befehl ohne -NeuesKonto und -Fingerprint.'
     Write-Host 'Fragt Windows nach der Firewall, nur "Private Netzwerke" erlauben. Die Ports nicht im Router freigeben.'
 }
 if (-not $NurServer) {
     $extra = @{ ServerName = $serverName }
     if ($Konten) {
-        try { $extra.Ticket = (& (Join-Path $PSScriptRoot 'login.ps1') -Server $own -Port $LoginPort -Account $Account -Fingerprint $Fingerprint).Ticket }
+        try { $extra.Ticket = (& (Join-Path $PSScriptRoot 'login.ps1') -Server $own -Port $LoginPort -Account $Account -Fingerprint $Fingerprint @secret).Ticket }
         catch { Stop-WithMessage $_.Exception.Message }
     }
     & (Join-Path $PSScriptRoot 'start-client.ps1') -Client $folder -Gate "${own}:$Port" -Account $Account @extra
 }
+if ($Fenster) { 'StartOK' }

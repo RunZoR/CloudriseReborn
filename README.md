@@ -25,7 +25,7 @@ cd CloudriseReborn
 .\start.cmd
 ```
 
-You can also double-click `start.cmd`. The script prints its messages in German for now. It
+If you prefer a window to commands, double-click `launcher.cmd` (German for now). You can also double-click `start.cmd`. The script prints its messages in German for now. It
 
 1. builds the server,
 2. finds the game folder through Steam, and asks for it if it cannot find it,

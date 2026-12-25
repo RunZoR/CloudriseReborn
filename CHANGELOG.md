@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: a start window. Double-click `launcher.cmd` to play on your own PC, open a LAN game or join one, without typing commands. The window is in German for now.
+
 - The project is now licensed under the AGPL-3.0. If you run a modified server for others, you have to share its source code too.
 
 - Our Discord server is set up. New changelog entries are now posted here automatically.
