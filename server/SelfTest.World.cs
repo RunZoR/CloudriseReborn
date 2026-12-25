@@ -111,7 +111,7 @@ static partial class SelfTest
         var newcomer = Bag.From(null, 3);
         var entered = World.Enter(1, new LuaTable(), new Place(3, 0, 0, 0, 0), World.Outfit.From(newcomer), newcomer);
         var shown = World.Enter(1, new LuaTable(), new Place(3, 0, 0, 0, 0), World.Outfit.From(newcomer));
-        foreach (int gate in new[] { 975, 976, 977, 978 })
+        foreach (int gate in new[] { 975, 976, 977, 978, 982 })
         {
             byte[] on = [(byte)gate, (byte)(gate >> 8 | 0x30), 1];
             Expect(entered.AsSpan().IndexOf(on) >= 0 && shown.AsSpan().IndexOf(on) < 0, $"Schalter {gate} für die eigene Figur an");
