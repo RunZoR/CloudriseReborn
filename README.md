@@ -2,6 +2,10 @@
 
 *[Deutsche Fassung](README.de.md)*
 
+[![Join our Discord](https://img.shields.io/badge/Discord-Join%20us-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/7cFpNnJ6Nc)
+
+**Join our Discord:** <https://discord.gg/7cFpNnJ6Nc>
+
 An unofficial, fan-made MMO server for the *Swords of Legends Online* client (tested with version 2.1.19.42851).
 The goal is a complete multiplayer server that you can run at home, at a LAN party or on the internet.
 It is at an early stage, see [Current state](#current-state).
