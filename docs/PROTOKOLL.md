@@ -64,7 +64,7 @@ Verweis auf eine frühere Tabelle. Objekt `LString` plus Code wie `L("清渊")` 
 
 Manche Karten haben mehrere Bilder (Tabelle `submaps`, `mapResoure` ist `Bild_links_oben_Breite_Höhe`, oben ist das größte y). Welches die Minimap zeigt, sagt der
 Server mit Eigenschaft 227: die unteren 12 Bit des Schlüssels in `areas`, bis zu fünf hintereinander. 0 ist die ganze Karte. Gelesen in `MapRaderEvent` und
-`GetSubMapByLogicArea`, am Client noch nicht gesehen.
+`GetSubMapByLogicArea`, am Client auf Karte 5 bestätigt.
 
 ## Eigenschaftsblock
 
