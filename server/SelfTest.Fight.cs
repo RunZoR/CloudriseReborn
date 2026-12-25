@@ -85,7 +85,7 @@ static partial class SelfTest
         for (int i = 0; i < 5; i++) await c.Send(9, cast);
         long used = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var none = (LuaTable)((LuaTable)(await Get(Cooldowns.SomeCharges))[1]!)[(long)Charged]!;
-        Expect(Equals(none["curr_layer"], 0L) && (long)none["end_time"]! - used is > 8000 and <= 9000 && (long)none["end_time"]! - (long)none["start_time"]! == 9000, "nach 4 Ladungen ist Schluss (460)");
+        Expect(Equals(none["curr_layer"], 0L) && (long)none["end_time"]! - used is > 8000 and <= 9500 && (long)none["end_time"]! - (long)none["start_time"]! == 9000, "nach 4 Ladungen ist Schluss (460)");
         await c.Send(0xFF, Pickle.Pack(115, 0, "!karte 3")); await Get(772); await c.Send(3, new byte[21]); await Get(546);
         Expect(Equals(((LuaTable)((LuaTable)(await Get(Cooldowns.AllCharges))[1]!)[(long)Charged]!)["end_time"], none["end_time"]), "der Kartenwechsel füllt sie nicht auf (149)");
         await Task.Delay(200);

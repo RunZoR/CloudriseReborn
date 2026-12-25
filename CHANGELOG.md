@@ -7,6 +7,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - New: **Mounts.** Use a mount item to unlock it, then ride or fly it from Skills > Mounts.
   Speeds and flying come from the client's data, some maps do not allow flying. Others see you ride. A hit, a combat skill or death ends the ride, a map change does not.
   The shop window has mounts too, hosts add them in `data/shop.json` with `mount` instead of `exterior`. Tested with the self-test only, not yet in the game.
+- New: **Sprint and sitting.** Double-tap forward outside of combat to sprint, and your character can now sit down to rest.
+  All classes, and a second attempt at the double jump without a dash. Tested with the self-test only.
 - New: **Slow fall.** While sprinting, press Shift in the air to float down.
   The server switches the move on. Tested with the self-test only.
 - New: **Shop window.** Spend shop coins on clothes, hairstyles, pendants and weapon looks. Every character starts with 2000 coins.
