@@ -375,7 +375,7 @@ keine Datenbankinhalte kopieren.** King will nur das Gute übernehmen und, wo es
 | Standorte | Spawnpunkte mit Wiederkehrzeit, Gruppen und Zufallsauswahl | Geraten, feste Zeit | **Übernehmen** (A3): Wiederkehrzeit je Punkt. Gruppen und Zufall erst für seltene Gegner |
 | Instanzen | Karte plus Kopienummer (`MapManager::CreateMap`), Fortschritt getrennt davon (`InstanceLockMgr`) | Nur Kartennummern | **Übernehmen** (C4): erst Karte plus Kopie, leere Kopien wegräumen. Sperrzeiten und gespeicherten Fortschritt erst für Raids |
 | Rechte | `Accounts/RBAC`: Rollen, einzelne Rechte, verbieten und erlauben, je Realm | Verwalter oder nicht | **Weglassen**, stattdessen Ränge (siehe oben). RBAC lohnt erst mit einem größeren Team |
-| Grenzen je Nachricht | `WorldSession::DosProtection`: Höchstzahl je Nachricht und Sekunde, dann protokollieren, trennen oder sperren | Grenzen für Datenmenge, Chat und Fähigkeiten | **Klein übernehmen:** eine Tabelle für teure Nachrichten, sobald es welche gibt (Post, Auktion), erst nur protokollieren |
+| Grenzen je Nachricht | `WorldSession::DosProtection`: Höchstzahl je Nachricht und Sekunde, dann protokollieren, trennen oder sperren | Grenzen für Datenmenge, Chat und Fähigkeiten, teure Nachrichten werden gebremst (`IsHeavy` in `Game.cs`) | **Schon da:** neue teure Nachrichten (Post, Auktion) dort eintragen |
 
 Passt nicht: Klassenbaum der Spielobjekte, Aktualisierungsfelder und Nachrichten (alles WoW), MySQL, DBC-Dateien, Wegfindung aus eigenen Kartendaten
 und das C++-Skriptsystem.
