@@ -1,0 +1,47 @@
+namespace CloudriseReborn;
+
+/// <summary>Groups: who sends what. The rules are in <see cref="Teams"/>.</summary>
+sealed partial class Game
+{
+    Task<bool> TeamMessage(Connection c, int msg, object?[] a, CancellationToken stop) => Task.FromResult(c.InWorld && TeamMessage(c, msg, a));
+
+    bool TeamMessage(Connection c, int msg, object?[] a)
+    {
+        switch (msg)
+        {
+            case 195 when At(a, 0) is { } target: // "group" in the menu of a player
+                Connection? other;
+                lock (_world) other = _online.GetValueOrDefault(target);
+                _teams.Ask(c, other);
+                break;
+            case 24 when At(a, 0) is { } box: _teams.Answer(c, box, At(a, 1) == 0); break; // invitation: 0 yes, 1 no
+            case 508 when At(a, 0) is { } asker && At(a, 1) is 0 or 1:
+                _teams.AnswerAsker(c, asker, At(a, 1) == 0); break; // somebody wants to join: 0 yes, 1 no
+            case 131: _teams.Exit(c); break;
+            case 9: _teams.Dissolve(c); break;
+            case 420 when At(a, 0) is { } member: _teams.Kick(c, member); break;
+            case 125 when At(a, 0) is { } leader: _teams.ChangeLeader(c, leader); break;
+            case 455 when At(a, 0) is { } who && At(a, 1) is { } place: _teams.Swap(c, who, place); break;
+            case 263 when At(a, 0) is { } way and >= 1 and <= 3: _teams.Set(c, "disp", way); break;
+            case 111 when At(a, 0) is { } grade and >= 0 and <= 6: _teams.Set(c, "roll", grade); break;
+            case 181 when At(a, 0) is { } drop and >= 1 and <= 2: _teams.Set(c, "drop_type", drop); break;
+            case 187 when a.FirstOrDefault() is bool locked: _teams.Set(c, "is_locked", locked); break;
+            case 403 when a.FirstOrDefault() is bool ban: _teams.Set(c, "ban_ob", ban); break;
+            case 506 when At(a, 0) is { } role and >= 0 and <= 1: _teams.SetRole(c, role); break;
+            case 186: _teams.AskReady(c); break;
+            case 393 when a.FirstOrDefault() is string answer: _teams.SayReady(c, answer); break;
+            case 331 when At(a, 0) is { } sign: _teams.Mark(c, sign, a.ElementAtOrDefault(1) as LuaTable); break;
+            case 283: _teams.Again(c); break;
+            case 356 when At(a, 0) == 300 && At(a, 2) is { } mate: _teams.Where(c, mate); break; // meant for another game server: message 300, own id, member
+            default: return false;
+        }
+        return true;
+    }
+
+    async Task RunTeams(CancellationToken stop)
+    {
+        using var clock = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try { while (await clock.WaitForNextTickAsync(stop)) try { _teams.Tick(); } catch (Exception e) { Program.Log("Gruppen: " + e); } }
+        catch (OperationCanceledException) { }
+    }
+}

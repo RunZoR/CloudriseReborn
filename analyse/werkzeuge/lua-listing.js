@@ -1,0 +1,19 @@
+// Lua 5.3 bytecode of the client (changed opcode order) as an instruction listing: lua-listing.js <file.luac>...
+const fs=require('fs');const N='MOVE LOADK LOADKX LOADBOOL LOADNIL GETUPVAL GETTABUP GETTABLE SETTABUP SETUPVAL SETTABLE NEWTABLE SELF ADD SUB MUL MOD POW DIV IDIV BAND BOR BXOR SHL SHR UNM BNOT NOT LEN CONCAT JMP EQ LT LE TEST TESTSET CALL TAILCALL RETURN FORLOOP FORPREP TFORCALL TFORLOOP SETLIST CLOSURE VARARG EXTRAARG'.split(' ');
+function parse(b){let p=33;const u8=()=>b[p++],i32=()=>{p+=4;const v=b.readInt32LE(p-4);return v};const str=()=>{let n=u8();if(n==0)return null;if(n==255){n=b.readUInt32LE(p);p+=8}if(n<0||p+n-1>b.length)throw Error("laenge @"+p);p+=n-1;return b.toString('utf8',p-n+1,p)};
+ function fn(){const f={src:str(),l0:i32(),l1:i32(),np:u8(),va:u8(),ms:u8(),code:[],k:[],up:[],p:[]};let n=i32();while(n--){f.code.push(b.readUInt32LE(p));p+=4}
+ n=i32();while(n--){const t=u8();if(t==0)f.k.push('nil');else if(t==1)f.k.push(u8()?'true':'false');else if(t==3){f.k.push(''+b.readDoubleLE(p));p+=8}else if(t==0x13){f.k.push(''+b.readBigInt64LE(p));p+=8}else if(t==4||t==0x14)f.k.push(JSON.stringify(str()));else throw Error('const '+t+' @'+p)}
+ n=i32();while(n--)f.up.push([u8(),u8()]);n=i32();while(n--)f.p.push(fn());n=i32();p+=4*n;n=i32();while(n--){str();p+=8}n=i32();while(n--)str();return f}
+ return fn()}
+function show(f,name,out,ind,upn){const I='  '.repeat(ind);out.push(`${I}function ${name}(${Array.from({length:f.np},(_,i)=>'R'+i).join(',')}${f.va?',...':''}) -- L${f.l0}-${f.l1}`);
+ const un=f.up.map(([s,i],j)=>upn?(s?'up:R'+i:(upn[i]||'U'+i)):'_ENV');const rk=x=>x&256?(f.k[x&255]??'K?'+x):'R'+x;const cn={};
+ f.code.forEach((c,i)=>{const o=c&63,A=c>>>6&255,C=c>>>14&511,B=c>>>23&511,Bx=c>>>14,s=Bx-131071;let t;const U=j=>un[j]||'U'+j;
+ switch(o){case 0:t=`R${A} = R${B}`;break;case 1:t=`R${A} = ${f.k[Bx]}`;break;case 3:t=`R${A} = ${B?'true':'false'}${C?' ; skip':''}`;break;case 4:t=`R${A}..R${A+B} = nil`;break;case 5:t=`R${A} = ${U(B)}`;break;case 6:t=`R${A} = ${U(B)}[${rk(C)}]`;break;case 7:t=`R${A} = R${B}[${rk(C)}]`;break;case 8:t=`${U(A)}[${rk(B)}] = ${rk(C)}`;break;case 9:t=`${U(B)} = R${A}`;break;case 10:t=`R${A}[${rk(B)}] = ${rk(C)}`;break;case 11:t=`R${A} = {}`;break;case 12:t=`R${A+1} = R${B}; R${A} = R${B}:[${rk(C)}]`;break;
+ case 30:t=`goto ${i+2+s}${A?' close':''}`;break;case 31:t=`if ${rk(B)} ${A?'~=':'=='} ${rk(C)} then skip`;break;case 32:t=`if (${rk(B)} < ${rk(C)}) ~= ${!!A} skip`;break;case 33:t=`if (${rk(B)} <= ${rk(C)}) ~= ${!!A} skip`;break;case 34:t=`if ${C?'not ':''}R${A} skip`;break;case 35:t=`if ${C?'not ':''}R${B} skip else R${A}=R${B}`;break;
+ case 36:t=`${C==1?'':`R${A}${C==0?'..':C>2?`..R${A+C-2}`:''} = `}R${A}(${B==0?`R${A+1}..`:Array.from({length:B-1},(_,j)=>'R'+(A+1+j)).join(', ')})`;break;case 37:t=`return R${A}(${B==0?'..':Array.from({length:B-1},(_,j)=>'R'+(A+1+j)).join(', ')})`;break;case 38:t=`return ${B==0?`R${A}..`:Array.from({length:B-1},(_,j)=>'R'+(A+j)).join(', ')}`;break;
+ case 39:t=`forloop R${A} -> ${i+2+s}`;break;case 40:t=`forprep R${A} -> ${i+2+s}`;break;case 41:t=`R${A+3}..R${A+2+C} = iter R${A}`;break;case 42:t=`tforloop R${A} -> ${i+2+s}`;break;case 43:t=`setlist R${A} n=${B} blk=${C}`;break;case 44:{t=`R${A} = closure#${Bx}`;const nx=f.code[i+1];if(nx!==undefined){const no=nx&63;if((no==8||no==10)&&(nx>>>14&511)==A)cn[Bx]=rk(nx>>>23&511)}break}case 45:t=`R${A}.. = ...`;break;
+ case 29:t=`R${A} = concat R${B}..R${C}`;break;case 27:t=`R${A} = not R${B}`;break;case 28:t=`R${A} = #R${B}`;break;default:t=`${N[o]||'OP'+o} A${A} ${rk(B)} ${rk(C)} [B${B} C${C} Bx${Bx}]`}
+ out.push(`${I}  ${String(i+1).padStart(3)} ${t}`)});
+ f.p.forEach((q,i)=>show(q,cn[i]||'#'+i,out,ind+1,un))}
+if(require.main===module)for(const a of process.argv.slice(2)){const o=[];try{show(parse(fs.readFileSync(a)),a,o,0,null)}catch(e){o.push('ERR '+e.message)}console.log(o.join('\n'))}
+module.exports={parse,show}

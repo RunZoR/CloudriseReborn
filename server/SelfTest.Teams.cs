@@ -1,0 +1,161 @@
+using System.Net.Sockets;
+
+namespace CloudriseReborn;
+
+/// <summary>Groups: invitations, admission requests and membership.</summary>
+static partial class SelfTest
+{
+    static async Task Grouped(Peer a, Peer b, long pidA, long pidB, Func<TcpClient, string, Task<Peer>> login)
+    {
+        static async Task<object?[]> Get(Peer p, long? id, Func<object?[], bool>? which = null)
+        {
+            while (true) if (await p.Next() is var f && p.LastType == 0 && Pickle.Unpack(f) is var m && (id is null || Equals(m[0], id)) && which?.Invoke(m) != false) return m;
+        }
+        static async Task Frame(Peer p, int type, byte[] frame) { while (!((await p.Next()).AsSpan().SequenceEqual(frame) && p.LastType == type)) { } }
+        static Task Say(Peer p, params object?[] m) => p.Send(0xFF, Pickle.Pack(m));
+        static bool Has(object?[] m, long pid) => m[1] is LuaTable t && ((LuaTable)t["members"]!)[pid] is LuaTable;
+        async Task<object?[]> Invite(Peer from, Peer to, long whom)
+        {
+            await Say(from, 195, whom);
+            return await Get(to, 656);
+        }
+        async Task<long> Form()
+        {
+            var box = (LuaTable)((LuaTable)(await Invite(a, b, pidB))[1]!).Array[0]!;
+            await Say(b, 24, box["msg_id"], 0);
+            await Get(b, 569);
+            var made = await Get(b, 572);
+            Expect(Has(made, pidA) && Has(made, pidB) && Has(await Get(a, 572), pidB), "Gruppe gebildet, beide kennen einander");
+            return (long)((LuaTable)made[1]!)["team_id"]!;
+        }
+
+        var ask = (LuaTable)((LuaTable)(await Invite(a, b, pidB))[1]!).Array[0]!;
+        Expect(ask["tag"] is "team" && ask["func"] is true && Equals(((LuaTable)ask["pinfo"]!).Array[0], pidA), "Einladung kommt an (656)");
+        await Say(b, 24, ask["msg_id"], 1);
+        Expect(Equals((await Get(a, 559))[2], pidB), "Ablehnung kommt zurück");
+
+        long team = await Form();
+        await Say(a, 115, 2, "Gruppenchat", null);
+        Expect((await Get(a, 378))[3] is "Gruppenchat" && (await Get(b, 378))[3] is "Gruppenchat", "Gruppenchat");
+        await Say(b, 356, 300, pidB, pidA);
+        Expect(Equals((await Get(b, 747))[1], pidA), "Standort eines Mitglieds");
+
+        await Say(b, 263, 3); // only the leader may do that
+        await Say(b, 420, pidA);
+        await Say(a, 263, 1);
+        Expect(Equals((await Get(b, 241, m => m[2] is "disp"))[3], 1L), "Einstellung nur vom Anführer");
+        await Say(a, 455, pidA, 2);
+        Expect(((LuaTable)(await Get(b, 241, m => m[2] is "slots"))[3]!) is var slots && Equals(slots.Array.Count > 0 ? slots.Array[0] : slots[1L], pidB), "Plätze getauscht");
+        await Say(a, 331, 1, new LuaTable().Set("szType", "actor").Set("qwTargetUID", pidB).Set("junk", 1));
+        Expect((await Get(b, 25))[3] is LuaTable mark && Equals(mark["qwTargetUID"], pidB) && mark["qwMapUID"] is long && mark["junk"] is null, "Zeichen über einem Ziel");
+        await Say(a, 186);
+        await Get(b, 93);
+        await Say(b, 393, "Yes");
+        Expect((await Get(a, 189)) is [_, _, var who, "Yes"] && Equals(who, pidB), "Bereitschaft");
+
+        // one defeats an enemy, both are paid: 20 and 10 % more, shared by two
+        await Say(a, 115, 0, "!stufe 60");
+        await Say(b, 97, new LuaTable().Set("x", -67000).Set("y", 73000).Set("z", 2369));
+        await Say(a, 97, new LuaTable().Set("x", -67000).Set("y", 73000).Set("z", 2369));
+        await Say(a, 115, 0, "!gegner 615"); // 3 meters in front of the player, who looks west. The skill below looks east, so it steps behind the enemy
+        await Say(a, 97, new LuaTable().Set("x", -67500).Set("y", 73000).Set("z", 2369));
+        var cast = new byte[233];
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), 1032011);
+        var paid = Frame(b, World.SyncUpdate, World.Purse(pidB, 11));
+        for (int i = 0; i < 60 && !paid.IsCompleted; i++)
+        {
+            await a.Send(9, cast);
+            await Say(b, 97, new LuaTable().Set("x", -67000).Set("y", 73000).Set("z", 2369));
+            await Task.Delay(200);
+        }
+        Expect(paid.IsCompletedSuccessfully, "Belohnung wird geteilt");
+
+        // map change: the group stays, the player hears about it again
+        await Say(b, 115, 0, "!start");
+        await Get(b, 772);
+        await b.Send(3, new byte[21]);
+        Expect(Has(await Get(b, 580), pidA), "nach einem Kartenwechsel kommt die Gruppe wieder");
+        Expect(((LuaTable)(await Get(a, 241, m => m[2] is "mem" && ((LuaTable)m[3]!)["scene"] is not null))[3]!)["scene"] is LuaTable { Array: [5L, ..] }, "der andere erfährt die neue Karte");
+
+        // gone and back
+        await b.Send(4, []);
+        await Get(b, 330);
+        Expect(Equals(((LuaTable)(await Get(a, 241, m => m[2] is "mem" && ((LuaTable)m[3]!)["sid"] is not null))[3]!)["sid"], 0L), "abgemeldetes Mitglied bleibt in der Gruppe");
+        await Say(b, 10, pidB);
+        await Get(b, 772);
+        await b.Send(3, new byte[21]);
+        Expect(Equals(((LuaTable)(await Get(b, 580))[1]!)["team_id"], team), "nach der Rückkehr ist es dieselbe Gruppe");
+        await Say(b, 115, 0, "!karte 3");
+        await Get(b, 772);
+        await b.Send(3, new byte[21]);
+        await Get(b, 580);
+
+        await Say(a, 125, pidB);
+        Expect(Equals((await Get(b, 702))[2], pidB), "Leitung übergeben");
+        await Say(b, 131);
+        await Get(a, 702, m => Equals(m[2], pidA));
+        Expect(Equals((await Get(a, 739))[2], pidB) && Equals((await Get(a, 759))[1], team), "Austritt, zu zweit löst sich die Gruppe auf");
+        await Frame(b, World.SyncUpdate, World.Team(pidB, 0));
+
+        await Form();
+        await Say(a, 420, pidB);
+        Expect(Equals((await Get(b, 288))[2], pidB), "Mitglied entfernt");
+        await Get(a, 759);
+        await Form();
+        await Say(a, 9);
+        await Get(a, 759);
+        await Get(b, 759);
+        Expect(true, "Gruppe aufgelöst");
+
+        team = await Form();
+        using var tcpC = new TcpClient();
+        var c = await login(tcpC, "gruppenbewerber");
+        await Say(c, 304, new LuaTable().Set("prop_base_name", "Bewerber").Set("prop_base_vocation", 1));
+        long pidC = (long)((LuaTable)(await Get(c, 628))[1]!)["pid"]!;
+        await Say(c, 10, pidC);
+        await Get(c, 772);
+        await c.Send(3, new byte[21]);
+        await Get(c, 546);
+
+        // The applicant selects an ordinary member, but the request goes to the leader.
+        await Say(c, 195, pidB);
+        Expect(await Get(a, 557) is [557L, long requestedTeam, LuaTable card] && requestedTeam == team
+            && card["is_asker"] is true && card.Array is [long applicant, "Bewerber", ..] && applicant == pidC, "Bitte um Aufnahme erreicht den Anführer");
+
+        await Say(b, 508, pidC, 0);
+        await Say(b, 283);
+        Expect(!Has(await Get(b, 580), pidC), "Ein Mitglied ohne Leitung kann die Bitte nicht annehmen");
+        await Say(a, 508, pidB, 0);
+        await Say(a, 508, pidC, 2);
+        await Say(a, 508, pidC);
+        await Say(a, 283);
+        var afterInvalid = await Get(a, null, m => m[0] is 424L or 580L);
+        Expect(afterInvalid[0] is 580L && !Has(afterInvalid, pidC), "Falsche Kennung oder Antwort lässt die Bitte offen");
+        await Say(c, 283);
+        Expect(await Get(c, 580) is [580L, null], "Bewerber bleibt ohne Gruppe");
+
+        await Say(a, 508, pidC, 1);
+        Expect(await Get(a, 424) is [424L, long refusedTeam, long removed] && refusedTeam == team && removed == pidC,
+            "Ablehnung entfernt die Bitte");
+        Expect(await Get(c, 559) is [559L, long rejectingTeam, long leader, _] && rejectingTeam == team && leader == pidA,
+            "Ablehnung der Bitte erreicht den Bewerber");
+
+        await Say(a, 508, pidC, 0);
+        await Say(a, 283);
+        Expect(!Has(await Get(a, 580), pidC), "Eine erledigte Bitte kann nicht beantwortet werden");
+        await Say(c, 195, pidB);
+        await Get(a, 557);
+        await Say(a, 508, pidC, 0);
+        Expect(await Get(a, 424) is [424L, long acceptedTeam, long admitted] && acceptedTeam == team && admitted == pidC,
+            "Annahme entfernt die Bitte");
+        foreach (var member in new[] { a, b })
+            Expect(await Get(member, 183) is [183L, long joinedTeam, LuaTable joined] && joinedTeam == team && Equals(joined["pid"], pidC),
+                "Gruppe erfährt vom Beitritt");
+        var detail = await Get(c, 580);
+        Expect(Has(detail, pidA) && Has(detail, pidB) && Has(detail, pidC) && Equals(((LuaTable)detail[1]!)["team_id"], team),
+            "Aufgenommener Bewerber erhält die bestehende Gruppe");
+
+        await Say(a, 9);
+        foreach (var member in new[] { a, b, c }) await Get(member, 759);
+    }
+}

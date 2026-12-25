@@ -1,0 +1,185 @@
+namespace CloudriseReborn;
+
+/// <summary>Maps, positions and who sees whom.</summary>
+sealed partial class Game
+{
+    async Task<bool> WorldMessage(Connection c, int msg, object?[] a, CancellationToken stop)
+    {
+        switch (msg)
+        {
+            case 97: // player position, sent on every frame
+                if (c.InWorld && a.FirstOrDefault() is LuaTable at && Num(at["x"]) is { } x && Num(at["y"]) is { } y && Num(at["z"]) is { } z && InWorldBounds(x, y, z))
+                {
+                    if (CanStep(c, x, y, z)) { c.Place = c.Place with { X = x, Y = y, Z = z }; c.Watch.LostSince = null; }
+                    else if (Environment.TickCount64 - (c.Watch.LostSince ??= Environment.TickCount64) > LostFor)
+                    {
+                        c.Watch.LostSince = null;
+                        c.Log("Figur wird an die letzte gültige Stelle zurückgesetzt");
+                        await GoTo(c, c.Place, stop);
+                        break;
+                    }
+                    Moved(c);
+                    if (c.Quests is { } active && Environment.TickCount64 - c.LookedAround > 500)
+                    {
+                        c.LookedAround = Environment.TickCount64;
+                        if (await Quests.Arrive(c, active, stop)) await SaveQuests(c, stop);
+                    }
+                    while (c.Quests is { } mine && c.Defeated.TryDequeue(out var won))
+                    {
+                        var (kind, level, share) = won;
+                        if (await Quests.Defeated(c, mine, kind, stop)) await SaveQuests(c, stop);
+                        c.Items?.Pay((long)Math.Ceiling(Items.EnemyMoney * share));
+                        if (c.Items is { } own) own.Gain((long)Math.Ceiling(Levels.OfEnemy(level, own.Level) * share));
+                        if (Items.Drop(c.Place.Map, kind, mine.Vocation, share) is { } drop) c.Items?.Give(drop, 1);
+                    }
+                    await ItemNews(c, stop);
+                    if (DateTime.UtcNow - c.PlaceSaved > TimeSpan.FromSeconds(30)) SavePlace(c);
+                }
+                break;
+            case 262 when c.InWorld && a.FirstOrDefault() is long id: // travel point clicked on the map
+                if (Travel.Stations.TryGetValue((int)id, out var station)) await GoTo(c, station.Place, stop);
+                else c.Log($"Reisepunkt {id} ist unbekannt");
+                break;
+            default:
+                return false;
+        }
+        return true;
+    }
+
+    async Task<bool> WorldFrame(Connection c, int type, byte[] p, CancellationToken stop)
+    {
+        switch (type)
+        {
+            case World.ClientTimeSync:
+                await c.SendFrame(World.TimeSync, World.TimeReply(p), stop);
+                break;
+            case World.ClientEnter when c.InWorld: // sent a second time when an old player was still there
+                c.Log("← Zweiter Eintritt ignoriert");
+                break;
+            case World.ClientEnter when c.Selected is { } actor && Holds(c):
+                long pid = Pid(actor);
+                c.Items ??= Bag.From(actor[ItemKey] as LuaTable, actor["prop_base_vocation"] is long job ? (int)job : 0);
+                c.Quests ??= Quests.State.From(actor[QuestKey] as LuaTable, actor["prop_base_vocation"] is long v ? (int)v : 0);
+                c.Items.CatchUp(c.Quests.Done.Where(Quests.All.ContainsKey).Select(id => Quests.All[id].Level));
+                c.Quests.Level = c.Items.Level;
+                c.Outfit = World.Outfit.From(c.Items);
+                c.Log($"← Karte geladen, Charakter {pid} betritt die Welt");
+                c.Resources ??= new(actor["prop_base_vocation"] is long way ? (int)way : 0, false);
+                c.Team = _teams.IdOf(pid);
+                await c.SendFrame(World.SyncEnter, World.Enter(pid, actor, c.Place, c.Outfit, c.Items, c.Resources, c.Team), stop);
+                await c.SendFrame(World.SyncEnterFinish, World.EnterFinish(pid), stop);
+                c.Show(pid);
+                var met = Appear(c, pid);
+                foreach (var m in c.Items.All()) await c.Send(stop, (int)m[0]!, m[1..]);
+                foreach (var e in _fight.On(c.Place.Map)) Present(c, e);
+                await Quests.Enter(c, c.Quests, stop);
+                await SaveQuests(c, stop); // some begin and end on arrival
+                if (_cooldowns.Of(Pid(c.Selected!)) is { Hash.Count: > 0 } resting) await c.Send(stop, Cooldowns.All, resting);
+                if (_cooldowns.ChargesOf(pid) is { Hash.Count: > 0 } used) await c.Send(stop, Cooldowns.AllCharges, used);
+                _fight.Arrived(pid);
+                ShareEffects(pid, met);
+                _teams.Entered(c);
+                break;
+            case World.ClientLeave:
+                c.Log("← Client verlässt die Spielwelt");
+                LeaveWorld(c);
+                await c.Send(stop, World.LogoutMessage);
+                break;
+            case 8: // movement
+                if (c.InWorld && Travel.Face(p) is { } face) c.Place = c.Place with { Face = face };
+                break;
+            default:
+                return false;
+        }
+        return true;
+    }
+
+    /// <summary>Back to the character list. Nothing of the character stays behind for the next one.</summary>
+    void LeaveWorld(Connection c)
+    {
+        OnDisconnect(c);
+        c.HideAll();
+        c.Selected = null;
+        c.Quests = null;
+        c.Items = null;
+        c.Resources = null;
+        c.Defeated.Clear();
+    }
+
+    /// <summary>Loads a map on the client. It answers with "client enter", then the player appears there.</summary>
+    async Task GoTo(Connection c, Place at, CancellationToken stop)
+    {
+        Vanish(c);
+        c.Place = at;
+        c.Watch.Steps.Fill();
+        // Without this the client keeps the old player at the old coordinates and lets it fall.
+        if (c.HideAll() is { Length: > 0 } known) await c.SendFrame(World.SyncLeave, World.Leave(known), stop);
+        await c.Send(stop, World.LoadSceneMessage, World.LoadScene((long)c.Selected!["pid"]!, at));
+    }
+
+    List<long>? Appear(Connection c, long pid)
+    {
+        lock (_world)
+        {
+            _online[pid] = c;
+            c.Shown = c.Place;
+            c.ShownAt = 0;
+            c.Walking = false;
+            c.InWorld = true;
+            return UpdateSight(c, pid, null, null);
+        }
+    }
+
+    /// <summary>The player leaves its map, by travelling or by logging out.</summary>
+    void Vanish(Connection c)
+    {
+        _trades.Left(c); // first, the client still listens
+        lock (_world)
+        {
+            c.InWorld = false;
+            if (c.Selected is not { } actor || Pid(actor) is var pid && _online.GetValueOrDefault(pid) != c) return;
+            var cell = Cell.At(c.Shown);
+            RemoveFrom(cell, pid);
+            _online.Remove(pid);
+            foreach (long id in Nearby(cell)) if (_online[id].Hide(pid)) _online[id].Post(World.SyncLeave, World.Leave([pid]));
+        }
+    }
+
+    const int MoveInterval = 100; // milliseconds between two movement messages of a player
+
+    /// <summary>
+    /// Passes a position on. The client reports it on every frame. The others see the player walk one step ahead
+    /// of the last report, so that it does not stop between two messages, and then to where it really stopped.
+    /// </summary>
+    void Moved(Connection c)
+    {
+        long now = Environment.TickCount64, passed = now - c.ShownAt;
+        if (passed < MoveInterval) return;
+        double dx = c.Place.X - c.Shown.X, dy = c.Place.Y - c.Shown.Y, dz = c.Place.Z - c.Shown.Z, way = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+        bool walking = way >= 1;
+        if (!walking && !c.Walking && c.Place.Face == c.Shown.Face) return;
+        double speed = c.Walking && walking ? way * 1000 / passed : Math.Max(500, way * 1000 / passed);
+        // Predict a short horizontal step only. Extending the descent of a jump can put the goal below ground.
+        var goal = walking && way <= MostSpeed * MoveInterval / 1000
+            ? c.Place with { X = c.Place.X + dx, Y = c.Place.Y + dy } : c.Place;
+        long pid = Pid(c.Selected!);
+        var frame = World.MoveTo(pid, c.Place, goal, speed);
+        List<long>? met;
+        lock (_world)
+        {
+            if (_online.GetValueOrDefault(pid) != c) return;
+            var previous = Cell.At(c.Shown);
+            c.Shown = c.Place;
+            c.ShownAt = now;
+            c.Walking = walking;
+            met = UpdateSight(c, pid, previous, frame);
+        }
+        ShareEffects(pid, met);
+    }
+
+    void SavePlace(Connection c)
+    {
+        c.PlaceSaved = DateTime.UtcNow;
+        Store(c, PlaceKey, c.Place.Save());
+    }
+}

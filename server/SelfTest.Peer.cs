@@ -1,0 +1,85 @@
+using System.Buffers.Binary;
+using System.Net;
+using System.Net.Sockets;
+
+namespace CloudriseReborn;
+
+/// <summary>The client's end of a connection, also used by <see cref="Bot"/>.</summary>
+static partial class SelfTest
+{
+    internal sealed class Peer(NetworkStream net, CancellationToken stop)
+    {
+        Xtea _x = null!;
+        readonly Oodle.Stream _oodle = new();
+        ushort _out, _in;
+        readonly List<byte> _buf = [];
+        public int Pings, LastType;
+
+        public async Task Start()
+        {
+            var h = new byte[64];
+            await net.ReadExactlyAsync(h, stop);
+            Expect(Hello.Check(h) && BinaryPrimitives.ReadUInt32LittleEndian(h) % 27 == 25 && BinaryPrimitives.ReadUInt32LittleEndian(h.AsSpan(4)) % 27 == 25, "Begrüßung gültig");
+            _x = new Xtea(Hello.FoldKey(h, 16));
+        }
+
+        public async Task Send(int type, byte[] payload)
+        {
+            var f = Connection.Frame(type, payload);
+            for (int o = 0; o < f.Length; o += 0x800)
+            {
+                int n = Math.Min(0x800, f.Length - o);
+                var c = new byte[n + 2];
+                BinaryPrimitives.WriteUInt16LittleEndian(c, (ushort)(n ^ _out));
+                Array.Copy(f, o, c, 2, n);
+                _x.Encrypt(c.AsSpan(2));
+                _out = (ushort)((ushort)(_out + 0x28CA) ^ _out);
+                await net.WriteAsync(c, stop);
+            }
+        }
+
+        public async Task Ping()
+        {
+            var p = new byte[10];
+            for (int i = 0; i < 5; i++) BinaryPrimitives.WriteUInt16LittleEndian(p.AsSpan(i * 2), (ushort)((i == 0 ? 0 : 0x1110 + i) ^ _out));
+            _out = (ushort)((ushort)(_out - 0x4B05) ^ _out);
+            await net.WriteAsync(p, stop);
+        }
+
+        public async Task<byte[]> Next()
+        {
+            while (true)
+            {
+                if (_buf.Count >= 4)
+                {
+                    int len = (_buf[0] << 16) | (_buf[3] << 8) | _buf[2];
+                    if (_buf.Count >= 4 + len)
+                    {
+                        LastType = _buf[1] ^ ((len >> 1) & 0xFF);
+                        var p = _buf.GetRange(4, len).ToArray();
+                        _buf.RemoveRange(0, 4 + len);
+                        return p;
+                    }
+                }
+                var h = new byte[2];
+                await net.ReadExactlyAsync(h, stop);
+                int n = BinaryPrimitives.ReadUInt16LittleEndian(h) ^ _in;
+                var c = new byte[n == 0 ? 8 : n];
+                await net.ReadExactlyAsync(c, stop);
+                if (n == 0)
+                {
+                    for (int i = 0; i < 4; i++)
+                        if ((BinaryPrimitives.ReadUInt16LittleEndian(c.AsSpan(i * 2)) ^ _in) != 0x1111 + i) throw new Exception("Ping-Antwort falsch");
+                    Pings++;
+                }
+                else
+                {
+                    _x.Decrypt(c);
+                    int skip = c[0] < 0xFC ? 1 : 3, raw = c[0] < 0xFC ? c[0] : c[1] | (c[2] << 8);
+                    _buf.AddRange(_oodle.Decode(c.AsSpan(skip), raw));
+                }
+                _in += 0xD736;
+            }
+        }
+    }
+}

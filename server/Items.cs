@@ -1,0 +1,466 @@
+namespace CloudriseReborn;
+
+/// <summary>What the client's tables say about items: where they fit, how many stack, which quest gives them, which enemy drops them.</summary>
+static class Items
+{
+    /// <summary>
+    /// Slots and Storage are bit masks (bit n = equipment slot n, or place n of a <see cref="Bag"/>), so is Vocations.
+    /// Capacity is the room a bag adds.
+    /// </summary>
+    public sealed record Template(int Slots, int Storage, int Stack, int Sell, int Vocations, int Level, bool Discard, int Capacity, int Buy)
+    {
+        public static Template From(int[] v) => new(v[0], v[1], v[2], v[3], v[4], v[5], v[6] != 0, v[7], v[8]);
+        public int[] Save() => [Slots, Storage, Stack, Sell, Vocations, Level, Discard ? 1 : 0, Capacity, Buy];
+    }
+
+    /// <summary>What using an item does. Consume is how many are used up.</summary>
+    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives);
+
+    sealed record File(Dictionary<int, int[]> Items, Dictionary<int, Use> Uses, Dictionary<int, int[]> Rewards, Dictionary<int, Dictionary<int, int[]>> Drops);
+
+    static readonly Dictionary<int, Template> All;
+    static readonly File Data;
+
+    static Items()
+    {
+        Data = Content.Load<File>("items.json");
+        All = Data.Items.ToDictionary(i => i.Key, i => Template.From(i.Value));
+    }
+
+    public static int Count => All.Count;
+    public static Template? Of(int tid) => All.GetValueOrDefault(tid);
+    public static Use? UseOf(int tid) => Data.Uses.GetValueOrDefault(tid);
+    /// <summary>What a merchant asks for. Never less than he pays, or selling would make money out of nothing.</summary>
+    public static long PriceOf(int tid) => Of(tid) is { } t ? Math.Max(1, Math.Max(t.Buy, t.Sell)) : 0;
+    /// <summary>One that gives the bag or the bank more room, for the self-test.</summary>
+    public static int Extension => All.First(i => i.Value.Capacity > 0).Key;
+    public static bool IsEquip(int tid) => tid >> 24 is 5 or 6 or 7;
+    static bool For(int tid, int vocation) => Of(tid) is { } t && (t.Vocations == 0 || (t.Vocations & 1 << vocation) != 0);
+
+    /// <summary>The items of a quest that the class can use. The client shows up to six.</summary>
+    public static int[] RewardsOf(int quest, int vocation) => [.. Data.Rewards.GetValueOrDefault(quest, []).Where(i => For(i, vocation)).Take(6)];
+    public static int QuestsWithRewards => Data.Rewards.Count;
+
+    // These three are our own values, the original ones ran on the server.
+    public static long QuestMoney => Config.Now.Money(500);
+    public static long EnemyMoney => Config.Now.Money(20);
+    const double DropChance = 0.3;
+
+    public static int? Drop(int map, int enemy, int vocation, double share = 1) =>
+        Data.Drops.GetValueOrDefault(map)?.GetValueOrDefault(enemy, []).Where(i => For(i, vocation)).ToArray() is { Length: > 0 } can && Random.Shared.NextDouble() < DropChance * Config.Now.Rates.Drops * share
+            ? can[Random.Shared.Next(can.Length)] : null;
+}
+
+/// <summary>
+/// The items of one character: bag, bank and equipment. The client keeps the same list and is told every change.
+/// Places as in the client: 2 bag, 3 bank, 4 bag extensions, 6 quest items, 7 currency, 8 items of a map, from 9 on the sets of equipment, of which one is worn.
+/// </summary>
+sealed class Bag
+{
+    public const int Pack = 2, Bank = 3, Extensions = 4, BankExtensions = 5, FirstSet = 9, Sets = 6;
+    const int PackSize = 24, BankSize = 16, ExtensionSlots = 4, BankExtensionSlots = 8, SpecialSlots = 128, WornSlots = 22; // the client's own start values
+    const int ItemInit = 399, ItemChange = 12, ItemSwap = 611, ItemMerge = 752, ItemSplit = 446, PackResize = 96, BankResize = 646, BankInit = 494, SetSwitch = 35;
+
+    sealed class Item(long uid, int tid, int count, bool bound)
+    {
+        public long Uid = uid;
+        public readonly int Tid = tid;
+        public int Count = count;
+        public bool Bound = bound;
+        public Equips.Value[] Basic = [], Random = []; // the values of equipment
+
+        public Item Drawn() { if (Items.IsEquip(Tid)) (Basic, Random) = Equips.Draw(Tid); return this; }
+    }
+
+    readonly SortedDictionary<(int Place, int Slot), Item> _items = [];
+    readonly Queue<(int Tid, int Count)> _waiting = []; // there was no room for these yet
+    readonly int _vocation;
+    public int Vocation => _vocation;
+    readonly List<object?[]> _news = [];
+    public long Money { get; private set; }
+    public int Level { get; private set; } = Levels.First;
+    public long Exp { get; private set; } // since the last level
+    bool _oldSave; // from before there were levels
+    public bool MoneyChanged, WornChanged, SetsChanged, ExpChanged, LevelChanged;
+    /// <summary>The place of the set of equipment that is worn.</summary>
+    public int Worn { get; private set; } = FirstSet;
+    readonly (string Name, string Short)[] _sets = [.. Enumerable.Range(1, Sets).Select(n => ($"Set {n}", n.ToString()))];
+    static bool IsSet(int place) => place is >= FirstSet and < FirstSet + Sets;
+
+    Bag(int vocation) => _vocation = vocation;
+
+    /// <summary>Items that are offered in a trade. They stay where they are. Replaced as a whole, never changed: the trade may do that from another thread.</summary>
+    public HashSet<long> Held = [];
+    bool IsHeld(int place, int slot) => _items.TryGetValue((place, slot), out var i) && Held.Contains(i.Uid);
+
+    static long _lastUid = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 1000; // unique over restarts
+    static long NextUid() => Interlocked.Increment(ref _lastUid);
+
+    public static Bag From(LuaTable? t, int vocation)
+    {
+        var bag = new Bag(vocation) { _oldSave = true };
+        if (t is null)
+        {
+            foreach (var (slot, tid) in Combat.StartEquips(vocation)) bag._items[(FirstSet, slot)] = new Item(NextUid(), (int)tid, 1, true).Drawn();
+            return bag;
+        }
+        static long N(object? v) => v is long n ? n : 0;
+        bag.Money = N(t["money"]);
+        bag.Level = (int)Math.Clamp(N(t["level"]), Levels.First, Levels.Last);
+        bag.Exp = N(t["exp"]);
+        bag._oldSave = t["level"] is null;
+        if (N(t["set"]) is var set && IsSet((int)set)) bag.Worn = (int)set;
+        foreach (var (i, x) in ((t["sets"] as LuaTable)?.Array ?? []).Take(Sets).Index())
+            if (x is LuaTable { Array: [string name, string brief] }) bag._sets[i] = (name, brief);
+        foreach (var x in (t["items"] as LuaTable)?.Array ?? [])
+            if (x is LuaTable { Array: [var place, var slot, var uid, var tid, var count, var bound, .. var values] } && Items.Of((int)N(tid)) is not null)
+            {
+                var i = bag._items[((int)N(place), (int)N(slot))] = new(N(uid), (int)N(tid), (int)N(count), N(bound) != 0);
+                static Equips.Value[] Values(object? v) => [.. ((v as LuaTable)?.Array ?? []).Select(Equips.Value.From).OfType<Equips.Value>()];
+                if (values is [var basic, var random]) (i.Basic, i.Random) = (Values(basic), Values(random));
+                else i.Drawn(); // from before equipment had values
+            }
+        foreach (var x in (t["waiting"] as LuaTable)?.Array ?? [])
+            if (x is LuaTable { Array: [var tid, var count] }) bag._waiting.Enqueue(((int)N(tid), (int)N(count)));
+        return bag;
+    }
+
+    public LuaTable Save() => new LuaTable().Set("money", Money).Set("level", (long)Level).Set("exp", Exp).Set("set", (long)Worn).Set("sets", new LuaTable([.. _sets.Select(s => (object?)new LuaTable(s.Name, s.Short))]))
+        .Set("items", new LuaTable([.. _items.Select(i => (object?)new LuaTable((long)i.Key.Place, (long)i.Key.Slot, i.Value.Uid, (long)i.Value.Tid, (long)i.Value.Count, i.Value.Bound ? 1L : 0L, Saved(i.Value.Basic), Saved(i.Value.Random)))]))
+        .Set("waiting", new LuaTable([.. _waiting.Select(w => (object?)new LuaTable((long)w.Tid, (long)w.Count))]));
+
+    static LuaTable Saved(Equips.Value[] values) => new([.. values.Select(v => (object?)v.Save())]);
+
+    /// <summary>The attributes the worn equipment gives.</summary>
+    public Stats Stats() => new(_vocation, Level, _items.Where(i => i.Key.Place == Worn).Select(i => (i.Key.Slot, i.Value.Tid, i.Value.Basic.Concat(i.Value.Random))));
+
+    /// <summary>For prop_sys_equips, which shows the equipment to everybody: {[slot]=item template}.</summary>
+    public LuaTable Shown()
+    {
+        var t = new LuaTable();
+        foreach (var ((place, slot), i) in _items) if (place == Worn) t.Set(slot, i.Tid);
+        return t;
+    }
+
+    /// <summary>For prop_sys_equip_solutions, the names of the sets.</summary>
+    public LuaTable SetNames() => new([.. _sets.Select((s, i) => (object?)new LuaTable().Set("loc", FirstSet + i).Set("name", s.Name).Set("simpleName", s.Short))]);
+    /// <summary>For prop_sys_container_lock_mask: one bit for each set that can be used.</summary>
+    public const int OpenSets = ((1 << Sets) - 1) << FirstSet;
+
+    public void WearSet(int place)
+    {
+        if (!IsSet(place) || place == Worn) return;
+        Worn = place;
+        WornChanged = true;
+        _news.Add([SetSwitch, place]);
+    }
+
+    public void NameSet(int number, string name, string brief)
+    {
+        if (number is < 1 or > Sets || name.Length is 0 or > 40 || brief.Length is 0 or > 8) return;
+        _sets[number - 1] = (name, brief);
+        SetsChanged = true;
+    }
+
+    static LuaTable Record(Item i)
+    {
+        var t = new LuaTable().Set("ver", 1).Set("uid", i.Uid).Set("tid", i.Tid).Set("count", i.Count).Set("level", Equips.Of(i.Tid)?.Level ?? 1).Set("bind", i.Bound ? 2 : 1);
+        if (Equips.Of(i.Tid) is not { } kind) return t;
+        static LuaTable Values(Equips.Value[] all) => new([.. all.Select(v => (object?)v.ToLua())]);
+        t.Set("equip_prop", new LuaTable().Set("durability", 100000).Set("strengthen_level", 0).Set("basic_prop", Values(i.Basic)).Set("hyper_prop", Values(i.Random)));
+        return t;
+    }
+
+    LuaTable Records(int place)
+    {
+        var t = new LuaTable();
+        foreach (var ((p, slot), i) in _items) if (p == place) t.Set(slot, Record(i));
+        return t;
+    }
+
+    int Added(int place) => _items.Where(i => i.Key.Place == place).Sum(i => Items.Of(i.Value.Tid)!.Capacity);
+    int SizeOf(int place) => place switch
+    {
+        Pack => PackSize + Added(Extensions),
+        Bank => BankSize + Added(BankExtensions),
+        Extensions => ExtensionSlots,
+        BankExtensions => BankExtensionSlots,
+        6 or 7 or 8 => SpecialSlots,
+        _ when IsSet(place) => WornSlots,
+        _ => 0,
+    };
+
+    /// <summary>Everything, after the player has entered a map: the client starts with an empty list each time.</summary>
+    public object?[][] All()
+    {
+        var t = new LuaTable().Set("size", SizeOf(Pack)).Set("bonus_size", 0).Set("real_bonus_size", 0).Set("cur_loc", Worn)
+            .Set("pack", Records(Pack)).Set("packupgrade", Records(Extensions)).Set("packbonus", new LuaTable()).Set("questbag", Records(6))
+            .Set("currencybag", Records(7)).Set("scenespecified", Records(8)).Set("equipscene", new LuaTable()).Set("virequip", new LuaTable());
+        for (int place = FirstSet; place <= 18; place++) t.Set(place, Records(place));
+        return [[ItemInit, t], [BankInit, new LuaTable().Set("bank_size", SizeOf(Bank)).Set("bank", Records(Bank)).Set("bankupgrade", Records(BankExtensions))]];
+    }
+
+    /// <summary>The messages about what has changed since the last call.</summary>
+    public object?[][] News() { object?[][] all = [.. _news]; _news.Clear(); return all; }
+
+    void Tell(int place, int slot, LuaTable what) => _news.Add([ItemChange, new LuaTable(what.Set("loc", place).Set("slot", slot))]);
+    void Created(int place, int slot, Item i) => Tell(place, slot, new LuaTable().Set("ins", 0).Set("crt", Record(i)));
+    /// <summary>The client locks an item while it waits for an answer. An unknown instruction only unlocks it.</summary>
+    void Unlock(int place, int slot) { if (SizeOf(place) >= slot && slot > 0) Tell(place, slot, new LuaTable().Set("ins", 9)); }
+
+    public void Pay(long amount)
+    {
+        if (amount == 0) return;
+        Money = Math.Max(0, Money + amount);
+        MoneyChanged = true;
+    }
+
+    public void Gain(long exp)
+    {
+        if (exp <= 0 || Level >= Levels.Last) return;
+        Exp += exp;
+        ExpChanged = true;
+        while (Level < Levels.Last && Exp >= Levels.Need(Level)) { Exp -= Levels.Need(Level); SetLevel(Level + 1); }
+        if (Level == Levels.Last) Exp = 0;
+    }
+
+    /// <summary>Characters from before there were levels get the experience of the quests they have done, once.</summary>
+    public void CatchUp(IEnumerable<int> questLevels)
+    {
+        if (!_oldSave) return;
+        _oldSave = false;
+        foreach (int level in questLevels.Order()) Gain(Levels.OfQuest(level, Level));
+    }
+
+    /// <summary>Directly only for testing.</summary>
+    public void SetLevel(int level)
+    {
+        Level = Math.Clamp(level, Levels.First, Levels.Last);
+        ExpChanged = LevelChanged = WornChanged = true; // health and attack depend on it
+    }
+
+    /// <summary>New items. What finds no room waits and comes when there is some.</summary>
+    public void Give(int tid, int count)
+    {
+        if (count <= 0 || Items.Of(tid) is null) return;
+        _waiting.Enqueue((tid, count));
+        Deliver();
+    }
+
+    static int PlaceOf(Items.Template t) => Enumerable.Range(Pack, 7).FirstOrDefault(p => p is Pack or 6 or 7 or 8 && (t.Storage & 1 << p) != 0, Pack);
+
+    void Deliver()
+    {
+        for (int n = _waiting.Count; n > 0; n--)
+        {
+            var (tid, count) = _waiting.Dequeue();
+            if (Items.Of(tid) is not { } t) continue;
+            int place = PlaceOf(t), stack = Math.Max(1, t.Stack);
+            foreach (var ((p, slot), i) in _items)
+                if (count > 0 && p == place && i.Tid == tid && !i.Bound && i.Count < stack && !Held.Contains(i.Uid))
+                {
+                    int add = Math.Min(count, stack - i.Count);
+                    i.Count += add;
+                    count -= add;
+                    Tell(p, slot, new LuaTable().Set("ins", 1).Set("add", add));
+                }
+            while (count > 0 && Free(place) is var slot and > 0)
+            {
+                var i = _items[(place, slot)] = new Item(NextUid(), tid, Math.Min(count, stack), false).Drawn();
+                count -= i.Count;
+                Created(place, slot, i);
+            }
+            if (count > 0) _waiting.Enqueue((tid, count));
+        }
+    }
+
+    int Free(int place) { for (int s = 1; s <= SizeOf(place); s++) if (!_items.ContainsKey((place, s))) return s; return 0; }
+
+    bool Fits(Item? i, int place, int slot) => i is null || Items.Of(i.Tid) is { } t && slot >= 1 && slot <= SizeOf(place)
+        && (IsSet(place) ? (t.Slots & 1 << slot) != 0 && (t.Vocations == 0 || (t.Vocations & 1 << _vocation) != 0) : (t.Storage & 1 << place) != 0);
+
+    /// <summary>Whether the player stands at a warehouse. Only there the bank can be used.</summary>
+    public bool AtBank;
+    bool Closed(int place) => place is Bank or BankExtensions && !AtBank;
+
+    /// <summary>Moves an item, swaps it with the one that is there or puts both on one stack. Also puts equipment on and off.</summary>
+    public bool Move(int from, int slot, int to, int toSlot)
+    {
+        if (Closed(from) || Closed(to) || IsHeld(from, slot) || IsHeld(to, toSlot)) { Unlock(from, slot); return false; }
+        if (toSlot < 1) toSlot = Free(to); // the client leaves the choice to us
+        var a = _items.GetValueOrDefault((from, slot));
+        var b = _items.GetValueOrDefault((to, toSlot));
+        if (IsHeld(to, toSlot)) { Unlock(from, slot); return false; } // the chosen slot may be one we picked ourselves
+        int before = SizeOf(Pack), bankBefore = SizeOf(Bank);
+        if (a is null || (from, slot) == (to, toSlot) || !Fits(a, to, toSlot) || !Fits(b, from, slot)) { Unlock(from, slot); Unlock(to, toSlot); return false; }
+        if (b is not null && a.Tid == b.Tid && a.Bound == b.Bound && Items.Of(a.Tid)!.Stack is var stack && b.Count < stack)
+        {
+            int n = Math.Min(a.Count, stack - b.Count);
+            a.Count -= n;
+            b.Count += n;
+            if (a.Count == 0) _items.Remove((from, slot));
+            _news.Add([ItemMerge, from, slot, to, toSlot, n, b.Bound ? 2 : 1, null, null]);
+        }
+        else
+        {
+            _items.Remove((from, slot));
+            _items[(to, toSlot)] = a;
+            if (b is not null) _items[(from, slot)] = b;
+            // Taking an extension off must not leave items in slots that are gone.
+            int size = SizeOf(Pack), bank = SizeOf(Bank);
+            if ((size < before || bank < bankBefore) && _items.Keys.Any(k => k.Place == Pack && k.Slot > size || k.Place == Bank && k.Slot > bank))
+            {
+                _items.Remove((to, toSlot));
+                if (b is not null) _items[(to, toSlot)] = b;
+                _items[(from, slot)] = a;
+                Unlock(from, slot); Unlock(to, toSlot);
+                return false;
+            }
+            _news.Add([ItemSwap, from, slot, to, toSlot]);
+            if (from == Worn || to == Worn) WornChanged = true;
+            if (size != before) _news.Add([PackResize, size]);
+            if (bank != bankBefore) _news.Add([BankResize, bank]);
+        }
+        Deliver();
+        return true;
+    }
+
+    /// <summary>Takes a piece of equipment off, to the given slot or the first free one.</summary>
+    public bool TakeOff(int slot, int to, int? toSlot) => Move(Worn, slot, to, toSlot ?? Free(to));
+
+    public bool Split(int place, int slot, int count, int? toSlot)
+    {
+        int free = toSlot ?? Free(place);
+        if (Closed(place) || IsHeld(place, slot) || _items.GetValueOrDefault((place, slot)) is not { } i || count <= 0 || count >= i.Count || !Fits(i, place, free) || _items.ContainsKey((place, free))) { Unlock(place, slot); return false; }
+        i.Count -= count;
+        var part = _items[(place, free)] = new(NextUid(), i.Tid, count, i.Bound);
+        _news.Add([ItemSplit, place, slot, place, free, count, part.Uid]);
+        return true;
+    }
+
+    public bool Discard(int place, int slot)
+    {
+        if (place is not (Pack or Bank) || Closed(place) || IsHeld(place, slot) || _items.GetValueOrDefault((place, slot)) is not { } i || !Items.Of(i.Tid)!.Discard) { Unlock(place, slot); return false; }
+        Take(place, slot, i, i.Count);
+        Deliver();
+        return true;
+    }
+
+    void Take(int place, int slot, Item i, int count)
+    {
+        i.Count -= count;
+        if (i.Count > 0) { Tell(place, slot, new LuaTable().Set("ins", 1).Set("add", -count)); return; }
+        _items.Remove((place, slot));
+        Tell(place, slot, new LuaTable().Set("ins", 2));
+    }
+
+    /// <summary>Uses an item: money, healing or a box with other items. Returns how much it heals, null if it does nothing yet.</summary>
+    public int? UseItem(int place, int slot)
+    {
+        if (place != Pack || IsHeld(place, slot) || _items.GetValueOrDefault((place, slot)) is not { } i || Items.UseOf(i.Tid) is not { } use || i.Count < use.Consume) { Unlock(place, slot); return null; }
+        if (use.Consume > 0) Take(place, slot, i, use.Consume); else Unlock(place, slot);
+        Pay(use.Money);
+        foreach (var g in use.Gives) Give(g[0], g[1]);
+        Deliver();
+        return use.Heal;
+    }
+
+    int Room(int tid)
+    {
+        if (Items.Of(tid) is not { } t) return 0;
+        int place = PlaceOf(t), stack = Math.Max(1, t.Stack), size = SizeOf(place);
+        return _items.Where(i => i.Key.Place == place && i.Value.Tid == tid && !i.Value.Bound).Sum(i => stack - i.Value.Count)
+            + (int)Math.Min(100_000, (long)stack * (size - _items.Keys.Count(k => k.Place == place && k.Slot <= size)));
+    }
+
+    /// <summary>Buys from a merchant, everything or nothing.</summary>
+    public bool Buy(int tid, int count, long price)
+    {
+        if (count < 1 || price < 0 || Money < price || Room(tid) < count) return false;
+        Pay(-price);
+        Give(tid, count);
+        return true;
+    }
+
+    // What was sold can be bought back until the player leaves the game. The client shows the newest first, 20 at most.
+    readonly List<Item> _sold = [];
+    const int SoldAdd = 340, SoldRemove = 219, SoldMost = 20;
+    public LuaTable Sold() => new([.. _sold.Select(i => (object?)Record(i))]);
+
+    /// <summary>The whole stack.</summary>
+    public bool Sell(long uid, int slot)
+    {
+        if (IsHeld(Pack, slot) || _items.GetValueOrDefault((Pack, slot)) is not { } i || i.Uid != uid || Items.Of(i.Tid)!.Sell <= 0) { Unlock(Pack, slot); return false; }
+        int count = i.Count;
+        var sold = new Item(i.Uid, i.Tid, count, i.Bound) { Basic = i.Basic, Random = i.Random };
+        Take(Pack, slot, i, count);
+        if (_sold.Count >= SoldMost) _sold.RemoveAt(_sold.Count - 1);
+        _sold.Insert(0, sold);
+        _news.Add([SoldAdd, Record(sold)]);
+        Pay((long)Items.Of(sold.Tid)!.Sell * count);
+        Deliver();
+        return true;
+    }
+
+    /// <summary>For the price it was sold at. Number counts from 1.</summary>
+    public bool BuyBack(int number, int? toSlot)
+    {
+        if (number < 1 || number > _sold.Count || _sold[number - 1] is not { } i || (long)Items.Of(i.Tid)!.Sell * i.Count is var price && Money < price) return false;
+        int slot = toSlot is { } s && s <= SizeOf(Pack) && !_items.ContainsKey((Pack, s)) ? s : Free(Pack);
+        if (slot == 0) return false;
+        _sold.RemoveAt(number - 1);
+        _items[(Pack, slot)] = i;
+        Created(Pack, slot, i);
+        _news.Add([SoldRemove, number]);
+        Pay(-price);
+        return true;
+    }
+
+    /// <summary>An item of the bag as it is offered in a trade.</summary>
+    public sealed record Offer(int Slot, long Uid, int Count);
+
+    /// <summary>What can be traded in this slot of the bag: everything that is not bound.</summary>
+    public Offer? Offerable(int slot) => _items.GetValueOrDefault((Pack, slot)) is { Bound: false } i ? new(slot, i.Uid, i.Count) : null;
+
+    public LuaTable? RecordAt(int place, int slot) => _items.GetValueOrDefault((place, slot)) is { } i ? Record(i) : null;
+
+    /// <summary>
+    /// Swaps items and money of two players, everything or nothing: it fails if something offered is not as it was,
+    /// or if one of the two has no room. The items keep their id.
+    /// </summary>
+    public static bool Trade(Bag a, Offer[] fromA, long moneyA, Bag b, Offer[] fromB, long moneyB)
+    {
+        bool Has(Bag bag, Offer[] offers, long money) => money >= 0 && bag.Money >= money && offers.Select(o => o.Uid).Distinct().Count() == offers.Length
+            && offers.All(o => bag.Offerable(o.Slot) == o);
+        bool Room(Bag bag, int leaving, int coming) => bag.SizeOf(Pack) - bag._items.Keys.Count(k => k.Place == Pack && k.Slot <= bag.SizeOf(Pack)) + leaving >= coming;
+        if (a == b || !Has(a, fromA, moneyA) || !Has(b, fromB, moneyB) || !Room(a, fromA.Length, fromB.Length) || !Room(b, fromB.Length, fromA.Length)) return false;
+        Item[] Remove(Bag bag, Offer[] offers) => [.. offers.Select(o =>
+        {
+            var i = bag._items[(Pack, o.Slot)];
+            bag._items.Remove((Pack, o.Slot)); // the item itself goes to the other one, so not Take, which empties it
+            bag.Tell(Pack, o.Slot, new LuaTable().Set("ins", 2));
+            return i;
+        })];
+        void Add(Bag bag, Item[] items)
+        {
+            foreach (var i in items)
+            {
+                int slot = bag.Free(Pack);
+                bag._items[(Pack, slot)] = i;
+                bag.Created(Pack, slot, i);
+            }
+        }
+        Item[] givenA = Remove(a, fromA), givenB = Remove(b, fromB);
+        Add(a, givenB);
+        Add(b, givenA);
+        a.Pay(moneyB - moneyA);
+        b.Pay(moneyA - moneyB);
+        a.Deliver();
+        b.Deliver();
+        return true;
+    }
+
+    /// <summary>For testing: finds an item by its place.</summary>
+    public (int Tid, int Count)? At(int place, int slot) => _items.GetValueOrDefault((place, slot)) is { } i ? (i.Tid, i.Count) : null;
+    public bool Is(int place, int slot, long uid) => _items.GetValueOrDefault((place, slot))?.Uid == uid;
+}

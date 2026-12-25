@@ -1,0 +1,50 @@
+// Einstellungen des Servers. Settings of the server.
+//
+// So geht es: Diese Datei als data\server.json speichern, ändern und den Server neu starten.
+// To use it, save this file as data\server.json, change it and restart the server.
+//
+// Alles hier ist die Vorgabe, jeder Eintrag darf fehlen. Kommentare nur in eigenen Zeilen.
+// Everything here is the default, any entry may be left out. Comments need a line of their own.
+{
+    // Name des Servers. Er steht im Spiel, bevor man angemeldet ist.
+    // Name of the server, shown before the login.
+    "serverName": "CloudriseReborn",
+
+    // Name der Welt (Realm). Der Client bekommt ihn, zeigt an den bisher geprüften Stellen aber den Servernamen.
+    // Name of the realm, sent to the client, which shows the server name in the places checked so far.
+    "realmName": "CloudriseReborn",
+
+    // Port des Spiels und Port der Anmeldung. 0 heißt: Port des Spiels + 100.
+    // Port of the game and port of the login. 0 means the port of the game + 100.
+    "port": 8001,
+    "loginPort": 0,
+
+    // true: LAN-Adresse vorbereiten und immer Passwörter verlangen. LAN erst mit start.cmd -Lan.
+    // true: configure the LAN address and always require passwords. Hosting requires start.cmd -Lan.
+    "lan": false,
+
+    // Nur bei lan: eine bestimmte eigene Adresse, zum Beispiel "192.168.1.20". Leer heißt alle.
+    // Only with lan: one of your own addresses. Empty means all of them.
+    "address": "",
+
+    // true: auch ohne lan Passwörter verlangen.
+    // true: ask for passwords without lan, too.
+    "passwords": false,
+
+    // false: Mitspieler können sich kein Konto selbst anlegen. Dann legt es der Betreiber an:
+    // false: players cannot make their own account. The owner makes it with:
+    //   CloudriseReborn.exe --set-password <Name> --data data
+    "registration": true,
+
+    // So viele Verbindungen zugleich.
+    // How many connections at the same time.
+    "maxPlayers": 1000,
+
+    // 1 ist normal, 2 doppelt so viel, 0 nichts. Kommazahlen mit Punkt, zum Beispiel 1.5. Höchstens 100.
+    // 1 is normal, 2 twice as much, 0 nothing. At most 100.
+    "rates": {
+        "experience": 1,
+        "money": 1,
+        "drops": 1
+    }
+}

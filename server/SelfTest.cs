@@ -1,0 +1,102 @@
+using System.Buffers.Binary;
+using System.Net;
+using System.Net.Sockets;
+
+namespace CloudriseReborn;
+
+/// <summary>
+/// Plays the client's side as read from its code. This shows that the server is consistent with
+/// that reading; it does not prove that the reading matches the real client.
+/// Each topic has its own file (SelfTest.Quests.cs ...). The steps share one connection and run in the order given here.
+/// </summary>
+static partial class SelfTest
+{
+    /// <summary>The parts do not touch each other and run at the same time. "spiel" or "schutz" runs only one.</summary>
+    public static async Task<bool> Run(string part)
+    {
+        var parts = new List<Task<bool>>();
+        if (part is not "schutz") parts.Add(Playing());
+        if (part is not "spiel") parts.Add(Task.Run(Protection));
+        bool ok = (await Task.WhenAll(parts)).All(x => x);
+        Console.WriteLine(ok ? "Selbsttest bestanden" : "Selbsttest FEHLGESCHLAGEN, siehe oben");
+        return ok;
+    }
+
+    static async Task<bool> Playing()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "cloudrise-selftest-" + Guid.NewGuid().ToString("N"));
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        try
+        {
+            CheckPickle();
+            Expect(new[] { "127.0.0.1", "192.168.1.20", "10.0.0.5", "172.31.0.1" }.All(a => Program.IsPrivate(IPAddress.Parse(a)))
+                && !new[] { "8.8.8.8", "172.32.0.1", "192.169.0.1", "2001:db8::1", "a00::1" }.Any(a => Program.IsPrivate(IPAddress.Parse(a))), "nur Adressen aus dem Heimnetz");
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            var game = new Game(dir);
+            using var running = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
+            var serve = Program.Serve(listener, game, running.Token);
+            using var tcp = new TcpClient();
+            await tcp.ConnectAsync((IPEndPoint)listener.LocalEndpoint, stop.Token);
+            var c = new Peer(tcp.GetStream(), stop.Token);
+            await c.Start();
+
+            var auth = new byte[22].Concat(Pickle.Pack("ticket", 0, "tester", 1, 1, "2.1.19", "", 0, new string('x', 3000), "de")).ToArray();
+            await c.Send(0, auth);
+            Expect((await c.Next()).AsSpan().SequenceEqual("ok"u8), "Anmeldung angenommen");
+            Expect(Id(await c.Next()) == 414, "Nachricht 414 (verbunden)");
+            await c.Ping();
+            await c.Send(0xFF, Pickle.Pack(402));
+            Expect(Id(await c.Next()) == 495, "Nachricht 495 (Serverliste)");
+            Expect(c.Pings == 1, "Ping beantwortet");
+            await c.Send(0xFF, Pickle.Pack(292));
+            var list = Pickle.Unpack(await c.Next());
+            Expect((long)list[0]! == 228 && ((LuaTable)list[2]!).Array.Count == 0, "leere Charakterliste");
+            await c.Send(0xFF, Pickle.Pack(304, new LuaTable().Set("prop_base_name", "Tester").Set("prop_base_vocation", 1).Set("blob", new string('y', 9000))));
+            Expect(Id(await c.Next()) == 628, "Charakter erstellt");
+            await c.Ping();
+            await c.Send(0xFF, Pickle.Pack(292));
+            list = Pickle.Unpack(await c.Next());
+            var actor = (LuaTable)((LuaTable)list[2]!).Array[0]!;
+            Expect((string)actor["prop_base_name"]! == "Tester" && ((string)actor["blob"]!).Length == 9000, "Charakter in der Liste, großes Paket geteilt");
+            Expect(c.Pings == 2, "zweiter Ping beantwortet");
+            await c.Send(0xFF, Pickle.Pack(10, actor["pid"]));
+            var load = Pickle.Unpack(await c.Next());
+            Expect((long)load[0]! == 772 && Equals(load[1], actor["pid"]) && (long)load[4]! == 4706187382722034291, "Karte laden (772)");
+            await c.Send(3, new byte[21]);
+            var enter = await c.Next();
+            Expect(c.LastType == 7 && BinaryPrimitives.ReadInt64LittleEndian(enter) == (long)actor["pid"]!, "Charakter betritt die Welt");
+            Expect(BinaryPrimitives.ReadUInt16LittleEndian(enter.AsSpan(14)) == (1 | 9 << 12) && enter[16] == 6 && enter[23] == 0, "Name im Eigenschaftsblock");
+            Expect((await c.Next()).Length == 8 && c.LastType == 8, "Eintritt abgeschlossen");
+            Check();
+            await Quest(c);
+            await Travelling(c, (long)actor["pid"]!);
+            await Places(c);
+            await Scripted(c);
+            await Fighting(c);
+            await Carrying(c);
+            await Trading(c);
+            await c.Send(2, new byte[13]);
+            byte[] sync;
+            do { sync = await c.Next(); } while (c.LastType == World.SyncUpdate || c.LastType == 0 && Id(sync) == Buffs.End);
+            Expect(sync.Length == 12 && c.LastType == World.TimeSync, "Zeitabgleich");
+            await Together(c, (long)actor["pid"]!, (IPEndPoint)listener.LocalEndpoint, stop.Token);
+            running.Cancel();
+            await serve;
+            await game.Closed(TimeSpan.FromSeconds(3));
+            await Crowd(dir, stop.Token);
+            Console.WriteLine("Teil Spiel bestanden");
+            return true;
+        }
+        catch (Exception e) { Console.WriteLine("Teil Spiel FEHLGESCHLAGEN: " + e); return false; }
+        finally { stop.Cancel(); if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+
+    static long Id(byte[] p) => (long)Pickle.Unpack(p)[0]!;
+    static void Expect(bool ok, string what) { Console.WriteLine((ok ? "ok   " : "FEHL ") + what); if (!ok) throw new Exception(what); }
+
+    static void CheckPickle()
+    {
+        var v = new object?[] { 0, 127, -127, 128, 40000, -40000, 1L << 40, 1.5, "äß", true, false, null, new LuaTable(1, "x").Set("k", new LuaTable()) };
+        Expect(Pickle.Pack(Pickle.Unpack(Pickle.Pack(v))).AsSpan().SequenceEqual(Pickle.Pack(v)), "Werte hin und zurück");
+    }
+}

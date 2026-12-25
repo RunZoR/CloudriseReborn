@@ -1,0 +1,110 @@
+# AGENTS.md
+
+Einstieg für jedes KI-Programm und jeden Menschen, der hier weiterarbeitet. Zuerst diese Datei lesen,
+dann `docs/STAND.md` (was geht, was fehlt, was als Nächstes kommt).
+
+## Immer, für jedes KI-Programm
+
+1. **Vor jeder Arbeit lesen:** diese Datei und `docs/STAND.md`, beide ganz. Auch bei kleinen Aufgaben und nach einem neuen Kontext.
+2. **Jede fertige Änderung committen und pushen.** Nichts uncommittet liegen lassen. Nach Änderungen am Server vorher den Selbsttest
+   ausführen, er muss bestehen. Was bei Schluss noch nicht läuft, steht in der Antwort und in `docs/STAND.md`.
+3. **`CHANGELOG.md` und `docs/STAND.md` gehören in denselben Commit** wie die Änderung, die sie beschreiben.
+4. **Nur ein KI-Programm arbeitet gleichzeitig in einem Ordner.** Laufen mehrere Aufgaben nebeneinander, bekommt jede ihre eigene Arbeitskopie
+   und ihren eigenen Zweig, höchstens drei zugleich. Wie das geht, steht in `docs/PLAN.md` unter „Regeln für Parallelarbeit“. Im Spiel testet immer nur einer. Vor dem Anfangen `git status` ansehen. Liegen dort fremde Änderungen,
+   nicht überschreiben oder verwerfen, sondern den Projektinhaber fragen.
+
+## Worum es geht
+
+Eigener Server für den installierten Client von *Swords of Legends Online* (2.1.19.42851). Die
+westlichen Server sind seit dem 30.06.2023 aus. Ziel ist ein vollständiger Server mit allen
+Funktionen, auch Housing. Der Projektinhaber schreibt Deutsch, Antworten bitte auf Deutsch.
+
+## Wo was liegt
+
+| Pfad | Inhalt |
+|---|---|
+| `server/` | Der Server, C# / .NET 10, ohne Fremdpakete |
+| `start.cmd`, `start.ps1` | Baut und startet Server und Spiel, findet den Spielordner |
+| `start-client.ps1` | Startet nur den Client gegen den lokalen Server |
+| `login.ps1` | Meldet ein Konto mit Passwort an und holt das Ticket für den Spielstart |
+| `server.example.json` | Vorlage für `data/server.json`: Namen, Ports, LAN, Raten. Gelesen von `server/Config.cs` und `start.ps1` |
+| `docs/STAND.md` | Stand, Fahrplan, offene Fragen, Sackgassen |
+| `docs/PLAN.md` | Alle kommenden Aufgaben mit Fundstellen, Fallen, passendem Modell und Reihenfolge. Vor einer neuen Aufgabe ihren Abschnitt lesen |
+| `docs/PROTOKOLL.md` | Alles Bekannte über Nachrichten und Datenformate |
+| `docs/WERKZEUGE.md` | Wie man Skripte und Tabellen des Clients liest |
+| `CHANGELOG.md` | Was sich wann geändert hat |
+| `discord/`, `.github/workflows/discord-changelog.yml` | Richtet den Discord-Server ein und postet neue Changelog-Einträge dorthin |
+| `analyse/werkzeuge/` | Die Analyse-Werkzeuge |
+| `analyse/skripte/`, `analyse/arbeitsdaten/` | Entpackte Client-Inhalte, nicht im Git, neu erzeugbar |
+| `data/` | Charaktere, `server.log`, erzeugte Spieldaten (`content/`), gefundener Spielordner. Nicht im Git |
+
+Aufbau von `server/`: `Program` (Start, nur 127.0.0.1), `Connection` (Verschlüsselung, Kompression,
+Rahmen), `Config` (Einstellungen), `Accounts` (Konten, Tickets), `LoginServer` (Anmeldung über TLS), `Limits` (Mengen je Zeit und Adresse), `SafeFile` (absturzsicher speichern), `Game.Rules` (was der Server dem Client nicht glaubt), `Crypto`, `Oodle`, `Pickle` (Datenformat), `Game` (Verteilung der Nachrichten, Speichern; je Thema eine Datei `Game.<Thema>.cs`),
+`World` (Eintritt in die Welt, Eigenschaften, Bewegung), `Bot` (Testspieler ohne Fenster), `ClientFolder` (Spielordner finden), `ClientTables` (Archiv und Tabellen des
+Clients lesen), `Lzma`, `Ground` (begehbare Punkte einer Karte), `Content` (Spieldaten daraus erzeugen), `Travel` (Karten und Reisepunkte), `Quests`, `Combat` (Fähigkeiten und Ausrüstung aus den Daten), `Cooldowns` (Abklingzeiten), `Resources` (Qi und Klassenpunkte), `Buffs` (Wirkungen auf Zeit), `Fight` (Treffer, Tod und Verhalten der Gegner), `Items` (Tasche, Ausrüstung, Geld, Belohnungen), `Equips` (Werte der Ausrüstung, Attribute), `Levels` (Erfahrung und Stufen), `Shops` (Läden), `Teams` (Gruppen), `Trades` (Handel), `SelfTest` (Ablauf; die Schritte je Thema in `SelfTest.<Thema>.cs`).
+
+## Befehle
+
+```powershell
+dotnet build server -c Release
+dotnet run -c Release --project server -- --selftest            # beide Teile zugleich, einzeln: --selftest spiel, --selftest schutz
+dotnet run -c Release --project server -- --data data
+powershell -ExecutionPolicy Bypass -File start-client.ps1
+```
+
+Läuft der Server gerade, ist die EXE gesperrt. Zum Testen daneben in einen anderen Ordner bauen:
+`dotnet build server -c Release -o <Ordner>` und dort `CloudriseReborn.exe --selftest` starten.
+
+## Regeln
+
+1. **Den Spielordner nicht verändern.** Bisher war das nie nötig. Falls doch: vorher fragen und sichern.
+   Kein Schutz des Clients wird umgangen.
+2. **Nichts als gesichert ausgeben, was nur gelesen oder geraten ist.** Der Selbsttest prüft nur, ob der
+   Server zu unserer Lesart passt. Bestätigt ist etwas erst am echten Client. Die Einteilung steht in
+   `docs/STAND.md` und wird mit jeder Änderung gepflegt.
+3. **Nach jeder Änderung am Server** den Selbsttest ausführen. Neue Nachrichten bekommen dort einen Schritt.
+4. **Danach die Dokumente mitpflegen:** `CHANGELOG.md` immer, `docs/STAND.md` und `docs/PROTOKOLL.md`, wenn
+   sich Wissen oder Stand geändert haben.
+5. **`data/` nicht löschen.** Dort liegen die Charaktere. Vor Änderungen am Speicherformat sichern.
+   Alte Speicherstände müssen lesbar bleiben (siehe `Place.From`, `Quests.State.From`).
+6. **Daten statt Einzelcode:** Inhalte erzeugt `server/Content.cs` beim ersten Start aus den Tabellen des installierten
+   Clients nach `data/content`. Nicht von Hand in den Code schreiben. Ändert sich der Export, dort `Version` erhöhen.
+7. **Vorgabe bleibt 127.0.0.1**, dort ohne Passwörter. LAN nur auf ausdrücklichen Start mit `-Lan`, und dann
+   nur private Adressen und immer mit Passwörtern. Dafür keinen Schalter zum Abstellen einbauen. Auf dem PC des Projektinhabers keine Ports oder Firewallregeln ändern.
+8. Entpackte Client-Inhalte gehören dem Hersteller und nicht in ein öffentliches Repository. Das gilt auch
+   für `data/content`, das Questtexte und Namen enthält. Keine festen Pfade eines Rechners in den Code schreiben.
+9. Ein Neustart des Servers trennt den laufenden Client. Vorher Bescheid sagen.
+
+10. **Dem Client nichts glauben.** Neue Nachrichten prüfen Werte, Entfernung (`CanTalk`) und Besitz auf dem Server. Eine Regel, die auch
+   den echten Client treffen könnte, läuft über `Allowed`: Verwalter dürfen trotzdem, und im Protokoll steht „Regel: …“.
+   Neue Dateien nur mit `SafeFile` schreiben.
+
+## Changelog geht nach Discord
+
+Bei jedem Push auf `main` postet GitHub die neuen Einträge aus `CHANGELOG.md` automatisch in den Discord-Server. Dort lesen Spieler mit.
+**Neue Einträge in `CHANGELOG.md` immer auf Englisch**, weil alles in Discord englisch ist (ältere bleiben deutsch). Kurz und verständlich schreiben, ohne Geheimnisse, Adressen oder persönliche Angaben. Bot-Token und Webhook-Adresse kommen
+nie ins Repository, in den Chat oder in Ausgaben: Der Token liegt in `data/discord-token.txt`, die Adresse als Secret
+`DISCORD_CHANGELOG_WEBHOOK` bei GitHub.
+
+## Git
+
+**Der alte Verlauf darf nie hierher.** Dieses Repository begann am 25.12.2026 neu und soll öffentlich werden. Der Verlauf davor enthält Questtexte des
+Spiels und liegt nur im privaten `RunZoR/CloudriseReborn-archiv` und im Ordner `.archiv` (nicht im Git). Deshalb hier nie das Archiv als Remote
+eintragen, nichts daraus holen, zusammenführen oder hochladen und es nie öffentlich schalten. Wird von dort etwas gebraucht, nur die einzelne
+Datei ansehen und den geprüften Inhalt als neuen Commit übernehmen. Die Arbeitskopien `gruppen`, `handeltest`, `launcher`, `quests2` und `schutz` in
+`.worktrees` gehören zum Archiv: dort nicht weiterarbeiten, neue Aufgaben bekommen eine neue Kopie aus dem jetzigen `main`.
+Alles, was hier hochgeladen wird, gilt als öffentlich.
+
+Lizenz AGPL-3.0 (`LICENSE`). Hauptzweig `main`. Nach jeder geprüften Änderung ein eigener Commit mit kurzer deutscher
+Beschreibung. In einer eigenen Arbeitskopie gehen Commits auf ihren Zweig und kommen danach geprüft nach `main`. Vorher `git status` ansehen: `data/`, `analyse/skripte` und `analyse/arbeitsdaten` dürfen nie
+hinein. Keine Commits, deren Selbsttest fehlschlägt. Verlauf auf `main` nicht überschreiben. Nach einem frischen Klon fehlen die
+entpackten Client-Daten. Der Server läuft trotzdem, zum Analysieren hilft `docs/WERKZEUGE.md`.
+
+## Vorgehen, das sich bewährt hat
+
+1. Im Spiel etwas auslösen und in `data/server.log` nachsehen, welche Nachricht kommt
+   („wird noch nicht beantwortet“).
+2. Mit `konstante-suchen.js <Nummer>` das Skript finden, das sie sendet, und das, das die Antwort verarbeitet.
+3. Listing in `analyse/skripte` lesen, passende Tabelle mit `tabelle.js` ansehen.
+4. Antwort einbauen, Selbsttest erweitern, am Client prüfen. Fehler des Clients stehen in
+   `<Spielordner>\bin64\gujianol.log`.

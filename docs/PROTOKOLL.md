@@ -1,0 +1,327 @@
+# Protokoll
+
+Gelesen aus `gujianol.exe` und den darin gepackten Skripten. Was davon bestätigt ist, steht in `STAND.md`.
+Maßgeblich ist im Zweifel der Code in `server/`.
+
+## Verbindung
+
+1. Der Server schickt 64 Bytes Begrüßung (`Hello` in `Crypto.cs`). Daraus entsteht der XTEA-Schlüssel.
+2. Pakete vom Client: u16 Länge, mit einem laufenden Zähler verknüpft, dann verschlüsselte Daten. Länge 0 ist ein
+   Ping mit 8 Bytes, der beantwortet werden muss.
+3. Pakete zum Client sind zusätzlich mit Oodle Network komprimiert. Vor den Daten steht die Rohlänge
+   (1 Byte, ab 0xFC: 0xFC und u16).
+4. Darin liegen Rahmen: 4 Bytes Kopf (Länge 24 Bit, Typ verknüpft mit der Länge), dann der Inhalt.
+5. Der erste Rahmen des Clients ist die Anmeldung (Typ 0): 16 Bytes Wörterbuch-Kennung, 6 Bytes Netzwerkadresse
+   (wird nicht protokolliert), dann Pickle-Werte. Antwort: `ok`, danach Nachricht 414.
+
+   Bei Ablehnung steht dort statt `ok` ein Text wie `error auth-failed`. Die Liste mit den Meldungen dazu steht im Skript
+   `modules/net/net` (am Client gesehen: „Account authentication has failed.“). Das Ticket ist der erste Pickle-Wert, das Konto der dritte.
+
+## Anmeldung vor dem Spielstart (eigene Erfindung, nicht vom Original)
+
+TLS auf Spielport + 100, eigenes Zertifikat (`data/login-certificate.pfx`), geprüft über den SHA-256-Fingerabdruck. Eine Zeile JSON hin:
+`{"op":"login","account":"…","password":"…"}`, `op` auch `register`. Eine Zeile zurück: `{"ok":true,"ticket":"…","account":"…"}` oder `{"ok":false,"error":"…"}`
+mit `invalid`, `name`, `password`, `wait`, `taken`, `wrong`. Höchstens 1024 Bytes und 10 Sekunden, 10 falsche Versuche in 5 Minuten je Adresse.
+
+## Rahmentypen
+
+| Richtung | Typ | Bedeutung |
+|---|---|---|
+| beide | 0 | Skriptnachricht: Pickle mit Nummer und Werten |
+| Client | 0xFF | Skriptnachricht an den Login-Teil |
+| beide | 2 | Zeitabgleich |
+| Client | 3 | Karte geladen, Spieler will eintreten |
+| Client | 4 | Spielwelt verlassen, Antwort 330 |
+| Client | 5 | `CTS_PROTOCOL_QUERY_ACTOR_POS`, 18 Bytes: i64 id eines NPCs, der Rest ist unbekannt |
+| Client | 6 | Filter für Akteure: i32 Art, i32 Anzahl, dann i64 ids. Kommt auch beim normalen Eintritt, für weit entfernte NPCs. Deutung aus `net_manager_send_sync_filter` |
+| Client | 8 | Bewegung, 200 Bytes: i64 Zeit, i32 x, y, z, ab Byte 25 vermutlich i16 Blickrichtung in Grad |
+| Client | 9, 10 | Fähigkeit (siehe Kampf) und Ende des Aufladens, 165 Bytes. Anfang wie Typ 8 |
+| Server | 7 | Akteur erscheint: i64 id, u8 Art (1 Spieler, 2 NPC), u8 255, u32 Vorlage, Eigenschaftsblock |
+| Server | 8 | Akteur vollständig: i64 id |
+| Server | 9 | Akteure verschwinden: nur i64 ids hintereinander |
+| Server | 10 | Eigenschaften ändern: i64 id, dann ein Eigenschaftsblock. Bestätigt |
+| Server | 13 bis 19 | Bewegungen anderer Akteure, siehe unten: 13 Richtung, 14 zu einer Position, 15 Kampf, 16 Sprung, 17 Halt, 18 Drehen |
+
+## Pickle
+
+Erstes Byte: Anzahl der Werte. Ist das oberste Bit gesetzt, folgen drei Bytes mit der Zahl geteilter Tabellen.
+Eine Nachricht, die mit 0xFF beginnt, ist LZ4-gepackt.
+
+Kennungen: 0 nil, 1 wahr, 2 falsch, 3 bis 6 Ganzzahl mit 1/2/4/8 Bytes, 7 double, 8/9/10 Text mit u8/u16/u32 Länge,
+11 Tabelle (u32 Länge des Listenteils, Werte, dann Schlüssel und Wert bis nil), 12 NULL, 13 Objekt, 14/15/16
+Verweis auf eine frühere Tabelle. Objekt `LString` plus Code wie `L("清渊")` ist ein Text, den der Client übersetzt.
+
+## Eigenschaftsblock
+
+Je Eintrag u16 = Nummer | Kennung << 12, dann der Wert. **Die Kennungen sind andere als bei Pickle:**
+1 falsch, 2 wahr, 3 bis 6 Ganzzahl, 7 double, 8 vier floats, 9/10/11 Text, 12/13/14 Pickle.
+Eine abgelehnte Eigenschaft bricht den Rest des Blocks ab. Alle Namen: `node analyse/werkzeuge/eigenschaften.js`.
+
+| Nr. | Bedeutung |
+|---|---|
+| 1, 45 | Name, Titel |
+| 16 | Position x, y, z, Blickrichtung |
+| 304, 300 | maximale Lebenspunkte, Anteil (double) |
+| 305, 301 | maximales und aktuelles Mana |
+| 466 | gesammelte Reittiere (Liste) |
+| 468 | freigeschaltete Reisepunkte `{[id]=true}` |
+| 15 | tot |
+| 36, 222 | Waffenart, Ausrüstung `{[platz]=vorlage}`. Ohne Waffe meldet der Client „Unarmed“ und schickt keine Fähigkeit |
+| 67, 70, 253 | Lebensbalken: im Kampf, immer, Figur ist im Kampf |
+| 430 | Leisten `[meisterschaft 0/1][konfiguration][leiste][platz]={type=1, id=gruppe}`, dazu `singleBars` |
+| 427, 428, 491, 496 | Gesichtsvorlagen (`maxCount`, `currentIndex`), Seiten, Namen der Konfigurationen. Fehlen sie, bricht die Oberfläche beim Eintritt ab |
+| 490, 493 | aktive und passive Fähigkeiten `{[id]=stufe}` |
+| 1221 | Verhältnis zum Spieler, -1 feindlich |
+| 1098, 1099 | Art des Akteurs, Vorlage |
+| 1325 | Lauftempo in Prozent |
+
+## Nachrichten
+
+### Anmeldung und Charaktere
+
+| Nr. | Richtung | Bedeutung |
+|---|---|---|
+| 414 | Server | verbunden |
+| 402 → 495 | Client → Server | Serverliste: `{[id]=Servername}`, `{[id]=Realmname}` (`group_list`), dann die Zuordnung, `homeland_groups`, eigene Server- und Benutzerkennung. `GetServerName` nimmt den Realmnamen und nur ohne ihn den Servernamen (gelesen). Fenstertitel und Charakterauswahl zeigten am Client trotzdem den Servernamen |
+| 292 → 228 | Client → Server | Charakterliste |
+| 304 → 628 | Client → Server | Charakter erstellen |
+| 270 | Server | Fehlercode als i64, bei vergebenem Charakternamen 5391046069930669593 statt einer Erfolgsantwort 628. Gelesen in `modules/err/err` (EVENT_SERVER_ERROR) und `addons/ActorCreate/CreatePanel`, nur im Selbsttest geprüft. |
+| 166 | Client | Charakter löschen |
+| 10 → 772 | Client → Server | Charakter wählen, Karte laden |
+| 392 | Client | Spiel beenden |
+
+### Welt
+
+| Nr. | Richtung | Bedeutung |
+|---|---|---|
+| 772 | Server | Karte laden: pid, `{scene_uid, scene_tid, scene_lv, scene_type, is_pvp, is_switch, is_load}`, `{x, y, z, richtung}`, 4706187382722034291 |
+| 330 | Server | abgemeldet |
+| 97 | Client | Position `{x, y, z}`, jedes Bild |
+| 262 | Client | Reise zu einem Punkt: id, optional wahr für das Klassentalent. Antwort 190 nur bei Fehlern |
+| 115 | Client | Chat: Kanal, Text, weitere Daten. Texte mit `/` wertet der Client selbst aus |
+| 159 | Client | Ziel unter der Maus: Zahl, uid |
+
+Bewegungen anderer Akteure (Rahmentyp 13 bis 19, aus dem Programmcode gelesen): Alle beginnen mit i64 id, u8 Art des Kopfes. Ist diese größer als 0,
+folgen i64 Zeit in Millisekunden, i32 x, y, z und i16 Blickrichtung. **Die Zeit muss durch 16 teilbar sein**, sonst
+verwirft der Client die Bewegung ohne Meldung. Danach kommt der eigene Teil, und der Rahmen muss genau aufgehen:
+
+- 14 (zu einer Position): i64 x, y, z, Blickrichtung, i16 Tempo, i16 unbekannt, u16 Schalter, u8 Art (1 mit Wegsuche), i32 Wegnummer (-1 keine), u8 unbekannt.
+  Bestätigt mit Tempo 500 (Laufen, Einheiten je Sekunde), Schalter 0x20, Wegnummer -1 und Zielpunkt einen Schritt voraus.
+  Im Selbsttest kommt auch das Drehen im Stand mit gleicher Start- und Zielposition und neuer Blickrichtung an. Beim Sprung wird die Fähigkeit 1000011 über Typ 15 weitergegeben. Typ 14 übernimmt die Höhe aus Nachricht 97 ohne Vorausberechnung. Ob das die Animationen auslöst, ist am Client offen.
+  Schalter 4 schaltet die Wegsuche ein, 0x20 überspringt eine Prüfung. 0x80 und 0x400 hängen weitere Werte an.
+- 17 (Halt): u8 Art
+- 13 (Richtung): u8 Richtung, dann fünf i16: Blickrichtung, Abweichung, Neigung und Tempo-Anteile. Die Reihenfolge der letzten drei ist nicht gesichert.
+
+Kampf: Rahmentyp 9 hat 165 Bytes Kopf (Zeit, Position, Richtung ab Byte 25, der Rest unbekannt), dann i32 Fähigkeit, i64 Ziel (0 ohne Ziel), u8 Schalter
+und bei gesetztem Schalter vier floats, dann drei floats Zielpunkt, float Richtung, u16 unbekannt, u16 Länge und Zusatztabelle, zwei floats, i64. Rahmentyp 15 ist
+derselbe Teil hinter dem üblichen Kopf der Bewegungen. Trefferform in `instant_effect`: `range_type` 1 Einzelziel, 2 Kreis, 3 Sektor (Radius,
+Winkel), 4 Rechteck (Länge, Breite). `effect_type` 1 bis 4 Schaden, 5 Heilung, 9 Mana. Nummer 348 (Server) meldet den Treffer: wer, wen, immun, verfehlt, kritisch, gekontert (echte Wahrheitswerte, denn 0 gilt in Lua als wahr),
+Änderung der Lebenspunkte (negativ), Art und Nummer der Quelle, zwei unbekannte, Dauer und Richtung eines schweren Treffers, geteilter Schaden, drei
+unbekannte, Effekt (muss es geben, sonst Skriptfehler), eins unbekannt.
+
+Chat: Der Client schickt 115 (Kanal, Text, Ziel). Der Server verteilt 378 (Kanal, Absender, Text, Empfänger), auch an den Absender. Absender ist
+` [link type="player" pid="…" name="…" vocation="…" gid="1"] `, Sonderzeichen im Namen als `\ddd` (dezimal). Kanäle: 0 Umgebung, 1 Flüstern,
+2 Gruppe, 3 Instanz, 4 Karte, 5 Welt, 6 Gilde.
+
+Für andere Spieler verwendet der Server auch während des Laufens 7 und 8 zum Einblenden und 9 zum Ausblenden. Nur Kanal 0 folgt dieser Sichtweite. Die Entfernungen sind eigene Serverregeln.
+
+Quests nach Klasse: `vocation` ist eine Bitmaske, Bit 0 ist Klasse 0.
+
+Ablauf des Kartenwechsels: Der Server entfernt mit Rahmentyp 9 alle Akteure, auch den Spieler selbst. Fehlt das, behält der
+Client die alte Figur an den alten Koordinaten und meldet Rahmentyp 3 zweimal. Dann schickt der Server 772, der Client lädt und meldet Rahmentyp 3, der Server schickt
+Spieler und NPCs wie beim ersten Eintritt. Positionen, die dazwischen eintreffen, gehören zur alten Karte.
+
+### Quests
+
+Status: 0 unbekannt, 1 nicht annehmbar, 2 annehmbar, 3 angenommen, 4 abgabebereit, 5 abgegeben.
+
+| Nr. | Richtung | Bedeutung |
+|---|---|---|
+| 154 | Server | aktive Quests und Bitfeld der erledigten |
+| 379 → 546 | Client → Server | verfügbare Quests einer Karte `{[id]={npc}}` |
+| 11 | Client | NPC ansprechen oder Objekt benutzen: uid |
+| 356 | Server | Dialog: `quest_accept` oder `quest_submit`, id, Name, Symbol, uid, Vorlage, Text, Belohnung |
+| 307 → 636 | Client → Server | annehmen |
+| 100 | Server | Fortschritt |
+| 172 → 480, 231 | Client → Server | abgeben |
+| 382 → 528 | Client → Server | Wegpunkte |
+| 345 | Client | Dialog geschlossen |
+
+Ziele stehen in der Questvorlage als `<Art><Nummer>` mit `Num`, `Description`, `Hint`, `TraceScene` und im Fortschritt als
+`{[Art]={Stand je Nummer}}`. Arten: `TargetMonster`, `TargetDialog`, `TargetItem`, `TargetItemUse`, `TargetGear` (Objekt),
+`TargetRegion` (Ort), `TargetCustom` (Serverskript, bis zu vier, Zielwert in `Max` statt `Num`). Bestätigt sind `TargetGear`, `TargetRegion` und `TargetCustom`. Die Zielwerte stehen in der Tabelle
+`quest_target`, je Art bis zu drei. Schritte der Serverskripte heißen dort `TargetCustomProgressesTrace…`: `Npcs` mit Vorlagen unter 1 (unter 2 Namen einzelner Figuren),
+`Scene` und `Triggers` mit dem Namen eines Gebiets, in wenigen Fällen mit Koordinaten `x,y`. Die Gebiete selbst (`data/tables/maps/<Karte>/triggers.tab`) fehlen im Client. Einen erreichten Ort erkennt der Server selbst aus Nachricht 97.
+
+NPC-Kennungen im Spiel (uid) sind bei uns 100000 + Vorlage.
+
+### Gegenstände
+
+Umsetzung in `server/Items.cs`. Kennung einer Vorlage: `Art << 24 | Nummer` (5 Waffe, 6 Rüstung, 7 Schmuck, 8 Taschenerweiterung). Datensatz: `ver`,
+`uid`, `tid`, `count`, `level`, `bind` (2 gebunden), bei Ausrüstung `equip_prop`.
+
+Plätze: 1 aktuelle Ausrüstung, 2 Tasche, 3 Bank, 4 Taschenerweiterungen, 5 Bankerweiterungen, 6 Questgegenstände, 7 Währungen, 8 Gegenstände der Karte,
+9 bis 18 Ausrüstungssets, 19 Bonustasche, 20 Kartenausrüstung, 24 virtuell.
+
+| Nummer | Richtung | Zweck |
+|---|---|---|
+| 399, 494 | Server | ganze Tasche, ganze Bank |
+| 12 | Server | Änderungen `{loc, slot, ins, crt/add}`: 0 neu, 1 Anzahl ändern, 2 entfernen, 8 Meldung |
+| 1 | Server | Bank öffnen: uid des Lagerverwalters |
+| 646 | Server | Größe der Bank |
+| 611, 752, 446 | Server | tauschen, zusammenlegen, teilen |
+| 96, 35 | Server | Größe der Tasche, getragenes Set |
+| 258 | Client → Server | verschieben (uid, von, Platz, nach, Platz) |
+| 434, 395 | Client → Server | anlegen, ablegen |
+| 222, 198, 140, 502 | Client → Server | teilen, zusammenlegen, wegwerfen, benutzen |
+| 127, 298 | Client → Server | Set wechseln, Set benennen |
+| 69 | Client → Server | Ausrüstung identifizieren (Ort, Platz), noch ohne Antwort |
+
+Bestätigt sind 399, 12, 611, 96, 35, 395, 258, 502 und 127, der Rest ist gelesen. Beim Verschieben heißt Platz -1: der Server wählt. Sortieren ist beim Client eine Folge von 258. Eigenschaften: 222 sichtbare Ausrüstung, 369 Geld in Silber
+(1000 Silber sind 1 Gold), 401 nutzbare Sets als Bitmaske, 416 Namen der Sets.
+
+### Läden
+
+Umsetzung in `server/Shops.cs`. Waren je Laden stehen in der Tabelle `item_source` (`shop_source`), Preise in `items`.
+
+| Nummer | Richtung | Zweck |
+|---|---|---|
+| 606 | Server | Laden öffnen: `{name, type, repair_coef, purchase_restrictions_info, repurchase_items, is_debris_shop, goods}`, uid, Laden. Ware: `{id, tid, price, shop_id, bundle}` |
+| 29 | Client → Server | kaufen: uid, Laden, Ware, Anzahl, Platz oder -1, Preis |
+| 158 | Client → Server | verkaufen: uid, Laden, Gegenstand, **Platz in der Tasche** (immer der ganze Stapel) |
+| 340, 219 | Server | Rückkaufliste: vorne anfügen, Eintrag entfernen |
+| 287 | Client → Server | zurückkaufen: uid, Laden, Eintrag, Platz |
+| 219 → 53, 361 → 82 | Client → Server | Händler und andere Orte einer Karte |
+| 52, 447, 141 | Client → Server | reparieren, Laden öffnen, Rufwaren. Noch ohne Antwort |
+
+Bestätigt sind 606, 29, 158, 340, 219, 287 und 53. `npc_function` nennt die Symbole: 1 Waffen, 2 Rüstung, 3 Essen, 4 Gemischtwaren, 7 Lager, 8 Bote.
+
+### Gruppen
+
+Gelesen in `modules/team/team` und `modules/msgbox/msgbox`, am Client bestätigt sind 195, 24, 131, 125, 331, 656, 569, 572, 580, 702, 739, 759, 241 (`mem`) und 25. pid ist die Kennung des Charakters.
+
+| Vom Client | Werte | Bedeutung |
+|---|---|---|
+| 195 | pid | einladen, oder um Aufnahme bitten, wenn der andere schon eine Gruppe hat |
+| 24 | Fenster, 0 ja / 1 nein | Antwort auf ein Nachrichtenfenster |
+| 508 | pid, 0 ja / 1 nein | der Anführer antwortet auf eine Bitte um Aufnahme. Bei fehlender oder ungültiger Antwort bleibt die Bitte offen |
+| 131, 9, 420, 125 | –, –, pid, pid | austreten, auflösen, entfernen, Leitung übergeben |
+| 455 | pid, Platz | Platz tauschen |
+| 263, 111, 181, 187, 403 | Wert | Einstellungen `disp`, `roll`, `drop_type`, `is_locked`, `ban_ob` |
+| 186, 393 | –, „Yes“/„No“/„StartBattle“ | Bereitschaft fragen, antworten |
+| 331 | Zeichen 1 bis 41, Tabelle oder nil | Zeichen setzen, 41 ist die Karte |
+| 283 | – | Gruppe noch einmal schicken |
+| 356 | 300, eigene pid, pid | Standort eines Mitglieds, alle 3 Sekunden bei offener Karte |
+| 506 | 0 oder 1 | Rolle in der Gruppe |
+
+| Vom Server | Werte | Bedeutung |
+|---|---|---|
+| 656 / 569 | Liste von Fenstern / Fenster | Einladung zeigen / schließen. Ohne `func` = true schickt der Client keine Antwort |
+| 572 / 580 | Gruppe | gebildet / ganzer Stand, nach jedem Eintritt in eine Karte |
+| 183, 739, 288 | Gruppe, dann Mitglied / pid / pid, von wem | beigetreten, ausgetreten, entfernt |
+| 702, 759 | Gruppe, pid / false | neue Leitung, aufgelöst |
+| 557, 424 | Gruppe, Bittsteller / pid | Bitte um Aufnahme beim Anführer zeigen / wegnehmen |
+| 559 | Gruppe oder nil, pid, Name | abgelehnt |
+| 241 | Gruppe, Schlüssel, Wert | einzelne Änderung: `mem`, `slots` oder eine Einstellung |
+| 747 | pid, x, y, z, Blickrichtung | Standort |
+| 93, 189 | Gruppe, Name / Gruppe, pid, Antwort | Bereitschaft |
+| 25 | Gruppe, Zeichen, Tabelle oder nil | Zeichen gesetzt |
+
+Eigenschaft 102 ist die Nummer der Gruppe. Fehlt sie beim Eintritt, verwirft der Client seine Gruppe. Der Aufbau von Gruppe und Mitglied steht in
+`Team.Detail` und `Teams.Refresh`. Fehlt ein Zahlenfeld eines Mitglieds, bricht das Skript des Clients ab.
+
+### Handel
+
+Gelesen in `modules/trade/trade`, `addons/Trade` und `addons/MsgBox`. Dieselbe Zahl hat je Richtung eine eigene Bedeutung.
+
+| Nummer | Richtung | Inhalt |
+|---|---|---|
+| 415 | Client → Server | Handel anfragen: Kennung des anderen |
+| 81 / 290 | Client → Server | annehmen / ablehnen: Kennung des Anfragenden |
+| 656 / 569 | Server → Client | Fenster der Anfrage wie bei Gruppen, mit `tag`="trade" / Fenster schließen |
+| 384 | Server → Client | Anfrage: Kennung, Name. Löst nur den Ton aus |
+| 512 | Server → Client | abgelehnt: Kennung, Name |
+| 51 | Server → Client | Handel beginnt: Kennung und Name des anderen |
+| 512 | Client → Server | Gegenstand hinein: Ort·65536 + Platz in der Tasche, Fach 1 bis 6 |
+| 207 / 204 | Server → Client | beim Besitzer: Fach, Ort, Platz (der Client sperrt den Platz) / beim anderen: Fach, Gegenstand, Ort, Platz |
+| 164 | Client → Server | Gegenstand heraus: Fach |
+| 647 / 167 | Server → Client | beim Besitzer / beim anderen: Fach ist leer |
+| 460 | Client → Server | eigenes Geld: Betrag |
+| 16 / 443 | Server → Client | Betrag, beim Besitzer / beim anderen |
+| 43 / 314 | Client → Server | sperren / entsperren |
+| 486 / 497 | Server → Client | gesperrt, selbst / der andere |
+| 198 / 20 | Server → Client | entsperrt, selbst / der andere |
+| 243 | Client → Server | bestätigen: was der andere laut Client anbietet, {[Fach]={uid, loc, slot, count}}, und dessen Geld |
+| 706 | Server → Client | der andere hat bestätigt |
+| 505 | Client → Server | abbrechen |
+| 685 / 29 / 774 | Server → Client | abgebrochen / gelungen / gescheitert. Der Client schließt das Fenster und gibt seine Plätze frei |
+| 584 | Server → Client | größter Abstand für die Anfrage. Ohne sie gilt 500 (5 Meter). Schicken wir nicht |
+
+Der Handelsknopf wird erst frei, wenn beide gesperrt haben. Ändert der andere etwas, nachdem man selbst gesperrt hat, zeigt der Client vor
+dem Bestätigen eine Übersicht. Handelbar sind nach dem Client alle nicht gebundenen Gegenstände (`bind` kleiner 2).
+
+### Abklingzeiten
+
+| Nummer | Richtung | Inhalt |
+|---|---|---|
+| 336 | Server | alle Abklingzeiten der eigenen Figur: { [Fähigkeit] = Ende }, ersetzt Eigenschaft 1395 |
+| 406 | Server | wie 336, ergänzt nur (gelesen) |
+| 548 | Server | Spieler, Fähigkeit, Ende, vierter Wert unbekannt (gelesen) |
+
+Das Ende ist die Serverzeit in Millisekunden. Der Client startet die Abklingzeiten der eigenen Figur selbst (`skill.cd`). Fähigkeiten mit
+`charge_cost` laufen über Ladungen (Eigenschaft 1396, Nachrichten 149 und 460), noch nicht gebaut.
+
+### Qi, Klassenpunkte und Heilung
+
+Eigenschaften: 301 Qi, 305 Maximum, 768 Klassenpunkte („KP“), 785 Maximum. Der Server schickt sie dem Besitzer bei jeder Änderung.
+Kosten: `skill.cost_property` (MP, KP), `cost_point_type` 1 Betrag, 2 Prozent vom Maximum, 3 Prozent vom Rest, 5 Vielfaches des
+Grundwerts (Eigenschaft 837). Wirkungen in `instant_effect`: `effect_type` 5 Heilung, 9 Rückgewinnung. `resource` 1 Leben, 4 Qi,
+5 KP, 6 KP2, 12 Schild. `property1` sagt, wovon `ratio1` genommen wird: 11 eigenes Maximum an Leben, 13 Qi, 14 KP, 95 Heilwert, 1001 Leben
+und 1011 Qi des Ziels. `target_relation` 5 ist man selbst.
+
+### Ladungen
+
+149 setzt alle, 460 einzelne: `{ [Gruppe] = { curr_layer, start_time, end_time } }`, Zeiten in Serverzeit (ms), das Ende ist der Zeitpunkt der
+nächsten Ladung (Eigenschaft 1396). Regeln in `skill_combo` nach `skill.group`: `max_layer_num`, `layer_charge_time`, je Einsatz
+`skill.charge_cost`. Unter 0 laden nur andere Fähigkeiten nach, das zählt der Server noch nicht. Der Client zählt selbst mit.
+
+### Buffs
+
+| Nummer | Richtung | Inhalt |
+|---|---|---|
+| 567 | Server → Client | Buff beginnt: Besitzer, Strahlen {}, eigene Werte {}, Dauer in ms, Ende (Serverzeit in ms), false, Quelle (0, Bedeutung offen), Verursacher, Stapel, Vorlage, Kennung |
+| 612 | Server → Client | Buff endet: Besitzer, Kennung |
+| 262, 602 | Server → Client | Stapel oder Zeit geändert (nur gelesen). Der Server schickt stattdessen 567 mit derselben Kennung, der Client macht daraus beides selbst |
+
+Dauer 0 heißt ohne Ende. Welche Wirkung einen Buff gibt, steht in `instant_effect`: `addition_result1..4` = 2, `addition_params` = Vorlage,
+Stapel, Dauer (leer = Dauer aus `buff`). `condition_type1` = 6 heißt: nicht auf Ziele, die den genannten Buff schon haben, damit
+verhindern Fähigkeiten Mehrfachtreffer. In `buff` ändert `duration_effects_type` 11 eine Eigenschaft (Name, Wert, Vielfaches je Stapel),
+`crowd_controls` sind Bits: 1/32 langsam, 2/64 betäubt, 4 eingefroren, 8/128 festgehalten, 16/256 stumm, 512/1024 Schlaf, 2048/4096 bezaubert,
+8192/16384 kein Sprung. `sync_type` 0 deuten wir als „der Client erfährt nichts davon“. Regelmäßige Wirkungen (`interval_time`) liefen
+in Skripten des Servers. Das Lauftempo ist Eigenschaft 1325 in Prozent.
+
+### Schadensformel (gelesen in `combat/compute_result_system`)
+
+(`basic_value` + Angriff × `ratio1`, Waffe streut ±10 %) × Schadensfaktor der Fähigkeit × (1 − allgemeine Verteidigung 303)
+× (1 − Verteidigung 799 bei `effect_type` 2, 800 bei 3) × (1 + Kritbonus). `effect_type` 1 und 4 weichen davon ab. Gegen Spieler gilt
+`pvpratio1`, dazu kommen 801 und 1522. Der Server rechnet davon Grundwert, Angriff, Streuung, eine Verteidigung und Krit. Die Verteidigung
+der Gegner kommt aus `fight_npc_prop`, der Kritfaktor 1,5 ist geraten. Bedingungen (`condition_type`) und Flächenabzüge fehlen.
+
+### Stufen
+
+Eigenschaft 9 ist die Stufe (37 bis 109, angezeigt ab 1), 353 die Erfahrung seit dem letzten Aufstieg. Der Bedarf steht in `player_course_lv`, die
+Mindeststufe der Quests in `quest_level`. Den Aufstieg zeigt der Client von selbst, sobald sich Eigenschaft 9 ändert.
+Daneben gibt es Stufen für PvE und PvP (10, 11, Erfahrung 355, 356), noch ungenutzt.
+
+### Gesehen, Bedeutung offen
+
+370, 496, 422 (wohl Chat-Einstellungen), 284, 343, 467, 28, 447, 413, 361, 219, 141 und weitere, siehe `server.log`.
+
+## Archiv und Wegenetz
+
+Kopf jeder Datei `dataNNN`: 12 Bytes, dann je Datei 32 Bytes (sha1, u32 Position, u32 gepackte Größe, u32 Schalter, oberstes Byte 0xFF heißt
+verschlüsselt). Große Dateien sind mit Oodle gepackt, viele andere mit LZMA, beides in Blöcken zu 512 KB. Aufbau in `ClientArchive.Unpack`.
+
+`asset/hmaps/<karte>/waypoints.graph` enthält begehbare Punkte (Zelle x, y zu 25 Einheiten, Höhe zu 10), `info.block` ab Byte 9 den
+Ursprung. Aufbau in `server/Ground.cs`. Geprüft an bekannten NPC-Standorten auf vier Karten, die Höhe passt meist auf 10 Einheiten.
+Die übrigen `.block`-Dateien (genaue Höhen) sind noch nicht verstanden.

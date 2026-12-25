@@ -1,0 +1,192 @@
+# Stand, Fahrplan und offene Fragen
+
+## Am echten Client bestätigt
+
+- Verbindung, Verschlüsselung (XTEA), Kompression (Oodle Network), Anmeldung
+- Charakter erstellen, Charakterliste, Auswahl
+- Eintritt in die Spielwelt auf Karte 5, Laufen, Lauftempo 100
+- Lebenspunkte, normales Bild
+- NPCs sichtbar, Dialog mit Originaltext und Zwischensequenz, Questanzeige rechts, Punktspur auf der Minikarte
+- Quests 2932 bis 2936 durchgespielt, 2955 beginnt danach von selbst
+- Quest 921 auf Karte 14 angenommen und abgegeben, stellvertretend für die Gesprächsquests
+- Quest 1137 auf Karte 2: Objekt benutzt, Zähler und Wegmarke stimmen. Quest 1120: Ort erreicht und abgegeben
+- Quests mit eigenem Ablauf: 3583 auf Karte 3000 (NPC ansprechen, derselbe NPC nimmt sie gleich ab) und 2573 auf Karte 3 (Ort erreichen, Wegpunkt mit
+  Entfernung). Zähler und Belohnung stimmen, 2583 beginnt danach von selbst
+- Kartenwechsel per Chatbefehl, auch auf dieselbe Karte (neuer Eintritt in etwa 0,5 Sekunden)
+- Gespeicherte Position und Blickrichtung nach einem Neustart
+- NPC-Namen und Titel übersetzt
+- Mehrspieler: zwei Clients auf einem PC sehen einander mit Aussehen und Namen, der Chat (Umgebung) erscheint mit Sprechblase,
+  Laufen anderer Spieler ist flüssig
+- Quest 1117 auf Karte 2: Gegner besiegt und abgegeben, stellvertretend für die Quests mit Gegnern
+- Kampf auf Karte 5 mit einem Testgegner (615): Startausrüstung und Schwert, Fähigkeitenleiste, Fähigkeiten auf Q und E, Schaden,
+  Lebensbalken über dem Gegner, Tod, Rückkehr, Verfolgung, Gegenwehr mit Bewegung, Schadenszahlen, eigene Lebenspunkte sinken, Wiederbelebung nach dem Tod
+- Tasche auf Karte 2 und 3005: Gegenstände bekommen, Trank benutzen, Waffe ablegen, Beutel als Erweiterung (24 auf 32 Plätze), Speichern
+  und Laden, Umschalten der Ausrüstungssets
+- Quest 3588 auf Karte 3005: Belohnung wird angezeigt, 500 Silber und drei Gegenstände kommen an
+- Ausrüstungswerte: Zahlen im Charakterfenster und am Gegenstand, Waffe per Rechtsklick anlegen, Kampf damit, 20 Silber für den Gegner
+- Läden auf Karte 14: Händler mit Symbol in der Welt und auf der Karte, Fenster mit Waren, kaufen, verkaufen, zurückkaufen
+- Qi und Klassenpunkte (Klasse 2): Kosten, Rückgewinnung, Erholung, Fähigkeit mit Punktkosten wird benutzbar
+- Abklingzeiten: Anzeige läuft über einen Kartenwechsel weiter, danach geht die Fähigkeit wieder
+- Bank auf Karte 2: Lagerverwalter, einlagern, abholen, sortieren
+- Stufen: Quest 2955 zeigt 80 Erfahrung als Belohnung und gibt sie, ein Gegner gibt 10, Balken, Stufe am Namen, Animation beim Aufstieg (per `!stufe`)
+- Buffs: `!buff 1034052` zeigt Symbol und Restzeit, die Figur läuft rund ein Drittel schneller (Koordinaten verglichen), nach 20 Sekunden ist er weg
+- Ladungen: nach einem Kartenwechsel zeigt der Client den Stand des Servers und lädt von dort weiter auf (R von 0 auf 4)
+- Gruppen mit zwei Clients (Karten 5 und 2): Einladung über den Namen im Chat, Annahme, Gruppenfenster, Gruppenchat, Zeichen über dem Kopf, Leitung übergeben,
+  Bestand nach einem Kartenwechsel, Austritt des Leiters und Auflösung der Gruppe
+- Handel mit zwei Clients auf Karte 5: Anfrage über das Zielporträt, Anfragefenster, Handelsfenster, eine Waffe und Geld hineinlegen, beide sperren, entsperren, beide bestätigen, Tausch kommt an. Eine nicht angenommene Anfrage läuft ab (vom Projektinhaber nachgespielt)
+
+- Anmeldung mit Passwort: `login.ps1` holt das Ticket, der Client meldet sich damit an und bekommt die Serverliste. Ohne gültiges Ticket weist der Server ihn ab,
+  der Client meldet „Account authentication has failed. Please try again later.“ (`error auth-failed`). Das Ticket steht nicht in seinem Protokoll. Der Servername aus `data/server.json` steht im Fenstertitel und in der Charakterauswahl, auch mit Umlaut.
+- Regeln beim Laufen, Springen, Kämpfen (Q, E, R) und Ansprechen eines NPC mit einem Verwalterkonto: ein Fehlalarm beim Sprung, behoben, danach nur im Selbsttest geprüft
+
+## Gebaut, aber nur im Selbsttest geprüft
+
+- Der Server bestimmt die Betriebsart. `--start-info` meldet die geplanten Einstellungen, `--status` den tatsächlich laufenden Server zum Datenordner. Der Starter übernimmt lokale Anmeldung, Passwortpflicht oder LAN und die Ports daraus. Im Selbsttest sind die Statusabfrage, die Sperre gegen einen zweiten Server und das Ende der Anzeige geprüft. Ein Wechsel der Betriebsart braucht weiter einen Neustart.
+- Sichtweite zwischen Spielern (`Game.Sight.cs`), Umgebungschat nur in Sichtweite. Kartenchat und Flüstern funktionieren im Test auch auf Abstand. Beim Wiedersehen kommen Buff und Tempo wieder an. NPCs und Gegner bleiben kartenweit sichtbar. Der Selbsttest startet den Testserver neu und prüft auf Karte 5 für alle 50 Verbindungen, wen sie sehen, erst zusammen, dann zweimal 25 und wieder zusammen. Die großen Schritte dürfen die Testspieler als Verwalter machen. Das ist kein Dauertest.
+- Drehen im Stand mit Typ 14 und gleichem Start und Ziel. Beim Sprung kommen Fähigkeit 1000011 (Typ 15) und die gemeldeten Höhen (Typ 14) an. Ob der zweite Client die Drehung und Sprunganimation zeigt, ist offen. Die Sonderrahmen 16 und 18 werden bisher nicht gesendet.
+- Neue Charakternamen sind kontenübergreifend eindeutig. Beim Vergleich entfallen äußere Leerzeichen, Groß- und Kleinschreibung und Unterschiede der Unicode-Darstellung (NFC). Alte Doppelungen bleiben spielbar, erst nach dem Löschen der letzten Figur wird der Name frei. Die Anzeige des Fehlers 270 beim Erstellen ist am Client offen.
+- Handel: Abbrechen, Ablehnen, Herausnehmen, Abbruch durch Kartenwechsel, Abmelden oder Abstand, volle Tasche. Ebenso, dass gebundene Gegenstände nicht gehen.
+  Bei Abstand und Abmelden prüft der Selbsttest auch, dass beide Figuren ihre Gegenstände wieder aus der Tasche entfernen können und ihr Silber behalten.
+- Realmname aus `data/server.json`. Laut Skripten nimmt ihn `GetServerName`. Gesehen haben wir ihn nirgends: Fenstertitel und Charakterauswahl zeigen den Servernamen.
+  Die übrigen Einstellungen (Raten, Grenzen) sind am Client nicht geprüft.
+- Konten: `login.ps1` ist gegen einen laufenden Server geprüft (falsches Passwort, neues Konto, falscher Fingerabdruck).
+- Lokale Kontoverwaltung mit `--list-accounts`, `--grant-admin` und `--revoke-admin`. Geprüft sind die Metadaten der Liste, Rollenwechsel ohne Passwortänderung und der Schutz des letzten Verwalterkontos. Aktive Spielverbindungen übernehmen die neue Rolle bei der nächsten Anmeldung.
+- Server und Konsolenbefehle sperren die Kontodatei auch bei der Sicherung und Wiederherstellung. Ein Passwortwechsel über die Konsole entwertet bereits ausgestellte Tickets beim Einlösen.
+- Der Betreiber legt mit `--create-admin <Name> --data <Ordner>` ein neues Verwalterkonto an. Bei belegtem Kontonamen endet der Befehl mit Code 3 und erhält das vorhandene Konto. Umgeleitete Passworteingabe erfolgt als UTF-8 ohne BOM.
+- Regeln für gewöhnliche Spieler (`Game.Rules.cs`): Tempo, Entfernung zu NPCs, fremde Fähigkeiten, Chatmenge, Zurücksetzen der Figur. Ob eine davon den echten Client zu Unrecht trifft, zeigen die Zeilen
+  „Regel: …“ in `server.log`, die auch im Betrieb ohne Passwörter erscheinen. Noch nicht mit einem gewöhnlichen Konto am Client gespielt, auch nicht mit Reittier, Läden und Bank. Vor einem öffentlichen Betrieb durchsehen.
+- Grenzen für Datenmenge und Verbindungen, Störversuche mit zufälligen Bytes, absturzsicheres Speichern
+- Gruppen: ablehnen, Bitte um Aufnahme (557) mit Annahme, Ablehnung und Prüfung ungültiger Antworten, entfernen, auflösen, Einstellungen, Plätze, Bereitschaft, Standorte auf der Karte, abgemeldete Mitglieder und geteilte Belohnung.
+- Tasche: Verschieben, Stapeln, Teilen, Wegwerfen, Sets umbenennen. Beute von Gegnern.
+- Gegner über Stufe 37
+- Gegner und Objekte auf Punkten des Wegenetzes, und dass andere Spieler die Fähigkeiten sehen (Rahmentyp 15)
+- Quests mit eigenem Ablauf außer den beiden bestätigten: 428 führen zu NPCs, 101 zu einem Ort. Ebenso die Quests ohne NPC, die von selbst beginnen und enden.
+- Die übrigen Quests: 3691 sind geladen, 3684 davon laut Selbsttest erreichbar. Die drei Regeln aus A2 sind nie am Client geprüft, Übergabe in `docs/QUESTS.md`. Ziele der Art „NPC ansprechen“ sind nie am Client geprüft.
+- NPC-Standorte aus `quest_camera`. Offen ist, ob der Weg hinauf zu NPC 5597 zu Fuß begehbar ist.
+- Kartenwechsel über die Reisepunkte der Karte (262)
+- Chatkanäle Karte, Welt und Flüstern. Beim Flüstern ist die Kennung des Ziels als dritter Wert angenommen.
+- LAN-Betrieb nur mit ausdrücklichem `-Lan` bzw. `--lan`. Mit `lan: true` allein bleibt es bei 127.0.0.1 mit Passwortpflicht. Beim Wechsel der Betriebsart den bisherigen Server zuerst beenden. Im Selbsttest sind Adresse und Passwortpflicht geprüft. Ein Versuch mit einem zweiten Rechner steht aus.
+- Charakter löschen (166). Der Client bekommt danach die neue Liste statt der eigentlichen Antwort 84.
+
+- Abklingzeiten: Ablehnung zu früher Fähigkeiten (548). Der Client hält sie sonst selbst ein, deshalb kam die Ablehnung dort noch nicht vor.
+
+- Quests mit Gegnern, denen man einen Questgegenstand abnimmt (`TargetInterNpcIDs`). Dass man sie besiegen muss, schließen wir aus Namen und
+  Questtexten. Ein paar davon sind Menschen, mit denen man vielleicht nur reden soll. Questgeber bleiben friedlich.
+- Ladungen: Ablehnung ohne Ladung (460). Der Client verhindert den Einsatz vorher selbst.
+- Buffs: Anzeige für andere Spieler. Rechenregeln für Schutz, Rüstung und Kontrolle sind einzeln geprüft. Ob ein betäubter Gegner
+  im Kampf wirklich stillhält und der Schaden sinkt, hat noch kein Test gezeigt.
+- Heilende Fähigkeiten, auch auf andere Spieler. Es erscheint noch keine Heilzahl.
+
+## Geraten
+
+- Sichtweite in drei Dimensionen, Einblenden bis einschließlich 100 Meter, Ausblenden über 120 Meter. Dazwischen bleibt der bisherige Zustand bestehen.
+- Grenzen der Regeln: höchstens 20 Meter je Sekunde und 60 Meter auf einmal, Gespräch bis 15 Meter, 6 Fähigkeiten je Sekunde, Hilfe für andere bis 50 Meter
+- Gruppen: höchstens 40 Mitglieder, jedes darf einladen, Einladungen gelten 60 Sekunden. Eine Gruppe ohne angemeldete Mitglieder endet nach 10 Minuten, eine mit nur einem Mitglied sofort.
+  Belohnung: Mitglieder im Umkreis von 80 Metern bekommen alle den Questzähler. Geld, Erfahrung und Beutechance werden geteilt, je Begleiter gibt es 10 % mehr.
+- Handel: Anfrage bis 10 Meter Abstand, sie gilt 30 Sekunden. Ab 20 Metern Abstand bricht der Handel ab. Hat einer zu wenig Platz oder das Geld nicht mehr, scheitert er.
+- Buffs: verlangsamte Gegner laufen halb so schnell. Mehrere Schutzwirkungen mindern nacheinander den Rest.
+- Qi: Maximum 100, Erholung 5 % je Sekunde. Klassenpunkte: Maximum aus `mastery_templ.KpExchange`, ein Punkt je 5 Sekunden. Wer wann
+  erholt, steht in `combat/recovery`. Reicht das Qi nicht, lehnt der Server noch nicht ab, das prüft nur der Client.
+- Wirkungen ohne Zeitangabe lösen wir immer aus. Manche davon gehören vermutlich zu Passiven oder Sets und dürften nur bedingt kommen.
+- Heilwert: so hoch wie der Angriff.
+
+- Aufbau der Serverliste in Nachricht 495, Werte für Guthaben und Benutzernummer
+- 10000 Lebenspunkte, 100 Mana
+- Standorte der zwei Questobjekte 5624 und 5628. In der Zwischensequenz steht die Lampe woanders, 5628 ist also wohl falsch.
+- Quests mit eigenem Ablauf: Ansprechen oder Hingehen ersetzt das verlorene Serverskript. In den Questtexten steht oft mehr: gegen den NPC kämpfen, ihn malen,
+  grüßen, eine Frage beantworten oder ein Gerät benutzen. Nennt ein Schritt mehrere NPCs, genügt einer. NPCs ohne bekannten Standort stehen etwa 4 Meter neben dem der Quest.
+- Standorte der übrigen Questobjekte: 3 Meter um den NPC, zu dem die Quest führt, sonst um den Auftraggeber oder den ersten Reisepunkt der
+  Karte. Im Original liegen sie woanders.
+- Questorte: Mittelpunkt wie bei den Objekten, Umkreis 10 Meter. Der Client nennt nur Namen oder Nummern der Gebiete.
+- Geld: 500 Silber je Quest, 20 je Gegner. Beute mit 30 % Wahrscheinlichkeit. Welche Gegenstände es gibt, steht im Client, Betrag und Häufigkeit nicht.
+- Geforderte Mengen: immer 1, auch bei Gegnern
+- Erfahrung (`server/Levels.cs`): 3 Quests oder 25 Gegner der eigenen Stufe füllen eine Stufe. Laut Selbsttest reichen die Quests damit für 58 der 72
+  Aufstiege (zwei Klassen haben deutlich weniger oder andere Quests), den Rest müssen Kämpfe bringen. Höhere Quests und Gegner zählen wie solche der eigenen Stufe.
+- Stufe der Gegner: die der niedrigsten Quest, die nach ihnen fragt
+- Läden: welcher NPC welchen Laden führt und wo er steht. Ruf-, Ereignis- und Arenaläden fehlen, sie brauchen andere Währungen.
+- Umrechnung der Attribute in Lebenspunkte, Angriff und Schutz (`Stats` in `server/Equips.cs`), ein Schlag alle
+  1,5 Sekunden, Verfolgung bis 30 Meter
+- Standorte der Gegner: etwa 12 Meter um den NPC der Quest, auf einem Punkt des Wegenetzes
+- Fähigkeiten, die nur Geschosse oder Skripte auslösen, treffen ihr Ziel einmal mit einfachem Angriffswert
+- Questbedingung `pre_op` 1 gilt als „einer der Vorgänger reicht“
+- Quests, die nichts auslöst (kein Auftraggeber, kein Vorgänger): Der Abgabe-NPC bietet sie an. Verlangen sie eine unerreichbare Stufe (143, 999), gilt die der ersten Quest danach, sonst die höchste.
+- 333 Quests haben ein Ziel weniger als im Original, weil es sich nicht prüfen lässt. Sie werden nur abgegeben (Liste in `docs/QUESTS.md`).
+- Quest 2933 verlangt im Original wohl das Erreichen eines Gebiets. Hier ist sie sofort erfüllt.
+
+## Name
+
+Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/CloudriseReborn`). Der bisherige lokale Ordnername bleibt. Der neue Name ist am Client noch nicht angesehen. Ein angefangenes, ungeprüftes Startfenster liegt nur auf dem Zweig `aufgabe/launcher`.
+
+## Discord
+
+Kanäle, Webhook und GitHub-Secret sind seit dem 25.12.2026 eingerichtet (`node discord/einrichten.js` zeigt, ob etwas fehlt). Neue Einträge in
+`CHANGELOG.md` postet die Action bei jedem Push auf `main`.
+
+## Bekannte Fehler und Lücken
+
+- Internetbetrieb bleibt gesperrt (`Program.IsPrivate`). Offen dafür: Prüfung des Codes durch eine zweite Sitzung, Test mit echten Mitspielern, Entscheidung des Projektinhabers. Das Spiel selbst ist nur schwach
+  verschlüsselt: Wer den Weg dazwischen mitliest, sieht den Chat und könnte eine laufende Verbindung verändern. Das Passwort sieht er nicht.
+- Der Server lehnt Fähigkeiten ohne genug Qi noch nicht ab. Der hintere Teil von Fähigkeiten (Rahmentyp 9) geht ungeprüft an andere Clients, nur die Länge ist begrenzt.
+- Verliert der Client die Verbindung, braucht er ein neues Ticket, also einen neuen Start über `start.cmd`.
+- Wer einen Tunnel oder Proxy vor den Server stellt, lässt alle als „dieser Rechner“ erscheinen. Dann greifen die Grenzen je Adresse nicht richtig.
+- Beim Eintritt meldet der Client in `gujianol.log`: alle 10 Sekunden `SetRotation` mit ungültigem Wert. Ursache unbekannt, das Spiel läuft weiter.
+- Fast alle Anfragen des Clients nach dem Eintritt bleiben unbeantwortet, siehe `server.log`.
+- Kampf: Alle Gegner benutzen denselben Standardangriff (2154). Ob jedes Modell dazu eine Bewegung hat, ist offen. Verkürzung der Abklingzeit durch Tempo und Angriffe zwischen
+  Spielern prüft der Server noch nicht. Die Fähigkeiten lassen sich weder lernen noch in der Leiste dauerhaft umlegen.
+- Buffs: Schaden oder Heilung über Zeit, Schilde, Unverwundbarkeit und Buffs aus Skripten oder Passiven fehlen. „Gravitational Pull“
+  soll 5 Sekunden betäuben und heranziehen, bei uns hält es 0,8 Sekunden fest. Gegner geben noch keine Buffs.
+- Nach einem Kartenwechsel meldet der Client beim Aufbau der Fähigkeitenleiste „actor already freed“ (`SHORTCUTS.EVENT_SKILL_SLOT_UPDATE`).
+  Beim Verlassen der Karte kommen `UpdateSynRangeLine` und `CloseOrOpenSceneEquip` mit fehlendem Akteur dazu. Ursache unbekannt, das Spiel läuft weiter.
+- Die Rückkaufliste der Läden wird nicht gespeichert.
+- Gruppen: Die Beuteverteilung lässt sich einstellen, wirkt aber noch nicht. Sprachchat, Zusatznachrichten der Addons (473) und Gruppensuche fehlen.
+- Ausrüstung über Stufe 315 hat keine Werte, die Tabellen des Clients enden dort. Fassungen, Verstärken und besondere Werte fehlen.
+- Heiltränke wirken nur im Kampf. Kein Reparieren. Kontobank und Gildenbank fehlen.
+- „Quit Game“ schickt 392 und beendet das Spiel nach etwa 5 Sekunden von selbst. Das ist kein Serverfehler.
+
+## Release-Vorarbeit
+
+Ziel ist, das Projekt später sauber zu veröffentlichen. Bis der Projektinhaber es sagt, bleibt das Repository privat.
+
+- Erledigt: Start mit `start.cmd`, keine festen Pfade, Anleitung und Hinweis in der README.
+- Geprüft am 25.12.2026 per Mustersuche, auch im alten Verlauf: keine Geheimnisse und keine E-Mail-Adresse außer der von GitHub vergebenen.
+  Im aktuellen Stand keine Dateien, Questtexte oder Bilder des Spiels. Die aus den Tabellen erzeugte `analyse/quests-uebersicht.json` ist seitdem nicht mehr im Git.
+  Ein frischer Klon baut, besteht den Selbsttest, findet das Spiel, und der Client meldet sich an (auf dem PC des Projektinhabers).
+- Erledigt am 25.12.2026: Lizenz AGPL-3.0. Neues Repository ohne den alten Verlauf, das alte heißt `RunZoR/CloudriseReborn-archiv` und bleibt immer
+  privat, denn dort liegen Questtexte. Regeln dazu in `AGENTS.md` unter „Git“.
+- Öffentlich schaltet nur der Projektinhaber.
+- Offen: Test auf einem fremden Rechner.
+
+## Fahrplan
+
+Die Aufgaben mit Fundstellen, Reihenfolge und Aufteilung stehen in `docs/PLAN.md`. Kurzfassung:
+
+1. Mehrspieler mit zwei Clients prüfen: Springen und Drehen im Stand, Sichtgrenzen, Flüstern und Namensfehler. Falls die Bewegungen fehlen, Typ 16 und 18 untersuchen.
+2. Internetbetrieb: Passwörter und Schutz sind gebaut, es fehlen die zweite Prüfung und die Freigabe
+3. Kampf ausbauen: eigene Angriffe je Gegner, Fähigkeiten lernen
+4. Reparieren, Ruf und seine Läden
+5. Quests ohne NPC-Standort (847) und ohne prüfbares Ziel (1545), siehe `docs/QUESTS.md`
+6. Übrige Systeme: Gruppen, Gilden, Handel, Berufe, PvP, Dungeons, Housing. Umfang siehe `docs/PLAN.md`.
+
+## Was der Client nicht enthält
+
+- Wie aus Attributen (Stärke, Verteidigungsstufe) die fertigen Werte werden. In Skripten und Tabellen nicht gefunden, unsere Regel in `Stats`
+  ist geraten. Die Schadensformel danach steht dagegen lesbar in `combat/compute_result_system`.
+Geldbeträge der Belohnungen, geforderte Mengen, Grenzen der Questgebiete, Standorte der Questobjekte und die Serverskripte der
+1464 Quests mit eigenem Ablauf wurden in den Questtabellen nicht gefunden. Das müssen wir nachbauen oder festlegen. Bekannt sind
+die NPC-Standorte von 3804 der 4312 Quests mit NPC.
+
+54 Karten stehen nur noch in der Tabelle `scene`, ihre Umgebung fehlt (`map` ist `test`, oder den Ordner in `asset/maps` gibt es nicht), zum Beispiel
+33, 1005 und 3007. Der Server lässt sie samt ihren Quests weg.
+
+Dateien mit der Markierung 0xFF im Archiv sind verschlüsselt, darunter das Wegenetz von neun Karten (m01, m13, m56, m65, m100, d42 und andere).
+Wir lassen sie in Ruhe.
+
+## Sackgassen, die man nicht wiederholen muss
+
+- Aktuelle Lebenspunkte (1458) nicht schicken. Der Client berechnet sie selbst.
+- Eigenschaft 1097 nicht schicken. Der Client lehnt sie ab und liest den Rest des Blocks nicht mehr.
+- Lauftempo ist ein Prozentwert, 600 ist viel zu schnell. Bis 60 gilt als Gehen.
+- Namen von NPCs nicht als einfachen Text `L("…")` schicken, sonst steht genau das im Spiel.
+- `gate_dictionary.bin` fehlt in dieser Installation und wird nicht gebraucht. `Oodle.cs` baut denselben Ersatz.
+- Ohne `--fs=data:_index:_index` beendet sich der Client sofort mit Code 1.
+- Questtabellen speichern Karten als `Karte << 4 | Teil`, also ist 80 die Karte 5.

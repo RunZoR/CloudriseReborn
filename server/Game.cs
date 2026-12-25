@@ -1,0 +1,164 @@
+namespace CloudriseReborn;
+
+/// <summary>
+/// Everything the server does for a client. The numbers come from the client's modules/net/net script.
+/// This file holds what all topics share. Each topic has its own file (Game.Quests.cs, Game.Items.cs ...) with one
+/// method that says whether it has handled a message. A new topic gets a new file and one line in <see cref="Handle"/>.
+/// </summary>
+sealed partial class Game
+{
+    const int Uid = 1, ServerId = 1;
+    readonly Lock _lock = new();
+    readonly string dataDir;
+
+    /// <summary>Null: nobody needs a password and everybody is an administrator. Only for the own computer.</summary>
+    readonly Accounts? accounts;
+    public bool HasPasswords => accounts is not null;
+
+    public Game(string dataDir, Accounts? accounts = null)
+    {
+        this.dataDir = dataDir;
+        this.accounts = accounts;
+        _fight = new(
+            (map, owner, type, frame) => { lock (_world) foreach (var o in Viewers(owner, map)) o.Post(type, frame); },
+            (map, owner, message) =>
+            {
+                var frame = Pickle.Pack(message);
+                lock (_world) foreach (var o in Viewers(owner, map)) o.Post(World.ScriptFrame, frame);
+            },
+            (enemy, by) =>
+            {
+                Program.Log($"Gegner {enemy.Npc.Tid} besiegt von {string.Join(", ", by)}");
+                var shares = _teams!.Share(by);
+                lock (_world) foreach (var (pid, share) in shares) if (_online.TryGetValue(pid, out var o)) o.Defeated.Enqueue((enemy.Npc.Tid, enemy.Npc.Level, share));
+            },
+            pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Place; },
+            pid =>
+            {
+                Connection? c;
+                lock (_world) c = _online.GetValueOrDefault(pid);
+                if (c is null) return;
+                c.Log("Charakter ist im Kampf gefallen");
+                _ = Revive(c);
+            },
+            pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Stats ?? Stats.Bare; },
+            pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Resources; },
+            (pid, type, frame) => { Connection? c; lock (_world) c = _online.GetValueOrDefault(pid); c?.Post(type, frame); },
+            (pid, owner, buffs, pace, life) =>
+            {
+                lock (_world)
+                {
+                    if (!_online.TryGetValue(pid, out var c) || !c.Sees(owner)) return;
+                    foreach (var m in buffs) c.Post(World.ScriptFrame, Pickle.Pack(m));
+                    if (pace != 1) c.Post(World.SyncUpdate, World.Pace(owner, pace));
+                    if (life.HasValue) c.Post(World.SyncUpdate, World.Health(owner, life.Value, true));
+                }
+            },
+            map => { lock (_world) return [.. _online.Where(o => map is null || o.Value.Place.Map == map).Select(o => o.Key)]; });
+        _teams = new(
+            pid => { lock (_world) return _online.GetValueOrDefault(pid); },
+            _fight.LifeOf,
+            (pid, team) => { var frame = World.Team(pid, team); lock (_world) foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, frame); });
+        _trades = new(pid => { lock (_world) return _online.GetValueOrDefault(pid); });
+        foreach (var (map, here) in Quests.Enemies) foreach (var npc in here) _fight.Add(npc, map);
+        _fight.Returned += e => { foreach (var o in OnMap(e.Map)) Present(o, e); };
+        UniqueIds();
+    }
+
+    readonly Fight _fight;
+    readonly Teams _teams;
+    readonly Trades _trades;
+    readonly Cooldowns _cooldowns = new();
+    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop));
+
+    readonly HashSet<Task> _playing = [];
+
+    /// <summary>Remembers a connection as long as it runs, so that the server can wait for the last saving.</summary>
+    public async Task Playing(Task connection)
+    {
+        lock (_playing) _playing.Add(connection);
+        try { await connection; } finally { lock (_playing) _playing.Remove(connection); }
+    }
+
+    /// <summary>All connections have ended and everything is saved.</summary>
+    public async Task Closed(TimeSpan patience)
+    {
+        Task[] left;
+        lock (_playing) left = [.. _playing];
+        await Task.WhenAny(Task.WhenAll(left), Task.Delay(patience));
+    }
+
+    /// <summary>Script messages. The topics are asked in turn, the first one that knows the message handles it.</summary>
+    public async Task Handle(Connection c, int msg, object?[] a, CancellationToken stop)
+    {
+        if (await TradeMessage(c, msg, a, stop)) return;
+        // The gate keeps the swap of a trade away from the bag while the player's own message changes it.
+        await c.Gate.WaitAsync(stop);
+        try { await Dispatch(c, msg, a, stop); }
+        finally { c.Gate.Release(); }
+    }
+
+    async Task Dispatch(Connection c, int msg, object?[] a, CancellationToken stop)
+    {
+        bool handled =
+            await WorldMessage(c, msg, a, stop) ||
+            await CharacterMessage(c, msg, a, stop) ||
+            await QuestMessage(c, msg, a, stop) ||
+            await ItemMessage(c, msg, a, stop) ||
+            await ShopMessage(c, msg, a, stop) ||
+            await TeamMessage(c, msg, a, stop) ||
+            await ChatMessage(c, msg, a, stop);
+        if (!handled) c.Log($"Nachricht {msg} wird noch nicht beantwortet");
+    }
+
+    /// <summary>Frames that are not script messages.</summary>
+    public async Task HandleNative(Connection c, int type, byte[] p, CancellationToken stop)
+    {
+        bool handled;
+        await c.Gate.WaitAsync(stop);
+        try
+        {
+            handled =
+                await WorldFrame(c, type, p, stop) ||
+                await FightFrame(c, type, p, stop);
+        }
+        finally { c.Gate.Release(); }
+        if (!handled) c.Log($"← Typ {type} (noch unbekannt), {p.Length} Bytes: {Convert.ToHexString(p.AsSpan(0, Math.Min(type == 6 ? 48 : 400, p.Length)))}");
+    }
+
+    // Players on loaded maps. Game.Sight keeps the cells under the same lock.
+    readonly Lock _world = new();
+    readonly Dictionary<long, Connection> _online = [];
+
+    Connection[] OnMap(int map) { lock (_world) return [.. _online.Values.Where(o => o.Place.Map == map)]; }
+
+    /// <summary>Also called when the player leaves the world.</summary>
+    public void OnDisconnect(Connection c)
+    {
+        if (c.InWorld) { SavePlace(c); _fight.Left(Pid(c.Selected!)); }
+        Vanish(c);
+        LetGo(c);
+        _teams.Left(c);
+    }
+
+    // Saved with the character, not sent to the client. A new key also goes into the list.
+    const string QuestKey = "server_quests", PlaceKey = "server_place", ItemKey = "server_items";
+    static readonly string[] ServerKeys = [QuestKey, PlaceKey, ItemKey];
+
+    void Store(Connection c, string key, object value)
+    {
+        if (c.Selected?["pid"] is not long pid) return;
+        lock (_lock)
+        {
+            if (!Holds(c)) return; // somebody else plays it now
+            var list = Load(c.Account);
+            if (list.Find(x => Equals(x["pid"], pid)) is not { } actor) return;
+            actor.Hash.RemoveAll(kv => Equals(kv.Key, key));
+            actor.Set(key, value);
+            Save(c.Account, list);
+        }
+    }
+
+    static long? At(object?[] a, int i) => a.ElementAtOrDefault(i) is long n and >= int.MinValue ? n : null;
+    static double? Num(object? v) => v switch { long n => n, double d when double.IsFinite(d) => d, _ => null };
+}

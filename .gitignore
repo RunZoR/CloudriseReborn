@@ -1,0 +1,14 @@
+bin/
+obj/
+# Charaktere, Protokolle, Bildschirmfotos
+data/
+# Inhalte des Spielherstellers, mit analyse/werkzeuge jederzeit neu erzeugbar
+analyse/skripte/
+analyse/arbeitsdaten/
+analyse/quests-uebersicht.json
+# Falls Spieldaten doch einmal im Quellordner landen: nie hochladen
+server/content/
+# Alter Verlauf mit Originaldaten, darf nie in dieses Repository
+.archiv/
+# Arbeitskopien für parallele Aufgaben
+.worktrees/

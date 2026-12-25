@@ -1,0 +1,74 @@
+namespace CloudriseReborn;
+
+/// <summary>
+/// Merchants. Which shop sells what, and the prices, come from the client's tables. Where merchants stood is not in the client,
+/// so <see cref="Content"/> puts them around the travel point of each map.
+/// </summary>
+static class Shops
+{
+    /// <summary>Type is the client's number for the icon: 1 weapons, 2 armour, 3 food, 4 groceries.</summary>
+    public sealed record Shop(string Name, int Type, int[] Goods);
+
+    sealed record File(Dictionary<int, Shop> Shops, Dictionary<int, Dictionary<int, int>> Merchants);
+    static readonly File Data = Content.Load<File>("shops.json");
+    public static int Count => Data.Shops.Count;
+
+    /// <summary>Stands for the bank in the list of merchants.</summary>
+    public const int Bank = 0;
+    const int BankType = 7, OpenBank = 1;
+    const int Open = 606, MerchantList = 53, OtherPlaces = 82;
+    const double Reach = 1500; // how far away the merchant may be
+
+    static readonly Shop NoShop = new("", BankType, []);
+    static (Quests.Npc Npc, int Id, Shop Shop)? Of(Place at, long uid) =>
+        Quests.On(at.Map).FirstOrDefault(n => n.Uid == uid) is { } npc && Data.Merchants.GetValueOrDefault(at.Map)?.TryGetValue(npc.Tid, out int id) == true
+            ? (npc, id, Data.Shops.GetValueOrDefault(id, NoShop)) : null;
+
+    /// <summary>The merchants of a map: NPC, shop.</summary>
+    public static IEnumerable<(Quests.Npc Npc, int Shop)> On(int map) =>
+        Quests.On(map).Where(n => Data.Merchants.GetValueOrDefault(map)?.ContainsKey(n.Tid) == true).Select(n => (n, Data.Merchants[map][n.Tid]));
+
+    /// <summary>Shows the goods of a merchant. False if the NPC sells nothing.</summary>
+    public static async Task<bool> Show(Connection c, long uid, CancellationToken stop)
+    {
+        if (Of(c.Place, uid) is not { } m || c.Items is not { } bag) return false;
+        if (m.Id == Bank) { await c.Send(stop, OpenBank, uid); return true; }
+        var goods = new LuaTable([.. m.Shop.Goods.Select((tid, i) => (object?)new LuaTable().Set("id", i + 1).Set("tid", tid).Set("price", Items.PriceOf(tid)).Set("shop_id", m.Id).Set("bundle", 1))]);
+        // repair_coef 0 hides the repair buttons: nothing wears out yet
+        await c.Send(stop, Open, new LuaTable().Set("name", new LText(m.Shop.Name)).Set("type", m.Shop.Type).Set("repair_coef", 0)
+            .Set("purchase_restrictions_info", new LuaTable()).Set("repurchase_items", bag.Sold()).Set("is_debris_shop", false).Set("goods", goods), uid, m.Id);
+        return true;
+    }
+
+    /// <summary>Whether the player stands at a warehouse keeper.</summary>
+    public static bool AtBank(Place at) => On(at.Map).Any(m => m.Shop == Bank && Near(at, m.Npc));
+
+    static bool Near(Place at, Quests.Npc n) => Math.Pow(n.X - at.X, 2) + Math.Pow(n.Y - at.Y, 2) + Math.Pow(n.Z - at.Z, 2) < Reach * Reach;
+
+    /// <summary>Whether the player stands at this merchant. The client sends NPC and shop with everything it does there.</summary>
+    static Shop? Visited(Connection c, long? uid, long? shop) => uid is { } u && Of(c.Place, u) is { } m && m.Id == shop && Near(c.Place, m.Npc) ? m.Shop : null;
+
+    public static void Buy(Connection c, long? uid, long? shop, long? id, long? count)
+    {
+        if (Visited(c, uid, shop) is not { } s || id is not { } n || n < 1 || n > s.Goods.Length || count is not (> 0 and <= 999)) { c.Log("Kauf abgelehnt"); return; }
+        int tid = s.Goods[n - 1];
+        if (!c.Items!.Buy(tid, (int)count, Items.PriceOf(tid) * count.Value)) c.Log($"Kauf von {tid} geht nicht: zu wenig Geld oder Platz");
+    }
+
+    public static void Sell(Connection c, long? uid, long? shop, long? item, long? slot)
+    {
+        if (Visited(c, uid, shop) is null || item is null || slot is not (> 0 and < 1000) || !c.Items!.Sell(item.Value, (int)slot)) c.Log("Verkauf abgelehnt");
+    }
+
+    public static void BuyBack(Connection c, long? uid, long? shop, long? number, long? slot)
+    {
+        if (Visited(c, uid, shop) is null || number is not (> 0 and < 100) || !c.Items!.BuyBack((int)number, slot is > 0 and < 1000 ? (int)slot : null)) c.Log("Rückkauf abgelehnt");
+    }
+
+    /// <summary>The client asks for the merchants of a map to draw them there.</summary>
+    public static Task Places(Connection c, int map, CancellationToken stop) => c.Send(stop, MerchantList, map, new LuaTable([.. On(map).Select(m => (object?)new LuaTable()
+        .Set("tid", m.Npc.Tid).Set("uuid", m.Npc.Uid).Set("map_type", Data.Shops.GetValueOrDefault(m.Shop, NoShop).Type).Set("area", 0)
+        .Set("pos", new LuaTable().Set("fX", (double)m.Npc.X).Set("fY", (double)m.Npc.Y).Set("fZ", (double)m.Npc.Z)))]));
+    /// <summary>The other places of a map, none so far. Without an answer the client asks again and again.</summary>
+    public static Task Rest(Connection c, int map, CancellationToken stop) => c.Send(stop, OtherPlaces, map, new LuaTable());
+}

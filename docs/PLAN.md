@@ -1,0 +1,278 @@
+# Implementationsplan
+
+Für jede Aufgabe: was zu tun ist, wo man es findet, welche Fallen es gibt, welches Modell passt und was nebeneinander laufen kann.
+Was heute geht und was geraten ist, steht in `STAND.md`. Datenformate stehen in `PROTOKOLL.md`, die Werkzeuge in `WERKZEUGE.md`.
+
+**So beginnt eine neue Sitzung:** `AGENTS.md`, `STAND.md`, dann hier die Abschnitte „Regeln für Parallelarbeit“, „Wo was zu finden ist“
+und die eigene Aufgabe. Wer eine Aufgabe beendet, streicht sie hier, ergänzt gefundene Nachrichten in `PROTOKOLL.md` und passt `STAND.md` an.
+
+Herkunft der Angaben: Zahlen zu Tabellen, Modulen und Nachrichten sind am 25.12.2026 aus dem Client gezählt. Größen (klein, mittel, groß) und die
+Wahl der Modelle sind Einschätzungen. „Vermutung“ heißt: beim Bauen zuerst prüfen.
+
+## Reihenfolge und Aufteilung
+
+Höchstens zwei bis drei Aufgaben gleichzeitig. Jede Spur arbeitet ihre Liste von oben nach unten ab.
+
+| Schritt | Spur A: Welt und Quests | Spur B: Miteinander | Spur C: Kampf und Technik |
+|---|---|---|---|
+| **0, allein** | ~~0.1 Code für Parallelarbeit teilen~~ erledigt | | |
+| **1** | ~~A1 Quests mit eigenem Ablauf, Regel~~ erledigt | ~~B1 Gruppen~~ erledigt | ~~C1 Konten und Schutz~~ erledigt, zweite Prüfung offen |
+| **2** | ~~A2 Rest dieser Quests~~ erledigt, A3 Standorte (Sonnet) | ~~B2 Handel~~ erledigt, B3 Post (Sonnet) | C2 Mehrspieler-Feinschliff (Opus) |
+| **3** | A4 Beute (Sonnet) | B4 Gilden (Opus, danach Sonnet) | C3 Kampf ausbauen (Opus) |
+| **4** | A5 Berufe (Sonnet) | B5 Auktionshaus (Sonnet) | C4 Dungeons (Opus), C5 Bosse (Opus) |
+| **5** | A6 Ausrüstung verbessern (Opus) | B6 Housing (Opus) | C6 PvP (Opus) |
+| **offen** | T Tests im Spiel (Sonnet), zwischen den Schritten | | |
+
+Bei nur zwei Spuren zuerst A und B. **C1 muss fertig sein, bevor der Server jemals ins Internet geht.** Für LAN unter Freunden reicht der heutige Stand
+wahrscheinlich, das ist aber noch nie mit einem zweiten Rechner ausprobiert.
+
+**Harte Abhängigkeiten:** 0.1 vor allem anderen. B1 vor C4 (Dungeons brauchen Gruppen). A1 vor A2. B4 vor Gildenbank und Gildenland. C3 vor C5 und C6.
+C3 und A6 fassen beide `Equips.cs` und die Werte an und dürfen nicht gleichzeitig laufen. Ebenso A1/A2 und A3 (`Quests.cs`, `Content.cs`), C2 und C3 (`World.cs`, `Fight.cs`).
+
+### Welches Modell wofür
+
+- **Opus:** alles, bei dem man Listings des Clients deutet, neue Nachrichten zum ersten Mal beantwortet, Regeln erfindet oder an Verbindung, Bewegung
+  und Kampf arbeitet. Dort kosten falsche Vermutungen am meisten Zeit.
+- **Sonnet:** alles mit einem fertigen Vorbild im Code und einer klaren Prüfung, zum Beispiel Handel nach dem Muster der Läden und der Tasche.
+- **Umschalten:** Kommt Sonnet nach zwei Versuchen am Client nicht weiter, Stand in `STAND.md` festhalten und die Frage an Opus geben.
+- Korrektur zur ersten Schätzung: Die 1464 Quests mit eigenem Ablauf sind **nicht** 1464 Einzelarbeiten. Etwa 816 lassen sich vermutlich mit einer
+  gemeinsamen Regel erledigen (siehe A1). Schadensformel und Heilung sind fertig.
+
+## Regeln für Parallelarbeit
+
+Eine Aufgabe, ein Arbeitszweig, eine eigene Arbeitskopie. Ausprobiert am 25.12.2026: Eine zweite Arbeitskopie baut, besteht den Selbsttest, findet das Spiel
+selbst und läuft auf Port 8002 neben dem laufenden Server.
+
+```powershell
+git worktree add .worktrees/gruppen -b aufgabe/gruppen
+cd .worktrees/gruppen
+dotnet build server -c Release
+dotnet run -c Release --project server -- --selftest
+dotnet run -c Release --project server -- --port 8002 --data data
+powershell -ExecutionPolicy Bypass -File start-client.ps1 -Gate 127.0.0.1:8002 -Account gruppen
+```
+
+| Was kollidiert | Lösung |
+|---|---|
+| Quelltext | Eigene Arbeitskopie in `.worktrees/<aufgabe>`. Nie in der Kopie einer anderen Aufgabe arbeiten |
+| Port | Hauptordner 8001, Spur A 8011, Spur B 8012, Spur C 8013. Der Selbsttest nimmt sich selbst einen freien Port |
+| Charaktere und `content` | Eigener Ordner `data` je Arbeitskopie. Nie `--data` auf den Hauptordner zeigen lassen, dort liegen die echten Charaktere |
+| EXE gesperrt | Entfällt, weil jede Kopie eine eigene baut. In derselben Kopie vor dem Bauen den eigenen Server beenden |
+| Spielfenster, Tastatur und Maus | **Nur eine Sitzung testet im Spiel.** Der Koordinator vergibt das Fenster. Alle anderen prüfen so lange mit Selbsttest und `--bot` |
+| `CHANGELOG.md`, `STAND.md`, `PROTOKOLL.md` | Nur eigene Zeilen einfügen, nichts umsortieren. Bei Konflikten beide Seiten behalten |
+| `Content.Version` | Beim Zusammenführen die höhere Zahl nehmen und noch einmal um 1 erhöhen |
+| Entpackte Client-Daten (rund 520 MB) | Liegen nur im Hauptordner und fehlen in den Kopien. Analyse-Werkzeuge deshalb aus dem Hauptordner aufrufen, sie lesen nur. Nicht kopieren und nicht verlinken, sonst löscht das Entfernen der Kopie womöglich das Original |
+
+**Zusammenführen, immer nur eine Aufgabe auf einmal:** im Zweig committen und pushen, `git fetch`, `git merge origin/main` in den eigenen Zweig, Konflikte lösen, Selbsttest
+bestehen lassen. Dann im Hauptordner (`git status` muss leer sein) `git merge aufgabe/<name>`, Selbsttest, pushen, danach `git worktree remove .worktrees/<name>`.
+Den laufenden Server des Projektinhabers nie ohne Ankündigung beenden. Nur Programme stoppen, die man selbst gestartet hat.
+
+## Wo was zu finden ist
+
+### Der schnellste Weg zu einer neuen Funktion
+
+1. `node analyse/werkzeuge/nachrichten.js` zeigt je Modul des Clients, wie viele Nachrichten es empfängt und sendet.
+   `node analyse/werkzeuge/nachrichten.js trade` nennt sie einzeln mit Funktionsname und Zeile im Listing.
+2. Im Listing `analyse/skripte/modules/<modul>/…luac.txt` an der Zeile lesen, welche Werte die Funktion erwartet. Das Fenster dazu liegt in `analyse/skripte/addons`.
+3. Die Tabelle dazu mit `tabelle.js` ansehen (`WERKZEUGE.md`).
+4. Im Spiel auslösen, in `data/server.log` nach „wird noch nicht beantwortet“ sehen, Antwort bauen, Selbsttest-Schritt ergänzen, am Client prüfen,
+   danach `<Spielordner>\bin64\gujianol.log` nach neuen Fehlern absuchen.
+
+Jede Richtung hat eigene Bedeutungen für dieselbe Zahl: 164 vom Client heißt „Gegenstand aus dem Handel nehmen“, 164 vom Server gehört zum Housing.
+Das Werkzeug findet nur Module, die ihre Nachrichten auf die üblichen Arten anmelden. Fehlt etwas, mit `konstante-suchen.js <Zahl>` nachsehen.
+
+### Vorbilder im eigenen Code
+
+| Man braucht | Vorbild |
+|---|---|
+| Nachricht annehmen und beantworten | Eigene Methode je Thema, die `Game.Handle` fragt. Einfachstes Beispiel: `server/Game.Shops.cs` (29, 158, 287) mit `server/Shops.cs` |
+| Geld oder Gegenstände ändern | `Bag` in `server/Items.cs`, danach immer `ItemNews` aufrufen. Das meldet, zeigt und speichert |
+| Eigenschaft an alle in Sichtweite schicken | `World.Worn` samt Schleife in `Game.ItemNews` |
+| Dauerhaft speichern | `Game.Store` mit eigenem Schlüssel im Charakter. Alte Stände ohne den Schlüssel müssen lesbar bleiben |
+| Daten aus Tabellen erzeugen | `server/Content.cs`: Tabelle mit Tiefe in `Depths`, eigene `Write…`-Methode, Zeile in `Export`, `Version` erhöhen |
+| Etwas mit Zeit | `server/Cooldowns.cs`, `server/Buffs.cs` |
+| Zwei Spieler im Test | Schritt mit `FromA()` in `server/SelfTest.World.cs` |
+| Testbefehle im Spiel | `!start`, `!karte N`, `!npc <Nr>`, `!gegner <Nr>`, `!item <Nr> [Anzahl]`, `!stufe <1..73>`, `!buff <Nr>` |
+
+### Fallen, die schon Zeit gekostet haben
+
+- Die Sackgassen am Ende von `STAND.md` gelten für alle Aufgaben.
+- Die Namen in `share/enum_protocols` stehen **nicht** in der Reihenfolge der Nummern. Von einem Namen kommt man so nicht zur Zahl, nur über das Modul.
+- Wahrheitswerte als echte Wahrheitswerte schicken. 0 gilt in Lua als wahr.
+- Fehlt dem Client ein Wert in einer Tabelle, bricht oft die ganze Oberfläche ab. Alle Felder schicken, die das Listing liest.
+- Bewegungen brauchen eine durch 16 teilbare Zeit. Sonst verwirft der Client sie ohne Meldung.
+- `tabellen.js`: `T.read(p, tiefe)` gibt Wert **und** nächste Position zurück. Zeilen können leer sein. Verschachtelte Tabellen brauchen Tiefe 4 oder mehr.
+- Der Selbsttest zeigt nur, dass der Server zu unserer Lesart passt. Dazwischen können Qi, Buff-Enden und andere Meldungen eintreffen.
+- Nach dem Start des Clients ist das Bild oft erst schwarz. Fenster noch einmal nach vorn holen, bevor man tippt oder klickt.
+
+## Vorarbeit
+
+### 0.1 Code für Parallelarbeit teilen: erledigt am 25.12.2026
+
+Selbsttest und erzeugte Spieldaten sind gleich wie vorher, der echte Client meldet sich an. Den Eintritt in die Welt, Chat und Kartenwechsel nach dem Umbau hat der Test von B1 am Client bestätigt.
+
+So kommt eine neue Aufgabe in den Code, ohne den anderen Spuren in die Quere zu kommen:
+
+- **Nachrichten:** eigene Datei `server/Game.<Thema>.cs` mit einer Methode, die `true` zurückgibt, wenn sie die Nachricht kennt (Vorbild `Game.Shops.cs`).
+  Dazu eine Zeile in `Game.Handle`. Für Rahmen, die keine Skriptnachrichten sind, ebenso in `Game.HandleNative` (Vorbild `Game.Fight.cs`).
+  Trifft die Bedingung hinter einem `case` nicht zu, wird das nächste Thema gefragt, am Ende steht „wird noch nicht beantwortet“ im Protokoll.
+- **Zustand je Spieler:** ein Objekt je Thema in `Connection`, keine einzelnen Felder.
+- **Speichern:** neuen Schlüssel auch in `ServerKeys` in `Game.cs` eintragen, sonst geht er an den Client.
+- **Selbsttest:** eigene Datei `server/SelfTest.<Thema>.cs` und eine Zeile in `SelfTest.Run`. Alle Schritte teilen sich eine Verbindung und laufen nacheinander,
+  zusammen höchstens 60 Sekunden (heute etwa 15).
+- **Spieldaten:** in `server/Content.cs` eine Methode je Ausgabedatei (`WriteItems` …), eine Zeile in `Export` und eine eigene Zeile in `Depths`.
+
+## Spur A: Welt und Quests
+
+### A1 Quests mit eigenem Ablauf: gemeinsame Regel, erledigt am 25.12.2026
+
+1464 Quests hatten eigene Skripte auf dem Server, die der Client nicht enthält. `quest_target` nennt aber je Schritt NPCs oder ein Gebiet (`TargetCustomProgresses…`, siehe `PROTOKOLL.md`).
+
+- **Regel:** Schritt erfüllt durch Ansprechen eines der NPCs oder Erreichen des Orts. Code: `Step` und `Goals` in `server/Content.cs`, Zielart `TargetCustom` mit `Goal.Step` in `server/Quests.cs`,
+  Test `server/SelfTest.Scripted.cs`.
+- **Zahlen:** geladen 2418 → 2940, spielbar 1415 → 1721, keine vorher spielbare Quest ist verloren. Von den 816 Quests beider Gruppen sind 516 geladen, dazu kamen 6 gewöhnliche. Die übrigen verlangen unter anderem ein Lager
+  oder ein Ereignis, haben NPCs ohne bekannten Standort oder nichts, womit sie beginnen.
+- **Für A2:** 275 geladene Quests haben weder Auftraggeber noch Vorgänger und beginnen deshalb nie. Hinter ihnen hängen viele andere, hinter 4699 allein 284, hinter 931 sind es 76, hinter 4745 sind es 67, hinter 1369 sind es 39.
+  Dort zuerst ansetzen.
+- `prop_npc_interactable` in `new_npcs` trennt Gesprächspartner nicht sauber von Gegnern. Auch NPCs, mit denen man redet, stehen dort oft auf 0.
+
+### A2 Die übrigen eigenen Quests: erledigt am 25.12.2026
+
+- Drei Datenregeln in `server/Content.cs`: Abgabe-NPC bietet an, was sonst nie beginnt; Quests ohne NPC mit Zielen beginnen und enden von selbst; unprüfbare Ziele entfallen.
+- Ergebnis: geladen 3691, spielbar 3684 (vorher 2940 und 1721). Liste der Ersetzungen und Lücken in `docs/QUESTS.md`.
+- Offen für A3: 847 Quests fehlt der Standort eines NPCs.
+
+### A3 Standorte von NPCs, Gegnern, Händlern und Objekten (Sonnet, mittel)
+
+- Heute stehen Gegner etwa 12 Meter um den NPC der Quest und Objekte 3 Meter daneben. Das ist geraten.
+- Bessere Quelle: `path_infos` enthält für 242 Karten 1962 Wege mit 15166 Punkten samt Koordinaten, manche heißen `patrol_…`. Dass dort Gegner oder NPCs
+  liefen, ist eine **Vermutung**. Zu welchem NPC ein Weg gehört, wurde noch nicht gefunden. Außerdem: `TargetMonsterTraceScene…`, `quest_camera`, `world_boss` (Koordinaten im Text), Modul `trail`.
+- `new_npcs` und `npcs` (21964 Zeilen) kennen Aussehen, Stufe und Lager, aber in der Übersicht keine Koordinaten.
+- Punkte immer mit `server/Ground.cs` auf begehbaren Boden setzen. Neun Karten haben kein lesbares Wegenetz, das bleibt so.
+- Läden: `shops` (634), `npc_menu` (1257), `npc_function` (65). Welche NPCs Händler sind, steht heute nach unserer Zuordnung in `Shops.cs`.
+- **Fertig, wenn** Standorte aus Daten kommen und in `STAND.md` steht, für welchen Anteil noch geraten wird.
+
+### A4 Beute (Sonnet, klein)
+
+- `item_source` (8150 Zeilen, Feld `itemdrop_source`), `catalog_drops`, `trail_drop`, `items`. Mengen und Häufigkeit stehen meist nicht im Client, unsere Werte als geraten vermerken.
+- Der Kampf gibt Beute heute direkt in die Tasche (`Items.Drop`). Fenster und Verteilung in der Gruppe: Module `drop` und `team` (Nachrichten 111 und 181), erst nach B1.
+- **Fertig, wenn** ein besiegter Gegner am Client passende Beute gibt. Das hat dort noch nie jemand gesehen.
+
+### A5 Berufe: Herstellen, Kochen, Sammeln (Sonnet, mittel)
+
+- `recipe` (1299), `cook_recipe` (157), `cook_pool`, `material`, `upgrade`. Module `item/recipe`, `item/cook`, `item/material`, Fenster `RecipeStudy`, `Cook`, `Life`.
+- Vorbild sind Läden und Tasche: Zutaten prüfen, abziehen, Ergebnis geben. Die Wirkzeit (`chant_time`) braucht den Balken `SingBar`.
+- Der erste Durchstich (ein Rezept bis zum fertigen Gegenstand am Client) kann Hilfe von Opus brauchen.
+
+### A6 Ausrüstung verbessern und reparieren (Opus, mittel)
+
+- Verstärken: Client 256, Kosten `strengthen_cost`, Wirkung `strengthen_bonus`. Verzaubern: 369, `enchant_prop_table` (578). Edelsteine: 239 und 547, `gems`. Bestimmen: 69. Modul `item/forge` und `item/equip`.
+- Reparieren: Suche in `item/item` und `item/item_shop`, `shops.repair_coef`. Haltbarkeit müsste erst sinken.
+- Ausrüstung über Stufe 315 hat keine Werte in den Tabellen. Rechnung in `server/Equips.cs`, Erzeugung im Client in `share/item_logic/equipment_generate`.
+
+## Spur B: Miteinander
+
+### B1 Gruppen: erledigt am 25.12.2026
+
+Offen geblieben: die Beuteverteilung wirkt noch nicht (siehe `drop`), geteilte Belohnung und Bitte um Aufnahme sind am Client ungeprüft.
+
+- `nachrichten.js team`: 23 empfangen, 35 gesendet. Anfragen (195), Antwort (508), Austritt (131), auflösen (9), entfernen (420), Leitung (125).
+  Der Client bekommt den Stand über 241 (`team_sync_msg`), 572 (gegründet), 557 (Anfrage), 39 (beigetreten), 739 (ausgetreten), 288 (entfernt), 702 (Leitung), 183 (Mitglied).
+- Listing `modules/team/team.luac.txt` ist lang. Mit 241 anfangen, dort steht der Aufbau der Gruppe.
+- Neue Datei `server/Teams.cs`. Danach Gruppenchat (Kanal 2), Punkte auf der Karte (747), geteilte Erfahrung und Questzähler, Zeichen über Gegnern (331 und 33).
+- Offline-Mitglieder und Kartenwechsel mitdenken: Die Gruppe gehört zur Figur und nicht zur Verbindung.
+- **Fertig, wenn** zwei Clients auf einem PC eine Gruppe bilden, sich im Gruppenfenster sehen, chatten und einer wieder austritt.
+
+### ~~B2 Handel zwischen Spielern~~ erledigt
+
+Am Client bestätigt ist der Tausch. Abbrechen (505), Ablehnen (290), Entsperren (314), Herausnehmen (164) und Kartenwechsel während des Handels kann ein Testlauf (T) nebenbei prüfen.
+
+### B3 Post (Sonnet, klein)
+
+- `nachrichten.js mail`: 12 empfangen, 9 gesendet. Modul `mail`. Speicherung je Empfänger, auch wenn er nicht angemeldet ist, also außerhalb der Charakterdatei.
+- Nur an Spieler auf dem eigenen Server. Geld und Anhänge wie beim Handel in einem Schritt.
+
+### B4 Gilden (Opus für den Kern, Sonnet für den Rest, groß)
+
+- `nachrichten.js guild`: 78 empfangen, 54 gesendet, 14 Dateien. Der Aufruf heißt dort `__send`.
+- Kern (Opus): gründen, einladen, Ränge, austreten, Chat (Kanal 6), Speicherung in eigener Datei. `server/Guilds.cs`.
+- Danach (Sonnet): Fähigkeiten (`guild_ability`, 31), Stufen (`guild_lv`), Aufgaben (`guild_quest`, 14), Bank (Modul `guild_bank`), Protokoll.
+- Gildenland, Gildenboss und Gildenkrieg (`guild_land`, `guild_boss`, `guild_cannon`) erst nach C4 und C6.
+
+### B5 Auktionshaus (Sonnet, mittel)
+
+- Modul `auction`: 8 empfangen, 17 gesendet, dazu `auction_list` (31 Rubriken). Braucht B3, wenn Erlöse per Post kommen (Vermutung).
+
+### B6 Housing (Opus, groß, in vier Schritten)
+
+Umfang: 23 Dateien, rund 20000 Zeilen Listing, 64 Nachrichten zum Client, 43 vom Client. Jeder Schritt ist eine eigene Sitzung.
+
+1. **Eigenes Grundstück betreten:** Modul `home/home` und `home/home_scene`. Kaufen 72 und 564, Eintritt in die Karte. Zuerst klären, welche Karte das Haus nutzt und
+   ob ihre Umgebung im Archiv liegt (`homeland_templates`, `galaxy…`, `scene`). Davon hängt alles Weitere ab.
+2. **Möbel stellen, drehen, entfernen, speichern:** Modul `home/itemplace`, hauptsächlich Nachricht 21. `home_objects` (1287) mit Größe und Grenzen.
+3. **Herstellen und Ausbauen:** `home_recipe_templates` (2117), `home_recipe_learn_templates` (1026), 220 und 423, Lager und Stufen (`facility_templates`, `home_templates`), Anbau (414, 86, 99, `seed_templates`).
+4. **Besuch und Vorlagen:** andere Spieler zulassen (495, 552), Baupläne (245, 555), Vorlagen (`home_prefab`), Türen und Licht (156, 493).
+
+Schritt 3 kann nach 1 und 2 an Sonnet gehen. Braucht `World` mit mehreren Ausgaben derselben Karte, das ist dieselbe Vorarbeit wie bei C4. Wer zuerst kommt, baut sie.
+
+## Spur C: Kampf und Technik
+
+### C1 Konten, Passwörter, Schutz für den Internetbetrieb: gebaut am 25.12.2026
+
+Aufbau in `AGENTS.md`, Stand und Lücken in `STAND.md`, Anmeldung in `PROTOKOLL.md`. Noch offen:
+
+- Am echten Client bestätigt: Anmeldung, Abweisung mit Meldung, Laufen, Springen, ein Kampf und ein Kartenwechsel mit einem Verwalterkonto. Offen: einmal länger mit einem gewöhnlichen Konto spielen (Reittier, Läden, Bank, Quests, Gruppe) und die Zeilen „Regel: …“ in `server.log` durchsehen.
+- **Eine neue Sitzung prüft den Code** (Accounts, LoginServer, Limits, SafeFile, Game.Rules, Pickle, Connection), bevor er jemals ins Internet geht.
+- Öffentliche Adressen zulassen, Ports und Firewall nur mit dem Projektinhaber.
+- LAN erfordert beim Start ausdrücklich `-Lan` bzw. `--lan`. Die Einstellung `lan: true` allein lässt den Server lokal mit Passwortpflicht laufen.
+- Der Server bestimmt seinen Modus. Der Starter fragt `--status` oder vor dem ersten Start `--start-info` ab. Beim Test auch mit anderen Einstellungen als beim Start erneut beitreten.
+- Neue Aufgaben (Handel, Post, Gilden) halten sich an Regel 10 in `AGENTS.md`.
+
+### C2 Mehrspieler-Feinschliff (Opus, mittel)
+
+- ~~Sichtweite statt ganzer Karte, eindeutige Namen, Test mit 50 Spielern~~ im Selbsttest bestanden. `Game.Sight.cs` führt Zellen je Karte. `SelfTest.Sight.cs` prüft alle 50 Spieler über eigene Verbindungen.
+- **Offen mit zwei Clients:** Auf Karte 5 im Stand drehen, springen, über 120 Meter auseinander und wieder auf 100 Meter heranlaufen. Sichtbarkeit, Buffs und Umgebungschat prüfen, auf Abstand flüstern. Beim Erstellen einen bereits belegten Namen versuchen.
+- `Game.Moved` sendet Richtungswechsel im Stand und Sprunghöhen mit Typ 14, die Fähigkeit 1000011 läuft über Typ 15. Falls das im Spiel nicht genügt, Typ 16 und 18 untersuchen. Aufbau erst teilweise gelesen.
+
+### C3 Kampf ausbauen (Opus, groß)
+
+- Eigene Angriffe je Gegner statt 2154 für alle. `monster_action` (1387) enthält Bewegungen, `ai_data` in der Übersicht nur Nummern. Welcher Gegner welche Fähigkeit hat, wurde noch nicht gefunden. Suchstellen: `new_npcs`, `combat/skill`.
+- Buffs von Gegnern, Schaden und Heilung über Zeit, Schilde, Heilzahl, Bedingungen (`condition_type`), Geschosse (`projectile`, 578).
+- Fähigkeiten lernen: 273 aktiv, 523 passiv, 35 Auswahl. Tabellen `skill_upgrade` (596), `skill_choice` (104), `passive_skill` (2007). Leiste umlegen: Modul `shortcuts`, Eigenschaft 430.
+- Lesbar im Client: `combat/compute_result_system`, `combat/buff/<Nr>`, `combat/skill/<Nr>`, `combat/recovery`. Wie Attribute zu Werten werden, steht dort nicht.
+- Der Buff aus „Gravitational Pull“ ist ein gutes Beispiel für Wirkungen aus Skripten.
+
+### C4 Dungeons (Opus, groß)
+
+- `dungeons` (138), `dungeon_process` (197), `dungeon_matching` (15). In `scene` sind 69 Karten vom Typ 1, 50 vom Typ 6 und 17 vom Typ 5. Welcher Typ Dungeon heißt, ist noch zu klären.
+- Zuerst Instanzen: eine Karte mehrfach, getrennt nach Gruppe. Heute kennt der Server nur Kartennummern, in `World`, `Game.OnMap`, `Fight` und `Travel` muss daraus Karte plus Ausgabe werden. `scene_uid` in Nachricht 772 ist dafür da (Vermutung).
+- Danach Eintritt über `EntranceToDungeonsNew` und Modul `queue`, Rücksetzen, Verlassen, Tod im Dungeon.
+- **Fertig, wenn** zwei Gruppen im selben Dungeon sind und sich nicht sehen.
+
+### C5 Bosse (Opus für die ersten zwei, danach Sonnet, groß)
+
+- Die Abläufe der Bosse lagen auf dem Server. Im Client liegen Namen, Beschreibungen (`catalog_boss_list`, `catalog_skill_list`), Fähigkeiten und Warnungen (`CombatEventMonitor`). Die Abläufe müssen wir nachbauen, sie werden nicht originalgetreu.
+- Eine Beschreibung in Daten (Phasen bei Lebensprozent, Fähigkeiten, Abstände), zwei Bosse als Vorlage. Weltbosse stehen in `world_boss` (29) mit Karte und Koordinaten und eignen sich als erste.
+
+### C6 PvP (Opus, mittel)
+
+- Zuerst das Duell: Modul `duel` (5 empfangen), dann Angriffe zwischen Spielern in `Fight.cs`. Die Formel nimmt dort `pvpratio1`.
+- Arena danach: `arena_queue` (262), `pvprank`, `pvp5v5rank`, Modul `queue`. Braucht C4 (Instanzen).
+
+## T Tests im Spiel (Sonnet, klein, immer nur einer)
+
+Offene Prüfungen stehen in `STAND.md` unter „Gebaut, aber nur im Selbsttest geprüft“. Wichtigste zuerst:
+
+1. Beute von Gegnern, Heilzauber, Betäubung im Kampf
+2. Eine Sammelquest mit Gegnern und eine Quest „NPC ansprechen“
+3. Tasche: teilen, stapeln, wegwerfen. Gegner über Stufe 37
+4. Kartenwechsel über die Reisepunkte, Chatkanäle Karte, Welt und Flüstern
+5. LAN mit einem zweiten Rechner, nur mit dem Projektinhaber
+
+Vor jedem Test `gujianol.log` leer oder die letzte Zeile merken, danach neue Fehler vergleichen. Bekannte Meldungen stehen in `STAND.md`.
+
+## Noch nicht geplant
+
+Reittiere, Begleiter (`pet`), Ruf (`reputation`, 73), Titel (593), Erfolge (3495), Freunde (`social`), Angeln, Kartenspiel (`consolecard`), Aussehen (`exterior`, 3470) und Ereignisse.
+Viele davon sind nach dem Muster von B2 und B3 einzeln für Sonnet geeignet. Beim Auswählen zuerst `nachrichten.js <Modul>` ansehen.
+Entscheidungen für den Projektinhaber: Lizenz, Veröffentlichung, Internetbetrieb.

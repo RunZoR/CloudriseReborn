@@ -1,0 +1,325 @@
+using System.Buffers.Binary;
+using System.Text;
+
+namespace CloudriseReborn;
+
+/// <summary>
+/// Entering the game world, as read from the client: message 772 loads the map, the client answers
+/// with a "client enter" frame, then the server sends the player's properties and "enter finished".
+/// </summary>
+static class World
+{
+    // Frame types (names from the client's own protocol list)
+    public const int ScriptFrame = 0, TimeSync = 2, SyncEnter = 7, SyncEnterFinish = 8, SyncLeave = 9, SyncUpdate = 10, MoveToPosition = 14, MoveCombat = 15;
+    public const int ClientScript = 0, ClientTimeSync = 2, ClientEnter = 3, ClientLeave = 4, ClientGateScript = 0xFF;
+
+    public const int LoadSceneMessage = 772, LogoutMessage = 330, ChatMessage = 378, CombatResult = 348;
+    const long PropertiesVersion = 4706187382722034291; // the client compares this constant
+
+    public static object?[] LoadScene(long pid, Place at) =>
+    [
+        pid,
+        new LuaTable().Set("scene_uid", at.Map).Set("scene_tid", at.Map).Set("scene_lv", 1).Set("scene_type", 0)
+            .Set("is_pvp", false).Set("is_switch", false).Set("is_load", true),
+        new LuaTable(at.X, at.Y, at.Z, at.Face),
+        PropertiesVersion,
+    ];
+
+    // Other players can come into view while the owner is changing items. They must never iterate the live bag.
+    public sealed record Outfit(int Level, LuaTable Worn, Stats Stats)
+    {
+        public static Outfit From(Bag bag) => new(bag.Level, bag.Shown(), bag.Stats());
+    }
+
+    /// <summary>Id, actor type 1 (player), 255, a number that is 0 here, then the property block.</summary>
+    public static byte[] Enter(long pid, LuaTable actor, Place at, Outfit outfit, Bag? bag = null, Resources? resources = null, long team = 0)
+    {
+        long Int(string key, long fallback) => actor[key] is long n ? n : fallback;
+        long skeleton = Int("prop_base_skeleton", 1);
+        // The client stops reading the block at the first property it refuses, for example 1097 (prop_base_id).
+        var p = new Props();
+        p.Add(1, actor["prop_base_name"] as string ?? "Unbekannt");
+        p.Add(1098, 1);                                    // prop_base_type: player
+        p.Add(4, skeleton == 1 ? 0 : 1);                   // prop_base_gender, same rule as the character creation
+        p.Add(5, Int("prop_base_vocation", 0));
+        p.Add(6, skeleton);
+        p.AddVector(16, (float)at.X, (float)at.Y, (float)at.Z, (float)at.Face); // prop_base_position
+        p.Add(105, Int("prop_sys_portrait", 0));
+        p.Add(214, Int("prop_sys_avatar_feature", 0));
+        p.Add(215, actor["prop_sys_avatar_feature_face"] as string ?? "");
+        int vocation = (int)Int("prop_base_vocation", 0);
+        bool self = bag is not null;
+        p.Add(9, outfit.Level); p.Add(10, 1); p.Add(11, 1);   // starting levels from vocation_templ
+        if (bag != null) p.Add(353, bag.Exp);
+        p.Add(222, outfit.Worn);                          // prop_sys_equips
+        if (bag != null)
+        {
+            p.Add(369, bag.Money);                         // prop_base_money, 1000 silver are one gold
+            p.Add(401, Bag.OpenSets); p.Add(416, bag.SetNames()); // prop_sys_container_lock_mask, prop_sys_equip_solutions
+        }
+        p.Add(36, Combat.WeaponType(vocation));            // prop_player_weapon_type
+        for (int show = 109; show <= 113; show++) { p.Add(show, show != 109); p.Add(show + 19, show != 109); } // chest, wrist, boot, weapon, not the head
+        if (self) p.Add(468, Travel.Unlocked());           // travel points the map lets the player click
+        p.Add(490, Combat.Learned(vocation, false));       // prop_combat_skills: {[skill]=level}
+        p.Add(493, Combat.Learned(vocation, true));        // the passive ones
+        if (self)
+        {
+            p.Add(430, Combat.Bars(vocation));             // prop_sys_shortcuts_bars
+            p.Add(491, Combat.Pages());                    // prop_combat_remnant_pages
+            p.Add(496, Combat.ConfigNames());              // prop_combat_config_name
+            p.Add(427, new LuaTable().Set("maxCount", 0).Set("currentIndex", 1)); // prop_sys_feature_face_list
+            p.Add(428, new LuaTable().Set("maxCount", 0).Set("currentIndex", 1)); // prop_sys_feature_list
+        }
+        // Current health (1458) must not be sent: the client computes it as maximum (304) * ratio (300)
+        // whenever one of the two changes.
+        outfit.Stats.Add(p, self); p.Add(300, 1.0);
+        (resources ?? new(vocation, false)).Add(p);
+        p.Add(1325, 100);                                  // prop_move_speed in percent: the client code compares it with 100, buffs reset it to 100
+        if (team != 0) p.Add(102, team);                   // prop_sys_team_id. Without it the client drops its group on every new map
+
+        return Frame(pid, 1, 0, p);
+    }
+
+    /// <summary>An NPC: same frame as for the player, with actor type 2 and the template id as last number.</summary>
+    public static byte[] EnterNpc(Quests.Npc n, double? enemyHealth = null)
+    {
+        var p = new Props();
+        p.Add(1098, 2);                                    // prop_base_type: NPC
+        if (n.Text("prop_base_model_id") is var model && model != "nil") p.Add(2, model);
+        p.AddVector(16, n.X, n.Y, n.Z, n.Face);
+        p.Add(38, n.Int("prop_npc_race"));
+        p.Add(42, n.Int("prop_npc_org"));
+        bool enemy = enemyHealth is not null;
+        if (enemy) { p.Add(67, true); p.Add(1221, -1); }   // health bar, prop_sys_relation: hostile
+        p.Add(51, !enemy);                                  // prop_npc_interactable, also for the quest objects
+        p.Add(58, true); p.Add(59, true);                  // selectable, hover
+        p.Add(68, true);                                   // name visible
+        p.Add(9, n.Level);
+        p.Add(304, enemyHealth is null ? 10000 : (long)Stats.EnemyHealth(n.Level)); p.Add(300, enemyHealth ?? 1.0);
+        p.Add(1099, n.Tid);                                // prop_base_templ_id
+        // Name and title last: if the client refused this notation, only the texts would be missing.
+        p.Add(1, new LText(n.Text("prop_base_name")));
+        if (n.Text("prop_npc_title") is { Length: > 0 } title) p.Add(45, new LText(title));
+        return Frame(n.Uid, 2, n.Tid, p);
+    }
+
+    /// <summary>A skill as the client reports it (CTS_PROTOCOL_MOVE_COMBAT, read from its encoder at 140175140).</summary>
+    public sealed record Cast(int Skill, long Target, byte[] Body)
+    {
+        public const int Most = 2048; // all others on the map get a copy
+        const int Header = 165; // time, position and direction as in every movement of the client
+        public static Cast? From(byte[] f) => f.Length < Header + 13 ? null
+            : new(BinaryPrimitives.ReadInt32LittleEndian(f.AsSpan(Header)), BinaryPrimitives.ReadInt64LittleEndian(f.AsSpan(Header + 4)), f[Header..]);
+    }
+
+    /// <summary>Another actor uses a skill. After the header this is what the client sent.</summary>
+    public static byte[] Casting(long id, Place at, Cast cast)
+    {
+        var f = new byte[31 + cast.Body.Length];
+        MoveHead(f, id, at);
+        cast.Body.CopyTo(f, 31);
+        return f;
+    }
+
+    /// <summary>A skill the server itself lets someone use. The part after the direction is copied from what the client sends.</summary>
+    public static byte[] Casting(long id, Place at, int skill, long target, Place aim)
+    {
+        var b = new byte[68];
+        BinaryPrimitives.WriteInt32LittleEndian(b, skill);
+        BinaryPrimitives.WriteInt64LittleEndian(b.AsSpan(4), target);
+        BinaryPrimitives.WriteSingleLittleEndian(b.AsSpan(13), (float)aim.X);
+        BinaryPrimitives.WriteSingleLittleEndian(b.AsSpan(17), (float)aim.Y);
+        BinaryPrimitives.WriteSingleLittleEndian(b.AsSpan(21), (float)aim.Z);
+        BinaryPrimitives.WriteSingleLittleEndian(b.AsSpan(25), (float)at.Face);
+        Convert.FromHexString("E00A1300810000010B0000000008055F5F64697203000000000000000000001400000000000000").CopyTo(b, 29);
+        var f = new byte[31 + b.Length];
+        MoveHead(f, id, at);
+        b.CopyTo(f, 31);
+        return f;
+    }
+
+    /// <summary>The start of every movement message: id, then time, position and direction.</summary>
+    static void MoveHead(Span<byte> s, long id, Place at)
+    {
+        BinaryPrimitives.WriteInt64LittleEndian(s, id);
+        s[8] = 1; // full header: time, position, direction
+        // The client drops every movement whose time is not a multiple of 16 ms (140177257).
+        BinaryPrimitives.WriteInt64LittleEndian(s[9..], DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() & ~15L);
+        BinaryPrimitives.WriteInt32LittleEndian(s[17..], (int)at.X);
+        BinaryPrimitives.WriteInt32LittleEndian(s[21..], (int)at.Y);
+        BinaryPrimitives.WriteInt32LittleEndian(s[25..], (int)at.Z);
+        BinaryPrimitives.WriteInt16LittleEndian(s[29..], (short)Math.Clamp(at.Face, -360, 360));
+    }
+
+    /// <summary>Changed properties of an actor that is already there: i64 id, then a property block.</summary>
+    static byte[] Update(long id, Props p)
+    {
+        var blob = p.ToArray();
+        var f = new byte[8 + blob.Length];
+        BinaryPrimitives.WriteInt64LittleEndian(f, id);
+        blob.CopyTo(f, 8);
+        return f;
+    }
+
+    public static byte[] Worn(long id, Outfit outfit, bool self) { var p = new Props(); p.Add(222, outfit.Worn); p.Add(9, outfit.Level); outfit.Stats.Add(p, self); return Update(id, p); }
+    public static byte[] Experience(long id, Bag bag) { var p = new Props(); p.Add(353, bag.Exp); return Update(id, p); }
+    public static byte[] SetNames(long id, Bag bag) { var p = new Props(); p.Add(416, bag.SetNames()); return Update(id, p); }
+    public static byte[] Purse(long id, long money) { var p = new Props(); p.Add(369, money); return Update(id, p); }
+
+    /// <summary>The group of a player, 0 for none.</summary>
+    public static byte[] Team(long id, long team) { var p = new Props(); p.Add(102, team); return Update(id, p); }
+
+    public static byte[] Resource(long id, Resources r) { var p = new Props(); r.Add(p); return Update(id, p); }
+
+    /// <summary>How fast a player runs, 1 is normal.</summary>
+    public static byte[] Pace(long id, double speed) { var p = new Props(); p.Add(1325, (long)Math.Round(speed * 100)); return Update(id, p); } // prop_move_speed
+
+    /// <summary>The health of an actor from 0 to 1. At 0 it is dead.</summary>
+    public static byte[] Health(long id, double part, bool fighting)
+    {
+        var p = new Props();
+        p.Add(300, part);                                  // prop_num_cur_hp_rat
+        p.Add(253, fighting);                              // prop_combat_state_fighting, also shows the health bar of an enemy
+        if (part <= 0) p.Add(15, 1);                       // prop_base_dead
+        return Update(id, p);
+    }
+
+    /// <summary>
+    /// The values of message 348: who, whom, immune, missed, critical, countered, the change of health, kind and id of the source, two unknown,
+    /// time and direction of a heavy hit, damage shared with others, three unknown, the effect, one unknown.
+    /// The four must be real booleans: for the client a 0 means "yes", and it shows no damage.
+    /// </summary>
+    public static object?[] HitMessage(long from, long to, double damage, int skill, int effect, bool critical = false) =>
+        [CombatResult, from, to, false, false, critical, false, -damage, 1, skill, 0, 0, 0, 0, null, 0, 0, 0, effect, 0];
+
+    static byte[] Frame(long id, byte type, int templateId, Props p)
+    {
+        var blob = p.ToArray();
+        var f = new byte[14 + blob.Length];
+        BinaryPrimitives.WriteInt64LittleEndian(f, id);
+        f[8] = type;
+        f[9] = 255;
+        BinaryPrimitives.WriteInt32LittleEndian(f.AsSpan(10), templateId);
+        blob.CopyTo(f, 14);
+        return f;
+    }
+
+    public static byte[] EnterFinish(long pid)
+    {
+        var f = new byte[8];
+        BinaryPrimitives.WriteInt64LittleEndian(f, pid);
+        return f;
+    }
+
+    /// <summary>
+    /// Another actor walks to a position (STC_PROTOCOL_MOVE_POS, read from the client's decoder at 140173A50).
+    /// `from` is where it is now, speed is in units per second.
+    /// </summary>
+    public static byte[] MoveTo(long id, Place from, Place to, double speed)
+    {
+        static short Yaw(double v) => (short)Math.Clamp(v, -360, 360);
+        var f = new byte[75];
+        var s = f.AsSpan();
+        MoveHead(s, id, from);
+        BinaryPrimitives.WriteInt64LittleEndian(s[31..], (long)to.X);
+        BinaryPrimitives.WriteInt64LittleEndian(s[39..], (long)to.Y);
+        BinaryPrimitives.WriteInt64LittleEndian(s[47..], (long)to.Z);
+        BinaryPrimitives.WriteInt64LittleEndian(s[55..], Yaw(to.Face));
+        BinaryPrimitives.WriteInt16LittleEndian(s[63..], (short)Math.Clamp(speed, 1, short.MaxValue));
+        // i16 0, then u16 switches: 0x20 skips the "may move" check, no path finding
+        BinaryPrimitives.WriteUInt16LittleEndian(s[67..], 0x20);
+        // u8 0, path index -1 = none, u8 0
+        BinaryPrimitives.WriteInt32LittleEndian(s[70..], -1);
+        return f;
+    }
+
+    /// <summary>The name of a player as the chat expects it, from the client's GetPlayerLink.</summary>
+    public static string PlayerLink(LuaTable actor)
+    {
+        var name = new StringBuilder();
+        foreach (char ch in actor["prop_base_name"] as string ?? "") name.Append(ch is '[' or ' ' or '\'' or '"' or '\\' or ']' ? $"\\{(int)ch:000}" : ch);
+        return $" [link type=\"player\" pid=\"{actor["pid"]}\" name=\"{name}\" vocation=\"{actor["prop_base_vocation"] ?? 0L}\" gid=\"1\"] ";
+    }
+
+    /// <summary>Removes actors: a plain list of i64 ids.</summary>
+    public static byte[] Leave(IReadOnlyCollection<long> ids)
+    {
+        var f = new byte[ids.Count * 8];
+        int o = 0;
+        foreach (long id in ids) { BinaryPrimitives.WriteInt64LittleEndian(f.AsSpan(o), id); o += 8; }
+        return f;
+    }
+
+    /// <summary>The client's own clock value back, then the server time in milliseconds.</summary>
+    public static byte[] TimeReply(byte[] request)
+    {
+        var f = new byte[12];
+        request.AsSpan(0, Math.Min(4, request.Length)).CopyTo(f);
+        BinaryPrimitives.WriteInt64LittleEndian(f.AsSpan(4), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        return f;
+    }
+}
+
+/// <summary>Property block: u16 = property id | value type shifted by 12 bits, then the value.</summary>
+sealed class Props
+{
+    readonly MemoryStream _s = new();
+
+    void Head(int id, int type)
+    {
+        if (id is <= 0 or > 0xFFF) throw new ArgumentOutOfRangeException(nameof(id));
+        Span<byte> b = stackalloc byte[2];
+        BinaryPrimitives.WriteUInt16LittleEndian(b, (ushort)(id | type << 12));
+        _s.Write(b);
+    }
+
+    public void Add(int id, long v)
+    {
+        Span<byte> b = stackalloc byte[8];
+        BinaryPrimitives.WriteInt64LittleEndian(b, v);
+        if (v == (sbyte)v) { Head(id, 3); _s.Write(b[..1]); }
+        else if (v == (short)v) { Head(id, 4); _s.Write(b[..2]); }
+        else if (v == (int)v) { Head(id, 5); _s.Write(b[..4]); }
+        else { Head(id, 6); _s.Write(b); }
+    }
+
+    public void Add(int id, bool v) => Head(id, v ? 2 : 1);
+
+    public void Add(int id, double v)
+    {
+        Head(id, 7);
+        Span<byte> b = stackalloc byte[8];
+        BinaryPrimitives.WriteDoubleLittleEndian(b, v);
+        _s.Write(b);
+    }
+
+    public void AddVector(int id, float x, float y, float z, float w)
+    {
+        Head(id, 8);
+        Span<byte> b = stackalloc byte[4];
+        foreach (var f in (ReadOnlySpan<float>)[x, y, z, w]) { BinaryPrimitives.WriteSingleLittleEndian(b, f); _s.Write(b); }
+    }
+
+    public void Add(int id, string v)
+    {
+        var raw = Encoding.UTF8.GetBytes(v);
+        Sized(id, 9, raw);
+        _s.WriteByte(0); // the client writes its string end here
+    }
+
+    public void Add(int id, LText v) => Sized(id, 12, Pickle.Pack(v));
+
+    public void Add(int id, LuaTable v) => Sized(id, 12, Pickle.Pack(v));
+
+    void Sized(int id, int type, byte[] raw)
+    {
+        Span<byte> b = stackalloc byte[4];
+        BinaryPrimitives.WriteInt32LittleEndian(b, raw.Length);
+        if (raw.Length <= 0xFF) { Head(id, type); _s.Write(b[..1]); }
+        else if (raw.Length <= 0xFFFF) { Head(id, type + 1); _s.Write(b[..2]); }
+        else { Head(id, type + 2); _s.Write(b); }
+        _s.Write(raw);
+    }
+
+    public byte[] ToArray() => _s.ToArray();
+}

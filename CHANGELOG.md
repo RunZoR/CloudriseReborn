@@ -1,0 +1,137 @@
+# Changelog
+
+Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
+
+## Unveröffentlicht
+
+- The project is now licensed under the AGPL-3.0. If you run a modified server for others, you have to share its source code too.
+
+- Our Discord server is set up. New changelog entries are now posted here automatically.
+
+- Der Server heißt jetzt CloudriseReborn: Projekt, EXE (`CloudriseReborn.exe`), Namensraum, Zertifikatsname, READMEs und die Vorgabe für Server- und Realmname (bisher „Localhost“). Die Umgebungsvariable für den Spielordner heißt `CLOUDRISE_CLIENT`. Spielstände bleiben unverändert. Ältere Einträge hier nennen noch die alten Namen.
+
+- Der Selbsttest bricht gesperrte Handelsangebote durch Abstand und Abmelden ab. Er prüft für beide Figuren, dass ihre Gegenstände wieder frei und ihre Silberguthaben erhalten sind.
+- Server und Konsolenbefehle koordinieren Zugriffe auf die Kontodatei über eine gemeinsame Sperrdatei. Nach einem Passwortwechsel sind ältere Tickets ungültig. Eine serverseitige Funktion legt neue Verwalterkonten an und erhält vorhandene Konten.
+- Der lokale Befehl `--create-admin` legt neue Verwalterkonten an. Bei umgeleiteter Eingabe liest er das Passwort aus der Standardeingabe als UTF-8.
+- Der Starter fragt den laufenden Server nach Betriebsart, Adresse und Ports. Dazu hält der Server eine lokale Statusdatei ohne Zugangsdaten offen und sperrt seinen Datenordner gegen einen zweiten Server. Kein zusätzlicher Netzwerkport.
+- Der Selbsttest prüft die Bitte um Gruppenaufnahme samt Ablehnung und Annahme mit drei Spielern. Antworten ohne gültigen Wert lassen die Bitte offen.
+- Lokale Kontoverwaltung über `--list-accounts`, `--grant-admin` und `--revoke-admin`. Die Liste zeigt Name, Rolle und Erstellungszeit. Das letzte Verwalterkonto behält seine Rolle.
+- LAN erfordert jetzt ausdrücklich `start.cmd -Lan` oder `SoloServer.exe --lan`. Mit `lan: true` allein bleibt der Server lokal und verlangt ein Passwort. Das Startskript meldet abweichende Einstellungen eines bereits laufenden Servers.
+- Spieler erscheinen bis 100 Meter und verschwinden jenseits von 120 Metern. Umgebungschat, Bewegungen und Kampfmeldungen zu Spielern folgen der Sichtweite. Beim Wiedersehen kommen Ausrüstung, Buffs, Tempo und laufende Kampfwerte mit. Auch Drehungen im Stand werden übertragen. Bei Sprüngen wird die Höhe nicht mehr über die Landung hinaus vorausberechnet. Nur im Selbsttest geprüft, darunter 50 gleichzeitige Testspieler auf einer Karte.
+- Neue Charakternamen sind über alle Konten hinweg eindeutig. Bei einem belegten Namen meldet der Server den Fehler an den Client. Bestehende Figuren behalten ihre Namen. Nur im Selbsttest geprüft.
+- Handel zwischen Spielern (`server/Trades.cs`): anfragen, annehmen, Gegenstände und Geld hineinlegen, sperren, bestätigen, abbrechen. Getauscht wird in einem Schritt, wenn beide denselben Stand bestätigt haben. Angebotene Gegenstände sind gesperrt, Kartenwechsel und Abmelden brechen ab. Am Client bestätigt: anfragen, annehmen, Gegenstand und Geld, sperren, bestätigen, Tausch. Abbrechen und Kartenwechsel nur im Selbsttest.
+- Ziele, die der Server nicht prüfen kann (Gegenstand benutzen, Minispiel, Schritt mit nur der Karte), entfallen bei Quests mit Abgabe-NPC: Man nimmt sie an und gibt sie ab (363 Quests, Liste in `docs/QUESTS.md`). Geladen sind 3721, spielbar 3713. Nur im Selbsttest geprüft.
+- Einstellungen in `data/server.json`: Name von Server und Realm, Ports, LAN, Passwörter, eigene Anmeldung, Zahl der Verbindungen, Raten für Erfahrung, Geld und Beute. Ohne die Datei gilt die bisherige Vorgabe.
+  Vorlage mit Erklärungen: `server.example.json`. Tippfehler meldet der Server beim Start. Der Client zeigt den Servernamen im Fenstertitel und in der Charakterauswahl (bestätigt), den Realmnamen haben wir noch nirgends gesehen.
+- **Konten mit Passwort.** Mit `-Lan` immer, sonst mit `-Konten`. `login.ps1` meldet sich verschlüsselt (TLS) an und bekommt ein Ticket, das einmal, drei Minuten lang und nur vom selben Rechner gilt.
+  Gespeichert wird nur ein PBKDF2-Hash. Neue Spieler legen ihr Konto mit `-NeuesKonto` an. Am echten Client bestätigt: Anmeldung mit Passwort und Ticket, Abweisung ohne Ticket mit Meldung.
+- Behoben: Die Regel „nur Fähigkeiten der eigenen Klasse“ hätte bei gewöhnlichen Spielern jeden Sprung abgelehnt (1000011). Am echten Client aufgefallen.
+- **Schutz gegen böswillige Nachrichten.** Eine einzelne kleine Nachricht konnte den Server bisher beenden (endlos verschachtelte Objekte). Das und weitere Fälle sind behoben. Grenzen für Datenmenge, Nachrichten
+  und Verbindungen, 15 Sekunden Zeit bis zur Anmeldung.
+- **Der Server glaubt dem Client weniger:** Tempo, Entfernung zu NPCs, Fähigkeiten der eigenen Klasse, Menge im Chat. Testbefehle nur noch für Verwalter. Ohne Passwörter ist jeder Verwalter, dann steht nur „Regel: …“ im Protokoll.
+- Behoben: Wer den Charakter wechselte, ohne den alten zu verlassen, konnte dessen Tasche mitnehmen. Ein Charakter lässt sich nicht mehr zweimal zugleich spielen und nicht löschen, solange er im Spiel ist.
+- Speichern übersteht Absturz und Stromausfall, die vorige Fassung bleibt als `.bak`. Bei jedem Start entsteht eine Kopie in `data/backup`, die letzten zehn bleiben. `server.log` wird bei 50 MB beiseitegelegt.
+- Der Selbsttest hat zwei Teile, die gleichzeitig laufen.
+- Ziele, die der Server nicht prüfen kann (Gegenstand benutzen, Minispiel, Schritt mit nur der Karte), entfallen bei Quests mit Abgabe-NPC: Man nimmt sie an und gibt sie ab (333 Quests, Liste in `docs/QUESTS.md`). Ist sonst nichts zu tun und nennt der Text einen Kampf oder eine Instanz, bleibt die Quest weg (30). Geladen sind 3691, spielbar 3684. Nur im Selbsttest geprüft.
+- Quests ganz ohne NPC, aber mit Zielen, werden geladen: Sie beginnen nach der Quest davor und enden von selbst, auch beim nächsten Eintritt für schon weiter gespielte Figuren. Geladen sind 3343 statt 2940, spielbar laut Selbsttest 3337. Nur im Selbsttest geprüft.
+- Quests ohne Auftraggeber und ohne Vorgänger bietet jetzt der NPC an, der sie abnimmt (vorher begannen sie nie). Laut Selbsttest sind damit 2934 statt 1721 Quests spielbar. Nur im Selbsttest geprüft.
+- Quests mit eigenem Ablauf: 516 sind neu geladen, dazu 6 gewöhnliche, deren Ort jetzt bekannt ist. Ein Schritt gilt als erfüllt, wenn man den genannten NPC anspricht oder den genannten Ort erreicht.
+  Laut Selbsttest sind jetzt 1721 statt 1415 Quests spielbar, geladen sind 2940 statt 2418. Bestätigt an 3583 (NPC ansprechen) und 2573 (Ort erreichen).
+- Nimmt der NPC eines Schritts die Quest auch ab, öffnet sich das Abgabefenster gleich nach dem Ansprechen.
+- Höhen unter null im Wegenetz werden richtig gelesen. Auf Karten wie Jiangdu stehen Gegner und Questobjekte dadurch auf begehbarem Boden.
+- Gruppen (`server/Teams.cs`): einladen, beitreten, austreten, entfernen, Leitung, Plätze, Einstellungen, Bereitschaft, Zeichen über Zielen, Standorte auf der Karte und Gruppenchat. Die Gruppe bleibt über Kartenwechsel und Abmelden bestehen, aber nicht über einen Neustart des Servers. Mitglieder in der Nähe teilen sich Geld, Erfahrung und Questzähler. Der Testspieler `Bot` nimmt Einladungen an. Mit zwei Clients bestätigt: Einladung, Gruppenfenster, Chat, Zeichen, Leitung, Kartenwechsel, Austritt.
+- Servercode für Parallelarbeit geteilt: `Game` und `SelfTest` haben je Thema eine Datei, `Content` je Ausgabedatei eine Methode. Das Verhalten ist gleich geblieben. Der Selbsttest darf jetzt 60 statt 20 Sekunden dauern.
+- `docs/PLAN.md`: Plan für alle kommenden Aufgaben. Werkzeug `nachrichten.js` zeigt die Nachrichten eines Client-Moduls.
+- Aufladbare Fähigkeiten: Der Server zählt die Ladungen mit, lehnt ohne Ladung ab und stellt den Stand nach einem Kartenwechsel wieder her.
+- Feste Regeln für jedes KI-Programm oben in `AGENTS.md`: erst lesen, immer committen. `QWEN.md` und `GEMINI.md` verweisen darauf.
+- Buffs: 147 Fähigkeiten geben sie, mit Dauer, Stapeln und Anzeige. Schutz, Rüstung brechen, Angriff, Tempo, Heilung, Verlangsamen, Festhalten und Betäuben wirken. Testbefehl `!buff <Nummer>`.
+- Schaden: Grundwert der Fähigkeit und Verteidigung der Gegner zählen jetzt mit, in der Reihenfolge der originalen Formel.
+- Quests, die einem Räuber oder Tier etwas abnehmen lassen: Diese NPCs sind jetzt Gegner statt Figuren zum Anklicken.
+- Qi und Klassenpunkte: Fähigkeiten kosten und geben, was in den Tabellen steht, beides erholt sich mit der Zeit. Heilende Fähigkeiten
+  wirken auf einen selbst, das Ziel oder die Umgebung.
+- Abklingzeiten: Der Server lehnt Fähigkeiten ab, die noch nicht bereit sind, und stellt laufende Abklingzeiten nach einem Kartenwechsel
+  wieder her. Fähigkeiten mit Ladungen und Verkürzung durch Tempo fehlen noch.
+- Bank: Auf jeder Karte mit Reisepunkt steht ein Lagerverwalter. Einlagern, abholen und sortieren bestätigt, bis zu acht Erweiterungen nur im
+  Selbsttest. Zugriff nur beim Lagerverwalter. Inhalt wird gespeichert.
+- Erfahrung und Stufen. Punkte je Stufe und Mindeststufe jeder Quest stammen aus dem Client, die Stufen reichen dort von 37 („Beginner 1“)
+  bis 109. Quests und Gegner geben Erfahrung, Lebenspunkte und Angriff wachsen mit der Stufe, höhere Quests öffnen sich beim Aufstieg.
+  Bestätigt: Anzeige der Belohnung, „XP received“, Balken, Animation beim Aufstieg. Wie viel es gibt, ist eine eigene Regel.
+- Gegner haben die Stufe der Quest, die nach ihnen fragt, mit passenden Lebenspunkten und Schaden.
+- Alte Charaktere bekommen die Erfahrung ihrer erledigten Quests einmal nachgetragen.
+- Läden: Auf jeder Karte mit Reisepunkt stehen vier Händler (Waffen, Rüstung, Essen, Gemischtwaren) mit den Waren und Preisen aus den
+  Client-Tabellen. Kaufen, verkaufen, zurückkaufen und die Symbole auf der Karte: bestätigt. Die Standorte sind eigene Werte.
+- Chatbefehl `!stufe <1 bis 73>` zum Testen. `!gegner` stellt den Gegner jetzt vor die Figur statt immer nach Osten.
+- Ausrüstung hat Werte, gezogen nach den Regeln und Tabellen des Clients. Daraus entstehen Lebenspunkte, Angriff, kritische Treffer und
+  Schutz, und der Kampf rechnet damit. Wie die Werte umgerechnet werden, ist eine eigene Regel. Anzeige und Anlegen per Rechtsklick bestätigt.
+- Lebenspunkte und Schaden der Gegner stammen aus der Client-Tabelle `fight_npc_prop`.
+- Tasche: 47112 Gegenstände aus den Client-Tabellen. Bekommen, benutzen (Trank), Waffe ablegen und die Tasche mit einem Beutel von 24 auf
+  32 Plätze erweitern: bestätigt. Verschieben, Stapeln, Teilen und Wegwerfen sind nur im Selbsttest geprüft.
+- Questbelohnungen: Geld und Gegenstände, für 513 Quests stehen Gegenstände in den Tabellen. Bestätigt an Quest 3588.
+  Der Betrag (500 Silber je Quest) ist ein eigener Wert.
+- Sechs Ausrüstungssets. Umschalten bestätigt, Umbenennen ungeprüft.
+- Besiegte Gegner geben Geld (bestätigt) und manchmal Gegenstände (nur im Selbsttest). Betrag und Häufigkeit sind eigene Werte.
+- Chatbefehl `!item <Vorlage> [Anzahl]` zum Testen.
+- Tasche, Geld und Sets werden mit dem Charakter gespeichert. Alte Speicherstände bekommen die Startausrüstung.
+- Analyse: 58 große Client-Skripte fehlten bisher, weil sie im Client in Stücke geteilt sind. Jetzt lesbar, darunter Gegenstände,
+  Gruppen und Housing.
+- Schadenszahlen erscheinen, auch auf der eigenen Figur. Der Server schickte „immun“ statt „nicht immun“. Bestätigt.
+- Gegner schlagen mit sichtbarer Bewegung zu. Bestätigt an einem Gegner. Jeder zehnte Treffer ist kritisch und macht 50 % mehr Schaden (eigene Werte).
+- Gegner und Questobjekte stehen auf begehbaren Punkten aus dem Wegenetz des Clients, Gegner etwa 12 Meter vom NPC der Quest entfernt.
+  Neun Karten haben kein lesbares Wegenetz, dort bleibt die Schätzung ohne Boden.
+- 54 Karten ohne Umgebung im Client (Szene „test“ oder fehlender Ordner) und ihre 231 Quests sind entfernt. Dort war nur Himmel zu sehen.
+  Es bleiben 2418 Quests, 1415 davon laut Selbsttest erreichbar, und 391 Gegner auf 55 Karten.
+- Kampf: Figuren tragen die Startausrüstung samt Waffe, kennen alle Fähigkeiten ihrer Klasse auf Stufe 1 und haben sie in der Leiste.
+  Der Server berechnet Treffer nach Form und Reichweite aus den Client-Tabellen. Gegner verlieren Lebenspunkte, sterben, kehren nach
+  15 Sekunden zurück, verfolgen Angreifer und schlagen zurück. Bestätigt. Angriffswert, Lebenspunkte und Zeiten sind eigene Werte.
+- Fällt eine Figur, steht sie nach 5 Sekunden am Reisepunkt der Karte wieder auf.
+- Quests mit Gegnern: zunächst 2649 Quests, dazu 462 Gegner auf 64 Karten. Wer mitgekämpft hat,
+  bekommt den Fortschritt. Standorte der Gegner sind geschätzt.
+- Chatbefehl `!gegner <Vorlage>` stellt zum Testen einen Gegner vor die Figur.
+- Questziele: Orte erreichen, Objekte benutzen und bestimmte NPCs ansprechen. Damit sind 2338 Quests geladen (vorher 1190), laut
+  Selbsttest sind 1204 davon erreichbar. Bestätigt mit Quest 1137 (Objekt) und 1120 (Ort) auf Karte 2, einzeln geprüft ist sonst keine.
+  Standorte der Objekte und Grenzen der Orte stehen nicht im Client und sind geschätzt, siehe `docs/STAND.md`.
+- Teilfortschritt von Quests wird gespeichert. Alte Speicherstände bleiben lesbar.
+- Mehrspieler: Spieler auf derselben Karte sehen einander mit richtigem Aussehen, Bewegungen und Chat (Umgebung, Karte, Welt,
+  Flüstern). Aussehen, Umgebungschat und flüssige Bewegung am Client bestätigt, die anderen Kanäle nur im Selbsttest.
+- Kennungen der Charaktere sind jetzt über alle Konten eindeutig. Alte Speicherstände werden beim Start angepasst, mit Sicherung.
+- Meldet sich ein Charakter ein zweites Mal an, wird die erste Verbindung getrennt.
+- LAN-Betrieb mit `start.cmd -Lan` (Server: `--lan`), Mitspieler mit `start.cmd -Server <Adresse> -Account <Name>`. Nur Adressen aus
+  privaten Netzen. Vorgabe bleibt 127.0.0.1. Noch nicht mit einem zweiten PC geprüft.
+- Alle Nachrichten an einen Client laufen durch eine Warteschlange. Vorher konnten sich Zeitabgleich und andere Nachrichten vermischen.
+- Testspieler ohne Spielfenster: `SoloServer --bot --account <Name>` läuft am Startort im Kreis.
+- 1190 Gesprächsquests auf 61 Karten samt ihrer 670 NPCs aus den Client-Tabellen geladen, vorher fünf. Laut Selbsttest sind
+  577 davon erreichbar, die übrigen hängen an Vorgängern, die noch fehlen. Belohnungen gibt es noch nicht.
+  Bestätigt mit Quest 921 auf Karte 14, die anderen sind einzeln nicht geprüft.
+- Alle fünf Startquests (2932 bis 2936) am Client durchgespielt, die Folgequest 2955 beginnt von selbst. Bestätigt.
+- Kartenwechsel mit `!karte 3` und zurück, gespeicherte Position nach einem Neustart und übersetzte NPC-Namen. Bestätigt.
+- Chatbefehl `!npc <Vorlage>` bringt die Figur zu einem NPC, zum Testen.
+- README auf Englisch (`README.md`) und Deutsch (`README.de.md`). Ziel ist ein Mehrspieler-Server, auch fürs LAN und Internet.
+- `start.cmd` baut und startet alles in einem Schritt. Der Spielordner wird über Steam gefunden oder erfragt.
+- Spieldaten liegen nicht mehr im Projekt. Der Server erzeugt sie beim ersten Start aus dem eigenen Client
+  (`data/content`). Inhalt gegen die alten Dateien geprüft: gleich, nur die zwei geschätzten Objektplätze weichen um wenige Einheiten ab.
+- README mit Anleitung für andere und Hinweis auf das inoffizielle Fanprojekt.
+- Kartenwechsel: Der Server entfernt vorher alle Akteure (Rahmentyp 9). Vorher blieb die Figur an den alten Koordinaten und
+  fiel vom Himmel.
+- Befehl `!map <Nummer>` als zweite Schreibweise für `!karte`.
+- Gespeicherte Position: beim Verlassen, beim Verbindungsabbruch und alle 30 Sekunden.
+- Kartenwechsel über die Reisepunkte der Karte (Nachricht 262) und über Chatbefehle `!karte <Nummer>` und
+  `!start`. Alle 334 Reisepunkte gelten als freigeschaltet. Nur im Selbsttest geprüft.
+- NPCs und Quests erscheinen nur noch auf ihrer eigenen Karte.
+- Analyse-Werkzeuge liegen jetzt im Projekt (`analyse/werkzeuge`).
+- Projekt unter Git-Versionierung gestellt.
+- `AGENTS.md`, `docs/` und dieses Changelog angelegt.
+
+## 2026-12-25
+
+- Quests: Alle 6712 Quests des Clients nach benötigten Systemen gezählt (`analyse/quests-uebersicht.json`).
+- NPCs stehen an den Orten aus den Zwischensequenzen statt an von Hand gewählten Stellen. NPC-Namen werden als
+  übersetzbarer Text geschickt. Beides noch nicht bestätigt.
+- Erste fünf Quests (2932 bis 2936) mit Dialog, Annahme, Fortschritt, Abgabe und Speicherung.
+  2932 und 2933 bestätigt.
+- Lauftempo von 600 auf 100 gesetzt (Prozentwert). Bestätigt.
+- Graues Bild und fehlende Lebenspunkte behoben: Maximum (304) und Anteil (300) schicken. Bestätigt.
+- Lesbare Listings aller Client-Skripte erzeugt (`analyse/skripte`).
+- Eintritt in die Spielwelt auf Karte 5. Bestätigt.
+- Charakter erstellen, auflisten, auswählen. Bestätigt.
+- Erster Prototyp: Begrüßung, Verschlüsselung, Kompression, Anmeldung. Der Client verbindet sich über
+  Umgebungsvariablen mit `127.0.0.1:8001`, ohne geänderte Client-Datei. Bestätigt.

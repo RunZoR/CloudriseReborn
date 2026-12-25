@@ -1,0 +1,65 @@
+using System.Buffers.Binary;
+
+namespace CloudriseReborn;
+
+/// <summary>A spot in the world. Face is in degrees.</summary>
+sealed record Place(int Map, double X, double Y, double Z, double Face)
+{
+    // Birth place of every class in the client's vocation_templ table: map 5 (g10)
+    public static readonly Place Birth = new(5, 2366, -71735, 64854, 345);
+
+    public static Place From(LuaTable? t)
+    {
+        double[] v = [.. (t?.Array ?? []).Select(x => x switch { long n => n, double d => d, _ => double.NaN })];
+        return v.Length == 5 && v.All(double.IsFinite) && Travel.Maps.ContainsKey((int)v[0]) ? new((int)v[0], v[1], v[2], v[3], v[4]) : Birth;
+    }
+
+    public LuaTable Save() => new((long)Map, X, Y, Z, Face);
+}
+
+/// <summary>Maps and travel points, from the client's tables scene and traffic (see <see cref="Content"/>).</summary>
+static class Travel
+{
+    public sealed record Station(int Map, string Name, double X, double Y, double Z, double Face, bool Shown)
+    {
+        [System.Text.Json.Serialization.JsonIgnore] public Place Place => new(Map, X, Y, Z, Face);
+    }
+    public sealed record MapInfo(string Name, int Type, int Station);
+    sealed record File(Dictionary<int, Station> Stations, Dictionary<int, MapInfo> Maps);
+
+    public static readonly Dictionary<int, Station> Stations;
+    public static readonly Dictionary<int, MapInfo> Maps;
+
+    static Travel()
+    {
+        var c = Content.Load<File>("travel.json");
+        Stations = c.Stations;
+        Maps = c.Maps;
+    }
+
+    /// <summary>All travel points count as discovered.</summary>
+    public static LuaTable Unlocked()
+    {
+        var t = new LuaTable();
+        foreach (int id in Stations.Keys) t.Set(id, true);
+        return t;
+    }
+
+    /// <summary>Chat commands of this server: "!karte 6" or "!map 6" travels to a map, "!start" to the birth place, "!npc 5597" to an NPC.</summary>
+    public static Place? Command(string text, int map)
+    {
+        var w = text.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (w is ["!start"]) return Place.Birth;
+        if (w is ["!npc", var tid] && int.TryParse(tid, out int npc)) return Quests.Near(npc, map);
+        if (w is ["!karte" or "!map", var n] && int.TryParse(n, out int id))
+            return id == Place.Birth.Map ? Place.Birth : Maps.TryGetValue(id, out var m) && Stations.TryGetValue(m.Station, out var s) ? s.Place : null;
+        return null;
+    }
+
+    /// <summary>
+    /// Movement frame 8: i64 time, i32 x, y, z, five bytes, i16 direction in degrees. The layout is
+    /// read from recorded frames; the positions match message 97, the direction is an assumption.
+    /// </summary>
+    public static double? Face(byte[] frame) =>
+        frame.Length >= 27 && BinaryPrimitives.ReadInt16LittleEndian(frame.AsSpan(25)) is var f and >= -360 and <= 360 ? f : null;
+}

@@ -1,0 +1,23 @@
+name: Changelog nach Discord
+
+on:
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md]
+
+permissions:
+  contents: read
+
+jobs:
+  posten:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Neue Einträge posten
+        env:
+          DISCORD_CHANGELOG_WEBHOOK: ${{ secrets.DISCORD_CHANGELOG_WEBHOOK }}
+          VORHER: ${{ github.event.before }}
+          NACHHER: ${{ github.sha }}
+        run: node discord/changelog-posten.js "$VORHER" "$NACHHER"

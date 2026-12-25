@@ -1,0 +1,163 @@
+using System.Buffers.Binary;
+using System.Net;
+using System.Net.Sockets;
+
+namespace CloudriseReborn;
+
+/// <summary>Travelling, and two players on one map.</summary>
+static partial class SelfTest
+{
+    static int There(int map) => Quests.On(map).Length + Quests.Enemies.GetValueOrDefault(map, []).Length;
+
+    /// <summary>Walks a step, travels by map and by chat command, then leaves and enters again.</summary>
+    static async Task Travelling(Peer c, long pid)
+    {
+        async Task Load(int map, double x, string what, int leaving)
+        {
+            if (leaving > 0) Expect((await c.Next()).Length == leaving * 8 && c.LastType == 9, "alte Akteure verschwinden");
+            var m = Pickle.Unpack(await c.Next());
+            Expect((long)m[0]! == 772 && (long)((LuaTable)m[2]!)["scene_tid"]! == map && Convert.ToDouble(((LuaTable)m[3]!).Array[0]) == x, what);
+            await c.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", 1).Set("y", 2).Set("z", 3))); // still from the old map
+            await c.Send(3, new byte[21]);
+            await c.Next();
+            Expect(c.LastType == 7, "Eintritt auf Karte " + map);
+            await c.Next();
+            Expect(Id(await c.Next()) == 399 && Id(await c.Next()) == 494, "Tasche und Bank");
+            int npcs = 0;
+            byte[] f;
+            while ((f = await c.Next()) is not null && c.LastType != 0) npcs++;
+            Expect(npcs == There(map) * 2 && Id(f!) == 154, "nur NPCs dieser Karte");
+            Expect(Id(await c.Next()) == 546, "Quests dieser Karte");
+        }
+        await c.Send(0xFF, Pickle.Pack(262, 14));
+        await Load(6, 16193, "Reisepunkt auf der Karte", There(5) + 1);
+        await c.Send(0xFF, Pickle.Pack(115, 1, "!start"));
+        await Load(5, 2366, "Befehl !start", There(6) + 1);
+        await c.Send(0xFF, Pickle.Pack(115, 1, "!karte 3"));
+        await Load(3, Travel.Stations[Travel.Maps[3].Station].X, "Befehl !karte", There(5) + 1);
+        await c.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", -67000).Set("y", 73000).Set("z", 2369)));
+        await c.Send(4, []);
+        Expect(Id(await c.Next()) == 330, "Spielwelt verlassen");
+        await c.Send(0xFF, Pickle.Pack(292));
+        var saved = (LuaTable)((LuaTable)Pickle.Unpack(await c.Next())[2]!).Array[0]!;
+        Expect(saved["server_place"] is null && saved["server_quests"] is null && saved["server_items"] is null, "Serverdaten bleiben auf dem Server");
+        await c.Send(0xFF, Pickle.Pack(10, pid));
+        await Load(3, -67000, "gespeicherte Position", 0);
+    }
+
+    /// <summary>A second account joins the first one, who stands on map 3.</summary>
+    static async Task Together(Peer a, long pidA, IPEndPoint server, CancellationToken stop)
+    {
+        async Task<byte[]> FromA() { while (true) if (await a.Next() is var f && a.LastType != World.SyncUpdate && !(a.LastType == 0 && Id(f) == Buffs.End)) return f; } // its qi still comes back, its buff ends
+        async Task<Peer> Login(TcpClient tcp, string account)
+        {
+            await tcp.ConnectAsync(server, stop);
+            var p = new Peer(tcp.GetStream(), stop);
+            await p.Start();
+            await p.Send(0, [.. new byte[22], .. Pickle.Pack("ticket", 0, account, 1, 1, "2.1.19", "", 0, "x", "de")]);
+            await p.Next(); await p.Next();
+            return p;
+        }
+        static long Who(byte[] f) => BinaryPrimitives.ReadInt64LittleEndian(f);
+        using var tcpB = new TcpClient();
+        var b = await Login(tcpB, "tester2");
+        Task Create(string name) => b.Send(0xFF, Pickle.Pack(304, new LuaTable().Set("prop_base_name", name).Set("prop_base_vocation", 3)));
+        await Create("  tESTER ");
+        Expect(Pickle.Unpack(await b.Next()) is [270L, 5391046069930669593L], "vergebener Name auf anderem Konto (270)");
+        await Create("Prüfung");
+        long test = (long)((LuaTable)Pickle.Unpack(await b.Next())[1]!)["pid"]!;
+        await Create("Pru\u0308fung");
+        Expect(Pickle.Unpack(await b.Next()) is [270L, 5391046069930669593L], "derselbe Umlaut in zwei Schreibweisen");
+        await b.Send(0xFF, Pickle.Pack(166, test));
+        Expect(((LuaTable)Pickle.Unpack(await b.Next())[2]!).Array.Count == 0, "nur eine Figur angelegt und gelöscht");
+        await Create("Prüfung");
+        Expect(Id(await b.Next()) == 628, "nach dem Löschen ist der Name frei");
+        await Create("Zweite [x]");
+        long pidB = (long)((LuaTable)Pickle.Unpack(await b.Next())[1]!)["pid"]!;
+        Expect(pidB != pidA, "Kennungen sind über Konten hinweg eindeutig");
+        await b.Send(0xFF, Pickle.Pack(10, pidB));
+        await b.Next();
+        await b.Send(3, new byte[21]);
+        while (true) if (await b.Next() is var f && b.LastType == 0 && Id(f) == 546) break;
+        await b.Send(0xFF, Pickle.Pack(115, 0, "!karte 3"));
+        await b.Next(); await b.Next();
+        await b.Send(3, new byte[21]);
+        Expect(Who(await b.Next()) == pidB && (await b.Next()).Length == 8, "zweiter Spieler tritt ein");
+        Expect(Who(await b.Next()) == pidA && b.LastType == 7 && Who(await b.Next()) == pidA, "er sieht den ersten");
+        Expect(Who(await FromA()) == pidB && a.LastType == 7 && Who(await FromA()) == pidB, "der erste sieht ihn");
+        while (true) if (await b.Next() is var f && b.LastType == 0 && Id(f) == 546) break;
+
+        Expect(Pickle.Unpack(await b.Next()) is [567L, long whose, ..] && whose == pidA && (await b.Next()).AsSpan().SequenceEqual(World.Pace(pidA, 1.3)), "er erfährt vom Buff des ersten");
+        var (merchant, _) = Shops.On(3).First(m => m.Shop == 3);
+        var origin = Travel.Command($"!npc {merchant.Tid}", 3)!; // where Trading left the first player
+        async Task Step(int offset, int height = 0)
+        {
+            await Task.Delay(130, stop);
+            await b.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", origin.X + offset).Set("y", origin.Y).Set("z", origin.Z + height)));
+        }
+        await Step(500);
+        var move = await FromA();
+        Expect(a.LastType == 14 && move.Length == 75 && Who(move) == pidB && BinaryPrimitives.ReadInt32LittleEndian(move.AsSpan(17)) == (int)origin.X + 500 && (move[9] & 15) == 0, "Bewegung kommt beim anderen an");
+        var turn = new byte[200];
+        BinaryPrimitives.WriteInt16LittleEndian(turn.AsSpan(25), 75);
+        await b.Send(8, turn);
+        await Step(500);
+        var faced = await FromA();
+        Expect(a.LastType == 14 && BinaryPrimitives.ReadInt16LittleEndian(faced.AsSpan(29)) == 75 && BinaryPrimitives.ReadInt64LittleEndian(faced.AsSpan(55)) == 75, "Blickrichtung beim Anhalten");
+        BinaryPrimitives.WriteInt16LittleEndian(turn.AsSpan(25), -45);
+        await b.Send(8, turn);
+        await Step(500);
+        Expect(BinaryPrimitives.ReadInt64LittleEndian((await FromA()).AsSpan(55)) == -45 && a.LastType == 14, "Drehen im Stand");
+        var jump = new byte[233];
+        BinaryPrimitives.WriteInt32LittleEndian(jump.AsSpan(165), 1000011);
+        await b.Send(9, jump);
+        var skill = await FromA();
+        Expect(a.LastType == 15 && Who(skill) == pidB && BinaryPrimitives.ReadInt32LittleEndian(skill.AsSpan(31)) == 1000011, "Sprungfähigkeit in Sichtweite");
+        foreach (int height in new[] { 150, 0 })
+        {
+            await Step(500, height);
+            var arc = await FromA();
+            Expect(a.LastType == 14 && BinaryPrimitives.ReadInt64LittleEndian(arc.AsSpan(47)) == (long)origin.Z + height,
+                "Sprunghöhe und Landung ohne Überschießen");
+        }
+
+        await b.Send(0xFF, Pickle.Pack(115, 0, "Hallo", null));
+        foreach (var p in new[] { a, b })
+        {
+            var line = Pickle.Unpack(await p.Next());
+            Expect((long)line[0]! == 378 && (string)line[3]! == "Hallo" && ((string)line[2]!).Contains($"pid=\"{pidB}\" name=\"Zweite\\032\\091x\\093\""), "Chatzeile kommt an");
+        }
+        await Step(11000);
+        Expect(Who(await FromA()) == pidB && a.LastType == 14, "bei 110 Metern bleibt der andere sichtbar");
+        await Step(36000);
+        Expect(Who(await FromA()) == pidB && a.LastType == 9 && Who(await b.Next()) == pidA && b.LastType == 9, "nach mehreren Zellen sehen beide den anderen verschwinden");
+        await Step(11000);
+        await b.Send(9, jump); // must not reach the other player
+        await b.Send(0xFF, Pickle.Pack(115, 0, "Nur hier"));
+        await b.Send(0xFF, Pickle.Pack(115, 4, "Auf der Karte"));
+        Expect(Pickle.Unpack(await FromA())[3] is "Auf der Karte" && Pickle.Unpack(await b.Next())[3] is "Nur hier"
+            && Pickle.Unpack(await b.Next())[3] is "Auf der Karte", "außerhalb der Sichtweite kein Umgebungschat, Kartenchat bleibt");
+        await b.Send(0xFF, Pickle.Pack(115, 1, "Leise", pidA));
+        Expect(Id(await FromA()) == 378 && Id(await b.Next()) == 378, "Flüstern");
+        await Step(10000);
+        Expect(Who(await FromA()) == pidB && a.LastType == 7 && Who(await FromA()) == pidB && a.LastType == 8
+            && Who(await b.Next()) == pidA && b.LastType == 7 && Who(await b.Next()) == pidA && b.LastType == 8, "bei 100 Metern sehen sie einander wieder");
+        Expect(Pickle.Unpack(await b.Next()) is [567L, long owner, ..] && owner == pidA && (await b.Next()).AsSpan().SequenceEqual(World.Pace(pidA, 1.3)), "Buff und Tempo nach der Rückkehr");
+        await Step(500);
+        Expect(Who(await FromA()) == pidB && a.LastType == 14, "wieder nah beieinander");
+
+        await Grouped(a, b, pidA, pidB, Login);
+        await Bartering(a, b, pidA, pidB);
+        await b.Send(4, []);
+        while (!(Who(await FromA()) == pidB && a.LastType == 9)) { }
+        Expect(true, "Abgemeldeter Spieler verschwindet");
+
+        using var tcpC = new TcpClient();
+        var again = await Login(tcpC, "tester");
+        await again.Send(0xFF, Pickle.Pack(10, pidA));
+        Expect(Id(await again.Next()) == 772, "zweite Anmeldung desselben Charakters");
+        bool closed = false;
+        try { await FromA(); } catch (EndOfStreamException) { closed = true; } catch (IOException) { closed = true; }
+        Expect(closed, "die erste Verbindung wird getrennt");
+    }
+}

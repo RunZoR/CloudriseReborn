@@ -1,0 +1,165 @@
+namespace CloudriseReborn;
+
+/// <summary>
+/// The values of a piece of equipment. They are drawn by the rules of the client's own script share/item_logic/equipment_generate
+/// from its tables equip_pool and equip_rand_mother.
+/// </summary>
+static class Equips
+{
+    /// <summary>What a piece of equipment brings into the draw. Keys choose which values of a pool it may get.</summary>
+    public sealed record Kind(int Class, int Quality, bool Pvp, int Level, int Vocations, string[] BasicKeys, string[] RandomKeys);
+    /// <summary>Basic and Random are pools, the depths how many groups of them count.</summary>
+    public sealed record Mother(int BasicDepth, string? Basic, int RandomDepth, string? Random);
+    public sealed record Pool(bool FixedFirst, Dictionary<string, Group> Groups);
+    /// <summary>Fixed groups come by weight, the others are drawn. Times is the number of values one group gives.</summary>
+    public sealed record Group(bool Fixed, int Weight, int Times, bool Distinct, Entry[] Entries);
+    /// <summary>One possible value. Share: how much of Times it takes. Curve: its size for each level.</summary>
+    public sealed record Entry(string Prop, int Share, int Weight, int Vocations, int Qualities, string Key, int Curve);
+
+    /// <summary>A drawn value, with everything the client needs to find it again in its own table.</summary>
+    public sealed record Value(string Prop, double Amount, double Part, string Pool, string Group, string Key, int Vocations, int Qualities)
+    {
+        public LuaTable ToLua() => new LuaTable(Prop, Amount, 0L, Part).Set(6, Pool).Set(7, Group).Set(8, Key).Set(9, (long)Vocations).Set(10, (long)Qualities);
+        public LuaTable Save() => new(Prop, Amount, Part, Pool, Group, Key, (long)Vocations, (long)Qualities);
+        public static Value? From(object? o) => o is LuaTable { Array: [string prop, var amount, var part, string pool, string group, string key, long voc, long qual] }
+            ? new(prop, Number(amount), Number(part), pool, group, key, (int)voc, (int)qual) : null;
+        static double Number(object? o) => o switch { double d => d, long n => n, _ => 0 };
+    }
+
+    sealed record File(Dictionary<int, Kind> Kinds, Dictionary<string, Mother> Mothers, Dictionary<string, Pool> Pools, Dictionary<int, double[]>[] Curves);
+    static readonly File Data = Content.Load<File>("equips.json");
+
+    public static IReadOnlyCollection<int> All => Data.Kinds.Keys;
+    public static Kind? Of(int tid) => Data.Kinds.GetValueOrDefault(tid);
+    public static string MotherKey(int tid, int equipClass, int quality, bool pvp) => $"{(pvp ? "pvp" : "pve")}_{((long)(tid >> 24) << 16 | (uint)equipClass) << 16 | (uint)quality}";
+
+    public static (Value[] Basic, Value[] Random) Draw(int tid)
+    {
+        if (Of(tid) is not { } k || Data.Mothers.GetValueOrDefault(MotherKey(tid, k.Class, k.Quality, k.Pvp)) is not { } m) return ([], []);
+        return (Draw(k, m.Basic, m.BasicDepth, k.BasicKeys), Draw(k, m.Random, m.RandomDepth, k.RandomKeys));
+    }
+
+    static int Pick<T>(List<T> from, Func<T, int> weight)
+    {
+        int at = Random.Shared.Next(Math.Max(1, from.Sum(weight))), i = 0;
+        while (i < from.Count - 1 && at >= weight(from[i])) at -= weight(from[i++]);
+        return i;
+    }
+
+    static Value[] Draw(Kind k, string? name, int depth, string[] keys)
+    {
+        if (name is null || Data.Pools.GetValueOrDefault(name) is not { } pool) return [];
+        var ready = pool.Groups.Select(g => (Id: g.Key, Group: g.Value, Entries: Choose(g.Value,
+            [.. g.Value.Entries.Where(e => (e.Vocations & k.Vocations) != 0 && (e.Qualities & 1 << k.Quality) != 0 && (e.Key == "" || keys.Contains(e.Key)))])))
+            .Where(g => g.Entries.Count > 0).ToArray();
+        var taken = new List<(string Id, Group Group, List<Entry> Entries)>();
+        void Fixed()
+        {
+            foreach (var g in ready.Where(g => g.Group.Fixed).OrderByDescending(g => g.Group.Weight)) if (depth > 0) { taken.Add(g); depth--; }
+        }
+        void Drawn()
+        {
+            var rest = ready.Where(g => !g.Group.Fixed).ToList();
+            while (depth > 0 && rest.Count > 0)
+            {
+                int i = Pick(rest, g => g.Group.Weight);
+                taken.Add(rest[i]);
+                rest.RemoveAt(i);
+                depth--;
+            }
+        }
+        if (pool.FixedFirst) { Fixed(); Drawn(); } else { Drawn(); Fixed(); }
+
+        var r = new List<Value>();
+        foreach (var (id, _, entries) in taken)
+            foreach (var e in entries)
+            {
+                if (Data.Curves[e.Curve].GetValueOrDefault(k.Level) is not [var least, var most]) continue;
+                double part = least == most ? 1 : Random.Shared.Next(100, 301) / 1000.0; // new equipment gets 10 to 30 % of the range
+                r.Add(new(e.Prop, least + (most - least) * (least == most ? 0 : part), part, name, id, e.Key, e.Vocations, e.Qualities));
+            }
+        return [.. r];
+    }
+
+    /// <summary>Takes values until their shares fill the group. Small shares come first.</summary>
+    static List<Entry> Choose(Group g, List<Entry> can)
+    {
+        var r = new List<Entry>();
+        int left = g.Times;
+        foreach (var same in can.GroupBy(e => e.Share).OrderBy(s => s.Key))
+        {
+            var rest = same.ToList();
+            while (left > 0 && rest.Count > 0)
+            {
+                int i = Pick(rest, e => e.Weight);
+                r.Add(rest[i]);
+                if (g.Distinct) rest.RemoveAt(i);
+                left -= Math.Max(1, same.Key);
+            }
+        }
+        return r;
+    }
+}
+
+/// <summary>
+/// The attributes of a character. The names and the values on the equipment come from the client. How they turn into health, attack and so on
+/// is our own rule, the original one ran on the server.
+/// </summary>
+sealed class Stats
+{
+    // The client's table has health and damage of fighters by level.
+    public static double EnemyHealth(int level) => Combat.Fighter(level)[1];
+    public static double EnemyDefence(int level) => Combat.Fighter(level)[3];
+    public static double EnemyBlow(int level) => Combat.Fighter(level)[0];
+    // Share of a slot in the gear level, from the client's equipment_evaluate
+    static readonly Dictionary<int, double> SlotShare = new()
+    {
+        [11] = 2.1, [18] = 0.8, [19] = 0.8, [20] = 0.8, [1] = 1.25, [2] = 1.4, [3] = 1.1, [4] = 1.1, [5] = 1.4, [6] = 1.25, [7] = 1, [17] = 0.9, [21] = 0.9, [8] = 0.8, [9] = 0.8,
+    };
+
+    public readonly double Health, Attack, Critical, Reduction, Power;
+    readonly List<(int Id, double Value, bool Whole)> _shown = [];
+    /// <summary>Without equipment.</summary>
+    public static readonly Stats Bare = new(0, Levels.First, []);
+
+    public Stats(int vocation, int ownLevel, IEnumerable<(int Slot, int Tid, IEnumerable<Equips.Value> Values)> worn)
+    {
+        var sum = new Dictionary<string, double>();
+        double gear = 0;
+        var own = Combat.Fighter(ownLevel);
+        string main = Combat.MainOf(vocation);
+        foreach (var (slot, tid, values) in worn)
+        {
+            gear += (Equips.Of(tid)?.Level ?? 0) * SlotShare.GetValueOrDefault(slot);
+            foreach (var v in values)
+            {
+                string prop = v.Prop.StartsWith("prop_num_add_main") ? main : v.Prop; // "main" stands for the main attribute of the class
+                sum[prop] = sum.GetValueOrDefault(prop) + v.Amount;
+            }
+        }
+        double Of(string name) => sum.GetValueOrDefault("prop_num_add_" + name);
+        double attack = Math.Max(Of("pd"), Of("md")), critical = Math.Max(Of("pcri_lv"), Of("mcri_lv")), defence = (Of("pdef_lv") + Of("mdef_lv")) / 2;
+        double through = Math.Max(Of("pdef_minus_lv"), Of("mdef_minus_lv"));
+        Health = Math.Round(own[2] + Of("vit") * 10 + Of("hp_max"));
+        Attack = Math.Round(own[0] * 7 + sum.GetValueOrDefault(main) + attack * 2);
+        Critical = Math.Min(0.6, 0.1 + (critical + Of("luc")) / 5000);
+        Reduction = defence / (defence + 2000);
+        Power = 1 + (through + Of("skillful_lv")) / 5000;
+        double level = Math.Round(gear / 16.4);
+        void Show(int id, double v, bool whole = true) => _shown.Add((id, v, whole));
+        Show(295, level); Show(296, level); Show(331, level);                                         // gear level
+        Show(779, Of("str")); Show(780, Of("agi")); Show(781, Of("tech")); Show(782, Of("spi")); Show(783, Of("luc")); Show(784, Of("vit"));
+        Show(788, Attack); Show(791, Attack); Show(792, Of("heal_value"));                            // attack, healing
+        Show(793, Of("pdef_lv")); Show(794, Of("mdef_lv")); Show(797, through); Show(798, through);
+        Show(803, Critical, false); Show(313, Of("con_lv") / 5000, false); Show(828, Of("skillful_lv"));
+        Show(835, Of("cd_accelerate_lv") / 5000, false);
+    }
+
+    /// <summary>For the owner everything the character window shows, for the others the health.</summary>
+    public void Add(Props p, bool self)
+    {
+        if (self)
+            foreach (var (id, v, whole) in _shown) if (whole) p.Add(id, (long)Math.Round(v)); else p.Add(id, v);
+        p.Add(304, (long)Health); // prop_num_result_hp_max
+    }
+}

@@ -1,0 +1,284 @@
+using System.Text.Json;
+
+namespace CloudriseReborn;
+
+/// <summary>
+/// The first quests of the prologue and all quests that need talking, using objects or reaching a place. Texts, NPC templates, the quest order
+/// and the places of the NPCs come from the client's own tables (see <see cref="Content"/>).
+/// </summary>
+static class Quests
+{
+    public sealed record Quest(string Name, string Description, string Hint, int AcceptNpc, int SubmitNpc,
+        int Map, int SubmitMap, int Vocations, int[] Pre, bool AnyPre, int[] Mutex, Goal[] Goals, string? Accept, string? Submit, int Level = 0);
+
+    /// <summary>Something to do for a quest. Kind is the client's name for it, Tids are the NPCs or objects, any of them will do. A region has only a place.
+    /// TargetCustom had a script on the original server: here it is done by talking to the NPC or by reaching the place. Step is its number.</summary>
+    public sealed record Goal(string Kind, int[] Tids, int Map, float[]? Place = null, int Step = 0);
+
+    public sealed record Npc(int Tid, long Uid, float X, float Y, float Z, float Face, Dictionary<string, JsonElement> Template, int Level = Levels.First)
+    {
+        public string Text(string key) => Template.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
+        public int Int(string key) => Template.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
+    }
+
+    sealed record File(Dictionary<int, Quest> Quests, Dictionary<int, Dictionary<int, NpcEntry>> Npcs, Dictionary<int, Dictionary<int, NpcEntry>> Enemies);
+    sealed record NpcEntry(float[] Place, Dictionary<string, JsonElement> Template, int Level = Levels.First);
+
+    // Status values of the client: 0 unknown, 1 not acceptable, 2 acceptable, 3 accepted, 4 ready to submit, 5 submitted
+    const int Accepted = 3, Ready = 4;
+
+    const int FinishWords = 8434 / 64 + 1; // highest quest id in the client
+
+    public static readonly Dictionary<int, Quest> All;
+    static readonly Dictionary<int, Npc[]> Npcs;
+    public static readonly Dictionary<int, Npc[]> Enemies; // by map, for the quests that ask to defeat them
+    public static Npc[] On(int map) => Npcs.GetValueOrDefault(map, []);
+
+    static Quests()
+    {
+        var c = Content.Load<File>("quests.json");
+        All = c.Quests;
+        Dictionary<int, Npc[]> Stand(Dictionary<int, Dictionary<int, NpcEntry>> maps, long uid) =>
+            maps.ToDictionary(m => m.Key, m => m.Value.Select(n => new Npc(n.Key, uid + n.Key, n.Value.Place[0], n.Value.Place[1], n.Value.Place[2], n.Value.Place[3], n.Value.Template, n.Value.Level)).ToArray());
+        Npcs = Stand(c.Npcs, 100_000);
+        Enemies = Stand(c.Enemies, 0);
+        long next = 2_000_000; // the same kind can stand on several maps, so each one gets a number of its own
+        foreach (var here in Enemies.Values) for (int i = 0; i < here.Length; i++) here[i] = here[i] with { Uid = ++next };
+    }
+
+    /// <summary>A place next to an NPC, on the current map if it stands there. For testing.</summary>
+    public static Place? Near(int tid, int map)
+    {
+        foreach (int m in Npcs.Keys.OrderBy(m => m != map))
+            if (On(m).FirstOrDefault(n => n.Tid == tid) is { } n) return new(m, n.X + 100, n.Y, n.Z, 180);
+        return null;
+    }
+
+    /// <summary>Quest progress of one character. Saved as part of the character.</summary>
+    public sealed class State(int vocation)
+    {
+        public int Vocation => vocation;
+        public int Level = Levels.First;
+        public readonly HashSet<int> Done = [];
+        public readonly Dictionary<int, int> Active = [];
+        public readonly Dictionary<int, int> Got = []; // reached goals of the active quests, one bit each
+        public bool Has(int id, int goal) => Active.GetValueOrDefault(id) == Ready || (Got.GetValueOrDefault(id) & 1 << goal) != 0;
+
+        public static State From(LuaTable? t, int vocation)
+        {
+            var s = new State(vocation);
+            foreach (var x in (t?["done"] as LuaTable)?.Array ?? []) s.Done.Add((int)(long)x!);
+            foreach (var x in (t?["active"] as LuaTable)?.Array ?? [])
+            {
+                var a = ((LuaTable)x!).Array; int id = (int)(long)a[0]!;
+                if (!All.ContainsKey(id)) continue; // no longer part of the game data
+                s.Active[id] = (int)(long)a[1]!;
+                if (a.Count > 2) s.Got[id] = (int)(long)a[2]!;
+            }
+            return s;
+        }
+
+        public LuaTable Save() => new LuaTable()
+            .Set("done", new LuaTable([.. Done.Order().Select(x => (object?)(long)x)]))
+            .Set("active", new LuaTable([.. Active.Select(a => (object?)new LuaTable((long)a.Key, (long)a.Value, (long)Got.GetValueOrDefault(a.Key)))]));
+
+        bool ForMe(Quest q) => (q.Vocations & 1 << vocation) != 0;
+
+        public bool CanAccept(int id)
+        {
+            if (!All.TryGetValue(id, out var q) || Done.Contains(id) || Active.ContainsKey(id) || !ForMe(q) || q.Level > Level || q.Mutex.Any(Done.Contains)) return false;
+            var pre = q.Pre.Where(p => ForMe(All[p])).ToArray(); // quests of other classes do not count
+            return pre.Length == 0 || (q.AnyPre ? pre.Any(Done.Contains) : pre.All(Done.Contains));
+        }
+    }
+
+    static LuaTable Record(State s, int id)
+    {
+        int status = s.Active[id];
+        var q = All[id];
+        var t = new LuaTable()
+            .Set("Name", new LText(q.Name)).Set("Description", new LText(q.Description)).Set("Summary", "")
+            .Set("FinishTraceHint", q.Hint.Length > 0 ? new LText(q.Hint) : "")
+            .Set("Type", 1).Set("IconType", 1).Set("Lv", Math.Max(q.Level, Levels.First)).Set("LimitLvMin", Math.Max(q.Level, 1)).Set("LimitCamp", 0)
+            .Set("SubmitID", q.SubmitNpc).Set("SceneID", q.Map << 4).Set("SubmitSceneID", q.SubmitMap << 4)
+            .Set("AutoAcceptID", All.FirstOrDefault(n => n.Value.AcceptNpc == 0 && n.Value.Pre.Contains(id)).Key)
+            .Set("AutoSubmit", q.SubmitNpc == 0 ? 1 : 0).Set("Repeat", 0).Set("NpcDifficulty", 0).Set("CanGiveup", 0)
+            .Set("LimitQuestIDs", new LuaTable()).Set("LimitPreMainIDs", new LuaTable());
+        foreach (var (k, v) in Reward(id, s).Hash) t.Set(k, v);
+        foreach (var kind in q.Goals.GroupBy(g => g.Kind))
+            foreach (var (i, g) in kind.Index())
+                t.Set(g.Kind + (i + 1), new LuaTable().Set("Num", 1).Set("Max", 1).Set("Description", new LText(Wanted(q, g))).Set("Hint", "0").Set("TraceScene", g.Map << 4));
+        return new LuaTable().Set("ID", id).Set("status", status).Set("blacklist_npc", new LuaTable()).Set("templ", t).Set("progress", Progress(s, id));
+    }
+
+    /// <summary>The line of a goal. The hint of the scripted quests is about the time after them, so their steps show the name of the NPC.</summary>
+    static string Wanted(Quest q, Goal g) => g.Step > 0 && On(g.Map).FirstOrDefault(n => g.Tids.Contains(n.Tid))?.Text("prop_base_name") is { Length: > 0 } name ? name
+        : g.Step > 0 && q.Hint.Length == 0 ? q.Name : q.Hint;
+
+    /// <summary>The client's list of item sources says which quest gives which item. How much money and experience there was is not in the client.</summary>
+    static LuaTable Reward(int id, State s)
+    {
+        var t = new LuaTable().Set("RewardMoney", Items.QuestMoney).Set("RewardCoin", 0).Set("RewardEnergy", 0)
+            .Set("RewardExp", Levels.OfQuest(All[id].Level, s.Level)).Set("RewardExpPVP", 0).Set("RewardGalaxy", 0).Set("RewardCoefficientID", 0);
+        foreach (var (i, tid) in Items.RewardsOf(id, s.Vocation).Index())
+            t.Set("RewardFixedItemIDs" + (i + 1), tid).Set("RewardFixedItemNum" + (i + 1), 1).Set("RewardFixedItemBind" + (i + 1), 1);
+        return t;
+    }
+
+    static LuaTable Progress(State s, int id)
+    {
+        var p = new LuaTable();
+        foreach (var kind in All[id].Goals.Index().GroupBy(g => g.Item.Kind))
+            p.Set(kind.Key, new LuaTable([.. kind.Select(g => (object?)(s.Has(id, g.Index) ? 1 : 0))]));
+        return p;
+    }
+
+    const int RegionRadius = 1000; // the borders of the areas are not in the client
+
+    /// <summary>Called while the player walks: has it reached the place of a quest?</summary>
+    public static async Task<bool> Arrive(Connection c, State s, CancellationToken stop)
+    {
+        var at = c.Place;
+        foreach (var (id, status) in s.Active)
+        {
+            if (status != Accepted) continue;
+            foreach (var (i, g) in All[id].Goals.Index())
+                if (g.Tids.Length == 0 && g.Map == at.Map && !s.Has(id, i) && g.Place is { } p
+                    && Math.Pow(p[0] - at.X, 2) + Math.Pow(p[1] - at.Y, 2) + Math.Pow(p[2] - at.Z, 2) < RegionRadius * RegionRadius)
+                {
+                    await Reached(c, s, id, i, stop);
+                    return true; // the list may have changed
+                }
+        }
+        return false;
+    }
+
+    /// <summary>The player took part in defeating an enemy.</summary>
+    public static async Task<bool> Defeated(Connection c, State s, int tid, CancellationToken stop)
+    {
+        bool any = false;
+        foreach (int id in s.Active.Where(a => a.Value == Accepted).Select(a => a.Key).ToArray())
+            foreach (var (i, g) in All[id].Goals.Index())
+                if (g.Kind == "TargetMonster" && g.Tids.Contains(tid) && s.Active.GetValueOrDefault(id) == Accepted && !s.Has(id, i)) { await Reached(c, s, id, i, stop); any = true; }
+        return any;
+    }
+
+    static async Task Reached(Connection c, State s, int id, int goal, CancellationToken stop)
+    {
+        var q = All[id];
+        int got = s.Got[id] = s.Got.GetValueOrDefault(id) | 1 << goal;
+        if (got == (1 << q.Goals.Length) - 1) s.Active[id] = Ready;
+        await c.Send(stop, 100, new LuaTable().Set("ID", id).Set("status", s.Active[id]).Set("progress", Progress(s, id)));
+        if (s.Active[id] == Ready && q.SubmitNpc == 0) await Finish(c, s, id, stop);
+    }
+
+    /// <summary>After the player: the NPCs, then all quests and the bit field of the finished ones.</summary>
+    public static async Task Enter(Connection c, State s, CancellationToken stop)
+    {
+        var here = On(c.Place.Map);
+        foreach (var n in here)
+        {
+            await c.SendFrame(World.SyncEnter, World.EnterNpc(n), stop);
+            await c.SendFrame(World.SyncEnterFinish, World.EnterFinish(n.Uid), stop);
+            c.Show(n.Uid);
+        }
+        c.Log($"→ {here.Length} NPCs erscheinen");
+        var bits = new long[FinishWords];
+        foreach (int id in s.Done) bits[(id - 1) / 64] |= 1L << ((id - 1) % 64);
+        await c.Send(stop, 154, new LuaTable([.. s.Active.Select(a => (object?)Record(s, a.Key))]), new LuaTable([.. bits.Select(b => (object?)b)]));
+        // A character saved before these quests existed has finished the quest in front of them already.
+        foreach (var (id, q) in All) if (q.AcceptNpc == 0 && q.Pre.Length > 0 && s.CanAccept(id)) await Accept(c, s, id, stop);
+        await SendAcceptable(c, s, stop);
+    }
+
+    public static Task SendAcceptable(Connection c, State s, CancellationToken stop, long? map = null)
+    {
+        long scene = map ?? c.Place.Map;
+        var t = new LuaTable();
+        foreach (var (id, q) in All) if (q.AcceptNpc != 0 && q.Map == scene && s.CanAccept(id)) t.Set(id, new LuaTable().Set("npc", q.AcceptNpc));
+        return c.Send(stop, 546, scene, t);
+    }
+
+    /// <summary>The player talks to an NPC or uses an object.</summary>
+    public static async Task Interact(Connection c, State s, long uid, CancellationToken stop)
+    {
+        int map = c.Place.Map;
+        if (On(map).FirstOrDefault(n => n.Uid == uid) is not { } npc) return;
+        foreach (var (id, status) in s.Active)
+        {
+            var q = All[id];
+            if (status == Accepted)
+                foreach (var (i, g) in q.Goals.Index())
+                    if (g.Kind != "TargetMonster" && g.Map == map && g.Tids.Contains(npc.Tid) && !s.Has(id, i))
+                    {
+                        await Reached(c, s, id, i, stop);
+                        // Often the same NPC also takes the quest
+                        if (s.Active.GetValueOrDefault(id) == Ready && q.SubmitMap == map && q.SubmitNpc == npc.Tid) await Dialog(c, s, "quest_submit", id, q.Submit, npc, stop);
+                        return;
+                    }
+            if (status == Ready && q.SubmitMap == map && q.SubmitNpc == npc.Tid) { await Dialog(c, s, "quest_submit", id, q.Submit, npc, stop); return; }
+        }
+        foreach (var (id, q) in All)
+            if (q.AcceptNpc == npc.Tid && q.Map == map && s.CanAccept(id)) { await Dialog(c, s, "quest_accept", id, q.Accept, npc, stop); return; }
+        if (!await Shops.Show(c, uid, stop)) c.Log($"NPC {npc.Tid} hat gerade keine Quest");
+    }
+
+    static Task Dialog(Connection c, State s, string action, int id, string? text, Npc npc, CancellationToken stop) =>
+        c.Send(stop, 356, action, id, new LText(All[id].Name), 1, npc.Uid, npc.Tid, text is null ? "" : new LText(text), Reward(id, s), null, null);
+
+    public static async Task Accept(Connection c, State s, int id, CancellationToken stop)
+    {
+        if (!s.CanAccept(id)) { c.Log($"Quest {id} kann gerade nicht angenommen werden"); return; }
+        var q = All[id];
+        int status = s.Active[id] = q.Goals.Length > 0 ? Accepted : Ready;
+        await c.Send(stop, 636, Record(s, id));
+        if (status == Ready && q.SubmitNpc == 0) await Finish(c, s, id, stop);
+        else await SendAcceptable(c, s, stop);
+    }
+
+    public static async Task Submit(Connection c, State s, int id, CancellationToken stop)
+    {
+        if (s.Active.GetValueOrDefault(id) != Ready) { c.Log($"Quest {id} ist noch nicht erfüllt"); return; }
+        await Finish(c, s, id, stop);
+    }
+
+    static async Task Finish(Connection c, State s, int id, CancellationToken stop)
+    {
+        s.Active.Remove(id);
+        s.Got.Remove(id);
+        if (s.Done.Add(id) && c.Items is { } bag)
+        {
+            bag.Pay(Items.QuestMoney);
+            bag.Gain(Levels.OfQuest(All[id].Level, bag.Level));
+            foreach (int tid in Items.RewardsOf(id, s.Vocation)) bag.Give(tid, 1);
+        }
+        await c.Send(stop, 480, id);
+        await c.Send(stop, 231, id, true);
+        foreach (var (next, q) in All) // quests without a giver begin on their own
+            if (q.AcceptNpc == 0 && q.Pre.Contains(id) && s.CanAccept(next)) await Accept(c, s, next, stop);
+        await SendAcceptable(c, s, stop);
+    }
+
+    /// <summary>A new level: more quests are open now, some begin on their own.</summary>
+    public static async Task Grown(Connection c, State s, int level, CancellationToken stop)
+    {
+        s.Level = level;
+        foreach (var (id, q) in All) if (q.AcceptNpc == 0 && q.Pre.Length > 0 && s.CanAccept(id)) await Accept(c, s, id, stop);
+        await SendAcceptable(c, s, stop);
+    }
+
+    /// <summary>Where the player has to go for a quest.</summary>
+    public static Task Trace(Connection c, State s, int id, long scene, CancellationToken stop)
+    {
+        if (!All.TryGetValue(id, out var q)) return Task.CompletedTask;
+        bool ready = s.Active.GetValueOrDefault(id) == Ready;
+        var open = ready ? [] : q.Goals.Where((g, i) => g.Map == scene && !s.Has(id, i)).ToArray();
+        var goals = On((int)scene).Where(n => ready ? scene == q.SubmitMap && n.Tid == q.SubmitNpc : open.Any(g => g.Kind != "TargetMonster" && g.Tids.Contains(n.Tid)))
+            .Concat(Enemies.GetValueOrDefault((int)scene, []).Where(n => open.Any(g => g.Kind == "TargetMonster" && g.Tids.Contains(n.Tid)))).ToArray();
+        static object? Point(float x, float y, float z, long uid, int tid) => new LuaTable().Set("fX", (double)x).Set("fY", (double)y).Set("fZ", (double)z).Set("area", 0).Set("uid", uid).Set("tid", tid);
+        LuaTable Points() => new([.. goals.Select(n => Point(n.X, n.Y, n.Z, n.Uid, n.Tid)),
+            .. open.Where(g => g.Tids.Length == 0 && g.Place is not null).Select(g => Point(g.Place![0], g.Place[1], g.Place[2], 0, 0))]);
+        return c.Send(stop, 528, id, scene, new LuaTable().Set("npc_uids", new LuaTable([.. goals.Select(n => (object?)n.Uid)]))
+            .Set("points", ready ? new LuaTable() : Points()).Set("regions", new LuaTable()).Set("regions_type", new LuaTable()).Set("icon_type", 1).Set("submit", ready ? Points() : new LuaTable()));
+    }
+}

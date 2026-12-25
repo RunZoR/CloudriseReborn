@@ -1,0 +1,261 @@
+using System.Buffers.Binary;
+using System.Net.Sockets;
+using System.Threading.Channels;
+
+namespace CloudriseReborn;
+
+/// <summary>One client connection: greeting, encryption, compression and message framing.</summary>
+sealed class Connection(TcpClient tcp, System.Net.IPAddress from, int id, Game game)
+{
+    const int MaxFrame = 0x100000, MaxLogin = 0x10000;
+    static readonly TimeSpan LoginTime = TimeSpan.FromSeconds(15);
+    // The busiest second of the real client had 367 messages, right after entering a map. It reports the position on every picture on top of that.
+    readonly Bucket _chunks = new(1500, 6000), _bytes = new(1_000_000, 4_000_000), _messages = new(2000, 8000);
+    readonly NetworkStream _net = tcp.GetStream();
+    readonly Oodle.Stream _oodle = new();
+    Xtea _cipher = null!;
+    ushort _recvCtr, _sendCtr;
+    byte[] _pending = new byte[4096];
+    int _pendingLen;
+    bool _authed;
+    public string Account { get; private set; } = "";
+    public bool Admin { get; private set; } // may use the commands for testing and is not held to the rules
+    public readonly Game.Watch Watch = new();
+    public LuaTable? Selected;
+    // State of the player: one object for each topic, please no more single fields.
+    public Quests.State? Quests;
+    public World.Outfit Outfit = new(Levels.First, new(), Stats.Bare);
+    public Stats Stats => Outfit.Stats;
+    public Bag? Items;
+    public Resources? Resources;
+    public long Team; // id of the group, 0 for none
+    public readonly SemaphoreSlim Gate = new(1, 1); // held while something changes the player's things
+    public int Id => id;
+    public Place Place = Place.Birth;
+    public bool InWorld; // false while a map is loading: positions sent then belong to the old map
+    readonly HashSet<long> _visible = []; // ids of all actors the client knows, the player included
+    public Place Shown = Place.Birth; // what the other players were told last
+    public long ShownAt, LookedAround;
+    public readonly System.Collections.Concurrent.ConcurrentQueue<(int Tid, int Level, double Share)> Defeated = []; // enemies whose defeat the quests do not know yet
+    public bool Walking;
+    public DateTime PlaceSaved;
+
+    public bool Show(long id) { lock (_visible) return _visible.Add(id); }
+    public bool Hide(long id) { lock (_visible) return _visible.Remove(id); }
+    public bool Sees(long id) { lock (_visible) return _visible.Contains(id); }
+    public long[] HideAll() { lock (_visible) { long[] ids = [.. _visible]; _visible.Clear(); return ids; } }
+
+    readonly CancellationTokenSource _closed = new();
+    // CancelAsync: the clean-up must not run inside the caller, which may be going through the list of players
+    public void Kick(string why) { Log("Verbindung wird getrennt: " + why); _ = _closed.CancelAsync(); }
+
+    public void Log(string s) => Program.Log($"[{id}] {s}");
+
+    public async Task RunAsync(CancellationToken server)
+    {
+        using var both = CancellationTokenSource.CreateLinkedTokenSource(server, _closed.Token);
+        var stop = both.Token;
+        var writer = Task.CompletedTask;
+        try
+        {
+            tcp.NoDelay = true;
+            var hello = Hello.Create();
+            _cipher = new Xtea(Hello.FoldKey(hello, 16));
+            await _net.WriteAsync(hello, stop);
+            Log("Begrüßung gesendet");
+            writer = Write(stop);
+            _ = Hurry(stop);
+
+            var head = new byte[2];
+            while (true)
+            {
+                await _net.ReadExactlyAsync(head, stop);
+                int len = BinaryPrimitives.ReadUInt16LittleEndian(head) ^ _recvCtr;
+                if (!_chunks.Take() || !_bytes.Take(len + 2)) throw new InvalidDataException("zu viele Daten in kurzer Zeit");
+                if (len == 0) { await AnswerPing(stop); continue; }
+                if (len > 0x800) throw new InvalidDataException($"Paketlänge {len} zu groß");
+                var chunk = new byte[len];
+                await _net.ReadExactlyAsync(chunk, stop);
+                _recvCtr = (ushort)((ushort)(_recvCtr + 0x28CA) ^ _recvCtr);
+                _cipher.Decrypt(chunk);
+                Append(chunk);
+                while (TryTakeFrame(out int type, out var payload))
+                {
+                    if (!_messages.Take()) throw new InvalidDataException("zu viele Nachrichten in kurzer Zeit");
+                    await HandleFrame(type, payload, stop);
+                }
+            }
+        }
+        catch (Refused e)
+        {
+            Log(e.Message);
+            _out.Writer.TryComplete();
+            await Task.WhenAny(writer, Task.Delay(1000)); // the client shall still learn why
+        }
+        catch (EndOfStreamException) { Log("Client hat die Verbindung beendet"); }
+        catch (OperationCanceledException) { }
+        catch (IOException e) { Log("Verbindung verloren: " + e.Message); }
+        catch (Exception e) when (e is InvalidDataException or IndexOutOfRangeException or ArgumentException) { Log("Protokollfehler, Verbindung getrennt: " + e.Message); }
+        catch (Exception e) { Interlocked.Increment(ref Program.Faults); Log("Fehler im Server, Verbindung getrennt: " + e); } // one player must not take the others down
+        finally
+        {
+            try { game.OnDisconnect(this); } catch (Exception e) { Log("Abmelden: " + e); }
+            _out.Writer.TryComplete();
+            _closed.Cancel();
+            await writer;
+            _oodle.Dispose();
+            tcp.Dispose();
+        }
+    }
+
+    sealed class Refused(string why) : Exception(why);
+
+    /// <summary>A connection that does not log in only takes up room.</summary>
+    async Task Hurry(CancellationToken stop)
+    {
+        try { await Task.Delay(LoginTime, stop); } catch (OperationCanceledException) { return; }
+        if (!_authed) Kick("keine Anmeldung");
+    }
+
+    async Task AnswerPing(CancellationToken stop)
+    {
+        var ts = new byte[8];
+        await _net.ReadExactlyAsync(ts, stop);
+        for (int i = 0; i < 8; i += 2) XorWord(ts, i, _recvCtr);
+        _recvCtr = (ushort)((ushort)(_recvCtr - 0x4B05) ^ _recvCtr);
+
+        var reply = new byte[10];
+        ts.CopyTo(reply, 2);
+        Post(PingReply, reply);
+    }
+
+    static void XorWord(byte[] b, int o, ushort v)
+    {
+        b[o] ^= (byte)v;
+        b[o + 1] ^= (byte)(v >> 8);
+    }
+
+    void Append(byte[] data)
+    {
+        if (_pendingLen + data.Length > _pending.Length) Array.Resize(ref _pending, (_pendingLen + data.Length) * 2);
+        data.CopyTo(_pending, _pendingLen);
+        _pendingLen += data.Length;
+    }
+
+    bool TryTakeFrame(out int type, out byte[] payload)
+    {
+        type = 0; payload = [];
+        if (_pendingLen < 4) return false;
+        int len = (_pending[0] << 16) | (_pending[3] << 8) | _pending[2];
+        type = _pending[1] ^ ((len >> 1) & 0xFF);
+        if (len > (_authed ? MaxFrame : MaxLogin)) throw new InvalidDataException($"Nachricht zu groß ({len})");
+        if (_pendingLen < 4 + len) return false;
+        payload = _pending.AsSpan(4, len).ToArray();
+        _pendingLen -= 4 + len;
+        Buffer.BlockCopy(_pending, 4 + len, _pending, 0, _pendingLen);
+        return true;
+    }
+
+    public static byte[] Frame(int type, byte[] payload)
+    {
+        int len = payload.Length;
+        var f = new byte[4 + len];
+        f[0] = (byte)(len >> 16);
+        f[1] = (byte)(type ^ ((len >> 1) & 0xFF));
+        f[2] = (byte)len;
+        f[3] = (byte)(len >> 8);
+        payload.CopyTo(f, 4);
+        return f;
+    }
+
+    // Everything goes through one queue: other players' actions post here too, the counter depends on the
+    // order, and a slow client must not hold up the others.
+    const int PingReply = -1;
+    readonly Channel<(int Type, byte[] Payload)> _out = Channel.CreateBounded<(int, byte[])>(new BoundedChannelOptions(8192) { SingleReader = true });
+
+    public void Post(int type, byte[] payload)
+    {
+        if (!_out.Writer.TryWrite((type, payload)) && !_closed.IsCancellationRequested) Kick("der Client nimmt die Daten zu langsam ab");
+    }
+
+    public Task SendFrame(int type, byte[] payload, CancellationToken stop) { Post(type, payload); return Task.CompletedTask; }
+
+    async Task Write(CancellationToken stop)
+    {
+        try
+        {
+            await foreach (var (type, payload) in _out.Reader.ReadAllAsync(stop))
+            {
+                if (type != PingReply) { await WriteFrame(type, payload, stop); continue; }
+                for (int i = 0; i < payload.Length; i += 2) XorWord(payload, i, _sendCtr);
+                _sendCtr += 0xD736;
+                await _net.WriteAsync(payload, stop);
+            }
+        }
+        catch (Exception e) when (e is IOException or OperationCanceledException or ObjectDisposedException) { _closed.Cancel(); }
+    }
+
+    async Task WriteFrame(int type, byte[] payload, CancellationToken stop)
+    {
+        var frame = Frame(type, payload);
+        for (int o = 0; o < frame.Length; o += 0x1000) // small enough that the u16 length always fits
+        {
+            var raw = frame.AsSpan(o, Math.Min(0x1000, frame.Length - o)).ToArray();
+            var comp = _oodle.Encode(raw);
+            byte[] prefix = raw.Length < 0xFC ? [(byte)raw.Length] : [0xFC, (byte)raw.Length, (byte)(raw.Length >> 8)];
+            int n = prefix.Length + comp.Length;
+            var chunk = new byte[2 + n];
+            BinaryPrimitives.WriteUInt16LittleEndian(chunk, (ushort)(n ^ _sendCtr));
+            prefix.CopyTo(chunk, 2);
+            comp.CopyTo(chunk, 2 + prefix.Length);
+            _cipher.Encrypt(chunk.AsSpan(2));
+            _sendCtr += 0xD736;
+            await _net.WriteAsync(chunk, stop);
+        }
+    }
+
+    public Task Send(CancellationToken stop, int msgId, params object?[] args)
+    {
+        Log(IsPrivate(msgId) ? $"→ {msgId} (Chat)" : $"→ {msgId} {string.Join(", ", args.Select(Pickle.Dump))}");
+        return SendFrame(0, Pickle.Pack([msgId, .. args]), stop);
+    }
+
+    /// <summary>What players say to each other is not for the log of a server that others play on.</summary>
+    bool IsPrivate(long msgId) => game.HasPasswords && msgId is (115 or 378);
+
+    async Task HandleFrame(int type, byte[] payload, CancellationToken stop)
+    {
+        if (!_authed) { await HandleAuth(type, payload, stop); return; }
+        if (type is not (World.ClientScript or World.ClientGateScript)) { await game.HandleNative(this, type, payload, stop); return; }
+        object?[] v;
+        try { v = Pickle.Unpack(payload); }
+        catch (InvalidDataException e)
+        {
+            Log($"← Typ {type}, {payload.Length} Bytes nicht lesbar ({e.Message}): {Convert.ToHexString(payload.AsSpan(0, Math.Min(64, payload.Length)))}");
+            return;
+        }
+        if (v.Length > 0 && v[0] is not 97L) Log($"← Typ 0x{type:X2}: {(v[0] is long n && IsPrivate(n) ? n + " (Chat)" : string.Join(", ", v.Select(Pickle.Dump)))}");
+        if (v.Length > 0 && v[0] is long msg) await game.Handle(this, (int)msg, v[1..], stop);
+    }
+
+    async Task HandleAuth(int type, byte[] p, CancellationToken stop)
+    {
+        if (type != 0 || p.Length < 22) throw new InvalidDataException("erste Nachricht ist keine Anmeldung");
+        Log("Wörterbuch-Kennung des Clients: " + Convert.ToHexString(p.AsSpan(0, 16)));
+        if (p.AsSpan(0, 16).ContainsAnyExcept((byte)0))
+            Log("ACHTUNG: Der Client benutzt eine eigene gate_dictionary.bin, die Antworten sind für ihn vermutlich nicht lesbar.");
+        // Bytes 16..21 are the network adapter address. The prototype has no use for it, so it is not logged.
+        var a = Pickle.Unpack(p[22..]);
+        // ticket, 0, account, uid, group, app version, VERSION file, errno, machine fingerprint, language
+        if (game.Admit(a.ElementAtOrDefault(0) as string ?? "", a.ElementAtOrDefault(2) as string ?? "", from) is not var (account, admin))
+        {
+            Post(0, "error auth-failed"u8.ToArray()); // the client has a text for this
+            throw new Refused($"Anmeldung von {from} abgewiesen: Ticket ungültig, abgelaufen oder schon benutzt");
+        }
+        (Account, Admin) = (account, admin);
+        Log($"Anmeldung: Konto {Account}, Gruppe {Pickle.Dump(a.ElementAtOrDefault(4))}, Client {Pickle.Dump(a.ElementAtOrDefault(5))}, Sprache {Pickle.Dump(a.ElementAtOrDefault(9))}");
+        _authed = true;
+        await SendFrame(0, "ok"u8.ToArray(), stop);
+        await game.OnLogin(this, stop);
+    }
+}

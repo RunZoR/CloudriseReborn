@@ -1,0 +1,44 @@
+namespace CloudriseReborn;
+
+/// <summary>Skills, enemies on the map and getting up again.</summary>
+sealed partial class Game
+{
+    async Task<bool> FightFrame(Connection c, int type, byte[] p, CancellationToken stop)
+    {
+        switch (type)
+        {
+            case 9 when c.InWorld && p.Length <= World.Cast.Most && World.Cast.From(p) is { } cast: // a skill
+                if (!KnowsSkill(c, cast.Skill)) break;
+                if (Travel.Face(p) is { } look) c.Place = c.Place with { Face = look };
+                long me = Pid(c.Selected!);
+                if (_cooldowns.Use(me, cast.Skill) is { } refusal)
+                {
+                    c.Log($"Fähigkeit {cast.Skill} ist noch nicht bereit");
+                    await c.Send(stop, (int)refusal[0]!, refusal[1..]);
+                    break;
+                }
+                var casting = World.Casting(me, c.Place, cast);
+                lock (_world) foreach (var o in Viewers(me)) if (o != c) o.Post(World.MoveCombat, casting);
+                _fight.Cast(me, c.Place, cast);
+                break;
+            default:
+                return false;
+        }
+        return true;
+    }
+
+    /// <summary>A fallen player stands up again at the travel point of the map. The client's own dialog for this is not answered yet.</summary>
+    async Task Revive(Connection c)
+    {
+        var was = c.Selected;
+        await Task.Delay(5000);
+        if (c.InWorld && c.Selected == was && was is not null) await GoTo(c, Travel.Command($"!karte {c.Place.Map}", 0) ?? Place.Birth, CancellationToken.None);
+    }
+
+    static void Present(Connection to, Enemy e)
+    {
+        to.Show(e.Npc.Uid);
+        to.Post(World.SyncEnter, World.EnterNpc(e.Npc, e.Hp / e.MaxHp));
+        to.Post(World.SyncEnterFinish, World.EnterFinish(e.Npc.Uid));
+    }
+}

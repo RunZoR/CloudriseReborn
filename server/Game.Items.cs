@@ -1,0 +1,91 @@
+namespace CloudriseReborn;
+
+/// <summary>Bag, bank and equipment.</summary>
+sealed partial class Game
+{
+    async Task<bool> ItemMessage(Connection c, int msg, object?[] a, CancellationToken stop)
+    {
+        switch (msg)
+        {
+            case 258 or 198 when c.Items is { } bag: // move an item, or put two stacks together (198 also names the second item)
+            {
+                bag.AtBank = Shops.AtBank(c.Place);
+                int second = msg == 198 ? 4 : 3;
+                if (At(a, 0) is { } uid && At(a, 1) is { } from && At(a, 2) is { } slot && At(a, second) is { } to && At(a, second + 1) is { } toSlot && bag.Is((int)from, (int)slot, uid))
+                    bag.Move((int)from, (int)slot, (int)to, (int)toSlot);
+                await ItemNews(c, stop);
+                break;
+            }
+            case 434 when c.Items is { } bag && At(a, 0) is { } from && At(a, 1) is { } slot && At(a, 2) is { } part: // put equipment on
+                bag.Move((int)from, (int)slot, bag.Worn, (int)part);
+                await ItemNews(c, stop);
+                break;
+            case 395 when c.Items is { } bag && At(a, 0) is { } part: // take equipment off
+                bag.TakeOff((int)part, (int)(At(a, 1) ?? Bag.Pack), (int?)At(a, 2));
+                await ItemNews(c, stop);
+                break;
+            case 127 when c.Items is { } bag && At(a, 0) is { } set: // wear another set of equipment
+                bag.WearSet((int)set);
+                await ItemNews(c, stop);
+                break;
+            case 298 when c.Items is { } bag && At(a, 0) is { } set && a.ElementAtOrDefault(1) is string name && a.ElementAtOrDefault(2) is string brief: // name it
+                bag.NameSet((int)set, name, brief);
+                await ItemNews(c, stop);
+                break;
+            case 222 when c.Items is { } bag && At(a, 0) is { } uid && At(a, 1) is { } place && At(a, 2) is { } slot && At(a, 3) is { } count: // split a stack
+                bag.AtBank = Shops.AtBank(c.Place);
+                if (bag.Is((int)place, (int)slot, uid)) bag.Split((int)place, (int)slot, (int)Math.Min(count, int.MaxValue), (int?)At(a, 4));
+                await ItemNews(c, stop);
+                break;
+            case 140 when c.Items is { } bag && At(a, 0) is { } uid && At(a, 1) is { } place && At(a, 2) is { } slot: // throw away
+                bag.AtBank = Shops.AtBank(c.Place);
+                if (bag.Is((int)place, (int)slot, uid)) bag.Discard((int)place, (int)slot);
+                await ItemNews(c, stop);
+                break;
+            case 502 when c.InWorld && c.Items is { } bag && At(a, 0) is { } uid && At(a, 1) is { } place && At(a, 2) is { } slot: // use
+                if (bag.Is((int)place, (int)slot, uid))
+                {
+                    int? used = bag.At((int)place, (int)slot)?.Tid, heal = bag.UseItem((int)place, (int)slot);
+                    if (heal is null) c.Log($"Gegenstand {used} hat noch keine Wirkung");
+                    else if (heal > 0) _fight.Heal(Pid(c.Selected!), heal.Value);
+                }
+                await ItemNews(c, stop);
+                break;
+            default:
+                return false;
+        }
+        return true;
+    }
+
+    /// <summary>Tells the client what happened to its items, shows new equipment to everybody and saves.</summary>
+    async Task ItemNews(Connection c, CancellationToken stop)
+    {
+        if (c.Items is not { } bag || c.Selected is not { } actor) return;
+        var news = bag.News();
+        if (news.Length == 0 && !bag.MoneyChanged && !bag.WornChanged && !bag.SetsChanged && !bag.ExpChanged) return;
+        long pid = Pid(actor);
+        foreach (var m in news) await c.Send(stop, (int)m[0]!, m[1..]);
+        if (bag.MoneyChanged) c.Post(World.SyncUpdate, World.Purse(pid, bag.Money));
+        if (bag.SetsChanged) c.Post(World.SyncUpdate, World.SetNames(pid, bag));
+        if (bag.WornChanged)
+        {
+            var outfit = World.Outfit.From(bag);
+            var frame = World.Worn(pid, outfit, false);
+            lock (_world)
+            {
+                c.Outfit = outfit;
+                foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, o == c ? World.Worn(pid, outfit, true) : frame);
+            }
+        }
+        if (bag.ExpChanged) c.Post(World.SyncUpdate, World.Experience(pid, bag));
+        bool grown = bag.LevelChanged;
+        bag.MoneyChanged = bag.WornChanged = bag.SetsChanged = bag.ExpChanged = bag.LevelChanged = false;
+        Store(c, ItemKey, bag.Save());
+        if (!grown) return;
+        c.Log($"Stufe {bag.Level} erreicht");
+        Store(c, "prop_base_lv", (long)bag.Level); // for the character selection
+        if (c.Quests is not { } quests) return;
+        await Quests.Grown(c, quests, bag.Level, stop);
+        await SaveQuests(c, stop);
+    }
+}

@@ -1,0 +1,2 @@
+// zwischensequenz.js <quest id>...: NPCs and positions in the cutscenes of a quest
+const T=require('./tabellen.js').open(__dirname+'/../arbeitsdaten/tabellen.bin');let p=T.root+5;while(T.d[p]!==0){let k,q;[k,p]=T.read(p,1);if(k==='quest_camera'){const v=T.read(p,9)[0];for(const i of process.argv.slice(2)){for(const a in v[i]||{}){const c=v[i][a];console.log('==',i,a,Object.keys(c).join(','));console.log(JSON.stringify(c.tNpcs||c).slice(0,9000))}}break}[q,p]=T.read(p,0)}
