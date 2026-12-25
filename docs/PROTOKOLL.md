@@ -60,6 +60,12 @@ Kennungen: 0 nil, 1 wahr, 2 falsch, 3 bis 6 Ganzzahl mit 1/2/4/8 Bytes, 7 double
 11 Tabelle (u32 Länge des Listenteils, Werte, dann Schlüssel und Wert bis nil), 12 NULL, 13 Objekt, 14/15/16
 Verweis auf eine frühere Tabelle. Objekt `LString` plus Code wie `L("清渊")` ist ein Text, den der Client übersetzt.
 
+## Teilkarten (Eigenschaft 227)
+
+Manche Karten haben mehrere Bilder (Tabelle `submaps`, `mapResoure` ist `Bild_links_oben_Breite_Höhe`, oben ist das größte y). Welches die Minimap zeigt, sagt der
+Server mit Eigenschaft 227: die unteren 12 Bit des Schlüssels in `areas`, bis zu fünf hintereinander. 0 ist die ganze Karte. Gelesen in `MapRaderEvent` und
+`GetSubMapByLogicArea`, am Client noch nicht gesehen.
+
 ## Eigenschaftsblock
 
 Je Eintrag u16 = Nummer | Kennung << 12, dann der Wert. **Die Kennungen sind andere als bei Pickle:**

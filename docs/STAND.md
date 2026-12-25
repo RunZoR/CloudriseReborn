@@ -42,6 +42,7 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
+- Teilkarten der Minimap (Eigenschaft 227, `server/Areas.cs`): Der Projektinhaber sah auf Karte 5 den Pfeil weit oben und eine stehende Karte, wohl weil wir die Teilkarte nie genannt haben. Beim Eintritt und beim Wechsel schickt der Server sie jetzt. Im Selbsttest ist nur die Zuordnung geprüft, nicht die Änderungsmeldung beim Laufen. Offen am Client.
 - Ausweichen (Shift oder Richtungstaste zweimal), Doppel- und Dreifachsprung: Der Server setzt die Schalter 975 bis 978 der eigenen Figur auf 1. Vorher ging im Spiel weder Shift noch der zweite Sprung (vom Projektinhaber probiert). Dass es an den Schaltern lag, ist aus den Skripten gelesen. Im Original werden sie vermutlich erst im Lauf der ersten Quests freigeschaltet, hier sind sie von Anfang an an. Ob man damit den Höhenunterschied von rund 100 Metern zu NPC 5597 schafft, ist offen und eher nicht zu erwarten.
 - Startfenster mit Passwort, LAN, Beitreten und „Nur den Server starten“: Eingaben (`launcher.ps1 -Selbsttest`), Fehlermeldungen und das Anlegen eines Kontos sind einzeln geprüft, nie mit Server und Spiel gespielt.
 - Der Server bestimmt die Betriebsart. `--start-info` meldet die geplanten Einstellungen, `--status` den tatsächlich laufenden Server zum Datenordner. Der Starter übernimmt lokale Anmeldung, Passwortpflicht oder LAN und die Ports daraus. Im Selbsttest sind die Statusabfrage, die Sperre gegen einen zweiten Server und das Ende der Anzeige geprüft. Ein Wechsel der Betriebsart braucht weiter einen Neustart.
@@ -93,6 +94,7 @@
 
 ## Geraten
 
+- Welche Teilkarte gilt: das kleinste Rechteck eines Kartenbilds, in dem die Figur steht (nur x und y, ohne Höhe). Wo sich Bilder überlappen, kann die falsche erscheinen.
 - Sichtweite in drei Dimensionen, Einblenden bis einschließlich 100 Meter, Ausblenden über 120 Meter. Dazwischen bleibt der bisherige Zustand bestehen.
 - Grenzen der Regeln: höchstens 20 Meter je Sekunde und 60 Meter auf einmal, Gespräch bis 15 Meter, 6 Fähigkeiten je Sekunde, Hilfe für andere bis 50 Meter
 - Gruppen: höchstens 40 Mitglieder, jedes darf einladen, Einladungen gelten 60 Sekunden. Eine Gruppe ohne angemeldete Mitglieder endet nach 10 Minuten, eine mit nur einem Mitglied sofort.

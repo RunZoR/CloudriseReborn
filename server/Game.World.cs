@@ -19,6 +19,8 @@ sealed partial class Game
                         break;
                     }
                     Moved(c);
+                    if (Areas.At(c.Place.Map, c.Place.X, c.Place.Y) is var area && area != c.Area)
+                        await c.SendFrame(World.SyncUpdate, World.Area(Pid(c.Selected!), c.Area = area), stop);
                     if (c.Quests is { } active && Environment.TickCount64 - c.LookedAround > 500)
                     {
                         c.LookedAround = Environment.TickCount64;
@@ -66,6 +68,7 @@ sealed partial class Game
                 c.Log($"← Karte geladen, Charakter {pid} betritt die Welt");
                 c.Resources ??= new(actor["prop_base_vocation"] is long way ? (int)way : 0, false);
                 c.Team = _teams.IdOf(pid);
+                c.Area = Areas.At(c.Place.Map, c.Place.X, c.Place.Y);
                 await c.SendFrame(World.SyncEnter, World.Enter(pid, actor, c.Place, c.Outfit, c.Items, c.Resources, c.Team), stop);
                 await c.SendFrame(World.SyncEnterFinish, World.EnterFinish(pid), stop);
                 c.Show(pid);
