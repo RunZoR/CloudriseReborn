@@ -152,12 +152,14 @@ So kommt eine neue Aufgabe in den Code, ohne den anderen Spuren in die Quere zu 
 - Punkte immer mit `server/Ground.cs` auf begehbaren Boden setzen. Neun Karten haben kein lesbares Wegenetz, das bleibt so.
 - Läden: `shops` (634), `npc_menu` (1257), `npc_function` (65). Welche NPCs Händler sind, steht heute nach unserer Zuordnung in `Shops.cs`.
 - **Fertig, wenn** Standorte aus Daten kommen und in `STAND.md` steht, für welchen Anteil noch geraten wird.
+- Standorte, NPCs und einfaches Verhalten als Daten in Tabellen, nicht im Code.
 
 ### A4 Beute (Sonnet, klein)
 
 - `item_source` (8150 Zeilen, Feld `itemdrop_source`), `catalog_drops`, `trail_drop`, `items`. Mengen und Häufigkeit stehen meist nicht im Client, unsere Werte als geraten vermerken.
 - Der Kampf gibt Beute heute direkt in die Tasche (`Items.Drop`). Fenster und Verteilung in der Gruppe: Module `drop` und `team` (Nachrichten 111 und 181), erst nach B1.
 - **Fertig, wenn** ein besiegter Gegner am Client passende Beute gibt. Das hat dort noch nie jemand gesehen.
+- Was fällt, steht als Daten in Tabellen, nicht im Code.
 
 ### A5 Berufe: Herstellen, Kochen, Sammeln (Sonnet, mittel)
 
@@ -242,6 +244,7 @@ Aufbau in `AGENTS.md`, Stand und Lücken in `STAND.md`, Anmeldung in `PROTOKOLL.
 - Fähigkeiten lernen: 273 aktiv, 523 passiv, 35 Auswahl. Tabellen `skill_upgrade` (596), `skill_choice` (104), `passive_skill` (2007). Leiste umlegen: Modul `shortcuts`, Eigenschaft 430.
 - Lesbar im Client: `combat/compute_result_system`, `combat/buff/<Nr>`, `combat/skill/<Nr>`, `combat/recovery`. Wie Attribute zu Werten werden, steht dort nicht.
 - Der Buff aus „Gravitational Pull“ ist ein gutes Beispiel für Wirkungen aus Skripten.
+- Einfaches Monsterverhalten als Daten in Tabellen, nicht im Code.
 
 ### C4 Dungeons (Opus, groß)
 
@@ -249,11 +252,13 @@ Aufbau in `AGENTS.md`, Stand und Lücken in `STAND.md`, Anmeldung in `PROTOKOLL.
 - Zuerst Instanzen: eine Karte mehrfach, getrennt nach Gruppe. Heute kennt der Server nur Kartennummern, in `World`, `Game.OnMap`, `Fight` und `Travel` muss daraus Karte plus Ausgabe werden. `scene_uid` in Nachricht 772 ist dafür da (Vermutung).
 - Danach Eintritt über `EntranceToDungeonsNew` und Modul `queue`, Rücksetzen, Verlassen, Tod im Dungeon.
 - **Fertig, wenn** zwei Gruppen im selben Dungeon sind und sich nicht sehen.
+- Jede Gruppe bekommt ihre eigene Kopie der Karte.
 
 ### C5 Bosse (Opus für die ersten zwei, danach Sonnet, groß)
 
 - Die Abläufe der Bosse lagen auf dem Server. Im Client liegen Namen, Beschreibungen (`catalog_boss_list`, `catalog_skill_list`), Fähigkeiten und Warnungen (`CombatEventMonitor`). Die Abläufe müssen wir nachbauen, sie werden nicht originalgetreu.
 - Eine Beschreibung in Daten (Phasen bei Lebensprozent, Fähigkeiten, Abstände), zwei Bosse als Vorlage. Weltbosse stehen in `world_boss` (29) mit Karte und Koordinaten und eignen sich als erste.
+- Auch das Verhalten einfacher Gegner gehört in diese Daten, nicht in den Code.
 
 ### C6 PvP (Opus, mittel)
 
@@ -340,11 +345,21 @@ Verwalterbefehl zum Vergeben, Verdienstregeln, Kauf prüfen (Regel 10: Preis, Gu
 
 Vorbilder sind `server/Bot.cs` und `server/SelfTest.Sight.cs` (50 Verbindungen). Messen: Antwortzeiten, Speicher, Schreiblast der Datenbank, viele Spieler an einem Ort.
 
+Dazu gehören zwei Ideen (aus TrinityCore nur das Konzept, kein Code):
+
+- Die Welt in ein Raster teilen, damit die Sichtweite bei vielen Spielern schnell bleibt. `Game.Sight.cs` führt schon Zellen je Karte, zuerst messen, was fehlt.
+- Karten unabhängig voneinander parallel berechnen.
+
 ### Sackgassen zum Shop
 
 - Keine Warenliste und keine Preise im Client suchen.
 - Eine fehlende Herkunft in `item_source` kennzeichnet keine Shopware. Von 700 Kleidungssets haben nur 10 eine Herkunft. Bei Reittieren ist es nur ein Hinweis.
 - `exterior_config` ist keine Tabelle. Die Tabellen heißen `exteriors`, `collection`, `collection_item_source`, `exterior_chip_sheets`, `exterior_random_box`, `ride_action`.
+
+## Weitere Vorgaben
+
+- **Admin-Befehle:** Rechte je Rolle fein abstufen (heute nur Verwalter oder nicht, `Game.Commands.cs`).
+- **Datenbank:** Schema mit Versionen und automatischer Aktualisierung, läuft in der SQLite-Aufgabe mit (D0).
 
 ## T Tests im Spiel (Sonnet, klein, immer nur einer)
 
