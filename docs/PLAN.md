@@ -345,10 +345,7 @@ Verwalterbefehl zum Vergeben, Verdienstregeln, Kauf prüfen (Regel 10: Preis, Gu
 
 Vorbilder sind `server/Bot.cs` und `server/SelfTest.Sight.cs` (50 Verbindungen). Messen: Antwortzeiten, Speicher, Schreiblast der Datenbank, viele Spieler an einem Ort.
 
-Dazu gehören zwei Ideen (aus TrinityCore nur das Konzept, kein Code):
-
-- Die Welt in ein Raster teilen, damit die Sichtweite bei vielen Spielern schnell bleibt. `Game.Sight.cs` führt schon Zellen je Karte, zuerst messen, was fehlt.
-- Karten unabhängig voneinander parallel berechnen.
+Zuerst messen, dann umbauen. Kandidaten, die beim Lesen aufgefallen sind (nicht gemessen), stehen unter „Konzepte aus TrinityCore“, Zeilen Raster und Parallel.
 
 ### Sackgassen zum Shop
 
@@ -358,8 +355,30 @@ Dazu gehören zwei Ideen (aus TrinityCore nur das Konzept, kein Code):
 
 ## Weitere Vorgaben
 
-- **Admin-Befehle:** Rechte je Rolle fein abstufen (heute nur Verwalter oder nicht, `Game.Commands.cs`).
+- **Admin-Befehle:** ein paar Ränge (etwa Spieler, Helfer, Spielleiter, Verwalter), jeder Befehl nennt seinen Mindestrang (heute nur Verwalter oder nicht, `Game.Commands.cs`, `Accounts.cs`).
 - **Datenbank:** Schema mit Versionen und automatischer Aktualisierung, läuft in der SQLite-Aufgabe mit (D0).
+
+## Konzepte aus TrinityCore
+
+Am 25.12.2026 gezielt im Code gelesen (Stand `9ad22a3`, nichts gebaut oder ausgeführt). TrinityCore steht unter GPL: **nur Ideen, keinen Code und
+keine Datenbankinhalte kopieren.** King will nur das Gute übernehmen und, wo es etwas Moderneres gibt, das Modernere.
+
+| Thema | Dort | Bei uns | Urteil |
+|---|---|---|---|
+| Raster | `Grids/`: Gitter von 533 m mit 8×8 Zellen, nur Gebiete um Spieler sind aktiv. Sichtbarkeit wird gesammelt in Abständen geprüft, nicht bei jedem Schritt (`Map::ProcessRelocationNotifies`) | Spieler haben schon Zellen (`Game.Sight.cs`). NPCs und Gegner gehen kartenweit an jeden, `Fight.Reached` durchsucht bei jedem Treffer die Gegner aller Karten | **Moderner:** kein zweites Gitter. Gegner je Karte ablegen, dann nach Messung NPCs in dieselben Zellen. Laden und Entladen von Gebieten weglassen, unsere Daten passen in den Speicher |
+| Parallel | `MapUpdater`: Threadpool, eine Aufgabe je Karte, danach warten alle aufeinander. Vorgabe ist 1 Thread. Jede Nachricht ist als thread-sicher eingestuft oder nicht | Verbindungen laufen schon auf mehreren Kernen, aber `Game._world`, `Fight._lock` und `Game._lock` gelten für alle Karten | **Moderner, nur bei Bedarf:** Sperren je Karte oder eine Nachrichtenschlange je Karte (`Channel`), kein eigener Threadpool mit gemeinsamem Takt. Hilft nicht, wenn alle am selben Ort stehen |
+| Datenbankversionen | `Updater/`: SQL-Dateien, eine Tabelle merkt sich Name und Prüfsumme | SQLite in Arbeit (D0) | **Moderner:** `PRAGMA user_version` und nummerierte Schritte im Server, jeder in einer Transaktion, vorher die Datei sichern. Prüfsummen weglassen |
+| Welt und Spieler getrennt | Eigene Datenbanken für Konten, Charaktere, Welt | `data/content` wird aus dem Client erzeugt, Charaktere liegen getrennt | **Übernehmen, schon fast da:** Welt bleibt erzeugte Dateien, in SQLite nur Spielerdaten. Eigene Werte (Beute, Bosse) in eigene Dateien, die ein neues `Content.Version` nicht überschreibt |
+| Beute | `Loot/LootMgr`: Zeilen mit Chance, Gruppe (höchstens eines daraus), Menge von bis, Verweis auf gemeinsame Listen, nur mit Quest, Raten je Güte | 30 % auf genau einen Gegenstand (`Items.Drop`) | **Übernehmen** (A4), als JSON mit Feldnamen, nur Nummern |
+| Bedingungen | `Conditions/`: ein Format für Beute, Dialoge und mehr | Je Stelle eigene Prüfung | **Klein übernehmen:** wenige Arten (Quest läuft, Stufe, Klasse), erst wenn die zweite Stelle sie braucht |
+| Monsterverhalten | `SmartAI`: Zeilen aus Ereignis, Aktion, Ziel und Phase | Alle Gegner gleich (`Fight.Act`) | **Moderner** (C3, C5): wenige Ereignisse (Kampfbeginn, Leben unter x %, alle x Sekunden) und Aktionen (Fähigkeit, Helfer rufen, Text), lesbares JSON statt nummerierter Parameterspalten. Schwere Bosse dürfen C# sein |
+| Standorte | Spawnpunkte mit Wiederkehrzeit, Gruppen und Zufallsauswahl | Geraten, feste Zeit | **Übernehmen** (A3): Wiederkehrzeit je Punkt. Gruppen und Zufall erst für seltene Gegner |
+| Instanzen | Karte plus Kopienummer (`MapManager::CreateMap`), Fortschritt getrennt davon (`InstanceLockMgr`) | Nur Kartennummern | **Übernehmen** (C4): erst Karte plus Kopie, leere Kopien wegräumen. Sperrzeiten und gespeicherten Fortschritt erst für Raids |
+| Rechte | `Accounts/RBAC`: Rollen, einzelne Rechte, verbieten und erlauben, je Realm | Verwalter oder nicht | **Weglassen**, stattdessen Ränge (siehe oben). RBAC lohnt erst mit einem größeren Team |
+| Grenzen je Nachricht | `WorldSession::DosProtection`: Höchstzahl je Nachricht und Sekunde, dann protokollieren, trennen oder sperren | Grenzen für Datenmenge, Chat und Fähigkeiten | **Klein übernehmen:** eine Tabelle für teure Nachrichten, sobald es welche gibt (Post, Auktion), erst nur protokollieren |
+
+Passt nicht: Klassenbaum der Spielobjekte, Aktualisierungsfelder und Nachrichten (alles WoW), MySQL, DBC-Dateien, Wegfindung aus eigenen Kartendaten
+und das C++-Skriptsystem.
 
 ## T Tests im Spiel (Sonnet, klein, immer nur einer)
 
