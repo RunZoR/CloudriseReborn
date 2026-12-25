@@ -77,6 +77,9 @@ static class World
         (resources ?? new(vocation, false)).Add(p);
         p.Add(1325, 100);                                  // prop_move_speed in percent: the client code compares it with 100, buffs reset it to 100
         if (team != 0) p.Add(102, team);                   // prop_sys_team_id. Without it the client drops its group on every new map
+        // prop_switch_jump, _dodge, _double_jump, _triple_jump: the client refuses a movement skill while its switch is not above 0.
+        // Last in the block: if the client refused one of them, nothing else would be lost.
+        if (self) for (int move = 975; move <= 978; move++) p.Add(move, 1);
 
         return Frame(pid, 1, 0, p);
     }

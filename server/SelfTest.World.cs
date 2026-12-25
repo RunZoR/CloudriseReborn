@@ -108,6 +108,15 @@ static partial class SelfTest
         await b.Send(8, turn);
         await Step(500);
         Expect(BinaryPrimitives.ReadInt64LittleEndian((await FromA()).AsSpan(55)) == -45 && a.LastType == 14, "Drehen im Stand");
+        var newcomer = Bag.From(null, 3);
+        var entered = World.Enter(1, new LuaTable(), new Place(3, 0, 0, 0, 0), World.Outfit.From(newcomer), newcomer);
+        var shown = World.Enter(1, new LuaTable(), new Place(3, 0, 0, 0, 0), World.Outfit.From(newcomer));
+        foreach (int gate in new[] { 975, 976, 977, 978 })
+        {
+            byte[] on = [(byte)gate, (byte)(gate >> 8 | 0x30), 1];
+            Expect(entered.AsSpan().IndexOf(on) >= 0 && shown.AsSpan().IndexOf(on) < 0, $"Schalter {gate} für die eigene Figur an");
+        }
+        Expect(Combat.IsShared(1000012) && Combat.Knows(3, 1043012), "Doppelsprung für alle, Ausweichen je Klasse");
         var jump = new byte[233];
         BinaryPrimitives.WriteInt32LittleEndian(jump.AsSpan(165), 1000011);
         await b.Send(9, jump);

@@ -117,6 +117,7 @@ verwirft der Client die Bewegung ohne Meldung. Danach kommt der eigene Teil, und
 - 14 (zu einer Position): i64 x, y, z, Blickrichtung, i16 Tempo, i16 unbekannt, u16 Schalter, u8 Art (1 mit Wegsuche), i32 Wegnummer (-1 keine), u8 unbekannt.
   Bestätigt mit Tempo 500 (Laufen, Einheiten je Sekunde), Schalter 0x20, Wegnummer -1 und Zielpunkt einen Schritt voraus.
   Im Selbsttest kommt auch das Drehen im Stand mit gleicher Start- und Zielposition und neuer Blickrichtung an. Beim Sprung wird die Fähigkeit 1000011 über Typ 15 weitergegeben. Typ 14 übernimmt die Höhe aus Nachricht 97 ohne Vorausberechnung. Ob das die Animationen auslöst, ist am Client offen.
+  Bewegungsfähigkeiten: Der Client verweigert sie still, solange der passende Schalter nicht über 0 steht: `prop_switch_jump` (975), `_dodge` (976), `_double_jump` (977), `_triple_jump` (978), gelesen aus `combat/combat_require`. Welche Fähigkeit je Klasse gemeint ist, steht in seiner Tabelle `vocation_dodge_templ` (Sprung 1000011, Doppelsprung 1000012, Dreifachsprung 1000018, Ausweichen je Klasse).
   Schalter 4 schaltet die Wegsuche ein, 0x20 überspringt eine Prüfung. 0x80 und 0x400 hängen weitere Werte an.
 - 17 (Halt): u8 Art
 - 13 (Richtung): u8 Richtung, dann fünf i16: Blickrichtung, Abweichung, Neigung und Tempo-Anteile. Die Reihenfolge der letzten drei ist nicht gesichert.
