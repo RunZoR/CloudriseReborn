@@ -23,7 +23,7 @@ Funktionen, auch Housing. Der Projektinhaber schreibt Deutsch, Antworten bitte a
 
 | Pfad | Inhalt |
 |---|---|
-| `server/` | Der Server, C# / .NET 10, ohne Fremdpakete |
+| `server/` | Der Server, C# / .NET 10. Einziges Fremdpaket ist SQLite (`Microsoft.Data.Sqlite.Core` mit `SQLitePCLRaw`) |
 | `start.cmd`, `start.ps1` | Baut und startet Server und Spiel, findet den Spielordner |
 | `launcher.cmd`, `launcher.ps1`, `launcher.xaml` | Startfenster. Ruft `start.ps1 -Fenster` auf, Prüfung mit `launcher.ps1 -Selbsttest` (braucht `-STA`) |
 | `start-client.ps1` | Startet nur den Client gegen den lokalen Server |
@@ -35,6 +35,7 @@ Funktionen, auch Housing. Der Projektinhaber schreibt Deutsch, Antworten bitte a
 | `docs/PROTOKOLL.md` | Alles Bekannte über Nachrichten und Datenformate |
 | `docs/COMMANDS.md` | Die Verwalterbefehle im Chat (englisch), gehört zu `server/Game.Commands.cs` |
 | `docs/HOSTING.md`, `docs/HOSTING.de.md` | Anleitung für einen Server im Internet, Windows und Linux. Immer beide Sprachen ändern |
+| `docs/DATABASE.md` | Die Datenbank der Spieler: Tabellen, sicher ändern, Sicherungen (englisch und deutsch) |
 | `docs/WERKZEUGE.md` | Wie man Skripte und Tabellen des Clients liest |
 | `CHANGELOG.md` | Was sich wann geändert hat |
 | `discord/`, `.github/workflows/discord-changelog.yml` | Richtet den Discord-Server ein und postet neue Changelog-Einträge dorthin |
@@ -43,7 +44,7 @@ Funktionen, auch Housing. Der Projektinhaber schreibt Deutsch, Antworten bitte a
 | `data/` | Charaktere, `server.log`, erzeugte Spieldaten (`content/`), gefundener Spielordner. Nicht im Git |
 
 Aufbau von `server/`: `Program` (Start, ohne Schalter nur 127.0.0.1), `Connection` (Verschlüsselung, Kompression,
-Rahmen), `Config` (Einstellungen), `Accounts` (Konten, Tickets), `LoginServer` (Anmeldung über TLS), `Limits` (Mengen je Zeit und Adresse), `SafeFile` (absturzsicher speichern), `Game.Rules` (was der Server dem Client nicht glaubt), `Crypto`, `Oodle`, `Pickle` (Datenformat), `Game` (Verteilung der Nachrichten, Speichern; je Thema eine Datei `Game.<Thema>.cs`),
+Rahmen), `Config` (Einstellungen), `Accounts` (Konten, Tickets), `LoginServer` (Anmeldung über TLS), `Limits` (Mengen je Zeit und Adresse), `Storage` (was das Spiel vom Speicher braucht), `Database` (dasselbe mit SQLite), `OldSaves` (übernimmt die Dateien von früher), `SafeFile` (absturzsichere Dateien, Sicherungen), `Game.Rules` (was der Server dem Client nicht glaubt), `Crypto`, `Oodle`, `Pickle` (Datenformat), `Game` (Verteilung der Nachrichten, Speichern; je Thema eine Datei `Game.<Thema>.cs`),
 `World` (Eintritt in die Welt, Eigenschaften, Bewegung), `Bot` (Testspieler ohne Fenster), `ClientFolder` (Spielordner finden), `ClientTables` (Archiv und Tabellen des
 Clients lesen), `Lzma`, `Ground` (begehbare Punkte einer Karte), `Content` (Spieldaten daraus erzeugen), `Travel` (Karten und Reisepunkte), `Quests`, `Combat` (Fähigkeiten und Ausrüstung aus den Daten), `Cooldowns` (Abklingzeiten), `Resources` (Qi und Klassenpunkte), `Buffs` (Wirkungen auf Zeit), `Fight` (Treffer, Tod und Verhalten der Gegner), `Items` (Tasche, Ausrüstung, Geld, Belohnungen), `Equips` (Werte der Ausrüstung, Attribute), `Levels` (Erfahrung und Stufen), `Shops` (Läden), `Teams` (Gruppen), `Trades` (Handel), `SelfTest` (Ablauf; die Schritte je Thema in `SelfTest.<Thema>.cs`).
 
@@ -70,7 +71,8 @@ Läuft der Server gerade, ist die EXE gesperrt. Zum Testen daneben in einen ande
 4. **Danach die Dokumente mitpflegen:** `CHANGELOG.md` immer, `docs/STAND.md` und `docs/PROTOKOLL.md`, wenn
    sich Wissen oder Stand geändert haben.
 5. **`data/` nicht löschen.** Dort liegen die Charaktere. Vor Änderungen am Speicherformat sichern.
-   Alte Speicherstände müssen lesbar bleiben (siehe `Place.From`, `Quests.State.From`).
+   Alte Speicherstände müssen lesbar bleiben (siehe `Place.From`, `Quests.State.From`, `OldSaves`).
+   Tabellen ändert nur ein neuer Schritt am Ende von `Database.Steps`. In `players.db` gehören nur Daten der Spieler, keine Weltdaten.
 6. **Daten statt Einzelcode:** Inhalte erzeugt `server/Content.cs` beim ersten Start aus den Tabellen des installierten
    Clients nach `data/content`. Nicht von Hand in den Code schreiben. Ändert sich der Export, dort `Version` erhöhen.
 7. **Vorgabe bleibt 127.0.0.1**, dort ohne Passwörter. LAN nur auf ausdrücklichen Start mit `-Lan`, und dann
@@ -82,7 +84,7 @@ Läuft der Server gerade, ist die EXE gesperrt. Zum Testen daneben in einen ande
 
 10. **Dem Client nichts glauben.** Neue Nachrichten prüfen Werte, Entfernung (`CanTalk`) und Besitz auf dem Server. Eine Regel, die auch
    den echten Client treffen könnte, läuft über `Allowed`: Verwalter dürfen trotzdem, und im Protokoll steht „Regel: …“.
-   Neue Dateien nur mit `SafeFile` schreiben.
+   Neue Dateien nur mit `SafeFile` schreiben, Daten der Spieler über `IStorage`.
 
 ## Changelog geht nach Discord
 

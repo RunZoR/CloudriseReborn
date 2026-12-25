@@ -146,6 +146,7 @@ Im Spiel zeigt `!help` die Befehle für Verwalter, darunter `!kick`, `!ban` und 
 Server beenden, den **ganzen Ordner `data`** an einen sicheren Ort kopieren, wieder starten. Darin liegen Konten, Charaktere, Einstellungen und der Schlüssel zum
 Fingerabdruck. Geht der Schlüssel (`login-certificate.pfx`) verloren, brauchen alle Mitspieler den neuen Fingerabdruck. Stiehlt ihn jemand, kann er sich als dein Server ausgeben.
 Sicherungen nicht weitergeben.
+Der Server macht auch selbst Kopien der Datenbank, siehe [DATABASE.md](DATABASE.md#sicherungen), aber sie liegen auf derselben Platte.
 
 ```bash
 sudo systemctl stop cloudrise

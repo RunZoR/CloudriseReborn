@@ -89,7 +89,7 @@ Das Werkzeug findet nur Module, die ihre Nachrichten auf die üblichen Arten anm
 | Nachricht annehmen und beantworten | Eigene Methode je Thema, die `Game.Handle` fragt. Einfachstes Beispiel: `server/Game.Shops.cs` (29, 158, 287) mit `server/Shops.cs` |
 | Geld oder Gegenstände ändern | `Bag` in `server/Items.cs`, danach immer `ItemNews` aufrufen. Das meldet, zeigt und speichert |
 | Eigenschaft an alle in Sichtweite schicken | `World.Worn` samt Schleife in `Game.ItemNews` |
-| Dauerhaft speichern | `Game.Store` mit eigenem Schlüssel im Charakter. Alte Stände ohne den Schlüssel müssen lesbar bleiben |
+| Dauerhaft speichern | `Game.Store` mit einem Teil aus `IStorage`. Tabellen und Spalten in `server/Database.cs`, dort einen neuen Schritt an `Steps` anhängen, nie einen alten ändern |
 | Daten aus Tabellen erzeugen | `server/Content.cs`: Tabelle mit Tiefe in `Depths`, eigene `Write…`-Methode, Zeile in `Export`, `Version` erhöhen |
 | Etwas mit Zeit | `server/Cooldowns.cs`, `server/Buffs.cs` |
 | Zwei Spieler im Test | Schritt mit `FromA()` in `server/SelfTest.World.cs` |
@@ -118,7 +118,7 @@ So kommt eine neue Aufgabe in den Code, ohne den anderen Spuren in die Quere zu 
   Dazu eine Zeile in `Game.Handle`. Für Rahmen, die keine Skriptnachrichten sind, ebenso in `Game.HandleNative` (Vorbild `Game.Fight.cs`).
   Trifft die Bedingung hinter einem `case` nicht zu, wird das nächste Thema gefragt, am Ende steht „wird noch nicht beantwortet“ im Protokoll.
 - **Zustand je Spieler:** ein Objekt je Thema in `Connection`, keine einzelnen Felder.
-- **Speichern:** neuen Schlüssel auch in `ServerKeys` in `Game.cs` eintragen, sonst geht er an den Client.
+- **Speichern:** neuen Teil des Charakters auch in `IStorage.Parts` (`server/Storage.cs`) eintragen, sonst geht er an den Client. Dazu eigene Spalten oder Tabellen in `server/Database.cs`.
 - **Selbsttest:** eigene Datei `server/SelfTest.<Thema>.cs` und eine Zeile in `SelfTest.Run`. Alle Schritte teilen sich eine Verbindung und laufen nacheinander,
   zusammen höchstens 60 Sekunden (heute etwa 15).
 - **Spieldaten:** in `server/Content.cs` eine Methode je Ausgabedatei (`WriteItems` …), eine Zeile in `Export` und eine eigene Zeile in `Depths`.
@@ -273,9 +273,10 @@ Bezahldienste.** Namen, Preise oder Bilder aus dem Client kommen nie ins Reposit
 
 Stand der Funde: am 25.12.2026 aus Skripten und Tabellen gelesen, **nichts davon am Client ausprobiert**. „Vermutung“ heißt: beim Bauen zuerst prüfen.
 
-### D0 SQLite als Speicher: in Arbeit
+### D0 SQLite als Speicher: erledigt am 25.12.2026
 
-Läuft in einer eigenen Sitzung (Zweig `aufgabe/sqlite`). **Voraussetzung für S1:** Erst beginnen, wenn SQLite auf `main` ist, Guthaben und Käufe gehören dorthin.
+Charaktere und Konten stehen in `data/players.db`, Beschreibung in `docs/DATABASE.md`. Guthaben und Käufe aus S1 gehören als neuer Schritt in `Database.Steps`. Was zwei Dinge zugleich ändert
+(Geld weg, Ware da), kommt in einen Teil oder in `Together()`. **Weltdaten** (Quests, NPCs, Beute, Waren) kommen nicht in diese Datei, sondern später in eine eigene.
 
 ### S1 Shopfenster mit Waren, Guthaben und Kleidung (Opus, groß)
 
@@ -345,10 +346,7 @@ Verwalterbefehl zum Vergeben, Verdienstregeln, Kauf prüfen (Regel 10: Preis, Gu
 
 Vorbilder sind `server/Bot.cs` und `server/SelfTest.Sight.cs` (50 Verbindungen). Messen: Antwortzeiten, Speicher, Schreiblast der Datenbank, viele Spieler an einem Ort.
 
-Dazu gehören zwei Ideen (aus TrinityCore nur das Konzept, kein Code):
-
-- Die Welt in ein Raster teilen, damit die Sichtweite bei vielen Spielern schnell bleibt. `Game.Sight.cs` führt schon Zellen je Karte, zuerst messen, was fehlt.
-- Karten unabhängig voneinander parallel berechnen.
+Zuerst messen, dann umbauen. Kandidaten, die beim Lesen aufgefallen sind (nicht gemessen), stehen unter „Konzepte aus TrinityCore“, Zeilen Raster und Parallel.
 
 ### Sackgassen zum Shop
 
@@ -358,8 +356,30 @@ Dazu gehören zwei Ideen (aus TrinityCore nur das Konzept, kein Code):
 
 ## Weitere Vorgaben
 
-- **Admin-Befehle:** Rechte je Rolle fein abstufen (heute nur Verwalter oder nicht, `Game.Commands.cs`).
-- **Datenbank:** Schema mit Versionen und automatischer Aktualisierung, läuft in der SQLite-Aufgabe mit (D0).
+- **Admin-Befehle:** ein paar Ränge (etwa Spieler, Helfer, Spielleiter, Verwalter), jeder Befehl nennt seinen Mindestrang (heute nur Verwalter oder nicht, `Game.Commands.cs`, `Accounts.cs`).
+- **Datenbank:** Schema mit Versionen und automatischer Aktualisierung, erledigt mit D0 (`Database.Steps`).
+
+## Konzepte aus TrinityCore
+
+Am 25.12.2026 gezielt im Code gelesen (Stand `9ad22a3`, nichts gebaut oder ausgeführt). TrinityCore steht unter GPL: **nur Ideen, keinen Code und
+keine Datenbankinhalte kopieren.** King will nur das Gute übernehmen und, wo es etwas Moderneres gibt, das Modernere.
+
+| Thema | Dort | Bei uns | Urteil |
+|---|---|---|---|
+| Raster | `Grids/`: Gitter von 533 m mit 8×8 Zellen, nur Gebiete um Spieler sind aktiv. Sichtbarkeit wird gesammelt in Abständen geprüft, nicht bei jedem Schritt (`Map::ProcessRelocationNotifies`) | Spieler haben schon Zellen (`Game.Sight.cs`). NPCs und Gegner gehen kartenweit an jeden, `Fight.Reached` durchsucht bei jedem Treffer die Gegner aller Karten | **Moderner:** kein zweites Gitter. Gegner je Karte ablegen, dann nach Messung NPCs in dieselben Zellen. Laden und Entladen von Gebieten weglassen, unsere Daten passen in den Speicher |
+| Parallel | `MapUpdater`: Threadpool, eine Aufgabe je Karte, danach warten alle aufeinander. Vorgabe ist 1 Thread. Jede Nachricht ist als thread-sicher eingestuft oder nicht | Verbindungen laufen schon auf mehreren Kernen, aber `Game._world`, `Fight._lock` und `Game._lock` gelten für alle Karten | **Moderner, nur bei Bedarf:** Sperren je Karte oder eine Nachrichtenschlange je Karte (`Channel`), kein eigener Threadpool mit gemeinsamem Takt. Hilft nicht, wenn alle am selben Ort stehen |
+| Datenbankversionen | `Updater/`: SQL-Dateien, eine Tabelle merkt sich Name und Prüfsumme | SQLite in Arbeit (D0) | **Moderner:** `PRAGMA user_version` und nummerierte Schritte im Server, jeder in einer Transaktion, vorher die Datei sichern. Prüfsummen weglassen |
+| Welt und Spieler getrennt | Eigene Datenbanken für Konten, Charaktere, Welt | `data/content` wird aus dem Client erzeugt, Charaktere liegen getrennt | **Übernehmen, schon fast da:** Welt bleibt erzeugte Dateien, in SQLite nur Spielerdaten. Eigene Werte (Beute, Bosse) in eigene Dateien, die ein neues `Content.Version` nicht überschreibt |
+| Beute | `Loot/LootMgr`: Zeilen mit Chance, Gruppe (höchstens eines daraus), Menge von bis, Verweis auf gemeinsame Listen, nur mit Quest, Raten je Güte | 30 % auf genau einen Gegenstand (`Items.Drop`) | **Übernehmen** (A4), als JSON mit Feldnamen, nur Nummern |
+| Bedingungen | `Conditions/`: ein Format für Beute, Dialoge und mehr | Je Stelle eigene Prüfung | **Klein übernehmen:** wenige Arten (Quest läuft, Stufe, Klasse), erst wenn die zweite Stelle sie braucht |
+| Monsterverhalten | `SmartAI`: Zeilen aus Ereignis, Aktion, Ziel und Phase | Alle Gegner gleich (`Fight.Act`) | **Moderner** (C3, C5): wenige Ereignisse (Kampfbeginn, Leben unter x %, alle x Sekunden) und Aktionen (Fähigkeit, Helfer rufen, Text), lesbares JSON statt nummerierter Parameterspalten. Schwere Bosse dürfen C# sein |
+| Standorte | Spawnpunkte mit Wiederkehrzeit, Gruppen und Zufallsauswahl | Geraten, feste Zeit | **Übernehmen** (A3): Wiederkehrzeit je Punkt. Gruppen und Zufall erst für seltene Gegner |
+| Instanzen | Karte plus Kopienummer (`MapManager::CreateMap`), Fortschritt getrennt davon (`InstanceLockMgr`) | Nur Kartennummern | **Übernehmen** (C4): erst Karte plus Kopie, leere Kopien wegräumen. Sperrzeiten und gespeicherten Fortschritt erst für Raids |
+| Rechte | `Accounts/RBAC`: Rollen, einzelne Rechte, verbieten und erlauben, je Realm | Verwalter oder nicht | **Weglassen**, stattdessen Ränge (siehe oben). RBAC lohnt erst mit einem größeren Team |
+| Grenzen je Nachricht | `WorldSession::DosProtection`: Höchstzahl je Nachricht und Sekunde, dann protokollieren, trennen oder sperren | Grenzen für Datenmenge, Chat und Fähigkeiten, teure Nachrichten werden gebremst (`IsHeavy` in `Game.cs`) | **Schon da:** neue teure Nachrichten (Post, Auktion) dort eintragen |
+
+Passt nicht: Klassenbaum der Spielobjekte, Aktualisierungsfelder und Nachrichten (alles WoW), MySQL, DBC-Dateien, Wegfindung aus eigenen Kartendaten
+und das C++-Skriptsystem.
 
 ## T Tests im Spiel (Sonnet, klein, immer nur einer)
 

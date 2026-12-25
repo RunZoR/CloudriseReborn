@@ -1,6 +1,6 @@
 namespace CloudriseReborn;
 
-/// <summary>Login, the characters of an account and the files they are kept in.</summary>
+/// <summary>Login, the characters of an account and what a new one begins with.</summary>
 sealed partial class Game
 {
     async Task<bool> CharacterMessage(Connection c, int msg, object?[] a, CancellationToken stop)
@@ -27,8 +27,7 @@ sealed partial class Game
                     var list = Load(c.Account);
                     if (a.FirstOrDefault() is long gone && !_holders.ContainsKey(gone) && list.Find(x => Pid(x) == gone) is { } actor)
                     {
-                        list.Remove(actor);
-                        Save(c.Account, list);
+                        _store.Delete(gone);
                         if (actor["prop_base_name"] is string name) CountName(name, -1);
                         deleted = true;
                     }
@@ -84,7 +83,7 @@ sealed partial class Game
     Task SendActors(Connection c, CancellationToken stop)
     {
         var list = Load(c.Account);
-        foreach (var x in list) x.Hash.RemoveAll(kv => ServerKeys.Contains(kv.Key));
+        foreach (var x in list) x.Hash.RemoveAll(kv => IStorage.Parts.Contains(kv.Key));
         return c.Send(stop, 228, list.LastOrDefault()?["pid"], new LuaTable(list.ToArray<object?>()), new LuaTable().Set("billing_gap", new LuaTable()));
     }
 
@@ -97,7 +96,7 @@ sealed partial class Game
         }
         var actor = new LuaTable();
         actor.Set("prop_base_name", name.Trim());
-        foreach (var (k, v) in wish.Hash) if (k is not ("pid" or "slot" or "prop_base_name") && !ServerKeys.Contains(k)) actor.Set(k, v);
+        foreach (var (k, v) in wish.Hash) if (k is string and not ("pid" or "slot" or "prop_base_name") && !IStorage.Parts.Contains(k)) actor.Set(k, v);
         try { Pickle.PackUpTo(MostActorData, actor); }
         catch (InvalidDataException) { c.Log("Erstellung mit zu vielen Daten abgelehnt"); return; }
         lock (_lock)
@@ -107,8 +106,9 @@ sealed partial class Game
                 var list = Load(c.Account);
                 if (list.Count >= MostActors) { c.Log("Erstellung abgelehnt: zu viele Charaktere"); return; }
                 actor.Set("pid", NextPid()).Set("slot", (long)list.Count + 1);
-                list.Add(actor);
-                Save(c.Account, list);
+                var saved = new LuaTable();
+                saved.Hash.AddRange(actor.Hash);
+                _store.Add(c.Account, Complete(saved));
                 CountName(name, 1);
             }
         }
@@ -126,63 +126,29 @@ sealed partial class Game
         if (count > 0) _names[key] = count; else _names.Remove(key);
     }
 
-    IEnumerable<string> Files() => Directory.Exists(dataDir)
-        ? Directory.GetFiles(dataDir, "actors_*.bin").Union(Directory.GetFiles(dataDir, "actors_*.bin.bak").Select(f => f[..^4]))
-        : [];
     const int MostActors = 20, MostActorData = 0x10000;
-    static List<LuaTable> Read(string file) => SafeFile.Read(file, raw => ((LuaTable)Pickle.Unpack(raw)[0]!).Array.Cast<LuaTable>().ToList()) ?? [];
     static long Pid(LuaTable actor) => actor["pid"] is long p ? p : 0;
-    long _lastPid = 1000; // under _lock, see UniqueIds
-    long NextPid() => ++_lastPid;
+    long _lastPid; // under _lock. The id of a character is also its id in the world
+    long NextPid() => _lastPid = Math.Max(_lastPid, _store.LastId()) + 1; // somebody may have added one in the database
 
-    /// <summary>The id of a character is also its id in the world. Older versions counted per account, so two accounts could share one.</summary>
-    void UniqueIds()
+    /// <summary>
+    /// Adds the parts a character does not have yet: new ones, and old ones from before there were items or levels.
+    /// So everything stands in the database from the beginning.
+    /// </summary>
+    public static LuaTable Complete(LuaTable actor)
     {
-        var seen = new HashSet<long>();
-        var all = new List<(string File, List<LuaTable> Actors)>();
-        foreach (var f in Files().OrderBy(File.GetCreationTimeUtc))
-            try { all.Add((f, Read(f))); }
-            catch (InvalidDataException e) { Program.Log("ACHTUNG: " + e.Message + ". Dieses Konto kann nicht spielen, die Datei bleibt unverändert."); }
-        _lastPid = all.SelectMany(x => x.Actors).Select(Pid).DefaultIfEmpty().Max() is var most && most > 1000 ? most : 1000;
-        foreach (var (f, list) in all)
+        int vocation = actor["prop_base_vocation"] is long v ? (int)v : 0;
+        if (actor[ItemKey] as LuaTable is not { } items || items["level"] is null)
         {
-            bool changed = false;
-            foreach (var x in list)
-            {
-                if (seen.Add(Pid(x))) continue;
-                x.Hash.RemoveAll(kv => Equals(kv.Key, "pid"));
-                long pid = NextPid();
-                x.Set("pid", pid);
-                seen.Add(pid);
-                changed = true;
-            }
-            if (!changed) continue;
-            File.Copy(f, f + ".vor-kennungen.bak", true);
-            SafeFile.Write(f, Pickle.Pack(new LuaTable(list.ToArray<object?>())));
+            var bag = Bag.From(actor[ItemKey] as LuaTable, vocation);
+            bag.CatchUp(Quests.State.From(actor[QuestKey] as LuaTable, vocation).Done.Where(Quests.All.ContainsKey).Select(id => Quests.All[id].Level));
+            actor.Hash.RemoveAll(kv => Equals(kv.Key, ItemKey));
+            actor.Set(ItemKey, bag.Save());
         }
-        foreach (var actor in all.SelectMany(x => x.Actors))
-            if (actor["prop_base_name"] is string name) CountName(name, 1);
+        if (actor[PlaceKey] is null) actor.Set(PlaceKey, Place.Birth.Save());
+        return actor;
     }
 
-    public bool HasCharacters(string account) => File.Exists(FileFor(account)) || File.Exists(FileFor(account) + ".bak");
-
-    string FileFor(string account) =>
-        Path.Combine(dataDir, "actors_" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(account)))[..16] + ".bin");
-
-    List<LuaTable> Load(string account)
-    {
-        lock (_lock)
-        {
-            var f = FileFor(account);
-            return Read(f);
-        }
-    }
-
-    void Save(string account, List<LuaTable> actors)
-    {
-        lock (_lock)
-        {
-            SafeFile.Write(FileFor(account), Pickle.Pack(new LuaTable(actors.ToArray<object?>())));
-        }
-    }
+    public bool HasCharacters(string account) => _store.HasCharacters(account);
+    List<LuaTable> Load(string account) => _store.Load(account);
 }

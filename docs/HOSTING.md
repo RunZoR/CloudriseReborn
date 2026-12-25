@@ -146,6 +146,7 @@ In the game, administrators type `!help`. It includes `!kick`, `!ban` and `!unba
 Stop the server, copy the **whole `data` folder** to a safe place, start it again. It holds accounts, characters, settings and the key behind the
 fingerprint. If the key (`login-certificate.pfx`) is lost, every player needs the new fingerprint. If someone steals it, they can pretend to be your server.
 Keep backups private.
+The server also makes copies of the database by itself, see [DATABASE.md](DATABASE.md#backups), but they are on the same disk.
 
 ```bash
 sudo systemctl stop cloudrise

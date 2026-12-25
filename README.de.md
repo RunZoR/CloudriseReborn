@@ -123,7 +123,7 @@ unverändert. Der Client legt beim Start selbst `settings\`, `ExportFace\`, `Exp
 
 Der Server lauscht nur auf `127.0.0.1`. Mit `-Lan` lässt er das eigene Netz zu und nur mit `-Internet` alle. Ports im Router nur für einen
 mit `-Internet` gestarteten Server weiterleiten. Bitte `data\` nicht weitergeben, dort liegen auch die Konten.
-Charaktere, Protokoll und die erzeugten Spieldaten liegen in `data\`. Bitte `data\content` nicht weitergeben, dort stehen Texte des Spiels.
+Charaktere, Protokoll und die erzeugten Spieldaten liegen in `data\`. Charaktere und Konten stehen in einer SQLite-Datenbank, [docs/DATABASE.md](docs/DATABASE.md#datenbank) erklärt, wie man sie ansieht und ändert. Bitte `data\content` nicht weitergeben, dort stehen Texte des Spiels.
 
 ## Mitentwickeln
 

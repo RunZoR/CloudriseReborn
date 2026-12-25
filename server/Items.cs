@@ -112,10 +112,11 @@ sealed class Bag
         if (N(t["set"]) is var set && IsSet((int)set)) bag.Worn = (int)set;
         foreach (var (i, x) in ((t["sets"] as LuaTable)?.Array ?? []).Take(Sets).Index())
             if (x is LuaTable { Array: [string name, string brief] }) bag._sets[i] = (name, brief);
+        var uids = new HashSet<long>();
         foreach (var x in (t["items"] as LuaTable)?.Array ?? [])
             if (x is LuaTable { Array: [var place, var slot, var uid, var tid, var count, var bound, .. var values] } && Items.Of((int)N(tid)) is not null)
             {
-                var i = bag._items[((int)N(place), (int)N(slot))] = new(N(uid), (int)N(tid), (int)N(count), N(bound) != 0);
+                var i = bag._items[((int)N(place), (int)N(slot))] = new(N(uid) is > 0 and var own && uids.Add(own) ? own : NextUid(), (int)N(tid), (int)N(count), N(bound) != 0);
                 static Equips.Value[] Values(object? v) => [.. ((v as LuaTable)?.Array ?? []).Select(Equips.Value.From).OfType<Equips.Value>()];
                 if (values is [var basic, var random]) (i.Basic, i.Random) = (Values(basic), Values(random));
                 else i.Drawn(); // from before equipment had values

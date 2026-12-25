@@ -70,12 +70,14 @@ static class SafeFile
     /// <summary>Copies characters and accounts to data/backup when the server starts. The newest ten copies stay.</summary>
     public static void BackUp(string data)
     {
-        string[] files = Directory.Exists(data) ? [.. Directory.GetFiles(data, "actors_*.bin"), .. Directory.GetFiles(data, Accounts.FileName)] : [];
-        if (files.Length == 0) return;
+        bool database = File.Exists(Path.Combine(data, Database.FileName)); // the files from before are in it
+        string[] files = Directory.Exists(data) ? database ? [] : [.. Directory.GetFiles(data, "actors_*.bin"), .. Directory.GetFiles(data, Accounts.OldFileName)] : [];
+        if (files.Length == 0 && !database) return;
         var all = Path.Combine(data, "backup");
         var here = Path.Combine(all, DateTime.Now.ToString(Stamp));
         Directory.CreateDirectory(here);
         foreach (var f in files) File.Copy(f, Path.Combine(here, Path.GetFileName(f)), true);
+        if (database) Database.Copy(data, Path.Combine(here, Database.FileName));
         var old = Directory.GetDirectories(all).Where(d => DateTime.TryParseExact(Path.GetFileName(d), Stamp, null, default, out _)).OrderDescending().Skip(10);
         foreach (var d in old) Directory.Delete(d, true);
     }

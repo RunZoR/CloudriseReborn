@@ -1,7 +1,9 @@
+using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Data.Sqlite;
 
 namespace CloudriseReborn;
 
@@ -11,7 +13,7 @@ namespace CloudriseReborn;
 /// </summary>
 sealed class Accounts(string dataDir)
 {
-    public const string FileName = "accounts.json";
+    public const string OldFileName = "accounts.json"; // from before there was a database
     const int Rounds = 600_000, SaltSize = 16, HashSize = 32;
     const int MostTickets = 5000, TicketsEach = 5;
     public static readonly TimeSpan TicketTime = TimeSpan.FromMinutes(3); // the game needs a while to start
@@ -27,92 +29,103 @@ sealed class Accounts(string dataDir)
     readonly Dictionary<string, Ticket> _tickets = []; // by the hash of the ticket
     readonly string _dir = Path.GetFullPath(dataDir);
 
-    /// <summary>Small and upper case count as the same name, the way it was first written stays.</summary>
+    /// <summary>Small and upper case count as the same name (NOCASE in the table), the way it was first written stays.</summary>
     static string Key(string name) => name.ToLowerInvariant();
     public static bool IsName(string name) => name.Length is >= 2 and <= 32 && name.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '_' or '-');
     public static bool IsPassword(string password) => password.Length is >= 8 and <= 128;
 
-    // Keep this file in place: deleting it would let two processes lock different files.
-    // Reads take the same lock because SafeFile.Read can restore the backup.
-    FileStream? LockFile(bool createDirectory = false)
+    bool _ready; // the file has been looked at and the old accounts are in it
+
+    /// <summary>Null if there is nothing yet and nothing shall be made. The owner can use the command line while the server runs, so nothing is kept in memory.</summary>
+    SqliteConnection? Connect(bool create)
     {
-        if (createDirectory) Directory.CreateDirectory(_dir);
-        var path = Path.Combine(_dir, "accounts.lock");
-        long start = Environment.TickCount64;
-        while (true)
-            try { return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
-            catch (DirectoryNotFoundException) when (!createDirectory) { return null; }
-            catch (IOException e) when ((e.HResult & 0xFFFF) is 11 or 32 or 33)
+        if (_ready) return Database.Open(Path.Combine(_dir, Database.FileName), false);
+        var old = Path.Combine(_dir, OldFileName);
+        bool hasOld = File.Exists(old) || File.Exists(old + ".bak");
+        if (!create && !hasOld && !Database.Exists(_dir)) return null;
+        var c = Database.Ready(_dir);
+        try
+        {
+            if (hasOld) using (var t = c.BeginTransaction())
             {
-                if (Environment.TickCount64 - start >= 5000) throw new IOException("Die Kontodatei ist belegt.", e);
-                Thread.Sleep(20);
+                if (Database.Number(c, "SELECT count(*) FROM imported_files WHERE name = @0", OldFileName) == 0)
+                {
+                    var all = SafeFile.Read(old, raw => JsonSerializer.Deserialize<Dictionary<string, Entry>>(raw) ?? throw new InvalidDataException()) ?? [];
+                    foreach (var e in all.Values) if (Get(c, e.Name) is null) Put(c, e);
+                    Database.Do(c, "INSERT INTO imported_files (name, imported_at) VALUES (@0, @1)", OldFileName, Database.Now);
+                    Program.Log($"{OldFileName}: {all.Count} Konten in die Datenbank übernommen, die Datei bleibt als Sicherung liegen");
+                }
+                t.Commit();
             }
+            _ready = true;
+            return c;
+        }
+        catch { c.Dispose(); throw; }
     }
 
-    // Read every time: the owner can set a password from the command line while the server runs.
-    Dictionary<string, Entry> Load() => SafeFile.Read(Path.Combine(_dir, FileName), raw => JsonSerializer.Deserialize<Dictionary<string, Entry>>(raw) ?? throw new InvalidDataException()) ?? [];
-
-    public void BackUp()
+    /// <summary>Another program can hold the file. Then this waits for a few seconds and gives up like for a file that is in use.</summary>
+    T Use<T>(T nothing, Func<SqliteConnection, T> what, bool create = false)
     {
-        using var access = LockFile();
-        if (access is not null) SafeFile.BackUp(_dir);
+        try
+        {
+            using var c = Connect(create);
+            return c is null ? nothing : what(c);
+        }
+        catch (SqliteException e) { throw new IOException(e.SqliteErrorCode is 5 or 6 ? "Die Datenbank ist belegt. Ist sie in einem anderen Programm mit ungespeicherten Änderungen offen?" : "Datenbank: " + e.Message, e); }
     }
 
-    public Entry? Find(string name)
+    /// <summary>What is read stays true until it is written: nobody else can write in between.</summary>
+    T Change<T>(T nothing, Func<SqliteConnection, T> what, bool create = false) => Use(nothing, c =>
     {
-        using var access = LockFile();
-        return access is null ? null : Load().GetValueOrDefault(Key(name));
-    }
+        using var t = c.BeginTransaction();
+        var result = what(c);
+        t.Commit();
+        return result;
+    }, create);
 
-    public Summary[] List()
-    {
-        using var access = LockFile();
-        if (access is null) return [];
-        return Load().Values.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(e => new Summary(e.Name, e.Admin, e.Created, e.Banned)).ToArray();
-    }
+    const string Columns = "name, password_salt, password_hash, password_rounds, role, created_at, banned";
+    static Entry From(object?[] r) => new((string)r[0]!, (string)r[1]!, (string)r[2]!, (int)(long)r[3]!, r[4] is "admin",
+        DateTime.TryParse(r[5] as string, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var t) ? t : default, r[6] is 1L);
+    static Entry? Get(SqliteConnection c, string name) => Database.Rows(c, $"SELECT {Columns} FROM accounts WHERE name = @0", name).Select(From).FirstOrDefault();
+    static void Put(SqliteConnection c, Entry e) => Database.Do(c, $"INSERT INTO accounts ({Columns}) VALUES (@0, @1, @2, @3, @4, @5, @6) ON CONFLICT (name) DO UPDATE SET "
+        + string.Join(", ", Columns.Split(", ").Skip(1).Select(x => $"{x} = excluded.{x}")),
+        e.Name, e.Salt, e.Hash, (long)e.Rounds, e.Admin ? "admin" : "player", e.Created.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture), e.Banned ? 1L : 0L);
 
-    public AdminChange SetAdmin(string name, bool admin)
+    public Entry? Find(string name) => Use(null, c => Get(c, name));
+
+    public Summary[] List() => Use([], c => Database.Rows(c, $"SELECT {Columns} FROM accounts").Select(From).OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
+        .Select(e => new Summary(e.Name, e.Admin, e.Created, e.Banned)).ToArray());
+
+    public AdminChange SetAdmin(string name, bool admin) => Change(AdminChange.NotFound, c =>
     {
-        using var access = LockFile();
-        if (access is null) return AdminChange.NotFound;
-        var all = Load();
-        var key = Key(name);
-        if (!all.TryGetValue(key, out var entry)) return AdminChange.NotFound;
+        if (Get(c, name) is not { } entry) return AdminChange.NotFound;
         if (entry.Admin == admin) return AdminChange.Unchanged;
-        if (!admin && all.Values.Count(e => e.Admin) == 1) return AdminChange.LastAdmin;
-        all[key] = entry with { Admin = admin };
-        Save(all);
+        if (!admin && Database.Number(c, "SELECT count(*) FROM accounts WHERE role = 'admin'") == 1) return AdminChange.LastAdmin;
+        Put(c, entry with { Admin = admin });
         return AdminChange.Changed;
-    }
+    });
 
     /// <summary>A banned account cannot log in any more. An administrator has to lose that role first.</summary>
-    public BanChange SetBanned(string name, bool banned)
+    public BanChange SetBanned(string name, bool banned) => Change(BanChange.NotFound, c =>
     {
-        using var access = LockFile();
-        if (access is null) return BanChange.NotFound;
-        var all = Load();
-        var key = Key(name);
-        if (!all.TryGetValue(key, out var entry)) return BanChange.NotFound;
+        if (Get(c, name) is not { } entry) return BanChange.NotFound;
         if (entry.Banned == banned) return BanChange.Unchanged;
         if (banned && entry.Admin) return BanChange.IsAdmin;
-        all[key] = entry with { Banned = banned };
-        Save(all);
+        Put(c, entry with { Banned = banned });
         return BanChange.Changed;
-    }
+    });
 
     /// <summary>For the owner of the server: creates the account or gives it a new password. An account once made administrator stays one.</summary>
     public void SetPassword(string name, string password, bool admin)
     {
         if (!IsName(name) || !IsPassword(password)) throw new ArgumentException("Kontoname oder Passwort ist nicht erlaubt");
         var (salt, hash) = Create(password);
-        using (LockFile(createDirectory: true))
+        Change(false, c =>
         {
-            var all = Load();
-            var old = all.GetValueOrDefault(Key(name));
-            all[Key(name)] = new(old?.Name ?? name, salt, hash, Rounds, admin || old is { Admin: true }, old?.Created ?? DateTime.UtcNow, !admin && old is { Banned: true });
-            Save(all);
-        }
+            var old = Get(c, name);
+            Put(c, new(old?.Name ?? name, salt, hash, Rounds, admin || old is { Admin: true }, old?.Created ?? DateTime.UtcNow, !admin && old is { Banned: true }));
+            return true;
+        }, create: true);
     }
 
     /// <summary>The owner can assign old characters to a new administrator without overwriting an existing account.</summary>
@@ -132,14 +145,13 @@ sealed class Accounts(string dataDir)
     bool AddAccount(string name, string password, bool admin, Func<string, bool>? hasCharacters = null)
     {
         var (salt, hash) = Create(password);
-        using var access = LockFile(createDirectory: true);
-        var all = Load();
-        if (hasCharacters?.Invoke(name) == true || !all.TryAdd(Key(name), new(name, salt, hash, Rounds, admin, DateTime.UtcNow))) return false;
-        Save(all);
-        return true;
+        return Change(false, c =>
+        {
+            if (hasCharacters?.Invoke(name) == true || Get(c, name) is not null) return false;
+            Put(c, new(name, salt, hash, Rounds, admin, DateTime.UtcNow));
+            return true;
+        }, create: true);
     }
-
-    void Save(Dictionary<string, Entry> all) => SafeFile.Write(Path.Combine(_dir, FileName), JsonSerializer.SerializeToUtf8Bytes(all, new JsonSerializerOptions { WriteIndented = true }));
 
     static (string Salt, string Hash) Create(string password)
     {

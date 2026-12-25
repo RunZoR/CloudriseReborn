@@ -113,7 +113,9 @@ static class Program
         }
         using var session = claim;
         OpenLog(Path.Combine(data, "server.log"));
-        new Accounts(data).BackUp();
+        try { Database.Prepare(data, true); } // before the copy, so that no damaged file becomes one
+        catch (Exception e) when (e is InvalidDataException or NotSupportedException or Microsoft.Data.Sqlite.SqliteException) { Log("ACHTUNG: " + e.Message); return 1; }
+        SafeFile.BackUp(data);
         using var stop = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
         using var ending = System.Runtime.InteropServices.PosixSignalRegistration.Create(System.Runtime.InteropServices.PosixSignal.SIGTERM, s => { s.Cancel = true; stop.Cancel(); }); // systemctl stop

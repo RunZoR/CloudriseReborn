@@ -123,7 +123,7 @@ On start, the client itself creates `settings\`, `ExportFace\`, `ExportPrefab\`,
 
 The server only listens on `127.0.0.1`. With `-Lan` it accepts your private network, and only with `-Internet` everyone. Forward ports in your router
 only for a server started with `-Internet`. Do not share `data\`, the accounts are stored there too.
-Characters, the log and the generated game data are stored in `data\`. Please do not share `data\content`, it contains game texts.
+Characters, the log and the generated game data are stored in `data\`. Characters and accounts are in an SQLite database, [docs/DATABASE.md](docs/DATABASE.md) explains how to look at it and change it. Please do not share `data\content`, it contains game texts.
 
 ## Contributing
 
