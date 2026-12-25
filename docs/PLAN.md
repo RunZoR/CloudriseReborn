@@ -400,8 +400,68 @@ Offene Prüfungen stehen in `STAND.md` unter „Gebaut, aber nur im Selbsttest g
 
 Vor jedem Test `gujianol.log` leer oder die letzte Zeile merken, danach neue Fehler vergleichen. Bekannte Meldungen stehen in `STAND.md`.
 
+## Vergessene Funktionen (Bestandsaufnahme 25.12.2026)
+
+Aus Menü, Tastenbelegung, Modulen und Nachrichten des Clients, abgeglichen mit dem Server und `server.log`. **Nur gelesen, nichts am Client probiert.**
+Größe und Modell sind Einschätzungen. Nummern sind Nachrichten vom Client, wenn nichts anderes dabeisteht.
+
+### Zwei Befunde, die viel erklären
+
+- **Laufen und Sitzen hängen an zwei Dingen:** einem Schalter (wie beim Gleiten) und, mindestens beim Sprint, dem Eintrag in den gelernten Fähigkeiten (Eigenschaft 490).
+  `combat/combat_require` nennt 979 für den Sprint (1000001, 1000002, 1000019), 981 für das Sitzen (1000003) und 982 für das langsame Fallen (1000060 bis 1000062).
+  980 ist dem Namen nach der Sprint auf dem Wasser, 984 das Fliegen. `Combat.Learned` enthält 1000001, 1000003, 1000060 und auch die Sprünge 1000011 und 1000012 nicht.
+  **Vermutung:** Geht das langsame Fallen oder der Doppelsprung nicht, zuerst diese Einträge ergänzen. Der Sprint in `control/logic_move` prüft 490 nachweislich, und nur außerhalb des Kampfs.
+- **Nachricht 467 ist ein Sammelkanal** (`RemoteInvokeToServer`: Skriptdatei, Funktionsname, Werte). Rund 280 Funktionen der Fenster laufen darüber, etwa Antworten auf Partnergesten
+  und Reitangebote, Wiederbelebungsknopf, Dungeon betreten, „im Wohnsitz festgesteckt“, Lehrstunden und Ereignisse. Der Server beantwortet 467 gar nicht.
+  Zuerst einen Verteiler bauen, der den Funktionsnamen ins Protokoll schreibt, danach einzelne Funktionen.
+
+### Liste
+
+Stand: **geht**, **teilweise**, **fehlt**, **offen** (nicht geprüft, ob der Client es allein kann). Was schon eine Aufgabe hat, steht nur mit Verweis da.
+
+| Funktion | Stand | Größe | Modell | Fundstelle |
+|---|---|---|---|---|
+| Sprint (Dauerlauf außerhalb des Kampfs) | fehlt | klein | Sonnet | Schalter 979, Eigenschaft 490, `control/logic_move` |
+| Sitzen und Meditieren (Erholung) | fehlt | klein, Erholung mittel | Sonnet | Schalter 981, Fähigkeiten 1000003/1000004, `control_skill` (`rest`) |
+| Langsames Fallen, Doppelsprung | teilweise | klein | Sonnet | siehe oben, `vocation_dodge_templ` |
+| „Festgesteckt“: sich selbst zurücksetzen | fehlt | klein | Sonnet | 352, Taste in `input_default_keys` |
+| Einstellungen merken (Oberfläche, Chatfenster, HUD) | fehlt | klein | Sonnet | 274, 422, 462, 390, Eigenschaften 388 und 389 |
+| Fähigkeitenleiste umlegen und merken | fehlt | klein | Sonnet | 109, 334, 487, Eigenschaft 430, gehört zu C3 |
+| Tutorial und Hilfen merken | fehlt | klein | Sonnet | 78, 284 (**Vermutung:** sie kommen sonst immer wieder) |
+| Gesten und Emotes (`/…` im Chat, Menü) | offen | klein bis mittel | Sonnet | `emotion_act`, `modules/emotion`, Schalter 2329/2332. Partnergesten über 467 |
+| Foto, Bildschirmfoto, Spieler und NPCs ausblenden | offen | klein | Sonnet | Tasten in `input_default_keys`, vermutlich rein im Client |
+| Wiederbelebung mit Auswahl | teilweise (nur von selbst) | klein | Sonnet | `RevivePanel`, 467 `OnPlayerClickReviveButton` |
+| Freunde, Ignorieren, Stimmung | fehlt | mittel | Sonnet | `social` (33 Nachrichten), 503, 401, 396, 375, 458 |
+| Titel | fehlt | klein bis mittel | Sonnet | `title`, 500, 184, Eigenschaften 436, 175, 176 |
+| Porträts und Visitenkarte | fehlt | klein bis mittel | Sonnet | 4, `visitingcard` 410, 332, 251, Eigenschaften 105, 394 |
+| Rangliste | fehlt | mittel | Sonnet | `ranklist`, Fenster `RankList` |
+| Erfolge | fehlt | groß | Opus | `achieve`, `achieve_list`, Eigenschaften 437 bis 440 |
+| Ruf und seine Läden | fehlt | mittel | Sonnet | `repute`, `reputation`, 141, 447 |
+| Reparieren | fehlt | klein | Sonnet | 52, siehe A6 |
+| Zerlegen, Herausziehen | fehlt | klein bis mittel | Sonnet | 437, 519, 329 |
+| Kontobank | fehlt | klein | Sonnet | 17, 421, 546, Vorbild Bank |
+| Sterne-Talente (Stufenfortschritt) | fehlt | groß | Opus | `galaxy` 408, 492, `galaxy_sheets` |
+| Meisterschaft wechseln, Kernfähigkeiten, Restseiten | fehlt | mittel | Opus | `combat` 35, 294, 535, gehört zu C3 |
+| Tägliche Aufgaben, Aktivitätskalender, Belohnungen | fehlt | groß | Sonnet nach dem 467-Verteiler | `PracticeRouteNew`, `ActivityRun`, siehe „Tägliche Quests“ |
+| Begleiter und Haustiere | fehlt | groß | Opus | `pet` (11 Nachrichten), `pets` |
+| Würfeln um Beute | fehlt | klein bis mittel | Sonnet | `drop` 160, 138, nach A4 |
+| Gruppensuche, Schlachtzug, Abstimmungen | fehlt | mittel | Sonnet | `party`, `commando`, `team_vote` über 467 |
+| Meister und Schüler | fehlt | mittel | Sonnet | `social` 83, 207, 365, `Mentoring` |
+| Angeln, Rangliste der Fische | fehlt | mittel | Sonnet | `fishing` 524, `player_fishing` |
+| Sammlung „Zehn Inseln“, Bücher, Biografien, Musik | fehlt | mittel | Sonnet | `collection`, `book`, `biography` 490/228, `Gramophone` |
+| Nachrichtenmarken in der Welt, Flaschenpost, Fingerherz | fehlt | je klein bis mittel | Sonnet | `shadow_point`, `drift_bottle`, `finger_heart` |
+| Kartenspiel, Geheimreiche, Kampf-NPCs, Erkundung, Ereignisse | fehlt | groß | später | `consolecard`, `fairyland`, `fightnpc`, `explorer`, `activities/` über 467 |
+| Reittiere, Frisuren | in Arbeit | | | S2 und eigene Aufgabe |
+| Post, Auktion, Gilden, Housing, Dungeons, Duell, Arena, Berufe | fehlt | groß | | B3, B4, B5, B6, C4, C6, A5 |
+
+### Empfohlene ersten fünf
+
+1. Sprint und Sitzen, dabei langsames Fallen und Doppelsprung mit prüfen.
+2. „Festgesteckt“ (352).
+3. Einstellungen und Fähigkeitenleiste merken.
+4. Verteiler für 467 mit Protokoll, danach Wiederbelebungsfenster und Partnergesten.
+5. Freunde- und Ignorierliste.
+
 ## Noch nicht geplant
 
-Begleiter (`pet`), Ruf (`reputation`, 73), Titel (593), Erfolge (3495), Freunde (`social`), Angeln, Kartenspiel (`consolecard`), übriges Aussehen und Ereignisse. Reittiere und der Shop stehen oben.
-Viele davon sind nach dem Muster von B2 und B3 einzeln für Sonnet geeignet. Beim Auswählen zuerst `nachrichten.js <Modul>` ansehen.
 Entscheidungen für den Projektinhaber: Lizenz, Veröffentlichung, Internetbetrieb.
