@@ -381,6 +381,10 @@ keine Datenbankinhalte kopieren.** King will nur das Gute übernehmen und, wo es
 Passt nicht: Klassenbaum der Spielobjekte, Aktualisierungsfelder und Nachrichten (alles WoW), MySQL, DBC-Dateien, Wegfindung aus eigenen Kartendaten
 und das C++-Skriptsystem.
 
+## Tägliche Quests (niedrige Priorität, klein bis mittel, Einschätzung)
+
+Offen. Knopf und Fenster für tägliche Quests, wie es sie im Spiel normalerweise gibt. Mögliche Einnahmequelle für die Shop-Währung (S1). Noch nicht untersucht.
+
 ## T Tests im Spiel (Sonnet, klein, immer nur einer)
 
 Offene Prüfungen stehen in `STAND.md` unter „Gebaut, aber nur im Selbsttest geprüft“. Wichtigste zuerst:
