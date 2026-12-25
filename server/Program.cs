@@ -97,6 +97,8 @@ static class Program
         }
         using var session = claim;
         OpenLog(Path.Combine(data, "server.log"));
+        try { Database.Prepare(data); } // before the copy, so that no damaged file becomes one
+        catch (Exception e) when (e is InvalidDataException or NotSupportedException or Microsoft.Data.Sqlite.SqliteException) { Log("ACHTUNG: " + e.Message); return 1; }
         new Accounts(data).BackUp();
         using var stop = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };

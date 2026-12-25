@@ -9,7 +9,7 @@ sealed partial class Game
 {
     const int Uid = 1, ServerId = 1;
     readonly Lock _lock = new();
-    readonly string dataDir;
+    readonly Database _store;
 
     /// <summary>Null: nobody needs a password and everybody is an administrator. Only for the own computer.</summary>
     readonly Accounts? accounts;
@@ -17,7 +17,7 @@ sealed partial class Game
 
     public Game(string dataDir, Accounts? accounts = null)
     {
-        this.dataDir = dataDir;
+        _store = new Database(dataDir);
         this.accounts = accounts;
         _fight = new(
             (map, owner, type, frame) => { lock (_world) foreach (var o in Viewers(owner, map)) o.Post(type, frame); },
@@ -62,7 +62,9 @@ sealed partial class Game
         _trades = new(pid => { lock (_world) return _online.GetValueOrDefault(pid); });
         foreach (var (map, here) in Quests.Enemies) foreach (var npc in here) _fight.Add(npc, map);
         _fight.Returned += e => { foreach (var o in OnMap(e.Map)) Present(o, e); };
-        UniqueIds();
+        OldSaves.Import(dataDir, _store);
+        _lastPid = Math.Max(1000, _store.LastId());
+        foreach (var name in _store.Names()) CountName(name, 1);
     }
 
     readonly Fight _fight;
@@ -86,6 +88,7 @@ sealed partial class Game
         Task[] left;
         lock (_playing) left = [.. _playing];
         await Task.WhenAny(Task.WhenAll(left), Task.Delay(patience));
+        _store.Dispose(); // writes what is left
     }
 
     /// <summary>Script messages. The topics are asked in turn, the first one that knows the message handles it.</summary>
@@ -150,21 +153,14 @@ sealed partial class Game
         _teams.Left(c);
     }
 
-    // Saved with the character, not sent to the client. A new key also goes into the list.
-    const string QuestKey = "server_quests", PlaceKey = "server_place", ItemKey = "server_items";
-    static readonly string[] ServerKeys = [QuestKey, PlaceKey, ItemKey];
+    const string QuestKey = IStorage.QuestKey, PlaceKey = IStorage.PlaceKey, ItemKey = IStorage.ItemKey;
 
-    void Store(Connection c, string key, object value)
+    void Store(Connection c, string part, LuaTable value)
     {
         if (c.Selected?["pid"] is not long pid) return;
         lock (_lock)
         {
-            if (!Holds(c)) return; // somebody else plays it now
-            var list = Load(c.Account);
-            if (list.Find(x => Equals(x["pid"], pid)) is not { } actor) return;
-            actor.Hash.RemoveAll(kv => Equals(kv.Key, key));
-            actor.Set(key, value);
-            Save(c.Account, list);
+            if (Holds(c)) _store.Save(pid, part, value); // otherwise somebody else plays it now
         }
     }
 

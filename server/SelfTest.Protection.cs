@@ -19,6 +19,7 @@ static partial class SelfTest
             Configuring();
             StatusReport(dir);
             Saving(dir);
+            Databases(Path.Combine(dir, "datenbank"));
             Tickets(dir);
             AccountRoles(Path.Combine(dir, "roles"));
             await AccountFile(Path.Combine(dir, "account-file"));

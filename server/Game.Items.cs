@@ -83,7 +83,6 @@ sealed partial class Game
         Store(c, ItemKey, bag.Save());
         if (!grown) return;
         c.Log($"Stufe {bag.Level} erreicht");
-        Store(c, "prop_base_lv", (long)bag.Level); // for the character selection
         if (c.Quests is not { } quests) return;
         await Quests.Grown(c, quests, bag.Level, stop);
         await SaveQuests(c, stop);

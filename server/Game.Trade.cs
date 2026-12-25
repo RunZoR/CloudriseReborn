@@ -36,7 +36,7 @@ sealed partial class Game
         try
         {
             if (!_trades.Finish(t)) return;
-            foreach (var o in both) await ItemNews(o, stop); // saves both
+            using (_store.Together()) foreach (var o in both) await ItemNews(o, stop); // both or none
             Program.Log($"Handel zwischen {Pid(t.A.Conn.Selected!)} und {Pid(t.B.Conn.Selected!)}: "
                 + $"{t.A.Items.Count} Gegenstände und {t.A.Money} Geld gegen {t.B.Items.Count} und {t.B.Money}");
         }
