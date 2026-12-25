@@ -5,6 +5,7 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 ## Unveröffentlicht
 
 - Fix: on maps with several levels, for example the mountain at the start, the minimap now switches to the part you are in, so your arrow should stay in the middle. Tested with the self-test only, not yet in the game.
+- Accounts used on the server's own PC without a password can no longer be claimed by other players, whatever the spelling. Only the host can give them a password. Please update before hosting for others.
 - New: dash (Shift), double jump and triple jump (Space again in the air) for all classes. The server now switches these moves on for your character. Tested with the self-test only, not yet in the game.
 - New: internet mode. Start a server that anyone can join with "Internet eröffnen" in the launcher, `start.cmd -Internet`, or `--internet` on Linux. Login and game are encrypted and passwords are always required. Without this choice the server stays on your own PC. The guide covers ports, firewall, admins, backups and joining: docs/HOSTING.md (English) and docs/HOSTING.de.md (German). Tested with a test player only, not yet with the real game or players from other networks, so start small.
 - New: the server runs on Linux without a window and without the game installed. Tested on Ubuntu 24.04.

@@ -70,6 +70,7 @@
   zwei PCs in verschiedenen Netzen, ein öffentlich erreichbarer Server, viele Spieler über lange Zeit. Öffnen über `start.ps1 -Internet` ist auf 127.0.0.1 geprüft, über das Startfenster nur die Eingaben.
 - Linux ohne Fenster und ohne Spiel: Selbsttest auf Ubuntu 24.04 (WSL2) bestanden, dazu Dienst unter systemd mit eigenem Benutzer, Neustart nach Absturz, sauberes Ende, Sperre gegen einen zweiten Server, Dateirechte.
   `data/content` kommt von einem Windows-PC. Pakete gehen dort ungepackt hinaus, das ist am echten Client noch nicht gesehen.
+- Das Konto `local` und jeder Name mit vorhandenen Charakteren lassen sich nicht über das Netz anlegen, egal wie sie geschrieben sind. Ein Passwort bekommen sie nur am Server (`--create-admin`, `--set-password`, Start mit `-Internet`, `-Lan` oder `-Konten`).
 - Grenzen für Datenmenge und Verbindungen, Störversuche mit zufälligen Bytes, absturzsicheres Speichern
 - Gruppen: ablehnen, Bitte um Aufnahme (557) mit Annahme, Ablehnung und Prüfung ungültiger Antworten, entfernen, auflösen, Einstellungen, Plätze, Bereitschaft, Standorte auf der Karte, abgemeldete Mitglieder und geteilte Belohnung.
 - Tasche: Verschieben, Stapeln, Teilen, Wegwerfen, Sets umbenennen. Beute von Gegnern.
