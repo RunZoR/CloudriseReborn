@@ -60,6 +60,11 @@
   „Regel: …“ in `server.log`, die auch im Betrieb ohne Passwörter erscheinen. Noch nicht mit einem gewöhnlichen Konto am Client gespielt, auch nicht mit Reittier, Läden und Bank. Vor einem öffentlichen Betrieb durchsehen.
 - Zweite Sicherheitsprüfung (25.12.2026): Versuche je Konto begrenzt (30 in 15 Minuten, bekannte Adressen ausgenommen), Aufträge mit Dateizugriff gebremst (`IsHeavy`), Protokollzeilen und wartende Daten je Verbindung begrenzt.
   Fähigkeiten gehen nur noch geprüft an andere Clients (`World.Cast.Checked`). Passt eine nicht zum gelesenen Aufbau, bekommen die anderen eine vom Server gebaute. Ob das den echten Client je trifft, ist offen: Dann sähen andere die Fähigkeit ohne Zielpunkt.
+- Internet-Modus (`--internet`, `start.cmd -Internet`, Startfenster „Internet eröffnen“): nur ausdrücklich, immer mit Passwort, Spiel nur über TLS. `server.json` allein öffnet ihn nicht. Geprüft auf 127.0.0.1:
+  Ein Testspieler ist von Windows über `start.ps1`, `login.ps1` und `tunnel.ps1` einem Server unter Linux beigetreten. Falscher Fingerabdruck und Verbindungen ohne TLS werden abgewiesen. **Offen:** das echte Spiel über `tunnel.ps1`,
+  zwei PCs in verschiedenen Netzen, ein öffentlich erreichbarer Server, viele Spieler über lange Zeit. Öffnen über `start.ps1 -Internet` ist auf 127.0.0.1 geprüft, über das Startfenster nur die Eingaben.
+- Linux ohne Fenster und ohne Spiel: Selbsttest auf Ubuntu 24.04 (WSL2) bestanden, dazu Dienst unter systemd mit eigenem Benutzer, Neustart nach Absturz, sauberes Ende, Sperre gegen einen zweiten Server, Dateirechte.
+  `data/content` kommt von einem Windows-PC. Pakete gehen dort ungepackt hinaus, das ist am echten Client noch nicht gesehen.
 - Grenzen für Datenmenge und Verbindungen, Störversuche mit zufälligen Bytes, absturzsicheres Speichern
 - Gruppen: ablehnen, Bitte um Aufnahme (557) mit Annahme, Ablehnung und Prüfung ungültiger Antworten, entfernen, auflösen, Einstellungen, Plätze, Bereitschaft, Standorte auf der Karte, abgemeldete Mitglieder und geteilte Belohnung.
 - Tasche: Verschieben, Stapeln, Teilen, Wegwerfen, Sets umbenennen. Beute von Gegnern.
@@ -129,8 +134,8 @@ Kanäle, Webhook und GitHub-Secret sind seit dem 25.12.2026 eingerichtet (`node 
 
 ## Bekannte Fehler und Lücken
 
-- Internetbetrieb bleibt gesperrt (`Program.IsPrivate`). Offen dafür: Prüfung des Codes durch eine zweite Sitzung, Test mit echten Mitspielern, Entscheidung des Projektinhabers. Das Spiel selbst ist nur schwach
-  verschlüsselt: Wer den Weg dazwischen mitliest, sieht den Chat und könnte eine laufende Verbindung verändern. Das Passwort sieht er nicht.
+- Im LAN ist das Spiel selbst nur schwach verschlüsselt: Wer den Weg dazwischen mitliest, sieht den Chat und könnte eine laufende Verbindung verändern. Das Passwort sieht er nicht. Im Internet-Modus schützt TLS beides.
+- Der Internet-Modus kennt nur IPv4. Gegen große Datenfluten (DDoS) hilft nur der Anbieter.
 - Der Server lehnt Fähigkeiten ohne genug Qi noch nicht ab.
 - Verliert der Client die Verbindung, braucht er ein neues Ticket, also einen neuen Start über `start.cmd`.
 - Wer einen Tunnel oder Proxy vor den Server stellt, lässt alle als „dieser Rechner“ erscheinen. Dann greifen die Grenzen je Adresse nicht richtig.
@@ -166,7 +171,7 @@ Ziel ist, das Projekt später sauber zu veröffentlichen. Bis der Projektinhaber
 Die Aufgaben mit Fundstellen, Reihenfolge und Aufteilung stehen in `docs/PLAN.md`. Kurzfassung:
 
 1. Mehrspieler mit zwei Clients prüfen: Springen und Drehen im Stand, Sichtgrenzen, Flüstern und Namensfehler. Falls die Bewegungen fehlen, Typ 16 und 18 untersuchen.
-2. Internetbetrieb: Passwörter und Schutz sind gebaut, es fehlen die zweite Prüfung und die Freigabe
+2. Internetbetrieb: gebaut und geprüft, es fehlt der Test mit dem echten Spiel und mit Mitspielern aus anderen Netzen
 3. Kampf ausbauen: eigene Angriffe je Gegner, Fähigkeiten lernen
 4. Reparieren, Ruf und seine Läden
 5. Quests ohne NPC-Standort (847) und ohne prüfbares Ziel (1545), siehe `docs/QUESTS.md`

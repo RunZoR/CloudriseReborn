@@ -22,6 +22,15 @@ Maßgeblich ist im Zweifel der Code in `server/`.
 TLS auf Spielport + 100, eigenes Zertifikat (`data/login-certificate.pfx`), geprüft über den SHA-256-Fingerabdruck. Eine Zeile JSON hin:
 `{"op":"login","account":"…","password":"…"}`, `op` auch `register`. Eine Zeile zurück: `{"ok":true,"ticket":"…","account":"…"}` oder `{"ok":false,"error":"…"}`
 mit `invalid`, `name`, `password`, `wait`, `taken`, `wrong`. Höchstens 1024 Bytes und 10 Sekunden, 10 falsche Versuche in 5 Minuten je Adresse.
+Die Antwort auf eine gelungene Anmeldung nennt auch, ob das Spiel TLS braucht (`"tls":true`, nur im Internet-Modus).
+
+Die eigene Verschlüsselung des Spiels schützt nicht gegen Mithörer: Der Schlüssel folgt aus der Begrüßung, die offen über die Leitung geht. Im Internet-Modus
+spricht der Spielport deshalb nur TLS mit demselben Zertifikat. Darin läuft das unveränderte Protokoll. Beim Spieler übersetzt `tunnel.ps1`.
+
+## Pakete ohne Oodle
+
+Ist die gepackte Länge gleich der Rohlänge, liegt das Paket ungepackt vor. So schickt es auch die Oodle-DLL selbst, wenn Packen nichts bringt. Ohne die DLL
+(Linux) schickt der Server alles so. Die DLL liest das fehlerfrei (20000 Pakete im Versuch). Am echten Client ist es für lange Pakete noch nicht gesehen.
 
 ## Rahmentypen
 

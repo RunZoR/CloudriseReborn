@@ -73,7 +73,8 @@ try {
     $tls.Flush()
     $reply = (New-Object IO.StreamReader($tls, [Text.Encoding]::UTF8)).ReadLine() | ConvertFrom-Json
     if (-not $reply.ok) { throw $(if ($texts[[string]$reply.error]) { $texts[[string]$reply.error] } else { 'Der Server hat die Anmeldung abgelehnt.' }) }
-    [pscustomobject]@{ Ticket = [string]$reply.ticket; ServerName = [string]$reply.server }
+    # Tls: Der Server nimmt auch das Spiel nur verschlüsselt an, siehe tunnel.ps1.
+    [pscustomobject]@{ Ticket = [string]$reply.ticket; ServerName = [string]$reply.server; Tls = [bool]$reply.tls; Fingerprint = $seen }
 }
 finally {
     $plain = $null

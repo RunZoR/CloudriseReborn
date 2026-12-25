@@ -24,7 +24,7 @@ Vorrang hat seit dem 25.12.2026 der Shop, siehe „Shop, Reiten und Datenbank“
 | **5** | A6 Ausrüstung verbessern (Opus) | B6 Housing (Opus) | C6 PvP (Opus) |
 | **offen** | T Tests im Spiel (Sonnet), zwischen den Schritten | | |
 
-Bei nur zwei Spuren zuerst A und B. **C1 muss fertig sein, bevor der Server jemals ins Internet geht.** Für LAN unter Freunden reicht der heutige Stand
+Bei nur zwei Spuren zuerst A und B. C1 ist gebaut und ein zweites Mal geprüft. Für LAN unter Freunden reicht der heutige Stand
 wahrscheinlich, das ist aber noch nie mit einem zweiten Rechner ausprobiert.
 
 **Harte Abhängigkeiten:** 0.1 vor allem anderen. B1 vor C4 (Dungeons brauchen Gruppen). A1 vor A2. B4 vor Gildenbank und Gildenland. C3 vor C5 und C6.
@@ -225,8 +225,8 @@ Schritt 3 kann nach 1 und 2 an Sonnet gehen. Braucht `World` mit mehreren Ausgab
 Aufbau in `AGENTS.md`, Stand und Lücken in `STAND.md`, Anmeldung in `PROTOKOLL.md`. Noch offen:
 
 - Am echten Client bestätigt: Anmeldung, Abweisung mit Meldung, Laufen, Springen, ein Kampf und ein Kartenwechsel mit einem Verwalterkonto. Offen: einmal länger mit einem gewöhnlichen Konto spielen (Reittier, Läden, Bank, Quests, Gruppe) und die Zeilen „Regel: …“ in `server.log` durchsehen.
-- **Eine neue Sitzung prüft den Code** (Accounts, LoginServer, Limits, SafeFile, Game.Rules, Pickle, Connection), bevor er jemals ins Internet geht.
-- Öffentliche Adressen zulassen, Ports und Firewall nur mit dem Projektinhaber.
+- ~~Zweite Prüfung des Codes, Internet-Modus, TLS für das Spiel, Linux~~ erledigt am 25.12.2026, Anleitung in `HOSTING.de.md`.
+- Echtes Spiel über `tunnel.ps1` und gegen einen Linux-Server (ungepackte Pakete), danach zwei PCs in verschiedenen Netzen. Ports und Firewall nur mit dem Projektinhaber.
 - LAN erfordert beim Start ausdrücklich `-Lan` bzw. `--lan`. Die Einstellung `lan: true` allein lässt den Server lokal mit Passwortpflicht laufen.
 - Der Server bestimmt seinen Modus. Der Starter fragt `--status` oder vor dem ersten Start `--start-info` ab. Beim Test auch mit anderen Einstellungen als beim Start erneut beitreten.
 - Neue Aufgaben (Handel, Post, Gilden) halten sich an Regel 10 in `AGENTS.md`.

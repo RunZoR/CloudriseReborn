@@ -5,13 +5,13 @@ using System.Threading.Channels;
 namespace CloudriseReborn;
 
 /// <summary>One client connection: greeting, encryption, compression and message framing.</summary>
-sealed class Connection(TcpClient tcp, System.Net.IPAddress from, int id, Game game)
+sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, int id, Game game)
 {
     const int MaxFrame = 0x100000, MaxLogin = 0x10000;
     static readonly TimeSpan LoginTime = TimeSpan.FromSeconds(15);
     // The busiest second of the real client had 367 messages, right after entering a map. It reports the position on every picture on top of that.
     readonly Bucket _chunks = new(1500, 6000), _bytes = new(1_000_000, 4_000_000), _messages = new(2000, 8000);
-    readonly NetworkStream _net = tcp.GetStream();
+    readonly Stream _net = net; // the socket, or TLS over it
     readonly Oodle.Stream _oodle = new();
     Xtea _cipher = null!;
     ushort _recvCtr, _sendCtr;

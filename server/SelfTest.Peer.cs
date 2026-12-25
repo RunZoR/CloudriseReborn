@@ -7,7 +7,7 @@ namespace CloudriseReborn;
 /// <summary>The client's end of a connection, also used by <see cref="Bot"/>.</summary>
 static partial class SelfTest
 {
-    internal sealed class Peer(NetworkStream net, CancellationToken stop)
+    internal sealed class Peer(Stream net, CancellationToken stop)
     {
         Xtea _x = null!;
         readonly Oodle.Stream _oodle = new();

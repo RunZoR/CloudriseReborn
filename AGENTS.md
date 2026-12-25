@@ -28,11 +28,13 @@ Funktionen, auch Housing. Der Projektinhaber schreibt Deutsch, Antworten bitte a
 | `launcher.cmd`, `launcher.ps1`, `launcher.xaml` | Startfenster. Ruft `start.ps1 -Fenster` auf, Prüfung mit `launcher.ps1 -Selbsttest` (braucht `-STA`) |
 | `start-client.ps1` | Startet nur den Client gegen den lokalen Server |
 | `login.ps1` | Meldet ein Konto mit Passwort an und holt das Ticket für den Spielstart |
+| `tunnel.ps1` | Läuft im Internet-Modus beim Spieler: nimmt das Spiel auf 127.0.0.1 an und reicht es über TLS an den Server weiter |
 | `server.example.json` | Vorlage für `data/server.json`: Namen, Ports, LAN, Raten. Gelesen von `server/Config.cs` und `start.ps1` |
 | `docs/STAND.md` | Stand, Fahrplan, offene Fragen, Sackgassen |
 | `docs/PLAN.md` | Alle kommenden Aufgaben mit Fundstellen, Fallen, passendem Modell und Reihenfolge. Vor einer neuen Aufgabe ihren Abschnitt lesen |
 | `docs/PROTOKOLL.md` | Alles Bekannte über Nachrichten und Datenformate |
 | `docs/COMMANDS.md` | Die Verwalterbefehle im Chat (englisch), gehört zu `server/Game.Commands.cs` |
+| `docs/HOSTING.md`, `docs/HOSTING.de.md` | Anleitung für einen Server im Internet, Windows und Linux. Immer beide Sprachen ändern |
 | `docs/WERKZEUGE.md` | Wie man Skripte und Tabellen des Clients liest |
 | `CHANGELOG.md` | Was sich wann geändert hat |
 | `discord/`, `.github/workflows/discord-changelog.yml` | Richtet den Discord-Server ein und postet neue Changelog-Einträge dorthin |
@@ -40,7 +42,7 @@ Funktionen, auch Housing. Der Projektinhaber schreibt Deutsch, Antworten bitte a
 | `analyse/skripte/`, `analyse/arbeitsdaten/` | Entpackte Client-Inhalte, nicht im Git, neu erzeugbar |
 | `data/` | Charaktere, `server.log`, erzeugte Spieldaten (`content/`), gefundener Spielordner. Nicht im Git |
 
-Aufbau von `server/`: `Program` (Start, nur 127.0.0.1), `Connection` (Verschlüsselung, Kompression,
+Aufbau von `server/`: `Program` (Start, ohne Schalter nur 127.0.0.1), `Connection` (Verschlüsselung, Kompression,
 Rahmen), `Config` (Einstellungen), `Accounts` (Konten, Tickets), `LoginServer` (Anmeldung über TLS), `Limits` (Mengen je Zeit und Adresse), `SafeFile` (absturzsicher speichern), `Game.Rules` (was der Server dem Client nicht glaubt), `Crypto`, `Oodle`, `Pickle` (Datenformat), `Game` (Verteilung der Nachrichten, Speichern; je Thema eine Datei `Game.<Thema>.cs`),
 `World` (Eintritt in die Welt, Eigenschaften, Bewegung), `Bot` (Testspieler ohne Fenster), `ClientFolder` (Spielordner finden), `ClientTables` (Archiv und Tabellen des
 Clients lesen), `Lzma`, `Ground` (begehbare Punkte einer Karte), `Content` (Spieldaten daraus erzeugen), `Travel` (Karten und Reisepunkte), `Quests`, `Combat` (Fähigkeiten und Ausrüstung aus den Daten), `Cooldowns` (Abklingzeiten), `Resources` (Qi und Klassenpunkte), `Buffs` (Wirkungen auf Zeit), `Fight` (Treffer, Tod und Verhalten der Gegner), `Items` (Tasche, Ausrüstung, Geld, Belohnungen), `Equips` (Werte der Ausrüstung, Attribute), `Levels` (Erfahrung und Stufen), `Shops` (Läden), `Teams` (Gruppen), `Trades` (Handel), `SelfTest` (Ablauf; die Schritte je Thema in `SelfTest.<Thema>.cs`).
@@ -72,7 +74,8 @@ Läuft der Server gerade, ist die EXE gesperrt. Zum Testen daneben in einen ande
 6. **Daten statt Einzelcode:** Inhalte erzeugt `server/Content.cs` beim ersten Start aus den Tabellen des installierten
    Clients nach `data/content`. Nicht von Hand in den Code schreiben. Ändert sich der Export, dort `Version` erhöhen.
 7. **Vorgabe bleibt 127.0.0.1**, dort ohne Passwörter. LAN nur auf ausdrücklichen Start mit `-Lan`, und dann
-   nur private Adressen und immer mit Passwörtern. Dafür keinen Schalter zum Abstellen einbauen. Auf dem PC des Projektinhabers keine Ports oder Firewallregeln ändern.
+   nur private Adressen und immer mit Passwörtern. Internet nur auf ausdrücklichen Start mit `-Internet`, dann immer mit Passwörtern
+   und das Spiel nur über TLS. Dafür keine Schalter zum Abstellen einbauen, und `server.json` allein öffnet nie etwas. Auf dem PC des Projektinhabers keine Ports oder Firewallregeln ändern.
 8. Entpackte Client-Inhalte gehören dem Hersteller und nicht in ein öffentliches Repository. Das gilt auch
    für `data/content`, das Questtexte und Namen enthält. Keine festen Pfade eines Rechners in den Code schreiben.
 9. Ein Neustart des Servers trennt den laufenden Client. Vorher Bescheid sagen.

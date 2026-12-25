@@ -5,6 +5,8 @@ namespace CloudriseReborn;
 /// <summary>
 /// Stream compression for server-to-client data. Uses the oo2core_6_win64.dll that ships with the
 /// installed client; the DLL is loaded from there and not copied into this project.
+/// Without the DLL (on Linux, or where the game is not installed) packets go out as they are: Oodle itself leaves a packet alone when
+/// packing gains nothing, as with every short one, and the client sees that from the equal lengths.
 /// </summary>
 static unsafe class Oodle
 {
@@ -35,6 +37,7 @@ static unsafe class Oodle
 
     static void* _shared, _initial;
     static nint _stateSize;
+    static bool Packs => _shared != null;
 
     /// <summary>
     /// gate_dictionary.bin is not part of this client installation. In that case the client builds a
@@ -67,12 +70,14 @@ static unsafe class Oodle
         void* _state;
         public Stream()
         {
+            if (!Packs) return;
             _state = NativeMemory.AlignedAlloc((nuint)_stateSize, 64);
             OodleNetwork1TCP_State_InitAsCopy(_state, _initial);
         }
 
         public byte[] Encode(ReadOnlySpan<byte> raw)
         {
+            if (_state == null) return raw.ToArray();
             var o = new byte[OodleNetwork1_CompressedBufferSizeNeeded(raw.Length)];
             nint n;
             fixed (byte* r = raw, c = o) n = OodleNetwork1TCP_Encode(_state, _shared, r, raw.Length, c);
@@ -81,6 +86,7 @@ static unsafe class Oodle
 
         public byte[] Decode(ReadOnlySpan<byte> comp, int rawLen)
         {
+            if (_state == null) return comp.Length == rawLen ? comp.ToArray() : throw new InvalidDataException("oodle: packed data without the DLL");
             var o = new byte[rawLen];
             int ok;
             fixed (byte* c = comp, r = o) ok = OodleNetwork1TCP_Decode(_state, _shared, c, comp.Length, r, rawLen);

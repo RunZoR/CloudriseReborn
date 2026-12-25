@@ -5,7 +5,7 @@ Add-Type -AssemblyName PresentationFramework, System.Windows.Forms
 $window = [Windows.Markup.XamlReader]::Parse([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'launcher.xaml')))
 $window.MaxHeight = [System.Windows.SystemParameters]::WorkArea.Height * 0.94
 $ui = @{}
-foreach ($name in 'Local','Hosting','Joining','Inputs','Hint','Remote','Server','Port','LoginPort','Fingerprint','WithPassword','Account','Credentials','Secret','Create','Confirmation','Repeat','Folder','Browse','OnlyServer','Status','Invite','Launch') {
+foreach ($name in 'Local','Hosting','Public','Joining','Inputs','Hint','Remote','Server','Port','LoginPort','Fingerprint','WithPassword','Account','Credentials','Secret','Create','Confirmation','Repeat','Folder','Browse','OnlyServer','Status','Invite','Launch') {
     $ui[$name] = $window.FindName($name)
     if (-not $ui[$name]) { throw "Fenster enthält kein Feld $name" }
 }
@@ -19,8 +19,10 @@ if (-not $Selbsttest) {
     if ($active) {
         $mandatory = $active.Mode -ne 'local'
         $ui.Hosting.IsChecked = $active.Mode -eq 'lan'
+        $ui.Public.IsChecked = $active.Mode -eq 'internet'
         $ui.Hosting.IsEnabled = $ui.Hosting.IsChecked
-        $ui.Local.IsEnabled = -not $ui.Hosting.IsChecked
+        $ui.Public.IsEnabled = $ui.Public.IsChecked
+        $ui.Local.IsEnabled = -not $ui.Hosting.IsChecked -and -not $ui.Public.IsChecked
     } elseif (Test-Path -LiteralPath $settings) {
         try {
             $config = (@(Get-Content -LiteralPath $settings -Encoding UTF8) -notmatch '^\s*//') -join "`n" | ConvertFrom-Json
@@ -48,12 +50,13 @@ function Update-Launcher {
     $ui.Confirmation.Visibility = if ($ui.Create.IsChecked) { 'Visible' } else { 'Collapsed' }
     $ui.Create.Content = if ($join) { 'Neues Spielerkonto registrieren' } else { 'Neues Verwalterkonto auf diesem PC anlegen' }
     $ui.Hint.Text = if ($join) { 'Gib die Adresse des Gastgebers ein. Vergleiche den Fingerabdruck vor der ersten Anmeldung.' }
+        elseif ($ui.Public.IsChecked) { 'Jeder aus dem Internet darf sich verbinden, alle brauchen ein Passwort. Lies vorher docs\HOSTING.de.md. Router und Firewall stellst du selbst ein.' }
         elseif ($ui.Hosting.IsChecked) { 'Andere Rechner im Heimnetz dürfen mitspielen. Alle benötigen ein Passwort. Die Adresse steht nach dem Start im Serverfenster.' }
         elseif ($mandatory) { 'Nur dieser PC. Die Servereinstellungen verlangen ein Passwort.' }
         elseif ($login) { 'Nur dieser PC. Mit „local“ erreichst du die Figuren aus dem Standardstart.' }
         else { 'Nur dieser PC. Ohne Passwort hast du Verwalterrechte.' }
     if ($active -and -not $join) {
-        $mode = @{local='Lokaler Testbetrieb'; accounts='Lokal mit Passwort'; lan='LAN mit Passwort'}[$active.Mode]
+        $mode = @{local='Lokaler Testbetrieb'; accounts='Lokal mit Passwort'; lan='LAN mit Passwort'; internet='Internet mit Passwort'}[$active.Mode]
         $ui.Hint.Text = "Server läuft · $mode · Port $($active.Port). Für einen Wechsel zuerst den Server beenden."
     }
     $ui.Launch.Content = if ($join) { 'Anmelden und spielen' } elseif ($ui.OnlyServer.IsChecked) { 'Server starten' } else { 'Spiel starten' }
@@ -69,11 +72,11 @@ function Get-LaunchOptions {
     if ($options.Client -and (-not (Test-Path -LiteralPath (Join-Path $options.Client 'bin64\gujianol.exe') -PathType Leaf) -or
         -not (Test-Path -LiteralPath (Join-Path $options.Client 'data\_index') -PathType Leaf))) { throw 'Wähle den Spielordner, der bin64 und data enthält.' }
     if ($join) {
-        if ($name -eq 'local') { throw 'Gib für das Heimnetz einen eigenen Kontonamen ein.' }
+        if ($name -eq 'local') { throw 'Gib zum Beitreten einen eigenen Kontonamen ein.' }
         $ip = $null
         $address = $ui.Server.Text.Trim()
-        if (-not [Net.IPAddress]::TryParse($address, [ref]$ip) -or $ip.ToString() -ne $address -or
-            $address -notmatch '^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)') { throw 'Bitte eine private IPv4-Adresse angeben.' }
+        $isName = $address.Length -le 253 -and $address -match '\A([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\z' -and $address -match '[A-Za-z]'
+        if (-not $isName -and (-not [Net.IPAddress]::TryParse($address, [ref]$ip) -or $ip.ToString() -ne $address -or $ip.AddressFamily -ne 'InterNetwork')) { throw 'Bitte eine IPv4-Adresse oder den Namen des Servers angeben.' }
         $options.Server = $address
         foreach ($field in 'Port','LoginPort') {
             $port = 0
@@ -85,11 +88,13 @@ function Get-LaunchOptions {
         if ($options.Fingerprint -and $options.Fingerprint -notmatch '^[0-9a-f]{64}$') { throw 'Bitte den vollständigen Fingerabdruck mit 64 Hexadezimalstellen einfügen.' }
     } else {
         $options.Lan = $ui.Hosting.IsChecked
+        $options.Internet = $ui.Public.IsChecked
         $options.Konten = $login
         $options.NurServer = $ui.OnlyServer.IsChecked
     }
     if ($login) {
         if ($ui.Secret.SecurePassword.Length -lt 8) { throw 'Das Passwort muss 8 bis 128 Zeichen haben.' }
+        if ($ui.Public.IsChecked -and $ui.Create.IsChecked -and $ui.Secret.SecurePassword.Length -lt 12) { throw 'Für das Verwalterkonto eines Internet-Servers bitte mindestens 12 Zeichen nehmen.' }
         if ($ui.Create.IsChecked -and $ui.Secret.Password -cne $ui.Repeat.Password) { throw 'Die Passwörter stimmen nicht überein.' }
         $options.NeuesKonto = $ui.Create.IsChecked
         $options.Password = $ui.Secret.SecurePassword
@@ -97,7 +102,7 @@ function Get-LaunchOptions {
     return $options
 }
 
-foreach ($mode in $ui.Local,$ui.Hosting,$ui.Joining) {
+foreach ($mode in $ui.Local,$ui.Hosting,$ui.Public,$ui.Joining) {
     $mode.Add_Checked({
         $ui.Secret.Clear()
         $ui.Repeat.Clear()
@@ -190,11 +195,26 @@ if ($Selbsttest) {
     $options = Get-LaunchOptions
     Test-LauncherResult ($options.Lan -and $options.Konten -and $options.NeuesKonto -and $options.Password -is [securestring]) 'Lokales Verwalterkonto'
     $options.Password.Dispose()
+    $ui.Public.IsChecked = $true
+    Test-LauncherRefusal 'Internet ohne Passwort abgelehnt'
+    $ui.Create.IsChecked = $true
+    $ui.Secret.Password = $ui.Repeat.Password = 'Nur kurz'
+    Test-LauncherRefusal 'Kurzes Verwalterpasswort im Internet abgelehnt'
+    $ui.Secret.Password = $ui.Repeat.Password = 'Nur ein Test, aber lang'
+    $options = Get-LaunchOptions
+    Test-LauncherResult ($options.Internet -and -not $options.Lan -and $options.Konten) 'Internet nur ausdrücklich'
+    $options.Password.Dispose()
     $ui.Joining.IsChecked = $true
     Test-LauncherResult ($ui.Secret.SecurePassword.Length -eq 0 -and -not $ui.Create.IsChecked) 'Beim Wechsel kein Passwort übertragen'
     $ui.Secret.Password = 'Test für LAN'
-    $ui.Server.Text = '8.8.8.8'
-    Test-LauncherRefusal 'Öffentliche Adresse abgelehnt'
+    foreach ($bad in '', '8.8.8', '300.1.1.1', '::1', 'a b', '-x.example', 'server.example -Fenster') {
+        $ui.Server.Text = $bad
+        Test-LauncherRefusal "Adresse abgelehnt: '$bad'"
+    }
+    $ui.Server.Text = 'spiel.example.org'
+    $options = Get-LaunchOptions
+    Test-LauncherResult ($options.Server -eq 'spiel.example.org' -and -not $options.Internet) 'Beitritt mit Namen'
+    $options.Password.Dispose()
     $ui.Server.Text = '192.168.1.25'
     $ui.LoginPort.Text = '8001'
     Test-LauncherRefusal 'Kollision der Ports abgelehnt'

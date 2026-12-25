@@ -1,5 +1,8 @@
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
 
 namespace CloudriseReborn;
 
@@ -36,9 +39,12 @@ static class Program
         _logFile = new StreamWriter(new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.Read)) { AutoFlush = true };
     }
 
+    [System.Runtime.InteropServices.DllImport("libc")] static extern uint umask(uint mask);
+
     static async Task<int> Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
+        if (!OperatingSystem.IsWindows()) umask(0x3F); // 077: accounts, characters and the key are only for the user the server runs as
         if (AdminCommand(args) is { } adminDone) return adminDone;
         string Opt(string name, string def) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : def; }
         var data = Path.GetFullPath(Opt("--data", "data"));
@@ -64,26 +70,36 @@ static class Program
             config = Config.Load(data);
             if (int.TryParse(Opt("--port", ""), out int wanted)) config = config with { Port = wanted };
             if (int.TryParse(Opt("--login-port", ""), out int wantedLogin)) config = config with { LoginPort = wantedLogin };
-            if (config.Lan && !args.Contains("--lan") && !args.Any(a => a is "--check-config" or "--start-info" or "--find-client" or "--selftest" or "--bot"))
+            if (config.Lan && !args.Contains("--lan") && !args.Contains("--internet") && !args.Any(a => a is "--check-config" or "--start-info" or "--find-client" or "--selftest" or "--bot"))
                 Log("Ohne --lan bleibt der Server auf diesem PC. Die Passwortpflicht bleibt aktiv.");
-            config = config.ForStart(args.Contains("--lan"), args.Contains("--accounts"));
+            config = config.ForStart(args.Contains("--lan"), args.Contains("--accounts"), args.Contains("--internet"));
         }
         catch (InvalidDataException e) { Console.Error.WriteLine(e.Message); return 4; }
         if (args.Contains("--start-info")) { Console.WriteLine(ServerStatus.Of(config).Json()); return 0; }
         if (args.Contains("--check-config")) return 0;
 
-        if (ClientFolder.Find(args.Contains("--client") ? Opt("--client", "") : null, data) is not { } client)
+        var client = OperatingSystem.IsWindows() ? ClientFolder.Find(args.Contains("--client") ? Opt("--client", "") : null, data) : null;
+        bool without = client is null && !args.Contains("--client") && !args.Contains("--find-client") && Content.IsReady(data);
+        if (client is null && !without)
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                Console.Error.WriteLine($"Die Spieldaten fehlen oder passen nicht zu dieser Version: {Path.Combine(data, "content")}. Den Ordner data/content von einem Windows-PC mit Spiel kopieren, siehe docs/HOSTING.md");
+                return 2;
+            }
             Console.Error.WriteLine("Swords of Legends Online wurde nicht gefunden. Bitte den Spielordner angeben: --client \"<Ordner>\"");
             return 2;
         }
         if (args.Contains("--find-client")) { Console.WriteLine(client); return 0; }
 
-        try { Oodle.Init(Path.Combine(client, "bin64")); }
-        catch (Exception e) when (e is FileNotFoundException or DllNotFoundException) { Console.Error.WriteLine(e.Message); return 1; }
+        if (client is not null)
+        {
+            try { Oodle.Init(Path.Combine(client, "bin64")); }
+            catch (Exception e) when (e is FileNotFoundException or DllNotFoundException) { Console.Error.WriteLine(e.Message); return 1; }
 
-        try { Content.Prepare(client, data); }
-        catch (Exception e) when (e is InvalidDataException or IOException) { Console.Error.WriteLine(e.Message); return 1; }
+            try { Content.Prepare(client, data); }
+            catch (Exception e) when (e is InvalidDataException or IOException) { Console.Error.WriteLine(e.Message); return 1; }
+        }
 
         if (args.Contains("--bot")) { await Bot.Run(config.Port, Opt("--account", "bot"), Opt("--ticket", "ticket"), CancellationToken.None); return 0; }
         if (args.Contains("--selftest")) return await SelfTest.Run(Opt("--selftest", "")) ? 0 : 1;
@@ -100,16 +116,25 @@ static class Program
         new Accounts(data).BackUp();
         using var stop = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
+        using var ending = System.Runtime.InteropServices.PosixSignalRegistration.Create(System.Runtime.InteropServices.PosixSignal.SIGTERM, s => { s.Cancel = true; stop.Cancel(); }); // systemctl stop
         Config.Now = config;
         Log($"Server „{config.ServerName}“, Realm „{config.RealmName}“, Raten: Erfahrung {config.Rates.Experience}, Geld {config.Rates.Money}, Beute {config.Rates.Drops}");
         // Whoever lets other computers in has to use passwords. There is no switch to do without.
-        var accounts = config.Lan || config.Passwords ? new Accounts(data) : null;
+        var accounts = config.Lan || config.Internet || config.Passwords ? new Accounts(data) : null;
         var game = new Game(data, accounts);
         var login = Task.CompletedTask;
+        using var certificate = accounts is null ? null : LoginServer.Certificate(data);
+        if (without) Log("Ohne Spielordner: Die Spieldaten liegen bereit, Pakete gehen ungepackt hinaus.");
+        if (config.Internet)
+        {
+            Log("INTERNET-BETRIEB: Jeder darf sich verbinden. Das Spiel läuft nur über TLS, Anmeldung nur mit Passwort.");
+            if (!accounts!.List().Any(a => a.Admin)) Log("Es gibt noch kein Verwalterkonto: --create-admin <Name>");
+            Log(config.Registration ? "Jeder darf sich ein Konto anlegen (registration in server.json)." : "Neue Konten legt nur der Betreiber an.");
+        }
         if (config.Lan) Log("LAN-Betrieb: Andere Rechner im Heimnetz dürfen sich verbinden.");
         if (accounts is null) Log("Ohne Passwörter: Jedes Programm auf diesem Rechner kann jedes Konto benutzen.");
-        else login = new LoginServer(accounts, LoginServer.Certificate(data), game.HasCharacters).Serve(new TcpListener(config.ListenOn, config.LoginAt), stop.Token);
-        var play = Serve(new TcpListener(config.ListenOn, config.Port), game, stop.Token);
+        else login = new LoginServer(accounts, certificate!, game.HasCharacters).Serve(new TcpListener(config.ListenOn, config.LoginAt), stop.Token);
+        var play = Serve(new TcpListener(config.ListenOn, config.Port), game, stop.Token, config.Internet ? certificate : null);
         if (!play.IsCompleted && !login.IsFaulted) ServerStatus.Of(config).Publish(session);
         var ended = await Task.WhenAny(login == Task.CompletedTask ? Task.Delay(Timeout.Infinite, stop.Token) : login, play);
         stop.Cancel();
@@ -241,18 +266,31 @@ static class Program
         return a.GetAddressBytes() is [10, ..] or [172, >= 16 and <= 31, ..] or [192, 168, ..] or [169, 254, ..] && a.AddressFamily == AddressFamily.InterNetwork;
     }
 
-    /// <summary>Listens on 127.0.0.1 unless started with --lan.</summary>
-    public static async Task Serve(TcpListener listener, Game game, CancellationToken stop)
+    /// <summary>Who may connect at all. Only a server started with --internet takes everybody.</summary>
+    public static bool MayConnect(IPAddress a, bool internet) => internet || IsPrivate(a);
+
+    /// <summary>Listens on 127.0.0.1 unless started with --lan or --internet. With a certificate the game itself runs inside TLS, see tunnel.ps1.</summary>
+    public static async Task Serve(TcpListener listener, Game game, CancellationToken stop, X509Certificate2? certificate = null)
     {
         _ = game.RunWorld(stop);
         listener.Start();
         Log($"Server läuft auf {listener.LocalEndpoint}");
         int id = 0;
-        await Accept(listener, new Doorman(8, Config.Now.MaxPlayers), (tcp, from) =>
+        await Accept(listener, new Doorman(8, Config.Now.MaxPlayers), async (tcp, from) =>
         {
+            Stream net = tcp.GetStream();
+            if (certificate is not null)
+            {
+                var tls = new SslStream(net);
+                net = tls;
+                using var time = CancellationTokenSource.CreateLinkedTokenSource(stop);
+                time.CancelAfter(TimeSpan.FromSeconds(10));
+                await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = certificate, EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13 }, time.Token);
+            }
+            await using var closing = net;
             int number = Interlocked.Increment(ref id);
             Log($"[{number}] Client verbunden");
-            return game.Playing(new Connection(tcp, from, number, game).RunAsync(stop));
+            await game.Playing(new Connection(tcp, net, from, number, game).RunAsync(stop));
         }, stop);
     }
 
@@ -264,7 +302,7 @@ static class Program
         async Task One(TcpClient tcp, IPAddress from)
         {
             try { await serve(tcp, from); }
-            catch (Exception e) { Log($"Verbindung von {from}: {e.GetType().Name}: {e.Message}"); }
+            catch (Exception e) { Refuse($"Verbindung von {from}: {e.GetType().Name}: {e.Message}"); }
             finally { door.Leave(from); tcp.Dispose(); }
         }
         try
@@ -283,7 +321,7 @@ static class Program
                 catch (Exception e) when (e is SocketException or ObjectDisposedException) { from = null; } // already gone
                 if (from is null) { tcp.Dispose(); continue; }
                 if (from.IsIPv4MappedToIPv6) from = from.MapToIPv4();
-                if (!IsPrivate(from)) { Refuse("Verbindung von außerhalb des Heimnetzes abgelehnt"); tcp.Dispose(); continue; }
+                if (!MayConnect(from, Config.Now.Internet)) { Refuse("Verbindung von außerhalb des Heimnetzes abgelehnt"); tcp.Dispose(); continue; }
                 if (!door.Enter(from)) { Refuse($"Zu viele Verbindungen, {from} abgelehnt"); tcp.Dispose(); continue; }
                 _ = One(tcp, from);
             }

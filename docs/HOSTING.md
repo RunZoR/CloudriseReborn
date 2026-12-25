@@ -1,0 +1,176 @@
+# Hosting on the internet
+
+*[Deutsche Fassung](HOSTING.de.md)*
+
+This is for a server that anyone on the internet can reach. For your own PC or a LAN, the [README](../README.md) is enough.
+Without `-Internet` (start script) or `--internet` (server) nobody from outside can connect. That does not change by itself.
+
+**What has been tested:** the self-test on Windows and on Ubuntu 24.04 (in WSL2), and a server on Ubuntu that a test player joined from
+Windows on the same PC, through the encrypted connection. **Not tested yet:** the real game through that connection, two PCs in different
+networks, a rented server, and many players over a long time. Start small, with people you know.
+
+## What is protected and what is not
+
+- In internet mode, login and game both run over TLS. Someone listening on the way sees neither passwords nor chat and cannot change anything.
+  The game itself cannot do this, so `tunnel.ps1` runs on each player's PC and passes the traffic on. The start scripts do that for you.
+- In a LAN only the login is encrypted this way. The game's own encryption is weak, and anyone who can listen there can read and change the traffic.
+- The **fingerprint** proves that players talk to your server. Give it to them through a channel you trust.
+- Passwords are always required. There are limits on login attempts, connections and messages per address and account.
+- The server cannot stop a large flood of traffic (DDoS). Only your provider can.
+- You can read everything on your server, including chat between players. Tell your players.
+- Do not put a proxy or tunnel service in front of it. All players would seem to come from one address, and the limits would not work.
+
+## Ports
+
+| Port | Use |
+|---|---|
+| TCP 8001 | Game |
+| TCP 8101 | Login (game port + 100) |
+
+Open only these two. You can change them in `data\server.json` with `port` and `loginPort`.
+
+At home, forward both in your router to the PC with the server. The server uses IPv4. If your connection has no public IPv4 address
+(often called DS-Lite or CGNAT), people cannot reach you, and you need a rented server instead.
+
+## Windows
+
+You need the same things as in the [README](../README.md#requirements), including the installed game.
+
+1. Start it once with `.\start.cmd -Internet -ServerOnly -Account <name>`, or in `launcher.cmd` choose "Internet eröffnen". The first time you choose a password
+   for your account, which becomes administrator. Use a long one.
+2. The script shows the ports and the command for your players, including the fingerprint.
+3. If Windows asks about the firewall, allow it for the network type you use. You can also set the rule yourself, in a PowerShell window run as administrator:
+
+```powershell
+New-NetFirewallRule -DisplayName "CloudriseReborn" -Direction Inbound -Protocol TCP -LocalPort 8001,8101 -Action Allow
+```
+
+4. Forward the two ports in your router.
+
+To stop, press Ctrl+C in the server window.
+
+## Linux
+
+The server runs without a window and without the game. It does need game data that is created from an installed game, so prepare it on a Windows PC.
+
+**1. On the Windows PC**, in the project folder: run `.\start.cmd` once, so that `data\content` exists. Then build the Linux version:
+
+```powershell
+dotnet publish server -c Release -r linux-x64 --self-contained -o publish
+```
+
+**2. Copy to the Linux server:** the folder `publish` to `/opt/cloudrise/app` and the folder `data\content` to `/opt/cloudrise/data/content`,
+for example with `scp` or WinSCP. `data/content` contains texts of the game: copy it only to your own server and do not publish it.
+
+**3. On the Linux server** (Ubuntu 24.04 here). .NET is included, only the ICU library is needed:
+
+```bash
+sudo apt install libicu74
+sudo useradd --system --home /opt/cloudrise --shell /usr/sbin/nologin cloudrise
+sudo chmod +x /opt/cloudrise/app/CloudriseReborn
+sudo chown -R cloudrise: /opt/cloudrise/data
+sudo chmod 700 /opt/cloudrise/data
+cd /opt/cloudrise
+sudo -u cloudrise ./app/CloudriseReborn --create-admin <name> --data /opt/cloudrise/data
+sudo -u cloudrise ./app/CloudriseReborn --fingerprint --data /opt/cloudrise/data
+```
+
+**4. As a service:** save this as `/etc/systemd/system/cloudrise.service`:
+
+```ini
+[Unit]
+Description=CloudriseReborn game server
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=cloudrise
+WorkingDirectory=/opt/cloudrise
+ExecStart=/opt/cloudrise/app/CloudriseReborn --internet --data /opt/cloudrise/data
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/cloudrise/data
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now cloudrise
+journalctl -u cloudrise -f
+```
+
+**5. Firewall**, if you use `ufw` (rented servers often have another one in the provider's web page):
+
+```bash
+sudo ufw allow 8001/tcp
+sudo ufw allow 8101/tcp
+```
+
+## How players join
+
+Players need Windows, their own copy of the game and this project. In `launcher.cmd` they choose to join a server and enter address, account and
+fingerprint. Or they run this, where the address is an IPv4 address or a host name:
+
+```powershell
+.\start.cmd -Server <address> -Account <own name> -Register -Fingerprint <from you>
+```
+
+From the second time on, `-Server` and `-Account` are enough. If you changed the ports, add `-Port` and `-LoginPort`. A small minimized window
+belongs to the secure connection. It has to stay open while playing and closes by itself afterwards.
+
+## Accounts
+
+By default anyone who can reach the server can make an account. To decide yourself, set `"registration": false` in `server.json`
+([template](../server.example.json)), restart, and create accounts with `--set-password`.
+
+Run these next to the server, on Windows with `.\server\bin\Release\net10.0\CloudriseReborn.exe` and `--data data`,
+on Linux with `sudo -u cloudrise /opt/cloudrise/app/CloudriseReborn` and `--data /opt/cloudrise/data`:
+
+| Command | Effect |
+|---|---|
+| `--create-admin <name>` | New administrator account, asks for the password |
+| `--set-password <name>` | New account, or a new password for an existing one |
+| `--list-accounts` | Names, roles and creation time |
+| `--grant-admin <name>`, `--revoke-admin <name>` | Change the role |
+| `--fingerprint` | Fingerprint for your players |
+
+In the game, administrators type `!help`. It includes `!kick`, `!ban` and `!unban`, see [COMMANDS.md](COMMANDS.md).
+
+## Backups
+
+Stop the server, copy the **whole `data` folder** to a safe place, start it again. It holds accounts, characters, settings and the key behind the
+fingerprint. If the key (`login-certificate.pfx`) is lost, every player needs the new fingerprint. If someone steals it, they can pretend to be your server.
+Keep backups private.
+
+```bash
+sudo systemctl stop cloudrise
+sudo sh -c 'umask 077; tar -czf /root/cloudrise-$(date +%F).tar.gz -C /opt/cloudrise data'
+sudo systemctl start cloudrise
+```
+
+To restore, stop the server and put the folder back.
+
+## Updating
+
+Make a backup first. Read [CHANGELOG.md](../CHANGELOG.md).
+
+- **Windows:** stop the server, `git pull`, start it again.
+- **Linux:** on the Windows PC run `git pull`, `.\start.cmd` once and the `dotnet publish` command. Stop the service, replace
+  `/opt/cloudrise/app` and copy `data\content` again. Repeat the `chmod +x` and `chown` lines and start the service. If the game data is too old, the server says so and does not start.
+
+Players should update as well. If you run a modified server, the [license](../LICENSE) asks you to offer your players its source code.
+
+## If something does not work
+
+| Problem | What to check |
+|---|---|
+| Players cannot connect | Is the server running? Both ports open in the router **and** the firewall? Public IPv4 address? |
+| "Der Fingerabdruck stimmt nicht" | The player has a wrong or old fingerprint, or it is not your server. No password was sent |
+| "Die Spieldaten fehlen oder passen nicht" | Copy `data\content` again from a PC with the same version of this project |
+| "Datenordner belegt" | Another server already uses this data folder |
+| Anything else | `data/server.log`. It contains player names and addresses, so do not post it in public |

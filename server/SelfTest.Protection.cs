@@ -33,6 +33,7 @@ static partial class SelfTest
             await Rules(at, accounts, stop.Token);
             await Commands(at, accounts, stop.Token);
             await Garbage(at, accounts, stop.Token);
+            await Encrypted(Path.Combine(dir, "tls"), accounts, certificate, stop.Token);
             Expect(!serve.IsCompleted && !login.IsCompleted, "der Server läuft nach allem noch");
             stop.Cancel();
             await serve;
@@ -116,6 +117,10 @@ static partial class SelfTest
             "ohne ausdrücklichen LAN-Start nur dieser PC, konfigurierte Passwortpflicht bleibt");
         Expect(standard.ForStart(true, false) is { Passwords: true } host && host.ListenOn.Equals(IPAddress.Any)
             && prepared.ForStart(true, false).ListenOn.Equals(IPAddress.Parse(prepared.Address)), "LAN immer mit Passwort und gewählter Adresse");
+        Expect(standard.ForStart(false, false, true) is { Passwords: true, Internet: true, Lan: false } open && open.ListenOn.Equals(IPAddress.Any) && ServerStatus.Of(open).Mode == "internet"
+            && Throws<InvalidDataException>(() => standard.ForStart(true, false, true)) && !Config.Parse("{ \"lan\": true }").Internet, "Internet nur ausdrücklich und immer mit Passwort");
+        IPAddress outside = IPAddress.Parse("8.8.8.8");
+        Expect(!Program.MayConnect(outside, false) && Program.MayConnect(outside, true), "fremde Adressen nur im Internet-Betrieb");
     }
 
     static void StatusReport(string dir)
@@ -273,6 +278,35 @@ static partial class SelfTest
         }
         for (int i = 0; i < 7; i++) await Do("login", "Gast", "falsch falsch");
         Expect(Why(await Do("login", "Gast", "Pässwört 1")) == "wait", "nach zu vielen falschen Versuchen ist Pause");
+    }
+
+    /// <summary>With a certificate the game answers only inside TLS.</summary>
+    static async Task Encrypted(string dir, Accounts accounts, System.Security.Cryptography.X509Certificates.X509Certificate2 certificate, CancellationToken stop)
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        using var own = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        var game = new Game(dir, accounts);
+        var serve = Program.Serve(listener, game, own.Token, certificate);
+        var at = (IPEndPoint)listener.LocalEndpoint;
+        using (var plain = new TcpClient())
+        {
+            await plain.ConnectAsync(at, stop);
+            await plain.GetStream().WriteAsync(new byte[64], stop);
+            var all = new MemoryStream();
+            try { await plain.GetStream().CopyToAsync(all, stop); } catch (IOException) { }
+            Expect(all.Length < 64, "ohne TLS keine Begrüßung");
+        }
+        using var tcp = new TcpClient();
+        await tcp.ConnectAsync(at, stop);
+        await using var tls = new SslStream(tcp.GetStream(), false, (_, c, _, _) => c!.GetRawCertData().AsSpan().SequenceEqual(certificate.RawData));
+        await tls.AuthenticateAsClientAsync("CloudriseReborn");
+        var p = new Peer(tls, stop);
+        await p.Start();
+        await p.Send(0, [.. new byte[22], .. Pickle.Pack(accounts.Issue(accounts.Find("Chef")!, IPAddress.Loopback), 0, "Chef", 1, 1, "2.1.19", "", 0, "x", "de")]);
+        Expect(Encoding.UTF8.GetString(await p.Next()) == "ok" && Id(await p.Next()) == 414, "mit TLS ins Spiel");
+        own.Cancel();
+        await serve;
+        await game.Closed(TimeSpan.FromSeconds(3));
     }
 
     /// <summary>What an ordinary player may not do.</summary>

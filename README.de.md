@@ -66,9 +66,15 @@ Bei laufenden Spielverbindungen gilt die neue Rolle nach der nächsten Anmeldung
 Jeder braucht einen anderen Kontonamen. Der Server nimmt nur Adressen aus privaten Netzen an. Mit einem zweiten PC ist das noch nicht
 ausprobiert, nur mit zwei Spielfenstern auf einem PC.
 
+## Einen Server ins Internet stellen
+
+Ein Server für alle im Internet geht unter Windows und, ohne Fenster, unter Linux. Anmeldung und Spiel sind dann verschlüsselt, Passwörter immer Pflicht.
+Dieser Modus ist neu: Ein Testspieler hat ihn benutzt, das echte Spiel und Mitspieler aus anderen Netzen noch nicht.
+Lies vorher [docs/HOSTING.de.md](docs/HOSTING.de.md). Dort stehen Ports, Firewall, Verwalter, Sicherung, Aktualisieren und wie Mitspieler beitreten.
+
 ## Den Server einstellen
 
-Der laufende Server entscheidet über die Anmeldung. `start.cmd` fragt seinen Modus ab und übernimmt auch die Ports. Du kannst den Stand im Projektordner mit `.\server\bin\Release\net10.0\CloudriseReborn.exe --status` ansehen. `local` bedeutet lokaler Testbetrieb, `accounts` lokal mit Passwort und `lan` Heimnetz mit Passwort. Ohne laufenden Server liefert die Abfrage den Rückgabewert 3.
+Der laufende Server entscheidet über die Anmeldung. `start.cmd` fragt seinen Modus ab und übernimmt auch die Ports. Du kannst den Stand im Projektordner mit `.\server\bin\Release\net10.0\CloudriseReborn.exe --status` ansehen. `local` bedeutet lokaler Testbetrieb, `accounts` lokal mit Passwort, `lan` Heimnetz mit Passwort und `internet` für alle, mit Passwort und Verschlüsselung. Ohne laufenden Server liefert die Abfrage den Rückgabewert 3.
 
 Mit `start.cmd -Konten -Account <Name>` verlangst du auch auf dem eigenen PC ein Passwort. Der Kontoname bestimmt, welche Charaktere du siehst. Deine bisherigen Figuren aus dem Standardstart gehören zu `local`.
 
@@ -93,7 +99,7 @@ Beute. Die Datei erklärt jeden Eintrag. Danach den Server neu starten. Angaben 
 
 Gruppen, Handel und erste Buffs funktionieren ebenfalls. Fähigkeiten lernen, Gilden und Housing fehlen noch.
 
-**Als Nächstes:** mehr Tiefe im Kampf und weitere Quests. Der Betrieb im Internet folgt, sobald die neue Absicherung geprüft ist.
+**Als Nächstes:** mehr Tiefe im Kampf und weitere Quests.
 
 Was bestätigt und was nur geraten ist, steht in [docs/STAND.md](docs/STAND.md).
 
@@ -115,12 +121,13 @@ Dazu kommt `--fs=data:_index:_index`, dasselbe Argument, das auch Steam übergib
 unverändert. Der Client legt beim Start selbst `settings\`, `ExportFace\`, `ExportPrefab\`, `bin64\gujianol.log` und
 `bin64\Log_gujianol.htm` an. Die Oodle-DLL wird aus der Installation geladen und nicht mitgeliefert.
 
-**Diese Version bitte nicht ins Internet stellen.** Passwörter und Schutz sind neu und noch nicht von anderen geprüft. Der Server
-lauscht nur auf `127.0.0.1` oder mit `-Lan` im eigenen Netz und lehnt öffentliche Adressen ab. Bitte `data\` nicht weitergeben, dort liegen auch die Konten.
+Der Server lauscht nur auf `127.0.0.1`. Mit `-Lan` lässt er das eigene Netz zu und nur mit `-Internet` alle. Ports im Router nur für einen
+mit `-Internet` gestarteten Server weiterleiten. Bitte `data\` nicht weitergeben, dort liegen auch die Konten.
 Charaktere, Protokoll und die erzeugten Spieldaten liegen in `data\`. Bitte `data\content` nicht weitergeben, dort stehen Texte des Spiels.
 
 ## Mitentwickeln
 
+- [docs/HOSTING.de.md](docs/HOSTING.de.md): Einen Server ins Internet stellen
 - [AGENTS.md](AGENTS.md): Einstieg und Regeln, auch für KI-Programme
 - [docs/PROTOKOLL.md](docs/PROTOKOLL.md): Nachrichten und Datenformate
 - [docs/WERKZEUGE.md](docs/WERKZEUGE.md): Client-Skripte und Tabellen lesen

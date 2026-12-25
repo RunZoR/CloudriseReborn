@@ -19,6 +19,7 @@ sealed record Config
     public int Port { get; init; } = 8001;
     public int LoginPort { get; init; } // 0: Port + 100
     public bool Lan { get; init; }
+    [JsonIgnore] public bool Internet { get; init; } // only from the command line, never from the file
     public string Address { get; init; } = "";
     public bool Passwords { get; init; }
     public bool Registration { get; init; } = true;
@@ -36,16 +37,19 @@ sealed record Config
     public static Config Now { get; set; } = new();
 
     [JsonIgnore] public int LoginAt => LoginPort == 0 ? Port + 100 : LoginPort;
-    [JsonIgnore] public IPAddress ListenOn => !Lan ? IPAddress.Loopback : Address == "" ? IPAddress.Any : IPAddress.Parse(Address);
+    [JsonIgnore] public IPAddress ListenOn => !Lan && !Internet ? IPAddress.Loopback : Address == "" ? IPAddress.Any : IPAddress.Parse(Address);
 
     // A settings file must never open the server to other computers on its own.
     // Keep the password requirement of a configured LAN even on a local start.
-    public Config ForStart(bool lan, bool accounts) => (this with
-    {
-        Lan = lan,
-        Address = lan ? Address : "",
-        Passwords = Passwords || Lan || lan || accounts
-    }).Checked();
+    public Config ForStart(bool lan, bool accounts, bool internet = false) => lan && internet
+        ? throw new InvalidDataException("--lan und --internet gehen nicht zugleich")
+        : (this with
+        {
+            Lan = lan,
+            Internet = internet,
+            Address = lan || internet ? Address : "",
+            Passwords = Passwords || Lan || lan || internet || accounts
+        }).Checked();
 
     public long Money(long amount) => (long)Math.Round(amount * Rates.Money);
 
@@ -67,7 +71,7 @@ sealed record Config
             Need(name is { Length: >= 1 and <= 32 } && !string.IsNullOrWhiteSpace(name) && !name.Any(ch => char.IsControl(ch) || ":[]{}\"\\".Contains(ch)), $"{key} braucht 1 bis 32 Zeichen, ohne : [ ] {{ }} \" und \\");
         Need(Port is >= 1024 and <= 65535, "port muss zwischen 1024 und 65535 liegen");
         Need(LoginAt is >= 1024 and <= 65535 && LoginAt != Port, "loginPort muss zwischen 1024 und 65535 liegen und anders sein als port");
-        Need(Address == "" || Lan && IPAddress.TryParse(Address, out var a) && a.ToString() == Address && Program.IsPrivate(a), "address muss eine Adresse aus dem Heimnetz sein und braucht lan: true");
+        Need(Address == "" || (Lan || Internet) && IPAddress.TryParse(Address, out var a) && a.ToString() == Address && Program.IsPrivate(a), "address muss eine Adresse aus dem Heimnetz sein und braucht lan: true");
         Need(MaxPlayers is >= 1 and <= 5000, "maxPlayers muss zwischen 1 und 5000 liegen");
         Need(Rates is not null && new[] { Rates.Experience, Rates.Money, Rates.Drops }.All(r => r is >= 0 and <= 100), "rates müssen zwischen 0 und 100 liegen");
         return this;

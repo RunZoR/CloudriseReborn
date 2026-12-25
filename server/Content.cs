@@ -18,6 +18,14 @@ static class Content
 
     public static T Load<T>(string file) => JsonSerializer.Deserialize<T>(File.ReadAllBytes(Path.Combine(_dir, file)), Json)!;
 
+    /// <summary>Whether data/content is complete and made by this version. Then the server runs without the game, for example on Linux.</summary>
+    public static bool IsReady(string dataDir)
+    {
+        _dir = Path.Combine(dataDir, "content");
+        var stamp = Path.Combine(_dir, "source.txt");
+        return File.Exists(stamp) && File.ReadAllText(stamp).StartsWith($"{Version} ", StringComparison.Ordinal);
+    }
+
     public static void Prepare(string client, string dataDir)
     {
         _dir = Path.Combine(dataDir, "content");

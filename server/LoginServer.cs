@@ -92,7 +92,7 @@ sealed class LoginServer(Accounts accounts, X509Certificate2 certificate, Func<s
         lock (_known) { if (_known.Count >= MostKnown) _known.Clear(); _known.Add((key, from)); }
         if (account.Banned) { Program.Log($"Gesperrtes Konto {account.Name} abgewiesen, von {from}"); return No("banned"); }
         Program.Log($"Konto {account.Name} {(register ? "angelegt" : "angemeldet")}, von {from}");
-        return new() { ["ok"] = true, ["ticket"] = accounts.Issue(account, from), ["account"] = account.Name, ["server"] = Config.Now.ServerName };
+        return new() { ["ok"] = true, ["ticket"] = accounts.Issue(account, from), ["account"] = account.Name, ["server"] = Config.Now.ServerName, ["tls"] = Config.Now.Internet };
     }
 
     public static string Fingerprint(X509Certificate2 c) => Convert.ToHexString(SHA256.HashData(c.RawData));

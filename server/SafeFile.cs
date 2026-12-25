@@ -6,10 +6,17 @@ namespace CloudriseReborn;
 /// </summary>
 static class SafeFile
 {
+    /// <summary>Unix only knows "locked" or "not locked", so there a second file keeps the other server out.</summary>
+    sealed class Guarded(FileStream guard, string path) : FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read, 4096, FileOptions.DeleteOnClose)
+    {
+        protected override void Dispose(bool disposing) { base.Dispose(disposing); if (disposing) guard.Dispose(); }
+    }
+
     /// <summary>Only one server per data directory. Windows removes the status on close, even after a crash.</summary>
     public static FileStream Session(string path)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        if (!OperatingSystem.IsWindows()) return new Guarded(new FileStream(path + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None), path);
         return new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read, 4096, FileOptions.DeleteOnClose);
     }
 

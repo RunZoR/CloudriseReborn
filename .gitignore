@@ -8,6 +8,8 @@ analyse/arbeitsdaten/
 analyse/quests-uebersicht.json
 # Falls Spieldaten doch einmal im Quellordner landen: nie hochladen
 server/content/
+# Gebaute Linux-Fassung, siehe docs/HOSTING.de.md
+publish/
 # Alter Verlauf mit Originaldaten, darf nie in dieses Repository
 .archiv/
 # Arbeitskopien für parallele Aufgaben

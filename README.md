@@ -66,9 +66,15 @@ For connected players, the new role takes effect the next time they sign in.
 Each player needs a different account name. The server only accepts addresses from private networks. This has not been tried
 with a second PC yet, only with two game windows on one PC.
 
+## Hosting on the internet
+
+A server for everyone on the internet is possible on Windows and, without a window, on Linux. Login and game are then encrypted, and passwords are
+always required. This mode is new: a test player has used it, the real game and players from other networks have not yet.
+Read [docs/HOSTING.md](docs/HOSTING.md) first. It covers ports, firewall, administrators, backups, updates and how players join.
+
 ## Server settings
 
-The running server decides how to log in. The starter reads its mode and ports. From the project folder run `.\server\bin\Release\net10.0\CloudriseReborn.exe --status` to see the current mode. `local` is for testing locally, `accounts` requires passwords locally and `lan` requires passwords on the home network. The command returns exit code 3 when no server is running.
+The running server decides how to log in. The starter reads its mode and ports. From the project folder run `.\server\bin\Release\net10.0\CloudriseReborn.exe --status` to see the current mode. `local` is for testing locally, `accounts` requires passwords locally, `lan` requires passwords on the home network and `internet` requires passwords and encryption for everyone. The command returns exit code 3 when no server is running.
 
 Use `start.cmd -Accounts -Account <name>` to require a password on your own PC. The account name determines which characters you see. Characters from the default local start belong to `local`.
 
@@ -93,7 +99,7 @@ drops. The file explains every entry. Then restart the server. Options such as `
 
 Groups, trading and some buffs also work. Learning skills, guilds and housing are still missing.
 
-**Next:** a deeper combat system and more quests. Hosting on the internet follows once the new protection has been reviewed.
+**Next:** a deeper combat system and more quests.
 
 Details on what is confirmed and what is only a guess are in [docs/STAND.md](docs/STAND.md) (German).
 
@@ -115,15 +121,15 @@ It also passes `--fs=data:_index:_index`, the same argument Steam uses. Starting
 On start, the client itself creates `settings\`, `ExportFace\`, `ExportPrefab\`, `bin64\gujianol.log` and
 `bin64\Log_gujianol.htm`. The Oodle DLL is loaded from your installation and is not included here.
 
-**Do not put this version on the internet.** Passwords and protection are new and nobody else has reviewed them yet. The server only listens on `127.0.0.1`,
-or with `-Lan` on your private network, and refuses public addresses. Do not share `data\`, the accounts are stored there too.
-Do not forward the port in your router.
+The server only listens on `127.0.0.1`. With `-Lan` it accepts your private network, and only with `-Internet` everyone. Forward ports in your router
+only for a server started with `-Internet`. Do not share `data\`, the accounts are stored there too.
 Characters, the log and the generated game data are stored in `data\`. Please do not share `data\content`, it contains game texts.
 
 ## Contributing
 
 The documentation is in German so far.
 
+- [docs/HOSTING.md](docs/HOSTING.md): hosting on the internet (English)
 - [AGENTS.md](AGENTS.md): entry point and rules, also for AI tools
 - [docs/PROTOKOLL.md](docs/PROTOKOLL.md): messages and data formats
 - [docs/WERKZEUGE.md](docs/WERKZEUGE.md): reading the client's scripts and tables

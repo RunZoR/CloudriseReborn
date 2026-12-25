@@ -7,8 +7,8 @@ sealed record ServerStatus(int ProcessId, string Mode, string Address, int Port,
 {
     const string FileName = "server-status.json";
     public static ServerStatus Of(Config config) => new(Environment.ProcessId,
-        config.Lan ? "lan" : config.Passwords ? "accounts" : "local",
-        config.Lan && config.Address != "" ? config.Address : "127.0.0.1",
+        config.Internet ? "internet" : config.Lan ? "lan" : config.Passwords ? "accounts" : "local",
+        (config.Lan || config.Internet) && config.Address != "" ? config.Address : "127.0.0.1",
         config.Port, config.LoginAt, config.ServerName, config.Registration);
 
     public string Json() => JsonSerializer.Serialize(this);
