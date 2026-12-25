@@ -139,6 +139,10 @@ unter Linux mit `sudo -u cloudrise /opt/cloudrise/app/CloudriseReborn` und `--da
 | `--grant-admin <Name>`, `--revoke-admin <Name>` | Rolle ändern |
 | `--fingerprint` | Fingerabdruck für die Mitspieler |
 
+Charaktere gehören zum Kontonamen. Auf dem eigenen PC ohne Passwort ist das `local`. Nimm auch im Internet-Modus `local`, dann behältst du deine Figuren.
+Von außen kann niemand `local` oder einen Namen beanspruchen, der schon Charaktere hat. Ein Passwort bekommen sie nur von dir, am Server. Spielst du lokal
+unter einem anderen Namen, gib ihm ein Passwort, bevor du andere hereinlässt.
+
 Im Spiel zeigt `!help` die Befehle für Verwalter, darunter `!kick`, `!ban` und `!unban`, siehe [COMMANDS.md](COMMANDS.md) (englisch).
 
 ## Sicherung

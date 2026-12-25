@@ -13,6 +13,8 @@ namespace CloudriseReborn;
 /// </summary>
 sealed class Accounts(string dataDir)
 {
+    /// <summary>The account of whoever plays on the PC of the server without a password. It belongs to the owner, even before it has characters.</summary>
+    public const string OwnerName = "local";
     public const string OldFileName = "accounts.json"; // from before there was a database
     const int Rounds = 600_000, SaltSize = 16, HashSize = 32;
     const int MostTickets = 5000, TicketsEach = 5;
@@ -138,7 +140,7 @@ sealed class Accounts(string dataDir)
     /// <summary>A player makes an account. False if the name is taken, also by characters from the time without passwords: only the owner gives those away.</summary>
     public bool Register(string name, string password, Func<string, bool> hasCharacters)
     {
-        if (!IsName(name) || !IsPassword(password)) return false;
+        if (!IsName(name) || !IsPassword(password) || Key(name) == OwnerName) return false;
         return AddAccount(name, password, false, hasCharacters);
     }
 
