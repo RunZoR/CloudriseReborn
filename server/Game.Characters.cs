@@ -56,7 +56,7 @@ sealed partial class Game
                     if (actor is null) { _holders.Remove((long)a[0]!); break; }
                     c.Selected = actor;
                 }
-                await GoTo(c, Place.From(actor[PlaceKey] as LuaTable), stop);
+                await GoTo(c, StartingPlace(actor), stop);
                 break;
             }
             default:
@@ -145,8 +145,17 @@ sealed partial class Game
             actor.Hash.RemoveAll(kv => Equals(kv.Key, ItemKey));
             actor.Set(ItemKey, bag.Save());
         }
-        if (actor[PlaceKey] is null) actor.Set(PlaceKey, Place.Birth.Save());
+        if (actor[PlaceKey] is null) actor.Set(PlaceKey, Travel.BirthOf(vocation).Save());
         return actor;
+    }
+
+    /// <summary>The saved place. Newer classes used to be put on map 5, where nothing is for them: without any quest yet they go home.</summary>
+    static Place StartingPlace(LuaTable actor)
+    {
+        var saved = Place.From(actor[PlaceKey] as LuaTable);
+        int vocation = actor["prop_base_vocation"] is long v ? (int)v : 0;
+        var quests = Quests.State.From(actor[QuestKey] as LuaTable, vocation);
+        return saved.Map == Place.Birth.Map && quests.Done.Count == 0 && quests.Active.Count == 0 ? Travel.BirthOf(vocation) is var home && home.Map != saved.Map ? home : saved : saved;
     }
 
     public bool HasCharacters(string account) => _store.HasCharacters(account);

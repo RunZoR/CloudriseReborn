@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Fixed: **First quest for every class.** Lyyf, Yifang and Lingying now start on their own first map, and the bow class gets the first quests on map 5.
+  New characters appear at their class's birth place from vocation_templ (`travel.json`). The map of the bow class (3007) is gone from the client. A character of these classes without any quest moves there at the next login. Tested with the self-test only.
+
 - New: **Shop front page.** The two areas at the top can show your own advertising pictures, and a click tries the item on.
   Pictures: data/banners/top.png and bottom.png (about 462x230 and 462x140). Goods: "banner": 1 or 2 in shop.json. Tested with the self-test only.
 

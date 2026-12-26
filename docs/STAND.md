@@ -47,6 +47,7 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
+- Startorte je Klasse (`Travel.BirthOf`): Klassen 6, 7, 9 beginnen auf Karte 3006 mit ihrer eigenen ersten Quest (4331, 4298, 6548), Figuren dieser Klassen ohne jede Quest ziehen beim nächsten Anmelden dorthin. Die Karte der Klasse 8 (3007) fehlt: Sie beginnt auf Karte 5 und zählt bei allen Quests der ersten sechs Klassen mit (geraten). Am Client offen.
 - Sprint (Fähigkeit 1000001): Der Server gibt den Buff 1090002 (70 % schneller) und nimmt ihn nach 1 Sekunde Stehen, bei einem Treffer, einer anderen Fähigkeit,
   beim Aufsteigen und beim Kartenwechsel (`Fight.Sprint.cs`). Vorher fehlte er, der Sprint war dadurch zu langsam (vom Projektinhaber gesehen, neuer Stand offen).
 - Langsames Fallen (1000060): braucht laut `logic_move` den Sprint-Buff. Also sprinten, springen, in der Luft Shift. Am Client offen. Das Gleiten mit der Leertaste

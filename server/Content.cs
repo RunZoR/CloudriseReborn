@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    public const int Version = 34; // raise it when the exported files change, then they are created again
+    public const int Version = 35; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -141,7 +141,10 @@ static class Content
     static void WriteTravel(Source from)
     {
         (from.Stations, from.Maps) = TravelContent(from.Tables["scene"], from.Tables["traffic"]);
-        Write("travel.json", new { stations = from.Stations, maps = from.Maps });
+        // Where each class begins. A class whose own map the client no longer has begins with the first ones.
+        var births = Vocations(from.Tables).Where(v => Sub(from.Tables["scene"], (long)Int(v.Value, "BornScendTID")) is not null)
+            .ToDictionary(v => v.Key, v => new Place(Int(v.Value, "BornScendTID"), Num(v.Value, "Bornfx"), Num(v.Value, "Bornfy"), Num(v.Value, "Bornfz"), (Num(v.Value, "BornFaceDegree") + 360) % 360));
+        Write("travel.json", new { stations = from.Stations, maps = from.Maps, births });
     }
 
     static void WriteCombat(Source from) => Write("combat.json", CombatContent(from.Tables));
@@ -226,6 +229,9 @@ static class Content
     static double Num(Table? t, object key) => t?.GetValueOrDefault(key) switch { long n => n, double d => d, _ => 0 };
     static int Int(Table? t, string key) => (int)Num(t, key);
     static int[] Ints(Table? t) => t is null ? [] : [.. t.OrderBy(kv => kv.Key is long n ? n : 0).Select(kv => kv.Value).OfType<long>().Select(n => (int)n)];
+
+    static Dictionary<int, Table> Vocations(Dictionary<string, Table> t) => t["vocation_templ"].Where(v => int.TryParse(v.Key.ToString(), out _) && v.Value is Table)
+        .ToDictionary(v => int.Parse(v.Key.ToString()!), v => (Table)v.Value!);
 
     static (SortedDictionary<int, Travel.Station> Stations, SortedDictionary<int, Travel.MapInfo> Maps) TravelContent(Table scenes, Table traffic)
     {
@@ -512,6 +518,10 @@ static class Content
         // Some quests ask for level 143 or 999, which the character levels of the client do not reach. They stay for the last level.
         int LevelOf(int id) => Math.Min(Int(Sub(t["quest_level"], (long)id), "LimitLvMin"), Levels.Last);
         var quests = new SortedDictionary<int, Quests.Quest>();
+        // Classes whose own first map is gone (the bow) take part in everything that all the first six classes can do.
+        const int FirstClasses = 63;
+        int homeless = Vocations(t).Where(v => Sub(t["scene"], (long)Int(v.Value, "BornScendTID")) is null).Sum(v => 1 << v.Key);
+        int Classes(int mask) => (mask & FirstClasses) == FirstClasses ? mask | homeless : mask;
         var replaced = new SortedSet<int>(); // quests with a goal that was left out
         foreach (var (id, q) in names)
         {
@@ -533,7 +543,7 @@ static class Content
             if (goals.Any(g => g.Tids.Any(tid => Sub(t["new_npcs"], (long)tid) is null) || Sub(t["scene"], (long)g.Map) is null)) continue;
             // Handing it in would be all that is left of a fight or a dungeon run. Such a quest waits until the server can check that.
             if (goals.Length == 0 && replaced.Contains(id) && Fighting.IsMatch(Str(q, "name") + Str(q, "description") + Str(q, "finish_hint"))) continue;
-            quests[id] = new(Str(q, "name"), Str(q, "description"), Str(q, "finish_hint"), accept, submit, map, submitMap, Int(q, "vocation"),
+            quests[id] = new(Str(q, "name"), Str(q, "description"), Str(q, "finish_hint"), accept, submit, map, submitMap, Classes(Int(q, "vocation")),
                 [], Int(q, "pre_op") == 1, Ints(Sub(q, "mutex_ids")), goals,
                 Sub(d, "Accept")?.GetValueOrDefault("text") as string, Sub(d, "Submit")?.GetValueOrDefault("text") as string, LevelOf(id));
         }

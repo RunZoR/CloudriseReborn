@@ -30,6 +30,10 @@ static partial class SelfTest
         var never = Quests.All.Keys.Except(reached).Order().ToArray();
         if (never.Length > 0) Console.WriteLine($"     nie erreichbar: {string.Join(", ", never)}");
         Console.WriteLine($"     Von {Levels.Last - Levels.First} Aufstiegen brauchen die Klassen für {string.Join(", ", alone)} auch Kämpfe");
+        // Every class a player can pick has a quest giver on the map it appears on. The client offers 0 to 9 (vocation_templ).
+        var idle = Enumerable.Range(0, 10).Where(v => Combat.IsClass(v) && !Quests.All.Any(q => q.Value.AcceptNpc != 0 && q.Value.Map == Travel.BirthOf(v).Map
+            && new Quests.State(v).CanAccept(q.Key) && Quests.On(q.Value.Map).Any(n => n.Tid == q.Value.AcceptNpc))).ToArray();
+        Expect(idle.Length == 0, $"jede Klasse bekommt am Anfang eine Quest{(idle.Length > 0 ? ", ohne: " + string.Join(", ", idle) : "")}");
         Expect(reached.Count > 500, "Questketten sind spielbar");
         Expect(Quests.Enemies.Values.SelectMany(e => e).Any(e => e.Level > Levels.First), "Gegner haben Stufen");
     }
