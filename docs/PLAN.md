@@ -260,7 +260,7 @@ Aufbau in `AGENTS.md`, Stand und Lücken in `STAND.md`, Anmeldung in `PROTOKOLL.
 
 - Eigene Angriffe je Gegner statt 2154 für alle. `monster_action` (1387) enthält Bewegungen, `ai_data` in der Übersicht nur Nummern. Welcher Gegner welche Fähigkeit hat, wurde noch nicht gefunden. Suchstellen: `new_npcs`, `combat/skill`.
 - Buffs von Gegnern, Schaden und Heilung über Zeit, Schilde, Bedingungen (`condition_type`), Geschosse (`projectile`, 578).
-- Fähigkeiten lernen: 273 aktiv, 523 passiv, 35 Auswahl. Tabellen `skill_upgrade` (596), `skill_choice` (104), `passive_skill` (2007). Leiste umlegen: Modul `shortcuts`, Eigenschaft 430.
+- Fähigkeiten lernen: 273 aktiv, 523 passiv (35 Auswahl ist gebaut). Tabellen `skill_upgrade` (596), `skill_choice` (104), `passive_skill` (2007). Leiste umlegen: Modul `shortcuts`, Eigenschaft 430.
 - Lesbar im Client: `combat/compute_result_system`, `combat/buff/<Nr>`, `combat/skill/<Nr>`, `combat/recovery`. Wie Attribute zu Werten werden, steht dort nicht.
 - Der Buff aus „Gravitational Pull“ ist ein gutes Beispiel für Wirkungen aus Skripten.
 - Einfaches Monsterverhalten als Daten in Tabellen, nicht im Code.
@@ -463,7 +463,7 @@ Stand: **geht**, **teilweise**, **fehlt**, **offen** (nicht geprüft, ob der Cli
 | Zerlegen, Herausziehen | fehlt | klein bis mittel | Sonnet | 437, 519, 329 |
 | Kontobank | fehlt | klein | Sonnet | 17, 421, 546, Vorbild Bank |
 | Sterne-Talente (Stufenfortschritt) | fehlt | groß | Opus | `galaxy` 408, 492, `galaxy_sheets` |
-| Meisterschaft wechseln, Kernfähigkeiten, Restseiten | fehlt | mittel | Opus | `combat` 35, 294, 535, gehört zu C3 |
+| Meisterschaft wechseln, Kernfähigkeiten, Restseiten | gebaut, Wirkung der Glyphen im Kampf fehlt | mittel | Opus | `combat` 35, 294, 378, 492; 535 fehlt, gehört zu C3 |
 | Tägliche Aufgaben, Aktivitätskalender, Belohnungen | fehlt | groß | Sonnet nach dem 467-Verteiler | `PracticeRouteNew`, `ActivityRun`, siehe „Tägliche Quests“ |
 | Begleiter und Haustiere | fehlt | groß | Opus | `pet` (11 Nachrichten), `pets` |
 | Würfeln um Beute | gebaut, am Client offen | klein bis mittel | Sonnet | `drop` 160, 138, nach A4 |

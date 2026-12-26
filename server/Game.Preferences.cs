@@ -5,7 +5,7 @@ sealed partial class Game
     async Task<bool> PreferenceMessage(Connection c, int msg, object?[] args, CancellationToken stop)
     {
         if (msg is not (PlayerPreferences.SaveGame or PlayerPreferences.SaveChat or PlayerPreferences.SaveHud or PlayerPreferences.SelectHud
-            or PlayerPreferences.SaveItemShortcuts or PlayerPreferences.SetSlot or PlayerPreferences.SetSkill)) return false;
+            or PlayerPreferences.SaveItemShortcuts or PlayerPreferences.SetSlot or PlayerPreferences.SetSkill or Combat.Choose or Combat.ChangeMastery or Combat.ChangeConfiguration or Combat.SwitchGlyph)) return false;
         if (!c.InWorld || c.Selected is not { } actor || c.Items is not { } bag || !Holds(c)) return true;
 
         var saved = actor[IStorage.PreferenceKey] as LuaTable;
@@ -14,7 +14,8 @@ sealed partial class Game
             long key = property;
             if (saved?[key] is { } previous && Pickle.Pack(previous).AsSpan().SequenceEqual(Pickle.Pack(value))) return;
             var next = PlayerPreferences.With(saved, key, value);
-            c.Selected = PlayerPreferences.With(actor, IStorage.PreferenceKey, next); // a new table: other threads read the character at any time
+            c.Selected = actor = PlayerPreferences.With(actor, IStorage.PreferenceKey, next);
+            saved = next; // a new table: other threads read the character at any time
             Store(c, IStorage.PreferenceKey, next);
             if (updateClient) await c.SendFrame(World.SyncUpdate, World.Preference(Pid(actor), property, value), stop);
         }
@@ -22,7 +23,7 @@ sealed partial class Game
         async Task Slot(long mastery, long bar, long slot, LuaTable? entry, bool single)
         {
             var bars = PlayerPreferences.BarLayout(saved, bag.Vocation);
-            await Save(PlayerPreferences.Bars, PlayerPreferences.WithSlot(bars, mastery, bar, slot, entry, single));
+            await Save(PlayerPreferences.Bars, PlayerPreferences.WithSlot(bars, mastery, bar, slot, entry, single, Combat.ConfigurationOf(saved, (int)mastery + 1)));
             await c.Send(stop, PlayerPreferences.SlotChanged, mastery, bar, slot, entry, single);
         }
 
@@ -55,9 +56,52 @@ sealed partial class Game
             case PlayerPreferences.SetSkill when args is [long mastery and (0 or 1), long slot and (1 or 2), var value]:
                 if (value is not null && (value is not long group || group is <= 0 or > int.MaxValue
                     || !Allowed(c, Combat.KnowsGroup(bag.Vocation, (int)group), "shortcut skill belongs to another class"))) { Refuse(); break; }
-                var mouseSkills = saved?[(long)PlayerPreferences.MouseSkills] as LuaTable;
-                await Save(PlayerPreferences.MouseSkills, PlayerPreferences.WithMouseSkill(mouseSkills, (int)mastery, (int)slot, value as long?), true);
+                await Save(PlayerPreferences.MouseSkills, PlayerPreferences.WithMouseSkill(PlayerPreferences.MouseLayout(saved, bag.Vocation), (int)mastery, (int)slot, value as long?,
+                    Combat.ConfigurationOf(saved, (int)mastery + 1)), true);
                 break;
+            case Combat.Choose when args is [long choice, long pick, long way and (1 or 2), long configuration and >= 1 and <= Combat.Configurations, ..]
+                    && Combat.OptionOf(bag.Vocation, choice, pick) is { } option:
+                if (bag.Level < option.Level) { await Tell(c, $"This skill needs level {option.Level - Levels.First + 1}", stop); break; }
+                var chosen = Combat.Choices(saved?[(long)Combat.Chosen] as LuaTable, way, configuration, choice, pick);
+                await Save(Combat.Chosen, chosen);
+                await c.Send(stop, Combat.ChoiceMade, choice, pick, way, configuration);
+                await c.SendFrame(World.SyncUpdate, World.Learned(Pid(actor), bag.Vocation, saved), stop);
+                c.Log($"Skill choice {choice}: {pick}, learned {option.Skill.Id}");
+                break;
+            case Combat.ChangeMastery when args is [long way and (1 or 2), ..] && Combat.HasMastery(bag.Vocation, (int)way):
+                if (_fight.IsFighting(Pid(actor))) { await Tell(c, "Not possible during a fight", stop); break; }
+                if (Combat.MasteryOf(saved) == way - 1) break;
+                await Save(Combat.Mastery, way - 1);
+                c.Resources = new(bag.Vocation, way == 2);
+                await c.SendFrame(World.SyncUpdate, World.Fights(Pid(actor), way - 1), stop);
+                await c.SendFrame(World.SyncUpdate, World.Resource(Pid(actor), c.Resources), stop);
+                c.Log($"Way of fighting {way}");
+                break;
+            case Combat.ChangeConfiguration when args is [long way and (1 or 2), long configuration and >= 1 and <= Combat.Configurations, ..]:
+            {
+                if (_fight.IsFighting(Pid(actor))) { await Tell(c, "Not possible during a fight", stop); break; }
+                int before = Combat.ConfigurationOf(saved, (int)way);
+                if (before == configuration) break;
+                var (bars, mouse) = PlayerPreferences.Opened(saved, bag.Vocation, (int)way, before, (int)configuration);
+                await Save(PlayerPreferences.Bars, bars, true);
+                await Save(PlayerPreferences.MouseSkills, mouse, true);
+                var used = Combat.ConfigurationsOf(saved);
+                used.Array[(int)way - 1] = configuration;
+                await Save(Combat.Configuration, used);
+                await c.Send(stop, Combat.ConfigurationChanged, way, configuration);
+                await c.SendFrame(World.SyncUpdate, World.Learned(Pid(actor), bag.Vocation, saved), stop);
+                c.Log($"Way of fighting {way} uses configuration {configuration}");
+                break;
+            }
+            case Combat.SwitchGlyph when args is [long glyph, bool on, ..]:
+            {
+                int way = args.ElementAtOrDefault(2) is long m and (1 or 2) ? (int)m : (int)Combat.MasteryOf(saved) + 1;
+                int configuration = args.ElementAtOrDefault(3) is long n and >= 1 and <= Combat.Configurations ? (int)n : Combat.ConfigurationOf(saved, way);
+                if (Combat.WithGlyph(saved, bag.Vocation, glyph, on, way, configuration) is not { } glyphs) { await Tell(c, "Not enough glyph points, or the glyph does not fit", stop); break; }
+                await Save(Combat.GlyphPages, glyphs);
+                await c.SendFrame(World.SyncUpdate, World.Glyphs(Pid(actor), bag.Vocation, saved), stop);
+                break;
+            }
             default:
                 Refuse();
                 break;

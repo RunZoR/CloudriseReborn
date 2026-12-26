@@ -92,18 +92,19 @@ static class World
         outfit.AddHead(p);
         for (int show = 110; show <= 113; show++) { p.Add(show, true); p.Add(show + 19, true); } // chest, wrist, boot, weapon
         if (self) p.Add(468, Travel.Unlocked());           // travel points the map lets the player click
-        p.Add(490, Combat.Learned(vocation, false));       // prop_combat_skills: {[skill]=level}
-        p.Add(493, Combat.Learned(vocation, true));        // the passive ones
+        var preferences = actor[IStorage.PreferenceKey] as LuaTable;
+        p.Add(490, Combat.Learned(vocation, false, preferences)); // prop_combat_skills: {[skill]=level}
+        p.Add(493, Combat.Learned(vocation, true, preferences));  // the passive ones
         if (self)
         {
-            var preferences = actor[IStorage.PreferenceKey] as LuaTable;
             p.Add(PlayerPreferences.Bars, PlayerPreferences.BarLayout(preferences, vocation));
             if (preferences is not null)
                 foreach (var (key, value) in preferences.Hash)
-                    if (key is long id and (PlayerPreferences.Game or PlayerPreferences.Chat or PlayerPreferences.ItemShortcuts or PlayerPreferences.MouseSkills
+                    if (key is long id and (PlayerPreferences.Game or PlayerPreferences.Chat or PlayerPreferences.ItemShortcuts
                         or PlayerPreferences.HudSelected or PlayerPreferences.HudFirst or PlayerPreferences.HudSecond) && value is not null)
                         PlayerPreferences.Write(p, (int)id, value);
-            p.Add(491, Combat.Pages());                    // prop_combat_remnant_pages
+            p.Add(PlayerPreferences.MouseSkills, PlayerPreferences.MouseLayout(preferences, vocation));
+            p.Add(Combat.GlyphPages, Combat.Pages(vocation, preferences));
             p.Add(496, Combat.ConfigNames());              // prop_combat_config_name
             p.Add(427, new LuaTable().Set("maxCount", 0).Set("currentIndex", 1)); // prop_sys_feature_face_list
             p.Add(428, new LuaTable().Set("maxCount", 0).Set("currentIndex", 1)); // prop_sys_feature_list
@@ -121,6 +122,7 @@ static class World
         if (self) foreach (int move in (int[])[975, 976, 977, 978, 979, 980, 981, 982]) p.Add(move, 1);
         if (self && Config.Now.Auction.Enabled) { p.Add(1017, 1); p.Add(1018, 1); } // prop_switch_auction_sell and _buy
         if (self) p.Add(227, Areas.At(at.Map, at.X, at.Y));  // which part of the map the minimap shows
+        if (self) p.Add(Combat.Chosen, Combat.Choices(preferences?[(long)Combat.Chosen] as LuaTable)); // prop_combat_skill_choice
         for (int show = 114; show <= 125; show++) { p.Add(show, true); p.Add(show + 19, true); } // pendants, cloak, robe, footprint
         p.Add(145, true);                                  // prop_sys_show_exterior
         // prop_sys_security_lock_status: known, and no lock is set. Without it the shop asks for a verification that does not exist here.
@@ -131,6 +133,14 @@ static class World
             p.Add(477, Mounts.CanFlyOn(at.Map) ? 0 : 1);   // prop_move_fly_banning
             p.Add(466, mounts.Favourites());               // prop_sys_ride_active_ids
             p.Add(778, (long)Fight.MaxBreath); p.Add(772, (long)Fight.MaxBreath); // see Breath
+        }
+        // The way of fighting and what belongs to it. Last, so that nothing else is lost if the client refuses one of them.
+        p.Add(Combat.Mastery, Combat.MasteryOf(preferences));
+        if (self)
+        {
+            p.Add(Combat.Configuration, Combat.ConfigurationsOf(preferences));
+            p.Add(Combat.GlyphPoints, Combat.MostGlyphPoints);
+            p.Add(Combat.MayChangeMastery, Combat.HasMastery(vocation, 2) ? 1 : 0);
         }
 
         return Frame(pid, 1, 0, p);
@@ -276,6 +286,12 @@ static class World
     public static byte[] Experience(long id, Bag bag) { var p = new Props(); p.Add(353, bag.Exp); return Update(id, p); }
     public static byte[] SetNames(long id, Bag bag) { var p = new Props(); p.Add(416, bag.SetNames()); return Update(id, p); }
     public static byte[] Preference(long id, int property, object value) { var p = new Props(); PlayerPreferences.Write(p, property, value); return Update(id, p); }
+    /// <summary>What the player has learned, after a choice in the skill book. The client takes a choice as done when 494 has it, so that comes last.</summary>
+    public static byte[] Learned(long id, int vocation, LuaTable? preferences) { var p = new Props(); p.Add(490, Combat.Learned(vocation, false, preferences)); p.Add(493, Combat.Learned(vocation, true, preferences)); p.Add(Combat.Chosen, Combat.Choices(preferences?[(long)Combat.Chosen] as LuaTable)); return Update(id, p); }
+    /// <summary>The glyphs, see <see cref="Combat.Pages"/>.</summary>
+    public static byte[] Glyphs(long id, int vocation, LuaTable? preferences) { var p = new Props(); p.Add(Combat.GlyphPages, Combat.Pages(vocation, preferences)); return Update(id, p); }
+    /// <summary>The way of fighting, 0 or 1.</summary>
+    public static byte[] Fights(long id, long mastery) { var p = new Props(); p.Add(Combat.Mastery, mastery); return Update(id, p); }
     public static byte[] Purse(long id, long money) { var p = new Props(); p.Add(369, money); return Update(id, p); }
 
     /// <summary>The part of the map a player is in, see <see cref="Areas"/>.</summary>

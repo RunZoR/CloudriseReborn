@@ -41,7 +41,7 @@ static class PlayerPreferences
         catch (InvalidDataException) { return false; }
     }
 
-    public static LuaTable WithSlot(LuaTable bars, long mastery, long bar, long slot, LuaTable? entry, bool single)
+    public static LuaTable WithSlot(LuaTable bars, long mastery, long bar, long slot, LuaTable? entry, bool single, int configuration = 1)
     {
         if (single)
         {
@@ -49,9 +49,9 @@ static class PlayerPreferences
             return With(bars, "singleBars", With(shared, bar, AtSlot(shared?[bar] as LuaTable, (int)slot, entry)));
         }
         var configs = bars[mastery] as LuaTable;
-        var firstConfig = configs?.Array.FirstOrDefault() as LuaTable;
-        var slots = firstConfig?.Array.ElementAtOrDefault((int)bar - 1) as LuaTable;
-        return With(bars, mastery, AtSlot(configs, 1, AtSlot(firstConfig, (int)bar, AtSlot(slots, (int)slot, entry))));
+        var config = configs?.Array.ElementAtOrDefault(configuration - 1) as LuaTable;
+        var slots = config?.Array.ElementAtOrDefault((int)bar - 1) as LuaTable;
+        return With(bars, mastery, AtSlot(configs, configuration, AtSlot(config, (int)bar, AtSlot(slots, (int)slot, entry))));
     }
 
     public static LuaTable BarLayout(LuaTable? saved, int vocation)
@@ -70,13 +70,27 @@ static class PlayerPreferences
         return ReferenceEquals(shared, updated) ? bars : With(bars, "singleBars", updated);
     }
 
-    public static LuaTable WithMouseSkill(LuaTable? skills, int mastery, int slot, long? group)
+    public static LuaTable WithMouseSkill(LuaTable? skills, int mastery, int slot, long? group, int configuration = 1)
     {
         // The mouse-skill table numbers masteries from one, unlike the quickbar table.
         skills ??= new LuaTable(new LuaTable(new LuaTable()), new LuaTable(new LuaTable()));
         var configs = skills.Array.ElementAtOrDefault(mastery) as LuaTable;
-        var current = configs?.Array.FirstOrDefault() as LuaTable;
-        return AtSlot(skills, mastery + 1, AtSlot(configs, 1, AtSlot(current, slot, group)));
+        var current = configs?.Array.ElementAtOrDefault(configuration - 1) as LuaTable;
+        return AtSlot(skills, mastery + 1, AtSlot(configs, configuration, AtSlot(current, slot, group)));
+    }
+
+    public static LuaTable MouseLayout(LuaTable? saved, int vocation) => saved?[(long)MouseSkills] as LuaTable ?? Combat.MouseSkills(vocation);
+
+    /// <summary>A configuration that was never used begins as a copy of the one before, or the bars would be empty.</summary>
+    public static LuaTable Copied(LuaTable? configurations, int from, int to) =>
+        configurations?.Array.ElementAtOrDefault(to - 1) is not null ? configurations : AtSlot(configurations, to, configurations?.Array.ElementAtOrDefault(from - 1));
+
+    /// <summary>The same for the bars (masteries count from 0) and the mouse skills (from 1).</summary>
+    public static (LuaTable Bars, LuaTable Mouse) Opened(LuaTable? saved, int vocation, int mastery, int from, int to)
+    {
+        LuaTable bars = BarLayout(saved, vocation), mouse = MouseLayout(saved, vocation);
+        return (With(bars, (long)mastery - 1, Copied(bars[(long)mastery - 1] as LuaTable, from, to)),
+            AtSlot(mouse, mastery, Copied(mouse.Array.ElementAtOrDefault(mastery - 1) as LuaTable, from, to)));
     }
 
     static LuaTable AtSlot(LuaTable? old, int index, object? value)

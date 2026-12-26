@@ -126,7 +126,7 @@ sealed partial class Game
         or Forge.Strengthen or Forge.Enchanting or Forge.Repair
         or 177 or 34 or 429 or 322 // shop window, wardrobe
         or PlayerPreferences.SaveGame or PlayerPreferences.SaveChat or PlayerPreferences.SaveHud or PlayerPreferences.SelectHud
-        or PlayerPreferences.SaveItemShortcuts or PlayerPreferences.SetSlot or PlayerPreferences.SetSkill
+        or PlayerPreferences.SaveItemShortcuts or PlayerPreferences.SetSlot or PlayerPreferences.SetSkill or Combat.Choose or Combat.ChangeMastery or Combat.ChangeConfiguration or Combat.SwitchGlyph
         or 351 or 383 or 107 or 33 or 12 or 148 or 398 or 176 // guild abilities, tasks and bank
         or 503 or 401 or 396 or 375 or 7 or 104 // friends, ignored players, search
         or 363 or 165 or 296 or 218 or 190 or 98 or 50 or 44 // mail

@@ -93,6 +93,12 @@ Eine abgelehnte Eigenschaft bricht den Rest des Blocks ab. Alle Namen: `node ana
 | 36, 222 | Waffenart, Ausrüstung `{[platz]=vorlage}`. Ohne Waffe meldet der Client „Unarmed“ und schickt keine Fähigkeit |
 | 67, 70, 253 | Lebensbalken: im Kampf, immer, Figur ist im Kampf |
 | 430 | Leisten `[meisterschaft 0/1][konfiguration][leiste][platz]={type=1, id=gruppe}`, dazu `singleBars` |
+| 7 | Meisterschaft (Kampfart), 0 oder 1 |
+| 491 | Glyphen `{study={[id]=true}, [meisterschaft 1/2][konfiguration]={point_used, [id]=true}}` |
+| 492 | Glyphenpunkte |
+| 494 | Auswahl im Fähigkeitsbuch `[meisterschaft 1/2][konfiguration]={[auswahl]=1 bis 3}` |
+| 1015 | Meisterschaft darf gewechselt werden |
+| 1386 | gewählte Konfiguration je Meisterschaft `{1 bis 5, 1 bis 5}` |
 | 427, 428, 491, 496 | Gesichtsvorlagen (`maxCount`, `currentIndex`), Seiten, Namen der Konfigurationen. Fehlen sie, bricht die Oberfläche beim Eintritt ab |
 | 490, 493 | aktive und passive Fähigkeiten `{[id]=stufe}` |
 | 1221 | Verhältnis zum Spieler, -1 feindlich |
@@ -172,9 +178,13 @@ Für 352 schickt der Server den schwer verletzten Zustand über Typ 10 (Lebensan
 | 462 | Client | HUD-Profil speichern: zweites Profil (Wahrheitswert), Layouttabelle. Eigenschaften 461 und 462. |
 | 109 | Client | Die separate Gegenstandsleiste als MessagePack-String. Eigenschaft 422. |
 | 334 → 139 | Client → Server → Client | Meisterschaft (0 oder 1), Leiste (1–23), Platz (1–12), Eintrag oder `nil` zum Leeren, gemeinsam genutzte Leiste (Wahrheitswert). |
-| 487 | Client | Meisterschaft (0 oder 1), Maustaste (1 oder 2), Fähigkeitsgruppe. Eigenschaft 426. |
+| 487 | Client | Meisterschaft (0 oder 1), Maustaste (1 oder 2), Fähigkeitsgruppe. Eigenschaft 426 `[Meisterschaft 1/2][Konfiguration][Taste]`. |
+| 35 → 326 | Client → Server → Client | Auswahl im Fähigkeitsbuch: Auswahl, Nummer (1 bis 3), Meisterschaft (1 oder 2), Konfiguration. 326 trägt dasselbe und muss vor der Änderung von 494 kommen. |
+| 294 | Client | Glyphe an oder aus: Nummer, Wahrheitswert, Meisterschaft (1 oder 2), Konfiguration (der Client schickt `nil`), NPC. Antwort ist Eigenschaft 491. |
+| 492 | Client | Meisterschaft wechseln (1 oder 2). Antwort ist Eigenschaft 7. |
+| 378 → 479 | Client → Server → Client | Konfiguration wechseln: Meisterschaft (1 oder 2), Konfiguration (1 bis 5). |
 
-Eigenschaft 430 enthält `[Meisterschaft][Kampfkonfiguration][Leiste][Platz]` und `singleBars[Leiste][Platz]`. Die erste Kampfkonfiguration ist aktiv. Einträge tragen `type` und je nach Art `id`, `uid` oder `nSlot`. Einstellungen erscheinen nur beim eigenen Akteur. Alle Änderungen stehen je Figur in `characters.preferences` und kommen beim Welteintritt zurück. Grenzen des Servers (eigene Regel): 274, 422 und 462 je höchstens 16 KB, 3000 Werte und 7 Ebenen, 109 höchstens 4 KB. Einträge der Leiste prüft er auf Art, Platz und Klasse. 334 wird nur bei Annahme mit 139 beantwortet.
+Eigenschaft 430 enthält `[Meisterschaft][Kampfkonfiguration][Leiste][Platz]` und `singleBars[Leiste][Platz]`. Welche Kampfkonfiguration aktiv ist, steht in 1386. Einträge tragen `type` und je nach Art `id`, `uid` oder `nSlot`. Einstellungen erscheinen nur beim eigenen Akteur. Alle Änderungen stehen je Figur in `characters.preferences` und kommen beim Welteintritt zurück. Grenzen des Servers (eigene Regel): 274, 422 und 462 je höchstens 16 KB, 3000 Werte und 7 Ebenen, 109 höchstens 4 KB. Einträge der Leiste prüft er auf Art, Platz und Klasse. 334 wird nur bei Annahme mit 139 beantwortet.
 
 ### Quests
 

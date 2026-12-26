@@ -4,6 +4,11 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Skill choices, glyphs and ways of fighting.** Pick your skills and glyphs in the skill book and switch between the two ways of fighting of your class.
+  Also the five configurations and skills for the mouse buttons. Everything is saved for each character. In the game client a bard switched the way of fighting, chose skills and put in glyphs; the configurations are tested with the self-test only.
+  Skills stay at level 1, passive skills and glyphs do not change the damage yet, and seven glyph points for everybody are our own rule. The game data is read once more on the next start.
+- Fixed: **Start after an update.** The server starts even if Windows does not let it replace the note about the game data.
+  The note in `data/content` now has a name of its own for each version instead of `source.txt`.
 - New: **Cooking at a kitchen.** Combine ingredients and fuel at a kitchen to make dishes.
   The server checks the ingredients and bag space before cooking and again when it finishes.
   The vegetable stew worked in the game client. The self-test also waits for the friendship fixtures to be written and accepts rare gathering drops.

@@ -91,7 +91,7 @@ sealed partial class Game
                 LearnToFly(c);
                 c.Outfit = World.Outfit.From(c.Items, c.Mall);
                 c.Log($"← Map loaded, character {pid} enters the world");
-                c.Resources ??= new(actor["prop_base_vocation"] is long way ? (int)way : 0, false);
+                c.Resources ??= new(actor["prop_base_vocation"] is long way ? (int)way : 0, Combat.MasteryOf(actor[IStorage.PreferenceKey] as LuaTable) == 1);
                 c.Team = _teams.IdOf(pid);
                 _guilds.Prepare(c);
                 c.Area = Areas.At(c.Place.Map, c.Place.X, c.Place.Y);

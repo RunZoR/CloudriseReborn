@@ -2,6 +2,7 @@
 
 ## Am echten Client bestätigt
 
+- Fähigkeitsbuch (Barde, 26.12.2026): Kampfart mehrmals gewechselt (492), vier Glyphen je Kampfart eingesetzt (294) und fünf Fähigkeiten je Kampfart ausgewählt (35). Der Spieler hat bestätigt, dass es geht. Andere Klassen sind am Client noch nicht ausprobiert.
 - Kochen (Karte 3006, 26.12.2026): Am Herd mit F geöffnet, unter „Stew“ je eine Portion Wildgemüse und Chinakohl auf zwei Plätzen eingesetzt. Der Ladebalken lief, beide Zutaten und der Brennstoff wurden abgezogen, der Gemüseeintopf erschien als Ergebnis und kam in die Tasche. Zutaten für diesen Test mit Verwalterbefehlen bereitgestellt.
 - Einstellungen und Fähigkeitenleiste je Figur (Datenbankversion 6): Auf Karte 3006 blieben nach Neustart von Server und Client der zusätzliche Chatreiter, die Chat-Zeitstempel-Einstellung, das angepasste HUD und die erste Schnellleiste mit neun Plätzen erhalten. Die über den Testspieler gesetzte Fähigkeit war in der zweiten Schnellleiste und im Feld für die rechte Maustaste sichtbar. Gesehen von Codex am 26.12.2026 mit einer Testfigur auf einem eigenen Testserver, noch nicht vom Projektinhaber.
 - „Festgesteckt“ (im englischen Systemmenü „Unstuck“, 352): Auf Karte 3006 fiel eine Fox Mage nach Bestätigung um und hatte 0 LP. Nach fünf Sekunden lud der Server den Reisepunkt der Karte, die Figur hatte wieder volle LP und konnte springen. Der Client meldete beim Neuladen Fehler in den Ereignissen für Kartenwechsel, Fähigkeitenleiste und Sammlung. Der Selbsttest prüft zusätzlich Anfragen außerhalb der Welt, unerwartete Argumente und Wiederholungen. Seitdem kommt statt der fünf Sekunden das Fenster mit der Auswahl, das ist am Client noch offen.
@@ -53,6 +54,7 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
+- Fünf Konfigurationen je Kampfart (378) und Fähigkeiten auf den Maustasten je Konfiguration (487). Eine neue Konfiguration beginnt als Kopie der vorigen. Daten in `combat.json` (`choices`, `glyphs`) aus `skill_choice`, `skill_upgrade` und `remnant_page`.
 - Gildenstufen, Fähigkeiten, Aufgaben und Gildenbank (`Guilds.Growth.cs`, `Guilds.Bank.cs`, `GuildRules.cs`, Daten in `guilds.json`, Datenbankversion 13, Nachrichten in `docs/PROTOKOLL.md`): Erfahrung bis zur Tagesgrenze, Gildenmarken, Fähigkeiten auf Dauer oder für eine Woche (höchstens vier im Voraus), Empfehlungen, Aufgaben mit Aktivität und Belohnungen, Lager mit 60 Plätzen je Seite und Rechten je Rang und Seite.
   Tasche und Lager werden in einem Schritt gespeichert. Geprüft mit mehreren Spielern zugleich: zwei nehmen denselben Stapel, einer bekommt ihn. Umbau an einer Kopie der echten Datenbank geprüft (Version 5 auf 13).
   Es wirken: Seiten (2, 7, 10, 13, 15), Mitglieder (4, 9, 12, 14, 16), Erfahrung für Gegner (1, 6), Briefe ohne Porto (11), Sammeln (101), kürzere Wartezeit am Ort (105), billigere Reparatur (113). Der Rest (3, 5, 8, 17–20, 102–104, 106–108, 111, 118) lässt sich nicht kaufen. Es zählen die Aufgaben 1 (Anmelden), 3 (Quest), 13 und 14 (Quests und Stufen neuer Mitglieder).
@@ -179,6 +181,7 @@
 
 ## Geraten
 
+- Glyphen: Alle Glyphen der Klasse gelten als gelernt, und jede Figur hat sieben Punkte. Wie viele es auf welcher Stufe waren, steht nicht im Client. Ohne eigene Wahl liegen auf den Maustasten die ersten zwei Fähigkeiten der Kampfart, bevorzugt ohne Abklingzeit.
 - Dungeons, eigene Regeln (`dungeons` in `server.json`): Eine leere Kopie bleibt 10 Minuten, wer nicht mehr zur Gruppe gehört, wird nach 60 Sekunden hinausgebracht, höchstens 200 Kopien. Wer allein beginnt und dann eine Gruppe gründet, nimmt seine Kopie mit. Besiegte Gegner bleiben weg, bis zurückgesetzt wird.
   Ankunft etwa 15 m vor dem ersten Boss und die Portale von Boss zu Boss sind unsere, im Client steht dazu nichts. Bei Karten mit verschlüsseltem oder fehlendem Wegenetz (1009, 1021, 1033, 1034, 1040, 1050, 1056, 1057, dazu einzelne Bosse in 1022, 1041, 1042, 1048) sind es 4 m neben dem Boss auf seiner Höhe, dort kann man in einer Wand stehen.
   Eine Stufe aus `dungeons` lesen wir wie die Stufe des Spielers (49 ist angezeigt 13).
@@ -264,7 +267,7 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 - Beim Eintritt meldet der Client in `gujianol.log`: alle 10 Sekunden `SetRotation` mit ungültigem Wert. Ursache unbekannt, das Spiel läuft weiter.
 - Fast alle Anfragen des Clients nach dem Eintritt bleiben unbeantwortet, siehe `server.log`.
 - Kampf: Alle Gegner benutzen denselben Standardangriff (2154). Ob jedes Modell dazu eine Bewegung hat, ist offen. Verkürzung der Abklingzeit durch Tempo und Angriffe zwischen
-  Spielern prüft der Server noch nicht. Fähigkeitenlernen und der Wechsel der Kampfkonfiguration stehen noch aus.
+  Spielern prüft der Server noch nicht. Fähigkeiten bleiben auf Stufe 1, Glyphen und die meisten passiven Fähigkeiten verändern den Kampf noch nicht.
 - Buffs: Schaden oder Heilung über Zeit, Schilde, Unverwundbarkeit und Buffs aus Skripten oder Passiven fehlen. „Gravitational Pull“
   soll 5 Sekunden betäuben und heranziehen, bei uns hält es 0,8 Sekunden fest. Gegner geben noch keine Buffs.
 - Nach einem Kartenwechsel meldet der Client beim Aufbau der Fähigkeitenleiste „actor already freed“ (`SHORTCUTS.EVENT_SKILL_SLOT_UPDATE`).

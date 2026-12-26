@@ -30,7 +30,7 @@ Noch nicht:
 
 - Fliegen geht noch nicht
 - Langsames Fallen und das Weiterlaufen nach dem Video an der Klippe (erste Quest) sind frisch korrigiert und noch nicht ausprobiert
-- Fähigkeiten lernen, Gildenland und Housing fehlen
+- Fähigkeiten steigern, Gildenland und Housing fehlen
 - LAN und Internet sind noch nie zwischen zwei PCs ausprobiert worden
 
 Vieles mehr ist gebaut, aber nur mit dem automatischen Test geprüft. Einzelheiten stehen in [docs/STAND.md](docs/STAND.md).

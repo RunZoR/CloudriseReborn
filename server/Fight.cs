@@ -199,6 +199,8 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         }
     }
 
+    public bool IsFighting(long pid) { lock (_lock) return _players.ContainsKey(pid); }
+
     /// <summary>Full health, qi and points of the class, for the commands of the administrators.</summary>
     public void Restore(long pid)
     {
