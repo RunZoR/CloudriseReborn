@@ -31,10 +31,12 @@ static partial class SelfTest
         Directory.CreateDirectory(Path.Combine(dir, Banners.Folder));
         File.WriteAllBytes(Path.Combine(dir, Banners.Folder, "bottom.png"), picture);
         var advert = Mall.Parse($"[{One(", \"banner\": 2")}]");
-        var shown = (LuaTable)banners.List(advert, Enumerable.Range(1, 3).First(b => (Mall.All[ids[0]].Bodies >> b & 1) == 1), now).Array.Single()!;
+        var on = new ShopSettings { TopOff = false, BottomOff = false };
+        Expect(banners.List(advert, 1, now).Array.Count == 0, "Shop: Werbeflächen sind aus, solange sie niemand einschaltet");
+        var shown = (LuaTable)banners.List(advert, Enumerable.Range(1, 3).First(b => (Mall.All[ids[0]].Bodies >> b & 1) == 1), now, on).Array.Single()!;
         var name = (string)shown["image"]!;
         var parts = Enumerable.Range(0, 3).Select(i => banners.Part(name, i)!.Value).ToArray();
-        Expect(shown["position"] is 2 && shown["show_goods"] is string show && show == $"{ids[0]}#{ids[0]}#{ids[0]}" && parts.SelectMany(p => p.Data).SequenceEqual(picture) && parts.Select(p => p.Last).SequenceEqual([false, false, true])
+        Expect(shown["position"] is 2 && shown["show_goods"] is string show && show == $"{ids[0]}#{ids[0]}#{ids[0]}" && Convert.FromBase64String(string.Concat(parts.Select(p => p.Data))).SequenceEqual(picture) && parts.Select(p => p.Last).SequenceEqual([false, false, true])
             && banners.Part(name, 3) is null && banners.Part(name, -1) is null && banners.Part("../shop", 0) is null && Throws<InvalidDataException>(() => Mall.Parse($"[{One(", \"banner\": 3")}]"))
             && Mall.Parse(Mall.Write(advert.Goods)).Goods.Single().Banner == 2, "Shop: Werbebild in Stücken, Klick zeigt die Ware");
         File.WriteAllText(Path.Combine(dir, Mall.FileName), "kaputt");

@@ -16,14 +16,11 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
   The dodge message carries the skill at byte 150, not 165 (`World.Cast`). Tested with the self-test only.
 - Fixed: **First quest for every class.** Lyyf, Yifang and Lingying now start on their own first map, and the bow class gets the first quests on map 5.
   New characters appear at their class's birth place from vocation_templ (`travel.json`). The map of the bow class (3007) is gone from the client. A character of these classes without any quest moves there at the next login. Tested with the self-test only.
-- New: **Shop settings.** Server owners can set up the shop and its two advertising areas in the shop management.
-  Choose the advertised items, upload a picture or have one made, preview it, switch an area off, open or close the shop and set the coins. Kept in data/shop-settings.json, counts without a restart. Tested with the self-test and in the browser.
+- New: **Shop settings.** Server owners can open or close the shop and set its coins in the shop management.
+  Kept in data/shop-settings.json, counts without a restart. The two advertising areas of the shop front page can be prepared there too (pictures and goods), but are off until their pictures have been seen to work in the game. Tested with the self-test and in the browser.
 
 - Fixed: **Clothes in the character selection.** Your characters now wear their equipment and shop clothes there too.
   Message 228 now has `prop_sys_equips` and the switches for each part, as the client's selection reads them. Read from the client's scripts, tested with the self-test only.
-- New: **Shop front page.** The two areas at the top can show your own advertising pictures, and a click tries the item on.
-  Pictures: data/banners/top.png and bottom.png (about 462x230 and 462x140). Goods: "banner": 1 or 2 in shop.json. Tested with the self-test only.
-
 - Improved: **Shop coins and purchases for the whole account.** All your characters now share the shop coins, clothes and mounts.
   Every account gets the starting coins once. What a character wears and its favourite mounts stay its own, and clothes still have to fit body and class.
   Existing coins are combined: the starting coins count once, spending is taken from them first, earned coins stay. Nothing bought is lost. The database is backed up and updated at the next start (version 4). Tested with the self-test and a copy of a real database.

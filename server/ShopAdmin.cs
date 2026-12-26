@@ -228,7 +228,7 @@ sealed partial class ShopAdmin
         return Json(new
         {
             revision = Revision(content), broken, goods = goods.Select(Row), items = Items(), vocations = _art.Vocations, pictures = _art.Sprites.Count > 0,
-            settings = new { shop.Enabled, shop.StartCoins, shop.QuestCoins, shop.EnemyCoins, own.TopOff, own.BottomOff },
+            settings = new { shop.Enabled, shop.StartCoins, shop.QuestCoins, shop.EnemyCoins, topOff = own.Off(1), bottomOff = own.Off(2) },
             banners = new[] { 1, 2 }.Select(place => new { name = Banners.Places[place - 1], Banners.Size(place).Width, Banners.Size(place).Height, picture = _banners.Read(place) is not null }),
         });
     }

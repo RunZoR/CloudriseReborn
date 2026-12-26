@@ -10,7 +10,7 @@ namespace CloudriseReborn;
 sealed class Banners(string dataDir)
 {
     public const string Folder = "banners";
-    public const int Piece = 32768, MostBytes = 2_000_000;
+    public const int Piece = 24576, MostBytes = 2_000_000; // a multiple of 3, so the pieces in base64 join to the base64 of the whole
     public static readonly string[] Places = ["top", "bottom"];
     public static (int Width, int Height) Size(int place) => (462, place == 1 ? 230 : 140);
 
@@ -36,7 +36,7 @@ sealed class Banners(string dataDir)
         var list = new LuaTable();
         for (int place = 1; place <= Places.Length; place++)
         {
-            if (settings?.Off(place) == true || Read(place) is not { } picture) continue;
+            if ((settings ?? new()).Off(place) || Read(place) is not { } picture) continue;
             var entry = new LuaTable().Set("position", place).Set("image", Name(place, picture));
             // A piece made for this body goes before one that fits everybody.
             var good = mall.Goods.Where(g => g.Banner == place && g.IsOnSale(now) && (Bodies(g) >> body & 1) == 1).OrderBy(g => int.PopCount(Bodies(g))).FirstOrDefault();
@@ -49,14 +49,15 @@ sealed class Banners(string dataDir)
 
     static int Bodies(Mall.Good g) => g.Mount != 0 ? 14 : Mall.All[g.Exterior].Bodies;
 
-    /// <summary>One piece of a picture, counted from 0, and whether it is the last. Null if there is no picture of this name.</summary>
-    public (byte[] Data, bool Last)? Part(string name, long index)
+    /// <summary>One piece of a picture, counted from 0, and whether it is the last. Null if there is no picture of this name.
+    /// The client joins the pieces and reads them as base64.</summary>
+    public (string Data, bool Last)? Part(string name, long index)
     {
         for (int place = 1; place <= Places.Length; place++)
             if (Read(place) is { } picture && Name(place, picture) == name && index >= 0 && index <= (picture.Length - 1) / Piece)
             {
                 int from = (int)index * Piece, length = Math.Min(Piece, picture.Length - from);
-                return (picture.AsSpan(from, length).ToArray(), from + length == picture.Length);
+                return (Convert.ToBase64String(picture, from, length), from + length == picture.Length);
             }
         return null;
     }

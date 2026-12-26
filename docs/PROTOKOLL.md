@@ -410,6 +410,8 @@ Die übrigen `.block`-Dateien (genaue Höhen) sind noch nicht verstanden.
 |---|---|---|
 | 140 | Server | Liste aus Tabellen: `position` (1 oben, 2 unten auf der Startseite, 3 in den Reitern), `image` (Name), `link` (Reiter), `show_goods` (`"a#b#c"`, eine Ware je Körperbau) |
 | 341 | Client | Name, Nummer des Stücks ab 0, gewünschte Größe (131072). Kommt über `send_gateway`, bei uns als gewöhnliche Nachricht erwartet |
-| 411 | Server | Name, Bytes des PNG, Nummer, letztes Stück (wahr/falsch) |
+| 411 | Server | Name, Stück des PNG als Base64-Text, Nummer, letztes Stück (wahr/falsch) |
+
+Die Stücke werden aneinandergehängt und von `ui_set_web_picture` (EXE 0x140234FB0, Entschlüsseln in 0x1400BD7A0) als Base64 gelesen, die Länge muss ein Vielfaches von 4 sein. Rohe Bytes ergeben „File is broken“ und eine blaue Fläche (am Client gesehen).
 
 Der Client legt das Bild unter `interface/resource/downloads/<name>.png` an und fragt denselben Namen bis zum Neustart nicht noch einmal, deshalb steht ein Prüfwert des Inhalts im Namen.

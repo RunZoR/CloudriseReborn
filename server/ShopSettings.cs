@@ -16,10 +16,11 @@ sealed record ShopSettings
     public int? StartCoins { get; init; }
     public int? QuestCoins { get; init; }
     public int? EnemyCoins { get; init; }
-    public bool TopOff { get; init; }       // the advertising areas of the first page
-    public bool BottomOff { get; init; }
+    public bool? TopOff { get; init; }      // the advertising areas of the first page
+    public bool? BottomOff { get; init; }
 
-    public bool Off(int place) => place == 1 ? TopOff : BottomOff;
+    /// <summary>Off unless the owner switched it on: the pictures are not yet seen to work in the game.</summary>
+    public bool Off(int place) => (place == 1 ? TopOff : BottomOff) ?? true;
 
     public Config.Mall Over(Config.Mall file) => new()
     {
