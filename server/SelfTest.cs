@@ -70,6 +70,9 @@ static partial class SelfTest
             Expect((await c.Next()).Length == 8 && c.LastType == 8, "Eintritt abgeschlossen");
             Check();
             MapParts();
+            Looting(dir);
+            // No loot by chance in the steps below, they do not expect new items. The group step sets its own.
+            Loot.Now = new() { Listed = new(), Common = new() };
             await Quest(c);
             await Travelling(c, (long)actor["pid"]!);
             await Preferences(c, (long)actor["pid"]!);

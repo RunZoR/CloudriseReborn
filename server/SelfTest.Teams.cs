@@ -61,7 +61,19 @@ static partial class SelfTest
         await Say(a, 97, new LuaTable().Set("x", -67500).Set("y", 73000).Set("z", 2369));
         var cast = new byte[233];
         System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), 1032011);
-        var paid = Frame(b, World.SyncUpdate, World.Purse(pidB, 11));
+        const int Potion = 17077317;
+        Loot.Now = new() { Enemies = new() { [615] = [new() { Item = Potion, Chance = 100 }] } };
+        var notices = new List<(long To, long Winner)>();
+        async Task Watching(Peer p, long pid, Func<byte[], bool> until)
+        {
+            while (true)
+            {
+                var m = await p.Next();
+                if (p.LastType == World.ScriptFrame && Pickle.Unpack(m) is [489L, long winner, LuaTable { Hash.Count: > 0 } found] && Equals(found["tid"], (long)Potion)) notices.Add((pid, winner));
+                if (until(m)) return;
+            }
+        }
+        var paid = Watching(b, pidB, m => b.LastType == World.SyncUpdate && m.AsSpan().SequenceEqual(World.Purse(pidB, 11)));
         for (int i = 0; i < 60 && !paid.IsCompleted; i++)
         {
             await a.Send(9, cast);
@@ -69,6 +81,12 @@ static partial class SelfTest
             await Task.Delay(200);
         }
         Expect(paid.IsCompletedSuccessfully, "Belohnung wird geteilt");
+        await a.Send(2, new byte[13]);
+        await Watching(a, pidA, m => m.Length == 12 && a.LastType == World.TimeSync);
+        await b.Send(2, new byte[13]);
+        await Watching(b, pidB, m => m.Length == 12 && b.LastType == World.TimeSync);
+        Expect(notices is [var told] && told.To != told.Winner && (told.Winner == pidA || told.Winner == pidB), "ein Fund für die Gruppe, der andere erfährt, wer ihn hat");
+        Loot.Now = new() { Listed = new(), Common = new() };
 
         // map change: the group stays, the player hears about it again
         await Say(b, 115, 0, "!start");

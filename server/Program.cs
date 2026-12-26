@@ -126,6 +126,8 @@ static class Program
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
         using var ending = System.Runtime.InteropServices.PosixSignalRegistration.Create(System.Runtime.InteropServices.PosixSignal.SIGTERM, s => { s.Cancel = true; stop.Cancel(); }); // systemctl stop
         Config.Now = config;
+        try { Loot.Now = Loot.Load(data); }
+        catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException) { Log(e.Message); return 4; }
         Log($"Server \"{config.ServerName}\", realm \"{config.RealmName}\", rates: experience {config.Rates.Experience}, money {config.Rates.Money}, drops {config.Rates.Drops}");
         // Whoever lets other computers in has to use passwords. There is no switch to do without.
         var accounts = config.Lan || config.Internet || config.Passwords ? new Accounts(data) : null;

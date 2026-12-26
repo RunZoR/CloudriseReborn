@@ -34,6 +34,7 @@ sealed partial class Game
                 Program.Log($"Enemy {enemy.Npc.Tid} defeated by {string.Join(", ", by)}");
                 var shares = _teams!.Share(by);
                 lock (_world) foreach (var (pid, share) in shares) if (_online.TryGetValue(pid, out var o)) o.Defeated.Enqueue((enemy.Npc.Tid, enemy.Npc.Level, share));
+                Spoils(enemy, shares);
             },
             pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Place; },
             (pid, death) =>

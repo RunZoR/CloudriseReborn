@@ -52,6 +52,8 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
+- Beute (`Loot.cs`, `Game.Loot.cs`): Gegner mit Liste im Client geben einen Gegenstand daraus, alle anderen einen Heiltrank passend zur Stufe. Er liegt sofort in der Tasche. Eine Gruppe würfelt einmal je Gegner, ein Mitglied bekommt den Fund, die anderen sollen die Zeile des Clients dazu sehen (489). Bei voller Tasche wartet die Beute, höchstens 20 Stapel, der Rest ist weg. **Am Client offen:** kommt der Gegenstand an, erscheint die Zeile beim Mitspieler ohne Fehler in `gujianol.log`, erscheinen die Hinweise zur vollen Tasche.
+  Zum Testen in `data/loot.json` bei `common` die Chance auf 100 setzen und Gegner ab Stufe 5 besiegen. Fenster, Würfeln, Zuteilen und die Einstellungen der Gruppe (`roll`, `drop_type`) wirken nicht.
 - Fensterknöpfe über 467 (`Game.Windows.cs`): Der Server kennt eine eigene Liste von Skript und Funktion, bisher zwei. Alles andere steht als „Window button … is not answered yet“ in `server.log`. Ein neuer Knopf ist eine Zeile in `Buttons` und eine Methode, die ihre Werte prüft.
 - Wiederbelebung mit Auswahl: Nach dem Tod oder „Festgesteckt“ öffnet der Server das Fenster des Clients (714, `RevivePanel`) mit „Revive here“ und „Return to the travel point“. Wer nicht wählt, steht nach 60 Sekunden am Reisepunkt auf, auch wenn das Fenster nicht erscheint. **Am Client offen:** erscheint das Fenster, geht es wieder zu, steht die Figur am Ort richtig auf und lässt sich danach steuern, zählt der gesperrte Knopf herunter.
   Aus bleiben: gegen Geld, durch andere Spieler, Lager, Gefängnis, Zuschauen, Szene verlassen. Preise und Regeln dafür sind nicht bekannt.
@@ -166,7 +168,8 @@
 - Mounts: Ausdauer für den Boost höchstens 100, das reicht für etwa 25 Sekunden. Verbrauch und Erholung stehen im Client. Aufsteigen ohne Wartezeit. Im Flug erlaubt der Server das Dreifache des Tempos am Boden. Ohne Angabe in `ride_params` gelten die Vorgaben aus `OnRideBuffStart` (80 % schneller).
 - Shop, Umbau auf Konten: Ausgaben zählen zuerst gegen das Startguthaben, was darüber lag, gilt als verdient. Der Preis alter Mounts war nicht gespeichert, er wird aus den fehlenden Münzen geschlossen.
 - Shop: Preise 300, 600 und 1000 Münzen nach Qualität, 5 Münzen je Quest, Auswahl der Beispielwaren (die neuesten Stücke, die der Client selbst als Shopware führt)
-- Geld: 500 Silber je Quest, 20 je Gegner. Beute mit 30 % Wahrscheinlichkeit. Welche Gegenstände es gibt, steht im Client, Betrag und Häufigkeit nicht.
+- Geld: 500 Silber je Quest, 20 je Gegner.
+- Beute: 30 % für Gegner mit Liste im Client, 10 % für alle anderen, je ein Stück. Dass gewöhnliche Gegner Heiltränke (Klasse 3, bis Qualität 3) geben, ist ganz unsere Regel. Von mehreren Schwierigkeiten zählt die niedrigste.
 - Geforderte Mengen: immer 1, auch bei Gegnern
 - Erfahrung (`server/Levels.cs`): 3 Quests oder 25 Gegner der eigenen Stufe füllen eine Stufe. Laut Selbsttest reichen die Quests damit für 58 der 72
   Aufstiege (zwei Klassen haben deutlich weniger oder andere Quests), den Rest müssen Kämpfe bringen. Höhere Quests und Gegner zählen wie solche der eigenen Stufe.
@@ -208,7 +211,8 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 - Mounts: Aufwerten (53), eigene Bewegungen (`ride_action`) und Mounts für zwei Reiter fehlen. Drei Mounts ohne Modell und die zwei für ein Lager (camp) gibt es nicht. Eine Shopliste von früher bekommt keine Mounts dazu.
   Beim Eintritt meldet `gujianol.log` einen Fehler in `ITEM.EVENT_COLLECTION_INIT` („arithmetic on a nil value“). Welches Fenster ihn auslöst, ist offen, die Liste der Mounts erscheint trotzdem.
 - Die Rückkaufliste der Läden wird nicht gespeichert.
-- Gruppen: Die Beuteverteilung lässt sich einstellen, wirkt aber noch nicht. Sprachchat, Zusatznachrichten der Addons (473) und Gruppensuche fehlen.
+- Gruppen: Die Beuteverteilung lässt sich einstellen, wirkt aber noch nicht (jeder Fund geht an ein zufälliges Mitglied, das ihn benutzen kann).
+- Beute: Die Grenze „nur einmal besitzen“ (`max_own`) prüft der Server nicht. Sprachchat, Zusatznachrichten der Addons (473) und Gruppensuche fehlen.
 - Ausrüstung über Stufe 315 hat keine Werte, die Tabellen des Clients enden dort. Fassungen, Verstärken und besondere Werte fehlen.
 - Heiltränke wirken nur im Kampf. Kein Reparieren. Kontobank und Gildenbank fehlen.
 - „Quit Game“ schickt 392 und beendet das Spiel nach etwa 5 Sekunden von selbst. Das ist kein Serverfehler.

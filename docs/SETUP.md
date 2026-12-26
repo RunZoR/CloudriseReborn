@@ -70,6 +70,10 @@ Hosting for other computers requires `start.cmd -Lan` or `CloudriseReborn.exe --
 Save `server.example.json` as `data\server.json` and change it: names of server and realm, ports, LAN, rates for experience, money and
 drops. The file explains every entry. Then restart the server. Options such as `-Port` on the command line win.
 
+What enemies drop is set in `data\loot.json`, made at the first start: the chance and amount for enemies for which the game lists loot, the same
+for all other enemies (healing potions, none below level 5), and your own lists by enemy number. `drops` in `server.json` multiplies every
+chance. Restart the server after a change.
+
 ## What happens to your game
 
 No game file is changed. For a single program start, `start-client.ps1` sets three environment variables that the client
