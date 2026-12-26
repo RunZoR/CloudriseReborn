@@ -106,6 +106,16 @@ The host manages accounts on the PC with the server:
 
 `--set-password` helps with forgotten passwords. The last administrator keeps their role. For connected players a new role takes effect the next time they sign in.
 
+## The shop
+
+`shop.cmd` (or "Shop verwalten" in the launcher) opens the shop management in your browser. You see every outfit, hairstyle, weapon and mount with its name and picture,
+put it into the shop, set price and discount and choose from when until when it is sold, for example one month. The running server takes changes over without a restart;
+players see them when the shop window loads its list again.
+
+The page is only reachable on the PC it runs on, also with an open internet game, and it needs the key in the address that the start prints.
+Names and pictures come from your own game folder. On Linux run `./CloudriseReborn --shop-admin --data data --no-browser`, see [docs/HOSTING.md](docs/HOSTING.md).
+The goods are kept in `data/shop.json`.
+
 ## Server settings
 
 The running server decides how to log in. The starter reads its mode and ports. From the project folder run `.\server\bin\Release\net10.0\CloudriseReborn.exe --status` to see the current mode. `local` is for testing locally, `accounts` requires passwords locally, `lan` requires passwords on the home network and `internet` requires passwords and encryption for everyone. The command returns exit code 3 when no server is running.

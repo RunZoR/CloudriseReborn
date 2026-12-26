@@ -146,6 +146,19 @@ unter einem anderen Namen, gib ihm ein Passwort, bevor du andere hereinlässt.
 
 Im Spiel zeigt `!help` die Befehle für Verwalter, darunter `!kick`, `!ban` und `!unban`, siehe [COMMANDS.md](COMMANDS.md) (englisch).
 
+## Der Shop
+
+Unter Windows auf dem Server-PC `shop.cmd` doppelklicken. Unter Linux
+
+```sh
+./CloudriseReborn --shop-admin --data data --no-browser
+```
+
+starten und vom eigenen PC per SSH dorthin tunneln: `ssh -L 8201:127.0.0.1:8201 du@server`, dann die angezeigte Adresse öffnen. Der Port ist der Spielport + 200
+(`--shop-port` ändert ihn). **Diesen Port nicht in Router oder Firewall freigeben.** Die Seite hört nur auf 127.0.0.1 und hat kein eigenes Passwort, nur den Schlüssel in der Adresse,
+der bei jedem Start neu ist. Der laufende Server liest `data/shop.json` nach jeder Änderung neu. Ohne Spielordner gibt es keine Bilder;
+Namen sind übersetzt, wenn `data/content/shopnames.json` von einem Windows-PC mitkopiert wurde, der die Seite einmal geöffnet hat.
+
 ## Sicherung
 
 Server beenden, den **ganzen Ordner `data`** an einen sicheren Ort kopieren, wieder starten. Darin liegen Konten, Charaktere, Einstellungen und der Schlüssel zum
