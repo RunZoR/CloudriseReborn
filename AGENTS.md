@@ -42,7 +42,6 @@ Funktionen, auch Housing. Der Projektinhaber schreibt Deutsch, Antworten bitte a
 | `docs/DATABASE.md` | Die Datenbank der Spieler: Tabellen, sicher ändern, Sicherungen (englisch und deutsch) |
 | `docs/WERKZEUGE.md` | Wie man Skripte und Tabellen des Clients liest |
 | `CHANGELOG.md` | Was sich wann geändert hat |
-| `.github/changelog-posten.js`, `.github/workflows/discord-changelog.yml` | Postet neue Changelog-Einträge nach Discord |
 | `analyse/werkzeuge/` | Die Analyse-Werkzeuge |
 | `analyse/skripte/`, `analyse/arbeitsdaten/` | Entpackte Client-Inhalte, nicht im Git, neu erzeugbar |
 | `data/` | Charaktere, `server.log`, erzeugte Spieldaten (`content/`), gefundener Spielordner. Nicht im Git |
@@ -90,14 +89,12 @@ Läuft der Server gerade, ist die EXE gesperrt. Zum Testen daneben in einen ande
    den echten Client treffen könnte, läuft über `Allowed`: Verwalter dürfen trotzdem, und im Protokoll steht „Rule: …“.
    Neue Dateien nur mit `SafeFile` schreiben, Daten der Spieler über `IStorage`.
 
-## Changelog geht nach Discord
+## Changelog
 
-Einmal am Tag, gegen 20 Uhr deutscher Zeit, postet GitHub alle neuen Einträge aus `CHANGELOG.md` auf `main` als eine Nachricht in den Discord-Server.
-Dort lesen Spieler mit. An Tagen ohne neue Einträge kommt nichts. Bis wohin gepostet ist, steht in `refs/discord/posted`, nicht von Hand ändern.
-Von Hand: Workflow „Changelog nach Discord“ starten (ohne Häkchen bei „Nur anzeigen“ postet er sofort).
-**Neue Einträge in `CHANGELOG.md` immer auf Englisch**, weil alles in Discord englisch ist (ältere bleiben deutsch). Kurz und verständlich schreiben, ohne Geheimnisse, Adressen oder persönliche Angaben. Bot-Token und Webhook-Adresse kommen
-nie ins Repository, in den Chat oder in Ausgaben: Der Token liegt in `data/discord-token.txt`, die Adresse als Secret
-`DISCORD_CHANGELOG_WEBHOOK` bei GitHub.
+Die neuen Einträge aus `CHANGELOG.md` auf `main` werden einmal am Tag als Nachricht an die Spieler gepostet (das Werkzeug dafür liegt nicht in
+diesem Repository).
+**Neue Einträge in `CHANGELOG.md` immer auf Englisch** (ältere bleiben deutsch). Kurz und verständlich schreiben, ohne Geheimnisse, Adressen oder
+persönliche Angaben.
 
 **Format jedes neuen Eintrags:** erste Zeile `- New:`, `- Improved:` oder `- Fixed:`, dann ein fetter Kurztitel und höchstens ein einfacher Satz
 für Spieler. Nur diese erste Zeile wird gepostet (gleiche Titel nur einmal), ohne Dateinamen, Klassennamen, Commit-Kennungen oder Prüfhinweise. Einzelheiten stehen
@@ -111,7 +108,7 @@ eingerückt darunter. Ältere Einträge nicht umformulieren, sonst werden sie no
 ## Git
 
 **Der alte Verlauf darf nie hierher.** Dieses Repository begann am 25.12.2026 neu und soll öffentlich werden. Der Verlauf davor enthält Questtexte des
-Spiels und liegt nur im privaten `RunZoR/CloudriseReborn-archiv` und im Ordner `.archiv` (nicht im Git). Deshalb hier nie das Archiv als Remote
+Spiels und liegt nur im privaten `RunZoR/cloudrise-tools` und im Ordner `.archiv` (nicht im Git). Deshalb hier nie dieses Repository als Remote
 eintragen, nichts daraus holen, zusammenführen oder hochladen und es nie öffentlich schalten. Wird von dort etwas gebraucht, nur die einzelne
 Datei ansehen und den geprüften Inhalt als neuen Commit übernehmen. Die Arbeitskopien `gruppen`, `handeltest`, `launcher`, `quests2` und `schutz` in
 `.worktrees` gehören zum Archiv: dort nicht weiterarbeiten, neue Aufgaben bekommen eine neue Kopie aus dem jetzigen `main`.

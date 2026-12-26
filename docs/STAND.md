@@ -171,11 +171,6 @@
 
 Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/CloudriseReborn`). Der bisherige lokale Ordnername bleibt. Der neue Name ist am Client noch nicht angesehen.
 
-## Discord
-
-Kanäle, Webhook und GitHub-Secret sind seit dem 25.12.2026 eingerichtet (`node data/discord/einrichten.js` zeigt, ob etwas fehlt, das Skript liegt nur auf dem PC des Projektinhabers). Neue Einträge in
-`CHANGELOG.md` postet die Action gesammelt einmal am Tag gegen 20 Uhr. Der erste geplante Lauf steht noch aus.
-
 ## Bekannte Fehler und Lücken
 
 - Nach dem Video an der Mauer in der ersten Quest war die Steuerung blockiert. Eine Korrektur ist eingebaut, am Client noch offen.
@@ -212,7 +207,7 @@ Ziel ist, das Projekt später sauber zu veröffentlichen. Bis der Projektinhaber
 - Geprüft am 25.12.2026 per Mustersuche, auch im alten Verlauf: keine Geheimnisse und keine E-Mail-Adresse außer der von GitHub vergebenen.
   Im aktuellen Stand keine Dateien, Questtexte oder Bilder des Spiels. Die aus den Tabellen erzeugte `analyse/quests-uebersicht.json` ist seitdem nicht mehr im Git.
   Ein frischer Klon baut, besteht den Selbsttest, findet das Spiel, und der Client meldet sich an (auf dem PC des Projektinhabers).
-- Erledigt am 25.12.2026: Lizenz AGPL-3.0. Neues Repository ohne den alten Verlauf, das alte heißt `RunZoR/CloudriseReborn-archiv` und bleibt immer
+- Erledigt am 25.12.2026: Lizenz AGPL-3.0. Neues Repository ohne den alten Verlauf, das alte heißt `RunZoR/cloudrise-tools` und bleibt immer
   privat, denn dort liegen Questtexte. Regeln dazu in `AGENTS.md` unter „Git“.
 - Öffentlich schaltet nur der Projektinhaber.
 - Offen: Test auf einem fremden Rechner.
