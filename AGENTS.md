@@ -114,7 +114,7 @@ Datei ansehen und den geprüften Inhalt als neuen Commit übernehmen. Die Arbeit
 `.worktrees` gehören zum Archiv: dort nicht weiterarbeiten, neue Aufgaben bekommen eine neue Kopie aus dem jetzigen `main`.
 Alles, was hier hochgeladen wird, gilt als öffentlich.
 
-Lizenz AGPL-3.0 (`LICENSE`). Hauptzweig `main`. Nach jeder geprüften Änderung ein eigener Commit mit kurzer deutscher
+Lizenz AGPL-3.0 (`LICENSE`). Hauptzweig `main`. Nach jeder geprüften Änderung ein eigener Commit mit kurzer englischer
 Beschreibung. In einer eigenen Arbeitskopie gehen Commits auf ihren Zweig und kommen danach geprüft nach `main`. Vorher `git status` ansehen: `data/`, `analyse/skripte` und `analyse/arbeitsdaten` dürfen nie
 hinein. Keine Commits, deren Selbsttest fehlschlägt. Verlauf auf `main` nicht überschreiben. Nach einem frischen Klon fehlen die
 entpackten Client-Daten. Der Server läuft trotzdem, zum Analysieren hilft `docs/WERKZEUGE.md`.

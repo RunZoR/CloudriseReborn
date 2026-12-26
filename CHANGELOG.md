@@ -4,6 +4,7 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **English commit messages.** New changes are easier to follow in the Git history.
 - New: **Stuck recovery.** Use the system menu to recover when your character gets stuck.
   Confirming the option knocks out the character and revives it after five seconds at the map's return point. Verified in the game on map 3006 and with the self-test.
 - Fixed: **Music after the cliff video.** The area music should keep playing when you arrive at the top.

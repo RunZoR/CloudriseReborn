@@ -206,6 +206,7 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 Ziel ist, das Projekt später sauber zu veröffentlichen. Bis der Projektinhaber es sagt, bleibt das Repository privat.
 
 - Erledigt: Start mit `start.cmd`, keine festen Pfade, Anleitung und Hinweis in der README.
+- Neue Commit-Nachrichten werden auf Englisch geschrieben, wie die neuen Changelog-Einträge.
 - Geprüft am 25.12.2026 per Mustersuche, auch im alten Verlauf: keine Geheimnisse und keine E-Mail-Adresse außer der von GitHub vergebenen.
   Im aktuellen Stand keine Dateien, Questtexte oder Bilder des Spiels. Die aus den Tabellen erzeugte `analyse/quests-uebersicht.json` ist seitdem nicht mehr im Git.
   Ein frischer Klon baut, besteht den Selbsttest, findet das Spiel, und der Client meldet sich an (auf dem PC des Projektinhabers).
