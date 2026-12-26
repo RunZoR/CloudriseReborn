@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    public const int Version = 38; // raise it when the exported files change, then they are created again
+    public const int Version = 40; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -290,7 +290,9 @@ static class Content
             if (money != 0 || heal != 0 || gives.Length > 0 || mount != 0) uses[tid] = new(Int(i, "consume_count"), money, heal, gives, mount);
         }
         var rewards = new SortedDictionary<int, SortedSet<int>>();
-        var drops = new SortedDictionary<int, SortedDictionary<int, SortedSet<int>>>();
+        // The client lists the loot of an enemy for every difficulty of its map. The server knows no difficulties yet: it takes the lowest one.
+        var listed = new SortedDictionary<(int Map, int Npc), SortedDictionary<int, SortedSet<int>>>();
+        var common = new SortedSet<int>();
         foreach (var s in t["item_source"].Values.OfType<Table>())
         {
             int tid = Int(s, "ID");
@@ -298,17 +300,22 @@ static class Content
             foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(Str(s, "quest_source"), @"quest:\{([\d,]+)\}"))
                 foreach (int quest in Numbers(m.Groups[1].Value)) { if (!rewards.TryGetValue(quest, out var list)) rewards[quest] = list = []; list.Add(tid); }
             // "1009*4:npc_id={1390,2677}": map, difficulty, enemies
-            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(Str(s, "scene_source"), @"(\d+)\*\d+:npc_id=\{([\d,]+)\}"))
-                foreach (int npc in Numbers(m.Groups[2].Value))
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(Str(s, "scene_source"), @"(\d+)\*(\d+):npc_id=\{([\d,]+)\}"))
+                foreach (int npc in Numbers(m.Groups[3].Value))
                 {
-                    int map = int.Parse(m.Groups[1].Value);
-                    if (!drops.TryGetValue(map, out var here)) drops[map] = here = [];
-                    if (!here.TryGetValue(npc, out var list)) here[npc] = list = [];
+                    var key = (int.Parse(m.Groups[1].Value), npc);
+                    if (!listed.TryGetValue(key, out var difficulties)) listed[key] = difficulties = [];
+                    int difficulty = int.Parse(m.Groups[2].Value);
+                    if (!difficulties.TryGetValue(difficulty, out var list)) difficulties[difficulty] = list = [];
                     list.Add(tid);
                 }
         }
-        Program.Log($"{items.Count} items, {rewards.Count} quests with rewards, drops for {drops.Values.Sum(d => d.Count)} enemies");
-        return new { items, uses, rewards, drops };
+        // Our own rule for enemies the client lists nothing for: the ordinary healing potions (class 3, up to quality 3).
+        foreach (var i in t["items"].Values.OfType<Table>())
+            if (Int(i, "tid") is var potion && uses.GetValueOrDefault(potion) is { Heal: > 0 } && Int(i, "klass") == 3 && Int(i, "quality") <= 3) common.Add(potion);
+        var drops = listed.GroupBy(l => l.Key.Map).ToDictionary(m => m.Key, m => m.ToDictionary(l => l.Key.Npc, l => l.Value.First().Value));
+        Program.Log($"{items.Count} items, {rewards.Count} quests with rewards, drops for {listed.Count} enemies, {common.Count} common items");
+        return new { items, uses, rewards, drops, common };
     }
 
     // Merchants by the word in their title, the shops of all their levels, and one from the city of Jiangdu for maps without an own one

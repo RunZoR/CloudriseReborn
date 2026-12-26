@@ -221,6 +221,19 @@ Plätze: 1 aktuelle Ausrüstung, 2 Tasche, 3 Bank, 4 Taschenerweiterungen, 5 Ban
 Bestätigt sind 399, 12, 611, 96, 35, 395, 258, 502 und 127, der Rest ist gelesen. Beim Verschieben heißt Platz -1: der Server wählt. Sortieren ist beim Client eine Folge von 258. Eigenschaften: 222 sichtbare Ausrüstung, 369 Geld in Silber
 (1000 Silber sind 1 Gold), 401 nutzbare Sets als Bitmaske, 416 Namen der Sets.
 
+### Beute
+
+Die Tabellen des Clients nennen Beute nur für 270 Gegner (vor allem Bosse): `item_source.scene_source` („Karte*Schwierigkeit:npc_id={…}“) und
+`catalog_drops` (`difficulty`, `npc_id`, `tidlist` als „Art_Nummer“) decken dieselben NPCs ab. Der Server nimmt `scene_source` und je Gegner die
+niedrigste Schwierigkeit, weil er keine Schwierigkeiten kennt. Von den 675 Arten von Gegnern, die heute stehen, haben 19 eine solche Liste.
+Wie oft und wie viel fällt, steht nicht im Client. Unsere Regeln: `server/Loot.cs`, `data/loot.json`.
+
+| Nummer | Richtung | Zweck |
+|---|---|---|
+| 489 | Server | `pid, {uid, tid, num}`: der Client schreibt „X erhält Gegenstand ×n“, nur bei Mitgliedern der eigenen Gruppe (`drop_pick_msg`). Mit `uid` 0 gibt es keinen Gegenstand am Boden. Gelesen, am Client offen |
+| 753, 37, 28, 178, 352, 777, 55, 170 | Server | Beutefenster, Würfeln und Zuteilen (`modules/drop`). Werden nicht gesendet |
+| 160, 138 | Client → Server | würfeln, zuteilen. Ohne Antwort |
+
 ### Läden
 
 Umsetzung in `server/Shops.cs`. Waren je Laden stehen in der Tabelle `item_source` (`shop_source`), Preise in `items`.

@@ -70,6 +70,10 @@ Nur `start.cmd -Lan` oder direkt `CloudriseReborn.exe --lan` startet den Server 
 `server.example.json` als `data\server.json` speichern und ändern: Name von Server und Realm, Ports, LAN, Raten für Erfahrung, Geld und
 Beute. Die Datei erklärt jeden Eintrag. Danach den Server neu starten. Angaben beim Start wie `-Port` gehen vor.
 
+Was Gegner fallen lassen, steht in `data\loot.json`, die beim ersten Start entsteht: Chance und Menge für Gegner, für die das Spiel Beute
+nennt, dasselbe für alle anderen (Heiltränke, unter Stufe 5 keine) und eigene Listen je Gegnernummer. `drops` in `server.json` vervielfacht jede
+Chance. Nach einer Änderung den Server neu starten.
+
 ## Was mit deinem Spiel passiert
 
 Es wird keine Datei des Spiels geändert. `start-client.ps1` setzt nur für den einen Programmstart drei Umgebungsvariablen,

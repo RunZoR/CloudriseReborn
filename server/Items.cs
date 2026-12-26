@@ -16,7 +16,7 @@ static class Items
     /// <summary>What using an item does. Consume is how many are used up.</summary>
     public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0);
 
-    sealed record File(Dictionary<int, int[]> Items, Dictionary<int, Use> Uses, Dictionary<int, int[]> Rewards, Dictionary<int, Dictionary<int, int[]>> Drops);
+    sealed record File(Dictionary<int, int[]> Items, Dictionary<int, Use> Uses, Dictionary<int, int[]> Rewards, Dictionary<int, Dictionary<int, int[]>> Drops, int[] Common);
 
     static readonly Dictionary<int, Template> All;
     static readonly File Data;
@@ -35,21 +35,28 @@ static class Items
     /// <summary>One that gives the bag or the bank more room, for the self-test.</summary>
     public static int Extension => All.First(i => i.Value.Capacity > 0).Key;
     public static bool IsEquip(int tid) => tid >> 24 is 5 or 6 or 7;
-    static bool For(int tid, int vocation) => Of(tid) is { } t && (t.Vocations == 0 || (t.Vocations & 1 << vocation) != 0);
+    public static bool For(int tid, int vocation) => Of(tid) is { } t && (t.Vocations == 0 || (t.Vocations & 1 << vocation) != 0);
 
     /// <summary>The items of a quest that the class can use. The client shows up to six.</summary>
     public static int[] RewardsOf(int quest, int vocation) => [.. Data.Rewards.GetValueOrDefault(quest, []).Where(i => For(i, vocation)).Take(6)];
     public static IEnumerable<int> QuestsWith(int tid) => Data.Rewards.Where(r => r.Value.Contains(tid)).Select(r => r.Key);
     public static int QuestsWithRewards => Data.Rewards.Count;
 
-    // These three are our own values, the original ones ran on the server.
+    // These two are our own values, the original ones ran on the server. The loot is in Loot.
     public static long QuestMoney => Config.Now.Money(500);
     public static long EnemyMoney => Config.Now.Money(20);
-    const double DropChance = 0.3;
 
-    public static int? Drop(int map, int enemy, int vocation, double share = 1) =>
-        Data.Drops.GetValueOrDefault(map)?.GetValueOrDefault(enemy, []).Where(i => For(i, vocation)).ToArray() is { Length: > 0 } can && Random.Shared.NextDouble() < DropChance * Config.Now.Rates.Drops * share
-            ? can[Random.Shared.Next(can.Length)] : null;
+    /// <summary>What the client lists for this enemy on this map.</summary>
+    public static int[] LootOf(int map, int enemy) => Data.Drops.GetValueOrDefault(map)?.GetValueOrDefault(enemy) ?? [];
+
+    /// <summary>The healing potions for an enemy of this level: the best ones it reaches.</summary>
+    public static int[] CommonLoot(int level)
+    {
+        var fitting = Data.Common.Where(i => Of(i) is { } t && t.Level <= level).ToArray();
+        if (fitting.Length == 0) return [];
+        int best = fitting.Max(i => Of(i)!.Level);
+        return [.. fitting.Where(i => Of(i)!.Level == best)];
+    }
 }
 
 /// <summary>
@@ -75,6 +82,18 @@ sealed class Bag
 
     readonly SortedDictionary<(int Place, int Slot), Item> _items = [];
     readonly Queue<(int Tid, int Count)> _waiting = []; // there was no room for these yet
+    /// <summary>How many stacks wait for room.</summary>
+    public int Waiting => _waiting.Count;
+    public const int MostWaiting = 20; // what comes on top is lost, or farming with a full bag would grow without end
+
+    /// <summary>Loot: true if it is in the bag, false if it waits for room, null if it is lost.</summary>
+    public bool? Loot(int tid, int count)
+    {
+        if (Waiting >= MostWaiting) return null;
+        int before = Waiting;
+        Give(tid, count);
+        return Waiting == before;
+    }
     readonly int _vocation;
     public int Vocation => _vocation;
     readonly List<object?[]> _news = [];

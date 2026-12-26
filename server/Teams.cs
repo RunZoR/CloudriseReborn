@@ -19,7 +19,7 @@ sealed class Team(int id)
     public readonly List<Member> Members = [];
     public readonly Dictionary<long, long> Askers = []; // who wants to join, and until when that counts
     public readonly SortedDictionary<int, LuaTable> Marks = [];
-    /// <summary>How loot is shared. Kept and shown, but the server does not follow it yet.</summary>
+    /// <summary>How loot is shared. Kept and shown, but the server does not follow it yet: see Game.Loot.cs for what happens.</summary>
     public readonly Dictionary<string, object> Settings = new() { ["disp"] = 2L, ["drop_type"] = 1L, ["roll"] = 2L, ["is_locked"] = false, ["ban_ob"] = false };
     public long EmptySince;
 

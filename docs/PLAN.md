@@ -19,7 +19,7 @@ Vorrang hat seit dem 25.12.2026 der Shop, siehe „Shop, Reiten und Datenbank“
 | **0, allein** | ~~0.1 Code für Parallelarbeit teilen~~ erledigt | | |
 | **1** | ~~A1 Quests mit eigenem Ablauf, Regel~~ erledigt | ~~B1 Gruppen~~ erledigt | ~~C1 Konten und Schutz~~ erledigt, zweite Prüfung offen |
 | **2** | ~~A2 Rest dieser Quests~~ erledigt, ~~A3 Standorte~~ erledigt | ~~B2 Handel~~ erledigt, B3 Post (Sonnet) | C2 Mehrspieler-Feinschliff (Opus) |
-| **3** | A4 Beute (Sonnet) | B4 Gilden (Opus, danach Sonnet) | C3 Kampf ausbauen (Opus) |
+| **3** | ~~A4 Beute~~ gebaut | B4 Gilden (Opus, danach Sonnet) | C3 Kampf ausbauen (Opus) |
 | **4** | A5 Berufe (Sonnet) | B5 Auktionshaus (Sonnet) | C4 Dungeons (Opus), C5 Bosse (Opus) |
 | **5** | A6 Ausrüstung verbessern (Opus) | B6 Housing (Opus) | C6 PvP (Opus) |
 | **offen** | T Tests im Spiel (Sonnet), zwischen den Schritten | | |
@@ -149,7 +149,10 @@ So kommt eine neue Aufgabe in den Code, ohne den anderen Spuren in die Quere zu 
 - Offen, falls genauere Orte gebraucht werden: Die Zwischensequenzen unter `asset/cutscene/*.xml` enthalten Figuren mit Position, erkennbar nur am Namen der
   Modelldatei. `path_infos` ist weiter keinem NPC zuzuordnen. Questobjekte und die meisten Gegner stehen geschätzt.
 
-### A4 Beute (Sonnet, klein)
+### A4 Beute: gebaut am 26.12.2026, Prüfung am Client offen
+
+Gebaut in `Loot.cs` und `Game.Loot.cs`, Stand in `STAND.md`, Tabellen und Nachrichten in `PROTOKOLL.md` unter „Beute“. Offen: Beutefenster, Würfeln, Zuteilen nach Einstellung der Gruppe. Die Punkte unten waren die Vorgabe.
+
 
 - `item_source` (8150 Zeilen, Feld `itemdrop_source`), `catalog_drops`, `trail_drop`, `items`. Mengen und Häufigkeit stehen meist nicht im Client, unsere Werte als geraten vermerken.
 - Der Kampf gibt Beute heute direkt in die Tasche (`Items.Drop`). Fenster und Verteilung in der Gruppe: Module `drop` und `team` (Nachrichten 111 und 181), erst nach B1.
