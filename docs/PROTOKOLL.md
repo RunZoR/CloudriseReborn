@@ -123,7 +123,7 @@ Eine abgelehnte Eigenschaft bricht den Rest des Blocks ab. Alle Namen: `node ana
 | 262 | Client | Reise zu einem Punkt: id, optional wahr für das Klassentalent. Antwort 190 nur bei Fehlern |
 | 352 | Client | „Festgesteckt“, ohne Argumente. `UIOption` fragt, ob die Figur schwer verletzt werden soll, danach sendet `extra.KillMyselfPlease` die Nachricht. |
 | 115 | Client | Chat: Kanal, Text, weitere Daten. Texte mit `/` wertet der Client selbst aus |
-| 159 | Client | Ziel unter der Maus: Zahl, uid |
+| 159 | Client | Ziel: 1 das gewählte Ziel oder 2 der Akteur unter der Maus, dann die uid, 0 für keines (gelesen in `modules/target/target`, im Protokoll gesehen) |
 
 Bewegungen anderer Akteure (Rahmentyp 13 bis 19, aus dem Programmcode gelesen): Alle beginnen mit i64 id, u8 Art des Kopfes. Ist diese größer als 0,
 folgen i64 Zeit in Millisekunden, i32 x, y, z und i16 Blickrichtung. **Die Zeit muss durch 16 teilbar sein**, sonst
@@ -156,7 +156,7 @@ Ablauf des Kartenwechsels: Der Server entfernt mit Rahmentyp 9 alle Akteure, auc
 Client die alte Figur an den alten Koordinaten und meldet Rahmentyp 3 zweimal. Dann schickt der Server 772, der Client lädt und meldet Rahmentyp 3, der Server schickt
 Spieler und NPCs wie beim ersten Eintritt. Positionen, die dazwischen eintreffen, gehören zur alten Karte.
 
-Für 352 schickt der Server den schwer verletzten Zustand über Typ 10 (Lebensanteil 0 und Eigenschaft 15 auf 1). Anschließend greift die automatische Wiederbelebung nach fünf Sekunden über 772 und der Server speichert die neue Position. Bei fehlendem Rückkehrpunkt verwendet der Server den Startort der Klasse. Karte 2050 sperrt der Client im Menü, der Server prüft das ebenfalls. Zuschauer und bestimmte Raid-Instanzen prüft bisher der Client. Der Ablauf nach der Anfrage ist eine eigene Serverregel. Auf Karte 3006 am Client bestätigt.
+Für 352 schickt der Server den schwer verletzten Zustand über Typ 10 (Lebensanteil 0 und Eigenschaft 15 auf 1). Danach kommt das Fenster zur Wiederbelebung, siehe „Fensterknöpfe“. Am Reisepunkt geht es über 772 weiter und der Server speichert die neue Position. Bei fehlendem Rückkehrpunkt verwendet der Server den Startort der Klasse. Karte 2050 sperrt der Client im Menü, der Server prüft das ebenfalls. Zuschauer und bestimmte Raid-Instanzen prüft bisher der Client. Der Ablauf nach der Anfrage ist eine eigene Serverregel. Auf Karte 3006 am Client bestätigt, damals noch mit automatischer Wiederbelebung nach fünf Sekunden.
 
 ### Oberfläche und Schnellleisten
 
@@ -272,7 +272,7 @@ Aus `modules/item/collection`, `modules/traffic/ride`, `addons/SkillBook/Ride` u
 |---|---|---|
 | 713, 587, 471 | Server → Client | beim Eintritt: Sammlung leeren, Liste aus {Nr, Eintrag}, fertig. Eintrag: `clv` 1, `exp` 0, `count` 1, `stamp` Zeit |
 | 277, 41 | Server → Client | neu freigeschaltet (Nr, Eintrag, Grund), entfernt (Nr, nicht benutzt) |
-| 85 | Client → Server | Sammlung benutzen (Nr): aufsteigen, im Sattel absteigen |
+| 85 | Client → Server | Sammlung benutzen (Nr): aufsteigen, im Sattel absteigen, oder eine Geste. Die Nummer entscheidet |
 | 96 | Client → Server | Buff von Hand beenden (Kennung). Die Reittaste schickt es für den Buff des Mounts |
 | 167 → 466 | Client → Server | Favorit an oder aus. Antwort ist Eigenschaft 466, eine Liste von Nummern. Aus ihr wählt die Reittaste zufällig, leer tut sie nichts |
 | 542 | Server → Client | auf ein Modell setzen: Figur, Nummer in `model_binds_client`, Bewegungsliste, mit Bewegung, nil. Mit 0 und 0 wieder herunter |
@@ -294,6 +294,23 @@ Aus `modules/item/collection`, `modules/traffic/ride`, `addons/SkillBook/Ride` u
 - Boost im Flug, gelesen aus `control/logic_move`, `combat/skill/1000115`, `combat/buff/1090056` und `combat/recovery`: Vorwärts doppelt oder Ausweichen (Shift) nach vorn schickt Fähigkeit 1000115, wenn Eigenschaft 481 über 0 ist. Der Server gibt darauf Buff 1090056
   (Flugtempo plus 2, also etwa dreifach). Er endet mit 1000116 (Bremsen), 1000124 (am Boden) oder 96 (noch einmal Shift). Er kostet 2 Ausdauer je halbe Sekunde (Eigenschaft 772, Maximum 778), danach ruht 1000115 für 3 Sekunden, bei leerer Ausdauer 5 (Nachricht 548). Ohne Boost kommen je Sekunde 10 % zurück.
 - Der Gegenstand nennt die Sammlung in `effects.Effect_mount`. Im Shop ist ein Mount eine Ware mit Reiter 5 und der Sammlung als `customID`. Die Nummern überschneiden sich mit denen der Kleidung, deshalb zählt `id` bei Mounts ab 1000000.
+
+### Fensterknöpfe, Wiederbelebung und Gesten
+
+Gelesen in `addons/RevivePanel`, `addons/SkillBook/Emotion`, `addons/QuickAction`, `modules/emotion`, `emotionaction` und `combat/buff/30000`. Am Client noch nicht gesehen.
+
+| Nummer | Richtung | Bedeutung |
+|---|---|---|
+| 467 | Client → Server | `RemoteInvokeToServer`: Skriptdatei, Funktion, Werte |
+| 714 | Server → Client | `RemoteInvokeToClient`: Addon oder Modul, Funktion, Werte. Geht nur für Funktionen, die in der `.toc` unter `Exports` stehen |
+
+- Wiederbelebung öffnen: 714 `"RevivePanel", "Open", {szNotice, tSelfRevive, tCampRevive, …}`, jeder Knopf mit `bIsEnable`, `szText`, wahlweise `dwCD` (Sekunden, bis er geht) und `dwCostMoney`. Zu mit `"Close"`. Das Fenster schließt sich auch selbst, sobald die Figur nicht mehr tot ist.
+- Der Klick schickt 467 `"scripts/common/player.lua", "OnPlayerClickReviveButton", {nReviveType}`: 1 am Ort, 2 am Ort gegen Geld, 3 am Lager (bei uns der Reisepunkt), 4 durch andere, 5 Szene verlassen, 6 zuschauen, 7 bis 13 Sonderorte.
+- Am Ort aufstehen: Eigenschaft 300 auf 1, 253 aus, 15 auf 0. Die Bewegung verlässt den Zustand „dead“, wenn sich 15 ändert (`asm_common`, `after_prop_base_dead`).
+- Eine Geste ist eine Sammlung (`klass` 5, `subklass` 501) mit `emotionact_id` in die Tabelle `emotion_act`. Sie muss in 587 stehen, sonst bleibt ihr Symbol grau. Benutzt wird sie mit 85.
+- Gezeigt wird sie durch Buff 30000 mit laufendem Skript (siebtes Feld von 567) und den eigenen Werten `EmotionAct.dwEmotionActTID` und `EmotionAct.qwStartTimeMS`. Er endet nach `duration`, im Kampf, beim Tod, bei jeder Fähigkeit und bei `stop_when_move` = 1 auch beim Laufen. Ohne Dauer endet er bei erneuter Wahl.
+- Schere, Stein, Papier (Sammlung 1454, Bewegung 23): Der Einladende wartet mit dem Wert `EmotionAct.qwTargetUID` und bekommt 714 `"QuickAction", "OpenFingerGuess", uid`. Der andere bekommt 656 mit `tag` `finger_guess` und öffnet das Fenster selbst.
+  Die Wahl kommt als 467 `"scripts/emotionaction/finger_guess.lua", "EmotionChooseResponse", uid, 30` (Papier), 31 (Schere) oder 32 (Stein). Haben beide gewählt, zeigen beide diese Bewegung, dazu 714 `"CloseFingerGuess"`. Beim Ablehnen schickt der Client nur 104 (gelesen).
 
 ### Gruppen
 
@@ -414,7 +431,7 @@ Daneben gibt es Stufen für PvE und PvP (10, 11, Erfahrung 355, 356), noch ungen
 
 ### Gesehen, Bedeutung offen
 
-370, 496, 422 (wohl Chat-Einstellungen), 284, 343, 467, 28, 447, 413, 361, 219, 141 und weitere, siehe `server.log`.
+370, 496, 422 (wohl Chat-Einstellungen), 284, 343, 28, 447, 413, 361, 219, 141 und weitere, siehe `server.log`.
 
 ## Archiv und Wegenetz
 

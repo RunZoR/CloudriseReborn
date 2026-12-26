@@ -3,7 +3,7 @@
 ## Am echten Client bestätigt
 
 - Einstellungen und Fähigkeitenleiste je Figur (Datenbankversion 6): Auf Karte 3006 blieben nach Neustart von Server und Client der zusätzliche Chatreiter, die Chat-Zeitstempel-Einstellung, das angepasste HUD und die erste Schnellleiste mit neun Plätzen erhalten. Die über den Testspieler gesetzte Fähigkeit war in der zweiten Schnellleiste und im Feld für die rechte Maustaste sichtbar. Gesehen von Codex am 26.12.2026 mit einer Testfigur auf einem eigenen Testserver, noch nicht vom Projektinhaber.
-- „Festgesteckt“ (im englischen Systemmenü „Unstuck“, 352): Auf Karte 3006 fiel eine Fox Mage nach Bestätigung um und hatte 0 LP. Nach fünf Sekunden lud der Server den Reisepunkt der Karte, die Figur hatte wieder volle LP und konnte springen. Der Client meldete beim Neuladen Fehler in den Ereignissen für Kartenwechsel, Fähigkeitenleiste und Sammlung. Der Selbsttest prüft zusätzlich Anfragen außerhalb der Welt, unerwartete Argumente und Wiederholungen.
+- „Festgesteckt“ (im englischen Systemmenü „Unstuck“, 352): Auf Karte 3006 fiel eine Fox Mage nach Bestätigung um und hatte 0 LP. Nach fünf Sekunden lud der Server den Reisepunkt der Karte, die Figur hatte wieder volle LP und konnte springen. Der Client meldete beim Neuladen Fehler in den Ereignissen für Kartenwechsel, Fähigkeitenleiste und Sammlung. Der Selbsttest prüft zusätzlich Anfragen außerhalb der Welt, unerwartete Argumente und Wiederholungen. Seitdem kommt statt der fünf Sekunden das Fenster mit der Auswahl, das ist am Client noch offen.
 - Ausweichen, Doppelsprung (auch ohne Ausweichen davor) und Hinsetzen. Mounts am Boden mit Bewegung. Die Frisuren in der Welt stimmen.
 - Am 26.12.2026 vom Projektinhaber im Spiel bestätigt: Startfenster, Shopfenster samt Kaufen, Anziehen und Vorschaubildern, Münzen und Gekauftes je Konto,
   Shop-Verwaltung mit Preisänderung im laufenden Spiel, Verwalterbefehle im Chat (welche einzeln, ist nicht festgehalten), Stufe und Silber nach der Umstellung auf SQLite,
@@ -52,6 +52,11 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
+- Fensterknöpfe über 467 (`Game.Windows.cs`): Der Server kennt eine eigene Liste von Skript und Funktion, bisher zwei. Alles andere steht als „Window button … is not answered yet“ in `server.log`. Ein neuer Knopf ist eine Zeile in `Buttons` und eine Methode, die ihre Werte prüft.
+- Wiederbelebung mit Auswahl: Nach dem Tod oder „Festgesteckt“ öffnet der Server das Fenster des Clients (714, `RevivePanel`) mit „Revive here“ und „Return to the travel point“. Wer nicht wählt, steht nach 60 Sekunden am Reisepunkt auf, auch wenn das Fenster nicht erscheint. **Am Client offen:** erscheint das Fenster, geht es wieder zu, steht die Figur am Ort richtig auf und lässt sich danach steuern, zählt der gesperrte Knopf herunter.
+  Aus bleiben: gegen Geld, durch andere Spieler, Lager, Gefängnis, Zuschauen, Szene verlassen. Preise und Regeln dafür sind nicht bekannt.
+- Gesten (`Gestures.cs`, `Fight.Gestures.cs`, Daten in `gestures.json`): 29 Gesten unter Skills > Emotion, dazu Schere, Stein, Papier mit einem anderen Spieler. **Am Client offen:** sind die Symbole hell, spielt die Bewegung, sieht sie ein zweiter Client, endet Hinsetzen beim Laufen, erscheint die Einladung, öffnen und schließen sich die Fenster. Der Satz im Chat („… lacht“) und die Kurzbefehle wie `/smile` fehlen.
+  Aus bleiben: Grüße der Klassen und alles, was man freischalten muss (Quelle unbekannt), Umarmen und Tragen (Skripte fehlen im Client), Fingerherz (der Serverteil `EmotionChooseResponseBixin` fehlt) und das Kniekissen (braucht ein Paar-System).
 - Schnellleiste (`Game.Preferences.cs`, `PlayerPreferences.cs`): Fähigkeiten mit der Maus auf die Leiste ziehen, Plätze leeren und die Leiste für Gegenstände. Beim Test am 26.12.2026 löste das automatische Ziehen im Spiel keine Nachricht aus, also von Hand prüfen.
   Nimmt der Server eine Einstellung nicht an (Form unbekannt oder über 16 KB), steht „Setting … is not saved“ in `server.log`. Die Einstellungen der Testfigur waren zusammen 4,7 KB groß.
 - Datenbankversion 6 (Spalte `preferences`): Umbau an einer Kopie der echten Datenbank geprüft (Version 5 auf 6), alle Figuren, Gegenstände, Quests und Münzen blieben gleich.
@@ -136,6 +141,8 @@
 
 ## Geraten
 
+- Wiederbelebung: am Ort mit vollen Lebenspunkten, höchstens alle 3 Minuten. Nach 60 Sekunden ohne Wahl geht es zum Reisepunkt.
+- Schere, Stein, Papier: Einladung bis 10 Meter, 20 Sekunden lang, je Spieler nur eine zugleich und die nächste frühestens nach 3 Sekunden. Eine Ablehnung meldet der Client nicht, der andere wartet dann bis zum Ende der Zeit.
 - Welche Teilkarte gilt: das kleinste Rechteck eines Kartenbilds, in dem die Figur steht (nur x und y, ohne Höhe). Wo sich Bilder überlappen, kann die falsche erscheinen.
 - Sichtweite in drei Dimensionen, Einblenden bis einschließlich 100 Meter, Ausblenden über 120 Meter. Dazwischen bleibt der bisherige Zustand bestehen.
 - Grenzen der Regeln: höchstens 20 Meter je Sekunde und 60 Meter auf einmal, Gespräch bis 15 Meter, 6 Fähigkeiten je Sekunde, Hilfe für andere bis 50 Meter

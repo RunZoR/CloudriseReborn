@@ -66,7 +66,7 @@ sealed partial class Game
     static async Task SendMounts(Connection c, CancellationToken stop)
     {
         await c.Send(stop, CollectionClear);
-        await c.Send(stop, CollectionAll, c.Mounts!.List());
+        await c.Send(stop, CollectionAll, new LuaTable([.. c.Mounts!.List().Array, .. Gestures.List()]));
         await c.Send(stop, CollectionReady);
     }
 

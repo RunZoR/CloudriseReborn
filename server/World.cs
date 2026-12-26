@@ -15,6 +15,8 @@ static class World
 
     public const int LoadSceneMessage = 772, LogoutMessage = 330, CutsceneStart = 289, CutsceneEnded = 303, ChatMessage = 378, CombatResult = 348;
     public const int Unstuck = 352;
+    /// <summary>Calls a function that a window of the client offers: window, function, values.</summary>
+    public const int InvokeClient = 714;
     const int MostFace = 0x4000;
     const long PropertiesVersion = 4706187382722034291; // the client compares this constant
 
@@ -310,6 +312,16 @@ static class World
         p.Add(300, part);                                  // prop_num_cur_hp_rat
         p.Add(253, fighting);                              // prop_combat_state_fighting, also shows the health bar of an enemy
         if (part <= 0) p.Add(15, 1);                       // prop_base_dead
+        return Update(id, p);
+    }
+
+    /// <summary>Standing up on the spot: full health and no longer dead. The client's figure leaves its state "dead" when property 15 changes.</summary>
+    public static byte[] Risen(long id)
+    {
+        var p = new Props();
+        p.Add(300, 1.0);
+        p.Add(253, false);
+        p.Add(15, 0);
         return Update(id, p);
     }
 

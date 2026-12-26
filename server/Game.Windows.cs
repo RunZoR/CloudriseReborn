@@ -1,0 +1,120 @@
+namespace CloudriseReborn;
+
+/// <summary>
+/// The buttons of many windows share one message: 467 names a script of the original server, one of its functions and the values
+/// (SYSTEM.RemoteInvokeToServer). Nothing is run by that name here. The names are only looked up in the list below, everything else is logged.
+/// The way back is 714: a window of the client, one of the functions it offers, and the values.
+/// </summary>
+sealed partial class Game
+{
+    const int InvokeServer = 467, TargetChosen = 159;
+
+    /// <summary>False if the values are not what the button sends.</summary>
+    delegate Task<bool> WindowButton(Connection c, object?[] values, CancellationToken stop);
+
+    Dictionary<(string Script, string Function), WindowButton>? _buttons;
+    Dictionary<(string Script, string Function), WindowButton> Buttons => _buttons ??= new()
+    {
+        [("scripts/common/player.lua", "OnPlayerClickReviveButton")] = ReviveButton,
+        [("scripts/emotionaction/finger_guess.lua", "EmotionChooseResponse")] = GuessButton,
+    };
+
+    async Task<bool> WindowMessage(Connection c, int msg, object?[] a, CancellationToken stop)
+    {
+        switch (msg)
+        {
+            case InvokeServer when a is [string script, string function, ..]:
+                if (!Buttons.TryGetValue((script, function), out var button)) c.Log($"Window button {Pickle.Dump(function)} is not answered yet");
+                else if (c.InWorld && c.Selected is not null && Holds(c) && !await button(c, a[2..], stop)) c.Log($"Window button {function}: unexpected values");
+                break;
+            case InvokeServer:
+                c.Log("Window button without a name");
+                break;
+            case TargetChosen: // 1: the chosen target, 2: what is under the mouse
+                if (a is [1L, long target, ..]) c.Target = target;
+                break;
+            default:
+                return false;
+        }
+        return true;
+    }
+
+    // ---- getting up again
+
+    const int ReviveHere = 1, ReviveAtStation = 3; // the numbers of the buttons in addons/RevivePanel
+    const int HereRest = 180_000;                  // until the next time on the spot, our own rule
+    /// <summary>Whoever does not choose stands up at the travel point after this time, in milliseconds. The self-test makes it shorter.</summary>
+    internal static int LongestFall = 60_000;
+    readonly System.Collections.Concurrent.ConcurrentDictionary<long, long> _hereAgain = []; // by player, in ticks
+
+    /// <summary>The character fell: shows the choice, and does not wait for it forever.</summary>
+    async Task Fallen(Connection c, long pid, long death)
+    {
+        int patience = LongestFall;
+        double rest = Math.Max(0, _hereAgain.GetValueOrDefault(pid) - Environment.TickCount64);
+        await c.Send(CancellationToken.None, World.InvokeClient, "RevivePanel", "Open", new LuaTable().Set("szNotice", "You are badly hurt.")
+            .Set("tSelfRevive", new LuaTable().Set("bIsEnable", true).Set("szText", "Revive here").Set("dwCD", (long)Math.Ceiling(rest / 1000)))
+            .Set("tCampRevive", new LuaTable().Set("bIsEnable", true).Set("szText", "Return to the travel point")));
+        await Task.Delay(patience);
+        await c.Gate.WaitAsync();
+        try { if (StillFallen(c, pid, death)) await ReviveAway(c, CancellationToken.None); }
+        finally { c.Gate.Release(); }
+    }
+
+    bool StillFallen(Connection c, long pid, long death) => c.InWorld && c.Selected is { } actor && Pid(actor) == pid && Holds(c) && _fight.DeathOf(pid) == death;
+
+    async Task ReviveAway(Connection c, CancellationToken stop)
+    {
+        await CloseRevivePanel(c, stop);
+        await GoTo(c, Travel.Command($"!karte {c.Place.Map}", 0) ?? Travel.BirthOf(c.Items!.Vocation), stop);
+        SavePlace(c);
+    }
+
+    static Task CloseRevivePanel(Connection c, CancellationToken stop) => c.Send(stop, World.InvokeClient, "RevivePanel", "Close");
+
+    async Task<bool> ReviveButton(Connection c, object?[] values, CancellationToken stop)
+    {
+        if (values is not [LuaTable choice] || choice["nReviveType"] is not long kind) return false;
+        long pid = Pid(c.Selected!), now = Environment.TickCount64;
+        if (_fight.DeathOf(pid) is null) return true; // a second click
+        switch (kind)
+        {
+            case ReviveHere:
+                if (now < _hereAgain.GetValueOrDefault(pid) - 1000) { c.Log("Revival on the spot is not ready yet"); break; }
+                if (!_fight.Rise(pid)) break;
+                _hereAgain[pid] = now + HereRest;
+                c.Log("The character stands up on the spot");
+                await CloseRevivePanel(c, stop);
+                break;
+            case ReviveAtStation:
+                await ReviveAway(c, stop);
+                break;
+            default:
+                return false; // the other buttons are never shown
+        }
+        return true;
+    }
+
+    // ---- gestures
+
+    async Task<bool> GestureMessage(Connection c, int msg, object?[] a, CancellationToken stop)
+    {
+        // The window sends the same message for gestures and mounts, the number tells them apart.
+        if (msg != 85 || !c.InWorld || At(a, 0) is not { } id || id is < 1 or > int.MaxValue || !Gestures.Own.TryGetValue((int)id, out var gesture)) return false;
+        if (!Allowed(c, c.Watch.Casts.Take(), "too many skills at once")) return true;
+        long pid = Pid(c.Selected!);
+        if (id != Gestures.GuessId) { if (!_fight.Gesture(pid, gesture)) c.Log($"Gesture {id} is not possible now"); }
+        else if (c.Target == 0 || !IsPlayer(c.Target) || !c.Sees(c.Target)) await Tell(c, "Choose another player as your target first", stop);
+        else if (!_fight.Challenge(pid, c.Target, Teams.Card(c))) await Tell(c, "Rock-paper-scissors is not possible with this player right now", stop);
+        return true;
+    }
+
+    bool IsPlayer(long id) { lock (_world) return _online.ContainsKey(id); }
+
+    Task<bool> GuessButton(Connection c, object?[] values, CancellationToken stop)
+    {
+        if (values is not [long rival, long choice] || choice is < Gestures.Paper or > Gestures.Rock) return Task.FromResult(false);
+        if (!_fight.Choose(Pid(c.Selected!), rival, (int)choice)) c.Log("Rock-paper-scissors: nobody is waiting for this choice");
+        return Task.FromResult(true);
+    }
+}

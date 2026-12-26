@@ -61,9 +61,38 @@ static partial class SelfTest
         await NoFallBeforeTimeSync("Festgesteckt akzeptiert keine Zielkarte vom Client");
         await c.Send(World.ClientScript, Pickle.Pack(World.Unstuck));
         Expect((await c.Next()).AsSpan().SequenceEqual(fallen) && c.LastType == World.SyncUpdate, "Festgesteckt versetzt die eigene Figur in den schwer verletzten Zustand");
+        async Task<LuaTable> Panel()
+        {
+            var shown = Pickle.Unpack(await c.Next()) is [714L, "RevivePanel", "Open", LuaTable t] ? t : new();
+            Expect(shown["tCampRevive"] is LuaTable away && away["bIsEnable"] is true, "Fenster zur Wiederbelebung geht auf (714)");
+            return (LuaTable)shown["tSelfRevive"]!;
+        }
+        Task Click(object? kind) => c.Send(World.ClientScript, Pickle.Pack(467, "scripts/common/player.lua", "OnPlayerClickReviveButton", new LuaTable().Set("nReviveType", kind)));
+        async Task Closed() => Expect(Pickle.Unpack(await c.Next()) is [714L, "RevivePanel", "Close"], "und wieder zu");
+        async Task FallAgain() { await c.Send(World.ClientScript, Pickle.Pack(World.Unstuck)); Expect((await c.Next()).AsSpan().SequenceEqual(fallen), "wieder schwer verletzt"); }
+        double station = Travel.Stations[Travel.Maps[3].Station].X;
+        Expect((await Panel())["dwCD"] is 0L, "am Ort aufstehen geht beim ersten Mal sofort");
         await c.Send(World.ClientScript, Pickle.Pack(World.Unstuck));
-        await NoFallBeforeTimeSync("eine zweite Anfrage löst keine weitere Wiederbelebung aus");
-        await Load(3, Travel.Stations[Travel.Maps[3].Station].X, "Festgesteckt belebt am Reisepunkt der eigenen Karte wieder", There(3) + 1);
+        foreach (var wrong in (object?[])[2, 4, 13, 0, "1", null]) await Click(wrong);
+        await NoFallBeforeTimeSync("eine zweite Anfrage und fremde Knöpfe bewirken nichts");
+        await Click(1);
+        Expect((await c.Next()).AsSpan().SequenceEqual(World.Risen(pid)) && c.LastType == World.SyncUpdate, "am Ort wiederbelebt, ohne Kartenwechsel");
+        await Closed();
+        await FallAgain();
+        Expect((await Panel())["dwCD"] is > 170L and <= 180L, "danach ist der Knopf eine Weile gesperrt");
+        await Click(1);
+        await c.Send(World.ClientTimeSync, new byte[13]);
+        while (true) { var f = await c.Next(); if (f.AsSpan().SequenceEqual(World.Risen(pid))) throw new Exception("zu früh am Ort wiederbelebt"); if (c.LastType == World.TimeSync) break; }
+        await Click(3);
+        await Closed();
+        await Load(3, station, "am Reisepunkt der eigenen Karte wiederbelebt", There(3) + 1);
+        int patience = Game.LongestFall;
+        Game.LongestFall = 300;
+        await FallAgain();
+        await Panel();
+        await Closed();
+        Game.LongestFall = patience;
+        await Load(3, station, "wer nicht wählt, steht von selbst am Reisepunkt auf", There(3) + 1);
     }
 
     /// <summary>A second account joins the first one, who stands on map 3.</summary>
@@ -186,6 +215,7 @@ static partial class SelfTest
         await Step(500);
         Expect(Who(await FromA()) == pidB && a.LastType == 14, "wieder nah beieinander");
 
+        await Gesturing(a, b, pidA, pidB);
         await Grouped(a, b, pidA, pidB, Login);
         await Bartering(a, b, pidA, pidB);
         await b.Send(4, []);

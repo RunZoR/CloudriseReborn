@@ -50,6 +50,6 @@ The German forms `!karte`, `!stufe`, `!gegner` and `!hilfe` work too, `!goto` is
 ## Good to know
 
 - Item, NPC and enemy IDs are the numbers of the client's own tables. There is no search by name yet.
-- There is no revive command: a fallen character stands up by itself after five seconds.
+- There is no revive command: a fallen character chooses in a window where to stand up, and returns to the travel point by itself after one minute.
 - Administrators cannot be banned. Take the role away first.
 - A ban locks the account, not the person: with open registration they can create a new account.

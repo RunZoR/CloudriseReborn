@@ -97,6 +97,7 @@ static partial class SelfTest
             return (p, tcp, pid, (await Until(p)).Said);
         }
         static object?[]? Of(List<object?[]> all, long id) => all.LastOrDefault(m => Equals(m[0], id));
+        static (int Mounts, int Gestures) Listed(object?[]? m) { var ids = ((LuaTable)m![1]!).Array.Select(e => (int)(long)((LuaTable)e!).Array[0]!).ToArray(); return (ids.Count(Mounts.All.ContainsKey), ids.Count(Gestures.Own.ContainsKey)); }
         static int Count(List<object?[]> all, long id) => all.Count(m => Equals(m[0], id));
         bool Has(List<byte[]> all, byte[] frame) => all.Any(f => f.AsSpan().SequenceEqual(frame));
 
@@ -104,7 +105,7 @@ static partial class SelfTest
         using var closingViewer = tcpViewer;
         var (rider, tcpRider, pid, said) = await Join("Reiterin");
         using var closingRider = tcpRider;
-        Expect(said.FindIndex(m => Equals(m[0], 713L)) is >= 0 and var clear && said.FindIndex(m => Equals(m[0], 587L)) > clear && Of(said, 587)?[1] is LuaTable { Array.Count: 0 } && Of(said, 471) is not null, "Mounts: Liste beim Eintritt, mitgeschickte gelten nicht");
+        Expect(said.FindIndex(m => Equals(m[0], 713L)) is >= 0 and var clear && said.FindIndex(m => Equals(m[0], 587L)) > clear && Listed(Of(said, 587)) == (0, Gestures.Own.Count) && Of(said, 471) is not null, "Mounts: Liste beim Eintritt, mitgeschickte gelten nicht");
         await Until(viewer);
 
         // Two items that unlock a mount, one on the ground and one that flies
@@ -219,7 +220,7 @@ static partial class SelfTest
         while (true) { await viewer.Next(); if (viewer.LastType == World.SyncLeave) break; }
         var (_, tcpAgain, _, back) = await Join("Reiterin", pid);
         using var closingAgain = tcpAgain;
-        Expect(Of(back, 587)?[1] is LuaTable { Array.Count: 3 } && Of(back, 542) is null, "Mounts: nach neuer Anmeldung noch da, zu Fuß");
+        Expect(Listed(Of(back, 587)) == (3, Gestures.Own.Count) && Of(back, 542) is null, "Mounts: nach neuer Anmeldung noch da, zu Fuß");
 
         // The quest: handing it in gives the flying sword and the right to fly, for good
         accounts.SetPassword("Fliegerin", "ein gutes Wort", false);

@@ -1,6 +1,6 @@
 namespace CloudriseReborn;
 
-/// <summary>Skills, enemies on the map and getting up again.</summary>
+/// <summary>Skills and enemies on the map. Getting up again is in Game.Windows.cs.</summary>
 sealed partial class Game
 {
     async Task<bool> FightFrame(Connection c, int type, byte[] p, CancellationToken stop)
@@ -23,6 +23,7 @@ sealed partial class Game
                 if (!Mounts.IsRidersSkill(cast.Skill) && _fight.Dismount(me)) c.Log("Dismounted to use a skill");
                 var casting = World.Casting(me, c.Place, cast);
                 lock (_world) foreach (var o in Viewers(me)) if (o != c) o.Post(World.MoveCombat, casting);
+                _fight.StopGesture(me);
                 _fight.Sprint(me, cast.Skill);
                 _fight.Cast(me, c.Place, cast);
                 _fight.Soar(me, cast.Skill);
@@ -31,21 +32,6 @@ sealed partial class Game
                 return false;
         }
         return true;
-    }
-
-    /// <summary>A fallen player stands up again at the travel point of the map. The client's own dialog for this is not answered yet.</summary>
-    async Task Revive(Connection c, long pid, long death)
-    {
-        await Task.Delay(5000);
-        await c.Gate.WaitAsync();
-        try
-        {
-            if (!c.InWorld || c.Selected is not { } actor || Pid(actor) != pid || !Holds(c) || _fight.DeathOf(pid) != death) return;
-            var fallback = Travel.BirthOf(c.Items!.Vocation);
-            await GoTo(c, Travel.Command($"!karte {c.Place.Map}", 0) ?? fallback, CancellationToken.None);
-            SavePlace(c);
-        }
-        finally { c.Gate.Release(); }
     }
 
     static void Present(Connection to, Enemy e)

@@ -9,8 +9,9 @@ namespace CloudriseReborn;
 sealed class Trades(Func<long, Connection?> online)
 {
     const int Asked = 384, Refused = 512, Begun = 51, TheirItem = 204, TheirTaken = 167, TheirMoney = 443, TheirLock = 497, TheirUnlock = 20,
-        TheirConfirm = 706, MyItem = 207, MyTaken = 647, MyMoney = 16, MyLock = 486, MyUnlock = 198, Cancelled = 685, Done = 29, Failed = 774,
-        Box = 656, BoxGone = 569;
+        TheirConfirm = 706, MyItem = 207, MyTaken = 647, MyMoney = 16, MyLock = 486, MyUnlock = 198, Cancelled = 685, Done = 29, Failed = 774;
+    /// <summary>A box with an invitation opens or goes away. The window for it is the same for all kinds, "tag" says which.</summary>
+    public const int Box = 656, BoxGone = 569;
     const int Slots = 6, Patience = 30_000, MostBoxes = 5;
     const double AskRange = 1000, KeepRange = 2000; // 10 and 20 meters, our own rule. The client offers trading within 5.
 

@@ -17,7 +17,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
 
     // Values are what the client's script of the buff wants to know.
     sealed record Active(long Uid, int Tid, int Stack, long From, long Ends, int Time, LuaTable? Values);
-    static Combat.Buff? KindOf(int tid) => Mounts.BuffOf(tid) ?? Combat.BuffOf(tid);
+    static Combat.Buff? KindOf(int tid) => Mounts.BuffOf(tid) ?? Gestures.BuffOf(tid) ?? Combat.BuffOf(tid);
     readonly Dictionary<long, List<Active>> _all = [];
     long _lastUid;
     static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();

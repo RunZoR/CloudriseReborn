@@ -64,6 +64,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         {
             Breathe(now);
             foreach (long id in Buffs.Expire()) if (!_enemies.ContainsKey(id)) Pace(id);
+            EndActs();
             foreach (var e in _enemies.Values)
             {
                 if (e.Attackers.Count == 0 || e.Dead || now < e.NextAct) continue;
@@ -148,6 +149,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         _fallen.Add(pid, death);
         _players.Remove(pid);
         Halt(pid);
+        StopActing(pid);
         Dismount(pid);
         frameToViewers(map, pid, World.SyncUpdate, World.Health(pid, 0, fighting));
         Buffs.Clear(pid);
@@ -157,6 +159,17 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     }
 
     public long? DeathOf(long pid) { lock (_lock) return _fallen.TryGetValue(pid, out long death) ? death : null; }
+
+    /// <summary>A fallen player stands up where it is. The enemies have let go of it when it fell.</summary>
+    public bool Rise(long pid)
+    {
+        lock (_lock)
+        {
+            if (where(pid) is not { } at || !_fallen.Remove(pid)) return false;
+            frameToViewers(at.Map, pid, World.SyncUpdate, World.Risen(pid));
+            return true;
+        }
+    }
 
     /// <summary>The health of a player from 0 to 1.</summary>
     public double LifeOf(long pid) { lock (_lock) return _fallen.ContainsKey(pid) ? 0 : _players.TryGetValue(pid, out var p) ? p.Part : 1; }
@@ -196,6 +209,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     Fighter Fighting(long pid, long now)
     {
         Dismount(pid);
+        StopActing(pid);
         if (!_players.TryGetValue(pid, out var p)) _players[pid] = p = new();
         p.LastFight = now;
         return p;
@@ -344,7 +358,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     }
 
     /// <summary>The player has left the world.</summary>
-    public void Left(long pid) { lock (_lock) { Dismount(pid); Buffs.Clear(pid); _pace.Remove(pid); _fallen.Remove(pid); _breath.Remove(pid); _boostRests.Remove(pid); _sprinting.Remove(pid); _pilots.Remove(pid); } }
+    public void Left(long pid) { lock (_lock) { StopActing(pid); _gestured.Remove(pid); Dismount(pid); Buffs.Clear(pid); _pace.Remove(pid); _fallen.Remove(pid); _breath.Remove(pid); _boostRests.Remove(pid); _sprinting.Remove(pid); _pilots.Remove(pid); } }
 
     static async Task Later(int ms, Action what)
     {

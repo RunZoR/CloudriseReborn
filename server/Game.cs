@@ -42,7 +42,7 @@ sealed partial class Game
                 lock (_world) c = _online.GetValueOrDefault(pid);
                 if (c is null) return;
                 c.Log("The character fell");
-                _ = Revive(c, pid, death);
+                _ = Fallen(c, pid, death);
             },
             pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Stats ?? Stats.Bare; },
             pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Resources; },
@@ -125,6 +125,8 @@ sealed partial class Game
             await ItemMessage(c, msg, a, stop) ||
             await ShopMessage(c, msg, a, stop) ||
             await MallMessage(c, msg, a, stop) ||
+            await WindowMessage(c, msg, a, stop) ||
+            await GestureMessage(c, msg, a, stop) || // before the mounts, both use 85
             await MountMessage(c, msg, a, stop) ||
             await TeamMessage(c, msg, a, stop) ||
             await ChatMessage(c, msg, a, stop);

@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    public const int Version = 36; // raise it when the exported files change, then they are created again
+    public const int Version = 37; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -68,7 +68,7 @@ static class Content
         ["shops"] = 3, ["npcs"] = 3,
         ["player_course_lv"] = 3,
         ["exteriors"] = 4,
-        ["collection"] = 4, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
+        ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["submaps"] = 3, ["areas"] = 3,
     };
 
@@ -110,6 +110,7 @@ static class Content
         WriteShops(from); // after the quests, which place the merchants
         WriteAreas(from);
         WriteMounts(from);
+        WriteGestures(from);
     }
 
     static void WriteAreas(Source from) => Write("areas.json", AreaContent(from.Tables["areas"], from.Tables["submaps"]));
@@ -219,6 +220,20 @@ static class Content
         }
         Program.Log($"{mounts.Count} mounts, {mounts.Values.Count(m => m.Flies)} of them fly");
         Write("mounts.json", new { mounts, noFlying = from.Tables["scene"].Where(s => s.Key is long && s.Value is Table m && Int(m, "is_ban_fly") != 0).Select(s => (long)s.Key).Order() }, true);
+    }
+
+    /// <summary>The gestures everybody has: shown in the window without unlocking, and run by the two scripts that are known.</summary>
+    static void WriteGestures(Source from)
+    {
+        var acts = from.Tables["emotion_act"];
+        Gestures.Gesture? Act(int id) => Sub(acts, (long)id) is { } a ? new(id, Math.Max(0, Int(a, "duration")), Int(a, "stop_when_move") == 1) : null;
+        var own = new SortedDictionary<int, Gestures.Gesture>();
+        foreach (var x in from.Tables["collection"].Values.OfType<Table>())
+            if (Int(x, "klass") == Gestures.Kind && Int(x, "subklass") == Gestures.Group && x.GetValueOrDefault("ui_show") is true && Int(x, "unactive_hide") == 0
+                && (Str(x, "script_file").EndsWith("/emotion_act.lua") || Int(x, "ID") == Gestures.GuessId) && Act(Int(x, "emotionact_id")) is { } act)
+                own[Int(x, "ID")] = act;
+        Program.Log($"{own.Count} gestures");
+        Write("gestures.json", new Gestures.File(new(own), Gestures.GuessActs.ToDictionary(id => id, id => Act(id) ?? throw new InvalidDataException($"gesture {id} is missing"))));
     }
 
     static void WriteShops(Source from) => Write("shops.json", new { shops = ShopContent(from.Tables), merchants = from.Merchants });

@@ -134,6 +134,7 @@ sealed partial class Game
         c.Items = null;
         c.Mall = null;
         c.Mounts = null;
+        c.Target = 0;
         c.Resources = null;
         c.Defeated.Clear();
     }
@@ -142,6 +143,7 @@ sealed partial class Game
     async Task GoTo(Connection c, Place at, CancellationToken stop)
     {
         _fight.StopSprint(Pid(c.Selected!));
+        _fight.StopGesture(Pid(c.Selected!));
         Vanish(c);
         c.Place = at;
         c.Watch.Steps.Fill();

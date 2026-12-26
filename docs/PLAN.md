@@ -415,8 +415,8 @@ Größe und Modell sind Einschätzungen. Nummern sind Nachrichten vom Client, we
   980 ist dem Namen nach der Sprint auf dem Wasser, 984 das Fliegen. `Combat.Learned` enthält 1000001, 1000003, 1000060 und auch die Sprünge 1000011 und 1000012 nicht.
   **Vermutung:** Geht das langsame Fallen oder der Doppelsprung nicht, zuerst diese Einträge ergänzen. Der Sprint in `control/logic_move` prüft 490 nachweislich, und nur außerhalb des Kampfs. Eingebaut am 25.12.2026 (Einträge und Schalter 979 bis 982), am Client noch nicht geprüft.
 - **Nachricht 467 ist ein Sammelkanal** (`RemoteInvokeToServer`: Skriptdatei, Funktionsname, Werte). Rund 280 Funktionen der Fenster laufen darüber, etwa Antworten auf Partnergesten
-  und Reitangebote, Wiederbelebungsknopf, Dungeon betreten, „im Wohnsitz festgesteckt“, Lehrstunden und Ereignisse. Der Server beantwortet 467 gar nicht.
-  Zuerst einen Verteiler bauen, der den Funktionsnamen ins Protokoll schreibt, danach einzelne Funktionen.
+  und Reitangebote, Wiederbelebungsknopf, Dungeon betreten, „im Wohnsitz festgesteckt“, Lehrstunden und Ereignisse. Der Verteiler steht seit dem 26.12.2026 in `server/Game.Windows.cs` und schreibt unbekannte Funktionen ins Protokoll.
+  Beantwortet sind der Wiederbelebungsknopf und die Wahl bei Schere, Stein, Papier. Weitere kommen einzeln dazu, wenn ihr Ablauf belegt ist.
 
 ### Liste
 
@@ -431,9 +431,9 @@ Stand: **geht**, **teilweise**, **fehlt**, **offen** (nicht geprüft, ob der Cli
 | Einstellungen merken (Oberfläche, Chatfenster, HUD) | erledigt, am Client bestätigt | klein | Sonnet | 274, 422, 462, 390, Eigenschaften 388, 389 und 460–462 |
 | Fähigkeitenleiste umlegen und merken | gebaut, Laden am Client bestätigt | klein | Sonnet | 109, 334, 487, Antwort 139, Eigenschaften 422, 426 und 430 |
 | Tutorial und Hilfen merken | fehlt | klein | Sonnet | 78, 284 (**Vermutung:** sie kommen sonst immer wieder) |
-| Gesten und Emotes (`/…` im Chat, Menü) | offen | klein bis mittel | Sonnet | `emotion_act`, `modules/emotion`, Schalter 2329/2332. Partnergesten über 467 |
+| Gesten und Emotes (`/…` im Chat, Menü) | gebaut (29 Gesten und Schere, Stein, Papier), am Client offen | klein bis mittel | Sonnet | `emotion_act`, `modules/emotion`, Schalter 2329/2332. Offen: `/smile` und der Satz im Chat, Freischalten der Klassengrüße. Umarmen, Tragen, Fingerherz und Kniekissen sind nicht belegbar, siehe `STAND.md` |
 | Foto, Bildschirmfoto, Spieler und NPCs ausblenden | offen | klein | Sonnet | Tasten in `input_default_keys`, vermutlich rein im Client |
-| Wiederbelebung mit Auswahl | teilweise (nur von selbst) | klein | Sonnet | `RevivePanel`, 467 `OnPlayerClickReviveButton` |
+| Wiederbelebung mit Auswahl | gebaut (am Ort, am Reisepunkt), am Client offen | klein | Sonnet | `RevivePanel`, 467 `OnPlayerClickReviveButton`. Offen: gegen Geld, durch andere Spieler, Lager |
 | Freunde, Ignorieren, Stimmung | fehlt | mittel | Sonnet | `social` (33 Nachrichten), 503, 401, 396, 375, 458 |
 | Titel | fehlt | klein bis mittel | Sonnet | `title`, 500, 184, Eigenschaften 436, 175, 176 |
 | Porträts und Visitenkarte | fehlt | klein bis mittel | Sonnet | 4, `visitingcard` 410, 332, 251, Eigenschaften 105, 394 |
@@ -463,7 +463,7 @@ Stand: **geht**, **teilweise**, **fehlt**, **offen** (nicht geprüft, ob der Cli
 1. Sprint und Sitzen, dabei langsames Fallen und Doppelsprung mit prüfen.
 2. ~~„Festgesteckt“ (352)~~ am Client bestätigt, siehe `STAND.md`.
 3. ~~Einstellungen und Fähigkeitenleiste merken~~ gebaut. Ablegen per Ziehen am Client noch offen, siehe `STAND.md`.
-4. Verteiler für 467 mit Protokoll, danach Wiederbelebungsfenster und Partnergesten.
+4. ~~Verteiler für 467 mit Protokoll, danach Wiederbelebungsfenster und Partnergesten~~ gebaut, am Client offen, siehe `STAND.md`.
 5. Freunde- und Ignorierliste.
 
 ## Noch nicht geplant

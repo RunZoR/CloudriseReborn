@@ -4,6 +4,14 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Choose how to revive.** When you fall, stand up on the spot or return to the travel point of the map.
+  On the spot works once every three minutes. Without a choice you return to the travel point after one minute (it was five seconds). Also after "Unstuck". Tested with the self-test only.
+- New: **Gestures.** Use 29 gestures from the Emotion page of the Skills window, and players nearby can see them.
+  Laughing, sitting, dancing and more. Gestures that have to be unlocked and those whose server part is unknown stay off. The game data is read once more on the next start. Tested with the self-test only.
+- New: **Rock-paper-scissors.** Select another player, pick the gesture and play a round together.
+  Both have to stand within 10 metres. Walking away takes the invitation back. Tested with the self-test only.
+- Improved: **Window buttons.** More buttons in the game windows can now be made to work, one after the other.
+  They share message 467. The server only answers functions on its own list, checks the values and logs the rest ("Window button … is not answered yet").
 - New: **Saved settings and quickbars.** Your interface settings, chat tabs and quickbar layout follow your character when you log in again.
   Existing characters keep the default layout until they make changes. The database backs itself up before the update. Loading after a restart was seen in the game (map 3006), dragging skills onto the bar is only covered by the self-test.
 - Fixed: **Taking off with the space bar.** On flying mounts the space bar should now lift you up instead of ending in an error message.
