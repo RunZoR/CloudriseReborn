@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Friends and ignore list.** Find players, become friends, see who is online and block messages, invitations and trades from people you ignore.
+  Requests also reach players who are offline and wait there for up to 30 days. At most 200 friends and 200 ignored players. Database version 7 (`character_contacts`), backed up before the update. Read from the client's scripts, tested with the self-test only. Notes, friend groups and mood texts are still missing.
 - New: **Choose how to revive.** When you fall, stand up on the spot or return to the travel point of the map.
   On the spot works once every three minutes. Without a choice you return to the travel point after one minute (it was five seconds). Also after "Unstuck". Tested with the self-test only.
 - New: **Gestures.** Use 29 gestures from the Emotion page of the Skills window, and players nearby can see them.

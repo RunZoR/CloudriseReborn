@@ -96,6 +96,7 @@ sealed partial class Game
                 await c.SendFrame(World.SyncEnter, World.Enter(pid, actor, c.Place, c.Outfit, c.Items, c.Resources, c.Team, c.Mounts), stop);
                 await c.SendFrame(World.SyncEnterFinish, World.EnterFinish(pid), stop);
                 c.Show(pid);
+                _friends.Open(c); // from here on others can reach the player
                 var met = Appear(c, pid);
                 foreach (var m in c.Items.All()) await c.Send(stop, (int)m[0]!, m[1..]);
                 foreach (var e in _fight.On(c.Place.Map)) Present(c, e);
@@ -109,6 +110,7 @@ sealed partial class Game
                 _fight.Arrived(pid);
                 ShareEffects(pid, met);
                 _teams.Entered(c);
+                _friends.Entered(c);
                 break;
             case World.ClientLeave:
                 c.Log("← Client leaves the game world");

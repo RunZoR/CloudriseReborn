@@ -52,6 +52,9 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
+- Freunde und Ignorierte (`Friends.cs`, `Game.Friends.cs`, Datenbankversion 7, Nachrichten in `docs/PROTOKOLL.md`): suchen, anfragen, annehmen, ablehnen, entfernen, online und abgemeldet, auch bei Abgemeldeten und nach einem Neustart. Ignorierte kommen
+  mit Chat, Flüstern, Gruppeneinladung, Bitte um Aufnahme, Handel, Schere-Stein-Papier und Freundschaftsanfrage nicht durch. Umbau an einer Kopie der echten Datenbank geprüft (Version 5 auf 7), alle Charaktere gleich. **Am Client ist noch nichts davon gesehen.** Zuerst prüfen: erscheint das Anfragefenster,
+  stehen Name, Stufe, Karte und „abgemeldet seit“ richtig in der Liste, kommt die Chatzeile beim An- und Abmelden. Eine neue Stufe sehen Freunde erst nach dem nächsten Kartenwechsel.
 - Fensterknöpfe über 467 (`Game.Windows.cs`): Der Server kennt eine eigene Liste von Skript und Funktion, bisher zwei. Alles andere steht als „Window button … is not answered yet“ in `server.log`. Ein neuer Knopf ist eine Zeile in `Buttons` und eine Methode, die ihre Werte prüft.
 - Wiederbelebung mit Auswahl: Nach dem Tod oder „Festgesteckt“ öffnet der Server das Fenster des Clients (714, `RevivePanel`) mit „Revive here“ und „Return to the travel point“. Wer nicht wählt, steht nach 60 Sekunden am Reisepunkt auf, auch wenn das Fenster nicht erscheint. **Am Client offen:** erscheint das Fenster, geht es wieder zu, steht die Figur am Ort richtig auf und lässt sich danach steuern, zählt der gesperrte Knopf herunter.
   Aus bleiben: gegen Geld, durch andere Spieler, Lager, Gefängnis, Zuschauen, Szene verlassen. Preise und Regeln dafür sind nicht bekannt.
@@ -141,6 +144,8 @@
 
 ## Geraten
 
+- Freunde: Eine offene Anfrage steht beim Fragenden schon in der Liste (im Client „Bekanntschaft“, `is_mutual` falsch), ohne Ort und immer als abgemeldet. Ablehnen nimmt sie ohne Text wieder weg. Entfernen gilt für beide. Ignorieren beendet Freundschaft und Anfragen.
+  Für Ignorierte sieht man in der Suche abgemeldet aus. Eigene Grenzen: 50 offene Anfragen an einen Charakter, 30 Tage Gültigkeit, 20 Treffer, Suche ab 2 Zeichen, eine Aktion je Sekunde nach 15 auf einmal. Die 200 Freunde und 200 Ignorierten sind die Vorgabe des Clients.
 - Wiederbelebung: am Ort mit vollen Lebenspunkten, höchstens alle 3 Minuten. Nach 60 Sekunden ohne Wahl geht es zum Reisepunkt.
 - Schere, Stein, Papier: Einladung bis 10 Meter, 20 Sekunden lang, je Spieler nur eine zugleich und die nächste frühestens nach 3 Sekunden. Eine Ablehnung meldet der Client nicht, der andere wartet dann bis zum Ende der Zeit.
 - Welche Teilkarte gilt: das kleinste Rechteck eines Kartenbilds, in dem die Figur steht (nur x und y, ohne Höhe). Wo sich Bilder überlappen, kann die falsche erscheinen.
@@ -187,6 +192,7 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 
 ## Bekannte Fehler und Lücken
 
+- Freunde: Notizen (553), Gruppen (463, 280, 480, 25), Stimmung (458), Vorschläge (531), Freundschaftspunkte, der eigene Chat unter Freunden (169) sowie Meister und Schüler fehlen. Der Server beantwortet diese Nachrichten nicht.
 - Nach dem Video an der Mauer in der ersten Quest war die Steuerung blockiert. Eine Korrektur ist eingebaut, am Client noch offen.
 - Fliegen auf Mounts ging im Spiel zuletzt nicht. Eine dritte Korrektur ist eingebaut, am Client noch offen. Langsames Fallen ist nach der letzten Korrektur ungeprüft.
 - Selbsttest: Liegt in `%TEMP%\cloudrise-none` eine Datenbank aus einem neueren Zweig, scheitert der Teil Schutz. Dann mit anderem `TEMP` starten.

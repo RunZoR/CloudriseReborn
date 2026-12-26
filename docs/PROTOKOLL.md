@@ -376,6 +376,37 @@ Gelesen in `modules/trade/trade`, `addons/Trade` und `addons/MsgBox`. Dieselbe Z
 Der Handelsknopf wird erst frei, wenn beide gesperrt haben. Ändert der andere etwas, nachdem man selbst gesperrt hat, zeigt der Client vor
 dem Bestätigen eine Übersicht. Handelbar sind nach dem Client alle nicht gebundenen Gegenstände (`bind` kleiner 2).
 
+### Freunde und Ignorierte
+
+Gelesen in `modules/social`, `addons/Social` und `addons/MsgBox`, am Client noch nicht gesehen. pid ist die Kennung des Charakters.
+
+| Vom Client | Werte | Bedeutung |
+|---|---|---|
+| 7 | Name, Art | suchen. Art nil: Spieler, 1: Kampfgruppe. Der Name kann `@Server` enthalten |
+| 503 | pid | Freundschaft anfragen, auch das „Ja“ auf eine Anfrage |
+| 104 | Fenster | Nachrichtenfenster erledigt. Nach „Ja“ kommt erst 503, bei „Nein“ nur 104. Ist die Anfrage dann noch offen, ist sie abgelehnt |
+| 401 | pid | Freund entfernen |
+| 396 / 375 | pid | ignorieren / nicht mehr ignorieren |
+| 435 | pid | der Client hat ein Fenster eines Ignorierten selbst verworfen |
+| 458, 531, 553, 463, 280, 480, 25 | | Stimmung, Vorschläge, Notiz, Gruppe anlegen, löschen, zuordnen, umbenennen. Nicht beantwortet |
+
+| Vom Server | Werte | Bedeutung |
+|---|---|---|
+| 665 | {[pid]=Angaben} | wer die anderen sind. Muss vor 370 und 313 kommen |
+| 370 | {[pid]=Freund}, {[Gruppe]=Name} | ganze Freundesliste. Die zweite Tabelle darf leer sein, aber nicht fehlen |
+| 313 / 541 | Freund / pid | Freund dazu / weg. 313 schreibt eine Chatzeile |
+| 657 | pid, Schlüssel, Wert | eine Angabe geändert. `is_online` löst bei Freunden die Chatzeile aus und setzt `offline_time` |
+| 387 | {[pid]=Eintrag}, Höchstzahl | ganze Liste der Ignorierten |
+| 109 / 328 | pid, Eintrag / pid | Ignorierter dazu / weg |
+| 434 | Art, Liste von Angaben | Treffer der Suche |
+| 656 / 569 | wie bei Gruppen, mit `tag`="friend" | Anfragefenster zeigen / schließen |
+| 270 | Fehlernummer | der Client zeigt seinen eigenen Text aus der Tabelle `errors` (`ERR_SOCIAL_…`) |
+
+- Angaben: `pid`, `name`, `lv`, `vocation`, `portrait`, `gid`, `is_online`, `scene_tid` (Karte), `offline_time` (Millisekunden, der Client vergleicht sie mit 0), `mood`, `guild_name`, `social_rank_list` (muss eine Tabelle sein, sonst bricht das Skript ab).
+- Freund: `pid`, `is_mutual`, `group_id` (0 ist die Grundgruppe), `value`, `lv`, `memo`. Bei `is_mutual` falsch spricht der Client von einer Bekanntschaft und zeigt den Ort nicht.
+- Eintrag der Ignorierten: `name`, `portrait`, `vocation`, `gid`. Chatzeilen von Ignorierten blendet auch der Client aus.
+- Höchstzahlen stehen im Client auf 200, 742 könnte sie ändern.
+
 ### Abklingzeiten
 
 | Nummer | Richtung | Inhalt |

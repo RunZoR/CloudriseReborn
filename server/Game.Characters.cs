@@ -22,6 +22,7 @@ sealed partial class Game
             case 166: // delete character
             {
                 bool deleted = false;
+                var contacts = At(a, 0) is { } whose ? _store.Contacts(whose) : []; // the database takes them away together with the character
                 lock (_lock)
                 {
                     var list = Load(c.Account);
@@ -33,7 +34,7 @@ sealed partial class Game
                     }
                     else c.Log("Character is not deleted: unknown or in the game right now");
                 }
-                if (deleted) _teams.Forget((long)a[0]!);
+                if (deleted) { _teams.Forget((long)a[0]!); _friends.Forget((long)a[0]!, contacts); }
                 await SendActors(c, stop);
                 break;
             }

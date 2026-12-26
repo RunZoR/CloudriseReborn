@@ -160,9 +160,10 @@ sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Ac
             if (target?.Selected is not { } other || target == c || !target.InWorld) return;
             long whom = PidOf(target);
             var mine = _of.GetValueOrDefault(pid);
+            if (target.Ignores(pid)) { Tell(c, Refused, mine?.Id, whom, NameOf(other)); return; }
             if (_of.GetValueOrDefault(whom) is { } theirs)
             {
-                if (mine is not null || theirs.Full || theirs.Settings["is_locked"] is true || theirs.Find(theirs.Leader)?.Conn is null) { Tell(c, Refused, theirs.Id, whom, NameOf(other)); return; }
+                if (theirs.Find(theirs.Leader)?.Conn?.Ignores(pid) == true || mine is not null || theirs.Full || theirs.Settings["is_locked"] is true || theirs.Find(theirs.Leader)?.Conn is null) { Tell(c, Refused, theirs.Id, whom, NameOf(other)); return; }
                 bool again = theirs.Askers.ContainsKey(pid);
                 theirs.Askers[pid] = Now + Patience;
                 if (!again) Tell(theirs.Find(theirs.Leader)!.Conn, Asked, theirs.Id, Card(c).Set("is_asker", true));
@@ -353,8 +354,9 @@ sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Ac
     public static LuaTable Card(Connection c)
     {
         var a = c.Selected!;
-        return new(PidOf(c), NameOf(a), (long)(c.Items?.Level ?? Levels.First), a["prop_base_vocation"] as long? ?? 0L, a["prop_sys_portrait"] as long? ?? 0L, 1L, 1L, 0L, 0L, 1L);
+        return Card(PidOf(c), NameOf(a), c.Items?.Level ?? Levels.First, a["prop_base_vocation"] as long? ?? 0L, a["prop_sys_portrait"] as long? ?? 0L);
     }
+    public static LuaTable Card(long pid, string name, long level, long vocation, long portrait) => new(pid, name, level, vocation, portrait, 1L, 1L, 0L, 0L, 1L);
 
     static void Put(LuaTable t, string key, object? value) { t.Hash.RemoveAll(kv => Equals(kv.Key, key)); t.Set(key, value); }
 
