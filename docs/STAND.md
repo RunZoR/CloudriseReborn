@@ -51,6 +51,7 @@
 ## Gebaut, aber nur im Selbsttest geprüft
 
 - Startorte je Klasse (`Travel.BirthOf`): Klassen 6, 7, 9 beginnen auf Karte 3006 mit ihrer eigenen ersten Quest (4331, 4298, 6548), Figuren dieser Klassen ohne jede Quest ziehen beim nächsten Anmelden dorthin. Die Karte der Klasse 8 (3007) fehlt: Sie beginnt auf Karte 5 und zählt bei allen Quests der ersten sechs Klassen mit (geraten). Am Client offen.
+- Sprint (70 % schneller, Buff 1090002): am Client offen. Beim Test am 26.12.2026 nahm ein Lesefehler den Buff nach wenigen Sekunden wieder weg.
 - Die Meldung des Ausweichens (218 Bytes, Fähigkeit bei Byte 150) wurde falsch gelesen und nahm dem Sprint sofort den Buff. Behoben, am Client offen.
 - Langsames Fallen (1000060): braucht laut `logic_move` den Sprint-Buff. Also Sprint einschalten (G, mittlere Maustaste oder außerhalb des Kampfs zweimal vorwärts, laut Skripten), springen, in der Luft Shift. Ohne Sprint gibt Shift ein Ausweichen. Ging am 26.12.2026 im Spiel noch nicht, seit der Korrektur beim Ausweichen neu zu prüfen. Das Gleiten mit der Leertaste
   (`CastGlideSkill`) ist im Client fest abgeschaltet, die Funktion kehrt sofort zurück.
