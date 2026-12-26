@@ -446,6 +446,66 @@ Sortierung: gerade Zahl aufsteigend, ungerade absteigend (aus dem Aufbau geschlo
 Arten: vier 64-Bit-Zahlen. Der Client nummeriert alle vorkommenden `(Vorlage >> 24) << 8 | klass` der Tabelle `items` aufsteigend ab 1, Bit `Nummer % 64` in Zahl `Nummer / 64`. `auction_list` fasst sie zu den 31 Rubriken zusammen.
 Aus `global_config`: `auction_deposit_min` 10, Pfandsätze 0,01 / 0,02 / 0,04, `auction_sale_max` 50, `auction_tax_rate` 0,05. Pfand je Angebot: aufgerundet `max(Sofortkauf, sonst Startpreis; 10 × Stück) × Satz`. Laut Regeltext des Clients kommt es nur nach einem Verkauf zurück, die Steuer geht vom Erlös ab. `auction_delay_after_bid` („10“) hat keine bekannte Einheit. Die Fehler (270) stehen in `server/AuctionHouse.cs`.
 
+### Ausrüstung aufwerten und reparieren
+
+Gelesen in `modules/item` (`forge`, `equip`, `item_shop`), `share/item_logic/item_category` und `addons/Blacksmith`, am Client noch nicht gesehen.
+
+| Vom Client | Werte | Bedeutung |
+|---|---|---|
+| 256 | Ort, Fach | verstärken, nach einem Balken von 2 Sekunden. Kein NPC nötig |
+| 369 | Ort, Fach, Ort und Fach der Verzauberung | verzaubern |
+| 52 | uid des NPC, Laden, Art, Ort, Fach | reparieren. Art 0 und 1 alles, 2 nur ein Stück (nur dann mit Ort und Fach) |
+| 239, 547, 69 | | Edelsteine, Bestimmen. Nicht beantwortet |
+
+| Vom Server | Werte | Bedeutung |
+|---|---|---|
+| 618 | uid, {{Feld, Wert}, …} | Felder eines Gegenstands neu setzen, hier `equip_prop` und `bind`. 43 (uid, Feld, Wert) tut dasselbe für eines |
+| 146 / 401 | | verstärkt / nicht verstärkt. Beendet das Warten des Fensters, nach 618 schicken |
+| 38 | Fach, Haltbarkeit | Haltbarkeit eines getragenen Stücks |
+| 515 | uid | Fenster beim Schmied öffnen. Schicken wir nicht |
+
+`equip_prop`: `durability` (neu 100000), `strengthen_level`, `basic_prop` und `hyper_prop` (drittes Feld jedes Werts ist der Zuwachs durch Verstärken: Betrag × `strengthen_bonus[Eigenschaft][Stufe]`),
+`enchant_prop` {[1]={Eigenschaft, Betrag}, `enchant_id`, `enchant_level`, `material_id`}.
+Verstärken: `strengthen_cost[Art << 24 | klass << 16 | Güte << 8 | jetzige Stufe][pve oder pvp][templ_lv]` = {`money`, `mats` {{Vorlage, Anzahl}}}, höchste Stufe `strengthen_level_max` des Gegenstands, sonst `str_max_lvs[templ_lv]` der Stufe 0. Schmuck geht nur mit klass 17.
+Verzaubern (`_check_enchant`): Wert aus `enchant_prop_table[enchant_id].numeric[enchant_lv]`, dazu `part_mask`, `vocation_restriction`, `target_restriction` (0 pve, 1 pvp, 2 beides), `extra_values[1]` als höchste Ausrüstungsstufe und `gem_enchant_lv_max` (die nächstniedrigere vorhandene Stufe gilt).
+Reparieren: aufgerundet `repair_coef × buy_price × 0,01 × fehlender Anteil` je Stück. `repair_coef` 0 in Nachricht 606 blendet die Knöpfe aus. Schmuck und sechs Waffen haben keine Haltbarkeit.
+
+### Gilden
+
+Gelesen in `modules/guild` und `addons/Guild`, am Client noch nicht gesehen. Das Fenster zum Gründen öffnet nur der Server (675) mit der uid des NPC. Kartensymbol des Gildenverwalters laut `npc_function`: 22.
+
+| Vom Client | Werte | Bedeutung |
+|---|---|---|
+| 554 | Name, Lager, Spielweise | gründen, 10000 Silber |
+| 534 / 56 | pid / Name | einladen |
+| 433 | pid des Einladenden, 1 oder 0, Fenster | Antwort auf die Einladung. Schließt der Spieler das Fenster ohne Antwort, kommt nur 104 |
+| 37 / 450 | Gilde / pid, 1 oder 0 | bewerben / Bewerber annehmen oder ablehnen |
+| 470 / 20 / 155 | / pid / pid | austreten / entfernen / Leitung übergeben (nur an jemanden auf Platz 2) |
+| 539 / 55 | pid, Rang / pid, Text | Rang / Notiz (20 Zeichen) |
+| 340 | Rang, {[Recht]=bool} | Rechte eines Rangs |
+| 119 | {benutzbar}, {Namen}, {Plätze}, je 1–10 | Ränge |
+| 60 / 36 / 133 | Text / Text / Zahl | Ankündigung (130) / Werbetext (100) / Spielweise |
+| 288 / 75 | Seite, Spielweise / Name, true | Liste mit 15 je Seite / Suche |
+
+| Vom Server | Werte | Bedeutung |
+|---|---|---|
+| 683 | Gilde, {id, title}, {[Rang]=Bits}, {}, {} | die eigene Gilde. Felder in `Guilds.SendAll`. Der Client ändert später nur Felder, die schon da waren |
+| 161 | {[pid]=Mitglied} | Mitglieder. Ergänzt nur, deshalb vor einem neuen Stand 193 schicken |
+| 193 | | alles zur Gilde vergessen |
+| 180 / 568 / 511 | Name / wer / Gilde, Name | aufgenommen / entfernt worden / aufgelöst |
+| 350 / 118 / 332 | Gilde und Mitglied / pid / {pid, Name}, {pid, Name} | dazugekommen / gegangen / entfernt. 350 nimmt auch die Bewerbung weg |
+| 552 | Gilde, {pid, geänderte Felder} | Mitglied geändert, auch online |
+| 649 / 436 | Gilde, Feld, Wert / Gilde, Rang, {[Recht]=bool} | Feld der Gilde / alle Rechte eines Rangs |
+| 390 / 510 / 463 | Gilde, Bewerber / Liste / Gilde, pid | neuer Bewerber / alle / Bewerber weg |
+| 648 / 26 | x, {wer, Gilde} / x, Name | Bewerbung / Einladung abgelehnt |
+| 481, dann 782 | Gilde, alt, neu, neuer Rang des alten / Gilde, alt, neu | Leitung gewechselt |
+| 302 / 175 | Liste, Seite, Seiten / Liste, 0, Name, true | Gildenliste / Suchergebnis |
+| 656 / 569 | {{msg_id, tag="guild", timeout, func, pinfo={pid, Name, Gilde, 0}}} / Fenster | Einladung zeigen / schließen |
+
+Rechte: 1 Ränge vergeben, 2 Bewerber und Einladungen, 3 entfernen, 4 sprechen, 5 Ankündigung, 6 Werbetext und Spielweise, 7 Notizen, 8 Fähigkeiten, 9 Land, 10 Veranstaltungen. Als Zahl ist Recht n das Bit `1 << n`. Bei 1, 3 und 7 muss der eigene Platz höher sein.
+Spielweise: 1 PvE, 2 PvP, 4 beides, addiert. `offline_time` und `time` sind Zeitpunkte in Millisekunden. Gildenchat ist Kanal 6, Eigenschaft 106 die Nummer und 107 der Name der Gilde.
+Nicht beantwortet: 333 umbenennen, 443 Lager, 74 und 191 (Leiter absetzen, Übergabe abbrechen), 12, 148, 176, 398 Bank und alles zu Fähigkeiten, Aufgaben und Land. Die Fehler (270) stehen in `server/Guilds.cs`.
+
 ### Freunde und Ignorierte
 
 Gelesen in `modules/social`, `addons/Social` und `addons/MsgBox`, am Client noch nicht gesehen. pid ist die Kennung des Charakters.
@@ -529,6 +589,40 @@ der Gegner kommt aus `fight_npc_prop`, der Kritfaktor 1,5 ist geraten. Bedingung
 Eigenschaft 9 ist die Stufe (37 bis 109, angezeigt ab 1), 353 die Erfahrung seit dem letzten Aufstieg. Der Bedarf steht in `player_course_lv`, die
 Mindeststufe der Quests in `quest_level`. Den Aufstieg zeigt der Client von selbst, sobald sich Eigenschaft 9 ändert.
 Daneben gibt es Stufen für PvE und PvP (10, 11, Erfahrung 355, 356), noch ungenutzt.
+
+### Berufe (gelesen in `item/recipe`, `item/material`, `item_main`, `dialog`, am Client offen)
+
+Vom Client:
+
+| Nummer | Werte | Bedeutung |
+|---|---|---|
+| 16 | | Rezepte anfragen |
+| 137 | | Materialtasche anfragen |
+| 38 | Rezept | herstellen |
+| 481 | Rezept, NPC-Kennung, NPC-Nummer | beim Lehrer lernen |
+| 469 | Material, Anzahl | Material aus niedrigeren veredeln |
+| 519 | Gegenstand-Kennung, Ort, Platz, Anzahl | Rohstoff aus der Tasche in Material umwandeln |
+| 329 | Gegenstand-Nummer, Anzahl | dasselbe ohne Platz |
+| 11 | NPC-Kennung | Sammelpunkt, Handwerkstisch oder Lehrer ansprechen |
+
+An den Client:
+
+| Nummer | Werte | Bedeutung |
+|---|---|---|
+| 150 | {Rezept → {count, next_sec}}, Orte der Tische | gelernte Rezepte |
+| 447 | Rezept | neu gelernt |
+| 565 | Rezept, Anzahl gesamt, nächste Zeit | hergestellt |
+| 290 | Rezept, Fehler (0: ohne Text) | nicht hergestellt |
+| 468 | 0 | Herstellfenster öffnen |
+| 159 | NPC-Kennung, NPC-Nummer | Lernfenster beim Lehrer öffnen |
+| 673 | Liste {tid, num, waiting_num, capacity_add} | Materialtasche |
+| 554 | ein solcher Eintrag | Material geändert, die Chatzeile schreibt der Client selbst |
+| 519 | 0, 0, Dauer in ms, Text, false, false, false | Ladebalken starten |
+| 544 | 0 | Ladebalken beenden |
+
+Den Knopf zum Herstellen gibt der Client nur frei, wenn ein Akteur mit Eigenschaft 1098 = 2 und 1099 = Nummer des Tischs (7999) innerhalb von 5 m steht,
+sobald das Rezept `npc_restriction` hat. Rohstoffe nennt `items.pocket_material`, Sammelpunkte `item_source.collect_source`, Rollen
+`effects.Effect_master_recipe`.
 
 ### Gesehen, Bedeutung offen
 

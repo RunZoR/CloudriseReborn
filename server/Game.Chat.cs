@@ -22,6 +22,11 @@ sealed partial class Game
     async Task Chat(Connection c, long channel, string text, object? target, CancellationToken stop)
     {
         var mates = channel == 2 ? _teams.Mates(Pid(c.Selected!)) : []; // before the lock below, see Teams
+        if (channel == 6)
+        {
+            (mates, long error) = _guilds.Mates(Pid(c.Selected!));
+            if (error != 0) { await c.Send(stop, Guilds.Error, error); return; }
+        }
         List<Connection> to;
         lock (_world)
             to = channel switch
@@ -30,7 +35,7 @@ sealed partial class Game
                 4 => [.. _online.Values.Where(o => o.Place.Map == c.Place.Map)],
                 5 => [.. _online.Values],
                 1 when target is long pid && _online.TryGetValue(pid, out var o) => o == c ? [c] : [c, o],
-                2 => mates,
+                2 or 6 => mates,
                 _ => [],
             };
         long me = Pid(c.Selected!);

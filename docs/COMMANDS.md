@@ -17,6 +17,10 @@ have not been tried in the real game client yet.
 
 Players who register themselves are never administrators.
 
+## For every player
+
+`!guild disband NAME` ends your own guild for good. Only its leader can do that, and the name has to be typed in full. The client has no button for it.
+
 ## Commands
 
 `player` is the name of a character that is online. Spaces in names work. Without a player the command applies to you.
@@ -47,6 +51,8 @@ Parts in parentheses are optional.
 | `!unban account` | Unlock the account |
 | `!enemy ID` | Put an enemy at your position, for testing (default 615) |
 | `!buff ID` | Give yourself a buff, for testing |
+| `!learn ID-or-all (player)` | Learn a recipe without teacher and price, for testing |
+| `!material ID COUNT (player)` | Put materials into the pocket, up to what it holds; a negative count takes them out |
 
 The German forms `!karte`, `!stufe`, `!gegner` and `!hilfe` work too, `!goto` is the same as `!tp`.
 

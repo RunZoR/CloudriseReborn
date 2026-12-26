@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    public const int Version = 44; // raise it when the exported files change, then they are created again
+    public const int Version = 45; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -63,7 +63,7 @@ static class Content
         ["scene"] = 3, ["traffic"] = 6,
         ["quest_name"] = 5, ["quest"] = 6, ["quest_target"] = 5, ["new_npcs"] = 5, ["quest_camera"] = 10, ["quest_level"] = 3,
         ["skill_book_by_vocation"] = 4, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
-        ["items"] = 4, ["item_source"] = 3,
+        ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6,
         ["equip_pool"] = 8, ["equip_rand_mother"] = 6,
         ["shops"] = 3, ["npcs"] = 3,
         ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 6,
@@ -112,8 +112,105 @@ static class Content
         WriteAreas(from);
         WriteMounts(from);
         WriteGestures(from);
+        WriteCrafting(from);
         WriteAuction(from);
         WriteForge(from);
+    }
+
+    static void WriteCrafting(Source from) => Write("crafting.json", CraftingContent(from), true);
+
+    /// <summary>
+    /// Recipes, materials, what raw items turn into and what the gathering nodes of a map give: all from the client's tables. Where the
+    /// nodes, crafting tables and trainers stood is not in them: they stand around the travel point of each map, which is our own choice.
+    /// </summary>
+    static object CraftingContent(Source from)
+    {
+        var t = from.Tables;
+        static Crafting.Need[] Needs(Table? list, string id, string count) => list is null ? [] :
+            [.. list.OrderBy(e => e.Key.ToString()).Select(e => e.Value).OfType<Table>().Select(n => new Crafting.Need(Int(n, id), Int(n, count))).Where(n => n.Id > 0 && n.Count > 0)];
+
+        var recipes = new SortedDictionary<int, Crafting.Recipe>();
+        foreach (var r in t["recipe"].Values.OfType<Table>())
+        {
+            var products = Needs(Sub(r, "products"), "tid", "count");
+            if (r.GetValueOrDefault("shown") is not true || products.Length == 0) continue;
+            var source = Sub(r, "source");
+            // A recipe that asks for a reputation cannot be learned: the server has none yet.
+            recipes[Int(r, "id")] = new(Int(r, "money"), Int(r, "chant_time"), Int(r, "cd"), Int(r, "npc_restriction"),
+                Needs(Sub(r, "elements"), "tid", "count"), Needs(Sub(r, "materials"), "mid", "count"), products,
+                Ints(Sub(source, "npc")), Ints(Sub(source, "quest")), Int(r, "study_cost_money"), Needs(Sub(r, "study_cost_item"), "tid", "count"),
+                Int(r, "study_level_restriction"), Ints(Sub(r, "study_recipe_restriction")), Sub(r, "study_repute_restriction") is { Count: > 0 });
+        }
+
+        var materials = new SortedDictionary<int, Crafting.Material>();
+        foreach (var m in t["material"].Values.OfType<Table>())
+        {
+            var demand = Sub(m, "item_demand");
+            materials[Int(m, "ID")] = new((int)Num(Sub(m, "capacity"), 0L), (int)Num(Sub(m, "chant_time"), 0L),
+                Needs(Sub(demand, "items"), "tid", "num"), Needs(Sub(demand, "materials"), "tid", "num"));
+        }
+
+        var ores = new SortedDictionary<int, Crafting.Need[]>();
+        var scrolls = new SortedDictionary<int, int>();
+        var known = new HashSet<int>();
+        foreach (var i in t["items"].Values.OfType<Table>())
+        {
+            int tid = Int(i, "tid");
+            known.Add(tid);
+            if (Needs(Sub(i, "pocket_material"), "tid", "num") is { Length: > 0 } gives && gives.All(g => materials.ContainsKey(g.Id))) ores[tid] = gives;
+            if (int.TryParse(Str(Sub(i, "effects"), "Effect_master_recipe"), out int recipe) && recipes.ContainsKey(recipe)) scrolls[tid] = recipe;
+        }
+
+        // "6:npc_id={8235,7507}": map, nodes
+        var yields = new SortedDictionary<int, SortedDictionary<int, SortedSet<int>>>();
+        foreach (var s in t["item_source"].Values.OfType<Table>())
+        {
+            if (!known.Contains(Int(s, "ID"))) continue;
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(Str(s, "collect_source"), @"(\d+):npc_id=\{([\d,]+)\}"))
+                foreach (var part in m.Groups[2].Value.Split(','))
+                {
+                    if (!int.TryParse(part, out int node)) continue;
+                    int map = int.Parse(m.Groups[1].Value);
+                    if (!yields.TryGetValue(map, out var nodes)) yields[map] = nodes = [];
+                    if (!nodes.TryGetValue(node, out var items)) nodes[node] = items = [];
+                    items.Add(Int(s, "ID"));
+                }
+        }
+
+        // Every map with a travel point gets the crafting table and one trainer, and a few nodes of each kind the client lists for it.
+        var stations = recipes.Values.Select(r => r.Station).Where(n => n > 0).Distinct().Order().ToArray();
+        // As few trainers as teach everything that a trainer teaches at all
+        var trainers = new List<int>();
+        for (var open = recipes.Values.Where(r => r.Trainers.Length > 0).ToArray(); open.Length > 0; open = [.. open.Where(r => !r.Trainers.Any(trainers.Contains))])
+            trainers.Add(open.SelectMany(r => r.Trainers).GroupBy(n => n).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).First().Key);
+        var stands = new SortedDictionary<int, List<object>>();
+        foreach (var (map, _) in from.Maps)
+        {
+            // The first map of the first six classes has no travel point, its birth place stands in.
+            var birth = CloudriseReborn.Place.Birth;
+            if ((from.StationOf(map) ?? (map == birth.Map ? [(float)birth.X, (float)birth.Y, (float)birth.Z, (float)birth.Face] : null)) is not { } at) continue;
+            var ground = from.GroundOf(map);
+            var taken = new List<float[]>();
+            var here = new List<object>();
+            void Put(int tid, double distance, double degrees)
+            {
+                if (Sub(t["new_npcs"], (long)tid) is not { } all) return;
+                float[]? spot = null;
+                for (int turn = 0; turn < 12 && spot is null; turn++)
+                    if (ground?.Near(at, distance, (degrees + 30 * turn) * Math.PI / 180) is { } p && taken.All(o => Math.Pow(o[0] - p[0], 2) + Math.Pow(o[1] - p[1], 2) > 200 * 200)) spot = p;
+                spot ??= [at[0] + (float)(distance * Math.Cos(degrees * Math.PI / 180)), at[1] + (float)(distance * Math.Sin(degrees * Math.PI / 180)), at[2]];
+                taken.Add(spot);
+                float face = (float)((Math.Atan2(at[1] - spot[1], at[0] - spot[0]) * 180 / Math.PI + 360) % 360);
+                here.Add(new { tid, place = new[] { spot[0], spot[1], spot[2], face }, template = NpcFields.Where(all.ContainsKey).ToDictionary(f => f, f => all[f]) });
+            }
+            foreach (var (i, tid) in stations.Concat(trainers).Index()) Put(tid, 700, 10 + 40 * i);
+            if (yields.TryGetValue(map, out var nodes))
+                foreach (var (i, node) in nodes.Keys.Index())
+                    for (int n = 0; n < Crafting.MostNodes; n++) Put(node, 1500 + 500 * n, 360.0 * i / nodes.Count + 25 * n);
+            if (here.Count > 0) stands[map] = here;
+        }
+        Program.Log($"{recipes.Count} recipes, {materials.Count} materials, gathering nodes on {yields.Keys.Count(stands.ContainsKey)} maps");
+        return new { recipes, materials, ores, scrolls, yields, stands };
     }
 
     /// <summary>What the search of the auction house needs: kind, quality and the names of every item.</summary>
@@ -408,7 +505,7 @@ static class Content
     // Merchants by the word in their title, the shops of all their levels, and one from the city of Jiangdu for maps without an own one
     static readonly (string[] Titles, int[] Shops, int Anyone)[] Trades =
         [(["武器商"], [1, 53, 52], 5534), (["防具商"], [2, 55, 54], 5527), (["食材商", "食品商"], [57], 5535), (["杂货商", "道具商"], [3, 4], 5536), (["仓库"], [CloudriseReborn.Shops.Bank], 5531), (["信使"], [CloudriseReborn.Shops.Post], 5532),
-            (["龙星商会"], [CloudriseReborn.Shops.Auction], 5523)];
+            (["龙星商会"], [CloudriseReborn.Shops.Auction], 5523), (["盟会管理员", "盟会管事"], [CloudriseReborn.Shops.Guild], 5522)];
 
     /// <summary>
     /// The goods of the common shops. The client lists with every item where to buy it. Shops for reputation, events and arenas
@@ -425,7 +522,7 @@ static class Content
                         if (!goods.TryGetValue(shop, out var list)) goods[shop] = list = [];
                         list.Add((Int(item, "level_restriction"), Int(s, "ID")));
                     }
-        return Trades.Where(k => k.Shops[0] is not (CloudriseReborn.Shops.Bank or CloudriseReborn.Shops.Post or CloudriseReborn.Shops.Auction)).ToDictionary(k => k.Shops[0], k => new Shops.Shop(Str(Sub(t["shops"], (long)k.Shops[0]), "name"), Int(Sub(t["shops"], (long)k.Shops[0]), "type"),
+        return Trades.Where(k => k.Shops[0] > 0).ToDictionary(k => k.Shops[0], k => new Shops.Shop(Str(Sub(t["shops"], (long)k.Shops[0]), "name"), Int(Sub(t["shops"], (long)k.Shops[0]), "type"),
             [.. k.Shops.SelectMany(s => goods.GetValueOrDefault(s, [])).Distinct().OrderBy(g => g.Level).ThenBy(g => g.Tid).Select(g => g.Tid)], Num(Sub(t["shops"], (long)k.Shops[0]), "repair_coef")));
     }
 

@@ -41,6 +41,13 @@ static class Quests
         Dictionary<int, Npc[]> Stand(Dictionary<int, Dictionary<int, NpcEntry>> maps, long uid) =>
             maps.ToDictionary(m => m.Key, m => m.Value.Select(n => new Npc(n.Key, uid + n.Key, n.Value.Place[0], n.Value.Place[1], n.Value.Place[2], n.Value.Place[3], n.Value.Template, n.Value.Level, n.Value.From)).ToArray());
         Npcs = Stand(c.Npcs, 100_000);
+        // Gathering nodes, crafting tables and trainers. An NPC a map has already is not put there a second time.
+        long craft = Crafting.FirstUid;
+        foreach (var (map, stands) in Crafting.Stands)
+        {
+            var here = Npcs.GetValueOrDefault(map, []);
+            Npcs[map] = [.. here, .. stands.Where(s => here.All(n => n.Tid != s.Tid)).Select(s => new Npc(s.Tid, ++craft, s.Place[0], s.Place[1], s.Place[2], s.Place[3], s.Template, From: "guess"))];
+        }
         Enemies = Stand(c.Enemies, 0);
         long next = 2_000_000; // the same kind can stand on several maps, so each one gets a number of its own
         foreach (var here in Enemies.Values) for (int i = 0; i < here.Length; i++) here[i] = here[i] with { Uid = ++next };
@@ -200,10 +207,10 @@ static class Quests
     }
 
     /// <summary>The player talks to an NPC or uses an object.</summary>
-    public static async Task Interact(Connection c, State s, long uid, CancellationToken stop)
+    public static async Task<bool> Interact(Connection c, State s, long uid, CancellationToken stop)
     {
         int map = c.Place.Map;
-        if (On(map).FirstOrDefault(n => n.Uid == uid) is not { } npc) return;
+        if (On(map).FirstOrDefault(n => n.Uid == uid) is not { } npc) return true;
         foreach (var (id, status) in s.Active)
         {
             var q = All[id];
@@ -214,13 +221,13 @@ static class Quests
                         await Reached(c, s, id, i, stop);
                         // Often the same NPC also takes the quest
                         if (s.Active.GetValueOrDefault(id) == Ready && q.SubmitMap == map && q.SubmitNpc == npc.Tid) await Dialog(c, s, "quest_submit", id, q.Submit, npc, stop);
-                        return;
+                        return true;
                     }
-            if (status == Ready && q.SubmitMap == map && q.SubmitNpc == npc.Tid) { await Dialog(c, s, "quest_submit", id, q.Submit, npc, stop); return; }
+            if (status == Ready && q.SubmitMap == map && q.SubmitNpc == npc.Tid) { await Dialog(c, s, "quest_submit", id, q.Submit, npc, stop); return true; }
         }
         foreach (var (id, q) in All)
-            if (q.AcceptNpc == npc.Tid && q.Map == map && s.CanAccept(id)) { await Dialog(c, s, "quest_accept", id, q.Accept, npc, stop); return; }
-        if (!await Shops.Show(c, uid, stop)) c.Log($"NPC {npc.Tid} has no quest right now");
+            if (q.AcceptNpc == npc.Tid && q.Map == map && s.CanAccept(id)) { await Dialog(c, s, "quest_accept", id, q.Accept, npc, stop); return true; }
+        return await Shops.Show(c, uid, stop); // false: nothing for quests or goods here
     }
 
     static Task Dialog(Connection c, State s, string action, int id, string? text, Npc npc, CancellationToken stop) =>

@@ -19,9 +19,9 @@ Vorrang hat seit dem 25.12.2026 der Shop, siehe „Shop, Reiten und Datenbank“
 | **0, allein** | ~~0.1 Code für Parallelarbeit teilen~~ erledigt | | |
 | **1** | ~~A1 Quests mit eigenem Ablauf, Regel~~ erledigt | ~~B1 Gruppen~~ erledigt | ~~C1 Konten und Schutz~~ erledigt, zweite Prüfung offen |
 | **2** | ~~A2 Rest dieser Quests~~ erledigt, ~~A3 Standorte~~ erledigt | ~~B2 Handel~~ erledigt, ~~B3 Post~~ gebaut | C2 Mehrspieler-Feinschliff (Opus) |
-| **3** | ~~A4 Beute~~ gebaut | B4 Gilden (Opus, danach Sonnet) | C3 Kampf ausbauen (Opus) |
-| **4** | A5 Berufe (Sonnet) | B5 Auktionshaus (Sonnet) | C4 Dungeons (Opus), C5 Bosse (Opus) |
-| **5** | A6 Ausrüstung verbessern (Opus) | B6 Housing (Opus) | C6 PvP (Opus) |
+| **3** | ~~A4 Beute~~ gebaut | B4 Gilden: Kern gebaut, Rest (Sonnet) | C3 Kampf ausbauen (Opus) |
+| **4** | ~~A5 Berufe~~ gebaut, Kochfenster offen | B5 Auktionshaus (Sonnet) | C4 Dungeons (Opus), C5 Bosse (Opus) |
+| **5** | ~~A6 Ausrüstung verbessern~~ Kern gebaut, Edelsteine offen | B6 Housing (Opus) | C6 PvP (Opus) |
 | **offen** | T Tests im Spiel (Sonnet), zwischen den Schritten | | |
 
 Bei nur zwei Spuren zuerst A und B. C1 ist gebaut und ein zweites Mal geprüft. Für LAN unter Freunden reicht der heutige Stand
@@ -159,17 +159,29 @@ Gebaut in `Loot.cs` und `Game.Loot.cs`, Stand in `STAND.md`, Tabellen und Nachri
 - **Fertig, wenn** ein besiegter Gegner am Client passende Beute gibt. Das hat dort noch nie jemand gesehen.
 - Was fällt, steht als Daten in Tabellen, nicht im Code.
 
-### A5 Berufe: Herstellen, Kochen, Sammeln (Sonnet, mittel)
+### A5 Berufe: Sammeln und Herstellen gebaut am 26.12.2026, Kochfenster offen (Sonnet, mittel)
+
+- Gebaut: `Crafting.cs`, `Game.Crafting.cs`, Nachrichten in `docs/PROTOKOLL.md`. Sammeln, Umwandeln, Veredeln, Lernen (Lehrer, Rolle, Quest) und Herstellen aller 340 angezeigten Rezepte aus `recipe`. Am Client noch nicht gesehen.
+- Offen, in dieser Reihenfolge: (1) am Client prüfen (`docs/STAND.md`), (2) das Kochfenster mit `cook_recipe` und `cook_pool` (Modul `item/cook`, Client sendet 88, 525, 18), (3) Berufsstufen und Erfahrung (`craft_exp`, `master_exp`, `first_craft_exp`, Eigenschaft 405, Fenster `Life`), davon hängt die Größe der Materialtasche ab, (4) `upgrade`, kritische Ergebnisse.
+
+Ausgangspunkte:
 
 - `recipe` (1299), `cook_recipe` (157), `cook_pool`, `material`, `upgrade`. Module `item/recipe`, `item/cook`, `item/material`, Fenster `RecipeStudy`, `Cook`, `Life`.
 - Vorbild sind Läden und Tasche: Zutaten prüfen, abziehen, Ergebnis geben. Die Wirkzeit (`chant_time`) braucht den Balken `SingBar`.
 - Der erste Durchstich (ein Rezept bis zum fertigen Gegenstand am Client) kann Hilfe von Opus brauchen.
 
-### A6 Ausrüstung verbessern und reparieren (Opus, mittel)
+### A6 Ausrüstung verbessern und reparieren: Kern gebaut am 26.12.2026
 
-- Verstärken: Client 256, Kosten `strengthen_cost`, Wirkung `strengthen_bonus`. Verzaubern: 369, `enchant_prop_table` (578). Edelsteine: 239 und 547, `gems`. Bestimmen: 69. Modul `item/forge` und `item/equip`.
-- Reparieren: Suche in `item/item` und `item/item_shop`, `shops.repair_coef`. Haltbarkeit müsste erst sinken.
-- Ausrüstung über Stufe 315 hat keine Werte in den Tabellen. Rechnung in `server/Equips.cs`, Erzeugung im Client in `share/item_logic/equipment_generate`.
+Gebaut: Verstärken (256), Verzaubern (369), Abnutzung und Reparieren (52) in `Forge.cs` und `Game.Forge.cs`, siehe `STAND.md` und `PROTOKOLL.md`. Am Client noch nicht gesehen.
+
+Offen (Opus, mittel), in dieser Reihenfolge:
+
+1. **Woher das Material kommt.** Spieler bekommen es bisher aus Quests (67116965), den Rezepten der Berufe und der Beute einiger Karten. Kein Händler verkauft es. `item_source` nennt für manche Verzauberungen den Laden 37 und für 67116967 den Laden 11, beide gibt es noch nicht. Für 263 der 628 Verzauberungen nennt der Client keine Quelle.
+2. **Fassungen und Edelsteine:** Client 239 (Platz, Fach, {[Fassung]={…}}) für einfache und 547 für höhere, Antwort 351 ohne Werte. Unsere Ausrüstung hat noch keine Fassungen: `socket_prop` ist eine Liste von `{sock_mask}` und entsteht beim Erzeugen, Regeln in `equip_rand_mother` (`socket_distribution_idx`, `socket_count`). Tabellen `gems`, `gem_generics`, `gem_collection`, Grenzen `gem_enchant_lv_max.gem_max_lv`.
+   `Upgrade` braucht dann ein weiteres Feld und die Datenbank eine Spalte in `character_items`, `letter_items` und `auctions`. Alte Stücke haben keine Fassungen: entscheiden, ob sie welche bekommen.
+3. **Bestimmen** (69): Unsere Ausrüstung ist immer schon bestimmt. Erst nötig, wenn Beute unbestimmt fallen soll.
+4. **Verfeinern** (`refine_cost`): Der Knopf des Clients sendet nichts, vermutlich nie fertig geworden. Zerlegen (`equip_breakinfo`) ist nicht untersucht.
+5. Ausrüstung über Stufe 315 hat keine Werte in den Tabellen. Rechnung in `server/Equips.cs`, Erzeugung im Client in `share/item_logic/equipment_generate`.
 
 ## Spur B: Miteinander
 
@@ -194,10 +206,12 @@ Am Client bestätigt ist der Tausch. Abbrechen (505), Ablehnen (290), Entsperren
 - Für das Auktionshaus (B4): `Mail.FromServer` schickt Geld und Gegenstände an jeden, auch an Abgemeldete. Innerhalb von `IStorage.Together` aufgerufen, wird es mit dem Rest in einem Schritt gespeichert.
 - Offen: Briefpapiere (75), Post an die Gilde, Sperre im Kampf.
 
-### B4 Gilden (Opus für den Kern, Sonnet für den Rest, groß)
+### B4 Gilden: Kern gebaut am 26.12.2026, Rest offen (Sonnet, groß)
 
 - `nachrichten.js guild`: 78 empfangen, 54 gesendet, 14 Dateien. Der Aufruf heißt dort `__send`.
-- Kern (Opus): gründen, einladen, Ränge, austreten, Chat (Kanal 6), Speicherung in eigener Datei. `server/Guilds.cs`.
+- Kern fertig: `Guilds.cs`, `Game.Guilds.cs`, `SelfTest.Guilds.cs`, Nachrichten in `docs/PROTOKOLL.md`. Am Client noch nicht gesehen, das zuerst prüfen.
+- Neues baut darauf auf: `Guilds.Mine(c, Recht)` prüft Gilde und Recht, `Load` liest neu, `SaveGuild` speichert alles, `TellAll` sagt es den Mitgliedern. Ein neuer Wert braucht eine Spalte in `guilds` (neuer Datenbankschritt).
+- Klein und einzeln machbar: umbenennen (333), Leiter absetzen (74), Übergabe mit Frist (155, 191), Lager (443), Post an die Gilde, ein neuer Stufenaufstieg sofort in der Liste.
 - Danach (Sonnet): Fähigkeiten (`guild_ability`, 31), Stufen (`guild_lv`), Aufgaben (`guild_quest`, 14), Bank (Modul `guild_bank`), Protokoll.
 - Gildenland, Gildenboss und Gildenkrieg (`guild_land`, `guild_boss`, `guild_cannon`) erst nach C4 und C6.
 
@@ -441,7 +455,7 @@ Stand: **geht**, **teilweise**, **fehlt**, **offen** (nicht geprüft, ob der Cli
 | Rangliste | fehlt | mittel | Sonnet | `ranklist`, Fenster `RankList` |
 | Erfolge | fehlt | groß | Opus | `achieve`, `achieve_list`, Eigenschaften 437 bis 440 |
 | Ruf und seine Läden | fehlt | mittel | Sonnet | `repute`, `reputation`, 141, 447 |
-| Reparieren | fehlt | klein | Sonnet | 52, siehe A6 |
+| Reparieren | gebaut | klein | | 52, siehe A6 |
 | Zerlegen, Herausziehen | fehlt | klein bis mittel | Sonnet | 437, 519, 329 |
 | Kontobank | fehlt | klein | Sonnet | 17, 421, 546, Vorbild Bank |
 | Sterne-Talente (Stufenfortschritt) | fehlt | groß | Opus | `galaxy` 408, 492, `galaxy_sheets` |
@@ -458,7 +472,7 @@ Stand: **geht**, **teilweise**, **fehlt**, **offen** (nicht geprüft, ob der Cli
 | Mounts | Reiten und Bewegung der Tiere bestätigt, Fliegen am Client offen | | | S2 |
 | Frisuren | in Arbeit | | | eigene Aufgabe |
 | Post | gebaut, am Client offen | | | B3 |
-| Auktion, Gilden, Housing, Dungeons, Duell, Arena, Berufe | fehlt | groß | | B4, B5, B6, C4, C6, A5 |
+| Auktion, Gilden, Housing, Dungeons, Duell, Arena, Berufe | Auktion und Berufe gebaut, Rest fehlt | groß | | B4, B5, B6, C4, C6, A5 |
 
 ### Empfohlene ersten fünf
 

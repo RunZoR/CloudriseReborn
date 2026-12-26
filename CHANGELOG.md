@@ -4,6 +4,19 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Strengthen and enchant equipment.** Use materials and silver to make weapons and armour stronger, or put an enchantment on them.
+  Prices, materials, limits and bonuses are the ones the game shows. Upgraded pieces are bound and keep everything in letters, auctions and trades. The chance to succeed (100 %) and the binding can be changed under `gear` in `server.json`.
+  Administrators try it with `!kit`. Database version 12 (three new columns for items), backed up before the update. The game data is read once more on the next start. Read from the client's scripts, tested with the self-test only. Gems, refining and appraising are still missing.
+- New: **Wear and repair.** Being defeated by an enemy wears out your equipment, and merchants repair it for silver.
+  5 % for each defeat, a rule of this server (`gear.wearOnDeath`). At 0 % a piece gives no more stats until it is repaired. "Unstuck" costs nothing. The repair price is the one the game shows. Administrators try it with `!wear`. Tested with the self-test only.
+- New: **Professions.** Gather raw goods, learn recipes and craft at a crafting table.
+  Clothing, talismans, medicine, dyes, gems and the recipes of the cooking group, with materials, prices and levels from the game's own tables. Gathering spots are on eleven maps, among them the start map of the fox mages; a crafting table and recipe teachers stand near the travel point of every map.
+  Where they stand, how long gathering takes, how much it gives and when a spot is ready again are server rules (`crafting` in `server.json`). Database version 11 (`character_recipes`, `character_materials`), backed up before the update. The game data is read once more on the next start. Administrators test with `!learn` and `!material`. Tested with the self-test only.
+- New: **Guilds.** Talk to a guild administrator to found a guild with its own ranks, guild chat, notice and member list.
+  A guild administrator stands near the travel point of every map. Founding needs level 15 and 10000 silver, joining needs level 10, and there is room for 50 members.
+  Invite players who are online or accept applications, also from players who are offline. The leader names the ranks, chooses their rights and can hand the guild to a deputy.
+  Ignored players cannot invite you. The leader ends the guild with `!guild disband NAME` and cannot be deleted before. Database version 10 (`guilds`, `guild_ranks`, `guild_members`, `guild_applications`), backed up before the update.
+  The game data is read once more on the next start. Guild levels, bank, tasks and land are still missing. Read from the client's scripts, tested with the self-test only.
 - New: **Auction house.** Sell items to other players and bid or buy at the auctioneer; purchases and earnings arrive by mail.
   Listings of 12, 24 or 48 hours with deposit and tax as the game shows them, bids, buyout, cancel, search. Works while the seller or bidder is offline.
   Tested with the self-test only, not yet seen in the game.

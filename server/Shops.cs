@@ -20,12 +20,14 @@ static class Shops
     public const int Post = -1;
     /// <summary>The same for the auctioneer.</summary>
     public const int Auction = -2;
-    const int BankType = 7, PostType = 8, OpenBank = 1;
+    /// <summary>The same for the guild administrator.</summary>
+    public const int Guild = -3;
+    const int BankType = 7, PostType = 8, GuildType = 22, OpenBank = 1;
     const int Open = 606, MerchantList = 53, OtherPlaces = 82;
     const double Reach = 1500; // how far away the merchant may be
 
-    static readonly Shop NoShop = new("", BankType, []), PostOffice = new("", PostType, []), Hall = new("", 4, []);
-    static Shop Find(int id) => id == Post ? PostOffice : id == Auction ? Hall : Data.Shops.GetValueOrDefault(id, NoShop);
+    static readonly Shop NoShop = new("", BankType, []), PostOffice = new("", PostType, []), Hall = new("", 4, []), GuildOffice = new("", GuildType, []);
+    static Shop Find(int id) => id == Post ? PostOffice : id == Auction ? Hall : id == Guild ? GuildOffice : Data.Shops.GetValueOrDefault(id, NoShop);
     static (Quests.Npc Npc, int Id, Shop Shop)? Of(Place at, long uid) =>
         Quests.On(at.Map).FirstOrDefault(n => n.Uid == uid) is { } npc && Data.Merchants.GetValueOrDefault(at.Map)?.TryGetValue(npc.Tid, out int id) == true
             ? (npc, id, Find(id)) : null;
@@ -40,6 +42,7 @@ static class Shops
         if (Of(c.Place, uid) is not { } m || c.Items is not { } bag) return false;
         if (m.Id == Bank) { await c.Send(stop, OpenBank, uid); return true; }
         if (m.Id == Post) { await c.Send(stop, Mail.Open, uid); return true; }
+        if (m.Id == Guild) { await c.Send(stop, Guilds.Open, uid); return true; }
         if (m.Id == Auction) { if (Config.Now.Auction.Enabled) await c.Send(stop, AuctionHouse.Open, uid); return true; }
         var goods = new LuaTable([.. m.Shop.Goods.Select((tid, i) => (object?)new LuaTable().Set("id", i + 1).Set("tid", tid).Set("price", Items.PriceOf(tid)).Set("shop_id", m.Id).Set("bundle", 1))]);
         await c.Send(stop, Open, new LuaTable().Set("name", new LText(m.Shop.Name)).Set("type", m.Shop.Type).Set("repair_coef", m.Shop.Repair)
@@ -53,6 +56,8 @@ static class Shops
     public static bool AtPost(Place at) => On(at.Map).Any(m => m.Shop == Post && Near(at, m.Npc));
 
     public static bool AtAuction(Place at) => On(at.Map).Any(m => m.Shop == Auction && Near(at, m.Npc));
+
+    public static bool AtGuildOffice(Place at) => On(at.Map).Any(m => m.Shop == Guild && Near(at, m.Npc));
 
     static bool Near(Place at, Quests.Npc n) => Math.Pow(n.X - at.X, 2) + Math.Pow(n.Y - at.Y, 2) + Math.Pow(n.Z - at.Z, 2) < Reach * Reach;
 

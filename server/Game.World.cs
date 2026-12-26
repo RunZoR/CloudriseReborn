@@ -92,8 +92,9 @@ sealed partial class Game
                 c.Log($"← Map loaded, character {pid} enters the world");
                 c.Resources ??= new(actor["prop_base_vocation"] is long way ? (int)way : 0, false);
                 c.Team = _teams.IdOf(pid);
+                _guilds.Prepare(c);
                 c.Area = Areas.At(c.Place.Map, c.Place.X, c.Place.Y);
-                await c.SendFrame(World.SyncEnter, World.Enter(pid, actor, c.Place, c.Outfit, c.Items, c.Resources, c.Team, c.Mounts), stop);
+                await c.SendFrame(World.SyncEnter, World.Enter(pid, actor, c.Place, c.Outfit, c.Items, c.Resources, c.Team, c.Mounts, c.Guild.Entered), stop);
                 await c.SendFrame(World.SyncEnterFinish, World.EnterFinish(pid), stop);
                 c.Show(pid);
                 _friends.Open(c); // from here on others can reach the player
@@ -112,6 +113,7 @@ sealed partial class Game
                 _teams.Entered(c);
                 _friends.Entered(c);
                 _mail.Entered(c);
+                _guilds.Entered(c);
                 break;
             case World.ClientLeave:
                 c.Log("← Client leaves the game world");
@@ -137,6 +139,8 @@ sealed partial class Game
         c.Items = null;
         c.Mall = null;
         c.Mounts = null;
+        c.Craft = null;
+        c.Casting = null;
         c.Target = 0;
         c.Resources = null;
         c.Defeated.Clear();

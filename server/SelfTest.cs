@@ -11,15 +11,17 @@ namespace CloudriseReborn;
 /// </summary>
 static partial class SelfTest
 {
-    /// <summary>The parts do not touch each other and run at the same time. "spiel", "schutz", "post", "auktion" or "schmiede" runs only one.</summary>
+    /// <summary>The parts do not touch each other and run at the same time. "spiel", "schutz", "post", "auktion", "gilden" or "schmiede" runs only one.</summary>
     public static async Task<bool> Run(string part)
     {
         var parts = new List<Task<bool>>();
-        if (part is not ("schutz" or "post" or "auktion" or "schmiede")) parts.Add(Playing());
-        if (part is not ("spiel" or "post" or "auktion" or "schmiede")) parts.Add(Task.Run(Protection));
-        if (part is not ("spiel" or "schutz" or "auktion" or "schmiede")) parts.Add(Task.Run(Post));
-        if (part is not ("spiel" or "schutz" or "post" or "schmiede")) parts.Add(Task.Run(Auction));
-        if (part is not ("spiel" or "schutz" or "post" or "auktion")) parts.Add(Task.Run(Smithy));
+        bool Wanted(string name) => part == name || part is not ("spiel" or "schutz" or "post" or "auktion" or "gilden" or "schmiede");
+        if (Wanted("spiel")) parts.Add(Playing());
+        if (Wanted("schutz")) parts.Add(Task.Run(Protection));
+        if (Wanted("post")) parts.Add(Task.Run(Post));
+        if (Wanted("auktion")) parts.Add(Task.Run(Auction));
+        if (Wanted("gilden")) parts.Add(Task.Run(GuildPart));
+        if (Wanted("schmiede")) parts.Add(Task.Run(Smithy));
         bool ok = (await Task.WhenAll(parts)).All(x => x);
         Console.WriteLine(ok ? "Selbsttest bestanden" : "Selbsttest FEHLGESCHLAGEN, siehe oben");
         return ok;
@@ -75,6 +77,7 @@ static partial class SelfTest
             MapParts();
             Spots();
             Looting(dir);
+            Professions(dir);
             // No loot by chance in the steps below, they do not expect new items. The group step sets its own.
             Loot.Now = new() { Listed = new(), Common = new() };
             await Quest(c);
@@ -89,6 +92,7 @@ static partial class SelfTest
             byte[] sync;
             do { sync = await c.Next(); } while (c.LastType == World.SyncUpdate || c.LastType == 0 && Id(sync) == Buffs.End);
             Expect(sync.Length == 12 && c.LastType == World.TimeSync, "Zeitabgleich");
+            await Working(c);
             await Together(c, (long)actor["pid"]!, (IPEndPoint)listener.LocalEndpoint, stop.Token);
             running.Cancel();
             await serve;
