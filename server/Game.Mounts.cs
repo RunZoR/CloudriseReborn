@@ -18,7 +18,7 @@ sealed partial class Game
                 if (id is < 1 or > int.MaxValue || !own.Has((int)id) || !own.Fits((int)id)) { c.Log($"Mount {id} does not belong to the character"); break; }
                 var mount = Mounts.All[(int)id];
                 if (!Allowed(c, c.Items!.Level >= mount.Level, $"Mount {id} needs a higher level")) break;
-                c.Log(_fight.Mount(pid, mount) ? $"Mounted mount {id}{(mount.Flies && !Mounts.CanFlyOn(c.Place.Map) ? ", no flying on this map" : "")}" : $"Mount {id}: not possible in combat or when dead");
+                c.Log(_fight.Mount(pid, mount) ? $"Mounted mount {id}{(_fight.HasWings(pid) ? ", can take off" : !mount.Flies ? ", cannot fly" : !Mounts.CanFlyOn(c.Place.Map) ? ", no flying on this map" : ", flying not learned")}" : $"Mount {id}: not possible in combat or when dead");
                 break;
             }
             case 96 when c.InWorld && At(a, 0) is { } uid: // ends a buff by hand, the mount key does it while the player moves

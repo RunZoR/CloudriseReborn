@@ -42,8 +42,9 @@ sealed partial class Fight
     void Wings(long pid, Mounts.Mount mount, int map)
     {
         bool may = mount.Flies && _pilots.Contains(pid) && Mounts.CanFlyOn(map);
-        if (may && !Buffs.Has(pid, Mounts.Flying)) Buffs.Give(pid, Mounts.Flying, 1, 0, pid);
-        if (!may) Buffs.Remove(pid, Mounts.Flying);
+        if (may == Buffs.Has(pid, Mounts.Flying)) return;
+        if (may) Buffs.Give(pid, Mounts.Flying, 1, 0, pid); else Buffs.Remove(pid, Mounts.Flying);
+        frameToViewers(map, pid, World.SyncUpdate, World.Wings(pid, may));
     }
 
     public bool Dismount(long pid)
@@ -52,11 +53,13 @@ sealed partial class Fight
         {
             if (!_riding.Remove(pid, out var mount)) return false;
             Brake(pid);
+            bool flew = Buffs.Has(pid, Mounts.Flying);
             foreach (int tid in (int[])[Mounts.Flying, Mounts.Riding, mount.Buff]) Buffs.Remove(pid, tid);
             if (where(pid) is { } at)
             {
                 messageToViewers(at.Map, pid, World.Bind(pid, null, false));
                 frameToViewers(at.Map, pid, World.SyncUpdate, World.Riding(pid, null));
+                if (flew) frameToViewers(at.Map, pid, World.SyncUpdate, World.Wings(pid, false));
             }
             Pace(pid);
             return true;

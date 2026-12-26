@@ -104,9 +104,9 @@
   Kauf im Shop. Ein Kartenwechsel lässt die Figur im Sattel, ein Treffer, eine Kampffähigkeit, der Tod und das Abmelden nicht. Reiten am Boden ist bestätigt, der Rest nur gelesen.
   Fliegen lernen (`Game.LearnToFly`): erst mit der Quest der Klasse (4891 oder 3978, 4293, 4288), auch rückwirkend, oder mit `!fly on`. Jede Klasse erreicht ihre Quest laut Selbsttest. Dass sie das Fliegen freischaltet, ist aus Flugschwert, Questnamen und Schalter geschlossen. Klasse 8 nimmt 4891, ihre eigene (5547) liegt auf der fehlenden Karte 3007.
   Der Server startete die Skripte der Buffs beim Client nie (siebtes Feld von 567), deshalb gab es kein Fliegen. Seit dem 26.12.2026 kommt der Wert aus der Tabelle, für alle Buffs. **Am Client offen:** das Abheben, und ob andere Buffs mit Skript (Sprint) sich anders verhalten.
-  Abheben, am Client offen: Auf Karte 2 meldete das Spiel „not learned“. Der Sprung aus dem Stand auf dem Mount (1000036) und das Landen (1000040) fehlten in den gelernten Fähigkeiten (490), seit dem 26.12.2026 stehen sie dort. Eigenschaft 1328 schickt der Server nicht mehr, an ihr verwarf der Client die Flugschalter 479 bis 481 mit.
+  Abheben, am Client offen: Zuletzt sprang die Figur auf dem Mount nur, der zweite Druck auf die Leertaste gab „cannot be used in the current state“. Laut Skripten und Maschinencode fehlten freie Bewegung (234) und Schwerkraft 0 (1330), die der Server ausrechnen muss, und der Doppelsprung blieb erlaubt. Seit dem 26.12.2026 schickt er alle drei. Einzelheiten in `docs/PROTOKOLL.md`.
   Boost im Flug (vorwärts doppelt oder Shift nach vorn) mit Ausdauer und Pause: nur im Selbsttest geprüft. Kein Mount hat das Ausweichen in der Luft, 49 der 57 fliegenden haben den Boost.
-  Zuerst prüfen: geht auf Karte 2 das Abheben, im Stand mit der Leertaste (auf Karte 5 verbietet der Client das Fliegen), wie schnell fliegt man, sieht ein zweiter Client es auch, wenn er erst später dazukommt.
+  Zuerst prüfen: geht auf Karte 2 das Abheben, mit gehaltener Leertaste (auf Karte 5 verbietet der Client das Fliegen), wie schnell fliegt man, sieht ein zweiter Client es auch, wenn er erst später dazukommt.
 - Das Konto `local` und jeder Name mit vorhandenen Charakteren lassen sich nicht über das Netz anlegen, egal wie sie geschrieben sind. Ein Passwort bekommen sie nur am Server (`--create-admin`, `--set-password`, Start mit `-Internet`, `-Lan` oder `-Konten`).
 - Grenzen für Datenmenge und Verbindungen, Störversuche mit zufälligen Bytes, absturzsicheres Speichern
 - Gruppen: ablehnen, Bitte um Aufnahme (557) mit Annahme, Ablehnung und Prüfung ungültiger Antworten, entfernen, auflösen, Einstellungen, Plätze, Bereitschaft, Standorte auf der Karte, abgemeldete Mitglieder und geteilte Belohnung.
@@ -177,7 +177,7 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 ## Bekannte Fehler und Lücken
 
 - Nach dem Video an der Mauer in der ersten Quest war die Steuerung blockiert. Eine Korrektur ist eingebaut, am Client noch offen.
-- Fliegen auf Mounts ging im Spiel zuletzt nicht. Eine zweite Korrektur ist eingebaut, am Client noch offen. Langsames Fallen ist nach der letzten Korrektur ungeprüft.
+- Fliegen auf Mounts ging im Spiel zuletzt nicht. Eine dritte Korrektur ist eingebaut, am Client noch offen. Langsames Fallen ist nach der letzten Korrektur ungeprüft.
 - Selbsttest: Liegt in `%TEMP%\cloudrise-none` eine Datenbank aus einem neueren Zweig, scheitert der Teil Schutz. Dann mit anderem `TEMP` starten.
 - Im LAN ist das Spiel selbst nur schwach verschlüsselt: Wer den Weg dazwischen mitliest, sieht den Chat und könnte eine laufende Verbindung verändern. Das Passwort sieht er nicht. Im Internet-Modus schützt TLS beides.
 - Der Internet-Modus kennt nur IPv4. Gegen große Datenfluten (DDoS) hilft nur der Anbieter.

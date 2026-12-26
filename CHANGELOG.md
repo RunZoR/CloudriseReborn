@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Fixed: **Taking off with the space bar.** On flying mounts the space bar should now lift you up instead of ending in an error message.
+  The client leaves the results of its buff scripts to the server. It now sends free movement (234), gravity (1330) and the jump and dodge switches (976 to 979, 981) while riding. Read from the scripts and the machine code, tested with the self-test only.
 - Improved: **Shop management comes with the server.** The server window and the launcher now show its link.
   It starts and stops with the server and only listens on 127.0.0.1. Off with "shopPage": false in server.json. A service whose output goes into a log prints no link. Tested with the self-test and a local server.
 

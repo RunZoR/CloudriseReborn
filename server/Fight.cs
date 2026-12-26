@@ -320,6 +320,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
                 frames.Add((World.ScriptFrame, Pickle.Pack(World.Bind(owner, mount, false))));
             }
             foreach (var m in Buffs.Of(owner)) frames.Add((World.ScriptFrame, Pickle.Pack(m)));
+            if (Buffs.Has(owner, Mounts.Flying)) frames.Add((World.SyncUpdate, World.Wings(owner, true)));
             if (_pace.TryGetValue(owner, out double speed)) frames.Add((World.SyncUpdate, World.Pace(owner, speed)));
             if (_fallen.ContainsKey(owner)) frames.Add((World.SyncUpdate, World.Health(owner, 0, false)));
             else if (_players.TryGetValue(owner, out var p)) frames.Add((World.SyncUpdate, World.Health(owner, p.Part, true)));

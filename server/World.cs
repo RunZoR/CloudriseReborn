@@ -279,8 +279,16 @@ static class World
     {
         var p = new Props();
         p.Add(479, m is { Perform: true } ? 1L : 0); p.Add(480, m is { Dodge: true } ? 1L : 0); p.Add(481, m is { Dash: true } ? 1L : 0);
+        // No dodge, no second or third jump, no sprint and no sitting in the saddle. The client's script of buff 10105 only lowers the shares of these
+        // switches (2335 to 2341), the result comes from the server. With the second jump left on, the space bar ended in "cannot be used in the current state".
+        foreach (int move in (int[])[976, 977, 978, 979, 981]) p.Add(move, m is null ? 1L : 0);
         return Update(id, p);
     }
+    /// <summary>
+    /// Free movement in all directions (prop_move_is_free_move_mode) and gravity (prop_move_gravity, 20 is normal). The engine asks the first one whether
+    /// the space bar means rising or a jump, and takes the second one as it comes from the server.
+    /// </summary>
+    public static byte[] Wings(long id, bool on) { var p = new Props(); p.Add(234, on ? 1L : 0); p.Add(1330, on ? 0L : 20); return Update(id, p); }
     /// <summary>What a boost in the air uses up: prop_num_result_sp_max and prop_num_cur_sp.</summary>
     public static byte[] Breath(long id, double left) { var p = new Props(); p.Add(778, (long)Fight.MaxBreath); p.Add(772, (long)left); return Update(id, p); }
     public static byte[] FavouriteMounts(long id, Mounts.State s) { var p = new Props(); p.Add(466, s.Favourites()); return Update(id, p); }

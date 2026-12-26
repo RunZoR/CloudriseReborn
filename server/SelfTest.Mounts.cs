@@ -133,7 +133,7 @@ static partial class SelfTest
         bool Up((List<object?[]> Said, List<byte[]> Updates) w, Mounts.Mount m, bool flying) =>
             Of(w.Said, 542) is [_, long who, long bind, long action, bool, ..] && who == pid && bind == m.Bind && action == m.Action
             && w.Said.Any(b => Equals(b[0], 567L) && Equals(b[10], (long)m.Buff)) && w.Said.Any(b => Equals(b[0], 567L) && Equals(b[10], 10105L) && Equals(((LuaTable)b[3]!)["buff.dwBindID"], (long)m.Bind))
-            && w.Said.Any(b => Equals(b[0], 567L) && Equals(b[10], 1090064L)) == flying && w.Said.Where(b => Equals(b[0], 567L)).All(b => b[6] is true) && Has(w.Updates, World.Pace(pid, 1 + m.Ground)) && Has(w.Updates, World.Riding(pid, m));
+            && w.Said.Any(b => Equals(b[0], 567L) && Equals(b[10], 1090064L)) == flying && Has(w.Updates, World.Wings(pid, true)) == flying && w.Said.Where(b => Equals(b[0], 567L)).All(b => b[6] is true) && Has(w.Updates, World.Pace(pid, 1 + m.Ground)) && Has(w.Updates, World.Riding(pid, m));
         bool Down((List<object?[]> Said, List<byte[]> Updates) w, int buffs) => Of(w.Said, 542)?[2] is 0L && Count(w.Said, 612) == buffs && Has(w.Updates, World.Pace(pid, 1)) && Has(w.Updates, World.Riding(pid, null));
         Expect(Mounts.All.Values.All(m => m.Action > 0), "Mounts: jedes hat eine Bewegungsliste, sonst wäre das Tier starr");
         Expect(Up(own, foxes, false) && Up(await Until(viewer), foxes, false), "Mounts: aufgestiegen, schneller, der andere Spieler sieht es");
@@ -150,14 +150,14 @@ static partial class SelfTest
         await viewer.Send(0xFF, Pickle.Pack(115, 0, "!fly on Reiterin"));
         await Until(viewer);
         var allowed = await Until(rider);
-        Expect(Has(allowed.Updates, World.MayFly(pid, true)) && allowed.Said.Any(b => Equals(b[0], 567L) && Equals(b[10], 1090064L) && b[6] is true), "Mounts: Verwalter erlaubt das Fliegen, auch im Sattel");
+        Expect(Has(allowed.Updates, World.MayFly(pid, true)) && allowed.Said.Any(b => Equals(b[0], 567L) && Equals(b[10], 1090064L) && b[6] is true) && Has(allowed.Updates, World.Wings(pid, true)), "Mounts: Verwalter erlaubt das Fliegen, auch im Sattel");
         arrived.Said.AddRange(allowed.Said);
         await viewer.Send(0xFF, Pickle.Pack(115, 0, "!tp Reiterin"));
         await Get(viewer, 772);
         await viewer.Send(3, new byte[21]);
         Expect(Up(await Until(viewer), fishes, true), "Mounts: wer dazukommt, sieht die Reiterin auf ihrem Mount");
         long uid = (long)arrived.Said.First(b => Equals(b[0], 567L) && Equals(b[10], (long)fishes.Buff))[11]!;
-        Expect(Of((await Ask(96, uid + 1000)).Said, 542) is null && Down(await Ask(96, uid), 3), "Mounts: Absteigen im Laufen (96)");
+        Expect(Of((await Ask(96, uid + 1000)).Said, 542) is null && await Ask(96, uid) is var ended && Down(ended, 3) && Has(ended.Updates, World.Wings(pid, false)), "Mounts: Absteigen im Laufen (96)");
 
         // 200 metres within two seconds: too fast on foot, not in the air
         async Task<double> Stride()
