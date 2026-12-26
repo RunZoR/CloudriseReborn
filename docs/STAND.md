@@ -153,6 +153,8 @@
 
 ## Geraten
 
+- Auktionshaus, eigene Regeln: ein Gebot braucht mindestens 1 Silber mehr als das letzte; wer Höchstbietender ist, kann nur noch sofort kaufen; ein Gebot in den letzten 10 Minuten verlängert auf 10 Minuten; die Post des Hauses wartet 365 Tage, danach verfällt sie. Das Pfand bleibt beim Zurückziehen und beim Ablauf weg (so der Regeltext des Clients).
+  Angenommen: die Güte in der Suche ist genau die gewählte, die Sortierung ist gerade aufsteigend, der Auktionator sind die NPCs mit dem Titel „龙星商会“, sein Kartensymbol ist Typ 4.
 - Post: Standorte der Boten (wie bei den Händlern), höchstens 100 Briefe von Spielern im Kasten, 30 Tage Frist, danach geht der Inhalt einmal zurück und verfällt nach weiteren 30 Tagen. Nur ganze Stapel aus der Tasche. Die 30 Briefe am Tag zählen je Konto und beginnen mit einem Neustart des Servers neu.
   Lesen geht überall, alles andere nur beim Boten. Zahlt jemand für die Ware eines gelöschten Absenders, bekommt das Geld niemand.
 - Freunde: Eine offene Anfrage steht beim Fragenden schon in der Liste (im Client „Bekanntschaft“, `is_mutual` falsch), ohne Ort und immer als abgemeldet. Ablehnen nimmt sie ohne Text wieder weg. Entfernen gilt für beide. Ignorieren beendet Freundschaft und Anfragen.
@@ -210,6 +212,7 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 
 ## Bekannte Fehler und Lücken
 
+- Auktionshaus: keine Zeitkarten. Briefe des Hauses sind englisch. Die Suche geht alle Angebote durch und ist für sehr viele Angebote nicht gebaut.
 - Freunde: Notizen (553), Gruppen (463, 280, 480, 25), Stimmung (458), Vorschläge (531), Freundschaftspunkte, der eigene Chat unter Freunden (169) sowie Meister und Schüler fehlen. Der Server beantwortet diese Nachrichten nicht.
 - Nach dem Video an der Mauer in der ersten Quest war die Steuerung blockiert. Eine Korrektur ist eingebaut, am Client noch offen.
 - Fliegen auf Mounts ging im Spiel zuletzt nicht. Eine dritte Korrektur ist eingebaut, am Client noch offen. Langsames Fallen ist nach der letzten Korrektur ungeprüft.

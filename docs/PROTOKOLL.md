@@ -419,6 +419,33 @@ Brief: `mail_id`, `type` (1 von einem Spieler, sonst Text in der Schreibweise de
 Zurückschicken lässt der Client nur Briefe von Spielern, die noch etwas enthalten und nicht bezahlt sind, löschen nur leere. Porto: `mail_fee` und `mail_affix_fee`, je 30, also 30 × Gegenstände, mindestens 30. Höchstens 30 am Tag (`mail_daily_max`).
 `mail_capacity_max` (5) und `mail_lag` (30) sind nicht geklärt. Die Fehler (270) stehen in `server/Mail.cs`.
 
+### Auktionshaus
+
+Gelesen in `modules/auction` und `addons/Auction`, am Client noch nicht gesehen. Das Fenster öffnet nur der Server (590) mit der uid des NPC. Der Client sperrt Kaufen und Verkaufen, solange die Eigenschaften 1018 und 1017 der eigenen Figur nicht über 0 sind.
+
+| Vom Client | Werte | Bedeutung |
+|---|---|---|
+| 404 | Version, Name, Sortierung, erste Zeile, Stufe von, Stufe bis, Güte, Arten, nur Benutzbares | suchen, 50 Zeilen je Seite. Stufen und Güte sind `nil`, wenn nichts gewählt ist |
+| 229 / 357 | | eigene Angebote / eigene Gebote |
+| 310 | {uid}, Anzahl der Angebote, Stück je Angebot, Startpreis, Sofortkauf, Laufzeit 1–3 (12, 24, 48 Stunden), anonym | anbieten. Preise gelten für ein ganzes Angebot |
+| 376 / 308 | Angebot, Preis | bieten / sofort kaufen |
+| 232 | Angebot | zurückziehen |
+| 30 | Vorlage | Marktpreis fragen |
+| 387, 406, 431, 485, 249, 134, 117, 82 | | Zeitkarten und Verteilung. Nicht beantwortet |
+
+| Vom Server | Werte | Bedeutung |
+|---|---|---|
+| 590 | uid | Fenster beim Auktionator öffnen |
+| 234 | {total, from, auction_list, qob} | Liste. `qob` 88 eigene Angebote, 89 eigene Gebote, ohne: Suche |
+| 456 | Vorlage, Preis | niedrigster Preis je Stück, 0 ohne Angebot |
+| 172 | Angebot | hat sich geändert, der Client fragt neu, wenn er es zeigt |
+
+Eintrag: `id`, `item` (wie in der Tasche), `price` und `bid_price` (Höchstgebot, sonst Startpreis), `buyout` (weglassen, wenn keiner; 0 würde als 0 angezeigt), `deadline` in Millisekunden, `owner_name` (bei anonymen für andere leer), `bidder_name` (leer, wenn niemand; der Client vergleicht ihn mit dem eigenen Namen), `anony`.
+
+Sortierung: gerade Zahl aufsteigend, ungerade absteigend (aus dem Aufbau geschlossen): 0/1 Restzeit, 2/3 Name, 6/7 Stufe, 8/9 Gebot je Stück, 10/11 Sofortkauf je Stück.
+Arten: vier 64-Bit-Zahlen. Der Client nummeriert alle vorkommenden `(Vorlage >> 24) << 8 | klass` der Tabelle `items` aufsteigend ab 1, Bit `Nummer % 64` in Zahl `Nummer / 64`. `auction_list` fasst sie zu den 31 Rubriken zusammen.
+Aus `global_config`: `auction_deposit_min` 10, Pfandsätze 0,01 / 0,02 / 0,04, `auction_sale_max` 50, `auction_tax_rate` 0,05. Pfand je Angebot: aufgerundet `max(Sofortkauf, sonst Startpreis; 10 × Stück) × Satz`. Laut Regeltext des Clients kommt es nur nach einem Verkauf zurück, die Steuer geht vom Erlös ab. `auction_delay_after_bid` („10“) hat keine bekannte Einheit. Die Fehler (270) stehen in `server/AuctionHouse.cs`.
+
 ### Freunde und Ignorierte
 
 Gelesen in `modules/social`, `addons/Social` und `addons/MsgBox`, am Client noch nicht gesehen. pid ist die Kennung des Charakters.
