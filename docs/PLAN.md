@@ -20,7 +20,7 @@ Vorrang hat seit dem 25.12.2026 der Shop, siehe „Shop, Reiten und Datenbank“
 | **1** | ~~A1 Quests mit eigenem Ablauf, Regel~~ erledigt | ~~B1 Gruppen~~ erledigt | ~~C1 Konten und Schutz~~ erledigt, zweite Prüfung offen |
 | **2** | ~~A2 Rest dieser Quests~~ erledigt, ~~A3 Standorte~~ erledigt | ~~B2 Handel~~ erledigt, ~~B3 Post~~ gebaut | ~~C2 Mehrspieler-Feinschliff~~ gebaut, Test mit zwei Clients offen |
 | **3** | ~~A4 Beute~~ gebaut | B4 Gilden: Kern gebaut, Rest (Sonnet) | C3 Kampf ausbauen (Opus) |
-| **4** | ~~A5 Berufe~~ gebaut, Kochfenster offen | B5 Auktionshaus (Sonnet) | C4 Dungeons (Opus), C5 Bosse (Opus) |
+| **4** | ~~A5 Berufe~~ gebaut, Kochfenster offen | B5 Auktionshaus (Sonnet) | ~~C4 Dungeons~~ Kern gebaut, C5 Bosse (Opus) |
 | **5** | ~~A6 Ausrüstung verbessern~~ Kern gebaut, Edelsteine offen | B6 Housing (Opus) | C6 PvP (Opus) |
 | **offen** | T Tests im Spiel (Sonnet), zwischen den Schritten | | |
 
@@ -206,13 +206,14 @@ Am Client bestätigt ist der Tausch. Abbrechen (505), Ablehnen (290), Entsperren
 - Für das Auktionshaus (B4): `Mail.FromServer` schickt Geld und Gegenstände an jeden, auch an Abgemeldete. Innerhalb von `IStorage.Together` aufgerufen, wird es mit dem Rest in einem Schritt gespeichert.
 - Offen: Briefpapiere (75), Post an die Gilde, Sperre im Kampf.
 
-### B4 Gilden: Kern gebaut am 26.12.2026, Rest offen (Sonnet, groß)
+### B4 Gilden: Kern, Stufen, Aufgaben und Bank gebaut am 26.12.2026, Rest offen (Sonnet)
 
 - `nachrichten.js guild`: 78 empfangen, 54 gesendet, 14 Dateien. Der Aufruf heißt dort `__send`.
 - Kern fertig: `Guilds.cs`, `Game.Guilds.cs`, `SelfTest.Guilds.cs`, Nachrichten in `docs/PROTOKOLL.md`. Am Client noch nicht gesehen, das zuerst prüfen.
 - Neues baut darauf auf: `Guilds.Mine(c, Recht)` prüft Gilde und Recht, `Load` liest neu, `SaveGuild` speichert alles, `TellAll` sagt es den Mitgliedern. Ein neuer Wert braucht eine Spalte in `guilds` (neuer Datenbankschritt).
 - Klein und einzeln machbar: umbenennen (333), Leiter absetzen (74), Übergabe mit Frist (155, 191), Lager (443), Post an die Gilde, ein neuer Stufenaufstieg sofort in der Liste.
-- Danach (Sonnet): Fähigkeiten (`guild_ability`, 31), Stufen (`guild_lv`), Aufgaben (`guild_quest`, 14), Bank (Modul `guild_bank`), Protokoll.
+- Stufen, Fähigkeiten, Aufgaben und Bank: gebaut am 26.12.2026 (`Guilds.Growth.cs`, `Guilds.Bank.cs`, `GuildRules.cs`). Neue Wirkung einer Fähigkeit: Nummer in `GuildRules.Works` aufnehmen und dort, wo sie zählt, `Guilds.Has` fragen. Neue Aufgabe: `Guilds.Count` mit ihrer Nummer aufrufen, etwa für Dungeons und Bosse.
+- Offen (Sonnet): Protokoll (vom Client 355 und 289, vom Server 14 und 638), Reparaturkasse der Gilde (484, 708), Aufgaben für Dungeons, Arena und Land.
 - Gildenland, Gildenboss und Gildenkrieg (`guild_land`, `guild_boss`, `guild_cannon`) erst nach C4 und C6.
 
 ### B5 Auktionshaus: gebaut am 26.12.2026
@@ -230,7 +231,7 @@ Umfang: 23 Dateien, rund 20000 Zeilen Listing, 64 Nachrichten zum Client, 43 vom
 3. **Herstellen und Ausbauen:** `home_recipe_templates` (2117), `home_recipe_learn_templates` (1026), 220 und 423, Lager und Stufen (`facility_templates`, `home_templates`), Anbau (414, 86, 99, `seed_templates`).
 4. **Besuch und Vorlagen:** andere Spieler zulassen (495, 552), Baupläne (245, 555), Vorlagen (`home_prefab`), Türen und Licht (156, 493).
 
-Schritt 3 kann nach 1 und 2 an Sonnet gehen. Braucht `World` mit mehreren Ausgaben derselben Karte, das ist dieselbe Vorarbeit wie bei C4. Wer zuerst kommt, baut sie.
+Schritt 3 kann nach 1 und 2 an Sonnet gehen. Mehrere Ausgaben derselben Karte gibt es seit C4: `Instances.Open("house:…", Ankunft, 0, …)` und dann `GoTo` mit `Place.Copy`. Sicht, Kampf, Chat und Handel trennen danach von selbst. Zu ändern sind für Häuser `Belongs` (wer bleiben darf), `scene_type` in `World.LoadScene` (bei Kopien fest 1) und das Wegräumen leerer Kopien.
 
 ## Spur C: Kampf und Technik
 
@@ -263,13 +264,12 @@ Aufbau in `AGENTS.md`, Stand und Lücken in `STAND.md`, Anmeldung in `PROTOKOLL.
 - Der Buff aus „Gravitational Pull“ ist ein gutes Beispiel für Wirkungen aus Skripten.
 - Einfaches Monsterverhalten als Daten in Tabellen, nicht im Code.
 
-### C4 Dungeons (Opus, groß)
+### C4 Dungeons: Kern gebaut am 26.12.2026
 
-- `dungeons` (138), `dungeon_process` (197), `dungeon_matching` (15). In `scene` sind 69 Karten vom Typ 1, 50 vom Typ 6 und 17 vom Typ 5. Welcher Typ Dungeon heißt, ist noch zu klären.
-- Zuerst Instanzen: eine Karte mehrfach, getrennt nach Gruppe. Heute kennt der Server nur Kartennummern, in `World`, `Game.OnMap`, `Fight` und `Travel` muss daraus Karte plus Ausgabe werden. `scene_uid` in Nachricht 772 ist dafür da (Vermutung).
-- Danach Eintritt über `EntranceToDungeonsNew` und Modul `queue`, Rücksetzen, Verlassen, Tod im Dungeon.
-- **Fertig, wenn** zwei Gruppen im selben Dungeon sind und sich nicht sehen.
-- Jede Gruppe bekommt ihre eigene Kopie der Karte.
+- Gebaut: Kopien der Karte je Gruppe (`Instances.cs`), Eingänge, Betreten, Verlassen, Zurücksetzen, Tod, Rückkehr vor den Eingang. Stand und Test in `STAND.md`, Nachrichten in `PROTOKOLL.md`. Am Client noch nicht gesehen.
+- Offen, in dieser Reihenfolge: am Client prüfen, vor allem Ankunftspunkte und Boden; Beute je Schwierigkeit (`Loot` nimmt immer die niedrigste); gewöhnliche Gegner (ihre Plätze stehen nicht im Client); Bosse ohne Platz im Client.
+- Nicht begonnen: Gruppensuche (Modul `queue`, `dungeon_enter` mit `ReplenishPlayer` und `QueueStatusSyncOff`), Begleiter (viertes Feld beim Betreten), Sperrzeiten und gespeicherter Fortschritt für Raids. Stärke und Verhalten der Bosse gehören zu C5.
+- Nicht möglich: 1051, 1053, 1055, 1059, 1060, 1061 und 1071 haben ihren Eingang auf Karte 33, deren Umgebung im Client fehlt.
 
 ### C5 Bosse (Opus für die ersten zwei, danach Sonnet, groß)
 
@@ -397,7 +397,7 @@ keine Datenbankinhalte kopieren.** King will nur das Gute übernehmen und, wo es
 | Bedingungen | `Conditions/`: ein Format für Beute, Dialoge und mehr | Je Stelle eigene Prüfung | **Klein übernehmen:** wenige Arten (Quest läuft, Stufe, Klasse), erst wenn die zweite Stelle sie braucht |
 | Monsterverhalten | `SmartAI`: Zeilen aus Ereignis, Aktion, Ziel und Phase | Alle Gegner gleich (`Fight.Act`) | **Moderner** (C3, C5): wenige Ereignisse (Kampfbeginn, Leben unter x %, alle x Sekunden) und Aktionen (Fähigkeit, Helfer rufen, Text), lesbares JSON statt nummerierter Parameterspalten. Schwere Bosse dürfen C# sein |
 | Standorte | Spawnpunkte mit Wiederkehrzeit, Gruppen und Zufallsauswahl | Geraten, feste Zeit | **Übernehmen** (A3): Wiederkehrzeit je Punkt. Gruppen und Zufall erst für seltene Gegner |
-| Instanzen | Karte plus Kopienummer (`MapManager::CreateMap`), Fortschritt getrennt davon (`InstanceLockMgr`) | Nur Kartennummern | **Übernehmen** (C4): erst Karte plus Kopie, leere Kopien wegräumen. Sperrzeiten und gespeicherten Fortschritt erst für Raids |
+| Instanzen | Karte plus Kopienummer (`MapManager::CreateMap`), Fortschritt getrennt davon (`InstanceLockMgr`) | Karte plus Kopie, leere werden weggeräumt | **Übernommen** (C4). Sperrzeiten und gespeicherten Fortschritt erst für Raids |
 | Rechte | `Accounts/RBAC`: Rollen, einzelne Rechte, verbieten und erlauben, je Realm | Verwalter oder nicht | **Weglassen**, stattdessen Ränge (siehe oben). RBAC lohnt erst mit einem größeren Team |
 | Grenzen je Nachricht | `WorldSession::DosProtection`: Höchstzahl je Nachricht und Sekunde, dann protokollieren, trennen oder sperren | Grenzen für Datenmenge, Chat und Fähigkeiten, teure Nachrichten werden gebremst (`IsHeavy` in `Game.cs`) | **Schon da:** neue teure Nachrichten (Post, Auktion) dort eintragen |
 
@@ -475,7 +475,7 @@ Stand: **geht**, **teilweise**, **fehlt**, **offen** (nicht geprüft, ob der Cli
 | Mounts | Reiten und Bewegung der Tiere bestätigt, Fliegen am Client offen | | | S2 |
 | Frisuren | in Arbeit | | | eigene Aufgabe |
 | Post | gebaut, am Client offen | | | B3 |
-| Auktion, Gilden, Housing, Dungeons, Duell, Arena, Berufe | Auktion und Berufe gebaut, Rest fehlt | groß | | B4, B5, B6, C4, C6, A5 |
+| Auktion, Gilden, Housing, Dungeons, Duell, Arena, Berufe | Auktion und Berufe gebaut, Dungeons im Kern gebaut, Rest fehlt | groß | | B4, B5, B6, C4, C6, A5 |
 
 ### Empfohlene ersten fünf
 

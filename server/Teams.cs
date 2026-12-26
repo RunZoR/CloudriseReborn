@@ -77,6 +77,8 @@ sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Ac
 
     public long IdOf(long pid) { lock (_lock) return _of.GetValueOrDefault(pid)?.Id ?? 0; }
 
+    public bool Leads(long pid) { lock (_lock) return _of.GetValueOrDefault(pid)?.Leader == pid; }
+
     /// <summary>The members who are in the world, for the chat.</summary>
     public List<Connection> Mates(long pid) { lock (_lock) return [.. (_of.GetValueOrDefault(pid)?.Members ?? []).Select(m => m.Conn).OfType<Connection>().Where(c => c.InWorld)]; }
 
@@ -88,7 +90,7 @@ sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Ac
             foreach (long pid in by)
             {
                 if (_of.GetValueOrDefault(pid) is not { } t || t.Find(pid)?.Conn is not { InWorld: true } c) { result[pid] = 1; continue; }
-                var near = t.Members.Where(m => m.Conn is { InWorld: true } o && o.Place.Map == c.Place.Map
+                var near = t.Members.Where(m => m.Conn is { InWorld: true } o && o.Place.Scene == c.Place.Scene
                     && Math.Pow(o.Place.X - c.Place.X, 2) + Math.Pow(o.Place.Y - c.Place.Y, 2) <= ShareRange * ShareRange).ToList();
                 double part = (1 + ShareBonus * (near.Count - 1)) / near.Count;
                 foreach (var m in near) result[m.Pid] = Math.Max(part, result.GetValueOrDefault(m.Pid));
@@ -261,7 +263,7 @@ sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Ac
             if (wish is not null)
             {
                 // Only what the client itself reads. Without the numbers its scripts would stop with an error.
-                mark = new LuaTable().Set("szType", wish["szType"] is "pos" ? "pos" : "actor").Set("bIsPlayer", wish["bIsPlayer"] is true).Set("qwMapUID", wish["qwMapUID"] is long map ? map : c.Place.Map);
+                mark = new LuaTable().Set("szType", wish["szType"] is "pos" ? "pos" : "actor").Set("bIsPlayer", wish["bIsPlayer"] is true).Set("qwMapUID", wish["qwMapUID"] is long map ? map : c.Place.Scene);
                 foreach (var key in (string[])["qwTargetUID", "fX", "fY", "fZ", "fYaw", "dwMapTID", "dwSubMap"])
                     if (wish[key] is long || wish[key] is double d && double.IsFinite(d)) mark.Set(key, wish[key]);
                 if (mark["szType"] is "actor" && mark["qwTargetUID"] is not long) return;
@@ -278,7 +280,7 @@ sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Ac
     public void Where(Connection c, long pid)
     {
         lock (_lock)
-            if (_of.GetValueOrDefault(PidOf(c))?.Find(pid)?.Conn is { InWorld: true } o && o.Place.Map == c.Place.Map)
+            if (_of.GetValueOrDefault(PidOf(c))?.Find(pid)?.Conn is { InWorld: true } o && o.Place.Scene == c.Place.Scene)
                 Tell(c, Position, pid, o.Place.X, o.Place.Y, o.Place.Z, o.Place.Face);
     }
 
@@ -373,7 +375,7 @@ sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Ac
             now.AddRange([("name", card[1]), ("lv", card[2]), ("voc", card[3]), ("portrait", card[4]), ("pve_lv", card[5]), ("pvp_lv", card[6]), ("group_id", card[9]),
                 ("skill_mastery", 0L), ("guild_id", 0L), ("dead", life <= 0 ? 1L : 0L), ("hp", Math.Ceiling(life * most)), ("hp_max", most),
                 ("mp", (long)(c.Resources?.Qi ?? Resources.MaxQi)), ("mp_max", (long)Resources.MaxQi)]);
-            if ((m.About["scene"] as LuaTable)?.Array[1] is not long map || map != c.Place.Map) now.Add(("scene", new LuaTable((long)c.Place.Map, (long)c.Place.Map, 1L)));
+            if ((m.About["scene"] as LuaTable)?.Array[0] is not long scene || scene != c.Place.Scene) now.Add(("scene", new LuaTable((long)c.Place.Scene, (long)c.Place.Map, (long)(c.Place.Copy?.Difficulty ?? 1))));
             pos = new(c.Place.X, c.Place.Y, c.Place.Z, c.Place.Face);
         }
         var news = new LuaTable().Set("pid", m.Pid);
@@ -389,6 +391,6 @@ sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Ac
         // Whoever is on the same map sees health and qi by itself.
         bool visible = news.Hash.TrueForAll(kv => kv.Key is "pid" or "hp" or "hp_max" or "mp" or "dead");
         foreach (var o in t.Members)
-            if (o != m && !(visible && o.Conn is not null && o.Conn.Place.Map == m.Conn?.Place.Map)) Tell(o.Conn, Sync, t.Id, "mem", news);
+            if (o != m && !(visible && o.Conn is not null && o.Conn.Place.Scene == m.Conn?.Place.Scene)) Tell(o.Conn, Sync, t.Id, "mem", news);
     }
 }

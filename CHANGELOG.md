@@ -4,6 +4,18 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Guild levels and abilities.** Guilds gain experience and guild tokens, and buy abilities with them.
+  Levels, prices and tasks come from the game's own tables. Working: more members (up to 200 with all of them), more bank pages, more experience from enemies, free letters between members, more from gathering, a shorter wait for reviving on the spot and cheaper repairs. Abilities without an effect on this server cannot be bought. Members can recommend weekly abilities.
+  `guild` in `server.json` sets how fast guilds grow. Database version 13, backed up before the update. The game data is read once more on the next start. Administrators try it with `!guild exp` and `!guild tokens`. Read from the client's scripts, tested with the self-test only.
+- New: **Guild tasks.** Signing in, finished quests and new members bring the guild experience and tokens every week.
+  A new week begins on Thursday at 6:00. Tasks for dungeons, arenas and the like do not count yet. Tested with the self-test only.
+- New: **Guild bank.** Members share items in a chest, and the leader decides which rank may store and take them.
+  60 slots a page, further pages come with guild abilities. The chest stands near the merchants. Bound items cannot go in, and a guild can only be disbanded when its bank is empty. Tested with several test players at once, not yet in the game.
+- New: **Dungeons.** Enter 22 dungeons through their portals in the world; every group gets a dungeon of its own.
+  Talk to the portal, choose a difficulty and enter, alone or with a group as the game asks for. A portal inside leads on once the boss next to it is defeated.
+  `!leave`, the portal at the beginning, travel points and the window after a defeat lead out. Logging out, a lost connection or a restart put you in front of the entrance.
+  The leader resets a dungeon that everybody has left. Whoever leaves the group is brought out after a minute, an empty dungeon stays for 10 minutes (`dungeons` in `server.json`).
+  Administrators have `!dungeon`. Bosses still fight like ordinary enemies, and arrival points are our own choice. The game data is read once more on the next start. Tested with the self-test only.
 - New: **Strengthen and enchant equipment.** Use materials and silver to make weapons and armour stronger, or put an enchantment on them.
   Prices, materials, limits and bonuses are the ones the game shows. Upgraded pieces are bound and keep everything in letters, auctions and trades. The chance to succeed (100 %) and the binding can be changed under `gear` in `server.json`.
   Administrators try it with `!kit`. Database version 12 (three new columns for items), backed up before the update. The game data is read once more on the next start. Read from the client's scripts, tested with the self-test only. Gems, refining and appraising are still missing.

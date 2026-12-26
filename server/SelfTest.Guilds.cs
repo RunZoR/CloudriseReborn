@@ -527,6 +527,24 @@ static partial class SelfTest
             await Do(l, 176, 1, 1, uid, 6, 2, -1, null);
             Expect(await Saved($"SELECT count(*) FROM guild_bank_items WHERE guild_id = {id}", 0), "Gilden: alles wieder herausgenommen");
 
+            // What abilities do, and a finished quest counts
+            await Do(l, 115, 0, "!guild exp 2000000");
+            await Do(l, 115, 0, "!guild tokens 5000");
+            await Travel(l, $"!npc {Shops.On(3).First(s => s.Shop == Shops.Post).Npc.Tid}");
+            await Saved($"SELECT count(*) FROM guilds WHERE id = {id} AND level > 6", 1);
+            long Silver() => Ask(dir, $"SELECT money FROM characters WHERE id = {pidL}");
+            long rich = Silver();
+            await Do(l, 296, "Sparer", "Mit Porto", "Text", 0, 0, new LuaTable(), 1);
+            Expect(await Saved($"SELECT money FROM characters WHERE id = {pidL}", rich - 30), "Gilden: ein Brief kostet Porto");
+            await Do(l, 351, 11);
+            await Do(l, 296, "Sparer", "Ohne Porto", "Text", 0, 0, new LuaTable(), 1);
+            Expect(await Saved($"SELECT count(*) FROM letters WHERE recipient_id = {pidM}", 2) && Silver() == rich - 30, "Gilden: Briefe an Mitglieder sind mit der Fähigkeit frei");
+            await Travel(l, "!npc 5595");
+            await Do(l, 307, 2932, 105595);
+            await Travel(l, "!npc 5597");
+            await Do(l, 172, 2933, 0, 105597);
+            Expect(await Saved($"SELECT count > 0 FROM guild_tasks WHERE guild_id = {id} AND task_id = 3", 1) && await Saved($"SELECT week_points > 0 FROM guild_members WHERE character_id = {pidL}", 1), "Gilden: abgeschlossene Quests zählen als Aufgabe");
+
             // Nonsense
             foreach (int msg in new[] { 351, 383, 107, 33, 12, 148, 398, 176 })
                 foreach (var value in new object?[] { null, "x", 1.5, new LuaTable(id), long.MinValue, long.MaxValue, true })

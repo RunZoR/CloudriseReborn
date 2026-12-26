@@ -38,6 +38,11 @@ Never delete `players.db-wal` or `players.db-shm` while they are there. They bel
 | `guilds` | `name`, `hobby` (1 PvE, 2 PvP, 4 both, added up), `recruitment` (text in the list of guilds), `notice`, `founded_at` (UTC). Changes made here count at once, players in the game see them after signing in again |
 | `guild_ranks` | The ten ranks of a guild: `rank` 1 is the leader, `name`, `position` 1 (highest) to 10, `usable`, and one column for each right, 0 or 1. The last three rights have no effect yet |
 | `guild_members` | `guild_id`, `character_id`, `rank`, `memo`, `joined_at` (UTC). A character can only be in one guild. Without a member of rank 1 the highest one leads, a guild without members is removed at the next start. The view `guild_members_by_name` shows names, it is only for reading |
+| `guilds`, growth | `level`, `exp` (towards the next level), `tokens`, `day` and `day_exp` (what this day has brought), `week`, `activity`, `activity_kind` and `next_activity_kind` (1 PvE, 2 PvP, 0 as it is). In `guild_members`: `week_points` and `seen_day` |
+| `guild_abilities` | Bought abilities: `ability_id`, `bought_at`, `ends_at` (UTC, empty: for good). `guild_ability_votes`: which member recommends which |
+| `guild_tasks` | How often each task was done this week |
+| `guild_bank_rights` | `rank`, `page`, `may_store`, `may_take`. The leader may do everything |
+| `guild_bank_items` | Items in the bank: `page`, `slot` 1 to 60, the rest as in `character_items`. Only change them while the server is off |
 | `guild_applications` | Open applications: `guild_id`, `character_id`, `applied_at` (UTC). They end after 30 days |
 | `auctions` | Offers in the auction house: `seller_id`, `seller_name`, `item_id`, `count`, `uid` and values as in `character_items`, `start_price`, `buyout_price` (0 for none), `deposit` paid, `bidder_id` (0 while nobody has bid), `bidder_name`, `bid` (the money of the highest bidder, held here), `anonymous`, `created_at` and `ends_at` (UTC). Setting `ends_at` into the past settles the offer within seconds |
 | `character_items` | Bag, bank and equipment. `place`: 2 bag, 3 bank, 4 bag extensions, 5 bank extensions, 6 quest items, 7 currency, 8 items of a map, 9 to 14 the equipment sets 1 to 6. `strength_level` how often it was strengthened, `wear` lost durability (100000 is worn out), `enchant_item` the item it was enchanted with (0 for none) |
@@ -104,6 +109,11 @@ Es geht auch bei laufendem Server, mit zwei Regeln:
 | `guilds` | Gilden: `name`, `hobby` Spielweise (1 PvE, 2 PvP, 4 beides, addiert), `recruitment` Text in der Gildenliste, `notice` Ankündigung, `founded_at` Zeit in UTC. Änderungen hier gelten sofort, wer gerade spielt, sieht sie nach neuem Anmelden |
 | `guild_ranks` | Die zehn Ränge einer Gilde: `rank` 1 ist der Leiter, `name`, `position` 1 (oben) bis 10, `usable` benutzbar und eine Spalte je Recht, 0 oder 1. Die letzten drei Rechte wirken noch nicht |
 | `guild_members` | `guild_id`, `character_id`, `rank`, `memo` Notiz, `joined_at` Zeit in UTC. Ein Charakter ist nur in einer Gilde. Fehlt der Rang 1, leitet das höchste Mitglied. Eine Gilde ohne Mitglieder verschwindet beim nächsten Start. Die Ansicht `guild_members_by_name` zeigt Namen und ist nur zum Lesen da |
+| `guilds`, Wachstum | `level` Stufe, `exp` Erfahrung zur nächsten Stufe, `tokens` Gildenmarken, `day` und `day_exp` (was dieser Tag gebracht hat), `week` Woche, `activity` Aktivität, `activity_kind` und `next_activity_kind` (1 PvE, 2 PvP, 0 wie bisher). In `guild_members`: `week_points` und `seen_day` |
+| `guild_abilities` | Gekaufte Fähigkeiten: `ability_id`, `bought_at`, `ends_at` (UTC, leer: für immer). `guild_ability_votes`: welches Mitglied welche empfiehlt |
+| `guild_tasks` | Wie oft jede Aufgabe diese Woche erledigt wurde |
+| `guild_bank_rights` | `rank`, `page` Seite, `may_store` einlegen, `may_take` herausnehmen. Der Leiter darf alles |
+| `guild_bank_items` | Gegenstände im Lager: `page`, `slot` 1 bis 60, der Rest wie in `character_items`. Nur bei ausgeschaltetem Server ändern |
 | `guild_applications` | Offene Bewerbungen: `guild_id`, `character_id`, `applied_at` Zeit in UTC. Sie enden nach 30 Tagen |
 | `character_items` | Tasche, Bank und Ausrüstung. `place`: 2 Tasche, 3 Bank, 4 Taschenerweiterungen, 5 Bankerweiterungen, 6 Questgegenstände, 7 Währungen, 8 Gegenstände einer Karte, 9 bis 14 die Ausrüstungssets 1 bis 6. `strength_level` wie oft verstärkt, `wear` verlorene Haltbarkeit (100000 ist ganz abgenutzt), `enchant_item` der Gegenstand der Verzauberung (0: keine) |
 | `character_waiting_items` | Gegenstände, für die kein Platz war. Sie kommen, sobald welcher frei ist |

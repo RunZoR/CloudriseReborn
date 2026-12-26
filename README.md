@@ -30,7 +30,7 @@ Not there yet:
 
 - Flying does not work yet
 - Slow fall, and walking on after the video at the cliff in the first quest, were just fixed and nobody has tried them yet
-- Learning skills, guilds and housing are missing
+- Learning skills, guild land and housing are missing
 - LAN and internet games have never been tried between two PCs
 
 Many more things are built but only checked by the automated test. Details are in [docs/STAND.md](docs/STAND.md) (German).

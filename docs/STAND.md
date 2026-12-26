@@ -52,6 +52,15 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
+- Gildenstufen, Fähigkeiten, Aufgaben und Gildenbank (`Guilds.Growth.cs`, `Guilds.Bank.cs`, `GuildRules.cs`, Daten in `guilds.json`, Datenbankversion 13, Nachrichten in `docs/PROTOKOLL.md`): Erfahrung bis zur Tagesgrenze, Gildenmarken, Fähigkeiten auf Dauer oder für eine Woche (höchstens vier im Voraus), Empfehlungen, Aufgaben mit Aktivität und Belohnungen, Lager mit 60 Plätzen je Seite und Rechten je Rang und Seite.
+  Tasche und Lager werden in einem Schritt gespeichert. Geprüft mit mehreren Spielern zugleich: zwei nehmen denselben Stapel, einer bekommt ihn. Umbau an einer Kopie der echten Datenbank geprüft (Version 5 auf 13).
+  Es wirken: Seiten (2, 7, 10, 13, 15), Mitglieder (4, 9, 12, 14, 16), Erfahrung für Gegner (1, 6), Briefe ohne Porto (11), Sammeln (101), kürzere Wartezeit am Ort (105), billigere Reparatur (113). Der Rest (3, 5, 8, 17–20, 102–104, 106–108, 111, 118) lässt sich nicht kaufen. Es zählen die Aufgaben 1 (Anmelden), 3 (Quest), 13 und 14 (Quests und Stufen neuer Mitglieder).
+  **Am Client ist noch nichts davon gesehen.** Zum Testen in einer Gilde: `!guild exp 100000`, `!guild tokens 1000`, im Gildenfenster Fähigkeiten kaufen, dann `!npc 7753` und die Truhe „盟会仓库“ anklicken. Zuerst prüfen: steht die Truhe da und öffnet sie das Lager, lassen sich Sachen hinein- und herausziehen, teilen und stapeln, sieht der zweite Client es sofort, stimmen Stufe, Marken und Tageserfahrung, lässt sich eine Fähigkeit kaufen,
+  stehen die Aufgaben mit Zählern da, lassen sich die Rechte je Seite einstellen, zeigt das Reparieren mit Fähigkeit 113 noch den vollen Preis (abgezogen werden 10 % weniger). Fehler in `gujianol.log` mit „guild“ notieren.
+- Dungeons, Kern von C4 (`Instances.cs`, `Dungeons.cs`, `Game.Dungeons.cs`, Daten in `dungeons.json`, Nachrichten in `docs/PROTOKOLL.md`): 31 Dungeons, 22 davon mit Eingang in der offenen Welt, 96 Bosse. Jede Gruppe (oder ein Spieler allein) bekommt ihre eigene Kopie der Karte mit eigenen Gegnern.
+  Eingänge, Stufen, Gruppengrößen, Schwierigkeiten und die Plätze der Bosse stehen im Client. Gespeichert wird immer der Platz vor dem Eingang: Abmelden, Verbindungsabbruch, Gruppenwechsel und Neustart setzen niemanden fest. Geprüft mit zwei Gruppen gleichzeitig.
+  **Am Client ist noch nichts davon gesehen.** Zum Testen: `!level 40`, `!dungeon 1028` (führt zum Eingang auf Karte 2), Portal ansprechen, erste Schwierigkeit, betreten. Oder `!dungeon 1028 1` direkt hinein. Zuerst prüfen: steht das Portal, öffnet und schließt sich das Fenster, lädt die Karte, steht man auf dem Boden, stehen die Bosse,
+  führt das Portal nach dem Boss weiter, geht `!leave`, erscheint nach dem Tod der dritte Knopf „Leave the dungeon“, geht das Zurücksetzen. Mit zwei Clients ohne Gruppe: im selben Dungeon sieht man sich nicht. Fehler in `gujianol.log` mit „dungeon“ oder „scene“ notieren.
 - Ausrüstung aufwerten und reparieren (A6, `Forge.cs`, `Game.Forge.cs`, Datenbankversion 12, Nachrichten in `docs/PROTOKOLL.md`): Verstärken mit Silber und Material, Verzaubern, Abnutzung bei einer Niederlage gegen Gegner, Reparieren beim Händler. Preise, Material, höchste Stufe, Zuwachs und Reparaturpreis kommen aus dem Client.
   Bezahlen und Ergebnis werden in einem Schritt gespeichert. Stufe, Verzauberung und Abnutzung bleiben bei Handel, Post, Auktionshaus und Rückkauf am Stück. 18797 von 28786 Teilen lassen sich verstärken, 2134 Waffen und Rüstungen haben im Client nicht für jede Stufe einen Preis und enden dort.
   **Am Client ist noch nichts davon gesehen.** Zum Testen: `!level 73`, `!kit` (Waffe, Material, Silber, Verzauberung), dann im Fenster zum Verstärken und durch Benutzen der Verzauberung; `!wear 50`, danach bei einem Händler reparieren. Zuerst prüfen: wartet das Fenster nach dem Balken nicht ewig, steigen Stufe und grüner Zuwachs am Gegenstand, steht die Verzauberung im Hinweisfenster, stimmt der angezeigte Reparaturpreis mit dem abgezogenen, ändert sich das Symbol für die Haltbarkeit.
@@ -73,7 +82,7 @@
   stehen Name, Stufe, Karte und „abgemeldet seit“ richtig in der Liste, kommt die Chatzeile beim An- und Abmelden. Eine neue Stufe kommt sofort an.
 - Fensterknöpfe über 467 (`Game.Windows.cs`): Der Server kennt eine eigene Liste von Skript und Funktion, bisher zwei. Alles andere steht als „Window button … is not answered yet“ in `server.log`. Ein neuer Knopf ist eine Zeile in `Buttons` und eine Methode, die ihre Werte prüft.
 - Wiederbelebung mit Auswahl: Nach dem Tod oder „Festgesteckt“ öffnet der Server das Fenster des Clients (714, `RevivePanel`) mit „Revive here“ und „Return to the travel point“. Wer nicht wählt, steht nach 60 Sekunden am Reisepunkt auf, auch wenn das Fenster nicht erscheint. **Am Client offen:** erscheint das Fenster, geht es wieder zu, steht die Figur am Ort richtig auf und lässt sich danach steuern, zählt der gesperrte Knopf herunter.
-  Aus bleiben: gegen Geld, durch andere Spieler, Lager, Gefängnis, Zuschauen, Szene verlassen. Preise und Regeln dafür sind nicht bekannt.
+  Aus bleiben: gegen Geld, durch andere Spieler, Lager, Gefängnis, Zuschauen. Preise und Regeln dafür sind nicht bekannt.
 - Gesten (`Gestures.cs`, `Fight.Gestures.cs`, Daten in `gestures.json`): 29 Gesten unter Skills > Emotion, dazu Schere, Stein, Papier mit einem anderen Spieler. **Am Client offen:** sind die Symbole hell, spielt die Bewegung, sieht sie ein zweiter Client, endet Hinsetzen beim Laufen, erscheint die Einladung, öffnen und schließen sich die Fenster. Der Satz im Chat („… lacht“) und die Kurzbefehle wie `/smile` fehlen.
   Aus bleiben: Grüße der Klassen und alles, was man freischalten muss (Quelle unbekannt), Umarmen und Tragen (Skripte fehlen im Client), Fingerherz (der Serverteil `EmotionChooseResponseBixin` fehlt) und das Kniekissen (braucht ein Paar-System).
 - Schnellleiste (`Game.Preferences.cs`, `PlayerPreferences.cs`): Fähigkeiten mit der Maus auf die Leiste ziehen, Plätze leeren und die Leiste für Gegenstände. Beim Test am 26.12.2026 löste das automatische Ziehen im Spiel keine Nachricht aus, also von Hand prüfen.
@@ -165,10 +174,15 @@
 
 ## Geraten
 
+- Dungeons, eigene Regeln (`dungeons` in `server.json`): Eine leere Kopie bleibt 10 Minuten, wer nicht mehr zur Gruppe gehört, wird nach 60 Sekunden hinausgebracht, höchstens 200 Kopien. Wer allein beginnt und dann eine Gruppe gründet, nimmt seine Kopie mit. Besiegte Gegner bleiben weg, bis zurückgesetzt wird.
+  Ankunft etwa 15 m vor dem ersten Boss und die Portale von Boss zu Boss sind unsere, im Client steht dazu nichts. Bei Karten mit verschlüsseltem oder fehlendem Wegenetz (1009, 1021, 1033, 1034, 1040, 1050, 1056, 1057, dazu einzelne Bosse in 1022, 1041, 1042, 1048) sind es 4 m neben dem Boss auf seiner Höhe, dort kann man in einer Wand stehen.
+  Eine Stufe aus `dungeons` lesen wir wie die Stufe des Spielers (49 ist angezeigt 13).
 - Aufwerten, eigene Regeln (`gear` in `server.json`): Verstärken gelingt immer; schlägt es bei kleinerer Chance fehl, sind Silber und Material weg und das Stück bleibt gleich. Eine Niederlage gegen einen Gegner kostet 5 % Haltbarkeit, „Festgesteckt“ nichts. Bei 0 gibt ein Stück keine Werte mehr. In den Skripten haben wir keine Regel dafür gefunden, nur die Anzeige.
   Dass Verstärken bindet, sagt der Text des Clients. Beim Verzaubern gilt dasselbe. „Alles reparieren“ nimmt die Teile aller Sets, wie der angezeigte Preis.
 - Gilden, eigene Regeln: Einladungen gelten 60 Sekunden, nach einem Nein darf dieselbe Gilde erst danach wieder fragen, höchstens 5 offene je Spieler. Höchstens 5 Bewerbungen je Spieler und 50 je Gilde, 30 Tage lang. Die Leitung wechselt sofort, und der alte Leiter bekommt den Rang des neuen.
   Eine kleine Gilde löst sich nicht von selbst auf. Die ersten fünf Ränge (Leader, Deputy, Officer, Member, Recruit) und ihre Rechte sind unsere. Beitreten ab angezeigter Stufe 10 ist aus dem Fehlertext „初窥10层“ geschlossen. Standorte der Gildenverwalter wie bei den Händlern.
+  Wachstum: Welche Quests zählen, steht im Client nicht, bei uns jede abgeschlossene. Neu ist ein Mitglied eine Woche lang. Was über das Ziel einer Aufgabe hinausgeht, zählt noch zur Aktivität, sie endet bei 1000. Erfahrung über der Tagesgrenze (5000) ist verloren. Der Tag beginnt um 6 Uhr, die Woche donnerstags um 6 Uhr, nach der Uhr des Servers.
+  Gildenbank: Stellvertreter und Offiziere legen anfangs auf Seite 1 ein und nehmen heraus, Mitglieder und Rekruten legen nur ein. Standort und Kartensymbol der Truhe (NPC 7753) sind geraten. Beim Tausch zweier Plätze braucht man die Rechte beider Seiten. Mit vollem Lager lässt sich eine Gilde nicht auflösen.
 - Auktionshaus, eigene Regeln: ein Gebot braucht mindestens 1 Silber mehr als das letzte; wer Höchstbietender ist, kann nur noch sofort kaufen; ein Gebot in den letzten 10 Minuten verlängert auf 10 Minuten; die Post des Hauses wartet 365 Tage, danach verfällt sie. Das Pfand bleibt beim Zurückziehen und beim Ablauf weg (so der Regeltext des Clients).
   Angenommen: die Güte in der Suche ist genau die gewählte, die Sortierung ist gerade aufsteigend, der Auktionator sind die NPCs mit dem Titel „龙星商会“, sein Kartensymbol ist Typ 4.
 - Post: Standorte der Boten (wie bei den Händlern), höchstens 100 Briefe von Spielern im Kasten, 30 Tage Frist, danach geht der Inhalt einmal zurück und verfällt nach weiteren 30 Tagen. Nur ganze Stapel aus der Tasche. Die 30 Briefe am Tag zählen je Konto und beginnen mit einem Neustart des Servers neu.
@@ -229,7 +243,8 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 
 ## Bekannte Fehler und Lücken
 
-- Gilden: Stufen, Fähigkeiten, Aufgaben, Gildenbank, Protokoll, Umbenennen, Lager (camp), Absetzen des Leiters, Gildenland, Boss und Krieg fehlen. Der Server beantwortet diese Nachrichten nicht.
+- Dungeons: Verhalten und Stärke der Bosse (C5), gewöhnliche Gegner, Beute je Schwierigkeit, Gruppensuche, Begleiter und Sperrzeiten fehlen. Bosse ohne Platz im Client fehlen. Kein Eingang bekannt: 1007, 1008, 1013, 1014, 1016, 1017, 1026, 1029, 1064 (nur `!dungeon N D`).
+- Gilden: ein Teil der Fähigkeiten und Aufgaben (oben), Protokoll, Reparaturkasse, Umbenennen, Lager (camp), Absetzen des Leiters, Gildenland, Boss und Krieg fehlen. Der Server beantwortet diese Nachrichten nicht.
 - Auktionshaus: keine Zeitkarten. Briefe des Hauses sind englisch. Die Suche geht alle Angebote durch und ist für sehr viele Angebote nicht gebaut.
 - Freunde: Notizen (553), Gruppen (463, 280, 480, 25), Stimmung (458), Vorschläge (531), Freundschaftspunkte, der eigene Chat unter Freunden (169) sowie Meister und Schüler fehlen. Der Server beantwortet diese Nachrichten nicht.
 - Nach dem Video an der Mauer in der ersten Quest war die Steuerung blockiert. Eine Korrektur ist eingebaut, am Client noch offen.
@@ -256,7 +271,7 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 - Gruppen: Die Beuteverteilung lässt sich einstellen, wirkt aber noch nicht (jeder Fund geht an ein zufälliges Mitglied, das ihn benutzen kann).
 - Beute: Die Grenze „nur einmal besitzen“ (`max_own`) prüft der Server nicht. Sprachchat, Zusatznachrichten der Addons (473) und Gruppensuche fehlen.
 - Ausrüstung über Stufe 315 hat keine Werte, die Tabellen des Clients enden dort. Fassungen und Edelsteine, Verfeinern, Bestimmen und besondere Werte fehlen.
-- Heiltränke wirken nur im Kampf. Kontobank und Gildenbank fehlen.
+- Heiltränke wirken nur im Kampf. Kontobank fehlt.
 - „Quit Game“ schickt 392 und beendet das Spiel nach etwa 5 Sekunden von selbst. Das ist kein Serverfehler.
 
 ## Release-Vorarbeit
@@ -282,7 +297,7 @@ Die Aufgaben mit Fundstellen, Reihenfolge und Aufteilung stehen in `docs/PLAN.md
 3. Kampf ausbauen: eigene Angriffe je Gegner, Fähigkeiten lernen
 4. Ruf und seine Läden, Edelsteine (Rest von A6)
 5. Quests ohne NPC-Standort und ohne prüfbares Ziel, siehe `docs/QUESTS.md`
-6. Übrige Systeme: Gruppen, Gilden, Handel, Berufe, PvP, Dungeons, Housing. Umfang siehe `docs/PLAN.md`.
+6. Übrige Systeme: Gruppen, Gilden, Handel, Berufe, PvP, Bosse, Housing. Umfang siehe `docs/PLAN.md`.
 
 ## Was der Client nicht enthält
 

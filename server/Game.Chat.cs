@@ -32,7 +32,8 @@ sealed partial class Game
             to = channel switch
             {
                 0 => [.. Viewers(Pid(c.Selected!))],
-                4 => [.. _online.Values.Where(o => o.Place.Map == c.Place.Map)],
+                3 when c.Place.Copy is not null => [.. _online.Values.Where(o => o.Place.Scene == c.Place.Scene)],
+                4 => [.. _online.Values.Where(o => o.Place.Scene == c.Place.Scene)],
                 5 => [.. _online.Values],
                 1 when target is long pid && _online.TryGetValue(pid, out var o) => o == c ? [c] : [c, o],
                 2 or 6 => mates,

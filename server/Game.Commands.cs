@@ -1,7 +1,7 @@
 namespace CloudriseReborn;
 
 /// <summary>
-/// Commands typed into the chat line, for administrators only, except !guild. The right is checked here for every single command.
+/// Commands typed into the chat line, for administrators only, except !guild and !leave. The right is checked here for every single command.
 /// A command answers only when nothing else shows what happened. The list in docs/COMMANDS.md belongs to <see cref="Help"/>.
 /// </summary>
 sealed partial class Game
@@ -11,6 +11,7 @@ sealed partial class Game
     [
         ("help", "!help (command): lists the commands"),
         ("guild", "!guild disband NAME: end your own guild for good. Every player may use this one"),
+        ("leave", "!leave: leave the dungeon. Every player may use this one"),
         ("who", "!who: players online"),
         ("where", "!where (player): map and position"),
         ("level", "!level N (player): set the level, 1 to 73"),
@@ -27,6 +28,7 @@ sealed partial class Game
         ("map", "!map N: travel to a map"),
         ("start", "!start: travel to the starting point"),
         ("npc", "!npc ID: travel to an NPC"),
+        ("dungeon", "!dungeon (ID) (difficulty): list the dungeons, travel to an entrance, or enter at once"),
         ("announce", "!announce text: message to everybody"),
         ("kick", "!kick player: disconnect a player"),
         ("ban", "!ban player or account: lock the account and disconnect"),
@@ -45,7 +47,7 @@ sealed partial class Game
 
     async Task Command(Connection c, string line, CancellationToken stop)
     {
-        if (await GuildCommand(c, line, stop)) return;
+        if (await GuildCommand(c, line, stop) || await LeaveCommand(c, line, stop)) return;
         if (!MayCommand(c)) { c.Log("Command refused, the account is not an administrator"); return; }
         if (!c.InWorld || c.Selected is null || line.Length > 500) return;
         var w = line[1..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -207,7 +209,7 @@ sealed partial class Game
                 if (await Target(c, From(1), stop) is not { } t) break;
                 if (t == c) { await Say("That is you"); break; }
                 if (!t.InWorld) { await Say($"{NameOf(t)} is not on a map right now"); break; }
-                await With(c, stop, () => GoTo(c, t.Place, stop));
+                await With(c, stop, () => { c.Guest = t.Place.Copy; return GoTo(c, t.Place, stop); });
                 break;
             }
             case "summon":
@@ -217,6 +219,7 @@ sealed partial class Game
                 await OnTarget(c, From(1), stop, async t =>
                 {
                     if (t == c) { await Say("That is you"); return; }
+                    t.Guest = here.Copy;
                     await GoTo(t, here, stop);
                     await Say($"{NameOf(t)} is on the way");
                 });
@@ -225,6 +228,17 @@ sealed partial class Game
             case "map" or "karte" or "start" or "npc":
                 if (Travel.Command(line, c.Place.Map, c.Selected?["prop_base_vocation"] is long way ? (int)way : 0) is { } goal) await With(c, stop, () => GoTo(c, goal, stop));
                 else await Say("Unknown map or NPC, or the map has no travel point");
+                break;
+            case "dungeon":
+                if (w.Length < 2)
+                {
+                    foreach (var some in Dungeons.All.Chunk(4))
+                        await Say(string.Join(", ", some.Select(d => $"{d.Key} (level {d.Value.Modes.Values.Min(m => m.Level) - Levels.First + 1}, difficulty {string.Join("/", d.Value.Modes.Keys)})")));
+                }
+                else if (!Number(1, out int dungeon) || !Dungeons.All.TryGetValue(dungeon, out var wantedDungeon)) await Say("There is no dungeon with this ID. !dungeon lists all");
+                else if (Number(2, out int difficulty)) await With(c, stop, () => EnterDungeon(c, dungeon, difficulty, stop));
+                else if (wantedDungeon.Door is not { } door) await Say("The entrance of this dungeon is not known. Add a difficulty to enter at once");
+                else await With(c, stop, () => GoTo(c, new(door.Map, door.Place[0] + 150, door.Place[1], door.Place[2] + 20, 180), stop));
                 break;
             case "announce":
             {
@@ -250,8 +264,8 @@ sealed partial class Game
             case "enemy" or "gegner":
                 if (Combat.Create(Number(1, out int tid) ? tid : 615, c.Place) is { } enemy)
                 {
-                    var added = _fight.Add(enemy, c.Place.Map);
-                    foreach (var o in OnMap(added.Map)) Present(o, added);
+                    var added = _fight.Add(enemy, c.Place.Map, c.Place.Scene);
+                    foreach (var o in OnScene(added.Scene)) Present(o, added);
                 }
                 else await Say("There is no enemy with this ID");
                 break;

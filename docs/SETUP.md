@@ -80,6 +80,11 @@ come and how many spots of a kind a map has. These are rules of this server. Rec
 Equipment is set under `gear`: the chance when strengthening, how much durability a defeat costs and whether upgraded pieces are bound to the
 character. These are rules of this server. Prices, materials and limits come from the game.
 
+Guilds are set under `guild`: factors for the experience and the tokens they get, and the most experience of a day (the game itself shows 5000).
+
+Dungeons are set under `dungeons`: how long an empty one stays as it is, when somebody who left the group is brought out, how many there can be
+at the same time and whether the smallest group size of the game counts. Set `fullGroups` to `false` to enter every difficulty alone.
+
 What enemies drop is set in `data\loot.json`, made at the first start: the chance and amount for enemies for which the game lists loot, the same
 for all other enemies (healing potions, none below level 5), and your own lists by enemy number. `drops` in `server.json` multiplies every
 chance. Restart the server after a change.

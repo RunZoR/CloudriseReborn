@@ -23,11 +23,11 @@ sealed partial class Game
         _settings = new(dataDir);
         this.accounts = accounts;
         _fight = new(
-            (map, owner, type, frame) => { lock (_world) foreach (var o in Viewers(owner, map)) o.Post(type, frame); },
-            (map, owner, message) =>
+            (scene, owner, type, frame) => { lock (_world) foreach (var o in Viewers(owner, scene)) o.Post(type, frame); },
+            (scene, owner, message) =>
             {
                 var frame = Pickle.Pack(message);
-                lock (_world) foreach (var o in Viewers(owner, map)) o.Post(World.ScriptFrame, frame);
+                lock (_world) foreach (var o in Viewers(owner, scene)) o.Post(World.ScriptFrame, frame);
             },
             (enemy, by) =>
             {
@@ -57,7 +57,7 @@ sealed partial class Game
                     foreach (var (type, frame) in frames) c.Post(type, frame);
                 }
             },
-            map => { lock (_world) return [.. _online.Where(o => map is null || o.Value.Place.Map == map).Select(o => o.Key)]; });
+            scene => { lock (_world) return [.. _online.Where(o => scene is null || o.Value.Place.Scene == scene).Select(o => o.Key)]; });
         _teams = new(
             pid => { lock (_world) return _online.GetValueOrDefault(pid); },
             _fight.LifeOf,
@@ -69,7 +69,7 @@ sealed partial class Game
         _guilds = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep,
             (pid, guild, name) => { var frame = World.Guild(pid, guild, name); lock (_world) foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, frame); });
         foreach (var (map, here) in Quests.Enemies) foreach (var npc in here) _fight.Add(npc, map);
-        _fight.Returned += e => { foreach (var o in OnMap(e.Map)) Present(o, e); };
+        _fight.Returned += e => { foreach (var o in OnScene(e.Scene)) Present(o, e); };
         OldSaves.Import(dataDir, _store);
         _lastPid = Math.Max(1000, _store.LastId());
         foreach (var name in _store.Names()) CountName(name, 1);
@@ -83,7 +83,7 @@ sealed partial class Game
     readonly Guilds _guilds;
     readonly AuctionHouse _auction;
     readonly Cooldowns _cooldowns = new();
-    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop), RunMail(stop), RunGuilds(stop), RunAuction(stop));
+    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop), RunMail(stop), RunGuilds(stop), RunAuction(stop), RunDungeons(stop));
 
     readonly HashSet<Task> _playing = [];
 
@@ -183,7 +183,7 @@ sealed partial class Game
     /// <summary>The connection is gone for good.</summary>
     public void OnClosed(Connection c) { lock (_world) _signedIn.Remove(c); }
 
-    Connection[] OnMap(int map) { lock (_world) return [.. _online.Values.Where(o => o.Place.Map == map)]; }
+    Connection[] OnScene(int scene) { lock (_world) return [.. _online.Values.Where(o => o.Place.Scene == scene)]; }
 
     /// <summary>Also called when the player leaves the world.</summary>
     public void OnDisconnect(Connection c)

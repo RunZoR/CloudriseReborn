@@ -8,6 +8,7 @@ namespace CloudriseReborn;
 sealed partial class Game
 {
     const int InvokeServer = 467, TargetChosen = 159;
+    const string DungeonScript = "scripts/system_modules/system_utilities/dungeon_enter.lua";
 
     /// <summary>False if the values are not what the button sends.</summary>
     delegate Task<bool> WindowButton(Connection c, object?[] values, CancellationToken stop);
@@ -17,6 +18,8 @@ sealed partial class Game
     {
         [("scripts/common/player.lua", "OnPlayerClickReviveButton")] = ReviveButton,
         [("scripts/emotionaction/finger_guess.lua", "EmotionChooseResponse")] = GuessButton,
+        [(DungeonScript, "PlayerEnterDungens")] = EnterDungeonButton,
+        [(DungeonScript, "PlayerResetDungens")] = ResetDungeonButton,
     };
 
     async Task<bool> WindowMessage(Connection c, int msg, object?[] a, CancellationToken stop)
@@ -52,9 +55,12 @@ sealed partial class Game
     {
         int patience = LongestFall;
         double rest = Math.Max(0, _hereAgain.GetValueOrDefault(pid) - Environment.TickCount64);
-        await c.Send(CancellationToken.None, World.InvokeClient, "RevivePanel", "Open", new LuaTable().Set("szNotice", "You are badly hurt.")
+        bool copy = c.Place.Copy is not null;
+        var choice = new LuaTable().Set("szNotice", "You are badly hurt.")
             .Set("tSelfRevive", new LuaTable().Set("bIsEnable", true).Set("szText", "Revive here").Set("dwCD", (long)Math.Ceiling(rest / 1000)))
-            .Set("tCampRevive", new LuaTable().Set("bIsEnable", true).Set("szText", "Return to the travel point")));
+            .Set("tCampRevive", new LuaTable().Set("bIsEnable", true).Set("szText", copy ? "Return to the beginning" : "Return to the travel point"));
+        if (copy) choice.Set("tExitRevive", new LuaTable().Set("bIsEnable", true).Set("szText", "Leave the dungeon"));
+        await c.Send(CancellationToken.None, World.InvokeClient, "RevivePanel", "Open", choice);
         await Task.Delay(patience);
         await c.Gate.WaitAsync();
         try { if (StillFallen(c, pid, death)) await ReviveAway(c, CancellationToken.None); }
@@ -66,7 +72,7 @@ sealed partial class Game
     async Task ReviveAway(Connection c, CancellationToken stop)
     {
         await CloseRevivePanel(c, stop);
-        await GoTo(c, Travel.Command($"!karte {c.Place.Map}", 0) ?? Travel.BirthOf(c.Items!.Vocation), stop);
+        await GoTo(c, c.Place.Copy is { } copy ? copy.Entry with { Copy = copy } : Travel.Command($"!karte {c.Place.Map}", 0) ?? Travel.BirthOf(c.Items!.Vocation), stop);
         SavePlace(c);
     }
 
@@ -88,6 +94,10 @@ sealed partial class Game
                 break;
             case ReviveAtStation:
                 await ReviveAway(c, stop);
+                break;
+            case ReviveLeave when c.Place.Copy is not null:
+                await CloseRevivePanel(c, stop);
+                await LeaveDungeon(c, stop);
                 break;
             default:
                 return false; // the other buttons are never shown

@@ -8,6 +8,11 @@ sealed record Place(int Map, double X, double Y, double Z, double Face)
     // Birth place of the first six classes: map 5 (g10). The others are in Travel.BirthOf
     public static readonly Place Birth = new(5, 2366, -71735, 64854, 345);
 
+    /// <summary>The copy of the map the place is on, null for the one map everybody shares. Not saved.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public Instance? Copy { get; init; }
+    /// <summary>What has to be the same for two to meet: the number of the copy, or of the map if it is not a copy.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public int Scene => Copy?.Uid ?? Map;
+
     public static Place From(LuaTable? t)
     {
         double[] v = [.. (t?.Array ?? []).Select(x => x switch { long n => n, double d => d, _ => double.NaN })];

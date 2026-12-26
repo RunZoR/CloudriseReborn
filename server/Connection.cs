@@ -40,6 +40,9 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public readonly SemaphoreSlim Gate = new(1, 1); // held while something changes the player's things
     public int Id => id;
     public Place Place = Place.Birth;
+    public Place? Outside;          // where a player on a copy of a map came from, and gets back to
+    public Instance? Guest;         // the copy an administrator visits without belonging to it
+    public long? StrangerSince;     // since when the player does not belong to its copy any more
     public bool InWorld; // false while a map is loading: positions sent then belong to the old map
     readonly HashSet<long> _visible = []; // ids of all actors the client knows, the player included
     public Place Shown = Place.Birth; // what the other players were told last
