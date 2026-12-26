@@ -123,6 +123,9 @@ static partial class SelfTest
         var learned = Combat.Learned(3, false);
         Expect(learned[1000001] is not null && learned[1000003] is not null && learned[1000012] is not null && learned[1000060] is not null, "Sprint, Sitzen, Doppelsprung und langsames Fallen gelten als gelernt");
         Expect(learned[1000036] is not null && learned[1000040] is not null, "Sprung aus dem Stand und Landen auf dem Mount gelten als gelernt");
+        var dodge = new byte[218];
+        BinaryPrimitives.WriteInt32LittleEndian(dodge.AsSpan(150), 1043012);
+        Expect(World.Cast.From(dodge) is { Skill: 1043012 }, "Ausweichen aus der kürzeren Meldung gelesen");
         var jump = new byte[233];
         BinaryPrimitives.WriteInt32LittleEndian(jump.AsSpan(165), 1000011);
         await b.Send(9, jump);

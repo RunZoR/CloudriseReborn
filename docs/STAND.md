@@ -49,11 +49,12 @@
 
 - Sprint (Fähigkeit 1000001): Der Server gibt den Buff 1090002 (70 % schneller) und nimmt ihn nach 1 Sekunde Stehen, bei einem Treffer, einer anderen Fähigkeit,
   beim Aufsteigen und beim Kartenwechsel (`Fight.Sprint.cs`). Vorher fehlte er, der Sprint war dadurch zu langsam (vom Projektinhaber gesehen, neuer Stand offen).
+- Die Meldung des Ausweichens (218 Bytes, Fähigkeit bei Byte 150) wurde falsch gelesen und nahm dem Sprint sofort den Buff. Behoben, am Client offen.
 - Langsames Fallen (1000060): braucht laut `logic_move` den Sprint-Buff. Also sprinten, springen, in der Luft Shift. Am Client offen. Das Gleiten mit der Leertaste
   (`CastGlideSkill`) ist im Client fest abgeschaltet, die Funktion kehrt sofort zurück.
-- Erste Quest, die Wand: Mit Quest 2933 an der Klippe (etwa 15093, -64379, 69163) startet der Server die Sequenz `cg_g10_01` (Nachricht 289) und setzt die Figur
-  nach ihrem Ende (303) oder spätestens nach 90 Sekunden auf die Plattform zu 昊苍 (`Travel.Lifts`, von Hand gesetzt). Offen am Client: läuft die Sequenz, kommt 303.
-  Ob der Fußweg bis zur Klippe führt, ist nur am Wegenetz geschätzt. Ein Objekt zum Benutzen an der Wand wurde in den Client-Daten nicht gefunden.
+- Erste Quest, die Wand: Video und Hochsetzen laufen am Client. Danach konnte die Figur nur noch auf der Stelle springen (vom Projektinhaber gesehen). Der Ankunftsort
+  liegt seit dem 26.12.2026 auf einem freien Punkt des Wegenetzes neben 昊苍. Dass es am Ort lag, ist vermutet (Positionen im Protokoll), neuer Stand offen. Bleibt es, prüfen,
+  ob `!npc 5597` befreit: wenn nicht, hängt die Steuerung nach der Sequenz.
 - Startfenster (seit 26.12.2026 englisch): „Host internet“ mit „Start the server only“ und „Join“ sind mit echtem Server auf 127.0.0.1 und einem Platzhalter statt des Spiels geprüft (neues Konto, Einladung, fehlender und falscher Fingerabdruck, zweites Mal ohne Fingerabdruck, Ende des Servers). „Host LAN“ nur über die Eingaben, sonst nichts davon mit dem echten Spiel. Läuft schon ein Server in anderer Betriebsart, erklärt das Fenster, dass er zuerst beendet werden muss.
 - Der Server bestimmt die Betriebsart. `--start-info` meldet die geplanten Einstellungen, `--status` den tatsächlich laufenden Server zum Datenordner. Der Starter übernimmt lokale Anmeldung, Passwortpflicht oder LAN und die Ports daraus. Im Selbsttest sind die Statusabfrage, die Sperre gegen einen zweiten Server und das Ende der Anzeige geprüft. Ein Wechsel der Betriebsart braucht weiter einen Neustart.
 - Verwalterbefehle im Chat (`Game.Commands.cs`, Liste in `docs/COMMANDS.md`): Stufe, Gegenstände, Silber, Heilen, Teleport, Holen, Ansage, Kicken, Sperren. Die Rolle wird bei jedem Befehl neu geprüft. Ob der echte Client die Antworten (Umgebungschat, Kanal 0) und die Ansage (Weltchat, Kanal 5) gut anzeigt, ist offen. `!level`, `!item`, `!map`, `!npc`, `!buff` gab es schon und sind am Client benutzt worden. Gesperrt wird das Konto (Tabelle `accounts`), nicht die Person.
@@ -173,8 +174,6 @@ Kanäle, Webhook und GitHub-Secret sind seit dem 25.12.2026 eingerichtet (`node 
 
 ## Bekannte Fehler und Lücken
 
-- Die Meldung des Ausweichens hat 218 statt 233 Bytes, die Fähigkeit beginnt dort bei Byte 150 statt 165. `World.Cast.From` liest sie falsch: Andere sehen das Ausweichen
-  nicht, im Protokoll steht eine unsinnige Nummer mit „Regel: …“.
 - Selbsttest: Liegt in `%TEMP%\cloudrise-none` eine Datenbank aus einem neueren Zweig, scheitert der Teil Schutz. Dann mit anderem `TEMP` starten.
 - Im LAN ist das Spiel selbst nur schwach verschlüsselt: Wer den Weg dazwischen mitliest, sieht den Chat und könnte eine laufende Verbindung verändern. Das Passwort sieht er nicht. Im Internet-Modus schützt TLS beides.
 - Der Internet-Modus kennt nur IPv4. Gegen große Datenfluten (DDoS) hilft nur der Anbieter.

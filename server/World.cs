@@ -152,9 +152,11 @@ static class World
     public sealed record Cast(int Skill, long Target, byte[] Body)
     {
         public const int Most = 2048; // all others on the map get a copy
-        const int Header = 165; // time, position and direction as in every movement of the client
-        public static Cast? From(byte[] f) => f.Length < Header + 13 ? null
-            : new(BinaryPrimitives.ReadInt32LittleEndian(f.AsSpan(Header)), BinaryPrimitives.ReadInt64LittleEndian(f.AsSpan(Header + 4)), f[Header..]);
+        // The skill begins at byte 165, in the message of a dodge (218 bytes) at byte 150. Read at the other place it is a senseless number.
+        public static Cast? From(byte[] f) => At(f, 165) is { Plausible: true } usual ? usual : At(f, 150) is { Plausible: true } dodge ? dodge : At(f, 165);
+        static Cast? At(byte[] f, int header) => f.Length < header + 13 ? null
+            : new(BinaryPrimitives.ReadInt32LittleEndian(f.AsSpan(header)), BinaryPrimitives.ReadInt64LittleEndian(f.AsSpan(header + 4)), f[header..]);
+        bool Plausible => Skill is > 0 and < 10_000_000 && Body[12] <= 1;
 
         /// <summary>
         /// What the others may get: skill, target, switch (then four floats), aim and direction, u16, u16 length and a table, two floats, i64.
