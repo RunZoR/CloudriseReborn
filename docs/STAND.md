@@ -158,7 +158,7 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 ## Discord
 
 Kanäle, Webhook und GitHub-Secret sind seit dem 25.12.2026 eingerichtet (`node discord/einrichten.js` zeigt, ob etwas fehlt). Neue Einträge in
-`CHANGELOG.md` postet die Action bei jedem Push auf `main`.
+`CHANGELOG.md` postet die Action gesammelt einmal am Tag gegen 20 Uhr. Der erste geplante Lauf steht noch aus.
 
 ## Bekannte Fehler und Lücken
 

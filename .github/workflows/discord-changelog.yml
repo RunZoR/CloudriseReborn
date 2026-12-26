@@ -1,12 +1,22 @@
 name: Changelog nach Discord
 
+# Einmal am Tag gegen 20 Uhr deutscher Zeit. GitHub rechnet in UTC, darum zwei Zeiten für Sommer und Winter.
+# Was schon gepostet ist, merkt sich refs/discord/posted. Fällt ein Lauf aus, nimmt der nächste alles mit.
 on:
-  push:
-    branches: [main]
-    paths: [CHANGELOG.md]
+  schedule:
+    - cron: '7 18,19 * * *'
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: Nur anzeigen, nichts posten
+        type: boolean
+        default: true
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: discord-changelog
 
 jobs:
   posten:
@@ -14,10 +24,21 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          ref: main
           fetch-depth: 0
       - name: Neue Einträge posten
         env:
           DISCORD_CHANGELOG_WEBHOOK: ${{ secrets.DISCORD_CHANGELOG_WEBHOOK }}
-          VORHER: ${{ github.event.before }}
-          NACHHER: ${{ github.sha }}
-        run: node discord/changelog-posten.js "$VORHER" "$NACHHER"
+          GEPLANT: ${{ github.event_name == 'schedule' }}
+          PROBE: ${{ inputs.probe && '--probe' || '' }}
+        run: |
+          stunde=$(TZ=Europe/Berlin date +%-H)
+          if [ "$GEPLANT" = true ] && [ "$stunde" -ge 6 ] && [ "$stunde" -lt 20 ]; then
+            echo "In Deutschland ist es noch nicht 20 Uhr. Nichts zu tun."
+            exit 0
+          fi
+          git fetch origin refs/discord/posted
+          node discord/changelog-posten.js "$(git rev-parse FETCH_HEAD)" HEAD $PROBE
+          if [ -z "$PROBE" ]; then
+            git push --force origin HEAD:refs/discord/posted || { sleep 20; git push --force origin HEAD:refs/discord/posted; }
+          fi
