@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **English server messages.** The shop management now opens in English, and the server log of the running game and the settings template are English.
+  German stays selectable on the shop page. Text changes only, tested with the self-test. Launcher, start scripts and start-up messages follow separately.
+
 - New: **Shop management in the browser.** Server owners can browse all items with pictures and decide what the shop sells, at which price and in which month.
   Start with `shop.cmd` or the launcher. It only listens on the own PC, and the running server takes changes over. Tested with the self-test and in the browser, not yet with the game.
 - Fixed: **Stiff mounts.** Mounts now move when they stand, walk, run and turn.

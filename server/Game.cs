@@ -29,7 +29,7 @@ sealed partial class Game
             },
             (enemy, by) =>
             {
-                Program.Log($"Gegner {enemy.Npc.Tid} besiegt von {string.Join(", ", by)}");
+                Program.Log($"Enemy {enemy.Npc.Tid} defeated by {string.Join(", ", by)}");
                 var shares = _teams!.Share(by);
                 lock (_world) foreach (var (pid, share) in shares) if (_online.TryGetValue(pid, out var o)) o.Defeated.Enqueue((enemy.Npc.Tid, enemy.Npc.Level, share));
             },
@@ -39,7 +39,7 @@ sealed partial class Game
                 Connection? c;
                 lock (_world) c = _online.GetValueOrDefault(pid);
                 if (c is null) return;
-                c.Log("Charakter ist im Kampf gefallen");
+                c.Log("The character fell in combat");
                 _ = Revive(c);
             },
             pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Stats ?? Stats.Bare; },
@@ -123,7 +123,7 @@ sealed partial class Game
             await MountMessage(c, msg, a, stop) ||
             await TeamMessage(c, msg, a, stop) ||
             await ChatMessage(c, msg, a, stop);
-        if (!handled) c.Log($"Nachricht {msg} wird noch nicht beantwortet");
+        if (!handled) c.Log($"Message {msg} is not answered yet");
     }
 
     /// <summary>Frames that are not script messages.</summary>
@@ -138,7 +138,7 @@ sealed partial class Game
                 await FightFrame(c, type, p, stop);
         }
         finally { c.Gate.Release(); }
-        if (!handled) c.Log($"← Typ {type} (noch unbekannt), {p.Length} Bytes: {Convert.ToHexString(p.AsSpan(0, Math.Min(type == 6 ? 48 : 400, p.Length)))}");
+        if (!handled) c.Log($"← Type {type} (still unknown), {p.Length} bytes: {Convert.ToHexString(p.AsSpan(0, Math.Min(type == 6 ? 48 : 400, p.Length)))}");
     }
 
     // Players on loaded maps. Game.Sight keeps the cells under the same lock.

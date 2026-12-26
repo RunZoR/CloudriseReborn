@@ -7,7 +7,7 @@ sealed partial class Game
     {
         switch (msg)
         {
-            case 115 when !Allowed(c, c.Watch.Lines.Take(), "zu viele Chatzeilen"):
+            case 115 when !Allowed(c, c.Watch.Lines.Take(), "too many chat lines"):
                 break;
             case 115 when c.InWorld && a.Length > 1 && a[0] is long channel && a[1] is string { Length: > 0 and <= 1000 } text:
                 await Chat(c, channel, text, a.ElementAtOrDefault(2), stop);
@@ -33,7 +33,7 @@ sealed partial class Game
                 2 => mates,
                 _ => [],
             };
-        if (to.Count == 0) { c.Log($"Chatkanal {channel} an {Pickle.Dump(target)} wird noch nicht weitergegeben"); return; }
+        if (to.Count == 0) { c.Log($"Chat channel {channel} to {Pickle.Dump(target)} is not passed on yet"); return; }
         var receiver = channel == 1 && to[^1].Selected is { } r ? World.PlayerLink(r) : null;
         foreach (var o in to) await o.Send(stop, World.ChatMessage, channel, World.PlayerLink(c.Selected!), text, receiver);
     }

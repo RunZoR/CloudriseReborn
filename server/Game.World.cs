@@ -14,7 +14,7 @@ sealed partial class Game
                     else if (Environment.TickCount64 - (c.Watch.LostSince ??= Environment.TickCount64) > LostFor)
                     {
                         c.Watch.LostSince = null;
-                        c.Log("Figur wird an die letzte gültige Stelle zurückgesetzt");
+                        c.Log("Character is put back to the last valid place");
                         await GoTo(c, c.Place, stop);
                         break;
                     }
@@ -41,7 +41,7 @@ sealed partial class Game
                 break;
             case 262 when c.InWorld && a.FirstOrDefault() is long id: // travel point clicked on the map
                 if (Travel.Stations.TryGetValue((int)id, out var station)) await GoTo(c, station.Place, stop);
-                else c.Log($"Reisepunkt {id} ist unbekannt");
+                else c.Log($"Travel point {id} is unknown");
                 break;
             default:
                 return false;
@@ -57,7 +57,7 @@ sealed partial class Game
                 await c.SendFrame(World.TimeSync, World.TimeReply(p), stop);
                 break;
             case World.ClientEnter when c.InWorld: // sent a second time when an old player was still there
-                c.Log("← Zweiter Eintritt ignoriert");
+                c.Log("← Second entry ignored");
                 break;
             case World.ClientEnter when c.Selected is { } actor && Holds(c):
                 long pid = Pid(actor);
@@ -69,7 +69,7 @@ sealed partial class Game
                 if (actor[IStorage.MallKey] is null) SaveMall(c); // the starting coins, once
                 c.Mounts ??= MountsOf(actor);
                 c.Outfit = World.Outfit.From(c.Items, c.Mall);
-                c.Log($"← Karte geladen, Charakter {pid} betritt die Welt");
+                c.Log($"← Map loaded, character {pid} enters the world");
                 c.Resources ??= new(actor["prop_base_vocation"] is long way ? (int)way : 0, false);
                 c.Team = _teams.IdOf(pid);
                 c.Area = Areas.At(c.Place.Map, c.Place.X, c.Place.Y);
@@ -91,7 +91,7 @@ sealed partial class Game
                 _teams.Entered(c);
                 break;
             case World.ClientLeave:
-                c.Log("← Client verlässt die Spielwelt");
+                c.Log("← Client leaves the game world");
                 LeaveWorld(c);
                 await c.Send(stop, World.LogoutMessage);
                 break;

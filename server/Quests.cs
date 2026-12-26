@@ -182,7 +182,7 @@ static class Quests
             await c.SendFrame(World.SyncEnterFinish, World.EnterFinish(n.Uid), stop);
             c.Show(n.Uid);
         }
-        c.Log($"→ {here.Length} NPCs erscheinen");
+        c.Log($"→ {here.Length} NPCs appear");
         var bits = new long[FinishWords];
         foreach (int id in s.Done) bits[(id - 1) / 64] |= 1L << ((id - 1) % 64);
         await c.Send(stop, 154, new LuaTable([.. s.Active.Select(a => (object?)Record(s, a.Key))]), new LuaTable([.. bits.Select(b => (object?)b)]));
@@ -220,7 +220,7 @@ static class Quests
         }
         foreach (var (id, q) in All)
             if (q.AcceptNpc == npc.Tid && q.Map == map && s.CanAccept(id)) { await Dialog(c, s, "quest_accept", id, q.Accept, npc, stop); return; }
-        if (!await Shops.Show(c, uid, stop)) c.Log($"NPC {npc.Tid} hat gerade keine Quest");
+        if (!await Shops.Show(c, uid, stop)) c.Log($"NPC {npc.Tid} has no quest right now");
     }
 
     static Task Dialog(Connection c, State s, string action, int id, string? text, Npc npc, CancellationToken stop) =>
@@ -228,7 +228,7 @@ static class Quests
 
     public static async Task Accept(Connection c, State s, int id, CancellationToken stop)
     {
-        if (!s.CanAccept(id)) { c.Log($"Quest {id} kann gerade nicht angenommen werden"); return; }
+        if (!s.CanAccept(id)) { c.Log($"Quest {id} cannot be accepted right now"); return; }
         var q = All[id];
         int status = s.Active[id] = q.Goals.Length > 0 ? Accepted : Ready;
         await c.Send(stop, 636, Record(s, id));
@@ -238,7 +238,7 @@ static class Quests
 
     public static async Task Submit(Connection c, State s, int id, CancellationToken stop)
     {
-        if (s.Active.GetValueOrDefault(id) != Ready) { c.Log($"Quest {id} ist noch nicht erfüllt"); return; }
+        if (s.Active.GetValueOrDefault(id) != Ready) { c.Log($"Quest {id} is not complete yet"); return; }
         await Finish(c, s, id, stop);
     }
 
