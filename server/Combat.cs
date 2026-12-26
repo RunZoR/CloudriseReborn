@@ -45,8 +45,9 @@ static class Combat
     public static bool IsShared(int skill) => skill / 10000 == 100 && HitsOf(skill) is null && GainsOf(skill).Length == 0 && GivesOf(skill).Length == 0;
     static Skill[] Of(int vocation) => Data.Skills.GetValueOrDefault(vocation, []);
 
-    /// <summary>Sprint (1000001, 1000002, 1000019), sitting down and getting up (1000003, 1000004), jumps (1000011, 1000012), slow fall (1000060 to 1000062).</summary>
-    static readonly int[] Movement = [1000001, 1000002, 1000003, 1000004, 1000011, 1000012, 1000019, 1000060, 1000061, 1000062];
+    /// <summary>Sprint (1000001, 1000002, 1000019), sitting down and getting up (1000003, 1000004), jumps (1000011, 1000012), slow fall (1000060 to 1000062),
+    /// on a mount the jump from a standstill, which is also how flying starts (1000036), and touching down (1000040). The other flying skills need no entry.</summary>
+    static readonly int[] Movement = [1000001, 1000002, 1000003, 1000004, 1000011, 1000012, 1000019, 1000036, 1000040, 1000060, 1000061, 1000062];
 
     /// <summary>Every skill of the class at level 1. Learning them is not built yet.</summary>
     public static LuaTable Learned(int vocation, bool passive)

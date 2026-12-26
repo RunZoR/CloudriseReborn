@@ -38,7 +38,7 @@
 
 - Anmeldung mit Passwort: `login.ps1` holt das Ticket, der Client meldet sich damit an und bekommt die Serverliste. Ohne gültiges Ticket weist der Server ihn ab,
   der Client meldet „Account authentication has failed. Please try again later.“ (`error auth-failed`). Das Ticket steht nicht in seinem Protokoll. Der Servername aus `data/server.json` steht im Fenstertitel und in der Charakterauswahl, auch mit Umlaut.
-- Mounts am Boden (King, Karte 5, Mounts 2565 und 2528): Gegenstand schaltet frei, das Mount steht in der Liste, aufsteigen, reiten, absteigen. Die Tiere waren dabei starr, siehe unten.
+- Mounts am Boden (King, Karte 5, Mounts 2565 und 2528): Gegenstand schaltet frei, das Mount steht in der Liste, aufsteigen, reiten, absteigen. Seit dem 26.12.2026 bewegen sich auch die Tiere (vom Projektinhaber gesehen).
 - Regeln beim Laufen, Springen, Kämpfen (Q, E, R) und Ansprechen eines NPC mit einem Verwalterkonto: ein Fehlalarm beim Sprung, behoben, danach nur im Selbsttest geprüft
 - Minimap auf Karten mit Teilkarten (Eigenschaft 227, `server/Areas.cs`): Auf Karte 5 passt sie, vom Projektinhaber am 25.12.2026 gesehen. Andere Karten und die Grenzen zwischen den Teilkarten sind nicht geprüft.
 
@@ -85,9 +85,9 @@
   Der laufende Server liest `shop.json` nach einer Änderung neu. **Am Client nicht gesehen**, ebenso wenig mit Firefox oder unter Linux. Eine Stückzahlbegrenzung gibt es nicht: Jede Figur kauft jedes Teil ohnehin nur einmal.
 - Mounts (`Mounts.cs`, `Game.Mounts.cs`, `Fight.Mounts.cs`, Datenbank Version 3): Gegenstand benutzen schaltet frei, Liste unter Skills > Mounts, Favoriten für die Reittaste, auf- und absteigen, Tempo am Boden, Fliegen, Sicht für andere,
   Kauf im Shop. Ein Kartenwechsel lässt die Figur im Sattel, ein Treffer, eine Kampffähigkeit, der Tod und das Abmelden nicht. Reiten am Boden ist bestätigt, der Rest nur gelesen.
-  Nach Kings Test geändert und am Client offen: Der Server nennt eine passende Bewegungsliste (vorher waren die Tiere starr) und schickt Eigenschaft 1328 nicht mehr, an der der Client die Flugschalter 479 bis 481 mit verwarf.
+  Abheben, am Client offen: Auf Karte 2 meldete das Spiel „not learned“. Der Sprung aus dem Stand auf dem Mount (1000036) und das Landen (1000040) fehlten in den gelernten Fähigkeiten (490), seit dem 26.12.2026 stehen sie dort. Eigenschaft 1328 schickt der Server nicht mehr, an ihr verwarf der Client die Flugschalter 479 bis 481 mit.
   Boost im Flug (vorwärts doppelt oder Shift nach vorn) mit Ausdauer und Pause: nur im Selbsttest geprüft. Kein Mount hat das Ausweichen in der Luft, 49 der 57 fliegenden haben den Boost.
-  Zuerst prüfen: bewegen sich die Tiere beim Stehen, Laufen und Drehen, geht auf Karte 2 das Abheben (auf Karte 5 verbietet der Client das Fliegen), wie schnell fliegt man, sieht ein zweiter Client es auch, wenn er erst später dazukommt.
+  Zuerst prüfen: geht auf Karte 2 das Abheben, im Stand mit der Leertaste (auf Karte 5 verbietet der Client das Fliegen), wie schnell fliegt man, sieht ein zweiter Client es auch, wenn er erst später dazukommt.
 - Das Konto `local` und jeder Name mit vorhandenen Charakteren lassen sich nicht über das Netz anlegen, egal wie sie geschrieben sind. Ein Passwort bekommen sie nur am Server (`--create-admin`, `--set-password`, Start mit `-Internet`, `-Lan` oder `-Konten`).
 - Grenzen für Datenmenge und Verbindungen, Störversuche mit zufälligen Bytes, absturzsicheres Speichern
 - Gruppen: ablehnen, Bitte um Aufnahme (557) mit Annahme, Ablehnung und Prüfung ungültiger Antworten, entfernen, auflösen, Einstellungen, Plätze, Bereitschaft, Standorte auf der Karte, abgemeldete Mitglieder und geteilte Belohnung.
