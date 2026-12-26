@@ -11,7 +11,7 @@ static class Mounts
     /// Open: for every camp, players have none here. Listed: the client shows it also to those who do not have it.
     /// </summary>
     public sealed record Mount(string Name, string Icon, int Quality, int Classes, int Level, bool Open, bool Listed, int Buff, int Bind, int Action,
-        double Ground, double Air, bool Flies, bool Perform, bool Dodge, bool Dash)
+        double Ground, double Air, bool Flies, bool Perform, bool Dodge, bool Dash, bool Card = true)
     {
         public bool Fits(int vocation) => Open && (Classes >> vocation & 1) == 1;
     }

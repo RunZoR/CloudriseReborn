@@ -11,6 +11,7 @@ namespace CloudriseReborn;
 /// A process of its own: the game server never speaks HTTP.
 ///
 /// Who gets in: it listens on 127.0.0.1 only, in every mode of the server. Whoever asks for data needs the key from the address the start prints.
+/// The key stays the same from start to start (data/shop-key.txt), so a reload or a bookmark in the owner's browser keeps working.
 /// Another website in the browser does not know it, and the check of the Host header stops one that points its own name at 127.0.0.1.
 /// </summary>
 sealed partial class ShopAdmin
@@ -22,7 +23,9 @@ sealed partial class ShopAdmin
     readonly TcpListener _listener;
     readonly Lock _saving = new();
 
-    public string Key { get; } = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+    const string KeyFile = "shop-key.txt";
+
+    public string Key { get; }
     public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
     public string Address => $"http://127.0.0.1:{Port}/#{Key}";
 
@@ -31,8 +34,18 @@ sealed partial class ShopAdmin
         _data = data;
         _file = Path.Combine(data, Mall.FileName);
         _art = new(data, client);
+        Key = ReadKey(Path.Combine(data, KeyFile));
         _listener = new(IPAddress.Loopback, port); // not a setting on purpose
         _listener.Start();
+    }
+
+    /// <summary>The key of this data folder, made at the first start. Deleting the file makes a new one.</summary>
+    static string ReadKey(string file)
+    {
+        if (File.Exists(file) && File.ReadAllText(file).Trim() is { Length: 48 } known && known.All(char.IsAsciiHexDigit)) return known;
+        var key = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+        SafeFile.Write(file, Encoding.ASCII.GetBytes(key));
+        return key;
     }
 
     /// <summary>The whole command: serves until Ctrl+C.</summary>
@@ -144,7 +157,7 @@ sealed partial class ShopAdmin
         if (r.Headers.TryGetValue("Origin", out var origin) && origin != "http://" + host) return Fail(403, "wrong origin");
         if (r.Method == "GET" && Page(r.Path) is { } page) return page;
         if (!r.Headers.TryGetValue("X-Shop-Key", out var key) || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes(Key)))
-            return Fail(401, "open the address that the start of the shop management printed");
+            return Fail(401, "This page was opened without its key. Start shop.cmd (on Linux --shop-admin) and use the page it opens.");
         return (r.Method, r.Path) switch
         {
             ("GET", "/api/state") => State(),
@@ -194,14 +207,14 @@ sealed partial class ShopAdmin
 
     IEnumerable<object> Items()
     {
-        object Item(int exterior, int mount, int tab, int quality, int bodies, int classes, bool sold, string raw, string?[] icons)
+        object Item(int exterior, int mount, int tab, int quality, int bodies, int classes, bool sold, bool card, string raw, string?[] icons)
         {
             var (zh, en, de) = _art.Name(raw);
-            return new { exterior, mount, tab, quality, bodies, classes, sold, zh, en, de, icons };
+            return new { exterior, mount, tab, quality, bodies, classes, sold, card, zh, en, de, icons };
         }
-        foreach (var (id, x) in Mall.All.OrderByDescending(e => e.Key)) yield return Item(id, 0, x.Tab, x.Quality, x.Bodies, x.Classes, x.Sold, x.Name, [x.Icon, x.Male, x.Female, x.Small]);
+        foreach (var (id, x) in Mall.All.OrderByDescending(e => e.Key)) yield return Item(id, 0, x.Tab, x.Quality, x.Bodies, x.Classes, x.Sold, x.HasCards, x.Name, [x.Icon, x.Male, x.Female, x.Small]);
         foreach (var (id, m) in Mounts.All.Where(m => m.Value.Open).OrderByDescending(e => e.Key))
-            yield return Item(0, id, 5, m.Quality, 14, m.Classes, m.Listed, m.Name, [m.Icon, null, null, null]);
+            yield return Item(0, id, 5, m.Quality, 14, m.Classes, m.Listed, m.Card, m.Name, [m.Icon, null, null, null]);
     }
 
     /// <summary>The whole list at once. It is checked with the same rules as the file, and only written if nobody changed the file meanwhile.</summary>

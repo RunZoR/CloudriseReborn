@@ -14,6 +14,7 @@ static partial class SelfTest
         int before = live.Now.Goods.Count;
         var file = Path.Combine(dir, Mall.FileName);
         var admin = new ShopAdmin(dir, null, 0);
+        Expect(new ShopAdmin(dir, null, 0).Key == admin.Key && admin.Key.Length == 48, "Shopverwaltung: der Schlüssel bleibt nach einem Neustart gleich");
         using var running = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var serving = admin.Serve(running.Token);
         using var web = new HttpClient { BaseAddress = new($"http://127.0.0.1:{admin.Port}") };

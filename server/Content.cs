@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    const int Version = 33; // raise it when the exported files change, then they are created again
+    const int Version = 34; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -68,6 +68,7 @@ static class Content
     /// <summary>What the files are made from. Each file has its own method below, a new one also gets a line in <see cref="Export"/>.</summary>
     sealed class Source(ClientArchive archive, Dictionary<string, Table> tables)
     {
+        public ClientArchive Archive => archive;
         public readonly Dictionary<string, Table> Tables = tables;
         public SortedDictionary<int, Travel.Station> Stations = [];
         public SortedDictionary<int, Travel.MapInfo> Maps = [];
@@ -151,20 +152,44 @@ static class Content
     static void WriteLevels(Source from) =>
         Write("levels.json", (Sub(from.Tables["player_course_lv"], "ups") ?? []).Where(l => l.Key is long and >= Levels.First and <= Levels.Last && l.Value is long).ToDictionary(l => (int)(long)l.Key, l => l.Value));
 
+    /// <summary>The names of the client's large pictures. The cards of the shop window show only these, everything else becomes "???".</summary>
+    static HashSet<string> LargePictures(ClientArchive archive)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var list in archive.Files.Where(f => f.StartsWith("asset/interface/Resource/image/bigicon_", StringComparison.Ordinal) && f.EndsWith(".xml", StringComparison.Ordinal) && archive.Has(f)))
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(System.Text.Encoding.UTF8.GetString(archive.Read(list)), "<sprite n=\"([^\"]+)\""))
+                names.Add(Path.GetFileNameWithoutExtension(m.Groups[1].Value));
+        return names;
+    }
+
     /// <summary>Clothes for the wardrobe. Sold: what the client itself lists for its shop (exterior_class 0) and shows.</summary>
-    static void WriteExteriors(Source from) => Write("exteriors.json", new SortedDictionary<int, Mall.Exterior>(from.Tables["exteriors"].Values.OfType<Table>()
+    static void WriteExteriors(Source from)
+    {
+        var large = LargePictures(from.Archive);
+        Write("exteriors.json", new SortedDictionary<int, Mall.Exterior>(from.Tables["exteriors"].Values.OfType<Table>()
         .Where(x => Int(x, "klass") is >= 1 and <= 11 && Int(x, "tid") > 0 && Str(x, "name").StartsWith("L(\"", StringComparison.Ordinal)).ToDictionary(x => Int(x, "tid"), x =>
         {
             string? Icon(string field) => Str(x, field) is { Length: > 0 } s ? s : null;
-            return new Mall.Exterior(Int(x, "klass"), Int(x, "quality"), Int(x, "gender_restriction"), Int(x, "vocation_restriction"), Str(x, "name"),
+            var piece = new Mall.Exterior(Int(x, "klass"), Int(x, "quality"), Int(x, "gender_restriction"), Int(x, "vocation_restriction"), Str(x, "name"),
                 Str(x, "icon_id"), Icon("icon_male"), Icon("icon_female"), Icon("icon_luoli"), (int)Num(Sub(x, "suite_ids"), 1L),
                 x.GetValueOrDefault("exterior_class") is 0L && x.GetValueOrDefault("ui_show") is true);
+            return piece with { Cards = [Card(1), Card(2), Card(3)] };
+
+            // What the card asks for: clothes drop "_body" from the name, weapons are known there without "wpn_". Empty: there is none.
+            string Card(int body)
+            {
+                var name = piece.IconFor(body);
+                if (large.Contains(piece.Tab == 1 ? name.Replace("_body", "") : name)) return name;
+                return name.StartsWith("wpn_", StringComparison.Ordinal) && large.Contains(name[4..]) ? name[4..] : "";
+            }
         })), true);
+    }
 
     /// <summary>Those whose model is missing are left out. What ride_params means is read from OnRideBuffStart in combat/default/buff_default.</summary>
     static void WriteMounts(Source from)
     {
         var mounts = new SortedDictionary<int, Mounts.Mount>();
+        var large = LargePictures(from.Archive);
         // The sets for riding: what the player does standing, walking, running and turning. The client looks up the animal's own move by the same name,
         // so the set that fits is the one whose names the animal knows best. The first of several is the original's usual one (149).
         string[] Moves(Table set) => [Str(Sub(set, "idle"), 1L), Str(set, "walk_f"), Str(set, "run_f"), Str(set, "walk_b"), Str(set, "run_l"), Str(Sub(Sub(set, "habit"), 1L), 1L)];
@@ -180,7 +205,7 @@ static class Content
             var first = Sub(Sub(x, "hierarchy"), 1L);
             mounts[Int(x, "ID")] = new(Str(first, "name"), Str(first, "icon_id"), Int(first, "quality"), Int(x, "vocation_restriction"), Int(x, "level_restriction"),
                 Ints(Sub(x, "camp_restriction")).Contains(0), x.GetValueOrDefault("ui_show") is true, Int(x, "ride_buff"), bind, SetFor(Int(model, "action_id")),
-                Or(2, 0.8), Or(3, 0), Int(model, "can_fly") > 0, Or(4, 1) > 0, Or(5, 0) > 0, Or(6, 1) > 0);
+                Or(2, 0.8), Or(3, 0), Int(model, "can_fly") > 0, Or(4, 1) > 0, Or(5, 0) > 0, Or(6, 1) > 0, large.Contains(Str(first, "icon_id")));
         }
         Program.Log($"{mounts.Count} Mounts, {mounts.Values.Count(m => m.Flies)} davon fliegen");
         Write("mounts.json", new { mounts, noFlying = from.Tables["scene"].Where(s => s.Key is long && s.Value is Table m && Int(m, "is_ban_fly") != 0).Select(s => (long)s.Key).Order() }, true);
