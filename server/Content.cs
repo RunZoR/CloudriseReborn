@@ -11,11 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-<<<<<<< HEAD
-    public const int Version = 32; // raise it when the exported files change, then they are created again
-=======
-    const int Version = 33; // raise it when the exported files change, then they are created again
->>>>>>> origin/main
+    public const int Version = 33; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
