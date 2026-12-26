@@ -15,7 +15,7 @@ networks, a rented server, and many players over a long time. Start small, with 
   The game itself cannot do this, so `tunnel.ps1` runs on each player's PC and passes the traffic on. The start scripts do that for you.
 - In a LAN only the login is encrypted this way. The game's own encryption is weak, and anyone who can listen there can read and change the traffic.
 - The **fingerprint** proves that players talk to your server. It is part of the invitation, nobody has to type it. Send the invitation directly, because someone who swaps it
-  on the way could lure players to their own server. It is not a secret. More about it in the [README](../README.md#what-is-the-fingerprint).
+  on the way could lure players to their own server. It is not a secret. More about it in the [setup details](SETUP.md#what-is-the-fingerprint).
 - Passwords are always required. There are limits on login attempts, connections and messages per address and account.
 - The server cannot stop a large flood of traffic (DDoS). Only your provider can.
 - You can read everything on your server, including chat between players. Tell your players.
