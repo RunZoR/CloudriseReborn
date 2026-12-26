@@ -14,7 +14,7 @@ static class Dungeons
     public sealed record Boss(int Tid, float[] Place, int[] Difficulties, Dictionary<string, JsonElement> Template);
     /// <summary>One or more bosses who stand together, where one arrives and the portal that leads on.</summary>
     public sealed record Stop(float[] Arrive, float[] Gate, Boss[] Bosses);
-    public sealed record Dungeon(string Name, SortedDictionary<int, Mode> Modes, Stand? Door, Stop[] Stops);
+    public sealed record Dungeon(string Name, SortedDictionary<int, Mode> Modes, Stand? Door, float[] Exit, Stop[] Stops);
     public sealed record File(SortedDictionary<int, Dungeon> Dungeons, Dictionary<string, JsonElement> Gate, Dictionary<string, JsonElement> Exit);
 
     static readonly File Data = Content.Load<File>("dungeons.json");
@@ -35,8 +35,7 @@ static class Dungeons
             {
                 if (d.Door is { } door) yield return (door.Map, At(FirstDoor + id, door.Place, door.Template));
                 foreach (var (i, stop) in d.Stops.Index()) yield return (id, At(GateUid(id, i), stop.Gate, Data.Gate));
-                float[] exit = [.. d.Stops[0].Arrive];
-                yield return (id, At(GateUid(id, Out), exit, Data.Exit));
+                yield return (id, At(GateUid(id, Out), d.Exit, Data.Exit));
             }
         }
     }

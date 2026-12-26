@@ -249,12 +249,14 @@ static class Content
             if (modes.Count == 0) continue;
 
             var ground = from.GroundOf(id);
-            float[] Beside(float[] at, double distance)
+            // Without a waypoint net nearby a few steps to the side have to do.
+            float[] Beside(float[] at, double distance, double toward = 0)
             {
                 for (int turn = 0; turn < 12; turn++)
-                    if (ground?.Near(at, distance, (at[3] + 30 * (turn % 2 == 0 ? turn / 2 : -(turn + 1) / 2)) * Math.PI / 180) is { } p)
+                    if (ground?.Near(at, distance, (at[3] + toward + 30 * (turn % 2 == 0 ? turn / 2 : -(turn + 1) / 2)) * Math.PI / 180) is { } p)
                         return [p[0], p[1], p[2], (float)((Math.Atan2(at[1] - p[1], at[0] - p[0]) * 180 / Math.PI + 360) % 360)];
-                return at;
+                double way = (at[3] + toward) * Math.PI / 180;
+                return [at[0] + (float)(400 * Math.Cos(way)), at[1] + (float)(400 * Math.Sin(way)), at[2], (float)((at[3] + toward + 180) % 360)];
             }
             var stops = new List<Dungeons.Stop>();
             foreach (var r in rows.Where(r => Int(r, "sceneID") == id && r.GetValueOrDefault("isBoss") is not true && (int)Num(Sub(r, "MapID"), 1L) == id))
@@ -263,16 +265,24 @@ static class Content
                 int[] when = [.. Ints(Sub(r, "difficulty")).Where(modes.ContainsKey)];
                 var tids = Ints(Sub(r, "npcID")).Where(n => Sub(npcs, (long)n) is not null).ToArray();
                 if (when.Length == 0 || tids.Length == 0) continue;
+                // The book lists some bosses once for each difficulty.
+                if (stops.FindIndex(s => s.Bosses[0].Tid == tids[0] && s.Bosses[0].Place.AsSpan().SequenceEqual(at)) is >= 0 and var same)
+                {
+                    stops[same] = stops[same] with { Bosses = [.. stops[same].Bosses.Select(b => b with { Difficulties = [.. b.Difficulties.Union(when)] })] };
+                    continue;
+                }
                 var arrive = Beside(at, 1500);
-                stops.Add(new(arrive, Beside(arrive, 400), [.. tids.Select((n, i) => new Dungeons.Boss(n, i == 0 ? at : [.. Beside(at, 250 + 150 * i)[..3], at[3]], when, Template(n)))]));
+                stops.Add(new(arrive, Beside(arrive, 400, 90), [.. tids.Select((n, i) => new Dungeons.Boss(n, i == 0 ? at : [.. Beside(at, 250 + 150 * i)[..3], at[3]], when, Template(n)))]));
             }
+            // The most difficult ones of some have no bosses in the book. There would be nothing to do.
+            foreach (int empty in modes.Keys.Where(m => !stops.Any(s => s.Bosses.Any(b => b.Difficulties.Contains(m)))).ToArray()) modes.Remove(empty);
             if (stops.Count == 0) continue;
 
             Dungeons.Stand? door = null;
             foreach (var r in rows.Where(r => Int(r, "sceneID") == id && r.GetValueOrDefault("isBoss") is true))
                 if (At(r) is { } at && (int)Num(Sub(r, "MapID"), 1L) is var map && from.Maps.ContainsKey(map))
                     door ??= new(map, at, Template(byModel.GetValueOrDefault("portal_dungeons_" + Str(scene, "map"), Entrance), Str(d, "name")));
-            all[id] = new(Str(d, "name"), modes, door, [.. stops]);
+            all[id] = new(Str(d, "name"), modes, door, Beside(stops[0].Arrive, 400, 180), [.. stops]);
         }
         Program.Log($"{all.Count} dungeons, {all.Values.Count(d => d.Door is not null)} of them with an entrance, {all.Values.Sum(d => d.Stops.Sum(s => s.Bosses.Length))} bosses");
         return new(all, Template(Passage), Template(Exit));
