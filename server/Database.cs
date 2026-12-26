@@ -22,7 +22,7 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth];
 
     const string First = """
         CREATE TABLE accounts (
@@ -226,7 +226,25 @@ sealed class Database : IStorage
                 (SELECT count(*) FROM letter_items i WHERE i.letter_id = l.id) AS items, l.sent_at, l.expires_at
             FROM letters l JOIN characters c ON c.id = l.recipient_id;
         """;
-    static readonly string[] Children = ["character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_outfits", "character_favourite_mounts", "character_contacts"];
+    // Professions: the learned recipes and the pocket materials.
+    const string Ninth = """
+        CREATE TABLE character_recipes (
+            character_id  INTEGER NOT NULL REFERENCES characters (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            recipe_id     INTEGER NOT NULL,
+            crafted       INTEGER NOT NULL DEFAULT 0 CHECK (crafted >= 0),
+            next_at       INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (character_id, recipe_id)
+        ) STRICT;
+        CREATE TABLE character_materials (
+            character_id  INTEGER NOT NULL REFERENCES characters (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            material_id   INTEGER NOT NULL,
+            count         INTEGER NOT NULL CHECK (count > 0),
+            PRIMARY KEY (character_id, material_id)
+        ) STRICT;
+        """;
+
+    static readonly string[] Children = ["character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_outfits", "character_favourite_mounts", "character_contacts",
+        "character_recipes", "character_materials"];
 
     readonly string _dir;
     readonly SqliteConnection _read, _write; // the second one belongs to the writing thread
@@ -388,11 +406,11 @@ sealed class Database : IStorage
 
     /// <summary>What has changed for one character. Whole is a new character without its parts.</summary>
     sealed record Change(string? Account = null, LuaTable? Whole = null, bool Gone = false, LuaTable? Items = null, LuaTable? Quests = null,
-        LuaTable? Place = null, LuaTable? Mall = null, LuaTable? Mounts = null, LuaTable? Preferences = null)
+        LuaTable? Place = null, LuaTable? Mall = null, LuaTable? Mounts = null, LuaTable? Preferences = null, LuaTable? Craft = null)
     {
         public Change Then(Change later) => Gone ? this : later.Gone ? later
             : new(later.Account ?? Account, later.Whole ?? Whole, false, later.Items ?? Items, later.Quests ?? Quests, later.Place ?? Place,
-                later.Mall ?? Mall, later.Mounts ?? Mounts, later.Preferences ?? Preferences);
+                later.Mall ?? Mall, later.Mounts ?? Mounts, later.Preferences ?? Preferences, later.Craft ?? Craft);
 
         public static Change Part(string part, LuaTable value) => part switch
         {
@@ -402,6 +420,7 @@ sealed class Database : IStorage
             IStorage.MallKey => new(Mall: value),
             IStorage.MountKey => new(Mounts: value),
             IStorage.PreferenceKey => new(Preferences: value),
+            IStorage.CraftKey => new(Craft: value),
             _ => throw new ArgumentException(part),
         };
 
@@ -410,7 +429,7 @@ sealed class Database : IStorage
             var whole = new LuaTable();
             whole.Hash.AddRange(actor.Hash.Where(kv => !IStorage.Parts.Contains(kv.Key)));
             return new(account, whole, false, actor[IStorage.ItemKey] as LuaTable, actor[IStorage.QuestKey] as LuaTable, actor[IStorage.PlaceKey] as LuaTable,
-                actor[IStorage.MallKey] as LuaTable, actor[IStorage.MountKey] as LuaTable, actor[IStorage.PreferenceKey] as LuaTable);
+                actor[IStorage.MallKey] as LuaTable, actor[IStorage.MountKey] as LuaTable, actor[IStorage.PreferenceKey] as LuaTable, actor[IStorage.CraftKey] as LuaTable);
         }
     }
 
@@ -614,6 +633,11 @@ sealed class Database : IStorage
                 .DistinctBy(r => r[0]));
         if (c.Mall is { } m) Sync("character_outfits", pid, ["slot"], ["exterior_id"], m.Array.OfType<LuaTable>().Select(o => o.Array.ToArray()));
         if (c.Preferences is { } preferences) Do(_write, "UPDATE characters SET preferences = @1 WHERE id = @0", pid, Pickle.Pack(preferences));
+        if (c.Craft is { } craft)
+        {
+            Sync("character_recipes", pid, ["recipe_id"], ["crafted", "next_at"], List(craft["recipes"]).OfType<LuaTable>().Select(o => o.Array.ToArray()));
+            Sync("character_materials", pid, ["material_id"], ["count"], List(craft["materials"]).OfType<LuaTable>().Select(o => o.Array.ToArray()));
+        }
         if (c.Mounts is { } r)
         {
             Sync("character_favourite_mounts", pid, ["mount_id"], [], r.Array.Select(id => new[] { id }));
@@ -724,7 +748,7 @@ sealed class Database : IStorage
             }
             if (actor is null) continue;
             foreach (var (part, value) in new[] { (IStorage.ItemKey, change.Items), (IStorage.QuestKey, change.Quests), (IStorage.PlaceKey, change.Place),
-                (IStorage.MallKey, change.Mall), (IStorage.MountKey, change.Mounts), (IStorage.PreferenceKey, change.Preferences) })
+                (IStorage.MallKey, change.Mall), (IStorage.MountKey, change.Mounts), (IStorage.PreferenceKey, change.Preferences), (IStorage.CraftKey, change.Craft) })
                 if (value is not null) Replace(actor, part, value);
             if (change.Items is { } bag) ShowLevel(actor, N(bag["level"]));
         }
@@ -849,6 +873,9 @@ sealed class Database : IStorage
         if (Of("mount_id", "character_favourite_mounts") is var favourites && favourites.Count > 0 || r[14] is 1L)
             actor.Set(IStorage.MountKey, new LuaTable([.. favourites.Select(m => m[0])]).Set("flying", r[14]));
         if (Rich(r[15]) is LuaTable preferences) actor.Set(IStorage.PreferenceKey, preferences);
+        LuaTable Lines(string columns, string table) => new([.. Of(columns, table).Select(o => (object?)new LuaTable(o))]);
+        var (recipes, materials) = (Lines("recipe_id, crafted, next_at", "character_recipes"), Lines("material_id, count", "character_materials"));
+        if (recipes.Array.Count + materials.Array.Count > 0) actor.Set(IStorage.CraftKey, new LuaTable().Set("recipes", recipes).Set("materials", materials));
         return actor.Set(IStorage.PlaceKey, new LuaTable(r[8..13]))
             .Set(IStorage.QuestKey, new LuaTable()
                 .Set("done", new LuaTable([.. quests.Where(q => q[1] is "done").Select(q => q[0])]))

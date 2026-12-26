@@ -73,6 +73,7 @@ static partial class SelfTest
             MapParts();
             Spots();
             Looting(dir);
+            Professions(dir);
             // No loot by chance in the steps below, they do not expect new items. The group step sets its own.
             Loot.Now = new() { Listed = new(), Common = new() };
             await Quest(c);
@@ -87,6 +88,7 @@ static partial class SelfTest
             byte[] sync;
             do { sync = await c.Next(); } while (c.LastType == World.SyncUpdate || c.LastType == 0 && Id(sync) == Buffs.End);
             Expect(sync.Length == 12 && c.LastType == World.TimeSync, "Zeitabgleich");
+            await Working(c);
             await Together(c, (long)actor["pid"]!, (IPEndPoint)listener.LocalEndpoint, stop.Token);
             running.Cancel();
             await serve;

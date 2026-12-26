@@ -45,6 +45,8 @@ Parts in parentheses are optional.
 | `!unban account` | Unlock the account |
 | `!enemy ID` | Put an enemy at your position, for testing (default 615) |
 | `!buff ID` | Give yourself a buff, for testing |
+| `!learn ID-or-all (player)` | Learn a recipe without teacher and price, for testing |
+| `!material ID COUNT (player)` | Put materials into the pocket, up to what it holds; a negative count takes them out |
 
 The German forms `!karte`, `!stufe`, `!gegner` and `!hilfe` work too, `!goto` is the same as `!tp`.
 

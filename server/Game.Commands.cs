@@ -30,6 +30,8 @@ sealed partial class Game
         ("unban", "!unban account: unlock it"),
         ("enemy", "!enemy ID: put an enemy here, for testing"),
         ("buff", "!buff ID: give yourself a buff, for testing"),
+        ("learn", "!learn ID or all (player): learn a recipe, for testing"),
+        ("material", "!material ID COUNT (player): put pocket materials, for testing"),
     ];
 
     const int MostGiven = 1000;
@@ -124,6 +126,35 @@ sealed partial class Game
                     t.Mall!.Pay(amount);
                     await MallNews(t, stop);
                     await Say($"{NameOf(t)} now has {t.Mall.Coins} shop coins, shared by all characters of the account");
+                });
+                break;
+            }
+            case "learn":
+            {
+                bool all = w.ElementAtOrDefault(1) is "all";
+                if (!all && (!Number(1, out int recipe) || Crafting.Of(recipe) is null)) { await (w.Length < 2 ? Usage("learn") : Say("There is no recipe with this ID")); break; }
+                await OnTarget(c, From(2), stop, async t =>
+                {
+                    var craft = Craft(t);
+                    int[] due = [.. (all ? Crafting.Recipes.Select(r => r.Key) : [int.Parse(w[1])]).Where(id => !craft.Learned.ContainsKey(id))];
+                    foreach (int id in due) craft.Learned[id] = (0, 0);
+                    Store(t, IStorage.CraftKey, craft.Save());
+                    foreach (int id in due) await t.Send(stop, RecipeLearned, id);
+                    await Say($"{NameOf(t)} learned {due.Length}");
+                });
+                break;
+            }
+            case "material":
+            {
+                if (!Number(1, out int kind) || Crafting.MaterialOf(kind) is not { } material || !Number(2, out int count)) { await Usage("material"); break; }
+                await OnTarget(c, From(3), stop, async t =>
+                {
+                    var craft = Craft(t);
+                    int now = Math.Clamp(craft.Has(kind) + Math.Clamp(count, -MostGiven, MostGiven), 0, material.Capacity);
+                    if (now > 0) craft.Materials[kind] = now; else craft.Materials.Remove(kind);
+                    Store(t, IStorage.CraftKey, craft.Save());
+                    await Materials(t, [kind], stop);
+                    await Say($"{NameOf(t)} now has {now} of material {kind}");
                 });
                 break;
             }

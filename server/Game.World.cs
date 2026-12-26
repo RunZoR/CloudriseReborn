@@ -137,6 +137,8 @@ sealed partial class Game
         c.Items = null;
         c.Mall = null;
         c.Mounts = null;
+        c.Craft = null;
+        c.Casting = null;
         c.Target = 0;
         c.Resources = null;
         c.Defeated.Clear();

@@ -27,6 +27,17 @@ sealed record Config
     public bool ShopPage { get; init; } = true; // the shop management starts along with the server, on 127.0.0.1
     public Rate Rates { get; init; } = new();
     public Mall Shop { get; init; } = new();
+    public Professions Crafting { get; init; } = new();
+
+    /// <summary>Gathering. These are our own rules, the original ones ran on the server of the game.</summary>
+    public sealed record Professions
+    {
+        public double GatherSeconds { get; init; } = 3;
+        public int GatherAmount { get; init; } = 1;
+        public double RegrowSeconds { get; init; } = 60; // until the same player can use the same node again
+        public double RarePercent { get; init; } = 5;
+        public int NodesPerKind { get; init; } = 3;
+    }
 
     public sealed record Rate
     {
@@ -87,6 +98,8 @@ sealed record Config
         Need(MaxPlayers is >= 1 and <= 5000, "maxPlayers must be between 1 and 5000");
         Need(Rates is not null && new[] { Rates.Experience, Rates.Money, Rates.Drops }.All(r => r is >= 0 and <= 100), "rates must be between 0 and 100");
         Need(Shop is not null && new[] { Shop.StartCoins, Shop.QuestCoins, Shop.EnemyCoins }.All(n => n is >= 0 and <= 1_000_000), "the coins under shop must be between 0 and 1000000");
+        Need(Crafting is { GatherSeconds: >= 0 and <= 60, GatherAmount: >= 1 and <= 99, RegrowSeconds: >= 0 and <= 86_400, RarePercent: >= 0 and <= 100, NodesPerKind: >= 1 and <= CloudriseReborn.Crafting.MostNodes },
+            "crafting needs gatherSeconds 0 to 60, gatherAmount 1 to 99, regrowSeconds 0 to 86400, rarePercent 0 to 100 and nodesPerKind 1 to 6");
         return this;
     }
 

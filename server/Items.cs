@@ -388,6 +388,75 @@ sealed class Bag
         return use.Heal;
     }
 
+    /// <summary>How many of an item can be used up: those where new ones would go, without what is offered in a trade.</summary>
+    public int Count(int tid)
+    {
+        if (Items.Of(tid) is not { } t) return 0;
+        int place = PlaceOf(t);
+        return (int)Math.Min(int.MaxValue, _items.Where(i => i.Key.Place == place && i.Value.Tid == tid && !Held.Contains(i.Value.Uid)).Sum(i => (long)i.Value.Count));
+    }
+
+    /// <summary>Uses up items, everything or nothing. Bound ones first, the given stack before all others.</summary>
+    public bool Remove(int tid, int count, (int Place, int Slot)? first = null)
+    {
+        if (count < 1 || Count(tid) < count) return false;
+        int place = PlaceOf(Items.Of(tid)!);
+        foreach (var (key, i) in _items.Where(i => i.Key.Place == place && i.Value.Tid == tid && !Held.Contains(i.Value.Uid))
+            .OrderByDescending(i => i.Key == first).ThenByDescending(i => i.Value.Bound).ThenBy(i => i.Key.Slot).ToArray())
+        {
+            if (count == 0) break;
+            int n = Math.Min(count, i.Count);
+            Take(key.Place, key.Slot, i, n);
+            count -= n;
+        }
+        return true;
+    }
+
+    /// <summary>Uses up some of one stack of the bag.</summary>
+    public bool Consume(int place, int slot, int count)
+    {
+        if (place != Pack || count < 1 || IsHeld(place, slot) || _items.GetValueOrDefault((place, slot)) is not { } i || i.Count < count) return false;
+        Take(place, slot, i, count);
+        Deliver();
+        return true;
+    }
+
+    /// <summary>Whether all of this finds room, without counting what would be used up for it.</summary>
+    public bool CanHold(IReadOnlyCollection<Crafting.Need> all)
+    {
+        var slots = new Dictionary<int, int>(); // new stacks needed, by place
+        foreach (var g in all.GroupBy(n => (n.Id, n.Bound)))
+        {
+            if (Items.Of(g.Key.Id) is not { } t) return false;
+            int place = PlaceOf(t), stack = Math.Max(1, t.Stack);
+            long left = g.Sum(n => (long)n.Count) - _items.Where(i => i.Key.Place == place && i.Value.Tid == g.Key.Id && i.Value.Bound == g.Key.Bound && !Held.Contains(i.Value.Uid)).Sum(i => (long)(stack - i.Value.Count));
+            if (left > 0) slots[place] = slots.GetValueOrDefault(place) + (int)Math.Min(100_000, (left + stack - 1) / stack);
+        }
+        return slots.All(s => SizeOf(s.Key) - _items.Keys.Count(k => k.Place == s.Key && k.Slot <= SizeOf(s.Key)) >= s.Value);
+    }
+
+    /// <summary>Puts new bound items into the bag. Ask <see cref="CanHold"/> first.</summary>
+    public void Give(int tid, int count, bool bound)
+    {
+        if (!bound) { Give(tid, count); return; }
+        if (count <= 0 || Items.Of(tid) is not { } t) return;
+        int place = PlaceOf(t), stack = Math.Max(1, t.Stack);
+        foreach (var ((p, slot), i) in _items)
+            if (count > 0 && p == place && i.Tid == tid && i.Bound && i.Count < stack && !Held.Contains(i.Uid))
+            {
+                int add = Math.Min(count, stack - i.Count);
+                i.Count += add;
+                count -= add;
+                Tell(p, slot, new LuaTable().Set("ins", 1).Set("add", add));
+            }
+        while (count > 0 && Free(place) is var free and > 0)
+        {
+            var i = _items[(place, free)] = new Item(NextUid(), tid, Math.Min(count, stack), true).Drawn();
+            count -= i.Count;
+            Created(place, free, i);
+        }
+    }
+
     int Room(int tid)
     {
         if (Items.Of(tid) is not { } t) return 0;

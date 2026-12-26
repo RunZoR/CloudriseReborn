@@ -1,0 +1,224 @@
+namespace CloudriseReborn;
+
+/// <summary>Gathering, pocket materials and recipes. The rules are in <see cref="Crafting"/>.</summary>
+sealed partial class Game
+{
+    // From the client
+    const int AskRecipes = 16, AskMaterials = 137, MakeRecipe = 38, StudyRecipe = 481, RefineMaterial = 469, ExtractFromSlot = 519, ExtractByItem = 329;
+    // To the client. 519 means something else in this direction.
+    const int Recipes = 150, RecipeLearned = 447, RecipeMade = 565, CraftFailed = 290, OpenStudy = 159, OpenCraft = 468,
+        MaterialList = 673, MaterialChanged = 554, CastStart = 519, CastStop = 544;
+
+    const double StationReach = 800, CastDrift = 150; // the client looks for the table within 5 metres
+    /// <summary>The self-test does not want to wait for the cast bars.</summary>
+    internal static double CastScale = 1;
+
+    static long Seconds => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+    static Crafting.State Craft(Connection c) => c.Craft ??= Crafting.State.From(c.Selected?[IStorage.CraftKey] as LuaTable);
+
+    async Task<bool> CraftMessage(Connection c, int msg, object?[] a, CancellationToken stop)
+    {
+        if (msg is not (AskRecipes or AskMaterials or MakeRecipe or StudyRecipe or RefineMaterial or ExtractFromSlot or ExtractByItem)) return false;
+        if (c.Selected is null || c.Items is not { } bag || !Holds(c)) return true;
+        var craft = Craft(c);
+        switch (msg)
+        {
+            case AskRecipes:
+                var all = new LuaTable();
+                foreach (var (id, known) in craft.Learned) all.Set(id, new LuaTable().Set("count", known.Crafted).Set("next_sec", known.Next));
+                await c.Send(stop, Recipes, all, new LuaTable()); // the second one: where to make them, for a mark on the map
+                break;
+            case AskMaterials:
+                await c.Send(stop, MaterialList, new LuaTable([.. craft.Materials.Select(m => (object?)Pocket(m.Key, m.Value))]));
+                break;
+            case StudyRecipe when c.InWorld && At(a, 0) is { } id && a.ElementAtOrDefault(1) is long uid:
+                if (Crafting.Of((int)id) is not { } wanted || !CanTalk(c, n => n.Uid == uid && wanted.Trainers.Contains(n.Tid))) { c.Log($"Recipe {id}: this trainer does not teach it"); break; }
+                if (craft.CannotLearn((int)id, bag) is { } why) { c.Log($"Recipe {id} cannot be learned: {why}"); break; }
+                using (_store.Together())
+                {
+                    craft.Study((int)id, bag);
+                    Store(c, IStorage.CraftKey, craft.Save());
+                    await ItemNews(c, stop);
+                }
+                await c.Send(stop, RecipeLearned, id);
+                break;
+            case MakeRecipe when c.InWorld && At(a, 0) is { } id:
+            {
+                var recipe = Crafting.Of((int)id);
+                string? refused = recipe is null ? "there is no such recipe" : craft.CannotMake((int)id, bag, Seconds)
+                    ?? (recipe.Station != 0 && !AtStation(c, recipe.Station) ? "no crafting table nearby" : null);
+                if (refused is not null) { await Failed(c, id, refused, stop); break; }
+                await Cast(c, recipe!.Chant, "Crafting", async () =>
+                {
+                    if (recipe.Station != 0 && !AtStation(c, recipe.Station) || c.Items is not { } now || !Holds(c)) { await Failed(c, id, "no crafting table nearby", CancellationToken.None); return; }
+                    using (_store.Together())
+                    {
+                        if (!craft.Make((int)id, now, Seconds)) { await Failed(c, id, craft.CannotMake((int)id, now, Seconds) ?? "not possible", CancellationToken.None); return; }
+                        Store(c, IStorage.CraftKey, craft.Save());
+                        await ItemNews(c, CancellationToken.None);
+                    }
+                    await Materials(c, recipe.Materials.Select(m => m.Id), CancellationToken.None);
+                    var known = craft.Learned[(int)id];
+                    await c.Send(CancellationToken.None, RecipeMade, id, known.Crafted, known.Next);
+                }, stop);
+                break;
+            }
+            case RefineMaterial when c.InWorld && At(a, 0) is { } material && At(a, 1) is { } times:
+            {
+                if (craft.CannotRefine((int)material, (int)times, bag) is { } not) { c.Log($"Material {material} cannot be refined: {not}"); break; }
+                var m = Crafting.MaterialOf((int)material)!;
+                await Cast(c, m.Chant, "Refining", async () =>
+                {
+                    if (c.Items is not { } now || !Holds(c)) return;
+                    using (_store.Together())
+                    {
+                        if (!craft.Refine((int)material, (int)times, now)) return;
+                        Store(c, IStorage.CraftKey, craft.Save());
+                        await ItemNews(c, CancellationToken.None);
+                    }
+                    await Materials(c, m.Materials.Select(n => n.Id).Append((int)material), CancellationToken.None);
+                }, stop);
+                break;
+            }
+            case ExtractFromSlot when c.InWorld && a.ElementAtOrDefault(0) is long uid && At(a, 1) is { } place && At(a, 2) is { } slot && At(a, 3) is { } count:
+                if (bag.Is((int)place, (int)slot, uid) && bag.At((int)place, (int)slot)?.Tid is { } raw) await Extract(c, craft, raw, (int)count, ((int)place, (int)slot), stop);
+                else await ItemNews(c, stop);
+                break;
+            case ExtractByItem when c.InWorld && At(a, 0) is { } tid && At(a, 1) is { } count:
+                await Extract(c, craft, (int)tid, (int)count, null, stop);
+                break;
+        }
+        return true;
+    }
+
+    async Task Extract(Connection c, Crafting.State craft, int item, int count, (int, int)? stack, CancellationToken stop)
+    {
+        var bag = c.Items!;
+        using (_store.Together())
+        {
+            if (craft.CannotExtract(item, count, bag) is { } why)
+            {
+                c.Log($"Item {item} cannot be extracted: {why}");
+                if (stack is var (place, slot)) bag.Refuse(place, slot);
+            }
+            else
+            {
+                craft.Extract(item, count, bag, stack);
+                Store(c, IStorage.CraftKey, craft.Save());
+            }
+            await ItemNews(c, stop);
+        }
+        await Materials(c, Crafting.OreOf(item)?.Select(g => g.Id) ?? [], stop);
+    }
+
+    static LuaTable Pocket(int material, int count) => new LuaTable().Set("tid", material).Set("num", count).Set("waiting_num", 0).Set("capacity_add", 0);
+
+    async Task Materials(Connection c, IEnumerable<int> changed, CancellationToken stop)
+    {
+        foreach (int id in changed.Distinct()) await c.Send(stop, MaterialChanged, Pocket(id, Craft(c).Has(id)));
+    }
+
+    async Task Failed(Connection c, long recipe, string why, CancellationToken stop)
+    {
+        c.Log($"Recipe {recipe} cannot be made: {why}");
+        await c.Send(stop, CraftFailed, recipe, 0); // any other number makes the client print a text of its own
+    }
+
+    static bool AtStation(Connection c, int station) => Quests.On(c.Place.Map).Any(n => n.Tid == station && Distance(c.Place, n) <= StationReach);
+    static double Distance(Place p, Quests.Npc n) => Math.Sqrt(Math.Pow(n.X - p.X, 2) + Math.Pow(n.Y - p.Y, 2) + Math.Pow(n.Z - p.Z, 2));
+
+    /// <summary>
+    /// Something that takes a while, with the cast bar of the client. One at a time. It is called off if the player walks away,
+    /// falls or leaves the map, then nothing is taken and nothing is given.
+    /// </summary>
+    async Task Cast(Connection c, int time, string text, Func<Task> then, CancellationToken stop)
+    {
+        if (c.Casting is not null) { c.Log("Something else is still being done"); return; }
+        var token = c.Casting = new object();
+        var from = c.Place;
+        var character = c.Selected;
+        time = (int)(Math.Clamp(time, 0, 600_000) * CastScale);
+        if (time > 0) await c.Send(stop, CastStart, 0, 0, time, text, false, false, false);
+        async Task Finish()
+        {
+            if (time > 0) await Task.Delay(time);
+            await c.Gate.WaitAsync();
+            try
+            {
+                if (c.Casting != token) return;
+                c.Casting = null;
+                if (time > 0) await c.Send(CancellationToken.None, CastStop, 0);
+                if (c.InWorld && c.Selected == character && c.Place.Map == from.Map && _fight.DeathOf(Pid(character!)) is null
+                    && Math.Pow(c.Place.X - from.X, 2) + Math.Pow(c.Place.Y - from.Y, 2) <= CastDrift * CastDrift) await then();
+                else c.Log($"{text} was called off");
+            }
+            catch (Exception e) { c.Log($"{text} failed: {e.Message}"); }
+            finally { c.Gate.Release(); }
+        }
+        _ = Finish(); // the player's next messages must not wait for the cast bar
+    }
+
+    readonly System.Collections.Concurrent.ConcurrentDictionary<(long Player, long Node), long> _used = []; // in ticks
+
+    /// <summary>The player clicks a node, a crafting table or a trainer. False if the NPC is none of them.</summary>
+    async Task<bool> CraftTalk(Connection c, long uid, CancellationToken stop)
+    {
+        if (c.Selected is null || c.Items is not { } bag || Quests.On(c.Place.Map).FirstOrDefault(n => n.Uid == uid) is not { } npc) return false;
+        int map = c.Place.Map;
+        if (Crafting.IsTrainer(npc.Tid)) { await c.Send(stop, OpenStudy, uid, npc.Tid); return true; }
+        if (Crafting.IsStation(npc.Tid)) { await c.Send(stop, OpenCraft, 0); return true; }
+        if (!Crafting.IsNode(map, npc.Tid)) return false;
+        var rule = Config.Now.Crafting;
+        var key = (Pid(c.Selected), uid);
+        if (_used.TryGetValue(key, out long again) && Environment.TickCount64 < again) { await Tell(c, "Nothing to gather here yet.", stop); return true; }
+        int item = Crafting.Yield(map, npc.Tid, Random.Shared, rule.RarePercent);
+        if (item == 0) return true;
+        if (!bag.CanHold([new(item, rule.GatherAmount)])) { await Tell(c, "Your bag is full.", stop); return true; }
+        await Cast(c, (int)(rule.GatherSeconds * 1000), "Gathering", async () =>
+        {
+            if (c.Items is not { } now || !Holds(c)) return;
+            if (!now.CanHold([new(item, rule.GatherAmount)])) { await Tell(c, "Your bag is full.", CancellationToken.None); return; }
+            _used[key] = Environment.TickCount64 + (long)(rule.RegrowSeconds * 1000);
+            now.Give(item, rule.GatherAmount);
+            await ItemNews(c, CancellationToken.None);
+        }, stop);
+        return true;
+    }
+
+    /// <summary>A recipe scroll of the bag: learned and used up. False if the item is none.</summary>
+    async Task<bool> Scroll(Connection c, int place, int slot, CancellationToken stop)
+    {
+        if (c.Items is not { } bag || bag.At(place, slot)?.Tid is not { } tid || Crafting.ScrollOf(tid) is var id && id == 0) return false;
+        var craft = Craft(c);
+        bool learned = false;
+        using (_store.Together())
+        {
+            if (craft.Learned.ContainsKey(id) || !bag.Consume(place, slot, 1))
+            {
+                c.Log($"Recipe {id} is learned already or the scroll cannot be used");
+                bag.Refuse(place, slot);
+            }
+            else
+            {
+                craft.Learned[id] = (0, 0);
+                learned = true;
+                Store(c, IStorage.CraftKey, craft.Save());
+            }
+            await ItemNews(c, stop);
+        }
+        if (learned) await c.Send(stop, RecipeLearned, id);
+        return true;
+    }
+
+    /// <summary>Some recipes come with a quest, also with one that was finished before there were recipes.</summary>
+    async Task LearnFromQuests(Connection c, CancellationToken stop)
+    {
+        if (c.Quests is not { } quests || c.Selected is null) return;
+        var craft = Craft(c);
+        int[] due = [.. Crafting.Recipes.Where(r => !craft.Learned.ContainsKey(r.Key) && r.Value.Quests.Any(quests.Done.Contains)).Select(r => r.Key)];
+        if (due.Length == 0) return;
+        foreach (int id in due) craft.Learned[id] = (0, 0);
+        Store(c, IStorage.CraftKey, craft.Save());
+        foreach (int id in due) await c.Send(stop, RecipeLearned, id);
+    }
+}
