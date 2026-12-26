@@ -22,7 +22,7 @@ static partial class SelfTest
 
         Directory.CreateDirectory(dir);
         var example = Mall.Load(dir);
-        Expect(Enumerable.Range(1, 3).All(body => new[] { 1, 2, 3, 8, 9, 10 }.All(tab => example.Goods.Any(x => x.Exterior != 0 && Mall.All[x.Exterior] is var e && e.Tab == tab && (e.Bodies >> body & 1) == 1))) && example.Goods.Count(x => x.Mount != 0) == 16 && example.Goods.Count is > 50 and < 400,
+        Expect(Enumerable.Range(1, 3).All(body => new[] { 1, 2, 3, 8, 9, 10 }.All(tab => example.Goods.Any(x => x.Exterior != 0 && Mall.All[x.Exterior] is var e && e.Tab == tab && (e.Bodies >> body & 1) == 1))) && example.Goods.Count(x => x.Mount != 0) is >= 12 and <= 16 && example.Goods.All(x => x.Mount != 0 ? Mounts.All[x.Mount].Card : Mall.All[x.Exterior].HasCards) && example.Goods.Count is > 50 and < 400,
             "Shop: das Beispiel füllt jeden Reiter für jede Figur");
         File.WriteAllText(Path.Combine(dir, Mall.FileName), "kaputt");
         Expect(Mall.Load(dir).Goods.Count == 0 && File.ReadAllText(Path.Combine(dir, Mall.FileName)) == "kaputt", "Shop: eine fehlerhafte Liste bleibt liegen, der Server läuft weiter");

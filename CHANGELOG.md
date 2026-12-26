@@ -7,6 +7,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - Improved: **Shop coins and purchases for the whole account.** All your characters now share the shop coins, clothes and mounts.
   Every account gets the starting coins once. What a character wears and its favourite mounts stay its own, and clothes still have to fit body and class.
   Existing coins are combined: the starting coins count once, spending is taken from them first, earned coins stay. Nothing bought is lost. The database is backed up and updated at the next start (version 4). Tested with the self-test and a copy of a real database, not yet in the game.
+- Fixed: **Shop pictures.** Weapons in the shop window now have their picture instead of "???".
+  The cards need another picture name (`qin040a_000`, not `wpn_qin040a_000`), found in the data at export time (`Content.cs`). Items the client has no large picture for are marked "no preview picture" in the shop management and left out of the example list. Weapon pictures tested with the self-test only, not yet in the game.
+- Fixed: **Opening the shop management.** It now starts while the game server is running, and a reload, a bookmark or a second start opens the page again.
 - Fixed: **Taking off on flying mounts.** The game no longer answers "not learned" when you stand still on a mount and press Space.
   The client looks for the mount's jump (1000036) and landing (1000040) among the learned skills, `Combat.cs` did not list them. The boost needs no entry. Tested with the self-test only.
 - Improved: **One update a day.** Changelog news now arrives here once a day, in the evening.

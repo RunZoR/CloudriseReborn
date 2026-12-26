@@ -14,6 +14,7 @@ static partial class SelfTest
         int before = live.Now.Goods.Count;
         var file = Path.Combine(dir, Mall.FileName);
         var admin = new ShopAdmin(dir, null, 0);
+        Expect(new ShopAdmin(dir, null, 0).Key == admin.Key && admin.Key.Length == 48, "Shopverwaltung: der Schlüssel bleibt nach einem Neustart gleich");
         using var running = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var serving = admin.Serve(running.Token);
         using var web = new HttpClient { BaseAddress = new($"http://127.0.0.1:{admin.Port}") };
@@ -29,6 +30,7 @@ static partial class SelfTest
             return ((int)answer.StatusCode, await answer.Content.ReadAsStringAsync(stop), answer);
         }
 
+        Expect(await ShopAdmin.IsRunning(admin.Port, admin.Key) && !await ShopAdmin.IsRunning(admin.Port, new string('0', 48)), "Shopverwaltung: ein zweiter Start erkennt die laufende Seite");
         var page = await Ask("/");
         Expect(page.Status == 200 && page.Text.Contains("page.js") && !page.Text.Contains(admin.Key) && (await Ask("/page.js")).Status == 200 && (await Ask("/page.css")).Status == 200
             && page.Answer.Headers.GetValues("Content-Security-Policy").Single().Contains("frame-ancestors 'none'"), "Shopverwaltung: die Seite, ohne Schlüssel darin");

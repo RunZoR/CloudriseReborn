@@ -1,7 +1,7 @@
 'use strict';
-// The key comes with the address the start printed. It stays in this tab and is never part of a request address.
-if (location.hash.length > 1) { sessionStorage.setItem('shopKey', location.hash.slice(1)); history.replaceState(null, '', '/'); }
-const key = sessionStorage.getItem('shopKey') || '';
+// The key comes with the address the start printed. This browser remembers it, and it is never part of a request address.
+if (location.hash.length > 1) { localStorage.setItem('shopKey', location.hash.slice(1)); history.replaceState(null, '', '/'); }
+let key = localStorage.getItem('shopKey') || '';
 const $ = id => document.getElementById(id);
 const PerPage = 60;
 
@@ -38,6 +38,7 @@ const idOf = x => x.mount ? 'm' + x.mount : 'e' + x.exterior;
 const nameOf = x => (language === 'de' ? x.de || x.en : x.en) || x.zh;
 
 async function api(path, options = {}) {
+  key = localStorage.getItem('shopKey') || key;
   const answer = await fetch(path, { ...options, headers: { 'X-Shop-Key': key, ...options.headers } });
   if (!answer.ok) throw Object.assign(new Error((await answer.json().catch(() => ({}))).error || answer.statusText), { status: answer.status });
   return answer;
@@ -181,6 +182,7 @@ function card(item) {
   box.append(tick, art, element('div', nameOf(item), 'name q' + item.quality),
     element('div', [Words[language].tabs[item.tab], !item.mount && who.length < 3 ? who.map(b => Words[language].bodies[b]).join(', ') : '',
       classes.length && classes.length < 3 ? classes.map(([, n]) => n[language === 'de' ? 1 : 0]).join(', ') : '', `${t('number')} ${item.exterior || item.mount}`].filter(Boolean).join(' · '), 'small'));
+  if (!item.card) box.append(element('span', t('noCard'), 'badge ended'));
   if (good) {
     const state = stateOf(good);
     box.append(element('span', t(state), 'badge ' + state));

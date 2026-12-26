@@ -19,6 +19,10 @@ sealed class Mall
     /// <summary>A piece of clothing. Klass: 1 weapon, 2 hair, 3 to 5 clothes, 6 to 8 pendants, 9 cloak, 10 robe, 11 footprint. Bodies and Classes have one bit each.</summary>
     public sealed record Exterior(int Klass, int Quality, int Bodies, int Classes, string Name, string Icon, string? Male, string? Female, string? Small, int Suite, bool Sold)
     {
+        /// <summary>Per body the name of the picture for the card of the shop window, empty where the client has none.</summary>
+        public string[]? Cards { get; init; }
+        public string? Card(int body) => Cards?.ElementAtOrDefault(body - 1) is { Length: > 0 } card ? card : null;
+        public bool HasCards => new[] { 1, 2, 3 }.All(b => (Bodies >> b & 1) == 0 || Card(b) is not null);
         public bool Fits(int body, int vocation) => (Bodies >> body & 1) == 1 && (Classes >> vocation & 1) == 1;
         public string IconFor(int body) => (body switch { 1 => Male, 2 => Female, _ => Small }) ?? Icon;
         /// <summary>The tab of the window: outfits, hair, pendants, weapons, robes, footprints.</summary>
@@ -125,7 +129,7 @@ sealed class Mall
                 n++;
             }
         }
-        var sold = All.Where(e => e.Value.Sold).ToArray();
+        var sold = All.Where(e => e.Value.Sold && e.Value.HasCards).ToArray();
         for (int body = 1; body <= 3; body++)
         {
             var mine = sold.Where(e => e.Value.Bodies == 1 << body).ToArray();
@@ -140,7 +144,7 @@ sealed class Mall
         foreach (var kind in sold.Where(e => e.Value.Klass == 1).GroupBy(e => e.Value.Classes)) Take(kind, 2, 1);
         foreach (int klass in new[] { 6, 7, 8, 11 }) Take(sold.Where(e => e.Value.Klass == klass), klass == 11 ? 3 : 8, 1);
         foreach (bool flies in new[] { true, false })
-            Put(true, Mounts.All.Where(m => m.Value is { Listed: true, Open: true } && m.Value.Flies == flies).Select(m => (m.Key, m.Value.Quality, m.Value.Name)), 8, 1, 1);
+            Put(true, Mounts.All.Where(m => m.Value is { Listed: true, Open: true, Card: true } && m.Value.Flies == flies).Select(m => (m.Key, m.Value.Quality, m.Value.Name)), 8, 1, 1);
         return Write(picked.Values);
     }
 
@@ -217,7 +221,7 @@ sealed class Mall
         {
             sort++;
             if (g.IsOver(now)) continue;
-            var (icon, name) = g.Mount != 0 ? (Mounts.All[g.Mount].Icon, Mounts.All[g.Mount].Name) : (All[g.Exterior].IconFor(body), All[g.Exterior].Name);
+            var (icon, name) = g.Mount != 0 ? (Mounts.All[g.Mount].Icon, Mounts.All[g.Mount].Name) : (All[g.Exterior].Card(body) ?? All[g.Exterior].IconFor(body), All[g.Exterior].Name);
             var t = new LuaTable().Set("id", g.Id).Set("icon", icon).Set("name", new LText(name)).Set("tips", "").Set("class", TabOf(g)).Set("class2", -1)
                 .Set("customID", g.Mount != 0 ? g.Mount : g.Exterior).Set("item_class", 0).Set("BuyMoneyType", 1).Set("price", g.Price).Set("discount_price", -1).Set("price_desc", "").Set("disable_bind", 1)
                 .Set("max_count", 1).Set("limit_count", 1).Set("can_present", 0).Set("can_pay", 0).Set("marks", "").Set("relate_ids", "").Set("discount_count", -1).Set("sort", sort);
