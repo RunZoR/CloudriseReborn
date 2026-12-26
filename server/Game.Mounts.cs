@@ -12,17 +12,17 @@ sealed partial class Game
             case 85 when c.InWorld && c.Mounts is { } own && At(a, 0) is { } id: // use a collection, by the window or the mount key
             {
                 long pid = Pid(c.Selected!);
-                if (!Allowed(c, c.Watch.Casts.Take(), "zu viele Fähigkeiten auf einmal")) break;
+                if (!Allowed(c, c.Watch.Casts.Take(), "too many skills at once")) break;
                 // The mount key sends one of the favourites at random, also to get off.
                 if (_fight.Dismount(pid)) break;
-                if (id is < 1 or > int.MaxValue || !own.Has((int)id) || !own.Fits((int)id)) { c.Log($"Mount {id} gehört dem Charakter nicht"); break; }
+                if (id is < 1 or > int.MaxValue || !own.Has((int)id) || !own.Fits((int)id)) { c.Log($"Mount {id} does not belong to the character"); break; }
                 var mount = Mounts.All[(int)id];
-                if (!Allowed(c, c.Items!.Level >= mount.Level, $"Mount {id} braucht eine höhere Stufe")) break;
-                c.Log(_fight.Mount(pid, mount) ? $"Auf Mount {id} aufgestiegen{(mount.Flies && !Mounts.CanFlyOn(c.Place.Map) ? ", auf dieser Karte ohne Fliegen" : "")}" : $"Mount {id}: im Kampf oder tot geht das nicht");
+                if (!Allowed(c, c.Items!.Level >= mount.Level, $"Mount {id} needs a higher level")) break;
+                c.Log(_fight.Mount(pid, mount) ? $"Mounted mount {id}{(mount.Flies && !Mounts.CanFlyOn(c.Place.Map) ? ", no flying on this map" : "")}" : $"Mount {id}: not possible in combat or when dead");
                 break;
             }
             case 96 when c.InWorld && At(a, 0) is { } uid: // ends a buff by hand, the mount key does it while the player moves
-                if (!_fight.EndByHand(Pid(c.Selected!), uid)) c.Log($"Buff {uid} lässt sich nicht von Hand beenden");
+                if (!_fight.EndByHand(Pid(c.Selected!), uid)) c.Log($"Buff {uid} cannot be ended by hand");
                 break;
             case 167 when c.InWorld && c.Mounts is { } own && At(a, 0) is { } id: // favourite or not
                 if (!own.Toggle((int)Math.Clamp(id, 0, int.MaxValue))) break;
@@ -40,7 +40,7 @@ sealed partial class Game
     {
         if (c.Mounts is not { } own || !own.Unlock(id)) return;
         SaveMounts(c);
-        c.Log($"Mount {id} freigeschaltet");
+        c.Log($"Mount {id} unlocked");
         await TellMount(c, id, stop);
     }
 

@@ -330,7 +330,7 @@ static class Program
                 if (from is null) { tcp.Dispose(); continue; }
                 if (from.IsIPv4MappedToIPv6) from = from.MapToIPv4();
                 if (!MayConnect(from, Config.Now.Internet)) { Refuse("Refused a connection from outside the home network"); tcp.Dispose(); continue; }
-                if (!door.Enter(from)) { Refuse($"Too many connections, refused {from}); tcp.Dispose(); continue; }
+                if (!door.Enter(from)) { Refuse($"Too many connections, refused {from}"); tcp.Dispose(); continue; }
                 _ = One(tcp, from);
             }
         }

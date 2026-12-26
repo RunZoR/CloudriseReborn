@@ -189,7 +189,7 @@ static class Content
                 Ints(Sub(x, "camp_restriction")).Contains(0), x.GetValueOrDefault("ui_show") is true, Int(x, "ride_buff"), bind, SetFor(Int(model, "action_id")),
                 Or(2, 0.8), Or(3, 0), Int(model, "can_fly") > 0, Or(4, 1) > 0, Or(5, 0) > 0, Or(6, 1) > 0);
         }
-        Program.Log($"{mounts.Count} Mounts, m.Flies)} davon fliegen" => {mounts.Values.Count(m => m.Flies)} of them fly" => m.Flies)} davon fliegen");
+        Program.Log($"{mounts.Count} mounts, {mounts.Values.Count(m => m.Flies)} of them fly");
         Write("mounts.json", new { mounts, noFlying = from.Tables["scene"].Where(s => s.Key is long && s.Value is Table m && Int(m, "is_ban_fly") != 0).Select(s => (long)s.Key).Order() }, true);
     }
 
@@ -261,7 +261,7 @@ static class Content
                     list.Add(tid);
                 }
         }
-        Program.Log(d.Count)} Gegner" => $"{items.Count} items, {rewards.Count} quests with rewards, drops for {drops.Values.Sum(d => d.Count)} enemies" => d.Count)} Gegner");
+        Program.Log($"{items.Count} items, {rewards.Count} quests with rewards, drops for {drops.Values.Sum(d => d.Count)} enemies");
         return new { items, uses, rewards, drops };
     }
 
@@ -622,7 +622,7 @@ static class Content
                     }
             return Levels.Last;
         }
-        Program.Log($"{quests.Countn.Count)} NPCs auf {npcs.Count} Karten, {enemies.Values.Sum(n => n.Count)} Gegner auf {enemies.Count}" => } quests and {npcs.Values.Sum(n => n.Count)} NPCs on {npcs.Count} maps, {enemies.Values.Sum(n => n.Count)} enemies on {enemies.Count}" => n.Count)} NPCs auf {npcs.Count} Karten, {enemies.Values.Sum(n => n.Count)} Gegner auf {enemies.Count}");
+        Program.Log($"{quests.Count} quests and {npcs.Values.Sum(n => n.Count)} NPCs on {npcs.Count} maps, {enemies.Values.Sum(n => n.Count)} enemies on {enemies.Count}");
         replaced.IntersectWith(quests.Keys);
         Program.Log($"{replaced.Count} quests lose an objective that cannot be checked");
         return new { quests, npcs, enemies, replaced };

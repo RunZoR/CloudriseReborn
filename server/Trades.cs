@@ -152,7 +152,7 @@ sealed class Trades(Func<long, Connection?> online)
             var theirs = t.Other(c);
             if (!Matches(seen, theirs) || money != theirs.Money)
             {
-                c.Log("Handel: Der Client hat einen anderen Stand bestätigt, beide werden entsperrt");
+                c.Log("Trade: the client confirmed a different state, both are unlocked");
                 foreach (var side in (Side[])[t.A, t.B])
                 {
                     side.Locked = false;

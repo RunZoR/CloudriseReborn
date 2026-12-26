@@ -49,14 +49,14 @@ sealed partial class Game
                     int mount = used is { } tid && Items.UseOf(tid) is { } use ? use.Mount : 0;
                     if (mount != 0 && c.Mounts?.CanUnlock(mount) is not true) // nothing is used up
                     {
-                        c.Log($"Mount {mount} ist schon da oder passt nicht zum Charakter");
+                        c.Log($"Mount {mount} is there already or does not fit the character");
                         bag.Refuse((int)place, (int)slot);
                         await ItemNews(c, stop);
                         break;
                     }
                     int? heal = bag.UseItem((int)place, (int)slot);
                     if (heal is not null && mount != 0) await UnlockMount(c, mount, stop);
-                    if (heal is null) c.Log($"Gegenstand {used} hat noch keine Wirkung");
+                    if (heal is null) c.Log($"Item {used} has no effect yet");
                     else if (heal > 0) _fight.Heal(Pid(c.Selected!), heal.Value);
                 }
                 await ItemNews(c, stop);
@@ -84,7 +84,7 @@ sealed partial class Game
         bag.MoneyChanged = bag.WornChanged = bag.SetsChanged = bag.ExpChanged = bag.LevelChanged = false;
         Store(c, ItemKey, bag.Save());
         if (!grown) return;
-        c.Log($"Stufe {bag.Level} erreicht");
+        c.Log($"Level {bag.Level} reached");
         if (c.Quests is not { } quests) return;
         await Quests.Grown(c, quests, bag.Level, stop);
         await SaveQuests(c, stop);

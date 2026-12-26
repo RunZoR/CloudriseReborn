@@ -38,11 +38,11 @@ sealed partial class Game
 
     async Task Command(Connection c, string line, CancellationToken stop)
     {
-        if (!MayCommand(c)) { c.Log("Befehl abgelehnt, das Konto ist kein Verwalter"); return; }
+        if (!MayCommand(c)) { c.Log("Command refused, the account is not an administrator"); return; }
         if (!c.InWorld || c.Selected is null || line.Length > 500) return;
         var w = line[1..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (w.Length == 0) return;
-        c.Log($"Befehl von {c.Account}: {Pickle.Dump(line)}");
+        c.Log($"Command from {c.Account}: {Pickle.Dump(line)}");
         string From(int i) => string.Join(' ', w.Skip(i));
         Task Say(string text) => Tell(c, text, stop);
         Task Usage(string name) => Say("Use: " + Help.First(h => h.Name == name).Text);
@@ -160,7 +160,7 @@ sealed partial class Game
                 if (await Target(c, From(1), stop) is not { } t) break;
                 if (t == c) { await Say("That is you"); break; }
                 var name = NameOf(t);
-                t.Kick($"hinausgeworfen von {c.Account}");
+                t.Kick($"kicked by {c.Account}");
                 await Say($"{name} is disconnected");
                 break;
             }
@@ -201,7 +201,7 @@ sealed partial class Game
             _ => $"Account {account} is {(ban ? "banned" : "unlocked")}",
         });
         if (ban && result is Accounts.BanChange.Changed or Accounts.BanChange.Unchanged)
-            foreach (var o in SignedIn().Where(o => o.Account.Equals(account, StringComparison.OrdinalIgnoreCase))) o.Kick($"gesperrt von {c.Account}");
+            foreach (var o in SignedIn().Where(o => o.Account.Equals(account, StringComparison.OrdinalIgnoreCase))) o.Kick($"banned by {c.Account}");
     }
 
     static string NameOf(Connection o) => o.Selected?["prop_base_name"] as string ?? o.Account;

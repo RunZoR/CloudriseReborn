@@ -76,7 +76,7 @@ Den laufenden Server des Projektinhabers nie ohne Ankündigung beenden. Nur Prog
    `node analyse/werkzeuge/nachrichten.js trade` nennt sie einzeln mit Funktionsname und Zeile im Listing.
 2. Im Listing `analyse/skripte/modules/<modul>/…luac.txt` an der Zeile lesen, welche Werte die Funktion erwartet. Das Fenster dazu liegt in `analyse/skripte/addons`.
 3. Die Tabelle dazu mit `tabelle.js` ansehen (`WERKZEUGE.md`).
-4. Im Spiel auslösen, in `data/server.log` nach „wird noch nicht beantwortet“ sehen, Antwort bauen, Selbsttest-Schritt ergänzen, am Client prüfen,
+4. Im Spiel auslösen, in `data/server.log` nach „is not answered yet“ sehen, Antwort bauen, Selbsttest-Schritt ergänzen, am Client prüfen,
    danach `<Spielordner>\bin64\gujianol.log` nach neuen Fehlern absuchen.
 
 Jede Richtung hat eigene Bedeutungen für dieselbe Zahl: 164 vom Client heißt „Gegenstand aus dem Handel nehmen“, 164 vom Server gehört zum Housing.
@@ -116,7 +116,7 @@ So kommt eine neue Aufgabe in den Code, ohne den anderen Spuren in die Quere zu 
 
 - **Nachrichten:** eigene Datei `server/Game.<Thema>.cs` mit einer Methode, die `true` zurückgibt, wenn sie die Nachricht kennt (Vorbild `Game.Shops.cs`).
   Dazu eine Zeile in `Game.Handle`. Für Rahmen, die keine Skriptnachrichten sind, ebenso in `Game.HandleNative` (Vorbild `Game.Fight.cs`).
-  Trifft die Bedingung hinter einem `case` nicht zu, wird das nächste Thema gefragt, am Ende steht „wird noch nicht beantwortet“ im Protokoll.
+  Trifft die Bedingung hinter einem `case` nicht zu, wird das nächste Thema gefragt, am Ende steht „is not answered yet“ im Protokoll.
 - **Zustand je Spieler:** ein Objekt je Thema in `Connection`, keine einzelnen Felder.
 - **Speichern:** neuen Teil des Charakters auch in `IStorage.Parts` (`server/Storage.cs`) eintragen, sonst geht er an den Client. Dazu eigene Spalten oder Tabellen in `server/Database.cs`.
 - **Selbsttest:** eigene Datei `server/SelfTest.<Thema>.cs` und eine Zeile in `SelfTest.Run`. Alle Schritte teilen sich eine Verbindung und laufen nacheinander,
@@ -224,7 +224,7 @@ Schritt 3 kann nach 1 und 2 an Sonnet gehen. Braucht `World` mit mehreren Ausgab
 
 Aufbau in `AGENTS.md`, Stand und Lücken in `STAND.md`, Anmeldung in `PROTOKOLL.md`. Noch offen:
 
-- Am echten Client bestätigt: Anmeldung, Abweisung mit Meldung, Laufen, Springen, ein Kampf und ein Kartenwechsel mit einem Verwalterkonto. Offen: einmal länger mit einem gewöhnlichen Konto spielen (Reittier, Läden, Bank, Quests, Gruppe) und die Zeilen „Regel: …“ in `server.log` durchsehen.
+- Am echten Client bestätigt: Anmeldung, Abweisung mit Meldung, Laufen, Springen, ein Kampf und ein Kartenwechsel mit einem Verwalterkonto. Offen: einmal länger mit einem gewöhnlichen Konto spielen (Reittier, Läden, Bank, Quests, Gruppe) und die Zeilen „Rule: …“ in `server.log` durchsehen.
 - ~~Zweite Prüfung des Codes, Internet-Modus, TLS für das Spiel, Linux~~ erledigt am 25.12.2026, Anleitung in `HOSTING.de.md`.
 - Echtes Spiel über `tunnel.ps1` und gegen einen Linux-Server (ungepackte Pakete), danach zwei PCs in verschiedenen Netzen. Ports und Firewall nur mit dem Projektinhaber.
 - LAN erfordert beim Start ausdrücklich `-Lan` bzw. `--lan`. Die Einstellung `lan: true` allein lässt den Server lokal mit Passwortpflicht laufen.
@@ -335,7 +335,7 @@ Verwalterbefehl zum Vergeben, Verdienstregeln, Kauf prüfen (Regel 10: Preis, Gu
 - Reittiere: Tabelle `collection` mit `klass` 8 (99 Zeilen, Name in `hierarchy`, `ride_buff`, `ui_show`), `ride_action` (71). `subklass` 802 ist vermutlich
   flugfähig, 801 am Boden. Der Gegenstand dazu hat `effects.Effect_mount` = Nummer in `collection`.
 - Aufsitzen setzt den Buff `ride_buff`, sein Skript liegt in `combat/buff/<Nr>`. Vermutung: `!buff <Nr>` zeigt schon etwas, das ist der billigste erste Versuch.
-- `Game.Rules.cs` begrenzt das Tempo mit geratenen Werten. Beim Fliegen mit einem gewöhnlichen Konto nach „Regel: …“ in `server.log` sehen.
+- `Game.Rules.cs` begrenzt das Tempo mit geratenen Werten. Beim Fliegen mit einem gewöhnlichen Konto nach „Rule: …“ in `server.log` sehen.
 - **Fertig, wenn** ein gekauftes Reittier am Client läuft und fliegt und ein zweiter Client es sieht. Erst danach Reittiere als Waren anbieten.
 
 ### S3 Shop-Verwaltung im Browser mit Monatsangeboten: gebaut am 26.12.2026

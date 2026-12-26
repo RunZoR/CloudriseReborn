@@ -28,7 +28,7 @@ const Words = {
   },
 };
 
-let language = localStorage.getItem('shopLanguage') || (navigator.language.startsWith('de') ? 'de' : 'en');
+let language = localStorage.getItem('shopLanguage') || 'en';
 let view = 'shop', page = 0, data = null, sprites = {}, editing = [];
 let items = new Map(), goods = new Map();
 const picked = new Set();

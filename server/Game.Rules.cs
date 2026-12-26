@@ -29,7 +29,7 @@ sealed partial class Game
         if (c.Watch.Said != what || now - c.Watch.SaidAt > 5000)
         {
             (c.Watch.Said, c.Watch.SaidAt) = (what, now);
-            c.Log($"Regel: {what}{(c.Admin ? " (erlaubt, weil Verwalter)" : ", abgelehnt")}");
+            c.Log($"Rule: {what}{(c.Admin ? " (allowed for an administrator)" : ", refused")}");
         }
         return c.Admin;
     }
@@ -40,7 +40,7 @@ sealed partial class Game
         double dx = x - c.Place.X, dy = y - c.Place.Y, up = Math.Max(0, z - c.Place.Z), way = Math.Sqrt(dx * dx + dy * dy + up * up);
         bool ok = c.Watch.Steps.Take(way, Hurry(c, Pid(c.Selected!)));
         if (!ok && c.Admin) c.Watch.Steps.Fill();
-        return Allowed(c, ok, "Bewegung zu schnell oder zu weit");
+        return Allowed(c, ok, "movement too fast or too far");
     }
 
     /// <summary>How much faster than usual the player may be at the moment.</summary>
@@ -50,15 +50,15 @@ sealed partial class Game
 
     static bool IsNear(Place at, Quests.Npc n) => Math.Pow(n.X - at.X, 2) + Math.Pow(n.Y - at.Y, 2) < TalkReach * TalkReach && Math.Abs(n.Z - at.Z) < TalkHeight;
 
-    static bool CanTalk(Connection c, Func<Quests.Npc, bool> to) => Allowed(c, Quests.On(c.Place.Map).Any(n => to(n) && IsNear(c.Place, n)), "NPC zu weit weg");
+    static bool CanTalk(Connection c, Func<Quests.Npc, bool> to) => Allowed(c, Quests.On(c.Place.Map).Any(n => to(n) && IsNear(c.Place, n)), "NPC too far away");
 
     /// <summary>Skills of the own class. The others have numbers of their own class or belong to monsters.</summary>
     bool KnowsSkill(Connection c, int skill)
     {
         int vocation = c.Items!.Vocation;
         return Allowed(c, skill / 10000 == 101 + vocation || Combat.Knows(vocation, skill) || Combat.IsShared(skill)
-                || Mounts.IsRidersSkill(skill) && _fight.Ridden(Pid(c.Selected!)) is not null, $"Fähigkeit {skill} gehört nicht zur Klasse {vocation}")
-            && Allowed(c, c.Watch.Casts.Take(), "zu viele Fähigkeiten auf einmal");
+                || Mounts.IsRidersSkill(skill) && _fight.Ridden(Pid(c.Selected!)) is not null, $"skill {skill} does not belong to class {vocation}")
+            && Allowed(c, c.Watch.Casts.Take(), "too many skills at once");
     }
 
     // Who plays a character. Two connections with the same one could double its items.
