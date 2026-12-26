@@ -27,12 +27,14 @@ static class Mounts
     public const int Kind = 8;
     /// <summary>Buffs every rider has: it cannot dodge or jump twice, and with one that flies it can take off. Their scripts run in the client.</summary>
     public const int Riding = 10105, Flying = 1090064;
+    /// <summary>The boost in the air. Its script in the client makes the flight three times as fast. The skills that begin it and end it (1000124 near the ground).</summary>
+    public const int Boost = 1090056, BoostSkill = 1000115, BrakeSkill = 1000116, LandSkill = 1000124;
     /// <summary>Skills that belong to riding: mounting, taking off, moves in the air. All others end it.</summary>
     public static bool IsRidersSkill(int skill) => skill is 2004 or 10101 || skill / 10000 == 100;
 
     static readonly Lazy<Dictionary<int, Combat.Buff>> _buffs = new(() =>
     {
-        var all = new Dictionary<int, Combat.Buff> { [Riding] = new(0, 1, 0, true, []), [Flying] = new(0, 1, 0, true, []) };
+        var all = new Dictionary<int, Combat.Buff> { [Riding] = new(0, 1, 0, true, []), [Flying] = new(0, 1, 0, true, []), [Boost] = new(0, 1, 0, true, []) };
         foreach (var m in All.Values) all[m.Buff] = new(0, 1, 0, true, [new("prop_num_eadd_speed", m.Ground, [])]);
         return all;
     });

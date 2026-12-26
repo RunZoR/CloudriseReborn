@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Flying boost.** Double-tap forward or press Shift while flying forward to speed up for a while.
+  49 of the 57 flying mounts have it. It uses up energy, which comes back afterwards, and needs a short rest (`Fight.Mounts.cs`). Rules read from the client's scripts, the maximum energy is a guess. Tested with the self-test only.
 - Fixed: **Stiff mounts.** Mounts now move when they stand, walk, run and turn.
   All 96 mounts. The server named the wrong set of moves (message 542, `Content.cs`). It also no longer sends the flying speed, which made the client drop the switches for moves in the air.
   Found in the logs of the first test in the real game, where riding on the ground worked. The fix itself is tested with the self-test only.
