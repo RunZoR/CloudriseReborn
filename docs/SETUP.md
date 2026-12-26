@@ -70,6 +70,10 @@ Hosting for other computers requires `start.cmd -Lan` or `CloudriseReborn.exe --
 Save `server.example.json` as `data\server.json` and change it: names of server and realm, ports, LAN, rates for experience, money and
 drops. The file explains every entry. Then restart the server. Options such as `-Port` on the command line win.
 
+The auction house is set under `auction` in `server.json`: on or off, deposit, tax, the most offers per character, how much a late bid extends an
+offer and how long what it sends waits in the mailbox. Deposit, tax and the most offers are the values the game shows to players, so other values
+no longer match its numbers.
+
 What enemies drop is set in `data\loot.json`, made at the first start: the chance and amount for enemies for which the game lists loot, the same
 for all other enemies (healing potions, none below level 5), and your own lists by enemy number. `drops` in `server.json` multiplies every
 chance. Restart the server after a change.

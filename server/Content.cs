@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    public const int Version = 42; // raise it when the exported files change, then they are created again
+    public const int Version = 43; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -112,6 +112,7 @@ static class Content
         WriteMounts(from);
         WriteGestures(from);
         WriteCrafting(from);
+        WriteAuction(from);
     }
 
     static void WriteCrafting(Source from) => Write("crafting.json", CraftingContent(from), true);
@@ -208,6 +209,26 @@ static class Content
         }
         Program.Log($"{recipes.Count} recipes, {materials.Count} materials, gathering nodes on {yields.Keys.Count(stands.ContainsKey)} maps");
         return new { recipes, materials, ores, scrolls, yields, stands };
+    }
+
+    /// <summary>What the search of the auction house needs: kind, quality and the names of every item.</summary>
+    static void WriteAuction(Source from)
+    {
+        var items = new SortedDictionary<int, int[]>();
+        var origins = new Dictionary<int, string>();
+        foreach (var i in from.Tables["items"].Values.OfType<Table>())
+        {
+            int tid = Int(i, "tid");
+            items[tid] = [Int(i, "klass"), Int(i, "quality")];
+            if (Str(i, "name") is { } name && name.StartsWith("L(\"", StringComparison.Ordinal)) origins[tid] = name[3..^2];
+        }
+        // Lines of "number, original, translation"
+        var translated = origins.Values.Distinct().ToDictionary(n => n, n => new[] { n, "", "" });
+        foreach (var (language, at) in new[] { ("en", 1), ("de", 2) })
+            foreach (var line in System.Text.Encoding.UTF8.GetString(from.Archive.Read($"data/tables/locale/{language}.tab")).Split('\n'))
+                if (line.Split('\t') is [_, var origin, var translation, ..] && translated.TryGetValue(origin, out var t)) t[at] = translation.Trim();
+        var codes = items.Select(i => i.Key >> 24 << 8 | i.Value[0]).Distinct().Order().ToArray();
+        Write("auction.json", new Goods.File(codes, new(items), origins.ToDictionary(o => o.Key, o => translated[o.Value])), true);
     }
 
     static void WriteAreas(Source from) => Write("areas.json", AreaContent(from.Tables["areas"], from.Tables["submaps"]));
@@ -417,7 +438,8 @@ static class Content
 
     // Merchants by the word in their title, the shops of all their levels, and one from the city of Jiangdu for maps without an own one
     static readonly (string[] Titles, int[] Shops, int Anyone)[] Trades =
-        [(["武器商"], [1, 53, 52], 5534), (["防具商"], [2, 55, 54], 5527), (["食材商", "食品商"], [57], 5535), (["杂货商", "道具商"], [3, 4], 5536), (["仓库"], [CloudriseReborn.Shops.Bank], 5531), (["信使"], [CloudriseReborn.Shops.Post], 5532)];
+        [(["武器商"], [1, 53, 52], 5534), (["防具商"], [2, 55, 54], 5527), (["食材商", "食品商"], [57], 5535), (["杂货商", "道具商"], [3, 4], 5536), (["仓库"], [CloudriseReborn.Shops.Bank], 5531), (["信使"], [CloudriseReborn.Shops.Post], 5532),
+            (["龙星商会"], [CloudriseReborn.Shops.Auction], 5523)];
 
     /// <summary>
     /// The goods of the common shops. The client lists with every item where to buy it. Shops for reputation, events and arenas
@@ -434,7 +456,7 @@ static class Content
                         if (!goods.TryGetValue(shop, out var list)) goods[shop] = list = [];
                         list.Add((Int(item, "level_restriction"), Int(s, "ID")));
                     }
-        return Trades.Where(k => k.Shops[0] is not (CloudriseReborn.Shops.Bank or CloudriseReborn.Shops.Post)).ToDictionary(k => k.Shops[0], k => new Shops.Shop(Str(Sub(t["shops"], (long)k.Shops[0]), "name"), Int(Sub(t["shops"], (long)k.Shops[0]), "type"),
+        return Trades.Where(k => k.Shops[0] is not (CloudriseReborn.Shops.Bank or CloudriseReborn.Shops.Post or CloudriseReborn.Shops.Auction)).ToDictionary(k => k.Shops[0], k => new Shops.Shop(Str(Sub(t["shops"], (long)k.Shops[0]), "name"), Int(Sub(t["shops"], (long)k.Shops[0]), "type"),
             [.. k.Shops.SelectMany(s => goods.GetValueOrDefault(s, [])).Distinct().OrderBy(g => g.Level).ThenBy(g => g.Tid).Select(g => g.Tid)]));
     }
 

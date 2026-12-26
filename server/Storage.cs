@@ -51,6 +51,16 @@ interface IStorage : IDisposable
     void SaveLetter(Letter letter);
     void DeleteLetter(long id);
 
+    // ---- the auction house, see <see cref="AuctionHouse"/>. Read anew each time, also what is not written yet.
+
+    List<Lot> Lots();
+    Lot? Lot(long id);
+    /// <summary>The highest number of a lot, 0 if there is none.</summary>
+    long LastLot();
+    /// <summary>Adds the lot or replaces the one with this number.</summary>
+    void SaveLot(Lot lot);
+    void DeleteLot(long id);
+
     /// <summary>Until this is disposed nothing is written. What is handed over in the meantime is then written as a whole or not at all.</summary>
     IDisposable Together();
     /// <summary>Waits until everything is really on the disk. False if that took too long.</summary>
@@ -76,3 +86,12 @@ sealed record Letter(long Id, long To, long From, string Sender, bool System, st
 
 /// <summary>What others may know about a character that is not in the game. Level as the client counts it.</summary>
 sealed record Person(long Pid, string Name, long Vocation, long Level, long Portrait, DateTime Seen);
+
+/// <summary>
+/// Items offered in the auction house. Start and Buyout (0: none) are for the whole lot. Bidder is 0 while nobody has bid; else Bid is the money of that character, which the lot holds.
+/// </summary>
+sealed record Lot(long Id, long Seller, string SellerName, Bag.Parcel Item, long Start, long Buyout, long Deposit, long Bidder, string BidderName, long Bid, bool Anonymous, DateTime Created, DateTime Ends)
+{
+    /// <summary>The highest bid, or where the bidding starts.</summary>
+    public long Price => Bidder == 0 ? Start : Bid;
+}

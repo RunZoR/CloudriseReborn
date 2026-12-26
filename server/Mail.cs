@@ -19,9 +19,9 @@ sealed class Mail(IStorage store, Func<long, Connection?> playing, Func<Connecti
     const long FirstNumber = 1_000_000; // the client numbers its own copies of sent letters from the bottom
 
     // Texts the client has in its own language, from its table "errors"
-    public const long PostmanAway = 3901059379640427709, TooMany = -881655432538494183, BoxFull = 1829018976946652004;
+    public const long PostmanAway = 3901059379640427709, TooMany = -881655432538494183, BoxFull = 1829018976946652004, TooLittleMoney = -4485664928192537995;
     const long LongTitle = -8612847066955569857, Failed = -8279072550333054035, IgnoredByMe = -8073520312982645207, IgnoredByTarget = 7592236499101229982, MuchPrice = -5281126955005840878,
-        TooLittleMoney = -4485664928192537995, LongName = -3766163868176165298, NoRecipient = -2544701165572924110, EmptySlot = -1000989512402999306, NotEmpty = 3660722462817673266,
+        LongName = -3766163868176165298, NoRecipient = -2544701165572924110, EmptySlot = -1000989512402999306, NotEmpty = 3660722462817673266,
         MoneyAndPrice = 3926430517285599909, Gone = 4763304420719011787, LongContent = 6286311583786558322, NoReturn = 6733415163406306200, MuchMoney = 8195661421697139645, ToMyself = 8699587472659921218,
         CannotPay = 5529314128347073686, BagFull = -1942975372930547621;
 
@@ -97,7 +97,10 @@ sealed class Mail(IStorage store, Func<long, Connection?> playing, Func<Connecti
     /// A letter of the server itself, for example with what somebody has won or sold. It always arrives, also with a full box, and becomes several if there are more than eight items.
     /// To save it together with something else, call this inside of <see cref="IStorage.Together"/>. False if there is no such character. The text is in the client's own notation.
     /// </summary>
-    public bool FromServer(long to, string sender, string title, string content, long money = 0, params Bag.Parcel[] items)
+    public bool FromServer(long to, string sender, string title, string content, long money = 0, params Bag.Parcel[] items) => FromServer(to, sender, title, content, money, Kept, items);
+
+    /// <summary>The same with a time of its own for taking what is inside.</summary>
+    public bool FromServer(long to, string sender, string title, string content, long money, TimeSpan kept, params Bag.Parcel[] items)
     {
         lock (_lock)
         {
@@ -106,7 +109,7 @@ sealed class Mail(IStorage store, Func<long, Connection?> playing, Func<Connecti
             using (store.Together())
                 foreach (var some in items.Length == 0 ? [[]] : items.Chunk(Slots))
                 {
-                    Add(new(Next(), to, 0, sender, true, title, content, money, 0, false, false, now, now + Kept, Numbered(some)));
+                    Add(new(Next(), to, 0, sender, true, title, content, money, 0, false, false, now, now + kept, Numbered(some)));
                     money = 0;
                 }
             return true;

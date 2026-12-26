@@ -201,9 +201,10 @@ Am Client bestätigt ist der Tausch. Abbrechen (505), Ablehnen (290), Entsperren
 - Danach (Sonnet): Fähigkeiten (`guild_ability`, 31), Stufen (`guild_lv`), Aufgaben (`guild_quest`, 14), Bank (Modul `guild_bank`), Protokoll.
 - Gildenland, Gildenboss und Gildenkrieg (`guild_land`, `guild_boss`, `guild_cannon`) erst nach C4 und C6.
 
-### B5 Auktionshaus (Sonnet, mittel)
+### B5 Auktionshaus: gebaut am 26.12.2026
 
-- Modul `auction`: 8 empfangen, 17 gesendet, dazu `auction_list` (31 Rubriken). Braucht B3, wenn Erlöse per Post kommen (Vermutung).
+- `AuctionHouse.cs`, `Game.Auction.cs`, `Goods.cs`, Nachrichten in `docs/PROTOKOLL.md`. Am Client noch nicht gesehen.
+- Offen: Zeitkarten (Spielzeit gegen Silber) und die Beuteverteilung, die der Client im selben Modul führt.
 
 ### B6 Housing (Opus, groß, in vier Schritten)
 

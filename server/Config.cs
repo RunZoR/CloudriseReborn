@@ -27,6 +27,7 @@ sealed record Config
     public bool ShopPage { get; init; } = true; // the shop management starts along with the server, on 127.0.0.1
     public Rate Rates { get; init; } = new();
     public Mall Shop { get; init; } = new();
+    public AuctionRules Auction { get; init; } = new();
     public Professions Crafting { get; init; } = new();
 
     /// <summary>Gathering. These are our own rules, the original ones ran on the server of the game.</summary>
@@ -53,6 +54,28 @@ sealed record Config
         public int StartCoins { get; init; } = 2000;
         public int QuestCoins { get; init; } = 5;
         public int EnemyCoins { get; init; }
+    }
+
+    /// <summary>
+    /// The auction house. Deposit, tax and the most offers are what the client itself has in its table global_config and shows to the players,
+    /// so change them only if you accept that its numbers no longer match. The other two are our own.
+    /// </summary>
+    public sealed record AuctionRules
+    {
+        public bool Enabled { get; init; } = true;
+        public int DepositMin { get; init; } = 10;
+        public double DepositRate12Hours { get; init; } = 0.01;
+        public double DepositRate24Hours { get; init; } = 0.02;
+        public double DepositRate48Hours { get; init; } = 0.04;
+        public double TaxRate { get; init; } = 0.05;
+        public int MostListings { get; init; } = 50;
+        /// <summary>A bid near the end moves the end to at least this many minutes from now.</summary>
+        public int ExtendMinutes { get; init; } = 10;
+        /// <summary>How long what comes by letter from the house waits to be taken.</summary>
+        public int LetterDays { get; init; } = 365;
+
+        internal bool Sensible => DepositMin is >= 0 and <= 1_000_000 && MostListings is >= 0 and <= 1000 && ExtendMinutes is >= 0 and <= 1440 && LetterDays is >= 1 and <= 3650
+            && new[] { DepositRate12Hours, DepositRate24Hours, DepositRate48Hours, TaxRate }.All(r => r is >= 0 and <= 1);
     }
 
     /// <summary>What the running server uses.</summary>
@@ -92,6 +115,7 @@ sealed record Config
         static void Need(bool ok, string what) { if (!ok) throw new InvalidDataException($"{FileName}: {what}"); }
         foreach (var (key, name) in new[] { ("serverName", ServerName), ("realmName", RealmName) })
             Need(name is { Length: >= 1 and <= 32 } && !string.IsNullOrWhiteSpace(name) && !name.Any(ch => char.IsControl(ch) || ":[]{}\"\\".Contains(ch)), $"{key} needs 1 to 32 characters, without : [ ] {{ }} \" and \\");
+        Need(Auction is { Sensible: true }, "auction has a value out of range: rates 0 to 1, mostListings up to 1000, letterDays 1 to 3650");
         Need(Port is >= 1024 and <= 65535, "port must be between 1024 and 65535");
         Need(LoginAt is >= 1024 and <= 65535 && LoginAt != Port, "loginPort must be between 1024 and 65535 and differ from port");
         Need(Address == "" || (Lan || Internet) && IPAddress.TryParse(Address, out var a) && a.ToString() == Address && Program.IsPrivate(a), "address must be an address of the home network and needs lan: true");
