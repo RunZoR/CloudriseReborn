@@ -15,14 +15,14 @@ static class Quests
     /// TargetCustom had a script on the original server: here it is done by talking to the NPC or by reaching the place. Step is its number.</summary>
     public sealed record Goal(string Kind, int[] Tids, int Map, float[]? Place = null, int Step = 0);
 
-    public sealed record Npc(int Tid, long Uid, float X, float Y, float Z, float Face, Dictionary<string, JsonElement> Template, int Level = Levels.First)
+    public sealed record Npc(int Tid, long Uid, float X, float Y, float Z, float Face, Dictionary<string, JsonElement> Template, int Level = Levels.First, string From = "")
     {
         public string Text(string key) => Template.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
         public int Int(string key) => Template.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
     }
 
     sealed record File(Dictionary<int, Quest> Quests, Dictionary<int, Dictionary<int, NpcEntry>> Npcs, Dictionary<int, Dictionary<int, NpcEntry>> Enemies);
-    sealed record NpcEntry(float[] Place, Dictionary<string, JsonElement> Template, int Level = Levels.First);
+    sealed record NpcEntry(float[] Place, Dictionary<string, JsonElement> Template, int Level = Levels.First, string From = "");
 
     // Status values of the client: 0 unknown, 1 not acceptable, 2 acceptable, 3 accepted, 4 ready to submit, 5 submitted
     const int Accepted = 3, Ready = 4;
@@ -39,7 +39,7 @@ static class Quests
         var c = Content.Load<File>("quests.json");
         All = c.Quests;
         Dictionary<int, Npc[]> Stand(Dictionary<int, Dictionary<int, NpcEntry>> maps, long uid) =>
-            maps.ToDictionary(m => m.Key, m => m.Value.Select(n => new Npc(n.Key, uid + n.Key, n.Value.Place[0], n.Value.Place[1], n.Value.Place[2], n.Value.Place[3], n.Value.Template, n.Value.Level)).ToArray());
+            maps.ToDictionary(m => m.Key, m => m.Value.Select(n => new Npc(n.Key, uid + n.Key, n.Value.Place[0], n.Value.Place[1], n.Value.Place[2], n.Value.Place[3], n.Value.Template, n.Value.Level, n.Value.From)).ToArray());
         Npcs = Stand(c.Npcs, 100_000);
         Enemies = Stand(c.Enemies, 0);
         long next = 2_000_000; // the same kind can stand on several maps, so each one gets a number of its own

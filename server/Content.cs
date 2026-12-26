@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    public const int Version = 37; // raise it when the exported files change, then they are created again
+    public const int Version = 38; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -514,6 +514,9 @@ static class Content
     static object QuestContent(Dictionary<string, Table> t, Func<int, Ground?> groundOf, Func<int, float[]?> stationOf, Action<Action<int, int, float[]>> merchants)
     {
         var names = t["quest_name"].Values.OfType<Table>().ToDictionary(q => Int(q, "ID"));
+        // Where a place comes from if not from an actor of a cutscene, see PlaceTheRest
+        var from = new Dictionary<(int Map, int Tid), string>();
+        string From(int map, int tid) => from.GetValueOrDefault((map, tid), "scene");
         var actors = new Dictionary<(int Map, int Tid), SortedDictionary<int, float[]>>();
         foreach (var (id, q) in names)
             foreach (var scene in new[] { "Accept", "Submit" })
@@ -529,6 +532,7 @@ static class Content
                     places.TryAdd(id, [(float)Num(pos, 1L), (float)Num(pos, 2L), (float)Num(pos, 3L), face]);
                 }
 
+        PlaceTheRest(t, names, actors, from, groundOf);
         var givers = names.Values.SelectMany(q => new[] { Int(q, "accept_npc_id"), Int(q, "submit_npc_id") }).ToHashSet(); // nobody fights those
         // Some quests ask for level 143 or 999, which the character levels of the client do not reach. They stay for the last level.
         int LevelOf(int id) => Math.Min(Int(Sub(t["quest_level"], (long)id), "LimitLvMin"), Levels.Last);
@@ -581,11 +585,12 @@ static class Content
         }
 
         var npcs = new SortedDictionary<int, SortedDictionary<int, object>>();
-        void Put(int map, int tid, float[] at)
+        // source: where the place comes from, "guess" if nothing in the client says it
+        void Put(int map, int tid, float[] at, string? source = null)
         {
             if (tid <= 1 || Sub(t["new_npcs"], (long)tid) is not { } all) return;
             if (!npcs.TryGetValue(map, out var here)) npcs[map] = here = [];
-            here.TryAdd(tid, new { place = at, template = NpcFields.Where(all.ContainsKey).ToDictionary(f => f, f => all[f]) });
+            here.TryAdd(tid, new { place = at, from = source ?? From(map, tid), template = NpcFields.Where(all.ContainsKey).ToDictionary(f => f, f => all[f]) });
         }
         foreach (int id in StartQuests)
             foreach (var ((map, tid), places) in actors)
@@ -593,19 +598,20 @@ static class Content
         // The client does not say where quest objects are. Guess: where the player stands in the next cutscene.
         foreach (int id in StartQuests)
             foreach (int gear in quests[id].Goals.SelectMany(g => g.Tids))
-                if (actors.TryGetValue((quests[id].Map, 1), out var player) && player.FirstOrDefault(p => p.Key >= id && StartQuests.Contains(p.Key)).Value is { } at) Put(quests[id].Map, gear, at);
+                if (actors.TryGetValue((quests[id].Map, 1), out var player) && player.FirstOrDefault(p => p.Key >= id && StartQuests.Contains(p.Key)).Value is { } at) Put(quests[id].Map, gear, at, "guess");
         foreach (var (id, q) in quests)
             foreach (var (map, tid) in new[] { (q.Map, q.AcceptNpc), (q.SubmitMap, q.SubmitNpc) })
                 if (tid != 0 && actors.TryGetValue((map, tid), out var places)) Put(map, tid, places.TryGetValue(id, out var at) ? at : places.First().Value);
+        var triedMaps = Vocations(t).Values.Select(v => Int(v, "BornScendTID")).Append(Place.Birth.Map).Append(2).ToHashSet();
         // The enemies stand a bit further away. Of a list of kinds that all count, three are enough.
         const int EnemyDistance = 1200, EnemyKinds = 3;
         var enemies = new SortedDictionary<int, SortedDictionary<int, object>>();
         // The level of the enemies is not in the client. They get the one of the first quest that asks for them.
         int EnemyLevel(int map, int tid) => Math.Max(Levels.First, quests.Values.Where(q => q.Goals.Any(g => g.Kind == "TargetMonster" && g.Map == map && g.Tids.Contains(tid))).Min(q => q.Level));
-        void PutEnemy(int map, int tid, float[] at)
+        void PutEnemy(int map, int tid, float[] at, string source)
         {
             if (!enemies.TryGetValue(map, out var here)) enemies[map] = here = [];
-            if (!here.ContainsKey(tid)) here.Add(tid, new { place = at, level = EnemyLevel(map, tid), template = NpcFields.Where(Sub(t["new_npcs"], (long)tid)!.ContainsKey).ToDictionary(f => f, f => Sub(t["new_npcs"], (long)tid)![f]) });
+            if (!here.ContainsKey(tid)) here.Add(tid, new { place = at, from = source, level = EnemyLevel(map, tid), template = NpcFields.Where(Sub(t["new_npcs"], (long)tid)!.ContainsKey).ToDictionary(f => f, f => Sub(t["new_npcs"], (long)tid)![f]) });
         }
         // Neither does it say where the other objects and the areas are. Guess: around the NPC the quest leads to,
         // or the one that gives it. An NPC known from a cutscene stands where that shows it.
@@ -638,20 +644,33 @@ static class Content
                 {
                     if (g.Kind == "TargetMonster")
                     {
+                        // Best is where a cutscene shows this kind, then the named place the client files it under
+                        if (actors.TryGetValue((g.Map, tid), out var seen)) { PutEnemy(g.Map, tid, seen.First().Value, From(g.Map, tid)); continue; }
                         double side = tid * 47 % 360 * Math.PI / 180;
+                        if (HuntingGround(g.Map, tid, g.Place!, side) is { } home) { PutEnemy(g.Map, tid, home, "area"); continue; }
                         var stand = groundOf(g.Map)?.Near(g.Place!, EnemyDistance, side)
                             ?? [g.Place![0] + EnemyDistance * (float)Math.Cos(side), g.Place[1] + EnemyDistance * (float)Math.Sin(side), g.Place[2]];
-                        PutEnemy(g.Map, tid, [.. stand, (float)((Math.Atan2(g.Place![1] - stand[1], g.Place[0] - stand[0]) * 180 / Math.PI + 360) % 360)]);
+                        PutEnemy(g.Map, tid, [.. stand, Towards(stand, g.Place!)], "guess");
                         continue;
                     }
                     double angle = (tid * 40 + 60 * n++) % 360 * Math.PI / 180;
                     var at = g.Place!;
-                    Put(g.Map, tid, actors.TryGetValue((g.Map, tid), out var places) ? places.First().Value
-                        : groundOf(g.Map)?.Near(at, 400, angle) is { } spot ? [.. spot, at[3]]
-                        : [at[0] + 300 * (float)Math.Cos(angle), at[1] + 300 * (float)Math.Sin(angle), at[2], at[3]]);
+                    if (actors.TryGetValue((g.Map, tid), out var places)) Put(g.Map, tid, places.First().Value);
+                    else Put(g.Map, tid, groundOf(g.Map)?.Near(at, 400, angle) is { } spot ? [.. spot, at[3]]
+                        : [at[0] + 300 * (float)Math.Cos(angle), at[1] + 300 * (float)Math.Sin(angle), at[2], at[3]], "guess");
                 }
         }
-        merchants(Put); // last: an NPC with a known place stays there
+        // Only if it is close enough to the NPCs of the quest to be found without a mark on the map, and not on a first map or map 2,
+        // where the fights were tried out in the game.
+        float[]? HuntingGround(int map, int tid, float[] quest, double side)
+        {
+            const double Farthest = 8000;
+            if (triedMaps.Contains(map) || AreaOf(t, map, tid) is not var (x, y) || Math.Pow(x - quest[0], 2) + Math.Pow(y - quest[1], 2) > Farthest * Farthest) return null;
+            return groundOf(map)?.Near([x, y, quest[2]], 300, side) is { } p ? [.. p, Towards(p, quest)] : null;
+        }
+        static float Towards(float[] at, float[] target) => (float)((Math.Atan2(target[1] - at[1], target[0] - at[0]) * 180 / Math.PI + 360) % 360);
+        // A merchant a cutscene shows stands there
+        merchants((map, tid, at) => Put(map, tid, actors.TryGetValue((map, tid), out var places) ? places.First().Value : at, actors.ContainsKey((map, tid)) ? null : "guess")); // last: an NPC with a known place stays there
         // Nothing would ever begin or take these.
         bool Lost(int id) => quests[id] is { AcceptNpc: 0, SubmitNpc: 0 } q && !q.Pre.Any(quests.ContainsKey);
         while (quests.Keys.Where(Lost).ToArray() is { Length: > 0 } lost) foreach (int id in lost) quests.Remove(id);
@@ -676,9 +695,70 @@ static class Content
             return Levels.Last;
         }
         Program.Log($"{quests.Count} quests and {npcs.Values.Sum(n => n.Count)} NPCs on {npcs.Count} maps, {enemies.Values.Sum(n => n.Count)} enemies on {enemies.Count}");
+        // How much is still made up, for docs/STAND.md
+        static string Sources(SortedDictionary<int, SortedDictionary<int, object>> maps) => string.Join(", ", maps.Values.SelectMany(m => m.Values)
+            .GroupBy(n => (string)n.GetType().GetProperty("from")!.GetValue(n)!).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"));
+        Program.Log($"Places of NPCs: {Sources(npcs)}. Of enemies: {Sources(enemies)}");
         replaced.IntersectWith(quests.Keys);
         Program.Log($"{replaced.Count} quests lose an objective that cannot be checked");
         return new { quests, npcs, enemies, replaced };
+    }
+
+    /// <summary>
+    /// The NPCs that give or take a quest but stand in no cutscene. Most often the scene of the talk still says where the player
+    /// stands and looks: the NPC is right in front, on average a quarter of a metre off where both are known. Some scenes only have
+    /// camera positions, which look at the NPC from a metre or two away. The rest of them may be filed under a named place of the map.
+    /// </summary>
+    static void PlaceTheRest(Dictionary<string, Table> t, Dictionary<int, Table> names, Dictionary<(int Map, int Tid), SortedDictionary<int, float[]>> actors,
+        Dictionary<(int Map, int Tid), string> from, Func<int, Ground?> groundOf)
+    {
+        const double InFront = 170; // how far the player stands from whom they talk to
+        var talks = names.OrderBy(q => q.Key).SelectMany(q => new[] { ("Accept", "accept_npc_id", "scene_id"), ("Submit", "submit_npc_id", "submit_scene_id") }
+            .Select(side => (Quest: q.Key, Tid: Int(q.Value, side.Item2), Map: Map(q.Value, side.Item3), Scene: Sub(Sub(t["quest_camera"], (long)q.Key), side.Item1))))
+            .Where(x => x.Tid > 1 && Sub(t["scene"], (long)x.Map) is not null && !actors.ContainsKey((x.Map, x.Tid))).ToArray();
+
+        // The first position and direction each mover of a scene has
+        static IEnumerable<Table> Moves(Table? movers) => (movers?.Values.OfType<Table>() ?? []).Select(m => Sub(m, 1L)).OfType<Table>().Where(m => Sub(m, "tPos") is not null);
+        static float[] Point(Table pos) => [(float)Num(pos, 1L), (float)Num(pos, 2L), (float)Num(pos, 3L)];
+        void Put((int Quest, int Tid, int Map, Table? Scene) x, float[] at, double face, string source)
+        {
+            if (!actors.TryAdd((x.Map, x.Tid), new() { [x.Quest] = [.. at, (float)((face % 360 + 360) % 360)] })) return;
+            from[(x.Map, x.Tid)] = source;
+        }
+
+        foreach (var x in talks)
+        {
+            var player = Sub(x.Scene, "tNpcs")?.Values.OfType<Table>().FirstOrDefault(a => Int(Sub(a, "tBase"), "dwTID") == 1);
+            if (Moves(Sub(player, "tMove")).FirstOrDefault() is not { } move) continue;
+            double yaw = Num(Sub(move, "tOri"), 1L), turn = yaw * Math.PI / 180;
+            var at = Point(Sub(move, "tPos")!);
+            Put(x, [at[0] + (float)(InFront * Math.Cos(turn)), at[1] + (float)(InFront * Math.Sin(turn)), at[2]], yaw + 180, "talk");
+        }
+        foreach (var x in talks)
+        {
+            var cameras = Sub(Sub(x.Scene, "tCameras"), "镜头");
+            var shots = Moves(Sub(cameras, "tMove")).ToArray();
+            if (shots.Length == 0) continue;
+            var shot = shots[shots.Length / 2];
+            var at = Point(Sub(shot, "tPos")!);
+            if (groundOf(x.Map)?.At(at[0], at[1]) is { } below) Put(x, [at[0], at[1], below[2]], Num(Sub(shot, "tOri"), 1L) + 180, "camera");
+        }
+        foreach (var x in talks)
+            if (AreaOf(t, x.Map, x.Tid) is var (ax, ay) && groundOf(x.Map)?.At(ax, ay) is { } below) Put(x, [ax, ay, below[2]], 0, "area");
+    }
+
+    /// <summary>
+    /// The client's list of NPCs files each one in folders, the last ones often carry the name of a part of the map. The middle of that part,
+    /// if it is one of this map.
+    /// </summary>
+    static (float X, float Y)? AreaOf(Dictionary<string, Table> t, int map, int tid)
+    {
+        foreach (var folder in Str(Sub(t["npcs"], (long)tid), "category").Split('\\').Reverse())
+            foreach (var area in t["areas"].Values.OfType<Table>())
+                if (folder.Length > 1 && Int(area, "map_id") == map && Str(area, "name") == $"L(\"{folder}\")" && Str(area, "centerPoint").Split('#') is [var x, var y, ..]
+                    && float.TryParse(x, System.Globalization.CultureInfo.InvariantCulture, out float ax) && float.TryParse(y, System.Globalization.CultureInfo.InvariantCulture, out float ay) && (ax != 0 || ay != 0))
+                    return (ax, ay);
+        return null;
     }
 
     // Words for fighting and dungeons in the texts of the client

@@ -4,6 +4,11 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **Quest NPCs and enemies.** Many NPCs stand in better places now, and over 100 more quests can be played.
+  Places missing from the cutscenes now come from where the player stands in the talk scene, from camera positions or from the named
+  area the client files an NPC under. Enemies a cutscene shows stand there; others move into their named area if it is close to the quest.
+  Start maps and map 2 keep their enemies. Every place records its source. Tested with the self-test only.
+
 - New: **Friends and ignore list.** Find players, become friends, see who is online and block messages, invitations and trades from people you ignore.
   Requests also reach players who are offline and wait there for up to 30 days. At most 200 friends and 200 ignored players. Database version 7 (`character_contacts`), backed up before the update. Read from the client's scripts, tested with the self-test only. Notes, friend groups and mood texts are still missing.
 - New: **Choose how to revive.** When you fall, stand up on the spot or return to the travel point of the map.

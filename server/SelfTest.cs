@@ -70,6 +70,7 @@ static partial class SelfTest
             Expect((await c.Next()).Length == 8 && c.LastType == 8, "Eintritt abgeschlossen");
             Check();
             MapParts();
+            Spots();
             await Quest(c);
             await Travelling(c, (long)actor["pid"]!);
             await Preferences(c, (long)actor["pid"]!);

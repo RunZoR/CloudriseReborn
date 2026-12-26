@@ -126,7 +126,10 @@
 - Gegner über Stufe 37
 - Gegner und Objekte auf Punkten des Wegenetzes, und dass andere Spieler die Fähigkeiten sehen (Rahmentyp 15)
 - Quests mit eigenem Ablauf außer den beiden bestätigten: 428 führen zu NPCs, 101 zu einem Ort. Ebenso die Quests ohne NPC, die von selbst beginnen und enden.
-- Die übrigen Quests: 3691 sind geladen, 3684 davon laut Selbsttest erreichbar. Die drei Regeln aus A2 sind nie am Client geprüft, Übergabe in `docs/QUESTS.md`. Ziele der Art „NPC ansprechen“ sind nie am Client geprüft.
+- Die übrigen Quests: 3814 sind geladen, 3803 davon laut Selbsttest erreichbar. Die drei Regeln aus A2 sind nie am Client geprüft, Übergabe in `docs/QUESTS.md`. Ziele der Art „NPC ansprechen“ sind nie am Client geprüft.
+- Standorte aus Gesprächsszenen und benannten Gebieten (26.12.2026, `PlaceTheRest` in `server/Content.cs`): 122 NPCs und 17 Gegner mehr, 123 Quests mehr geladen (3814, davon
+  3803 im Selbsttest spielbar). Am Client offen: Steht ein NPC aus der Gesprächsszene richtig auf dem Boden und schaut er den Spieler an, findet man die Gegner in ihrem Gebiet.
+  Zum Ansehen mit einem Verwalterkonto `!npc <Nummer>`; welche NPCs eine neue Herkunft haben, steht in `data/content/quests.json` bei `from` (`talk`, `camera`, `area`).
 - NPC-Standorte aus `quest_camera`. Offen ist, ob der Weg hinauf zu NPC 5597 zu Fuß begehbar ist.
 - Kartenwechsel über die Reisepunkte der Karte (262)
 - Chatkanäle Karte, Welt und Flüstern. Beim Flüstern ist die Kennung des Ziels als dritter Wert angenommen.
@@ -165,6 +168,12 @@
 - Standorte der zwei Questobjekte 5624 und 5628. In der Zwischensequenz steht die Lampe woanders, 5628 ist also wohl falsch.
 - Quests mit eigenem Ablauf: Ansprechen oder Hingehen ersetzt das verlorene Serverskript. In den Questtexten steht oft mehr: gegen den NPC kämpfen, ihn malen,
   grüßen, eine Frage beantworten oder ein Gerät benutzen. Nennt ein Schritt mehrere NPCs, genügt einer. NPCs ohne bekannten Standort stehen etwa 4 Meter neben dem der Quest.
+- Herkunft der Standorte (Stand 26.12.2026): Von 2827 NPCs und Objekten stehen 1485 wie in einer Zwischensequenz (`scene`), 66 vor der Stelle des Spielers in der
+  Gesprächsszene (`talk`, an bekannten NPCs im Mittel 0,25 m daneben, in neun von zehn Fällen höchstens 1 m), 3 vor der Kamera (`camera`, rund 1 bis 3 m),
+  20 in der Mitte ihres benannten Gebiets (`area`, grob, an bekannten NPCs im Mittel über 100 m daneben) und **1253 (44 %) sind geraten** (`guess`, vor allem Questobjekte,
+  Gesprächsziele und Händler). Von 692 Gegnern stehen 18 wie in einer Sequenz, 77 bei ihrem benannten Gebiet und **597 (86 %) geraten**. Wer eine Quest gibt oder annimmt,
+  ist nie geraten.
+- Gegner im benannten Gebiet: nur, wenn dessen Mitte höchstens 80 m vom Quest-NPC entfernt ist, und nicht auf den Startkarten und Karte 2 (dort sind Kämpfe im Spiel geprüft).
 - Standorte der übrigen Questobjekte: 3 Meter um den NPC, zu dem die Quest führt, sonst um den Auftraggeber oder den ersten Reisepunkt der
   Karte. Im Original liegen sie woanders.
 - Questorte: Mittelpunkt wie bei den Objekten, Umkreis 10 Meter. Der Client nennt nur Namen oder Nummern der Gebiete.
@@ -179,7 +188,7 @@
 - Läden: welcher NPC welchen Laden führt und wo er steht. Ruf-, Ereignis- und Arenaläden fehlen, sie brauchen andere Währungen.
 - Umrechnung der Attribute in Lebenspunkte, Angriff und Schutz (`Stats` in `server/Equips.cs`), ein Schlag alle
   1,5 Sekunden, Verfolgung bis 30 Meter
-- Standorte der Gegner: etwa 12 Meter um den NPC der Quest, auf einem Punkt des Wegenetzes
+- Standorte der übrigen Gegner: etwa 12 Meter um den NPC der Quest, auf einem Punkt des Wegenetzes
 - Fähigkeiten, die nur Geschosse oder Skripte auslösen, treffen ihr Ziel einmal mit einfachem Angriffswert
 - Questbedingung `pre_op` 1 gilt als „einer der Vorgänger reicht“
 - Quests, die nichts auslöst (kein Auftraggeber, kein Vorgänger): Der Abgabe-NPC bietet sie an. Verlangen sie eine unerreichbare Stufe (143, 999), gilt die der ersten Quest danach, sonst die höchste.
@@ -241,7 +250,7 @@ Die Aufgaben mit Fundstellen, Reihenfolge und Aufteilung stehen in `docs/PLAN.md
 2. Internetbetrieb: gebaut und geprüft, es fehlt der Test mit dem echten Spiel und mit Mitspielern aus anderen Netzen
 3. Kampf ausbauen: eigene Angriffe je Gegner, Fähigkeiten lernen
 4. Reparieren, Ruf und seine Läden
-5. Quests ohne NPC-Standort (847) und ohne prüfbares Ziel (1545), siehe `docs/QUESTS.md`
+5. Quests ohne NPC-Standort und ohne prüfbares Ziel, siehe `docs/QUESTS.md`
 6. Übrige Systeme: Gruppen, Gilden, Handel, Berufe, PvP, Dungeons, Housing. Umfang siehe `docs/PLAN.md`.
 
 ## Was der Client nicht enthält
@@ -249,8 +258,8 @@ Die Aufgaben mit Fundstellen, Reihenfolge und Aufteilung stehen in `docs/PLAN.md
 - Wie aus Attributen (Stärke, Verteidigungsstufe) die fertigen Werte werden. In Skripten und Tabellen nicht gefunden, unsere Regel in `Stats`
   ist geraten. Die Schadensformel danach steht dagegen lesbar in `combat/compute_result_system`.
 Geldbeträge der Belohnungen, geforderte Mengen, Grenzen der Questgebiete, Standorte der Questobjekte und die Serverskripte der
-1464 Quests mit eigenem Ablauf wurden in den Questtabellen nicht gefunden. Das müssen wir nachbauen oder festlegen. Bekannt sind
-die NPC-Standorte von 3804 der 4312 Quests mit NPC.
+1464 Quests mit eigenem Ablauf wurden in den Questtabellen nicht gefunden. Das müssen wir nachbauen oder festlegen. Woher unsere Standorte
+kommen, steht oben unter „Geraten“.
 
 54 Karten stehen nur noch in der Tabelle `scene`, ihre Umgebung fehlt (`map` ist `test`, oder den Ordner in `asset/maps` gibt es nicht), zum Beispiel
 33, 1005 und 3007. Der Server lässt sie samt ihren Quests weg.

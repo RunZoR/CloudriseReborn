@@ -484,3 +484,16 @@ Die übrigen `.block`-Dateien (genaue Höhen) sind noch nicht verstanden.
 Die Stücke werden aneinandergehängt und von `ui_set_web_picture` (EXE 0x140234FB0, Entschlüsseln in 0x1400BD7A0) als Base64 gelesen, die Länge muss ein Vielfaches von 4 sein. Rohe Bytes ergeben „File is broken“ und eine blaue Fläche (am Client gesehen).
 
 Der Client legt das Bild unter `interface/resource/downloads/<name>.png` an und fragt denselben Namen bis zum Neustart nicht noch einmal, deshalb steht ein Prüfwert des Inhalts im Namen.
+
+## Standorte
+
+Der Client enthält keine Spawnliste. Brauchbare Quellen, an 3822 bekannten NPCs verglichen (26.12.2026):
+
+| Quelle | Inhalt | Abweichung (Mitte, 9 von 10) | `from` |
+|---|---|---|---|
+| `quest_camera` → `tNpcs`, Figur mit `tMove` | Position des NPC selbst | Ausgangswert | `scene` |
+| dieselbe Szene, Figur mit `dwTID` 1 | Spieler; der NPC steht 170 Einheiten in seiner Blickrichtung (`tOri[1]`, Grad) | 25, 101 | `talk` |
+| `quest_camera` → `tCameras.镜头.tMove` | Kamera | 126, 263 | `camera` |
+| `npcs.category` (Ordner, oft ein Gebietsname) → `areas.centerPoint` (`x#y`, Karte `map_id`) | Mitte des Gebiets | 11458, 33327 | `area` |
+
+100 Einheiten sind etwa 1 Meter. `TargetRegionID` nennt meist Auslösernamen ohne Koordinaten. `world_boss` hat Koordinaten im Text, ist hier nicht benutzt.

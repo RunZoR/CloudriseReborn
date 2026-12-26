@@ -18,7 +18,7 @@ Vorrang hat seit dem 25.12.2026 der Shop, siehe „Shop, Reiten und Datenbank“
 |---|---|---|---|
 | **0, allein** | ~~0.1 Code für Parallelarbeit teilen~~ erledigt | | |
 | **1** | ~~A1 Quests mit eigenem Ablauf, Regel~~ erledigt | ~~B1 Gruppen~~ erledigt | ~~C1 Konten und Schutz~~ erledigt, zweite Prüfung offen |
-| **2** | ~~A2 Rest dieser Quests~~ erledigt, A3 Standorte (Sonnet) | ~~B2 Handel~~ erledigt, B3 Post (Sonnet) | C2 Mehrspieler-Feinschliff (Opus) |
+| **2** | ~~A2 Rest dieser Quests~~ erledigt, ~~A3 Standorte~~ erledigt | ~~B2 Handel~~ erledigt, B3 Post (Sonnet) | C2 Mehrspieler-Feinschliff (Opus) |
 | **3** | A4 Beute (Sonnet) | B4 Gilden (Opus, danach Sonnet) | C3 Kampf ausbauen (Opus) |
 | **4** | A5 Berufe (Sonnet) | B5 Auktionshaus (Sonnet) | C4 Dungeons (Opus), C5 Bosse (Opus) |
 | **5** | A6 Ausrüstung verbessern (Opus) | B6 Housing (Opus) | C6 PvP (Opus) |
@@ -143,16 +143,11 @@ So kommt eine neue Aufgabe in den Code, ohne den anderen Spuren in die Quere zu 
 - Ergebnis: geladen 3691, spielbar 3684 (vorher 2940 und 1721). Liste der Ersetzungen und Lücken in `docs/QUESTS.md`.
 - Offen für A3: 847 Quests fehlt der Standort eines NPCs.
 
-### A3 Standorte von NPCs, Gegnern, Händlern und Objekten (Sonnet, mittel)
+### A3 Standorte von NPCs, Gegnern, Händlern und Objekten: erledigt am 26.12.2026
 
-- Heute stehen Gegner etwa 12 Meter um den NPC der Quest und Objekte 3 Meter daneben. Das ist geraten.
-- Bessere Quelle: `path_infos` enthält für 242 Karten 1962 Wege mit 15166 Punkten samt Koordinaten, manche heißen `patrol_…`. Dass dort Gegner oder NPCs
-  liefen, ist eine **Vermutung**. Zu welchem NPC ein Weg gehört, wurde noch nicht gefunden. Außerdem: `TargetMonsterTraceScene…`, `quest_camera`, `world_boss` (Koordinaten im Text), Modul `trail`.
-- `new_npcs` und `npcs` (21964 Zeilen) kennen Aussehen, Stufe und Lager, aber in der Übersicht keine Koordinaten.
-- Punkte immer mit `server/Ground.cs` auf begehbaren Boden setzen. Neun Karten haben kein lesbares Wegenetz, das bleibt so.
-- Läden: `shops` (634), `npc_menu` (1257), `npc_function` (65). Welche NPCs Händler sind, steht heute nach unserer Zuordnung in `Shops.cs`.
-- **Fertig, wenn** Standorte aus Daten kommen und in `STAND.md` steht, für welchen Anteil noch geraten wird.
-- Standorte, NPCs und einfaches Verhalten als Daten in Tabellen, nicht im Code.
+- Quellen und Anteile in `STAND.md`, Aufbau in `PROTOKOLL.md` unter „Standorte“. Code: `PlaceTheRest`, `AreaOf` und `HuntingGround` in `server/Content.cs`.
+- Offen, falls genauere Orte gebraucht werden: Die Zwischensequenzen unter `asset/cutscene/*.xml` enthalten Figuren mit Position, erkennbar nur am Namen der
+  Modelldatei. `path_infos` ist weiter keinem NPC zuzuordnen. Questobjekte und die meisten Gegner stehen geschätzt.
 
 ### A4 Beute (Sonnet, klein)
 
