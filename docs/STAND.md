@@ -3,7 +3,7 @@
 ## Am echten Client bestätigt
 
 - Ausweichen, Doppelsprung (auch ohne Ausweichen davor) und Hinsetzen. Mounts am Boden mit Bewegung. Die Frisuren in der Welt stimmen.
-- Am 26.12.2026 vom Projektinhaber im Spiel bestätigt: Sprint, Startfenster, Shopfenster samt Kaufen, Anziehen und Vorschaubildern, Münzen und Gekauftes je Konto,
+- Am 26.12.2026 vom Projektinhaber im Spiel bestätigt: Startfenster, Shopfenster samt Kaufen, Anziehen und Vorschaubildern, Münzen und Gekauftes je Konto,
   Shop-Verwaltung mit Preisänderung im laufenden Spiel, Verwalterbefehle im Chat (welche einzeln, ist nicht festgehalten), Stufe und Silber nach der Umstellung auf SQLite,
   Video an der Mauer in der ersten Quest.
 - Verbindung, Verschlüsselung (XTEA), Kompression (Oodle Network), Anmeldung
@@ -52,7 +52,7 @@
 
 - Startorte je Klasse (`Travel.BirthOf`): Klassen 6, 7, 9 beginnen auf Karte 3006 mit ihrer eigenen ersten Quest (4331, 4298, 6548), Figuren dieser Klassen ohne jede Quest ziehen beim nächsten Anmelden dorthin. Die Karte der Klasse 8 (3007) fehlt: Sie beginnt auf Karte 5 und zählt bei allen Quests der ersten sechs Klassen mit (geraten). Am Client offen.
 - Die Meldung des Ausweichens (218 Bytes, Fähigkeit bei Byte 150) wurde falsch gelesen und nahm dem Sprint sofort den Buff. Behoben, am Client offen.
-- Langsames Fallen (1000060): braucht laut `logic_move` den Sprint-Buff. Also Sprint mit G oder mittlerer Maustaste einschalten, springen, in der Luft Shift. Ohne Sprint gibt Shift ein Ausweichen. Ging am 26.12.2026 im Spiel noch nicht, seit der Korrektur beim Ausweichen neu zu prüfen. Das Gleiten mit der Leertaste
+- Langsames Fallen (1000060): braucht laut `logic_move` den Sprint-Buff. Also Sprint einschalten (G, mittlere Maustaste oder außerhalb des Kampfs zweimal vorwärts, laut Skripten), springen, in der Luft Shift. Ohne Sprint gibt Shift ein Ausweichen. Ging am 26.12.2026 im Spiel noch nicht, seit der Korrektur beim Ausweichen neu zu prüfen. Das Gleiten mit der Leertaste
   (`CastGlideSkill`) ist im Client fest abgeschaltet, die Funktion kehrt sofort zurück.
 - Erste Quest, die Wand: Video, Hochsetzen und Weiterlaufen sind am Client bestätigt, die Musik blieb danach aus (vom Projektinhaber gesehen, nach neuem Anmelden
   wieder da). Ursache laut Skripten: Der Server nahm die eigene Figur weg und baute sie neu, der Client stoppt dabei die Gebietsmusik und startet sie erst bei anderer Musik.
