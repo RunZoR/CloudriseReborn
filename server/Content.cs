@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    public const int Version = 40; // raise it when the exported files change, then they are created again
+    public const int Version = 41; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -320,7 +320,7 @@ static class Content
 
     // Merchants by the word in their title, the shops of all their levels, and one from the city of Jiangdu for maps without an own one
     static readonly (string[] Titles, int[] Shops, int Anyone)[] Trades =
-        [(["武器商"], [1, 53, 52], 5534), (["防具商"], [2, 55, 54], 5527), (["食材商", "食品商"], [57], 5535), (["杂货商", "道具商"], [3, 4], 5536), (["仓库"], [CloudriseReborn.Shops.Bank], 5531)];
+        [(["武器商"], [1, 53, 52], 5534), (["防具商"], [2, 55, 54], 5527), (["食材商", "食品商"], [57], 5535), (["杂货商", "道具商"], [3, 4], 5536), (["仓库"], [CloudriseReborn.Shops.Bank], 5531), (["信使"], [CloudriseReborn.Shops.Post], 5532)];
 
     /// <summary>
     /// The goods of the common shops. The client lists with every item where to buy it. Shops for reputation, events and arenas
@@ -337,7 +337,7 @@ static class Content
                         if (!goods.TryGetValue(shop, out var list)) goods[shop] = list = [];
                         list.Add((Int(item, "level_restriction"), Int(s, "ID")));
                     }
-        return Trades.Where(k => k.Shops[0] != CloudriseReborn.Shops.Bank).ToDictionary(k => k.Shops[0], k => new Shops.Shop(Str(Sub(t["shops"], (long)k.Shops[0]), "name"), Int(Sub(t["shops"], (long)k.Shops[0]), "type"),
+        return Trades.Where(k => k.Shops[0] is not (CloudriseReborn.Shops.Bank or CloudriseReborn.Shops.Post)).ToDictionary(k => k.Shops[0], k => new Shops.Shop(Str(Sub(t["shops"], (long)k.Shops[0]), "name"), Int(Sub(t["shops"], (long)k.Shops[0]), "type"),
             [.. k.Shops.SelectMany(s => goods.GetValueOrDefault(s, [])).Distinct().OrderBy(g => g.Level).ThenBy(g => g.Tid).Select(g => g.Tid)]));
     }
 
@@ -355,7 +355,7 @@ static class Content
             float[]? spot = null;
             for (int turn = 0; turn < 12 && spot is null; turn++)
                 if (ground?.Near(station, 500, (45 + 72 * i + 30 * turn) * Math.PI / 180) is { } p && taken.All(o => Math.Pow(o[0] - p[0], 2) + Math.Pow(o[1] - p[1], 2) > 150 * 150)) spot = p;
-            double side = (45 + 72 * i) * Math.PI / 180;
+            double side = (45 + 72 * i + (i > 4 ? 36 : 0)) * Math.PI / 180;
             spot ??= [station[0] + 350 * (float)Math.Cos(side), station[1] + 350 * (float)Math.Sin(side), station[2]];
             taken.Add(spot);
             put(tid, [spot[0], spot[1], spot[2], (float)((Math.Atan2(station[1] - spot[1], station[0] - spot[0]) * 180 / Math.PI + 360) % 360)]);

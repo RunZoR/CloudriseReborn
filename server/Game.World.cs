@@ -111,6 +111,7 @@ sealed partial class Game
                 ShareEffects(pid, met);
                 _teams.Entered(c);
                 _friends.Entered(c);
+                _mail.Entered(c);
                 break;
             case World.ClientLeave:
                 c.Log("← Client leaves the game world");

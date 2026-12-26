@@ -4,11 +4,14 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Mail.** Talk to a mail carrier to send letters with items and silver, also to players who are offline.
+  A mail carrier stands near the travel point of every map. You can ask for payment on delivery, send letters back and delete them. Postage is 30 silver per letter or per item in it, up to 8 items, 30 letters a day per account.
+  What nobody takes within 30 days goes back to the sender. Ignored players cannot write to you. Items and money are saved in one step with the letter. Database version 8 (`letters`, `letter_items`), backed up before the update.
+  The game data is read once more on the next start. Administrators send items with `!gift`. Read from the client's scripts, tested with the self-test only.
 - Improved: **Quest NPCs and enemies.** Many NPCs stand in better places now, and over 100 more quests can be played.
   Places missing from the cutscenes now come from where the player stands in the talk scene, from camera positions or from the named
   area the client files an NPC under. Enemies a cutscene shows stand there; others move into their named area if it is close to the quest.
   Start maps and map 2 keep their enemies. Every place records its source. Tested with the self-test only.
-
 - New: **Loot from enemies.** Bosses can drop items the game itself lists for them, and other enemies sometimes leave a healing potion.
   A group gets one roll per enemy, one member receives the find and the others are told. With a full bag the loot waits, at most 20 stacks. Chances and amounts are server rules in the new data/loot.json, rates.drops still applies. The game data is read once more on the next start. Tested with the self-test only.
 - New: **Friends and ignore list.** Find players, become friends, see who is online and block messages, invitations and trades from people you ignore.

@@ -22,7 +22,7 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth];
 
     const string First = """
         CREATE TABLE accounts (
@@ -191,6 +191,41 @@ sealed class Database : IStorage
             SELECT a.name AS character, c.relation, b.name AS contact, c.since
             FROM character_contacts c JOIN characters a ON a.id = c.character_id JOIN characters b ON b.id = c.contact_id;
         """;
+    const string Eighth = """
+        CREATE TABLE letters (
+            id            INTEGER PRIMARY KEY,
+            recipient_id  INTEGER NOT NULL REFERENCES characters (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            sender_id     INTEGER REFERENCES characters (id) ON DELETE SET NULL ON UPDATE CASCADE,
+            sender_name   TEXT    NOT NULL,
+            kind          TEXT    NOT NULL DEFAULT 'system' CHECK (kind IN ('player', 'system')),
+            title         TEXT    NOT NULL,
+            content       TEXT    NOT NULL DEFAULT '',
+            money         INTEGER NOT NULL DEFAULT 0 CHECK (money >= 0),
+            price         INTEGER NOT NULL DEFAULT 0 CHECK (price >= 0),
+            paid          INTEGER NOT NULL DEFAULT 0 CHECK (paid IN (0, 1)),
+            read          INTEGER NOT NULL DEFAULT 0 CHECK (read IN (0, 1)),
+            sent_at       TEXT    NOT NULL DEFAULT (datetime('now')),
+            expires_at    TEXT    NOT NULL DEFAULT (datetime('now', '+30 days'))
+        ) STRICT;
+        CREATE INDEX letters_recipient ON letters (recipient_id);
+        CREATE INDEX letters_sender ON letters (sender_id);
+        CREATE INDEX letters_expires ON letters (expires_at);
+        CREATE TABLE letter_items (
+            letter_id     INTEGER NOT NULL REFERENCES letters (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            slot          INTEGER NOT NULL CHECK (slot BETWEEN 1 AND 8),
+            item_id       INTEGER NOT NULL,
+            count         INTEGER NOT NULL DEFAULT 1 CHECK (count >= 1),
+            bound         INTEGER NOT NULL DEFAULT 0 CHECK (bound IN (0, 1)),
+            uid           INTEGER,
+            basic_values  TEXT CHECK (basic_values IS NULL OR json_valid(basic_values)),
+            random_values TEXT CHECK (random_values IS NULL OR json_valid(random_values)),
+            PRIMARY KEY (letter_id, slot)
+        ) STRICT;
+        CREATE VIEW letters_by_name AS
+            SELECT l.id, c.name AS recipient, l.sender_name AS sender, l.kind, l.title, l.money, l.price, l.paid, l.read,
+                (SELECT count(*) FROM letter_items i WHERE i.letter_id = l.id) AS items, l.sent_at, l.expires_at
+            FROM letters l JOIN characters c ON c.id = l.recipient_id;
+        """;
     static readonly string[] Children = ["character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_outfits", "character_favourite_mounts", "character_contacts"];
 
     readonly string _dir;
@@ -207,6 +242,9 @@ sealed class Database : IStorage
             // Another program may have deleted a character without what belongs to it. The next one with this id must not get that.
             foreach (var table in Children) Do(_write, $"DELETE FROM {table} WHERE character_id NOT IN (SELECT id FROM characters)");
             Do(_write, "DELETE FROM character_contacts WHERE contact_id NOT IN (SELECT id FROM characters) OR relation = 'requested' AND since < datetime('now', '-30 days')");
+            Do(_write, "DELETE FROM letters WHERE recipient_id NOT IN (SELECT id FROM characters)");
+            Do(_write, "UPDATE letters SET sender_id = NULL WHERE sender_id NOT IN (SELECT id FROM characters)");
+            Do(_write, "DELETE FROM letter_items WHERE letter_id NOT IN (SELECT id FROM letters)");
             _read = Open(PathIn(_dir));
         }
         catch { _write.Dispose(); throw; }
@@ -380,8 +418,9 @@ sealed class Database : IStorage
     Dictionary<long, Change> _pending = [], _writing = [];
     Dictionary<string, LuaTable> _pendingAccounts = [], _writingAccounts = [];
     Dictionary<(long Pid, long Other), string?> _pendingContacts = [], _writingContacts = []; // null: nothing any more
-    bool Waiting => _pending.Count + _pendingAccounts.Count + _pendingContacts.Count > 0;
-    bool Writing => _writing.Count + _writingAccounts.Count + _writingContacts.Count > 0;
+    Dictionary<long, Letter?> _pendingLetters = [], _writingLetters = []; // null: deleted
+    bool Waiting => _pending.Count + _pendingAccounts.Count + _pendingContacts.Count + _pendingLetters.Count > 0;
+    bool Writing => _writing.Count + _writingAccounts.Count + _writingContacts.Count + _writingLetters.Count > 0;
     int _together;
     bool _closing, _hurry, _ended;
 
@@ -412,6 +451,17 @@ sealed class Database : IStorage
         {
             if (_ended) { Program.Log($"WARNING: the contacts of character {pid} were changed after the database was closed, that is not saved any more"); return; }
             _pendingContacts[(pid, other)] = relation;
+            Monitor.PulseAll(_gate);
+        }
+    }
+    public void SaveLetter(Letter letter) => PutLetter(letter.Id, letter);
+    public void DeleteLetter(long id) => PutLetter(id, null);
+    void PutLetter(long id, Letter? letter)
+    {
+        lock (_gate)
+        {
+            if (_ended) { Program.Log($"WARNING: letter {id} was changed after the database was closed, that is not saved any more"); return; }
+            _pendingLetters[id] = letter;
             Monitor.PulseAll(_gate);
         }
     }
@@ -465,14 +515,14 @@ sealed class Database : IStorage
                     Monitor.Wait(_gate, 60_000);
                 }
                 if (_ended) break;
-                if (_together == 0) (_writing, _pending, _writingAccounts, _pendingAccounts, _writingContacts, _pendingContacts) = (_pending, [], _pendingAccounts, [], _pendingContacts, []);
+                if (_together == 0) (_writing, _pending, _writingAccounts, _pendingAccounts, _writingContacts, _pendingContacts, _writingLetters, _pendingLetters) = (_pending, [], _pendingAccounts, [], _pendingContacts, [], _pendingLetters, []);
                 _hurry = false;
             }
             var pause = Pause;
             try
             {
-                if (Writing) { Write(_writing, _writingAccounts, _writingContacts); dirty = true; }
-                lock (_gate) { _writing = []; _writingAccounts = []; _writingContacts = []; Monitor.PulseAll(_gate); }
+                if (Writing) { Write(_writing, _writingAccounts, _writingContacts, _writingLetters); dirty = true; }
+                lock (_gate) { _writing = []; _writingAccounts = []; _writingContacts = []; _writingLetters = []; Monitor.PulseAll(_gate); }
             }
             catch (Exception e)
             {
@@ -482,7 +532,9 @@ sealed class Database : IStorage
                     foreach (var (pid, change) in _writing) _pending[pid] = _pending.TryGetValue(pid, out var later) ? change.Then(later) : change;
                     foreach (var (account, value) in _writingAccounts) _pendingAccounts.TryAdd(account, value);
                     foreach (var (pair, relation) in _writingContacts) _pendingContacts.TryAdd(pair, relation);
+                    foreach (var (id, letter) in _writingLetters) _pendingLetters.TryAdd(id, letter);
                     _writing = [];
+                    _writingLetters = [];
                     _writingAccounts = [];
                     _writingContacts = [];
                 }
@@ -510,12 +562,13 @@ sealed class Database : IStorage
         _write.Dispose(); // the last one that closes the file also tidies up the log next to it
     }
 
-    void Write(Dictionary<long, Change> changes, Dictionary<string, LuaTable> accounts, Dictionary<(long Pid, long Other), string?> contacts)
+    void Write(Dictionary<long, Change> changes, Dictionary<string, LuaTable> accounts, Dictionary<(long Pid, long Other), string?> contacts, Dictionary<long, Letter?> letters)
     {
         using var t = _write.BeginTransaction();
         foreach (var (pid, change) in changes) One($"character {pid}", () => Write(pid, change));
         foreach (var (account, value) in accounts) One($"account {account}", () => Write(account, value));
         foreach (var (pair, relation) in contacts) One($"contact {pair}", () => Write(pair.Pid, pair.Other, relation)); // after new characters
+        foreach (var (id, letter) in letters) One($"letter {id}", () => Write(id, letter));
         t.Commit();
 
         void One(string who, Action write)
@@ -590,6 +643,23 @@ sealed class Database : IStorage
         else Do(_write, "INSERT INTO character_contacts (character_id, contact_id, relation, since) SELECT a.id, b.id, @2, @3 FROM characters a, characters b WHERE a.id = @0 AND b.id = @1 " // one may be gone
             + "ON CONFLICT (character_id, contact_id) DO UPDATE SET relation = excluded.relation, since = excluded.since", pid, other, relation, Now);
     }
+
+    void Write(long id, Letter? w)
+    {
+        if (w is null) { Do(_write, "DELETE FROM letters WHERE id = @0", id); return; }
+        if (Do(_write, "INSERT INTO letters (id, recipient_id, sender_id, sender_name, kind, title, content, money, price, paid, read, sent_at, expires_at) "
+            + "SELECT @0, c.id, (SELECT id FROM characters WHERE id = @2), @3, @4, @5, @6, @7, @8, @9, @10, @11, @12 FROM characters c WHERE c.id = @1 " // one may be gone
+            + "ON CONFLICT (id) DO UPDATE SET money = excluded.money, paid = excluded.paid, read = excluded.read, expires_at = excluded.expires_at",
+            id, w.To, w.From, w.Sender, w.System ? "system" : "player", w.Title, w.Content, w.Money, w.Price, w.Paid ? 1L : 0L, w.Read ? 1L : 0L, Stamp(w.Sent), Stamp(w.Until)) == 0)
+        {
+            Program.Log($"WARNING: letter {id} is not saved, character {w.To} does not exist any more");
+            return;
+        }
+        Sync("letter_items", id, ["slot"], ["uid", "item_id", "count", "bound", "basic_values", "random_values"],
+            w.Items.Select(i => new object?[] { (long)i.Key, i.Value.Uid, (long)i.Value.Tid, (long)i.Value.Count, i.Value.Bound ? 1L : 0L, ToJson(i.Value.Basic), ToJson(i.Value.Random) }), "letter_id");
+    }
+    static string Stamp(DateTime t) => t.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+    static DateTime? Time(object? text) => DateTime.TryParse(text as string, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var t) ? t : null;
 
     /// <summary>Makes the rows of a character (or an account) the given ones. Only what is different is written.</summary>
     void Sync(string table, object owner, string[] keys, string[] values, IEnumerable<object?[]> rows, string by = "character_id")
@@ -684,6 +754,37 @@ sealed class Database : IStorage
         foreach (var (pair, relation) in open) if (relation is null) all.Remove(pair); else all[pair] = new(pair.Pid, pair.Other, relation);
         return [.. all.Values];
     }
+
+    public long LastLetter()
+    {
+        long open;
+        lock (_gate) open = _writingLetters.Keys.Concat(_pendingLetters.Keys).DefaultIfEmpty().Max();
+        lock (_reading) return Math.Max(open, Number(_read, "SELECT coalesce(max(id), 0) FROM letters"));
+    }
+
+    public List<Letter> Letters(long recipient) => Letters("recipient_id", recipient, l => l.To == recipient);
+    public Letter? Letter(long id) => Letters("id", id, l => l.Id == id).FirstOrDefault();
+
+    List<Letter> Letters(string column, long value, Func<Letter, bool> wanted)
+    {
+        KeyValuePair<long, Letter?>[] open; // first what is not written, as in Load
+        lock (_gate) open = [.. _writingLetters, .. _pendingLetters];
+        Dictionary<long, Letter> all;
+        lock (_reading)
+        {
+            using var t = _read.BeginTransaction(deferred: true);
+            var items = Rows(_read, $"SELECT letter_id, slot, uid, item_id, count, bound, basic_values, random_values FROM letter_items WHERE letter_id IN (SELECT id FROM letters WHERE {column} = @0)", value).ToLookup(r => (long)r[0]!);
+            all = Rows(_read, $"SELECT id, recipient_id, sender_id, sender_name, kind, title, content, money, price, paid, read, sent_at, expires_at FROM letters WHERE {column} = @0", value).Select(r => new Letter(
+                (long)r[0]!, (long)r[1]!, N(r[2]), (string)r[3]!, r[4] is "system", (string)r[5]!, (string)r[6]!, (long)r[7]!, (long)r[8]!, r[9] is 1L, r[10] is 1L, Time(r[11]) ?? DateTime.UtcNow, Time(r[12]) ?? DateTime.UtcNow.AddDays(30),
+                items[(long)r[0]!].Where(i => Items.Of((int)(long)i[3]!) is not null).ToDictionary(i => (int)(long)i[1]!, i => new Bag.Parcel(N(i[2]), (int)(long)i[3]!, (int)(long)i[4]!, i[5] is 1L, FromJson(i[6]), FromJson(i[7])))))
+                .ToDictionary(l => l.Id);
+        }
+        foreach (var (id, letter) in open) if (letter is null || !wanted(letter)) all.Remove(id); else all[id] = letter;
+        return [.. all.Values];
+    }
+
+    /// <summary>May contain some that are gone already.</summary>
+    public List<long> ExpiredLetters(DateTime now) { lock (_reading) return [.. Rows(_read, "SELECT id FROM letters WHERE expires_at <= @0 LIMIT 500", Stamp(now)).Select(r => (long)r[0]!)]; }
 
     const string PersonColumns = "SELECT id, name, class, level, (SELECT value FROM character_properties p WHERE p.character_id = c.id AND p.name = 'prop_sys_portrait'), saved_at FROM characters c ";
     static Person ToPerson(object?[] r) => new((long)r[0]!, (string)r[1]!, (long)r[2]!, (long)r[3]! + Uncounted, r[4] is long portrait ? portrait : 0,

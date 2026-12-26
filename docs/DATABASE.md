@@ -31,6 +31,8 @@ Never delete `players.db-wal` or `players.db-shm` while they are there. They bel
 | `character_outfits` | What a character wears of these clothes: `slot`, `exterior_id` |
 | `character_favourite_mounts` | Mounts the mount key may take: `mount_id` |
 | `character_contacts` | Friends and ignored players: `character_id`, `contact_id`, `relation` (`friend`, `requested` or `ignored`), `since` (UTC). A friendship has two rows, one for each side. A request has one, from the player who asks. The view `contacts_by_name` shows the same with names, it is only for reading |
+| `letters` | The mailboxes: `recipient_id`, `sender_id` (empty for the server), `sender_name`, `kind` (`player` or `system`), `title`, `content`, `money` inside, `price` the recipient has to pay, `paid`, `read`, `sent_at`, `expires_at` (UTC). A letter written here by hand counts at once; `recipient_id`, `sender_name` and `title` are enough. The view `letters_by_name` shows them with names, it is only for reading |
+| `letter_items` | Items in letters: `letter_id`, `slot` 1 to 8, the rest as in `character_items` |
 | `character_items` | Bag, bank and equipment. `place`: 2 bag, 3 bank, 4 bag extensions, 5 bank extensions, 6 quest items, 7 currency, 8 items of a map, 9 to 14 the equipment sets 1 to 6 |
 | `character_waiting_items` | Items that found no room. They arrive when there is some |
 | `character_equipment_sets` | Names of the equipment sets |
@@ -87,6 +89,8 @@ Es geht auch bei laufendem Server, mit zwei Regeln:
 | `character_outfits` | Was ein Charakter von dieser Kleidung trägt: `slot` Platz, `exterior_id` |
 | `character_favourite_mounts` | Mounts, die die Reittaste nehmen darf: `mount_id` |
 | `character_contacts` | Freunde und Ignorierte: `character_id`, `contact_id`, `relation` (`friend` Freund, `requested` angefragt, `ignored` ignoriert), `since` Zeit in UTC. Eine Freundschaft hat zwei Zeilen, eine je Seite. Eine Anfrage hat eine, vom Fragenden. Die Ansicht `contacts_by_name` zeigt dasselbe mit Namen und ist nur zum Lesen da |
+| `letters` | Die Briefkästen: `recipient_id` Empfänger, `sender_id` Absender (leer beim Server), `sender_name`, `kind` (`player` von einem Spieler, `system` vom Server), `title`, `content`, `money` Geld darin, `price` Preis für den Empfänger, `paid` bezahlt, `read` gelesen, `sent_at`, `expires_at` Zeiten in UTC. Ein von Hand eingetragener Brief gilt sofort, `recipient_id`, `sender_name` und `title` genügen. Die Ansicht `letters_by_name` zeigt sie mit Namen und ist nur zum Lesen da |
+| `letter_items` | Gegenstände in Briefen: `letter_id`, `slot` 1 bis 8, der Rest wie in `character_items` |
 | `character_items` | Tasche, Bank und Ausrüstung. `place`: 2 Tasche, 3 Bank, 4 Taschenerweiterungen, 5 Bankerweiterungen, 6 Questgegenstände, 7 Währungen, 8 Gegenstände einer Karte, 9 bis 14 die Ausrüstungssets 1 bis 6 |
 | `character_waiting_items` | Gegenstände, für die kein Platz war. Sie kommen, sobald welcher frei ist |
 | `character_equipment_sets` | Namen der Ausrüstungssets |

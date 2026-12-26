@@ -63,6 +63,7 @@ sealed partial class Game
             (pid, team) => { var frame = World.Team(pid, team); lock (_world) foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, frame); });
         _trades = new(pid => { lock (_world) return _online.GetValueOrDefault(pid); });
         _friends = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); });
+        _mail = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep);
         foreach (var (map, here) in Quests.Enemies) foreach (var npc in here) _fight.Add(npc, map);
         _fight.Returned += e => { foreach (var o in OnMap(e.Map)) Present(o, e); };
         OldSaves.Import(dataDir, _store);
@@ -74,8 +75,9 @@ sealed partial class Game
     readonly Teams _teams;
     readonly Trades _trades;
     readonly Friends _friends;
+    readonly Mail _mail;
     readonly Cooldowns _cooldowns = new();
-    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop));
+    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop), RunMail(stop));
 
     readonly HashSet<Task> _playing = [];
 
@@ -117,6 +119,7 @@ sealed partial class Game
         or PlayerPreferences.SaveGame or PlayerPreferences.SaveChat or PlayerPreferences.SaveHud or PlayerPreferences.SelectHud
         or PlayerPreferences.SaveItemShortcuts or PlayerPreferences.SetSlot or PlayerPreferences.SetSkill
         or 503 or 401 or 396 or 375 or 7 or 104 // friends, ignored players, search
+        or 363 or 165 or 296 or 218 or 190 or 98 or 50 or 44 // mail
         or 167; // mounts
 
     async Task Dispatch(Connection c, int msg, object?[] a, CancellationToken stop)
@@ -134,6 +137,7 @@ sealed partial class Game
             await MountMessage(c, msg, a, stop) ||
             await TeamMessage(c, msg, a, stop) ||
             FriendMessage(c, msg, a) ||
+            await MailMessage(c, msg, a, stop) ||
             await ChatMessage(c, msg, a, stop);
         if (!handled) c.Log($"Message {msg} is not answered yet");
     }
@@ -174,6 +178,7 @@ sealed partial class Game
         LetGo(c);
         _teams.Left(c);
         _friends.Left(c);
+        c.MailTold = false;
     }
 
     const string QuestKey = IStorage.QuestKey, PlaceKey = IStorage.PlaceKey, ItemKey = IStorage.ItemKey;

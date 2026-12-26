@@ -39,6 +39,18 @@ interface IStorage : IDisposable
     /// <summary>All characters whose name contains the text, best ones first.</summary>
     List<Person> Search(string name, int most);
 
+    // ---- letters, see <see cref="Mail"/>. Read anew each time, also what is not written yet.
+
+    /// <summary>All letters somebody has received, expired ones too.</summary>
+    List<Letter> Letters(long recipient);
+    Letter? Letter(long id);
+    /// <summary>The highest number of a letter, 0 if there is none.</summary>
+    long LastLetter();
+    List<long> ExpiredLetters(DateTime now);
+    /// <summary>Adds the letter or replaces the one with this number.</summary>
+    void SaveLetter(Letter letter);
+    void DeleteLetter(long id);
+
     /// <summary>Until this is disposed nothing is written. What is handed over in the meantime is then written as a whole or not at all.</summary>
     IDisposable Together();
     /// <summary>Waits until everything is really on the disk. False if that took too long.</summary>
@@ -49,6 +61,17 @@ interface IStorage : IDisposable
 sealed record Contact(long Pid, long Other, string Relation)
 {
     public const string Friend = "friend", Requested = "requested", Ignored = "ignored";
+}
+
+/// <summary>
+/// A letter in the box of its recipient. Money is a gift inside, Price is what the recipient has to pay for the items (never both).
+/// From is 0 for letters of the server, and for a sender who does not exist any more. Items: number of the slot, 1 to 8.
+/// </summary>
+sealed record Letter(long Id, long To, long From, string Sender, bool System, string Title, string Content, long Money, long Price, bool Paid, bool Read, DateTime Sent, DateTime Until,
+    IReadOnlyDictionary<int, Bag.Parcel> Items)
+{
+    public bool Owes => Price > 0 && !Paid;
+    public bool Empty => Money == 0 && Items.Count == 0;
 }
 
 /// <summary>What others may know about a character that is not in the game. Level as the client counts it.</summary>

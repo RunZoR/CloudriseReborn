@@ -18,7 +18,7 @@ Vorrang hat seit dem 25.12.2026 der Shop, siehe „Shop, Reiten und Datenbank“
 |---|---|---|---|
 | **0, allein** | ~~0.1 Code für Parallelarbeit teilen~~ erledigt | | |
 | **1** | ~~A1 Quests mit eigenem Ablauf, Regel~~ erledigt | ~~B1 Gruppen~~ erledigt | ~~C1 Konten und Schutz~~ erledigt, zweite Prüfung offen |
-| **2** | ~~A2 Rest dieser Quests~~ erledigt, ~~A3 Standorte~~ erledigt | ~~B2 Handel~~ erledigt, B3 Post (Sonnet) | C2 Mehrspieler-Feinschliff (Opus) |
+| **2** | ~~A2 Rest dieser Quests~~ erledigt, ~~A3 Standorte~~ erledigt | ~~B2 Handel~~ erledigt, ~~B3 Post~~ gebaut | C2 Mehrspieler-Feinschliff (Opus) |
 | **3** | ~~A4 Beute~~ gebaut | B4 Gilden (Opus, danach Sonnet) | C3 Kampf ausbauen (Opus) |
 | **4** | A5 Berufe (Sonnet) | B5 Auktionshaus (Sonnet) | C4 Dungeons (Opus), C5 Bosse (Opus) |
 | **5** | A6 Ausrüstung verbessern (Opus) | B6 Housing (Opus) | C6 PvP (Opus) |
@@ -188,10 +188,11 @@ Offen geblieben: die Beuteverteilung wirkt noch nicht (siehe `drop`), geteilte B
 
 Am Client bestätigt ist der Tausch. Abbrechen (505), Ablehnen (290), Entsperren (314), Herausnehmen (164) und Kartenwechsel während des Handels kann ein Testlauf (T) nebenbei prüfen.
 
-### B3 Post (Sonnet, klein)
+### B3 Post: gebaut am 26.12.2026
 
-- `nachrichten.js mail`: 12 empfangen, 9 gesendet. Modul `mail`. Speicherung je Empfänger, auch wenn er nicht angemeldet ist, also außerhalb der Charakterdatei.
-- Nur an Spieler auf dem eigenen Server. Geld und Anhänge wie beim Handel in einem Schritt.
+- `Mail.cs`, `Game.Mail.cs`, Nachrichten in `docs/PROTOKOLL.md`. Am Client noch nicht gesehen.
+- Für das Auktionshaus (B4): `Mail.FromServer` schickt Geld und Gegenstände an jeden, auch an Abgemeldete. Innerhalb von `IStorage.Together` aufgerufen, wird es mit dem Rest in einem Schritt gespeichert.
+- Offen: Briefpapiere (75), Post an die Gilde, Sperre im Kampf.
 
 ### B4 Gilden (Opus für den Kern, Sonnet für den Rest, groß)
 
@@ -455,7 +456,8 @@ Stand: **geht**, **teilweise**, **fehlt**, **offen** (nicht geprüft, ob der Cli
 | Kartenspiel, Geheimreiche, Kampf-NPCs, Erkundung, Ereignisse | fehlt | groß | später | `consolecard`, `fairyland`, `fightnpc`, `explorer`, `activities/` über 467 |
 | Mounts | Reiten und Bewegung der Tiere bestätigt, Fliegen am Client offen | | | S2 |
 | Frisuren | in Arbeit | | | eigene Aufgabe |
-| Post, Auktion, Gilden, Housing, Dungeons, Duell, Arena, Berufe | fehlt | groß | | B3, B4, B5, B6, C4, C6, A5 |
+| Post | gebaut, am Client offen | | | B3 |
+| Auktion, Gilden, Housing, Dungeons, Duell, Arena, Berufe | fehlt | groß | | B4, B5, B6, C4, C6, A5 |
 
 ### Empfohlene ersten fünf
 

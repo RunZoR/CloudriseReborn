@@ -483,6 +483,50 @@ sealed class Bag
         return true;
     }
 
+    /// <summary>An item on its way in a letter, with everything it needs to be the same one afterwards. Without values equipment gets new ones.</summary>
+    public sealed record Parcel(long Uid, int Tid, int Count, bool Bound, LuaTable? Basic, LuaTable? Random)
+    {
+        public static Parcel New(int tid, int count) => Of(new Item(NextUid(), tid, count, false).Drawn());
+        static Parcel Of(Item i) => new(i.Uid, i.Tid, i.Count, i.Bound, Saved(i.Basic), Saved(i.Random));
+        internal static Parcel From(Bag bag, Offer o) => Of(bag._items[(Pack, o.Slot)]);
+        Item Open()
+        {
+            var i = new Item(Uid > 0 ? Uid : NextUid(), Tid, Count, Bound);
+            static Equips.Value[] Values(LuaTable? t) => [.. (t?.Array ?? []).Select(Equips.Value.From).OfType<Equips.Value>()];
+            (i.Basic, i.Random) = (Values(Basic), Values(Random));
+            return i.Basic.Length + i.Random.Length == 0 ? i.Drawn() : i;
+        }
+        public LuaTable Shown() => Record(Open());
+        internal void Into(Bag bag, int place, int slot) => bag.Created(place, slot, bag._items[(place, slot)] = Open());
+    }
+
+    /// <summary>Takes items and money out for a letter, everything or nothing.</summary>
+    public Parcel[]? Send(Offer[] offers, long money)
+    {
+        if (money < 0 || Money < money || offers.Select(o => o.Uid).Distinct().Count() != offers.Length || offers.Any(o => Offerable(o.Slot) != o || Held.Contains(o.Uid))) return null;
+        Parcel[] all = [.. offers.Select(o => Parcel.From(this, o))];
+        foreach (var o in offers) Take(Pack, o.Slot, _items[(Pack, o.Slot)], o.Count);
+        Pay(-money);
+        Deliver();
+        return all;
+    }
+
+    /// <summary>Puts the content of a letter into the bag. False if there is no room for all of it.</summary>
+    public bool Receive(Parcel p)
+    {
+        if (Items.Of(p.Tid) is not { } t || p.Count < 1) return false;
+        if (!p.Bound && (t.Stack > 1 || p.Count > 1)) // may join others
+        {
+            if (Room(p.Tid) < p.Count) return false;
+            Give(p.Tid, p.Count);
+            return true;
+        }
+        int place = PlaceOf(t), slot = Free(place);
+        if (slot == 0) return false;
+        p.Into(this, place, slot);
+        return true;
+    }
+
     /// <summary>For testing: finds an item by its place.</summary>
     public (int Tid, int Count)? At(int place, int slot) => _items.GetValueOrDefault((place, slot)) is { } i ? (i.Tid, i.Count) : null;
     public bool Is(int place, int slot, long uid) => _items.GetValueOrDefault((place, slot))?.Uid == uid;

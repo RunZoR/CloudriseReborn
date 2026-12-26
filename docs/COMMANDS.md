@@ -29,6 +29,7 @@ Parts in parentheses are optional.
 | `!where (player)` | Map and position |
 | `!level N (player)` | Set the level, 1 to 73 |
 | `!item ID (count) (player)` | Give items, up to 1000 at once. What finds no room arrives when there is some |
+| `!gift ID COUNT player` | Send items by letter, up to 100 at once. Also works for a player who is offline |
 | `!money AMOUNT (player)` | Give silver (up to 1,000,000,000 at once), a negative amount takes it away |
 | `!coins AMOUNT (player)` | Give shop coins, a negative amount takes them away. The coins belong to the account, so all its characters share them |
 | `!heal (player)` | Full health, qi and class points |

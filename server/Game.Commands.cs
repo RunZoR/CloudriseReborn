@@ -14,6 +14,7 @@ sealed partial class Game
         ("where", "!where (player): map and position"),
         ("level", "!level N (player): set the level, 1 to 73"),
         ("item", "!item ID (count) (player): give items"),
+        ("gift", "!gift ID COUNT player: send items by letter, also to somebody who is offline"),
         ("money", "!money AMOUNT (player): give silver, a negative amount takes it away"),
         ("coins", "!coins AMOUNT (player): give shop coins, a negative amount takes them away"),
         ("heal", "!heal (player): full health, qi and class points"),
@@ -89,6 +90,17 @@ sealed partial class Game
                     await ItemNews(t, stop);
                     if (t != c) await Say($"{NameOf(t)} got {count} of item {kind}");
                 });
+                break;
+            }
+            case "gift":
+            {
+                if (w.Length < 4 || !Number(1, out int kind) || !Number(2, out int count) || count < 1) { await Usage("gift"); break; }
+                if (Items.Of(kind) is not { } what) { await Say("There is no item with this ID"); break; }
+                if (_mail.Find(From(3)) is not { } to) { await Say($"There is no player named {From(3)}"); break; }
+                count = Math.Min(count, 100);
+                int stack = Math.Max(1, what.Stack);
+                Bag.Parcel[] parcels = [.. Enumerable.Range(0, (count + stack - 1) / stack).Select(i => Bag.Parcel.New(kind, Math.Min(stack, count - i * stack)))];
+                if (_mail.FromServer(to.Pid, Config.Now.ServerName, "A gift for you", "Something for you is in this letter.", 0, parcels)) await Say($"A letter to {to.Name} is on its way");
                 break;
             }
             case "money":

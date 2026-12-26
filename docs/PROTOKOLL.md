@@ -389,6 +389,36 @@ Gelesen in `modules/trade/trade`, `addons/Trade` und `addons/MsgBox`. Dieselbe Z
 Der Handelsknopf wird erst frei, wenn beide gesperrt haben. Ändert der andere etwas, nachdem man selbst gesperrt hat, zeigt der Client vor
 dem Bestätigen eine Übersicht. Handelbar sind nach dem Client alle nicht gebundenen Gegenstände (`bind` kleiner 2).
 
+### Post
+
+Gelesen in `modules/mail` und `addons/Mail`, am Client noch nicht gesehen. Das Fenster öffnet nur der Server (432), der Client schließt es ab 5 Metern Abstand zum Boten.
+
+| Vom Client | Werte | Bedeutung |
+|---|---|---|
+| 363 | | ganze Liste, nur solange der Client noch keine hat |
+| 165 | Brief | Inhalt, nur beim ersten Öffnen |
+| 296 | Empfänger, Titel, Text, Geld, Preis, {[1–8]={Platz, uid, Anzahl, Ort}}, Papier | verschicken. Text höchstens 1536 Bytes, Geld und Preis schließen sich aus |
+| 218 / 98 | Brief | Preis bezahlen / Geld herausnehmen |
+| 190 | Brief, Fach 1–8 | Gegenstand herausnehmen. „Alles nehmen“ schickt 98 und 190 einzeln alle 10 ms |
+| 50 / 44 | Brief | zurückschicken / löschen |
+| 130 | Brief | Boten rufen. Kommt nur vor, wenn man Briefe ohne Boten liest. Nicht beantwortet |
+
+| Vom Server | Werte | Bedeutung |
+|---|---|---|
+| 432 | uid | Fenster beim Boten öffnen |
+| 129 / 220 | Liste / Brief | alle Briefe, neueste zuerst / ein neuer. 220 schreibt eine Meldung mit dem Titel |
+| 205 | Brief, Frist | Inhalt. Setzt den Brief auf gelesen |
+| 15 | Empfänger, Titel | verschickt. Beides genau so, wie der Client es geschickt hat, sonst findet er seinen Brief nicht. Vor den Änderungen der Tasche schicken |
+| 23 | Brief | bezahlt, der Preis wird -1 |
+| 323 / 740 | Brief, Frist / Brief, Fach, Frist | Geld / Gegenstand herausgenommen |
+| 47 / 563 | Brief | zurückgeschickt / gelöscht |
+| 577, 75 | | Bote kommt, Briefpapiere. Schicken wir nicht |
+
+Brief: `mail_id`, `type` (1 von einem Spieler, sonst Text in der Schreibweise des Clients), `status` (`free` ungelesen, `read`), `title`, `sender_name`, `remit` Geld, `charge` Preis, `stationery` (1 Spieler, 2 System), `timestamp`, `deadline` in Millisekunden,
+`appendixes` {[Fach]=…}: in der Liste {Vorlage, Anzahl}, im Inhalt der ganze Gegenstand. `content` nur im Inhalt. `remit` und `charge` müssen Zahlen sein.
+Zurückschicken lässt der Client nur Briefe von Spielern, die noch etwas enthalten und nicht bezahlt sind, löschen nur leere. Porto: `mail_fee` und `mail_affix_fee`, je 30, also 30 × Gegenstände, mindestens 30. Höchstens 30 am Tag (`mail_daily_max`).
+`mail_capacity_max` (5) und `mail_lag` (30) sind nicht geklärt. Die Fehler (270) stehen in `server/Mail.cs`.
+
 ### Freunde und Ignorierte
 
 Gelesen in `modules/social`, `addons/Social` und `addons/MsgBox`, am Client noch nicht gesehen. pid ist die Kennung des Charakters.

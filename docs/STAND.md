@@ -52,6 +52,8 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
+- Post (`Mail.cs`, `Game.Mail.cs`, Datenbankversion 8, Nachrichten in `docs/PROTOKOLL.md`): Briefe mit Text, Geld und bis zu acht Gegenständen, auch an Abgemeldete, Nachnahme, zurückschicken, löschen, Briefe vom Server (`!gift`). Tasche und Brief werden in einem Schritt gespeichert, doppelte Klicks geben alles nur einmal, bei voller Tasche bleibt der Gegenstand im Brief.
+  Umbau an einer Kopie der echten Datenbank geprüft. **Am Client ist noch nichts davon gesehen.** Zuerst prüfen: steht der Bote („信使“, neben den Händlern) auf der Karte, öffnet er das Fenster, lassen sich Gegenstände hineinlegen, verschwinden sie nach dem Senden, zeigt der Brief Gegenstände und Restzeit, geht „alles nehmen“.
 - Beute (`Loot.cs`, `Game.Loot.cs`): Gegner mit Liste im Client geben einen Gegenstand daraus, alle anderen einen Heiltrank passend zur Stufe. Er liegt sofort in der Tasche. Eine Gruppe würfelt einmal je Gegner, ein Mitglied bekommt den Fund, die anderen sollen die Zeile des Clients dazu sehen (489). Bei voller Tasche wartet die Beute, höchstens 20 Stapel, der Rest ist weg. **Am Client offen:** kommt der Gegenstand an, erscheint die Zeile beim Mitspieler ohne Fehler in `gujianol.log`, erscheinen die Hinweise zur vollen Tasche.
   Zum Testen in `data/loot.json` bei `common` die Chance auf 100 setzen und Gegner ab Stufe 5 besiegen. Fenster, Würfeln, Zuteilen und die Einstellungen der Gruppe (`roll`, `drop_type`) wirken nicht.
 - Freunde und Ignorierte (`Friends.cs`, `Game.Friends.cs`, Datenbankversion 7, Nachrichten in `docs/PROTOKOLL.md`): suchen, anfragen, annehmen, ablehnen, entfernen, online und abgemeldet, auch bei Abgemeldeten und nach einem Neustart. Ignorierte kommen
@@ -149,6 +151,8 @@
 
 ## Geraten
 
+- Post: Standorte der Boten (wie bei den Händlern), höchstens 100 Briefe von Spielern im Kasten, 30 Tage Frist, danach geht der Inhalt einmal zurück und verfällt nach weiteren 30 Tagen. Nur ganze Stapel aus der Tasche. Die 30 Briefe am Tag zählen je Konto und beginnen mit einem Neustart des Servers neu.
+  Lesen geht überall, alles andere nur beim Boten. Zahlt jemand für die Ware eines gelöschten Absenders, bekommt das Geld niemand.
 - Freunde: Eine offene Anfrage steht beim Fragenden schon in der Liste (im Client „Bekanntschaft“, `is_mutual` falsch), ohne Ort und immer als abgemeldet. Ablehnen nimmt sie ohne Text wieder weg. Entfernen gilt für beide. Ignorieren beendet Freundschaft und Anfragen.
   Für Ignorierte sieht man in der Suche abgemeldet aus. Eigene Grenzen: 50 offene Anfragen an einen Charakter, 30 Tage Gültigkeit, 20 Treffer, Suche ab 2 Zeichen, eine Aktion je Sekunde nach 15 auf einmal. Die 200 Freunde und 200 Ignorierten sind die Vorgabe des Clients.
 - Wiederbelebung: am Ort mit vollen Lebenspunkten, höchstens alle 3 Minuten. Nach 60 Sekunden ohne Wahl geht es zum Reisepunkt.

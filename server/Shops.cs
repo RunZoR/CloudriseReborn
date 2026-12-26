@@ -12,17 +12,21 @@ static class Shops
     sealed record File(Dictionary<int, Shop> Shops, Dictionary<int, Dictionary<int, int>> Merchants);
     static readonly File Data = Content.Load<File>("shops.json");
     public static int Count => Data.Shops.Count;
+    public static int[] GoodsOf(int shop) => Data.Shops.GetValueOrDefault(shop, NoShop).Goods;
 
     /// <summary>Stands for the bank in the list of merchants.</summary>
     public const int Bank = 0;
-    const int BankType = 7, OpenBank = 1;
+    /// <summary>The same for the mail carrier.</summary>
+    public const int Post = -1;
+    const int BankType = 7, PostType = 8, OpenBank = 1;
     const int Open = 606, MerchantList = 53, OtherPlaces = 82;
     const double Reach = 1500; // how far away the merchant may be
 
-    static readonly Shop NoShop = new("", BankType, []);
+    static readonly Shop NoShop = new("", BankType, []), PostOffice = new("", PostType, []);
+    static Shop Find(int id) => id == Post ? PostOffice : Data.Shops.GetValueOrDefault(id, NoShop);
     static (Quests.Npc Npc, int Id, Shop Shop)? Of(Place at, long uid) =>
         Quests.On(at.Map).FirstOrDefault(n => n.Uid == uid) is { } npc && Data.Merchants.GetValueOrDefault(at.Map)?.TryGetValue(npc.Tid, out int id) == true
-            ? (npc, id, Data.Shops.GetValueOrDefault(id, NoShop)) : null;
+            ? (npc, id, Find(id)) : null;
 
     /// <summary>The merchants of a map: NPC, shop.</summary>
     public static IEnumerable<(Quests.Npc Npc, int Shop)> On(int map) =>
@@ -33,6 +37,7 @@ static class Shops
     {
         if (Of(c.Place, uid) is not { } m || c.Items is not { } bag) return false;
         if (m.Id == Bank) { await c.Send(stop, OpenBank, uid); return true; }
+        if (m.Id == Post) { await c.Send(stop, Mail.Open, uid); return true; }
         var goods = new LuaTable([.. m.Shop.Goods.Select((tid, i) => (object?)new LuaTable().Set("id", i + 1).Set("tid", tid).Set("price", Items.PriceOf(tid)).Set("shop_id", m.Id).Set("bundle", 1))]);
         // repair_coef 0 hides the repair buttons: nothing wears out yet
         await c.Send(stop, Open, new LuaTable().Set("name", new LText(m.Shop.Name)).Set("type", m.Shop.Type).Set("repair_coef", 0)
@@ -42,6 +47,8 @@ static class Shops
 
     /// <summary>Whether the player stands at a warehouse keeper.</summary>
     public static bool AtBank(Place at) => On(at.Map).Any(m => m.Shop == Bank && Near(at, m.Npc));
+
+    public static bool AtPost(Place at) => On(at.Map).Any(m => m.Shop == Post && Near(at, m.Npc));
 
     static bool Near(Place at, Quests.Npc n) => Math.Pow(n.X - at.X, 2) + Math.Pow(n.Y - at.Y, 2) + Math.Pow(n.Z - at.Z, 2) < Reach * Reach;
 
@@ -67,7 +74,7 @@ static class Shops
 
     /// <summary>The client asks for the merchants of a map to draw them there.</summary>
     public static Task Places(Connection c, int map, CancellationToken stop) => c.Send(stop, MerchantList, map, new LuaTable([.. On(map).Select(m => (object?)new LuaTable()
-        .Set("tid", m.Npc.Tid).Set("uuid", m.Npc.Uid).Set("map_type", Data.Shops.GetValueOrDefault(m.Shop, NoShop).Type).Set("area", 0)
+        .Set("tid", m.Npc.Tid).Set("uuid", m.Npc.Uid).Set("map_type", Find(m.Shop).Type).Set("area", 0)
         .Set("pos", new LuaTable().Set("fX", (double)m.Npc.X).Set("fY", (double)m.Npc.Y).Set("fZ", (double)m.Npc.Z)))]));
     /// <summary>The other places of a map, none so far. Without an answer the client asks again and again.</summary>
     public static Task Rest(Connection c, int map, CancellationToken stop) => c.Send(stop, OtherPlaces, map, new LuaTable());
