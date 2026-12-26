@@ -7,6 +7,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - Improved: **Shop coins and purchases for the whole account.** All your characters now share the shop coins, clothes and mounts.
   Every account gets the starting coins once. What a character wears and its favourite mounts stay its own, and clothes still have to fit body and class.
   Existing coins are combined: the starting coins count once, spending is taken from them first, earned coins stay. Nothing bought is lost. The database is backed up and updated at the next start (version 4). Tested with the self-test and a copy of a real database, not yet in the game.
+- Fixed: **Taking off on flying mounts.** The game no longer answers "not learned" when you stand still on a mount and press Space.
+  The client looks for the mount's jump (1000036) and landing (1000040) among the learned skills, `Combat.cs` did not list them. The boost needs no entry. Tested with the self-test only.
 - Improved: **One update a day.** Changelog news now arrives here once a day, in the evening.
 - Improved: **English launcher.** The start window, its error messages and the server window at the start are now in English.
   Also the start scripts, the login and the account commands. Messages the server writes while people play come separately. Tested with the self-tests and a server on one PC.

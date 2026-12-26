@@ -175,7 +175,7 @@ static partial class SelfTest
         Expect(await Leap(here) == 20000, "Mounts: im Flug schon");
         var cast = new byte[233];
         async Task<(List<object?[]>, List<byte[]>)> Cast(int skill) { BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), skill); await rider.Send(9, cast); return await Until(rider); }
-        Expect(Of((await Cast(1000129)).Item1, 542) is null && Of((await Cast(2004)).Item1, 542) is null, "Mounts: Abheben und eigene Bewegungen bleiben im Sattel");
+        Expect(Of((await Cast(1000036)).Item1, 542) is null && Of((await Cast(1000129)).Item1, 542) is null && Of((await Cast(2004)).Item1, 542) is null, "Mounts: Abheben und eigene Bewegungen bleiben im Sattel");
         // The boost: a buff, it costs breath, ends by hand or by its skill and needs a rest then
         static object? Begun(List<object?[]> all) => all.LastOrDefault(m => Equals(m[0], 567L) && Equals(m[10], (long)Mounts.Boost))?[11];
         var soar = await Cast(Mounts.BoostSkill);
