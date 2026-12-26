@@ -25,7 +25,7 @@ Funktionen, auch Housing. Der Projektinhaber schreibt Deutsch, Antworten bitte a
 |---|---|
 | `server/` | Der Server, C# / .NET 10. Einziges Fremdpaket ist SQLite (`Microsoft.Data.Sqlite.Core` mit `SQLitePCLRaw`) |
 | `start.cmd`, `start.ps1` | Baut und startet Server und Spiel, findet den Spielordner |
-| `launcher.cmd`, `launcher.ps1`, `launcher.xaml` | Startfenster. Ruft `start.ps1 -Fenster` auf, Prüfung mit `launcher.ps1 -Selbsttest` (braucht `-STA`) |
+| `launcher.cmd`, `launcher.ps1`, `launcher.xaml` | Startfenster. Ruft `start.ps1 -Fenster` auf, Prüfung mit `launcher.ps1 -Selbsttest` (braucht `-STA`). Bilder davon in `docs/bilder/`, nach Änderungen am Aussehen erneuern |
 | `start-client.ps1` | Startet nur den Client gegen den lokalen Server |
 | `login.ps1` | Meldet ein Konto mit Passwort an und holt das Ticket für den Spielstart |
 | `tunnel.ps1` | Läuft im Internet-Modus beim Spieler: nimmt das Spiel auf 127.0.0.1 an und reicht es über TLS an den Server weiter |

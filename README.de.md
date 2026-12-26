@@ -19,62 +19,92 @@ Er steht noch am Anfang, siehe [Aktueller Stand](#aktueller-stand).
 - Windows 10 oder 11, 64 Bit
 - Swords of Legends Online, über Steam installiert oder als vorhandener Spielordner
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (das SDK, nicht nur die Runtime)
-- [Git](https://git-scm.com/download/win), oder du lädst das Projekt über „Code“ → „Download ZIP“ herunter
+- Wenn du magst, [Git](https://git-scm.com/download/win) für einfachere Updates
 
-## Aufsetzen
+## Los geht es mit dem Startfenster
+
+1. Projekt holen: auf GitHub „Code“ → „Download ZIP“ wählen und entpacken. Mit Git geht auch `git clone https://github.com/RunZoR/CloudriseReborn.git`.
+2. Im Ordner **`launcher.cmd`** doppelklicken.
+3. Oben wählen, was du möchtest:
+
+| Knopf | Wofür |
+|---|---|
+| **Dieser PC** | Allein spielen. Kein Konto, kein Passwort |
+| **LAN eröffnen** | Freunde im selben Netz spielen bei dir mit |
+| **Internet eröffnen** | Freunde von überall spielen bei dir mit |
+| **Beitreten** | Beim Server eines anderen mitspielen |
+
+Der Spielordner wird meist von selbst gefunden. Der erste Start dauert etwas länger, weil der Server gebaut wird und die Spieldaten aus deinem Client liest.
+
+### Allein spielen
+
+„Dieser PC“ ausgewählt lassen und **Spiel starten** drücken. Der Server öffnet sich in einem eigenen Fenster, danach startet das Spiel. Dort eine Taste drücken,
+einen Charakter erstellen und „Enter Game“ wählen. Zum Beenden erst das Spiel schließen, dann im Serverfenster Strg+C drücken.
+
+### Einen Server für andere eröffnen
+
+<img src="docs/bilder/launcher-lan.png" width="430" alt="Startfenster mit LAN eröffnen und der Einladung zum Kopieren">
+
+1. Läuft schon ein Server auf deinem PC, beende ihn zuerst: in sein Fenster klicken, Strg+C drücken. Das Startfenster sagt dir das auch.
+2. „LAN eröffnen“ oder „Internet eröffnen“ wählen.
+3. Beim ersten Mal ein Passwort festlegen. Dein Konto wird Verwalter. Mit dem Kontonamen `local` behältst du die Figuren, mit denen du allein gespielt hast.
+4. **Spiel starten** drücken, oder vorher „Nur den Server starten“ ankreuzen.
+5. Unten erscheint eine **Einladung**. „Kopieren“ drücken und sie deinen Mitspielern direkt schicken, am besten im privaten Chat.
+
+Fragt Windows nach der Firewall, im LAN nur private Netzwerke erlauben. Für das Internet musst du außerdem zwei Ports in deinem Router freigeben.
+Wie das geht, steht in [docs/HOSTING.de.md](docs/HOSTING.de.md), ebenso Linux, Sicherungen und das Aktualisieren.
+
+### Beim Server eines anderen mitspielen
+
+<img src="docs/bilder/launcher-beitreten.png" width="430" alt="Startfenster mit Beitreten und eingefügter Einladung">
+
+1. „Beitreten“ wählen und die Einladung in das erste Feld einfügen.
+2. Beim ersten Mal „Neues Spielerkonto registrieren“ ankreuzen und dir Kontonamen und Passwort ausdenken. Jeder braucht einen eigenen Namen.
+3. **Anmelden und spielen** drücken.
+
+Beim nächsten Mal merkt sich das Fenster den Server. Du gibst nur noch dein Passwort ein. Öffnet sich ein kleines minimiertes Fenster, lass es offen: Es gehört zur sicheren Verbindung.
+
+### Was ist der Fingerabdruck?
+
+Der Ausweis des Servers: 64 Zeichen, die nur zu diesem einen Server gehören. Damit merkt dein PC, ob er wirklich beim Server deines Freundes gelandet ist, **bevor** er dein Passwort schickt.
+
+- **Muss ich etwas eingeben?** Nein. Er steckt schon in der Einladung. Wer den Server eröffnet, gibt ihn nie irgendwo ein.
+- **Muss er übereinstimmen?** Ja, genau. Es gibt aber nur einen, den des Servers. Dein PC vergleicht ihn mit dem aus der Einladung.
+- **Und wenn er fehlt oder nicht passt?** Dann wird nichts gesendet und du siehst, warum. Kennt dein PC den Server schon, brauchst du ihn nicht noch einmal.
+- **Ändert er sich?** Nur wenn der Betreiber seinen Ordner `data` verliert oder neu anlegt. Dann schickt er eine neue Einladung.
+
+### Neue Version holen
+
+Server beenden, `git pull` ausführen und `launcher.cmd` wieder starten. Ohne Git: neu herunterladen und den alten Ordner `data` in den neuen kopieren. Darin liegen deine Charaktere.
+
+### Was noch nicht ausprobiert ist
+
+LAN und Internet haben wir bisher nur auf einem PC geprüft, den Internet-Modus auch noch nicht mit dem echten Spiel. Fang mit Leuten an, die du kennst.
+
+## Alternative: Kommandozeile
+
+Alles geht auch ohne Fenster, mit `start.cmd` im Projektordner:
 
 ```powershell
-git clone https://github.com/RunZoR/CloudriseReborn.git
-cd CloudriseReborn
 .\start.cmd
+.\start.cmd -Lan -Account <Name>
+.\start.cmd -Internet -Account <Name>
+.\start.cmd -Server <Adresse> -Account <eigener Name> -NeuesKonto -Fingerprint <vom Betreiber>
 ```
 
-Statt der letzten Zeile geht auch ein Doppelklick auf `start.cmd`, oder auf `launcher.cmd` für ein Startfenster ohne Befehle. Das Skript
+Das ist allein spielen, LAN eröffnen, Internet eröffnen und beitreten. Ab dem zweiten Beitritt reichen `-Server` und `-Account`. Eine Einladung hat die Form
+`cloudrise:<Adresse>:<Spielport>:<Login-Port>:<Fingerabdruck>`, daraus kannst du die Angaben ablesen.
 
-1. baut den Server,
-2. sucht den Spielordner über Steam und fragt danach, wenn es ihn nicht findet,
-3. liest beim ersten Start die nötigen Spieldaten aus deinem Client, das dauert einige Sekunden,
-4. startet den Server in einem eigenen Fenster und danach das Spiel.
-
-Im Spiel eine Taste drücken, einen Charakter erstellen und „Enter Game“ wählen. Auf dem eigenen PC brauchst du kein Konto.
-Zum Beenden erst das Spiel schließen, dann im Serverfenster Strg+C drücken.
-
-Neue Version holen: Server beenden, `git pull`, dann wieder `start.cmd`. Deine Charaktere bleiben erhalten.
-
-## Im LAN spielen
-
-Auf dem PC, der den Server stellt: `.\start.cmd -Lan -Account <Name>`. Beim ersten Mal legst du ein Passwort für dein
-Konto fest, es wird Verwalter. Das Skript zeigt den Befehl für die Mitspieler an. Fragt
-Windows nach der Firewall, nur private Netzwerke erlauben.
-
-Alle anderen brauchen das Spiel und dieses Projekt auf ihrem Rechner und starten
+Konten verwaltet der Betreiber auf dem PC mit dem Server:
 
 ```powershell
-.\start.cmd -Server <Adresse des Servers> -Account <eigener Name> -NeuesKonto -Fingerprint <vom Betreiber>
+.\server\bin\Release\net10.0\CloudriseReborn.exe --list-accounts --data data
+.\server\bin\Release\net10.0\CloudriseReborn.exe --set-password <Name> --data data
+.\server\bin\Release\net10.0\CloudriseReborn.exe --grant-admin <Name> --data data
+.\server\bin\Release\net10.0\CloudriseReborn.exe --revoke-admin <Name> --data data
 ```
 
-Der Fingerabdruck stellt sicher, dass dein Passwort beim richtigen Server landet. Ab dem zweiten Mal reichen `-Server` und `-Account`.
-Passwort vergessen: Der Betreiber setzt mit `CloudriseReborn.exe --set-password <Name> --data data` ein neues.
-
-Der Betreiber verwaltet vorhandene Passwortkonten lokal über die Konsole:
-
-```powershell
-dotnet run -c Release --project server -- --list-accounts --data data
-dotnet run -c Release --project server -- --grant-admin <Name> --data data
-dotnet run -c Release --project server -- --revoke-admin <Name> --data data
-```
-
-Die Liste enthält Kontoname, Rolle und Erstellungszeit in UTC. Das letzte Verwalterkonto behält seine Rolle.
-Bei laufenden Spielverbindungen gilt die neue Rolle nach der nächsten Anmeldung.
-
-Jeder braucht einen anderen Kontonamen. Der Server nimmt nur Adressen aus privaten Netzen an. Mit einem zweiten PC ist das noch nicht
-ausprobiert, nur mit zwei Spielfenstern auf einem PC.
-
-## Einen Server ins Internet stellen
-
-Ein Server für alle im Internet geht unter Windows und, ohne Fenster, unter Linux. Anmeldung und Spiel sind dann verschlüsselt, Passwörter immer Pflicht.
-Dieser Modus ist neu: Ein Testspieler hat ihn benutzt, das echte Spiel und Mitspieler aus anderen Netzen noch nicht.
-Lies vorher [docs/HOSTING.de.md](docs/HOSTING.de.md). Dort stehen Ports, Firewall, Verwalter, Sicherung, Aktualisieren und wie Mitspieler beitreten.
+`--set-password` hilft bei vergessenen Passwörtern. Das letzte Verwalterkonto behält seine Rolle. Bei laufenden Spielverbindungen gilt eine neue Rolle nach der nächsten Anmeldung.
 
 ## Den Server einstellen
 
@@ -91,7 +121,9 @@ Beute. Die Datei erklärt jeden Eintrag. Danach den Server neu starten. Angaben 
 
 | Problem | Lösung |
 |---|---|
-| Spielordner wird nicht gefunden | `.\start.cmd -Client "D:\Pfad\zu\Swords of Legends Online"` |
+| „LAN eröffnen“ oder „Internet eröffnen“ startet nicht | Es läuft noch ein Server in einer anderen Betriebsart. In sein Fenster klicken und Strg+C drücken |
+| Der Fingerabdruck stimmt nicht | Den Betreiber um eine neue Einladung bitten. Dein Passwort wurde nicht gesendet |
+| Spielordner wird nicht gefunden | Im Startfenster „Wählen …“ drücken, oder `.\start.cmd -Client "D:\Pfad\zu\Swords of Legends Online"` |
 | „Es fehlt das .NET 10 SDK“ | SDK installieren, danach ein neues Fenster öffnen |
 | Port 8001 ist belegt | `.\start.cmd -Port 8002` |
 | Das Spiel startet, verbindet aber nicht | Über `start.cmd` starten, nicht über Steam. In `data\server.log` nachsehen |

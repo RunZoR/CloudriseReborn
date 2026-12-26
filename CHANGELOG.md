@@ -4,6 +4,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **One invitation to join.** Hosts copy one line from the launcher, and players paste it to join.
+  It holds address, ports and fingerprint (`cloudrise:address:port:login port:fingerprint`). The launcher remembers the last server. The README now starts with the launcher and explains the fingerprint.
+- Fixed: **LAN and internet buttons in the launcher.** They no longer do nothing while a local server is running: the launcher says what to do and continues when that server has stopped.
+  They were disabled without looking like it. A new account is now preselected when the account has no password yet. Tested with a server on one PC and a stand-in for the game.
 - New: **Mounts.** Use a mount item to unlock it, then ride or fly it from Skills > Mounts.
   Speeds and flying come from the client's data, some maps do not allow flying. Others see you ride. A hit, a combat skill or death ends the ride, a map change does not.
   The shop window has mounts too, hosts add them in `data/shop.json` with `mount` instead of `exterior`. Tested with the self-test only, not yet in the game.

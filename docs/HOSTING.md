@@ -14,7 +14,8 @@ networks, a rented server, and many players over a long time. Start small, with 
 - In internet mode, login and game both run over TLS. Someone listening on the way sees neither passwords nor chat and cannot change anything.
   The game itself cannot do this, so `tunnel.ps1` runs on each player's PC and passes the traffic on. The start scripts do that for you.
 - In a LAN only the login is encrypted this way. The game's own encryption is weak, and anyone who can listen there can read and change the traffic.
-- The **fingerprint** proves that players talk to your server. Give it to them through a channel you trust.
+- The **fingerprint** proves that players talk to your server. It is part of the invitation, nobody has to type it. Send the invitation directly, because someone who swaps it
+  on the way could lure players to their own server. It is not a secret. More about it in the [README](../README.md#what-is-the-fingerprint).
 - Passwords are always required. There are limits on login attempts, connections and messages per address and account.
 - The server cannot stop a large flood of traffic (DDoS). Only your provider can.
 - You can read everything on your server, including chat between players. Tell your players.
@@ -36,9 +37,9 @@ At home, forward both in your router to the PC with the server. The server uses 
 
 You need the same things as in the [README](../README.md#requirements), including the installed game.
 
-1. Start it once with `.\start.cmd -Internet -ServerOnly -Account <name>`, or in `launcher.cmd` choose "Internet eröffnen". The first time you choose a password
-   for your account, which becomes administrator. Use a long one.
-2. The script shows the ports and the command for your players, including the fingerprint.
+1. Double-click `launcher.cmd` and choose "Internet eröffnen". Enter your internet address (Deine Internetadresse), then it is already part of the invitation. The first time you choose a password
+   for your account, which becomes administrator. Use a long one. Without the window, `.\start.cmd -Internet -ServerOnly -Account <name>` does the same.
+2. After the start you see the ports and the invitation for your players. If it still says `<Adresse>`, replace that with your internet address.
 3. If Windows asks about the firewall, allow it for the network type you use. You can also set the rule yourself, in a PowerShell window run as administrator:
 
 ```powershell
@@ -113,8 +114,8 @@ sudo ufw allow 8101/tcp
 
 ## How players join
 
-Players need Windows, their own copy of the game and this project. In `launcher.cmd` they choose to join a server and enter address, account and
-fingerprint. Or they run this, where the address is an IPv4 address or a host name:
+Players need Windows, their own copy of the game and this project. In `launcher.cmd` they choose "Beitreten" (join) and paste your
+invitation. For a Linux server you put it together yourself: `cloudrise:<address>:8001:8101:<fingerprint>`. Or they run this, where the address is an IPv4 address or a host name:
 
 ```powershell
 .\start.cmd -Server <address> -Account <own name> -Register -Fingerprint <from you>
