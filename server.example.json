@@ -46,5 +46,17 @@
         "experience": 1,
         "money": 1,
         "drops": 1
+    },
+
+    // Das Shopfenster im Spiel. Seine Münzen gibt es nur im Spiel, nie für echtes Geld. Die Waren stehen in data\shop.json, die Datei entsteht beim ersten Start.
+    // The shop window of the game. Its coins only exist in the game, never for real money. The goods are in data\shop.json, made at the first start.
+    //   enabled: false schließt den Shop. false closes the shop.
+    //   startCoins: bekommt jeder Charakter einmal. Every character gets them once.
+    //   questCoins, enemyCoins: für jede Quest und jeden Gegner. For each quest and each enemy.
+    "shop": {
+        "enabled": true,
+        "startCoins": 2000,
+        "questCoins": 5,
+        "enemyCoins": 0
     }
 }

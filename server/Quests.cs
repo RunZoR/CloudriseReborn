@@ -249,6 +249,7 @@ static class Quests
         if (s.Done.Add(id) && c.Items is { } bag)
         {
             bag.Pay(Items.QuestMoney);
+            if (Config.Now.Shop.Enabled) c.Mall?.Pay(Config.Now.Shop.QuestCoins);
             bag.Gain(Levels.OfQuest(All[id].Level, bag.Level));
             foreach (int tid in Items.RewardsOf(id, s.Vocation)) bag.Give(tid, 1);
         }

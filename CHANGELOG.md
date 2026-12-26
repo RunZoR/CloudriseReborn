@@ -6,7 +6,14 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - Fixed: **Hairstyles in the world.** Characters with certain hairstyles no longer turn into a black bald head once they enter the game.
   Affected characters do not need to be created again. The server dropped appearance data containing '|' (`World.cs`). Tested with the self-test only, not yet in the game.
+- New: **Slow fall.** While sprinting, press Shift in the air to float down.
+  The server switches the move on. Tested with the self-test only.
+- New: **Shop window.** Spend shop coins on clothes, hairstyles, pendants and weapon looks. Every character starts with 2000 coins.
+  What you buy stays with the character, and others see what you wear. Quests give a few coins, admins can give more with `!coins`. The coins only exist in the game, there is no real money.
+  Hosts choose goods, prices, limited offers and rewards in `data/shop.json` and `data/server.json`, or turn the shop off. Mounts are not in the shop yet.
+  Tested with the self-test only, not yet in the game.
 - Improved: **Server log.** It now shows the skills an administrator uses, to find out why the double jump does not work yet.
+  With the raw bytes, `Game.Fight.cs`.
 - Fixed: **Minimap on multi-level maps.** The minimap now switches to the level you are on, so your arrow should stay in the middle.
   For example on the mountain at the start. Tested with the self-test only, not yet in the game.
 - Accounts used on the server's own PC without a password can no longer be claimed by other players, whatever the spelling. Only the host can give them a password. Please update before hosting for others.

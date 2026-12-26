@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    const int Version = 29; // raise it when the exported files change, then they are created again
+    const int Version = 30; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -60,6 +60,7 @@ static class Content
         ["equip_pool"] = 8, ["equip_rand_mother"] = 6,
         ["shops"] = 3, ["npcs"] = 3,
         ["player_course_lv"] = 3,
+        ["exteriors"] = 4,
         ["submaps"] = 3, ["areas"] = 3,
     };
 
@@ -96,6 +97,7 @@ static class Content
         WriteEquips(from);
         WriteQuests(from);
         WriteLevels(from);
+        WriteExteriors(from);
         WriteShops(from); // after the quests, which place the merchants
         WriteAreas(from);
     }
@@ -146,6 +148,16 @@ static class Content
 
     static void WriteLevels(Source from) =>
         Write("levels.json", (Sub(from.Tables["player_course_lv"], "ups") ?? []).Where(l => l.Key is long and >= Levels.First and <= Levels.Last && l.Value is long).ToDictionary(l => (int)(long)l.Key, l => l.Value));
+
+    /// <summary>Clothes for the wardrobe. Sold: what the client itself lists for its shop (exterior_class 0) and shows.</summary>
+    static void WriteExteriors(Source from) => Write("exteriors.json", new SortedDictionary<int, Mall.Exterior>(from.Tables["exteriors"].Values.OfType<Table>()
+        .Where(x => Int(x, "klass") is >= 1 and <= 11 && Int(x, "tid") > 0 && Str(x, "name").StartsWith("L(\"", StringComparison.Ordinal)).ToDictionary(x => Int(x, "tid"), x =>
+        {
+            string? Icon(string field) => Str(x, field) is { Length: > 0 } s ? s : null;
+            return new Mall.Exterior(Int(x, "klass"), Int(x, "quality"), Int(x, "gender_restriction"), Int(x, "vocation_restriction"), Str(x, "name"),
+                Str(x, "icon_id"), Icon("icon_male"), Icon("icon_female"), Icon("icon_luoli"), (int)Num(Sub(x, "suite_ids"), 1L),
+                x.GetValueOrDefault("exterior_class") is 0L && x.GetValueOrDefault("ui_show") is true);
+        })), true);
 
     static void WriteShops(Source from) => Write("shops.json", new { shops = ShopContent(from.Tables), merchants = from.Merchants });
 

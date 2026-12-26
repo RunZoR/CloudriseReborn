@@ -61,22 +61,14 @@ sealed partial class Game
     async Task ItemNews(Connection c, CancellationToken stop)
     {
         if (c.Items is not { } bag || c.Selected is not { } actor) return;
+        await MallNews(c, stop);
         var news = bag.News();
         if (news.Length == 0 && !bag.MoneyChanged && !bag.WornChanged && !bag.SetsChanged && !bag.ExpChanged) return;
         long pid = Pid(actor);
         foreach (var m in news) await c.Send(stop, (int)m[0]!, m[1..]);
         if (bag.MoneyChanged) c.Post(World.SyncUpdate, World.Purse(pid, bag.Money));
         if (bag.SetsChanged) c.Post(World.SyncUpdate, World.SetNames(pid, bag));
-        if (bag.WornChanged)
-        {
-            var outfit = World.Outfit.From(bag);
-            var frame = World.Worn(pid, outfit, false);
-            lock (_world)
-            {
-                c.Outfit = outfit;
-                foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, o == c ? World.Worn(pid, outfit, true) : frame);
-            }
-        }
+        if (bag.WornChanged) ShowOutfit(c, bag);
         if (bag.ExpChanged) c.Post(World.SyncUpdate, World.Experience(pid, bag));
         bool grown = bag.LevelChanged;
         bag.MoneyChanged = bag.WornChanged = bag.SetsChanged = bag.ExpChanged = bag.LevelChanged = false;

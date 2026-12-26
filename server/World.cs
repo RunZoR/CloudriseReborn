@@ -27,9 +27,18 @@ static class World
     ];
 
     // Other players can come into view while the owner is changing items. They must never iterate the live bag.
-    public sealed record Outfit(int Level, LuaTable Worn, Stats Stats)
+    public sealed record Outfit(int Level, LuaTable Worn, Stats Stats, bool Head = false)
     {
-        public static Outfit From(Bag bag) => new(bag.Level, bag.Shown(), bag.Stats());
+        /// <summary>Clothes from the shop stand next to the equipment in the same table, from slot 24 on. Where there are some the client shows them instead.</summary>
+        public static Outfit From(Bag bag, Mall.State? mall = null)
+        {
+            var worn = bag.Shown();
+            foreach (var (slot, id) in mall?.Worn ?? []) worn.Set((long)slot, id);
+            return new(bag.Level, worn, bag.Stats(), worn[25L] is not null);
+        }
+
+        /// <summary>The equipment on the head stays hidden, hair from the shop does not.</summary>
+        public void AddHead(Props p) { p.Add(109, Head); p.Add(128, Head); }
     }
 
     /// <summary>Id, actor type 1 (player), 255, a number that is 0 here, then the property block.</summary>
@@ -61,7 +70,8 @@ static class World
             p.Add(401, Bag.OpenSets); p.Add(416, bag.SetNames()); // prop_sys_container_lock_mask, prop_sys_equip_solutions
         }
         p.Add(36, Combat.WeaponType(vocation));            // prop_player_weapon_type
-        for (int show = 109; show <= 113; show++) { p.Add(show, show != 109); p.Add(show + 19, show != 109); } // chest, wrist, boot, weapon, not the head
+        outfit.AddHead(p);
+        for (int show = 110; show <= 113; show++) { p.Add(show, true); p.Add(show + 19, true); } // chest, wrist, boot, weapon
         if (self) p.Add(468, Travel.Unlocked());           // travel points the map lets the player click
         p.Add(490, Combat.Learned(vocation, false));       // prop_combat_skills: {[skill]=level}
         p.Add(493, Combat.Learned(vocation, true));        // the passive ones
@@ -79,10 +89,14 @@ static class World
         (resources ?? new(vocation, false)).Add(p);
         p.Add(1325, 100);                                  // prop_move_speed in percent: the client code compares it with 100, buffs reset it to 100
         if (team != 0) p.Add(102, team);                   // prop_sys_team_id. Without it the client drops its group on every new map
-        // prop_switch_jump, _dodge, _double_jump, _triple_jump: the client refuses a movement skill while its switch is not above 0.
+        // prop_switch_jump, _dodge, _double_jump, _triple_jump, _fall_down (slow fall, skill 1000060): the client refuses a movement skill while its switch is not above 0.
         // Last in the block: if the client refused one of them, nothing else would be lost.
-        if (self) for (int move = 975; move <= 978; move++) p.Add(move, 1);
+        if (self) foreach (int move in (int[])[975, 976, 977, 978, 982]) p.Add(move, 1);
         if (self) p.Add(227, Areas.At(at.Map, at.X, at.Y));  // which part of the map the minimap shows
+        for (int show = 114; show <= 125; show++) { p.Add(show, true); p.Add(show + 19, true); } // pendants, cloak, robe, footprint
+        p.Add(145, true);                                  // prop_sys_show_exterior
+        // prop_sys_security_lock_status: known, and no lock is set. Without it the shop asks for a verification that does not exist here.
+        if (self) p.Add(377, 2147483648.0);
 
         return Frame(pid, 1, 0, p);
     }
@@ -213,7 +227,7 @@ static class World
         return f;
     }
 
-    public static byte[] Worn(long id, Outfit outfit, bool self) { var p = new Props(); p.Add(222, outfit.Worn); p.Add(9, outfit.Level); outfit.Stats.Add(p, self); return Update(id, p); }
+    public static byte[] Worn(long id, Outfit outfit, bool self) { var p = new Props(); p.Add(222, outfit.Worn); p.Add(9, outfit.Level); outfit.AddHead(p); outfit.Stats.Add(p, self); return Update(id, p); }
     public static byte[] Experience(long id, Bag bag) { var p = new Props(); p.Add(353, bag.Exp); return Update(id, p); }
     public static byte[] SetNames(long id, Bag bag) { var p = new Props(); p.Add(416, bag.SetNames()); return Update(id, p); }
     public static byte[] Purse(long id, long money) { var p = new Props(); p.Add(369, money); return Update(id, p); }

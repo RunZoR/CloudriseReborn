@@ -123,7 +123,7 @@ verwirft der Client die Bewegung ohne Meldung. Danach kommt der eigene Teil, und
 - 14 (zu einer Position): i64 x, y, z, Blickrichtung, i16 Tempo, i16 unbekannt, u16 Schalter, u8 Art (1 mit Wegsuche), i32 Wegnummer (-1 keine), u8 unbekannt.
   Bestätigt mit Tempo 500 (Laufen, Einheiten je Sekunde), Schalter 0x20, Wegnummer -1 und Zielpunkt einen Schritt voraus.
   Im Selbsttest kommt auch das Drehen im Stand mit gleicher Start- und Zielposition und neuer Blickrichtung an. Beim Sprung wird die Fähigkeit 1000011 über Typ 15 weitergegeben. Typ 14 übernimmt die Höhe aus Nachricht 97 ohne Vorausberechnung. Ob das die Animationen auslöst, ist am Client offen.
-  Bewegungsfähigkeiten: Der Client verweigert sie still, solange der passende Schalter nicht über 0 steht: `prop_switch_jump` (975), `_dodge` (976), `_double_jump` (977), `_triple_jump` (978), gelesen aus `combat/combat_require`. Welche Fähigkeit je Klasse gemeint ist, steht in seiner Tabelle `vocation_dodge_templ` (Sprung 1000011, Doppelsprung 1000012, Dreifachsprung 1000018, Ausweichen je Klasse).
+  Bewegungsfähigkeiten: Der Client verweigert sie still, solange der passende Schalter nicht über 0 steht: `prop_switch_jump` (975), `_dodge` (976), `_double_jump` (977), `_triple_jump` (978), `_fall_down` (982, für 1000060 bis 1000062), gelesen aus `combat/combat_require`. Welche Fähigkeit je Klasse gemeint ist, steht in seiner Tabelle `vocation_dodge_templ` (Sprung 1000011, Doppelsprung 1000012, Dreifachsprung 1000018, Ausweichen je Klasse).
   Schalter 4 schaltet die Wegsuche ein, 0x20 überspringt eine Prüfung. 0x80 und 0x400 hängen weitere Werte an.
 - 17 (Halt): u8 Art
 - 13 (Richtung): u8 Richtung, dann fünf i16: Blickrichtung, Abweichung, Neigung und Tempo-Anteile. Die Reihenfolge der letzten drei ist nicht gesichert.
@@ -211,6 +211,31 @@ Umsetzung in `server/Shops.cs`. Waren je Laden stehen in der Tabelle `item_sourc
 | 52, 447, 141 | Client → Server | reparieren, Laden öffnen, Rufwaren. Noch ohne Antwort |
 
 Bestätigt sind 606, 29, 158, 340, 219, 287 und 53. `npc_function` nennt die Symbole: 1 Waffen, 2 Rüstung, 3 Essen, 4 Gemischtwaren, 7 Lager, 8 Bote.
+
+### Shopfenster und Kleiderschrank
+
+Alles aus `modules/shoppingmall`, `modules/exterior` und `modules/net` gelesen, **am Client noch nicht geprüft**.
+
+| Nummer | Richtung | Bedeutung |
+|---|---|---|
+| 177 → 778 | Client → Server | Warenliste, beim Eintritt. Antwort: {[Nr]=Ware}, Kaufzähler {[Nr]=Anzahl}, Rabattgruppen, Version, Tauschliste (nil) |
+| 266, 268 → 368 | Client → Server | Guthaben, 268 alle 30 Sekunden bei offenem Fenster. Antwort: Spielzeit, Münzen, nil, nil, gebundene Münzen, Ende der Karte |
+| 28, 31, 90, 317, 339 | Client → Server | Gutscheine, Banner, Statistik, andere Shops. Keine Antwort nötig |
+| 34 → 306 | Client → Server | Bestellung: 1, Betrag, gebundene Münzen, Liste {id, num, price, customID, …}, Gutschein, Geschenkziel. 306 mit 0 leert den Einkaufswagen |
+| 745 | Server → Client | Kaufzähler |
+| 102 | Server → Client | Kleiderschrank: {[Nr]=Eintrag}, private, {[Platz]=Nr}. Muss vor 371 kommen |
+| 371, 437 | Server → Client | Stück freigeschaltet, Stück anlegbar (Nr, Eintrag). Nach 437 schickt der Client 429, wenn das Stück beim Kauf anprobiert war |
+| 429 → 263 | Client → Server | anziehen: Platz, Nr, Stelle |
+| 322 → 355 | Client → Server | ausziehen: Platz |
+
+- Ein dauerhaft gekauftes Stück hat den Eintrag `{formal_act=true, act_uids={}, rubbing_info={}}`.
+- Codes von 306: 0 gut, 2 zu wenig Münzen, 4 unbekannt, 20 nicht verschenkbar, 22 nicht im Verkauf, 23 falscher Preis, 24 zu viele, 25 keine gebundenen Münzen, 101 leer, 110 Shop geschlossen, 306 passt nicht, 308 schon vorhanden, 1015 falsche Summe.
+- Ware: `id` und `price` müssen Zahlen sein, sonst bricht der Client die ganze Liste ab. `marks` und `relate_ids` müssen Text sein, `class` und `sort` Zahlen. `home_sort` stellt sie zusätzlich auf die Startseite.
+  Zeiten als `JJJJ-MM-TT hh:mm:ss` in UTC. Der Angebotspreis gilt beim Client sofort, der Beginn wird nicht beachtet.
+- Plätze: 24 Waffe, 25 Kopf, 26 Brust, 27 Hände, 28 Füße, 29 und 30/31 Anhänger, 32 Anhänger (Typ 8), 33 Umhang, 34 Festkleidung, 35 Fußspuren. Der Platz folgt aus `klass` in der Tabelle `exteriors`.
+  `gender_restriction`: Bit 1 bis 3 für den Körperbau (`prop_base_skeleton`), `vocation_restriction`: Bit je Klasse.
+- Sichtbar wird es über Eigenschaft 222 mit denselben Plätzen, dazu 145 (Kleidung zeigen) und 128 bis 144 (Teil zeigen).
+- Eigenschaft 377 (Sicherheitssperre): ohne Bit 31 verlangt der Client vor dem Kauf eine Prüfung, die es hier nicht gibt. Wir schicken 2147483648: bekannt, keine Sperre gesetzt.
 
 ### Gruppen
 
