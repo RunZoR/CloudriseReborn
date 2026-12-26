@@ -1,6 +1,6 @@
 // Postet die neuen Einträge aus CHANGELOG.md als eine Nachricht nach Discord.
 // Läuft in GitHub (.github/workflows/discord-changelog.yml) einmal am Tag.
-//   node discord/changelog-posten.js <alter Commit> <neuer Commit> [--probe]
+//   node .github/changelog-posten.js <alter Commit> <neuer Commit> [--probe]
 // --probe zeigt die Nachricht nur an. Die Webhook-Adresse kommt aus DISCORD_CHANGELOG_WEBHOOK und wird nie ausgegeben.
 'use strict';
 const { execFileSync } = require('child_process');
