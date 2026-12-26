@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Fixed: **Stiff mounts.** Mounts now move when they stand, walk, run and turn.
+  All 96 mounts. The server named the wrong set of moves (message 542, `Content.cs`). It also no longer sends the flying speed, which made the client drop the switches for moves in the air.
+  Found in the logs of the first test in the real game, where riding on the ground worked. The fix itself is tested with the self-test only.
 - New: **One invitation to join.** Hosts copy one line from the launcher, and players paste it to join.
   It holds address, ports and fingerprint (`cloudrise:address:port:login port:fingerprint`). The launcher remembers the last server. The README now starts with the launcher and explains the fingerprint.
 - Fixed: **LAN and internet buttons in the launcher.** They no longer do nothing while a local server is running: the launcher says what to do and continues when that server has stopped.

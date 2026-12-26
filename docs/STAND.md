@@ -38,6 +38,7 @@
 
 - Anmeldung mit Passwort: `login.ps1` holt das Ticket, der Client meldet sich damit an und bekommt die Serverliste. Ohne gültiges Ticket weist der Server ihn ab,
   der Client meldet „Account authentication has failed. Please try again later.“ (`error auth-failed`). Das Ticket steht nicht in seinem Protokoll. Der Servername aus `data/server.json` steht im Fenstertitel und in der Charakterauswahl, auch mit Umlaut.
+- Mounts am Boden (King, Karte 5, Mounts 2565 und 2528): Gegenstand schaltet frei, das Mount steht in der Liste, aufsteigen, reiten, absteigen. Die Tiere waren dabei starr, siehe unten.
 - Regeln beim Laufen, Springen, Kämpfen (Q, E, R) und Ansprechen eines NPC mit einem Verwalterkonto: ein Fehlalarm beim Sprung, behoben, danach nur im Selbsttest geprüft
 - Minimap auf Karten mit Teilkarten (Eigenschaft 227, `server/Areas.cs`): Auf Karte 5 passt sie, vom Projektinhaber am 25.12.2026 gesehen. Andere Karten und die Grenzen zwischen den Teilkarten sind nicht geprüft.
 
@@ -77,8 +78,9 @@
   nach erneuter Anmeldung noch da, `!coins`, Münzen für Quests und auf Wunsch für Gegner. Datenbank auf Version 2 erweitert. **Alles nur gelesen, nichts davon am Client gesehen.** Dort zuerst prüfen: öffnet sich das Fenster ohne Sicherheitsabfrage
   (Eigenschaft 377), stimmen Bilder und Namen, läuft der Kauf durch, zieht der Client das Stück an, sieht ein zweiter Client es, stimmt die Frisur auf dem Kopf (Eigenschaften 109 und 128).
 - Mounts (`Mounts.cs`, `Game.Mounts.cs`, `Fight.Mounts.cs`, Datenbank Version 3): Gegenstand benutzen schaltet frei, Liste unter Skills > Mounts, Favoriten für die Reittaste, auf- und absteigen, Tempo am Boden, Fliegen, Sicht für andere,
-  Kauf im Shop. Ein Kartenwechsel lässt die Figur im Sattel, ein Treffer, eine Kampffähigkeit, der Tod und das Abmelden nicht. **Alles nur gelesen, nichts davon am Client gesehen.** Dort zuerst prüfen: steht das Mount nach dem Benutzen in der Liste,
-  sitzt die Figur richtig auf dem Modell, steigt man mit derselben Taste wieder ab, geht auf Karte 2 das Abheben (auf Karte 5 verbietet der Client das Fliegen), sieht ein zweiter Client es auch, wenn er erst später dazukommt.
+  Kauf im Shop. Ein Kartenwechsel lässt die Figur im Sattel, ein Treffer, eine Kampffähigkeit, der Tod und das Abmelden nicht. Reiten am Boden ist bestätigt, der Rest nur gelesen.
+  Nach Kings Test geändert und am Client offen: Der Server nennt eine passende Bewegungsliste (vorher waren die Tiere starr) und schickt Eigenschaft 1328 nicht mehr, an der der Client die Flugschalter 479 bis 481 mit verwarf.
+  Zuerst prüfen: bewegen sich die Tiere beim Stehen, Laufen und Drehen, geht auf Karte 2 das Abheben (auf Karte 5 verbietet der Client das Fliegen), wie schnell fliegt man, sieht ein zweiter Client es auch, wenn er erst später dazukommt.
 - Das Konto `local` und jeder Name mit vorhandenen Charakteren lassen sich nicht über das Netz anlegen, egal wie sie geschrieben sind. Ein Passwort bekommen sie nur am Server (`--create-admin`, `--set-password`, Start mit `-Internet`, `-Lan` oder `-Konten`).
 - Grenzen für Datenmenge und Verbindungen, Störversuche mit zufälligen Bytes, absturzsicheres Speichern
 - Gruppen: ablehnen, Bitte um Aufnahme (557) mit Annahme, Ablehnung und Prüfung ungültiger Antworten, entfernen, auflösen, Einstellungen, Plätze, Bereitschaft, Standorte auf der Karte, abgemeldete Mitglieder und geteilte Belohnung.
@@ -170,6 +172,7 @@ Kanäle, Webhook und GitHub-Secret sind seit dem 25.12.2026 eingerichtet (`node 
 - Shop: Geschenke, Gutscheine, gebundene Münzen, Banner, Themenseite, Gesichter, Begleiter und Möbel fehlen. Drei zusätzliche Anhängerplätze (36 bis 38), Verschieben von Anhängern (170), andere Formen (327) und
   die Schalter zum Verbergen (147, 510) beantwortet der Server nicht. Ein Angebot, das während des Spielens beginnt, zeigt der Client erst nach neuem Laden der Warenliste.
 - Mounts: Aufwerten (53), eigene Bewegungen (`ride_action`) und Mounts für zwei Reiter fehlen. Drei Mounts ohne Modell und die zwei für ein Lager (camp) gibt es nicht. Eine Shopliste von früher bekommt keine Mounts dazu.
+  Beim Eintritt meldet `gujianol.log` einen Fehler in `ITEM.EVENT_COLLECTION_INIT` („arithmetic on a nil value“). Welches Fenster ihn auslöst, ist offen, die Liste der Mounts erscheint trotzdem.
 - Die Rückkaufliste der Läden wird nicht gespeichert.
 - Gruppen: Die Beuteverteilung lässt sich einstellen, wirkt aber noch nicht. Sprachchat, Zusatznachrichten der Addons (473) und Gruppensuche fehlen.
 - Ausrüstung über Stufe 315 hat keine Werte, die Tabellen des Clients enden dort. Fassungen, Verstärken und besondere Werte fehlen.
@@ -217,7 +220,7 @@ Wir lassen sie in Ruhe.
 ## Sackgassen, die man nicht wiederholen muss
 
 - Aktuelle Lebenspunkte (1458) nicht schicken. Der Client berechnet sie selbst.
-- Eigenschaft 1097 nicht schicken. Der Client lehnt sie ab und liest den Rest des Blocks nicht mehr.
+- Eigenschaften 1097 und 1328 nicht schicken. Der Client lehnt sie ab und liest den Rest des Blocks nicht mehr.
 - Lauftempo ist ein Prozentwert, 600 ist viel zu schnell. Bis 60 gilt als Gehen.
 - Namen von NPCs nicht als einfachen Text `L("…")` schicken, sonst steht genau das im Spiel.
 - `gate_dictionary.bin` fehlt in dieser Installation und wird nicht gebraucht. `Oodle.cs` baut denselben Ersatz.
