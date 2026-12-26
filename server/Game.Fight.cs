@@ -23,6 +23,7 @@ sealed partial class Game
                 var casting = World.Casting(me, c.Place, cast);
                 lock (_world) foreach (var o in Viewers(me)) if (o != c) o.Post(World.MoveCombat, casting);
                 _fight.Cast(me, c.Place, cast);
+                _fight.Soar(me, cast.Skill);
                 break;
             default:
                 return false;

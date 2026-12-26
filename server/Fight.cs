@@ -60,6 +60,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         }
         lock (_lock)
         {
+            Breathe(now);
             foreach (long id in Buffs.Expire()) if (!_enemies.ContainsKey(id)) Pace(id);
             foreach (var e in _enemies.Values)
             {
@@ -300,14 +301,16 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         {
             _fallen.Remove(pid);
             if (where(pid) is not { } at) return;
+            Brake(pid);
             if (_riding.TryGetValue(pid, out var mount)) Wings(pid, mount, at.Map); // the mount comes along, but it cannot fly everywhere
+            if (_breath.TryGetValue(pid, out double left)) frameToPlayer(pid, World.SyncUpdate, World.Breath(pid, left));
             Show(pid, pid);
             foreach (var e in _enemies.Values) if (e.Map == at.Map && !e.Dead) Show(pid, e.Npc.Uid);
         }
     }
 
     /// <summary>The player has left the world.</summary>
-    public void Left(long pid) { lock (_lock) { Dismount(pid); Buffs.Clear(pid); _pace.Remove(pid); _fallen.Remove(pid); } }
+    public void Left(long pid) { lock (_lock) { Dismount(pid); Buffs.Clear(pid); _pace.Remove(pid); _fallen.Remove(pid); _breath.Remove(pid); _boostRests.Remove(pid); } }
 
     static async Task Later(int ms, Action what)
     {

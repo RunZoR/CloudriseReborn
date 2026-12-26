@@ -7,6 +7,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - Improved: **English server messages.** The shop management now opens in English, and the server log of the running game and the settings template are English.
   German stays selectable on the shop page. Text changes only, tested with the self-test. Launcher, start scripts and start-up messages follow separately.
 
+- New: **Flying boost.** Double-tap forward or press Shift while flying forward to speed up for a while.
+  49 of the 57 flying mounts have it. It uses up energy, which comes back afterwards, and needs a short rest (`Fight.Mounts.cs`). Rules read from the client's scripts, the maximum energy is a guess. Tested with the self-test only.
+- Improved: **The cliff in the first quest.** Walk up to the edge and you are taken to Haocang on the platform above.
+  The video that belongs there does not play yet. Tested with the self-test only.
 - New: **Shop management in the browser.** Server owners can browse all items with pictures and decide what the shop sells, at which price and in which month.
   Start with `shop.cmd` or the launcher. It only listens on the own PC, and the running server takes changes over. Tested with the self-test and in the browser, not yet with the game.
 - Fixed: **Stiff mounts.** Mounts now move when they stand, walk, run and turn.

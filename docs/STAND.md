@@ -44,6 +44,10 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
+- Erste Quest, die Wand: Mit Quest 2933 an der Klippe (etwa 15093, -64379, 69163) setzt der Server die Figur auf die Plattform zu 昊苍 (`Travel.Lifts`, von Hand
+  gesetzt). Laut Client spielt dort die Sequenz `cg_g10_01` (Ziel "看昊苍飞出来"), sie fehlt noch: Die Nachricht, mit der der Server eine Sequenz startet, ist nicht
+  bekannt, vermutlich steht sie nur in der `gujianol.exe`. Ob der Fußweg bis zur Klippe führt, ist nur am Wegenetz geschätzt. Ein Objekt zum Benutzen an der
+  Wand wurde in den Client-Daten nicht gefunden.
 - Frisuren in der Welt: Manche Figuren (bei uns King und Kingo) hatten in der Welt eine schwarze Glatze, in der Vorschau nicht. Der Server ließ Aussehensdaten mit `|` (mehrteilige Frisur) nicht durch. Die gespeicherten Daten waren immer heil. Offen am Client.
 - Sprint, Sitzen, Doppelsprung ohne Dash: Die Bewegungsfähigkeiten aller Klassen stehen jetzt in den gelernten (490), dazu sind die Schalter 979 bis 981 an. Laut `control/logic_move` prüft der Sprint den Eintrag 1000001 nachweislich. Für den Doppelsprung ist es nur ein Versuch: Nach den Skripten verlangt der Client dort keinen Eintrag. Die Taste fürs Sitzen (`skill.rest`) haben wir nicht gefunden.
 - Langsames Fallen (Fähigkeit 1000060, 飞流): Schalter 982 ist an. Laut `logic_move` kommt es mit Shift in der Luft, solange der Sprint-Zustand (Buff 1090002, nach einem Ausweichen) läuft. Das Gleiten über die Leertaste (`CastGlideSkill`) ist in diesem Client abgeschaltet: Die Funktion kehrt sofort zurück.
@@ -83,6 +87,7 @@
 - Mounts (`Mounts.cs`, `Game.Mounts.cs`, `Fight.Mounts.cs`, Datenbank Version 3): Gegenstand benutzen schaltet frei, Liste unter Skills > Mounts, Favoriten für die Reittaste, auf- und absteigen, Tempo am Boden, Fliegen, Sicht für andere,
   Kauf im Shop. Ein Kartenwechsel lässt die Figur im Sattel, ein Treffer, eine Kampffähigkeit, der Tod und das Abmelden nicht. Reiten am Boden ist bestätigt, der Rest nur gelesen.
   Nach Kings Test geändert und am Client offen: Der Server nennt eine passende Bewegungsliste (vorher waren die Tiere starr) und schickt Eigenschaft 1328 nicht mehr, an der der Client die Flugschalter 479 bis 481 mit verwarf.
+  Boost im Flug (vorwärts doppelt oder Shift nach vorn) mit Ausdauer und Pause: nur im Selbsttest geprüft. Kein Mount hat das Ausweichen in der Luft, 49 der 57 fliegenden haben den Boost.
   Zuerst prüfen: bewegen sich die Tiere beim Stehen, Laufen und Drehen, geht auf Karte 2 das Abheben (auf Karte 5 verbietet der Client das Fliegen), wie schnell fliegt man, sieht ein zweiter Client es auch, wenn er erst später dazukommt.
 - Das Konto `local` und jeder Name mit vorhandenen Charakteren lassen sich nicht über das Netz anlegen, egal wie sie geschrieben sind. Ein Passwort bekommen sie nur am Server (`--create-admin`, `--set-password`, Start mit `-Internet`, `-Lan` oder `-Konten`).
 - Grenzen für Datenmenge und Verbindungen, Störversuche mit zufälligen Bytes, absturzsicheres Speichern
@@ -129,7 +134,7 @@
 - Standorte der übrigen Questobjekte: 3 Meter um den NPC, zu dem die Quest führt, sonst um den Auftraggeber oder den ersten Reisepunkt der
   Karte. Im Original liegen sie woanders.
 - Questorte: Mittelpunkt wie bei den Objekten, Umkreis 10 Meter. Der Client nennt nur Namen oder Nummern der Gebiete.
-- Mounts: Aufsteigen ohne Wartezeit. Im Flug erlaubt der Server das Dreifache des Tempos am Boden. Ohne Angabe in `ride_params` gelten die Vorgaben aus `OnRideBuffStart` (80 % schneller).
+- Mounts: Ausdauer für den Boost höchstens 100, das reicht für etwa 25 Sekunden. Verbrauch und Erholung stehen im Client. Aufsteigen ohne Wartezeit. Im Flug erlaubt der Server das Dreifache des Tempos am Boden. Ohne Angabe in `ride_params` gelten die Vorgaben aus `OnRideBuffStart` (80 % schneller).
 - Shop: Preise 300, 600 und 1000 Münzen nach Qualität, 5 Münzen je Quest, Auswahl der Beispielwaren (die neuesten Stücke, die der Client selbst als Shopware führt)
 - Geld: 500 Silber je Quest, 20 je Gegner. Beute mit 30 % Wahrscheinlichkeit. Welche Gegenstände es gibt, steht im Client, Betrag und Häufigkeit nicht.
 - Geforderte Mengen: immer 1, auch bei Gegnern
