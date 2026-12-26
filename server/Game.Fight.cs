@@ -19,6 +19,7 @@ sealed partial class Game
                     await c.Send(stop, (int)refusal[0]!, refusal[1..]);
                     break;
                 }
+                if (!Mounts.IsRidersSkill(cast.Skill) && _fight.Dismount(me)) c.Log("Abgestiegen, um eine Fähigkeit zu benutzen");
                 var casting = World.Casting(me, c.Place, cast);
                 lock (_world) foreach (var o in Viewers(me)) if (o != c) o.Post(World.MoveCombat, casting);
                 _fight.Cast(me, c.Place, cast);

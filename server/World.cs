@@ -42,7 +42,7 @@ static class World
     }
 
     /// <summary>Id, actor type 1 (player), 255, a number that is 0 here, then the property block.</summary>
-    public static byte[] Enter(long pid, LuaTable actor, Place at, Outfit outfit, Bag? bag = null, Resources? resources = null, long team = 0)
+    public static byte[] Enter(long pid, LuaTable actor, Place at, Outfit outfit, Bag? bag = null, Resources? resources = null, long team = 0, Mounts.State? mounts = null)
     {
         long Int(string key, long fallback) => actor[key] is long n ? n : fallback;
         long skeleton = Int("prop_base_skeleton", 1);
@@ -89,14 +89,21 @@ static class World
         (resources ?? new(vocation, false)).Add(p);
         p.Add(1325, 100);                                  // prop_move_speed in percent: the client code compares it with 100, buffs reset it to 100
         if (team != 0) p.Add(102, team);                   // prop_sys_team_id. Without it the client drops its group on every new map
-        // prop_switch_jump, _dodge, _double_jump, _triple_jump, _fall_down (slow fall, skill 1000060): the client refuses a movement skill while its switch is not above 0.
+        // prop_switch_jump, _dodge, _double_jump, _triple_jump, _fast_run (sprint),
+        // _fast_run_water, _sit and _fall_down (slow fall, skill 1000060): the client refuses a movement skill while its switch is not above 0.
         // Last in the block: if the client refused one of them, nothing else would be lost.
-        if (self) foreach (int move in (int[])[975, 976, 977, 978, 982]) p.Add(move, 1);
+        if (self) foreach (int move in (int[])[975, 976, 977, 978, 979, 980, 981, 982]) p.Add(move, 1);
         if (self) p.Add(227, Areas.At(at.Map, at.X, at.Y));  // which part of the map the minimap shows
         for (int show = 114; show <= 125; show++) { p.Add(show, true); p.Add(show + 19, true); } // pendants, cloak, robe, footprint
         p.Add(145, true);                                  // prop_sys_show_exterior
         // prop_sys_security_lock_status: known, and no lock is set. Without it the shop asks for a verification that does not exist here.
         if (self) p.Add(377, 2147483648.0);
+        if (mounts is not null)
+        {
+            p.Add(984, 1);                                 // prop_switch_fly
+            p.Add(477, Mounts.CanFlyOn(at.Map) ? 0 : 1);   // prop_move_fly_banning
+            p.Add(466, mounts.Favourites());               // prop_sys_ride_active_ids
+        }
 
         return Frame(pid, 1, 0, p);
     }
@@ -242,6 +249,19 @@ static class World
 
     /// <summary>How fast a player runs, 1 is normal.</summary>
     public static byte[] Pace(long id, double speed) { var p = new Props(); p.Add(1325, (long)Math.Round(speed * 100)); return Update(id, p); } // prop_move_speed
+
+    /// <summary>What a mount changes besides the speed on the ground: prop_move_fly_speed_base, _fly_perform_switch, _fly_dodge_switch, _fly_dash_switch.</summary>
+    public static byte[] Riding(long id, Mounts.Mount? m)
+    {
+        var p = new Props();
+        p.Add(1328, m?.Air ?? 0.0);
+        p.Add(479, m is { Perform: true } ? 1L : 0); p.Add(480, m is { Dodge: true } ? 1L : 0); p.Add(481, m is { Dash: true } ? 1L : 0);
+        return Update(id, p);
+    }
+    public static byte[] FavouriteMounts(long id, Mounts.State s) { var p = new Props(); p.Add(466, s.Favourites()); return Update(id, p); }
+
+    /// <summary>Message 542 puts a player on a model, or down again. The last value (a model of its own) is not needed.</summary>
+    public static object?[] Bind(long id, Mounts.Mount? m, bool starting) => [542, id, m?.Bind ?? 0, m?.Action ?? 0, starting, null];
 
     /// <summary>The health of an actor from 0 to 1. At 0 it is dead.</summary>
     public static byte[] Health(long id, double part, bool fighting)

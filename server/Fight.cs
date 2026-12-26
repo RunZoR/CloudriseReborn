@@ -17,10 +17,10 @@ sealed class Enemy(Quests.Npc npc, int map)
 /// Fighting: who is hit by a skill, how hard, death and return of the enemies. Range and strength of the skills come from
 /// the client's tables, attack and health of the players from their equipment (see <see cref="Stats"/>).
 /// </summary>
-sealed class Fight(Action<int, long, int, byte[]> frameToViewers, Action<int, long, object?[]> messageToViewers, Action<Enemy, IReadOnlyCollection<long>> killed,
+sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action<int, long, object?[]> messageToViewers, Action<Enemy, IReadOnlyCollection<long>> killed,
     Func<long, Place?> where, Action<long> playerDied, Func<long, Stats> statsOf,
     Func<long, Resources?> resourcesOf, Action<long, int, byte[]> frameToPlayer,
-    Action<long, long, object?[][], double, double?> showState, Func<int?, long[]> playersOn)
+    Action<long, long, (int Type, byte[] Frame)[]> showState, Func<int?, long[]> playersOn)
 {
     // How the enemies fight back: one blow of this strength when the player is near enough, otherwise after it, but not too far.
     const double Reach = 250, Speed = 400, Leash = 3000, Slow = 0.5; // how much slower is not in the tables
@@ -117,6 +117,7 @@ sealed class Fight(Action<int, long, int, byte[]> frameToViewers, Action<int, lo
             frameToViewers(e.Map, pid, World.SyncUpdate, World.Health(pid, p.Part, true));
             if (p.Part > 0) return;
             _players.Remove(pid);
+            _fallen.Add(pid);
             Buffs.Clear(pid);
             Pace(pid);
             foreach (var o in _enemies.Values) o.Attackers.Remove(pid);
@@ -161,6 +162,7 @@ sealed class Fight(Action<int, long, int, byte[]> frameToViewers, Action<int, lo
 
     Fighter Fighting(long pid, long now)
     {
+        Dismount(pid);
         if (!_players.TryGetValue(pid, out var p)) _players[pid] = p = new();
         p.LastFight = now;
         return p;
@@ -278,10 +280,16 @@ sealed class Fight(Action<int, long, int, byte[]> frameToViewers, Action<int, lo
     {
         lock (_lock)
         {
-            var buffs = Buffs.Of(owner);
-            double speed = _pace.GetValueOrDefault(owner, 1);
-            double? life = _players.GetValueOrDefault(owner)?.Part;
-            if (buffs.Length > 0 || speed != 1 || life.HasValue) showState(viewer, owner, buffs, speed, life);
+            var frames = new List<(int, byte[])>();
+            if (_riding.TryGetValue(owner, out var mount))
+            {
+                frames.Add((World.SyncUpdate, World.Riding(owner, mount)));
+                frames.Add((World.ScriptFrame, Pickle.Pack(World.Bind(owner, mount, false))));
+            }
+            foreach (var m in Buffs.Of(owner)) frames.Add((World.ScriptFrame, Pickle.Pack(m)));
+            if (_pace.TryGetValue(owner, out double speed)) frames.Add((World.SyncUpdate, World.Pace(owner, speed)));
+            if (_players.TryGetValue(owner, out var p)) frames.Add((World.SyncUpdate, World.Health(owner, p.Part, true)));
+            if (frames.Count > 0) showState(viewer, owner, [.. frames]);
         }
     }
 
@@ -290,14 +298,16 @@ sealed class Fight(Action<int, long, int, byte[]> frameToViewers, Action<int, lo
     {
         lock (_lock)
         {
+            _fallen.Remove(pid);
             if (where(pid) is not { } at) return;
+            if (_riding.TryGetValue(pid, out var mount)) Wings(pid, mount, at.Map); // the mount comes along, but it cannot fly everywhere
             Show(pid, pid);
             foreach (var e in _enemies.Values) if (e.Map == at.Map && !e.Dead) Show(pid, e.Npc.Uid);
         }
     }
 
     /// <summary>The player has left the world.</summary>
-    public void Left(long pid) { lock (_lock) { Buffs.Clear(pid); _pace.Remove(pid); } }
+    public void Left(long pid) { lock (_lock) { Dismount(pid); Buffs.Clear(pid); _pace.Remove(pid); _fallen.Remove(pid); } }
 
     static async Task Later(int ms, Action what)
     {

@@ -28,6 +28,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public Stats Stats => Outfit.Stats;
     public Bag? Items;
     public Mall.State? Mall; // shop coins and wardrobe
+    public Mounts.State? Mounts;
     public Resources? Resources;
     public long Team; // id of the group, 0 for none
     public readonly SemaphoreSlim Gate = new(1, 1); // held while something changes the player's things

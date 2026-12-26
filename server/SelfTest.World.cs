@@ -114,12 +114,14 @@ static partial class SelfTest
         Expect(styled.AsSpan().IndexOf(System.Text.Encoding.ASCII.GetBytes(Look)) >= 0, "Frisur aus mehreren Teilen kommt in der Welt an");
         var entered = World.Enter(1, new LuaTable(), new Place(3, 0, 0, 0, 0), World.Outfit.From(newcomer), newcomer);
         var shown = World.Enter(1, new LuaTable(), new Place(3, 0, 0, 0, 0), World.Outfit.From(newcomer));
-        foreach (int gate in new[] { 975, 976, 977, 978, 982 })
+        foreach (int gate in new[] { 975, 976, 977, 978, 979, 980, 981, 982 })
         {
             byte[] on = [(byte)gate, (byte)(gate >> 8 | 0x30), 1];
             Expect(entered.AsSpan().IndexOf(on) >= 0 && shown.AsSpan().IndexOf(on) < 0, $"Schalter {gate} für die eigene Figur an");
         }
         Expect(Combat.IsShared(1000012) && Combat.Knows(3, 1043012), "Doppelsprung für alle, Ausweichen je Klasse");
+        var learned = Combat.Learned(3, false);
+        Expect(learned[1000001] is not null && learned[1000003] is not null && learned[1000012] is not null && learned[1000060] is not null, "Sprint, Sitzen, Doppelsprung und langsames Fallen gelten als gelernt");
         var jump = new byte[233];
         BinaryPrimitives.WriteInt32LittleEndian(jump.AsSpan(165), 1000011);
         await b.Send(9, jump);

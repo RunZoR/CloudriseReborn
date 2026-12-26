@@ -14,7 +14,7 @@ static partial class SelfTest
         ushort _out, _in;
         readonly List<byte> _buf = [];
         public int Pings, LastType;
-        public bool WithMall; // the other tests go through the messages one by one and do not want to meet the shop everywhere
+        public bool WithMall; // the other tests go through the messages one by one and do not want to meet the shop and the mounts everywhere
 
         public async Task Start()
         {
@@ -59,7 +59,7 @@ static partial class SelfTest
                         LastType = _buf[1] ^ ((len >> 1) & 0xFF);
                         var p = _buf.GetRange(4, len).ToArray();
                         _buf.RemoveRange(0, 4 + len);
-                        if (!WithMall && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 102 or 368) continue;
+                        if (!WithMall && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 102 or 368 or 713 or 587 or 471) continue;
                         return p;
                     }
                 }

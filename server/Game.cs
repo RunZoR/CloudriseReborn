@@ -45,14 +45,12 @@ sealed partial class Game
             pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Stats ?? Stats.Bare; },
             pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Resources; },
             (pid, type, frame) => { Connection? c; lock (_world) c = _online.GetValueOrDefault(pid); c?.Post(type, frame); },
-            (pid, owner, buffs, pace, life) =>
+            (pid, owner, frames) =>
             {
                 lock (_world)
                 {
                     if (!_online.TryGetValue(pid, out var c) || !c.Sees(owner)) return;
-                    foreach (var m in buffs) c.Post(World.ScriptFrame, Pickle.Pack(m));
-                    if (pace != 1) c.Post(World.SyncUpdate, World.Pace(owner, pace));
-                    if (life.HasValue) c.Post(World.SyncUpdate, World.Health(owner, life.Value, true));
+                    foreach (var (type, frame) in frames) c.Post(type, frame);
                 }
             },
             map => { lock (_world) return [.. _online.Where(o => map is null || o.Value.Place.Map == map).Select(o => o.Key)]; });
@@ -110,7 +108,8 @@ sealed partial class Game
         or 11 or 307 or 172 // quests
         or 258 or 198 or 434 or 395 or 127 or 298 or 222 or 140 or 502 // items
         or 29 or 158 or 287 or 243 // shops, trading
-        or 177 or 34 or 429 or 322; // shop window, wardrobe
+        or 177 or 34 or 429 or 322 // shop window, wardrobe
+        or 167; // mounts
 
     async Task Dispatch(Connection c, int msg, object?[] a, CancellationToken stop)
     {
@@ -121,6 +120,7 @@ sealed partial class Game
             await ItemMessage(c, msg, a, stop) ||
             await ShopMessage(c, msg, a, stop) ||
             await MallMessage(c, msg, a, stop) ||
+            await MountMessage(c, msg, a, stop) ||
             await TeamMessage(c, msg, a, stop) ||
             await ChatMessage(c, msg, a, stop);
         if (!handled) c.Log($"Nachricht {msg} wird noch nicht beantwortet");

@@ -44,6 +44,7 @@
 ## Gebaut, aber nur im Selbsttest geprüft
 
 - Frisuren in der Welt: Manche Figuren (bei uns King und Kingo) hatten in der Welt eine schwarze Glatze, in der Vorschau nicht. Der Server ließ Aussehensdaten mit `|` (mehrteilige Frisur) nicht durch. Die gespeicherten Daten waren immer heil. Offen am Client.
+- Sprint, Sitzen, Doppelsprung ohne Dash: Die Bewegungsfähigkeiten aller Klassen stehen jetzt in den gelernten (490), dazu sind die Schalter 979 bis 981 an. Laut `control/logic_move` prüft der Sprint den Eintrag 1000001 nachweislich. Für den Doppelsprung ist es nur ein Versuch: Nach den Skripten verlangt der Client dort keinen Eintrag. Die Taste fürs Sitzen (`skill.rest`) haben wir nicht gefunden.
 - Langsames Fallen (Fähigkeit 1000060, 飞流): Schalter 982 ist an. Laut `logic_move` kommt es mit Shift in der Luft, solange der Sprint-Zustand (Buff 1090002, nach einem Ausweichen) läuft. Das Gleiten über die Leertaste (`CastGlideSkill`) ist in diesem Client abgeschaltet: Die Funktion kehrt sofort zurück.
 - Ausweichen (Shift oder Richtungstaste zweimal), Doppel- und Dreifachsprung: Der Server setzt die Schalter 975 bis 978 der eigenen Figur auf 1. Vorher ging im Spiel weder Shift noch der zweite Sprung (vom Projektinhaber probiert). Dass es an den Schaltern lag, ist aus den Skripten gelesen. Im Original werden sie vermutlich erst im Lauf der ersten Quests freigeschaltet, hier sind sie von Anfang an an. Am Client: Ausweichen geht, der Doppelsprung noch nicht. Ursache offen. Zum Eingrenzen steht jede Fähigkeit eines Verwalters als „← Fähigkeit …“ in `server.log`. Aus den Skripten: Der zweite Sprung kommt nur, wenn `prop_move_space_state` in der Luft 3 ist und `prop_move_jump_lv` 1, beides setzt der Client selbst. Ob man damit den Höhenunterschied von rund 100 Metern zu NPC 5597 schafft, ist offen und eher nicht zu erwarten.
 - Startfenster mit Passwort, LAN, Beitreten und „Nur den Server starten“: Eingaben (`launcher.ps1 -Selbsttest`), Fehlermeldungen und das Anlegen eines Kontos sind einzeln geprüft, nie mit Server und Spiel gespielt.
@@ -75,6 +76,9 @@
 - Shopfenster und Kleiderschrank (`Mall.cs`, `Game.Mall.cs`, Waren in `data/shop.json`): Waren mit Reiter, Startseite, Angebotspreis und Zeitraum, Startguthaben 2000 je Figur, geprüfter Kauf, anziehen und ausziehen, für andere sichtbar,
   nach erneuter Anmeldung noch da, `!coins`, Münzen für Quests und auf Wunsch für Gegner. Datenbank auf Version 2 erweitert. **Alles nur gelesen, nichts davon am Client gesehen.** Dort zuerst prüfen: öffnet sich das Fenster ohne Sicherheitsabfrage
   (Eigenschaft 377), stimmen Bilder und Namen, läuft der Kauf durch, zieht der Client das Stück an, sieht ein zweiter Client es, stimmt die Frisur auf dem Kopf (Eigenschaften 109 und 128).
+- Mounts (`Mounts.cs`, `Game.Mounts.cs`, `Fight.Mounts.cs`, Datenbank Version 3): Gegenstand benutzen schaltet frei, Liste unter Skills > Mounts, Favoriten für die Reittaste, auf- und absteigen, Tempo am Boden, Fliegen, Sicht für andere,
+  Kauf im Shop. Ein Kartenwechsel lässt die Figur im Sattel, ein Treffer, eine Kampffähigkeit, der Tod und das Abmelden nicht. **Alles nur gelesen, nichts davon am Client gesehen.** Dort zuerst prüfen: steht das Mount nach dem Benutzen in der Liste,
+  sitzt die Figur richtig auf dem Modell, steigt man mit derselben Taste wieder ab, geht auf Karte 2 das Abheben (auf Karte 5 verbietet der Client das Fliegen), sieht ein zweiter Client es auch, wenn er erst später dazukommt.
 - Das Konto `local` und jeder Name mit vorhandenen Charakteren lassen sich nicht über das Netz anlegen, egal wie sie geschrieben sind. Ein Passwort bekommen sie nur am Server (`--create-admin`, `--set-password`, Start mit `-Internet`, `-Lan` oder `-Konten`).
 - Grenzen für Datenmenge und Verbindungen, Störversuche mit zufälligen Bytes, absturzsicheres Speichern
 - Gruppen: ablehnen, Bitte um Aufnahme (557) mit Annahme, Ablehnung und Prüfung ungültiger Antworten, entfernen, auflösen, Einstellungen, Plätze, Bereitschaft, Standorte auf der Karte, abgemeldete Mitglieder und geteilte Belohnung.
@@ -120,6 +124,7 @@
 - Standorte der übrigen Questobjekte: 3 Meter um den NPC, zu dem die Quest führt, sonst um den Auftraggeber oder den ersten Reisepunkt der
   Karte. Im Original liegen sie woanders.
 - Questorte: Mittelpunkt wie bei den Objekten, Umkreis 10 Meter. Der Client nennt nur Namen oder Nummern der Gebiete.
+- Mounts: Aufsteigen ohne Wartezeit. Im Flug erlaubt der Server das Dreifache des Tempos am Boden. Ohne Angabe in `ride_params` gelten die Vorgaben aus `OnRideBuffStart` (80 % schneller).
 - Shop: Preise 300, 600 und 1000 Münzen nach Qualität, 5 Münzen je Quest, Auswahl der Beispielwaren (die neuesten Stücke, die der Client selbst als Shopware führt)
 - Geld: 500 Silber je Quest, 20 je Gegner. Beute mit 30 % Wahrscheinlichkeit. Welche Gegenstände es gibt, steht im Client, Betrag und Häufigkeit nicht.
 - Geforderte Mengen: immer 1, auch bei Gegnern
@@ -147,8 +152,8 @@ Kanäle, Webhook und GitHub-Secret sind seit dem 25.12.2026 eingerichtet (`node 
 
 ## Bekannte Fehler und Lücken
 
-- Selbsttest: Der Schritt „Chatzeile kommt an“ (`SelfTest.World.cs`) ist einmal mit „pickle: unsupported tag 44“ gescheitert, drei Wiederholungen bestanden. Ursache ungeklärt.
-  Liegt in `%TEMP%\cloudrise-none` eine Datenbank aus einem neueren Zweig, scheitert der Teil Schutz. Dann mit anderem `TEMP` starten.
+- Sprint und Sitzen gehen vermutlich nicht: Die Schalter 979 und 981 sind aus, und die Fähigkeiten fehlen in Eigenschaft 490 (nur gelesen). Alle vergessenen Funktionen stehen in `docs/PLAN.md` unter „Vergessene Funktionen“.
+- Selbsttest: Liegt in `%TEMP%\cloudrise-none` eine Datenbank aus einem neueren Zweig, scheitert der Teil Schutz. Dann mit anderem `TEMP` starten.
 - Im LAN ist das Spiel selbst nur schwach verschlüsselt: Wer den Weg dazwischen mitliest, sieht den Chat und könnte eine laufende Verbindung verändern. Das Passwort sieht er nicht. Im Internet-Modus schützt TLS beides.
 - Der Internet-Modus kennt nur IPv4. Gegen große Datenfluten (DDoS) hilft nur der Anbieter.
 - Der Server lehnt Fähigkeiten ohne genug Qi noch nicht ab.
@@ -162,8 +167,9 @@ Kanäle, Webhook und GitHub-Secret sind seit dem 25.12.2026 eingerichtet (`node 
   soll 5 Sekunden betäuben und heranziehen, bei uns hält es 0,8 Sekunden fest. Gegner geben noch keine Buffs.
 - Nach einem Kartenwechsel meldet der Client beim Aufbau der Fähigkeitenleiste „actor already freed“ (`SHORTCUTS.EVENT_SKILL_SLOT_UPDATE`).
   Beim Verlassen der Karte kommen `UpdateSynRangeLine` und `CloseOrOpenSceneEquip` mit fehlendem Akteur dazu. Ursache unbekannt, das Spiel läuft weiter.
-- Shop: Geschenke, Gutscheine, gebundene Münzen, Banner, Themenseite, Gesichter, Reittiere, Begleiter und Möbel fehlen. Drei zusätzliche Anhängerplätze (36 bis 38), Verschieben von Anhängern (170), andere Formen (327) und
+- Shop: Geschenke, Gutscheine, gebundene Münzen, Banner, Themenseite, Gesichter, Begleiter und Möbel fehlen. Drei zusätzliche Anhängerplätze (36 bis 38), Verschieben von Anhängern (170), andere Formen (327) und
   die Schalter zum Verbergen (147, 510) beantwortet der Server nicht. Ein Angebot, das während des Spielens beginnt, zeigt der Client erst nach neuem Laden der Warenliste.
+- Mounts: Aufwerten (53), eigene Bewegungen (`ride_action`) und Mounts für zwei Reiter fehlen. Drei Mounts ohne Modell und die zwei für ein Lager (camp) gibt es nicht. Eine Shopliste von früher bekommt keine Mounts dazu.
 - Die Rückkaufliste der Läden wird nicht gespeichert.
 - Gruppen: Die Beuteverteilung lässt sich einstellen, wirkt aber noch nicht. Sprachchat, Zusatznachrichten der Addons (473) und Gruppensuche fehlen.
 - Ausrüstung über Stufe 315 hat keine Werte, die Tabellen des Clients enden dort. Fassungen, Verstärken und besondere Werte fehlen.

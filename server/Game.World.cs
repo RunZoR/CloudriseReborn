@@ -67,12 +67,13 @@ sealed partial class Game
                 c.Quests.Level = c.Items.Level;
                 c.Mall ??= MallOf(actor);
                 if (actor[IStorage.MallKey] is null) SaveMall(c); // the starting coins, once
+                c.Mounts ??= MountsOf(actor);
                 c.Outfit = World.Outfit.From(c.Items, c.Mall);
                 c.Log($"← Karte geladen, Charakter {pid} betritt die Welt");
                 c.Resources ??= new(actor["prop_base_vocation"] is long way ? (int)way : 0, false);
                 c.Team = _teams.IdOf(pid);
                 c.Area = Areas.At(c.Place.Map, c.Place.X, c.Place.Y);
-                await c.SendFrame(World.SyncEnter, World.Enter(pid, actor, c.Place, c.Outfit, c.Items, c.Resources, c.Team), stop);
+                await c.SendFrame(World.SyncEnter, World.Enter(pid, actor, c.Place, c.Outfit, c.Items, c.Resources, c.Team, c.Mounts), stop);
                 await c.SendFrame(World.SyncEnterFinish, World.EnterFinish(pid), stop);
                 c.Show(pid);
                 var met = Appear(c, pid);
@@ -82,6 +83,7 @@ sealed partial class Game
                 await SaveQuests(c, stop); // some begin and end on arrival
                 await c.Send(stop, ExteriorAll, c.Mall.Wardrobe());
                 await SendCoins(c, stop);
+                await SendMounts(c, stop);
                 if (_cooldowns.Of(Pid(c.Selected!)) is { Hash.Count: > 0 } resting) await c.Send(stop, Cooldowns.All, resting);
                 if (_cooldowns.ChargesOf(pid) is { Hash.Count: > 0 } used) await c.Send(stop, Cooldowns.AllCharges, used);
                 _fight.Arrived(pid);
@@ -111,6 +113,7 @@ sealed partial class Game
         c.Quests = null;
         c.Items = null;
         c.Mall = null;
+        c.Mounts = null;
         c.Resources = null;
         c.Defeated.Clear();
     }
@@ -168,10 +171,10 @@ sealed partial class Game
         bool walking = way >= 1;
         if (!walking && !c.Walking && c.Place.Face == c.Shown.Face) return;
         double speed = c.Walking && walking ? way * 1000 / passed : Math.Max(500, way * 1000 / passed);
-        // Predict a short horizontal step only. Extending the descent of a jump can put the goal below ground.
-        var goal = walking && way <= MostSpeed * MoveInterval / 1000
-            ? c.Place with { X = c.Place.X + dx, Y = c.Place.Y + dy } : c.Place;
         long pid = Pid(c.Selected!);
+        // Predict a short horizontal step only. Extending the descent of a jump can put the goal below ground.
+        var goal = walking && way <= MostSpeed * Hurry(c, pid) * MoveInterval / 1000
+            ? c.Place with { X = c.Place.X + dx, Y = c.Place.Y + dy } : c.Place;
         var frame = World.MoveTo(pid, c.Place, goal, speed);
         List<long>? met;
         lock (_world)

@@ -45,7 +45,17 @@ sealed partial class Game
             case 502 when c.InWorld && c.Items is { } bag && At(a, 0) is { } uid && At(a, 1) is { } place && At(a, 2) is { } slot: // use
                 if (bag.Is((int)place, (int)slot, uid))
                 {
-                    int? used = bag.At((int)place, (int)slot)?.Tid, heal = bag.UseItem((int)place, (int)slot);
+                    int? used = bag.At((int)place, (int)slot)?.Tid;
+                    int mount = used is { } tid && Items.UseOf(tid) is { } use ? use.Mount : 0;
+                    if (mount != 0 && c.Mounts?.CanUnlock(mount) is not true) // nothing is used up
+                    {
+                        c.Log($"Mount {mount} ist schon da oder passt nicht zum Charakter");
+                        bag.Refuse((int)place, (int)slot);
+                        await ItemNews(c, stop);
+                        break;
+                    }
+                    int? heal = bag.UseItem((int)place, (int)slot);
+                    if (heal is not null && mount != 0) await UnlockMount(c, mount, stop);
                     if (heal is null) c.Log($"Gegenstand {used} hat noch keine Wirkung");
                     else if (heal > 0) _fight.Heal(Pid(c.Selected!), heal.Value);
                 }

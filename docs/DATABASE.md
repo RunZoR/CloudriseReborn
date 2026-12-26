@@ -26,6 +26,7 @@ Never delete `players.db-wal` or `players.db-shm` while they are there. They bel
 |---|---|
 | `characters` | One row for each character: `account`, `name`, `class`, `level` (as shown in the game, 1 to 73), `experience` (since the last level), `money` (silver), `map`, `x`, `y`, `z`, `direction`, `shop_coins` (empty until the character first plays on a server with a shop, then it gets the starting coins) |
 | `character_exteriors` | Clothes from the shop window: `exterior_id`, `price` paid, `bought_at` (UTC), `worn_slot` (empty: not worn) |
+| `character_mounts` | Unlocked mounts: `mount_id`, `unlocked_at` (UTC), `favourite` (1: the mount key may take it) |
 | `character_items` | Bag, bank and equipment. `place`: 2 bag, 3 bank, 4 bag extensions, 5 bank extensions, 6 quest items, 7 currency, 8 items of a map, 9 to 14 the equipment sets 1 to 6 |
 | `character_waiting_items` | Items that found no room. They arrive when there is some |
 | `character_equipment_sets` | Names of the equipment sets |
@@ -77,6 +78,7 @@ Es geht auch bei laufendem Server, mit zwei Regeln:
 |---|---|
 | `characters` | Eine Zeile je Charakter: `account` Konto, `name`, `class` Klasse, `level` Stufe wie im Spiel angezeigt (1 bis 73), `experience` Erfahrung seit der letzten Stufe, `money` Silber, `map` Karte, `x`, `y`, `z`, `direction` Blickrichtung, `shop_coins` Shop-Münzen (leer, bis der Charakter zum ersten Mal auf einem Server mit Shop spielt, dann bekommt er das Startguthaben) |
 | `character_exteriors` | Kleidung aus dem Shopfenster: `exterior_id`, `price` bezahlter Preis, `bought_at` Zeit in UTC, `worn_slot` Platz (leer: nicht angezogen) |
+| `character_mounts` | Freigeschaltete Mounts: `mount_id`, `unlocked_at` Zeit in UTC, `favourite` (1: die Reittaste darf es nehmen) |
 | `character_items` | Tasche, Bank und Ausrüstung. `place`: 2 Tasche, 3 Bank, 4 Taschenerweiterungen, 5 Bankerweiterungen, 6 Questgegenstände, 7 Währungen, 8 Gegenstände einer Karte, 9 bis 14 die Ausrüstungssets 1 bis 6 |
 | `character_waiting_items` | Gegenstände, für die kein Platz war. Sie kommen, sobald welcher frei ist |
 | `character_equipment_sets` | Namen der Ausrüstungssets |

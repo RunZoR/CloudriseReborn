@@ -11,6 +11,7 @@ sealed partial class Game
     const double TalkReach = 1500, TalkHeight = 3000;
     const double WorldSize = 10_000_000; // no map is that large
     const int LostFor = 3000;
+    const double Flight = 3; // how much faster than on the ground a mount may be in the air, guessed
 
     /// <summary>What the rules remember about a player.</summary>
     public sealed class Watch
@@ -37,10 +38,13 @@ sealed partial class Game
     bool CanStep(Connection c, double x, double y, double z)
     {
         double dx = x - c.Place.X, dy = y - c.Place.Y, up = Math.Max(0, z - c.Place.Z), way = Math.Sqrt(dx * dx + dy * dy + up * up);
-        bool ok = c.Watch.Steps.Take(way, Math.Max(1, _fight.PaceOf(Pid(c.Selected!))));
+        bool ok = c.Watch.Steps.Take(way, Hurry(c, Pid(c.Selected!)));
         if (!ok && c.Admin) c.Watch.Steps.Fill();
         return Allowed(c, ok, "Bewegung zu schnell oder zu weit");
     }
+
+    /// <summary>How much faster than usual the player may be at the moment.</summary>
+    double Hurry(Connection c, long pid) => Math.Max(1, _fight.PaceOf(pid)) * (_fight.Ridden(pid) is { Flies: true } && Mounts.CanFlyOn(c.Place.Map) ? Flight : 1);
 
     static bool InWorldBounds(double x, double y, double z) => Math.Abs(x) < WorldSize && Math.Abs(y) < WorldSize && Math.Abs(z) < WorldSize;
 
@@ -49,10 +53,11 @@ sealed partial class Game
     static bool CanTalk(Connection c, Func<Quests.Npc, bool> to) => Allowed(c, Quests.On(c.Place.Map).Any(n => to(n) && IsNear(c.Place, n)), "NPC zu weit weg");
 
     /// <summary>Skills of the own class. The others have numbers of their own class or belong to monsters.</summary>
-    static bool KnowsSkill(Connection c, int skill)
+    bool KnowsSkill(Connection c, int skill)
     {
         int vocation = c.Items!.Vocation;
-        return Allowed(c, skill / 10000 == 101 + vocation || Combat.Knows(vocation, skill) || Combat.IsShared(skill), $"Fähigkeit {skill} gehört nicht zur Klasse {vocation}")
+        return Allowed(c, skill / 10000 == 101 + vocation || Combat.Knows(vocation, skill) || Combat.IsShared(skill)
+                || Mounts.IsRidersSkill(skill) && _fight.Ridden(Pid(c.Selected!)) is not null, $"Fähigkeit {skill} gehört nicht zur Klasse {vocation}")
             && Allowed(c, c.Watch.Casts.Take(), "zu viele Fähigkeiten auf einmal");
     }
 
