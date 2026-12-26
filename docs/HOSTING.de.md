@@ -37,9 +37,9 @@ Zu Hause leitest du beide im Router an den PC mit dem Server weiter. Der Server 
 
 Du brauchst dasselbe wie in der [README](../README.de.md#was-du-brauchst), auch das installierte Spiel.
 
-1. `launcher.cmd` doppelklicken und „Internet eröffnen“ wählen. Trage deine Internetadresse ein, dann steht sie gleich in der Einladung. Beim ersten Mal legst du ein Passwort
+1. `launcher.cmd` doppelklicken und „Host internet“ wählen. Trage deine Internetadresse ein, dann steht sie gleich in der Einladung. Beim ersten Mal legst du ein Passwort
    für dein Konto fest, es wird Verwalter. Nimm ein langes. Ohne Fenster geht dasselbe mit `.\start.cmd -Internet -NurServer -Account <Name>`.
-2. Nach dem Start erscheinen die Ports und die Einladung für deine Mitspieler. Steht dort noch `<Adresse>`, ersetze es durch deine Internetadresse.
+2. Nach dem Start erscheinen die Ports und die Einladung für deine Mitspieler. Steht dort noch `<address>`, ersetze es durch deine Internetadresse.
 3. Fragt Windows nach der Firewall, für deine Netzwerkart erlauben. Du kannst die Regel auch selbst anlegen, in einer PowerShell als Administrator:
 
 ```powershell
@@ -114,7 +114,7 @@ sudo ufw allow 8101/tcp
 
 ## So treten Mitspieler bei
 
-Mitspieler brauchen Windows, eine eigene Installation des Spiels und dieses Projekt. In `launcher.cmd` wählen sie „Beitreten“ und fügen deine
+Mitspieler brauchen Windows, eine eigene Installation des Spiels und dieses Projekt. In `launcher.cmd` wählen sie „Join“ und fügen deine
 Einladung ein. Für einen Linux-Server setzt du sie selbst zusammen: `cloudrise:<Adresse>:8001:8101:<Fingerabdruck>`. Oder sie starten dies, als Adresse geht eine IPv4-Adresse oder ein Name:
 
 ```powershell
@@ -189,7 +189,7 @@ Die Mitspieler sollten ebenfalls aktualisieren. Betreibst du eine veränderte Fa
 | Problem | Was du prüfen kannst |
 |---|---|
 | Niemand kommt auf den Server | Läuft er? Sind beide Ports im Router **und** in der Firewall offen? Öffentliche IPv4-Adresse? |
-| „Der Fingerabdruck stimmt nicht“ | Der Mitspieler hat einen falschen oder alten, oder es ist nicht dein Server. Ein Passwort wurde nicht gesendet |
-| „Die Spieldaten fehlen oder passen nicht“ | `data\content` von einem PC mit derselben Fassung dieses Projekts neu kopieren |
-| „Datenordner belegt“ | Ein anderer Server benutzt diesen Datenordner schon |
+| „The fingerprint does not match“ | Der Mitspieler hat einen falschen oder alten, oder es ist nicht dein Server. Ein Passwort wurde nicht gesendet |
+| „The game data is missing or does not fit“ | `data\content` von einem PC mit derselben Fassung dieses Projekts neu kopieren |
+| „Data folder in use“ | Ein anderer Server benutzt diesen Datenordner schon |
 | Etwas anderes | `data/server.log`. Darin stehen Namen und Adressen der Spieler, also nicht öffentlich posten |

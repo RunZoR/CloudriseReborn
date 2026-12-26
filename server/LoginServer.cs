@@ -30,7 +30,7 @@ sealed class LoginServer(Accounts accounts, X509Certificate2 certificate, Func<s
     public async Task Serve(TcpListener listener, CancellationToken stop)
     {
         listener.Start();
-        Program.Log($"Anmeldung läuft auf {listener.LocalEndpoint}, Fingerabdruck {Fingerprint(certificate)}");
+        Program.Log($"Login running on {listener.LocalEndpoint}, fingerprint {Fingerprint(certificate)}");
         await Program.Accept(listener, _door, (tcp, from) => Answer(tcp, from, stop), stop);
     }
 
@@ -48,7 +48,7 @@ sealed class LoginServer(Accounts accounts, X509Certificate2 certificate, Func<s
         }
         catch (Exception e) when (e is IOException or OperationCanceledException or AuthenticationException or InvalidDataException or JsonException or SocketException or ObjectDisposedException)
         {
-            Program.Log($"Anmeldung von {from} abgebrochen: {e.GetType().Name}"); // never the content, it may hold a password
+            Program.Log($"Login from {from} aborted: {e.GetType().Name}"); // never the content, it may hold a password
         }
     }
 
@@ -73,11 +73,11 @@ sealed class LoginServer(Accounts accounts, X509Certificate2 certificate, Func<s
         if (!Accounts.IsPassword(password)) return No("password");
         bool register = r.op == "register";
         if (register && !Config.Now.Registration) return No("closed");
-        if (!_wrong.Count(from) || register && !_new.Count(from)) { Program.Log($"Anmeldung von {from} abgelehnt: zu viele Versuche"); return No("wait"); }
+        if (!_wrong.Count(from) || register && !_new.Count(from)) { Program.Log($"Login from {from} refused: too many attempts"); return No("wait"); }
         var key = name.ToLowerInvariant();
         bool known;
         lock (_known) known = IPAddress.IsLoopback(from) || _known.Contains((key, from));
-        if (!register && !known && !_guessed.Count(key)) { Program.Log($"Anmeldung von {from} abgelehnt: zu viele Versuche für dasselbe Konto"); return No("wait"); }
+        if (!register && !known && !_guessed.Count(key)) { Program.Log($"Login from {from} refused: too many attempts for the same account"); return No("wait"); }
         Accounts.Entry? account;
         await _hashing.WaitAsync(stop);
         try
@@ -86,12 +86,12 @@ sealed class LoginServer(Accounts accounts, X509Certificate2 certificate, Func<s
             account = register ? accounts.Find(name) : await Task.Run(() => accounts.Check(name, password), stop);
         }
         finally { _hashing.Release(); }
-        if (account is null) { Program.Log($"Falsches Passwort oder unbekanntes Konto, von {from}"); return No("wrong"); }
+        if (account is null) { Program.Log($"Wrong password or unknown account, from {from}"); return No("wrong"); }
         _wrong.Forgive(from);
         if (!register && !known) _guessed.Forgive(key);
         lock (_known) { if (_known.Count >= MostKnown) _known.Clear(); _known.Add((key, from)); }
-        if (account.Banned) { Program.Log($"Gesperrtes Konto {account.Name} abgewiesen, von {from}"); return No("banned"); }
-        Program.Log($"Konto {account.Name} {(register ? "angelegt" : "angemeldet")}, von {from}");
+        if (account.Banned) { Program.Log($"Banned account {account.Name} turned away, from {from}"); return No("banned"); }
+        Program.Log($"Account {account.Name} {(register ? "created" : "logged in")}, from {from}");
         return new() { ["ok"] = true, ["ticket"] = accounts.Issue(account, from), ["account"] = account.Name, ["server"] = Config.Now.ServerName, ["tls"] = Config.Now.Internet };
     }
 

@@ -60,7 +60,7 @@ static class Program
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
             {
-                Console.Error.WriteLine("Serverstatus nicht lesbar: " + e.Message);
+                Console.Error.WriteLine("Cannot read the server status: " + e.Message);
                 return 1;
             }
         }
@@ -71,7 +71,7 @@ static class Program
             if (int.TryParse(Opt("--port", ""), out int wanted)) config = config with { Port = wanted };
             if (int.TryParse(Opt("--login-port", ""), out int wantedLogin)) config = config with { LoginPort = wantedLogin };
             if (config.Lan && !args.Contains("--lan") && !args.Contains("--internet") && !args.Any(a => a is "--check-config" or "--start-info" or "--find-client" or "--selftest" or "--bot"))
-                Log("Ohne --lan bleibt der Server auf diesem PC. Die Passwortpflicht bleibt aktiv.");
+                Log("Without --lan the server stays on this PC. Passwords are still required.");
             config = config.ForStart(args.Contains("--lan"), args.Contains("--accounts"), args.Contains("--internet"));
         }
         catch (InvalidDataException e) { Console.Error.WriteLine(e.Message); return 4; }
@@ -84,10 +84,10 @@ static class Program
         {
             if (!OperatingSystem.IsWindows())
             {
-                Console.Error.WriteLine($"Die Spieldaten fehlen oder passen nicht zu dieser Version: {Path.Combine(data, "content")}. Den Ordner data/content von einem Windows-PC mit Spiel kopieren, siehe docs/HOSTING.md");
+                Console.Error.WriteLine($"The game data is missing or does not fit this version: {Path.Combine(data, "content")}. Copy the folder data/content from a Windows PC with the game, see docs/HOSTING.md");
                 return 2;
             }
-            Console.Error.WriteLine("Swords of Legends Online wurde nicht gefunden. Bitte den Spielordner angeben: --client \"<Ordner>\"");
+            Console.Error.WriteLine("Swords of Legends Online was not found. Please give the game folder: --client \"<folder>\"");
             return 2;
         }
         if (args.Contains("--find-client")) { Console.WriteLine(client); return 0; }
@@ -114,39 +114,39 @@ static class Program
         try { claim = ServerStatus.Claim(data); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Console.Error.WriteLine("Datenordner belegt oder nicht beschreibbar: " + e.Message);
+            Console.Error.WriteLine("Data folder in use or not writable: " + e.Message);
             return 1;
         }
         using var session = claim;
         OpenLog(Path.Combine(data, "server.log"));
         try { Database.Prepare(data, true); } // before the copy, so that no damaged file becomes one
-        catch (Exception e) when (e is InvalidDataException or NotSupportedException or Microsoft.Data.Sqlite.SqliteException) { Log("ACHTUNG: " + e.Message); return 1; }
+        catch (Exception e) when (e is InvalidDataException or NotSupportedException or Microsoft.Data.Sqlite.SqliteException) { Log("WARNING: " + e.Message); return 1; }
         SafeFile.BackUp(data);
         using var stop = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
         using var ending = System.Runtime.InteropServices.PosixSignalRegistration.Create(System.Runtime.InteropServices.PosixSignal.SIGTERM, s => { s.Cancel = true; stop.Cancel(); }); // systemctl stop
         Config.Now = config;
-        Log($"Server „{config.ServerName}“, Realm „{config.RealmName}“, Raten: Erfahrung {config.Rates.Experience}, Geld {config.Rates.Money}, Beute {config.Rates.Drops}");
+        Log($"Server \"{config.ServerName}\", realm \"{config.RealmName}\", rates: experience {config.Rates.Experience}, money {config.Rates.Money}, drops {config.Rates.Drops}");
         // Whoever lets other computers in has to use passwords. There is no switch to do without.
         var accounts = config.Lan || config.Internet || config.Passwords ? new Accounts(data) : null;
         var game = new Game(data, accounts);
         var login = Task.CompletedTask;
         using var certificate = accounts is null ? null : LoginServer.Certificate(data);
-        if (without) Log("Ohne Spielordner: Die Spieldaten liegen bereit, Pakete gehen ungepackt hinaus.");
+        if (without) Log("No game folder: the game data is ready, packets are sent uncompressed.");
         if (config.Internet)
         {
-            Log("INTERNET-BETRIEB: Jeder darf sich verbinden. Das Spiel läuft nur über TLS, Anmeldung nur mit Passwort.");
-            if (!accounts!.List().Any(a => a.Admin)) Log("Es gibt noch kein Verwalterkonto: --create-admin <Name>");
-            Log(config.Registration ? "Jeder darf sich ein Konto anlegen (registration in server.json)." : "Neue Konten legt nur der Betreiber an.");
+            Log("INTERNET MODE: anyone may connect. The game only runs over TLS, and a password is always required.");
+            if (!accounts!.List().Any(a => a.Admin)) Log("There is no admin account yet: --create-admin <name>");
+            Log(config.Registration ? "Anyone may create an account (registration in server.json)." : "Only the host creates new accounts.");
         }
-        if (config.Lan) Log("LAN-Betrieb: Andere Rechner im Heimnetz dürfen sich verbinden.");
-        if (accounts is null) Log("Ohne Passwörter: Jedes Programm auf diesem Rechner kann jedes Konto benutzen.");
+        if (config.Lan) Log("LAN mode: other computers in the home network may connect.");
+        if (accounts is null) Log("No passwords: any program on this computer can use any account.");
         else login = new LoginServer(accounts, certificate!, game.HasCharacters).Serve(new TcpListener(config.ListenOn, config.LoginAt), stop.Token);
         var play = Serve(new TcpListener(config.ListenOn, config.Port), game, stop.Token, config.Internet ? certificate : null);
         if (!play.IsCompleted && !login.IsFaulted) ServerStatus.Of(config).Publish(session);
         var ended = await Task.WhenAny(login == Task.CompletedTask ? Task.Delay(Timeout.Infinite, stop.Token) : login, play);
         stop.Cancel();
-        await ended.ContinueWith(t => { if (t.Exception is { } e) Log("Server beendet: " + e.GetBaseException().Message); }, TaskScheduler.Default);
+        await ended.ContinueWith(t => { if (t.Exception is { } e) Log("Server stopped: " + e.GetBaseException().Message); }, TaskScheduler.Default);
         await game.Closed(TimeSpan.FromSeconds(3));
         return ended.IsFaulted ? 1 : 0;
     }
@@ -158,10 +158,10 @@ static class Program
         if (args.Contains("--has-password")) return new Accounts(data).Find(opt("--has-password", "")) is null ? 3 : 0;
         if (!args.Contains("--set-password")) return null;
         var name = opt("--set-password", "");
-        if (!Accounts.IsName(name)) { Console.Error.WriteLine("Der Kontoname darf 2 bis 32 Zeichen haben: Buchstaben, Ziffern, _ und -"); return 2; }
+        if (!Accounts.IsName(name)) { Console.Error.WriteLine("The account name needs 2 to 32 characters: letters, digits, _ and -"); return 2; }
         if (ReadNewPassword(name) is not { } password) return 2;
         new Accounts(data).SetPassword(name, password, args.Contains("--admin"));
-        Console.WriteLine($"Konto {name} gespeichert.");
+        Console.WriteLine($"Account {name} saved.");
         return 0;
     }
 
@@ -176,13 +176,13 @@ static class Program
         bool dataAfterCommand = commandAt == 0 && args.Length == end + 2 && args[end] == "--data";
         if (args.Length != end && !dataAfterCommand)
         {
-            Console.Error.WriteLine("Aufruf: --list-accounts, --grant-admin <Name>, --revoke-admin <Name> oder --create-admin <Name>, jeweils optional mit --data <Ordner>.");
+            Console.Error.WriteLine("Use: --list-accounts, --grant-admin <name>, --revoke-admin <name> or --create-admin <name>, each optionally with --data <folder>.");
             return 2;
         }
         string name = list ? "" : args[commandAt + 1];
         if (!list && !Accounts.IsName(name))
         {
-            Console.Error.WriteLine("Der Kontoname darf 2 bis 32 Zeichen haben: Buchstaben, Ziffern, _ und -");
+            Console.Error.WriteLine("The account name needs 2 to 32 characters: letters, digits, _ and -");
             return 2;
         }
         try
@@ -192,32 +192,32 @@ static class Program
             if (list)
             {
                 var entries = accounts.List();
-                Console.WriteLine("Konto\tRolle\tErstellt (UTC)");
-                foreach (var e in entries) Console.WriteLine($"{e.Name}\t{(e.Admin ? "Verwalter" : e.Banned ? "gesperrt" : "Spieler")}\t{e.Created.ToUniversalTime():o}");
+                Console.WriteLine("Account\tRole\tCreated (UTC)");
+                foreach (var e in entries) Console.WriteLine($"{e.Name}\t{(e.Admin ? "admin" : e.Banned ? "banned" : "player")}\t{e.Created.ToUniversalTime():o}");
                 return 0;
             }
             if (command == "--create-admin") return CreateAdmin(accounts, name);
             bool admin = command == "--grant-admin";
-            string role = admin ? "Verwalter" : "Spieler";
+            string role = admin ? "admin" : "player";
             switch (accounts.SetAdmin(name, admin))
             {
                 case Accounts.AdminChange.NotFound:
-                    Console.Error.WriteLine($"Konto {name} wurde nicht gefunden.");
+                    Console.Error.WriteLine($"Account {name} was not found.");
                     return 3;
                 case Accounts.AdminChange.LastAdmin:
-                    Console.Error.WriteLine($"Konto {name} ist das letzte Verwalterkonto. Weise zuerst einem anderen Konto die Rolle Verwalter zu.");
+                    Console.Error.WriteLine($"Account {name} is the last admin account. Make another account admin first.");
                     return 4;
                 case Accounts.AdminChange.Unchanged:
-                    Console.WriteLine($"Konto {name} hat bereits die Rolle {role}.");
+                    Console.WriteLine($"Account {name} already has the role {role}.");
                     return 0;
                 default:
-                    Console.WriteLine($"Konto {name} hat jetzt die Rolle {role}.");
+                    Console.WriteLine($"Account {name} now has the role {role}.");
                     return 0;
             }
         }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
         {
-            Console.Error.WriteLine($"Fehler bei der Kontoverwaltung: {e.Message}");
+            Console.Error.WriteLine($"Account management failed: {e.Message}");
             return 1;
         }
     }
@@ -229,11 +229,11 @@ static class Program
             if (ReadNewPassword(name, utf8Redirected: true) is not { } password) return 2;
             if (accounts.CreateAdmin(name, password))
             {
-                Console.WriteLine($"Verwalterkonto {name} wurde angelegt.");
+                Console.WriteLine($"Admin account {name} was created.");
                 return 0;
             }
         }
-        Console.Error.WriteLine($"Konto {name} existiert bereits.");
+        Console.Error.WriteLine($"Account {name} already exists.");
         return 3;
     }
 
@@ -241,13 +241,13 @@ static class Program
     {
         bool redirected = Console.IsInputRedirected;
         if (redirected && utf8Redirected) Console.InputEncoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-        else Console.Write($"Neues Passwort für {name} (mindestens 8 Zeichen): ");
+        else Console.Write($"New password for {name} (at least 8 characters): ");
         var password = ReadPassword();
-        if (!Accounts.IsPassword(password)) { Console.Error.WriteLine("Das Passwort muss 8 bis 128 Zeichen haben."); return null; }
+        if (!Accounts.IsPassword(password)) { Console.Error.WriteLine("The password needs 8 to 128 characters."); return null; }
         if (!redirected)
         {
-            Console.Write("Noch einmal: ");
-            if (ReadPassword() != password) { Console.Error.WriteLine("Die beiden Eingaben sind verschieden."); return null; }
+            Console.Write("Once more: ");
+            if (ReadPassword() != password) { Console.Error.WriteLine("The two entries are different."); return null; }
         }
         return password;
     }
@@ -282,7 +282,7 @@ static class Program
     {
         _ = game.RunWorld(stop);
         listener.Start();
-        Log($"Server läuft auf {listener.LocalEndpoint}");
+        Log($"Server running on {listener.LocalEndpoint}");
         int id = 0;
         await Accept(listener, new Doorman(8, Config.Now.MaxPlayers), async (tcp, from) =>
         {
@@ -297,7 +297,7 @@ static class Program
             }
             await using var closing = net;
             int number = Interlocked.Increment(ref id);
-            Log($"[{number}] Client verbunden");
+            Log($"[{number}] Client connected");
             await game.Playing(new Connection(tcp, net, from, number, game).RunAsync(stop));
         }, stop);
     }
@@ -310,7 +310,7 @@ static class Program
         async Task One(TcpClient tcp, IPAddress from)
         {
             try { await serve(tcp, from); }
-            catch (Exception e) { Refuse($"Verbindung von {from}: {e.GetType().Name}: {e.Message}"); }
+            catch (Exception e) { Refuse($"Connection from {from}: {e.GetType().Name}: {e.Message}"); }
             finally { door.Leave(from); tcp.Dispose(); }
         }
         try
@@ -319,7 +319,7 @@ static class Program
             {
                 TcpClient tcp;
                 try { tcp = await listener.AcceptTcpClientAsync(stop); }
-                catch (SocketException e) { Refuse("Verbindung kam nicht zustande: " + e.Message); await Task.Delay(20, stop); continue; }
+                catch (SocketException e) { Refuse("Connection failed: " + e.Message); await Task.Delay(20, stop); continue; }
                 IPAddress? from = null;
                 try
                 {
@@ -329,8 +329,8 @@ static class Program
                 catch (Exception e) when (e is SocketException or ObjectDisposedException) { from = null; } // already gone
                 if (from is null) { tcp.Dispose(); continue; }
                 if (from.IsIPv4MappedToIPv6) from = from.MapToIPv4();
-                if (!MayConnect(from, Config.Now.Internet)) { Refuse("Verbindung von außerhalb des Heimnetzes abgelehnt"); tcp.Dispose(); continue; }
-                if (!door.Enter(from)) { Refuse($"Zu viele Verbindungen, {from} abgelehnt"); tcp.Dispose(); continue; }
+                if (!MayConnect(from, Config.Now.Internet)) { Refuse("Refused a connection from outside the home network"); tcp.Dispose(); continue; }
+                if (!door.Enter(from)) { Refuse($"Too many connections, refused {from}); tcp.Dispose(); continue; }
                 _ = One(tcp, from);
             }
         }

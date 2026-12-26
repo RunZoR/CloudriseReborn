@@ -9,8 +9,8 @@ param(
     [string]$Ready = ''        # Name eines Ereignisses, das gesetzt wird, sobald das Spiel sich verbinden kann
 )
 $ErrorActionPreference = 'Stop'
-$Host.UI.RawUI.WindowTitle = 'CloudriseReborn: sichere Verbindung, bitte offen lassen'
-Write-Host "Sichere Verbindung zu ${Server}:$Port. Dieses Fenster schließt sich nach dem Spiel von selbst."
+$Host.UI.RawUI.WindowTitle = 'CloudriseReborn: secure connection, please leave open'
+Write-Host "Secure connection to ${Server}:$Port. This window closes by itself after the game."
 Add-Type -TypeDefinition @'
 using System;
 using System.IO;
@@ -61,14 +61,14 @@ public static class CloudriseTunnel
             {
                 await tls.AuthenticateAsClientAsync("CloudriseReborn", null, SslProtocols.Tls12, false);
                 Volatile.Write(ref used, true);
-                Console.WriteLine("Verbunden und verschlüsselt.");
+                Console.WriteLine("Connected and encrypted.");
                 var near = game.GetStream();
                 await Task.WhenAny(Pass(near, tls), Pass(tls, near));
             }
-            Console.WriteLine("Verbindung beendet.");
+            Console.WriteLine("Connection closed.");
         }
-        catch (AuthenticationException) { Console.WriteLine("Der Fingerabdruck stimmt nicht. Das ist nicht der erwartete Server, es wurde nichts gesendet."); }
-        catch (Exception e) { Console.WriteLine("Verbindung verloren: " + e.GetBaseException().Message); }
+        catch (AuthenticationException) { Console.WriteLine("The fingerprint does not match. This is not the expected server, nothing was sent."); }
+        catch (Exception e) { Console.WriteLine("Connection lost: " + e.GetBaseException().Message); }
         finally
         {
             far.Close();
