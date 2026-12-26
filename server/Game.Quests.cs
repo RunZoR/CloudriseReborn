@@ -12,7 +12,7 @@ sealed partial class Game
                 break;
             case 11 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long uid: // talk to an NPC
                 if (!CanTalk(c, n => n.Uid == uid)) break;
-                if (!await Quests.Interact(c, q, uid, stop) && !await CraftTalk(c, uid, stop)) c.Log("This NPC has nothing for the player right now");
+                if (!await Quests.Interact(c, q, uid, stop) && !await CraftTalk(c, uid, stop) && !GuildChest(c, uid)) c.Log("This NPC has nothing for the player right now");
                 await SaveQuests(c, stop);
                 break;
             case 307 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long id: // accept a quest
@@ -37,6 +37,7 @@ sealed partial class Game
     async Task SaveQuests(Connection c, CancellationToken stop)
     {
         if (c.Quests is not null) Store(c, QuestKey, c.Quests.Save());
+        for (; c.Quests is { JustDone: > 0 }; c.Quests.JustDone--) _guilds.QuestFinished(c);
         if (LearnToFly(c)) await c.SendFrame(World.SyncUpdate, World.MayFly(Pid(c.Selected!), c.Mounts!.MayFly), stop);
         await LearnFromQuests(c, stop);
         await ItemNews(c, stop); // a finished quest gives something

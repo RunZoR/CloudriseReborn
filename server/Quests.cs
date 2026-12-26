@@ -66,6 +66,7 @@ static class Quests
     {
         public int Vocation => vocation;
         public int Level = Levels.First;
+        public int JustDone; // finished since the last look, for the tasks of the guild
         public readonly HashSet<int> Done = [];
         public readonly Dictionary<int, int> Active = [];
         public readonly Dictionary<int, int> Got = []; // reached goals of the active quests, one bit each
@@ -255,6 +256,7 @@ static class Quests
         s.Got.Remove(id);
         if (s.Done.Add(id) && c.Items is { } bag)
         {
+            s.JustDone++;
             bag.Pay(Items.QuestMoney);
             if (c.Mall?.Rules() is { Enabled: true } shop) c.Mall.Pay(shop.QuestCoins);
             bag.Gain(Levels.OfQuest(All[id].Level, bag.Level));

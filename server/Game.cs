@@ -64,7 +64,7 @@ sealed partial class Game
             (pid, team) => { var frame = World.Team(pid, team); lock (_world) foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, frame); });
         _trades = new(pid => { lock (_world) return _online.GetValueOrDefault(pid); });
         _friends = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); });
-        _mail = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep);
+        _mail = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep, (from, to) => _guilds!.Share(from, to, GuildRules.FreeLetters));
         _auction = new(_store, _mail, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep);
         _guilds = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep,
             (pid, guild, name) => { var frame = World.Guild(pid, guild, name); lock (_world) foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, frame); });
@@ -125,6 +125,7 @@ sealed partial class Game
         or 177 or 34 or 429 or 322 // shop window, wardrobe
         or PlayerPreferences.SaveGame or PlayerPreferences.SaveChat or PlayerPreferences.SaveHud or PlayerPreferences.SelectHud
         or PlayerPreferences.SaveItemShortcuts or PlayerPreferences.SetSlot or PlayerPreferences.SetSkill
+        or 351 or 383 or 107 or 33 or 12 or 148 or 398 or 176 // guild abilities, tasks and bank
         or 503 or 401 or 396 or 375 or 7 or 104 // friends, ignored players, search
         or 363 or 165 or 296 or 218 or 190 or 98 or 50 or 44 // mail
         or 554 or 37 or 450 or 534 or 56 or 433 or 470 or 20 or 539 or 55 or 340 or 119 or 36 or 60 or 133 or 288 or 75 or 155 // guilds

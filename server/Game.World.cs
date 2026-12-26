@@ -47,7 +47,7 @@ sealed partial class Game
                         if (await Quests.Defeated(c, mine, kind, stop)) await SaveQuests(c, stop);
                         c.Items?.Pay((long)Math.Ceiling(Items.EnemyMoney * share));
                         if (c.Mall?.Rules() is { Enabled: true } shop) c.Mall.Pay((long)Math.Ceiling(shop.EnemyCoins * share));
-                        if (c.Items is { } own) own.Gain((long)Math.Ceiling(Levels.OfEnemy(level, own.Level) * share));
+                        if (c.Items is { } own) own.Gain((long)Math.Ceiling(Levels.OfEnemy(level, own.Level) * share * _guilds.KillFactor(Pid(c.Selected!))));
                     }
                     await TakeLoot(c, stop);
                     await ItemNews(c, stop);

@@ -56,11 +56,18 @@ static partial class SelfTest
             Expect(db.Flush(TimeSpan.FromSeconds(5)) && db.GuildOf(2) == 6 && Ask(dir, "SELECT count(*) FROM guild_members") == 2, "Gilden: Wechsel der Gilde in einem Schritt");
             using (db.Together()) { db.SaveGuild(One(7, "Berge", 2)); db.DeleteGuild(6); }
             Expect(db.Flush(TimeSpan.FromSeconds(5)) && db.GuildOf(2) == 7 && db.Guild(6) is null, "Gilden: der Name einer aufgelösten Gilde ist frei");
+            db.SaveGuild(db.Guild(5)! with { Level = 3, Exp = 12, Tokens = 34, Day = "2026-01-01", DayExp = 5, Week = "2026-01-01", Kind = 2, NextKind = 1, Activity = 77, Tasks = new Dictionary<int, long> { [3] = 9 }, Votes = [new(1, 101)],
+                BankRights = [new(2, 1, true, false)], Abilities = [new(2, now, null), new(101, now, now.AddDays(7))] });
+            db.SaveGuildBank(5, new() { [(2, 60)] = new(77, 83886282, 3, false, null, null) });
+            db.SaveGuildBank(99, new() { [(1, 1)] = new(78, 83886282, 3, false, null, null) }); // there is no such guild
+            Expect(db.GuildBank(5).Count == 1 && db.Flush(TimeSpan.FromSeconds(5)) && Ask(dir, "SELECT count(*) FROM guild_bank_items") == 1, "Gilden: Lager einer aufgelösten Gilde wird nicht gespeichert");
         }
         using (var db = new Database(dir))
         {
             var g = db.Guild(5)!;
             Expect(g is { Name: "Wolken", Hobby: 5, Recruitment: "Kommt!", Notice: "Hallo\näöü" } && g.Founded == now && g.Ranks.Count == 10 && g.Ranks[2] == new Guild.Rank(3, "Rang 3", 8, true, 1L << 3 | 2) && g.Members.Single() == new Guild.Member(1, 1, "Notiz", now), "Gilden: nach einem Neustart gleich");
+            Expect(g is { Level: 3, Exp: 12, Tokens: 34, Day: "2026-01-01", DayExp: 5, Week: "2026-01-01", Kind: 2, NextKind: 1, Activity: 77 } && g.Tasks[3] == 9 && g.Votes.Single() == new Guild.Vote(1, 101) && g.BankRights.Single() == new Guild.BankRight(2, 1, true, false)
+                && g.Abilities.SequenceEqual([new(2, now, null), new(101, now, now.AddDays(7))]) && db.GuildBank(5) is { Count: 1 } bank && bank[(2, 60)] is { Uid: 77, Tid: 83886282, Count: 3 }, "Gilden: Stufe, Fähigkeiten, Aufgaben und Lager nach einem Neustart gleich");
             Expect(Ask(dir, "SELECT count(*) FROM guild_members_by_name WHERE guild = 'Wolken' AND member = 'Anna' AND rank = 'Rang 1'") == 1, "Gilden: lesbare Übersicht für Menschen");
         }
         Outside(dir, "PRAGMA foreign_keys = OFF; DELETE FROM characters WHERE id = 1");
@@ -228,7 +235,7 @@ static partial class SelfTest
         (x, tcpX, _, said) = await Join("Fremd", pidX);
         using var closingX2 = tcpX;
         Expect(Of(said, Guilds.Enter) is not null && T(Of(said, Guilds.MemberList)![1]).Hash.Count == 4 && said.All(m => m is not [193L, ..]), "Gilden: beim Anmelden ist er dabei");
-        Expect(Of(await Until(a), Guilds.Changed) is [_, _, LuaTable on] && Equals(on["pid"], pidX) && on["online"] is true, "Gilden: die anderen sehen ihn kommen");
+        Expect((await Until(a)).Any(m => m is [552L, _, LuaTable on] && Equals(on["pid"], pidX) && on["online"] is true), "Gilden: die anderen sehen ihn kommen");
 
         // Offline and back
         tcpC.Dispose();
@@ -334,7 +341,8 @@ static partial class SelfTest
         (b, tcpB, _, _) = await Join("Vize", pidB);
         using var closingB = tcpB;
 
-        // The last place, two at once
+        // The last place, two at once. First its login must be written, otherwise that overwrites what comes from outside
+        await Saved($"SELECT count(*) FROM guild_members WHERE character_id = {pidB} AND seen_day <> ''", 1);
         Outside(dir, "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 47) INSERT INTO characters (id, account, slot, name, class, saved_at) SELECT 5000 + i, 'voll', i, 'Voll' || i, 1, '2026-01-01 00:00:00' FROM n");
         Outside(dir, $"INSERT INTO guild_members (guild_id, character_id, rank) SELECT {id}, id, 5 FROM characters WHERE account = 'voll'");
         await Do(x, 37, id);
@@ -381,6 +389,160 @@ static partial class SelfTest
                 await Say(b, msg, value, value, value);
         said = await Until(b);
         Expect(said.Count > 0 && Of(await Do(a, 288, 1, 7), Guilds.List) is not null, "Gilden: Unsinn schadet nicht");
+
+        await Growing();
+
+        // Levels, abilities, tasks and the bank, with a new guild
+        async Task Growing()
+        {
+            var (l, tcpL, pidL, _) = await Join("Kassenwart", admin: true);
+            var (m, tcpM, pidM, _) = await Join("Sparer");
+            using var closingL = tcpL; using var closingM = tcpM;
+            foreach (var name in new[] { "Kassenwart", "Sparer" }) await Do(l, 115, 0, $"!level 15 {name}");
+            await Do(l, 115, 0, "!money 20000");
+            await Travel(l, $"!npc {office.Tid}");
+            var said = await Do(l, Founding("Sparverein"));
+            await Saved("SELECT count(*) FROM guilds WHERE name = 'Sparverein'", 1);
+            long id = Ask(dir, "SELECT id FROM guilds WHERE name = 'Sparverein'");
+            static LuaTable Info(List<object?[]> all) => T(Of(all, Guilds.Enter)![1]);
+            Expect(Info(said) is var fresh && fresh["lv"] is 1L && fresh["exp"] is 0L && fresh["daily_exp"] is 5000L && fresh["vitality"] is 0L && fresh["bank_page"] is 1L && fresh["quest_progress_type"] is 1L && fresh["quest_progress_ready"] is 0L, "Gilden: eine neue hat Stufe 1, keine Marken und eine Seite Lager");
+            var bits = T(Of(said, Guilds.Enter)![4]);
+            Expect(T(bits[1L])[6L] is 3L && T(bits[2L])[1L] is 3L && T(bits[5L])[1L] is 1L && T(bits[5L])[2L] is 0L, "Gilden: Rechte am Lager je Rang");
+            var abilities = T(Of(said, Guilds.AllAbilities)![1]);
+            Expect(T(abilities[2L])["activate_time"] is > 0L && T(abilities[4L])["activate_time"] is 0L && T(abilities[7L])["buy_time"] is 0L && T(Of(said, Guilds.AllVotes)![1])[101L] is LuaTable && Of(said, Guilds.AllTasks) is [_, long, 0L, 0L, LuaTable, LuaTable], "Gilden: Fähigkeiten, Stimmen und Aufgaben (210, 530, 188)");
+            await Do(l, 534, pidM);
+            await Say(m, 433, pidL, 1, await Invited(m));
+            await Until(m);
+            await Until(l);
+
+            // Buying
+            const long NotYet = 8342059592154831987, Poor = 5425312826368609882;
+            await Fails(m, -8607542151222925755, "ohne Recht keine Fähigkeit kaufen", 351, 2);
+            await Fails(l, NotYet, "Fähigkeit einer höheren Stufe", 351, 4);
+            await Fails(l, 7760992967351606199, "unbekannte Fähigkeit", 351, 9999);
+            await Fails(l, Poor, "ohne Gildenmarken", 351, 2);
+            said = await Do(l, 115, 0, "!guild exp 100000");
+            Expect(Of(said, Guilds.Exp) is [_, long, 5000L, 5000L] && said.Any(x => x is [649L, _, "lv", 4L, ..]) && await Saved($"SELECT level * 100000 + exp FROM guilds WHERE id = {id}", 405000), "Gilden: Erfahrung hebt die Stufe, der Rest bleibt (127)");
+            Expect(T(T(Of(await Until(m), Guilds.AllAbilities)![1])[4L])["activate_time"] is > 0L, "Gilden: mit der Stufe werden Fähigkeiten frei");
+            await Do(m, 115, 0, "!guild tokens 5000");
+            Expect(await Saved($"SELECT tokens FROM guilds WHERE id = {id}", 0), "Gilden: Marken schenken darf nur ein Verwalter");
+            await Do(l, 115, 0, "!guild tokens 1000");
+            await Fails(l, NotYet, "erst die Fähigkeit davor", 351, 7);
+            await Until(m);
+            await Say(l, 351, 2);
+            await Say(l, 351, 2);
+            said = await Until(l);
+            Expect(Why(said) == 6696742044901476926 && Of(said, Guilds.BankPages) is [_, _, 2L] && said.Any(x => x is [652L, _, 7L, LuaTable seven] && seven["activate_time"] is > 0L) && await Saved($"SELECT tokens FROM guilds WHERE id = {id}", 900), "Gilden: Lagerseite gekauft, ein Doppelklick zahlt nur einmal");
+            Expect(Of(await Until(m), Guilds.OneAbility) is not null, "Gilden: die anderen sehen den Kauf (652)");
+            said = await Do(l, 351, 4);
+            Expect(said.Any(x => x is [649L, _, "member_capacity", 80L, ..]) && Of(await Do(l, 75, "Sparverein"), Guilds.FoundList) is [_, LuaTable { Array: [LuaTable shown] }, ..] && shown["lv"] is 4L && shown["member_capacity"] is 80L, "Gilden: mehr Plätze, auch in der Liste");
+            await Do(l, 351, 3);
+            Expect(await Saved($"SELECT tokens FROM guilds WHERE id = {id}", 800), "Gilden: was hier nichts bewirkt, lässt sich nicht kaufen");
+            for (int week = 0; week < 4; week++) said = await Do(l, 351, 101);
+            Expect(T(Of(said, Guilds.OneAbility)![3])["usable_time"] is 2419200000L, "Gilden: Fähigkeit für vier Wochen im Voraus");
+            await Fails(l, 306128842280613596, "nicht länger als vier Wochen", 351, 101);
+            await Fails(m, -2515775521577540076, "nur wöchentliche Fähigkeiten empfehlen", 383, 2, true);
+            Expect(Of(await Do(m, 383, 105, true), Guilds.OneVote) is [_, _, LuaTable vote] && vote["support_num"] is 1L && vote["is_support"] is true, "Gilden: Fähigkeit empfohlen (112)");
+            await Fails(m, 283608959585465995, "nur einmal empfehlen", 383, 105, true);
+            await Do(m, 383, 105, false);
+            await Fails(m, 601821654764538290, "Empfehlung nur einmal zurücknehmen", 383, 105, false);
+            await Do(l, 351, 1);
+            Expect(await Saved($"SELECT count(*) FROM guild_abilities WHERE guild_id = {id}", 4) && await Saved($"SELECT tokens FROM guilds WHERE id = {id}", 500), "Gilden: Fähigkeiten gespeichert");
+
+            // Tasks: the first login of a day, up to the reward
+            tcpM.Dispose();
+            await Task.Delay(200, stop);
+            await Until(l);
+            await Saved($"SELECT count(*) FROM guild_ability_votes WHERE guild_id = {id}", 0);
+            Outside(dir, $"UPDATE guild_members SET seen_day = '' WHERE character_id = {pidM}; DELETE FROM guild_tasks WHERE guild_id = {id}; INSERT INTO guild_tasks VALUES ({id}, 1, 59); UPDATE guilds SET activity = 249, day_exp = 0 WHERE id = {id}");
+            (m, tcpM, _, said) = await Join("Sparer", pidM);
+            using var closingM2 = tcpM;
+            Expect(said.Any(x => x is [107L, _, 1L, 60L]) && Of(said, Guilds.ActivityNow) is [_, _, 1L, 251L] && Of(said, Guilds.MilestoneReached) is [_, 1L] && said.Any(x => x is [649L, _, "vitality", 585L, ..]) && Of(said, Guilds.Exp) is [_, _, 9500L, 500L], "Gilden: Aufgabe und Stufe der Aktivität erreicht, Belohnung für alle");
+            Expect((await Until(l)).Any(x => x is [552L, _, LuaTable did] && Equals(did["pid"], pidM) && did["round_vitality"] is long points && (points & 0xFFFFFFFFFFFF) == 5 && points >> 48 > 400), "Gilden: Beitrag des Mitglieds");
+            tcpM.Dispose();
+            await Task.Delay(200, stop);
+            (m, tcpM, _, said) = await Join("Sparer", pidM);
+            using var closingM3 = tcpM;
+            Expect(Of(said, Guilds.TaskCount) is null && Of(said, Guilds.AllTasks) is [_, _, 251L, 0L, LuaTable counts, LuaTable stones] && counts[1L] is 60L && stones[1L] is true && stones[2L] is null, "Gilden: der Tag zählt nur einmal, der Stand kommt beim Anmelden");
+            Expect(Of(await Do(l, 107, 2), Guilds.Field) is [_, _, "quest_progress_ready", 2L, ..] && await Saved($"SELECT next_activity_kind FROM guilds WHERE id = {id}", 2), "Gilden: Art der Aufgaben für die nächste Woche gewählt (107)");
+            Outside(dir, $"UPDATE guilds SET week = '2020-01-02', day = '2020-01-02' WHERE id = {id}");
+            said = await Do(l, 115, 0, "!guild exp 1");
+            tcpM.Dispose();
+            await Task.Delay(200, stop);
+            (m, tcpM, _, said) = await Join("Sparer", pidM);
+            using var closingM4 = tcpM;
+            Expect(Info(said) is var next && next["quest_progress_type"] is 2L && next["quest_progress_ready"] is 0L && next["daily_exp"] is 5000L && Of(said, Guilds.AllTasks) is [_, _, 0L, 0L, LuaTable { Hash.Count: 0, Array.Count: 0 }, _], "Gilden: eine neue Woche beginnt von vorn, mit der gewählten Art");
+
+            // The bank
+            var chest = Shops.On(3).First(s => s.Shop == Shops.GuildBank).Npc;
+            await Travel(l, $"!npc {chest.Tid}");
+            await Until(l);
+            int potion = Shops.GoodsOf(3).First(t => Items.Of(t)!.Stack >= 20 && (Items.Of(t)!.Storage & 1 << Bag.Pack) != 0);
+            await Do(l, 115, 0, $"!item {potion} 8 Sparer");
+            await Until(m);
+            await Fails(m, -5676986602305340672, "Lager nur bei der Truhe", 398, 2, 1, 1, 1, null, null, null);
+            await Say(l, 115, 0, "!summon Sparer");
+            await Get(m, 772);
+            await m.Send(3, new byte[21]);
+            await Until(m);
+            await Until(l);
+            Expect(Of(await Do(l, 11, chest.Uid), Guilds.BankAll) is [_, LuaTable { Array.Count: 0 }, true, long at] && at == chest.Uid && Of(await Do(m, 11, chest.Uid), Guilds.BankAll) is not null, "Gilden: die Truhe öffnet das Lager (295)");
+            int slotM = await SlotOf(8);
+            long Bag2(long pid) => Ask(dir, $"SELECT coalesce(sum(count), 0) FROM character_items WHERE character_id = {pid} AND place = 2 AND item_id = {potion}");
+            long mine = Bag2(pidM), theirs = Bag2(pidL);
+            await Fails(m, 3412615320700336326, "auf dieser Seite nichts einlagern", 398, 2, slotM, 2, 1, null, null, 1);
+            await Fails(m, 6055042078559791562, "eine Seite, die es nicht gibt", 398, 2, slotM, 3, 1, null, null, 1);
+            await Say(m, 398, 2, slotM, 1, 7, null, null, 5);
+            await Say(m, 398, 2, slotM, 1, 7, null, null, 100);
+            await Until(m);
+            Expect(Of(await Until(l), Guilds.BankChanged) is [_, LuaTable { Array: [LuaTable { Array: [1L, 7L, LuaTable item] }] }] && item["count"] is 5L && Equals(item["tid"], (long)potion) && await Saved($"SELECT count FROM guild_bank_items WHERE guild_id = {id} AND page = 1 AND slot = 7", 5) && await Saved($"SELECT {mine} - coalesce(sum(count), 0) FROM character_items WHERE character_id = {pidM} AND place = 2 AND item_id = {potion}", 5), "Gilden: eingelagert, die anderen sehen es (389)");
+            async Task<LuaTable> There(int page, int slot) => T(T(Of(await Do(l, 11, chest.Uid), Guilds.BankAll)![1]).Array.Select(T).First(x => Equals(x.Array[0], (long)page) && Equals(x.Array[1], (long)slot)).Array[2]);
+            long uid = (long)(await There(1, 7))["uid"]!;
+            await Fails(m, -1457859855170658174, "ohne Recht nichts herausnehmen", 176, 1, 7, uid, 5, 2, -1, null);
+            await Fails(m, -8607542151222925755, "Rechte am Lager gibt nur der Leiter", 33, 5, new LuaTable().Set(1, 3L));
+            await Fails(l, -5167163209946497556, "Rechte für eine Seite, die es nicht gibt", 33, 5, new LuaTable().Set(3, 3L));
+            await Do(l, 33, 5, new LuaTable().Set(1, 3L));
+            Expect(Of(await Until(m), Guilds.BankRightsOf) is [_, _, LuaTable given] && T(given[5L])[1L] is 3L, "Gilden: Rechte am Lager geändert (79)");
+            await Say(l, 176, 1, 7, uid, 5, 2, -1, null); // both take the same stack
+            await Say(m, 176, 1, 7, uid, 5, 2, -1, null);
+            await Until(l);
+            await Until(m);
+            Expect(await Saved($"SELECT count(*) FROM guild_bank_items WHERE guild_id = {id}", 0) && await Saved($"SELECT coalesce(sum(count), 0) FROM character_items WHERE character_id IN ({pidL}, {pidM}) AND place = 2 AND item_id = {potion}", mine + theirs), "Gilden: zwei greifen zugleich zu, einer bekommt es");
+            // Parts, stacks and swapping
+            await Do(l, 115, 0, $"!item {potion} 8 Sparer");
+            await Until(m);
+            slotM = await SlotOf(6);
+            await Do(m, 398, 2, slotM, 1, 1, null, null, 6);
+            uid = (long)(await There(1, 1))["uid"]!;
+            await Do(l, 148, 1, 1, uid, 6, 2, 5, null, null, 2);
+            Expect(await There(2, 5) is var part && part["count"] is 2L && !Equals(part["uid"], uid) && (await There(1, 1))["count"] is 4L, "Gilden: Stapel im Lager geteilt (148)");
+            await Do(l, 148, 2, 5, part["uid"], 2, 1, 1, uid, 4, 2);
+            Expect((await There(1, 1))["count"] is 6L && await Saved($"SELECT count(*) FROM guild_bank_items WHERE guild_id = {id}", 1), "Gilden: Stapel im Lager vereint");
+            await Do(l, 176, 1, 1, uid, 5, 2, -1, null);
+            await Do(l, 176, 1, 1, uid, 6, 2, -1, 7);
+            await Do(l, 148, 1, 1, uid, 6, 1, 2, null, null, -3);
+            await Fails(m, 2554646496533036242, "ohne Recht nicht auf eine andere Seite", 148, 1, 1, uid, 6, 2, 1, null, null, 6);
+            Expect((await There(1, 1))["count"] is 6L, "Gilden: falsche Mengen ändern nichts");
+            Expect((await Told(l, "!guild disband Sparverein")).Contains("guild bank") && await Saved($"SELECT count(*) FROM guilds WHERE id = {id}", 1), "Gilden: mit Sachen im Lager nicht aufzulösen");
+            await Do(l, 176, 1, 1, uid, 6, 2, -1, null);
+            Expect(await Saved($"SELECT count(*) FROM guild_bank_items WHERE guild_id = {id}", 0), "Gilden: alles wieder herausgenommen");
+
+            // Nonsense
+            foreach (int msg in new[] { 351, 383, 107, 33, 12, 148, 398, 176 })
+                foreach (var value in new object?[] { null, "x", 1.5, new LuaTable(id), long.MinValue, long.MaxValue, true })
+                    await Say(m, msg, value, value, value, value, value, value, value, value, value);
+            Expect((await Until(m)).Count >= 0 && Of(await Do(l, 115, 0, "!guild disband Sparverein"), Guilds.Dissolved) is not null, "Gilden: Unsinn schadet auch dem Lager nicht");
+
+            async Task<int> SlotOf(int least)
+            {
+                for (int i = 0; i < 60; i++)
+                {
+                    if (Ask(dir, $"SELECT coalesce(max(slot), 0) FROM character_items WHERE character_id = {pidM} AND place = 2 AND item_id = {potion} AND count >= {least}") is > 0 and var s) return (int)s;
+                    await Task.Delay(50, stop);
+                }
+                throw new Exception("no such stack");
+            }
+        }
 
         async Task Travel2(Peer p, string name)
         {

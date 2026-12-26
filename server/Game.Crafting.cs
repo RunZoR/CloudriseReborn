@@ -173,13 +173,16 @@ sealed partial class Game
         if (_used.TryGetValue(key, out long again) && Environment.TickCount64 < again) { await Tell(c, "Nothing to gather here yet.", stop); return true; }
         int item = Crafting.Yield(map, npc.Tid, Random.Shared, rule.RarePercent);
         if (item == 0) return true;
-        if (!bag.CanHold([new(item, rule.GatherAmount)])) { await Tell(c, "Your bag is full.", stop); return true; }
+        // An ability of the guild gives a tenth more: of single pieces one more each tenth time.
+        double more = _guilds.Has(key.Item1, GuildRules.MoreGathering) ? rule.GatherAmount * GuildRules.Abilities[GuildRules.MoreGathering].Value : 0;
+        int amount = rule.GatherAmount + (int)more + (Random.Shared.NextDouble() < more % 1 ? 1 : 0);
+        if (!bag.CanHold([new(item, amount)])) { await Tell(c, "Your bag is full.", stop); return true; }
         await Cast(c, (int)(rule.GatherSeconds * 1000), "Gathering", async () =>
         {
             if (c.Items is not { } now || !Holds(c)) return;
-            if (!now.CanHold([new(item, rule.GatherAmount)])) { await Tell(c, "Your bag is full.", CancellationToken.None); return; }
+            if (!now.CanHold([new(item, amount)])) { await Tell(c, "Your bag is full.", CancellationToken.None); return; }
             _used[key] = Environment.TickCount64 + (long)(rule.RegrowSeconds * 1000);
-            now.Give(item, rule.GatherAmount);
+            now.Give(item, amount);
             await ItemNews(c, CancellationToken.None);
         }, stop);
         return true;

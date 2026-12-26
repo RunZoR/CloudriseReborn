@@ -27,7 +27,7 @@ sealed partial class Game
             {
                 long? kind = At(a, 2);
                 var one = Where(3);
-                if (Shops.RepairAt(c, At(a, 0), At(a, 1)) is not { } coefficient || kind is not (0 or 1 or 2) || kind == 2 && one is null || !bag.Repair(coefficient, kind == 2 ? one : null)) c.Log("Repair refused");
+                if (Shops.RepairAt(c, At(a, 0), At(a, 1)) is not { } coefficient || kind is not (0 or 1 or 2) || kind == 2 && one is null || !bag.Repair(coefficient, kind == 2 ? one : null, _guilds.Has(Pid(c.Selected!), GuildRules.CheaperRepair) ? 0.9 : 1)) c.Log("Repair refused");
                 await ItemNews(c, stop);
                 break;
             }

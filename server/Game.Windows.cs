@@ -82,7 +82,7 @@ sealed partial class Game
             case ReviveHere:
                 if (now < _hereAgain.GetValueOrDefault(pid) - 1000) { c.Log("Revival on the spot is not ready yet"); break; }
                 if (!_fight.Rise(pid)) break;
-                _hereAgain[pid] = now + HereRest;
+                _hereAgain[pid] = now + (_guilds.Has(pid, GuildRules.FasterRevival) ? HereRest / 2 : HereRest);
                 c.Log("The character stands up on the spot");
                 await CloseRevivePanel(c, stop);
                 break;

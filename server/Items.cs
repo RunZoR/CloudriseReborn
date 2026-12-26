@@ -258,12 +258,12 @@ sealed class Bag
     }
 
     /// <summary>Repairs one piece, or without a place everything in all sets, as the client shows the price. All or nothing.</summary>
-    public bool Repair(double coefficient, (int Place, int Slot)? one)
+    public bool Repair(double coefficient, (int Place, int Slot)? one, double part = 1)
     {
         var all = one is { } at ? Workpiece(at.Place, at.Slot) is { } i ? [(at.Place, at.Slot, Item: i)] : []
             : _items.Where(x => IsSet(x.Key.Place)).Select(x => (x.Key.Place, x.Key.Slot, Item: x.Value)).ToArray();
         all = [.. all.Where(x => x.Item.Up.Wear > 0)];
-        long price = all.Sum(x => Forge.RepairPrice(x.Item.Tid, x.Item.Up.Wear, coefficient));
+        long price = (long)Math.Ceiling(all.Sum(x => Forge.RepairPrice(x.Item.Tid, x.Item.Up.Wear, coefficient)) * part);
         if (all.Length == 0 || coefficient <= 0 || Money < price) return false;
         Pay(-price);
         foreach (var x in all) SetWear(x.Place, x.Slot, x.Item, 0);
@@ -680,6 +680,8 @@ sealed class Bag
     public sealed record Parcel(long Uid, int Tid, int Count, bool Bound, LuaTable? Basic, LuaTable? Random, Upgrade? Up = null)
     {
         public static Parcel New(int tid, int count) => Of(new Item(NextUid(), tid, count, false).Drawn());
+        /// <summary>Some of a stack, as a stack of its own.</summary>
+        public Parcel Part(int count) => this with { Uid = NextUid(), Count = count };
         static Parcel Of(Item i) => new(i.Uid, i.Tid, i.Count, i.Bound, Saved(i.Basic), Saved(i.Random), i.Up);
         internal static Parcel From(Bag bag, Offer o) => Of(bag._items[(Pack, o.Slot)]);
         Item Open()
@@ -702,6 +704,17 @@ sealed class Bag
         Pay(-money);
         Deliver();
         return all;
+    }
+
+    /// <summary>Takes a whole stack or a part of it out. The rest stays where it is.</summary>
+    public Parcel? TakeOut(int slot, int count)
+    {
+        if (Offerable(slot) is not { } o || Held.Contains(o.Uid) || count < 1 || count > o.Count) return null;
+        var all = Parcel.From(this, o);
+        Take(Pack, slot, _items[(Pack, slot)], count);
+        if (count < o.Count) Unlock(Pack, slot);
+        Deliver();
+        return count == o.Count ? all : all.Part(count);
     }
 
     /// <summary>The kind of the item with this number and how many of them in the bag can be sold together with it. Null if it cannot be sold.</summary>
@@ -737,9 +750,14 @@ sealed class Bag
     }
 
     /// <summary>Puts the content of a letter into the bag. False if there is no room for all of it.</summary>
-    public bool Receive(Parcel p)
+    public bool Receive(Parcel p, int wish = 0)
     {
         if (Items.Of(p.Tid) is not { } t || p.Count < 1) return false;
+        if (wish > 0 && wish <= SizeOf(Pack) && PlaceOf(t) == Pack && !_items.ContainsKey((Pack, wish)))
+        {
+            p.Into(this, Pack, wish);
+            return true;
+        }
         if (!p.Bound && (t.Stack > 1 || p.Count > 1)) // may join others
         {
             if (Room(p.Tid) < p.Count) return false;

@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    public const int Version = 45; // raise it when the exported files change, then they are created again
+    public const int Version = 46; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -70,6 +70,7 @@ static class Content
         ["player_course_lv"] = 3,
         ["exteriors"] = 4,
         ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
+        ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
         ["submaps"] = 3, ["areas"] = 3,
     };
 
@@ -115,6 +116,21 @@ static class Content
         WriteCrafting(from);
         WriteAuction(from);
         WriteForge(from);
+        WriteGuilds(from);
+    }
+
+    static void WriteGuilds(Source from)
+    {
+        var t = from.Tables;
+        static SortedDictionary<int, T> Each<T>(Table all, Func<Table, T> make) => new(all.Values.OfType<Table>().ToDictionary(x => Int(x, "ID"), make));
+        var abilities = Each(t["guild_ability"], a => new GuildRules.Ability(a.GetValueOrDefault("is_vitality") is true, Int(a, "vitality_price"), Int(Sub(a, "targets"), "guild_lv"), Int(Sub(a, "targets"), "buy_ability"),
+            Int(Sub(a, "guild_rewards"), "bank_page"), Int(Sub(a, "guild_rewards"), "member_capacity"), Str(Sub(a, "member_rewards"), "reward_prop1"), Num(Sub(a, "member_rewards"), "reward_prop_value1")));
+        var tasks = Each(t["guild_quest"], q => new GuildRules.Task(Int(q, "target_total"), Int(q, "target_guild_exp"), Int(q, "target_guild_vitality"), Int(q, "pve_quest_progress"), Int(q, "pvp_quest_progress"),
+            Int(q, "member_vitality_pve"), Int(q, "member_vitality_pvp")));
+        GuildRules.Milestone[] stones = [.. t["guild_quest_progress"].Values.OfType<Table>().Select(m => new GuildRules.Milestone(Int(m, "quest_progress"), Int(m, "guild_exp"), Int(m, "guild_vitality"))).OrderBy(m => m.At)];
+        var levels = new SortedDictionary<int, long>(t["guild_lv"].Where(l => l.Key is long && l.Value is long).ToDictionary(l => (int)(long)l.Key, l => (long)l.Value!));
+        Program.Log($"{levels.Count + 1} guild levels, {abilities.Count} abilities, {tasks.Count} tasks");
+        Write("guilds.json", new GuildRules.File(levels, abilities, tasks, stones), true);
     }
 
     static void WriteCrafting(Source from) => Write("crafting.json", CraftingContent(from), true);
@@ -505,7 +521,7 @@ static class Content
     // Merchants by the word in their title, the shops of all their levels, and one from the city of Jiangdu for maps without an own one
     static readonly (string[] Titles, int[] Shops, int Anyone)[] Trades =
         [(["武器商"], [1, 53, 52], 5534), (["防具商"], [2, 55, 54], 5527), (["食材商", "食品商"], [57], 5535), (["杂货商", "道具商"], [3, 4], 5536), (["仓库"], [CloudriseReborn.Shops.Bank], 5531), (["信使"], [CloudriseReborn.Shops.Post], 5532),
-            (["龙星商会"], [CloudriseReborn.Shops.Auction], 5523), (["盟会管理员", "盟会管事"], [CloudriseReborn.Shops.Guild], 5522)];
+            (["龙星商会"], [CloudriseReborn.Shops.Auction], 5523), (["盟会管理员", "盟会管事"], [CloudriseReborn.Shops.Guild], 5522), ([], [CloudriseReborn.Shops.GuildBank], 7753)];
 
     /// <summary>
     /// The goods of the common shops. The client lists with every item where to buy it. Shops for reputation, events and arenas

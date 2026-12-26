@@ -30,6 +30,15 @@ sealed record Config
     public AuctionRules Auction { get; init; } = new();
     public GearRules Gear { get; init; } = new();
     public Professions Crafting { get; init; } = new();
+    public GuildRates Guild { get; init; } = new();
+
+    /// <summary>How fast guilds grow. The limit of a day is the client's own, it shows how much is left of it.</summary>
+    public sealed record GuildRates
+    {
+        public double Experience { get; init; } = 1;
+        public double Tokens { get; init; } = 1;
+        public int DailyExperience { get; init; } = 5000;
+    }
 
     /// <summary>Gathering. These are our own rules, the original ones ran on the server of the game.</summary>
     public sealed record Professions
@@ -132,6 +141,7 @@ sealed record Config
             Need(name is { Length: >= 1 and <= 32 } && !string.IsNullOrWhiteSpace(name) && !name.Any(ch => char.IsControl(ch) || ":[]{}\"\\".Contains(ch)), $"{key} needs 1 to 32 characters, without : [ ] {{ }} \" and \\");
         Need(Auction is { Sensible: true }, "auction has a value out of range: rates 0 to 1, mostListings up to 1000, letterDays 1 to 3650");
         Need(Gear is not null && new[] { Gear.StrengthenChance, Gear.WearOnDeath }.All(p => p is >= 0 and <= 100), "strengthenChance and wearOnDeath under gear must be between 0 and 100");
+        Need(Guild is { Experience: >= 0 and <= 100, Tokens: >= 0 and <= 100, DailyExperience: >= 0 and <= 10_000_000 }, "guild has a value out of range: experience and tokens 0 to 100, dailyExperience up to 10000000");
         Need(Port is >= 1024 and <= 65535, "port must be between 1024 and 65535");
         Need(LoginAt is >= 1024 and <= 65535 && LoginAt != Port, "loginPort must be between 1024 and 65535 and differ from port");
         Need(Address == "" || (Lan || Internet) && IPAddress.TryParse(Address, out var a) && a.ToString() == Address && Program.IsPrivate(a), "address must be an address of the home network and needs lan: true");

@@ -8,7 +8,7 @@ namespace CloudriseReborn;
 /// `playing` finds the connection that plays a character, also while a map is loading. `keep` saves the bag of a player, false if somebody else plays the character by now.
 /// `moved` is called when a player has got another guild (0 and no name for none).
 /// </summary>
-sealed class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connection, bool> keep, Action<long, long, string> moved)
+sealed partial class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connection, bool> keep, Action<long, long, string> moved)
 {
     public const int Open = 675, Enter = 683, MemberList = 161, Joined = 350, Gone = 118, Kicked = 332, Changed = 552, Applied = 390, Applicants = 510, Answered = 463, Welcome = 180, Declined = 648,
         InviteDeclined = 26, YouAreOut = 568, Clear = 193, Dissolved = 511, Field = 649, RightsOf = 436, List = 302, FoundList = 175, NewLeader = 481, HandedOver = 782, Error = 270, Box = 656, BoxGone = 569;
@@ -44,6 +44,7 @@ sealed class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connec
         public volatile Badge Badge = Badge.None;
         // The rest belongs to the lock of Guilds
         public bool IsOpen, Announced, Told, Shown; // Told: the client heard of every change. Shown: it still has a guild, maybe an old one
+        public long AtBank; // the guild whose bank its window shows, 0 for none
         public Badge Entered = Badge.None; // what its own figure was built with
     }
 
@@ -78,6 +79,7 @@ sealed class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connec
             if (c.Guild.IsOpen) return;
             c.Guild.IsOpen = true;
             c.Guild.Told = false;
+            c.Guild.AtBank = 0;
         }
     }
 
@@ -98,6 +100,8 @@ sealed class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connec
                 TellAll(g, pid, Changed, g.Id, news);
             }
             c.Guild.Announced = true;
+            c.Guild.AtBank = 0; // the window is gone with the old map
+            if (g is not null && g.Members.First(m => m.Pid == pid).Seen != Today) Count(g, pid, DailyLogin);
         }
     }
 
@@ -108,6 +112,7 @@ sealed class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connec
         {
             if (!c.Guild.Announced || GuildOf(PidOf(c)) is not { } g) return;
             TellAll(g, 0, Changed, g.Id, new LuaTable().Set("pid", PidOf(c)).Set("lv", LevelOf(c)));
+            if (IsNew(g, PidOf(c))) Count(g, PidOf(c), NewMemberLevel);
         }
     }
 
@@ -144,7 +149,7 @@ sealed class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connec
     }
 
     /// <summary>Takes away the invitations that are over.</summary>
-    public void Tick() { lock (_lock) _invitations.RemoveAll(i => i.Until <= Environment.TickCount64); }
+    public void Tick() { lock (_lock) { _invitations.RemoveAll(i => i.Until <= Environment.TickCount64); Calendar(); } }
 
     /// <summary>Those who hear a line in the guild chat, or the reason why nobody does.</summary>
     public (List<Connection> To, long Error) Mates(long pid)
@@ -176,7 +181,7 @@ sealed class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connec
             if (bag.Money < Price) { Say(c, TooLittleMoney); return; }
             var asked = store.GuildsAskedBy(pid);
             _last = Math.Max(_last, store.LastGuild()) + 1;
-            var g = new Guild(_last, name, hobby, "", "", DateTime.UtcNow, FirstRanks, [new(pid, 1, "", DateTime.UtcNow)], []);
+            var g = new Guild(_last, name, hobby, "", "", DateTime.UtcNow, FirstRanks, [new(pid, 1, "", DateTime.UtcNow) { Seen = Today }], []) { BankRights = FirstBankRights };
             using (store.Together())
             {
                 bag.Pay(-Price);
@@ -197,6 +202,7 @@ sealed class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connec
             if (GuildOf(PidOf(c)) is not { } g) return "You are not in a guild.";
             if (LeaderOf(g) != PidOf(c)) return "Only the leader can disband the guild.";
             if (!Same(name.Normalize(), g.Name)) return $"To disband your guild for good, type: !guild disband {g.Name}";
+            if (store.GuildBank(g.Id).Count > 0) return "There are still items in the guild bank. Take them out first.";
             store.DeleteGuild(g.Id);
             foreach (var i in _invitations.Where(i => i.Guild == g.Id && !i.Closed)) Tell(playing(i.To), BoxGone, i.Box);
             _invitations.RemoveAll(i => i.Guild == g.Id);
@@ -223,7 +229,7 @@ sealed class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connec
             if (o.Ignores(pid)) { Say(c, Friends.IgnoredByTarget); return; }
             if (store.GuildOf(target) != 0) { Say(c, TheyAreInGuild); return; }
             if (LevelOf(o) < MemberLevel) { Say(c, TheirLevel); return; }
-            if (g.Members.Count >= Capacity) { Say(c, Full); return; }
+            if (g.Members.Count >= PlacesOf(g)) { Say(c, Full); return; }
             // A refused one stays until its time is over: nobody can ask again and again.
             if (_invitations.Exists(i => i.To == target && i.Guild == g.Id)) { Say(c, AlreadyInvited); return; }
             if (_invitations.Count(i => i.To == target && !i.Closed) >= MostBoxes) { Say(c, TooManyInvitations); return; }
@@ -256,7 +262,7 @@ sealed class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connec
             if (Load(i.Guild) is not { } g || !May(g, i.From, Invite)) { Say(c, InvitationOver); return; }
             if (store.GuildOf(pid) != 0) { Say(c, IamInGuild); return; }
             if (LevelOf(c) < MemberLevel) { Say(c, MyLevel); return; }
-            if (g.Members.Count >= Capacity) { Say(c, Full); return; }
+            if (g.Members.Count >= PlacesOf(g)) { Say(c, Full); return; }
             Join(g, pid);
         }
     }
@@ -281,7 +287,7 @@ sealed class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connec
             if (Load(guild) is not { } g) { Say(c, Unknown); return; }
             if (LevelOf(c) < MemberLevel) { Say(c, MyLevel); return; }
             if (g.Askers.Any(a => a.Pid == pid)) { Say(c, AlreadyApplied); return; }
-            if (g.Members.Count >= Capacity) { Say(c, Full); return; }
+            if (g.Members.Count >= PlacesOf(g)) { Say(c, Full); return; }
             if (g.Askers.Count >= MostApplicants) { Say(c, ManyApplicants); return; }
             if (store.GuildsAskedBy(pid).Count >= MostApplications) { Say(c, ManyApplications); return; }
             store.SaveGuild(g with { Askers = [.. g.Askers, new(pid, DateTime.UtcNow)] });
@@ -298,7 +304,7 @@ sealed class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connec
             if (!g.Askers.Any(a => a.Pid == who)) { Tell(c, Answered, g.Id, who); Say(c, NotApplied); return; }
             if (yes && store.GuildOf(who) == 0 && store.People([who]).ContainsKey(who))
             {
-                if (g.Members.Count >= Capacity) { Say(c, Full); return; }
+                if (g.Members.Count >= PlacesOf(g)) { Say(c, Full); return; }
                 Join(g, who);
                 return;
             }
@@ -478,8 +484,8 @@ sealed class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connec
         Tell(c, FoundList, Entries(found), 0L, name, true);
     }
 
-    static LuaTable Entries(IEnumerable<GuildEntry> some) => new([.. some.Select(e => (object?)new LuaTable().Set("id", e.Id).Set("name", e.Name).Set("lv", 1L).Set("camp", 0L).Set("recruit", e.Recruitment)
-        .Set("leader_name", e.Leader).Set("member_sum", e.Members).Set("member_capacity", (long)Capacity).Set("hobby", e.Hobby))]);
+    static LuaTable Entries(IEnumerable<GuildEntry> some) => new([.. some.Select(e => (object?)new LuaTable().Set("id", e.Id).Set("name", e.Name).Set("lv", e.Level).Set("camp", 0L).Set("recruit", e.Recruitment)
+        .Set("leader_name", e.Leader).Set("member_sum", e.Members).Set("member_capacity", PlacesOf(e.Abilities ?? [])).Set("hobby", e.Hobby))]);
 
     public void TooFast(Connection c) => Say(c, TooOften);
 
@@ -493,7 +499,7 @@ sealed class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connec
         return n switch
         {
             1 => new(n, "Leader", n, true, AllRights),
-            2 => new(n, "Deputy", n, true, Bits(ChangeRanks, Invite, Remove, Speak, WriteNotice, WriteRecruitment, WriteMemos)),
+            2 => new(n, "Deputy", n, true, Bits(ChangeRanks, Invite, Remove, Speak, WriteNotice, WriteRecruitment, WriteMemos, UseAbilities)),
             3 => new(n, "Officer", n, true, Bits(Invite, Speak, WriteMemos)),
             4 => new(n, "Member", n, true, Bits(Speak)),
             5 => new(n, "Recruit", n, true, Bits(Speak)),
@@ -517,7 +523,7 @@ sealed class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connec
         long leader = g.Members.OrderBy(m => ranks[m.Rank - 1].Position).ThenBy(m => m.Joined).ThenBy(m => m.Pid).First().Pid;
         int lowest = Lowest(g).Number;
         if (g.Members.Any(m => (m.Rank == 1) != (m.Pid == leader))) g = g with { Members = [.. g.Members.Select(m => m.Pid == leader ? m with { Rank = 1 } : m.Rank == 1 ? m with { Rank = lowest } : m)] };
-        return g;
+        return Fresh(g);
     }
 
     static Guild.Rank Lowest(Guild g) => g.Ranks.Where(r => r.Usable && r.Number != 1).OrderByDescending(r => r.Position).FirstOrDefault() ?? g.Ranks[^1];
@@ -525,7 +531,7 @@ sealed class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connec
     static Guild.Rank RankOf(Guild g, long pid) => g.Ranks[g.Members.First(m => m.Pid == pid).Rank - 1];
     static bool Has(Guild.Rank r, int right) => (r.Rights >> right & 1) != 0;
     static bool May(Guild g, long pid, int right) => g.Members.Any(m => m.Pid == pid) && Has(RankOf(g, pid), right);
-    static Guild Without(Guild g, long pid) => g with { Members = [.. g.Members.Where(m => m.Pid != pid)] };
+    static Guild Without(Guild g, long pid) => g with { Members = [.. g.Members.Where(m => m.Pid != pid)], Votes = [.. g.Votes.Where(v => v.Pid != pid)] };
 
     /// <summary>The own guild if the player has this right there. Otherwise it hears why not.</summary>
     Guild? Mine(Connection c, int right)
@@ -626,6 +632,7 @@ sealed class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connec
 
     void Depart(Connection c)
     {
+        c.Guild.AtBank = 0;
         if (c.InWorld) c.Guild.Shown = false; // it was told to forget the guild
         SetBadge(c, Badge.None);
     }
@@ -644,12 +651,15 @@ sealed class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connec
         var rights = new LuaTable();
         foreach (var r in g.Ranks) rights.Set(r.Number, r.Rights);
         // The client changes a field later only if it was there from the start.
-        var info = new LuaTable().Set("name", g.Name).Set("lv", 1L).Set("exp", 0L).Set("daily_exp", 0L).Set("camp", 0L).Set("hobby", g.Hobby).Set("vitality", 0L).Set("achieve_point", 0L)
+        var info = new LuaTable().Set("name", g.Name).Set("lv", (long)g.Level).Set("exp", g.Exp).Set("daily_exp", LeftToday(g)).Set("camp", 0L).Set("hobby", g.Hobby).Set("vitality", g.Tokens).Set("achieve_point", 0L)
             .Set("leader_id", leader).Set("leader_name", people.GetValueOrDefault(leader)?.Name ?? "").Set("recruit", g.Recruitment).Set("notice", g.Notice).Set("end_time", 0L)
-            .Set("member_capacity", (long)Capacity).Set("bank_page", 0L).Set("title_info", RankTable(g)).Set("force_rename", false).Set("rename_count", 0L).Set("rename_time", 0L).Set("resource", 0L)
-            .Set("pvp_point", 0L).Set("last_pvp_point", 0L).Set("quest_progress_type", 0L).Set("quest_progress_ready", false)
+            .Set("member_capacity", PlacesOf(g)).Set("bank_page", PagesOf(g)).Set("title_info", RankTable(g)).Set("force_rename", false).Set("rename_count", 0L).Set("rename_time", 0L).Set("resource", 0L)
+            .Set("pvp_point", 0L).Set("last_pvp_point", 0L).Set("quest_progress_type", (long)g.Kind).Set("quest_progress_ready", (long)g.NextKind)
             .Set("handover_info", new LuaTable().Set("pid", 0L).Set("end_time", 0L)).Set("accuse_info", new LuaTable());
-        Tell(c, Enter, info, new LuaTable().Set("id", pid).Set("title", (long)g.Members.First(m => m.Pid == pid).Rank), rights, new LuaTable(), new LuaTable());
+        Tell(c, Enter, info, new LuaTable().Set("id", pid).Set("title", (long)g.Members.First(m => m.Pid == pid).Rank), rights, AllBankBits(g), new LuaTable());
+        SendAbilities(c, g);
+        SendVotes(c, g);
+        SendTasks(c, g);
         var members = new LuaTable();
         foreach (var m in g.Members)
             if (people.TryGetValue(m.Pid, out var p)) members.Set(m.Pid, About(m, p, playing(m.Pid) is { Guild.IsOpen: true } o ? o : null));
@@ -666,7 +676,7 @@ sealed class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connec
 
     /// <summary>What the client keeps about a member. Times in milliseconds.</summary>
     static LuaTable About(Guild.Member m, Person p, Connection? o) => new LuaTable().Set("pid", p.Pid).Set("name", p.Name).Set("vocation", p.Vocation).Set("lv", o is null ? p.Level : LevelOf(o))
-        .Set("lv_pve", 0L).Set("lv_pvp", 0L).Set("camp", 0L).Set("title", (long)m.Rank).Set("repute_lv", 0L).Set("round_vitality", 0L).Set("online", o is not null).Set("scene_tid", o is null ? 0L : o.Place.Map)
+        .Set("lv_pve", 0L).Set("lv_pvp", 0L).Set("camp", 0L).Set("title", (long)m.Rank).Set("repute_lv", 0L).Set("round_vitality", Points(m.Points)).Set("online", o is not null).Set("scene_tid", o is null ? 0L : o.Place.Map)
         .Set("memo", m.Memo).Set("offline_time", o is null ? new DateTimeOffset(p.Seen).ToUnixTimeMilliseconds() : 0L).Set("time", new DateTimeOffset(m.Joined).ToUnixTimeMilliseconds())
         .Set("pvp_point", 0L).Set("last_pvp_point", 0L).Set("pvp_equip_max", 0L).Set("pvp_level_name", "").Set("recharge_gold", 0L).Set("recharge_vip_time", 0L).Set("status", 0L);
 

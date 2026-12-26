@@ -65,6 +65,9 @@ interface IStorage : IDisposable
     /// <summary>Adds the guild or replaces the one with this number, with all of its members, ranks and applications.</summary>
     void SaveGuild(Guild guild);
     void DeleteGuild(long id);
+    /// <summary>What lies in the bank of a guild, by page and slot. It is apart from the guild because it can be a lot.</summary>
+    Dictionary<(int Page, int Slot), Bag.Parcel> GuildBank(long id);
+    void SaveGuildBank(long id, Dictionary<(int Page, int Slot), Bag.Parcel> items);
 
     // ---- the auction house, see <see cref="AuctionHouse"/>. Read anew each time, also what is not written yet.
 
@@ -103,13 +106,39 @@ sealed record Letter(long Id, long To, long From, string Sender, bool System, st
 sealed record Guild(long Id, string Name, long Hobby, string Recruitment, string Notice, DateTime Founded,
     IReadOnlyList<Guild.Rank> Ranks, IReadOnlyList<Guild.Member> Members, IReadOnlyList<Guild.Asker> Askers)
 {
+    public int Level { get; init; } = 1;
+    /// <summary>Experience towards the next level, and tokens to buy abilities with.</summary>
+    public long Exp { get; init; }
+    public long Tokens { get; init; }
+    /// <summary>How much experience came on this day, as year-month-day. There is a limit for each.</summary>
+    public long DayExp { get; init; }
+    public string Day { get; init; } = "";
+    public IReadOnlyList<Ability> Abilities { get; init; } = [];
+    public IReadOnlyList<Vote> Votes { get; init; } = [];
+    public IReadOnlyList<BankRight> BankRights { get; init; } = [];
+    /// <summary>The day the week of these tasks began. Kind: 1 PvE, 2 PvP; the next one is for the week after, 0 for no change.</summary>
+    public string Week { get; init; } = "";
+    public int Kind { get; init; } = 1;
+    public int NextKind { get; init; }
+    public long Activity { get; init; }
+    public IReadOnlyDictionary<int, long> Tasks { get; init; } = new Dictionary<int, long>();
+
     /// <summary>Number 1 belongs to the leader. Position is the order, 1 is the highest. Rights has the bit 1 &lt;&lt; n for each right n of the client.</summary>
     public sealed record Rank(int Number, string Name, int Position, bool Usable, long Rights);
-    public sealed record Member(long Pid, int Rank, string Memo, DateTime Joined);
+    public sealed record Member(long Pid, int Rank, string Memo, DateTime Joined)
+    {
+        /// <summary>What the member did for the tasks of this week, and the last day it was in the game.</summary>
+        public long Points { get; init; }
+        public string Seen { get; init; } = "";
+    }
+    /// <summary>An ability the guild has bought. Without an end it stays for good.</summary>
+    public sealed record Ability(int Id, DateTime Bought, DateTime? Ends);
+    public sealed record Vote(long Pid, int Ability);
+    public sealed record BankRight(int Rank, int Page, bool Store, bool Take);
     public sealed record Asker(long Pid, DateTime At);
 }
 
-sealed record GuildEntry(long Id, string Name, long Hobby, string Recruitment, string Leader, long Members);
+sealed record GuildEntry(long Id, string Name, long Hobby, string Recruitment, string Leader, long Members, long Level = 1, IReadOnlyList<int>? Abilities = null);
 
 /// <summary>What others may know about a character that is not in the game. Level as the client counts it.</summary>
 sealed record Person(long Pid, string Name, long Vocation, long Level, long Portrait, DateTime Seen);

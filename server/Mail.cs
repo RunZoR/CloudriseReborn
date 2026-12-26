@@ -3,9 +3,9 @@ namespace CloudriseReborn;
 /// <summary>
 /// Letters with items and money. The messages are read from the client's modules/mail and addons/Mail.
 /// Every change of a letter is saved together with the bag it belongs to: after a crash both have happened or neither.
-/// Nothing is kept in memory but who has sent how much today. `keep` saves the bag of a player, false if somebody else plays the character by now.
+/// `free` says whether one player writes to another without postage. Nothing is kept in memory but who has sent how much today. `keep` saves the bag of a player, false if somebody else plays the character by now.
 /// </summary>
-sealed class Mail(IStorage store, Func<long, Connection?> playing, Func<Connection, bool> keep)
+sealed class Mail(IStorage store, Func<long, Connection?> playing, Func<Connection, bool> keep, Func<long, long, bool> free)
 {
     public const int Open = 432, List = 129, New = 220, Detail = 205, Sent = 15, Paid = 23, MoneyTaken = 323, ItemTaken = 740, SentBack = 47, Deleted = 563, Error = 270;
     /// <summary>From the client's settings: postage of a letter, or of each item in it, and how many letters an account may send within a day.</summary>
@@ -23,7 +23,8 @@ sealed class Mail(IStorage store, Func<long, Connection?> playing, Func<Connecti
     const long LongTitle = -8612847066955569857, Failed = -8279072550333054035, IgnoredByMe = -8073520312982645207, IgnoredByTarget = 7592236499101229982, MuchPrice = -5281126955005840878,
         LongName = -3766163868176165298, NoRecipient = -2544701165572924110, EmptySlot = -1000989512402999306, NotEmpty = 3660722462817673266,
         MoneyAndPrice = 3926430517285599909, Gone = 4763304420719011787, LongContent = 6286311583786558322, NoReturn = 6733415163406306200, MuchMoney = 8195661421697139645, ToMyself = 8699587472659921218,
-        CannotPay = 5529314128347073686, BagFull = -1942975372930547621;
+        CannotPay = 5529314128347073686;
+    public const long BagFull = -1942975372930547621;
 
     public sealed record Draft(string To, string Title, string Content, long Money, long Price, Bag.Offer[] Items);
 
@@ -57,7 +58,7 @@ sealed class Mail(IStorage store, Func<long, Connection?> playing, Func<Connecti
             var now = DateTime.UtcNow;
             using (store.Together())
             {
-                if (c.Items!.Send(d.Items, d.Money + Postage(d.Items.Length)) is not { } items) { Say(c, Failed); return; }
+                if (c.Items!.Send(d.Items, d.Money + Postage(d.Items.Length, free(PidOf(c), to!.Pid))) is not { } items) { Say(c, Failed); return; }
                 if (!keep(c)) return;
                 Add(new(Next(), to!.Pid, PidOf(c), NameOf(c), false, d.Title, d.Content, d.Money, d.Price, false, false, now, now + Kept, Numbered(items)));
             }
@@ -66,7 +67,7 @@ sealed class Mail(IStorage store, Func<long, Connection?> playing, Func<Connecti
         }
     }
 
-    public static long Postage(int items) => Fee * Math.Max(1, items);
+    public static long Postage(int items, bool free = false) => free ? 0 : Fee * Math.Max(1, items);
 
     long Reason(Connection c, Draft d, out Person? to)
     {
@@ -79,8 +80,9 @@ sealed class Mail(IStorage store, Func<long, Connection?> playing, Func<Connecti
         if (d.Price is < 0 or > MostMoney) return MuchPrice;
         if (d.Money > 0 && d.Price > 0) return MoneyAndPrice;
         if (string.IsNullOrWhiteSpace(d.Title) || d.Items.Length > Slots || d.Price > 0 && d.Items.Length == 0 || string.IsNullOrWhiteSpace(d.Content) && d.Items.Length == 0 && d.Money == 0) return Failed;
-        if (c.Items is not { } bag || bag.Money < d.Money + Postage(d.Items.Length)) return TooLittleMoney;
-        if (Find(d.To) is not { } found) return NoRecipient;
+        var there = Find(d.To);
+        if (c.Items is not { } bag || bag.Money < d.Money + Postage(d.Items.Length, there is not null && free(pid, there.Pid))) return TooLittleMoney;
+        if (there is not { } found) return NoRecipient;
         if (found.Pid == pid) return ToMyself;
         var contacts = store.Contacts(pid);
         if (contacts.Exists(k => k.Pid == pid && k.Other == found.Pid && k.Relation == Contact.Ignored)) return IgnoredByMe;

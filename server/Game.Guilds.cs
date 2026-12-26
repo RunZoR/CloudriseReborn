@@ -5,7 +5,7 @@ sealed partial class Game
 {
     async Task<bool> GuildMessage(Connection c, int msg, object?[] a, CancellationToken stop)
     {
-        if (msg is not (554 or 37 or 450 or 534 or 56 or 433 or 470 or 20 or 539 or 55 or 340 or 119 or 36 or 60 or 133 or 288 or 75 or 155)) return false;
+        if (msg is not (554 or 37 or 450 or 534 or 56 or 433 or 470 or 20 or 539 or 55 or 340 or 119 or 36 or 60 or 133 or 288 or 75 or 155 or 351 or 383 or 107 or 33 or 12 or 148 or 398 or 176)) return false;
         if (!c.InWorld || c.Items is null) return true;
         // An answer to an invitation (433) is not counted, it must never get lost. There are only as many as there are open invitations.
         if (msg != 433 && !Allowed(c, c.Watch.Guild.Take(), "too many requests about guilds")) { _guilds.TooFast(c); return true; }
@@ -34,9 +34,38 @@ sealed partial class Game
             case 133 when At(a, 0) is { } hobby: _guilds.SetHobby(c, hobby); break;
             case 288 when At(a, 0) is { } page: _guilds.ShowList(c, page, At(a, 1) ?? 7); break;
             case 75 when text != "": _guilds.Search(c, text); break;
+            case 351 when At(a, 0) is { } ability: if (_guilds.BuyAbility(c, ability) is { } why) await Tell(c, why, stop); break;
+            case 383 when At(a, 0) is { } ability && a.ElementAtOrDefault(1) is bool yes: _guilds.Vote(c, ability, yes); break;
+            case 107 when At(a, 0) is { } kind: _guilds.SetNextKind(c, kind); break;
+            case 33 when At(a, 0) is { } rank && a.ElementAtOrDefault(1) is LuaTable pages: _guilds.SetBankRights(c, rank, pages); break;
+            case 12: _guilds.CloseBank(c); break;
+            case 148 or 398 or 176 when !Allowed(c, Shops.AtGuildBank(c.Place), "using the guild bank from afar"):
+                _guilds.TooFarFromBank(c);
+                if (msg == 398 && At(a, 0) is Bag.Pack && At(a, 1) is > 0 and < 1000 and var held) { c.Items.Refuse(Bag.Pack, (int)held); await ItemNews(c, stop); }
+                break;
+            // Each time the client also says what it believes to be there. No amount means all of it.
+            case 148 when At(a, 0) is { } page && At(a, 1) is { } slot && At(a, 2) is { } uid && At(a, 3) is { } seen && At(a, 4) is { } toPage && At(a, 5) is { } toSlot:
+                _guilds.MoveInBank(c, page, slot, uid, seen, toPage, toSlot, At(a, 8) ?? 0);
+                break;
+            case 398 when At(a, 0) is >= 1 and < 100 and var place && At(a, 1) is >= 1 and < 1000 and var from && At(a, 2) is { } page && At(a, 3) is { } slot:
+                _guilds.Store(c, (int)place, (int)from, page, slot, At(a, 6) ?? 0);
+                await ItemNews(c, stop);
+                break;
+            case 176 when At(a, 0) is { } page && At(a, 1) is { } slot && At(a, 2) is { } uid && At(a, 3) is { } seen:
+                _guilds.Retrieve(c, page, slot, uid, seen, At(a, 4) == Bag.Pack ? At(a, 5) ?? 0 : 0, At(a, 6) ?? 0);
+                await ItemNews(c, stop);
+                break;
             case 155 when At(a, 0) is { } leader: _guilds.HandOver(c, leader); break;
             default: c.Log($"Guild message {msg} makes no sense"); break;
         }
+        return true;
+    }
+
+    /// <summary>The player clicks the chest of the guild bank. False if the NPC is none.</summary>
+    bool GuildChest(Connection c, long uid)
+    {
+        if (!Shops.IsGuildBank(c.Place, uid)) return false;
+        _guilds.OpenBank(c, uid);
         return true;
     }
 
@@ -46,6 +75,12 @@ sealed partial class Game
         var w = line[1..].Split(' ', 3, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (w.Length == 0 || !w[0].Equals("guild", StringComparison.OrdinalIgnoreCase)) return false;
         if (!c.InWorld || c.Selected is null || line.Length > 500 || !Allowed(c, c.Watch.Lines.Take(), "too many chat lines")) return true;
+        if (w.Length > 1 && w[1].ToLowerInvariant() is "exp" or "tokens" && MayCommand(c))
+        {
+            if (!long.TryParse(w.ElementAtOrDefault(2), out long n) || n is < 1 or > 2_000_000) await Tell(c, $"Use: !guild {w[1]} NUMBER", stop);
+            else if (!_guilds.Give(c, w[1].Equals("exp", StringComparison.OrdinalIgnoreCase) ? n : 0, w[1].Equals("tokens", StringComparison.OrdinalIgnoreCase) ? n : 0)) await Tell(c, "You are not in a guild.", stop);
+            return true;
+        }
         string? answer = w.Length > 1 && w[1].Equals("disband", StringComparison.OrdinalIgnoreCase) ? _guilds.Dissolve(c, w.ElementAtOrDefault(2) ?? "") : "Use: !guild disband NAME, only for the leader. It cannot be undone.";
         if (answer is not null) await Tell(c, answer, stop);
         return true;
