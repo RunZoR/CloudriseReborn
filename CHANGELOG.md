@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Cutscene at the cliff.** In the first quest, the scene with Haocang now starts when you reach the edge, and you can skip it.
+  Messages 289 and 303. Tested with the self-test only.
 - Improved: **The cliff in the first quest.** Walk up to the edge and you are taken to Haocang on the platform above.
   The video that belongs there does not play yet. Tested with the self-test only.
 - New: **Shop management in the browser.** Server owners can browse all items with pictures and decide what the shop sells, at which price and in which month.

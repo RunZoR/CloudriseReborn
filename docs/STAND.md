@@ -44,10 +44,9 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
-- Erste Quest, die Wand: Mit Quest 2933 an der Klippe (etwa 15093, -64379, 69163) setzt der Server die Figur auf die Plattform zu 昊苍 (`Travel.Lifts`, von Hand
-  gesetzt). Laut Client spielt dort die Sequenz `cg_g10_01` (Ziel "看昊苍飞出来"), sie fehlt noch: Die Nachricht, mit der der Server eine Sequenz startet, ist nicht
-  bekannt, vermutlich steht sie nur in der `gujianol.exe`. Ob der Fußweg bis zur Klippe führt, ist nur am Wegenetz geschätzt. Ein Objekt zum Benutzen an der
-  Wand wurde in den Client-Daten nicht gefunden.
+- Erste Quest, die Wand: Mit Quest 2933 an der Klippe (etwa 15093, -64379, 69163) startet der Server die Sequenz `cg_g10_01` (Nachricht 289) und setzt die Figur
+  nach ihrem Ende (303) oder spätestens nach 90 Sekunden auf die Plattform zu 昊苍 (`Travel.Lifts`, von Hand gesetzt). Offen am Client: läuft die Sequenz, kommt 303.
+  Ob der Fußweg bis zur Klippe führt, ist nur am Wegenetz geschätzt. Ein Objekt zum Benutzen an der Wand wurde in den Client-Daten nicht gefunden.
 - Frisuren in der Welt: Manche Figuren (bei uns King und Kingo) hatten in der Welt eine schwarze Glatze, in der Vorschau nicht. Der Server ließ Aussehensdaten mit `|` (mehrteilige Frisur) nicht durch. Die gespeicherten Daten waren immer heil. Offen am Client.
 - Sprint, Sitzen, Doppelsprung ohne Dash: Die Bewegungsfähigkeiten aller Klassen stehen jetzt in den gelernten (490), dazu sind die Schalter 979 bis 981 an. Laut `control/logic_move` prüft der Sprint den Eintrag 1000001 nachweislich. Für den Doppelsprung ist es nur ein Versuch: Nach den Skripten verlangt der Client dort keinen Eintrag. Die Taste fürs Sitzen (`skill.rest`) haben wir nicht gefunden.
 - Langsames Fallen (Fähigkeit 1000060, 飞流): Schalter 982 ist an. Laut `logic_move` kommt es mit Shift in der Luft, solange der Sprint-Zustand (Buff 1090002, nach einem Ausweichen) läuft. Das Gleiten über die Leertaste (`CastGlideSkill`) ist in diesem Client abgeschaltet: Die Funktion kehrt sofort zurück.

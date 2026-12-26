@@ -81,6 +81,12 @@ static partial class SelfTest
         var lift = Travel.Lifts[0];
         await Task.Delay(600);
         await c.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", lift.From.X).Set("y", lift.From.Y).Set("z", lift.From.Z)));
+        while (true)
+        {
+            var f = await c.Next();
+            if (c.LastType == 0 && Pickle.Unpack(f) is var m && m[0] is (long)World.CutsceneStart) { Expect(((string)m[1]!).StartsWith(lift.Cutscene), "Sequenz an der Klippe"); break; }
+        }
+        await c.Send(0xFF, Pickle.Pack(World.CutsceneEnded, true));
         await Until(0, World.LoadSceneMessage);
         await c.Send(3, new byte[21]);
         await Until(0, 546);

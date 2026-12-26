@@ -51,6 +51,14 @@ Ist die gepackte Länge gleich der Rohlänge, liegt das Paket ungepackt vor. So 
 | Server | 10 | Eigenschaften ändern: i64 id, dann ein Eigenschaftsblock. Bestätigt |
 | Server | 13 bis 19 | Bewegungen anderer Akteure, siehe unten: 13 Richtung, 14 zu einer Position, 15 Kampf, 16 Sprung, 17 Halt, 18 Drehen |
 
+## Zwischensequenzen
+
+Gelesen in `modules/cutscene/cutscene_priv`, am Client noch nicht geprüft.
+
+- Server 289: Name aus der Tabelle `cutscene`, Länge in Millisekunden (0: die eigene), sofort starten, überspringbar. Geschlecht steckt im Namen (`_male`, `_female`).
+- Server 153: abbrechen (ein Wahrheitswert).
+- Client 303: die Sequenz ist zu Ende, `false` wenn abgebrochen.
+
 ## Pickle
 
 Erstes Byte: Anzahl der Werte. Ist das oberste Bit gesetzt, folgen drei Bytes mit der Zahl geteilter Tabellen.
