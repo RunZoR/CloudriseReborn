@@ -148,7 +148,8 @@ In the game, administrators type `!help`. It includes `!kick`, `!ban` and `!unba
 
 ## The shop
 
-On Windows double-click `shop.cmd` on the server PC. On Linux run
+The shop management starts along with the server. In a server window its link is shown there; a service writes no link, because its output goes into a log.
+To see the link, run this with the same data folder (it only prints the address of the page that is already running):
 
 ```sh
 ./CloudriseReborn --shop-admin --data data --no-browser
@@ -156,7 +157,7 @@ On Windows double-click `shop.cmd` on the server PC. On Linux run
 
 and, from your own PC, tunnel to it over SSH: `ssh -L 8201:127.0.0.1:8201 you@server`, then open the printed address. The port is the game port + 200
 (`--shop-port` changes it). **Do not open this port in the router or firewall.** The page only listens on 127.0.0.1 and has no password of its own, only the key in the address,
-which is new at every start. The running server reads `data/shop.json` again after every change. Without a game folder there are no pictures;
+which stays the same (`data/shop-key.txt`). The running server reads `data/shop.json` again after every change. Without a game folder there are no pictures;
 names are translated if `data/content/shopnames.json` was copied along from a Windows PC that has opened the page once.
 
 ## Backups

@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **Shop management comes with the server.** The server window and the launcher now show its link.
+  It starts and stops with the server and only listens on 127.0.0.1. Off with "shopPage": false in server.json. A service whose output goes into a log prints no link. Tested with the self-test and a local server.
+
 - Improved: **English commit messages.** New changes are easier to follow in the Git history.
 - New: **Stuck recovery.** Use the system menu to recover when your character gets stuck.
   Confirming the option knocks out the character and revives it after five seconds at the map's return point. Verified in the game on map 3006 and with the self-test.

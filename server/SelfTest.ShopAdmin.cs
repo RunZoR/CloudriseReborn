@@ -87,7 +87,22 @@ static partial class SelfTest
             && await Put("/api/settings", "{\"enabled\":false,\"startCoins\":7,\"topOff\":true}"u8.ToArray(), "application/json", admin.Key) == 200
             && rules.Now.Over(Config.Now.Shop) is { Enabled: false, StartCoins: 7 } now && now.QuestCoins == Config.Now.Shop.QuestCoins
             && new Banners(dir).List(live.Now, 1, DateTime.UtcNow, rules.Now).Array.Count == 0, "Shopverwaltung: Einstellungen gelten ohne Neustart");
+        // Along with the server: the port is taken, the server still says where the page is, and takes it over when it is free.
+        int port = admin.Port; // the listener forgets it once it is stopped
+        var window = new StringWriter();
+        var quiet = new StringWriter();
+        using var other = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        var beside = ShopAdmin.Beside(dir, null, admin.Port, TextWriter.Synchronized(window), true, TimeSpan.FromMilliseconds(100), other.Token);
+        var service = ShopAdmin.Beside(dir, null, 0, TextWriter.Synchronized(quiet), false, TimeSpan.FromSeconds(1), other.Token);
+        for (int i = 0; i < 100 && (window.ToString() == "" || quiet.ToString() == ""); i++) await Task.Delay(50, stop);
+        Expect(window.ToString().Contains(admin.Address) && !beside.IsCompleted && quiet.ToString().Contains("is running") && !quiet.ToString().Contains(admin.Key),
+            "Shopverwaltung: neben dem Server steht der Link im Fenster, ohne Fenster ohne Schlüssel");
         running.Cancel();
         await serving;
+        bool taken = false;
+        for (int i = 0; i < 100 && !taken; i++) { await Task.Delay(100, stop); taken = await ShopAdmin.IsRunning(port, admin.Key); }
+        Expect(taken, "Shopverwaltung: der Server übernimmt die Seite, wenn der Port frei wird");
+        other.Cancel();
+        await Task.WhenAll(beside, service);
     }
 }

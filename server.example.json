@@ -30,6 +30,9 @@
     // How many connections at the same time.
     "maxPlayers": 1000,
 
+    // The shop management starts along with the server, on this computer only (port of the game + 200). false: only with shop.cmd.
+    "shopPage": true,
+
     // 1 is normal, 2 twice as much, 0 nothing. At most 100.
     "rates": {
         "experience": 1,

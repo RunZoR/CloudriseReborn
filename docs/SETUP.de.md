@@ -49,7 +49,9 @@ Weitere Schalter: nur den Server starten, einen anderen Port nehmen, den Spielor
 
 ## Der Shop
 
-`shop.cmd` (oder „Manage shop“ im Startfenster) öffnet die Shop-Verwaltung im Browser. Du siehst jedes Outfit, jede Frisur, jede Waffe und jedes Mount mit Name und Bild,
+Die Shop-Verwaltung startet mit dem Server, nur auf diesem PC. Das Serverfenster zeigt ihren Link (`Shop management: http://127.0.0.1:…`), das Startfenster hat
+„Manage shop“ und den Link zum Kopieren. Ohne laufenden Server startet `shop.cmd` sie allein. `"shopPage": false` in `data/server.json` schaltet die Seite neben dem Server ab.
+ Du siehst jedes Outfit, jede Frisur, jede Waffe und jedes Mount mit Name und Bild,
 nimmst es in den Shop, legst Preis und Rabatt fest und wählst, von wann bis wann es verkauft wird, zum Beispiel einen Monat. Der laufende Server übernimmt Änderungen ohne Neustart.
 Spieler sehen sie, wenn das Shopfenster seine Liste neu lädt.
 

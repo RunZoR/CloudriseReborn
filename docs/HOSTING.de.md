@@ -148,15 +148,16 @@ Im Spiel zeigt `!help` die Befehle für Verwalter, darunter `!kick`, `!ban` und 
 
 ## Der Shop
 
-Unter Windows auf dem Server-PC `shop.cmd` doppelklicken. Unter Linux
+Die Shop-Verwaltung startet mit dem Server. In einem Serverfenster steht dort ihr Link; ein Dienst schreibt keinen Link, weil seine Ausgabe in einem Protokoll landet.
+Den Link zeigt dieser Befehl mit demselben Datenordner (er nennt nur die Adresse der Seite, die schon läuft):
 
 ```sh
 ./CloudriseReborn --shop-admin --data data --no-browser
 ```
 
-starten und vom eigenen PC per SSH dorthin tunneln: `ssh -L 8201:127.0.0.1:8201 du@server`, dann die angezeigte Adresse öffnen. Der Port ist der Spielport + 200
+Vom eigenen PC per SSH dorthin tunneln: `ssh -L 8201:127.0.0.1:8201 du@server`, dann die angezeigte Adresse öffnen. Der Port ist der Spielport + 200
 (`--shop-port` ändert ihn). **Diesen Port nicht in Router oder Firewall freigeben.** Die Seite hört nur auf 127.0.0.1 und hat kein eigenes Passwort, nur den Schlüssel in der Adresse,
-der bei jedem Start neu ist. Der laufende Server liest `data/shop.json` nach jeder Änderung neu. Ohne Spielordner gibt es keine Bilder;
+der gleich bleibt (`data/shop-key.txt`). Der laufende Server liest `data/shop.json` nach jeder Änderung neu. Ohne Spielordner gibt es keine Bilder;
 Namen sind übersetzt, wenn `data/content/shopnames.json` von einem Windows-PC mitkopiert wurde, der die Seite einmal geöffnet hat.
 
 ## Sicherung

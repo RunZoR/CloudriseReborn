@@ -24,6 +24,7 @@ sealed record Config
     public bool Passwords { get; init; }
     public bool Registration { get; init; } = true;
     public int MaxPlayers { get; init; } = 1000;
+    public bool ShopPage { get; init; } = true; // the shop management starts along with the server, on 127.0.0.1
     public Rate Rates { get; init; } = new();
     public Mall Shop { get; init; } = new();
 
@@ -46,6 +47,7 @@ sealed record Config
     /// <summary>What the running server uses.</summary>
     public static Config Now { get; set; } = new();
 
+    [JsonIgnore] public int ShopPageAt => Math.Min(Port + 200, 65535);
     [JsonIgnore] public int LoginAt => LoginPort == 0 ? Port + 100 : LoginPort;
     [JsonIgnore] public IPAddress ListenOn => !Lan && !Internet ? IPAddress.Loopback : Address == "" ? IPAddress.Any : IPAddress.Parse(Address);
 

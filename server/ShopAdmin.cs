@@ -78,6 +78,45 @@ sealed partial class ShopAdmin
         return 0;
     }
 
+    /// <summary>
+    /// The page that runs along with the game server. If the port is taken, for example by shop.cmd, the server goes on and takes the page over
+    /// once the port is free. Nothing here may stop the server.
+    /// </summary>
+    /// <param name="show">False if nobody sees the window: the output of a service ends up in a log, which must not have the key.</param>
+    public static async Task Beside(string data, string? client, int port, TextWriter window, bool show, TimeSpan retry, CancellationToken stop)
+    {
+        void Say(string address) => window.WriteLine(show ? $"{Environment.NewLine}  Shop management: {address}{Environment.NewLine}"
+            : "Shop management is running. For its address run --shop-admin --no-browser with the same --data folder.");
+        try
+        {
+            for (bool told = false; !stop.IsCancellationRequested; await Task.Delay(retry, stop))
+            {
+                ShopAdmin admin;
+                try { admin = new(data, client, port); }
+                catch (SocketException)
+                {
+                    if (told) continue;
+                    told = true;
+                    var key = ReadKey(Path.Combine(data, KeyFile));
+                    if (await IsRunning(port, key)) Say($"http://127.0.0.1:{port}/#{key}");
+                    else window.WriteLine($"Shop management: port {port} is in use, the page starts once it is free.");
+                    continue;
+                }
+                try
+                {
+                    Mall.Load(data);
+                    admin._art.Prepare();
+                }
+                catch { admin._listener.Stop(); throw; }
+                Say(admin.Address);
+                await admin.Serve(stop);
+                return;
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception e) { window.WriteLine($"Shop management did not start, the game runs without it: {e.Message}"); }
+    }
+
     static void Announce(string address, bool browser)
     {
         Console.WriteLine($"Shop management: {address}");

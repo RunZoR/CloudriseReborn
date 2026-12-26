@@ -49,7 +49,9 @@ Other switches: start only the server, use another port, name the game folder.
 
 ## The shop
 
-`shop.cmd` (or "Manage shop" in the launcher) opens the shop management in your browser. You see every outfit, hairstyle, weapon and mount with its name and picture,
+The shop management starts along with the server, on this PC only. The server window shows its link (`Shop management: http://127.0.0.1:…`), and the launcher has
+"Manage shop" and the link to copy. Without a running server `shop.cmd` starts it on its own. `"shopPage": false` in `data/server.json` switches the page next to the server off.
+ You see every outfit, hairstyle, weapon and mount with its name and picture,
 put it into the shop, set price and discount and choose from when until when it is sold, for example one month. The running server takes changes over without a restart;
 players see them when the shop window loads its list again.
 

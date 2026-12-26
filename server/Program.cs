@@ -106,7 +106,7 @@ static class Program
         if (args.Contains("--shop-admin"))
         {
             Config.Now = config;
-            int shopPort = int.TryParse(Opt("--shop-port", ""), out int p) && p is >= 1024 and <= 65535 ? p : Math.Min(config.Port + 200, 65535);
+            int shopPort = int.TryParse(Opt("--shop-port", ""), out int p) && p is >= 1024 and <= 65535 ? p : config.ShopPageAt;
             return await ShopAdmin.Run(data, client, shopPort, !args.Contains("--no-browser"));
         }
 
@@ -144,6 +144,9 @@ static class Program
         else login = new LoginServer(accounts, certificate!, game.HasCharacters).Serve(new TcpListener(config.ListenOn, config.LoginAt), stop.Token);
         var play = Serve(new TcpListener(config.ListenOn, config.Port), game, stop.Token, config.Internet ? certificate : null);
         if (!play.IsCompleted && !login.IsFaulted) ServerStatus.Of(config).Publish(session);
+        // Beside the game, and whatever happens to it the game runs on. The address carries the key, so it goes to a window only, never into a log.
+        if (config.ShopPage && !play.IsCompleted)
+            _ = Task.Run(() => ShopAdmin.Beside(data, client, config.ShopPageAt, Console.Out, !Console.IsOutputRedirected, TimeSpan.FromSeconds(15), stop.Token));
         var ended = await Task.WhenAny(login == Task.CompletedTask ? Task.Delay(Timeout.Infinite, stop.Token) : login, play);
         stop.Cancel();
         await ended.ContinueWith(t => { if (t.Exception is { } e) Log("Server stopped: " + e.GetBaseException().Message); }, TaskScheduler.Default);

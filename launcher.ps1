@@ -5,7 +5,7 @@ Add-Type -AssemblyName PresentationFramework, System.Windows.Forms
 $window = [Windows.Markup.XamlReader]::Parse([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'launcher.xaml')))
 $window.MaxHeight = [System.Windows.SystemParameters]::WorkArea.Height * 0.94
 $ui = @{}
-foreach ($name in 'Local','Hosting','Public','Joining','Inputs','Hint','Remote','Invitation','Target','Manual','Details','Outside','Reach','Server','Port','LoginPort','Fingerprint','WithPassword','Account','Credentials','Secret','Create','Confirmation','Repeat','Folder','Browse','OnlyServer','Status','Guests','Invite','GuestsHint','Copy','Launch','Shop') {
+foreach ($name in 'Local','Hosting','Public','Joining','Inputs','Hint','Remote','Invitation','Target','Manual','Details','Outside','Reach','Server','Port','LoginPort','Fingerprint','WithPassword','Account','Credentials','Secret','Create','Confirmation','Repeat','Folder','Browse','OnlyServer','Status','Guests','Invite','GuestsHint','Copy','Launch','Shop','ShopLink','ShopAddress','ShopCopy') {
     $ui[$name] = $window.FindName($name)
     if (-not $ui[$name]) { throw "The window has no field $name" }
 }
@@ -15,7 +15,7 @@ $last = Join-Path $PSScriptRoot 'data\launcher.json'     # der Server, dem man z
 $exe = Join-Path $PSScriptRoot 'server\bin\Release\net10.0\CloudriseReborn.exe'
 $placeholder = '<address>'
 # Active: der Server, der auf diesem PC läuft. Mandatory: Die Einstellungen verlangen auch lokal ein Passwort.
-$state = @{ Active = $null; Mandatory = $false; Settings = $false; Remembered = $null; Joined = $false; OtherName = '' }
+$state = @{ Active = $null; Mandatory = $false; Settings = $false; Remembered = $null; Joined = $false; OtherName = ''; ShopPage = $true }
 
 function Set-LocalServer($Found) {
     $state.Active = $Found
@@ -30,6 +30,7 @@ if (-not $Selbsttest) {
         try {
             $config = (@(Get-Content -LiteralPath $settings -Encoding UTF8) -notmatch '^\s*//') -join "`n" | ConvertFrom-Json
             $state.Settings = [bool]($config.passwords -or $config.lan)
+            if ($null -ne $config.shopPage) { $state.ShopPage = [bool]$config.shopPage }
         } catch { throw "Please check data\server.json. $($_.Exception.Message)" }
     }
 }
@@ -86,6 +87,20 @@ function Set-LauncherStatus([string]$Message, [bool]$Problem = $false) {
     $ui.Status.Text = $Message
 }
 
+# Die Seite läuft neben dem Server. Der Schlüssel steht im Datenordner und bleibt von Start zu Start gleich.
+function Get-ShopAddress {
+    $file = Join-Path $PSScriptRoot 'data\shop-key.txt'
+    if ($Selbsttest -or -not $state.Active -or -not (Test-Path -LiteralPath $file)) { return }
+    $port = [Math]::Min($state.Active.Port + 200, 65535)
+    "http://127.0.0.1:$port/#$([IO.File]::ReadAllText($file).Trim())"
+}
+
+function Update-ShopLink {
+    $address = if ($state.ShopPage -and -not $ui.Joining.IsChecked) { Get-ShopAddress }
+    $ui.ShopAddress.Text = [string]$address
+    $ui.ShopLink.Visibility = if ($address) { 'Visible' } else { 'Collapsed' }
+}
+
 function Update-Launcher {
     $join = $ui.Joining.IsChecked
     $local = $ui.Local.IsChecked
@@ -98,7 +113,8 @@ function Update-Launcher {
         elseif ($ui.Fingerprint.Text) { "Server: $($ui.Server.Text) · fingerprint included" }
         else { "Last used server: $($ui.Server.Text)" }
     $ui.OnlyServer.Visibility = if ($join) { 'Collapsed' } else { 'Visible' }
-    $ui.Shop.Visibility = if ($local) { 'Visible' } else { 'Collapsed' }
+    $ui.Shop.Visibility = if ($join) { 'Collapsed' } else { 'Visible' }
+    Update-ShopLink
     $ui.WithPassword.Visibility = if ($local) { 'Visible' } else { 'Collapsed' }
     $ui.Credentials.Visibility = if ($login) { 'Visible' } else { 'Collapsed' }
     $ui.Confirmation.Visibility = if ($ui.Create.IsChecked) { 'Visible' } else { 'Collapsed' }
@@ -189,9 +205,20 @@ $ui.Invitation.Add_TextChanged({
 })
 $ui.Shop.Add_Click({
     try {
+        $address = Get-ShopAddress
+        if ($address) {
+            # Antwortet die Seite schon, braucht es keinen zweiten Start.
+            $probe = New-Object Net.Sockets.TcpClient
+            try { $probe.Connect('127.0.0.1', ([Uri]$address).Port) } catch { $address = $null } finally { $probe.Close() }
+        }
+        if ($address) { Start-Process $address; Set-LauncherStatus 'The shop management opens in your browser.'; return }
         Start-Process (Join-Path $PSScriptRoot 'shop.cmd')
         Set-LauncherStatus 'The shop management opens in your browser. Leave its window open while you use it.'
     } catch { Set-LauncherStatus $_.Exception.GetBaseException().Message $true }
+})
+$ui.ShopCopy.Add_Click({
+    try { [Windows.Clipboard]::SetText($ui.ShopAddress.Text); Set-LauncherStatus 'Link copied. It only works on this PC.' }
+    catch { Set-LauncherStatus 'Copying failed. Select the text and press Ctrl+C.' $true }
 })
 $ui.Copy.Add_Click({
     try { [Windows.Clipboard]::SetText($ui.Invite.Text); Set-LauncherStatus 'Invitation copied. Send it to your players directly, for example in a private chat.' }
@@ -227,6 +254,7 @@ function Close-LaunchJob {
 $watch = New-Object Windows.Threading.DispatcherTimer
 $watch.Interval = [TimeSpan]::FromSeconds(1)
 $watch.Add_Tick({
+    if (-not $job.Pending) { Update-ShopLink }
     if (-not $state.Active -or $job.Pending -or (Get-Process -Id $state.Active.ProcessId -ErrorAction SilentlyContinue)) { return }
     Set-LocalServer $null
     $ui.Guests.Visibility = 'Collapsed'
