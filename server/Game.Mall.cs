@@ -24,7 +24,7 @@ sealed partial class Game
                 await Order(c, a, stop);
                 break;
             case 429 when c.Mall is { } mine && At(a, 0) is { } slot && At(a, 1) is { } id: // wear
-                if (!mine.Wear((int)Math.Min(slot, 255), (int)Math.Min(id, int.MaxValue))) { c.Log($"Kleidung {id} passt nicht auf Platz {slot} oder gehört dem Charakter nicht"); break; }
+                if (!mine.Wear((int)Math.Min(slot, 255), (int)Math.Min(id, int.MaxValue))) { c.Log($"Clothing {id} does not go into slot {slot} or does not belong to the character"); break; }
                 await c.Send(stop, ExteriorOn, slot, id);
                 Dress(c);
                 break;
@@ -48,7 +48,7 @@ sealed partial class Game
             : _mall.Now.Check(s, mounts, (long)pay, bound == 0 ? 0 : 1, a.ElementAtOrDefault(3), a.ElementAtOrDefault(4), a.ElementAtOrDefault(5), DateTime.UtcNow, out bought);
         if (result != Mall.Fine)
         {
-            c.Log($"Einkauf abgelehnt ({result})");
+            c.Log($"Purchase refused ({result})");
             await c.Send(stop, MallOrderResult, result);
             if (result is Mall.NotSold or Mall.WrongPrice) await SendGoods(c, s, stop); // an offer has begun or ended since the client got the list
             return;
@@ -60,7 +60,7 @@ sealed partial class Game
             foreach (var (good, _) in bought) if (good.Mount != 0) mounts.Unlock(good.Mount);
             if (bought.Any(b => b.Good.Mount != 0)) SaveMounts(c);
         }
-        c.Log($"Einkauf: {string.Join(", ", bought.Select(b => $"{b.Good.Id} für {b.Price}"))}, bleiben {s.Coins} Shop-Münzen");
+        c.Log($"Purchase: {string.Join(", ", bought.Select(b => $"{b.Good.Id} for {b.Price}"))}, {s.Coins} shop coins left");
         foreach (int id in bought.Where(b => b.Good.Mount != 0).Select(b => b.Good.Mount)) await TellMount(c, id, stop);
         foreach (int id in bought.Where(b => b.Good.Mount == 0).Select(b => b.Good.Exterior))
         {
@@ -75,7 +75,7 @@ sealed partial class Game
     async Task SendGoods(Connection c, Mall.State s, CancellationToken stop)
     {
         var goods = Config.Now.Shop.Enabled ? _mall.Now.List(s.Body, DateTime.UtcNow) : new LuaTable();
-        c.Log($"→ {MallGoods} ({goods.Hash.Count} Waren)"); // the whole list would fill the log
+        c.Log($"→ {MallGoods} ({goods.Hash.Count} goods)"); // the whole list would fill the log
         await c.SendFrame(World.ScriptFrame, Pickle.Pack(MallGoods, goods, s.Counts(c.Mounts!), new LuaTable(), 1, null), stop);
     }
 

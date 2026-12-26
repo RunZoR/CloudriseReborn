@@ -85,7 +85,7 @@ Läuft der Server gerade, ist die EXE gesperrt. Zum Testen daneben in einen ande
 9. Ein Neustart des Servers trennt den laufenden Client. Vorher Bescheid sagen.
 
 10. **Dem Client nichts glauben.** Neue Nachrichten prüfen Werte, Entfernung (`CanTalk`) und Besitz auf dem Server. Eine Regel, die auch
-   den echten Client treffen könnte, läuft über `Allowed`: Verwalter dürfen trotzdem, und im Protokoll steht „Regel: …“.
+   den echten Client treffen könnte, läuft über `Allowed`: Verwalter dürfen trotzdem, und im Protokoll steht „Rule: …“.
    Neue Dateien nur mit `SafeFile` schreiben, Daten der Spieler über `IStorage`.
 
 ## Changelog geht nach Discord
@@ -121,7 +121,7 @@ entpackten Client-Daten. Der Server läuft trotzdem, zum Analysieren hilft `docs
 ## Vorgehen, das sich bewährt hat
 
 1. Im Spiel etwas auslösen und in `data/server.log` nachsehen, welche Nachricht kommt
-   („wird noch nicht beantwortet“).
+   („is not answered yet“).
 2. Mit `konstante-suchen.js <Nummer>` das Skript finden, das sie sendet, und das, das die Antwort verarbeitet.
 3. Listing in `analyse/skripte` lesen, passende Tabelle mit `tabelle.js` ansehen.
 4. Antwort einbauen, Selbsttest erweitern, am Client prüfen. Fehler des Clients stehen in

@@ -43,7 +43,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     public async Task Run(CancellationToken stop)
     {
         using var clock = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
-        try { while (await clock.WaitForNextTickAsync(stop)) try { Tick(); } catch (Exception e) { Program.Log("Kampf: " + e); } }
+        try { while (await clock.WaitForNextTickAsync(stop)) try { Tick(); } catch (Exception e) { Program.Log("Combat: " + e); } }
         catch (OperationCanceledException) { }
     }
 
@@ -315,7 +315,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     static async Task Later(int ms, Action what)
     {
         await Task.Delay(ms);
-        try { what(); } catch (Exception e) { Program.Log("Kampf: " + e); }
+        try { what(); } catch (Exception e) { Program.Log("Combat: " + e); }
     }
 
     void Strike(long pid, Place at, World.Cast cast, Combat.SkillHits skill, Combat.Hit hit)

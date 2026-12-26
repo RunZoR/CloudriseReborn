@@ -37,8 +37,8 @@ sealed partial class Game
         {
             if (!_trades.Finish(t)) return;
             using (_store.Together()) foreach (var o in both) await ItemNews(o, stop); // both or none
-            Program.Log($"Handel zwischen {Pid(t.A.Conn.Selected!)} und {Pid(t.B.Conn.Selected!)}: "
-                + $"{t.A.Items.Count} Gegenstände und {t.A.Money} Geld gegen {t.B.Items.Count} und {t.B.Money}");
+            Program.Log($"Trade between {Pid(t.A.Conn.Selected!)} and {Pid(t.B.Conn.Selected!)}: "
+                + $"{t.A.Items.Count} items and {t.A.Money} money for {t.B.Items.Count} and {t.B.Money}");
         }
         finally { foreach (var o in both) o.Gate.Release(); }
     }
@@ -46,7 +46,7 @@ sealed partial class Game
     async Task RunTrades(CancellationToken stop)
     {
         using var clock = new PeriodicTimer(TimeSpan.FromSeconds(1));
-        try { while (await clock.WaitForNextTickAsync(stop)) try { _trades.Tick(); } catch (Exception e) { Program.Log("Handel: " + e); } }
+        try { while (await clock.WaitForNextTickAsync(stop)) try { _trades.Tick(); } catch (Exception e) { Program.Log("Trade: " + e); } }
         catch (OperationCanceledException) { }
     }
 }

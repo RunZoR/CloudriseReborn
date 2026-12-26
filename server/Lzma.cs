@@ -132,7 +132,7 @@ static class Lzma
                     }
                     if (r0 == uint.MaxValue) break;
                 }
-                if (r0 >= at) throw new InvalidDataException("Beschädigte LZMA-Daten");
+                if (r0 >= at) throw new InvalidDataException("Damaged LZMA data");
                 for (length += 2; length > 0 && at < _dst.Length; length--, at++) _dst[at] = _dst[at - (int)r0 - 1];
             }
         }

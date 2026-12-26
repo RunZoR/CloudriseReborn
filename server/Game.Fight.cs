@@ -9,17 +9,17 @@ sealed partial class Game
         {
             case 9 when c.InWorld && p.Length <= World.Cast.Most && World.Cast.From(p) is { } cast: // a skill
                 // Jumps and dashes get no answer, so only this line shows whether the client really used one. Administrators only, others would flood the log.
-                if (c.Admin) c.Log($"← Fähigkeit {cast.Skill}, {p.Length} Bytes: {Convert.ToHexString(p)}");
+                if (c.Admin) c.Log($"← Skill {cast.Skill}, {p.Length} bytes: {Convert.ToHexString(p)}");
                 if (!KnowsSkill(c, cast.Skill)) break;
                 if (Travel.Face(p) is { } look) c.Place = c.Place with { Face = look };
                 long me = Pid(c.Selected!);
                 if (_cooldowns.Use(me, cast.Skill) is { } refusal)
                 {
-                    c.Log($"Fähigkeit {cast.Skill} ist noch nicht bereit");
+                    c.Log($"Skill {cast.Skill} is not ready yet");
                     await c.Send(stop, (int)refusal[0]!, refusal[1..]);
                     break;
                 }
-                if (!Mounts.IsRidersSkill(cast.Skill) && _fight.Dismount(me)) c.Log("Abgestiegen, um eine Fähigkeit zu benutzen");
+                if (!Mounts.IsRidersSkill(cast.Skill) && _fight.Dismount(me)) c.Log("Dismounted to use a skill");
                 var casting = World.Casting(me, c.Place, cast);
                 lock (_world) foreach (var o in Viewers(me)) if (o != c) o.Post(World.MoveCombat, casting);
                 _fight.Cast(me, c.Place, cast);

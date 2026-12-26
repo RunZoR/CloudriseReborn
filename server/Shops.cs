@@ -50,19 +50,19 @@ static class Shops
 
     public static void Buy(Connection c, long? uid, long? shop, long? id, long? count)
     {
-        if (Visited(c, uid, shop) is not { } s || id is not { } n || n < 1 || n > s.Goods.Length || count is not (> 0 and <= 999)) { c.Log("Kauf abgelehnt"); return; }
+        if (Visited(c, uid, shop) is not { } s || id is not { } n || n < 1 || n > s.Goods.Length || count is not (> 0 and <= 999)) { c.Log("Purchase refused"); return; }
         int tid = s.Goods[n - 1];
-        if (!c.Items!.Buy(tid, (int)count, Items.PriceOf(tid) * count.Value)) c.Log($"Kauf von {tid} geht nicht: zu wenig Geld oder Platz");
+        if (!c.Items!.Buy(tid, (int)count, Items.PriceOf(tid) * count.Value)) c.Log($"Buying {tid} is not possible: not enough money or room");
     }
 
     public static void Sell(Connection c, long? uid, long? shop, long? item, long? slot)
     {
-        if (Visited(c, uid, shop) is null || item is null || slot is not (> 0 and < 1000) || !c.Items!.Sell(item.Value, (int)slot)) c.Log("Verkauf abgelehnt");
+        if (Visited(c, uid, shop) is null || item is null || slot is not (> 0 and < 1000) || !c.Items!.Sell(item.Value, (int)slot)) c.Log("Sale refused");
     }
 
     public static void BuyBack(Connection c, long? uid, long? shop, long? number, long? slot)
     {
-        if (Visited(c, uid, shop) is null || number is not (> 0 and < 100) || !c.Items!.BuyBack((int)number, slot is > 0 and < 1000 ? (int)slot : null)) c.Log("Rückkauf abgelehnt");
+        if (Visited(c, uid, shop) is null || number is not (> 0 and < 100) || !c.Items!.BuyBack((int)number, slot is > 0 and < 1000 ? (int)slot : null)) c.Log("Buyback refused");
     }
 
     /// <summary>The client asks for the merchants of a map to draw them there.</summary>

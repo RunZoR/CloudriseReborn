@@ -31,7 +31,7 @@ sealed partial class Game
                         if (actor["prop_base_name"] is string name) CountName(name, -1);
                         deleted = true;
                     }
-                    else c.Log("Charakter wird nicht gelöscht: unbekannt oder gerade im Spiel");
+                    else c.Log("Character is not deleted: unknown or in the game right now");
                 }
                 if (deleted) _teams.Forget((long)a[0]!);
                 await SendActors(c, stop);
@@ -40,14 +40,14 @@ sealed partial class Game
             case 10:
             {
                 var actor = Load(c.Account).Find(x => Equals(x["pid"], a.FirstOrDefault()));
-                if (actor is null) { c.Log("Gewählter Charakter ist nicht gespeichert"); break; }
+                if (actor is null) { c.Log("The chosen character is not saved"); break; }
                 if (c.Selected is not null) LeaveWorld(c); // it did not say that it leaves the character before
                 while (true)
                 {
                     Connection? same;
                     lock (_lock) if ((same = _holders.GetValueOrDefault(Pid(actor))) is null) { _holders[Pid(actor)] = c; break; }
                     OnDisconnect(same); // saves and lets go
-                    same.Kick("der Charakter wurde ein zweites Mal angemeldet");
+                    same.Kick("the character signed in a second time");
                 }
                 lock (_lock)
                 {
@@ -91,20 +91,20 @@ sealed partial class Game
     {
         if (wish?["prop_base_name"] is not string { Length: > 0 and <= 40 } name || name.Any(ch => char.IsControl(ch) || ch is '<' or '>') || string.IsNullOrWhiteSpace(name) || wish["prop_base_vocation"] is not long way || !Combat.IsClass(way))
         {
-            c.Log("Erstellung ohne gültigen Namen oder Klasse abgelehnt");
+            c.Log("Creation without a valid name or class refused");
             return;
         }
         var actor = new LuaTable();
         actor.Set("prop_base_name", name.Trim());
         foreach (var (k, v) in wish.Hash) if (k is string and not ("pid" or "slot" or "prop_base_name") && !IStorage.Parts.Contains(k)) actor.Set(k, v);
         try { Pickle.PackUpTo(MostActorData, actor); }
-        catch (InvalidDataException) { c.Log("Erstellung mit zu vielen Daten abgelehnt"); return; }
+        catch (InvalidDataException) { c.Log("Creation with too much data refused"); return; }
         lock (_lock)
         {
             if (!_names.ContainsKey(NameKey(name)))
             {
                 var list = Load(c.Account);
-                if (list.Count >= MostActors) { c.Log("Erstellung abgelehnt: zu viele Charaktere"); return; }
+                if (list.Count >= MostActors) { c.Log("Creation refused: too many characters"); return; }
                 actor.Set("pid", NextPid()).Set("slot", (long)list.Count + 1);
                 var saved = new LuaTable();
                 saved.Hash.AddRange(actor.Hash);

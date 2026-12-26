@@ -27,7 +27,7 @@ static class Bot
                 await c.Send(0xFF, Pickle.Pack(304, new LuaTable().Set("prop_base_name", name).Set("prop_base_vocation", 1).Set("prop_base_skeleton", 1)));
                 var answer = Pickle.Unpack(await c.Next());
                 if (answer is [628L, LuaTable actor]) { actors = [actor]; break; }
-                if (answer is not [270L, 5391046069930669593L]) throw new InvalidDataException("Testfigur konnte nicht angelegt werden");
+                if (answer is not [270L, 5391046069930669593L]) throw new InvalidDataException("The test character could not be created");
                 name = $"Wanderer{Random.Shared.Next(1_000_000)}";
             }
         }

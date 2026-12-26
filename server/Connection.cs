@@ -51,7 +51,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
 
     readonly CancellationTokenSource _closed = new();
     // CancelAsync: the clean-up must not run inside the caller, which may be going through the list of players
-    public void Kick(string why) { Log("Verbindung wird getrennt: " + why); _ = _closed.CancelAsync(); }
+    public void Kick(string why) { Log("Disconnecting: " + why); _ = _closed.CancelAsync(); }
 
     // A player must not be able to fill the log: that would hide what else happened, and writing it holds up the others.
     readonly Bucket _lines = new(100, 3000);
@@ -61,7 +61,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
         lock (_lines)
         {
             if (game.HasPasswords && !_lines.Take()) { _unsaid++; return; }
-            if (_unsaid > 0) { Program.Log($"[{id}] ({_unsaid} Zeilen ausgelassen)"); _unsaid = 0; }
+            if (_unsaid > 0) { Program.Log($"[{id}] ({_unsaid} lines left out)"); _unsaid = 0; }
         }
         Program.Log($"[{id}] {s}");
     }
@@ -77,7 +77,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
             var hello = Hello.Create();
             _cipher = new Xtea(Hello.FoldKey(hello, 16));
             await _net.WriteAsync(hello, stop);
-            Log("Begrüßung gesendet");
+            Log("Greeting sent");
             writer = Write(stop);
             _ = Hurry(stop);
 
@@ -86,9 +86,9 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
             {
                 await _net.ReadExactlyAsync(head, stop);
                 int len = BinaryPrimitives.ReadUInt16LittleEndian(head) ^ _recvCtr;
-                if (!_chunks.Take() || !_bytes.Take(len + 2)) throw new InvalidDataException("zu viele Daten in kurzer Zeit");
+                if (!_chunks.Take() || !_bytes.Take(len + 2)) throw new InvalidDataException("too much data in a short time");
                 if (len == 0) { await AnswerPing(stop); continue; }
-                if (len > 0x800) throw new InvalidDataException($"Paketlänge {len} zu groß");
+                if (len > 0x800) throw new InvalidDataException($"packet length {len} is too large");
                 var chunk = new byte[len];
                 await _net.ReadExactlyAsync(chunk, stop);
                 _recvCtr = (ushort)((ushort)(_recvCtr + 0x28CA) ^ _recvCtr);
@@ -96,7 +96,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
                 Append(chunk);
                 while (TryTakeFrame(out int type, out var payload))
                 {
-                    if (!_messages.Take()) throw new InvalidDataException("zu viele Nachrichten in kurzer Zeit");
+                    if (!_messages.Take()) throw new InvalidDataException("too many messages in a short time");
                     await HandleFrame(type, payload, stop);
                 }
             }
@@ -107,14 +107,14 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
             _out.Writer.TryComplete();
             await Task.WhenAny(writer, Task.Delay(1000)); // the client shall still learn why
         }
-        catch (EndOfStreamException) { Log("Client hat die Verbindung beendet"); }
+        catch (EndOfStreamException) { Log("The client closed the connection"); }
         catch (OperationCanceledException) { }
-        catch (IOException e) { Log("Verbindung verloren: " + e.Message); }
-        catch (Exception e) when (e is InvalidDataException or IndexOutOfRangeException or ArgumentException) { Log("Protokollfehler, Verbindung getrennt: " + e.Message); }
-        catch (Exception e) { Interlocked.Increment(ref Program.Faults); Log("Fehler im Server, Verbindung getrennt: " + e); } // one player must not take the others down
+        catch (IOException e) { Log("Connection lost: " + e.Message); }
+        catch (Exception e) when (e is InvalidDataException or IndexOutOfRangeException or ArgumentException) { Log("Protocol error, disconnected: " + e.Message); }
+        catch (Exception e) { Interlocked.Increment(ref Program.Faults); Log("Error in the server, disconnected: " + e); } // one player must not take the others down
         finally
         {
-            try { game.OnDisconnect(this); } catch (Exception e) { Log("Abmelden: " + e); }
+            try { game.OnDisconnect(this); } catch (Exception e) { Log("Logout: " + e); }
             game.OnClosed(this);
             _out.Writer.TryComplete();
             _closed.Cancel();
@@ -130,7 +130,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     async Task Hurry(CancellationToken stop)
     {
         try { await Task.Delay(LoginTime, stop); } catch (OperationCanceledException) { return; }
-        if (!_authed) Kick("keine Anmeldung");
+        if (!_authed) Kick("no login");
     }
 
     async Task AnswerPing(CancellationToken stop)
@@ -164,7 +164,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
         if (_pendingLen < 4) return false;
         int len = (_pending[0] << 16) | (_pending[3] << 8) | _pending[2];
         type = _pending[1] ^ ((len >> 1) & 0xFF);
-        if (len > (_authed ? MaxFrame : MaxLogin)) throw new InvalidDataException($"Nachricht zu groß ({len})");
+        if (len > (_authed ? MaxFrame : MaxLogin)) throw new InvalidDataException($"message too large ({len})");
         if (_pendingLen < 4 + len) return false;
         payload = _pending.AsSpan(4, len).ToArray();
         _pendingLen -= 4 + len;
@@ -194,8 +194,8 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
 
     public void Post(int type, byte[] payload)
     {
-        if (Interlocked.Add(ref _waiting, payload.Length) > MostWaiting) { if (!_closed.IsCancellationRequested) Kick("der Client nimmt die Daten zu langsam ab"); return; }
-        if (!_out.Writer.TryWrite((type, payload)) && !_closed.IsCancellationRequested) Kick("der Client nimmt die Daten zu langsam ab");
+        if (Interlocked.Add(ref _waiting, payload.Length) > MostWaiting) { if (!_closed.IsCancellationRequested) Kick("the client takes the data too slowly"); return; }
+        if (!_out.Writer.TryWrite((type, payload)) && !_closed.IsCancellationRequested) Kick("the client takes the data too slowly");
     }
 
     public Task SendFrame(int type, byte[] payload, CancellationToken stop) { Post(type, payload); return Task.CompletedTask; }
@@ -252,29 +252,29 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
         try { v = Pickle.Unpack(payload); }
         catch (InvalidDataException e)
         {
-            Log($"← Typ {type}, {payload.Length} Bytes nicht lesbar ({e.Message}): {Convert.ToHexString(payload.AsSpan(0, Math.Min(64, payload.Length)))}");
+            Log($"← Type {type}, {payload.Length} bytes cannot be read ({e.Message}): {Convert.ToHexString(payload.AsSpan(0, Math.Min(64, payload.Length)))}");
             return;
         }
-        if (v.Length > 0 && v[0] is not 97L) Log($"← Typ 0x{type:X2}: {(v[0] is long n && IsPrivate(n) ? n + " (Chat)" : string.Join(", ", v.Select(Pickle.Dump)))}");
+        if (v.Length > 0 && v[0] is not 97L) Log($"← Type 0x{type:X2}: {(v[0] is long n && IsPrivate(n) ? n + " (Chat)" : string.Join(", ", v.Select(Pickle.Dump)))}");
         if (v.Length > 0 && v[0] is long msg) await game.Handle(this, (int)msg, v[1..], stop);
     }
 
     async Task HandleAuth(int type, byte[] p, CancellationToken stop)
     {
-        if (type != 0 || p.Length < 22) throw new InvalidDataException("erste Nachricht ist keine Anmeldung");
-        Log("Wörterbuch-Kennung des Clients: " + Convert.ToHexString(p.AsSpan(0, 16)));
+        if (type != 0 || p.Length < 22) throw new InvalidDataException("the first message is not a login");
+        Log("Dictionary ID of the client: " + Convert.ToHexString(p.AsSpan(0, 16)));
         if (p.AsSpan(0, 16).ContainsAnyExcept((byte)0))
-            Log("ACHTUNG: Der Client benutzt eine eigene gate_dictionary.bin, die Antworten sind für ihn vermutlich nicht lesbar.");
+            Log("WARNING: the client uses its own gate_dictionary.bin, it can probably not read our answers.");
         // Bytes 16..21 are the network adapter address. The prototype has no use for it, so it is not logged.
         var a = Pickle.Unpack(p[22..]);
         // ticket, 0, account, uid, group, app version, VERSION file, errno, machine fingerprint, language
         if (game.Admit(a.ElementAtOrDefault(0) as string ?? "", a.ElementAtOrDefault(2) as string ?? "", from) is not var (account, admin))
         {
             Post(0, "error auth-failed"u8.ToArray()); // the client has a text for this
-            throw new Refused($"Anmeldung von {from} abgewiesen: Ticket ungültig, abgelaufen oder schon benutzt");
+            throw new Refused($"Login from {from} refused: ticket invalid, expired or already used");
         }
         (Account, Admin) = (account, admin);
-        Log($"Anmeldung: Konto {Account}, Gruppe {Pickle.Dump(a.ElementAtOrDefault(4))}, Client {Pickle.Dump(a.ElementAtOrDefault(5))}, Sprache {Pickle.Dump(a.ElementAtOrDefault(9))}");
+        Log($"Login: account {Account}, group {Pickle.Dump(a.ElementAtOrDefault(4))}, Client {Pickle.Dump(a.ElementAtOrDefault(5))}, language {Pickle.Dump(a.ElementAtOrDefault(9))}");
         _authed = true;
         await SendFrame(0, "ok"u8.ToArray(), stop);
         await game.OnLogin(this, stop);
