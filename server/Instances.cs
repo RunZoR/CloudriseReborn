@@ -1,0 +1,74 @@
+namespace CloudriseReborn;
+
+/// <summary>
+/// One copy of a map, for those it belongs to. Whoever is on it carries it in <see cref="Place.Copy"/>, everything that compares places
+/// then keeps the copies apart. A copy exists only while the server runs, so a place on one is never saved.
+/// </summary>
+sealed class Instance(int uid, int map, int difficulty, string owner, Place entry)
+{
+    public readonly int Uid = uid, Map = map, Difficulty = difficulty;
+    /// <summary>Whose copy it is: "group:5", "player:1001". Housing can use a word of its own.</summary>
+    public string Owner = owner;
+    /// <summary>Where one arrives.</summary>
+    public readonly Place Entry = entry;
+    public long UsedAt = Environment.TickCount64;
+    public bool Closed;
+}
+
+/// <summary>All copies of maps. It knows nothing about dungeons: what stands on a copy and who may enter is up to the caller.</summary>
+sealed class Instances
+{
+    /// <summary>Copies have numbers above those of all maps. The client only compares them.</summary>
+    public const int FirstUid = 1_000_000;
+
+    readonly Lock _lock = new();
+    readonly Dictionary<int, Instance> _all = [];
+    int _last = FirstUid;
+
+    public int Count { get { lock (_lock) return _all.Count; } }
+
+    /// <summary>The copy of a map that belongs to the first of these owners who has one.</summary>
+    public Instance? Find(int map, params IEnumerable<string> owners)
+    {
+        lock (_lock)
+        {
+            foreach (var owner in owners)
+                if (_all.Values.FirstOrDefault(i => i.Map == map && i.Owner == owner) is { } found) { found.UsedAt = Environment.TickCount64; return found; }
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The copy this owner has of the map, or a new one. `fill` puts there what belongs on it, before anybody else can get the copy.
+    /// Null if there are too many copies.
+    /// </summary>
+    public Instance? Open(string owner, Place entry, int difficulty, int most, Action<Instance> fill)
+    {
+        lock (_lock)
+        {
+            if (Find(entry.Map, owner) is { } mine) return mine;
+            if (_all.Count >= most) return null;
+            int uid = ++_last;
+            var copy = new Instance(uid, entry.Map, difficulty, owner, entry);
+            fill(copy);
+            return _all[uid] = copy;
+        }
+    }
+
+    public bool Close(Instance copy)
+    {
+        lock (_lock) { copy.Closed = true; return _all.Remove(copy.Uid); }
+    }
+
+    /// <summary>Takes away the copies that nobody has been on for this time. `used` are the numbers of those with somebody on them.</summary>
+    public List<Instance> Sweep(IReadOnlySet<int> used, long patience)
+    {
+        var gone = new List<Instance>();
+        long now = Environment.TickCount64;
+        lock (_lock)
+            foreach (var copy in _all.Values.ToArray())
+                if (used.Contains(copy.Uid)) copy.UsedAt = now;
+                else if (now - copy.UsedAt >= patience) { Close(copy); gone.Add(copy); }
+        return gone;
+    }
+}

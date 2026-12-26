@@ -48,6 +48,7 @@ static class Quests
             var here = Npcs.GetValueOrDefault(map, []);
             Npcs[map] = [.. here, .. stands.Where(s => here.All(n => n.Tid != s.Tid)).Select(s => new Npc(s.Tid, ++craft, s.Place[0], s.Place[1], s.Place[2], s.Place[3], s.Template, From: "guess"))];
         }
+        foreach (var here in Dungeons.Portals.GroupBy(p => p.Map)) Npcs[here.Key] = [.. Npcs.GetValueOrDefault(here.Key, []), .. here.Select(p => p.Npc)];
         Enemies = Stand(c.Enemies, 0);
         long next = 2_000_000; // the same kind can stand on several maps, so each one gets a number of its own
         foreach (var here in Enemies.Values) for (int i = 0; i < here.Length; i++) here[i] = here[i] with { Uid = ++next };

@@ -43,7 +43,7 @@ sealed class Trades(Func<long, Connection?> online)
     static void Tell(Connection c, int msg, params object?[] a) { if (c.InWorld) _ = c.Send(CancellationToken.None, msg, a); }
 
     static bool Near(Connection a, Connection b, double range) =>
-        a.InWorld && b.InWorld && a.Place.Map == b.Place.Map && Math.Pow(a.Place.X - b.Place.X, 2) + Math.Pow(a.Place.Y - b.Place.Y, 2) <= range * range;
+        a.InWorld && b.InWorld && a.Place.Scene == b.Place.Scene && Math.Pow(a.Place.X - b.Place.X, 2) + Math.Pow(a.Place.Y - b.Place.Y, 2) <= range * range;
 
     /// <summary>"Trade" in the menu of another player.</summary>
     public void Ask(Connection c, long pid)

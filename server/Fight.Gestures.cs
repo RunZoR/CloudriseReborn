@@ -73,7 +73,7 @@ sealed partial class Fight
     void Invoke(long pid, string function, params object?[] values) =>
         frameToPlayer(pid, World.ScriptFrame, Pickle.Pack([World.InvokeClient, "QuickAction", function, .. values]));
 
-    bool InGuessRange(long pid, long rival) => where(pid) is { } a && where(rival) is { } b && a.Map == b.Map
+    bool InGuessRange(long pid, long rival) => where(pid) is { } a && where(rival) is { } b && a.Scene == b.Scene
         && Math.Pow(a.X - b.X, 2) + Math.Pow(a.Y - b.Y, 2) + Math.Pow(a.Z - b.Z, 2) <= GuessRange * GuessRange;
 
     bool Waits(long pid) => _acting.TryGetValue(pid, out var a) && a.Gesture.Act == Gestures.Waiting;

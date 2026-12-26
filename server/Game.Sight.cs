@@ -4,9 +4,9 @@ namespace CloudriseReborn;
 sealed partial class Game
 {
     const double ShowAt = 10000, HideBeyond = 12000; // 100 and 120 metres, guessed
-    readonly record struct Cell(int Map, int X, int Y)
+    readonly record struct Cell(int Scene, int X, int Y)
     {
-        public static Cell At(Place p) => new(p.Map, (int)Math.Floor(p.X / HideBeyond), (int)Math.Floor(p.Y / HideBeyond));
+        public static Cell At(Place p) => new(p.Scene, (int)Math.Floor(p.X / HideBeyond), (int)Math.Floor(p.Y / HideBeyond));
     }
 
     readonly Dictionary<Cell, HashSet<long>> _cells = [];
@@ -28,22 +28,22 @@ sealed partial class Game
     {
         for (int x = cell.X - 1; x <= cell.X + 1; x++)
             for (int y = cell.Y - 1; y <= cell.Y + 1; y++)
-                if (_cells.TryGetValue(new(cell.Map, x, y), out var ids))
+                if (_cells.TryGetValue(new(cell.Scene, x, y), out var ids))
                     foreach (long id in ids) yield return id;
     }
 
     // Includes the player. NPCs still belong to the whole map.
-    IEnumerable<Connection> Viewers(long id, int? map = null)
+    IEnumerable<Connection> Viewers(long id, int? scene = null)
     {
         if (_online.TryGetValue(id, out var player))
         {
-            if (map.HasValue && player.Shown.Map != map) yield break;
+            if (scene.HasValue && player.Shown.Scene != scene) yield break;
             foreach (long other in Nearby(Cell.At(player.Shown)))
                 if (_online[other].Sees(id)) yield return _online[other];
         }
-        else if (map.HasValue)
+        else if (scene.HasValue)
             foreach (var o in _online.Values)
-                if (o.Place.Map == map && o.Sees(id)) yield return o;
+                if (o.Place.Scene == scene && o.Sees(id)) yield return o;
     }
 
     // On a long step the old neighbours can be many cells away. They too must get the leave frame.

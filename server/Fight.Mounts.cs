@@ -14,13 +14,13 @@ sealed partial class Fight
         lock (_lock)
         {
             if (where(pid) is not { } at || _players.ContainsKey(pid) || _fallen.ContainsKey(pid) || Buffs.IsHelpless(pid) || !_riding.TryAdd(pid, mount)) return false;
-            frameToViewers(at.Map, pid, World.SyncUpdate, World.Riding(pid, mount));
+            frameToViewers(at.Scene, pid, World.SyncUpdate, World.Riding(pid, mount));
             Halt(pid);
             StopActing(pid);
             Buffs.Give(pid, mount.Buff, 1, 0, pid);
-            messageToViewers(at.Map, pid, World.Bind(pid, mount, true));
+            messageToViewers(at.Scene, pid, World.Bind(pid, mount, true));
             Buffs.Give(pid, Mounts.Riding, 1, 0, pid, new LuaTable().Set("buff.dwBindID", mount.Bind)); // the client's scripts ask this one which model it is
-            Wings(pid, mount, at.Map);
+            Wings(pid, mount, at);
             Pace(pid);
             return true;
         }
@@ -33,19 +33,19 @@ sealed partial class Fight
         {
             if (!(may ? _pilots.Add(pid) : _pilots.Remove(pid)) || !_riding.TryGetValue(pid, out var mount) || where(pid) is not { } at) return;
             if (!may) Brake(pid);
-            Wings(pid, mount, at.Map);
+            Wings(pid, mount, at);
         }
     }
 
     public bool HasWings(long pid) { lock (_lock) return Buffs.Has(pid, Mounts.Flying); }
 
     // Flying begins and ends in the client, this buff only allows it.
-    void Wings(long pid, Mounts.Mount mount, int map)
+    void Wings(long pid, Mounts.Mount mount, Place at)
     {
-        bool may = mount.Flies && _pilots.Contains(pid) && Mounts.CanFlyOn(map);
+        bool may = mount.Flies && _pilots.Contains(pid) && Mounts.CanFlyOn(at.Map);
         if (may == Buffs.Has(pid, Mounts.Flying)) return;
         if (may) Buffs.Give(pid, Mounts.Flying, 1, 0, pid); else Buffs.Remove(pid, Mounts.Flying);
-        frameToViewers(map, pid, World.SyncUpdate, World.Wings(pid, may));
+        frameToViewers(at.Scene, pid, World.SyncUpdate, World.Wings(pid, may));
     }
 
     public bool Dismount(long pid)
@@ -58,9 +58,9 @@ sealed partial class Fight
             foreach (int tid in (int[])[Mounts.Flying, Mounts.Riding, mount.Buff]) Buffs.Remove(pid, tid);
             if (where(pid) is { } at)
             {
-                messageToViewers(at.Map, pid, World.Bind(pid, null, false));
-                frameToViewers(at.Map, pid, World.SyncUpdate, World.Riding(pid, null));
-                if (flew) frameToViewers(at.Map, pid, World.SyncUpdate, World.Wings(pid, false));
+                messageToViewers(at.Scene, pid, World.Bind(pid, null, false));
+                frameToViewers(at.Scene, pid, World.SyncUpdate, World.Riding(pid, null));
+                if (flew) frameToViewers(at.Scene, pid, World.SyncUpdate, World.Wings(pid, false));
             }
             Pace(pid);
             return true;

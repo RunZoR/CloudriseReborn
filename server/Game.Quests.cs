@@ -12,7 +12,7 @@ sealed partial class Game
                 break;
             case 11 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long uid: // talk to an NPC
                 if (!CanTalk(c, n => n.Uid == uid)) break;
-                if (!await Quests.Interact(c, q, uid, stop) && !await CraftTalk(c, uid, stop)) c.Log("This NPC has nothing for the player right now");
+                if (!await DungeonTalk(c, uid, stop) && !await Quests.Interact(c, q, uid, stop) && !await CraftTalk(c, uid, stop)) c.Log("This NPC has nothing for the player right now");
                 await SaveQuests(c, stop);
                 break;
             case 307 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long id: // accept a quest

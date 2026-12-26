@@ -30,6 +30,17 @@ sealed record Config
     public AuctionRules Auction { get; init; } = new();
     public Professions Crafting { get; init; } = new();
 
+    public Copies Dungeons { get; init; } = new();
+
+    /// <summary>The copies of the dungeons. Our own rules, except that the client names the group sizes that fullGroups asks for.</summary>
+    public sealed record Copies
+    {
+        public int KeepMinutes { get; init; } = 10; // how long an empty one stays as it is
+        public int LeaveSeconds { get; init; } = 60; // for whoever is no longer in the group
+        public int MostCopies { get; init; } = 200;
+        public bool FullGroups { get; init; } = true;
+    }
+
     /// <summary>Gathering. These are our own rules, the original ones ran on the server of the game.</summary>
     public sealed record Professions
     {
@@ -124,6 +135,7 @@ sealed record Config
         Need(Shop is not null && new[] { Shop.StartCoins, Shop.QuestCoins, Shop.EnemyCoins }.All(n => n is >= 0 and <= 1_000_000), "the coins under shop must be between 0 and 1000000");
         Need(Crafting is { GatherSeconds: >= 0 and <= 60, GatherAmount: >= 1 and <= 99, RegrowSeconds: >= 0 and <= 86_400, RarePercent: >= 0 and <= 100, NodesPerKind: >= 1 and <= CloudriseReborn.Crafting.MostNodes },
             "crafting needs gatherSeconds 0 to 60, gatherAmount 1 to 99, regrowSeconds 0 to 86400, rarePercent 0 to 100 and nodesPerKind 1 to 6");
+        Need(Dungeons is { KeepMinutes: >= 1 and <= 1440, LeaveSeconds: >= 0 and <= 3600, MostCopies: >= 1 and <= 5000 }, "dungeons needs keepMinutes 1 to 1440, leaveSeconds 0 to 3600 and mostCopies 1 to 5000");
         return this;
     }
 

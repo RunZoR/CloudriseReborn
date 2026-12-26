@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    public const int Version = 44; // raise it when the exported files change, then they are created again
+    public const int Version = 45; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -70,6 +70,7 @@ static class Content
         ["exteriors"] = 4,
         ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["submaps"] = 3, ["areas"] = 3,
+        ["dungeons"] = 3, ["catalog_boss_list"] = 3,
     };
 
     /// <summary>What the files are made from. Each file has its own method below, a new one also gets a line in <see cref="Export"/>.</summary>
@@ -112,6 +113,7 @@ static class Content
         WriteMounts(from);
         WriteGestures(from);
         WriteCrafting(from);
+        WriteDungeons(from);
         WriteAuction(from);
     }
 
@@ -209,6 +211,71 @@ static class Content
         }
         Program.Log($"{recipes.Count} recipes, {materials.Count} materials, gathering nodes on {yields.Keys.Count(stands.ContainsKey)} maps");
         return new { recipes, materials, ores, scrolls, yields, stands };
+    }
+
+    static void WriteDungeons(Source from) => Write("dungeons.json", DungeonContent(from), true);
+
+    /// <summary>
+    /// Levels, group sizes and which difficulties were open come from `dungeons`, the entrances and the places of the bosses from the client's
+    /// book of bosses, `catalog_boss_list`. A boss without a place there (most hidden last ones) is left out. Where players arrived is not in the client:
+    /// they do some 15 meters from each boss, which is our own choice.
+    /// </summary>
+    static Dungeons.File DungeonContent(Source from)
+    {
+        const int Entrance = 89, Passage = 148, Exit = 156; // new_npcs: a dungeon's entrance, a portal circle, a portal
+        var npcs = from.Tables["new_npcs"];
+        var byModel = npcs.Values.OfType<Table>().GroupBy(n => Str(n, "prop_base_model_id")).ToDictionary(g => g.Key, g => Int(g.First(), "ID"));
+        Dictionary<string, JsonElement> Template(long tid, string? name = null)
+        {
+            var t = Sub(npcs, tid)!;
+            var fields = NpcFields.Where(t.ContainsKey).ToDictionary(f => f, f => JsonSerializer.SerializeToElement(t[f]));
+            fields["tid"] = JsonSerializer.SerializeToElement(tid);
+            if (name is not null) fields["prop_base_name"] = JsonSerializer.SerializeToElement(name);
+            return fields;
+        }
+        static float[]? At(Table row) => Sub(row, "Position") is { Count: >= 3 } p ? [(float)Num(p, 1L), (float)Num(p, 2L), (float)Num(p, 3L), (float)((Num(p, 4L) + 720) % 360)] : null;
+        static bool IsOpen(string when) => when == "1" || DateTime.TryParseExact(when, "yyyy-MM-dd-HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day) && day < DateTime.UtcNow;
+
+        var rows = from.Tables["catalog_boss_list"].Values.OfType<Table>().OrderBy(r => Int(r, "ID")).ToArray();
+        var all = new SortedDictionary<int, Dungeons.Dungeon>();
+        foreach (var d in from.Tables["dungeons"].Values.OfType<Table>())
+        {
+            int id = Int(d, "ID");
+            if (Sub(from.Tables["scene"], (long)id) is not { } scene || Int(scene, "type") != 1) continue;
+            var modes = new SortedDictionary<int, Dungeons.Mode>();
+            foreach (var (i, difficulty) in Sub(d, "difficulty") ?? [])
+                if (IsOpen(Str(Sub(d, "open_time"), i)) && Str(Sub(d, "array"), i).Split('-') is [var least, var most] && int.TryParse(least, out int min) && int.TryParse(most, out int max))
+                    modes[(int)(long)difficulty!] = new((int)Num(Sub(d, "level"), i), min, max);
+            if (modes.Count == 0) continue;
+
+            var ground = from.GroundOf(id);
+            float[] Beside(float[] at, double distance)
+            {
+                for (int turn = 0; turn < 12; turn++)
+                    if (ground?.Near(at, distance, (at[3] + 30 * (turn % 2 == 0 ? turn / 2 : -(turn + 1) / 2)) * Math.PI / 180) is { } p)
+                        return [p[0], p[1], p[2], (float)((Math.Atan2(at[1] - p[1], at[0] - p[0]) * 180 / Math.PI + 360) % 360)];
+                return at;
+            }
+            var stops = new List<Dungeons.Stop>();
+            foreach (var r in rows.Where(r => Int(r, "sceneID") == id && r.GetValueOrDefault("isBoss") is not true && (int)Num(Sub(r, "MapID"), 1L) == id))
+            {
+                if (At(r) is not { } at) continue;
+                int[] when = [.. Ints(Sub(r, "difficulty")).Where(modes.ContainsKey)];
+                var tids = Ints(Sub(r, "npcID")).Where(n => Sub(npcs, (long)n) is not null).ToArray();
+                if (when.Length == 0 || tids.Length == 0) continue;
+                var arrive = Beside(at, 1500);
+                stops.Add(new(arrive, Beside(arrive, 400), [.. tids.Select((n, i) => new Dungeons.Boss(n, i == 0 ? at : [.. Beside(at, 250 + 150 * i)[..3], at[3]], when, Template(n)))]));
+            }
+            if (stops.Count == 0) continue;
+
+            Dungeons.Stand? door = null;
+            foreach (var r in rows.Where(r => Int(r, "sceneID") == id && r.GetValueOrDefault("isBoss") is true))
+                if (At(r) is { } at && (int)Num(Sub(r, "MapID"), 1L) is var map && from.Maps.ContainsKey(map))
+                    door ??= new(map, at, Template(byModel.GetValueOrDefault("portal_dungeons_" + Str(scene, "map"), Entrance), Str(d, "name")));
+            all[id] = new(Str(d, "name"), modes, door, [.. stops]);
+        }
+        Program.Log($"{all.Count} dungeons, {all.Values.Count(d => d.Door is not null)} of them with an entrance, {all.Values.Sum(d => d.Stops.Sum(s => s.Bosses.Length))} bosses");
+        return new(all, Template(Passage), Template(Exit));
     }
 
     /// <summary>What the search of the auction house needs: kind, quality and the names of every item.</summary>
