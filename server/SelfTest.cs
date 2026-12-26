@@ -48,6 +48,7 @@ static partial class SelfTest
             await c.Send(0xFF, Pickle.Pack(402));
             Expect(Id(await c.Next()) == 495, "Nachricht 495 (Serverliste)");
             Expect(c.Pings == 1, "Ping beantwortet");
+            await c.Send(World.ClientScript, Pickle.Pack(World.Unstuck)); // ignored outside the world
             await c.Send(0xFF, Pickle.Pack(292));
             var list = Pickle.Unpack(await c.Next());
             Expect((long)list[0]! == 228 && ((LuaTable)list[2]!).Array.Count == 0, "leere Charakterliste");

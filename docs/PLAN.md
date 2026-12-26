@@ -427,7 +427,7 @@ Stand: **geht**, **teilweise**, **fehlt**, **offen** (nicht geprüft, ob der Cli
 | Sprint (Dauerlauf außerhalb des Kampfs) | fehlt | klein | Sonnet | Schalter 979, Eigenschaft 490, `control/logic_move` |
 | Sitzen und Meditieren (Erholung) | fehlt | klein, Erholung mittel | Sonnet | Schalter 981, Fähigkeiten 1000003/1000004, `control_skill` (`rest`) |
 | Langsames Fallen, Doppelsprung | teilweise | klein | Sonnet | siehe oben, `vocation_dodge_templ` |
-| „Festgesteckt“: sich selbst zurücksetzen | fehlt | klein | Sonnet | 352, Taste in `input_default_keys` |
+| „Festgesteckt“: sich selbst zurücksetzen | erledigt, am Client bestätigt | klein | Sonnet | 352, Bestätigung im Systemmenü (`UIOption`) |
 | Einstellungen merken (Oberfläche, Chatfenster, HUD) | fehlt | klein | Sonnet | 274, 422, 462, 390, Eigenschaften 388 und 389 |
 | Fähigkeitenleiste umlegen und merken | fehlt | klein | Sonnet | 109, 334, 487, Eigenschaft 430, gehört zu C3 |
 | Tutorial und Hilfen merken | fehlt | klein | Sonnet | 78, 284 (**Vermutung:** sie kommen sonst immer wieder) |
@@ -461,7 +461,7 @@ Stand: **geht**, **teilweise**, **fehlt**, **offen** (nicht geprüft, ob der Cli
 ### Empfohlene ersten fünf
 
 1. Sprint und Sitzen, dabei langsames Fallen und Doppelsprung mit prüfen.
-2. „Festgesteckt“ (352).
+2. ~~„Festgesteckt“ (352)~~ am Client bestätigt, siehe `STAND.md`.
 3. Einstellungen und Fähigkeitenleiste merken.
 4. Verteiler für 467 mit Protokoll, danach Wiederbelebungsfenster und Partnergesten.
 5. Freunde- und Ignorierliste.

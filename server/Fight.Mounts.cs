@@ -5,7 +5,6 @@ sealed partial class Fight
 {
     readonly Dictionary<long, Mounts.Mount> _riding = [];
     readonly HashSet<long> _pilots = []; // who may fly
-    readonly HashSet<long> _fallen = []; // dead until they arrive somewhere again
 
     public Mounts.Mount? Ridden(long pid) { lock (_lock) return _riding.GetValueOrDefault(pid); }
 
@@ -14,7 +13,7 @@ sealed partial class Fight
     {
         lock (_lock)
         {
-            if (where(pid) is not { } at || _players.ContainsKey(pid) || _fallen.Contains(pid) || Buffs.IsHelpless(pid) || !_riding.TryAdd(pid, mount)) return false;
+            if (where(pid) is not { } at || _players.ContainsKey(pid) || _fallen.ContainsKey(pid) || Buffs.IsHelpless(pid) || !_riding.TryAdd(pid, mount)) return false;
             frameToViewers(at.Map, pid, World.SyncUpdate, World.Riding(pid, mount));
             Halt(pid);
             Buffs.Give(pid, mount.Buff, 1, 0, pid);

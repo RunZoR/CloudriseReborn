@@ -43,6 +43,27 @@ static partial class SelfTest
         Expect(saved["server_place"] is null && saved["server_quests"] is null && saved["server_items"] is null, "Serverdaten bleiben auf dem Server");
         await c.Send(0xFF, Pickle.Pack(10, pid));
         await Load(3, -67000, "gespeicherte Position", 0);
+
+        var fallen = World.Health(pid, 0, false);
+        async Task NoFallBeforeTimeSync(string what)
+        {
+            bool fell = false;
+            await c.Send(World.ClientTimeSync, new byte[13]);
+            while (true)
+            {
+                var frame = await c.Next();
+                if (c.LastType == World.TimeSync) break;
+                fell |= c.LastType == World.SyncUpdate && frame.AsSpan().SequenceEqual(fallen);
+            }
+            Expect(!fell, what);
+        }
+        await c.Send(World.ClientScript, Pickle.Pack(World.Unstuck, 6));
+        await NoFallBeforeTimeSync("Festgesteckt akzeptiert keine Zielkarte vom Client");
+        await c.Send(World.ClientScript, Pickle.Pack(World.Unstuck));
+        Expect((await c.Next()).AsSpan().SequenceEqual(fallen) && c.LastType == World.SyncUpdate, "Festgesteckt versetzt die eigene Figur in den schwer verletzten Zustand");
+        await c.Send(World.ClientScript, Pickle.Pack(World.Unstuck));
+        await NoFallBeforeTimeSync("eine zweite Anfrage löst keine weitere Wiederbelebung aus");
+        await Load(3, Travel.Stations[Travel.Maps[3].Station].X, "Festgesteckt belebt am Reisepunkt der eigenen Karte wieder", There(3) + 1);
     }
 
     /// <summary>A second account joins the first one, who stands on map 3.</summary>

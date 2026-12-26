@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Stuck recovery.** Use the system menu to recover when your character gets stuck.
+  Confirming the option knocks out the character and revives it after five seconds at the map's return point. Verified in the game on map 3006 and with the self-test.
 - Fixed: **Music after the cliff video.** The area music should keep playing when you arrive at the top.
   Only message 772 is sent, the own actor stays (`LiftTo`). Read from the client scripts, tested with the self-test only.
 - Fixed: **Flying.** Flying mounts should now take off on maps that allow it.

@@ -8,11 +8,12 @@ sealed partial class Game
         switch (type)
         {
             case 9 when c.InWorld && p.Length <= World.Cast.Most && World.Cast.From(p) is { } cast: // a skill
+                long me = Pid(c.Selected!);
+                if (_fight.DeathOf(me) is not null) break;
                 // Jumps and dashes get no answer, so only this line shows whether the client really used one. Administrators only, others would flood the log.
                 if (c.Admin) c.Log($"← Skill {cast.Skill}, {p.Length} bytes: {Convert.ToHexString(p)}");
                 if (!KnowsSkill(c, cast.Skill)) break;
                 if (Travel.Face(p) is { } look) c.Place = c.Place with { Face = look };
-                long me = Pid(c.Selected!);
                 if (_cooldowns.Use(me, cast.Skill) is { } refusal)
                 {
                     c.Log($"Skill {cast.Skill} is not ready yet");
@@ -33,11 +34,18 @@ sealed partial class Game
     }
 
     /// <summary>A fallen player stands up again at the travel point of the map. The client's own dialog for this is not answered yet.</summary>
-    async Task Revive(Connection c)
+    async Task Revive(Connection c, long pid, long death)
     {
-        var was = c.Selected;
         await Task.Delay(5000);
-        if (c.InWorld && c.Selected == was && was is not null) await GoTo(c, Travel.Command($"!karte {c.Place.Map}", 0) ?? Place.Birth, CancellationToken.None);
+        await c.Gate.WaitAsync();
+        try
+        {
+            if (!c.InWorld || c.Selected is not { } actor || Pid(actor) != pid || !Holds(c) || _fight.DeathOf(pid) != death) return;
+            var fallback = Travel.BirthOf(c.Items!.Vocation);
+            await GoTo(c, Travel.Command($"!karte {c.Place.Map}", 0) ?? fallback, CancellationToken.None);
+            SavePlace(c);
+        }
+        finally { c.Gate.Release(); }
     }
 
     static void Present(Connection to, Enemy e)

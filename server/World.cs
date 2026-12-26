@@ -14,6 +14,7 @@ static class World
     public const int ClientScript = 0, ClientTimeSync = 2, ClientEnter = 3, ClientLeave = 4, ClientGateScript = 0xFF;
 
     public const int LoadSceneMessage = 772, LogoutMessage = 330, CutsceneStart = 289, CutsceneEnded = 303, ChatMessage = 378, CombatResult = 348;
+    public const int Unstuck = 352;
     const int MostFace = 0x4000;
     const long PropertiesVersion = 4706187382722034291; // the client compares this constant
 

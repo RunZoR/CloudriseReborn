@@ -121,6 +121,7 @@ Eine abgelehnte Eigenschaft bricht den Rest des Blocks ab. Alle Namen: `node ana
 | 330 | Server | abgemeldet |
 | 97 | Client | Position `{x, y, z}`, jedes Bild |
 | 262 | Client | Reise zu einem Punkt: id, optional wahr für das Klassentalent. Antwort 190 nur bei Fehlern |
+| 352 | Client | „Festgesteckt“, ohne Argumente. `UIOption` fragt, ob die Figur schwer verletzt werden soll, danach sendet `extra.KillMyselfPlease` die Nachricht. |
 | 115 | Client | Chat: Kanal, Text, weitere Daten. Texte mit `/` wertet der Client selbst aus |
 | 159 | Client | Ziel unter der Maus: Zahl, uid |
 
@@ -154,6 +155,8 @@ Quests nach Klasse: `vocation` ist eine Bitmaske, Bit 0 ist Klasse 0.
 Ablauf des Kartenwechsels: Der Server entfernt mit Rahmentyp 9 alle Akteure, auch den Spieler selbst. Fehlt das, behält der
 Client die alte Figur an den alten Koordinaten und meldet Rahmentyp 3 zweimal. Dann schickt der Server 772, der Client lädt und meldet Rahmentyp 3, der Server schickt
 Spieler und NPCs wie beim ersten Eintritt. Positionen, die dazwischen eintreffen, gehören zur alten Karte.
+
+Für 352 schickt der Server den schwer verletzten Zustand über Typ 10 (Lebensanteil 0 und Eigenschaft 15 auf 1). Anschließend greift die automatische Wiederbelebung nach fünf Sekunden über 772 und der Server speichert die neue Position. Bei fehlendem Rückkehrpunkt verwendet der Server den Startort der Klasse. Karte 2050 sperrt der Client im Menü, der Server prüft das ebenfalls. Zuschauer und bestimmte Raid-Instanzen prüft bisher der Client. Der Ablauf nach der Anfrage ist eine eigene Serverregel. Auf Karte 3006 am Client bestätigt.
 
 ### Quests
 

@@ -60,6 +60,10 @@ sealed partial class Game
                 if (Travel.Stations.TryGetValue((int)id, out var station)) await GoTo(c, station.Place, stop);
                 else c.Log($"Travel point {id} is unknown");
                 break;
+            case World.Unstuck:
+                if (a.Length == 0 && c.InWorld && c.Lifting is null && Allowed(c, c.Place.Map != 2050, "unstuck is unavailable on this map"))
+                    _fight.Fall(Pid(c.Selected!));
+                break;
             default:
                 return false;
         }

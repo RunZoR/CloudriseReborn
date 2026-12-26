@@ -2,6 +2,7 @@
 
 ## Am echten Client bestätigt
 
+- „Festgesteckt“ (im englischen Systemmenü „Unstuck“, 352): Auf Karte 3006 fiel eine Fox Mage nach Bestätigung um und hatte 0 LP. Nach fünf Sekunden lud der Server den Reisepunkt der Karte, die Figur hatte wieder volle LP und konnte springen. Der Client meldete beim Neuladen Fehler in den Ereignissen für Kartenwechsel, Fähigkeitenleiste und Sammlung. Der Selbsttest prüft zusätzlich Anfragen außerhalb der Welt, unerwartete Argumente und Wiederholungen.
 - Ausweichen, Doppelsprung (auch ohne Ausweichen davor) und Hinsetzen. Mounts am Boden mit Bewegung. Die Frisuren in der Welt stimmen.
 - Am 26.12.2026 vom Projektinhaber im Spiel bestätigt: Startfenster, Shopfenster samt Kaufen, Anziehen und Vorschaubildern, Münzen und Gekauftes je Konto,
   Shop-Verwaltung mit Preisänderung im laufenden Spiel, Verwalterbefehle im Chat (welche einzeln, ist nicht festgehalten), Stufe und Silber nach der Umstellung auf SQLite,

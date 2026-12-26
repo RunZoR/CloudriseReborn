@@ -18,7 +18,7 @@ sealed class Enemy(Quests.Npc npc, int map)
 /// the client's tables, attack and health of the players from their equipment (see <see cref="Stats"/>).
 /// </summary>
 sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action<int, long, object?[]> messageToViewers, Action<Enemy, IReadOnlyCollection<long>> killed,
-    Func<long, Place?> where, Action<long> playerDied, Func<long, Stats> statsOf,
+    Func<long, Place?> where, Action<long, long> playerDied, Func<long, Stats> statsOf,
     Func<long, Resources?> resourcesOf, Action<long, int, byte[]> frameToPlayer,
     Action<long, long, (int Type, byte[] Frame)[]> showState, Func<int?, long[]> playersOn)
 {
@@ -33,6 +33,8 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     readonly Lock _lock = new();
     readonly Dictionary<long, Enemy> _enemies = [];
     readonly Dictionary<long, Fighter> _players = [];
+    readonly Dictionary<long, long> _fallen = []; // the death awaiting revival, cleared on arrival
+    long _lastDeath;
     Buffs? _buffs;
     Buffs Buffs => _buffs ??= new((owner, message) => { if (MapOf(owner) is { } map) messageToViewers(map, owner, message); });
     int? MapOf(long id) => _enemies.TryGetValue(id, out var e) ? e.Map : where(id)?.Map;
@@ -106,9 +108,10 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     /// <summary>The blow of an enemy reaches the player.</summary>
     void Land(Enemy e, long pid)
     {
+        long death;
         lock (_lock)
         {
-            if (e.Dead || !e.Attackers.Contains(pid) || where(pid)?.Map != e.Map || Buffs.IsHelpless(e.Npc.Uid)) return;
+            if (e.Dead || !e.Attackers.Contains(pid) || _fallen.ContainsKey(pid) || where(pid)?.Map != e.Map || Buffs.IsHelpless(e.Npc.Uid)) return;
             var stats = statsOf(pid);
             Halt(pid);
             var (damage, critical) = Damage(Stats.EnemyBlow(e.Npc.Level) * (1 - stats.Reduction) * Buffs.Through(pid), EnemyCritical);
@@ -116,19 +119,47 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             damage = Math.Min(damage, Math.Ceiling(p.Part * stats.Health));
             p.Part = Math.Max(0, p.Part - damage / stats.Health);
             messageToViewers(e.Map, pid, World.HitMessage(e.Npc.Uid, pid, damage, BlowSkill, BlowEffect, critical));
-            frameToViewers(e.Map, pid, World.SyncUpdate, World.Health(pid, p.Part, true));
-            if (p.Part > 0) return;
-            _players.Remove(pid);
-            _fallen.Add(pid);
-            Buffs.Clear(pid);
-            Pace(pid);
-            foreach (var o in _enemies.Values) o.Attackers.Remove(pid);
+            if (p.Part > 0)
+            {
+                frameToViewers(e.Map, pid, World.SyncUpdate, World.Health(pid, p.Part, true));
+                return;
+            }
+            death = MarkFallen(pid, e.Map, true);
         }
-        playerDied(pid);
+        playerDied(pid, death);
     }
 
-    /// <summary>The health of a player from 0 to 1. Outside of a fight it is healthy.</summary>
-    public double LifeOf(long pid) { lock (_lock) return _players.TryGetValue(pid, out var p) ? p.Part : 1; }
+    /// <summary>The player has confirmed the game's option to be knocked out.</summary>
+    public void Fall(long pid)
+    {
+        long death;
+        lock (_lock)
+        {
+            if (_fallen.ContainsKey(pid) || where(pid) is not { } at) return;
+            death = MarkFallen(pid, at.Map, _players.ContainsKey(pid));
+        }
+        playerDied(pid, death);
+    }
+
+    // Called with the fight lock held. One death corresponds to one scheduled revival.
+    long MarkFallen(long pid, int map, bool fighting)
+    {
+        long death = ++_lastDeath;
+        _fallen.Add(pid, death);
+        _players.Remove(pid);
+        Halt(pid);
+        Dismount(pid);
+        frameToViewers(map, pid, World.SyncUpdate, World.Health(pid, 0, fighting));
+        Buffs.Clear(pid);
+        Pace(pid);
+        foreach (var enemy in _enemies.Values) enemy.Attackers.Remove(pid);
+        return death;
+    }
+
+    public long? DeathOf(long pid) { lock (_lock) return _fallen.TryGetValue(pid, out long death) ? death : null; }
+
+    /// <summary>The health of a player from 0 to 1.</summary>
+    public double LifeOf(long pid) { lock (_lock) return _fallen.ContainsKey(pid) ? 0 : _players.TryGetValue(pid, out var p) ? p.Part : 1; }
 
     /// <summary>A player heals itself. Outside of a fight it is healthy anyway.</summary>
     public void Heal(long pid, int amount)
@@ -220,7 +251,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     {
         lock (_lock)
         {
-            if (where(pid) is not { } now || now.Map != at.Map) return;
+            if (_fallen.ContainsKey(pid) || where(pid) is not { } now || now.Map != at.Map) return;
             if (gain.Resource != 1)
             {
                 if (!gain.Self || resourcesOf(pid) is not { } r) return; // giving qi to others is not built yet
@@ -247,7 +278,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     {
         lock (_lock)
         {
-            if (where(pid) is not { } now || now.Map != at.Map) return;
+            if (_fallen.ContainsKey(pid) || where(pid) is not { } now || now.Map != at.Map) return;
             if (give.Enemies)
             {
                 foreach (var e in Reached(at, cast, Combat.HitsOf(cast.Skill)?.Range ?? 400, new(0, 0, give.Shape, give.A, give.B, 0, give.Max, Unless: give.Unless)))
@@ -290,7 +321,8 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             }
             foreach (var m in Buffs.Of(owner)) frames.Add((World.ScriptFrame, Pickle.Pack(m)));
             if (_pace.TryGetValue(owner, out double speed)) frames.Add((World.SyncUpdate, World.Pace(owner, speed)));
-            if (_players.TryGetValue(owner, out var p)) frames.Add((World.SyncUpdate, World.Health(owner, p.Part, true)));
+            if (_fallen.ContainsKey(owner)) frames.Add((World.SyncUpdate, World.Health(owner, 0, false)));
+            else if (_players.TryGetValue(owner, out var p)) frames.Add((World.SyncUpdate, World.Health(owner, p.Part, true)));
             if (frames.Count > 0) showState(viewer, owner, [.. frames]);
         }
     }
@@ -325,6 +357,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         var stats = statsOf(pid);
         lock (_lock)
         {
+            if (_fallen.ContainsKey(pid) || where(pid)?.Map != at.Map) return;
             foreach (var e in Reached(at, cast, skill.Range, hit))
             {
                 // The order of the client's combat/compute_result_system: amount plus share of the attack, then the defence, then a critical hit.

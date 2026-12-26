@@ -45,7 +45,7 @@ static partial class SelfTest
         const long pid = 5;
         var place = new Place(5, 0, 0, 0, 0);
         var (mount, blows, died) = (Mounts.All.Values.First(m => m.Open), 0, new TaskCompletionSource());
-        var fight = new Fight((_, _, _, _) => { }, (_, _, m) => { if (m[0] is 612 or 612L) blows++; }, (_, _) => { }, id => id == pid ? place : null, _ => died.TrySetResult(),
+        var fight = new Fight((_, _, _, _) => { }, (_, _, m) => { if (m[0] is 612 or 612L) blows++; }, (_, _) => { }, id => id == pid ? place : null, (_, _) => died.TrySetResult(),
             _ => Bag.From(null, 1).Stats(), _ => null, (_, _, _) => { }, (_, _, _) => { }, _ => [pid]);
         Expect(fight.Mount(pid, mount) && !fight.Mount(pid, mount) && fight.PaceOf(pid) == 1 + mount.Ground, "Mounts: nur eines zugleich");
         var enemy = fight.Add(new Quests.Npc(615, 900001, 0, 0, 0, 0, [], Levels.Last), 5);

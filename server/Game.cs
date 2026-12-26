@@ -36,13 +36,13 @@ sealed partial class Game
                 lock (_world) foreach (var (pid, share) in shares) if (_online.TryGetValue(pid, out var o)) o.Defeated.Enqueue((enemy.Npc.Tid, enemy.Npc.Level, share));
             },
             pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Place; },
-            pid =>
+            (pid, death) =>
             {
                 Connection? c;
                 lock (_world) c = _online.GetValueOrDefault(pid);
                 if (c is null) return;
-                c.Log("The character fell in combat");
-                _ = Revive(c);
+                c.Log("The character fell");
+                _ = Revive(c, pid, death);
             },
             pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Stats ?? Stats.Bare; },
             pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Resources; },
@@ -106,7 +106,7 @@ sealed partial class Game
     }
 
     /// <summary>Messages that read or write files. One player asking for them without end would hold up everybody.</summary>
-    static bool IsHeavy(int msg) => msg is 292 or 304 or 166 or 10 or 262 // characters, travelling
+    static bool IsHeavy(int msg) => msg is 292 or 304 or 166 or 10 or 262 or World.Unstuck // characters, travelling
         or 11 or 307 or 172 // quests
         or 258 or 198 or 434 or 395 or 127 or 298 or 222 or 140 or 502 // items
         or 29 or 158 or 287 or 243 // shops, trading
