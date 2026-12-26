@@ -11,6 +11,10 @@
     <PlatformTarget Condition="$([MSBuild]::IsOSPlatform('Windows'))">x64</PlatformTarget>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The management page of the shop, inside the program -->
+    <EmbeddedResource Include="shopadmin\*" LogicalName="shopadmin.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.16" />
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
   </ItemGroup>

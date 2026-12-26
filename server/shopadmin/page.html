@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CloudriseReborn · Shop</title>
+<link rel="stylesheet" href="/page.css">
+</head>
+<body>
+<header>
+  <h1>CloudriseReborn <span data-t="title">Shop management</span></h1>
+  <nav>
+    <button id="tabShop" class="tab on"></button>
+    <button id="tabCatalog" class="tab"></button>
+  </nav>
+  <select id="language" aria-label="Language"><option value="en">English</option><option value="de">Deutsch</option></select>
+</header>
+<p id="settings" class="muted"></p>
+<p id="message" role="status" hidden></p>
+
+<section id="filters">
+  <input id="search" type="search">
+  <select id="category"></select>
+  <select id="body"></select>
+  <select id="vocation"></select>
+  <select id="status"></select>
+  <label id="soldLabel"><input id="sold" type="checkbox"> <span data-t="sold"></span></label>
+  <label id="freshLabel"><input id="fresh" type="checkbox"> <span data-t="fresh"></span></label>
+</section>
+
+<section id="bulk">
+  <label><input id="all" type="checkbox"> <span data-t="selectPage"></span></label>
+  <span id="count" class="muted"></span>
+  <button id="bulkEdit" class="primary"></button>
+  <button id="bulkRemove" class="danger"></button>
+</section>
+
+<main id="grid"></main>
+<footer><button id="previous">‹</button> <span id="page"></span> <button id="next">›</button></footer>
+
+<dialog id="editor">
+  <form method="dialog">
+    <h2 id="editorTitle"></h2>
+    <p class="muted" data-t="utc"></p>
+    <div class="row">
+      <label><span data-t="price"></span><input id="price" type="number" min="1" max="1000000"></label>
+      <label id="salePriceBox"><span data-t="salePrice"></span><input id="salePrice" type="number" min="0" max="999999"></label>
+      <label id="percentBox"><span data-t="percent"></span><input id="percent" type="number" min="0" max="99"></label>
+    </div>
+    <div class="row">
+      <label><span data-t="period"></span><select id="period"></select></label>
+      <label id="monthBox"><span data-t="month"></span><input id="month" type="month"></label>
+    </div>
+    <div class="row" id="rangeBox">
+      <label><span data-t="from"></span><input id="from" type="datetime-local"></label>
+      <label><span data-t="until"></span><input id="until" type="datetime-local"></label>
+    </div>
+    <div class="row" id="saleBox">
+      <label><span data-t="saleFrom"></span><input id="saleFrom" type="datetime-local"></label>
+      <label><span data-t="saleUntil"></span><input id="saleUntil" type="datetime-local"></label>
+    </div>
+    <div class="row">
+      <label><span data-t="home"></span><select id="home"></select></label>
+      <label><span data-t="active"></span><select id="active"></select></label>
+    </div>
+    <label id="noteBox"><span data-t="note"></span><input id="note" maxlength="200"></label>
+    <p id="editorError" class="error" role="alert" hidden></p>
+    <div class="buttons">
+      <button id="remove" type="button" class="danger" data-t="remove"></button>
+      <button type="submit" value="cancel" formnovalidate data-t="cancel"></button>
+      <button id="save" type="button" class="primary" data-t="save"></button>
+    </div>
+  </form>
+</dialog>
+<script src="/page.js"></script>
+</body>
+</html>

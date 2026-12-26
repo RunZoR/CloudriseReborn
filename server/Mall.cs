@@ -44,7 +44,7 @@ sealed class Mall
         public string From { get; init; } = "";
         public string Until { get; init; } = "";
         public bool Home { get; init; }              // also on the first page
-        public bool Active { get; init; } = true;
+        [JsonIgnore(Condition = JsonIgnoreCondition.Never)] public bool Active { get; init; } = true; // false must not be left out, it would read as true
         public string Note { get; init; } = "";      // only for the owner
 
         static bool Within(string from, string until, DateTime now) => (Time(from) is not { } a || a <= now) && (Time(until) is not { } b || now < b);
@@ -141,8 +141,13 @@ sealed class Mall
         foreach (int klass in new[] { 6, 7, 8, 11 }) Take(sold.Where(e => e.Value.Klass == klass), klass == 11 ? 3 : 8, 1);
         foreach (bool flies in new[] { true, false })
             Put(true, Mounts.All.Where(m => m.Value is { Listed: true, Open: true } && m.Value.Flies == flies).Select(m => (m.Key, m.Value.Quality, m.Value.Name)), 8, 1, 1);
-        return """
-            // Waren im Shopfenster. Goods in the shop window. Ändern, speichern, Server neu starten. Change, save, restart the server.
+        return Write(picked.Values);
+    }
+
+    /// <summary>The whole file for these goods, with the header that explains it. Also what the management page saves.</summary>
+    public static string Write(IEnumerable<Good> goods) => """
+            // Waren im Shopfenster. Goods in the shop window. Am einfachsten im Browser: shop.cmd. Easiest in the browser: shop.cmd.
+            // Der laufende Server liest die Datei nach jeder Änderung neu. The running server reads the file again after every change.
             // Diese Datei löschen, dann entsteht beim nächsten Start wieder das Beispiel. Delete this file to get the example back.
             //
             // exterior   Nummer der Kleidung im Client, jede nur einmal. Number of the clothing in the client, each only once.
@@ -154,15 +159,54 @@ sealed class Mall
             // active     false: nicht verkaufen. Do not sell.
             // note       Nur für dich, das Spiel zeigt seinen eigenen Namen. For you only.
             // Zeiten in UTC, so: "2026-12-31 18:00". Alles außer exterior oder mount und price darf fehlen. All but exterior or mount and price may be left out.
+            // Eigene Kommentare gehen beim Speichern im Browser verloren. Own comments are lost when the page in the browser saves.
             [
 
-            """ + string.Join(",\n", picked.Values.OrderBy(TabOf).ThenByDescending(g => g.Id).Select(g => "  " + Regex.Replace(JsonSerializer.Serialize(g, Rules), ",\"(\\w+\":\"\"|active\":true)", ""))) + "\n]\n";
+            """ + string.Join(",\n", goods.OrderBy(TabOf).ThenByDescending(g => g.Id).Select(g => "  " + Regex.Replace(JsonSerializer.Serialize(g, Rules), ",\"(\\w+\":(\"\"|null)|active\":true)", ""))) + "\n]\n";
+
+    /// <summary>The goods of a running server: the file is read again when it has changed. A file with a mistake changes nothing.</summary>
+    public sealed class Live
+    {
+        readonly string _file;
+        readonly Lock _gate = new();
+        Mall _now;
+        (DateTime, long) _stamp;
+
+        public Live(string dataDir)
+        {
+            _file = Path.Combine(dataDir, FileName);
+            _now = Load(dataDir);
+            _stamp = Stamp();
+        }
+
+        (DateTime, long) Stamp() => new FileInfo(_file) is { Exists: true } f ? (f.LastWriteTimeUtc, f.Length) : default;
+
+        public Mall Now
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    var stamp = Stamp();
+                    if (stamp == default || stamp == _stamp) return _now;
+                    try
+                    {
+                        _now = Parse(File.ReadAllText(_file));
+                        Program.Log($"Shop: {FileName} neu gelesen, {_now.Goods.Count} Waren");
+                    }
+                    catch (InvalidDataException e) { Program.Log("ACHTUNG: Die Waren bleiben wie zuvor. " + e.Message); }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return _now; } // being written, next time
+                    _stamp = stamp;
+                    return _now;
+                }
+            }
+        }
     }
 
     // ---- what the client gets and asks ----
 
     const int MountTab = 5, MountGoods = 1_000_000;
-    static int TabOf(Good g) => g.Mount != 0 ? MountTab : All[g.Exterior].Tab;
+    public static int TabOf(Good g) => g.Mount != 0 ? MountTab : All[g.Exterior].Tab;
 
     /// <summary>The goods of message 778. The client reads some fields as text and stops at a good without a number or price.</summary>
     public LuaTable List(int body, DateTime now)
