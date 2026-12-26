@@ -49,7 +49,8 @@ Ist die gepackte Länge gleich der Rohlänge, liegt das Paket ungepackt vor. So 
 | Server | 8 | Akteur vollständig: i64 id |
 | Server | 9 | Akteure verschwinden: nur i64 ids hintereinander |
 | Server | 10 | Eigenschaften ändern: i64 id, dann ein Eigenschaftsblock. Bestätigt |
-| Server | 13 bis 19 | Bewegungen anderer Akteure, siehe unten: 13 Richtung, 14 zu einer Position, 15 Kampf, 16 Sprung, 17 Halt, 18 Drehen |
+| Server | 13 bis 19 | Bewegungen anderer Akteure, siehe unten: 13 Richtung, 14 zu einer Position, 15 Kampf, 16 Sprung, 17 Halt, 18 Drehen, 19 Ende des Aufladens |
+| Client | 10 | Ende einer gehaltenen Fähigkeit (`CTS_PROTOCOL_MOVE_FINISH_CHARGE`), 165 Bytes, nur der Kopf wie bei Typ 9. Laut `server.log` auch rund 30 ms nach jedem Sprung (1000011, 1000012) |
 
 ## Zwischensequenzen
 
@@ -123,7 +124,7 @@ Eine abgelehnte Eigenschaft bricht den Rest des Blocks ab. Alle Namen: `node ana
 | 262 | Client | Reise zu einem Punkt: id, optional wahr für das Klassentalent. Antwort 190 nur bei Fehlern |
 | 352 | Client | „Festgesteckt“, ohne Argumente. `UIOption` fragt, ob die Figur schwer verletzt werden soll, danach sendet `extra.KillMyselfPlease` die Nachricht. |
 | 115 | Client | Chat: Kanal, Text, weitere Daten. Texte mit `/` wertet der Client selbst aus |
-| 159 | Client | Ziel: 1 das gewählte Ziel oder 2 der Akteur unter der Maus, dann die uid, 0 für keines (gelesen in `modules/target/target`, im Protokoll gesehen) |
+| 159 | Client | Ziel: 1 das gewählte Ziel oder 2 der Akteur unter der Maus, dann die uid, 0 für keines (gelesen in `modules/target/target`, im Protokoll gesehen). Die anderen erfahren das gewählte Ziel über Eigenschaft 185 (`prop_sys_target_select`, uid): Zielfenster („Ziel des Ziels“), Raid- und PvP-Leisten und die Blickrichtung des Kopfs lesen sie. Der Server schickt sie für Spieler und Gegner, nur gelesen |
 
 Bewegungen anderer Akteure (Rahmentyp 13 bis 19, aus dem Programmcode gelesen): Alle beginnen mit i64 id, u8 Art des Kopfes. Ist diese größer als 0,
 folgen i64 Zeit in Millisekunden, i32 x, y, z und i16 Blickrichtung. **Die Zeit muss durch 16 teilbar sein**, sonst
@@ -134,13 +135,16 @@ verwirft der Client die Bewegung ohne Meldung. Danach kommt der eigene Teil, und
   Im Selbsttest kommt auch das Drehen im Stand mit gleicher Start- und Zielposition und neuer Blickrichtung an. Beim Sprung wird die Fähigkeit 1000011 über Typ 15 weitergegeben. Typ 14 übernimmt die Höhe aus Nachricht 97 ohne Vorausberechnung. Ob das die Animationen auslöst, ist am Client offen.
   Bewegungsfähigkeiten: Der Client verweigert sie still, solange der passende Schalter nicht über 0 steht: `prop_switch_jump` (975), `_dodge` (976), `_double_jump` (977), `_triple_jump` (978), `_fall_down` (982, für 1000060 bis 1000062), gelesen aus `combat/combat_require`. Welche Fähigkeit je Klasse gemeint ist, steht in seiner Tabelle `vocation_dodge_templ` (Sprung 1000011, Doppelsprung 1000012, Dreifachsprung 1000018, Ausweichen je Klasse).
   Schalter 4 schaltet die Wegsuche ein, 0x20 überspringt eine Prüfung. 0x80 und 0x400 hängen weitere Werte an.
+- 19 (Ende des Aufladens): kein eigener Teil, der Kopf genügt. Bei anderen Akteuren beendet es die gehaltene Fähigkeit (`on_finish_charging`).
+- Was der Client gerade ausführt, entscheidet, was danach noch gilt (Tabelle 142EFBA90 im Programm, nur gelesen). Während eines Sprungs verwirft er Typ 14, deshalb schickt der Server den Landeplatz 0,5 Sekunden nach dem Anhalten noch einmal.
+  Typ 18 gilt nur im Stillstand oder nach Typ 13, nach Typ 14, 15 und 17 verwirft er es. Drehen im Stand bleibt deshalb bei Typ 14. Bewegungen, die älter sind als die letzte ausgeführte, verwirft er ebenfalls.
 - 17 (Halt): u8 Art
 - 13 (Richtung): u8 Richtung, dann fünf i16: Blickrichtung, Abweichung, Neigung und Tempo-Anteile. Die Reihenfolge der letzten drei ist nicht gesichert.
 
 Kampf: Rahmentyp 9 hat 165 Bytes Kopf (Zeit, Position, Richtung ab Byte 25, der Rest unbekannt), dann i32 Fähigkeit, i64 Ziel (0 ohne Ziel), u8 Schalter
 und bei gesetztem Schalter vier floats, dann drei floats Zielpunkt, float Richtung, u16 unbekannt, u16 Länge und Zusatztabelle, zwei floats, i64. Rahmentyp 15 ist
 derselbe Teil hinter dem üblichen Kopf der Bewegungen. Trefferform in `instant_effect`: `range_type` 1 Einzelziel, 2 Kreis, 3 Sektor (Radius,
-Winkel), 4 Rechteck (Länge, Breite). `effect_type` 1 bis 4 Schaden, 5 Heilung, 9 Mana. Nummer 348 (Server) meldet den Treffer: wer, wen, immun, verfehlt, kritisch, gekontert (echte Wahrheitswerte, denn 0 gilt in Lua als wahr),
+Winkel), 4 Rechteck (Länge, Breite). `effect_type` 1 bis 4 Schaden, 5 Heilung, 9 Mana. Nummer 348 (Server) meldet den Treffer: wer, wen, immun, verfehlt, kritisch, gekontert (echte Wahrheitswerte, denn 0 gilt in Lua als wahr; die Änderung der Lebenspunkte ist bei Schaden negativ, positiv erscheint sie als grünes „+…“, gelesen in `addons/Combat/CombatConsoleStyleNumber`),
 Änderung der Lebenspunkte (negativ), Art und Nummer der Quelle, zwei unbekannte, Dauer und Richtung eines schweren Treffers, geteilter Schaden, drei
 unbekannte, Effekt (muss es geben, sonst Skriptfehler), eins unbekannt.
 

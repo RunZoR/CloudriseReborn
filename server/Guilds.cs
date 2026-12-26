@@ -101,6 +101,16 @@ sealed class Guilds(IStorage store, Func<long, Connection?> playing, Func<Connec
         }
     }
 
+    /// <summary>The player has reached another level. Its own list shows it as well.</summary>
+    public void Grown(Connection c)
+    {
+        lock (_lock)
+        {
+            if (!c.Guild.Announced || GuildOf(PidOf(c)) is not { } g) return;
+            TellAll(g, 0, Changed, g.Id, new LuaTable().Set("pid", PidOf(c)).Set("lv", LevelOf(c)));
+        }
+    }
+
     public void Left(Connection c)
     {
         lock (_lock)

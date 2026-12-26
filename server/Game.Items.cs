@@ -85,6 +85,8 @@ sealed partial class Game
         Store(c, ItemKey, bag.Save());
         if (!grown) return;
         c.Log($"Level {bag.Level} reached");
+        _friends.Grown(c);
+        _guilds.Grown(c);
         if (c.Quests is not { } quests) return;
         await Quests.Grown(c, quests, bag.Level, stop);
         await SaveQuests(c, stop);

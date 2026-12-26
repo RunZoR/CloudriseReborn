@@ -188,6 +188,28 @@ static partial class SelfTest
             Expect(a.LastType == 14 && BinaryPrimitives.ReadInt64LittleEndian(arc.AsSpan(47)) == (long)origin.Z + height,
                 "Sprunghöhe und Landung ohne Überschießen");
         }
+        var end = new byte[165]; // only the header: the end of the jump, looking the other way
+        BinaryPrimitives.WriteInt16LittleEndian(end.AsSpan(25), 30);
+        await b.Send(World.ClientChargeEnd, end);
+        await b.Send(World.ClientChargeEnd, end);
+        var over = await FromA();
+        Expect(a.LastType == World.MoveChargeEnd && over.Length == 31 && Who(over) == pidB && BinaryPrimitives.ReadInt16LittleEndian(over.AsSpan(29)) == 30, "Ende des Sprungs kommt beim anderen an");
+        await Step(500);
+        Expect((await FromA()).Length == 75 && a.LastType == 14, "das Ende kommt kein zweites Mal, der Spieler steht");
+        var rests = System.Diagnostics.Stopwatch.StartNew();
+        for (int i = 0; i < 5; i++) await Step(500); // the client reports its place all the time
+        var rest = await FromA();
+        Expect(a.LastType == 14 && BinaryPrimitives.ReadInt64LittleEndian(rest.AsSpan(47)) == (long)origin.Z && rests.ElapsedMilliseconds > 500, "der Landeplatz kommt nach dem Sprung noch einmal");
+
+        // Whom a player has chosen: only what it can see
+        async Task Chooses(long whom) { await b.Send(0xFF, Pickle.Pack(159, 1, whom)); await Task.Delay(100, stop); await Step(500); }
+        async Task Aims(long whom, string what) { while (!((await a.Next()).AsSpan().SequenceEqual(World.Aim(pidB, whom)) && a.LastType == World.SyncUpdate)) { } Expect(true, what); }
+        await Chooses(pidA);
+        await Aims(pidA, "das Ziel eines Spielers kommt beim anderen an (185)");
+        await Chooses(123456789L);
+        await Aims(0, "ein erfundenes Ziel gilt als keines");
+        await Chooses(pidB);
+        await Aims(pidB, "auch sich selbst kann man wählen");
 
         async Task<byte[]> FromB() { while (true) if (await b.Next() is var f && b.LastType != World.SyncUpdate) return f; } // qi may arrive in between
         await b.Send(0xFF, Pickle.Pack(115, 0, "Hallo", null));
@@ -211,6 +233,7 @@ static partial class SelfTest
         await Step(10000);
         Expect(Who(await FromA()) == pidB && a.LastType == 7 && Who(await FromA()) == pidB && a.LastType == 8
             && Who(await b.Next()) == pidA && b.LastType == 7 && Who(await b.Next()) == pidA && b.LastType == 8, "bei 100 Metern sehen sie einander wieder");
+        await Aims(pidB, "wer dazukommt, erfährt das Ziel");
         Expect(Pickle.Unpack(await b.Next()) is [567L, long owner, ..] && owner == pidA && (await b.Next()).AsSpan().SequenceEqual(World.Pace(pidA, 1.3)), "Buff und Tempo nach der Rückkehr");
         await Step(500);
         Expect(Who(await FromA()) == pidB && a.LastType == 14, "wieder nah beieinander");

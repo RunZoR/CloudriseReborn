@@ -81,6 +81,17 @@ sealed class Friends(IStorage store, Func<long, Connection?> playing)
         }
     }
 
+    /// <summary>The player has reached another level.</summary>
+    public void Grown(Connection c)
+    {
+        lock (_lock)
+        {
+            if (!c.Friends.Announced) return; // they hear it when the player arrives
+            long pid = PidOf(c);
+            foreach (var o in Watching(store.Contacts(pid), pid)) Tell(o, Change, pid, "lv", LevelOf(c));
+        }
+    }
+
     public void Left(Connection c)
     {
         lock (_lock)

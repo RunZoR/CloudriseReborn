@@ -19,6 +19,7 @@ sealed partial class Game
                         break;
                     }
                     Moved(c);
+                    ShareAim(c);
                     _fight.Stepped(Pid(c.Selected!), c.Place);
                     if (Areas.At(c.Place.Map, c.Place.X, c.Place.Y) is var area && area != c.Area)
                         await c.SendFrame(World.SyncUpdate, World.Area(Pid(c.Selected!), c.Area = area), stop);
@@ -181,6 +182,7 @@ sealed partial class Game
             c.Shown = c.Place;
             c.ShownAt = 0;
             c.Walking = false;
+            (c.Motion.Held, c.Motion.Jumped, c.Motion.SettleAt, c.Motion.Aim) = (false, false, 0, 0);
             c.InWorld = true;
             return UpdateSight(c, pid, null, null);
         }
@@ -216,7 +218,10 @@ sealed partial class Game
         if (passed < MoveInterval) return;
         double dx = c.Place.X - c.Shown.X, dy = c.Place.Y - c.Shown.Y, dz = c.Place.Z - c.Shown.Z, way = Math.Sqrt(dx * dx + dy * dy + dz * dz);
         bool walking = way >= 1;
-        if (!walking && !c.Walking && c.Place.Face == c.Shown.Face) return;
+        bool settle = !walking && c.Motion.SettleAt != 0 && now >= c.Motion.SettleAt;
+        if (!walking && !c.Walking && c.Place.Face == c.Shown.Face && !settle) return;
+        if (settle) (c.Motion.Jumped, c.Motion.SettleAt) = (false, 0);
+        else if (c.Motion.Jumped && walking != c.Walking) c.Motion.SettleAt = walking ? 0 : now + SettleAfter; // at its highest point a jump seems to stand for a moment
         double speed = c.Walking && walking ? way * 1000 / passed : Math.Max(500, way * 1000 / passed);
         long pid = Pid(c.Selected!);
         // Predict a short horizontal step only. Extending the descent of a jump can put the goal below ground.

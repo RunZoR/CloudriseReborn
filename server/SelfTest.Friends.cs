@@ -122,6 +122,8 @@ static partial class SelfTest
         said = await Until(a);
         Expect(((LuaTable)Of(said, Friends.Added)![1]!)["is_mutual"] is true && ((LuaTable)((LuaTable)Of(said, Friends.About)![1]!)[pidB]!)["is_online"] is true && Of(said, Friends.Removed) is null, "Freunde: der Fragende sieht den Freund online");
         await Fails(a, -2535452324771773159, "Freunde: schon befreundet", 503, pidB);
+        await Do(b, 115, 0, "!level 20");
+        Expect((await Until(a)).Any(m => m is [657L, long grown, "lv", long lv] && grown == pidB && lv == Levels.First + 19), "Freunde: eine neue Stufe kommt sofort an");
 
         // Going and coming back
         tcpB.Dispose();

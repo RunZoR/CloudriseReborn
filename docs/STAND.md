@@ -70,7 +70,7 @@
   Zum Testen in `data/loot.json` bei `common` die Chance auf 100 setzen und Gegner ab Stufe 5 besiegen. Fenster, Würfeln, Zuteilen und die Einstellungen der Gruppe (`roll`, `drop_type`) wirken nicht.
 - Freunde und Ignorierte (`Friends.cs`, `Game.Friends.cs`, Datenbankversion 7, Nachrichten in `docs/PROTOKOLL.md`): suchen, anfragen, annehmen, ablehnen, entfernen, online und abgemeldet, auch bei Abgemeldeten und nach einem Neustart. Ignorierte kommen
   mit Chat, Flüstern, Gruppeneinladung, Bitte um Aufnahme, Handel, Schere-Stein-Papier und Freundschaftsanfrage nicht durch. Umbau an einer Kopie der echten Datenbank geprüft (Version 5 auf 7), alle Charaktere gleich. **Am Client ist noch nichts davon gesehen.** Zuerst prüfen: erscheint das Anfragefenster,
-  stehen Name, Stufe, Karte und „abgemeldet seit“ richtig in der Liste, kommt die Chatzeile beim An- und Abmelden. Eine neue Stufe sehen Freunde erst nach dem nächsten Kartenwechsel.
+  stehen Name, Stufe, Karte und „abgemeldet seit“ richtig in der Liste, kommt die Chatzeile beim An- und Abmelden. Eine neue Stufe kommt sofort an.
 - Fensterknöpfe über 467 (`Game.Windows.cs`): Der Server kennt eine eigene Liste von Skript und Funktion, bisher zwei. Alles andere steht als „Window button … is not answered yet“ in `server.log`. Ein neuer Knopf ist eine Zeile in `Buttons` und eine Methode, die ihre Werte prüft.
 - Wiederbelebung mit Auswahl: Nach dem Tod oder „Festgesteckt“ öffnet der Server das Fenster des Clients (714, `RevivePanel`) mit „Revive here“ und „Return to the travel point“. Wer nicht wählt, steht nach 60 Sekunden am Reisepunkt auf, auch wenn das Fenster nicht erscheint. **Am Client offen:** erscheint das Fenster, geht es wieder zu, steht die Figur am Ort richtig auf und lässt sich danach steuern, zählt der gesperrte Knopf herunter.
   Aus bleiben: gegen Geld, durch andere Spieler, Lager, Gefängnis, Zuschauen, Szene verlassen. Preise und Regeln dafür sind nicht bekannt.
@@ -92,7 +92,9 @@
 - Der Server bestimmt die Betriebsart. `--start-info` meldet die geplanten Einstellungen, `--status` den tatsächlich laufenden Server zum Datenordner. Der Starter übernimmt lokale Anmeldung, Passwortpflicht oder LAN und die Ports daraus. Im Selbsttest sind die Statusabfrage, die Sperre gegen einen zweiten Server und das Ende der Anzeige geprüft. Ein Wechsel der Betriebsart braucht weiter einen Neustart.
 - Verwalterbefehle im Chat (`Game.Commands.cs`, Liste in `docs/COMMANDS.md`): Stufe, Gegenstände, Silber, Heilen, Teleport, Holen, Ansage, Kicken, Sperren. Die Rolle wird bei jedem Befehl neu geprüft. Die Befehle sind am Client benutzt worden. Ob jeder einzelne, auch die Ansage (Weltchat, Kanal 5), geprüft ist, ist nicht festgehalten. Gesperrt wird das Konto (Tabelle `accounts`), nicht die Person.
 - Sichtweite zwischen Spielern (`Game.Sight.cs`), Umgebungschat nur in Sichtweite. Kartenchat und Flüstern funktionieren im Test auch auf Abstand. Beim Wiedersehen kommen Buff und Tempo wieder an. NPCs und Gegner bleiben kartenweit sichtbar. Der Selbsttest startet den Testserver neu und prüft auf Karte 5 für alle 50 Verbindungen, wen sie sehen, erst zusammen, dann zweimal 25 und wieder zusammen. Die großen Schritte dürfen die Testspieler als Verwalter machen. Das ist kein Dauertest.
-- Drehen im Stand mit Typ 14 und gleichem Start und Ziel. Beim Sprung kommen Fähigkeit 1000011 (Typ 15) und die gemeldeten Höhen (Typ 14) an. Ob der zweite Client die Drehung und Sprunganimation zeigt, ist offen. Die Sonderrahmen 16 und 18 werden bisher nicht gesendet.
+- Drehen im Stand mit Typ 14 und gleichem Start und Ziel. Beim Sprung kommen Fähigkeit 1000011 (Typ 15) und die gemeldeten Höhen (Typ 14) an. Ob der zweite Client die Drehung und Sprunganimation zeigt, ist offen. Die Sonderrahmen 16 und 18 braucht es laut Programmcode nicht.
+- Zusammenspiel (C2, 26.12.2026): Ende von Sprung und Aufladen für die anderen (Typ 10 des Clients wird zu Typ 19), Landeplatz nach dem Sprung noch einmal, das gewählte Ziel von Spielern und das Ziel von Gegnern (Eigenschaft 185), auch für Hinzukommende, Heilzahlen für alle in Sichtweite. Geprüft mit mehreren Testspielern.
+  **Am Client ist noch nichts davon gesehen.** Zuerst mit zwei Clients prüfen: Endet der Sprung des anderen sauber und steht er am richtigen Ort, zeigt das Zielfenster das Ziel des Ziels, erscheint beim Heilen eine grüne Zahl. Fehler in `gujianol.log` mit „target“ notieren.
 - Neue Charakternamen sind kontenübergreifend eindeutig. Beim Vergleich entfallen äußere Leerzeichen, Groß- und Kleinschreibung und Unterschiede der Unicode-Darstellung (NFC). Alte Doppelungen bleiben spielbar, erst nach dem Löschen der letzten Figur wird der Name frei. Die Anzeige des Fehlers 270 beim Erstellen ist am Client offen.
 - Handel: Abbrechen, Ablehnen, Herausnehmen, Abbruch durch Kartenwechsel, Abmelden oder Abstand, volle Tasche. Ebenso, dass gebundene Gegenstände nicht gehen.
   Bei Abstand und Abmelden prüft der Selbsttest auch, dass beide Figuren ihre Gegenstände wieder aus der Tasche entfernen können und ihr Silber behalten.
@@ -159,7 +161,7 @@
 - Ladungen: Ablehnung ohne Ladung (460). Der Client verhindert den Einsatz vorher selbst.
 - Buffs: Anzeige für andere Spieler. Rechenregeln für Schutz, Rüstung und Kontrolle sind einzeln geprüft. Ob ein betäubter Gegner
   im Kampf wirklich stillhält und der Schaden sinkt, hat noch kein Test gezeigt.
-- Heilende Fähigkeiten, auch auf andere Spieler. Es erscheint noch keine Heilzahl.
+- Heilende Fähigkeiten, auch auf andere Spieler. Die Heilzahl (348 mit positivem Wert) zählt nur, was wirklich fehlte. Tränke und Erholung zeigen keine.
 
 ## Geraten
 
@@ -176,6 +178,7 @@
 - Wiederbelebung: am Ort mit vollen Lebenspunkten, höchstens alle 3 Minuten. Nach 60 Sekunden ohne Wahl geht es zum Reisepunkt.
 - Schere, Stein, Papier: Einladung bis 10 Meter, 20 Sekunden lang, je Spieler nur eine zugleich und die nächste frühestens nach 3 Sekunden. Eine Ablehnung meldet der Client nicht, der andere wartet dann bis zum Ende der Zeit.
 - Welche Teilkarte gilt: das kleinste Rechteck eines Kartenbilds, in dem die Figur steht (nur x und y, ohne Höhe). Wo sich Bilder überlappen, kann die falsche erscheinen.
+- Landeplatz nach einem Sprung: noch einmal 0,5 Sekunden nach dem Anhalten. Ein neues Ziel melden wir den anderen höchstens alle 0,2 Sekunden.
 - Sichtweite in drei Dimensionen, Einblenden bis einschließlich 100 Meter, Ausblenden über 120 Meter. Dazwischen bleibt der bisherige Zustand bestehen.
 - Grenzen der Regeln: höchstens 20 Meter je Sekunde und 60 Meter auf einmal, Gespräch bis 15 Meter, 6 Fähigkeiten je Sekunde, Hilfe für andere bis 50 Meter
 - Gruppen: höchstens 40 Mitglieder, jedes darf einladen, Einladungen gelten 60 Sekunden. Eine Gruppe ohne angemeldete Mitglieder endet nach 10 Minuten, eine mit nur einem Mitglied sofort.
@@ -226,7 +229,7 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 
 ## Bekannte Fehler und Lücken
 
-- Gilden: Stufen, Fähigkeiten, Aufgaben, Gildenbank, Protokoll, Umbenennen, Lager (camp), Absetzen des Leiters, Gildenland, Boss und Krieg fehlen. Der Server beantwortet diese Nachrichten nicht. Eine neue Stufe sehen die anderen erst nach dem nächsten Kartenwechsel.
+- Gilden: Stufen, Fähigkeiten, Aufgaben, Gildenbank, Protokoll, Umbenennen, Lager (camp), Absetzen des Leiters, Gildenland, Boss und Krieg fehlen. Der Server beantwortet diese Nachrichten nicht.
 - Auktionshaus: keine Zeitkarten. Briefe des Hauses sind englisch. Die Suche geht alle Angebote durch und ist für sehr viele Angebote nicht gebaut.
 - Freunde: Notizen (553), Gruppen (463, 280, 480, 25), Stimmung (458), Vorschläge (531), Freundschaftspunkte, der eigene Chat unter Freunden (169) sowie Meister und Schüler fehlen. Der Server beantwortet diese Nachrichten nicht.
 - Nach dem Video an der Mauer in der ersten Quest war die Steuerung blockiert. Eine Korrektur ist eingebaut, am Client noch offen.
@@ -274,7 +277,7 @@ Ziel ist, das Projekt später sauber zu veröffentlichen. Bis der Projektinhaber
 
 Die Aufgaben mit Fundstellen, Reihenfolge und Aufteilung stehen in `docs/PLAN.md`. Kurzfassung:
 
-1. Mehrspieler mit zwei Clients prüfen: Springen und Drehen im Stand, Sichtgrenzen, Flüstern und Namensfehler. Falls die Bewegungen fehlen, Typ 16 und 18 untersuchen.
+1. Mehrspieler mit zwei Clients prüfen: Springen und Drehen im Stand, Sichtgrenzen, Flüstern und Namensfehler. Dazu Ende des Sprungs, Ziel des Ziels und Heilzahlen.
 2. Internetbetrieb: gebaut und geprüft, es fehlt der Test mit dem echten Spiel und mit Mitspielern aus anderen Netzen
 3. Kampf ausbauen: eigene Angriffe je Gegner, Fähigkeiten lernen
 4. Ruf und seine Läden, Edelsteine (Rest von A6)

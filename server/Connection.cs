@@ -50,6 +50,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public readonly System.Collections.Concurrent.ConcurrentQueue<(int Tid, int Level, double Share)> Defeated = []; // enemies whose defeat the quests do not know yet
     public readonly System.Collections.Concurrent.ConcurrentQueue<(int Tid, int Count)> Looted = []; // loot that is not in the bag yet
     public bool Walking;
+    public readonly Game.Motion Motion = new();
     public DateTime PlaceSaved;
 
     public bool Show(long id) { lock (_visible) return _visible.Add(id); }
