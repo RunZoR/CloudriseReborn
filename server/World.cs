@@ -61,7 +61,7 @@ static class World
     }
 
     /// <summary>Id, actor type 1 (player), 255, a number that is 0 here, then the property block.</summary>
-    public static byte[] Enter(long pid, LuaTable actor, Place at, Outfit outfit, Bag? bag = null, Resources? resources = null, long team = 0, Mounts.State? mounts = null)
+    public static byte[] Enter(long pid, LuaTable actor, Place at, Outfit outfit, Bag? bag = null, Resources? resources = null, long team = 0, Mounts.State? mounts = null, Guilds.Badge? guild = null)
     {
         long Int(string key, long fallback) => actor[key] is long n ? n : fallback;
         long skeleton = Int("prop_base_skeleton", 1);
@@ -114,6 +114,7 @@ static class World
         (resources ?? new(vocation, false)).Add(p);
         p.Add(1325, 100);                                  // prop_move_speed in percent: the client code compares it with 100, buffs reset it to 100
         if (team != 0) p.Add(102, team);                   // prop_sys_team_id. Without it the client drops its group on every new map
+        if (guild is { Id: not 0 }) { p.Add(106, guild.Id); p.Add(107, guild.Name); } // prop_sys_guild_id, prop_sys_guild_name
         // prop_switch_jump, _dodge, _double_jump, _triple_jump, _fast_run (sprint),
         // _fast_run_water, _sit and _fall_down (slow fall, skill 1000060): the client refuses a movement skill while its switch is not above 0.
         // Last in the block: if the client refused one of them, nothing else would be lost.
@@ -273,6 +274,9 @@ static class World
 
     /// <summary>The group of a player, 0 for none.</summary>
     public static byte[] Team(long id, long team) { var p = new Props(); p.Add(102, team); return Update(id, p); }
+
+    /// <summary>The guild of a player, 0 and no name for none.</summary>
+    public static byte[] Guild(long id, long guild, string name) { var p = new Props(); p.Add(106, guild); p.Add(107, name); return Update(id, p); }
 
     public static byte[] Resource(long id, Resources r) { var p = new Props(); r.Add(p); return Update(id, p); }
 

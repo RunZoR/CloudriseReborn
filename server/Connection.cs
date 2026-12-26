@@ -32,6 +32,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public Resources? Resources;
     public long Team; // id of the group, 0 for none
     public readonly Friends.State Friends = new();
+    public readonly Guilds.State Guild = new();
     public bool MailTold; // the character has heard of its new letters, belongs to the lock of Mail
     public bool Ignores(long pid) => Friends.Ignored.Contains(pid);
     public readonly SemaphoreSlim Gate = new(1, 1); // held while something changes the player's things

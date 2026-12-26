@@ -16,7 +16,7 @@ sealed partial class Game
             case 396 when At(a, 0) is { } pid: _friends.Ignore(c, pid); break;
             case 375 when At(a, 0) is { } pid: _friends.StopIgnoring(c, pid); break;
             case 7 when a.FirstOrDefault() is string name: _friends.Search(c, name, At(a, 1) ?? 0); break;
-            case 104 when At(a, 0) is { } box: _friends.Read(c, box); break;
+            case 104 when At(a, 0) is { } box: _friends.Read(c, box); _guilds.Read(c, box); break;
             case 435: break; // the client refused something of an ignored player by itself, the server had not let it through anyway
         }
         return true;

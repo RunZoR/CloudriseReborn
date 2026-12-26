@@ -11,13 +11,15 @@ namespace CloudriseReborn;
 /// </summary>
 static partial class SelfTest
 {
-    /// <summary>The parts do not touch each other and run at the same time. "spiel", "schutz" or "post" runs only one.</summary>
+    /// <summary>The parts do not touch each other and run at the same time. "spiel", "schutz", "post" or "gilden" runs only one.</summary>
     public static async Task<bool> Run(string part)
     {
         var parts = new List<Task<bool>>();
-        if (part is not ("schutz" or "post")) parts.Add(Playing());
-        if (part is not ("spiel" or "post")) parts.Add(Task.Run(Protection));
-        if (part is not ("spiel" or "schutz")) parts.Add(Task.Run(Post));
+        bool Wanted(string name) => part == name || part is not ("spiel" or "schutz" or "post" or "gilden");
+        if (Wanted("spiel")) parts.Add(Playing());
+        if (Wanted("schutz")) parts.Add(Task.Run(Protection));
+        if (Wanted("post")) parts.Add(Task.Run(Post));
+        if (Wanted("gilden")) parts.Add(Task.Run(GuildPart));
         bool ok = (await Task.WhenAll(parts)).All(x => x);
         Console.WriteLine(ok ? "Selbsttest bestanden" : "Selbsttest FEHLGESCHLAGEN, siehe oben");
         return ok;

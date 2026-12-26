@@ -51,6 +51,21 @@ interface IStorage : IDisposable
     void SaveLetter(Letter letter);
     void DeleteLetter(long id);
 
+    // ---- guilds, see <see cref="Guilds"/>. Read anew each time, also what is not written yet.
+
+    Guild? Guild(long id);
+    /// <summary>The guild somebody belongs to, 0 for none.</summary>
+    long GuildOf(long pid);
+    /// <summary>The guilds somebody has applied to.</summary>
+    List<long> GuildsAskedBy(long pid);
+    /// <summary>What the list of guilds shows, in the order they were founded.</summary>
+    List<GuildEntry> GuildEntries();
+    /// <summary>The highest number of a guild, 0 if there is none.</summary>
+    long LastGuild();
+    /// <summary>Adds the guild or replaces the one with this number, with all of its members, ranks and applications.</summary>
+    void SaveGuild(Guild guild);
+    void DeleteGuild(long id);
+
     /// <summary>Until this is disposed nothing is written. What is handed over in the meantime is then written as a whole or not at all.</summary>
     IDisposable Together();
     /// <summary>Waits until everything is really on the disk. False if that took too long.</summary>
@@ -73,6 +88,18 @@ sealed record Letter(long Id, long To, long From, string Sender, bool System, st
     public bool Owes => Price > 0 && !Paid;
     public bool Empty => Money == 0 && Items.Count == 0;
 }
+
+/// <summary>A guild with everything that belongs to it. Hobby: 1 PvE, 2 PvP, 4 both, added up. It never changes, a changed copy is saved instead.</summary>
+sealed record Guild(long Id, string Name, long Hobby, string Recruitment, string Notice, DateTime Founded,
+    IReadOnlyList<Guild.Rank> Ranks, IReadOnlyList<Guild.Member> Members, IReadOnlyList<Guild.Asker> Askers)
+{
+    /// <summary>Number 1 belongs to the leader. Position is the order, 1 is the highest. Rights has the bit 1 &lt;&lt; n for each right n of the client.</summary>
+    public sealed record Rank(int Number, string Name, int Position, bool Usable, long Rights);
+    public sealed record Member(long Pid, int Rank, string Memo, DateTime Joined);
+    public sealed record Asker(long Pid, DateTime At);
+}
+
+sealed record GuildEntry(long Id, string Name, long Hobby, string Recruitment, string Leader, long Members);
 
 /// <summary>What others may know about a character that is not in the game. Level as the client counts it.</summary>
 sealed record Person(long Pid, string Name, long Vocation, long Level, long Portrait, DateTime Seen);
