@@ -46,7 +46,7 @@ static unsafe class Oodle
     public static void Init(string binDir)
     {
         var path = Path.Combine(binDir, Dll);
-        if (!File.Exists(path)) throw new FileNotFoundException($"{Dll} nicht gefunden: {path}");
+        if (!File.Exists(path)) throw new FileNotFoundException($"{Dll} not found: {path}");
         var lib = NativeLibrary.Load(path);
         NativeLibrary.SetDllImportResolver(typeof(Oodle).Assembly, (name, _, _) => name == Dll ? lib : 0);
 

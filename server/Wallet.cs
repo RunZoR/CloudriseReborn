@@ -21,7 +21,7 @@ sealed class Wallet
     {
         lock (Gate)
         {
-            if (price < 0 || price > _coins || !_clothes.TryAdd(id, (price, Database.Now))) throw new InvalidOperationException("Kauf ohne Prüfung");
+            if (price < 0 || price > _coins || !_clothes.TryAdd(id, (price, Database.Now))) throw new InvalidOperationException("purchase without a check");
             _coins -= price;
         }
     }

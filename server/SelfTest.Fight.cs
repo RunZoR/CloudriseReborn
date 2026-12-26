@@ -49,6 +49,15 @@ static partial class SelfTest
         await c.Send(9, cast);
         var life = await Life();
         Expect(life.Fighting && life.Part > hurt, $"Heilung wirkt ({hurt:0.00} auf {life.Part:0.00})");
+        // Sprinting brings its buff until the player stands
+        await Stand();
+        BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), Combat.SprintSkill);
+        await c.Send(9, cast);
+        var sprint = await Get(Buffs.Begin);
+        Expect(Equals(sprint[1], self) && Equals(sprint[10], (long)Combat.SprintBuff), "Sprint bringt seinen Buff");
+        await Task.Delay(1200);
+        await Stand();
+        Expect(Equals((await Get(Buffs.End))[2], sprint[11]), "im Stehen endet der Sprint");
         // A buff on the player itself: 30 % faster for 20 seconds, then a map change
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), 1033053);
         await c.Send(9, cast);

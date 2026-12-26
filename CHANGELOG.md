@@ -7,6 +7,13 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - Improved: **Shop coins and purchases for the whole account.** All your characters now share the shop coins, clothes and mounts.
   Every account gets the starting coins once. What a character wears and its favourite mounts stay its own, and clothes still have to fit body and class.
   Existing coins are combined: the starting coins count once, spending is taken from them first, earned coins stay. Nothing bought is lost. The database is backed up and updated at the next start (version 4). Tested with the self-test and a copy of a real database, not yet in the game.
+- Improved: **One update a day.** Changelog news now arrives here once a day, in the evening.
+- Improved: **English launcher.** The start window, its error messages and the server window at the start are now in English.
+  Also the start scripts, the login and the account commands. Messages the server writes while people play come separately. Tested with the self-tests and a server on one PC.
+- Fixed: **Message about reading the game data.** The server now says why it reads the game data again, for example after an update.
+  It already read the data only when needed, but the text always spoke of the first start, and several updates in a row needed new data (`Content.cs`).
+- Fixed: **Faster sprint and slow fall.** Sprinting now makes you as fast as it should, which also makes the slow fall possible.
+  Sprint, jump, then press Shift in the air. The server gives buff 1090002 (`Fight.Sprint.cs`). Tested with the self-test only.
 - New: **Cutscene at the cliff.** In the first quest, the scene with Haocang now starts when you reach the edge, and you can skip it.
   Messages 289 and 303. Tested with the self-test only.
 - Improved: **English server messages.** The shop management now opens in English, and the server log of the running game and the settings template are English.

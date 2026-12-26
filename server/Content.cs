@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    const int Version = 32; // raise it when the exported files change, then they are created again
+    public const int Version = 33; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -32,9 +32,10 @@ static class Content
         var index = new FileInfo(Path.Combine(client, "data", "_index"));
         var source = $"{Version} {index.Length} {index.LastWriteTimeUtc.Ticks}";
         var stamp = Path.Combine(_dir, "source.txt");
-        if (File.Exists(stamp) && File.ReadAllText(stamp) == source) return;
+        var last = File.Exists(stamp) ? File.ReadAllText(stamp) : "";
+        if (last == source) return;
 
-        Program.Log("Spieldaten werden aus dem Client gelesen, das ist nur beim ersten Start nötig …");
+        Program.Log($"Reading the game data from the client, {WhyRead(last)}. This takes a few seconds and is not repeated on the next start …");
         Directory.CreateDirectory(_dir);
         File.Delete(stamp);
         // The tables are nested deeply, so this needs more stack than the main thread has.
@@ -42,10 +43,16 @@ static class Content
         var t = new Thread(() => { try { Export(client); } catch (Exception e) { error = e; } }, 256 << 20);
         t.Start();
         t.Join();
-        if (error is not null) throw new InvalidDataException("Die Spieldaten konnten nicht gelesen werden: " + error.Message, error);
+        if (error is not null) throw new InvalidDataException("The game data could not be read: " + error.Message, error);
         File.WriteAllText(stamp, source); // last, so an interrupted export is repeated
-        Program.Log("Spieldaten sind bereit");
+        Program.Log("Game data is ready");
     }
+
+    /// <summary>What the message at the start says. No stamp means that there is no complete export.</summary>
+    public static string WhyRead(string last) =>
+        last == "" ? "because it is not there yet or was not read completely"
+        : last.StartsWith($"{Version} ", StringComparison.Ordinal) ? "because the files of the game have changed"
+        : "because this server version needs it in a new form";
 
     static readonly JsonSerializerOptions Dense = new(Json) { WriteIndented = false };
     static void Write(string file, object value, bool dense = false) => File.WriteAllBytes(Path.Combine(_dir, file), JsonSerializer.SerializeToUtf8Bytes(value, dense ? Dense : Json));
@@ -126,7 +133,7 @@ static class Content
             if (!parts.TryGetValue(map, out var list)) parts[map] = list = [];
             list.Add(new(area, at[0], at[1], at[2], at[3]));
         }
-        Program.Log($"{parts.Values.Sum(p => p.Count)} Teilkarten auf {parts.Count} Karten");
+        Program.Log($"{parts.Values.Sum(p => p.Count)} map sections on {parts.Count} maps");
         return new(parts.ToDictionary(p => p.Key, p => p.Value.OrderBy(x => x.Width * x.Height).ToArray()));
     }
 
@@ -182,7 +189,7 @@ static class Content
                 Ints(Sub(x, "camp_restriction")).Contains(0), x.GetValueOrDefault("ui_show") is true, Int(x, "ride_buff"), bind, SetFor(Int(model, "action_id")),
                 Or(2, 0.8), Or(3, 0), Int(model, "can_fly") > 0, Or(4, 1) > 0, Or(5, 0) > 0, Or(6, 1) > 0);
         }
-        Program.Log($"{mounts.Count} Mounts, {mounts.Values.Count(m => m.Flies)} davon fliegen");
+        Program.Log($"{mounts.Count} mounts, {mounts.Values.Count(m => m.Flies)} of them fly");
         Write("mounts.json", new { mounts, noFlying = from.Tables["scene"].Where(s => s.Key is long && s.Value is Table m && Int(m, "is_ban_fly") != 0).Select(s => (long)s.Key).Order() }, true);
     }
 
@@ -254,7 +261,7 @@ static class Content
                     list.Add(tid);
                 }
         }
-        Program.Log($"{items.Count} Gegenstände, {rewards.Count} Quests mit Belohnung, Beute für {drops.Values.Sum(d => d.Count)} Gegner");
+        Program.Log($"{items.Count} items, {rewards.Count} quests with rewards, drops for {drops.Values.Sum(d => d.Count)} enemies");
         return new { items, uses, rewards, drops };
     }
 
@@ -346,7 +353,7 @@ static class Content
                             Str(e, "key_filter"), Sub(e, "numeric") is not { } n ? Curve(null) : seen.TryGetValue(n, out int c) ? c : seen[n] = Curve(n)))]);
             pools[pool] = new(Int(p, "mode_priority") == 0, groups);
         }
-        Program.Log($"{kinds.Count} Ausrüstungsteile mit Werten aus {pools.Count} Listen und {curves.Count} Wertekurven");
+        Program.Log($"{kinds.Count} pieces of equipment with stats from {pools.Count} lists and {curves.Count} curves");
         return new { kinds, mothers, pools, curves };
     }
 
@@ -370,7 +377,7 @@ static class Content
             for (int i = 1; i <= 3; i++)
                 foreach (int tid in Ints(Sub(target, "TargetMonsterIDs" + i)))
                     if (tid != 0 && Sub(t["new_npcs"], (long)tid) is { } all) monsters[tid] = all;
-        Program.Log($"{skills.Values.Sum(s => s.Length)} Fähigkeiten und {monsters.Count} Gegner");
+        Program.Log($"{skills.Values.Sum(s => s.Length)} skills and {monsters.Count} enemies");
         // What a new character wears, by equipment slot. There are three sets, the first one is taken.
         var equips = new SortedDictionary<int, Dictionary<string, object?>>();
         foreach (var (voc, sets) in Sub(t["vocation_initequip_templ"], "CteateEquips") ?? [])
@@ -391,6 +398,12 @@ static class Content
         static int Whole(Table? p, long n) => p?.GetValueOrDefault(n) switch { string s => int.TryParse(s, out int i) ? i : 0, _ => (int)Num(p, n) };
         // Condition 6: only those who do not have the buff yet. The others are not evaluated.
         static int Unless(Table e) => Int(e, "condition_type1") == 6 ? Whole(Sub(e, "condition_params1"), 1) : 0;
+        // Effect 11 changes a property, by its name
+        static Combat.Buff Kept(Table b, bool shown) => new(Int(b, "duration"), Int(b, "max_stack"), Int(b, "crowd_controls"), shown,
+            [.. Enumerable.Range(1, 8).Where(k => Int(b, "duration_effects_type" + k) == 11).Select(k => Sub(b, "duration_effects_params" + k)).OfType<Table>()
+                .Where(p => p.GetValueOrDefault(1L) is string).Select(p => new Combat.Change((string)p[1L]!, Num(p, 2L), [.. (Sub(p, 3L) ?? []).OrderBy(x => x.Key is long at ? at : 0).Select(x => Num(Sub(p, 3L), x.Key))]))]);
+        // Sprinting: a script gives this buff, no skill table does. The client has to know it for the slow fall.
+        if (Sub(t["buff"], (long)Combat.SprintBuff) is { } sprint) buffs[Combat.SprintBuff] = Kept(sprint, true);
         foreach (var s in t["skill"].Values.OfType<Table>())
         {
             int id = Int(s, "ID");
@@ -419,10 +432,7 @@ static class Content
                         if (Int(e, "addition_result" + i) == 2 && Sub(e, "addition_params" + i) is { } add && Whole(add, 1) is var tid && Sub(t["buff"], (long)tid) is { } b) // 2 gives a buff
                         {
                             given.Add(new(tid, Whole(add, 2), Whole(add, 3)));
-                            // Effect 11 changes a property, by its name
-                            buffs[tid] = new(Int(b, "duration"), Int(b, "max_stack"), Int(b, "crowd_controls"), Int(b, "sync_type") != 0,
-                                [.. Enumerable.Range(1, 8).Where(k => Int(b, "duration_effects_type" + k) == 11).Select(k => Sub(b, "duration_effects_params" + k)).OfType<Table>()
-                                    .Where(p => p.GetValueOrDefault(1L) is string).Select(p => new Combat.Change((string)p[1L]!, Num(p, 2L), [.. (Sub(p, 3L) ?? []).OrderBy(x => x.Key is long at ? at : 0).Select(x => Num(Sub(p, 3L), x.Key))]))]);
+                            buffs[tid] = Kept(b, Int(b, "sync_type") != 0);
                         }
                     if (given.Count > 0)
                         give.Add(new((int)effect, Num(times, n) is var when and > 0 ? (int)when : 200, Int(e, "IFF") != 2, Int(e, "target_relation") == 5, Int(e, "range_type"), Num(e, "range_param1"), Num(e, "range_param2"),
@@ -437,7 +447,7 @@ static class Content
             if (list.Count == 0 && Int(s, "cast_target_relation") == 1 && Ints(Sub(s, "ie_id")) is { Length: > 0 } any) list.Add(new(any[0], 300, 1, 0, 0, 1, 1));
             if (list.Count > 0) hits[id] = new(Int(s, "cast_distance"), [.. list]);
         }
-        Program.Log($"{hits.Count} Fähigkeiten mit Treffern, {gives.Count} mit {buffs.Count} Buffs");
+        Program.Log($"{hits.Count} skills with hits, {gives.Count} with {buffs.Count} buffs");
         // Health and damage by level: damage and health of a simple fighter, health of a tough one
         var fighters = new SortedDictionary<int, double[]>();
         foreach (var (level, v) in t["fight_npc_prop"])
@@ -615,9 +625,9 @@ static class Content
                     }
             return Levels.Last;
         }
-        Program.Log($"{quests.Count} Quests und {npcs.Values.Sum(n => n.Count)} NPCs auf {npcs.Count} Karten, {enemies.Values.Sum(n => n.Count)} Gegner auf {enemies.Count}");
+        Program.Log($"{quests.Count} quests and {npcs.Values.Sum(n => n.Count)} NPCs on {npcs.Count} maps, {enemies.Values.Sum(n => n.Count)} enemies on {enemies.Count}");
         replaced.IntersectWith(quests.Keys);
-        Program.Log($"Bei {replaced.Count} Quests entfällt ein Ziel, das sich nicht prüfen lässt");
+        Program.Log($"{replaced.Count} quests lose an objective that cannot be checked");
         return new { quests, npcs, enemies, replaced };
     }
 

@@ -22,33 +22,33 @@ function Stop-WithMessage([string]$Text) {
 }
 # Das Passwort geht nur an die Anmeldung weiter, wenn eines da ist.
 $secret = @{}
-if ($Lan -and $Internet) { Stop-WithMessage 'Bitte entweder -Lan oder -Internet angeben.' }
+if ($Lan -and $Internet) { Stop-WithMessage 'Please use either -Lan or -Internet.' }
 
 # Wohin sich das Spiel verbindet. Verlangt der Server TLS, geht es über tunnel.ps1 auf diesem PC.
 function Get-Gate($Login, [string]$Address, [int]$GamePort) {
     if (-not $Login.Tls) { return "${Address}:$GamePort" }
-    if ($Address -notmatch '\A[A-Za-z0-9.-]+\z' -or $Login.Fingerprint -notmatch '\A[0-9A-F]{64}\z') { throw 'Adresse oder Fingerabdruck des Servers sind ungültig.' }
+    if ($Address -notmatch '\A[A-Za-z0-9.-]+\z' -or $Login.Fingerprint -notmatch '\A[0-9A-F]{64}\z') { throw 'The address or fingerprint of the server is not valid.' }
     $free = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, 0)
     $free.Start(); $local = $free.LocalEndpoint.Port; $free.Stop()
     $name = 'Local\Cloudrise-' + [guid]::NewGuid().ToString('N')
     $ready = New-Object Threading.EventWaitHandle($false, [Threading.EventResetMode]::ManualReset, $name)
     try {
         $tunnel = Start-Process powershell.exe -WindowStyle Minimized -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'tunnel.ps1')`" -Server $Address -Port $GamePort -Fingerprint $($Login.Fingerprint) -LocalPort $local -Ready $name"
-        for ($i = 0; -not $ready.WaitOne(500); $i++) { if ($tunnel.HasExited -or $i -gt 60) { throw 'Die sichere Verbindung (tunnel.ps1) ist nicht gestartet.' } }
+        for ($i = 0; -not $ready.WaitOne(500); $i++) { if ($tunnel.HasExited -or $i -gt 60) { throw 'The secure connection (tunnel.ps1) did not start.' } }
     }
     finally { $ready.Dispose() }
-    Write-Host 'Die sichere Verbindung läuft in einem eigenen, minimierten Fenster. Bitte offen lassen.'
+    Write-Host 'The secure connection runs in its own minimized window. Please leave it open.'
     return "127.0.0.1:$local"
 }
 if ($Password) { $secret.Password = $Password }
 if ($Server) {
     if (-not $Port) { $Port = 8001 }
     if (-not $LoginPort) { $LoginPort = $Port + 100 }
-    if ($Account -eq 'local') { Stop-WithMessage 'Bitte einen eigenen Kontonamen angeben: start.cmd -Server <Adresse> -Account <Name>' }
+    if ($Account -eq 'local') { Stop-WithMessage 'Please give an account name of your own: start.cmd -Server <address> -Account <name>' }
     $known = Join-Path $PSScriptRoot 'data\client-path.txt'
     if (-not $Client -and -not (Test-Path -LiteralPath $known)) {
-        if ($Fenster) { throw 'Bitte den Spielordner wählen.' }
-        $Client = (Read-Host 'Bitte den Ordner "Swords of Legends Online" eingeben').Trim('"', ' ')
+        if ($Fenster) { throw 'Please choose the game folder.' }
+        $Client = (Read-Host 'Please enter the folder "Swords of Legends Online"').Trim('"', ' ')
     }
     try { $login = & (Join-Path $PSScriptRoot 'login.ps1') -Server $Server -Port $LoginPort -Account $Account -Fingerprint $Fingerprint -NeuesKonto:$NeuesKonto @secret
         $gate = Get-Gate $login $Server $Port }
@@ -63,21 +63,21 @@ $exe = Join-Path $PSScriptRoot 'server\bin\Release\net10.0\CloudriseReborn.exe'
 function Get-ServerStatus { & (Join-Path $PSScriptRoot 'server-status.ps1') -Data $data }
 $running = Get-ServerStatus
 if ($running) {
-    if ($Lan -and $running.Mode -ne 'lan') { Stop-WithMessage 'Der Server läuft in einer anderen Betriebsart. Bitte vor dem Wechsel ins LAN den Server beenden.' }
-    if ($Internet -and $running.Mode -ne 'internet') { Stop-WithMessage 'Der Server läuft in einer anderen Betriebsart. Bitte vor dem Wechsel ins Internet den Server beenden.' }
-    if ($Konten -and $running.Mode -eq 'local') { Stop-WithMessage 'Der Server läuft ohne Passwortpflicht. Bitte vor dem Wechsel den Server beenden.' }
-    if (($Port -and $Port -ne $running.Port) -or ($LoginPort -and $LoginPort -ne $running.LoginPort)) { Stop-WithMessage 'Der laufende Server verwendet andere Ports.' }
+    if ($Lan -and $running.Mode -ne 'lan') { Stop-WithMessage 'The server is running in another mode. Please stop it before you open a LAN game.' }
+    if ($Internet -and $running.Mode -ne 'internet') { Stop-WithMessage 'The server is running in another mode. Please stop it before you open an internet game.' }
+    if ($Konten -and $running.Mode -eq 'local') { Stop-WithMessage 'The server is running without passwords. Please stop it before you change that.' }
+    if (($Port -and $Port -ne $running.Port) -or ($LoginPort -and $LoginPort -ne $running.LoginPort)) { Stop-WithMessage 'The running server uses other ports.' }
     $state = $running
-    Write-Host "Der Server läuft bereits (PID $($state.ProcessId))."
+    Write-Host "The server is already running (PID $($state.ProcessId))."
 }
 else {
     $sdk = if (Get-Command dotnet -ErrorAction SilentlyContinue) { dotnet --list-sdks | Where-Object { $_ -match '^(\d+)\.' -and [int]$Matches[1] -ge 10 } }
-    if (-not $sdk) { Stop-WithMessage 'Es fehlt das .NET 10 SDK: https://dotnet.microsoft.com/download/dotnet/10.0' }
-    Write-Host 'Server wird gebaut ...'
+    if (-not $sdk) { Stop-WithMessage 'The .NET 10 SDK is missing: https://dotnet.microsoft.com/download/dotnet/10.0' }
+    Write-Host 'Building the server ...'
     $build = dotnet build (Join-Path $PSScriptRoot 'server') -c Release -v q --nologo
     if ($LASTEXITCODE -ne 0) {
-        if ($Fenster) { throw "Der Server ließ sich nicht bauen. Mehr dazu zeigt start.cmd.`n$($build | Select-Object -Last 3 | Out-String)" }
-        $build | Out-Host; Stop-WithMessage 'Der Server ließ sich nicht bauen.'
+        if ($Fenster) { throw "The server could not be built. Run start.cmd for details.`n$($build | Select-Object -Last 3 | Out-String)" }
+        $build | Out-Host; Stop-WithMessage 'The server could not be built.'
     }
     $flags = @()
     if ($Lan) { $flags += '--lan' }
@@ -86,10 +86,10 @@ else {
     if ($Port) { $flags += '--port', $Port }
     if ($LoginPort) { $flags += '--login-port', $LoginPort }
     $info = & $exe --start-info --data $data @flags
-    if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'Bitte data\server.json und die Ports prüfen.' }
+    if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'Please check data\server.json and the ports.' }
     $state = $info | ConvertFrom-Json
 }
-if ($state.Mode -notin 'local','accounts','lan','internet') { Stop-WithMessage 'Der Server hat keinen gültigen Betriebsmodus gemeldet.' }
+if ($state.Mode -notin 'local','accounts','lan','internet') { Stop-WithMessage 'The server did not report a valid mode.' }
 $Lan = $state.Mode -eq 'lan'
 $Internet = $state.Mode -eq 'internet'
 $Konten = $state.Mode -ne 'local'
@@ -97,58 +97,58 @@ $Port = $state.Port
 $LoginPort = $state.LoginPort
 $own = $state.Address
 $serverName = $state.ServerName
-Write-Host "Betriebsart des Servers: $($state.Mode)"
+Write-Host "Server mode: $($state.Mode)"
 
 $ErrorActionPreference = 'Continue'       # sonst bricht PowerShell 5 bei jeder Fehlerausgabe des Servers ab
 if (-not $Client) {
     & $exe --find-client --data $data 2>$null | Out-Null
     if ($LASTEXITCODE -ne 0) {
-        if ($Fenster) { throw 'Spielordner nicht gefunden. Bitte den Ordner "Swords of Legends Online" wählen.' }
-        $Client = (Read-Host 'Spielordner nicht gefunden. Bitte den Ordner "Swords of Legends Online" eingeben').Trim('"', ' ')
+        if ($Fenster) { throw 'Game folder not found. Please choose the folder "Swords of Legends Online".' }
+        $Client = (Read-Host 'Game folder not found. Please enter the folder "Swords of Legends Online"').Trim('"', ' ')
     }
 }
 $find = @('--find-client', '--data', $data)
 if ($Client) { $find += '--client', $Client }
 & $exe @find 2>$null | Out-Null
-if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'In diesem Ordner liegt kein Spiel (bin64\gujianol.exe fehlt). Aufruf: start.cmd -Client "<Spielordner>"' }
+if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'There is no game in this folder (bin64\gujianol.exe is missing). Use: start.cmd -Client "<game folder>"' }
 $ErrorActionPreference = 'Stop'
 $folder = (Get-Content -LiteralPath (Join-Path $data 'client-path.txt') -Raw -Encoding UTF8).Trim()
-Write-Host "Spiel: $folder"
+Write-Host "Game: $folder"
 
 if ($Konten) {
     & $exe --has-password $Account --data $data
     if ($LASTEXITCODE -eq 3) {
         if ($Fenster) {
-            if (-not $NeuesKonto) { throw "Das Konto $Account hat noch kein Passwort. Setze den Haken bei 'Neues Verwalterkonto auf diesem PC anlegen'." }
+            if (-not $NeuesKonto) { throw "The account $Account has no password yet. Tick 'Create a new admin account on this PC'." }
             # Windows PowerShell 5 gibt sonst nur ASCII an Programme weiter, Umlaute gingen verloren.
             $OutputEncoding = New-Object Text.UTF8Encoding($false)
             (New-Object Net.NetworkCredential('', $Password)).Password | & $exe --create-admin $Account --data $data | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw "Das Konto $Account ließ sich nicht anlegen." }
+            if ($LASTEXITCODE -ne 0) { throw "The account $Account could not be created." }
         }
         else {
-        Write-Host "Das Konto $Account bekommt jetzt ein Passwort und wird Verwalter dieses Servers."
+        Write-Host "The account $Account now gets a password and becomes an admin of this server."
         & $exe --set-password $Account --admin --data $data
         if ($LASTEXITCODE -ne 0) { exit 1 }
         }
     }
-    elseif ($LASTEXITCODE -ne 0) { Stop-WithMessage 'Die Konten lassen sich nicht lesen.' }
-    elseif ($Fenster -and $NeuesKonto) { throw "Das Konto $Account gibt es schon. Entferne den Haken bei 'Neues Verwalterkonto auf diesem PC anlegen'." }
+    elseif ($LASTEXITCODE -ne 0) { Stop-WithMessage 'The accounts cannot be read.' }
+    elseif ($Fenster -and $NeuesKonto) { throw "The account $Account already exists. Untick 'Create a new admin account on this PC'." }
     $Fingerprint = (& $exe --fingerprint --data $data | Out-String).Trim()
-    if ($LASTEXITCODE -ne 0 -or $Fingerprint -notmatch '^[0-9A-F]{64}$') { Stop-WithMessage 'Der Fingerabdruck des Servers fehlt.' }
+    if ($LASTEXITCODE -ne 0 -or $Fingerprint -notmatch '^[0-9A-F]{64}$') { Stop-WithMessage 'The fingerprint of the server is missing.' }
 }
 
 if (-not $running) {
     $process = Start-Process $exe -ArgumentList "--data `"$data`" --port $Port --login-port $LoginPort$(if ($Lan) { ' --lan' })$(if ($Internet) { ' --internet' })$(if ($Konten) { ' --accounts' })" -WorkingDirectory $PSScriptRoot -PassThru
     $until = (Get-Date).AddSeconds(60)      # der erste Start liest die Spieldaten
     while (-not ($ready = Get-ServerStatus)) {
-        if ($process.HasExited -or (Get-Date) -gt $until) { Stop-WithMessage "Der Server ist nicht gestartet. Mehr dazu steht in $data\server.log" }
+        if ($process.HasExited -or (Get-Date) -gt $until) { Stop-WithMessage "The server did not start. See $data\server.log for details" }
         Start-Sleep -Milliseconds 300
     }
     if ($ready.ProcessId -ne $process.Id -or $ready.Mode -ne $state.Mode -or $ready.Address -ne $own -or $ready.Port -ne $Port -or $ready.LoginPort -ne $LoginPort) {
-        Stop-WithMessage 'Der Server meldet andere Starteinstellungen. Bitte den laufenden Server prüfen.'
+        Stop-WithMessage 'The server reports other start settings. Please check the running server.'
     }
 }
-Write-Host "Server bereit auf ${own}:$Port"
+Write-Host "Server ready on ${own}:$Port"
 if ($Lan) {
     $ips = Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -match '^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)' } | ForEach-Object IPAddress
     # Zuerst die Adresse des Anschlusses, an dem der Router hängt. Andere gehören oft zu virtuellen Netzen.
@@ -156,27 +156,27 @@ if ($Lan) {
     $ips = @($ips | Where-Object { $_ -in $main }) + @($ips | Where-Object { $_ -notin $main })
     if ($own -ne '127.0.0.1') { $ips = @($own) }
     $codes = @($ips | ForEach-Object { "cloudrise:${_}:${Port}:${LoginPort}:$Fingerprint" })
-    if ($codes) { Write-Host "Einladung für das Startfenster (launcher.cmd):`n  $($codes[0])" }
-    Write-Host 'Mitspieler im selben Netz starten auf ihrem Rechner:'
-    $commands = foreach ($ip in $ips) { "start.cmd -Server $ip$(if ($Port -ne 8001) { " -Port $Port" })$(if ($LoginPort -ne $Port + 100) { " -LoginPort $LoginPort" }) -Account <Name> -NeuesKonto -Fingerprint $Fingerprint" }
+    if ($codes) { Write-Host "Invitation for the launcher (launcher.cmd):`n  $($codes[0])" }
+    Write-Host 'Players in the same network run this on their computer:'
+    $commands = foreach ($ip in $ips) { "start.cmd -Server $ip$(if ($Port -ne 8001) { " -Port $Port" })$(if ($LoginPort -ne $Port + 100) { " -LoginPort $LoginPort" }) -Account <name> -Register -Fingerprint $Fingerprint" }
     foreach ($command in $commands) { Write-Host "  $command" }
     # Das Startfenster zeigt die Einladung zum Kopieren.
     if ($Fenster) {
-        $hint = 'Mitspieler im selben Netz fügen sie in ihrem Startfenster unter „Beitreten“ ein. Fragt Windows nach der Firewall, nur private Netzwerke erlauben.'
-        if ($ips.Count -gt 1) { $hint += " Klappt die Adresse $($ips[0]) nicht, sollen sie eine von diesen eintragen: $($ips[1..($ips.Count - 1)] -join ', ')" }
+        $hint = 'Players in the same network paste it in their launcher under "Join". If Windows asks about the firewall, allow private networks only.'
+        if ($ips.Count -gt 1) { $hint += " If the address $($ips[0]) does not work, they can enter one of these instead: $($ips[1..($ips.Count - 1)] -join ', ')" }
         [pscustomobject]@{ Invite = "$($codes | Select-Object -First 1)"; Hint = $hint }
     }
-    Write-Host 'Beim zweiten Mal genügt der Befehl ohne -NeuesKonto und -Fingerprint.'
-    Write-Host 'Fragt Windows nach der Firewall, nur "Private Netzwerke" erlauben. Die Ports nicht im Router freigeben.'
+    Write-Host 'From the second time on, leave out -Register and -Fingerprint.'
+    Write-Host 'If Windows asks about the firewall, allow "private networks" only. Do not open the ports in your router.'
 }
 if ($Internet) {
-    $command = "start.cmd -Server <Adresse>$(if ($Port -ne 8001) { " -Port $Port" })$(if ($LoginPort -ne $Port + 100) { " -LoginPort $LoginPort" }) -Account <Name> -NeuesKonto -Fingerprint $Fingerprint"
-    Write-Host 'INTERNET-BETRIEB. An Router und Firewall ändert dieses Skript nichts. Anleitung: docs\HOSTING.de.md' -ForegroundColor Yellow
-    Write-Host "Freizugeben sind TCP $Port (Spiel) und TCP $LoginPort (Anmeldung). Mitspieler starten auf ihrem Rechner:"
+    $command = "start.cmd -Server <address>$(if ($Port -ne 8001) { " -Port $Port" })$(if ($LoginPort -ne $Port + 100) { " -LoginPort $LoginPort" }) -Account <name> -Register -Fingerprint $Fingerprint"
+    Write-Host 'INTERNET MODE. This script changes nothing in your router or firewall. Guide: docs\HOSTING.md' -ForegroundColor Yellow
+    Write-Host "Open TCP $Port (game) and TCP $LoginPort (login). Players run this on their computer:"
     Write-Host "  $command"
-    $code = "cloudrise:<Adresse>:${Port}:${LoginPort}:$Fingerprint"
-    Write-Host "Einladung für das Startfenster (launcher.cmd), <Adresse> durch deine Internetadresse ersetzen:`n  $code"
-    if ($Fenster) { [pscustomobject]@{ Invite = $code; Hint = "Damit jemand von außen hereinkommt, müssen TCP $Port und TCP $LoginPort in Router und Firewall frei sein. Steht <Adresse> in der Einladung, ersetze es durch deine Internetadresse." } }
+    $code = "cloudrise:<address>:${Port}:${LoginPort}:$Fingerprint"
+    Write-Host "Invitation for the launcher (launcher.cmd), replace <address> with your internet address:`n  $code"
+    if ($Fenster) { [pscustomobject]@{ Invite = $code; Hint = "For players to get in from outside, TCP $Port and TCP $LoginPort must be open in your router and firewall. If the invitation says <address>, replace it with your internet address." } }
 }
 if (-not $NurServer) {
     $extra = @{ ServerName = $serverName }

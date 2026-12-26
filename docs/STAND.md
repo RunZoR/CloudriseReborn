@@ -2,8 +2,9 @@
 
 ## Am echten Client bestätigt
 
+- Ausweichen, Doppelsprung (auch ohne Ausweichen davor) und Hinsetzen. Mounts am Boden mit Bewegung. Die Frisuren in der Welt stimmen.
 - Verbindung, Verschlüsselung (XTEA), Kompression (Oodle Network), Anmeldung
-- Startfenster (`launcher.cmd`), Weg „Dieser PC“ ohne Passwort: baut und startet Server und Spiel, der Client meldet sich an (bis zur Charaktererstellung gesehen)
+- Startfenster (`launcher.cmd`), Weg „This PC“ ohne Passwort: baut und startet Server und Spiel, der Client meldet sich an (bis zur Charaktererstellung gesehen)
 - Charakter erstellen, Charakterliste, Auswahl
 - Eintritt in die Spielwelt auf Karte 5, Laufen, Lauftempo 100
 - Lebenspunkte, normales Bild
@@ -46,14 +47,14 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
+- Sprint (Fähigkeit 1000001): Der Server gibt den Buff 1090002 (70 % schneller) und nimmt ihn nach 1 Sekunde Stehen, bei einem Treffer, einer anderen Fähigkeit,
+  beim Aufsteigen und beim Kartenwechsel (`Fight.Sprint.cs`). Vorher fehlte er, der Sprint war dadurch zu langsam (vom Projektinhaber gesehen, neuer Stand offen).
+- Langsames Fallen (1000060): braucht laut `logic_move` den Sprint-Buff. Also sprinten, springen, in der Luft Shift. Am Client offen. Das Gleiten mit der Leertaste
+  (`CastGlideSkill`) ist im Client fest abgeschaltet, die Funktion kehrt sofort zurück.
 - Erste Quest, die Wand: Mit Quest 2933 an der Klippe (etwa 15093, -64379, 69163) startet der Server die Sequenz `cg_g10_01` (Nachricht 289) und setzt die Figur
   nach ihrem Ende (303) oder spätestens nach 90 Sekunden auf die Plattform zu 昊苍 (`Travel.Lifts`, von Hand gesetzt). Offen am Client: läuft die Sequenz, kommt 303.
   Ob der Fußweg bis zur Klippe führt, ist nur am Wegenetz geschätzt. Ein Objekt zum Benutzen an der Wand wurde in den Client-Daten nicht gefunden.
-- Frisuren in der Welt: Manche Figuren (bei uns King und Kingo) hatten in der Welt eine schwarze Glatze, in der Vorschau nicht. Der Server ließ Aussehensdaten mit `|` (mehrteilige Frisur) nicht durch. Die gespeicherten Daten waren immer heil. Offen am Client.
-- Sprint, Sitzen, Doppelsprung ohne Dash: Die Bewegungsfähigkeiten aller Klassen stehen jetzt in den gelernten (490), dazu sind die Schalter 979 bis 981 an. Laut `control/logic_move` prüft der Sprint den Eintrag 1000001 nachweislich. Für den Doppelsprung ist es nur ein Versuch: Nach den Skripten verlangt der Client dort keinen Eintrag. Die Taste fürs Sitzen (`skill.rest`) haben wir nicht gefunden.
-- Langsames Fallen (Fähigkeit 1000060, 飞流): Schalter 982 ist an. Laut `logic_move` kommt es mit Shift in der Luft, solange der Sprint-Zustand (Buff 1090002, nach einem Ausweichen) läuft. Das Gleiten über die Leertaste (`CastGlideSkill`) ist in diesem Client abgeschaltet: Die Funktion kehrt sofort zurück.
-- Ausweichen (Shift oder Richtungstaste zweimal), Doppel- und Dreifachsprung: Der Server setzt die Schalter 975 bis 978 der eigenen Figur auf 1. Vorher ging im Spiel weder Shift noch der zweite Sprung (vom Projektinhaber probiert). Dass es an den Schaltern lag, ist aus den Skripten gelesen. Im Original werden sie vermutlich erst im Lauf der ersten Quests freigeschaltet, hier sind sie von Anfang an an. Am Client: Ausweichen geht, der Doppelsprung noch nicht. Ursache offen. Zum Eingrenzen steht jede Fähigkeit eines Verwalters als „← Skill …“ in `server.log`. Aus den Skripten: Der zweite Sprung kommt nur, wenn `prop_move_space_state` in der Luft 3 ist und `prop_move_jump_lv` 1, beides setzt der Client selbst. Ob man damit den Höhenunterschied von rund 100 Metern zu NPC 5597 schafft, ist offen und eher nicht zu erwarten.
-- Startfenster: „Internet eröffnen“ mit „Nur den Server starten“ und „Beitreten“ sind mit echtem Server auf 127.0.0.1 und einem Platzhalter statt des Spiels geprüft (neues Konto, Einladung, fehlender und falscher Fingerabdruck, zweites Mal ohne Fingerabdruck, Ende des Servers). „LAN eröffnen“ nur über die Eingaben, sonst nichts davon mit dem echten Spiel. Läuft schon ein Server in anderer Betriebsart, erklärt das Fenster, dass er zuerst beendet werden muss.
+- Startfenster (seit 26.12.2026 englisch): „Host internet“ mit „Start the server only“ und „Join“ sind mit echtem Server auf 127.0.0.1 und einem Platzhalter statt des Spiels geprüft (neues Konto, Einladung, fehlender und falscher Fingerabdruck, zweites Mal ohne Fingerabdruck, Ende des Servers). „Host LAN“ nur über die Eingaben, sonst nichts davon mit dem echten Spiel. Läuft schon ein Server in anderer Betriebsart, erklärt das Fenster, dass er zuerst beendet werden muss.
 - Der Server bestimmt die Betriebsart. `--start-info` meldet die geplanten Einstellungen, `--status` den tatsächlich laufenden Server zum Datenordner. Der Starter übernimmt lokale Anmeldung, Passwortpflicht oder LAN und die Ports daraus. Im Selbsttest sind die Statusabfrage, die Sperre gegen einen zweiten Server und das Ende der Anzeige geprüft. Ein Wechsel der Betriebsart braucht weiter einen Neustart.
 - Verwalterbefehle im Chat (`Game.Commands.cs`, Liste in `docs/COMMANDS.md`): Stufe, Gegenstände, Silber, Heilen, Teleport, Holen, Ansage, Kicken, Sperren. Die Rolle wird bei jedem Befehl neu geprüft. Ob der echte Client die Antworten (Umgebungschat, Kanal 0) und die Ansage (Weltchat, Kanal 5) gut anzeigt, ist offen. `!level`, `!item`, `!map`, `!npc`, `!buff` gab es schon und sind am Client benutzt worden. Gesperrt wird das Konto (Tabelle `accounts`), nicht die Person.
 - Sichtweite zwischen Spielern (`Game.Sight.cs`), Umgebungschat nur in Sichtweite. Kartenchat und Flüstern funktionieren im Test auch auf Abstand. Beim Wiedersehen kommen Buff und Tempo wieder an. NPCs und Gegner bleiben kartenweit sichtbar. Der Selbsttest startet den Testserver neu und prüft auf Karte 5 für alle 50 Verbindungen, wen sie sehen, erst zusammen, dann zweimal 25 und wieder zusammen. Die großen Schritte dürfen die Testspieler als Verwalter machen. Das ist kein Dauertest.
@@ -74,7 +75,7 @@
   „Rule: …“ in `server.log`, die auch im Betrieb ohne Passwörter erscheinen. Noch nicht mit einem gewöhnlichen Konto am Client gespielt, auch nicht mit Reittier, Läden und Bank. Vor einem öffentlichen Betrieb durchsehen.
 - Zweite Sicherheitsprüfung (25.12.2026): Versuche je Konto begrenzt (30 in 15 Minuten, bekannte Adressen ausgenommen), Aufträge mit Dateizugriff gebremst (`IsHeavy`), Protokollzeilen und wartende Daten je Verbindung begrenzt.
   Fähigkeiten gehen nur noch geprüft an andere Clients (`World.Cast.Checked`). Passt eine nicht zum gelesenen Aufbau, bekommen die anderen eine vom Server gebaute. Ob das den echten Client je trifft, ist offen: Dann sähen andere die Fähigkeit ohne Zielpunkt.
-- Internet-Modus (`--internet`, `start.cmd -Internet`, Startfenster „Internet eröffnen“): nur ausdrücklich, immer mit Passwort, Spiel nur über TLS. `server.json` allein öffnet ihn nicht. Geprüft auf 127.0.0.1:
+- Internet-Modus (`--internet`, `start.cmd -Internet`, Startfenster „Host internet“): nur ausdrücklich, immer mit Passwort, Spiel nur über TLS. `server.json` allein öffnet ihn nicht. Geprüft auf 127.0.0.1:
   Ein Testspieler ist von Windows über `start.ps1`, `login.ps1` und `tunnel.ps1` einem Server unter Linux beigetreten. Falscher Fingerabdruck und Verbindungen ohne TLS werden abgewiesen. **Offen:** das echte Spiel über `tunnel.ps1`,
   zwei PCs in verschiedenen Netzen, ein öffentlich erreichbarer Server, viele Spieler über lange Zeit. Öffnen über `start.ps1 -Internet` ist auf 127.0.0.1 geprüft, über das Startfenster ebenso.
 - Linux ohne Fenster und ohne Spiel: Selbsttest auf Ubuntu 24.04 (WSL2) bestanden, dazu Dienst unter systemd mit eigenem Benutzer, Neustart nach Absturz, sauberes Ende, Sperre gegen einen zweiten Server, Dateirechte.
@@ -84,7 +85,7 @@
 - Shopfenster und Kleiderschrank (`Mall.cs`, `Game.Mall.cs`, Waren in `data/shop.json`): Waren mit Reiter, Startseite, Angebotspreis und Zeitraum, Startguthaben 2000 je Konto, geprüfter Kauf, anziehen und ausziehen, für andere sichtbar,
   nach erneuter Anmeldung noch da, `!coins`, Münzen für Quests und auf Wunsch für Gegner. Datenbank auf Version 2 erweitert. Kaufen und Anziehen sind am Client bestätigt. Dort noch
   offen: sieht ein zweiter Client die Kleidung, ist sie nach einem Neustart noch da, laufen Angebote richtig ab, stimmt die Frisur auf dem Kopf (Eigenschaften 109 und 128).
-- Shop-Verwaltung im Browser (`ShopAdmin.cs`, `ShopArt.cs`, `server/shopadmin/`, Start mit `shop.cmd`, im Startfenster „Shop verwalten“ oder `--shop-admin`): 3507 Gegenstände mit Name (de, en) und Bild aus dem eigenen Client
+- Shop-Verwaltung im Browser (`ShopAdmin.cs`, `ShopArt.cs`, `server/shopadmin/`, Start mit `shop.cmd`, im Startfenster „Manage shop“ oder `--shop-admin`): 3507 Gegenstände mit Name (de, en) und Bild aus dem eigenen Client
   (Bilder für 5340 von 5649 gesuchten Namen), aufnehmen, ändern, herausnehmen, Zeiträume und Rabatt, auch für mehrere zugleich. Nur 127.0.0.1, mit Schlüssel. Geprüft im Selbsttest und im Browser mit Testdaten. Die Seite erscheint auf Englisch, Deutsch ist dort wählbar, und die Meldungen des laufenden Spiels in `server.log` sind englisch.
   Der laufende Server liest `shop.json` nach einer Änderung neu. **Am Client nicht gesehen**, ebenso wenig mit Firefox oder unter Linux. Eine Stückzahlbegrenzung gibt es nicht: Jedes Konto kauft jedes Teil ohnehin nur einmal.
 - Mounts (`Mounts.cs`, `Game.Mounts.cs`, `Fight.Mounts.cs`, Datenbank Version 3): Gegenstand benutzen schaltet frei, Liste unter Skills > Mounts, Favoriten für die Reittaste, auf- und absteigen, Tempo am Boden, Fliegen, Sicht für andere,
@@ -162,11 +163,12 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 ## Discord
 
 Kanäle, Webhook und GitHub-Secret sind seit dem 25.12.2026 eingerichtet (`node discord/einrichten.js` zeigt, ob etwas fehlt). Neue Einträge in
-`CHANGELOG.md` postet die Action bei jedem Push auf `main`.
+`CHANGELOG.md` postet die Action gesammelt einmal am Tag gegen 20 Uhr. Der erste geplante Lauf steht noch aus.
 
 ## Bekannte Fehler und Lücken
 
-- Sprint und Sitzen gehen vermutlich nicht: Die Schalter 979 und 981 sind aus, und die Fähigkeiten fehlen in Eigenschaft 490 (nur gelesen). Alle vergessenen Funktionen stehen in `docs/PLAN.md` unter „Vergessene Funktionen“.
+- Die Meldung des Ausweichens hat 218 statt 233 Bytes, die Fähigkeit beginnt dort bei Byte 150 statt 165. `World.Cast.From` liest sie falsch: Andere sehen das Ausweichen
+  nicht, im Protokoll steht eine unsinnige Nummer mit „Regel: …“.
 - Selbsttest: Liegt in `%TEMP%\cloudrise-none` eine Datenbank aus einem neueren Zweig, scheitert der Teil Schutz. Dann mit anderem `TEMP` starten.
 - Im LAN ist das Spiel selbst nur schwach verschlüsselt: Wer den Weg dazwischen mitliest, sieht den Chat und könnte eine laufende Verbindung verändern. Das Passwort sieht er nicht. Im Internet-Modus schützt TLS beides.
 - Der Internet-Modus kennt nur IPv4. Gegen große Datenfluten (DDoS) hilft nur der Anbieter.

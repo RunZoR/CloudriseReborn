@@ -81,7 +81,7 @@ sealed class Mall
         }
         catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException)
         {
-            Program.Log("ACHTUNG: Der Shop bleibt leer. " + e.Message);
+            Program.Log("WARNING: the shop stays empty. " + e.Message);
             return new([]);
         }
     }
@@ -89,19 +89,19 @@ sealed class Mall
     public static Mall Parse(string text)
     {
         List<Good> goods;
-        try { goods = JsonSerializer.Deserialize<List<Good>>(Regex.Replace(text, @"(?m)^\s*//.*$", ""), Rules) ?? throw new JsonException("leer"); }
-        catch (JsonException e) { throw new InvalidDataException($"{FileName} ist nicht lesbar{(e.LineNumber is { } line ? $", Zeile {line + 1}" : "")}: {e.Message}"); }
+        try { goods = JsonSerializer.Deserialize<List<Good>>(Regex.Replace(text, @"(?m)^\s*//.*$", ""), Rules) ?? throw new JsonException("empty"); }
+        catch (JsonException e) { throw new InvalidDataException($"{FileName} cannot be read{(e.LineNumber is { } line ? $", line {line + 1}" : "")}: {e.Message}"); }
         var seen = new HashSet<int>();
         foreach (var g in goods)
         {
             void Need(bool ok, string what) { if (!ok) throw new InvalidDataException($"{FileName}, {(g?.Mount > 0 ? $"mount {g.Mount}" : $"exterior {g?.Exterior}")}: {what}"); }
-            Need(g is not null, "leerer Eintrag");
-            Need(g!.Mount == 0 || g.Exterior == 0, "exterior und mount gehören nicht in denselben Eintrag");
-            Need(g.Mount != 0 ? Mounts.All.TryGetValue(g.Mount, out var m) && m.Open : All.ContainsKey(g.Exterior), "gibt es im Client nicht");
-            Need(seen.Add(g.Id), "steht zweimal da");
-            Need(g.Price is >= 1 and <= 1_000_000, "price muss zwischen 1 und 1000000 liegen");
-            Need(g.SalePrice >= 0 && g.SalePrice < g.Price, "salePrice muss kleiner sein als price");
-            foreach (var t in new[] { g.SaleFrom, g.SaleUntil, g.From, g.Until }) Need(t == "" || t is not null && Time(t) is not null, "Zeiten bitte so: 2026-12-31 18:00");
+            Need(g is not null, "empty entry");
+            Need(g!.Mount == 0 || g.Exterior == 0, "exterior and mount cannot be in the same entry");
+            Need(g.Mount != 0 ? Mounts.All.TryGetValue(g.Mount, out var m) && m.Open : All.ContainsKey(g.Exterior), "does not exist in the client");
+            Need(seen.Add(g.Id), "is listed twice");
+            Need(g.Price is >= 1 and <= 1_000_000, "price must be between 1 and 1000000");
+            Need(g.SalePrice >= 0 && g.SalePrice < g.Price, "salePrice must be lower than price");
+            foreach (var t in new[] { g.SaleFrom, g.SaleUntil, g.From, g.Until }) Need(t == "" || t is not null && Time(t) is not null, "times look like this: 2026-12-31 18:00");
         }
         return new(goods);
     }
@@ -146,20 +146,20 @@ sealed class Mall
 
     /// <summary>The whole file for these goods, with the header that explains it. Also what the management page saves.</summary>
     public static string Write(IEnumerable<Good> goods) => """
-            // Waren im Shopfenster. Goods in the shop window. Am einfachsten im Browser: shop.cmd. Easiest in the browser: shop.cmd.
-            // Der laufende Server liest die Datei nach jeder Änderung neu. The running server reads the file again after every change.
-            // Diese Datei löschen, dann entsteht beim nächsten Start wieder das Beispiel. Delete this file to get the example back.
+            // Goods in the shop window. Easiest to change in the browser: shop.cmd.
+            // The running server reads this file again after every change.
+            // Delete this file to get the example back on the next start.
             //
-            // exterior   Nummer der Kleidung im Client, jede nur einmal. Number of the clothing in the client, each only once.
-            // mount      Statt exterior: Nummer eines Mounts im Client. Instead of exterior: number of a mount in the client.
-            // price      Preis in Shop-Münzen, ab 1. Price in shop coins, from 1.
-            // salePrice  Angebotspreis, dazu saleFrom und saleUntil. Reduced price, with saleFrom and saleUntil.
-            // from, until  Nur in dieser Zeit im Verkauf. Only sold in this time.
-            // home       true: auch auf der Startseite. Also on the first page.
-            // active     false: nicht verkaufen. Do not sell.
-            // note       Nur für dich, das Spiel zeigt seinen eigenen Namen. For you only.
-            // Zeiten in UTC, so: "2026-12-31 18:00". Alles außer exterior oder mount und price darf fehlen. All but exterior or mount and price may be left out.
-            // Eigene Kommentare gehen beim Speichern im Browser verloren. Own comments are lost when the page in the browser saves.
+            // exterior   Number of the clothing in the client, each only once.
+            // mount      Instead of exterior: number of a mount in the client.
+            // price      Price in shop coins, from 1.
+            // salePrice  Reduced price, with saleFrom and saleUntil.
+            // from, until  Only sold in this time.
+            // home       true: also on the first page.
+            // active     false: do not sell.
+            // note       For you only, the game shows its own name.
+            // Times are in UTC, like this: "2026-12-31 18:00". Everything except exterior or mount and price may be left out.
+            // Your own comments are lost when the page in the browser saves.
             [
 
             """ + string.Join(",\n", goods.OrderBy(TabOf).ThenByDescending(g => g.Id).Select(g => "  " + Regex.Replace(JsonSerializer.Serialize(g, Rules), ",\"(\\w+\":(\"\"|null)|active\":true)", ""))) + "\n]\n";
@@ -192,9 +192,9 @@ sealed class Mall
                     try
                     {
                         _now = Parse(File.ReadAllText(_file));
-                        Program.Log($"Shop: {FileName} neu gelesen, {_now.Goods.Count} Waren");
+                        Program.Log($"Shop: {FileName} read again, {_now.Goods.Count} goods");
                     }
-                    catch (InvalidDataException e) { Program.Log("ACHTUNG: Die Waren bleiben wie zuvor. " + e.Message); }
+                    catch (InvalidDataException e) { Program.Log("WARNING: the goods stay as before. " + e.Message); }
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return _now; } // being written, next time
                     _stamp = stamp;
                     return _now;

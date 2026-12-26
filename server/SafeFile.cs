@@ -45,15 +45,15 @@ static class SafeFile
         if (File.Exists(path))
         {
             if (Try(path, parse) is { } whole) return whole;
-            if (!File.Exists(backup) || Try(backup, parse) is not { } older) throw new InvalidDataException($"{Path.GetFileName(path)} ist beschädigt und es gibt keine lesbare Sicherung");
-            Program.Log($"ACHTUNG: {Path.GetFileName(path)} ist beschädigt, die Sicherung davor wird benutzt");
+            if (!File.Exists(backup) || Try(backup, parse) is not { } older) throw new InvalidDataException($"{Path.GetFileName(path)} is damaged and there is no readable backup");
+            Program.Log($"WARNING: {Path.GetFileName(path)} is damaged, using the backup from before");
             File.Move(path, $"{path}.defekt-{DateTime.Now:yyyyMMdd-HHmmss-fff}");
             File.Copy(backup, path);
             return older;
         }
         if (!File.Exists(backup)) return null;
-        if (Try(backup, parse) is not { } last) throw new InvalidDataException($"{Path.GetFileName(backup)} ist beschädigt");
-        Program.Log($"ACHTUNG: {Path.GetFileName(path)} fehlt, die Sicherung davor wird benutzt");
+        if (Try(backup, parse) is not { } last) throw new InvalidDataException($"{Path.GetFileName(backup)} is damaged");
+        Program.Log($"WARNING: {Path.GetFileName(path)} is missing, using the backup from before");
         File.Copy(backup, path);
         return last;
     }

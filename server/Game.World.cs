@@ -19,6 +19,7 @@ sealed partial class Game
                         break;
                     }
                     Moved(c);
+                    _fight.Stepped(Pid(c.Selected!), c.Place);
                     if (Areas.At(c.Place.Map, c.Place.X, c.Place.Y) is var area && area != c.Area)
                         await c.SendFrame(World.SyncUpdate, World.Area(Pid(c.Selected!), c.Area = area), stop);
                     if (c.Quests is { } active && Environment.TickCount64 - c.LookedAround > 500)
@@ -135,6 +136,7 @@ sealed partial class Game
     /// <summary>Loads a map on the client. It answers with "client enter", then the player appears there.</summary>
     async Task GoTo(Connection c, Place at, CancellationToken stop)
     {
+        _fight.StopSprint(Pid(c.Selected!));
         Vanish(c);
         c.Place = at;
         c.Watch.Steps.Fill();

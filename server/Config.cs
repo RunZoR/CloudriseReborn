@@ -52,7 +52,7 @@ sealed record Config
     // A settings file must never open the server to other computers on its own.
     // Keep the password requirement of a configured LAN even on a local start.
     public Config ForStart(bool lan, bool accounts, bool internet = false) => lan && internet
-        ? throw new InvalidDataException("--lan und --internet gehen nicht zugleich")
+        ? throw new InvalidDataException("--lan and --internet cannot be used together")
         : (this with
         {
             Lan = lan,
@@ -69,8 +69,8 @@ sealed record Config
     public static Config Parse(string text)
     {
         Config c;
-        try { c = JsonSerializer.Deserialize<Config>(Regex.Replace(text, @"(?m)^\s*//.*$", ""), Rules) ?? throw new JsonException("leer"); }
-        catch (JsonException e) { throw new InvalidDataException($"{FileName} ist nicht lesbar{(e.LineNumber is { } line ? $", Zeile {line + 1}" : "")}{(e.Path is { Length: > 2 } path ? $", Eintrag {path[2..]}" : "")}: {e.Message}"); }
+        try { c = JsonSerializer.Deserialize<Config>(Regex.Replace(text, @"(?m)^\s*//.*$", ""), Rules) ?? throw new JsonException("empty"); }
+        catch (JsonException e) { throw new InvalidDataException($"{FileName} cannot be read{(e.LineNumber is { } line ? $", line {line + 1}" : "")}{(e.Path is { Length: > 2 } path ? $", entry {path[2..]}" : "")}: {e.Message}"); }
         return c.Checked();
     }
 
@@ -78,13 +78,13 @@ sealed record Config
     {
         static void Need(bool ok, string what) { if (!ok) throw new InvalidDataException($"{FileName}: {what}"); }
         foreach (var (key, name) in new[] { ("serverName", ServerName), ("realmName", RealmName) })
-            Need(name is { Length: >= 1 and <= 32 } && !string.IsNullOrWhiteSpace(name) && !name.Any(ch => char.IsControl(ch) || ":[]{}\"\\".Contains(ch)), $"{key} braucht 1 bis 32 Zeichen, ohne : [ ] {{ }} \" und \\");
-        Need(Port is >= 1024 and <= 65535, "port muss zwischen 1024 und 65535 liegen");
-        Need(LoginAt is >= 1024 and <= 65535 && LoginAt != Port, "loginPort muss zwischen 1024 und 65535 liegen und anders sein als port");
-        Need(Address == "" || (Lan || Internet) && IPAddress.TryParse(Address, out var a) && a.ToString() == Address && Program.IsPrivate(a), "address muss eine Adresse aus dem Heimnetz sein und braucht lan: true");
-        Need(MaxPlayers is >= 1 and <= 5000, "maxPlayers muss zwischen 1 und 5000 liegen");
-        Need(Rates is not null && new[] { Rates.Experience, Rates.Money, Rates.Drops }.All(r => r is >= 0 and <= 100), "rates müssen zwischen 0 und 100 liegen");
-        Need(Shop is not null && new[] { Shop.StartCoins, Shop.QuestCoins, Shop.EnemyCoins }.All(n => n is >= 0 and <= 1_000_000), "die Münzen unter shop müssen zwischen 0 und 1000000 liegen");
+            Need(name is { Length: >= 1 and <= 32 } && !string.IsNullOrWhiteSpace(name) && !name.Any(ch => char.IsControl(ch) || ":[]{}\"\\".Contains(ch)), $"{key} needs 1 to 32 characters, without : [ ] {{ }} \" and \\");
+        Need(Port is >= 1024 and <= 65535, "port must be between 1024 and 65535");
+        Need(LoginAt is >= 1024 and <= 65535 && LoginAt != Port, "loginPort must be between 1024 and 65535 and differ from port");
+        Need(Address == "" || (Lan || Internet) && IPAddress.TryParse(Address, out var a) && a.ToString() == Address && Program.IsPrivate(a), "address must be an address of the home network and needs lan: true");
+        Need(MaxPlayers is >= 1 and <= 5000, "maxPlayers must be between 1 and 5000");
+        Need(Rates is not null && new[] { Rates.Experience, Rates.Money, Rates.Drops }.All(r => r is >= 0 and <= 100), "rates must be between 0 and 100");
+        Need(Shop is not null && new[] { Shop.StartCoins, Shop.QuestCoins, Shop.EnemyCoins }.All(n => n is >= 0 and <= 1_000_000), "the coins under shop must be between 0 and 1000000");
         return this;
     }
 

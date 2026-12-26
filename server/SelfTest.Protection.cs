@@ -140,6 +140,7 @@ static partial class SelfTest
 
     static void StatusReport(string dir)
     {
+        Expect(new[] { "", "0 1 1", $"{Content.Version} 1 1" }.Select(Content.WhyRead).Distinct().Count() == 3, "die Meldung zu den Spieldaten nennt den Grund");
         var settings = new Config { Port = 8200, ServerName = "Frühling" };
         Expect(ServerStatus.Of(settings).Mode == "local" && ServerStatus.Of(settings.ForStart(false, true)).Mode == "accounts",
             "lokaler Testbetrieb und Passwortbetrieb sind unterscheidbar");

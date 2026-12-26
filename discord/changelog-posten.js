@@ -1,5 +1,5 @@
 // Postet die neuen Einträge aus CHANGELOG.md als eine Nachricht nach Discord.
-// Läuft in GitHub (.github/workflows/discord-changelog.yml) bei jedem Push auf main.
+// Läuft in GitHub (.github/workflows/discord-changelog.yml) einmal am Tag.
 //   node discord/changelog-posten.js <alter Commit> <neuer Commit> [--probe]
 // --probe zeigt die Nachricht nur an. Die Webhook-Adresse kommt aus DISCORD_CHANGELOG_WEBHOOK und wird nie ausgegeben.
 'use strict';
@@ -53,8 +53,14 @@ function punkt({ kopf }) {
 }
 
 // Eine Nachricht mit einem Kasten, höchstens 4096 Zeichen (Grenze von Discord).
+// Gleiche Stichpunkte und gleiche Titel derselben Gruppe stehen nur einmal da, der oberste (neueste) gewinnt.
 function nachricht(liste, datum = new Date()) {
-  const punkte = liste.map(punkt);
+  const einmal = new Map();
+  for (const p of liste.map(punkt)) {
+    const schluessel = p.art + (p.zeile.match(/^• \*\*(.+?)\*\*/) || [null, p.zeile])[1].toLowerCase();
+    if (!einmal.has(schluessel)) einmal.set(schluessel, p);
+  }
+  const punkte = [...einmal.values()];
   let text = '', gezeigt = 0;
   for (const [art, ueberschrift] of Object.entries(GRUPPEN)) {
     let kopf = (text ? '\n' : '') + `**${ueberschrift}**\n`;
@@ -86,14 +92,13 @@ async function main() {
     alt = stand(vorher);
     neu = stand(nachher);
   } catch {
-    console.log('Kein Vergleich möglich (neuer Zweig oder überschriebener Verlauf). Nichts gepostet.');
-    return;
+    throw new Error('Kein Vergleich möglich: Stand im Verlauf nicht gefunden. Nichts gepostet.');
   }
   const liste = neue(eintraege(alt), eintraege(neu));
   if (!liste.length) return console.log('Keine neuen Einträge. Nichts gepostet.');
   if (probe) return console.log(JSON.stringify(nachricht(liste), null, 2));
   const adresse = process.env.DISCORD_CHANGELOG_WEBHOOK;
-  if (!adresse) return console.log('Secret DISCORD_CHANGELOG_WEBHOOK fehlt noch. Nichts gepostet.');
+  if (!adresse) throw new Error('Secret DISCORD_CHANGELOG_WEBHOOK fehlt. Nichts gepostet.');
   let antwort;
   try {
     antwort = await fetch(adresse, {

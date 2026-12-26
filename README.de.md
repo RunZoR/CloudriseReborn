@@ -25,20 +25,20 @@ Er steht noch am Anfang, siehe [Aktueller Stand](#aktueller-stand).
 
 1. Projekt holen: auf GitHub „Code“ → „Download ZIP“ wählen und entpacken. Mit Git geht auch `git clone https://github.com/RunZoR/CloudriseReborn.git`.
 2. Im Ordner **`launcher.cmd`** doppelklicken.
-3. Oben wählen, was du möchtest:
+3. Oben wählen, was du möchtest. Das Fenster ist auf Englisch:
 
 | Knopf | Wofür |
 |---|---|
-| **Dieser PC** | Allein spielen. Kein Konto, kein Passwort |
-| **LAN eröffnen** | Freunde im selben Netz spielen bei dir mit |
-| **Internet eröffnen** | Freunde von überall spielen bei dir mit |
-| **Beitreten** | Beim Server eines anderen mitspielen |
+| **This PC** (dieser PC) | Allein spielen. Kein Konto, kein Passwort |
+| **Host LAN** (LAN eröffnen) | Freunde im selben Netz spielen bei dir mit |
+| **Host internet** (Internet eröffnen) | Freunde von überall spielen bei dir mit |
+| **Join** (beitreten) | Beim Server eines anderen mitspielen |
 
 Der Spielordner wird meist von selbst gefunden. Der erste Start dauert etwas länger, weil der Server gebaut wird und die Spieldaten aus deinem Client liest.
 
 ### Allein spielen
 
-„Dieser PC“ ausgewählt lassen und **Spiel starten** drücken. Der Server öffnet sich in einem eigenen Fenster, danach startet das Spiel. Dort eine Taste drücken,
+„This PC“ ausgewählt lassen und **Start game** (Spiel starten) drücken. Der Server öffnet sich in einem eigenen Fenster, danach startet das Spiel. Dort eine Taste drücken,
 einen Charakter erstellen und „Enter Game“ wählen. Zum Beenden erst das Spiel schließen, dann im Serverfenster Strg+C drücken.
 
 ### Einen Server für andere eröffnen
@@ -46,10 +46,10 @@ einen Charakter erstellen und „Enter Game“ wählen. Zum Beenden erst das Spi
 <img src="docs/bilder/launcher-lan.png" width="430" alt="Startfenster mit LAN eröffnen und der Einladung zum Kopieren">
 
 1. Läuft schon ein Server auf deinem PC, beende ihn zuerst: in sein Fenster klicken, Strg+C drücken. Das Startfenster sagt dir das auch.
-2. „LAN eröffnen“ oder „Internet eröffnen“ wählen.
+2. „Host LAN“ oder „Host internet“ wählen.
 3. Beim ersten Mal ein Passwort festlegen. Dein Konto wird Verwalter. Mit dem Kontonamen `local` behältst du die Figuren, mit denen du allein gespielt hast.
-4. **Spiel starten** drücken, oder vorher „Nur den Server starten“ ankreuzen.
-5. Unten erscheint eine **Einladung**. „Kopieren“ drücken und sie deinen Mitspielern direkt schicken, am besten im privaten Chat.
+4. **Start game** drücken, oder vorher „Start the server only“ (nur den Server starten) ankreuzen.
+5. Unten erscheint eine **Einladung**. „Copy“ drücken und sie deinen Mitspielern direkt schicken, am besten im privaten Chat.
 
 Fragt Windows nach der Firewall, im LAN nur private Netzwerke erlauben. Für das Internet musst du außerdem zwei Ports in deinem Router freigeben.
 Wie das geht, steht in [docs/HOSTING.de.md](docs/HOSTING.de.md), ebenso Linux, Sicherungen und das Aktualisieren.
@@ -58,9 +58,9 @@ Wie das geht, steht in [docs/HOSTING.de.md](docs/HOSTING.de.md), ebenso Linux, S
 
 <img src="docs/bilder/launcher-beitreten.png" width="430" alt="Startfenster mit Beitreten und eingefügter Einladung">
 
-1. „Beitreten“ wählen und die Einladung in das erste Feld einfügen.
-2. Beim ersten Mal „Neues Spielerkonto registrieren“ ankreuzen und dir Kontonamen und Passwort ausdenken. Jeder braucht einen eigenen Namen.
-3. **Anmelden und spielen** drücken.
+1. „Join“ wählen und die Einladung in das erste Feld einfügen.
+2. Beim ersten Mal „Register a new player account“ (neues Spielerkonto) ankreuzen und dir Kontonamen und Passwort ausdenken. Jeder braucht einen eigenen Namen.
+3. **Log in and play** (anmelden und spielen) drücken.
 
 Beim nächsten Mal merkt sich das Fenster den Server. Du gibst nur noch dein Passwort ein. Öffnet sich ein kleines minimiertes Fenster, lass es offen: Es gehört zur sicheren Verbindung.
 
@@ -121,9 +121,9 @@ Beute. Die Datei erklärt jeden Eintrag. Danach den Server neu starten. Angaben 
 
 | Problem | Lösung |
 |---|---|
-| „LAN eröffnen“ oder „Internet eröffnen“ startet nicht | Es läuft noch ein Server in einer anderen Betriebsart. In sein Fenster klicken und Strg+C drücken |
-| Der Fingerabdruck stimmt nicht | Den Betreiber um eine neue Einladung bitten. Dein Passwort wurde nicht gesendet |
-| Spielordner wird nicht gefunden | Im Startfenster „Wählen …“ drücken, oder `.\start.cmd -Client "D:\Pfad\zu\Swords of Legends Online"` |
+| „Host LAN“ oder „Host internet“ startet nicht | Es läuft noch ein Server in einer anderen Betriebsart. In sein Fenster klicken und Strg+C drücken |
+| „The fingerprint does not match“ | Den Betreiber um eine neue Einladung bitten. Dein Passwort wurde nicht gesendet |
+| Spielordner wird nicht gefunden | Im Startfenster „Browse …“ drücken, oder `.\start.cmd -Client "D:\Pfad\zu\Swords of Legends Online"` |
 | „Es fehlt das .NET 10 SDK“ | SDK installieren, danach ein neues Fenster öffnen |
 | Port 8001 ist belegt | `.\start.cmd -Port 8002` |
 | Das Spiel startet, verbindet aber nicht | Über `start.cmd` starten, nicht über Steam. In `data\server.log` nachsehen |
