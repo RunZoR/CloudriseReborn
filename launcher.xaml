@@ -103,6 +103,11 @@
                 </Border>
                 <TextBlock x:Name="Hint" Margin="0,12,0,0" Foreground="#A6C3CC" LineHeight="20"/>
                 <StackPanel x:Name="Remote" Visibility="Collapsed">
+                    <TextBlock Text="Einladung vom Betreiber · hier einfügen (Strg+V)" Style="{StaticResource Label}"/>
+                    <TextBox x:Name="Invitation" FontFamily="Consolas" FontSize="12" AutomationProperties.Name="Einladung vom Betreiber"/>
+                    <TextBlock x:Name="Target" Margin="0,8,0,0" Foreground="#88DCC0"/>
+                    <CheckBox x:Name="Manual" Content="Adresse und Fingerabdruck selbst eintragen"/>
+                    <StackPanel x:Name="Details" Visibility="Collapsed">
                     <TextBlock Text="Adresse des Servers" Style="{StaticResource Label}"/>
                     <TextBox x:Name="Server" AutomationProperties.Name="Adresse des Servers"/>
                     <UniformGrid Columns="2">
@@ -117,6 +122,11 @@
                     </UniformGrid>
                     <TextBlock Text="Fingerabdruck vom Betreiber · beim ersten Mal" Style="{StaticResource Label}"/>
                     <TextBox x:Name="Fingerprint" FontFamily="Consolas" FontSize="12" AutomationProperties.Name="Fingerabdruck"/>
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel x:Name="Outside" Visibility="Collapsed">
+                    <TextBlock Text="Deine Internetadresse für die Einladung · IPv4 oder Name, freiwillig" Style="{StaticResource Label}"/>
+                    <TextBox x:Name="Reach" AutomationProperties.Name="Deine Internetadresse"/>
                 </StackPanel>
                 <CheckBox x:Name="WithPassword" Content="Mit Passwort anmelden"/>
                 <TextBlock Text="Kontoname" Style="{StaticResource Label}"/>
@@ -139,9 +149,16 @@
             </StackPanel>
             <TextBlock x:Name="Status" Margin="0,16,0,14" Foreground="#ACBFC8" LineHeight="20"
                        AutomationProperties.LiveSetting="Polite"/>
-            <TextBox x:Name="Invite" Visibility="Collapsed" IsReadOnly="True" TextWrapping="Wrap" Height="Auto" MaxHeight="150"
-                     VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" Margin="0,0,0,14"
-                     AutomationProperties.Name="Angaben für Mitspieler"/>
+            <StackPanel x:Name="Guests" Visibility="Collapsed" Margin="0,0,0,14">
+                <TextBlock Text="Einladung für deine Mitspieler" Foreground="#BED0D5" Margin="0,0,0,6"/>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" x:Name="Copy" Content="Kopieren" Margin="8,0,0,0"/>
+                    <TextBox x:Name="Invite" IsReadOnly="True" TextWrapping="Wrap" Height="Auto" MaxHeight="150"
+                             VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12"
+                             AutomationProperties.Name="Einladung für Mitspieler"/>
+                </DockPanel>
+                <TextBlock x:Name="GuestsHint" Margin="0,8,0,0" Foreground="#A6C3CC" LineHeight="20"/>
+            </StackPanel>
             <Button x:Name="Launch" Background="#88DCC0" Foreground="#102E2B" Height="46"
                     FontSize="16" FontWeight="SemiBold" Content="Spiel starten" IsDefault="True"/>
         </StackPanel>

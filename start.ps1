@@ -151,12 +151,21 @@ if (-not $running) {
 Write-Host "Server bereit auf ${own}:$Port"
 if ($Lan) {
     $ips = Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -match '^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)' } | ForEach-Object IPAddress
-    if ($own -ne '127.0.0.1') { $ips = $own }
+    # Zuerst die Adresse des Anschlusses, an dem der Router hängt. Andere gehören oft zu virtuellen Netzen.
+    $main = Get-NetIPConfiguration -ErrorAction SilentlyContinue | Where-Object IPv4DefaultGateway | ForEach-Object { $_.IPv4Address.IPAddress }
+    $ips = @($ips | Where-Object { $_ -in $main }) + @($ips | Where-Object { $_ -notin $main })
+    if ($own -ne '127.0.0.1') { $ips = @($own) }
+    $codes = @($ips | ForEach-Object { "cloudrise:${_}:${Port}:${LoginPort}:$Fingerprint" })
+    if ($codes) { Write-Host "Einladung für das Startfenster (launcher.cmd):`n  $($codes[0])" }
     Write-Host 'Mitspieler im selben Netz starten auf ihrem Rechner:'
     $commands = foreach ($ip in $ips) { "start.cmd -Server $ip$(if ($Port -ne 8001) { " -Port $Port" })$(if ($LoginPort -ne $Port + 100) { " -LoginPort $LoginPort" }) -Account <Name> -NeuesKonto -Fingerprint $Fingerprint" }
     foreach ($command in $commands) { Write-Host "  $command" }
-    # Das Startfenster zeigt dieselben Angaben zum Kopieren.
-    if ($Fenster) { [pscustomobject]@{ Invite = "Adresse: $($ips -join ', ')`nSpielport: $Port   Login-Port: $LoginPort`nFingerabdruck: $Fingerprint`n`n$($commands -join "`n")" } }
+    # Das Startfenster zeigt die Einladung zum Kopieren.
+    if ($Fenster) {
+        $hint = 'Mitspieler im selben Netz fügen sie in ihrem Startfenster unter „Beitreten“ ein. Fragt Windows nach der Firewall, nur private Netzwerke erlauben.'
+        if ($ips.Count -gt 1) { $hint += " Klappt die Adresse $($ips[0]) nicht, sollen sie eine von diesen eintragen: $($ips[1..($ips.Count - 1)] -join ', ')" }
+        [pscustomobject]@{ Invite = "$($codes | Select-Object -First 1)"; Hint = $hint }
+    }
     Write-Host 'Beim zweiten Mal genügt der Befehl ohne -NeuesKonto und -Fingerprint.'
     Write-Host 'Fragt Windows nach der Firewall, nur "Private Netzwerke" erlauben. Die Ports nicht im Router freigeben.'
 }
@@ -165,7 +174,9 @@ if ($Internet) {
     Write-Host 'INTERNET-BETRIEB. An Router und Firewall ändert dieses Skript nichts. Anleitung: docs\HOSTING.de.md' -ForegroundColor Yellow
     Write-Host "Freizugeben sind TCP $Port (Spiel) und TCP $LoginPort (Anmeldung). Mitspieler starten auf ihrem Rechner:"
     Write-Host "  $command"
-    if ($Fenster) { [pscustomobject]@{ Invite = "Adresse: öffentliche IPv4-Adresse oder Name dieses Anschlusses`nIm Router freigeben: TCP $Port und TCP $LoginPort`nFingerabdruck: $Fingerprint`n`n$command" } }
+    $code = "cloudrise:<Adresse>:${Port}:${LoginPort}:$Fingerprint"
+    Write-Host "Einladung für das Startfenster (launcher.cmd), <Adresse> durch deine Internetadresse ersetzen:`n  $code"
+    if ($Fenster) { [pscustomobject]@{ Invite = $code; Hint = "Damit jemand von außen hereinkommt, müssen TCP $Port und TCP $LoginPort in Router und Firewall frei sein. Steht <Adresse> in der Einladung, ersetze es durch deine Internetadresse." } }
 }
 if (-not $NurServer) {
     $extra = @{ ServerName = $serverName }
