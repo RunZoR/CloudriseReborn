@@ -10,8 +10,8 @@ namespace CloudriseReborn;
 static class World
 {
     // Frame types (names from the client's own protocol list)
-    public const int ScriptFrame = 0, TimeSync = 2, SyncEnter = 7, SyncEnterFinish = 8, SyncLeave = 9, SyncUpdate = 10, MoveToPosition = 14, MoveCombat = 15;
-    public const int ClientScript = 0, ClientTimeSync = 2, ClientEnter = 3, ClientLeave = 4, ClientGateScript = 0xFF;
+    public const int ScriptFrame = 0, TimeSync = 2, SyncEnter = 7, SyncEnterFinish = 8, SyncLeave = 9, SyncUpdate = 10, MoveToPosition = 14, MoveCombat = 15, MoveChargeEnd = 19;
+    public const int ClientScript = 0, ClientTimeSync = 2, ClientEnter = 3, ClientLeave = 4, ClientCast = 9, ClientChargeEnd = 10, ClientGateScript = 0xFF;
 
     public const int LoadSceneMessage = 772, LogoutMessage = 330, CutsceneStart = 289, CutsceneEnded = 303, ChatMessage = 378, CombatResult = 348;
     public const int Unstuck = 352;
@@ -241,6 +241,14 @@ static class World
         return f;
     }
 
+    /// <summary>Another actor lets go of a skill it was holding, jumps included. Only the header: the client's decoder of this kind (14008E470) reads nothing more.</summary>
+    public static byte[] ChargeEnd(long id, Place at)
+    {
+        var f = new byte[31];
+        MoveHead(f, id, at);
+        return f;
+    }
+
     /// <summary>The start of every movement message: id, then time, position and direction.</summary>
     static void MoveHead(Span<byte> s, long id, Place at)
     {
@@ -272,6 +280,9 @@ static class World
 
     /// <summary>The part of the map a player is in, see <see cref="Areas"/>.</summary>
     public static byte[] Area(long id, int area) { var p = new Props(); p.Add(227, area); return Update(id, p); }
+
+    /// <summary>Whom an actor has chosen (prop_sys_target_select), 0 for nobody. The client shows the target of the target with it, and players look at theirs.</summary>
+    public static byte[] Aim(long id, long target) { var p = new Props(); p.Add(185, target); return Update(id, p); }
 
     /// <summary>The group of a player, 0 for none.</summary>
     public static byte[] Team(long id, long team) { var p = new Props(); p.Add(102, team); return Update(id, p); }
@@ -333,7 +344,7 @@ static class World
     /// <summary>
     /// The values of message 348: who, whom, immune, missed, critical, countered, the change of health, kind and id of the source, two unknown,
     /// time and direction of a heavy hit, damage shared with others, three unknown, the effect, one unknown.
-    /// The four must be real booleans: for the client a 0 means "yes", and it shows no damage.
+    /// The four must be real booleans: for the client a 0 means "yes", and it shows no damage. A negative damage is a heal.
     /// </summary>
     public static object?[] HitMessage(long from, long to, double damage, int skill, int effect, bool critical = false) =>
         [CombatResult, from, to, false, false, critical, false, -damage, 1, skill, 0, 0, 0, 0, null, 0, 0, 0, effect, 0];

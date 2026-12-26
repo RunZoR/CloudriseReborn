@@ -18,7 +18,7 @@ Vorrang hat seit dem 25.12.2026 der Shop, siehe „Shop, Reiten und Datenbank“
 |---|---|---|---|
 | **0, allein** | ~~0.1 Code für Parallelarbeit teilen~~ erledigt | | |
 | **1** | ~~A1 Quests mit eigenem Ablauf, Regel~~ erledigt | ~~B1 Gruppen~~ erledigt | ~~C1 Konten und Schutz~~ erledigt, zweite Prüfung offen |
-| **2** | ~~A2 Rest dieser Quests~~ erledigt, ~~A3 Standorte~~ erledigt | ~~B2 Handel~~ erledigt, ~~B3 Post~~ gebaut | C2 Mehrspieler-Feinschliff (Opus) |
+| **2** | ~~A2 Rest dieser Quests~~ erledigt, ~~A3 Standorte~~ erledigt | ~~B2 Handel~~ erledigt, ~~B3 Post~~ gebaut | ~~C2 Mehrspieler-Feinschliff~~ gebaut, Test mit zwei Clients offen |
 | **3** | ~~A4 Beute~~ gebaut | B4 Gilden: Kern gebaut, Rest (Sonnet) | C3 Kampf ausbauen (Opus) |
 | **4** | ~~A5 Berufe~~ gebaut, Kochfenster offen | B5 Auktionshaus (Sonnet) | C4 Dungeons (Opus), C5 Bosse (Opus) |
 | **5** | A6 Ausrüstung verbessern (Opus) | B6 Housing (Opus) | C6 PvP (Opus) |
@@ -242,12 +242,15 @@ Aufbau in `AGENTS.md`, Stand und Lücken in `STAND.md`, Anmeldung in `PROTOKOLL.
 
 - ~~Sichtweite statt ganzer Karte, eindeutige Namen, Test mit 50 Spielern~~ im Selbsttest bestanden. `Game.Sight.cs` führt Zellen je Karte. `SelfTest.Sight.cs` prüft alle 50 Spieler über eigene Verbindungen.
 - **Offen mit zwei Clients:** Auf Karte 5 im Stand drehen, springen, über 120 Meter auseinander und wieder auf 100 Meter heranlaufen. Sichtbarkeit, Buffs und Umgebungschat prüfen, auf Abstand flüstern. Beim Erstellen einen bereits belegten Namen versuchen.
-- `Game.Moved` sendet Richtungswechsel im Stand und Sprunghöhen mit Typ 14, die Fähigkeit 1000011 läuft über Typ 15. Falls das im Spiel nicht genügt, Typ 16 und 18 untersuchen. Aufbau erst teilweise gelesen.
+- ~~Typ 16 und 18 untersuchen~~ gelesen am 26.12.2026: Beide werden nicht gebraucht, 18 würde der Client nach unserem Typ 14 sogar verwerfen (`PROTOKOLL.md`, Bewegungen). Gefehlt hat das Ende von Sprung und Aufladen (Typ 19), das kommt jetzt an.
+- ~~Ziel des Ziels, Heilzahlen, neue Stufe sofort bei Freunden und Gilde~~ gebaut, im Selbsttest bestanden.
+- **Ebenfalls offen mit zwei Clients:** Endet der Sprung des anderen sauber, bricht eine aufgeladene Fähigkeit bei ihm rechtzeitig ab, zeigt das Zielfenster das Ziel des Ziels (Spieler und Gegner), schaut der andere sein Ziel an, erscheint die grüne Zahl beim Heilen.
+- Nicht gebaut: Beute in der Gruppe würfeln und zuteilen, Lasttest über längere Zeit (nur nach Rückfrage beim Projektinhaber).
 
 ### C3 Kampf ausbauen (Opus, groß)
 
 - Eigene Angriffe je Gegner statt 2154 für alle. `monster_action` (1387) enthält Bewegungen, `ai_data` in der Übersicht nur Nummern. Welcher Gegner welche Fähigkeit hat, wurde noch nicht gefunden. Suchstellen: `new_npcs`, `combat/skill`.
-- Buffs von Gegnern, Schaden und Heilung über Zeit, Schilde, Heilzahl, Bedingungen (`condition_type`), Geschosse (`projectile`, 578).
+- Buffs von Gegnern, Schaden und Heilung über Zeit, Schilde, Bedingungen (`condition_type`), Geschosse (`projectile`, 578).
 - Fähigkeiten lernen: 273 aktiv, 523 passiv, 35 Auswahl. Tabellen `skill_upgrade` (596), `skill_choice` (104), `passive_skill` (2007). Leiste umlegen: Modul `shortcuts`, Eigenschaft 430.
 - Lesbar im Client: `combat/compute_result_system`, `combat/buff/<Nr>`, `combat/skill/<Nr>`, `combat/recovery`. Wie Attribute zu Werten werden, steht dort nicht.
 - Der Buff aus „Gravitational Pull“ ist ein gutes Beispiel für Wirkungen aus Skripten.
