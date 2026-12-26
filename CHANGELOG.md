@@ -6,6 +6,7 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - Fixed: **Taking off on flying mounts.** The game no longer answers "not learned" when you stand still on a mount and press Space.
   The client looks for the mount's jump (1000036) and landing (1000040) among the learned skills, `Combat.cs` did not list them. The boost needs no entry. Tested with the self-test only.
+- Improved: **One update a day.** Changelog news now arrives here once a day, in the evening.
 - Improved: **English launcher.** The start window, its error messages and the server window at the start are now in English.
   Also the start scripts, the login and the account commands. Messages the server writes while people play come separately. Tested with the self-tests and a server on one PC.
 - Fixed: **Message about reading the game data.** The server now says why it reads the game data again, for example after an update.
