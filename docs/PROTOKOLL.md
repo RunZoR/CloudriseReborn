@@ -158,6 +158,20 @@ Spieler und NPCs wie beim ersten Eintritt. Positionen, die dazwischen eintreffen
 
 Für 352 schickt der Server den schwer verletzten Zustand über Typ 10 (Lebensanteil 0 und Eigenschaft 15 auf 1). Anschließend greift die automatische Wiederbelebung nach fünf Sekunden über 772 und der Server speichert die neue Position. Bei fehlendem Rückkehrpunkt verwendet der Server den Startort der Klasse. Karte 2050 sperrt der Client im Menü, der Server prüft das ebenfalls. Zuschauer und bestimmte Raid-Instanzen prüft bisher der Client. Der Ablauf nach der Anfrage ist eine eigene Serverregel. Auf Karte 3006 am Client bestätigt.
 
+### Oberfläche und Schnellleisten
+
+| Nr. | Richtung | Bedeutung |
+|---|---|---|
+| 274 | Client | Die Spieleinstellungen als Tabelle mit `Version` und unter anderem `tShortcutBar`. Eigenschaft 388. |
+| 422 | Client | Chatfenstereinstellungen als Tabelle mit `version` und `tabSetting`. Eigenschaft 389. |
+| 390 | Client | HUD-Profil wählen, mit einem Wahrheitswert. Eigenschaft 460. |
+| 462 | Client | HUD-Profil speichern: zweites Profil (Wahrheitswert), Layouttabelle. Eigenschaften 461 und 462. |
+| 109 | Client | Die separate Gegenstandsleiste als MessagePack-String. Eigenschaft 422. |
+| 334 → 139 | Client → Server → Client | Meisterschaft (0 oder 1), Leiste (1–23), Platz (1–12), Eintrag oder `nil` zum Leeren, gemeinsam genutzte Leiste (Wahrheitswert). |
+| 487 | Client | Meisterschaft (0 oder 1), Maustaste (1 oder 2), Fähigkeitsgruppe. Eigenschaft 426. |
+
+Eigenschaft 430 enthält `[Meisterschaft][Kampfkonfiguration][Leiste][Platz]` und `singleBars[Leiste][Platz]`. Die erste Kampfkonfiguration ist aktiv. Einträge tragen `type` und je nach Art `id`, `uid` oder `nSlot`. Einstellungen erscheinen nur beim eigenen Akteur. Alle Änderungen stehen je Figur in `characters.preferences` und kommen beim Welteintritt zurück. Grenzen des Servers (eigene Regel): 274, 422 und 462 je höchstens 16 KB, 3000 Werte und 7 Ebenen, 109 höchstens 4 KB. Einträge der Leiste prüft er auf Art, Platz und Klasse. 334 wird nur bei Annahme mit 139 beantwortet.
+
 ### Quests
 
 Status: 0 unbekannt, 1 nicht annehmbar, 2 annehmbar, 3 angenommen, 4 abgabebereit, 5 abgegeben.

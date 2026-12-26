@@ -41,6 +41,7 @@ static class Combat
     public static bool IsClass(long vocation) => vocation is >= 0 and < 100 && Of((int)vocation).Length > 0;
     /// <summary>Whether the class has the skill, whatever its number.</summary>
     public static bool Knows(int vocation, int skill) => Of(vocation).Any(s => s.Id == skill);
+    public static bool KnowsGroup(int vocation, int group) => Of(vocation).Any(s => !s.Passive && s.Group == group);
     /// <summary>Skills of every class, such as 1000011, which the client sends with each jump. Only as long as they do nothing on the server.</summary>
     public static bool IsShared(int skill) => skill / 10000 == 100 && HitsOf(skill) is null && GainsOf(skill).Length == 0 && GivesOf(skill).Length == 0;
     static Skill[] Of(int vocation) => Data.Skills.GetValueOrDefault(vocation, []);
@@ -78,7 +79,7 @@ static class Combat
     {
         var bars = new LuaTable().Set("singleBars", new LuaTable());
         for (int mastery = 0; mastery < 2; mastery++)
-            bars.Set(mastery, new LuaTable(new LuaTable(new LuaTable([.. Of(vocation).Where(s => !s.Passive && s.Mastery == mastery + 1).Take(12)
+            bars.Set((long)mastery, new LuaTable(new LuaTable(new LuaTable([.. Of(vocation).Where(s => !s.Passive && s.Mastery == mastery + 1).Take(12)
                 .Select(s => (object?)new LuaTable().Set("type", 1).Set("id", s.Group))]))));
         return bars;
     }

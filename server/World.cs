@@ -94,7 +94,13 @@ static class World
         p.Add(493, Combat.Learned(vocation, true));        // the passive ones
         if (self)
         {
-            p.Add(430, Combat.Bars(vocation));             // prop_sys_shortcuts_bars
+            var preferences = actor[IStorage.PreferenceKey] as LuaTable;
+            p.Add(PlayerPreferences.Bars, PlayerPreferences.BarLayout(preferences, vocation));
+            if (preferences is not null)
+                foreach (var (key, value) in preferences.Hash)
+                    if (key is long id and (PlayerPreferences.Game or PlayerPreferences.Chat or PlayerPreferences.ItemShortcuts or PlayerPreferences.MouseSkills
+                        or PlayerPreferences.HudSelected or PlayerPreferences.HudFirst or PlayerPreferences.HudSecond) && value is not null)
+                        PlayerPreferences.Write(p, (int)id, value);
             p.Add(491, Combat.Pages());                    // prop_combat_remnant_pages
             p.Add(496, Combat.ConfigNames());              // prop_combat_config_name
             p.Add(427, new LuaTable().Set("maxCount", 0).Set("currentIndex", 1)); // prop_sys_feature_face_list
@@ -257,6 +263,7 @@ static class World
     public static byte[] Worn(long id, Outfit outfit, bool self) { var p = new Props(); p.Add(222, outfit.Worn); p.Add(9, outfit.Level); outfit.AddHead(p); outfit.Stats.Add(p, self); return Update(id, p); }
     public static byte[] Experience(long id, Bag bag) { var p = new Props(); p.Add(353, bag.Exp); return Update(id, p); }
     public static byte[] SetNames(long id, Bag bag) { var p = new Props(); p.Add(416, bag.SetNames()); return Update(id, p); }
+    public static byte[] Preference(long id, int property, object value) { var p = new Props(); PlayerPreferences.Write(p, property, value); return Update(id, p); }
     public static byte[] Purse(long id, long money) { var p = new Props(); p.Add(369, money); return Update(id, p); }
 
     /// <summary>The part of the map a player is in, see <see cref="Areas"/>.</summary>
@@ -422,9 +429,10 @@ sealed class Props
         foreach (var f in (ReadOnlySpan<float>)[x, y, z, w]) { BinaryPrimitives.WriteSingleLittleEndian(b, f); _s.Write(b); }
     }
 
-    public void Add(int id, string v)
+    public void Add(int id, string v) => AddStringBytes(id, Encoding.UTF8.GetBytes(v));
+
+    public void AddStringBytes(int id, byte[] raw)
     {
-        var raw = Encoding.UTF8.GetBytes(v);
         Sized(id, 9, raw);
         _s.WriteByte(0); // the client writes its string end here
     }

@@ -111,6 +111,8 @@ sealed partial class Game
         or 258 or 198 or 434 or 395 or 127 or 298 or 222 or 140 or 502 // items
         or 29 or 158 or 287 or 243 // shops, trading
         or 177 or 34 or 429 or 322 // shop window, wardrobe
+        or PlayerPreferences.SaveGame or PlayerPreferences.SaveChat or PlayerPreferences.SaveHud or PlayerPreferences.SelectHud
+        or PlayerPreferences.SaveItemShortcuts or PlayerPreferences.SetSlot or PlayerPreferences.SetSkill
         or 167; // mounts
 
     async Task Dispatch(Connection c, int msg, object?[] a, CancellationToken stop)
@@ -118,6 +120,7 @@ sealed partial class Game
         bool handled =
             await WorldMessage(c, msg, a, stop) ||
             await CharacterMessage(c, msg, a, stop) ||
+            await PreferenceMessage(c, msg, a, stop) ||
             await QuestMessage(c, msg, a, stop) ||
             await ItemMessage(c, msg, a, stop) ||
             await ShopMessage(c, msg, a, stop) ||

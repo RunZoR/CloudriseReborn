@@ -2,6 +2,7 @@
 
 ## Am echten Client bestätigt
 
+- Einstellungen und Fähigkeitenleiste je Figur (Datenbankversion 6): Auf Karte 3006 blieben nach Neustart von Server und Client der zusätzliche Chatreiter, die Chat-Zeitstempel-Einstellung, das angepasste HUD und die erste Schnellleiste mit neun Plätzen erhalten. Die über den Testspieler gesetzte Fähigkeit war in der zweiten Schnellleiste und im Feld für die rechte Maustaste sichtbar. Gesehen von Codex am 26.12.2026 mit einer Testfigur auf einem eigenen Testserver, noch nicht vom Projektinhaber.
 - „Festgesteckt“ (im englischen Systemmenü „Unstuck“, 352): Auf Karte 3006 fiel eine Fox Mage nach Bestätigung um und hatte 0 LP. Nach fünf Sekunden lud der Server den Reisepunkt der Karte, die Figur hatte wieder volle LP und konnte springen. Der Client meldete beim Neuladen Fehler in den Ereignissen für Kartenwechsel, Fähigkeitenleiste und Sammlung. Der Selbsttest prüft zusätzlich Anfragen außerhalb der Welt, unerwartete Argumente und Wiederholungen.
 - Ausweichen, Doppelsprung (auch ohne Ausweichen davor) und Hinsetzen. Mounts am Boden mit Bewegung. Die Frisuren in der Welt stimmen.
 - Am 26.12.2026 vom Projektinhaber im Spiel bestätigt: Startfenster, Shopfenster samt Kaufen, Anziehen und Vorschaubildern, Münzen und Gekauftes je Konto,
@@ -51,6 +52,9 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
+- Schnellleiste (`Game.Preferences.cs`, `PlayerPreferences.cs`): Fähigkeiten mit der Maus auf die Leiste ziehen, Plätze leeren und die Leiste für Gegenstände. Beim Test am 26.12.2026 löste das automatische Ziehen im Spiel keine Nachricht aus, also von Hand prüfen.
+  Nimmt der Server eine Einstellung nicht an (Form unbekannt oder über 16 KB), steht „Setting … is not saved“ in `server.log`. Die Einstellungen der Testfigur waren zusammen 4,7 KB groß.
+- Datenbankversion 6 (Spalte `preferences`): Umbau an einer Kopie der echten Datenbank geprüft (Version 5 auf 6), alle Figuren, Gegenstände, Quests und Münzen blieben gleich.
 - Startorte je Klasse (`Travel.BirthOf`): Klassen 6, 7, 9 beginnen auf Karte 3006 mit ihrer eigenen ersten Quest (4331, 4298, 6548), Figuren dieser Klassen ohne jede Quest ziehen beim nächsten Anmelden dorthin. Die Karte der Klasse 8 (3007) fehlt: Sie beginnt auf Karte 5 und zählt bei allen Quests der ersten sechs Klassen mit (geraten). Am Client offen.
 - Sprint (70 % schneller, Buff 1090002): am Client offen. Beim Test am 26.12.2026 nahm ein Lesefehler den Buff nach wenigen Sekunden wieder weg.
 - Die Meldung des Ausweichens (218 Bytes, Fähigkeit bei Byte 150) wurde falsch gelesen und nahm dem Sprint sofort den Buff. Behoben, am Client offen.
@@ -187,7 +191,7 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 - Beim Eintritt meldet der Client in `gujianol.log`: alle 10 Sekunden `SetRotation` mit ungültigem Wert. Ursache unbekannt, das Spiel läuft weiter.
 - Fast alle Anfragen des Clients nach dem Eintritt bleiben unbeantwortet, siehe `server.log`.
 - Kampf: Alle Gegner benutzen denselben Standardangriff (2154). Ob jedes Modell dazu eine Bewegung hat, ist offen. Verkürzung der Abklingzeit durch Tempo und Angriffe zwischen
-  Spielern prüft der Server noch nicht. Die Fähigkeiten lassen sich weder lernen noch in der Leiste dauerhaft umlegen.
+  Spielern prüft der Server noch nicht. Fähigkeitenlernen und der Wechsel der Kampfkonfiguration stehen noch aus.
 - Buffs: Schaden oder Heilung über Zeit, Schilde, Unverwundbarkeit und Buffs aus Skripten oder Passiven fehlen. „Gravitational Pull“
   soll 5 Sekunden betäuben und heranziehen, bei uns hält es 0,8 Sekunden fest. Gegner geben noch keine Buffs.
 - Nach einem Kartenwechsel meldet der Client beim Aufbau der Fähigkeitenleiste „actor already freed“ (`SHORTCUTS.EVENT_SKILL_SLOT_UPDATE`).

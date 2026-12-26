@@ -428,8 +428,8 @@ Stand: **geht**, **teilweise**, **fehlt**, **offen** (nicht geprüft, ob der Cli
 | Sitzen und Meditieren (Erholung) | fehlt | klein, Erholung mittel | Sonnet | Schalter 981, Fähigkeiten 1000003/1000004, `control_skill` (`rest`) |
 | Langsames Fallen, Doppelsprung | teilweise | klein | Sonnet | siehe oben, `vocation_dodge_templ` |
 | „Festgesteckt“: sich selbst zurücksetzen | erledigt, am Client bestätigt | klein | Sonnet | 352, Bestätigung im Systemmenü (`UIOption`) |
-| Einstellungen merken (Oberfläche, Chatfenster, HUD) | fehlt | klein | Sonnet | 274, 422, 462, 390, Eigenschaften 388 und 389 |
-| Fähigkeitenleiste umlegen und merken | fehlt | klein | Sonnet | 109, 334, 487, Eigenschaft 430, gehört zu C3 |
+| Einstellungen merken (Oberfläche, Chatfenster, HUD) | erledigt, am Client bestätigt | klein | Sonnet | 274, 422, 462, 390, Eigenschaften 388, 389 und 460–462 |
+| Fähigkeitenleiste umlegen und merken | gebaut, Laden am Client bestätigt | klein | Sonnet | 109, 334, 487, Antwort 139, Eigenschaften 422, 426 und 430 |
 | Tutorial und Hilfen merken | fehlt | klein | Sonnet | 78, 284 (**Vermutung:** sie kommen sonst immer wieder) |
 | Gesten und Emotes (`/…` im Chat, Menü) | offen | klein bis mittel | Sonnet | `emotion_act`, `modules/emotion`, Schalter 2329/2332. Partnergesten über 467 |
 | Foto, Bildschirmfoto, Spieler und NPCs ausblenden | offen | klein | Sonnet | Tasten in `input_default_keys`, vermutlich rein im Client |
@@ -462,7 +462,7 @@ Stand: **geht**, **teilweise**, **fehlt**, **offen** (nicht geprüft, ob der Cli
 
 1. Sprint und Sitzen, dabei langsames Fallen und Doppelsprung mit prüfen.
 2. ~~„Festgesteckt“ (352)~~ am Client bestätigt, siehe `STAND.md`.
-3. Einstellungen und Fähigkeitenleiste merken.
+3. ~~Einstellungen und Fähigkeitenleiste merken~~ gebaut. Ablegen per Ziehen am Client noch offen, siehe `STAND.md`.
 4. Verteiler für 467 mit Protokoll, danach Wiederbelebungsfenster und Partnergesten.
 5. Freunde- und Ignorierliste.
 

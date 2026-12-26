@@ -72,6 +72,7 @@ static partial class SelfTest
             MapParts();
             await Quest(c);
             await Travelling(c, (long)actor["pid"]!);
+            await Preferences(c, (long)actor["pid"]!);
             await Places(c);
             await Scripted(c);
             await Fighting(c);
@@ -85,6 +86,13 @@ static partial class SelfTest
             running.Cancel();
             await serve;
             await game.Closed(TimeSpan.FromSeconds(3));
+            using (var reopened = new Database(dir))
+            {
+                var saved = (LuaTable)reopened.Load("tester").Single(t => Equals(t["pid"], actor["pid"]))[IStorage.PreferenceKey]!;
+                Expect(saved[(long)PlayerPreferences.Game] is LuaTable gameSettings && gameSettings["CameraSensX"] is 64L
+                    && saved[(long)PlayerPreferences.HudSelected] is true && saved[(long)PlayerPreferences.Bars] is LuaTable,
+                    "Einstellungen und Leiste stehen nach dem Neustart in SQLite");
+            }
             await Crowd(dir, stop.Token);
             Console.WriteLine("Teil Spiel bestanden");
             return true;
