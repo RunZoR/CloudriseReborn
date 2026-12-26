@@ -81,6 +81,8 @@
   zwei PCs in verschiedenen Netzen, ein öffentlich erreichbarer Server, viele Spieler über lange Zeit. Öffnen über `start.ps1 -Internet` ist auf 127.0.0.1 geprüft, über das Startfenster ebenso.
 - Linux ohne Fenster und ohne Spiel: Selbsttest auf Ubuntu 24.04 (WSL2) bestanden, dazu Dienst unter systemd mit eigenem Benutzer, Neustart nach Absturz, sauberes Ende, Sperre gegen einen zweiten Server, Dateirechte.
   `data/content` kommt von einem Windows-PC. Pakete gehen dort ungepackt hinaus, das ist am echten Client noch nicht gesehen.
+- Charakterauswahl: Die Liste (228) nennt jetzt Ausrüstung und Shop-Kleidung samt Frisur und Waffe (`Outfit.Show`), vorher stand die Vorschau ohne da (vom Projektinhaber gesehen). Am Client offen, vor allem Umhang, Festkleidung und
+  Fußspuren: Deren Schalter liest die Auswahl des Clients nicht aus der Liste, sie könnten dort fehlen.
 - Shop je Konto (`Wallet.cs`, Datenbank Version 4): Münzen, Kleidung und Mounts gehören allen Figuren eines Kontos, auch die aus Gegenständen freigeschalteten Mounts. Was eine Figur trägt und ihre Favoriten bleiben ihre eigenen.
   Der Kleiderschrank zeigt nur, was der Figur passt. Sind mehrere Figuren des Kontos im Spiel, bekommen alle Käufe und Münzen sofort. Umbau an einer Kopie der echten Datenbank geprüft. Offen am Client: Sieht eine zweite Figur Guthaben und Kleidung, und zieht sie sie an.
 - Shopfenster und Kleiderschrank (`Mall.cs`, `Game.Mall.cs`, Waren in `data/shop.json`): Waren mit Reiter, Startseite, Angebotspreis und Zeitraum, Startguthaben 2000 je Konto, geprüfter Kauf, anziehen und ausziehen, für andere sichtbar,

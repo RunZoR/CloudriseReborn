@@ -39,6 +39,22 @@ static class World
 
         /// <summary>The equipment on the head stays hidden, hair from the shop does not.</summary>
         public void AddHead(Props p) { p.Add(109, Head); p.Add(128, Head); }
+
+        static readonly string[] Parts = ["chest", "wrist", "boot", "weapon", "artifact1", "artifact2", "pendantmoon", "pendantcommon1", "pendantcommon2", "pendantcommon3",
+            "pendantstar1", "pendantstar2", "cloak", "dualpendant", "dress", "footprint", "ears", "tail"];
+
+        /// <summary>
+        /// For the character selection, which reads the same things by name (pregame_actor, UpdataActorModel). What is missing there counts as "not shown",
+        /// so without this the preview stands there without anything. Replaces what the client may have sent when the character was made.
+        /// </summary>
+        public void Show(LuaTable actor)
+        {
+            void Put(string key, object value) { actor.Hash.RemoveAll(kv => Equals(kv.Key, key)); actor.Set(key, value); }
+            Put("prop_sys_equips", Worn);
+            Put("prop_sys_show_equip_head", Head);
+            foreach (var part in Parts) Put("prop_sys_show_equip_" + part, true);
+            Put("prop_sys_show_exterior", true);
+        }
     }
 
     /// <summary>Id, actor type 1 (player), 255, a number that is 0 here, then the property block.</summary>

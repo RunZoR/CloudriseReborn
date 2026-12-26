@@ -83,9 +83,19 @@ sealed partial class Game
     Task SendActors(Connection c, CancellationToken stop)
     {
         var list = Load(c.Account);
-        foreach (var x in list) x.Hash.RemoveAll(kv => IStorage.Parts.Contains(kv.Key));
+        var wallet = Wallet.From(_store.LoadAccount(c.Account));
+        foreach (var x in list)
+        {
+            var outfit = SavedOutfit(x, wallet);
+            x.Hash.RemoveAll(kv => IStorage.Parts.Contains(kv.Key));
+            outfit.Show(x);
+        }
         return c.Send(stop, 228, list.LastOrDefault()?["pid"], new LuaTable(list.ToArray<object?>()), new LuaTable().Set("billing_gap", new LuaTable()));
     }
+
+    /// <summary>What a character wears that is not in the game right now.</summary>
+    static World.Outfit SavedOutfit(LuaTable actor, Wallet wallet) =>
+        World.Outfit.From(Bag.From(actor[ItemKey] as LuaTable, actor["prop_base_vocation"] is long v ? (int)v : 0), MallOf(wallet, actor));
 
     async Task Create(Connection c, LuaTable? wish, CancellationToken stop)
     {
@@ -109,6 +119,7 @@ sealed partial class Game
                 var saved = new LuaTable();
                 saved.Hash.AddRange(actor.Hash);
                 _store.Add(c.Account, Complete(saved));
+                SavedOutfit(saved, Wallet.From(_store.LoadAccount(c.Account))).Show(actor);
                 CountName(name, 1);
             }
         }
