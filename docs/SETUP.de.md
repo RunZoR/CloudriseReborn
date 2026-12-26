@@ -74,6 +74,10 @@ Das Auktionshaus steht in `server.json` unter `auction`: an oder aus, Pfand, Ste
 ein Angebot verlängert und wie lange seine Post im Briefkasten wartet. Pfand, Steuer und die Zahl der Angebote zeigt das Spiel den Spielern mit
 seinen eigenen Werten, mit anderen stimmen seine Zahlen nicht mehr.
 
+Das Sammeln steht unter `crafting`: wie lange es dauert, wie viel es gibt, wann derselbe Spieler einen Sammelpunkt wieder nutzen kann, wie oft
+seltene Funde kommen und wie viele Sammelpunkte einer Art eine Karte hat. Das sind Regeln dieses Servers. Rezepte, Materialien und Preise kommen
+aus dem Spiel.
+
 Was Gegner fallen lassen, steht in `data\loot.json`, die beim ersten Start entsteht: Chance und Menge für Gegner, für die das Spiel Beute
 nennt, dasselbe für alle anderen (Heiltränke, unter Stufe 5 keine) und eigene Listen je Gegnernummer. `drops` in `server.json` vervielfacht jede
 Chance. Nach einer Änderung den Server neu starten.

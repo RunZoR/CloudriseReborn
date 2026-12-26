@@ -65,5 +65,16 @@
         "mostListings": 50,
         "extendMinutes": 10,
         "letterDays": 365
+    },
+
+    // Gathering for the professions, our own rules.
+    //   regrowSeconds: until the same player can use the same spot again. rarePercent: how often something else than the usual raw item comes.
+    //   nodesPerKind: spots of each kind on a map, 1 to 6.
+    "crafting": {
+        "gatherSeconds": 3,
+        "gatherAmount": 1,
+        "regrowSeconds": 60,
+        "rarePercent": 5,
+        "nodesPerKind": 3
     }
 }

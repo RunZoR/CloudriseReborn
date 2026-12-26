@@ -20,7 +20,7 @@ Vorrang hat seit dem 25.12.2026 der Shop, siehe „Shop, Reiten und Datenbank“
 | **1** | ~~A1 Quests mit eigenem Ablauf, Regel~~ erledigt | ~~B1 Gruppen~~ erledigt | ~~C1 Konten und Schutz~~ erledigt, zweite Prüfung offen |
 | **2** | ~~A2 Rest dieser Quests~~ erledigt, ~~A3 Standorte~~ erledigt | ~~B2 Handel~~ erledigt, ~~B3 Post~~ gebaut | C2 Mehrspieler-Feinschliff (Opus) |
 | **3** | ~~A4 Beute~~ gebaut | B4 Gilden (Opus, danach Sonnet) | C3 Kampf ausbauen (Opus) |
-| **4** | A5 Berufe (Sonnet) | B5 Auktionshaus (Sonnet) | C4 Dungeons (Opus), C5 Bosse (Opus) |
+| **4** | ~~A5 Berufe~~ gebaut, Kochfenster offen | B5 Auktionshaus (Sonnet) | C4 Dungeons (Opus), C5 Bosse (Opus) |
 | **5** | A6 Ausrüstung verbessern (Opus) | B6 Housing (Opus) | C6 PvP (Opus) |
 | **offen** | T Tests im Spiel (Sonnet), zwischen den Schritten | | |
 
@@ -159,7 +159,12 @@ Gebaut in `Loot.cs` und `Game.Loot.cs`, Stand in `STAND.md`, Tabellen und Nachri
 - **Fertig, wenn** ein besiegter Gegner am Client passende Beute gibt. Das hat dort noch nie jemand gesehen.
 - Was fällt, steht als Daten in Tabellen, nicht im Code.
 
-### A5 Berufe: Herstellen, Kochen, Sammeln (Sonnet, mittel)
+### A5 Berufe: Sammeln und Herstellen gebaut am 26.12.2026, Kochfenster offen (Sonnet, mittel)
+
+- Gebaut: `Crafting.cs`, `Game.Crafting.cs`, Nachrichten in `docs/PROTOKOLL.md`. Sammeln, Umwandeln, Veredeln, Lernen (Lehrer, Rolle, Quest) und Herstellen aller 340 angezeigten Rezepte aus `recipe`. Am Client noch nicht gesehen.
+- Offen, in dieser Reihenfolge: (1) am Client prüfen (`docs/STAND.md`), (2) das Kochfenster mit `cook_recipe` und `cook_pool` (Modul `item/cook`, Client sendet 88, 525, 18), (3) Berufsstufen und Erfahrung (`craft_exp`, `master_exp`, `first_craft_exp`, Eigenschaft 405, Fenster `Life`), davon hängt die Größe der Materialtasche ab, (4) `upgrade`, kritische Ergebnisse.
+
+Ausgangspunkte:
 
 - `recipe` (1299), `cook_recipe` (157), `cook_pool`, `material`, `upgrade`. Module `item/recipe`, `item/cook`, `item/material`, Fenster `RecipeStudy`, `Cook`, `Life`.
 - Vorbild sind Läden und Tasche: Zutaten prüfen, abziehen, Ergebnis geben. Die Wirkzeit (`chant_time`) braucht den Balken `SingBar`.
@@ -458,7 +463,7 @@ Stand: **geht**, **teilweise**, **fehlt**, **offen** (nicht geprüft, ob der Cli
 | Mounts | Reiten und Bewegung der Tiere bestätigt, Fliegen am Client offen | | | S2 |
 | Frisuren | in Arbeit | | | eigene Aufgabe |
 | Post | gebaut, am Client offen | | | B3 |
-| Auktion, Gilden, Housing, Dungeons, Duell, Arena, Berufe | fehlt | groß | | B4, B5, B6, C4, C6, A5 |
+| Auktion, Gilden, Housing, Dungeons, Duell, Arena, Berufe | Auktion und Berufe gebaut, Rest fehlt | groß | | B4, B5, B6, C4, C6, A5 |
 
 ### Empfohlene ersten fünf
 

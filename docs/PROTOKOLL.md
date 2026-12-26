@@ -530,6 +530,40 @@ Eigenschaft 9 ist die Stufe (37 bis 109, angezeigt ab 1), 353 die Erfahrung seit
 Mindeststufe der Quests in `quest_level`. Den Aufstieg zeigt der Client von selbst, sobald sich Eigenschaft 9 ändert.
 Daneben gibt es Stufen für PvE und PvP (10, 11, Erfahrung 355, 356), noch ungenutzt.
 
+### Berufe (gelesen in `item/recipe`, `item/material`, `item_main`, `dialog`, am Client offen)
+
+Vom Client:
+
+| Nummer | Werte | Bedeutung |
+|---|---|---|
+| 16 | | Rezepte anfragen |
+| 137 | | Materialtasche anfragen |
+| 38 | Rezept | herstellen |
+| 481 | Rezept, NPC-Kennung, NPC-Nummer | beim Lehrer lernen |
+| 469 | Material, Anzahl | Material aus niedrigeren veredeln |
+| 519 | Gegenstand-Kennung, Ort, Platz, Anzahl | Rohstoff aus der Tasche in Material umwandeln |
+| 329 | Gegenstand-Nummer, Anzahl | dasselbe ohne Platz |
+| 11 | NPC-Kennung | Sammelpunkt, Handwerkstisch oder Lehrer ansprechen |
+
+An den Client:
+
+| Nummer | Werte | Bedeutung |
+|---|---|---|
+| 150 | {Rezept → {count, next_sec}}, Orte der Tische | gelernte Rezepte |
+| 447 | Rezept | neu gelernt |
+| 565 | Rezept, Anzahl gesamt, nächste Zeit | hergestellt |
+| 290 | Rezept, Fehler (0: ohne Text) | nicht hergestellt |
+| 468 | 0 | Herstellfenster öffnen |
+| 159 | NPC-Kennung, NPC-Nummer | Lernfenster beim Lehrer öffnen |
+| 673 | Liste {tid, num, waiting_num, capacity_add} | Materialtasche |
+| 554 | ein solcher Eintrag | Material geändert, die Chatzeile schreibt der Client selbst |
+| 519 | 0, 0, Dauer in ms, Text, false, false, false | Ladebalken starten |
+| 544 | 0 | Ladebalken beenden |
+
+Den Knopf zum Herstellen gibt der Client nur frei, wenn ein Akteur mit Eigenschaft 1098 = 2 und 1099 = Nummer des Tischs (7999) innerhalb von 5 m steht,
+sobald das Rezept `npc_restriction` hat. Rohstoffe nennt `items.pocket_material`, Sammelpunkte `item_source.collect_source`, Rollen
+`effects.Effect_master_recipe`.
+
 ### Gesehen, Bedeutung offen
 
 370, 496, 422 (wohl Chat-Einstellungen), 284, 343, 28, 447, 413, 361, 219, 141 und weitere, siehe `server.log`.
