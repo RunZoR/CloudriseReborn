@@ -28,7 +28,7 @@ sealed partial class Game
                         // A client that cannot play the cutscene never reports its end.
                         if (c.Lifting is var (waiting, since) && Environment.TickCount64 - since > LongestCutscene)
                         {
-                            await GoTo(c, waiting.To, stop);
+                            await LiftTo(c, waiting.To, stop);
                             break;
                         }
                         if (c.Lifting is null && Travel.LiftAt(c.Place) is { } lift && (active.Active.ContainsKey(lift.Quest) || active.Done.Contains(lift.Quest)))
@@ -54,7 +54,7 @@ sealed partial class Game
                 }
                 break;
             case World.CutsceneEnded when c.InWorld && c.Lifting is var (up, _): // watched or skipped
-                await GoTo(c, up.To, stop);
+                await LiftTo(c, up.To, stop);
                 break;
             case 262 when c.InWorld && a.FirstOrDefault() is long id: // travel point clicked on the map
                 if (Travel.Stations.TryGetValue((int)id, out var station)) await GoTo(c, station.Place, stop);
@@ -144,6 +144,20 @@ sealed partial class Game
         // Without this the client keeps the old player at the old coordinates and lets it fall.
         if (c.HideAll() is { Length: > 0 } known) await c.SendFrame(World.SyncLeave, World.Leave(known), stop);
         await c.Send(stop, World.LoadSceneMessage, World.LoadScene((long)c.Selected!["pid"]!, at));
+    }
+
+    /// <summary>
+    /// Sets the player down elsewhere on its map, without taking its actor away. The client moves it itself. A new actor would leave the
+    /// area's music silent until the player reaches an area with other music: the client stops it, but thinks it is still playing.
+    /// </summary>
+    async Task LiftTo(Connection c, Place at, CancellationToken stop)
+    {
+        c.Lifting = null;
+        _fight.StopSprint(Pid(c.Selected!));
+        c.Place = at;
+        c.Watch.Steps.Fill();
+        await c.Send(stop, World.LoadSceneMessage, World.LoadScene((long)c.Selected!["pid"]!, at)); // the "entry" that follows is ignored
+        Moved(c);
     }
 
     List<long>? Appear(Connection c, long pid)

@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Fixed: **Music after the cliff video.** The area music should keep playing when you arrive at the top.
+  Only message 772 is sent, the own actor stays (`LiftTo`). Read from the client scripts, tested with the self-test only.
 - Fixed: **Flying.** Flying mounts should now take off on maps that allow it.
   The server never told the client to run the scripts of a buff (seventh value of message 567, `run_script_on_client` in the table `buff`), and flying happens in such a script (1090064). It now sends the value of the table for every buff, so other effects such as the sprint run their scripts too. Read from the client's scripts, tested with the self-test only.
 - New: **Learning to fly.** You learn to fly in the main story, with the quest that gives you your flying sword.

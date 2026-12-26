@@ -117,8 +117,7 @@ static partial class SelfTest
         }
         await c.Send(0xFF, Pickle.Pack(World.CutsceneEnded, true));
         await Until(0, World.LoadSceneMessage);
-        await c.Send(3, new byte[21]);
-        await Until(0, 546);
+        await c.Send(3, new byte[21]); // the client reports its entry, the server has nothing to send again
         await c.Send(2, new byte[13]);
         await Until(2, 0);
         await Talk(5597, "quest_submit", 2933);
