@@ -18,7 +18,7 @@ sealed class Enemy(Quests.Npc npc, int map)
 /// the client's tables, attack and health of the players from their equipment (see <see cref="Stats"/>).
 /// </summary>
 sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action<int, long, object?[]> messageToViewers, Action<Enemy, IReadOnlyCollection<long>> killed,
-    Func<long, Place?> where, Action<long, long> playerDied, Func<long, Stats> statsOf,
+    Func<long, Place?> where, Action<long, long, bool> playerDied, Func<long, Stats> statsOf,
     Func<long, Resources?> resourcesOf, Action<long, int, byte[]> frameToPlayer,
     Action<long, long, (int Type, byte[] Frame)[]> showState, Func<int?, long[]> playersOn)
 {
@@ -127,7 +127,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             }
             death = MarkFallen(pid, e.Map, true);
         }
-        playerDied(pid, death);
+        playerDied(pid, death, true);
     }
 
     /// <summary>The player has confirmed the game's option to be knocked out.</summary>
@@ -139,7 +139,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             if (_fallen.ContainsKey(pid) || where(pid) is not { } at) return;
             death = MarkFallen(pid, at.Map, _players.ContainsKey(pid));
         }
-        playerDied(pid, death);
+        playerDied(pid, death, false);
     }
 
     // Called with the fight lock held. One death corresponds to one scheduled revival.

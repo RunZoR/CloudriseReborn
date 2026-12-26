@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    public const int Version = 42; // raise it when the exported files change, then they are created again
+    public const int Version = 44; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -66,6 +66,7 @@ static class Content
         ["items"] = 4, ["item_source"] = 3,
         ["equip_pool"] = 8, ["equip_rand_mother"] = 6,
         ["shops"] = 3, ["npcs"] = 3,
+        ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 6,
         ["player_course_lv"] = 3,
         ["exteriors"] = 4,
         ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
@@ -112,6 +113,7 @@ static class Content
         WriteMounts(from);
         WriteGestures(from);
         WriteAuction(from);
+        WriteForge(from);
     }
 
     /// <summary>What the search of the auction house needs: kind, quality and the names of every item.</summary>
@@ -132,6 +134,70 @@ static class Content
                 if (line.Split('\t') is [_, var origin, var translation, ..] && translated.TryGetValue(origin, out var t)) t[at] = translation.Trim();
         var codes = items.Select(i => i.Key >> 24 << 8 | i.Value[0]).Distinct().Order().ToArray();
         Write("auction.json", new Goods.File(codes, new(items), origins.ToDictionary(o => o.Key, o => translated[o.Value])), true);
+    }
+
+    /// <summary>
+    /// Strengthening and enchanting. The tables repeat the same few price lists for thousands of keys, so each list is written once.
+    /// </summary>
+    static void WriteForge(Source from)
+    {
+        static Dictionary<int, Table> ByNumber(Table? t) => (t ?? []).Where(e => e.Value is Table && int.TryParse(e.Key.ToString(), out _)).ToDictionary(e => int.Parse(e.Key.ToString()!), e => (Table)e.Value!);
+        static int Listed<T>(T list, List<T> all, Dictionary<string, int> known)
+        {
+            string text = JsonSerializer.Serialize(list);
+            if (!known.TryGetValue(text, out int n)) { known[text] = n = all.Count; all.Add(list); }
+            return n;
+        }
+        var equips = from.Tables["items"].Values.OfType<Table>().Where(i => Items.IsEquip(Int(i, "tid"))).ToArray();
+        var levels = equips.Select(i => Int(i, "templ_lv")).ToHashSet();
+
+        var prices = new SortedDictionary<int, int[]>();
+        var limits = new SortedDictionary<int, int>();
+        var (priceLists, knownPrices) = (new List<Dictionary<int, int[]>>(), new Dictionary<string, int>());
+        var (limitLists, knownLimits) = (new List<Dictionary<int, int>>(), new Dictionary<string, int>());
+        foreach (var (key, row) in ByNumber(from.Tables["strengthen_cost"]))
+        {
+            int For(string mode)
+            {
+                var list = new Dictionary<int, int[]>();
+                foreach (var (level, cost) in ByNumber(Sub(row, mode)).OrderBy(l => l.Key))
+                    if (levels.Contains(level) && Sub(cost, "mats") is { Count: 1 } mats && Sub(mats, 1L) is { } mat && Num(mat, 1L) is > 0 and var material && Num(mat, 2L) is > 0 and var count)
+                        list[level] = [Int(cost, "money"), (int)material, (int)count];
+                return list.Count == 0 ? -1 : Listed(list, priceLists, knownPrices);
+            }
+            prices[key] = [For("pve"), For("pvp")];
+            if (Sub(row, "str_max_lvs") is { } most) limits[key] = Listed(levels.Order().Where(l => Num(most, (long)l) > 0).ToDictionary(l => l, l => (int)Num(most, (long)l)), limitLists, knownLimits);
+        }
+
+        // Three values of old treasures have 999 as a placeholder.
+        var bonus = new SortedDictionary<string, double[]>(StringComparer.Ordinal);
+        foreach (var (prop, v) in from.Tables["strengthen_bonus"])
+            if (v is Table b && Enumerable.Range(1, b.Count).Select(n => Num(b, (long)n)).ToArray() is var all && all.All(x => x is > 0 and < 1)) bonus[prop.ToString()!] = all;
+
+        var charms = new SortedDictionary<int, Forge.Charm>();
+        foreach (var i in from.Tables["items"].Values.OfType<Table>())
+            if (Sub(i, "enchant") is { } own && Sub(from.Tables["enchant_prop_table"], (long)Int(own, "enchant_id")) is { } e && Sub(Sub(e, "props"), 1L) is { } prop)
+            {
+                int level = Int(i, "enchant_lv");
+                double amount = Num(Sub(e, "numeric"), (long)level);
+                if (amount > 0) charms[Int(i, "tid")] = new(Int(own, "enchant_id"), level, Str(prop, 1L), amount, Int(e, "part_mask"), Int(e, "vocation_restriction"), Int(e, "level_restriction"), Int(e, "target_restriction"),
+                    int.TryParse(Sub(i, "extra_values") is { } extra ? extra.GetValueOrDefault(1L)?.ToString() ?? extra.GetValueOrDefault("1")?.ToString() : "", out int highest) ? highest : 0);
+            }
+        var charmLimits = new SortedDictionary<string, SortedDictionary<int, int>>(StringComparer.Ordinal);
+        foreach (string mode in new[] { "pve", "pvp" })
+            foreach (var (level, kinds) in ByNumber(Sub(from.Tables["gem_enchant_lv_max"], mode)))
+                foreach (var (kind, classes) in ByNumber(kinds))
+                    foreach (var (klass, limit) in ByNumber(classes))
+                        if (limit.ContainsKey("enchant_max_lv"))
+                        {
+                            string key = $"{mode}_{kind}_{klass}";
+                            if (!charmLimits.TryGetValue(key, out var list)) charmLimits[key] = list = [];
+                            list[level] = Int(limit, "enchant_max_lv");
+                        }
+        Dictionary<int, int> Own(string field) => equips.Where(i => i.GetValueOrDefault(field) is long).ToDictionary(i => Int(i, "tid"), i => Int(i, field));
+        var lasting = equips.Where(i => Int(i, "tid") >> 24 is 5 or 6 && Int(i, "max_durability") <= 0).Select(i => Int(i, "tid")).ToHashSet();
+        Program.Log($"{prices.Count} prices for strengthening in {priceLists.Count} lists, {charms.Count} charms");
+        Write("forge.json", new Forge.File(new(prices), [.. priceLists], new(limits), [.. limitLists], Own("strengthen_level_max"), new(bonus), new(charms), new(charmLimits), Own("enchant_level_max"), lasting), true);
     }
 
     static void WriteAreas(Source from) => Write("areas.json", AreaContent(from.Tables["areas"], from.Tables["submaps"]));
@@ -360,7 +426,7 @@ static class Content
                         list.Add((Int(item, "level_restriction"), Int(s, "ID")));
                     }
         return Trades.Where(k => k.Shops[0] is not (CloudriseReborn.Shops.Bank or CloudriseReborn.Shops.Post or CloudriseReborn.Shops.Auction)).ToDictionary(k => k.Shops[0], k => new Shops.Shop(Str(Sub(t["shops"], (long)k.Shops[0]), "name"), Int(Sub(t["shops"], (long)k.Shops[0]), "type"),
-            [.. k.Shops.SelectMany(s => goods.GetValueOrDefault(s, [])).Distinct().OrderBy(g => g.Level).ThenBy(g => g.Tid).Select(g => g.Tid)]));
+            [.. k.Shops.SelectMany(s => goods.GetValueOrDefault(s, [])).Distinct().OrderBy(g => g.Level).ThenBy(g => g.Tid).Select(g => g.Tid)], Num(Sub(t["shops"], (long)k.Shops[0]), "repair_coef")));
     }
 
     /// <summary>One merchant of each kind around the travel point. Taken are those the client files under a place of the same name.</summary>

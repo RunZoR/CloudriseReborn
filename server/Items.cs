@@ -76,6 +76,7 @@ sealed class Bag
         public int Count = count;
         public bool Bound = bound;
         public Equips.Value[] Basic = [], Random = []; // the values of equipment
+        public Upgrade Up = Upgrade.None;
 
         public Item Drawn() { if (Items.IsEquip(Tid)) (Basic, Random) = Equips.Draw(Tid); return this; }
     }
@@ -138,7 +139,11 @@ sealed class Bag
             {
                 var i = bag._items[((int)N(place), (int)N(slot))] = new(N(uid) is > 0 and var own && uids.Add(own) ? own : NextUid(), (int)N(tid), (int)N(count), N(bound) != 0);
                 static Equips.Value[] Values(object? v) => [.. ((v as LuaTable)?.Array ?? []).Select(Equips.Value.From).OfType<Equips.Value>()];
-                if (values is [var basic, var random]) (i.Basic, i.Random) = (Values(basic), Values(random));
+                if (values is [var basic, var random, .. var more])
+                {
+                    (i.Basic, i.Random) = (Values(basic), Values(random));
+                    if (more is [var up, ..] && Items.IsEquip(i.Tid)) i.Up = Upgrade.From(up);
+                }
                 else i.Drawn(); // from before equipment had values
             }
         foreach (var x in (t["waiting"] as LuaTable)?.Array ?? [])
@@ -147,13 +152,26 @@ sealed class Bag
     }
 
     public LuaTable Save() => new LuaTable().Set("money", Money).Set("level", (long)Level).Set("exp", Exp).Set("set", (long)Worn).Set("sets", new LuaTable([.. _sets.Select(s => (object?)new LuaTable(s.Name, s.Short))]))
-        .Set("items", new LuaTable([.. _items.Select(i => (object?)new LuaTable((long)i.Key.Place, (long)i.Key.Slot, i.Value.Uid, (long)i.Value.Tid, (long)i.Value.Count, i.Value.Bound ? 1L : 0L, Saved(i.Value.Basic), Saved(i.Value.Random)))]))
+        .Set("items", new LuaTable([.. _items.Select(i => (object?)Saved(i.Key.Place, i.Key.Slot, i.Value))]))
         .Set("waiting", new LuaTable([.. _waiting.Select(w => (object?)new LuaTable((long)w.Tid, (long)w.Count))]));
+
+    static LuaTable Saved(int place, int slot, Item i)
+    {
+        var t = new LuaTable((long)place, (long)slot, i.Uid, (long)i.Tid, (long)i.Count, i.Bound ? 1L : 0L, Saved(i.Basic), Saved(i.Random));
+        if (i.Up != Upgrade.None) t.Array.Add(i.Up.Save());
+        return t;
+    }
 
     static LuaTable Saved(Equips.Value[] values) => new([.. values.Select(v => (object?)v.Save())]);
 
-    /// <summary>The attributes the worn equipment gives.</summary>
-    public Stats Stats() => new(_vocation, Level, _items.Where(i => i.Key.Place == Worn).Select(i => (i.Key.Slot, i.Value.Tid, i.Value.Basic.Concat(i.Value.Random))));
+    /// <summary>The attributes the worn equipment gives. What is completely worn out gives nothing.</summary>
+    public Stats Stats() => new(_vocation, Level, _items.Where(i => i.Key.Place == Worn && !i.Value.Up.Broken).Select(i => (i.Key.Slot, i.Value.Tid, Worth(i.Value))));
+
+    static IEnumerable<Equips.Value> Worth(Item i)
+    {
+        var all = i.Basic.Concat(i.Random).Select(v => v with { Amount = v.Amount * (1 + Forge.BonusOf(v.Prop, i.Up.Strength)) });
+        return Forge.EnchantOf(i.Up.Enchant) is { } e ? all.Append(new(e.Prop, e.Amount, 1, "", "", "", 0, 0)) : all;
+    }
 
     /// <summary>For prop_sys_equips, which shows the equipment to everybody: {[slot]=item template}.</summary>
     public LuaTable Shown()
@@ -187,10 +205,117 @@ sealed class Bag
     {
         var t = new LuaTable().Set("ver", 1).Set("uid", i.Uid).Set("tid", i.Tid).Set("count", i.Count).Set("level", Equips.Of(i.Tid)?.Level ?? 1).Set("bind", i.Bound ? 2 : 1);
         if (Equips.Of(i.Tid) is not { } kind) return t;
-        static LuaTable Values(Equips.Value[] all) => new([.. all.Select(v => (object?)v.ToLua())]);
-        t.Set("equip_prop", new LuaTable().Set("durability", 100000).Set("strengthen_level", 0).Set("basic_prop", Values(i.Basic)).Set("hyper_prop", Values(i.Random)));
+        return t.Set("equip_prop", EquipRecord(i));
+    }
+
+    static LuaTable EquipRecord(Item i)
+    {
+        // The client adds the third number of a value to it: what strengthening gives
+        LuaTable Values(Equips.Value[] all) => new([.. all.Select(v => (object?)v.ToLua(v.Amount * Forge.BonusOf(v.Prop, i.Up.Strength)))]);
+        var t = new LuaTable().Set("durability", Forge.Whole - i.Up.Wear).Set("strengthen_level", i.Up.Strength).Set("basic_prop", Values(i.Basic)).Set("hyper_prop", Values(i.Random));
+        if (Forge.EnchantOf(i.Up.Enchant) is { } e)
+            t.Set("enchant_prop", new LuaTable(new LuaTable(e.Prop, e.Amount)).Set("enchant_id", e.Id).Set("enchant_level", e.Level).Set("material_id", i.Up.Enchant));
         return t;
     }
+
+    /// <summary>Tells the client that a piece of equipment is not as it was.</summary>
+    void Changed(int place, Item i)
+    {
+        _news.Add([Forge.Update, i.Uid, new LuaTable(new LuaTable("equip_prop", EquipRecord(i)), new LuaTable("bind", i.Bound ? 2 : 1))]);
+        if (place == Worn) WornChanged = true;
+    }
+
+    /// <summary>A piece of equipment that can be worked on: in the bag or in one of the sets, and not offered in a trade.</summary>
+    Item? Workpiece(int place, int slot) => (place == Pack || IsSet(place)) && !IsHeld(place, slot) && _items.GetValueOrDefault((place, slot)) is { } i && Equips.Of(i.Tid) is not null ? i : null;
+
+    /// <summary>One level more, for money and material. True if it worked, false if both are used up for nothing, null if it is not possible and nothing has changed.</summary>
+    public bool? Strengthen(int place, int slot)
+    {
+        if (Workpiece(place, slot) is not { } i || Forge.NextOf(i.Tid, i.Up.Strength) is not { } price || Money < price.Money || !Remove(price.Material, price.Count)) { Unlock(place, slot); return null; }
+        Pay(-price.Money);
+        bool done = Random.Shared.NextDouble() * 100 < Config.Now.Gear.StrengthenChance;
+        if (done)
+        {
+            i.Up = i.Up with { Strength = i.Up.Strength + 1 };
+            i.Bound |= Config.Now.Gear.BindOnUpgrade;
+            Changed(place, i);
+        }
+        Deliver();
+        return done;
+    }
+
+    /// <summary>Uses up a charm for a piece of equipment. An earlier one is replaced, the client asks before.</summary>
+    public bool Enchant(int place, int slot, int charmPlace, int charmSlot)
+    {
+        if (Workpiece(place, slot) is not { } i || charmPlace != Pack || IsHeld(charmPlace, charmSlot) || _items.GetValueOrDefault((charmPlace, charmSlot)) is not { } charm
+            || i.Basic.Length == 0 || !Forge.Fits(charm.Tid, i.Tid, _vocation, Level)) { Unlock(place, slot); Unlock(charmPlace, charmSlot); return false; }
+        Take(charmPlace, charmSlot, charm, 1);
+        i.Up = i.Up with { Enchant = charm.Tid };
+        i.Bound |= Config.Now.Gear.BindOnUpgrade;
+        Changed(place, i);
+        Deliver();
+        return true;
+    }
+
+    /// <summary>Repairs one piece, or without a place everything in all sets, as the client shows the price. All or nothing.</summary>
+    public bool Repair(double coefficient, (int Place, int Slot)? one)
+    {
+        var all = one is { } at ? Workpiece(at.Place, at.Slot) is { } i ? [(at.Place, at.Slot, Item: i)] : []
+            : _items.Where(x => IsSet(x.Key.Place)).Select(x => (x.Key.Place, x.Key.Slot, Item: x.Value)).ToArray();
+        all = [.. all.Where(x => x.Item.Up.Wear > 0)];
+        long price = all.Sum(x => Forge.RepairPrice(x.Item.Tid, x.Item.Up.Wear, coefficient));
+        if (all.Length == 0 || coefficient <= 0 || Money < price) return false;
+        Pay(-price);
+        foreach (var x in all) SetWear(x.Place, x.Slot, x.Item, 0);
+        return true;
+    }
+
+    /// <summary>Everything worn loses this part of its durability, in percent.</summary>
+    public void WearOut(double percent)
+    {
+        foreach (var ((place, slot), i) in _items)
+            if (place == Worn && Forge.Wears(i.Tid) && !i.Up.Broken) SetWear(place, slot, i, (int)Math.Clamp(i.Up.Wear + Forge.Whole * percent / 100, 0, Forge.Whole));
+    }
+
+    void SetWear(int place, int slot, Item i, int wear)
+    {
+        bool was = i.Up.Broken;
+        i.Up = i.Up with { Wear = wear };
+        if (place != Worn) { Changed(place, i); return; }
+        _news.Add([Forge.Durability, slot, Forge.Whole - wear]); // the client only knows this one for what is worn
+        if (i.Up.Broken != was) WornChanged = true;
+    }
+
+    /// <summary>
+    /// For testing: silver and material for every level the worn weapon still can get, and the best charm for it. If it cannot be strengthened, a better weapon comes along.
+    /// Returns what the administrator reads, null if there is no such weapon.
+    /// </summary>
+    public string? GiveKit()
+    {
+        const int Hand = 11;
+        var worn = _items.GetValueOrDefault((Worn, Hand));
+        int tid = worn?.Tid ?? 0, strength = worn?.Up.Strength ?? 0;
+        bool other = Forge.MostOf(tid) == 0;
+        if (other)
+        {
+            strength = 0;
+            tid = Equips.All.Where(k => k >> 24 == 5 && !Equips.Of(k)!.Pvp && Items.For(k, _vocation) && Items.Of(k) is { } t && (t.Slots & 1 << Hand) != 0 && t.Level <= Level && Forge.NextOf(k, 0) is not null && Equips.Draw(k).Basic.Length > 0)
+                .OrderByDescending(k => Items.Of(k)!.Level).ThenBy(k => k).FirstOrDefault();
+            if (tid == 0) return null;
+            Give(tid, 1);
+        }
+        var needs = new Dictionary<int, int>();
+        long money = 0;
+        for (; Forge.NextOf(tid, strength) is { } price; strength++) { money += price.Money; needs[price.Material] = needs.GetValueOrDefault(price.Material) + price.Count; }
+        Pay(money);
+        foreach (var (material, count) in needs) Give(material, count);
+        int charm = Forge.Charms.Where(e => Forge.Fits(e.Key, tid, _vocation, Level)).OrderByDescending(e => e.Value.Level).ThenBy(e => e.Key).FirstOrDefault().Key;
+        if (charm != 0) Give(charm, 1);
+        return $"{(other ? "New weapon" : "For the weapon")} {tid}: {needs.Values.Sum()} material, {money} silver{(charm == 0 ? ", there is no enchantment for it" : $", enchantment {charm}")}";
+    }
+
+    /// <summary>For testing: the strength, wear and charm of an item.</summary>
+    public Upgrade? UpgradeAt(int place, int slot) => _items.GetValueOrDefault((place, slot))?.Up;
 
     LuaTable Records(int place)
     {
@@ -396,6 +521,30 @@ sealed class Bag
             + (int)Math.Min(100_000, (long)stack * (size - _items.Keys.Count(k => k.Place == place && k.Slot <= size)));
     }
 
+    /// <summary>How many of an item can be used up: those where new ones would go, without what is offered in a trade.</summary>
+    public int Count(int tid)
+    {
+        if (Items.Of(tid) is not { } t) return 0;
+        int place = PlaceOf(t);
+        return (int)Math.Min(int.MaxValue, _items.Where(i => i.Key.Place == place && i.Value.Tid == tid && !Held.Contains(i.Value.Uid)).Sum(i => (long)i.Value.Count));
+    }
+
+    /// <summary>Uses up items, everything or nothing. Bound ones first, the given stack before all others.</summary>
+    public bool Remove(int tid, int count, (int Place, int Slot)? first = null)
+    {
+        if (count < 1 || Count(tid) < count) return false;
+        int place = PlaceOf(Items.Of(tid)!);
+        foreach (var (key, i) in _items.Where(i => i.Key.Place == place && i.Value.Tid == tid && !Held.Contains(i.Value.Uid))
+            .OrderByDescending(i => i.Key == first).ThenByDescending(i => i.Value.Bound).ThenBy(i => i.Key.Slot).ToArray())
+        {
+            if (count == 0) break;
+            int n = Math.Min(count, i.Count);
+            Take(key.Place, key.Slot, i, n);
+            count -= n;
+        }
+        return true;
+    }
+
     /// <summary>Buys from a merchant, everything or nothing.</summary>
     public bool Buy(int tid, int count, long price)
     {
@@ -415,7 +564,7 @@ sealed class Bag
     {
         if (IsHeld(Pack, slot) || _items.GetValueOrDefault((Pack, slot)) is not { } i || i.Uid != uid || Items.Of(i.Tid)!.Sell <= 0) { Unlock(Pack, slot); return false; }
         int count = i.Count;
-        var sold = new Item(i.Uid, i.Tid, count, i.Bound) { Basic = i.Basic, Random = i.Random };
+        var sold = new Item(i.Uid, i.Tid, count, i.Bound) { Basic = i.Basic, Random = i.Random, Up = i.Up };
         Take(Pack, slot, i, count);
         if (_sold.Count >= SoldMost) _sold.RemoveAt(_sold.Count - 1);
         _sold.Insert(0, sold);
@@ -484,14 +633,14 @@ sealed class Bag
     }
 
     /// <summary>An item on its way in a letter, with everything it needs to be the same one afterwards. Without values equipment gets new ones.</summary>
-    public sealed record Parcel(long Uid, int Tid, int Count, bool Bound, LuaTable? Basic, LuaTable? Random)
+    public sealed record Parcel(long Uid, int Tid, int Count, bool Bound, LuaTable? Basic, LuaTable? Random, Upgrade? Up = null)
     {
         public static Parcel New(int tid, int count) => Of(new Item(NextUid(), tid, count, false).Drawn());
-        static Parcel Of(Item i) => new(i.Uid, i.Tid, i.Count, i.Bound, Saved(i.Basic), Saved(i.Random));
+        static Parcel Of(Item i) => new(i.Uid, i.Tid, i.Count, i.Bound, Saved(i.Basic), Saved(i.Random), i.Up);
         internal static Parcel From(Bag bag, Offer o) => Of(bag._items[(Pack, o.Slot)]);
         Item Open()
         {
-            var i = new Item(Uid > 0 ? Uid : NextUid(), Tid, Count, Bound);
+            var i = new Item(Uid > 0 ? Uid : NextUid(), Tid, Count, Bound) { Up = Up ?? Upgrade.None };
             static Equips.Value[] Values(LuaTable? t) => [.. (t?.Array ?? []).Select(Equips.Value.From).OfType<Equips.Value>()];
             (i.Basic, i.Random) = (Values(Basic), Values(Random));
             return i.Basic.Length + i.Random.Length == 0 ? i.Drawn() : i;

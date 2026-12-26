@@ -33,6 +33,8 @@ Parts in parentheses are optional.
 | `!money AMOUNT (player)` | Give silver (up to 1,000,000,000 at once), a negative amount takes it away |
 | `!coins AMOUNT (player)` | Give shop coins, a negative amount takes them away. The coins belong to the account, so all its characters share them |
 | `!heal (player)` | Full health, qi and class points |
+| `!kit (player)` | Silver, material and an enchantment for the weapon that is worn. If it cannot be strengthened, a better one for the class comes along: put it on. Best tried at level 73 |
+| `!wear PERCENT (player)` | Wears out the equipment that is worn, to try repairs at a merchant |
 | `!fly (on or off) (player)` | Allow flying without the quest for it, for good. `off` takes that back, whoever has done the quest still flies |
 | `!tp player` | Travel to a player |
 | `!summon player` | Bring a player to you |

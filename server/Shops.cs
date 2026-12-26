@@ -6,8 +6,8 @@ namespace CloudriseReborn;
 /// </summary>
 static class Shops
 {
-    /// <summary>Type is the client's number for the icon: 1 weapons, 2 armour, 3 food, 4 groceries.</summary>
-    public sealed record Shop(string Name, int Type, int[] Goods);
+    /// <summary>Type is the client's number for the icon: 1 weapons, 2 armour, 3 food, 4 groceries. Repair: the factor for the price of repairs, 0 for none.</summary>
+    public sealed record Shop(string Name, int Type, int[] Goods, double Repair = 0);
 
     sealed record File(Dictionary<int, Shop> Shops, Dictionary<int, Dictionary<int, int>> Merchants);
     static readonly File Data = Content.Load<File>("shops.json");
@@ -42,8 +42,7 @@ static class Shops
         if (m.Id == Post) { await c.Send(stop, Mail.Open, uid); return true; }
         if (m.Id == Auction) { if (Config.Now.Auction.Enabled) await c.Send(stop, AuctionHouse.Open, uid); return true; }
         var goods = new LuaTable([.. m.Shop.Goods.Select((tid, i) => (object?)new LuaTable().Set("id", i + 1).Set("tid", tid).Set("price", Items.PriceOf(tid)).Set("shop_id", m.Id).Set("bundle", 1))]);
-        // repair_coef 0 hides the repair buttons: nothing wears out yet
-        await c.Send(stop, Open, new LuaTable().Set("name", new LText(m.Shop.Name)).Set("type", m.Shop.Type).Set("repair_coef", 0)
+        await c.Send(stop, Open, new LuaTable().Set("name", new LText(m.Shop.Name)).Set("type", m.Shop.Type).Set("repair_coef", m.Shop.Repair)
             .Set("purchase_restrictions_info", new LuaTable()).Set("repurchase_items", bag.Sold()).Set("is_debris_shop", false).Set("goods", goods), uid, m.Id);
         return true;
     }
@@ -59,6 +58,9 @@ static class Shops
 
     /// <summary>Whether the player stands at this merchant. The client sends NPC and shop with everything it does there.</summary>
     static Shop? Visited(Connection c, long? uid, long? shop) => uid is { } u && Of(c.Place, u) is { } m && m.Id == shop && Near(c.Place, m.Npc) ? m.Shop : null;
+
+    /// <summary>The factor for the price of repairs at this merchant, null if the player is not there or it repairs nothing.</summary>
+    public static double? RepairAt(Connection c, long? uid, long? shop) => Visited(c, uid, shop) is { Repair: > 0 } s ? s.Repair : null;
 
     public static void Buy(Connection c, long? uid, long? shop, long? id, long? count)
     {

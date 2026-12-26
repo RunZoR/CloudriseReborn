@@ -19,7 +19,8 @@ static class Equips
     /// <summary>A drawn value, with everything the client needs to find it again in its own table.</summary>
     public sealed record Value(string Prop, double Amount, double Part, string Pool, string Group, string Key, int Vocations, int Qualities)
     {
-        public LuaTable ToLua() => new LuaTable(Prop, Amount, 0L, Part).Set(6, Pool).Set(7, Group).Set(8, Key).Set(9, (long)Vocations).Set(10, (long)Qualities);
+        /// <summary>Bonus: what strengthening adds.</summary>
+        public LuaTable ToLua(double bonus = 0) => new LuaTable(Prop, Amount, bonus == 0 ? 0L : bonus, Part).Set(6, Pool).Set(7, Group).Set(8, Key).Set(9, (long)Vocations).Set(10, (long)Qualities);
         public LuaTable Save() => new(Prop, Amount, Part, Pool, Group, Key, (long)Vocations, (long)Qualities);
         public static Value? From(object? o) => o is LuaTable { Array: [string prop, var amount, var part, string pool, string group, string key, long voc, long qual] }
             ? new(prop, Number(amount), Number(part), pool, group, key, (int)voc, (int)qual) : null;
