@@ -28,8 +28,8 @@ Tried in the real game:
 
 Not there yet:
 
-- Flying and slow fall do not work yet
-- After the video at the cliff in the first quest, the controls stay blocked
+- Flying does not work yet
+- Slow fall, and walking on after the video at the cliff in the first quest, were just fixed and nobody has tried them yet
 - Learning skills, guilds and housing are missing
 - LAN and internet games have never been tried between two PCs
 

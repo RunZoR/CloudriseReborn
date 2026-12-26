@@ -15,7 +15,8 @@ sealed partial class Fight
     {
         lock (_lock)
         {
-            if (skill != Combat.SprintSkill) { if (!KeepsSprint.Contains(skill)) Halt(pid); return; }
+            // Attacks and heals end it. A dodge does not: the client sends one along with the double tap, and in the air it asks for the buff.
+            if (skill != Combat.SprintSkill) { if (!KeepsSprint.Contains(skill) && (Combat.HitsOf(skill) is not null || Combat.GainsOf(skill).Length > 0)) Halt(pid); return; }
             if (where(pid) is not { } at || _riding.ContainsKey(pid) || _fallen.Contains(pid)) return;
             _sprinting[pid] = (at.X, at.Y, at.Z, Environment.TickCount64);
             if (Buffs.Has(pid, Combat.SprintBuff)) return;
