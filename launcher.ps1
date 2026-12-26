@@ -5,36 +5,83 @@ Add-Type -AssemblyName PresentationFramework, System.Windows.Forms
 $window = [Windows.Markup.XamlReader]::Parse([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'launcher.xaml')))
 $window.MaxHeight = [System.Windows.SystemParameters]::WorkArea.Height * 0.94
 $ui = @{}
-foreach ($name in 'Local','Hosting','Public','Joining','Inputs','Hint','Remote','Server','Port','LoginPort','Fingerprint','WithPassword','Account','Credentials','Secret','Create','Confirmation','Repeat','Folder','Browse','OnlyServer','Status','Invite','Launch') {
+foreach ($name in 'Local','Hosting','Public','Joining','Inputs','Hint','Remote','Invitation','Target','Manual','Details','Outside','Reach','Server','Port','LoginPort','Fingerprint','WithPassword','Account','Credentials','Secret','Create','Confirmation','Repeat','Folder','Browse','OnlyServer','Status','Guests','Invite','GuestsHint','Copy','Launch') {
     $ui[$name] = $window.FindName($name)
     if (-not $ui[$name]) { throw "Fenster enthält kein Feld $name" }
 }
 $settings = Join-Path $PSScriptRoot 'data\server.json'
 $known = Join-Path $PSScriptRoot 'data\client-path.txt'
-$mandatory = $false
-$active = $null
+$last = Join-Path $PSScriptRoot 'data\launcher.json'     # der Server, dem man zuletzt beigetreten ist, ohne Passwort
+$exe = Join-Path $PSScriptRoot 'server\bin\Release\net10.0\CloudriseReborn.exe'
+$placeholder = '<Adresse>'
+# Active: der Server, der auf diesem PC läuft. Mandatory: Die Einstellungen verlangen auch lokal ein Passwort.
+$state = @{ Active = $null; Mandatory = $false; Settings = $false; Remembered = $null; Joined = $false; OtherName = '' }
+
+function Set-LocalServer($Found) {
+    $state.Active = $Found
+    $state.Mandatory = if ($Found) { $Found.Mode -ne 'local' } else { $state.Settings }
+    $ui.WithPassword.IsChecked = $state.Mandatory
+    $ui.WithPassword.IsEnabled = -not $state.Mandatory -and -not $Found
+}
+
 if (-not $Selbsttest) {
     if (Test-Path -LiteralPath $known) { $ui.Folder.Text = [IO.File]::ReadAllText($known).Trim() }
-    $active = & (Join-Path $PSScriptRoot 'server-status.ps1')
-    if ($active) {
-        $mandatory = $active.Mode -ne 'local'
-        $ui.Hosting.IsChecked = $active.Mode -eq 'lan'
-        $ui.Public.IsChecked = $active.Mode -eq 'internet'
-        $ui.Hosting.IsEnabled = $ui.Hosting.IsChecked
-        $ui.Public.IsEnabled = $ui.Public.IsChecked
-        $ui.Local.IsEnabled = -not $ui.Hosting.IsChecked -and -not $ui.Public.IsChecked
-    } elseif (Test-Path -LiteralPath $settings) {
+    if (Test-Path -LiteralPath $settings) {
         try {
             $config = (@(Get-Content -LiteralPath $settings -Encoding UTF8) -notmatch '^\s*//') -join "`n" | ConvertFrom-Json
-            $mandatory = $config.passwords -or $config.lan
+            $state.Settings = [bool]($config.passwords -or $config.lan)
         } catch { throw "Bitte data\server.json prüfen. $($_.Exception.Message)" }
     }
 }
-$ui.WithPassword.IsChecked = $mandatory
-$ui.WithPassword.IsEnabled = -not $mandatory -and -not $active
-$job = @{ Shell = $null; Pending = $null; Password = $null }
+$running = if (-not $Selbsttest) { & (Join-Path $PSScriptRoot 'server-status.ps1') }
+Set-LocalServer $running
+if ($running) {
+    $ui.Hosting.IsChecked = $running.Mode -eq 'lan'
+    $ui.Public.IsChecked = $running.Mode -eq 'internet'
+}
+if (-not $Selbsttest -and (Test-Path -LiteralPath $last)) {
+    try {
+        $state.Remembered = [IO.File]::ReadAllText($last) | ConvertFrom-Json
+        foreach ($field in 'Server','Port','LoginPort') { $ui[$field].Text = [string]$state.Remembered.$field }
+        $state.OtherName = [string]$state.Remembered.Account
+    } catch { $state.Remembered = $null }      # nur eine Bequemlichkeit
+}
+$job = @{ Shell = $null; Pending = $null; Password = $null; Options = $null }
+
+# Eine Einladung enthält alles, was Mitspieler brauchen: cloudrise:<Adresse>:<Spielport>:<Login-Port>:<Fingerabdruck>
+function Read-Invitation([string]$Text) {
+    if ($Text -notmatch 'cloudrise:([^:\s]*):(\d{1,5}):(\d{1,5}):([0-9A-Fa-f]{64})(?![0-9A-Fa-f])') { return }
+    [pscustomobject]@{ Server = $Matches[1].Replace($placeholder, ''); Port = $Matches[2]; LoginPort = $Matches[3]; Fingerprint = $Matches[4].ToUpperInvariant() }
+}
+
+function Test-ServerAddress([string]$Address) {
+    $ip = $null
+    if ($Address -match '[A-Za-z]') { return $Address.Length -le 253 -and $Address -match '\A([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\z' }
+    return [Net.IPAddress]::TryParse($Address, [ref]$ip) -and $ip.ToString() -eq $Address -and $ip.AddressFamily -eq 'InterNetwork'
+}
+
+# Läuft auf diesem PC schon ein Server, der etwas anderes macht als gewählt? Zwei zugleich gehen nicht.
+function Test-ServerConflict {
+    if (-not $state.Active -or $ui.Joining.IsChecked) { return $false }
+    $wanted = if ($ui.Public.IsChecked) { 'internet' } elseif ($ui.Hosting.IsChecked) { 'lan' } else { 'local','accounts' }
+    return $state.Active.Mode -notin $wanted
+}
+
+# Beim eigenen Server weiß das Fenster selbst, ob das Konto schon ein Passwort hat.
+function Update-AccountChoice {
+    if ($Selbsttest -or $ui.Joining.IsChecked) { return }
+    $name = $ui.Account.Text.Trim()
+    if ($name -cnotmatch '\A[A-Za-z0-9_-]{2,32}\z' -or $name.StartsWith('--')) { return }
+    $data = Join-Path $PSScriptRoot 'data'
+    if (Test-Path -LiteralPath $exe -PathType Leaf) {
+        # --check-config verhindert bei einer alten EXE, dass die Frage den Server startet.
+        try { $null = & $exe --has-password $name --check-config --data $data; $ui.Create.IsChecked = $LASTEXITCODE -eq 3 } catch { }
+    }
+    elseif (-not (Test-Path -LiteralPath (Join-Path $data 'players.db'))) { $ui.Create.IsChecked = $true }
+}
 
 function Set-LauncherStatus([string]$Message, [bool]$Problem = $false) {
+    if (-not $Message) { $Message = 'Der Start ist fehlgeschlagen, ohne dass ein Grund gemeldet wurde.' }
     $ui.Status.Foreground = if ($Problem) { '#FFBA9E' } else { '#ACBFC8' }
     $ui.Status.Text = $Message
 }
@@ -44,22 +91,32 @@ function Update-Launcher {
     $local = $ui.Local.IsChecked
     $login = -not $local -or $ui.WithPassword.IsChecked
     $ui.Remote.Visibility = if ($join) { 'Visible' } else { 'Collapsed' }
+    $ui.Outside.Visibility = if ($ui.Public.IsChecked) { 'Visible' } else { 'Collapsed' }
+    $ui.Details.Visibility = if ($ui.Manual.IsChecked) { 'Visible' } else { 'Collapsed' }
+    $ui.Target.Text = if ($ui.Manual.IsChecked) { '' }
+        elseif (-not $ui.Server.Text.Trim()) { 'Noch kein Server gewählt.' }
+        elseif ($ui.Fingerprint.Text) { "Server: $($ui.Server.Text) · Fingerabdruck übernommen" }
+        else { "Zuletzt benutzter Server: $($ui.Server.Text)" }
     $ui.OnlyServer.Visibility = if ($join) { 'Collapsed' } else { 'Visible' }
     $ui.WithPassword.Visibility = if ($local) { 'Visible' } else { 'Collapsed' }
     $ui.Credentials.Visibility = if ($login) { 'Visible' } else { 'Collapsed' }
     $ui.Confirmation.Visibility = if ($ui.Create.IsChecked) { 'Visible' } else { 'Collapsed' }
     $ui.Create.Content = if ($join) { 'Neues Spielerkonto registrieren' } else { 'Neues Verwalterkonto auf diesem PC anlegen' }
-    $ui.Hint.Text = if ($join) { 'Gib die Adresse des Gastgebers ein. Vergleiche den Fingerabdruck vor der ersten Anmeldung.' }
-        elseif ($ui.Public.IsChecked) { 'Jeder aus dem Internet darf sich verbinden, alle brauchen ein Passwort. Lies vorher docs\HOSTING.de.md. Router und Firewall stellst du selbst ein.' }
-        elseif ($ui.Hosting.IsChecked) { 'Andere Rechner im Heimnetz dürfen mitspielen. Alle benötigen ein Passwort. Die Adresse steht nach dem Start im Serverfenster.' }
-        elseif ($mandatory) { 'Nur dieser PC. Die Servereinstellungen verlangen ein Passwort.' }
+    $ui.Hint.Text = if ($join) { 'Kopiere die Einladung, die dir der Betreiber geschickt hat, in das erste Feld. Beim ersten Mal legst du unten ein neues Spielerkonto an.' }
+        elseif ($ui.Public.IsChecked) { 'Jeder aus dem Internet darf sich verbinden, alle brauchen ein Passwort. Router und Firewall stellst du selbst ein, wie in docs\HOSTING.de.md beschrieben. Mit dem Konto „local“ behältst du deine bisherigen Figuren.' }
+        elseif ($ui.Hosting.IsChecked) { 'Andere Rechner im Heimnetz dürfen mitspielen. Alle benötigen ein Passwort. Nach dem Start bekommst du hier eine Einladung zum Verschicken. Mit dem Konto „local“ behältst du deine bisherigen Figuren.' }
+        elseif ($state.Mandatory) { 'Nur dieser PC. Die Servereinstellungen verlangen ein Passwort.' }
         elseif ($login) { 'Nur dieser PC. Mit „local“ erreichst du die Figuren aus dem Standardstart.' }
         else { 'Nur dieser PC. Ohne Passwort hast du Verwalterrechte.' }
-    if ($active -and -not $join) {
-        $mode = @{local='Lokaler Testbetrieb'; accounts='Lokal mit Passwort'; lan='LAN mit Passwort'; internet='Internet mit Passwort'}[$active.Mode]
-        $ui.Hint.Text = "Server läuft · $mode · Port $($active.Port). Für einen Wechsel zuerst den Server beenden."
+    $conflict = Test-ServerConflict
+    $ui.Hint.Foreground = if ($conflict) { '#FFBA9E' } else { '#A6C3CC' }
+    if ($state.Active -and -not $join) {
+        $mode = @{local='Lokaler Testbetrieb'; accounts='Lokal mit Passwort'; lan='LAN mit Passwort'; internet='Internet mit Passwort'}[$state.Active.Mode]
+        $ui.Hint.Text = if ($conflict) { "Das geht erst, wenn der laufende Server beendet ist ($mode, Port $($state.Active.Port)). Klicke in das Fenster des Servers und drücke Strg+C. Danach geht es hier von selbst weiter. Wer gerade spielt, wird getrennt." }
+            else { "Der Server läuft schon ($mode, Port $($state.Active.Port))." }
     }
-    $ui.Launch.Content = if ($join) { 'Anmelden und spielen' } elseif ($ui.OnlyServer.IsChecked) { 'Server starten' } else { 'Spiel starten' }
+    $ui.Launch.IsEnabled = -not $conflict -and -not $job.Pending
+    $ui.Launch.Content = if ($conflict) { 'Zuerst den laufenden Server beenden' } elseif ($join) { 'Anmelden und spielen' } elseif ($ui.OnlyServer.IsChecked) { 'Server starten' } else { 'Spiel starten' }
     Set-LauncherStatus $(if ($join) { 'Der Spielordner muss auf diesem PC vorhanden sein.' } else { 'Spielordner leer lassen für die automatische Suche.' })
 }
 
@@ -67,16 +124,16 @@ function Get-LaunchOptions {
     $join = $ui.Joining.IsChecked
     $login = -not $ui.Local.IsChecked -or $ui.WithPassword.IsChecked
     $name = $ui.Account.Text.Trim()
+    if (Test-ServerConflict) { throw 'Bitte zuerst den laufenden Server beenden.' }
     if ($name -cnotmatch '\A[A-Za-z0-9_-]{2,32}\z' -or $name.StartsWith('--')) { throw 'Kontoname bitte mit 2 bis 32 Buchstaben (A–Z), Ziffern, _ oder - angeben. Nicht mit -- beginnen.' }
     $options = @{ Account = $name; Client = $ui.Folder.Text.Trim().Trim('"'); Fenster = $true }
     if ($options.Client -and (-not (Test-Path -LiteralPath (Join-Path $options.Client 'bin64\gujianol.exe') -PathType Leaf) -or
         -not (Test-Path -LiteralPath (Join-Path $options.Client 'data\_index') -PathType Leaf))) { throw 'Wähle den Spielordner, der bin64 und data enthält.' }
     if ($join) {
         if ($name -eq 'local') { throw 'Gib zum Beitreten einen eigenen Kontonamen ein.' }
-        $ip = $null
         $address = $ui.Server.Text.Trim()
-        $isName = $address.Length -le 253 -and $address -match '\A([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\z' -and $address -match '[A-Za-z]'
-        if (-not $isName -and (-not [Net.IPAddress]::TryParse($address, [ref]$ip) -or $ip.ToString() -ne $address -or $ip.AddressFamily -ne 'InterNetwork')) { throw 'Bitte eine IPv4-Adresse oder den Namen des Servers angeben.' }
+        if (-not $address -and -not $ui.Manual.IsChecked) { throw 'Füge zuerst die Einladung des Betreibers ein.' }
+        if (-not (Test-ServerAddress $address)) { throw 'Bitte eine IPv4-Adresse oder den Namen des Servers angeben.' }
         $options.Server = $address
         foreach ($field in 'Port','LoginPort') {
             $port = 0
@@ -89,11 +146,12 @@ function Get-LaunchOptions {
     } else {
         $options.Lan = $ui.Hosting.IsChecked
         $options.Internet = $ui.Public.IsChecked
+        if ($options.Internet -and $ui.Reach.Text.Trim() -and -not (Test-ServerAddress $ui.Reach.Text.Trim())) { throw 'Deine Internetadresse muss eine IPv4-Adresse oder ein Name sein. Du kannst das Feld auch leer lassen.' }
         $options.Konten = $login
         $options.NurServer = $ui.OnlyServer.IsChecked
     }
     if ($login) {
-        if ($ui.Secret.SecurePassword.Length -lt 8) { throw 'Das Passwort muss 8 bis 128 Zeichen haben.' }
+        if ($ui.Secret.SecurePassword.Length -lt 8) { throw 'Bitte ein Passwort mit 8 bis 128 Zeichen eingeben.' }
         if ($ui.Public.IsChecked -and $ui.Create.IsChecked -and $ui.Secret.SecurePassword.Length -lt 12) { throw 'Für das Verwalterkonto eines Internet-Servers bitte mindestens 12 Zeichen nehmen.' }
         if ($ui.Create.IsChecked -and $ui.Secret.Password -cne $ui.Repeat.Password) { throw 'Die Passwörter stimmen nicht überein.' }
         $options.NeuesKonto = $ui.Create.IsChecked
@@ -107,9 +165,32 @@ foreach ($mode in $ui.Local,$ui.Hosting,$ui.Public,$ui.Joining) {
         $ui.Secret.Clear()
         $ui.Repeat.Clear()
         $ui.Create.IsChecked = $false
+        $ui.Guests.Visibility = 'Collapsed'
+        # Beim eigenen Server und beim Beitreten gelten verschiedene Konten. Der andere Name kommt beim Zurückwechseln wieder.
+        if ($ui.Joining.IsChecked -ne $state.Joined) {
+            $state.Joined = -not $state.Joined
+            $state.OtherName, $ui.Account.Text = $ui.Account.Text, $state.OtherName
+        }
+        if (-not $ui.Local.IsChecked) { Update-AccountChoice }
         Update-Launcher
     })
 }
+$ui.Account.Add_LostFocus({ if (-not $ui.Local.IsChecked -or $ui.WithPassword.IsChecked) { Update-AccountChoice; Update-Launcher } })
+$ui.Manual.Add_Click({ Update-Launcher })
+$ui.Invitation.Add_TextChanged({
+    if (-not $ui.Invitation.Text.Trim()) { return }
+    $found = Read-Invitation $ui.Invitation.Text
+    if (-not $found) { Set-LauncherStatus 'Das ist keine vollständige Einladung. Sie beginnt mit cloudrise: und muss ganz kopiert sein.' $true; return }
+    foreach ($field in 'Server','Port','LoginPort','Fingerprint') { $ui[$field].Text = $found.$field }
+    $ui.Manual.IsChecked = -not $found.Server
+    Update-Launcher
+    if (-not $found.Server) { Set-LauncherStatus 'In der Einladung fehlt die Adresse des Servers. Frage den Betreiber danach und trage sie ein.' $true }
+})
+$ui.Copy.Add_Click({
+    try { [Windows.Clipboard]::SetText($ui.Invite.Text); Set-LauncherStatus 'Einladung kopiert. Schicke sie deinen Mitspielern direkt, zum Beispiel im privaten Chat.' }
+    catch { Set-LauncherStatus 'Kopieren ging nicht. Markiere den Text und drücke Strg+C.' $true }
+})
+$ui.WithPassword.Add_Click({ if ($ui.WithPassword.IsChecked) { Update-AccountChoice } })
 foreach ($box in $ui.WithPassword,$ui.OnlyServer,$ui.Create) {
     $box.Add_Click({ $ui.Repeat.Clear(); Update-Launcher })
 }
@@ -132,8 +213,19 @@ function Close-LaunchJob {
     if ($job.Password) { $job.Password.Dispose(); $job.Password = $null }
     $job.Pending = $null
     $ui.Inputs.IsEnabled = $true
-    $ui.Launch.IsEnabled = $true
+    $ui.Launch.IsEnabled = -not (Test-ServerConflict)
 }
+
+# Endet der Server, werden die anderen Betriebsarten von selbst frei.
+$watch = New-Object Windows.Threading.DispatcherTimer
+$watch.Interval = [TimeSpan]::FromSeconds(1)
+$watch.Add_Tick({
+    if (-not $state.Active -or $job.Pending -or (Get-Process -Id $state.Active.ProcessId -ErrorAction SilentlyContinue)) { return }
+    Set-LocalServer $null
+    $ui.Guests.Visibility = 'Collapsed'
+    Update-Launcher
+    Set-LauncherStatus 'Der Server ist beendet.'
+})
 $timer.Add_Tick({
     if (-not $job.Pending.IsCompleted) { return }
     try {
@@ -146,9 +238,18 @@ $timer.Add_Tick({
             throw "$problem"
         }
         $ui.Create.IsChecked = $false
+        if ($job.Options.Server) {
+            $state.Remembered = [pscustomobject]@{ Server = $job.Options.Server; Port = $job.Options.Port; LoginPort = $job.Options.LoginPort; Account = $job.Options.Account }
+            try { [IO.File]::WriteAllText($last, ($state.Remembered | ConvertTo-Json)) } catch { }
+        } else { Set-LocalServer (& (Join-Path $PSScriptRoot 'server-status.ps1')) }
         Update-Launcher
         $invite = $result | Where-Object { $_.Invite } | Select-Object -First 1
-        if ($invite) { $ui.Invite.Text = $invite.Invite; $ui.Invite.Visibility = 'Visible' }
+        if ($invite) {
+            $reach = $ui.Reach.Text.Trim()
+            $ui.Invite.Text = if ($ui.Public.IsChecked -and $reach) { $invite.Invite.Replace($placeholder, $reach) } else { $invite.Invite }
+            $ui.GuestsHint.Text = $invite.Hint
+            $ui.Guests.Visibility = 'Visible'
+        }
         Set-LauncherStatus $(if ($ui.OnlyServer.IsChecked -and -not $ui.Joining.IsChecked) { 'Server bereit. Zum Beenden im Serverfenster Strg+C drücken.' } else { 'Spiel gestartet. Dieses Fenster kannst du schließen.' })
     } catch { Set-LauncherStatus $_.Exception.GetBaseException().Message $true }
     finally { Close-LaunchJob }
@@ -157,11 +258,12 @@ $ui.Launch.Add_Click({
     try {
         $options = Get-LaunchOptions
         $job.Password = $options.Password
+        $job.Options = $options
         $ui.Secret.Clear()
         $ui.Repeat.Clear()
         $ui.Inputs.IsEnabled = $false
         $ui.Launch.IsEnabled = $false
-        $ui.Invite.Visibility = 'Collapsed'
+        $ui.Guests.Visibility = 'Collapsed'
         Set-LauncherStatus 'Start läuft. Beim ersten Mal kann es etwas dauern …'
         $job.Shell = [PowerShell]::Create()
         [void]$job.Shell.AddCommand((Join-Path $PSScriptRoot 'start.ps1')).AddParameters($options)
@@ -172,6 +274,7 @@ $ui.Launch.Add_Click({
 $window.Add_Closing({ param($sender, $eventArgs)
     if ($job.Pending) { $eventArgs.Cancel = $true; Set-LauncherStatus 'Bitte warte, bis der Start abgeschlossen ist.' }
 })
+if (-not $ui.Local.IsChecked -or $ui.WithPassword.IsChecked) { Update-AccountChoice }
 Update-Launcher
 
 if ($Selbsttest) {
@@ -205,6 +308,8 @@ if ($Selbsttest) {
     Test-LauncherResult ($options.Internet -and -not $options.Lan -and $options.Konten) 'Internet nur ausdrücklich'
     $options.Password.Dispose()
     $ui.Joining.IsChecked = $true
+    Test-LauncherResult ($ui.Account.Text -eq '') 'Eigenes Konto wird beim Beitreten nicht übernommen'
+    $ui.Account.Text = 'Gast'
     Test-LauncherResult ($ui.Secret.SecurePassword.Length -eq 0 -and -not $ui.Create.IsChecked) 'Beim Wechsel kein Passwort übertragen'
     $ui.Secret.Password = 'Test für LAN'
     foreach ($bad in '', '8.8.8', '300.1.1.1', '::1', 'a b', '-x.example', 'server.example -Fenster') {
@@ -219,13 +324,39 @@ if ($Selbsttest) {
     $ui.LoginPort.Text = '8001'
     Test-LauncherRefusal 'Kollision der Ports abgelehnt'
     $ui.LoginPort.Text = '8101'
+    $code = 'cloudrise:spiel.example.org:9001:9101:' + 'ab' * 32
+    $ui.Invitation.Text = "Komm auf meinen Server! $code Bis gleich"
+    $options = Get-LaunchOptions
+    Test-LauncherResult ($options.Server -eq 'spiel.example.org' -and $options.Port -eq 9001 -and $options.LoginPort -eq 9101 -and $options.Fingerprint -eq 'AB' * 32 -and -not $ui.Manual.IsChecked) 'Einladung füllt alle Felder'
+    $options.Password.Dispose()
+    $ui.Invitation.Text = 'cloudrise:192.168.1.30:9001:9101:' + 'ab' * 31
+    Test-LauncherResult ($ui.Server.Text -eq 'spiel.example.org' -and $ui.Status.Text -like 'Das ist keine*') 'Abgeschnittene Einladung erkannt'
+    $ui.Invitation.Text = "cloudrise:${placeholder}:8001:8101:" + 'ab' * 32
+    Test-LauncherResult ($ui.Manual.IsChecked -and -not $ui.Server.Text -and $ui.Status.Text -like '*fehlt die Adresse*') 'Einladung ohne Adresse fragt danach'
+    $ui.Server.Text = '192.168.1.25'
     $ui.Fingerprint.Text = 'nicht korrekt'
     Test-LauncherRefusal 'Unvollständiger Fingerabdruck abgelehnt'
     $ui.Fingerprint.Text = 'AB' * 32
     $options = Get-LaunchOptions
     Test-LauncherResult ($options.Server -eq '192.168.1.25' -and $options.LoginPort -eq 8101 -and -not $options.Lan -and -not $options.NeuesKonto) 'Beitritt ohne eigenen Server'
     $options.Password.Dispose()
+    # Ein laufender Server sperrt andere Betriebsarten, und zwar mit Erklärung.
+    Set-LocalServer ([pscustomobject]@{ Mode = 'local'; Port = 8001; ProcessId = 0 })
+    foreach ($mode in $ui.Hosting,$ui.Public) {
+        $mode.IsChecked = $true
+        Test-LauncherResult (-not $ui.Launch.IsEnabled -and $ui.Hint.Text -like '*Strg+C*') "Laufender Server erklärt: $($mode.Content)"
+    }
+    $ui.Joining.IsChecked = $true
+    Test-LauncherResult $ui.Launch.IsEnabled 'Beitreten geht trotz laufendem Server'
+    $ui.Local.IsChecked = $true
+    Test-LauncherResult ($ui.Launch.IsEnabled -and $ui.Hint.Text -like 'Der Server läuft schon*') 'Dieselbe Betriebsart geht weiter'
+    $ui.Public.IsChecked = $true
+    Set-LocalServer $null
+    Update-Launcher
+    Test-LauncherResult ($ui.Launch.IsEnabled -and $ui.Launch.Content -eq 'Spiel starten') 'Nach dem Ende des Servers wieder frei'
     $window.Close()
     return
 }
+$watch.Start()
 [void]$window.ShowDialog()
+$watch.Stop()

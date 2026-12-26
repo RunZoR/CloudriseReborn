@@ -14,7 +14,8 @@ verschiedenen Netzen, ein gemieteter Server und viele Spieler über lange Zeit. 
 - Im Internet-Modus laufen Anmeldung und Spiel über TLS. Wer unterwegs mitliest, sieht weder Passwörter noch Chat und kann nichts verändern.
   Das Spiel selbst kann das nicht, deshalb läuft bei jedem Mitspieler `tunnel.ps1` und reicht die Daten weiter. Das erledigen die Startskripte.
 - Im LAN ist nur die Anmeldung so verschlüsselt. Die eigene Verschlüsselung des Spiels ist schwach: Wer dort mithören kann, kann alles lesen und verändern.
-- Der **Fingerabdruck** beweist, dass man mit deinem Server spricht. Gib ihn auf einem Weg weiter, dem du vertraust.
+- Der **Fingerabdruck** beweist, dass man mit deinem Server spricht. Er steckt in der Einladung, niemand muss ihn abtippen. Schicke die Einladung direkt, denn wer sie
+  unterwegs austauscht, könnte Mitspieler auf seinen Server locken. Geheim ist sie nicht. Genauer erklärt in der [README](../README.de.md#was-ist-der-fingerabdruck).
 - Passwörter sind immer Pflicht. Anmeldeversuche, Verbindungen und Nachrichten sind je Adresse und Konto begrenzt.
 - Gegen eine große Datenflut (DDoS) kann der Server nichts tun, das kann nur dein Anbieter.
 - Du kannst auf deinem Server alles lesen, auch den Chat zwischen Spielern. Sag das deinen Mitspielern.
@@ -36,9 +37,9 @@ Zu Hause leitest du beide im Router an den PC mit dem Server weiter. Der Server 
 
 Du brauchst dasselbe wie in der [README](../README.de.md#was-du-brauchst), auch das installierte Spiel.
 
-1. Einmal starten: `.\start.cmd -Internet -NurServer -Account <Name>`, oder in `launcher.cmd` „Internet eröffnen“ wählen. Beim ersten Mal legst du ein Passwort
-   für dein Konto fest, es wird Verwalter. Nimm ein langes.
-2. Das Skript zeigt die Ports und den Befehl für die Mitspieler, samt Fingerabdruck.
+1. `launcher.cmd` doppelklicken und „Internet eröffnen“ wählen. Trage deine Internetadresse ein, dann steht sie gleich in der Einladung. Beim ersten Mal legst du ein Passwort
+   für dein Konto fest, es wird Verwalter. Nimm ein langes. Ohne Fenster geht dasselbe mit `.\start.cmd -Internet -NurServer -Account <Name>`.
+2. Nach dem Start erscheinen die Ports und die Einladung für deine Mitspieler. Steht dort noch `<Adresse>`, ersetze es durch deine Internetadresse.
 3. Fragt Windows nach der Firewall, für deine Netzwerkart erlauben. Du kannst die Regel auch selbst anlegen, in einer PowerShell als Administrator:
 
 ```powershell
@@ -113,8 +114,8 @@ sudo ufw allow 8101/tcp
 
 ## So treten Mitspieler bei
 
-Mitspieler brauchen Windows, eine eigene Installation des Spiels und dieses Projekt. In `launcher.cmd` wählen sie den Beitritt und geben Adresse, Konto und
-Fingerabdruck ein. Oder sie starten dies, als Adresse geht eine IPv4-Adresse oder ein Name:
+Mitspieler brauchen Windows, eine eigene Installation des Spiels und dieses Projekt. In `launcher.cmd` wählen sie „Beitreten“ und fügen deine
+Einladung ein. Für einen Linux-Server setzt du sie selbst zusammen: `cloudrise:<Adresse>:8001:8101:<Fingerabdruck>`. Oder sie starten dies, als Adresse geht eine IPv4-Adresse oder ein Name:
 
 ```powershell
 .\start.cmd -Server <Adresse> -Account <eigener Name> -NeuesKonto -Fingerprint <von dir>

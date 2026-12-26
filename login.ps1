@@ -47,7 +47,7 @@ try {
         Write-Host "Neuer Server $place. Sein Fingerabdruck ist:`n  $seen"
         # Ohne Konsole (Startfenster) kann niemand antworten.
         try { $answer = Read-Host 'Stimmt er mit dem überein, den der Betreiber nennt? (j/n)' }
-        catch { throw "Neuer Server $place. Bitte den Fingerabdruck eintragen, den der Betreiber nennt. Es wurde kein Passwort gesendet." }
+        catch { throw "Neuer Server $place. Füge die Einladung des Betreibers ein oder trage seinen Fingerabdruck ein. Es wurde kein Passwort gesendet." }
         if ($answer -notmatch '^[jJyY]') { throw 'Abgebrochen, es wurde kein Passwort gesendet.' }
     }
     if ($known[$place] -ne $seen) {
