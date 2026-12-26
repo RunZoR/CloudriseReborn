@@ -110,6 +110,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         {
             if (e.Dead || !e.Attackers.Contains(pid) || where(pid)?.Map != e.Map || Buffs.IsHelpless(e.Npc.Uid)) return;
             var stats = statsOf(pid);
+            Halt(pid);
             var (damage, critical) = Damage(Stats.EnemyBlow(e.Npc.Level) * (1 - stats.Reduction) * Buffs.Through(pid), EnemyCritical);
             var p = Fighting(pid, Environment.TickCount64);
             damage = Math.Min(damage, Math.Ceiling(p.Part * stats.Health));
@@ -310,7 +311,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     }
 
     /// <summary>The player has left the world.</summary>
-    public void Left(long pid) { lock (_lock) { Dismount(pid); Buffs.Clear(pid); _pace.Remove(pid); _fallen.Remove(pid); _breath.Remove(pid); _boostRests.Remove(pid); } }
+    public void Left(long pid) { lock (_lock) { Dismount(pid); Buffs.Clear(pid); _pace.Remove(pid); _fallen.Remove(pid); _breath.Remove(pid); _boostRests.Remove(pid); _sprinting.Remove(pid); } }
 
     static async Task Later(int ms, Action what)
     {

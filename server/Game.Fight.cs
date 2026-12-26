@@ -22,6 +22,7 @@ sealed partial class Game
                 if (!Mounts.IsRidersSkill(cast.Skill) && _fight.Dismount(me)) c.Log("Dismounted to use a skill");
                 var casting = World.Casting(me, c.Place, cast);
                 lock (_world) foreach (var o in Viewers(me)) if (o != c) o.Post(World.MoveCombat, casting);
+                _fight.Sprint(me, cast.Skill);
                 _fight.Cast(me, c.Place, cast);
                 _fight.Soar(me, cast.Skill);
                 break;
