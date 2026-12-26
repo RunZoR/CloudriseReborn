@@ -76,6 +76,16 @@ static partial class SelfTest
         await Get(636); await Get(480); await Get(231);
         Expect((long)((LuaTable)(await Get(636))[1]!)["ID"]! == 2933, "nächste Quest beginnt von selbst");
         await Get(546); await Get(546);
+        // An der Klippe geht es nach oben, dorthin führt kein Weg.
+        async Task Until(int type, long id) { while (true) { var f = await c.Next(); if (c.LastType == type && (type != 0 || Pickle.Unpack(f)[0] is long m && m == id)) return; } }
+        var lift = Travel.Lifts[0];
+        await Task.Delay(600);
+        await c.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", lift.From.X).Set("y", lift.From.Y).Set("z", lift.From.Z)));
+        await Until(0, World.LoadSceneMessage);
+        await c.Send(3, new byte[21]);
+        await Until(0, 546);
+        await c.Send(2, new byte[13]);
+        await Until(2, 0);
         await Talk(5597, "quest_submit", 2933);
         await c.Send(0xFF, Pickle.Pack(172, 2933, 0, 105597));
         await Get(480); await Get(231); await Get(546);
