@@ -37,6 +37,7 @@
         "drops": 1
     },
 
+    // What is set on the settings area of the shop management (data\shop-settings.json) wins over this.
     // The shop window of the game. Its coins only exist in the game, never for real money. The goods are in data\shop.json, made at the first start.
     //   enabled: false closes the shop.
     //   startCoins: every account gets them once, all its characters share the coins.

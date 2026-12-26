@@ -6,6 +6,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - Fixed: **First quest for every class.** Lyyf, Yifang and Lingying now start on their own first map, and the bow class gets the first quests on map 5.
   New characters appear at their class's birth place from vocation_templ (`travel.json`). The map of the bow class (3007) is gone from the client. A character of these classes without any quest moves there at the next login. Tested with the self-test only.
+- New: **Shop settings.** Server owners can set up the shop and its two advertising areas in the shop management.
+  Choose the advertised items, upload a picture or have one made, preview it, switch an area off, open or close the shop and set the coins. Kept in data/shop-settings.json, counts without a restart. Tested with the self-test and in the browser.
 
 - Fixed: **Clothes in the character selection.** Your characters now wear their equipment and shop clothes there too.
   Message 228 now has `prop_sys_equips` and the switches for each part, as the client's selection reads them. Read from the client's scripts, tested with the self-test only.

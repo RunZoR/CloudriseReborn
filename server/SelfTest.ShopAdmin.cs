@@ -58,6 +58,35 @@ static partial class SelfTest
         state = JsonDocument.Parse((await Ask("/api/state", admin.Key)).Text).RootElement;
         Expect(state.GetProperty("broken").GetString() is { Length: > 0 } && (await Ask("/api/goods", admin.Key, post: Body("[]", state.GetProperty("revision").GetString()))).Status == 400
             && File.ReadAllText(file) == "von Hand verschrieben" && live.Now.Goods.Count == 1, "Shopverwaltung: eine fehlerhafte Datei bleibt liegen, der Server behält die Waren");
+        byte[] Png(int width, int height)
+        {
+            var b = new byte[57];
+            new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52 }.CopyTo(b, 0);
+            System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(b.AsSpan(16), width);
+            System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(b.AsSpan(20), height);
+            new byte[] { 0, 0, 0, 0, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82 }.CopyTo(b, b.Length - 12);
+            return b;
+        }
+        async Task<int> Put(string path, byte[] body, string type, string? key)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new ByteArrayContent(body) };
+            request.Content.Headers.ContentType = new(type);
+            if (key is not null) request.Headers.Add("X-Shop-Key", key);
+            return (int)(await web.SendAsync(request, stop)).StatusCode;
+        }
+        var picture = Png(462, 230);
+        var target = Path.Combine(dir, Banners.Folder, "top.png");
+        Expect(await Put("/api/banner?top", picture, "image/png", null) == 401 && await Put("/api/banner?top", picture, "image/jpeg", admin.Key) == 415 && await Put("/api/banner?side", picture, "image/png", admin.Key) == 404
+            && await Put("/api/banner?top", Png(462, 140), "image/png", admin.Key) == 400 && await Put("/api/banner?top", picture[..^1], "image/png", admin.Key) == 400 && await Put("/api/banner?top", new byte[100], "image/png", admin.Key) == 400
+            && !File.Exists(target), "Shopverwaltung: nur ein PNG in der richtigen Größe wird als Werbebild angenommen");
+        Expect(await Put("/api/banner?top", picture, "image/png", admin.Key) == 200 && File.ReadAllBytes(target).SequenceEqual(picture) && (await Ask("/api/banner?top", admin.Key)).Status == 200
+            && (await Ask("/api/banner?bottom", admin.Key)).Status == 404 && (await Ask("/api/banner?top")).Status == 401, "Shopverwaltung: Werbebild gespeichert und wieder gezeigt");
+        var rules = new ShopSettings.Live(dir);
+        Expect(rules.Now.Over(Config.Now.Shop) == Config.Now.Shop, "Shopverwaltung: ohne eigene Einstellungen gilt server.json");
+        Expect(await Put("/api/settings", "{\"questCoins\":-1}"u8.ToArray(), "application/json", admin.Key) == 400 && await Put("/api/settings", "{\"port\":1}"u8.ToArray(), "application/json", admin.Key) == 400
+            && await Put("/api/settings", "{\"enabled\":false,\"startCoins\":7,\"topOff\":true}"u8.ToArray(), "application/json", admin.Key) == 200
+            && rules.Now.Over(Config.Now.Shop) is { Enabled: false, StartCoins: 7 } now && now.QuestCoins == Config.Now.Shop.QuestCoins
+            && new Banners(dir).List(live.Now, 1, DateTime.UtcNow, rules.Now).Array.Count == 0, "Shopverwaltung: Einstellungen gelten ohne Neustart");
         running.Cancel();
         await serving;
     }

@@ -5,6 +5,8 @@ sealed partial class Game
 {
     readonly Mall.Live _mall;
     readonly Banners _banners;
+    readonly ShopSettings.Live _settings;
+    Config.Mall ShopRules => _settings.Now.Over(Config.Now.Shop);
 
     const int MallBanners = 140, MallPicture = 411, MallGoods = 778, MallBalance = 368, MallCounts = 745, MallOrderResult = 306;
     const int ExteriorAll = 102, ExteriorActive = 371, ExteriorReady = 437, ExteriorOn = 263, ExteriorOff = 355;
@@ -17,7 +19,7 @@ sealed partial class Game
                 if (c.Mall is { } s)
                 {
                     await SendGoods(c, s, stop);
-                    await c.Send(stop, MallBanners, Config.Now.Shop.Enabled ? _banners.List(_mall.Now, s.Body, DateTime.UtcNow) : new LuaTable());
+                    await c.Send(stop, MallBanners, ShopRules.Enabled ? _banners.List(_mall.Now, s.Body, DateTime.UtcNow, _settings.Now) : new LuaTable());
                 }
                 break;
             case 341 when c.Mall is not null && a.ElementAtOrDefault(0) is string picture && At(a, 1) is { } index: // a piece of an advertising picture
@@ -55,7 +57,7 @@ sealed partial class Game
         int result;
         lock (s.Wallet.Gate) // another character of the account may be buying at the same moment
         {
-            result = !Config.Now.Shop.Enabled || !c.InWorld ? Mall.Closed
+            result = !ShopRules.Enabled || !c.InWorld ? Mall.Closed
                 : a.FirstOrDefault() is not 1L || Num(a.ElementAtOrDefault(1)) is not { } pay || Num(a.ElementAtOrDefault(2)) is not { } bound || pay != Math.Floor(pay) || Math.Abs(pay) > Mall.MostCoins ? Mall.Unknown
                 : _mall.Now.Check(s, mounts, (long)pay, bound == 0 ? 0 : 1, a.ElementAtOrDefault(3), a.ElementAtOrDefault(4), a.ElementAtOrDefault(5), DateTime.UtcNow, out bought);
             if (result == Mall.Fine)
@@ -89,7 +91,7 @@ sealed partial class Game
 
     async Task SendGoods(Connection c, Mall.State s, CancellationToken stop)
     {
-        var goods = Config.Now.Shop.Enabled ? _mall.Now.List(s.Body, DateTime.UtcNow) : new LuaTable();
+        var goods = ShopRules.Enabled ? _mall.Now.List(s.Body, DateTime.UtcNow) : new LuaTable();
         c.Log($"→ {MallGoods} ({goods.Hash.Count} goods)"); // the whole list would fill the log
         await c.SendFrame(World.ScriptFrame, Pickle.Pack(MallGoods, goods, s.Counts(), new LuaTable(), 1, null), stop);
     }
@@ -137,9 +139,10 @@ sealed partial class Game
         if (c.Mall is not null) return;
         lock (_wallets)
         {
-            var wallet = SignedIn().Where(o => o != c && o.Account == c.Account).Select(o => o.Mall?.Wallet).FirstOrDefault(w => w is not null) ?? Wallet.From(_store.LoadAccount(c.Account));
+            var wallet = SignedIn().Where(o => o != c && o.Account == c.Account).Select(o => o.Mall?.Wallet).FirstOrDefault(w => w is not null) ?? Wallet.From(_store.LoadAccount(c.Account), ShopRules.StartCoins);
             c.Mounts = MountsOf(wallet, actor);
             c.Mall = MallOf(wallet, actor);
+            c.Mall.Rules = () => ShopRules;
             if (wallet.IsNew) SaveWallet(c); // the starting coins, once
         }
     }

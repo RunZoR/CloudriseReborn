@@ -12,11 +12,29 @@
   <nav>
     <button id="tabShop" class="tab on"></button>
     <button id="tabCatalog" class="tab"></button>
+    <button id="tabSettings" class="tab"></button>
   </nav>
   <select id="language" aria-label="Language"><option value="en">English</option><option value="de">Deutsch</option></select>
 </header>
-<p id="settings" class="muted"></p>
+<p id="summary" class="muted"></p>
 <p id="message" role="status" hidden></p>
+
+<div id="settingsView" hidden>
+  <section class="panel">
+    <h2 data-t="shopValues"></h2>
+    <div class="row">
+      <label><span data-t="shopOpen"></span><select id="enabled"></select></label>
+      <label><span data-t="startCoins"></span><input id="startCoins" type="number" min="0" max="1000000"></label>
+      <label><span data-t="questCoins"></span><input id="questCoins" type="number" min="0" max="1000000"></label>
+      <label><span data-t="enemyCoins"></span><input id="enemyCoins" type="number" min="0" max="1000000"></label>
+    </div>
+    <p class="muted" data-t="valuesHint"></p>
+    <button id="saveValues" class="primary" data-t="save"></button>
+  </section>
+  <h2 data-t="areas"></h2>
+  <p class="muted" data-t="areasHint"></p>
+  <div id="areas"></div>
+</div>
 
 <section id="filters">
   <input id="search" type="search">
