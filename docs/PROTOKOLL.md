@@ -264,6 +264,8 @@ Aus `modules/item/collection`, `modules/traffic/ride`, `addons/SkillBook/Ride` u
   `Content.cs` nimmt die Liste, deren Namen das Tier am besten kennt. Beim Fliegen sucht der Client die Bewegungen selbst (`fly_action`).
 - `buff.ride_params`: 1 Modell, 2 Tempo am Boden (Vorgabe 0,8 dazu), 3 Tempo in der Luft (0), 4 Kunststück (1), 5 Ausweichen (0), 6 Spurt (1). Die letzten drei gehen in Eigenschaft 479 bis 481. Das Tempo in der Luft gehört nach dem Skript in 1328 (`prop_move_fly_speed_base`), die lehnt der Client aber ab („unpack prop … set failed“).
 - Eigenschaft 984 schaltet das Fliegen frei, 477 verbietet es auf der Karte (`scene.is_ban_fly`). Abheben ist Fähigkeit 1000129, Bewegungen in der Luft 1000115 bis 1000118.
+- Boost im Flug, gelesen aus `control/logic_move`, `combat/skill/1000115`, `combat/buff/1090056` und `combat/recovery`: Vorwärts doppelt oder Ausweichen (Shift) nach vorn schickt Fähigkeit 1000115, wenn Eigenschaft 481 über 0 ist. Der Server gibt darauf Buff 1090056
+  (Flugtempo plus 2, also etwa dreifach). Er endet mit 1000116 (Bremsen), 1000124 (am Boden) oder 96 (noch einmal Shift). Er kostet 2 Ausdauer je halbe Sekunde (Eigenschaft 772, Maximum 778), danach ruht 1000115 für 3 Sekunden, bei leerer Ausdauer 5 (Nachricht 548). Ohne Boost kommen je Sekunde 10 % zurück.
 - Der Gegenstand nennt die Sammlung in `effects.Effect_mount`. Im Shop ist ein Mount eine Ware mit Reiter 5 und der Sammlung als `customID`. Die Nummern überschneiden sich mit denen der Kleidung, deshalb zählt `id` bei Mounts ab 1000000.
 
 ### Gruppen

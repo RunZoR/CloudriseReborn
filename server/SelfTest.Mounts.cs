@@ -172,6 +172,18 @@ static partial class SelfTest
         var cast = new byte[233];
         async Task<(List<object?[]>, List<byte[]>)> Cast(int skill) { BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), skill); await rider.Send(9, cast); return await Until(rider); }
         Expect(Of((await Cast(1000129)).Item1, 542) is null && Of((await Cast(2004)).Item1, 542) is null, "Mounts: Abheben und eigene Bewegungen bleiben im Sattel");
+        // The boost: a buff, it costs breath, ends by hand or by its skill and needs a rest then
+        static object? Begun(List<object?[]> all) => all.LastOrDefault(m => Equals(m[0], 567L) && Equals(m[10], (long)Mounts.Boost))?[11];
+        var soar = await Cast(Mounts.BoostSkill);
+        Expect(fishes.Dash && Begun(soar.Item1) is long, "Mounts: Boost im Flug");
+        await Task.Delay(1200, stop);
+        var brake = await Ask(96, Begun(soar.Item1));
+        static bool Less(List<byte[]> all, long pid) => Enumerable.Range(80, 19).Any(left => all.Any(f => f.AsSpan().SequenceEqual(World.Breath(pid, left))));
+        Expect(Of(brake.Said, 612) is not null && Of(brake.Said, 548) is [_, _, long rests, long, ..] && rests == Mounts.BoostSkill && Of(brake.Said, 542) is null && Less(brake.Updates, pid), "Mounts: der Boost kostet Ausdauer, endet von Hand und braucht eine Pause");
+        soar = await Cast(Mounts.BoostSkill);
+        Expect(Begun(soar.Item1) is null && Of(soar.Item1, 548) is not null, "Mounts: kein neuer Boost in der Pause");
+        await Task.Delay(3000, stop);
+        Expect(Begun((await Cast(Mounts.BoostSkill)).Item1) is not null && Of((await Cast(Mounts.BrakeSkill)).Item1, 612) is not null, "Mounts: Boost nach der Pause, Bremsen beendet ihn");
         Expect(Down(await Cast(1020001), 3), "Mounts: eine andere Fähigkeit wirft ab");
 
         static bool Favourite((List<object?[]> Said, List<byte[]> Updates) w, long pid, params long[] ids) { var p = new Props(); p.Add(466, new LuaTable([.. ids.Cast<object?>()])); return w.Updates.Any(f => f.AsSpan(8).SequenceEqual(p.ToArray())); }

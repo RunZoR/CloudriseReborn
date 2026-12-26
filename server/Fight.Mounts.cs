@@ -37,6 +37,7 @@ sealed partial class Fight
         lock (_lock)
         {
             if (!_riding.Remove(pid, out var mount)) return false;
+            Brake(pid);
             foreach (int tid in (int[])[Mounts.Flying, Mounts.Riding, mount.Buff]) Buffs.Remove(pid, tid);
             if (where(pid) is { } at)
             {
@@ -48,9 +49,61 @@ sealed partial class Fight
         }
     }
 
-    /// <summary>The player ends a buff by hand. Only possible for a mount.</summary>
+    // The boost. Its numbers are from the client's scripts combat/buff/1090056 and combat/recovery, only the maximum is not in there.
+    public const double MaxBreath = 100;
+    const double BreathOut = 2, BreathIn = 0.1; // every half second of a boost, and the share of the maximum that comes back in a second without one
+    const int Rest = 3000, LongRest = 5000;     // until the next boost, longer after using up everything
+    readonly Dictionary<long, double> _breath = []; // who does not have all of it
+    readonly Dictionary<long, long> _boostRests = []; // until when, server time in ms
+    long _breathed = Environment.TickCount64;
+
+    /// <summary>Begins or ends the boost if the skill does that.</summary>
+    public void Soar(long pid, int skill)
+    {
+        lock (_lock)
+        {
+            if (skill is Mounts.BrakeSkill or Mounts.LandSkill) Brake(pid);
+            if (skill != Mounts.BoostSkill || Buffs.Has(pid, Mounts.Boost)) return;
+            if (!_riding.TryGetValue(pid, out var mount) || !mount.Dash || !Buffs.Has(pid, Mounts.Flying)) return;
+            long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            if (_boostRests.TryGetValue(pid, out long until) && now < until - 300) RestBoost(pid, until); // tell the client again
+            else if (_breath.GetValueOrDefault(pid, MaxBreath) > 1) Buffs.Give(pid, Mounts.Boost, 1, 0, pid);
+        }
+    }
+
+    void RestBoost(long pid, long until)
+    {
+        _boostRests[pid] = until;
+        frameToPlayer(pid, World.ScriptFrame, Pickle.Pack(Cooldowns.One, pid, Mounts.BoostSkill, until));
+    }
+
+    bool Brake(long pid, int rest = Rest)
+    {
+        if (!Buffs.Has(pid, Mounts.Boost)) return false;
+        Buffs.Remove(pid, Mounts.Boost);
+        RestBoost(pid, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + rest);
+        return true;
+    }
+
+    void Breathe(long now)
+    {
+        if (now - _breathed < 500) return;
+        double halves = (now - _breathed) / 500.0;
+        _breathed = now;
+        foreach (long pid in _riding.Keys.Union(_breath.Keys).ToArray())
+        {
+            bool boost = Buffs.Has(pid, Mounts.Boost);
+            if (!boost && !_breath.ContainsKey(pid)) continue;
+            double left = Math.Clamp(_breath.GetValueOrDefault(pid, MaxBreath) + halves * (boost ? -BreathOut : MaxBreath * BreathIn / 2), 0, MaxBreath);
+            if (left < MaxBreath) _breath[pid] = left; else _breath.Remove(pid);
+            frameToPlayer(pid, World.SyncUpdate, World.Breath(pid, left));
+            if (boost && left <= 1) Brake(pid, LongRest);
+        }
+    }
+
+    /// <summary>The player ends a buff by hand. Only possible for a mount and the boost.</summary>
     public bool EndByHand(long pid, long uid)
     {
-        lock (_lock) return _riding.TryGetValue(pid, out var mount) && Buffs.TidOf(pid, uid) == mount.Buff && Dismount(pid);
+        lock (_lock) return _riding.TryGetValue(pid, out var mount) && Buffs.TidOf(pid, uid) is var tid && (tid == mount.Buff ? Dismount(pid) : tid == Mounts.Boost && Brake(pid));
     }
 }

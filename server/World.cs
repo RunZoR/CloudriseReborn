@@ -103,6 +103,7 @@ static class World
             p.Add(984, 1);                                 // prop_switch_fly
             p.Add(477, Mounts.CanFlyOn(at.Map) ? 0 : 1);   // prop_move_fly_banning
             p.Add(466, mounts.Favourites());               // prop_sys_ride_active_ids
+            p.Add(778, (long)Fight.MaxBreath); p.Add(772, (long)Fight.MaxBreath); // see Breath
         }
 
         return Frame(pid, 1, 0, p);
@@ -258,6 +259,8 @@ static class World
         p.Add(479, m is { Perform: true } ? 1L : 0); p.Add(480, m is { Dodge: true } ? 1L : 0); p.Add(481, m is { Dash: true } ? 1L : 0);
         return Update(id, p);
     }
+    /// <summary>What a boost in the air uses up: prop_num_result_sp_max and prop_num_cur_sp.</summary>
+    public static byte[] Breath(long id, double left) { var p = new Props(); p.Add(778, (long)Fight.MaxBreath); p.Add(772, (long)left); return Update(id, p); }
     public static byte[] FavouriteMounts(long id, Mounts.State s) { var p = new Props(); p.Add(466, s.Favourites()); return Update(id, p); }
 
     /// <summary>Message 542 puts a player on a model, or down again. The last value (a model of its own) is not needed.</summary>

@@ -6,6 +6,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - New: **Cutscene at the cliff.** In the first quest, the scene with Haocang now starts when you reach the edge, and you can skip it.
   Messages 289 and 303. Tested with the self-test only.
+- New: **Flying boost.** Double-tap forward or press Shift while flying forward to speed up for a while.
+  49 of the 57 flying mounts have it. It uses up energy, which comes back afterwards, and needs a short rest (`Fight.Mounts.cs`). Rules read from the client's scripts, the maximum energy is a guess. Tested with the self-test only.
 - Improved: **The cliff in the first quest.** Walk up to the edge and you are taken to Haocang on the platform above.
   The video that belongs there does not play yet. Tested with the self-test only.
 - New: **Shop management in the browser.** Server owners can browse all items with pictures and decide what the shop sells, at which price and in which month.
