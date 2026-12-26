@@ -250,11 +250,11 @@ static class World
     /// <summary>How fast a player runs, 1 is normal.</summary>
     public static byte[] Pace(long id, double speed) { var p = new Props(); p.Add(1325, (long)Math.Round(speed * 100)); return Update(id, p); } // prop_move_speed
 
-    /// <summary>What a mount changes besides the speed on the ground: prop_move_fly_speed_base, _fly_perform_switch, _fly_dodge_switch, _fly_dash_switch.</summary>
+    /// <summary>What a mount changes besides the speed on the ground: prop_move_fly_perform_switch, _fly_dodge_switch, _fly_dash_switch.
+    /// Not prop_move_fly_speed_base (1328): the client refuses it and stops reading the block there.</summary>
     public static byte[] Riding(long id, Mounts.Mount? m)
     {
         var p = new Props();
-        p.Add(1328, m?.Air ?? 0.0);
         p.Add(479, m is { Perform: true } ? 1L : 0); p.Add(480, m is { Dodge: true } ? 1L : 0); p.Add(481, m is { Dash: true } ? 1L : 0);
         return Update(id, p);
     }

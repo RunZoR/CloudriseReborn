@@ -127,6 +127,7 @@ static partial class SelfTest
             && w.Said.Any(b => Equals(b[0], 567L) && Equals(b[10], (long)m.Buff)) && w.Said.Any(b => Equals(b[0], 567L) && Equals(b[10], 10105L) && Equals(((LuaTable)b[3]!)["buff.dwBindID"], (long)m.Bind))
             && w.Said.Any(b => Equals(b[0], 567L) && Equals(b[10], 1090064L)) == flying && Has(w.Updates, World.Pace(pid, 1 + m.Ground)) && Has(w.Updates, World.Riding(pid, m));
         bool Down((List<object?[]> Said, List<byte[]> Updates) w, int buffs) => Of(w.Said, 542)?[2] is 0L && Count(w.Said, 612) == buffs && Has(w.Updates, World.Pace(pid, 1)) && Has(w.Updates, World.Riding(pid, null));
+        Expect(Mounts.All.Values.All(m => m.Action > 0), "Mounts: jedes hat eine Bewegungsliste, sonst wäre das Tier starr");
         Expect(Up(own, foxes, false) && Up(await Until(viewer), foxes, false), "Mounts: aufgestiegen, schneller, der andere Spieler sieht es");
         Expect(Down(await Ask(85, fish), 2) && Down(await Until(viewer), 2), "Mounts: abgestiegen, wieder normales Tempo");
         Expect(Up(await Ask(85, fish), fishes, false), "Mounts: auf einer Karte ohne Fliegen nur am Boden");

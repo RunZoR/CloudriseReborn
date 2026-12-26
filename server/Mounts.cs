@@ -7,7 +7,7 @@ namespace CloudriseReborn;
 static class Mounts
 {
     /// <summary>
-    /// Bind is the model under the player, Action how it sits there. Ground and Air are added to the normal speed of 1. Flies: the model can. Perform, Dodge and Dash are moves in the air.
+    /// Bind is the model under the player, Action the set of moves for standing and running (monster_action), without it the animal is stiff. Ground and Air are added to the normal speed of 1. Flies: the model can. Perform, Dodge and Dash are moves in the air.
     /// Open: for every camp, players have none here. Listed: the client shows it also to those who do not have it.
     /// </summary>
     public sealed record Mount(string Name, string Icon, int Quality, int Classes, int Level, bool Open, bool Listed, int Buff, int Bind, int Action,

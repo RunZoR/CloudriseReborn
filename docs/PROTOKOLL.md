@@ -239,7 +239,7 @@ Alles aus `modules/shoppingmall`, `modules/exterior` und `modules/net` gelesen, 
 
 ### Mounts
 
-Aus `modules/item/collection`, `modules/traffic/ride`, `addons/SkillBook/Ride` und `combat/default/buff_default` gelesen, **am Client noch nicht geprüft**. Für den Client sind Mounts Sammlungen (Tabelle `collection`, `klass` 8).
+Aus `modules/item/collection`, `modules/traffic/ride`, `addons/SkillBook/Ride` und `combat/default/buff_default` gelesen. Am Client bestätigt (Karte 5): freischalten, Liste, Favorit, auf- und absteigen, Reiten am Boden. Für den Client sind Mounts Sammlungen (Tabelle `collection`, `klass` 8).
 
 | Nummer | Richtung | Bedeutung |
 |---|---|---|
@@ -248,10 +248,13 @@ Aus `modules/item/collection`, `modules/traffic/ride`, `addons/SkillBook/Ride` u
 | 85 | Client → Server | Sammlung benutzen (Nr): aufsteigen, im Sattel absteigen |
 | 96 | Client → Server | Buff von Hand beenden (Kennung). Die Reittaste schickt es für den Buff des Mounts |
 | 167 → 466 | Client → Server | Favorit an oder aus. Antwort ist Eigenschaft 466, eine Liste von Nummern. Aus ihr wählt die Reittaste zufällig, leer tut sie nichts |
-| 542 | Server → Client | auf ein Modell setzen: Figur, Nummer in `model_binds_client`, Haltung (`action_id`), mit Bewegung, nil. Mit 0 und 0 wieder herunter |
+| 542 | Server → Client | auf ein Modell setzen: Figur, Nummer in `model_binds_client`, Bewegungsliste, mit Bewegung, nil. Mit 0 und 0 wieder herunter |
 
 - Aufsteigen schickt nacheinander: Eigenschaften, Buff `ride_buff`, 542, Buff 10105 und bei flugfähigen auf erlaubten Karten 1090064, dann das Tempo. 10105 braucht als eigenen Wert (dritter Eintrag von 567) `{["buff.dwBindID"]=Modell}`.
-- `buff.ride_params`: 1 Modell, 2 Tempo am Boden (Vorgabe 0,8 dazu), 3 Tempo in der Luft (0), 4 Kunststück (1), 5 Ausweichen (0), 6 Spurt (1). Die letzten vier gehen in Eigenschaft 1328 und 479 bis 481.
+- Die Bewegungsliste in 542 landet in Eigenschaft 224 und ist eine Nummer aus `monster_action` (Stehen, Gehen, Laufen, Drehen), im Original meist 149. Gelesen aus `asm/state_machines/mount/asm_mount`: Der Reiter spielt
+  zum Beispiel `ride_y02_b`, und `model_binds_action_client` nennt unter der `action_id` des Modells die Bewegung des Tiers dazu. Die `action_id` selbst gehört nicht in 542: Dann findet der Client keine Bewegung („not find action set“) oder eine ohne Tier, und es bleibt starr.
+  `Content.cs` nimmt die Liste, deren Namen das Tier am besten kennt. Beim Fliegen sucht der Client die Bewegungen selbst (`fly_action`).
+- `buff.ride_params`: 1 Modell, 2 Tempo am Boden (Vorgabe 0,8 dazu), 3 Tempo in der Luft (0), 4 Kunststück (1), 5 Ausweichen (0), 6 Spurt (1). Die letzten drei gehen in Eigenschaft 479 bis 481. Das Tempo in der Luft gehört nach dem Skript in 1328 (`prop_move_fly_speed_base`), die lehnt der Client aber ab („unpack prop … set failed“).
 - Eigenschaft 984 schaltet das Fliegen frei, 477 verbietet es auf der Karte (`scene.is_ban_fly`). Abheben ist Fähigkeit 1000129, Bewegungen in der Luft 1000115 bis 1000118.
 - Der Gegenstand nennt die Sammlung in `effects.Effect_mount`. Im Shop ist ein Mount eine Ware mit Reiter 5 und der Sammlung als `customID`. Die Nummern überschneiden sich mit denen der Kleidung, deshalb zählt `id` bei Mounts ab 1000000.
 

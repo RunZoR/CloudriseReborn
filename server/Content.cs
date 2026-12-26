@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    const int Version = 31; // raise it when the exported files change, then they are created again
+    const int Version = 32; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -61,7 +61,7 @@ static class Content
         ["shops"] = 3, ["npcs"] = 3,
         ["player_course_lv"] = 3,
         ["exteriors"] = 4,
-        ["collection"] = 4, ["model_binds_client"] = 2,
+        ["collection"] = 4, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["submaps"] = 3, ["areas"] = 3,
     };
 
@@ -165,6 +165,12 @@ static class Content
     static void WriteMounts(Source from)
     {
         var mounts = new SortedDictionary<int, Mounts.Mount>();
+        // The sets for riding: what the player does standing, walking, running and turning. The client looks up the animal's own move by the same name,
+        // so the set that fits is the one whose names the animal knows best. The first of several is the original's usual one (149).
+        string[] Moves(Table set) => [Str(Sub(set, "idle"), 1L), Str(set, "walk_f"), Str(set, "run_f"), Str(set, "walk_b"), Str(set, "run_l"), Str(Sub(Sub(set, "habit"), 1L), 1L)];
+        var sets = from.Tables["monster_action"].Values.OfType<Table>().Select(s => (Id: Int(s, "ID"), Moves: Moves(s)))
+            .Where(s => s.Moves[0].StartsWith("ride_y09") && s.Moves[1].StartsWith("ride_y01") && s.Moves[2].StartsWith("ride_y02") && s.Moves[4].StartsWith("ride_y06")).OrderBy(s => s.Id).ToArray();
+        int SetFor(int animal) => Sub(from.Tables["model_binds_action_client"], (long)animal) is { } own ? sets.MaxBy(s => s.Moves.Count(own.ContainsKey)).Id : 0;
         foreach (var x in from.Tables["collection"].Values.OfType<Table>().Where(x => Int(x, "klass") == Mounts.Kind))
         {
             var ride = Sub(Sub(from.Tables["buff"], (long)Int(x, "ride_buff")), "ride_params");
@@ -173,7 +179,7 @@ static class Content
             double Or(long n, double other) => ride!.GetValueOrDefault(n) is long or double ? Num(ride, n) : other;
             var first = Sub(Sub(x, "hierarchy"), 1L);
             mounts[Int(x, "ID")] = new(Str(first, "name"), Str(first, "icon_id"), Int(first, "quality"), Int(x, "vocation_restriction"), Int(x, "level_restriction"),
-                Ints(Sub(x, "camp_restriction")).Contains(0), x.GetValueOrDefault("ui_show") is true, Int(x, "ride_buff"), bind, Int(model, "action_id"),
+                Ints(Sub(x, "camp_restriction")).Contains(0), x.GetValueOrDefault("ui_show") is true, Int(x, "ride_buff"), bind, SetFor(Int(model, "action_id")),
                 Or(2, 0.8), Or(3, 0), Int(model, "can_fly") > 0, Or(4, 1) > 0, Or(5, 0) > 0, Or(6, 1) > 0);
         }
         Program.Log($"{mounts.Count} Mounts, {mounts.Values.Count(m => m.Flies)} davon fliegen");
@@ -184,7 +190,7 @@ static class Content
 
     // Some tables use "2932" as a key, others 2932.
     static Table? Sub(Table? t, object key) => (t?.GetValueOrDefault(key) ?? (key is long n ? t?.GetValueOrDefault(n.ToString()) : null)) as Table;
-    static string Str(Table? t, string key) => t?.GetValueOrDefault(key) as string ?? "";
+    static string Str(Table? t, object key) => t?.GetValueOrDefault(key) as string ?? "";
     static double Num(Table? t, object key) => t?.GetValueOrDefault(key) switch { long n => n, double d => d, _ => 0 };
     static int Int(Table? t, string key) => (int)Num(t, key);
     static int[] Ints(Table? t) => t is null ? [] : [.. t.OrderBy(kv => kv.Key is long n ? n : 0).Select(kv => kv.Value).OfType<long>().Select(n => (int)n)];

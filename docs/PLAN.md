@@ -454,7 +454,7 @@ Stand: **geht**, **teilweise**, **fehlt**, **offen** (nicht geprüft, ob der Cli
 | Sammlung „Zehn Inseln“, Bücher, Biografien, Musik | fehlt | mittel | Sonnet | `collection`, `book`, `biography` 490/228, `Gramophone` |
 | Nachrichtenmarken in der Welt, Flaschenpost, Fingerherz | fehlt | je klein bis mittel | Sonnet | `shadow_point`, `drift_bottle`, `finger_heart` |
 | Kartenspiel, Geheimreiche, Kampf-NPCs, Erkundung, Ereignisse | fehlt | groß | später | `consolecard`, `fairyland`, `fightnpc`, `explorer`, `activities/` über 467 |
-| Mounts | gebaut, am Client offen | | | S2 |
+| Mounts | Reiten bestätigt, Bewegung der Tiere und Fliegen am Client offen | | | S2 |
 | Frisuren | in Arbeit | | | eigene Aufgabe |
 | Post, Auktion, Gilden, Housing, Dungeons, Duell, Arena, Berufe | fehlt | groß | | B3, B4, B5, B6, C4, C6, A5 |
 
