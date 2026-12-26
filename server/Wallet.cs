@@ -42,10 +42,10 @@ sealed class Wallet
                 .Set("mounts", new LuaTable([.. _mounts.Select(m => (object?)new LuaTable((long)m.Key, m.Value))]));
     }
 
-    public static Wallet From(LuaTable saved)
+    public static Wallet From(LuaTable saved, int? startCoins = null)
     {
         var w = new Wallet { IsNew = saved["coins"] is null };
-        w._coins = saved["coins"] is long c ? Math.Clamp(c, 0, Mall.MostCoins) : Config.Now.Shop.StartCoins;
+        w._coins = saved["coins"] is long c ? Math.Clamp(c, 0, Mall.MostCoins) : startCoins ?? Config.Now.Shop.StartCoins;
         foreach (var o in (saved["exteriors"] as LuaTable)?.Array.OfType<LuaTable>() ?? [])
             if (o.Array is [long id, long price, string at]) w._clothes[(int)id] = ((int)price, at);
         foreach (var o in (saved["mounts"] as LuaTable)?.Array.OfType<LuaTable>() ?? [])

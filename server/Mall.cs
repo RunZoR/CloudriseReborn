@@ -274,6 +274,9 @@ sealed class Mall
     /// <summary>What a character wears of the clothes of its account, and how it sees the shop. Only its own connection changes it, under its gate.</summary>
     public sealed class State(Wallet wallet, int body, int vocation)
     {
+        /// <summary>What counts for the shop at this moment, the settings area may change it while the server runs.</summary>
+        public Func<Config.Mall> Rules { get; set; } = () => Config.Now.Shop;
+
         readonly SortedDictionary<int, int> _worn = []; // slot to exterior
         long _told = wallet.Coins;
 

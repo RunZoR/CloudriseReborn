@@ -13,8 +13,8 @@ const Words = {
     keep: 'unchanged', always: 'always', oneMonth: 'one month', range: 'from … until', yes: 'yes', no: 'no', save: 'Save', cancel: 'Cancel', remove: 'Remove from shop', utc: 'All times are UTC. The game shows changes when the shop window loads its list again.',
     live: 'on sale', later: 'planned', ended: 'ended', off: 'switched off', onSale: 'reduced', byQuality: 'empty: by quality', unchangedEmpty: 'empty: unchanged',
     saved: 'Saved.', changed: 'The list was changed elsewhere and has been loaded again. Please repeat your change.', gone: 'No connection. Start the shop management again and open the address it prints.', broken: 'shop.json has a mistake. Repair or delete the file, then reload this page. ', noPictures: 'No game folder here, so there are no pictures.',
-    settings: 'Shop {0} · starting coins {1} · per quest {2} · per enemy {3} · change these in data/server.json', open: 'open', closed: 'closed', confirmRemove: 'Remove {0} item(s) from the shop? Players keep what they bought.',
-    nothing: 'Nothing here.', tabs: { 1: 'Outfits', 2: 'Hair', 3: 'Pendants', 5: 'Mounts', 8: 'Weapons', 9: 'Robes', 10: 'Footprints' }, bodies: { 1: 'Male', 2: 'Female', 3: 'Small' }, number: 'No.', priceFirst: 'Please enter a price of at least 1.',
+    summary: 'Shop {0} · starting coins {1} · per quest {2} · per enemy {3}', open: 'open', closed: 'closed', confirmRemove: 'Remove {0} item(s) from the shop? Players keep what they bought.',
+    nothing: 'Nothing here.', settingsTab: 'Settings', shopValues: 'Shop', shopOpen: 'Shop in the game', startCoins: 'Starting coins (new accounts)', questCoins: 'Coins per quest', enemyCoins: 'Coins per enemy', valuesHint: 'Counts without a restart. These values are kept in data/shop-settings.json and win over data/server.json.', areas: 'Advertising areas on the first page of the game shop', areasHint: 'The game shows a change the next time it loads the shop list, at the latest after restarting the game. An area that is switched off stays as it is until the game is restarted. A click tries on the chosen item. Each item can only be on one area.', area1: 'Upper area', area2: 'Lower area', shown: 'Show this area', forBody: 'Tried on by a click: {0}', nobody: '(nothing)', headline: 'Headline', subline: 'Second line', generate: 'Make picture from these items', upload: 'Upload your own picture', unsaved: 'The preview is not saved yet.', noPicture: 'No picture yet, the area stays grey.', chooseFirst: 'Choose at least one item first.', uploadHint: 'The picture is cut to {0} × {1} pixels.', badPicture: 'This file cannot be read as a picture.', newItems: 'New in the shop', newMount: 'New mount', tabs: { 1: 'Outfits', 2: 'Hair', 3: 'Pendants', 5: 'Mounts', 8: 'Weapons', 9: 'Robes', 10: 'Footprints' }, bodies: { 1: 'Male', 2: 'Female', 3: 'Small' }, number: 'No.', priceFirst: 'Please enter a price of at least 1.',
   },
   de: {
     title: 'Shop-Verwaltung', shop: 'Im Shop', catalog: 'Alle Gegenstände', search: 'Nach Name oder Nummer suchen', everything: 'Alle Kategorien', anyBody: 'Alle Körper', anyClass: 'Alle Klassen', anyStatus: 'Jeder Stand',
@@ -23,8 +23,8 @@ const Words = {
     keep: 'unverändert', always: 'immer', oneMonth: 'einen Monat', range: 'von … bis', yes: 'ja', no: 'nein', save: 'Speichern', cancel: 'Abbrechen', remove: 'Aus dem Shop nehmen', utc: 'Alle Zeiten in UTC. Das Spiel zeigt Änderungen, wenn das Shopfenster seine Liste neu lädt.',
     live: 'im Verkauf', later: 'geplant', ended: 'abgelaufen', off: 'abgeschaltet', onSale: 'reduziert', byQuality: 'leer: nach Qualität', unchangedEmpty: 'leer: unverändert',
     saved: 'Gespeichert.', changed: 'Die Liste wurde anderswo geändert und neu geladen. Bitte die Änderung wiederholen.', gone: 'Keine Verbindung. Die Shop-Verwaltung neu starten und die angezeigte Adresse öffnen.', broken: 'shop.json hat einen Fehler. Die Datei reparieren oder löschen und diese Seite neu laden. ', noPictures: 'Hier gibt es keinen Spielordner, deshalb keine Bilder.',
-    settings: 'Shop {0} · Startguthaben {1} · je Quest {2} · je Gegner {3} · ändern in data/server.json', open: 'offen', closed: 'geschlossen', confirmRemove: '{0} Waren aus dem Shop nehmen? Gekauftes behalten die Spieler.',
-    nothing: 'Hier ist nichts.', tabs: { 1: 'Kleidung', 2: 'Frisuren', 3: 'Anhänger', 5: 'Mounts', 8: 'Waffen', 9: 'Gewänder', 10: 'Fußspuren' }, bodies: { 1: 'Männlich', 2: 'Weiblich', 3: 'Klein' }, number: 'Nr.', priceFirst: 'Bitte einen Preis ab 1 eingeben.',
+    summary: 'Shop {0} · Startguthaben {1} · je Quest {2} · je Gegner {3}', open: 'offen', closed: 'geschlossen', confirmRemove: '{0} Waren aus dem Shop nehmen? Gekauftes behalten die Spieler.',
+    nothing: 'Hier ist nichts.', settingsTab: 'Einstellungen', shopValues: 'Shop', shopOpen: 'Shop im Spiel', startCoins: 'Startguthaben (neue Konten)', questCoins: 'Münzen je Quest', enemyCoins: 'Münzen je Gegner', valuesHint: 'Gilt ohne Neustart. Die Werte stehen in data/shop-settings.json und gehen data/server.json vor.', areas: 'Werbeflächen auf der Startseite des Shops im Spiel', areasHint: 'Das Spiel zeigt eine Änderung, wenn es die Warenliste neu lädt, spätestens nach einem Neustart des Spiels. Eine abgeschaltete Fläche bleibt bis zum Neustart des Spiels, wie sie war. Ein Klick probiert die gewählte Ware an. Jede Ware kann nur auf einer Fläche stehen.', area1: 'Obere Fläche', area2: 'Untere Fläche', shown: 'Diese Fläche zeigen', forBody: 'Ein Klick probiert an: {0}', nobody: '(nichts)', headline: 'Überschrift', subline: 'Zweite Zeile', generate: 'Bild aus diesen Waren erzeugen', upload: 'Eigenes Bild hochladen', unsaved: 'Die Vorschau ist noch nicht gespeichert.', noPicture: 'Noch kein Bild, die Fläche bleibt grau.', chooseFirst: 'Zuerst mindestens eine Ware wählen.', uploadHint: 'Das Bild wird auf {0} × {1} Pixel zugeschnitten.', badPicture: 'Diese Datei lässt sich nicht als Bild lesen.', newItems: 'New in the shop', newMount: 'New mount', tabs: { 1: 'Kleidung', 2: 'Frisuren', 3: 'Anhänger', 5: 'Mounts', 8: 'Waffen', 9: 'Gewänder', 10: 'Fußspuren' }, bodies: { 1: 'Männlich', 2: 'Weiblich', 3: 'Klein' }, number: 'Nr.', priceFirst: 'Bitte einen Preis ab 1 eingeben.',
   },
 };
 
@@ -212,6 +212,7 @@ function render() {
   $('next').disabled = page >= pages - 1;
   $('tabShop').textContent = `${t('shop')} (${goods.size})`;
   $('tabCatalog').textContent = `${t('catalog')} (${items.size})`;
+  $('tabSettings').textContent = t('settingsTab');
   counted();
 }
 
@@ -338,6 +339,181 @@ function removeFromShop(ids) {
   change(next);
 }
 
+// ---- settings ----
+
+const json = body => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const fits = (item, body) => item.mount || item.bodies >> body & 1;
+
+function fillSettings() {
+  const s = data.settings;
+  $('tabSettings').textContent = t('settingsTab');
+  $('tabCatalog').textContent = `${t('catalog')} (${items.size})`;
+  options($('enabled'), [['yes', t('open')], ['no', t('closed')]], s.enabled ? 'yes' : 'no');
+  for (const field of ['startCoins', 'questCoins', 'enemyCoins']) $(field).value = s[field];
+  $('areas').replaceChildren(...data.banners.map((area, i) => areaPanel(area, i + 1)));
+}
+
+const settingsBody = (changes = {}) => {
+  const { enabled, startCoins, questCoins, enemyCoins, topOff, bottomOff } = { ...data.settings, ...changes };
+  return { enabled, startCoins, questCoins, enemyCoins, topOff, bottomOff };
+};
+
+async function saveSettings(changes) {
+  await api('/api/settings', json(settingsBody(changes)));
+  Object.assign(data.settings, changes);
+  words();
+}
+
+const failed = e => say(e.status ? e.message : t('gone'), true);
+
+async function saveValues() {
+  const changes = { enabled: $('enabled').value === 'yes' };
+  for (const field of ['startCoins', 'questCoins', 'enemyCoins']) changes[field] = Math.max(0, Math.floor(Number($(field).value) || 0));
+  try { await saveSettings(changes); say(t('saved')); } catch (e) { failed(e); }
+}
+
+function areaPanel(area, place) {
+  const box = element('section', undefined, 'panel'), { width, height } = area;
+  const canvas = element('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const state = element('p', area.picture ? '' : t('noPicture'), 'muted');
+  let pending = false;
+  const preview = drawn => {
+    canvas.getContext('2d').drawImage(drawn, 0, 0);
+    pending = true;
+    state.textContent = t('unsaved');
+  };
+  if (area.picture) api('/api/banner?' + area.name).then(a => a.blob()).then(createImageBitmap).then(b => { if (!pending) canvas.getContext('2d').drawImage(b, 0, 0, width, height); }).catch(failed);
+
+  const shown = element('input');
+  shown.type = 'checkbox';
+  shown.checked = !data.settings[area.name + 'Off'];
+  const tick = element('label', undefined, 'tick');
+  tick.append(shown, element('span', t('shown')));
+
+  const choices = element('div', undefined, 'row');
+  const selects = [1, 2, 3].map(body => {
+    const select = element('select');
+    const there = [...goods.keys()].map(id => items.get(id)).filter(x => x && fits(x, body)).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+    const chosen = there.filter(x => goods.get(idOf(x)).banner === place).sort((a, b) => bodyCount(a) - bodyCount(b))[0];
+    options(select, [['', t('nobody')], ...there.map(x => [idOf(x), `${nameOf(x)} (${t('number')} ${x.exterior || x.mount})`])], chosen ? idOf(chosen) : '');
+    const label = element('label');
+    label.append(element('span', t('forBody', Words[language].bodies[body])), select);
+    choices.append(label);
+    return select;
+  });
+
+  // The picture is for players, its text is English like everything the game shows of this server.
+  const headline = element('input'), subline = element('input'), lines = element('div', undefined, 'row');
+  headline.maxLength = subline.maxLength = 60;
+  for (const [input, word] of [[headline, 'headline'], [subline, 'subline']]) {
+    const label = element('label');
+    label.append(element('span', t(word)), input);
+    lines.append(label);
+  }
+
+  const picks = () => [...new Set(selects.map(s => s.value).filter(Boolean))].map(id => items.get(id));
+  const generate = element('button', t('generate'));
+  generate.type = 'button';
+  generate.disabled = !(data.pictures && gl);
+  generate.onclick = async () => {
+    const chosen = picks();
+    if (!chosen.length) return say(t('chooseFirst'), true);
+    const mounts = chosen.every(x => x.mount);
+    if (!headline.value) headline.value = mounts ? Words.en.newMount : Words.en.newItems;
+    if (!subline.value && chosen.length === 1) subline.value = chosen[0].en || chosen[0].zh;
+    try { preview(await compose(chosen, width, height, headline.value, subline.value)); say(''); } catch (e) { console.warn(e); say(e.message, true); }
+  };
+
+  const file = element('input');
+  file.type = 'file';
+  file.accept = 'image/png,image/jpeg,image/webp';
+  file.onchange = async () => {
+    if (!file.files[0]) return;
+    try {
+      const bitmap = await createImageBitmap(file.files[0]);
+      const drawn = element('canvas');
+      drawn.width = width;
+      drawn.height = height;
+      const scale = Math.max(width / bitmap.width, height / bitmap.height), w = bitmap.width * scale, h = bitmap.height * scale;
+      drawn.getContext('2d').drawImage(bitmap, (width - w) / 2, (height - h) / 2, w, h);
+      preview(drawn);
+      say('');
+    } catch (e) { console.warn(e); say(t('badPicture'), true); }
+  };
+  const upload = element('label');
+  upload.append(element('span', `${t('upload')}. ${t('uploadHint', width, height)}`), file);
+
+  const save = element('button', t('save'), 'primary');
+  save.type = 'button';
+  save.disabled = !!data.broken;
+  save.onclick = async () => {
+    try {
+      if (pending) {
+        const png = await new Promise(done => canvas.toBlob(done, 'image/png'));
+        await api('/api/banner?' + area.name, { method: 'POST', headers: { 'Content-Type': 'image/png' }, body: png });
+        area.picture = true;
+        pending = false;
+      }
+      const chosen = new Set(picks().map(idOf));
+      const next = new Map(goods);
+      for (const [id, good] of goods) {
+        if (chosen.has(id)) next.set(id, { ...good, banner: place });
+        else if (good.banner === place) next.set(id, { ...good, banner: 0 });
+      }
+      await store(next);
+      await saveSettings({ [area.name + 'Off']: !shown.checked });
+      state.textContent = area.picture ? '' : t('noPicture');
+      say(t('saved'));
+    } catch (e) {
+      if (e.status !== 409) return failed(e);
+      await load();
+      fillSettings();
+      say(t('changed'), true);
+    }
+  };
+
+  box.append(element('h2', t('area' + place)), canvas, state, tick, choices, lines, generate, upload, save);
+  return box;
+}
+
+const bodyCount = item => item.mount ? 3 : [1, 2, 3].filter(b => item.bodies >> b & 1).length;
+
+/** An advertising picture out of the pictures of the chosen goods. */
+async function compose(chosen, width, height, headline, subline) {
+  const canvas = element('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const g = canvas.getContext('2d'), back = g.createLinearGradient(0, 0, width, height);
+  back.addColorStop(0, '#16324f');
+  back.addColorStop(1, '#5a2a4e');
+  g.fillStyle = back;
+  g.fillRect(0, 0, width, height);
+  const tall = height > 180;
+  const size = tall ? 134 : Math.min(124, Math.floor(230 / chosen.length));
+  const left = width - chosen.length * (size + 12) - 2;
+  for (const [i, item] of chosen.entries()) {
+    const body = [1, 2, 3].find(b => item.bodies >> b & 1);
+    const place = sprites[item.icons[item.mount ? 0 : body]] || sprites[item.icons[0]];
+    if (!place) continue;
+    const [number, x, y, w, h] = place, scale = Math.min(size / w, size / h);
+    const at = tall ? 14 + i * 150 : left + i * (size + 12);
+    const top = tall ? height - size - 14 : (height - size) / 2;
+    g.drawImage(await sheet(number), x, y, w, h, at + (size - w * scale) / 2, top + (size - h * scale) / 2, w * scale, h * scale);
+  }
+  const room = tall ? width - 28 : left - 28;
+  g.shadowColor = 'rgba(0, 0, 0, .8)';
+  g.shadowBlur = 4;
+  g.fillStyle = '#f3dfae';
+  g.font = '600 24px Georgia, serif';
+  g.fillText(headline, 14, tall ? 40 : 62, room);
+  g.fillStyle = '#ffffff';
+  g.font = '600 15px Georgia, serif';
+  g.fillText(subline, 14, tall ? 66 : 90, room);
+  return canvas;
+}
+
 // ---- the page ----
 
 function words() {
@@ -352,7 +528,7 @@ function words() {
   options($('vocation'), [['', t('anyClass')], ...Object.entries(data.vocations).map(([n, names]) => [n, names[language === 'de' ? 1 : 0]])], $('vocation').value);
   options($('status'), [['', t('anyStatus')], ...['live', 'later', 'ended', 'off'].map(s => [s, t(s)])], $('status').value);
   const s = data.settings;
-  $('settings').textContent = t('settings', t(s.enabled ? 'open' : 'closed'), s.startCoins, s.questCoins, s.enemyCoins) + (data.pictures && gl ? '' : ' · ' + t('noPictures'));
+  $('summary').textContent = t('summary', t(s.enabled ? 'open' : 'closed'), s.startCoins, s.questCoins, s.enemyCoins) + (data.pictures && gl ? '' : ' · ' + t('noPictures'));
   if (data.broken) say(t('broken') + data.broken, true);
 }
 
@@ -362,6 +538,12 @@ function show(which) {
   picked.clear();
   $('tabShop').classList.toggle('on', view === 'shop');
   $('tabCatalog').classList.toggle('on', view === 'catalog');
+  $('tabSettings').classList.toggle('on', view === 'settings');
+  $('settingsView').hidden = view !== 'settings';
+  for (const id of ['filters', 'bulk', 'grid']) $(id).hidden = view === 'settings';
+  document.querySelector('footer').hidden = view === 'settings';
+  say('');
+  if (view === 'settings') { $('tabShop').textContent = `${t('shop')} (${goods.size})`; fillSettings(); return; }
   $('soldLabel').hidden = $('freshLabel').hidden = view === 'shop';
   $('status').hidden = view !== 'shop';
   render();
@@ -376,9 +558,11 @@ async function start() {
     }
   } catch (e) { say(e.status ? e.message : Words[language].gone, true); return; }
   $('language').value = language;
-  $('language').onchange = () => { language = $('language').value; localStorage.setItem('shopLanguage', language); words(); render(); };
+  $('language').onchange = () => { language = $('language').value; localStorage.setItem('shopLanguage', language); words(); view === 'settings' ? show(view) : render(); };
   $('tabShop').onclick = () => show('shop');
   $('tabCatalog').onclick = () => show('catalog');
+  $('tabSettings').onclick = () => show('settings');
+  $('saveValues').onclick = saveValues;
   for (const id of ['search', 'category', 'body', 'vocation', 'status', 'sold', 'fresh']) $(id).addEventListener('input', () => { page = 0; render(); });
   $('previous').onclick = () => { page--; render(); };
   $('next').onclick = () => { page++; render(); };

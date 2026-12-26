@@ -20,6 +20,8 @@ sealed partial class ShopAdmin
 
     readonly string _data, _file;
     readonly ShopArt _art;
+    readonly Banners _banners;
+    readonly ShopSettings.Live _settings;
     readonly TcpListener _listener;
     readonly Lock _saving = new();
 
@@ -34,6 +36,8 @@ sealed partial class ShopAdmin
         _data = data;
         _file = Path.Combine(data, Mall.FileName);
         _art = new(data, client);
+        _banners = new(data);
+        _settings = new(data);
         Key = ReadKey(Path.Combine(data, KeyFile));
         _listener = new(IPAddress.Loopback, port); // not a setting on purpose
         _listener.Start();
@@ -184,6 +188,9 @@ sealed partial class ShopAdmin
             ("GET", "/api/state") => State(),
             ("GET", "/api/sprites") => Json(_art.Sprites.ToDictionary(s => s.Key, s => new object[] { s.Value.Atlas, s.Value.X, s.Value.Y, s.Value.W, s.Value.H })),
             ("GET", "/api/atlas") => int.TryParse(r.Query, out int n) && _art.Atlas(n) is { } dds ? new(200, "application/octet-stream", dds) : Fail(404, "no such picture"),
+            ("GET", "/api/banner") => Array.IndexOf(Banners.Places, r.Query) is >= 0 and var at && _banners.Read(at + 1) is { } png ? new(200, "image/png", png) : Fail(404, "no such picture"),
+            ("POST", "/api/banner") => r.Headers.TryGetValue("Content-Type", out var kind) && kind == "image/png" ? SavePicture(r.Query, r.Body) : Fail(415, "PNG only"),
+            ("POST", "/api/settings") => r.Headers.TryGetValue("Content-Type", out var form) && form.StartsWith("application/json", StringComparison.Ordinal) ? SaveSettings(r.Body) : Fail(415, "JSON only"),
             ("POST", "/api/goods") => r.Headers.TryGetValue("Content-Type", out var type) && type.StartsWith("application/json", StringComparison.Ordinal) ? Save(r.Body) : Fail(415, "JSON only"),
             _ => Fail(404, "not found"),
         };
@@ -216,12 +223,39 @@ sealed partial class ShopAdmin
         string? broken = null;
         try { if (content.Length > 0) goods = Mall.Parse(Encoding.UTF8.GetString(content).TrimStart('﻿')).Goods; }
         catch (InvalidDataException e) { broken = e.Message; }
-        var shop = Config.Now.Shop;
+        var own = _settings.Now;
+        var shop = own.Over(Config.Now.Shop);
         return Json(new
         {
             revision = Revision(content), broken, goods = goods.Select(Row), items = Items(), vocations = _art.Vocations, pictures = _art.Sprites.Count > 0,
-            settings = new { shop.Enabled, shop.StartCoins, shop.QuestCoins, shop.EnemyCoins },
+            settings = new { shop.Enabled, shop.StartCoins, shop.QuestCoins, shop.EnemyCoins, own.TopOff, own.BottomOff },
+            banners = new[] { 1, 2 }.Select(place => new { name = Banners.Places[place - 1], Banners.Size(place).Width, Banners.Size(place).Height, picture = _banners.Read(place) is not null }),
         });
+    }
+
+    Reply SavePicture(string place, byte[] png)
+    {
+        int at = Array.IndexOf(Banners.Places, place) + 1;
+        if (at == 0) return Fail(404, "no such area");
+        var (width, height) = Banners.Size(at);
+        if (!Banners.Fits(png, at)) return Fail(400, $"the picture must be a PNG of {width} x {height} pixels, at most {Banners.MostBytes / 1_000_000} MB");
+        lock (_saving)
+        {
+            Directory.CreateDirectory(Path.Combine(_data, Banners.Folder));
+            SafeFile.Write(Path.Combine(_data, Banners.Folder, place + ".png"), png);
+        }
+        Console.WriteLine($"{DateTime.Now:HH:mm:ss} {Banners.Folder}/{place}.png saved");
+        return Json(new { });
+    }
+
+    Reply SaveSettings(byte[] body)
+    {
+        ShopSettings settings;
+        try { settings = ShopSettings.Parse(Encoding.UTF8.GetString(body)); }
+        catch (InvalidDataException e) { return Fail(400, e.Message); }
+        lock (_saving) SafeFile.Write(Path.Combine(_data, ShopSettings.FileName), settings.Write());
+        Console.WriteLine($"{DateTime.Now:HH:mm:ss} {ShopSettings.FileName} saved");
+        return Json(new { });
     }
 
     static object Row(Mall.Good g) => new { g.Exterior, g.Mount, g.Price, g.SalePrice, g.SaleFrom, g.SaleUntil, g.From, g.Until, g.Home, g.Banner, g.Active, g.Note };
@@ -263,7 +297,7 @@ sealed partial class ShopAdmin
             }
             catch (InvalidDataException e) { return Fail(400, e.Message); }
             SafeFile.Write(_file, fresh);
-            Console.WriteLine($"{DateTime.Now:HH:mm:ss} {Mall.FileName} gespeichert");
+            Console.WriteLine($"{DateTime.Now:HH:mm:ss} {Mall.FileName} saved");
             return Json(new { revision = Revision(fresh) });
         }
     }

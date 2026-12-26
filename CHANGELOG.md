@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Shop settings.** Server owners can set up the shop and its two advertising areas in the shop management.
+  Choose the advertised items, upload a picture or have one made, preview it, switch an area off, open or close the shop and set the coins. Kept in data/shop-settings.json, counts without a restart. Tested with the self-test and in the browser.
+
 - New: **Shop front page.** The two areas at the top can show your own advertising pictures, and a click tries the item on.
   Pictures: data/banners/top.png and bottom.png (about 462x230 and 462x140). Goods: "banner": 1 or 2 in shop.json. Tested with the self-test only.
 
