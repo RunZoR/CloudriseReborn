@@ -55,20 +55,41 @@ sealed partial class ShopAdmin
         try { admin = new(data, client, port); }
         catch (SocketException e)
         {
-            Console.Error.WriteLine($"Port {port} ist belegt ({e.SocketErrorCode}). Läuft die Shop-Verwaltung schon? Sonst: --shop-port <Nummer>");
+            var key = ReadKey(Path.Combine(data, KeyFile));
+            if (await IsRunning(port, key)) // a second double-click: show the page that is there
+            {
+                Announce($"http://127.0.0.1:{port}/#{key}", browser);
+                return 0;
+            }
+            Console.Error.WriteLine($"Port {port} is in use ({e.SocketErrorCode}). Is the shop management already running? Otherwise: --shop-port <number>");
             return 1;
         }
         Mall.Load(data); // makes the example if there is no list yet
         admin._art.Prepare();
-        Console.WriteLine($"Shop-Verwaltung / shop management: {admin.Address}");
-        Console.WriteLine("Nur auf diesem PC erreichbar. Zum Beenden Strg+C. / Only reachable on this computer. Press Ctrl+C to stop.");
+        Announce(admin.Address, browser);
+        Console.WriteLine("Only reachable on this computer. Press Ctrl+C to stop.");
         using var stop = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
-        if (browser && OperatingSystem.IsWindows())
-            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(admin.Address) { UseShellExecute = true }); }
-            catch (Exception e) when (e is System.ComponentModel.Win32Exception or FileNotFoundException) { Console.WriteLine("Bitte die Adresse selbst öffnen. / Please open the address yourself."); }
         await admin.Serve(stop.Token);
         return 0;
+    }
+
+    static void Announce(string address, bool browser)
+    {
+        Console.WriteLine($"Shop management: {address}");
+        if (browser && OperatingSystem.IsWindows())
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(address) { UseShellExecute = true }); }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception or FileNotFoundException) { Console.WriteLine("Please open the address yourself."); }
+    }
+
+    /// <summary>True if the shop management of this data folder already answers on the port.</summary>
+    public static async Task<bool> IsRunning(int port, string key)
+    {
+        using var web = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+        var ask = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Get, $"http://127.0.0.1:{port}/api/state");
+        ask.Headers.Add("X-Shop-Key", key);
+        try { return (await web.SendAsync(ask)).IsSuccessStatusCode; }
+        catch (Exception e) when (e is System.Net.Http.HttpRequestException or TaskCanceledException) { return false; }
     }
 
     public async Task Serve(CancellationToken stop)
@@ -178,7 +199,7 @@ sealed partial class ShopAdmin
             _ => ("", ""),
         };
         if (name == "") return null;
-        using var from = typeof(ShopAdmin).Assembly.GetManifestResourceStream("shopadmin." + name) ?? throw new InvalidDataException($"{name} fehlt in der Programmdatei");
+        using var from = typeof(ShopAdmin).Assembly.GetManifestResourceStream("shopadmin." + name) ?? throw new InvalidDataException($"{name} is missing in the program file");
         var all = new MemoryStream();
         from.CopyTo(all);
         return new(200, type, all.ToArray());

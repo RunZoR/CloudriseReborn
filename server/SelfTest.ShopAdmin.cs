@@ -30,6 +30,7 @@ static partial class SelfTest
             return ((int)answer.StatusCode, await answer.Content.ReadAsStringAsync(stop), answer);
         }
 
+        Expect(await ShopAdmin.IsRunning(admin.Port, admin.Key) && !await ShopAdmin.IsRunning(admin.Port, new string('0', 48)), "Shopverwaltung: ein zweiter Start erkennt die laufende Seite");
         var page = await Ask("/");
         Expect(page.Status == 200 && page.Text.Contains("page.js") && !page.Text.Contains(admin.Key) && (await Ask("/page.js")).Status == 200 && (await Ask("/page.css")).Status == 200
             && page.Answer.Headers.GetValues("Content-Security-Policy").Single().Contains("frame-ancestors 'none'"), "Shopverwaltung: die Seite, ohne Schlüssel darin");

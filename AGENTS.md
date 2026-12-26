@@ -90,13 +90,15 @@ Läuft der Server gerade, ist die EXE gesperrt. Zum Testen daneben in einen ande
 
 ## Changelog geht nach Discord
 
-Bei jedem Push auf `main` postet GitHub die neuen Einträge aus `CHANGELOG.md` automatisch in den Discord-Server. Dort lesen Spieler mit.
+Einmal am Tag, gegen 20 Uhr deutscher Zeit, postet GitHub alle neuen Einträge aus `CHANGELOG.md` auf `main` als eine Nachricht in den Discord-Server.
+Dort lesen Spieler mit. An Tagen ohne neue Einträge kommt nichts. Bis wohin gepostet ist, steht in `refs/discord/posted`, nicht von Hand ändern.
+Von Hand: Workflow „Changelog nach Discord“ starten (ohne Häkchen bei „Nur anzeigen“ postet er sofort).
 **Neue Einträge in `CHANGELOG.md` immer auf Englisch**, weil alles in Discord englisch ist (ältere bleiben deutsch). Kurz und verständlich schreiben, ohne Geheimnisse, Adressen oder persönliche Angaben. Bot-Token und Webhook-Adresse kommen
 nie ins Repository, in den Chat oder in Ausgaben: Der Token liegt in `data/discord-token.txt`, die Adresse als Secret
 `DISCORD_CHANGELOG_WEBHOOK` bei GitHub.
 
 **Format jedes neuen Eintrags:** erste Zeile `- New:`, `- Improved:` oder `- Fixed:`, dann ein fetter Kurztitel und höchstens ein einfacher Satz
-für Spieler. Nur diese erste Zeile wird gepostet, ohne Dateinamen, Klassennamen, Commit-Kennungen oder Prüfhinweise. Einzelheiten stehen
+für Spieler. Nur diese erste Zeile wird gepostet (gleiche Titel nur einmal), ohne Dateinamen, Klassennamen, Commit-Kennungen oder Prüfhinweise. Einzelheiten stehen
 eingerückt darunter. Ältere Einträge nicht umformulieren, sonst werden sie noch einmal gepostet.
 
 ```markdown

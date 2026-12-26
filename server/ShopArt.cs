@@ -50,7 +50,7 @@ sealed partial class ShopArt
             var source = _archive;
             if (_names.Vocations.Count == 0 || !File.Exists(_cache))
             {
-                Console.WriteLine("Lese die Namen aus dem Client ... / reading the names from the client ...");
+                Console.WriteLine("Reading the names from the client ...");
                 _names = ReadNames(source, wanted);
                 SafeFile.Write(_cache, JsonSerializer.SerializeToUtf8Bytes(_names));
             }
@@ -58,7 +58,7 @@ sealed partial class ShopArt
         }
         catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException)
         {
-            Console.WriteLine("Namen oder Bilder fehlen / names or pictures are missing: " + e.Message);
+            Console.WriteLine("Names or pictures are missing: " + e.Message);
         }
     }
 
@@ -110,7 +110,7 @@ sealed partial class ShopArt
                 Sprites[name] = new(number, int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value), int.Parse(m.Groups[4].Value), int.Parse(m.Groups[5].Value));
             }
         }
-        Console.WriteLine($"{Sprites.Count} von {wanted.Count} Bildern gefunden / pictures found");
+        Console.WriteLine($"{Sprites.Count} of {wanted.Count} pictures found");
     }
 
     /// <summary>A sheet as it is in the client. The browser can show this format itself.</summary>
