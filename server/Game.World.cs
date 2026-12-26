@@ -24,10 +24,18 @@ sealed partial class Game
                     if (c.Quests is { } active && Environment.TickCount64 - c.LookedAround > 500)
                     {
                         c.LookedAround = Environment.TickCount64;
-                        if (Travel.LiftAt(c.Place) is { } lift && (active.Active.ContainsKey(lift.Quest) || active.Done.Contains(lift.Quest)))
+                        // A client that cannot play the cutscene never reports its end.
+                        if (c.Lifting is var (waiting, since) && Environment.TickCount64 - since > LongestCutscene)
                         {
-                            await GoTo(c, lift.To, stop);
+                            await GoTo(c, waiting.To, stop);
                             break;
+                        }
+                        if (c.Lifting is null && Travel.LiftAt(c.Place) is { } lift && (active.Active.ContainsKey(lift.Quest) || active.Done.Contains(lift.Quest)))
+                        {
+                            c.Lifting = (lift, Environment.TickCount64);
+                            var body = c.Selected!["prop_base_skeleton"] is long s && s != 1 ? "female" : "male";
+                            // id, length (0: the client's own), start soon, can be skipped
+                            await c.Send(stop, World.CutsceneStart, $"{lift.Cutscene}_{body}", 0, true, true);
                         }
                         if (await Quests.Arrive(c, active, stop)) await SaveQuests(c, stop);
                     }
@@ -43,6 +51,9 @@ sealed partial class Game
                     await ItemNews(c, stop);
                     if (DateTime.UtcNow - c.PlaceSaved > TimeSpan.FromSeconds(30)) SavePlace(c);
                 }
+                break;
+            case World.CutsceneEnded when c.InWorld && c.Lifting is var (up, _): // watched or skipped
+                await GoTo(c, up.To, stop);
                 break;
             case 262 when c.InWorld && a.FirstOrDefault() is long id: // travel point clicked on the map
                 if (Travel.Stations.TryGetValue((int)id, out var station)) await GoTo(c, station.Place, stop);
@@ -154,6 +165,7 @@ sealed partial class Game
         lock (_world)
         {
             c.InWorld = false;
+            c.Lifting = null;
             if (c.Selected is not { } actor || Pid(actor) is var pid && _online.GetValueOrDefault(pid) != c) return;
             var cell = Cell.At(c.Shown);
             RemoveFrom(cell, pid);
@@ -161,6 +173,8 @@ sealed partial class Game
             foreach (long id in Nearby(cell)) if (_online[id].Hide(pid)) _online[id].Post(World.SyncLeave, World.Leave([pid]));
         }
     }
+
+    const int LongestCutscene = 90_000; // milliseconds
 
     const int MoveInterval = 100; // milliseconds between two movement messages of a player
 

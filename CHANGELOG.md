@@ -8,9 +8,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
   Also the start scripts, the login and the account commands. Messages the server writes while people play come separately. Tested with the self-tests and a server on one PC.
 - Fixed: **Message about reading the game data.** The server now says why it reads the game data again, for example after an update.
   It already read the data only when needed, but the text always spoke of the first start, and several updates in a row needed new data (`Content.cs`).
+- New: **Cutscene at the cliff.** In the first quest, the scene with Haocang now starts when you reach the edge, and you can skip it.
+  Messages 289 and 303. Tested with the self-test only.
 - Improved: **English server messages.** The shop management now opens in English, and the server log of the running game and the settings template are English.
   German stays selectable on the shop page. Text changes only, tested with the self-test. Launcher, start scripts and start-up messages follow separately.
-
 - New: **Flying boost.** Double-tap forward or press Shift while flying forward to speed up for a while.
   49 of the 57 flying mounts have it. It uses up energy, which comes back afterwards, and needs a short rest (`Fight.Mounts.cs`). Rules read from the client's scripts, the maximum energy is a guess. Tested with the self-test only.
 - Improved: **The cliff in the first quest.** Walk up to the edge and you are taken to Haocang on the platform above.
