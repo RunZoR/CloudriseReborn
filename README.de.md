@@ -7,8 +7,8 @@
 **Komm auf unseren Discord** (auf Englisch): <https://discord.gg/7cFpNnJ6Nc>
 
 Inoffizieller MMO-Server von Fans für den Client von *Swords of Legends Online* (getestet mit Version 2.1.19.42851).
-Ziel ist ein vollständiger Mehrspieler-Server, den man zu Hause, auf einer LAN-Party oder im Internet betreiben kann.
-Er steht noch am Anfang, siehe [Aktueller Stand](#aktueller-stand).
+Spiel allein, mit Freunden im Heimnetz oder eröffne deine eigene Welt im Internet.
+Das Projekt steht noch am Anfang, siehe [Aktueller Stand](#aktueller-stand).
 
 > **Inoffizielles Fanprojekt.** Es besteht keine Verbindung zu Wangyuan Shengtang, Aurogon oder Gameforge, und keine dieser
 > Firmen unterstützt oder billigt das Projekt. Namen und Marken gehören ihren Inhabern. Dieses Projekt enthält keine Dateien,
