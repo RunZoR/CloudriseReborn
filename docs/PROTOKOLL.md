@@ -400,3 +400,13 @@ verschlüsselt). Große Dateien sind mit Oodle gepackt, viele andere mit LZMA, b
 `asset/hmaps/<karte>/waypoints.graph` enthält begehbare Punkte (Zelle x, y zu 25 Einheiten, Höhe zu 10), `info.block` ab Byte 9 den
 Ursprung. Aufbau in `server/Ground.cs`. Geprüft an bekannten NPC-Standorten auf vier Karten, die Höhe passt meist auf 10 Einheiten.
 Die übrigen `.block`-Dateien (genaue Höhen) sind noch nicht verstanden.
+
+## Werbeflächen im Shop (gelesen, am Client offen)
+
+| Nachricht | Richtung | Werte |
+|---|---|---|
+| 140 | Server | Liste aus Tabellen: `position` (1 oben, 2 unten auf der Startseite, 3 in den Reitern), `image` (Name), `link` (Reiter), `show_goods` (`"a#b#c"`, eine Ware je Körperbau) |
+| 341 | Client | Name, Nummer des Stücks ab 0, gewünschte Größe (131072). Kommt über `send_gateway`, bei uns als gewöhnliche Nachricht erwartet |
+| 411 | Server | Name, Bytes des PNG, Nummer, letztes Stück (wahr/falsch) |
+
+Der Client legt das Bild unter `interface/resource/downloads/<name>.png` an und fragt denselben Namen bis zum Neustart nicht noch einmal, deshalb steht ein Prüfwert des Inhalts im Namen.

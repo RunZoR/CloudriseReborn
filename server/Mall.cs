@@ -48,6 +48,7 @@ sealed class Mall
         public string From { get; init; } = "";
         public string Until { get; init; } = "";
         public bool Home { get; init; }              // also on the first page
+        public int Banner { get; init; }             // 1 or 2: tried on by a click on that advertising area
         [JsonIgnore(Condition = JsonIgnoreCondition.Never)] public bool Active { get; init; } = true; // false must not be left out, it would read as true
         public string Note { get; init; } = "";      // only for the owner
 
@@ -103,6 +104,7 @@ sealed class Mall
             Need(g!.Mount == 0 || g.Exterior == 0, "exterior and mount cannot be in the same entry");
             Need(g.Mount != 0 ? Mounts.All.TryGetValue(g.Mount, out var m) && m.Open : All.ContainsKey(g.Exterior), "does not exist in the client");
             Need(seen.Add(g.Id), "is listed twice");
+            Need(g.Banner is >= 0 and <= 2, "banner must be 1 or 2");
             Need(g.Price is >= 1 and <= 1_000_000, "price must be between 1 and 1000000");
             Need(g.SalePrice >= 0 && g.SalePrice < g.Price, "salePrice must be lower than price");
             foreach (var t in new[] { g.SaleFrom, g.SaleUntil, g.From, g.Until }) Need(t == "" || t is not null && Time(t) is not null, "times look like this: 2026-12-31 18:00");
@@ -160,6 +162,7 @@ sealed class Mall
             // salePrice  Reduced price, with saleFrom and saleUntil.
             // from, until  Only sold in this time.
             // home       true: also on the first page.
+            // banner     1 or 2: a click on data/banners/top.png or bottom.png of the first page tries this on.
             // active     false: do not sell.
             // note       For you only, the game shows its own name.
             // Times are in UTC, like this: "2026-12-31 18:00". Everything except exterior or mount and price may be left out.

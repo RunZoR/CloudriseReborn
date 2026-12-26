@@ -24,6 +24,19 @@ static partial class SelfTest
         var example = Mall.Load(dir);
         Expect(Enumerable.Range(1, 3).All(body => new[] { 1, 2, 3, 8, 9, 10 }.All(tab => example.Goods.Any(x => x.Exterior != 0 && Mall.All[x.Exterior] is var e && e.Tab == tab && (e.Bodies >> body & 1) == 1))) && example.Goods.Count(x => x.Mount != 0) is >= 12 and <= 16 && example.Goods.All(x => x.Mount != 0 ? Mounts.All[x.Mount].Card : Mall.All[x.Exterior].HasCards) && example.Goods.Count is > 50 and < 400,
             "Shop: das Beispiel füllt jeden Reiter für jede Figur");
+        var banners = new Banners(dir);
+        Expect(banners.List(example, 1, now).Array.Count == 0, "Shop: ohne Bilder keine Werbeflächen");
+        var picture = new byte[Banners.Piece * 2 + 5];
+        new Random(1).NextBytes(picture);
+        Directory.CreateDirectory(Path.Combine(dir, Banners.Folder));
+        File.WriteAllBytes(Path.Combine(dir, Banners.Folder, "bottom.png"), picture);
+        var advert = Mall.Parse($"[{One(", \"banner\": 2")}]");
+        var shown = (LuaTable)banners.List(advert, Enumerable.Range(1, 3).First(b => (Mall.All[ids[0]].Bodies >> b & 1) == 1), now).Array.Single()!;
+        var name = (string)shown["image"]!;
+        var parts = Enumerable.Range(0, 3).Select(i => banners.Part(name, i)!.Value).ToArray();
+        Expect(shown["position"] is 2 && shown["show_goods"] is string show && show == $"{ids[0]}#{ids[0]}#{ids[0]}" && parts.SelectMany(p => p.Data).SequenceEqual(picture) && parts.Select(p => p.Last).SequenceEqual([false, false, true])
+            && banners.Part(name, 3) is null && banners.Part(name, -1) is null && banners.Part("../shop", 0) is null && Throws<InvalidDataException>(() => Mall.Parse($"[{One(", \"banner\": 3")}]"))
+            && Mall.Parse(Mall.Write(advert.Goods)).Goods.Single().Banner == 2, "Shop: Werbebild in Stücken, Klick zeigt die Ware");
         File.WriteAllText(Path.Combine(dir, Mall.FileName), "kaputt");
         Expect(Mall.Load(dir).Goods.Count == 0 && File.ReadAllText(Path.Combine(dir, Mall.FileName)) == "kaputt", "Shop: eine fehlerhafte Liste bleibt liegen, der Server läuft weiter");
     }
@@ -134,6 +147,7 @@ static partial class SelfTest
 
         await buyer.Send(0xFF, Pickle.Pack(177, 0));
         var goods = ((LuaTable)(await Get(buyer, 778))[1]!).Hash.Select(kv => (LuaTable)kv.Value!).Where(g => g["class"] is not 5L).ToArray();
+        Expect((await Get(buyer, 140))[1] is LuaTable { Array.Count: 0 }, "Shop: Liste der Werbeflächen zu den Waren");
         long Price(LuaTable g) => g["discount_price"] is long and > 0 and var sale ? sale : (long)g["price"]!;
         LuaTable Wish(LuaTable g, long? price = null, long count = 1) => new LuaTable().Set("id", g["id"]).Set("num", count).Set("price", price ?? Price(g)).Set("customID", g["customID"]);
         async Task<long> Order(long pay, long bound, object? gift, params LuaTable[] wishes)

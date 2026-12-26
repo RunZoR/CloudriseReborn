@@ -88,6 +88,7 @@
   nach erneuter Anmeldung noch da, `!coins`, Münzen für Quests und auf Wunsch für Gegner. Datenbank auf Version 2 erweitert. Kaufen und Anziehen sind am Client bestätigt. Dort noch
   offen: sieht ein zweiter Client die Kleidung, ist sie nach einem Neustart noch da, laufen Angebote richtig ab, stimmt die Frisur auf dem Kopf (Eigenschaften 109 und 128).
 - Vorschaubilder im Shopfenster: Die Karte sucht den Bildnamen nur unter den großen Bildern (`bigicon_*`), sonst steht dort „???“ (vom Projektinhaber gesehen). Waffen heißen dort ohne `wpn_`, das schickt der Server jetzt. Am Client offen, ob damit die Waffenbilder erscheinen.
+- Werbeflächen auf der Startseite (`Banners.cs`, Nachrichten 140, 341, 411): Bilder `data/banners/top.png` und `bottom.png` des Betreibers, in `shop.json` legt `"banner": 1` oder `2` fest, was ein Klick anprobiert. Ohne Datei bleibt die Fläche grau (ausblenden kann der Server sie nicht). **Am Client offen:** erscheinen die Bilder, stimmt die Größe (462×230 und 462×140, aus der Fensterbreite geschätzt), tut der Klick etwas.
 - Shop-Verwaltung: Der Schlüssel bleibt gleich (`data/shop-key.txt`), `shop.cmd` baut nach `server/bin/Shop` und läuft so auch neben dem laufenden Server.
 - Shop-Verwaltung im Browser (`ShopAdmin.cs`, `ShopArt.cs`, `server/shopadmin/`, Start mit `shop.cmd`, im Startfenster „Manage shop“ oder `--shop-admin`): 3507 Gegenstände mit Name (de, en) und Bild aus dem eigenen Client
   (Bilder für 5340 von 5649 gesuchten Namen), aufnehmen, ändern, herausnehmen, Zeiträume und Rabatt, auch für mehrere zugleich. Nur 127.0.0.1, mit Schlüssel. Geprüft im Selbsttest und im Browser mit Testdaten. Die Seite erscheint auf Englisch, Deutsch ist dort wählbar, und die Meldungen des laufenden Spiels in `server.log` sind englisch.
@@ -187,7 +188,7 @@ Kanäle, Webhook und GitHub-Secret sind seit dem 25.12.2026 eingerichtet (`node 
   soll 5 Sekunden betäuben und heranziehen, bei uns hält es 0,8 Sekunden fest. Gegner geben noch keine Buffs.
 - Nach einem Kartenwechsel meldet der Client beim Aufbau der Fähigkeitenleiste „actor already freed“ (`SHORTCUTS.EVENT_SKILL_SLOT_UPDATE`).
   Beim Verlassen der Karte kommen `UpdateSynRangeLine` und `CloseOrOpenSceneEquip` mit fehlendem Akteur dazu. Ursache unbekannt, das Spiel läuft weiter.
-- Shop: Geschenke, Gutscheine, gebundene Münzen, Banner, Themenseite, Gesichter, Begleiter und Möbel fehlen. Drei zusätzliche Anhängerplätze (36 bis 38), Verschieben von Anhängern (170), andere Formen (327) und
+- Shop: Geschenke, Gutscheine, gebundene Münzen, Themenseite, Gesichter, Begleiter und Möbel fehlen. Drei zusätzliche Anhängerplätze (36 bis 38), Verschieben von Anhängern (170), andere Formen (327) und
   die Schalter zum Verbergen (147, 510) beantwortet der Server nicht. Ein Angebot, das während des Spielens beginnt, zeigt der Client erst nach neuem Laden der Warenliste.
 - Mounts: Aufwerten (53), eigene Bewegungen (`ride_action`) und Mounts für zwei Reiter fehlen. Drei Mounts ohne Modell und die zwei für ein Lager (camp) gibt es nicht. Eine Shopliste von früher bekommt keine Mounts dazu.
   Beim Eintritt meldet `gujianol.log` einen Fehler in `ITEM.EVENT_COLLECTION_INIT` („arithmetic on a nil value“). Welches Fenster ihn auslöst, ist offen, die Liste der Mounts erscheint trotzdem.

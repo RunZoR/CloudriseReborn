@@ -224,7 +224,7 @@ sealed partial class ShopAdmin
         });
     }
 
-    static object Row(Mall.Good g) => new { g.Exterior, g.Mount, g.Price, g.SalePrice, g.SaleFrom, g.SaleUntil, g.From, g.Until, g.Home, g.Active, g.Note };
+    static object Row(Mall.Good g) => new { g.Exterior, g.Mount, g.Price, g.SalePrice, g.SaleFrom, g.SaleUntil, g.From, g.Until, g.Home, g.Banner, g.Active, g.Note };
 
     IEnumerable<object> Items()
     {
