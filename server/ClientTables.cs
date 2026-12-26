@@ -44,8 +44,8 @@ sealed class ClientArchive
 
     public byte[] Read(string name)
     {
-        if (!_files.TryGetValue(name, out var sha)) throw new InvalidDataException($"{name} steht nicht im Verzeichnis des Clients");
-        if (!_where.TryGetValue(sha, out var w)) throw new InvalidDataException($"{name} fehlt im Datenarchiv des Clients");
+        if (!_files.TryGetValue(name, out var sha)) throw new InvalidDataException($"{name} is not in the index of the client");
+        if (!_where.TryGetValue(sha, out var w)) throw new InvalidDataException($"{name} is missing in the data archive of the client");
         using var s = File.OpenRead(w.File);
         var packed = new byte[w.Size];
         s.Position = w.At;
@@ -118,7 +118,7 @@ sealed class ClientTables
             if (key is not null && depths.TryGetValue(key, out int depth)) r[key] = (Dictionary<object, object?>)Value(ref p, depth)!;
             else Value(ref p, 0);
         }
-        foreach (var k in depths.Keys) if (!r.ContainsKey(k)) throw new InvalidDataException($"Tabelle {k} fehlt im Client");
+        foreach (var k in depths.Keys) if (!r.ContainsKey(k)) throw new InvalidDataException($"Table {k} is missing in the client");
         return r;
     }
 
@@ -147,7 +147,7 @@ sealed class ClientTables
                 while (Skim(ref p)) Skim(ref p);
                 return true;
             case 13: Skim(ref p); Skim(ref p); return true;
-            default: throw new InvalidDataException($"Unbekannte Kennung {t} in den Tabellen");
+            default: throw new InvalidDataException($"Unknown tag {t} in the tables");
         }
     }
 
@@ -201,7 +201,7 @@ sealed class ClientTables
                 p++;
                 return r;
             }
-            default: throw new InvalidDataException($"Unbekannte Kennung {t} in den Tabellen");
+            default: throw new InvalidDataException($"Unknown tag {t} in the tables");
         }
     }
 }

@@ -27,7 +27,7 @@ sealed record ServerStatus(int ProcessId, string Mode, string Address, int Port,
         {
             using var file = new FileStream(Path.Combine(dir, FileName), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             if (file.Length == 0) return null; // still starting
-            var status = JsonSerializer.Deserialize<ServerStatus>(file) ?? throw new InvalidDataException("Serverstatus fehlt");
+            var status = JsonSerializer.Deserialize<ServerStatus>(file) ?? throw new InvalidDataException("The server status is missing");
             try { using var process = System.Diagnostics.Process.GetProcessById(status.ProcessId); return process.HasExited ? null : status; }
             catch (ArgumentException) { return null; }
         }

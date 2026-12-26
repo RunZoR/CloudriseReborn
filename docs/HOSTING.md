@@ -37,9 +37,9 @@ At home, forward both in your router to the PC with the server. The server uses 
 
 You need the same things as in the [README](../README.md#requirements), including the installed game.
 
-1. Double-click `launcher.cmd` and choose "Internet eröffnen". Enter your internet address (Deine Internetadresse), then it is already part of the invitation. The first time you choose a password
+1. Double-click `launcher.cmd` and choose "Host internet". Enter your internet address, then it is already part of the invitation. The first time you choose a password
    for your account, which becomes administrator. Use a long one. Without the window, `.\start.cmd -Internet -ServerOnly -Account <name>` does the same.
-2. After the start you see the ports and the invitation for your players. If it still says `<Adresse>`, replace that with your internet address.
+2. After the start you see the ports and the invitation for your players. If it still says `<address>`, replace that with your internet address.
 3. If Windows asks about the firewall, allow it for the network type you use. You can also set the rule yourself, in a PowerShell window run as administrator:
 
 ```powershell
@@ -114,7 +114,7 @@ sudo ufw allow 8101/tcp
 
 ## How players join
 
-Players need Windows, their own copy of the game and this project. In `launcher.cmd` they choose "Beitreten" (join) and paste your
+Players need Windows, their own copy of the game and this project. In `launcher.cmd` they choose "Join" and paste your
 invitation. For a Linux server you put it together yourself: `cloudrise:<address>:8001:8101:<fingerprint>`. Or they run this, where the address is an IPv4 address or a host name:
 
 ```powershell
@@ -189,7 +189,7 @@ Players should update as well. If you run a modified server, the [license](../LI
 | Problem | What to check |
 |---|---|
 | Players cannot connect | Is the server running? Both ports open in the router **and** the firewall? Public IPv4 address? |
-| "Der Fingerabdruck stimmt nicht" | The player has a wrong or old fingerprint, or it is not your server. No password was sent |
-| "Die Spieldaten fehlen oder passen nicht" | Copy `data\content` again from a PC with the same version of this project |
-| "Datenordner belegt" | Another server already uses this data folder |
+| "The fingerprint does not match" | The player has a wrong or old fingerprint, or it is not your server. No password was sent |
+| "The game data is missing or does not fit" | Copy `data\content` again from a PC with the same version of this project |
+| "Data folder in use" | Another server already uses this data folder |
 | Anything else | `data/server.log`. It contains player names and addresses, so do not post it in public |

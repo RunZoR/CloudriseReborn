@@ -25,20 +25,20 @@ It is at an early stage, see [Current state](#current-state).
 
 1. Get the project: on GitHub choose "Code" → "Download ZIP" and unpack it. With Git, `git clone https://github.com/RunZoR/CloudriseReborn.git` works too.
 2. Double-click **`launcher.cmd`** in the folder.
-3. Choose what you want at the top. The window is in German for now, this is what the buttons mean:
+3. Choose what you want at the top. The buttons mean:
 
 | Button | Use |
 |---|---|
-| **Dieser PC** (this PC) | Play alone. No account, no password |
-| **LAN eröffnen** (open a LAN game) | Friends in the same network join you |
-| **Internet eröffnen** (open an internet game) | Friends from anywhere join you |
-| **Beitreten** (join) | Play on someone else's server |
+| **This PC** | Play alone. No account, no password |
+| **Host LAN** | Friends in the same network join you |
+| **Host internet** | Friends from anywhere join you |
+| **Join** | Play on someone else's server |
 
 The game folder is usually found by itself. The first start takes a little longer, because the server is built and reads the game data from your client.
 
 ### Play alone
 
-Leave "Dieser PC" selected and press **Spiel starten** (start game). The server opens in its own window, then the game starts. There, press any key, create a
+Leave "This PC" selected and press **Start game**. The server opens in its own window, then the game starts. There, press any key, create a
 character and choose "Enter Game". To stop, close the game first, then press Ctrl+C in the server window.
 
 ### Open a server for others
@@ -46,10 +46,10 @@ character and choose "Enter Game". To stop, close the game first, then press Ctr
 <img src="docs/bilder/launcher-lan.png" width="430" alt="Launcher with an open LAN game and the invitation to copy">
 
 1. If a server is already running on your PC, stop it first: click its window and press Ctrl+C. The launcher tells you as well.
-2. Choose "LAN eröffnen" or "Internet eröffnen".
-3. The first time, choose a password (Passwort) and repeat it. Your account becomes administrator. Keep the account name (Kontoname) `local` to keep the characters you played alone with.
-4. Press **Spiel starten**, or tick "Nur den Server starten" (server only) before.
-5. An **invitation** (Einladung) appears at the bottom. Press "Kopieren" (copy) and send it to your players directly, best in a private chat.
+2. Choose "Host LAN" or "Host internet".
+3. The first time, choose a password and repeat it. Your account becomes administrator. Keep the account name `local` to keep the characters you played alone with.
+4. Press **Start game**, or tick "Start the server only" before.
+5. An **invitation** appears at the bottom. Press "Copy" and send it to your players directly, best in a private chat.
 
 If Windows asks about the firewall, allow private networks only for a LAN game. For the internet you also have to open two ports in your router.
 [docs/HOSTING.md](docs/HOSTING.md) explains how, and also covers Linux, backups and updates.
@@ -58,9 +58,9 @@ If Windows asks about the firewall, allow private networks only for a LAN game. 
 
 <img src="docs/bilder/launcher-beitreten.png" width="430" alt="Launcher joining a server with a pasted invitation">
 
-1. Choose "Beitreten" and paste the invitation into the first field.
-2. The first time, tick "Neues Spielerkonto registrieren" (new account) and make up an account name and a password. Everyone needs their own name.
-3. Press **Anmelden und spielen** (log in and play).
+1. Choose "Join" and paste the invitation into the first field.
+2. The first time, tick "Register a new player account" and make up an account name and a password. Everyone needs their own name.
+3. Press **Log in and play**.
 
 The launcher remembers the server, so next time you only enter your password. If a small minimized window opens, leave it open: it belongs to the secure connection.
 
@@ -108,7 +108,7 @@ The host manages accounts on the PC with the server:
 
 ## The shop
 
-`shop.cmd` (or "Shop verwalten" in the launcher) opens the shop management in your browser. You see every outfit, hairstyle, weapon and mount with its name and picture,
+`shop.cmd` (or "Manage shop" in the launcher) opens the shop management in your browser. You see every outfit, hairstyle, weapon and mount with its name and picture,
 put it into the shop, set price and discount and choose from when until when it is sold, for example one month. The running server takes changes over without a restart;
 players see them when the shop window loads its list again.
 
@@ -131,9 +131,9 @@ drops. The file explains every entry. Then restart the server. Options such as `
 
 | Problem | Solution |
 |---|---|
-| "LAN eröffnen" or "Internet eröffnen" does not start | A server is still running in another mode. Click its window and press Ctrl+C |
-| The fingerprint (Fingerabdruck) does not match | Ask the host for a new invitation. Your password was not sent |
-| The game folder is not found | Press "Wählen …" in the launcher, or `.\start.cmd -Client "D:\path\to\Swords of Legends Online"` |
+| "Host LAN" or "Host internet" does not start | A server is still running in another mode. Click its window and press Ctrl+C |
+| The fingerprint does not match | Ask the host for a new invitation. Your password was not sent |
+| The game folder is not found | Press "Browse …" in the launcher, or `.\start.cmd -Client "D:\path\to\Swords of Legends Online"` |
 | "Es fehlt das .NET 10 SDK" (SDK missing) | Install the SDK, then open a new window |
 | Port 8001 is in use | `.\start.cmd -Port 8002` |
 | The game starts but does not connect | Start it with `start.cmd`, not through Steam. Check `data\server.log` |

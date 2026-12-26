@@ -5,5 +5,5 @@ if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { return }
 # --check-config verhindert bei einer alten EXE, dass eine Statusabfrage den Server startet.
 $answer = & $exe --status --check-config --data $Data
 if ($LASTEXITCODE -eq 3) { return }
-if ($LASTEXITCODE -ne 0) { throw 'Der laufende Server konnte nicht abgefragt werden.' }
+if ($LASTEXITCODE -ne 0) { throw 'The running server could not be queried.' }
 if ($answer) { $answer | ConvertFrom-Json }

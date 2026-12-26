@@ -167,7 +167,7 @@ sealed class Database : IStorage
             try { return new FileStream(Path.Combine(dir, "players.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
             catch (IOException e) when ((e.HResult & 0xFFFF) is 11 or 32 or 33)
             {
-                if (Environment.TickCount64 - start >= 30_000) throw new IOException("Die Datenbank ist belegt.", e);
+                if (Environment.TickCount64 - start >= 30_000) throw new IOException("The database is busy.", e);
                 Thread.Sleep(20);
             }
     }
@@ -180,7 +180,7 @@ sealed class Database : IStorage
         if (version > 0)
         {
             Copy(dir, Path.Combine(BackupIn(dir), $"vor-version-{steps.Length}", FileName));
-            Program.Log($"Die Datenbank wird von Version {version} auf {steps.Length} gebracht, die Sicherung davor liegt in backup/vor-version-{steps.Length}");
+            Program.Log($"Upgrading the database from version {version} to {steps.Length}, the backup from before is in backup/vor-version-{steps.Length}");
         }
         for (; version < steps.Length; version++)
         {
@@ -222,7 +222,7 @@ sealed class Database : IStorage
             using var c = Open(file, false);
             if (Rows(c, "PRAGMA quick_check(1)") is not [["ok"]]) return Condition.Damaged;
             long version = Number(c, "PRAGMA user_version");
-            if (version > Steps.Length) throw new NotSupportedException($"{file} stammt von einer neueren Version des Servers");
+            if (version > Steps.Length) throw new NotSupportedException($"{file} comes from a newer version of the server");
             return version == 0 ? Condition.Empty : Condition.Good;
         }
         catch (SqliteException e) when (e.SqliteErrorCode is Corrupt or NotADatabase) { return Condition.Damaged; } // any other error is not the file's fault
@@ -241,11 +241,11 @@ sealed class Database : IStorage
         var copy = Copies(dir).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault(f => Examine(f) == Condition.Good);
         if (copy is null)
         {
-            if (state == Condition.Damaged) throw new InvalidDataException($"{FileName} ist beschädigt und es gibt keine lesbare Sicherung. Die Datei bleibt unverändert");
+            if (state == Condition.Damaged) throw new InvalidDataException($"{FileName} is damaged and there is no readable backup. The file stays unchanged");
             return;
         }
         using var claim = isServer ? null : ServerStatus.Claim(dir);
-        Program.Log($"ACHTUNG: {FileName} {(state == Condition.Damaged ? "ist beschädigt" : "fehlt")}, die Sicherung vom {File.GetLastWriteTime(copy):dd.MM.yyyy HH:mm} wird benutzt");
+        Program.Log($"WARNING: {FileName} {(state == Condition.Damaged ? "is damaged" : "is missing")}, using the backup from {File.GetLastWriteTime(copy):yyyy-MM-dd HH:mm}");
         var stamp = $".defekt-{DateTime.Now:yyyyMMdd-HHmmss-fff}";
         foreach (var end in new[] { "", "-wal", "-shm" }) if (File.Exists(file + end)) File.Move(file + end, file + stamp + end);
         File.Copy(copy, file + ".neu", true);
@@ -299,7 +299,7 @@ sealed class Database : IStorage
     {
         lock (_gate)
         {
-            if (_ended) { Program.Log($"ACHTUNG: Charakter {pid} wurde nach dem Schließen der Datenbank geändert, das wird nicht mehr gespeichert"); return; }
+            if (_ended) { Program.Log($"WARNING: character {pid} was changed after the database was closed, this is no longer saved"); return; }
             _pending[pid] = _pending.TryGetValue(pid, out var earlier) ? earlier.Then(change) : change;
             Monitor.PulseAll(_gate);
         }
@@ -335,7 +335,7 @@ sealed class Database : IStorage
     public void Dispose()
     {
         lock (_gate) { if (_closing) return; _closing = true; Monitor.PulseAll(_gate); }
-        if (!Flush(TimeSpan.FromSeconds(10))) Program.Log("ACHTUNG: Die letzten Änderungen ließen sich nicht in die Datenbank schreiben");
+        if (!Flush(TimeSpan.FromSeconds(10))) Program.Log("WARNING: the last changes could not be written to the database");
         lock (_gate) { _ended = true; Monitor.PulseAll(_gate); }
         _writer.Join(TimeSpan.FromSeconds(10));
         lock (_reading) _read.Dispose();
@@ -379,8 +379,8 @@ sealed class Database : IStorage
                 if (complained == long.MinValue || Environment.TickCount64 - complained > 30_000)
                 {
                     complained = Environment.TickCount64;
-                    Program.Log(busy ? "ACHTUNG: Ein anderes Programm hält die Datenbank fest (in DB Browser: „Änderungen schreiben“ oder „Änderungen verwerfen“). Der Server speichert danach weiter."
-                        : "ACHTUNG: Speichern nicht möglich, neuer Versuch folgt: " + e);
+                    Program.Log(busy ? "WARNING: another program is holding the database (in DB Browser: \"Write Changes\" or \"Revert Changes\"). The server continues saving after that."
+                        : "WARNING: saving is not possible, trying again: " + e);
                     if (!busy) Interlocked.Increment(ref Program.Faults);
                 }
             }
@@ -388,7 +388,7 @@ sealed class Database : IStorage
             {
                 copied = Environment.TickCount64;
                 try { Copy(_dir, Path.Combine(BackupIn(_dir), "stuendlich", FileName)); dirty = false; }
-                catch (Exception e) { Program.Log("ACHTUNG: Die stündliche Sicherung der Datenbank ist gescheitert: " + e.Message); }
+                catch (Exception e) { Program.Log("WARNING: the hourly backup of the database failed: " + e.Message); }
             }
             // Many small changes become one transaction.
             long until = Environment.TickCount64 + (long)pause.TotalMilliseconds;
@@ -409,7 +409,7 @@ sealed class Database : IStorage
             {
                 t.Rollback("one"); // one character that cannot be saved must not stop the others
                 Interlocked.Increment(ref Program.Faults);
-                Program.Log($"ACHTUNG: Charakter {pid} ließ sich nicht speichern: {e.Message}");
+                Program.Log($"WARNING: character {pid} could not be saved: {e.Message}");
             }
             t.Release("one");
         }
@@ -432,7 +432,7 @@ sealed class Database : IStorage
         }
         else if (Do(_write, "UPDATE characters SET saved_at = @1 WHERE id = @0", pid, Now) == 0)
         {
-            Program.Log($"ACHTUNG: Charakter {pid} steht nicht mehr in der Datenbank und wird nicht gespeichert");
+            Program.Log($"WARNING: character {pid} is no longer in the database and is not saved");
             return;
         }
         else if (c.Account is not null) Do(_write, "UPDATE characters SET account = @1 WHERE id = @0", pid, c.Account);
@@ -499,7 +499,7 @@ sealed class Database : IStorage
 
     public List<LuaTable> Load(string account)
     {
-        if (_unreadable.Contains(Unnamed(account))) throw new InvalidDataException("der alte Spielstand dieses Kontos ist beschädigt");
+        if (_unreadable.Contains(Unnamed(account))) throw new InvalidDataException("the old save of this account is damaged");
         // First what is not written, then the file: whatever is written in between is in both.
         KeyValuePair<long, Change>[] open;
         lock (_gate) open = [.. _writing, .. _pending];
@@ -602,7 +602,7 @@ sealed class Database : IStorage
     {
         if (text is not string s) return new();
         try { return new([.. (JsonSerializer.Deserialize<Equips.Value?[]>(s, Json) ?? []).Select(v => (object?)v?.Save())]); }
-        catch (JsonException e) { Program.Log("ACHTUNG: Werte eines Gegenstands in der Datenbank sind nicht lesbar: " + e.Message); return new(); }
+        catch (JsonException e) { Program.Log("WARNING: stats of an item in the database cannot be read: " + e.Message); return new(); }
     }
 
     // ---- for whoever works with the file, all SQL is here and in Accounts ----

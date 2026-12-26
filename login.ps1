@@ -10,14 +10,14 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $texts = @{
-    invalid  = 'Der Server versteht die Anfrage nicht. Haben beide dieselbe Version?'
-    name     = 'Der Kontoname darf 2 bis 32 Zeichen haben: Buchstaben, Ziffern, _ und -'
-    password = 'Das Passwort muss 8 bis 128 Zeichen haben.'
-    wait     = 'Zu viele Versuche. Bitte einige Minuten warten.'
-    taken    = 'Diesen Kontonamen gibt es schon. Bitte einen anderen wählen.'
-    closed   = 'Dieser Server lässt keine neuen Konten zu. Bitte den Betreiber fragen.'
-    banned   = 'Dieses Konto ist gesperrt. Bitte den Betreiber fragen.'
-    wrong    = 'Kontoname oder Passwort ist falsch. Ein neues Konto anlegen: start.cmd mit -NeuesKonto'
+    invalid  = 'The server does not understand the request. Do both sides have the same version?'
+    name     = 'The account name needs 2 to 32 characters: letters, digits, _ and -'
+    password = 'The password needs 8 to 128 characters.'
+    wait     = 'Too many attempts. Please wait a few minutes.'
+    taken    = 'This account name is already taken. Please choose another one.'
+    closed   = 'This server does not accept new accounts. Please ask the host.'
+    banned   = 'This account is banned. Please ask the host.'
+    wrong    = 'Wrong account name or password. No account yet? Tick "Register a new player account" in the launcher or use start.cmd with -Register.'
 }
 $knownFile = Join-Path $PSScriptRoot 'data\known-servers.json'
 $known = @{}
@@ -29,8 +29,8 @@ $tcp = New-Object Net.Sockets.TcpClient
 $tls = $null
 $plain = $null
 try {
-    try { if (-not $tcp.ConnectAsync($Server, $Port).Wait(5000)) { throw 'Zeit abgelaufen' } }
-    catch { throw "Die Anmeldung auf $place antwortet nicht. Läuft der Server?" }
+    try { if (-not $tcp.ConnectAsync($Server, $Port).Wait(5000)) { throw 'Timed out' } }
+    catch { throw "The login at $place does not answer. Is the server running?" }
     $tcp.ReceiveTimeout = 15000; $tcp.SendTimeout = 15000
     # Der Server hat ein eigenes Zertifikat. Ob es das richtige ist, zeigt der Fingerabdruck, und zwar bevor das Passwort gesendet wird.
     $tls = New-Object Net.Security.SslStream($tcp.GetStream(), $false, [Net.Security.RemoteCertificateValidationCallback] { $true })
@@ -38,17 +38,17 @@ try {
     $sha = [Security.Cryptography.SHA256]::Create()
     $seen = -join ($sha.ComputeHash($tls.RemoteCertificate.GetRawCertData()) | ForEach-Object { $_.ToString('X2') })
     if ($Fingerprint) {
-        if ($seen -ne $Fingerprint) { throw "Der Fingerabdruck stimmt nicht. Das ist nicht der erwartete Server, es wurde kein Passwort gesendet.`nErwartet: $Fingerprint`nErhalten: $seen" }
+        if ($seen -ne $Fingerprint) { throw "The fingerprint does not match. This is not the expected server, no password was sent.`nExpected: $Fingerprint`nReceived: $seen" }
     }
     elseif ($known.ContainsKey($place)) {
-        if ($seen -ne $known[$place]) { throw "Der Server auf $place hat einen anderen Fingerabdruck als beim letzten Mal. Es wurde kein Passwort gesendet.`nBitte den Betreiber fragen und den neuen mit -Fingerprint angeben." }
+        if ($seen -ne $known[$place]) { throw "The server at $place has a different fingerprint than last time. No password was sent.`nAsk the host. If it really changed, use the new invitation or -Fingerprint." }
     }
     else {
-        Write-Host "Neuer Server $place. Sein Fingerabdruck ist:`n  $seen"
+        Write-Host "New server $place. Its fingerprint is:`n  $seen"
         # Ohne Konsole (Startfenster) kann niemand antworten.
-        try { $answer = Read-Host 'Stimmt er mit dem überein, den der Betreiber nennt? (j/n)' }
-        catch { throw "Neuer Server $place. Füge die Einladung des Betreibers ein oder trage seinen Fingerabdruck ein. Es wurde kein Passwort gesendet." }
-        if ($answer -notmatch '^[jJyY]') { throw 'Abgebrochen, es wurde kein Passwort gesendet.' }
+        try { $answer = Read-Host 'Is it the same as the one from the host? (y/n)' }
+        catch { throw "New server $place. Paste the invitation from the host or enter the fingerprint. No password was sent." }
+        if ($answer -notmatch '^[jJyY]') { throw 'Cancelled, no password was sent.' }
     }
     if ($known[$place] -ne $seen) {
         $known[$place] = $seen
@@ -58,10 +58,10 @@ try {
 
     if (-not $Password) {
         $tcp.Close()       # der Server wartet nicht, bis jemand getippt hat
-        $Password = Read-Host "Passwort für $Account" -AsSecureString
+        $Password = Read-Host "Password for $Account" -AsSecureString
         if ($NeuesKonto) {
-            $again = Read-Host 'Noch einmal' -AsSecureString
-            if ((New-Object Net.NetworkCredential('', $again)).Password -cne (New-Object Net.NetworkCredential('', $Password)).Password) { throw 'Die beiden Eingaben sind verschieden.' }
+            $again = Read-Host 'Once more' -AsSecureString
+            if ((New-Object Net.NetworkCredential('', $again)).Password -cne (New-Object Net.NetworkCredential('', $Password)).Password) { throw 'The two entries are different.' }
         }
         return & $PSCommandPath -Server $Server -Port $Port -Account $Account -Fingerprint $seen -NeuesKonto:$NeuesKonto -Password $Password
     }
@@ -72,7 +72,7 @@ try {
     $tls.Write($bytes, 0, $bytes.Length)
     $tls.Flush()
     $reply = (New-Object IO.StreamReader($tls, [Text.Encoding]::UTF8)).ReadLine() | ConvertFrom-Json
-    if (-not $reply.ok) { throw $(if ($texts[[string]$reply.error]) { $texts[[string]$reply.error] } else { 'Der Server hat die Anmeldung abgelehnt.' }) }
+    if (-not $reply.ok) { throw $(if ($texts[[string]$reply.error]) { $texts[[string]$reply.error] } else { 'The server refused the login.' }) }
     # Tls: Der Server nimmt auch das Spiel nur verschlüsselt an, siehe tunnel.ps1.
     [pscustomobject]@{ Ticket = [string]$reply.ticket; ServerName = [string]$reply.server; Tls = [bool]$reply.tls; Fingerprint = $seen }
 }

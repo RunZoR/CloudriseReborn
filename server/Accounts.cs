@@ -55,7 +55,7 @@ sealed class Accounts(string dataDir)
                     var all = SafeFile.Read(old, raw => JsonSerializer.Deserialize<Dictionary<string, Entry>>(raw) ?? throw new InvalidDataException()) ?? [];
                     foreach (var e in all.Values) if (Get(c, e.Name) is null) Put(c, e);
                     Database.Do(c, "INSERT INTO imported_files (name, imported_at) VALUES (@0, @1)", OldFileName, Database.Now);
-                    Program.Log($"{OldFileName}: {all.Count} Konten in die Datenbank übernommen, die Datei bleibt als Sicherung liegen");
+                    Program.Log($"{OldFileName}: {all.Count} accounts moved to the database, the file stays as a backup");
                 }
                 t.Commit();
             }
@@ -73,7 +73,7 @@ sealed class Accounts(string dataDir)
             using var c = Connect(create);
             return c is null ? nothing : what(c);
         }
-        catch (SqliteException e) { throw new IOException(e.SqliteErrorCode is 5 or 6 ? "Die Datenbank ist belegt. Ist sie in einem anderen Programm mit ungespeicherten Änderungen offen?" : "Datenbank: " + e.Message, e); }
+        catch (SqliteException e) { throw new IOException(e.SqliteErrorCode is 5 or 6 ? "The database is busy. Is it open in another program with unsaved changes?" : "Database: " + e.Message, e); }
     }
 
     /// <summary>What is read stays true until it is written: nobody else can write in between.</summary>
@@ -120,7 +120,7 @@ sealed class Accounts(string dataDir)
     /// <summary>For the owner of the server: creates the account or gives it a new password. An account once made administrator stays one.</summary>
     public void SetPassword(string name, string password, bool admin)
     {
-        if (!IsName(name) || !IsPassword(password)) throw new ArgumentException("Kontoname oder Passwort ist nicht erlaubt");
+        if (!IsName(name) || !IsPassword(password)) throw new ArgumentException("Account name or password is not allowed");
         var (salt, hash) = Create(password);
         Change(false, c =>
         {
@@ -133,7 +133,7 @@ sealed class Accounts(string dataDir)
     /// <summary>The owner can assign old characters to a new administrator without overwriting an existing account.</summary>
     public bool CreateAdmin(string name, string password)
     {
-        if (!IsName(name) || !IsPassword(password)) throw new ArgumentException("Kontoname oder Passwort ist nicht erlaubt");
+        if (!IsName(name) || !IsPassword(password)) throw new ArgumentException("Account name or password is not allowed");
         return AddAccount(name, password, true);
     }
 
