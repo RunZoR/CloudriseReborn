@@ -33,6 +33,9 @@ sealed partial class Game
                 2 => mates,
                 _ => [],
             };
+        long me = Pid(c.Selected!);
+        if (channel == 1 && to.Count == 2 && to[1].Ignores(me)) { await c.Send(stop, Friends.Error, Friends.IgnoredByTarget); return; }
+        to.RemoveAll(o => o != c && o.Ignores(me)); // the client hides these lines too, but a changed one might not
         if (to.Count == 0) { c.Log($"Chat channel {channel} to {Pickle.Dump(target)} is not passed on yet"); return; }
         var receiver = channel == 1 && to[^1].Selected is { } r ? World.PlayerLink(r) : null;
         foreach (var o in to) await o.Send(stop, World.ChatMessage, channel, World.PlayerLink(c.Selected!), text, receiver);

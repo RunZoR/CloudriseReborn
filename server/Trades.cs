@@ -52,7 +52,7 @@ sealed class Trades(Func<long, Connection?> online)
         {
             if (online(pid) is not { } target || target == c || !c.InWorld) return;
             if (_requests.Exists(r => r.From == c && r.To == target)) return; // still open
-            if (_of.ContainsKey(c) || _of.ContainsKey(target) || !Near(c, target, AskRange) || _requests.Count(r => r.To == target) >= MostBoxes)
+            if (_of.ContainsKey(c) || _of.ContainsKey(target) || !Near(c, target, AskRange) || target.Ignores(PidOf(c)) || _requests.Count(r => r.To == target) >= MostBoxes)
             {
                 Tell(c, Refused, pid, NameOf(target));
                 return;

@@ -28,8 +28,28 @@ interface IStorage : IDisposable
     void Save(long pid, string part, LuaTable value);
     void Delete(long pid);
 
+    // ---- friends and ignored players. Read anew each time, so changes by hand count at once.
+
+    /// <summary>What this character has to do with others, and others with it. In both directions, also what is not written yet.</summary>
+    List<Contact> Contacts(long pid);
+    /// <summary>Replaces what the first character has to do with the second one, null for nothing.</summary>
+    void SaveContact(long pid, long other, string? relation);
+    /// <summary>The characters that exist among these.</summary>
+    Dictionary<long, Person> People(IEnumerable<long> pids);
+    /// <summary>All characters whose name contains the text, best ones first.</summary>
+    List<Person> Search(string name, int most);
+
     /// <summary>Until this is disposed nothing is written. What is handed over in the meantime is then written as a whole or not at all.</summary>
     IDisposable Together();
     /// <summary>Waits until everything is really on the disk. False if that took too long.</summary>
     bool Flush(TimeSpan patience);
 }
+
+/// <summary>One direction between two characters. A friendship has one row for each side, a request only that of the one who asks.</summary>
+sealed record Contact(long Pid, long Other, string Relation)
+{
+    public const string Friend = "friend", Requested = "requested", Ignored = "ignored";
+}
+
+/// <summary>What others may know about a character that is not in the game. Level as the client counts it.</summary>
+sealed record Person(long Pid, string Name, long Vocation, long Level, long Portrait, DateTime Seen);

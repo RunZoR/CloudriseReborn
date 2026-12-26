@@ -22,7 +22,7 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh];
 
     const string First = """
         CREATE TABLE accounts (
@@ -176,7 +176,22 @@ sealed class Database : IStorage
     // Whether an administrator let the character fly without the quest.
     const string Fifth = "ALTER TABLE characters ADD COLUMN may_fly INTEGER NOT NULL DEFAULT 0 CHECK (may_fly IN (0, 1));";
     const string Sixth = "ALTER TABLE characters ADD COLUMN preferences BLOB;";
-    static readonly string[] Children = ["character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_outfits", "character_favourite_mounts"];
+    // The view is only for people who look into the file.
+    const string Seventh = """
+        CREATE TABLE character_contacts (
+            character_id  INTEGER NOT NULL REFERENCES characters (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            contact_id    INTEGER NOT NULL REFERENCES characters (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            relation      TEXT    NOT NULL CHECK (relation IN ('friend', 'requested', 'ignored')),
+            since         TEXT    NOT NULL DEFAULT (datetime('now')),
+            PRIMARY KEY (character_id, contact_id),
+            CHECK (character_id <> contact_id)
+        ) STRICT;
+        CREATE INDEX character_contacts_contact ON character_contacts (contact_id);
+        CREATE VIEW contacts_by_name AS
+            SELECT a.name AS character, c.relation, b.name AS contact, c.since
+            FROM character_contacts c JOIN characters a ON a.id = c.character_id JOIN characters b ON b.id = c.contact_id;
+        """;
+    static readonly string[] Children = ["character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_outfits", "character_favourite_mounts", "character_contacts"];
 
     readonly string _dir;
     readonly SqliteConnection _read, _write; // the second one belongs to the writing thread
@@ -191,6 +206,7 @@ sealed class Database : IStorage
         {
             // Another program may have deleted a character without what belongs to it. The next one with this id must not get that.
             foreach (var table in Children) Do(_write, $"DELETE FROM {table} WHERE character_id NOT IN (SELECT id FROM characters)");
+            Do(_write, "DELETE FROM character_contacts WHERE contact_id NOT IN (SELECT id FROM characters) OR relation = 'requested' AND since < datetime('now', '-30 days')");
             _read = Open(PathIn(_dir));
         }
         catch { _write.Dispose(); throw; }
@@ -363,8 +379,9 @@ sealed class Database : IStorage
     readonly object _gate = new(); // for all fields below
     Dictionary<long, Change> _pending = [], _writing = [];
     Dictionary<string, LuaTable> _pendingAccounts = [], _writingAccounts = [];
-    bool Waiting => _pending.Count + _pendingAccounts.Count > 0;
-    bool Writing => _writing.Count + _writingAccounts.Count > 0;
+    Dictionary<(long Pid, long Other), string?> _pendingContacts = [], _writingContacts = []; // null: nothing any more
+    bool Waiting => _pending.Count + _pendingAccounts.Count + _pendingContacts.Count > 0;
+    bool Writing => _writing.Count + _writingAccounts.Count + _writingContacts.Count > 0;
     int _together;
     bool _closing, _hurry, _ended;
 
@@ -386,6 +403,15 @@ sealed class Database : IStorage
         {
             if (_ended) { Program.Log($"WARNING: account {account} was changed after the database was closed, that is not saved any more"); return; }
             _pendingAccounts[account] = value;
+            Monitor.PulseAll(_gate);
+        }
+    }
+    public void SaveContact(long pid, long other, string? relation)
+    {
+        lock (_gate)
+        {
+            if (_ended) { Program.Log($"WARNING: the contacts of character {pid} were changed after the database was closed, that is not saved any more"); return; }
+            _pendingContacts[(pid, other)] = relation;
             Monitor.PulseAll(_gate);
         }
     }
@@ -439,14 +465,14 @@ sealed class Database : IStorage
                     Monitor.Wait(_gate, 60_000);
                 }
                 if (_ended) break;
-                if (_together == 0) (_writing, _pending, _writingAccounts, _pendingAccounts) = (_pending, [], _pendingAccounts, []);
+                if (_together == 0) (_writing, _pending, _writingAccounts, _pendingAccounts, _writingContacts, _pendingContacts) = (_pending, [], _pendingAccounts, [], _pendingContacts, []);
                 _hurry = false;
             }
             var pause = Pause;
             try
             {
-                if (Writing) { Write(_writing, _writingAccounts); dirty = true; }
-                lock (_gate) { _writing = []; _writingAccounts = []; Monitor.PulseAll(_gate); }
+                if (Writing) { Write(_writing, _writingAccounts, _writingContacts); dirty = true; }
+                lock (_gate) { _writing = []; _writingAccounts = []; _writingContacts = []; Monitor.PulseAll(_gate); }
             }
             catch (Exception e)
             {
@@ -455,8 +481,10 @@ sealed class Database : IStorage
                 {
                     foreach (var (pid, change) in _writing) _pending[pid] = _pending.TryGetValue(pid, out var later) ? change.Then(later) : change;
                     foreach (var (account, value) in _writingAccounts) _pendingAccounts.TryAdd(account, value);
+                    foreach (var (pair, relation) in _writingContacts) _pendingContacts.TryAdd(pair, relation);
                     _writing = [];
                     _writingAccounts = [];
+                    _writingContacts = [];
                 }
                 bool busy = e is SqliteException { SqliteErrorCode: Busy or Locked };
                 if (!busy) pause = AfterError;
@@ -482,11 +510,12 @@ sealed class Database : IStorage
         _write.Dispose(); // the last one that closes the file also tidies up the log next to it
     }
 
-    void Write(Dictionary<long, Change> changes, Dictionary<string, LuaTable> accounts)
+    void Write(Dictionary<long, Change> changes, Dictionary<string, LuaTable> accounts, Dictionary<(long Pid, long Other), string?> contacts)
     {
         using var t = _write.BeginTransaction();
         foreach (var (pid, change) in changes) One($"character {pid}", () => Write(pid, change));
         foreach (var (account, value) in accounts) One($"account {account}", () => Write(account, value));
+        foreach (var (pair, relation) in contacts) One($"contact {pair}", () => Write(pair.Pid, pair.Other, relation)); // after new characters
         t.Commit();
 
         void One(string who, Action write)
@@ -553,6 +582,13 @@ sealed class Database : IStorage
         Do(_write, "INSERT INTO account_shop (account, coins) VALUES (@0, @1) ON CONFLICT (account) DO UPDATE SET coins = excluded.coins", account, Math.Max(0, N(w["coins"])));
         Sync("account_exteriors", account, ["exterior_id"], ["price", "bought_at"], List(w["exteriors"]).OfType<LuaTable>().Select(o => o.Array.ToArray()), "account");
         Sync("account_mounts", account, ["mount_id"], ["unlocked_at"], List(w["mounts"]).OfType<LuaTable>().Select(o => o.Array.ToArray()), "account");
+    }
+
+    void Write(long pid, long other, string? relation)
+    {
+        if (relation is null) Do(_write, "DELETE FROM character_contacts WHERE character_id = @0 AND contact_id = @1", pid, other);
+        else Do(_write, "INSERT INTO character_contacts (character_id, contact_id, relation, since) SELECT a.id, b.id, @2, @3 FROM characters a, characters b WHERE a.id = @0 AND b.id = @1 " // one may be gone
+            + "ON CONFLICT (character_id, contact_id) DO UPDATE SET relation = excluded.relation, since = excluded.since", pid, other, relation, Now);
     }
 
     /// <summary>Makes the rows of a character (or an account) the given ones. Only what is different is written.</summary>
@@ -635,6 +671,57 @@ sealed class Database : IStorage
             return new LuaTable().Set("coins", Rows(_read, "SELECT coins FROM account_shop WHERE account = @0", account).FirstOrDefault()?[0])
                 .Set("exteriors", Of("exterior_id, price, bought_at", "account_exteriors")).Set("mounts", Of("mount_id, unlocked_at", "account_mounts"));
         }
+    }
+
+    public List<Contact> Contacts(long pid)
+    {
+        List<KeyValuePair<(long Pid, long Other), string?>> open;
+        lock (_gate) open = [.. _writingContacts.Concat(_pendingContacts).Where(c => c.Key.Pid == pid || c.Key.Other == pid)];
+        Dictionary<(long, long), Contact> all;
+        lock (_reading)
+            all = Rows(_read, "SELECT character_id, contact_id, relation FROM character_contacts WHERE character_id = @0 UNION ALL SELECT character_id, contact_id, relation FROM character_contacts WHERE contact_id = @0", pid)
+                .Select(r => new Contact((long)r[0]!, (long)r[1]!, (string)r[2]!)).ToDictionary(c => (c.Pid, c.Other));
+        foreach (var (pair, relation) in open) if (relation is null) all.Remove(pair); else all[pair] = new(pair.Pid, pair.Other, relation);
+        return [.. all.Values];
+    }
+
+    const string PersonColumns = "SELECT id, name, class, level, (SELECT value FROM character_properties p WHERE p.character_id = c.id AND p.name = 'prop_sys_portrait'), saved_at FROM characters c ";
+    static Person ToPerson(object?[] r) => new((long)r[0]!, (string)r[1]!, (long)r[2]!, (long)r[3]! + Uncounted, r[4] is long portrait ? portrait : 0,
+        DateTime.TryParse((string)r[5]!, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var seen) ? seen : DateTime.UnixEpoch);
+
+    /// <summary>New and deleted characters that the file does not know yet. Everything else about somebody may be a moment old.</summary>
+    Dictionary<long, Person?> Unwritten()
+    {
+        var all = new Dictionary<long, Person?>();
+        lock (_gate)
+            foreach (var (pid, c) in _writing.Concat(_pending))
+                if (c.Gone) all[pid] = null;
+                else if (c.Whole is { } w) all[pid] = new(pid, w["prop_base_name"] as string ?? "?", N(w["prop_base_vocation"]), c.Items is { } bag ? N(bag["level"]) : Levels.First, N(w["prop_sys_portrait"]), DateTime.UtcNow);
+        return all;
+    }
+
+    public Dictionary<long, Person> People(IEnumerable<long> pids)
+    {
+        long[] wanted = [.. pids.Distinct()];
+        var open = Unwritten();
+        Dictionary<long, Person> found;
+        lock (_reading) found = Rows(_read, PersonColumns + "WHERE id IN (SELECT value FROM json_each(@0))", JsonSerializer.Serialize(wanted)).Select(ToPerson).ToDictionary(p => p.Pid);
+        foreach (long pid in wanted) if (open.TryGetValue(pid, out var p)) { if (p is null) found.Remove(pid); else found.TryAdd(pid, p); }
+        return found;
+    }
+
+    public List<Person> Search(string name, int most)
+    {
+        var open = Unwritten();
+        List<object?[]> names;
+        lock (_reading) names = Rows(_read, "SELECT id, name FROM characters");
+        // Not in SQL: it knows upper and lower case only for the letters A to Z.
+        var all = names.Select(r => (Pid: (long)r[0]!, Name: (string)r[1]!)).Where(p => !open.ContainsKey(p.Pid)).Concat(open.Values.OfType<Person>().Select(p => (p.Pid, p.Name)));
+        long[] best = [.. all.Where(p => p.Name.Contains(name, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(p => p.Name.Length == name.Length ? 0 : p.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase) ? 1 : 2).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.Pid)
+            .Take(most).Select(p => p.Pid)];
+        var people = People(best);
+        return [.. best.Where(people.ContainsKey).Select(pid => people[pid])];
     }
 
     static void Replace(LuaTable t, string key, object? value) { t.Hash.RemoveAll(kv => Equals(kv.Key, key)); t.Set(key, value); }

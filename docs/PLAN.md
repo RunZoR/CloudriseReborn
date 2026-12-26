@@ -437,7 +437,8 @@ Stand: **geht**, **teilweise**, **fehlt**, **offen** (nicht geprüft, ob der Cli
 | Gesten und Emotes (`/…` im Chat, Menü) | gebaut (29 Gesten und Schere, Stein, Papier), am Client offen | klein bis mittel | Sonnet | `emotion_act`, `modules/emotion`, Schalter 2329/2332. Offen: `/smile` und der Satz im Chat, Freischalten der Klassengrüße. Umarmen, Tragen, Fingerherz und Kniekissen sind nicht belegbar, siehe `STAND.md` |
 | Foto, Bildschirmfoto, Spieler und NPCs ausblenden | offen | klein | Sonnet | Tasten in `input_default_keys`, vermutlich rein im Client |
 | Wiederbelebung mit Auswahl | gebaut (am Ort, am Reisepunkt), am Client offen | klein | Sonnet | `RevivePanel`, 467 `OnPlayerClickReviveButton`. Offen: gegen Geld, durch andere Spieler, Lager |
-| Freunde, Ignorieren, Stimmung | fehlt | mittel | Sonnet | `social` (33 Nachrichten), 503, 401, 396, 375, 458 |
+| Freunde, Ignorieren | gebaut, am Client offen | mittel | | `Friends.cs`, siehe „Freunde und Ignorierte“ in `PROTOKOLL.md` |
+| Notizen und Gruppen für Freunde, Stimmung | fehlt | klein | Sonnet | 553, 463, 280, 480, 25, 458 |
 | Titel | fehlt | klein bis mittel | Sonnet | `title`, 500, 184, Eigenschaften 436, 175, 176 |
 | Porträts und Visitenkarte | fehlt | klein bis mittel | Sonnet | 4, `visitingcard` 410, 332, 251, Eigenschaften 105, 394 |
 | Rangliste | fehlt | mittel | Sonnet | `ranklist`, Fenster `RankList` |
@@ -467,7 +468,7 @@ Stand: **geht**, **teilweise**, **fehlt**, **offen** (nicht geprüft, ob der Cli
 2. ~~„Festgesteckt“ (352)~~ am Client bestätigt, siehe `STAND.md`.
 3. ~~Einstellungen und Fähigkeitenleiste merken~~ gebaut. Ablegen per Ziehen am Client noch offen, siehe `STAND.md`.
 4. ~~Verteiler für 467 mit Protokoll, danach Wiederbelebungsfenster und Partnergesten~~ gebaut, am Client offen, siehe `STAND.md`.
-5. Freunde- und Ignorierliste.
+5. ~~Freunde- und Ignorierliste~~ gebaut, am Client offen, siehe `STAND.md`.
 
 ## Noch nicht geplant
 

@@ -30,6 +30,7 @@ Never delete `players.db-wal` or `players.db-shm` while they are there. They bel
 | `account_mounts` | Unlocked mounts, for all characters of the account: `mount_id`, `unlocked_at` (UTC) |
 | `character_outfits` | What a character wears of these clothes: `slot`, `exterior_id` |
 | `character_favourite_mounts` | Mounts the mount key may take: `mount_id` |
+| `character_contacts` | Friends and ignored players: `character_id`, `contact_id`, `relation` (`friend`, `requested` or `ignored`), `since` (UTC). A friendship has two rows, one for each side. A request has one, from the player who asks. The view `contacts_by_name` shows the same with names, it is only for reading |
 | `character_items` | Bag, bank and equipment. `place`: 2 bag, 3 bank, 4 bag extensions, 5 bank extensions, 6 quest items, 7 currency, 8 items of a map, 9 to 14 the equipment sets 1 to 6 |
 | `character_waiting_items` | Items that found no room. They arrive when there is some |
 | `character_equipment_sets` | Names of the equipment sets |
@@ -85,6 +86,7 @@ Es geht auch bei laufendem Server, mit zwei Regeln:
 | `account_mounts` | Freigeschaltete Mounts, für alle Charaktere des Kontos: `mount_id`, `unlocked_at` Zeit in UTC |
 | `character_outfits` | Was ein Charakter von dieser Kleidung trägt: `slot` Platz, `exterior_id` |
 | `character_favourite_mounts` | Mounts, die die Reittaste nehmen darf: `mount_id` |
+| `character_contacts` | Freunde und Ignorierte: `character_id`, `contact_id`, `relation` (`friend` Freund, `requested` angefragt, `ignored` ignoriert), `since` Zeit in UTC. Eine Freundschaft hat zwei Zeilen, eine je Seite. Eine Anfrage hat eine, vom Fragenden. Die Ansicht `contacts_by_name` zeigt dasselbe mit Namen und ist nur zum Lesen da |
 | `character_items` | Tasche, Bank und Ausrüstung. `place`: 2 Tasche, 3 Bank, 4 Taschenerweiterungen, 5 Bankerweiterungen, 6 Questgegenstände, 7 Währungen, 8 Gegenstände einer Karte, 9 bis 14 die Ausrüstungssets 1 bis 6 |
 | `character_waiting_items` | Gegenstände, für die kein Platz war. Sie kommen, sobald welcher frei ist |
 | `character_equipment_sets` | Namen der Ausrüstungssets |

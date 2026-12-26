@@ -105,11 +105,12 @@ sealed partial class Game
         long pid = Pid(c.Selected!);
         if (id != Gestures.GuessId) { if (!_fight.Gesture(pid, gesture)) c.Log($"Gesture {id} is not possible now"); }
         else if (c.Target == 0 || !IsPlayer(c.Target) || !c.Sees(c.Target)) await Tell(c, "Choose another player as your target first", stop);
-        else if (!_fight.Challenge(pid, c.Target, Teams.Card(c))) await Tell(c, "Rock-paper-scissors is not possible with this player right now", stop);
+        else if (IgnoredBy(c.Target, pid) || !_fight.Challenge(pid, c.Target, Teams.Card(c))) await Tell(c, "Rock-paper-scissors is not possible with this player right now", stop);
         return true;
     }
 
     bool IsPlayer(long id) { lock (_world) return _online.ContainsKey(id); }
+    bool IgnoredBy(long id, long pid) { lock (_world) return _online.GetValueOrDefault(id)?.Ignores(pid) == true; }
 
     Task<bool> GuessButton(Connection c, object?[] values, CancellationToken stop)
     {

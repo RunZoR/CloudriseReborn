@@ -25,6 +25,7 @@ static partial class SelfTest
             AccountDatabase(Path.Combine(dir, "konto-datenbank"));
             await ManagingTheShop(Path.Combine(dir, "shop-verwaltung"), stop.Token);
             MountDatabase(Path.Combine(dir, "mounts-datenbank"));
+            FriendDatabase(Path.Combine(dir, "freunde-datenbank"));
             OldAccounts(Path.Combine(dir, "alte-konten"));
             Tickets(dir);
             AccountRoles(Path.Combine(dir, "roles"));
@@ -52,6 +53,7 @@ static partial class SelfTest
             await Rules(at, accounts, stop.Token);
             await Commands(at, accounts, stop.Token);
             await Malls(at, accounts, stop.Token);
+            await Befriending(at, accounts, dir, stop.Token);
             await RiderInFight(stop.Token);
             await Riders(at, accounts, stop.Token);
             await Garbage(at, accounts, stop.Token);
@@ -427,7 +429,8 @@ static partial class SelfTest
             _ => new LuaTable().Set("x", Any(r, depth + 1)).Set("prop_base_name", Any(r, depth + 1)).Set(1.5, Any(r, depth + 1)),
         };
         long[] known = [402, 292, 304, 166, 10, 97, 262, 379, 11, 307, 172, 382, 258, 198, 434, 395, 127, 298, 222, 140, 502, 29, 158, 287, 219, 361, 115,
-            195, 24, 508, 131, 9, 420, 125, 455, 263, 111, 181, 187, 403, 506, 186, 393, 331, 283, 356];
+            195, 24, 508, 131, 9, 420, 125, 455, 263, 111, 181, 187, 403, 506, 186, 393, 331, 283, 356,
+            7, 503, 401, 396, 375, 435, 104];
         var (maker, tcpM, _) = await Enter(game, accounts.Issue(accounts.Find("Chef")!, IPAddress.Loopback), "Chef", stop);
         await maker.Next();
         var pids = new List<long>();

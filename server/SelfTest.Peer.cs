@@ -16,6 +16,8 @@ static partial class SelfTest
         public int Pings, LastType;
         public bool WithMall; // the other tests go through the messages one by one and do not want to meet the shop and the mounts everywhere
 
+        public bool WithFriends; // the same for the lists of friends and ignored players
+
         public async Task Start()
         {
             var h = new byte[64];
@@ -60,6 +62,7 @@ static partial class SelfTest
                         var p = _buf.GetRange(4, len).ToArray();
                         _buf.RemoveRange(0, 4 + len);
                         if (!WithMall && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 102 or 368 or 713 or 587 or 471) continue;
+                        if (!WithFriends && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Friends.About or Friends.FriendList or Friends.IgnoredList or Friends.Change) continue;
                         return p;
                     }
                 }

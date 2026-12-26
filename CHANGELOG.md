@@ -6,6 +6,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - New: **Loot from enemies.** Bosses can drop items the game itself lists for them, and other enemies sometimes leave a healing potion.
   A group gets one roll per enemy, one member receives the find and the others are told. With a full bag the loot waits, at most 20 stacks. Chances and amounts are server rules in the new data/loot.json, rates.drops still applies. The game data is read once more on the next start. Tested with the self-test only.
+- New: **Friends and ignore list.** Find players, become friends, see who is online and block messages, invitations and trades from people you ignore.
+  Requests also reach players who are offline and wait there for up to 30 days. At most 200 friends and 200 ignored players. Database version 7 (`character_contacts`), backed up before the update. Read from the client's scripts, tested with the self-test only. Notes, friend groups and mood texts are still missing.
 - New: **Choose how to revive.** When you fall, stand up on the spot or return to the travel point of the map.
   On the spot works once every three minutes. Without a choice you return to the travel point after one minute (it was five seconds). Also after "Unstuck". Tested with the self-test only.
 - New: **Gestures.** Use 29 gestures from the Emotion page of the Skills window, and players nearby can see them.
