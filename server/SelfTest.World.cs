@@ -109,6 +109,9 @@ static partial class SelfTest
         await Step(500);
         Expect(BinaryPrimitives.ReadInt64LittleEndian((await FromA()).AsSpan(55)) == -45 && a.LastType == 14, "Drehen im Stand");
         var newcomer = Bag.From(null, 3);
+        const string Look = "v:5;1:-1371,0;2:65543,255,16777215|196656,51,12618100,0;3:9;6:7";
+        var styled = World.Enter(1, new LuaTable().Set("prop_sys_avatar_feature_face", Look), new Place(3, 0, 0, 0, 0), World.Outfit.From(newcomer));
+        Expect(styled.AsSpan().IndexOf(System.Text.Encoding.ASCII.GetBytes(Look)) >= 0, "Frisur aus mehreren Teilen kommt in der Welt an");
         var entered = World.Enter(1, new LuaTable(), new Place(3, 0, 0, 0, 0), World.Outfit.From(newcomer), newcomer);
         var shown = World.Enter(1, new LuaTable(), new Place(3, 0, 0, 0, 0), World.Outfit.From(newcomer));
         foreach (int gate in new[] { 975, 976, 977, 978, 979, 980, 981, 982 })
@@ -132,10 +135,11 @@ static partial class SelfTest
                 "Sprunghöhe und Landung ohne Überschießen");
         }
 
+        async Task<byte[]> FromB() { while (true) if (await b.Next() is var f && b.LastType != World.SyncUpdate) return f; } // qi may arrive in between
         await b.Send(0xFF, Pickle.Pack(115, 0, "Hallo", null));
-        foreach (var p in new[] { a, b })
+        foreach (var from in new Func<Task<byte[]>>[] { FromA, FromB })
         {
-            var line = Pickle.Unpack(await p.Next());
+            var line = Pickle.Unpack(await from());
             Expect((long)line[0]! == 378 && (string)line[3]! == "Hallo" && ((string)line[2]!).Contains($"pid=\"{pidB}\" name=\"Zweite\\032\\091x\\093\""), "Chatzeile kommt an");
         }
         await Step(11000);
@@ -146,10 +150,10 @@ static partial class SelfTest
         await b.Send(9, jump); // must not reach the other player
         await b.Send(0xFF, Pickle.Pack(115, 0, "Nur hier"));
         await b.Send(0xFF, Pickle.Pack(115, 4, "Auf der Karte"));
-        Expect(Pickle.Unpack(await FromA())[3] is "Auf der Karte" && Pickle.Unpack(await b.Next())[3] is "Nur hier"
-            && Pickle.Unpack(await b.Next())[3] is "Auf der Karte", "außerhalb der Sichtweite kein Umgebungschat, Kartenchat bleibt");
+        Expect(Pickle.Unpack(await FromA())[3] is "Auf der Karte" && Pickle.Unpack(await FromB())[3] is "Nur hier"
+            && Pickle.Unpack(await FromB())[3] is "Auf der Karte", "außerhalb der Sichtweite kein Umgebungschat, Kartenchat bleibt");
         await b.Send(0xFF, Pickle.Pack(115, 1, "Leise", pidA));
-        Expect(Id(await FromA()) == 378 && Id(await b.Next()) == 378, "Flüstern");
+        Expect(Id(await FromA()) == 378 && Id(await FromB()) == 378, "Flüstern");
         await Step(10000);
         Expect(Who(await FromA()) == pidB && a.LastType == 7 && Who(await FromA()) == pidB && a.LastType == 8
             && Who(await b.Next()) == pidA && b.LastType == 7 && Who(await b.Next()) == pidA && b.LastType == 8, "bei 100 Metern sehen sie einander wieder");

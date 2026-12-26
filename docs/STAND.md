@@ -43,6 +43,7 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
+- Frisuren in der Welt: Manche Figuren (bei uns King und Kingo) hatten in der Welt eine schwarze Glatze, in der Vorschau nicht. Der Server ließ Aussehensdaten mit `|` (mehrteilige Frisur) nicht durch. Die gespeicherten Daten waren immer heil. Offen am Client.
 - Sprint, Sitzen, Doppelsprung ohne Dash: Die Bewegungsfähigkeiten aller Klassen stehen jetzt in den gelernten (490), dazu sind die Schalter 979 bis 981 an. Laut `control/logic_move` prüft der Sprint den Eintrag 1000001 nachweislich. Für den Doppelsprung ist es nur ein Versuch: Nach den Skripten verlangt der Client dort keinen Eintrag. Die Taste fürs Sitzen (`skill.rest`) haben wir nicht gefunden.
 - Langsames Fallen (Fähigkeit 1000060, 飞流): Schalter 982 ist an. Laut `logic_move` kommt es mit Shift in der Luft, solange der Sprint-Zustand (Buff 1090002, nach einem Ausweichen) läuft. Das Gleiten über die Leertaste (`CastGlideSkill`) ist in diesem Client abgeschaltet: Die Funktion kehrt sofort zurück.
 - Ausweichen (Shift oder Richtungstaste zweimal), Doppel- und Dreifachsprung: Der Server setzt die Schalter 975 bis 978 der eigenen Figur auf 1. Vorher ging im Spiel weder Shift noch der zweite Sprung (vom Projektinhaber probiert). Dass es an den Schaltern lag, ist aus den Skripten gelesen. Im Original werden sie vermutlich erst im Lauf der ersten Quests freigeschaltet, hier sind sie von Anfang an an. Am Client: Ausweichen geht, der Doppelsprung noch nicht. Ursache offen. Zum Eingrenzen steht jede Fähigkeit eines Verwalters als „← Fähigkeit …“ in `server.log`. Aus den Skripten: Der zweite Sprung kommt nur, wenn `prop_move_space_state` in der Luft 3 ist und `prop_move_jump_lv` 1, beides setzt der Client selbst. Ob man damit den Höhenunterschied von rund 100 Metern zu NPC 5597 schafft, ist offen und eher nicht zu erwarten.
@@ -152,8 +153,7 @@ Kanäle, Webhook und GitHub-Secret sind seit dem 25.12.2026 eingerichtet (`node 
 ## Bekannte Fehler und Lücken
 
 - Sprint und Sitzen gehen vermutlich nicht: Die Schalter 979 und 981 sind aus, und die Fähigkeiten fehlen in Eigenschaft 490 (nur gelesen). Alle vergessenen Funktionen stehen in `docs/PLAN.md` unter „Vergessene Funktionen“.
-- Selbsttest: Der Schritt „Chatzeile kommt an“ (`SelfTest.World.cs`) ist einmal mit „pickle: unsupported tag 44“ gescheitert, drei Wiederholungen bestanden. Ursache ungeklärt.
-  Liegt in `%TEMP%\cloudrise-none` eine Datenbank aus einem neueren Zweig, scheitert der Teil Schutz. Dann mit anderem `TEMP` starten.
+- Selbsttest: Liegt in `%TEMP%\cloudrise-none` eine Datenbank aus einem neueren Zweig, scheitert der Teil Schutz. Dann mit anderem `TEMP` starten.
 - Im LAN ist das Spiel selbst nur schwach verschlüsselt: Wer den Weg dazwischen mitliest, sieht den Chat und könnte eine laufende Verbindung verändern. Das Passwort sieht er nicht. Im Internet-Modus schützt TLS beides.
 - Der Internet-Modus kennt nur IPv4. Gegen große Datenfluten (DDoS) hilft nur der Anbieter.
 - Der Server lehnt Fähigkeiten ohne genug Qi noch nicht ab.
