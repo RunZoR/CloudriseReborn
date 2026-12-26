@@ -44,7 +44,7 @@ sealed partial class Game
     }
 
     /// <summary>How much faster than usual the player may be at the moment.</summary>
-    double Hurry(Connection c, long pid) => Math.Max(1, _fight.PaceOf(pid)) * (_fight.Ridden(pid) is { Flies: true } && Mounts.CanFlyOn(c.Place.Map) ? Flight : 1);
+    double Hurry(Connection c, long pid) => Math.Max(1, _fight.PaceOf(pid)) * (_fight.HasWings(pid) ? Flight : 1);
 
     static bool InWorldBounds(double x, double y, double z) => Math.Abs(x) < WorldSize && Math.Abs(y) < WorldSize && Math.Abs(z) < WorldSize;
 

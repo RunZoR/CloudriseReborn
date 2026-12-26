@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    public const int Version = 35; // raise it when the exported files change, then they are created again
+    public const int Version = 36; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -432,7 +432,7 @@ static class Content
         // Effect 11 changes a property, by its name
         static Combat.Buff Kept(Table b, bool shown) => new(Int(b, "duration"), Int(b, "max_stack"), Int(b, "crowd_controls"), shown,
             [.. Enumerable.Range(1, 8).Where(k => Int(b, "duration_effects_type" + k) == 11).Select(k => Sub(b, "duration_effects_params" + k)).OfType<Table>()
-                .Where(p => p.GetValueOrDefault(1L) is string).Select(p => new Combat.Change((string)p[1L]!, Num(p, 2L), [.. (Sub(p, 3L) ?? []).OrderBy(x => x.Key is long at ? at : 0).Select(x => Num(Sub(p, 3L), x.Key))]))]);
+                .Where(p => p.GetValueOrDefault(1L) is string).Select(p => new Combat.Change((string)p[1L]!, Num(p, 2L), [.. (Sub(p, 3L) ?? []).OrderBy(x => x.Key is long at ? at : 0).Select(x => Num(Sub(p, 3L), x.Key))]))], b.GetValueOrDefault("run_script_on_client") is true);
         // Sprinting: a script gives this buff, no skill table does. The client has to know it for the slow fall.
         if (Sub(t["buff"], (long)Combat.SprintBuff) is { } sprint) buffs[Combat.SprintBuff] = Kept(sprint, true);
         foreach (var s in t["skill"].Values.OfType<Table>())

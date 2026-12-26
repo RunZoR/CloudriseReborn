@@ -39,6 +39,7 @@ static class Items
 
     /// <summary>The items of a quest that the class can use. The client shows up to six.</summary>
     public static int[] RewardsOf(int quest, int vocation) => [.. Data.Rewards.GetValueOrDefault(quest, []).Where(i => For(i, vocation)).Take(6)];
+    public static IEnumerable<int> QuestsWith(int tid) => Data.Rewards.Where(r => r.Value.Contains(tid)).Select(r => r.Key);
     public static int QuestsWithRewards => Data.Rewards.Count;
 
     // These three are our own values, the original ones ran on the server.

@@ -116,7 +116,7 @@ static class World
         if (self) p.Add(377, 2147483648.0);
         if (mounts is not null)
         {
-            p.Add(984, 1);                                 // prop_switch_fly
+            p.Add(984, mounts.MayFly ? 1 : 0);             // prop_switch_fly
             p.Add(477, Mounts.CanFlyOn(at.Map) ? 0 : 1);   // prop_move_fly_banning
             p.Add(466, mounts.Favourites());               // prop_sys_ride_active_ids
             p.Add(778, (long)Fight.MaxBreath); p.Add(772, (long)Fight.MaxBreath); // see Breath
@@ -268,6 +268,9 @@ static class World
 
     /// <summary>How fast a player runs, 1 is normal.</summary>
     public static byte[] Pace(long id, double speed) { var p = new Props(); p.Add(1325, (long)Math.Round(speed * 100)); return Update(id, p); } // prop_move_speed
+
+    /// <summary>Whether the player may fly at all: prop_switch_fly.</summary>
+    public static byte[] MayFly(long id, bool may) { var p = new Props(); p.Add(984, may ? 1L : 0); return Update(id, p); }
 
     /// <summary>What a mount changes besides the speed on the ground: prop_move_fly_perform_switch, _fly_dodge_switch, _fly_dash_switch.
     /// Not prop_move_fly_speed_base (1328): the client refuses it and stops reading the block there.</summary>

@@ -13,8 +13,8 @@ static class Combat
     public sealed record Give(int Id, int Time, bool Enemies, bool Self, int Shape, double A, double B, int Max, int Unless, Given[] Buffs);
     /// <summary>Lasts is 0 if the buff has its usual time.</summary>
     public sealed record Given(int Buff, int Stack, int Lasts);
-    /// <summary>Control: bits, see <see cref="Buffs"/>. Shown: whether the original server told the clients about it.</summary>
-    public sealed record Buff(int Time, int Stacks, int Control, bool Shown, Change[] Changes);
+    /// <summary>Control: bits, see <see cref="Buffs"/>. Shown: whether the original server told the clients about it. Script: whether the client runs the script of the buff.</summary>
+    public sealed record Buff(int Time, int Stacks, int Control, bool Shown, Change[] Changes, bool Script = false);
     /// <summary>What a buff changes. The value counts once per stack, or as often as the step of the stack says.</summary>
     public sealed record Change(string Prop, double Value, double[] Steps);
     /// <summary>A skill that can be used several times in a row. Its group has Most charges and gets one back in Time, a use takes Cost.</summary>

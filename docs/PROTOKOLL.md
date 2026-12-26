@@ -265,6 +265,9 @@ Aus `modules/item/collection`, `modules/traffic/ride`, `addons/SkillBook/Ride` u
   zum Beispiel `ride_y02_b`, und `model_binds_action_client` nennt unter der `action_id` des Modells die Bewegung des Tiers dazu. Die `action_id` selbst gehört nicht in 542: Dann findet der Client keine Bewegung („not find action set“) oder eine ohne Tier, und es bleibt starr.
   `Content.cs` nimmt die Liste, deren Namen das Tier am besten kennt. Beim Fliegen sucht der Client die Bewegungen selbst (`fly_action`).
 - `buff.ride_params`: 1 Modell, 2 Tempo am Boden (Vorgabe 0,8 dazu), 3 Tempo in der Luft (0), 4 Kunststück (1), 5 Ausweichen (0), 6 Spurt (1). Die letzten drei gehen in Eigenschaft 479 bis 481. Das Tempo in der Luft gehört nach dem Skript in 1328 (`prop_move_fly_speed_base`), die lehnt der Client aber ab („unpack prop … set failed“).
+- Fliegen lernt man durch eine Quest. Gesichert aus den Tabellen: `item_source` nennt für das Flugschwert (Gegenstand 16777886, Mount 2537) genau die Quests 4891 und 3978 (Klassen 0 bis 5 und 8, sie schließen einander aus), 4293 (6 und 9), 4288 (7) und 5547 (8, auf der fehlenden Karte 3007). `collection` 1331 heißt wie diese Quests und schaltet das Fliegen frei (`prop_switch_add_fly`). Geschlossen: dass die Quest beides gibt. Der Server leitet es aus den erledigten Quests ab (`Mounts.Lessons`, `Game.LearnToFly`).
+- Queststufe 38 ist im Spiel als Stufe 2 zu sehen (37 ist die erste). Bis zur Flugquest sind es 32 Quests (Klassen 0 bis 5), 22 (6 und 9), 19 (7) und 17 (8).
+- Das Flugskript 1090064 läuft nur, wenn das siebte Feld von 567 true ist. Es setzt 234 und 1331, beobachtet den Zustand 1321 und setzt in der Luft 232, darauf wechselt die Bewegung auf „fly“.
 - Eigenschaft 984 schaltet das Fliegen frei, 477 verbietet es auf der Karte (`scene.is_ban_fly`). Abheben nach den Skripten: Die Leertaste im Stand schickt auf dem Mount 1000036. Ist die Figur dadurch in der Luft, schaltet Buff 1090064 das Fliegen ein. Daneben gibt es 1000129 zum Abheben, wann der Client es schickt, ist offen. Bewegungen in der Luft sind 1000115 bis 1000118.
 - „not learned“ kommt aus `combat/combat_require`: Die Fähigkeit muss in Eigenschaft 490 stehen, zu `GetSkillTypeInControlMove` gehören oder in ihren Daten `dispense_learn` haben. 1000036 und 1000040 (Landen auf dem Mount) brauchen den Eintrag, 1000115 bis 1000118, 1000124, 1000129 und 2004 nicht.
 - Boost im Flug, gelesen aus `control/logic_move`, `combat/skill/1000115`, `combat/buff/1090056` und `combat/recovery`: Vorwärts doppelt oder Ausweichen (Shift) nach vorn schickt Fähigkeit 1000115, wenn Eigenschaft 481 über 0 ist. Der Server gibt darauf Buff 1090056
@@ -364,7 +367,7 @@ nächsten Ladung (Eigenschaft 1396). Regeln in `skill_combo` nach `skill.group`:
 
 | Nummer | Richtung | Inhalt |
 |---|---|---|
-| 567 | Server → Client | Buff beginnt: Besitzer, Strahlen {}, eigene Werte {}, Dauer in ms, Ende (Serverzeit in ms), false, Quelle (0, Bedeutung offen), Verursacher, Stapel, Vorlage, Kennung |
+| 567 | Server → Client | Buff beginnt: Besitzer, Strahlen {}, eigene Werte {}, Dauer in ms, Ende (Serverzeit in ms), Skript des Buffs beim Client ausführen (`run_script_on_client`, fast immer true, bei false laufen `OnBuffStart` und `OnBuffEnd` dort nicht), Quelle (0, Bedeutung offen), Verursacher, Stapel, Vorlage, Kennung |
 | 612 | Server → Client | Buff endet: Besitzer, Kennung |
 | 262, 602 | Server → Client | Stapel oder Zeit geändert (nur gelesen). Der Server schickt stattdessen 567 mit derselben Kennung, der Client macht daraus beides selbst |
 

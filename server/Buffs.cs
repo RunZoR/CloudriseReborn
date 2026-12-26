@@ -36,8 +36,9 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     }
 
     // Without a time a buff stays until it is taken away.
+    // The seventh value makes the client run the buff's own script. Flying, for one, happens only there.
     static object?[] Message(long owner, Active b) =>
-        [Begin, owner, new LuaTable(), b.Values ?? new LuaTable(), b.Time, b.Ends, false, 0, b.From, b.Stack, b.Tid, b.Uid];
+        [Begin, owner, new LuaTable(), b.Values ?? new LuaTable(), b.Time, b.Ends, KindOf(b.Tid)!.Script, 0, b.From, b.Stack, b.Tid, b.Uid];
 
     /// <summary>What a player who arrives has to know about this actor.</summary>
     public object?[][] Of(long owner) => [.. _all.GetValueOrDefault(owner, []).Where(b => KindOf(b.Tid)!.Shown).Select(b => Message(owner, b))];

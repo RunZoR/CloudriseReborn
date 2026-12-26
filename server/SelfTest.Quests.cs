@@ -30,12 +30,37 @@ static partial class SelfTest
         var never = Quests.All.Keys.Except(reached).Order().ToArray();
         if (never.Length > 0) Console.WriteLine($"     nie erreichbar: {string.Join(", ", never)}");
         Console.WriteLine($"     Von {Levels.Last - Levels.First} Aufstiegen brauchen die Klassen für {string.Join(", ", alone)} auch Kämpfe");
+        // The way to the quest for flying: how many quests it takes when a class plays nothing else, and at which level the last of them opens
+        var ways = Enumerable.Range(0, 10).Where(v => Combat.IsClass(v)).Select(v => (Class: v, Way: WayToFly(v))).ToArray();
+        Console.WriteLine($"     Fliegen, Klasse: Quests und Stufe: {string.Join(", ", ways.Select(w => $"{w.Class}: {w.Way.Quests} ({w.Way.Level})"))}");
+        Expect(ways.All(w => w.Way.Quests > 0), "jede Klasse erreicht die Quest fürs Fliegen");
         // Every class a player can pick has a quest giver on the map it appears on. The client offers 0 to 9 (vocation_templ).
         var idle = Enumerable.Range(0, 10).Where(v => Combat.IsClass(v) && !Quests.All.Any(q => q.Value.AcceptNpc != 0 && q.Value.Map == Travel.BirthOf(v).Map
             && new Quests.State(v).CanAccept(q.Key) && Quests.On(q.Value.Map).Any(n => n.Tid == q.Value.AcceptNpc))).ToArray();
         Expect(idle.Length == 0, $"jede Klasse bekommt am Anfang eine Quest{(idle.Length > 0 ? ", ohne: " + string.Join(", ", idle) : "")}");
         Expect(reached.Count > 500, "Questketten sind spielbar");
         Expect(Quests.Enemies.Values.SelectMany(e => e).Any(e => e.Level > Levels.First), "Gegner haben Stufen");
+    }
+
+    static (int Quests, int Level) WayToFly(int vocation)
+    {
+        var s = new Quests.State(vocation);
+        // Only what leads there, so nothing else can help
+        var way = new HashSet<int>();
+        void Add(int id) { if (Quests.All.TryGetValue(id, out var q) && (q.Vocations & 1 << vocation) != 0 && way.Add(id)) foreach (int pre in q.Pre) Add(pre); }
+        foreach (int id in Mounts.Lessons) Add(id);
+        for (s.Level = Levels.First; s.Level <= Levels.Last; s.Level++)
+            for (bool more = true; more;)
+            {
+                more = false;
+                foreach (int id in way)
+                    if (s.CanAccept(id) && Quests.All[id] is var q && (q.AcceptNpc != 0 || q.Pre.Length > 0))
+                    {
+                        more = s.Done.Add(id);
+                        if (Mounts.Lessons.Contains(id)) return (s.Done.Count, s.Level - Levels.First + 1);
+                    }
+            }
+        return default;
     }
 
     /// <summary>Plays the first five quests from talking to the first NPC to handing in the last one.</summary>

@@ -17,6 +17,7 @@ sealed partial class Game
         ("money", "!money AMOUNT (player): give silver, a negative amount takes it away"),
         ("coins", "!coins AMOUNT (player): give shop coins, a negative amount takes them away"),
         ("heal", "!heal (player): full health, qi and class points"),
+        ("fly", "!fly (on or off) (player): allow flying without the quest, off takes that back"),
         ("tp", "!tp player: travel to a player"),
         ("summon", "!summon player: bring a player to you"),
         ("map", "!map N: travel to a map"),
@@ -121,6 +122,19 @@ sealed partial class Game
                     await Say($"{NameOf(t)} is healed");
                 });
                 break;
+            case "fly":
+            {
+                string word = w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "";
+                bool on = word != "off";
+                await OnTarget(c, From(word is "on" or "off" ? 2 : 1), stop, async t =>
+                {
+                    t.Mounts!.Gift = on;
+                    SaveMounts(t);
+                    if (LearnToFly(t)) await t.SendFrame(World.SyncUpdate, World.MayFly(Pid(t.Selected!), t.Mounts.MayFly), stop);
+                    await Say(on ? $"{NameOf(t)} can fly now, on mounts and maps that allow it" : t.Mounts.MayFly ? $"{NameOf(t)} still flies, the quest for it is done" : $"{NameOf(t)} needs the quest to fly again");
+                });
+                break;
+            }
             case "tp" or "goto":
             {
                 if (w.Length < 2) { await Usage("tp"); break; }

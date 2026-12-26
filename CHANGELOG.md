@@ -4,6 +4,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Fixed: **Flying.** Flying mounts should now take off on maps that allow it.
+  The server never told the client to run the scripts of a buff (seventh value of message 567, `run_script_on_client` in the table `buff`), and flying happens in such a script (1090064). It now sends the value of the table for every buff, so other effects such as the sprint run their scripts too. Read from the client's scripts, tested with the self-test only.
+- New: **Learning to fly.** You learn to fly in the main story, with the quest that gives you your flying sword.
+  Quests 4891 or 3978, 4293 and 4288, by class. Characters who have done theirs already can fly at once. `!fly on` allows it without the quest, for administrators. Database version 5 (`may_fly`). Tested with the self-test only.
 - Fixed: **Stuck after the cliff video.** You now arrive on open ground and can walk on.
   Arrival moved from the end of the cutscene to a waypoint node (`Travel.Lifts`). Cause assumed from the log, not confirmed in the client.
 - Fixed: **Slow fall after sprinting.** A dodge no longer ends your sprint, and other players can now see you dodge.

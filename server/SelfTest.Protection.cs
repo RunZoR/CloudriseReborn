@@ -33,6 +33,13 @@ static partial class SelfTest
             using (var db = new Database(dir)) // somebody played here without a password before
             {
                 db.Add("Besitzer", new LuaTable().Set("prop_base_name", "Zuerst da").Set("prop_base_vocation", 1L).Set("pid", 990001L).Set("slot", 1L));
+                // Has done everything for the flying quest of its class, next to the NPC who takes it
+                var lesson = Quests.All[Lesson];
+                var taker = Quests.On(lesson.SubmitMap).First(n => n.Tid == lesson.SubmitNpc);
+                db.Add("Fliegerin", new LuaTable().Set("prop_base_name", "Fliegerin").Set("prop_base_vocation", 1L).Set("prop_base_skeleton", 1L).Set("pid", 990002L).Set("slot", 1L)
+                    .Set(IStorage.PlaceKey, new LuaTable((long)lesson.SubmitMap, (double)taker.X, (double)taker.Y, (double)taker.Z, 0.0))
+                    .Set(IStorage.ItemKey, new LuaTable().Set("money", 0L).Set("level", (long)Levels.First + 44).Set("exp", 0L).Set("set", 9L))
+                    .Set(IStorage.QuestKey, new LuaTable().Set("done", new LuaTable()).Set("active", new LuaTable(new LuaTable((long)Lesson, 4L, 0L)))));
                 Expect(db.Flush(TimeSpan.FromSeconds(5)), "Charakter ohne Passwortkonto gespeichert");
             }
             var game = new Game(dir, accounts);

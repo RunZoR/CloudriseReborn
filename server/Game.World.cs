@@ -83,6 +83,7 @@ sealed partial class Game
                 c.Items.CatchUp(c.Quests.Done.Where(Quests.All.ContainsKey).Select(id => Quests.All[id].Level));
                 c.Quests.Level = c.Items.Level;
                 OpenWallet(c, actor);
+                LearnToFly(c);
                 c.Outfit = World.Outfit.From(c.Items, c.Mall);
                 c.Log($"← Map loaded, character {pid} enters the world");
                 c.Resources ??= new(actor["prop_base_vocation"] is long way ? (int)way : 0, false);

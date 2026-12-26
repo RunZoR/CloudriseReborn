@@ -35,6 +35,17 @@ sealed partial class Game
         return true;
     }
 
+    /// <summary>Flying comes with a quest, see Mounts.Lessons, also for those who did it long ago. True if something has changed.</summary>
+    bool LearnToFly(Connection c)
+    {
+        if (c.Mounts is not { } own || c.Quests is not { } quests) return false;
+        bool may = own.Gift || Mounts.Lessons.Overlaps(quests.Done), news = may != own.MayFly;
+        own.MayFly = may;
+        _fight.LetFly(Pid(c.Selected!), may);
+        if (news) c.Log(may ? "May fly" : "May not fly");
+        return news;
+    }
+
     /// <summary>A mount for good.</summary>
     async Task UnlockMount(Connection c, int id, CancellationToken stop)
     {

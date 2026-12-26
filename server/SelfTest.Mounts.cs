@@ -21,6 +21,7 @@ static partial class SelfTest
             var s = Mounts.State.From(wallet, null, 1);
             Expect(!s.Ids.Any() && s.Unlock(ids[0]) && s.Unlock(ids[1]) && !s.Unlock(ids[1]) && !s.Unlock(foreign) && !s.Unlock(1), "Mounts: jedes nur einmal und nur passende");
             Expect(s.Favourites().Array is [long first] && first == ids[0] && !s.Toggle(ids[0]) && s.Toggle(ids[1]) && s.Toggle(ids[0]) && !s.Toggle(foreign), "Mounts: ein Favorit bleibt immer");
+            s.Gift = true;
             db.Save(7, IStorage.MountKey, s.Save());
             db.SaveAccount("local", wallet.Save());
             Expect(db.LoadAccount("local")["mounts"] is LuaTable { Array.Count: 2 } && db.Flush(TimeSpan.FromSeconds(5)), "Mounts: gespeichert");
@@ -30,6 +31,7 @@ static partial class SelfTest
             var wallet = Wallet.From(db.LoadAccount("local"));
             Expect(Mounts.State.From(wallet, null, 1).Favourites().Array.Count == 1, "Mounts: eine neue Figur des Kontos hat gleich einen Favoriten");
             var s = Mounts.State.From(wallet, (LuaTable)db.Load("local").Single()[IStorage.MountKey]!, 1);
+            Expect(s.Gift && !Mounts.State.From(wallet, null, 1).Gift, "Mounts: vom Verwalter erlaubtes Fliegen bleibt gespeichert");
             Expect(s.Ids.SequenceEqual(ids.Order()) && s.Favourites().Array is [long one] && one == ids[1] && (long)s.Record(ids[0])["stamp"]! > 1_700_000_000, "Mounts: nach einem Neustart noch da");
             db.Delete(7);
             Expect(db.Flush(TimeSpan.FromSeconds(5)), "Mounts: Charakter gelöscht");
@@ -59,6 +61,8 @@ static partial class SelfTest
         fight.Arrived(pid);
         Expect(fight.Mount(pid, mount), "Mounts: nach der Wiederbelebung wieder");
     }
+
+    const int Lesson = 4891; // the quest for flying of the first six classes
 
     static async Task Riders(IPEndPoint game, Accounts accounts, CancellationToken stop)
     {
@@ -129,7 +133,7 @@ static partial class SelfTest
         bool Up((List<object?[]> Said, List<byte[]> Updates) w, Mounts.Mount m, bool flying) =>
             Of(w.Said, 542) is [_, long who, long bind, long action, bool, ..] && who == pid && bind == m.Bind && action == m.Action
             && w.Said.Any(b => Equals(b[0], 567L) && Equals(b[10], (long)m.Buff)) && w.Said.Any(b => Equals(b[0], 567L) && Equals(b[10], 10105L) && Equals(((LuaTable)b[3]!)["buff.dwBindID"], (long)m.Bind))
-            && w.Said.Any(b => Equals(b[0], 567L) && Equals(b[10], 1090064L)) == flying && Has(w.Updates, World.Pace(pid, 1 + m.Ground)) && Has(w.Updates, World.Riding(pid, m));
+            && w.Said.Any(b => Equals(b[0], 567L) && Equals(b[10], 1090064L)) == flying && w.Said.Where(b => Equals(b[0], 567L)).All(b => b[6] is true) && Has(w.Updates, World.Pace(pid, 1 + m.Ground)) && Has(w.Updates, World.Riding(pid, m));
         bool Down((List<object?[]> Said, List<byte[]> Updates) w, int buffs) => Of(w.Said, 542)?[2] is 0L && Count(w.Said, 612) == buffs && Has(w.Updates, World.Pace(pid, 1)) && Has(w.Updates, World.Riding(pid, null));
         Expect(Mounts.All.Values.All(m => m.Action > 0), "Mounts: jedes hat eine Bewegungsliste, sonst wäre das Tier starr");
         Expect(Up(own, foxes, false) && Up(await Until(viewer), foxes, false), "Mounts: aufgestiegen, schneller, der andere Spieler sieht es");
@@ -142,7 +146,12 @@ static partial class SelfTest
         await Get(rider, 772);
         await rider.Send(3, new byte[21]);
         var arrived = await Until(rider);
-        Expect(Up(arrived, fishes, true), "Mounts: nach dem Kartenwechsel noch im Sattel, Fliegen erlaubt");
+        Expect(Up(arrived, fishes, false), "Mounts: nach dem Kartenwechsel noch im Sattel, ohne die Quest kein Fliegen");
+        await viewer.Send(0xFF, Pickle.Pack(115, 0, "!fly on Reiterin"));
+        await Until(viewer);
+        var allowed = await Until(rider);
+        Expect(Has(allowed.Updates, World.MayFly(pid, true)) && allowed.Said.Any(b => Equals(b[0], 567L) && Equals(b[10], 1090064L) && b[6] is true), "Mounts: Verwalter erlaubt das Fliegen, auch im Sattel");
+        arrived.Said.AddRange(allowed.Said);
         await viewer.Send(0xFF, Pickle.Pack(115, 0, "!tp Reiterin"));
         await Get(viewer, 772);
         await viewer.Send(3, new byte[21]);
@@ -211,5 +220,20 @@ static partial class SelfTest
         var (_, tcpAgain, _, back) = await Join("Reiterin", pid);
         using var closingAgain = tcpAgain;
         Expect(Of(back, 587)?[1] is LuaTable { Array.Count: 3 } && Of(back, 542) is null, "Mounts: nach neuer Anmeldung noch da, zu Fuß");
+
+        // The quest: handing it in gives the flying sword and the right to fly, for good
+        accounts.SetPassword("Fliegerin", "ein gutes Wort", false);
+        (rider, var tcpPupil, pid, said) = await Join("Fliegerin", 990002);
+        var done = await Ask(172, Lesson);
+        Expect(Has(done.Updates, World.MayFly(pid, true)), "Mounts: die Quest der Klasse erlaubt das Fliegen");
+        var sword = done.Said.Where(m => Equals(m[0], 12L)).SelectMany(m => ((LuaTable)m[1]!).Array.OfType<LuaTable>()).First(x => x["crt"] is LuaTable t && Equals(t["tid"], (long)Mounts.FlyingSword));
+        var learned = await Ask(502, ((LuaTable)sword["crt"]!)["uid"], 2, sword["slot"]);
+        int flying = Items.UseOf(Mounts.FlyingSword)!.Mount;
+        Expect(Of(learned.Said, 277)?[1] is long blade && blade == flying && Mounts.CanFlyOn(Quests.All[Lesson].SubmitMap) && Up(await Ask(85, flying), Mounts.All[flying], true), "Mounts: das Flugschwert aus der Quest fliegt");
+        tcpPupil.Dispose();
+        await Task.Delay(500, stop);
+        (rider, tcpPupil, pid, said) = await Join("Fliegerin", 990002);
+        using var closingPupil = tcpPupil;
+        Expect(Up(await Ask(85, flying), Mounts.All[flying], true), "Mounts: wer die Quest schon hat, fliegt nach der Anmeldung weiter");
     }
 }

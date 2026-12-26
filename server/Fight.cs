@@ -311,7 +311,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     }
 
     /// <summary>The player has left the world.</summary>
-    public void Left(long pid) { lock (_lock) { Dismount(pid); Buffs.Clear(pid); _pace.Remove(pid); _fallen.Remove(pid); _breath.Remove(pid); _boostRests.Remove(pid); _sprinting.Remove(pid); } }
+    public void Left(long pid) { lock (_lock) { Dismount(pid); Buffs.Clear(pid); _pace.Remove(pid); _fallen.Remove(pid); _breath.Remove(pid); _boostRests.Remove(pid); _sprinting.Remove(pid); _pilots.Remove(pid); } }
 
     static async Task Later(int ms, Action what)
     {

@@ -4,6 +4,7 @@ namespace CloudriseReborn;
 sealed partial class Fight
 {
     readonly Dictionary<long, Mounts.Mount> _riding = [];
+    readonly HashSet<long> _pilots = []; // who may fly
     readonly HashSet<long> _fallen = []; // dead until they arrive somewhere again
 
     public Mounts.Mount? Ridden(long pid) { lock (_lock) return _riding.GetValueOrDefault(pid); }
@@ -25,10 +26,23 @@ sealed partial class Fight
         }
     }
 
+    /// <summary>Whether the player may fly from now on, also on the mount it sits on.</summary>
+    public void LetFly(long pid, bool may)
+    {
+        lock (_lock)
+        {
+            if (!(may ? _pilots.Add(pid) : _pilots.Remove(pid)) || !_riding.TryGetValue(pid, out var mount) || where(pid) is not { } at) return;
+            if (!may) Brake(pid);
+            Wings(pid, mount, at.Map);
+        }
+    }
+
+    public bool HasWings(long pid) { lock (_lock) return Buffs.Has(pid, Mounts.Flying); }
+
     // Flying begins and ends in the client, this buff only allows it.
     void Wings(long pid, Mounts.Mount mount, int map)
     {
-        bool may = mount.Flies && Mounts.CanFlyOn(map);
+        bool may = mount.Flies && _pilots.Contains(pid) && Mounts.CanFlyOn(map);
         if (may && !Buffs.Has(pid, Mounts.Flying)) Buffs.Give(pid, Mounts.Flying, 1, 0, pid);
         if (!may) Buffs.Remove(pid, Mounts.Flying);
     }

@@ -22,7 +22,7 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third, Fourth];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth];
 
     const string First = """
         CREATE TABLE accounts (
@@ -173,6 +173,8 @@ sealed class Database : IStorage
         DROP TABLE character_mounts;
         ALTER TABLE characters DROP COLUMN shop_coins;
         """;
+    // Whether an administrator let the character fly without the quest.
+    const string Fifth = "ALTER TABLE characters ADD COLUMN may_fly INTEGER NOT NULL DEFAULT 0 CHECK (may_fly IN (0, 1));";
     static readonly string[] Children = ["character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_outfits", "character_favourite_mounts"];
 
     readonly string _dir;
@@ -524,7 +526,11 @@ sealed class Database : IStorage
                 .Concat(List(q["active"]).OfType<LuaTable>().Select(a => new object?[] { N(a.Array[0]), N(a.Array[1]) == 4 ? "ready" : "accepted", a.Array.Count > 2 ? N(a.Array[2]) : 0L }))
                 .DistinctBy(r => r[0]));
         if (c.Mall is { } m) Sync("character_outfits", pid, ["slot"], ["exterior_id"], m.Array.OfType<LuaTable>().Select(o => o.Array.ToArray()));
-        if (c.Mounts is { } r) Sync("character_favourite_mounts", pid, ["mount_id"], [], r.Array.Select(id => new[] { id }));
+        if (c.Mounts is { } r)
+        {
+            Sync("character_favourite_mounts", pid, ["mount_id"], [], r.Array.Select(id => new[] { id }));
+            Do(_write, "UPDATE characters SET may_fly = @1 WHERE id = @0", pid, r["flying"] is 1L ? 1L : 0L);
+        }
         if (c.Items is not { } b) return;
         Do(_write, "UPDATE characters SET money = @1, level = @2, experience = @3, equipment_set = @4 WHERE id = @0", pid, Math.Max(0, N(b["money"])), Math.Max(1, N(b["level"]) - Uncounted), Math.Max(0, N(b["exp"])), N(b["set"]));
         Sync("character_equipment_sets", pid, ["number"], ["name", "short_name"], List(b["sets"]).OfType<LuaTable>().Select((s, i) => new[] { i + 1L, s.Array[0], s.Array[1] }));
@@ -590,7 +596,7 @@ sealed class Database : IStorage
         lock (_reading)
         {
             using var t = _read.BeginTransaction(deferred: true);
-            var rows = Rows(_read, "SELECT id, account, slot, name, class, level, experience, money, map, x, y, z, direction, equipment_set FROM characters WHERE account IN (@0, @1) ORDER BY slot, id", account, Unnamed(account));
+            var rows = Rows(_read, "SELECT id, account, slot, name, class, level, experience, money, map, x, y, z, direction, equipment_set, may_fly FROM characters WHERE account IN (@0, @1) ORDER BY slot, id", account, Unnamed(account));
             list = [.. rows.Select(Actor)];
             foreach (var r in rows) if (!Equals(r[1], account)) Put((long)r[0]!, new(account));
         }
@@ -645,7 +651,8 @@ sealed class Database : IStorage
             return (object?)item; // without values the bag draws new ones
         });
         if (Of("slot, exterior_id", "character_outfits") is { Count: > 0 } worn) actor.Set(IStorage.MallKey, new LuaTable([.. worn.Select(o => (object?)new LuaTable(o))]));
-        if (Of("mount_id", "character_favourite_mounts") is { Count: > 0 } favourites) actor.Set(IStorage.MountKey, new LuaTable([.. favourites.Select(m => m[0])]));
+        if (Of("mount_id", "character_favourite_mounts") is var favourites && favourites.Count > 0 || r[14] is 1L)
+            actor.Set(IStorage.MountKey, new LuaTable([.. favourites.Select(m => m[0])]).Set("flying", r[14]));
         return actor.Set(IStorage.PlaceKey, new LuaTable(r[8..13]))
             .Set(IStorage.QuestKey, new LuaTable()
                 .Set("done", new LuaTable([.. quests.Where(q => q[1] is "done").Select(q => q[0])]))
