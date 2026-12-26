@@ -3,7 +3,7 @@ namespace CloudriseReborn;
 /// <summary>The shop window with the shop coins, and the wardrobe that shows what was bought there. All read from the client's scripts.</summary>
 sealed partial class Game
 {
-    readonly Mall _mall;
+    readonly Mall.Live _mall;
 
     const int MallGoods = 778, MallBalance = 368, MallCounts = 745, MallOrderResult = 306;
     const int ExteriorAll = 102, ExteriorActive = 371, ExteriorReady = 437, ExteriorOn = 263, ExteriorOff = 355;
@@ -45,7 +45,7 @@ sealed partial class Game
         List<(Mall.Good Good, int Price)> bought = [];
         int result = !Config.Now.Shop.Enabled || !c.InWorld ? Mall.Closed
             : a.FirstOrDefault() is not 1L || Num(a.ElementAtOrDefault(1)) is not { } pay || Num(a.ElementAtOrDefault(2)) is not { } bound || pay != Math.Floor(pay) || Math.Abs(pay) > Mall.MostCoins ? Mall.Unknown
-            : _mall.Check(s, mounts, (long)pay, bound == 0 ? 0 : 1, a.ElementAtOrDefault(3), a.ElementAtOrDefault(4), a.ElementAtOrDefault(5), DateTime.UtcNow, out bought);
+            : _mall.Now.Check(s, mounts, (long)pay, bound == 0 ? 0 : 1, a.ElementAtOrDefault(3), a.ElementAtOrDefault(4), a.ElementAtOrDefault(5), DateTime.UtcNow, out bought);
         if (result != Mall.Fine)
         {
             c.Log($"Einkauf abgelehnt ({result})");
@@ -74,7 +74,7 @@ sealed partial class Game
 
     async Task SendGoods(Connection c, Mall.State s, CancellationToken stop)
     {
-        var goods = Config.Now.Shop.Enabled ? _mall.List(s.Body, DateTime.UtcNow) : new LuaTable();
+        var goods = Config.Now.Shop.Enabled ? _mall.Now.List(s.Body, DateTime.UtcNow) : new LuaTable();
         c.Log($"→ {MallGoods} ({goods.Hash.Count} Waren)"); // the whole list would fill the log
         await c.SendFrame(World.ScriptFrame, Pickle.Pack(MallGoods, goods, s.Counts(c.Mounts!), new LuaTable(), 1, null), stop);
     }

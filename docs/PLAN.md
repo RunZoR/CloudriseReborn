@@ -338,7 +338,9 @@ Verwalterbefehl zum Vergeben, Verdienstregeln, Kauf prüfen (Regel 10: Preis, Gu
 - `Game.Rules.cs` begrenzt das Tempo mit geratenen Werten. Beim Fliegen mit einem gewöhnlichen Konto nach „Regel: …“ in `server.log` sehen.
 - **Fertig, wenn** ein gekauftes Reittier am Client läuft und fliegt und ein zweiter Client es sieht. Erst danach Reittiere als Waren anbieten.
 
-### S3 Shop-Verwaltung im Browser mit Monatsangeboten (Sonnet, mittel)
+### S3 Shop-Verwaltung im Browser mit Monatsangeboten: gebaut am 26.12.2026
+
+Start mit `shop.cmd`, Code in `ShopAdmin.cs`, `ShopArt.cs` und `server/shopadmin/`, Stand in `STAND.md`. Die Punkte unten waren die Vorgabe.
 
 - Oberfläche für den Serverbetreiber: Waren mit Namen und Bild sehen, in den Shop legen, Preise und Zeiträume setzen. Nur lokal erreichbar und mit Verwalteranmeldung.
 - Zeitlich begrenzte Angebote kennt das Fenster selbst (`show_date_*`, `discount_date_*`, `limit_count`).

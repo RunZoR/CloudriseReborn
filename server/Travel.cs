@@ -25,6 +25,16 @@ static class Travel
         [System.Text.Json.Serialization.JsonIgnore] public Place Place => new(Map, X, Y, Z, Face);
     }
     public sealed record MapInfo(string Name, int Type, int Station);
+
+    /// <summary>A spot from which a quest takes the player to a place one cannot walk to.</summary>
+    public sealed record Lift(int Quest, Place From, Place To);
+
+    // Set by hand: the original server's scripts are not part of the client. Quest 2933 ("watch Haocang fly out") plays
+    // cutscene cg_g10_01 at the cliff, which ends on the platform above. Both places are read from that cutscene.
+    public static readonly Lift[] Lifts = [new(2933, new(5, 15093, -64379, 69163, 0), new(5, 12788, -60375, 76359, 308))];
+
+    public static Lift? LiftAt(Place at) => Array.Find(Lifts, l => l.From.Map == at.Map && Math.Abs(at.Z - l.From.Z) < 1000
+        && Math.Pow(at.X - l.From.X, 2) + Math.Pow(at.Y - l.From.Y, 2) < 1500 * 1500);
     sealed record File(Dictionary<int, Station> Stations, Dictionary<int, MapInfo> Maps);
 
     public static readonly Dictionary<int, Station> Stations;

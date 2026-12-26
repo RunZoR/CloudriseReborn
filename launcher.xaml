@@ -161,6 +161,7 @@
             </StackPanel>
             <Button x:Name="Launch" Background="#88DCC0" Foreground="#102E2B" Height="46"
                     FontSize="16" FontWeight="SemiBold" Content="Spiel starten" IsDefault="True"/>
+            <Button x:Name="Shop" Margin="0,10,0,0" Content="Shop verwalten (öffnet im Browser)"/>
         </StackPanel>
     </ScrollViewer>
 </Window>

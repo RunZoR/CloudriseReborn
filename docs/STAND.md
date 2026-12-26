@@ -44,6 +44,10 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
+- Erste Quest, die Wand: Mit Quest 2933 an der Klippe (etwa 15093, -64379, 69163) setzt der Server die Figur auf die Plattform zu 昊苍 (`Travel.Lifts`, von Hand
+  gesetzt). Laut Client spielt dort die Sequenz `cg_g10_01` (Ziel "看昊苍飞出来"), sie fehlt noch: Die Nachricht, mit der der Server eine Sequenz startet, ist nicht
+  bekannt, vermutlich steht sie nur in der `gujianol.exe`. Ob der Fußweg bis zur Klippe führt, ist nur am Wegenetz geschätzt. Ein Objekt zum Benutzen an der
+  Wand wurde in den Client-Daten nicht gefunden.
 - Frisuren in der Welt: Manche Figuren (bei uns King und Kingo) hatten in der Welt eine schwarze Glatze, in der Vorschau nicht. Der Server ließ Aussehensdaten mit `|` (mehrteilige Frisur) nicht durch. Die gespeicherten Daten waren immer heil. Offen am Client.
 - Sprint, Sitzen, Doppelsprung ohne Dash: Die Bewegungsfähigkeiten aller Klassen stehen jetzt in den gelernten (490), dazu sind die Schalter 979 bis 981 an. Laut `control/logic_move` prüft der Sprint den Eintrag 1000001 nachweislich. Für den Doppelsprung ist es nur ein Versuch: Nach den Skripten verlangt der Client dort keinen Eintrag. Die Taste fürs Sitzen (`skill.rest`) haben wir nicht gefunden.
 - Langsames Fallen (Fähigkeit 1000060, 飞流): Schalter 982 ist an. Laut `logic_move` kommt es mit Shift in der Luft, solange der Sprint-Zustand (Buff 1090002, nach einem Ausweichen) läuft. Das Gleiten über die Leertaste (`CastGlideSkill`) ist in diesem Client abgeschaltet: Die Funktion kehrt sofort zurück.
@@ -77,6 +81,9 @@
 - Shopfenster und Kleiderschrank (`Mall.cs`, `Game.Mall.cs`, Waren in `data/shop.json`): Waren mit Reiter, Startseite, Angebotspreis und Zeitraum, Startguthaben 2000 je Figur, geprüfter Kauf, anziehen und ausziehen, für andere sichtbar,
   nach erneuter Anmeldung noch da, `!coins`, Münzen für Quests und auf Wunsch für Gegner. Datenbank auf Version 2 erweitert. **Alles nur gelesen, nichts davon am Client gesehen.** Dort zuerst prüfen: öffnet sich das Fenster ohne Sicherheitsabfrage
   (Eigenschaft 377), stimmen Bilder und Namen, läuft der Kauf durch, zieht der Client das Stück an, sieht ein zweiter Client es, stimmt die Frisur auf dem Kopf (Eigenschaften 109 und 128).
+- Shop-Verwaltung im Browser (`ShopAdmin.cs`, `ShopArt.cs`, `server/shopadmin/`, Start mit `shop.cmd`, im Startfenster „Shop verwalten“ oder `--shop-admin`): 3507 Gegenstände mit Name (de, en) und Bild aus dem eigenen Client
+  (Bilder für 5340 von 5649 gesuchten Namen), aufnehmen, ändern, herausnehmen, Zeiträume und Rabatt, auch für mehrere zugleich. Nur 127.0.0.1, mit Schlüssel. Geprüft im Selbsttest und im Browser mit Testdaten.
+  Der laufende Server liest `shop.json` nach einer Änderung neu. **Am Client nicht gesehen**, ebenso wenig mit Firefox oder unter Linux. Eine Stückzahlbegrenzung gibt es nicht: Jede Figur kauft jedes Teil ohnehin nur einmal.
 - Mounts (`Mounts.cs`, `Game.Mounts.cs`, `Fight.Mounts.cs`, Datenbank Version 3): Gegenstand benutzen schaltet frei, Liste unter Skills > Mounts, Favoriten für die Reittaste, auf- und absteigen, Tempo am Boden, Fliegen, Sicht für andere,
   Kauf im Shop. Ein Kartenwechsel lässt die Figur im Sattel, ein Treffer, eine Kampffähigkeit, der Tod und das Abmelden nicht. Reiten am Boden ist bestätigt, der Rest nur gelesen.
   Nach Kings Test geändert und am Client offen: Der Server nennt eine passende Bewegungsliste (vorher waren die Tiere starr) und schickt Eigenschaft 1328 nicht mehr, an der der Client die Flugschalter 479 bis 481 mit verwarf.

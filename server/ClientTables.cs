@@ -37,6 +37,8 @@ sealed class ClientArchive
         return new(_files.Keys.Where(n => n.StartsWith(At) && n.IndexOf('/', At.Length) > 0).Select(n => n[At.Length..n.IndexOf('/', At.Length)]), StringComparer.OrdinalIgnoreCase);
     }
 
+    public IEnumerable<string> Files => _files.Keys;
+
     /// <summary>False for files that are only listed, and for encrypted ones.</summary>
     public bool Has(string name) => _files.TryGetValue(name, out var sha) && _where.ContainsKey(sha);
 

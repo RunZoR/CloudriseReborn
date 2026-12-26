@@ -24,6 +24,11 @@ sealed partial class Game
                     if (c.Quests is { } active && Environment.TickCount64 - c.LookedAround > 500)
                     {
                         c.LookedAround = Environment.TickCount64;
+                        if (Travel.LiftAt(c.Place) is { } lift && (active.Active.ContainsKey(lift.Quest) || active.Done.Contains(lift.Quest)))
+                        {
+                            await GoTo(c, lift.To, stop);
+                            break;
+                        }
                         if (await Quests.Arrive(c, active, stop)) await SaveQuests(c, stop);
                     }
                     while (c.Quests is { } mine && c.Defeated.TryDequeue(out var won))

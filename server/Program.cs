@@ -103,6 +103,12 @@ static class Program
 
         if (args.Contains("--bot")) { await Bot.Run(config.Port, Opt("--account", "bot"), Opt("--ticket", "ticket"), CancellationToken.None); return 0; }
         if (args.Contains("--selftest")) return await SelfTest.Run(Opt("--selftest", "")) ? 0 : 1;
+        if (args.Contains("--shop-admin"))
+        {
+            Config.Now = config;
+            int shopPort = int.TryParse(Opt("--shop-port", ""), out int p) && p is >= 1024 and <= 65535 ? p : Math.Min(config.Port + 200, 65535);
+            return await ShopAdmin.Run(data, client, shopPort, !args.Contains("--no-browser"));
+        }
 
         FileStream claim;
         try { claim = ServerStatus.Claim(data); }

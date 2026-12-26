@@ -5,7 +5,7 @@ Add-Type -AssemblyName PresentationFramework, System.Windows.Forms
 $window = [Windows.Markup.XamlReader]::Parse([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'launcher.xaml')))
 $window.MaxHeight = [System.Windows.SystemParameters]::WorkArea.Height * 0.94
 $ui = @{}
-foreach ($name in 'Local','Hosting','Public','Joining','Inputs','Hint','Remote','Invitation','Target','Manual','Details','Outside','Reach','Server','Port','LoginPort','Fingerprint','WithPassword','Account','Credentials','Secret','Create','Confirmation','Repeat','Folder','Browse','OnlyServer','Status','Guests','Invite','GuestsHint','Copy','Launch') {
+foreach ($name in 'Local','Hosting','Public','Joining','Inputs','Hint','Remote','Invitation','Target','Manual','Details','Outside','Reach','Server','Port','LoginPort','Fingerprint','WithPassword','Account','Credentials','Secret','Create','Confirmation','Repeat','Folder','Browse','OnlyServer','Status','Guests','Invite','GuestsHint','Copy','Launch','Shop') {
     $ui[$name] = $window.FindName($name)
     if (-not $ui[$name]) { throw "Fenster enthält kein Feld $name" }
 }
@@ -98,6 +98,7 @@ function Update-Launcher {
         elseif ($ui.Fingerprint.Text) { "Server: $($ui.Server.Text) · Fingerabdruck übernommen" }
         else { "Zuletzt benutzter Server: $($ui.Server.Text)" }
     $ui.OnlyServer.Visibility = if ($join) { 'Collapsed' } else { 'Visible' }
+    $ui.Shop.Visibility = if ($local) { 'Visible' } else { 'Collapsed' }
     $ui.WithPassword.Visibility = if ($local) { 'Visible' } else { 'Collapsed' }
     $ui.Credentials.Visibility = if ($login) { 'Visible' } else { 'Collapsed' }
     $ui.Confirmation.Visibility = if ($ui.Create.IsChecked) { 'Visible' } else { 'Collapsed' }
@@ -185,6 +186,12 @@ $ui.Invitation.Add_TextChanged({
     $ui.Manual.IsChecked = -not $found.Server
     Update-Launcher
     if (-not $found.Server) { Set-LauncherStatus 'In der Einladung fehlt die Adresse des Servers. Frage den Betreiber danach und trage sie ein.' $true }
+})
+$ui.Shop.Add_Click({
+    try {
+        Start-Process (Join-Path $PSScriptRoot 'shop.cmd')
+        Set-LauncherStatus 'Die Shop-Verwaltung öffnet sich im Browser. Ihr Fenster offen lassen, solange du sie benutzt.'
+    } catch { Set-LauncherStatus $_.Exception.GetBaseException().Message $true }
 })
 $ui.Copy.Add_Click({
     try { [Windows.Clipboard]::SetText($ui.Invite.Text); Set-LauncherStatus 'Einladung kopiert. Schicke sie deinen Mitspielern direkt, zum Beispiel im privaten Chat.' }
@@ -288,6 +295,7 @@ if ($Selbsttest) {
     }
     $options = Get-LaunchOptions
     Test-LauncherResult ($options.Account -eq 'local' -and -not $options.Lan -and -not $options.Konten -and -not $options.Password) 'Lokale Vorgabe'
+    Test-LauncherResult ($ui.Shop.Visibility -eq 'Visible') 'Shop verwalten bei „Dieser PC“'
     $ui.Hosting.IsChecked = $true
     Test-LauncherRefusal 'LAN ohne Passwort abgelehnt'
     $ui.Account.Text = 'Gast'
