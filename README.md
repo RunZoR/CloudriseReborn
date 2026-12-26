@@ -7,8 +7,8 @@
 **Join our Discord:** <https://discord.gg/7cFpNnJ6Nc>
 
 An unofficial, fan-made MMO server for the *Swords of Legends Online* client (tested with version 2.1.19.42851).
-The goal is a complete multiplayer server that you can run at home, at a LAN party or on the internet.
-It is at an early stage, see [Current state](#current-state).
+Play on your own, with friends on your local network, or host your own world online.
+The project is still at an early stage, see [Current state](#current-state).
 
 > **Unofficial fan project.** It is not affiliated with, supported by or endorsed by Wangyuan Shengtang, Aurogon or Gameforge.
 > All names and trademarks belong to their owners. This repository contains no game files, texts or images.

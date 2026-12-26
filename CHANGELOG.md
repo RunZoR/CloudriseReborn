@@ -8,6 +8,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
   Arrival moved from the end of the cutscene to a waypoint node (`Travel.Lifts`). Cause assumed from the log, not confirmed in the client.
 - Fixed: **Slow fall after sprinting.** A dodge no longer ends your sprint, and other players can now see you dodge.
   The dodge message carries the skill at byte 150, not 165 (`World.Cast`). Tested with the self-test only.
+- Fixed: **First quest for every class.** Lyyf, Yifang and Lingying now start on their own first map, and the bow class gets the first quests on map 5.
+  New characters appear at their class's birth place from vocation_templ (`travel.json`). The map of the bow class (3007) is gone from the client. A character of these classes without any quest moves there at the next login. Tested with the self-test only.
 - New: **Shop settings.** Server owners can set up the shop and its two advertising areas in the shop management.
   Choose the advertised items, upload a picture or have one made, preview it, switch an area off, open or close the shop and set the coins. Kept in data/shop-settings.json, counts without a restart. Tested with the self-test and in the browser.
 

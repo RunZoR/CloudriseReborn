@@ -5,7 +5,7 @@ namespace CloudriseReborn;
 /// <summary>A spot in the world. Face is in degrees.</summary>
 sealed record Place(int Map, double X, double Y, double Z, double Face)
 {
-    // Birth place of every class in the client's vocation_templ table: map 5 (g10)
+    // Birth place of the first six classes: map 5 (g10). The others are in Travel.BirthOf
     public static readonly Place Birth = new(5, 2366, -71735, 64854, 345);
 
     public static Place From(LuaTable? t)
@@ -36,7 +36,12 @@ static class Travel
 
     public static Lift? LiftAt(Place at) => Array.Find(Lifts, l => l.From.Map == at.Map && Math.Abs(at.Z - l.From.Z) < 1000
         && Math.Pow(at.X - l.From.X, 2) + Math.Pow(at.Y - l.From.Y, 2) < 1500 * 1500);
-    sealed record File(Dictionary<int, Station> Stations, Dictionary<int, MapInfo> Maps);
+    sealed record File(Dictionary<int, Station> Stations, Dictionary<int, MapInfo> Maps, Dictionary<int, Place> Births);
+
+    static readonly Dictionary<int, Place> Births;
+
+    /// <summary>Where a new character of this class appears. The newer classes have a first map of their own.</summary>
+    public static Place BirthOf(int vocation) => Births.GetValueOrDefault(vocation, Place.Birth);
 
     public static readonly Dictionary<int, Station> Stations;
     public static readonly Dictionary<int, MapInfo> Maps;
@@ -46,6 +51,7 @@ static class Travel
         var c = Content.Load<File>("travel.json");
         Stations = c.Stations;
         Maps = c.Maps;
+        Births = c.Births;
     }
 
     /// <summary>All travel points count as discovered.</summary>
@@ -57,10 +63,10 @@ static class Travel
     }
 
     /// <summary>Chat commands of this server: "!karte 6" or "!map 6" travels to a map, "!start" to the birth place, "!npc 5597" to an NPC.</summary>
-    public static Place? Command(string text, int map)
+    public static Place? Command(string text, int map, int vocation = 0)
     {
         var w = text.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (w is ["!start"]) return Place.Birth;
+        if (w is ["!start"]) return BirthOf(vocation);
         if (w is ["!npc", var tid] && int.TryParse(tid, out int npc)) return Quests.Near(npc, map);
         if (w is ["!karte" or "!map", var n] && int.TryParse(n, out int id))
             return id == Place.Birth.Map ? Place.Birth : Maps.TryGetValue(id, out var m) && Stations.TryGetValue(m.Station, out var s) ? s.Place : null;

@@ -143,7 +143,7 @@ sealed partial class Game
                 break;
             }
             case "map" or "karte" or "start" or "npc":
-                if (Travel.Command(line, c.Place.Map) is { } goal) await With(c, stop, () => GoTo(c, goal, stop));
+                if (Travel.Command(line, c.Place.Map, c.Selected?["prop_base_vocation"] is long way ? (int)way : 0) is { } goal) await With(c, stop, () => GoTo(c, goal, stop));
                 else await Say("Unknown map or NPC, or the map has no travel point");
                 break;
             case "announce":
