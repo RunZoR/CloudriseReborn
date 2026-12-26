@@ -7,6 +7,7 @@ static partial class SelfTest
     static async Task Working(Peer c)
     {
         async Task<object?[]> Get(long id) { while (true) if (await c.Next() is var p && c.LastType == 0 && Pickle.Unpack(p) is var m && Equals(m[0], id)) return m; }
+        async Task ChatShows(string text) { while (!(await Get(World.ChatMessage)).OfType<string>().Any(s => s.Contains(text, StringComparison.Ordinal))) { } }
         Task Ask(params object?[] m) => c.Send(0xFF, Pickle.Pack(m));
         async Task Go(string where) { await Ask(115, 0, where); await Get(772); await c.Send(3, new byte[21]); }
         const int Map = 3006, Node = 12853, Table = 7999;
@@ -26,7 +27,15 @@ static partial class SelfTest
             var found = (LuaTable)((LuaTable)(await Get(12))[1]!).Array[0]!;
             var item = (LuaTable)found["crt"]!;
             int raw = (int)(long)item["tid"]!;
-            Expect(Crafting.OreOf(raw) is not null, "Sammeln legt einen Rohstoff in die Tasche");
+            Expect(Crafting.NodesOf(Map)[Node].Contains(raw), "Sammeln legt einen Fund des Sammelpunkts in die Tasche");
+            if (Crafting.OreOf(raw) is null)
+            {
+                // A rare find can be something other than a raw material.
+                raw = Crafting.NodesOf(Map)[Node].First(i => Crafting.OreOf(i) is not null);
+                await Ask(115, 0, $"!item {raw} 1");
+                found = (LuaTable)((LuaTable)(await Get(12))[1]!).Array[0]!;
+                item = (LuaTable)found["crt"]!;
+            }
             await Ask(519, item["uid"], 2, found["slot"], 1);
             var pocket = (LuaTable)(await Get(554))[1]!;
             Expect((long)pocket["num"]! > 0 && (long)pocket["tid"]! == Crafting.OreOf(raw)![0].Id, "der Rohstoff geht in die Materialtasche");
@@ -47,6 +56,28 @@ static partial class SelfTest
             await Ask(137);
             var left = ((LuaTable)(await Get(673))[1]!).Array.OfType<LuaTable>().Select(m => (long)m["tid"]!).ToArray();
             Expect(!recipe.Materials.Any(n => left.Contains(n.Id)), "das Material ist verbraucht");
+
+            const int Fish = 16781930;
+            static LuaTable Ingredient(int tid, int amount) => new LuaTable().Set("tid", (long)tid).Set("number", (long)amount);
+            var stew = new LuaTable(Ingredient(Fish, 1), Ingredient(Cooking.Fuel, 1), Ingredient(Fish, 1));
+            Expect(Cooking.Read(stew, out var ingredients) && ingredients[Fish] == 2 && Cooking.Match(ingredients) is { Id: 1 }, "Kochzutaten zusammenzählen und unabhängig von der Reihenfolge zuordnen");
+            Expect(!Cooking.Read(new LuaTable(Ingredient(Fish, 2), Ingredient(Cooking.Fuel, 2)), out _)
+                && !Cooking.Read(new LuaTable(Ingredient(Fish, -2), Ingredient(Cooking.Fuel, 1)), out _), "ungültige Kochzutaten ablehnen");
+            await Ask(525, stew);
+            await ChatShows("Stand near a kitchen");
+            await Go($"!npc {Cooking.Kitchen}");
+            var kitchen = Quests.On(Map).First(n => n.Tid == Cooking.Kitchen);
+            await Ask(11, kitchen.Uid);
+            Expect((long)(await Get(400))[1]! == kitchen.Uid, "Kochfenster öffnen");
+            await Ask(525, stew);
+            await ChatShows("missing ingredients or fuel");
+            await Ask(115, 0, $"!item {Fish} 2");
+            await Ask(115, 0, $"!item {Cooking.Fuel} 1");
+            await Ask(525, stew);
+            Expect((long)(await Get(88))[1]! == 1, "Eintopf am Herd gekocht");
+            await Ask(525, stew);
+            await ChatShows("missing ingredients or fuel");
+
             // Back to where Trading left the player, the steps after this one count from there
             await Go($"!npc {Shops.On(3).First(m => m.Shop == 3).Npc.Tid}");
             await c.Send(2, new byte[13]);

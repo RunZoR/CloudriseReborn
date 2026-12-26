@@ -660,6 +660,18 @@ Den Knopf zum Herstellen gibt der Client nur frei, wenn ein Akteur mit Eigenscha
 sobald das Rezept `npc_restriction` hat. Rohstoffe nennt `items.pocket_material`, Sammelpunkte `item_source.collect_source`, Rollen
 `effects.Effect_master_recipe`.
 
+### Kochen (gelesen in `item/cook` und `addons/Cook`)
+
+| Nummer | Richtung | Werte |
+|---|---|---|
+| 11 | Client | Kennung des Herds beim Ansprechen |
+| 400 | Server | Kennung des Herds, öffnet das Kochfenster |
+| 525 | Client | Liste aus `{tid, number}`. Der Client fügt am Ende den Brennstoff (16837324) hinzu. |
+| 88 | Server | Nummer des Ergebnisses in `cook_recipe`, optionaler Titel (der Client nimmt sonst den Namen aus der Tabelle) |
+
+Der Server vergleicht die Zutaten mit `element_1` bis `element_4`. Diese Felder enthalten entweder eine Gegenstandsnummer oder eine Kategorie aus `items.cook_material_category`.
+Er prüft die Entfernung zum Herd (500 Einheiten), Besitz von Zutaten und Brennstoff, Silber und Platz in der Tasche. Fertige Gerichte kommen als gewöhnliche Gegenstände in die Tasche.
+
 ### Gesehen, Bedeutung offen
 
 370, 496, 422 (wohl Chat-Einstellungen), 284, 343, 28, 447, 413, 361, 219, 141 und weitere, siehe `server.log`.

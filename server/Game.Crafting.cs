@@ -4,10 +4,10 @@ namespace CloudriseReborn;
 sealed partial class Game
 {
     // From the client
-    const int AskRecipes = 16, AskMaterials = 137, MakeRecipe = 38, StudyRecipe = 481, RefineMaterial = 469, ExtractFromSlot = 519, ExtractByItem = 329;
+    const int AskRecipes = 16, AskMaterials = 137, MakeRecipe = 38, StudyRecipe = 481, RefineMaterial = 469, ExtractFromSlot = 519, ExtractByItem = 329, CookIngredients = 525;
     // To the client. 519 means something else in this direction.
     const int Recipes = 150, RecipeLearned = 447, RecipeMade = 565, CraftFailed = 290, OpenStudy = 159, OpenCraft = 468,
-        MaterialList = 673, MaterialChanged = 554, CastStart = 519, CastStop = 544;
+        MaterialList = 673, MaterialChanged = 554, CastStart = 519, CastStop = 544, OpenCooking = 400, DishCooked = 88;
 
     const double StationReach = 800, CastDrift = 150; // the client looks for the table within 5 metres
     /// <summary>The self-test does not want to wait for the cast bars.</summary>
@@ -18,7 +18,7 @@ sealed partial class Game
 
     async Task<bool> CraftMessage(Connection c, int msg, object?[] a, CancellationToken stop)
     {
-        if (msg is not (AskRecipes or AskMaterials or MakeRecipe or StudyRecipe or RefineMaterial or ExtractFromSlot or ExtractByItem)) return false;
+        if (msg is not (AskRecipes or AskMaterials or MakeRecipe or StudyRecipe or RefineMaterial or ExtractFromSlot or ExtractByItem or CookIngredients)) return false;
         if (c.Selected is null || c.Items is not { } bag || !Holds(c)) return true;
         var craft = Craft(c);
         switch (msg)
@@ -87,6 +87,9 @@ sealed partial class Game
             case ExtractByItem when c.InWorld && At(a, 0) is { } tid && At(a, 1) is { } count:
                 await Extract(c, craft, (int)tid, (int)count, null, stop);
                 break;
+            case CookIngredients when c.InWorld && a is [var ingredients]:
+                await Cook(c, bag, ingredients, stop);
+                break;
         }
         return true;
     }
@@ -127,6 +130,28 @@ sealed partial class Game
     static bool AtStation(Connection c, int station) => Quests.On(c.Place.Map).Any(n => n.Tid == station && Distance(c.Place, n) <= StationReach);
     static double Distance(Place p, Quests.Npc n) => Math.Sqrt(Math.Pow(n.X - p.X, 2) + Math.Pow(n.Y - p.Y, 2) + Math.Pow(n.Z - p.Z, 2));
 
+    static bool AtKitchen(Connection c) => Quests.On(c.Place.Map).Any(n => n.Tid == Cooking.Kitchen && Distance(c.Place, n) <= 500);
+
+    async Task Cook(Connection c, Bag bag, object? request, CancellationToken stop)
+    {
+        if (!AtKitchen(c)) { await Tell(c, "Stand near a kitchen to cook.", stop); return; }
+        if (!Cooking.Read(request, out var ingredients) || Cooking.Match(ingredients) is not { } dish)
+        {
+            await Tell(c, "These ingredients do not match a recipe.", stop);
+            return;
+        }
+        if (Cooking.CannotCook(dish, ingredients, bag) is { } why) { await Tell(c, why, stop); return; }
+
+        await Cast(c, dish.Chant, "Cooking", async () =>
+        {
+            if (!AtKitchen(c) || c.Items is not { } now || !Holds(c)) return;
+            if (Cooking.CannotCook(dish, ingredients, now) is { } refused) { await Tell(c, refused, CancellationToken.None); return; }
+            Cooking.Finish(dish, ingredients, now);
+            await ItemNews(c, CancellationToken.None);
+            await c.Send(CancellationToken.None, DishCooked, dish.Id);
+        }, stop);
+    }
+
     /// <summary>
     /// Something that takes a while, with the cast bar of the client. One at a time. It is called off if the player walks away,
     /// falls or leaves the map, then nothing is taken and nothing is given.
@@ -148,7 +173,7 @@ sealed partial class Game
                 if (c.Casting != token) return;
                 c.Casting = null;
                 if (time > 0) await c.Send(CancellationToken.None, CastStop, 0);
-                if (c.InWorld && c.Selected == character && c.Place.Map == from.Map && _fight.DeathOf(Pid(character!)) is null
+                if (c.InWorld && c.Selected == character && c.Place.Scene == from.Scene && _fight.DeathOf(Pid(character!)) is null
                     && Math.Pow(c.Place.X - from.X, 2) + Math.Pow(c.Place.Y - from.Y, 2) <= CastDrift * CastDrift) await then();
                 else c.Log($"{text} was called off");
             }
@@ -167,6 +192,7 @@ sealed partial class Game
         int map = c.Place.Map;
         if (Crafting.IsTrainer(npc.Tid)) { await c.Send(stop, OpenStudy, uid, npc.Tid); return true; }
         if (Crafting.IsStation(npc.Tid)) { await c.Send(stop, OpenCraft, 0); return true; }
+        if (npc.Tid == Cooking.Kitchen) { await c.Send(stop, OpenCooking, uid); return true; }
         if (!Crafting.IsNode(map, npc.Tid)) return false;
         var rule = Config.Now.Crafting;
         var key = (Pid(c.Selected), uid);

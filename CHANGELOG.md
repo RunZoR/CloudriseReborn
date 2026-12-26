@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Cooking at a kitchen.** Combine ingredients and fuel at a kitchen to make dishes.
+  The server checks the ingredients and bag space before cooking and again when it finishes.
+  The vegetable stew worked in the game client. The self-test also waits for the friendship fixtures to be written and accepts rare gathering drops.
 - New: **Loot rolls and leader assignment.** Groups can roll "need or greed" for good finds, or the leader hands them out.
   The leader picks the mode and the quality in the group window; with everybody for themselves nothing changes. Who does not answer in time passes,
   and an unassigned find goes to somebody who can use it. `rollSeconds` and `assignSeconds` in `data/loot.json` set the times. Read from the client's scripts, tested with the self-test only.

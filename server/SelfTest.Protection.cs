@@ -12,7 +12,7 @@ static partial class SelfTest
     static async Task<bool> Protection()
     {
         var dir = Path.Combine(Path.GetTempPath(), "cloudrise-selftest-" + Guid.NewGuid().ToString("N"));
-        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         try
         {
             Harmful();
@@ -53,7 +53,7 @@ static partial class SelfTest
             await Rules(at, accounts, stop.Token);
             await Commands(at, accounts, stop.Token);
             await Malls(at, accounts, stop.Token);
-            await Befriending(at, accounts, dir, stop.Token);
+            await Befriending(at, accounts, game, dir, stop.Token);
             await RiderInFight(stop.Token);
             await Riders(at, accounts, stop.Token);
             await Garbage(at, accounts, stop.Token);

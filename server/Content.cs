@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    public const int Version = 47; // raise it when the exported files change, then they are created again
+    public const int Version = 48; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -63,7 +63,7 @@ static class Content
         ["scene"] = 3, ["traffic"] = 6,
         ["quest_name"] = 5, ["quest"] = 6, ["quest_target"] = 5, ["new_npcs"] = 5, ["quest_camera"] = 10, ["quest_level"] = 3,
         ["skill_book_by_vocation"] = 4, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
-        ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6,
+        ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6, ["cook_recipe"] = 5,
         ["equip_pool"] = 8, ["equip_rand_mother"] = 6,
         ["shops"] = 3, ["npcs"] = 3,
         ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 6,
@@ -115,6 +115,7 @@ static class Content
         WriteMounts(from);
         WriteGestures(from);
         WriteCrafting(from);
+        WriteCooking(from);
         WriteDungeons(from);
         WriteAuction(from);
         WriteForge(from);
@@ -136,6 +137,25 @@ static class Content
     }
 
     static void WriteCrafting(Source from) => Write("crafting.json", CraftingContent(from), true);
+
+    static void WriteCooking(Source from)
+    {
+        var templates = from.Tables["items"].Values.OfType<Table>();
+        var categories = templates.Where(i => Sub(i, "cook_material_category") is { Count: > 0 })
+            .ToDictionary(i => Int(i, "tid"), i => Ints(Sub(i, "cook_material_category")));
+        // Some ingredients are named by item number instead of category.
+        int[] Ingredients(Table row) => [.. Enumerable.Range(1, Cooking.MaxIngredients).Select(i => Int(row, $"element_{i}")).Where(i => i > 0)];
+        Crafting.Need[] Products(Table row) => [.. (Sub(row, "products")?.Values ?? Enumerable.Empty<object?>()).OfType<Table>()
+            .Select(p => new Crafting.Need(Int(p, "tid"), Int(p, "count"), p.GetValueOrDefault("force_bind") is true))
+            .Where(p => p.Id > 0 && p.Count > 0)];
+        var dishes = from.Tables["cook_recipe"].Values.OfType<Table>()
+            .Where(r => r.GetValueOrDefault("shown") is true && Int(r, "recipe_id") == 0 && Int(r, "cd") == 0)
+            .Select(r => new Cooking.Dish(Int(r, "id"), Ingredients(r), Int(r, "money"), Int(r, "chant_time"), Int(r, "level_restriction"), Products(r)))
+            .Where(d => d.Id > 0 && d.Ingredients.Length > 0 && d.Products.Length > 0)
+            .OrderByDescending(d => d.Ingredients.Count(categories.ContainsKey)).ThenBy(d => d.Id).ToArray();
+        Program.Log($"{dishes.Length} cooking recipes, {categories.Count} cooking ingredients");
+        Write("cooking.json", new Cooking.File(categories, dishes), true);
+    }
 
     /// <summary>
     /// Recipes, materials, what raw items turn into and what the gathering nodes of a map give: all from the client's tables. Where the
@@ -222,6 +242,7 @@ static class Content
                 here.Add(new { tid, place = new[] { spot[0], spot[1], spot[2], face }, template = NpcFields.Where(all.ContainsKey).ToDictionary(f => f, f => all[f]) });
             }
             foreach (var (i, tid) in stations.Concat(trainers).Index()) Put(tid, 700, 10 + 40 * i);
+            Put(Cooking.Kitchen, 650, 200);
             if (yields.TryGetValue(map, out var nodes))
                 foreach (var (i, node) in nodes.Keys.Index())
                     for (int n = 0; n < Crafting.MostNodes; n++) Put(node, 1500 + 500 * n, 360.0 * i / nodes.Count + 25 * n);

@@ -94,6 +94,8 @@ sealed partial class Game
         try { await connection; } finally { lock (_playing) _playing.Remove(connection); }
     }
 
+    internal bool FlushPlayerData(TimeSpan patience) => _store.Flush(patience);
+
     /// <summary>All connections have ended and everything is saved.</summary>
     public async Task Closed(TimeSpan patience)
     {
@@ -130,7 +132,7 @@ sealed partial class Game
         or 363 or 165 or 296 or 218 or 190 or 98 or 50 or 44 // mail
         or 554 or 37 or 450 or 534 or 56 or 433 or 470 or 20 or 539 or 55 or 340 or 119 or 36 or 60 or 133 or 288 or 75 or 155 // guilds
         or AuctionHouse.Search or AuctionHouse.MySales or AuctionHouse.MyBids or AuctionHouse.PlaceBid or AuctionHouse.Buyout or AuctionHouse.Put or AuctionHouse.Cancel or AuctionHouse.Market
-        or MakeRecipe or StudyRecipe or RefineMaterial or ExtractFromSlot or ExtractByItem
+        or MakeRecipe or StudyRecipe or RefineMaterial or ExtractFromSlot or ExtractByItem or CookIngredients
         or 167; // mounts
 
     async Task Dispatch(Connection c, int msg, object?[] a, CancellationToken stop)

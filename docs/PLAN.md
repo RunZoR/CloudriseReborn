@@ -20,7 +20,7 @@ Vorrang hat seit dem 25.12.2026 der Shop, siehe „Shop, Reiten und Datenbank“
 | **1** | ~~A1 Quests mit eigenem Ablauf, Regel~~ erledigt | ~~B1 Gruppen~~ erledigt | ~~C1 Konten und Schutz~~ erledigt, zweite Prüfung offen |
 | **2** | ~~A2 Rest dieser Quests~~ erledigt, ~~A3 Standorte~~ erledigt | ~~B2 Handel~~ erledigt, ~~B3 Post~~ gebaut | ~~C2 Mehrspieler-Feinschliff~~ gebaut, Test mit zwei Clients offen |
 | **3** | ~~A4 Beute~~ gebaut | B4 Gilden: Kern gebaut, Rest (Sonnet) | C3 Kampf ausbauen (Opus) |
-| **4** | ~~A5 Berufe~~ gebaut, Kochfenster offen | B5 Auktionshaus (Sonnet) | ~~C4 Dungeons~~ Kern gebaut, C5 Bosse (Opus) |
+| **4** | A5 Berufe: Handwerk und Grundrezepte am Herd gebaut | B5 Auktionshaus (Sonnet) | ~~C4 Dungeons~~ Kern gebaut, C5 Bosse (Opus) |
 | **5** | ~~A6 Ausrüstung verbessern~~ Kern gebaut, Edelsteine offen | B6 Housing (Opus) | C6 PvP (Opus) |
 | **offen** | T Tests im Spiel (Sonnet), zwischen den Schritten | | |
 
@@ -159,10 +159,11 @@ Gebaut in `Loot.cs` und `Game.Loot.cs`, Stand in `STAND.md`, Tabellen und Nachri
 - **Fertig, wenn** ein besiegter Gegner am Client passende Beute gibt. Das hat dort noch nie jemand gesehen.
 - Was fällt, steht als Daten in Tabellen, nicht im Code.
 
-### A5 Berufe: Sammeln und Herstellen gebaut am 26.12.2026, Kochfenster offen (Sonnet, mittel)
+### A5 Berufe: Sammeln, Herstellen und Kochen am Herd gebaut am 26.12.2026
 
 - Gebaut: `Crafting.cs`, `Game.Crafting.cs`, Nachrichten in `docs/PROTOKOLL.md`. Sammeln, Umwandeln, Veredeln, Lernen (Lehrer, Rolle, Quest) und Herstellen aller 340 angezeigten Rezepte aus `recipe`. Am Client noch nicht gesehen.
-- Offen, in dieser Reihenfolge: (1) am Client prüfen (`docs/STAND.md`), (2) das Kochfenster mit `cook_recipe` und `cook_pool` (Modul `item/cook`, Client sendet 88, 525, 18), (3) Berufsstufen und Erfahrung (`craft_exp`, `master_exp`, `first_craft_exp`, Eigenschaft 405, Fenster `Life`), davon hängt die Größe der Materialtasche ab, (4) `upgrade`, kritische Ergebnisse.
+- Gebaut: freie Zutatenkombinationen im Kochfenster (`cook_recipe`, Nachricht 525), ein Herd neben den Handwerksstationen und Prüfung von Zutaten, Brennstoff und Platz vor und nach dem Ladebalken. Gemüseeintopf am echten Client hergestellt.
+- Offen: Zusatzwerte beim Kochen (`cook_pool`), gelernte Kochrezepte (88 vom Client), Farbstoffe (18), Berufsstufen und Erfahrung (`craft_exp`, `master_exp`, `first_craft_exp`, Eigenschaft 405, Fenster `Life`), davon hängt die Größe der Materialtasche ab, sowie `upgrade` und kritische Ergebnisse. Prüfstand am echten Client in `docs/STAND.md`.
 
 Ausgangspunkte:
 

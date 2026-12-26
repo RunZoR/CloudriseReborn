@@ -49,7 +49,7 @@ static partial class SelfTest
         using (var db = new Database(dir)) Expect(List(db, 1) == "", "Freunde: alte Anfragen verfallen");
     }
 
-    static async Task Befriending(IPEndPoint game, Accounts accounts, string dir, CancellationToken stop)
+    static async Task Befriending(IPEndPoint game, Accounts accounts, Game running, string dir, CancellationToken stop)
     {
         async Task<object?[]> Get(Peer p, long id) { while (true) if (await p.Next() is var f && p.LastType == 0 && Pickle.Unpack(f) is var m && Equals(m[0], id)) return m; }
         // Everything up to the answer to a clock message
@@ -190,6 +190,7 @@ static partial class SelfTest
         await Until(a);
 
         // Full lists. The characters for that exist only in the file.
+        Expect(running.FlushPlayerData(TimeSpan.FromSeconds(10)), "Freunde: Charaktere stehen vor dem externen Schreiben in SQLite");
         Outside(dir, "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200) INSERT INTO characters (id, account, slot, name, class, saved_at) SELECT 5000000 + i, 'viele', i, 'Statist ' || i, 1, '2026-01-01 00:00:00' FROM n");
         Outside(dir, $"INSERT INTO character_contacts (character_id, contact_id, relation) SELECT {pidA}, id, 'friend' FROM characters WHERE account = 'viele'");
         await Fails(a, -7867868057988383741, "Freunde: höchstens 200", 503, pidB);
