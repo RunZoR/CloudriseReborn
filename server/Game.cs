@@ -64,6 +64,7 @@ sealed partial class Game
         _trades = new(pid => { lock (_world) return _online.GetValueOrDefault(pid); });
         _friends = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); });
         _mail = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep);
+        _auction = new(_store, _mail, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep);
         _guilds = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep,
             (pid, guild, name) => { var frame = World.Guild(pid, guild, name); lock (_world) foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, frame); });
         foreach (var (map, here) in Quests.Enemies) foreach (var npc in here) _fight.Add(npc, map);
@@ -79,8 +80,9 @@ sealed partial class Game
     readonly Friends _friends;
     readonly Mail _mail;
     readonly Guilds _guilds;
+    readonly AuctionHouse _auction;
     readonly Cooldowns _cooldowns = new();
-    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop), RunMail(stop), RunGuilds(stop));
+    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop), RunMail(stop), RunGuilds(stop), RunAuction(stop));
 
     readonly HashSet<Task> _playing = [];
 
@@ -124,6 +126,7 @@ sealed partial class Game
         or 503 or 401 or 396 or 375 or 7 or 104 // friends, ignored players, search
         or 363 or 165 or 296 or 218 or 190 or 98 or 50 or 44 // mail
         or 554 or 37 or 450 or 534 or 56 or 433 or 470 or 20 or 539 or 55 or 340 or 119 or 36 or 60 or 133 or 288 or 75 or 155 // guilds
+        or AuctionHouse.Search or AuctionHouse.MySales or AuctionHouse.MyBids or AuctionHouse.PlaceBid or AuctionHouse.Buyout or AuctionHouse.Put or AuctionHouse.Cancel or AuctionHouse.Market
         or 167; // mounts
 
     async Task Dispatch(Connection c, int msg, object?[] a, CancellationToken stop)
@@ -143,6 +146,7 @@ sealed partial class Game
             FriendMessage(c, msg, a) ||
             await MailMessage(c, msg, a, stop) ||
             await GuildMessage(c, msg, a, stop) ||
+            await AuctionMessage(c, msg, a, stop) ||
             await ChatMessage(c, msg, a, stop);
         if (!handled) c.Log($"Message {msg} is not answered yet");
     }

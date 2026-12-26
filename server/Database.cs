@@ -22,7 +22,7 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth];
 
     const string First = """
         CREATE TABLE accounts (
@@ -226,10 +226,34 @@ sealed class Database : IStorage
                 (SELECT count(*) FROM letter_items i WHERE i.letter_id = l.id) AS items, l.sent_at, l.expires_at
             FROM letters l JOIN characters c ON c.id = l.recipient_id;
         """;
+    // The auction house. No foreign keys: the server does not delete a character that offers or bids, and a lot must not vanish when somebody edits the file by hand.
+    const string Ninth = """
+        CREATE TABLE auctions (
+            id            INTEGER PRIMARY KEY,
+            seller_id     INTEGER NOT NULL,
+            seller_name   TEXT    NOT NULL,
+            item_id       INTEGER NOT NULL,
+            count         INTEGER NOT NULL DEFAULT 1 CHECK (count >= 1),
+            uid           INTEGER,
+            basic_values  TEXT CHECK (basic_values IS NULL OR json_valid(basic_values)),
+            random_values TEXT CHECK (random_values IS NULL OR json_valid(random_values)),
+            start_price   INTEGER NOT NULL CHECK (start_price >= 1),
+            buyout_price  INTEGER NOT NULL DEFAULT 0 CHECK (buyout_price >= 0),
+            deposit       INTEGER NOT NULL DEFAULT 0 CHECK (deposit >= 0),
+            bidder_id     INTEGER NOT NULL DEFAULT 0,
+            bidder_name   TEXT    NOT NULL DEFAULT '',
+            bid           INTEGER NOT NULL DEFAULT 0 CHECK (bid >= 0),
+            anonymous     INTEGER NOT NULL DEFAULT 0 CHECK (anonymous IN (0, 1)),
+            created_at    TEXT    NOT NULL DEFAULT (datetime('now')),
+            ends_at       TEXT    NOT NULL DEFAULT (datetime('now', '+1 day'))
+        ) STRICT;
+        CREATE INDEX auctions_seller ON auctions (seller_id);
+        CREATE INDEX auctions_ends ON auctions (ends_at);
+        """;
     /// <summary>The rights of a rank in the order of the client's numbers, 1 to 10. The last three belong to things that do not exist here yet.</summary>
     static readonly string[] Rights = ["may_change_ranks", "may_invite", "may_remove", "may_speak", "may_write_notice", "may_write_recruitment", "may_write_memos", "may_use_abilities", "may_manage_land", "may_start_activities"];
     // The leader is the member with rank 1.
-    const string Ninth = """
+    const string Tenth = """
         CREATE TABLE guilds (
             id            INTEGER PRIMARY KEY,
             name          TEXT    NOT NULL COLLATE NOCASE UNIQUE CHECK (length(name) > 0),
@@ -472,9 +496,10 @@ sealed class Database : IStorage
     Dictionary<string, LuaTable> _pendingAccounts = [], _writingAccounts = [];
     Dictionary<(long Pid, long Other), string?> _pendingContacts = [], _writingContacts = []; // null: nothing any more
     Dictionary<long, Letter?> _pendingLetters = [], _writingLetters = []; // null: deleted
+    Dictionary<long, Lot?> _pendingLots = [], _writingLots = []; // the same
     Dictionary<long, Guild?> _pendingGuilds = [], _writingGuilds = []; // null: dissolved
-    bool Waiting => _pending.Count + _pendingAccounts.Count + _pendingContacts.Count + _pendingLetters.Count + _pendingGuilds.Count > 0;
-    bool Writing => _writing.Count + _writingAccounts.Count + _writingContacts.Count + _writingLetters.Count + _writingGuilds.Count > 0;
+    bool Waiting => _pending.Count + _pendingAccounts.Count + _pendingContacts.Count + _pendingLetters.Count + _pendingLots.Count + _pendingGuilds.Count > 0;
+    bool Writing => _writing.Count + _writingAccounts.Count + _writingContacts.Count + _writingLetters.Count + _writingLots.Count + _writingGuilds.Count > 0;
     int _together;
     bool _closing, _hurry, _ended;
 
@@ -516,6 +541,17 @@ sealed class Database : IStorage
         {
             if (_ended) { Program.Log($"WARNING: letter {id} was changed after the database was closed, that is not saved any more"); return; }
             _pendingLetters[id] = letter;
+            Monitor.PulseAll(_gate);
+        }
+    }
+    public void SaveLot(Lot lot) => PutLot(lot.Id, lot);
+    public void DeleteLot(long id) => PutLot(id, null);
+    void PutLot(long id, Lot? lot)
+    {
+        lock (_gate)
+        {
+            if (_ended) { Program.Log($"WARNING: auction {id} was changed after the database was closed, that is not saved any more"); return; }
+            _pendingLots[id] = lot;
             Monitor.PulseAll(_gate);
         }
     }
@@ -580,15 +616,15 @@ sealed class Database : IStorage
                     Monitor.Wait(_gate, 60_000);
                 }
                 if (_ended) break;
-                if (_together == 0) (_writing, _pending, _writingAccounts, _pendingAccounts, _writingContacts, _pendingContacts, _writingLetters, _pendingLetters) = (_pending, [], _pendingAccounts, [], _pendingContacts, [], _pendingLetters, []);
+                if (_together == 0) (_writing, _pending, _writingAccounts, _pendingAccounts, _writingContacts, _pendingContacts, _writingLetters, _pendingLetters, _writingLots, _pendingLots) = (_pending, [], _pendingAccounts, [], _pendingContacts, [], _pendingLetters, [], _pendingLots, []);
                 if (_together == 0) (_writingGuilds, _pendingGuilds) = (_pendingGuilds, []);
                 _hurry = false;
             }
             var pause = Pause;
             try
             {
-                if (Writing) { Write(_writing, _writingAccounts, _writingContacts, _writingLetters, _writingGuilds); dirty = true; }
-                lock (_gate) { _writing = []; _writingAccounts = []; _writingContacts = []; _writingLetters = []; _writingGuilds = []; Monitor.PulseAll(_gate); }
+                if (Writing) { Write(_writing, _writingAccounts, _writingContacts, _writingLetters, _writingLots, _writingGuilds); dirty = true; }
+                lock (_gate) { _writing = []; _writingAccounts = []; _writingContacts = []; _writingLetters = []; _writingLots = []; _writingGuilds = []; Monitor.PulseAll(_gate); }
             }
             catch (Exception e)
             {
@@ -601,6 +637,8 @@ sealed class Database : IStorage
                     foreach (var (id, letter) in _writingLetters) _pendingLetters.TryAdd(id, letter);
                     foreach (var (id, guild) in _writingGuilds) _pendingGuilds.TryAdd(id, guild);
                     _writingGuilds = [];
+                    foreach (var (id, lot) in _writingLots) _pendingLots.TryAdd(id, lot);
+                    _writingLots = [];
                     _writing = [];
                     _writingLetters = [];
                     _writingAccounts = [];
@@ -630,7 +668,7 @@ sealed class Database : IStorage
         _write.Dispose(); // the last one that closes the file also tidies up the log next to it
     }
 
-    void Write(Dictionary<long, Change> changes, Dictionary<string, LuaTable> accounts, Dictionary<(long Pid, long Other), string?> contacts, Dictionary<long, Letter?> letters, Dictionary<long, Guild?> guilds)
+    void Write(Dictionary<long, Change> changes, Dictionary<string, LuaTable> accounts, Dictionary<(long Pid, long Other), string?> contacts, Dictionary<long, Letter?> letters, Dictionary<long, Lot?> lots, Dictionary<long, Guild?> guilds)
     {
         using var t = _write.BeginTransaction();
         foreach (var (pid, change) in changes) One($"character {pid}", () => Write(pid, change));
@@ -640,6 +678,7 @@ sealed class Database : IStorage
         // First who has left, then who has come: a name or a member may have moved from one guild to another.
         foreach (var (id, guild) in guilds) One($"guild {id}", () => Leave(id, guild));
         foreach (var guild in guilds.Values.OfType<Guild>()) One($"guild {guild.Id}", () => Write(guild));
+        foreach (var (id, lot) in lots) One($"auction {id}", () => Write(id, lot));
         t.Commit();
 
         void One(string who, Action write)
@@ -713,6 +752,15 @@ sealed class Database : IStorage
         if (relation is null) Do(_write, "DELETE FROM character_contacts WHERE character_id = @0 AND contact_id = @1", pid, other);
         else Do(_write, "INSERT INTO character_contacts (character_id, contact_id, relation, since) SELECT a.id, b.id, @2, @3 FROM characters a, characters b WHERE a.id = @0 AND b.id = @1 " // one may be gone
             + "ON CONFLICT (character_id, contact_id) DO UPDATE SET relation = excluded.relation, since = excluded.since", pid, other, relation, Now);
+    }
+
+    void Write(long id, Lot? w)
+    {
+        if (w is null) { Do(_write, "DELETE FROM auctions WHERE id = @0", id); return; }
+        Do(_write, "INSERT INTO auctions (id, seller_id, seller_name, item_id, count, uid, basic_values, random_values, start_price, buyout_price, deposit, bidder_id, bidder_name, bid, anonymous, created_at, ends_at) "
+            + "VALUES (@0, @1, @2, @3, @4, @5, @6, @7, @8, @9, @10, @11, @12, @13, @14, @15, @16) "
+            + "ON CONFLICT (id) DO UPDATE SET bidder_id = @11, bidder_name = @12, bid = @13, ends_at = @16",
+            id, w.Seller, w.SellerName, (long)w.Item.Tid, (long)w.Item.Count, w.Item.Uid, ToJson(w.Item.Basic), ToJson(w.Item.Random), w.Start, w.Buyout, w.Deposit, w.Bidder, w.BidderName, w.Bid, w.Anonymous ? 1L : 0L, Stamp(w.Created), Stamp(w.Ends));
     }
 
     void Write(long id, Letter? w)
@@ -873,6 +921,32 @@ sealed class Database : IStorage
 
     /// <summary>May contain some that are gone already.</summary>
     public List<long> ExpiredLetters(DateTime now) { lock (_reading) return [.. Rows(_read, "SELECT id FROM letters WHERE expires_at <= @0 LIMIT 500", Stamp(now)).Select(r => (long)r[0]!)]; }
+
+    public long LastLot()
+    {
+        long open;
+        lock (_gate) open = _writingLots.Keys.Concat(_pendingLots.Keys).DefaultIfEmpty().Max();
+        lock (_reading) return Math.Max(open, Number(_read, "SELECT coalesce(max(id), 0) FROM auctions"));
+    }
+
+    public List<Lot> Lots() => Lots(null);
+    public Lot? Lot(long id) => Lots(id).FirstOrDefault();
+
+    List<Lot> Lots(long? only)
+    {
+        KeyValuePair<long, Lot?>[] open; // first what is not written, as in Load
+        lock (_gate) open = [.. _writingLots, .. _pendingLots];
+        Dictionary<long, Lot> all;
+        lock (_reading)
+            all = Rows(_read, "SELECT id, seller_id, seller_name, item_id, count, uid, basic_values, random_values, start_price, buyout_price, deposit, bidder_id, bidder_name, bid, anonymous, created_at, ends_at FROM auctions"
+                    + (only is null ? "" : " WHERE id = @0"), only is null ? [] : [only])
+                .Where(r => Items.Of((int)(long)r[3]!) is not null) // an item the client does not know stays in the file
+                .Select(r => new Lot((long)r[0]!, (long)r[1]!, (string)r[2]!, new Bag.Parcel(N(r[5]), (int)(long)r[3]!, (int)(long)r[4]!, false, FromJson(r[6]), FromJson(r[7])),
+                    (long)r[8]!, (long)r[9]!, (long)r[10]!, (long)r[11]!, (string)r[12]!, (long)r[13]!, r[14] is 1L, Time(r[15]) ?? DateTime.UtcNow, Time(r[16]) ?? DateTime.UtcNow.AddDays(1)))
+                .ToDictionary(l => l.Id);
+        foreach (var (id, lot) in open) if (lot is null) all.Remove(id); else if (only is null || id == only) all[id] = lot;
+        return [.. all.Values];
+    }
 
     /// <summary>What the file does not know yet. The later one of two counts.</summary>
     Dictionary<long, Guild?> UnwrittenGuilds()

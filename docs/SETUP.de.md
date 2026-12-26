@@ -70,6 +70,10 @@ Nur `start.cmd -Lan` oder direkt `CloudriseReborn.exe --lan` startet den Server 
 `server.example.json` als `data\server.json` speichern und ändern: Name von Server und Realm, Ports, LAN, Raten für Erfahrung, Geld und
 Beute. Die Datei erklärt jeden Eintrag. Danach den Server neu starten. Angaben beim Start wie `-Port` gehen vor.
 
+Das Auktionshaus steht in `server.json` unter `auction`: an oder aus, Pfand, Steuer, höchste Zahl an Angeboten je Figur, wie weit ein spätes Gebot
+ein Angebot verlängert und wie lange seine Post im Briefkasten wartet. Pfand, Steuer und die Zahl der Angebote zeigt das Spiel den Spielern mit
+seinen eigenen Werten, mit anderen stimmen seine Zahlen nicht mehr.
+
 Was Gegner fallen lassen, steht in `data\loot.json`, die beim ersten Start entsteht: Chance und Menge für Gegner, für die das Spiel Beute
 nennt, dasselbe für alle anderen (Heiltränke, unter Stufe 5 keine) und eigene Listen je Gegnernummer. `drops` in `server.json` vervielfacht jede
 Chance. Nach einer Änderung den Server neu starten.

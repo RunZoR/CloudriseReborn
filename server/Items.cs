@@ -511,6 +511,38 @@ sealed class Bag
         return all;
     }
 
+    /// <summary>The kind of the item with this number and how many of them in the bag can be sold together with it. Null if it cannot be sold.</summary>
+    public (int Tid, int Total)? Sellable(long uid) => ForSale(uid) is { Length: > 0 } s ? (_items[(Pack, s[0])].Tid, s.Sum(slot => _items[(Pack, slot)].Count)) : null;
+
+    /// <summary>The slots of all stacks like this one, this one first. Equipment only as itself.</summary>
+    int[] ForSale(long uid)
+    {
+        bool Loose(Item i) => !i.Bound && !Held.Contains(i.Uid);
+        var first = _items.FirstOrDefault(i => i.Key.Place == Pack && i.Value.Uid == uid && Loose(i.Value));
+        if (first.Value is not { } wanted || Items.Of(wanted.Tid) is not { } t) return [];
+        if (t.Stack <= 1) return [first.Key.Slot];
+        return [first.Key.Slot, .. _items.Where(i => i.Key.Place == Pack && i.Key.Slot != first.Key.Slot && i.Value.Tid == wanted.Tid && Loose(i.Value)).Select(i => i.Key.Slot)];
+    }
+
+    /// <summary>Takes this many of them out as one lot. A whole single item stays the same one, with its values.</summary>
+    public Parcel? TakeForSale(long uid, int count)
+    {
+        var slots = ForSale(uid);
+        if (count < 1 || slots.Sum(slot => _items[(Pack, slot)].Count) < count) return null;
+        var first = _items[(Pack, slots[0])];
+        var parcel = first.Count == count ? Parcel.From(this, new(slots[0], first.Uid, count)) : Parcel.New(first.Tid, count);
+        foreach (var slot in slots)
+        {
+            var i = _items[(Pack, slot)];
+            int part = Math.Min(count, i.Count);
+            count -= part;
+            Take(Pack, slot, i, part);
+            if (count == 0) break;
+        }
+        Deliver();
+        return parcel;
+    }
+
     /// <summary>Puts the content of a letter into the bag. False if there is no room for all of it.</summary>
     public bool Receive(Parcel p)
     {

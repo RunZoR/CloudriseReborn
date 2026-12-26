@@ -36,7 +36,7 @@ static partial class SelfTest
     static void GuildDatabase(string dir)
     {
         Directory.CreateDirectory(dir);
-        using (var c = Database.Open(Path.Combine(dir, Database.FileName))) Database.Upgrade(c, dir, Database.Steps[..8]);
+        using (var c = Database.Open(Path.Combine(dir, Database.FileName))) Database.Upgrade(c, dir, Database.Steps[..9]);
         Outside(dir, "INSERT INTO characters (id, account, slot, name, class, level, money, saved_at) VALUES (1, 'a', 1, 'Anna', 1, 5, 700, '2026-01-01 00:00:00'), (2, 'b', 1, 'Bert', 2, 1, 0, '2026-01-01 00:00:00'), (3, 'c', 1, 'Cora', 2, 1, 0, '2026-01-01 00:00:00')");
         var now = DateTime.UtcNow;
         now = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerSecond));

@@ -419,6 +419,69 @@ Brief: `mail_id`, `type` (1 von einem Spieler, sonst Text in der Schreibweise de
 Zurückschicken lässt der Client nur Briefe von Spielern, die noch etwas enthalten und nicht bezahlt sind, löschen nur leere. Porto: `mail_fee` und `mail_affix_fee`, je 30, also 30 × Gegenstände, mindestens 30. Höchstens 30 am Tag (`mail_daily_max`).
 `mail_capacity_max` (5) und `mail_lag` (30) sind nicht geklärt. Die Fehler (270) stehen in `server/Mail.cs`.
 
+### Auktionshaus
+
+Gelesen in `modules/auction` und `addons/Auction`, am Client noch nicht gesehen. Das Fenster öffnet nur der Server (590) mit der uid des NPC. Der Client sperrt Kaufen und Verkaufen, solange die Eigenschaften 1018 und 1017 der eigenen Figur nicht über 0 sind.
+
+| Vom Client | Werte | Bedeutung |
+|---|---|---|
+| 404 | Version, Name, Sortierung, erste Zeile, Stufe von, Stufe bis, Güte, Arten, nur Benutzbares | suchen, 50 Zeilen je Seite. Stufen und Güte sind `nil`, wenn nichts gewählt ist |
+| 229 / 357 | | eigene Angebote / eigene Gebote |
+| 310 | {uid}, Anzahl der Angebote, Stück je Angebot, Startpreis, Sofortkauf, Laufzeit 1–3 (12, 24, 48 Stunden), anonym | anbieten. Preise gelten für ein ganzes Angebot |
+| 376 / 308 | Angebot, Preis | bieten / sofort kaufen |
+| 232 | Angebot | zurückziehen |
+| 30 | Vorlage | Marktpreis fragen |
+| 387, 406, 431, 485, 249, 134, 117, 82 | | Zeitkarten und Verteilung. Nicht beantwortet |
+
+| Vom Server | Werte | Bedeutung |
+|---|---|---|
+| 590 | uid | Fenster beim Auktionator öffnen |
+| 234 | {total, from, auction_list, qob} | Liste. `qob` 88 eigene Angebote, 89 eigene Gebote, ohne: Suche |
+| 456 | Vorlage, Preis | niedrigster Preis je Stück, 0 ohne Angebot |
+| 172 | Angebot | hat sich geändert, der Client fragt neu, wenn er es zeigt |
+
+Eintrag: `id`, `item` (wie in der Tasche), `price` und `bid_price` (Höchstgebot, sonst Startpreis), `buyout` (weglassen, wenn keiner; 0 würde als 0 angezeigt), `deadline` in Millisekunden, `owner_name` (bei anonymen für andere leer), `bidder_name` (leer, wenn niemand; der Client vergleicht ihn mit dem eigenen Namen), `anony`.
+
+Sortierung: gerade Zahl aufsteigend, ungerade absteigend (aus dem Aufbau geschlossen): 0/1 Restzeit, 2/3 Name, 6/7 Stufe, 8/9 Gebot je Stück, 10/11 Sofortkauf je Stück.
+Arten: vier 64-Bit-Zahlen. Der Client nummeriert alle vorkommenden `(Vorlage >> 24) << 8 | klass` der Tabelle `items` aufsteigend ab 1, Bit `Nummer % 64` in Zahl `Nummer / 64`. `auction_list` fasst sie zu den 31 Rubriken zusammen.
+Aus `global_config`: `auction_deposit_min` 10, Pfandsätze 0,01 / 0,02 / 0,04, `auction_sale_max` 50, `auction_tax_rate` 0,05. Pfand je Angebot: aufgerundet `max(Sofortkauf, sonst Startpreis; 10 × Stück) × Satz`. Laut Regeltext des Clients kommt es nur nach einem Verkauf zurück, die Steuer geht vom Erlös ab. `auction_delay_after_bid` („10“) hat keine bekannte Einheit. Die Fehler (270) stehen in `server/AuctionHouse.cs`.
+
+### Gilden
+
+Gelesen in `modules/guild` und `addons/Guild`, am Client noch nicht gesehen. Das Fenster zum Gründen öffnet nur der Server (675) mit der uid des NPC. Kartensymbol des Gildenverwalters laut `npc_function`: 22.
+
+| Vom Client | Werte | Bedeutung |
+|---|---|---|
+| 554 | Name, Lager, Spielweise | gründen, 10000 Silber |
+| 534 / 56 | pid / Name | einladen |
+| 433 | pid des Einladenden, 1 oder 0, Fenster | Antwort auf die Einladung. Schließt der Spieler das Fenster ohne Antwort, kommt nur 104 |
+| 37 / 450 | Gilde / pid, 1 oder 0 | bewerben / Bewerber annehmen oder ablehnen |
+| 470 / 20 / 155 | / pid / pid | austreten / entfernen / Leitung übergeben (nur an jemanden auf Platz 2) |
+| 539 / 55 | pid, Rang / pid, Text | Rang / Notiz (20 Zeichen) |
+| 340 | Rang, {[Recht]=bool} | Rechte eines Rangs |
+| 119 | {benutzbar}, {Namen}, {Plätze}, je 1–10 | Ränge |
+| 60 / 36 / 133 | Text / Text / Zahl | Ankündigung (130) / Werbetext (100) / Spielweise |
+| 288 / 75 | Seite, Spielweise / Name, true | Liste mit 15 je Seite / Suche |
+
+| Vom Server | Werte | Bedeutung |
+|---|---|---|
+| 683 | Gilde, {id, title}, {[Rang]=Bits}, {}, {} | die eigene Gilde. Felder in `Guilds.SendAll`. Der Client ändert später nur Felder, die schon da waren |
+| 161 | {[pid]=Mitglied} | Mitglieder. Ergänzt nur, deshalb vor einem neuen Stand 193 schicken |
+| 193 | | alles zur Gilde vergessen |
+| 180 / 568 / 511 | Name / wer / Gilde, Name | aufgenommen / entfernt worden / aufgelöst |
+| 350 / 118 / 332 | Gilde und Mitglied / pid / {pid, Name}, {pid, Name} | dazugekommen / gegangen / entfernt. 350 nimmt auch die Bewerbung weg |
+| 552 | Gilde, {pid, geänderte Felder} | Mitglied geändert, auch online |
+| 649 / 436 | Gilde, Feld, Wert / Gilde, Rang, {[Recht]=bool} | Feld der Gilde / alle Rechte eines Rangs |
+| 390 / 510 / 463 | Gilde, Bewerber / Liste / Gilde, pid | neuer Bewerber / alle / Bewerber weg |
+| 648 / 26 | x, {wer, Gilde} / x, Name | Bewerbung / Einladung abgelehnt |
+| 481, dann 782 | Gilde, alt, neu, neuer Rang des alten / Gilde, alt, neu | Leitung gewechselt |
+| 302 / 175 | Liste, Seite, Seiten / Liste, 0, Name, true | Gildenliste / Suchergebnis |
+| 656 / 569 | {{msg_id, tag="guild", timeout, func, pinfo={pid, Name, Gilde, 0}}} / Fenster | Einladung zeigen / schließen |
+
+Rechte: 1 Ränge vergeben, 2 Bewerber und Einladungen, 3 entfernen, 4 sprechen, 5 Ankündigung, 6 Werbetext und Spielweise, 7 Notizen, 8 Fähigkeiten, 9 Land, 10 Veranstaltungen. Als Zahl ist Recht n das Bit `1 << n`. Bei 1, 3 und 7 muss der eigene Platz höher sein.
+Spielweise: 1 PvE, 2 PvP, 4 beides, addiert. `offline_time` und `time` sind Zeitpunkte in Millisekunden. Gildenchat ist Kanal 6, Eigenschaft 106 die Nummer und 107 der Name der Gilde.
+Nicht beantwortet: 333 umbenennen, 443 Lager, 74 und 191 (Leiter absetzen, Übergabe abbrechen), 12, 148, 176, 398 Bank und alles zu Fähigkeiten, Aufgaben und Land. Die Fehler (270) stehen in `server/Guilds.cs`.
+
 ### Freunde und Ignorierte
 
 Gelesen in `modules/social`, `addons/Social` und `addons/MsgBox`, am Client noch nicht gesehen. pid ist die Kennung des Charakters.

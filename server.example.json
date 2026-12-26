@@ -50,5 +50,20 @@
         "startCoins": 2000,
         "questCoins": 5,
         "enemyCoins": 0
+    },
+
+    // The auction house. Deposit, tax and mostListings are what the client shows to the players: with other values its numbers no longer match.
+    //   extendMinutes: a bid near the end moves the end to at least this many minutes from now.
+    //   letterDays: how long what comes by letter from the house waits to be taken.
+    "auction": {
+        "enabled": true,
+        "depositMin": 10,
+        "depositRate12Hours": 0.01,
+        "depositRate24Hours": 0.02,
+        "depositRate48Hours": 0.04,
+        "taxRate": 0.05,
+        "mostListings": 50,
+        "extendMinutes": 10,
+        "letterDays": 365
     }
 }

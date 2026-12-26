@@ -17,6 +17,10 @@ have not been tried in the real game client yet.
 
 Players who register themselves are never administrators.
 
+## For every player
+
+`!guild disband NAME` ends your own guild for good. Only its leader can do that, and the name has to be typed in full. The client has no button for it.
+
 ## Commands
 
 `player` is the name of a character that is online. Spaces in names work. Without a player the command applies to you.
