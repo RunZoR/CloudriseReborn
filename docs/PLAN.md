@@ -19,7 +19,7 @@ Vorrang hat seit dem 25.12.2026 der Shop, siehe „Shop, Reiten und Datenbank“
 | **0, allein** | ~~0.1 Code für Parallelarbeit teilen~~ erledigt | | |
 | **1** | ~~A1 Quests mit eigenem Ablauf, Regel~~ erledigt | ~~B1 Gruppen~~ erledigt | ~~C1 Konten und Schutz~~ erledigt, zweite Prüfung offen |
 | **2** | ~~A2 Rest dieser Quests~~ erledigt, ~~A3 Standorte~~ erledigt | ~~B2 Handel~~ erledigt, ~~B3 Post~~ gebaut | C2 Mehrspieler-Feinschliff (Opus) |
-| **3** | ~~A4 Beute~~ gebaut | B4 Gilden (Opus, danach Sonnet) | C3 Kampf ausbauen (Opus) |
+| **3** | ~~A4 Beute~~ gebaut | B4 Gilden: Kern gebaut, Rest (Sonnet) | C3 Kampf ausbauen (Opus) |
 | **4** | ~~A5 Berufe~~ gebaut, Kochfenster offen | B5 Auktionshaus (Sonnet) | C4 Dungeons (Opus), C5 Bosse (Opus) |
 | **5** | A6 Ausrüstung verbessern (Opus) | B6 Housing (Opus) | C6 PvP (Opus) |
 | **offen** | T Tests im Spiel (Sonnet), zwischen den Schritten | | |
@@ -199,10 +199,12 @@ Am Client bestätigt ist der Tausch. Abbrechen (505), Ablehnen (290), Entsperren
 - Für das Auktionshaus (B4): `Mail.FromServer` schickt Geld und Gegenstände an jeden, auch an Abgemeldete. Innerhalb von `IStorage.Together` aufgerufen, wird es mit dem Rest in einem Schritt gespeichert.
 - Offen: Briefpapiere (75), Post an die Gilde, Sperre im Kampf.
 
-### B4 Gilden (Opus für den Kern, Sonnet für den Rest, groß)
+### B4 Gilden: Kern gebaut am 26.12.2026, Rest offen (Sonnet, groß)
 
 - `nachrichten.js guild`: 78 empfangen, 54 gesendet, 14 Dateien. Der Aufruf heißt dort `__send`.
-- Kern (Opus): gründen, einladen, Ränge, austreten, Chat (Kanal 6), Speicherung in eigener Datei. `server/Guilds.cs`.
+- Kern fertig: `Guilds.cs`, `Game.Guilds.cs`, `SelfTest.Guilds.cs`, Nachrichten in `docs/PROTOKOLL.md`. Am Client noch nicht gesehen, das zuerst prüfen.
+- Neues baut darauf auf: `Guilds.Mine(c, Recht)` prüft Gilde und Recht, `Load` liest neu, `SaveGuild` speichert alles, `TellAll` sagt es den Mitgliedern. Ein neuer Wert braucht eine Spalte in `guilds` (neuer Datenbankschritt).
+- Klein und einzeln machbar: umbenennen (333), Leiter absetzen (74), Übergabe mit Frist (155, 191), Lager (443), Post an die Gilde, ein neuer Stufenaufstieg sofort in der Liste.
 - Danach (Sonnet): Fähigkeiten (`guild_ability`, 31), Stufen (`guild_lv`), Aufgaben (`guild_quest`, 14), Bank (Modul `guild_bank`), Protokoll.
 - Gildenland, Gildenboss und Gildenkrieg (`guild_land`, `guild_boss`, `guild_cannon`) erst nach C4 und C6.
 

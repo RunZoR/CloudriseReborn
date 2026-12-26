@@ -1,7 +1,7 @@
 namespace CloudriseReborn;
 
 /// <summary>
-/// Commands typed into the chat line, for administrators only. The right is checked here for every single command.
+/// Commands typed into the chat line, for administrators only, except !guild. The right is checked here for every single command.
 /// A command answers only when nothing else shows what happened. The list in docs/COMMANDS.md belongs to <see cref="Help"/>.
 /// </summary>
 sealed partial class Game
@@ -10,6 +10,7 @@ sealed partial class Game
     static readonly (string Name, string Text)[] Help =
     [
         ("help", "!help (command): lists the commands"),
+        ("guild", "!guild disband NAME: end your own guild for good. Every player may use this one"),
         ("who", "!who: players online"),
         ("where", "!where (player): map and position"),
         ("level", "!level N (player): set the level, 1 to 73"),
@@ -42,6 +43,7 @@ sealed partial class Game
 
     async Task Command(Connection c, string line, CancellationToken stop)
     {
+        if (await GuildCommand(c, line, stop)) return;
         if (!MayCommand(c)) { c.Log("Command refused, the account is not an administrator"); return; }
         if (!c.InWorld || c.Selected is null || line.Length > 500) return;
         var w = line[1..].Split(' ', StringSplitOptions.RemoveEmptyEntries);

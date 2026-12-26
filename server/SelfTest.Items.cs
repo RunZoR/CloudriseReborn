@@ -89,11 +89,11 @@ static partial class SelfTest
         async Task<object?[]> Get(long id) { while (true) if (await c.Next() is var p && c.LastType == 0 && Pickle.Unpack(p) is var m && Equals(m[0], id)) return m; }
         async Task<LuaTable> Change() => (LuaTable)((LuaTable)(await Get(12))[1]!).Array[0]!;
         Task Ask(params object?[] m) => c.Send(0xFF, Pickle.Pack(m));
-        Expect(Travel.Maps.Where(m => m.Value.Station != 0).All(m => Shops.On(m.Key).Count() == 7), "vier Händler, ein Lager, ein Bote und ein Auktionator auf jeder Karte mit Reisepunkt");
+        Expect(Travel.Maps.Where(m => m.Value.Station != 0).All(m => Shops.On(m.Key).Count() == 8), "vier Händler, ein Lager, ein Bote, ein Auktionator und ein Gildenverwalter auf jeder Karte mit Reisepunkt");
         var (npc, _) = Shops.On(3).First(m => m.Shop == 3);
         await Ask(115, 0, $"!npc {npc.Tid}"); await Get(772); await c.Send(3, new byte[21]); await Get(546);
         await Ask(219, 3);
-        Expect(((LuaTable)(await Get(53))[2]!).Array.Count == 7, "Händler auf der Karte");
+        Expect(((LuaTable)(await Get(53))[2]!).Array.Count == 8, "Händler auf der Karte");
         var (keeper, _) = Shops.On(3).First(m => m.Shop == Shops.Bank);
         await Ask(11, keeper.Uid);
         Expect(Equals((await Get(1))[1], keeper.Uid), "Lager öffnet sich");

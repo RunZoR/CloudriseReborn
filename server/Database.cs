@@ -22,7 +22,7 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh];
 
     const string First = """
         CREATE TABLE accounts (
@@ -250,9 +250,59 @@ sealed class Database : IStorage
         CREATE INDEX auctions_seller ON auctions (seller_id);
         CREATE INDEX auctions_ends ON auctions (ends_at);
         """;
+    /// <summary>The rights of a rank in the order of the client's numbers, 1 to 10. The last three belong to things that do not exist here yet.</summary>
+    static readonly string[] Rights = ["may_change_ranks", "may_invite", "may_remove", "may_speak", "may_write_notice", "may_write_recruitment", "may_write_memos", "may_use_abilities", "may_manage_land", "may_start_activities"];
+    // The leader is the member with rank 1.
+    const string Tenth = """
+        CREATE TABLE guilds (
+            id            INTEGER PRIMARY KEY,
+            name          TEXT    NOT NULL COLLATE NOCASE UNIQUE CHECK (length(name) > 0),
+            hobby         INTEGER NOT NULL DEFAULT 4 CHECK (hobby BETWEEN 1 AND 7),
+            recruitment   TEXT    NOT NULL DEFAULT '',
+            notice        TEXT    NOT NULL DEFAULT '',
+            founded_at    TEXT    NOT NULL DEFAULT (datetime('now'))
+        ) STRICT;
+        CREATE TABLE guild_ranks (
+            guild_id              INTEGER NOT NULL REFERENCES guilds (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            rank                  INTEGER NOT NULL CHECK (rank BETWEEN 1 AND 10),
+            name                  TEXT    NOT NULL,
+            position              INTEGER NOT NULL CHECK (position BETWEEN 1 AND 10),
+            usable                INTEGER NOT NULL DEFAULT 1 CHECK (usable IN (0, 1)),
+            may_change_ranks      INTEGER NOT NULL DEFAULT 0 CHECK (may_change_ranks IN (0, 1)),
+            may_invite            INTEGER NOT NULL DEFAULT 0 CHECK (may_invite IN (0, 1)),
+            may_remove            INTEGER NOT NULL DEFAULT 0 CHECK (may_remove IN (0, 1)),
+            may_speak             INTEGER NOT NULL DEFAULT 1 CHECK (may_speak IN (0, 1)),
+            may_write_notice      INTEGER NOT NULL DEFAULT 0 CHECK (may_write_notice IN (0, 1)),
+            may_write_recruitment INTEGER NOT NULL DEFAULT 0 CHECK (may_write_recruitment IN (0, 1)),
+            may_write_memos       INTEGER NOT NULL DEFAULT 0 CHECK (may_write_memos IN (0, 1)),
+            may_use_abilities     INTEGER NOT NULL DEFAULT 0 CHECK (may_use_abilities IN (0, 1)),
+            may_manage_land       INTEGER NOT NULL DEFAULT 0 CHECK (may_manage_land IN (0, 1)),
+            may_start_activities  INTEGER NOT NULL DEFAULT 0 CHECK (may_start_activities IN (0, 1)),
+            PRIMARY KEY (guild_id, rank)
+        ) STRICT;
+        CREATE TABLE guild_members (
+            guild_id      INTEGER NOT NULL REFERENCES guilds (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            character_id  INTEGER NOT NULL UNIQUE REFERENCES characters (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            rank          INTEGER NOT NULL CHECK (rank BETWEEN 1 AND 10),
+            memo          TEXT    NOT NULL DEFAULT '',
+            joined_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+            PRIMARY KEY (guild_id, character_id)
+        ) STRICT;
+        CREATE TABLE guild_applications (
+            guild_id      INTEGER NOT NULL REFERENCES guilds (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            character_id  INTEGER NOT NULL REFERENCES characters (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            applied_at    TEXT    NOT NULL DEFAULT (datetime('now')),
+            PRIMARY KEY (guild_id, character_id)
+        ) STRICT;
+        CREATE INDEX guild_applications_character ON guild_applications (character_id);
+        CREATE VIEW guild_members_by_name AS
+            SELECT g.name AS guild, c.name AS member, coalesce(r.name, m.rank) AS rank, m.memo, m.joined_at
+            FROM guild_members m JOIN guilds g ON g.id = m.guild_id JOIN characters c ON c.id = m.character_id
+                LEFT JOIN guild_ranks r ON r.guild_id = m.guild_id AND r.rank = m.rank;
+        """;
 
     // Professions: the learned recipes and the pocket materials.
-    const string Tenth = """
+    const string Eleventh = """
         CREATE TABLE character_recipes (
             character_id  INTEGER NOT NULL REFERENCES characters (id) ON DELETE CASCADE ON UPDATE CASCADE,
             recipe_id     INTEGER NOT NULL,
@@ -268,7 +318,7 @@ sealed class Database : IStorage
         ) STRICT;
         """;
 
-    static readonly string[] Children = ["character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_outfits", "character_favourite_mounts", "character_contacts",
+    static readonly string[] Children = ["guild_members", "guild_applications", "character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_outfits", "character_favourite_mounts", "character_contacts",
         "character_recipes", "character_materials"];
 
     readonly string _dir;
@@ -288,6 +338,9 @@ sealed class Database : IStorage
             Do(_write, "DELETE FROM letters WHERE recipient_id NOT IN (SELECT id FROM characters)");
             Do(_write, "UPDATE letters SET sender_id = NULL WHERE sender_id NOT IN (SELECT id FROM characters)");
             Do(_write, "DELETE FROM letter_items WHERE letter_id NOT IN (SELECT id FROM letters)");
+            foreach (var table in new[] { "guild_ranks", "guild_members", "guild_applications" }) Do(_write, $"DELETE FROM {table} WHERE guild_id NOT IN (SELECT id FROM guilds)");
+            Do(_write, "DELETE FROM guild_applications WHERE applied_at < datetime('now', '-30 days')");
+            Do(_write, "DELETE FROM guilds WHERE id NOT IN (SELECT guild_id FROM guild_members)"); // its last member was deleted
             _read = Open(PathIn(_dir));
         }
         catch { _write.Dispose(); throw; }
@@ -464,8 +517,9 @@ sealed class Database : IStorage
     Dictionary<(long Pid, long Other), string?> _pendingContacts = [], _writingContacts = []; // null: nothing any more
     Dictionary<long, Letter?> _pendingLetters = [], _writingLetters = []; // null: deleted
     Dictionary<long, Lot?> _pendingLots = [], _writingLots = []; // the same
-    bool Waiting => _pending.Count + _pendingAccounts.Count + _pendingContacts.Count + _pendingLetters.Count + _pendingLots.Count > 0;
-    bool Writing => _writing.Count + _writingAccounts.Count + _writingContacts.Count + _writingLetters.Count + _writingLots.Count > 0;
+    Dictionary<long, Guild?> _pendingGuilds = [], _writingGuilds = []; // null: dissolved
+    bool Waiting => _pending.Count + _pendingAccounts.Count + _pendingContacts.Count + _pendingLetters.Count + _pendingLots.Count + _pendingGuilds.Count > 0;
+    bool Writing => _writing.Count + _writingAccounts.Count + _writingContacts.Count + _writingLetters.Count + _writingLots.Count + _writingGuilds.Count > 0;
     int _together;
     bool _closing, _hurry, _ended;
 
@@ -521,6 +575,17 @@ sealed class Database : IStorage
             Monitor.PulseAll(_gate);
         }
     }
+    public void SaveGuild(Guild guild) => PutGuild(guild.Id, guild);
+    public void DeleteGuild(long id) => PutGuild(id, null);
+    void PutGuild(long id, Guild? guild)
+    {
+        lock (_gate)
+        {
+            if (_ended) { Program.Log($"WARNING: guild {id} was changed after the database was closed, that is not saved any more"); return; }
+            _pendingGuilds[id] = guild;
+            Monitor.PulseAll(_gate);
+        }
+    }
     public void Delete(long pid) => Put(pid, new(Gone: true));
 
     sealed class Release(Database d) : IDisposable
@@ -572,13 +637,14 @@ sealed class Database : IStorage
                 }
                 if (_ended) break;
                 if (_together == 0) (_writing, _pending, _writingAccounts, _pendingAccounts, _writingContacts, _pendingContacts, _writingLetters, _pendingLetters, _writingLots, _pendingLots) = (_pending, [], _pendingAccounts, [], _pendingContacts, [], _pendingLetters, [], _pendingLots, []);
+                if (_together == 0) (_writingGuilds, _pendingGuilds) = (_pendingGuilds, []);
                 _hurry = false;
             }
             var pause = Pause;
             try
             {
-                if (Writing) { Write(_writing, _writingAccounts, _writingContacts, _writingLetters, _writingLots); dirty = true; }
-                lock (_gate) { _writing = []; _writingAccounts = []; _writingContacts = []; _writingLetters = []; _writingLots = []; Monitor.PulseAll(_gate); }
+                if (Writing) { Write(_writing, _writingAccounts, _writingContacts, _writingLetters, _writingLots, _writingGuilds); dirty = true; }
+                lock (_gate) { _writing = []; _writingAccounts = []; _writingContacts = []; _writingLetters = []; _writingLots = []; _writingGuilds = []; Monitor.PulseAll(_gate); }
             }
             catch (Exception e)
             {
@@ -589,6 +655,8 @@ sealed class Database : IStorage
                     foreach (var (account, value) in _writingAccounts) _pendingAccounts.TryAdd(account, value);
                     foreach (var (pair, relation) in _writingContacts) _pendingContacts.TryAdd(pair, relation);
                     foreach (var (id, letter) in _writingLetters) _pendingLetters.TryAdd(id, letter);
+                    foreach (var (id, guild) in _writingGuilds) _pendingGuilds.TryAdd(id, guild);
+                    _writingGuilds = [];
                     foreach (var (id, lot) in _writingLots) _pendingLots.TryAdd(id, lot);
                     _writingLots = [];
                     _writing = [];
@@ -620,13 +688,16 @@ sealed class Database : IStorage
         _write.Dispose(); // the last one that closes the file also tidies up the log next to it
     }
 
-    void Write(Dictionary<long, Change> changes, Dictionary<string, LuaTable> accounts, Dictionary<(long Pid, long Other), string?> contacts, Dictionary<long, Letter?> letters, Dictionary<long, Lot?> lots)
+    void Write(Dictionary<long, Change> changes, Dictionary<string, LuaTable> accounts, Dictionary<(long Pid, long Other), string?> contacts, Dictionary<long, Letter?> letters, Dictionary<long, Lot?> lots, Dictionary<long, Guild?> guilds)
     {
         using var t = _write.BeginTransaction();
         foreach (var (pid, change) in changes) One($"character {pid}", () => Write(pid, change));
         foreach (var (account, value) in accounts) One($"account {account}", () => Write(account, value));
         foreach (var (pair, relation) in contacts) One($"contact {pair}", () => Write(pair.Pid, pair.Other, relation)); // after new characters
         foreach (var (id, letter) in letters) One($"letter {id}", () => Write(id, letter));
+        // First who has left, then who has come: a name or a member may have moved from one guild to another.
+        foreach (var (id, guild) in guilds) One($"guild {id}", () => Leave(id, guild));
+        foreach (var guild in guilds.Values.OfType<Guild>()) One($"guild {guild.Id}", () => Write(guild));
         foreach (var (id, lot) in lots) One($"auction {id}", () => Write(id, lot));
         t.Commit();
 
@@ -730,6 +801,23 @@ sealed class Database : IStorage
         }
         Sync("letter_items", id, ["slot"], ["uid", "item_id", "count", "bound", "basic_values", "random_values"],
             w.Items.Select(i => new object?[] { (long)i.Key, i.Value.Uid, (long)i.Value.Tid, (long)i.Value.Count, i.Value.Bound ? 1L : 0L, ToJson(i.Value.Basic), ToJson(i.Value.Random) }), "letter_id");
+    }
+    void Leave(long id, Guild? g)
+    {
+        if (g is null) Do(_write, "DELETE FROM guilds WHERE id = @0", id);
+        else Do(_write, "DELETE FROM guild_members WHERE guild_id = @0 AND character_id NOT IN (SELECT value FROM json_each(@1))", id, JsonSerializer.Serialize(g.Members.Select(m => m.Pid)));
+    }
+
+    void Write(Guild g)
+    {
+        Do(_write, "INSERT INTO guilds (id, name, hobby, recruitment, notice, founded_at) VALUES (@0, @1, @2, @3, @4, @5) "
+            + "ON CONFLICT (id) DO UPDATE SET name = excluded.name, hobby = excluded.hobby, recruitment = excluded.recruitment, notice = excluded.notice", g.Id, g.Name, g.Hobby, g.Recruitment, g.Notice, Stamp(g.Founded));
+        Sync("guild_ranks", g.Id, ["rank"], ["name", "position", "usable", .. Rights],
+            g.Ranks.Select(r => new object?[] { (long)r.Number, r.Name, (long)r.Position, r.Usable ? 1L : 0L }.Concat(Rights.Select((_, i) => (object?)(r.Rights >> i + 1 & 1))).ToArray()), "guild_id");
+        // One may be gone, that must not stop the others.
+        var there = Rows(_write, "SELECT id FROM characters WHERE id IN (SELECT value FROM json_each(@0))", JsonSerializer.Serialize(g.Members.Select(m => m.Pid).Concat(g.Askers.Select(a => a.Pid)))).Select(r => (long)r[0]!).ToHashSet();
+        Sync("guild_members", g.Id, ["character_id"], ["rank", "memo", "joined_at"], g.Members.Where(m => there.Contains(m.Pid)).Select(m => new object?[] { m.Pid, (long)m.Rank, m.Memo, Stamp(m.Joined) }), "guild_id");
+        Sync("guild_applications", g.Id, ["character_id"], ["applied_at"], g.Askers.Where(a => there.Contains(a.Pid)).Select(a => new object?[] { a.Pid, Stamp(a.At) }), "guild_id");
     }
     static string Stamp(DateTime t) => t.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
     static DateTime? Time(object? text) => DateTime.TryParse(text as string, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var t) ? t : null;
@@ -883,6 +971,73 @@ sealed class Database : IStorage
                 .ToDictionary(l => l.Id);
         foreach (var (id, lot) in open) if (lot is null) all.Remove(id); else if (only is null || id == only) all[id] = lot;
         return [.. all.Values];
+    }
+
+    /// <summary>What the file does not know yet. The later one of two counts.</summary>
+    Dictionary<long, Guild?> UnwrittenGuilds()
+    {
+        lock (_gate)
+        {
+            var all = new Dictionary<long, Guild?>(_writingGuilds);
+            foreach (var (id, guild) in _pendingGuilds) all[id] = guild;
+            return all;
+        }
+    }
+
+    public Guild? Guild(long id)
+    {
+        if (UnwrittenGuilds().TryGetValue(id, out var open)) return open;
+        lock (_reading)
+        {
+            using var t = _read.BeginTransaction(deferred: true);
+            if (Rows(_read, "SELECT name, hobby, recruitment, notice, founded_at FROM guilds WHERE id = @0", id).FirstOrDefault() is not { } g) return null;
+            return new(id, (string)g[0]!, (long)g[1]!, (string)g[2]!, (string)g[3]!, Time(g[4]) ?? DateTime.UtcNow,
+                [.. Rows(_read, $"SELECT rank, name, position, usable, {string.Join(", ", Rights)} FROM guild_ranks WHERE guild_id = @0 ORDER BY rank", id)
+                    .Select(r => new Guild.Rank((int)(long)r[0]!, (string)r[1]!, (int)(long)r[2]!, r[3] is 1L, r[4..].Select((v, i) => (long)v! << i + 1).Sum()))],
+                [.. Rows(_read, "SELECT character_id, rank, memo, joined_at FROM guild_members WHERE guild_id = @0 ORDER BY joined_at, character_id", id)
+                    .Select(m => new Guild.Member((long)m[0]!, (int)(long)m[1]!, (string)m[2]!, Time(m[3]) ?? DateTime.UtcNow))],
+                [.. Rows(_read, "SELECT character_id, applied_at FROM guild_applications WHERE guild_id = @0 ORDER BY applied_at, character_id", id)
+                    .Select(a => new Guild.Asker((long)a[0]!, Time(a[1]) ?? DateTime.UtcNow))]);
+        }
+    }
+
+    public long GuildOf(long pid)
+    {
+        var open = UnwrittenGuilds();
+        if (open.Values.FirstOrDefault(g => g?.Members.Any(m => m.Pid == pid) == true) is { } found) return found.Id;
+        long id;
+        lock (_reading) id = Number(_read, "SELECT coalesce(max(guild_id), 0) FROM guild_members WHERE character_id = @0", pid);
+        return open.ContainsKey(id) ? 0 : id;
+    }
+
+    public List<long> GuildsAskedBy(long pid)
+    {
+        var open = UnwrittenGuilds();
+        List<long> all;
+        lock (_reading) all = [.. Rows(_read, "SELECT guild_id FROM guild_applications WHERE character_id = @0", pid).Select(r => (long)r[0]!)];
+        return [.. all.Where(id => !open.ContainsKey(id)), .. open.Values.OfType<Guild>().Where(g => g.Askers.Any(a => a.Pid == pid)).Select(g => g.Id)];
+    }
+
+    public List<GuildEntry> GuildEntries()
+    {
+        var open = UnwrittenGuilds();
+        List<GuildEntry> all;
+        lock (_reading)
+            all = [.. Rows(_read, "SELECT g.id, g.name, g.hobby, g.recruitment, coalesce((SELECT c.name FROM guild_members m JOIN characters c ON c.id = m.character_id WHERE m.guild_id = g.id ORDER BY m.rank, m.joined_at LIMIT 1), ''), "
+                + "(SELECT count(*) FROM guild_members m WHERE m.guild_id = g.id) FROM guilds g").Select(r => new GuildEntry((long)r[0]!, (string)r[1]!, (long)r[2]!, (string)r[3]!, (string)r[4]!, (long)r[5]!))];
+        all.RemoveAll(g => open.ContainsKey(g.Id));
+        foreach (var g in open.Values.OfType<Guild>())
+        {
+            long leader = g.Members.OrderBy(m => m.Rank).FirstOrDefault()?.Pid ?? 0;
+            all.Add(new(g.Id, g.Name, g.Hobby, g.Recruitment, People([leader]).GetValueOrDefault(leader)?.Name ?? "", g.Members.Count));
+        }
+        return [.. all.OrderBy(g => g.Id)];
+    }
+
+    public long LastGuild()
+    {
+        long open = UnwrittenGuilds().Keys.DefaultIfEmpty().Max();
+        lock (_reading) return Math.Max(open, Number(_read, "SELECT coalesce(max(id), 0) FROM guilds"));
     }
 
     const string PersonColumns = "SELECT id, name, class, level, (SELECT value FROM character_properties p WHERE p.character_id = c.id AND p.name = 'prop_sys_portrait'), saved_at FROM characters c ";

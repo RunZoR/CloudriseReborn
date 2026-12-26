@@ -6,7 +6,12 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - New: **Professions.** Gather raw goods, learn recipes and craft at a crafting table.
   Clothing, talismans, medicine, dyes, gems and the recipes of the cooking group, with materials, prices and levels from the game's own tables. Gathering spots are on eleven maps, among them the start map of the fox mages; a crafting table and recipe teachers stand near the travel point of every map.
-  Where they stand, how long gathering takes, how much it gives and when a spot is ready again are server rules (`crafting` in `server.json`). Database version 10 (`character_recipes`, `character_materials`), backed up before the update. The game data is read once more on the next start. Administrators test with `!learn` and `!material`. Tested with the self-test only.
+  Where they stand, how long gathering takes, how much it gives and when a spot is ready again are server rules (`crafting` in `server.json`). Database version 11 (`character_recipes`, `character_materials`), backed up before the update. The game data is read once more on the next start. Administrators test with `!learn` and `!material`. Tested with the self-test only.
+- New: **Guilds.** Talk to a guild administrator to found a guild with its own ranks, guild chat, notice and member list.
+  A guild administrator stands near the travel point of every map. Founding needs level 15 and 10000 silver, joining needs level 10, and there is room for 50 members.
+  Invite players who are online or accept applications, also from players who are offline. The leader names the ranks, chooses their rights and can hand the guild to a deputy.
+  Ignored players cannot invite you. The leader ends the guild with `!guild disband NAME` and cannot be deleted before. Database version 10 (`guilds`, `guild_ranks`, `guild_members`, `guild_applications`), backed up before the update.
+  The game data is read once more on the next start. Guild levels, bank, tasks and land are still missing. Read from the client's scripts, tested with the self-test only.
 - New: **Auction house.** Sell items to other players and bid or buy at the auctioneer; purchases and earnings arrive by mail.
   Listings of 12, 24 or 48 hours with deposit and tax as the game shows them, bids, buyout, cancel, search. Works while the seller or bidder is offline.
   Tested with the self-test only, not yet seen in the game.

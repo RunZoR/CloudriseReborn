@@ -35,6 +35,10 @@ Never delete `players.db-wal` or `players.db-shm` while they are there. They bel
 | `letter_items` | Items in letters: `letter_id`, `slot` 1 to 8, the rest as in `character_items` |
 | `character_recipes` | Learned recipes: `recipe_id`, `crafted` (how often made), `next_at` (seconds since 1970, not to be made before this) |
 | `character_materials` | Pocket materials of the professions: `material_id`, `count` |
+| `guilds` | `name`, `hobby` (1 PvE, 2 PvP, 4 both, added up), `recruitment` (text in the list of guilds), `notice`, `founded_at` (UTC). Changes made here count at once, players in the game see them after signing in again |
+| `guild_ranks` | The ten ranks of a guild: `rank` 1 is the leader, `name`, `position` 1 (highest) to 10, `usable`, and one column for each right, 0 or 1. The last three rights have no effect yet |
+| `guild_members` | `guild_id`, `character_id`, `rank`, `memo`, `joined_at` (UTC). A character can only be in one guild. Without a member of rank 1 the highest one leads, a guild without members is removed at the next start. The view `guild_members_by_name` shows names, it is only for reading |
+| `guild_applications` | Open applications: `guild_id`, `character_id`, `applied_at` (UTC). They end after 30 days |
 | `auctions` | Offers in the auction house: `seller_id`, `seller_name`, `item_id`, `count`, `uid` and values as in `character_items`, `start_price`, `buyout_price` (0 for none), `deposit` paid, `bidder_id` (0 while nobody has bid), `bidder_name`, `bid` (the money of the highest bidder, held here), `anonymous`, `created_at` and `ends_at` (UTC). Setting `ends_at` into the past settles the offer within seconds |
 | `character_items` | Bag, bank and equipment. `place`: 2 bag, 3 bank, 4 bag extensions, 5 bank extensions, 6 quest items, 7 currency, 8 items of a map, 9 to 14 the equipment sets 1 to 6 |
 | `character_waiting_items` | Items that found no room. They arrive when there is some |
@@ -97,6 +101,10 @@ Es geht auch bei laufendem Server, mit zwei Regeln:
 | `letter_items` | Gegenstände in Briefen: `letter_id`, `slot` 1 bis 8, der Rest wie in `character_items` |
 | `character_recipes` | Gelernte Rezepte: `recipe_id`, `crafted` wie oft hergestellt, `next_at` Sekunden seit 1970, vorher nicht wieder herstellbar |
 | `character_materials` | Materialtasche der Berufe: `material_id`, `count` Anzahl |
+| `guilds` | Gilden: `name`, `hobby` Spielweise (1 PvE, 2 PvP, 4 beides, addiert), `recruitment` Text in der Gildenliste, `notice` Ankündigung, `founded_at` Zeit in UTC. Änderungen hier gelten sofort, wer gerade spielt, sieht sie nach neuem Anmelden |
+| `guild_ranks` | Die zehn Ränge einer Gilde: `rank` 1 ist der Leiter, `name`, `position` 1 (oben) bis 10, `usable` benutzbar und eine Spalte je Recht, 0 oder 1. Die letzten drei Rechte wirken noch nicht |
+| `guild_members` | `guild_id`, `character_id`, `rank`, `memo` Notiz, `joined_at` Zeit in UTC. Ein Charakter ist nur in einer Gilde. Fehlt der Rang 1, leitet das höchste Mitglied. Eine Gilde ohne Mitglieder verschwindet beim nächsten Start. Die Ansicht `guild_members_by_name` zeigt Namen und ist nur zum Lesen da |
+| `guild_applications` | Offene Bewerbungen: `guild_id`, `character_id`, `applied_at` Zeit in UTC. Sie enden nach 30 Tagen |
 | `character_items` | Tasche, Bank und Ausrüstung. `place`: 2 Tasche, 3 Bank, 4 Taschenerweiterungen, 5 Bankerweiterungen, 6 Questgegenstände, 7 Währungen, 8 Gegenstände einer Karte, 9 bis 14 die Ausrüstungssets 1 bis 6 |
 | `character_waiting_items` | Gegenstände, für die kein Platz war. Sie kommen, sobald welcher frei ist |
 | `character_equipment_sets` | Namen der Ausrüstungssets |

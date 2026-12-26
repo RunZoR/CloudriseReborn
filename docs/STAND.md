@@ -52,10 +52,13 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
-- Berufe (`Crafting.cs`, `Game.Crafting.cs`, Datenbankversion 10, Nachrichten in `docs/PROTOKOLL.md`): Rohstoffe an Sammelpunkten holen, in die Materialtasche umwandeln, Material veredeln, Rezepte beim Lehrer, aus Rollen oder durch Quests lernen, am Handwerkstisch (制造台) herstellen. Abziehen und Geben geschieht in einem Schritt, bei voller Tasche oder Weggehen passiert nichts.
+- Berufe (`Crafting.cs`, `Game.Crafting.cs`, Datenbankversion 11, Nachrichten in `docs/PROTOKOLL.md`): Rohstoffe an Sammelpunkten holen, in die Materialtasche umwandeln, Material veredeln, Rezepte beim Lehrer, aus Rollen oder durch Quests lernen, am Handwerkstisch (制造台) herstellen. Abziehen und Geben geschieht in einem Schritt, bei voller Tasche oder Weggehen passiert nichts.
   **Am Client ist noch nichts davon gesehen.** Zuerst prüfen, auf Karte 3006 (Start der Fox Mage): stehen die Sammelpunkte, der Tisch und der Lehrer beim Reisepunkt, läuft beim Anklicken der Ladebalken, landet der Rohstoff in der Tasche, lässt er sich in Material umwandeln, öffnet der Lehrer sein Fenster, stimmt die Materialanzeige, stellt der Tisch her.
   Zum Testen: `!learn 6012`, `!material 4011 10`, `!material 2021 10`, `!money 5000`, dann am Tisch herstellen. Nicht gebaut: das Kochfenster (`cook_recipe`, Nachrichten 88, 525, 18), Berufsstufen und ihre Erfahrung, größere Materialtasche, kritische Ergebnisse.
 - Geraten bei den Berufen: Standorte von Tisch, Lehrern und Sammelpunkten (nahe dem Reisepunkt, im Original verteilt), Sammeldauer 3 s, 1 Stück, neu nach 60 s je Spieler, seltene Funde 5 %, Abbruch ab 1,5 m Bewegung. Ein Rezept, das Ruf verlangt, lässt sich nicht lernen.
+- Gilden, Kern von B4 (`Guilds.cs`, `Game.Guilds.cs`, Datenbankversion 10, Nachrichten in `docs/PROTOKOLL.md`): gründen, einladen, bewerben, annehmen und ablehnen (auch Abgemeldete), austreten, entfernen, zehn Ränge mit Rechten, Notizen, Ankündigung, Werbetext, Gildenliste und Suche, Leitung übergeben, auflösen (`!guild disband NAME`), Gildenchat (Kanal 6), Name über dem Kopf (Eigenschaften 106 und 107).
+  Jede Änderung liest die Gilde neu und speichert sie als Ganzes, auch wenn zwei zugleich etwas tun. Wer eine Gilde leitet, lässt sich nicht löschen. Umbau an einer Kopie der echten Datenbank geprüft (Version 5 auf 10), alle Charaktere gleich.
+  **Am Client ist noch nichts davon gesehen.** Zuerst prüfen: steht der Gildenverwalter („盟会管理员“ oder „盟会管事“) bei den Händlern, öffnet er das Fenster zum Gründen, erscheint danach das Gildenfenster mit Mitgliedern und Rängen, erscheint die Einladung beim zweiten Client, kommt der Gildenchat an, stimmt „abgemeldet seit“, steht der Name über dem Kopf. Fehler in `gujianol.log` mit „guild“ notieren.
 - Auktionshaus (B5, `AuctionHouse.cs`, `Game.Auction.cs`, `Goods.cs`, Datenbankversion 9, Nachrichten in `docs/PROTOKOLL.md`): anbieten, suchen, bieten, sofort kaufen, zurückziehen, Ablauf. Ware und Silber kommen immer per Post, auch bei Abgemeldeten. Tasche, Angebot und Brief werden in einem Schritt gespeichert. Wer etwas anbietet oder Höchstbietender ist, lässt sich nicht löschen. Einstellungen unter `auction` in `server.json`.
   **Am Client ist noch nichts davon gesehen.** Zuerst prüfen: steht der Auktionator („龙星商会“, Symbol auf der Karte geraten) bei den Händlern, öffnet er das Fenster, stimmen Suche, Kategorien und Sortierung, lässt sich ein Gegenstand einstellen (Pfand wie angezeigt), kommt nach dem Kauf der Brief.
 - Post (`Mail.cs`, `Game.Mail.cs`, Datenbankversion 8, Nachrichten in `docs/PROTOKOLL.md`): Briefe mit Text, Geld und bis zu acht Gegenständen, auch an Abgemeldete, Nachnahme, zurückschicken, löschen, Briefe vom Server (`!gift`). Tasche und Brief werden in einem Schritt gespeichert, doppelte Klicks geben alles nur einmal, bei voller Tasche bleibt der Gegenstand im Brief.
@@ -157,6 +160,8 @@
 
 ## Geraten
 
+- Gilden, eigene Regeln: Einladungen gelten 60 Sekunden, nach einem Nein darf dieselbe Gilde erst danach wieder fragen, höchstens 5 offene je Spieler. Höchstens 5 Bewerbungen je Spieler und 50 je Gilde, 30 Tage lang. Die Leitung wechselt sofort, und der alte Leiter bekommt den Rang des neuen.
+  Eine kleine Gilde löst sich nicht von selbst auf. Die ersten fünf Ränge (Leader, Deputy, Officer, Member, Recruit) und ihre Rechte sind unsere. Beitreten ab angezeigter Stufe 10 ist aus dem Fehlertext „初窥10层“ geschlossen. Standorte der Gildenverwalter wie bei den Händlern.
 - Auktionshaus, eigene Regeln: ein Gebot braucht mindestens 1 Silber mehr als das letzte; wer Höchstbietender ist, kann nur noch sofort kaufen; ein Gebot in den letzten 10 Minuten verlängert auf 10 Minuten; die Post des Hauses wartet 365 Tage, danach verfällt sie. Das Pfand bleibt beim Zurückziehen und beim Ablauf weg (so der Regeltext des Clients).
   Angenommen: die Güte in der Suche ist genau die gewählte, die Sortierung ist gerade aufsteigend, der Auktionator sind die NPCs mit dem Titel „龙星商会“, sein Kartensymbol ist Typ 4.
 - Post: Standorte der Boten (wie bei den Händlern), höchstens 100 Briefe von Spielern im Kasten, 30 Tage Frist, danach geht der Inhalt einmal zurück und verfällt nach weiteren 30 Tagen. Nur ganze Stapel aus der Tasche. Die 30 Briefe am Tag zählen je Konto und beginnen mit einem Neustart des Servers neu.
@@ -216,6 +221,7 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 
 ## Bekannte Fehler und Lücken
 
+- Gilden: Stufen, Fähigkeiten, Aufgaben, Gildenbank, Protokoll, Umbenennen, Lager (camp), Absetzen des Leiters, Gildenland, Boss und Krieg fehlen. Der Server beantwortet diese Nachrichten nicht. Eine neue Stufe sehen die anderen erst nach dem nächsten Kartenwechsel.
 - Auktionshaus: keine Zeitkarten. Briefe des Hauses sind englisch. Die Suche geht alle Angebote durch und ist für sehr viele Angebote nicht gebaut.
 - Freunde: Notizen (553), Gruppen (463, 280, 480, 25), Stimmung (458), Vorschläge (531), Freundschaftspunkte, der eigene Chat unter Freunden (169) sowie Meister und Schüler fehlen. Der Server beantwortet diese Nachrichten nicht.
 - Nach dem Video an der Mauer in der ersten Quest war die Steuerung blockiert. Eine Korrektur ist eingebaut, am Client noch offen.
