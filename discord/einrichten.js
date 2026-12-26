@@ -18,6 +18,7 @@ const PLAN = [
   { kategorie: 'COMMUNITY', kanaele: [
     { name: '💬・general', thema: 'Everything about the game' },
     { name: '📸・screenshots', thema: 'Pictures from the game' },
+    { name: '🎲・off-topic', thema: 'Everything else' },
   ] },
   { kategorie: 'DEVELOPMENT', kanaele: [
     { name: '🐛・bug-reports', thema: 'What does not work' },
