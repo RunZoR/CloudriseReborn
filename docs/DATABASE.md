@@ -14,7 +14,7 @@ Characters and accounts are stored in `data/players.db`, a normal SQLite file. Y
 
 You can also do it while the server runs, with two rules:
 
-- The character must not be in the game. Go back to the character selection first. The server keeps characters that are playing in memory and overwrites your change.
+- The character must not be in the game. Go back to the character selection first. For the tables that begin with `account_` this goes for all characters of the account. The server keeps characters that are playing in memory and overwrites your change.
 - Do not leave changes unwritten. As long as DB Browser shows "Write Changes" as active, the server cannot save. The game goes on, the changes wait in memory and the log shows a warning.
   If the server stops during that time, they are lost.
 
@@ -24,9 +24,12 @@ Never delete `players.db-wal` or `players.db-shm` while they are there. They bel
 
 | Table | Content |
 |---|---|
-| `characters` | One row for each character: `account`, `name`, `class`, `level` (as shown in the game, 1 to 73), `experience` (since the last level), `money` (silver), `map`, `x`, `y`, `z`, `direction`, `shop_coins` (empty until the character first plays on a server with a shop, then it gets the starting coins) |
-| `character_exteriors` | Clothes from the shop window: `exterior_id`, `price` paid, `bought_at` (UTC), `worn_slot` (empty: not worn) |
-| `character_mounts` | Unlocked mounts: `mount_id`, `unlocked_at` (UTC), `favourite` (1: the mount key may take it) |
+| `characters` | One row for each character: `account`, `name`, `class`, `level` (as shown in the game, 1 to 73), `experience` (since the last level), `money` (silver), `map`, `x`, `y`, `z`, `direction` |
+| `account_shop` | Shop coins of an account: `account`, `coins`. The row appears when the account first plays on a server with a shop, with the starting coins |
+| `account_exteriors` | Clothes from the shop window, for all characters of the account: `exterior_id`, `price` paid, `bought_at` (UTC) |
+| `account_mounts` | Unlocked mounts, for all characters of the account: `mount_id`, `unlocked_at` (UTC) |
+| `character_outfits` | What a character wears of these clothes: `slot`, `exterior_id` |
+| `character_favourite_mounts` | Mounts the mount key may take: `mount_id` |
 | `character_items` | Bag, bank and equipment. `place`: 2 bag, 3 bank, 4 bag extensions, 5 bank extensions, 6 quest items, 7 currency, 8 items of a map, 9 to 14 the equipment sets 1 to 6 |
 | `character_waiting_items` | Items that found no room. They arrive when there is some |
 | `character_equipment_sets` | Names of the equipment sets |
@@ -36,7 +39,7 @@ Never delete `players.db-wal` or `players.db-shm` while they are there. They bel
 | `imported_files` | Which files from before the database have been taken over |
 
 - **New item:** add a row to `character_items` with `character_id`, `place` 2, a free `slot` (from 1), `item_id` and `count`. Leave `uid`, `basic_values` and `random_values` empty (NULL), the server fills them in.
-- **Move a character to another account:** change `account` in `characters`. Without passwords the account is called `local`. A value such as `#25BF8E1A…` is an account whose name is not known yet. It is replaced when that account logs in.
+- **Move a character to another account:** change `account` in `characters`. Shop coins, clothes and mounts stay with the old account. Without passwords the account is called `local`. A value such as `#25BF8E1A…` is an account whose name is not known yet. It is replaced when that account logs in.
 - **Passwords** cannot be read or typed in here, only a hash is stored. Use `CloudriseReborn.exe --set-password <name> --data data`.
 - Impossible values, such as text for a level or negative money, are refused by the database.
 - Do not share the file. It contains the accounts.
@@ -66,7 +69,7 @@ Charaktere und Konten liegen in `data/players.db`, einer gewöhnlichen SQLite-Da
 
 Es geht auch bei laufendem Server, mit zwei Regeln:
 
-- Der Charakter darf nicht im Spiel sein. Geh vorher zurück zur Charakterauswahl. Charaktere im Spiel hält der Server im Arbeitsspeicher und überschreibt deine Änderung.
+- Der Charakter darf nicht im Spiel sein. Geh vorher zurück zur Charakterauswahl. Bei den Tabellen, die mit `account_` beginnen, gilt das für alle Charaktere des Kontos. Charaktere im Spiel hält der Server im Arbeitsspeicher und überschreibt deine Änderung.
 - Lass keine Änderungen ungeschrieben liegen. Solange „Änderungen schreiben“ in DB Browser aktiv ist, kann der Server nicht speichern. Das Spiel läuft weiter, die Änderungen warten im
   Arbeitsspeicher und im Protokoll steht eine Warnung. Endet der Server in dieser Zeit, sind sie verloren.
 
@@ -76,9 +79,12 @@ Es geht auch bei laufendem Server, mit zwei Regeln:
 
 | Tabelle | Inhalt |
 |---|---|
-| `characters` | Eine Zeile je Charakter: `account` Konto, `name`, `class` Klasse, `level` Stufe wie im Spiel angezeigt (1 bis 73), `experience` Erfahrung seit der letzten Stufe, `money` Silber, `map` Karte, `x`, `y`, `z`, `direction` Blickrichtung, `shop_coins` Shop-Münzen (leer, bis der Charakter zum ersten Mal auf einem Server mit Shop spielt, dann bekommt er das Startguthaben) |
-| `character_exteriors` | Kleidung aus dem Shopfenster: `exterior_id`, `price` bezahlter Preis, `bought_at` Zeit in UTC, `worn_slot` Platz (leer: nicht angezogen) |
-| `character_mounts` | Freigeschaltete Mounts: `mount_id`, `unlocked_at` Zeit in UTC, `favourite` (1: die Reittaste darf es nehmen) |
+| `characters` | Eine Zeile je Charakter: `account` Konto, `name`, `class` Klasse, `level` Stufe wie im Spiel angezeigt (1 bis 73), `experience` Erfahrung seit der letzten Stufe, `money` Silber, `map` Karte, `x`, `y`, `z`, `direction` Blickrichtung |
+| `account_shop` | Shop-Münzen eines Kontos: `account`, `coins`. Die Zeile entsteht mit dem Startguthaben, wenn das Konto zum ersten Mal auf einem Server mit Shop spielt |
+| `account_exteriors` | Kleidung aus dem Shopfenster, für alle Charaktere des Kontos: `exterior_id`, `price` bezahlter Preis, `bought_at` Zeit in UTC |
+| `account_mounts` | Freigeschaltete Mounts, für alle Charaktere des Kontos: `mount_id`, `unlocked_at` Zeit in UTC |
+| `character_outfits` | Was ein Charakter von dieser Kleidung trägt: `slot` Platz, `exterior_id` |
+| `character_favourite_mounts` | Mounts, die die Reittaste nehmen darf: `mount_id` |
 | `character_items` | Tasche, Bank und Ausrüstung. `place`: 2 Tasche, 3 Bank, 4 Taschenerweiterungen, 5 Bankerweiterungen, 6 Questgegenstände, 7 Währungen, 8 Gegenstände einer Karte, 9 bis 14 die Ausrüstungssets 1 bis 6 |
 | `character_waiting_items` | Gegenstände, für die kein Platz war. Sie kommen, sobald welcher frei ist |
 | `character_equipment_sets` | Namen der Ausrüstungssets |

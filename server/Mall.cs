@@ -264,87 +264,64 @@ sealed class Mall
         return sum > s.Coins ? TooLittle : Fine;
     }
 
-    /// <summary>What a character has: coins and clothes. Only its own connection changes it, under its gate.</summary>
-    public sealed class State(int body, int vocation)
+    /// <summary>What a character wears of the clothes of its account, and how it sees the shop. Only its own connection changes it, under its gate.</summary>
+    public sealed class State(Wallet wallet, int body, int vocation)
     {
-        sealed record Piece(int Price, string At) { public int Slot; }
-        readonly SortedDictionary<int, Piece> _owned = [];
+        readonly SortedDictionary<int, int> _worn = []; // slot to exterior
+        long _told = wallet.Coins;
 
+        public Wallet Wallet => wallet;
         public int Body => body;
         public int Vocation => vocation;
-        public long Coins { get; private set; }
-        public bool Changed; // coins the client does not know of yet
-        public bool Has(int id) => _owned.ContainsKey(id);
+        public long Coins => wallet.Coins;
+        /// <summary>The client does not know the balance of today yet. Another character of the account can have changed it.</summary>
+        public bool Changed => _told != wallet.Coins;
+        public long Tell() => _told = wallet.Coins;
+        public bool Has(int id) => wallet.Has(id);
+        public void Pay(long amount) => wallet.Pay(amount);
 
-        public void Pay(long amount)
-        {
-            long now = Math.Clamp(Coins + amount, 0, MostCoins);
-            if (now == Coins) return;
-            Coins = now;
-            Changed = true;
-        }
-
-        public void Buy(int id, int price)
-        {
-            if (price < 0 || price > Coins || !_owned.TryAdd(id, new(price, Database.Now))) throw new InvalidOperationException("Kauf ohne Prüfung");
-            Pay(-price);
-        }
-
-        static bool CanWear(int id, int slot, int body, int vocation) => All.TryGetValue(id, out var x) && Goes(slot, x.Klass) && x.Fits(body, vocation);
+        public bool Fits(int id) => All.TryGetValue(id, out var x) && x.Fits(body, vocation);
+        bool CanWear(int id, int slot) => wallet.Has(id) && Fits(id) && Goes(slot, All[id].Klass);
 
         public bool Wear(int slot, int id)
         {
-            if (!_owned.TryGetValue(id, out var piece) || !CanWear(id, slot, body, vocation)) return false;
-            TakeOff(slot);
-            piece.Slot = slot;
+            if (!CanWear(id, slot)) return false;
+            foreach (int other in _worn.Where(w => w.Value == id).Select(w => w.Key).ToArray()) _worn.Remove(other);
+            _worn[slot] = id;
             return true;
         }
 
-        public bool TakeOff(int slot)
-        {
-            var worn = _owned.Values.FirstOrDefault(p => p.Slot == slot && slot != 0);
-            if (worn is null) return false;
-            worn.Slot = 0;
-            return true;
-        }
+        public bool TakeOff(int slot) => _worn.Remove(slot);
 
-        public IEnumerable<(int Slot, int Id)> Worn => _owned.Where(o => o.Value.Slot != 0).Select(o => (o.Value.Slot, o.Key));
+        public IEnumerable<(int Slot, int Id)> Worn => _worn.Select(w => (w.Key, w.Value));
 
         /// <summary>Owned for good, as the client keeps it.</summary>
         public static LuaTable Record() => new LuaTable().Set("formal_act", true).Set("act_uids", new LuaTable()).Set("rubbing_info", new LuaTable());
 
-        /// <summary>The three values of message 102. What the client does not know would only confuse it.</summary>
+        /// <summary>The three values of message 102. Clothes of the account for another body or class stay out, the character could not wear them.</summary>
         public object?[] Wardrobe()
         {
             LuaTable owned = new(), worn = new();
-            foreach (int id in _owned.Keys.Where(All.ContainsKey)) owned.Set((long)id, Record());
+            foreach (int id in wallet.Clothes.Where(Fits)) owned.Set((long)id, Record());
             foreach (var (slot, id) in Worn) worn.Set((long)slot, id);
             return [owned, new LuaTable(), worn];
         }
 
         /// <summary>How often each good was bought, for messages 778 and 745. A mount from an item counts too.</summary>
-        public LuaTable Counts(Mounts.State mounts)
+        public LuaTable Counts()
         {
             var t = new LuaTable();
-            foreach (int id in _owned.Keys.Concat(mounts.Ids.Select(m => MountGoods + m))) t.Set((long)id, 1);
+            foreach (int id in wallet.Clothes.Concat(wallet.MountIds.Select(m => MountGoods + m))) t.Set((long)id, 1);
             return t;
         }
 
-        public LuaTable Save() => new LuaTable().Set("coins", Coins)
-            .Set("owned", new LuaTable([.. _owned.Select(o => (object?)new LuaTable((long)o.Key, (long)o.Value.Price, o.Value.At, (long)o.Value.Slot))]));
+        public LuaTable Save() => new([.. _worn.Select(w => (object?)new LuaTable((long)w.Key, (long)w.Value))]);
 
-        /// <summary>Null: the character has never been here since there is a shop, and gets the starting coins.</summary>
-        public static State From(LuaTable? saved, int body, int vocation)
+        public static State From(Wallet wallet, LuaTable? saved, int body, int vocation)
         {
-            var s = new State(body, vocation) { Coins = Config.Now.Shop.StartCoins };
-            if (saved is null) return s;
-            s.Coins = saved["coins"] is long c ? Math.Clamp(c, 0, MostCoins) : 0;
-            foreach (var o in (saved["owned"] as LuaTable)?.Array.OfType<LuaTable>() ?? [])
-            {
-                if (o.Array is not [long id, long price, string at, long slot]) continue;
-                int part = (int)slot, tid = (int)id;
-                s._owned[tid] = new((int)price, at) { Slot = CanWear(tid, part, body, vocation) && !s.Worn.Any(w => w.Slot == part) ? part : 0 };
-            }
+            var s = new State(wallet, body, vocation);
+            foreach (var o in saved?.Array.OfType<LuaTable>() ?? [])
+                if (o.Array is [long slot, long id] && !s._worn.ContainsValue((int)id) && s.CanWear((int)id, (int)slot)) s._worn[(int)slot] = (int)id;
             return s;
         }
     }

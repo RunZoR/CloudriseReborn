@@ -39,9 +39,11 @@ sealed partial class Game
     async Task UnlockMount(Connection c, int id, CancellationToken stop)
     {
         if (c.Mounts is not { } own || !own.Unlock(id)) return;
+        SaveWallet(c);
         SaveMounts(c);
         c.Log($"Mount {id} unlocked");
         await TellMount(c, id, stop);
+        TellSiblings(c, [], [id]);
     }
 
     static async Task TellMount(Connection c, int id, CancellationToken stop)
@@ -61,5 +63,5 @@ sealed partial class Game
 
     void SaveMounts(Connection c) => Store(c, IStorage.MountKey, c.Mounts!.Save());
 
-    static Mounts.State MountsOf(LuaTable actor) => Mounts.State.From(actor[IStorage.MountKey] as LuaTable, actor["prop_base_vocation"] is long v and >= 0 and < 31 ? (int)v : 0);
+    static Mounts.State MountsOf(Wallet wallet, LuaTable actor) => Mounts.State.From(wallet, actor[IStorage.MountKey] as LuaTable, actor["prop_base_vocation"] is long v and >= 0 and < 31 ? (int)v : 0);
 }

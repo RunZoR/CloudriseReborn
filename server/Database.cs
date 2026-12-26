@@ -22,7 +22,7 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth];
 
     const string First = """
         CREATE TABLE accounts (
@@ -117,7 +117,63 @@ sealed class Database : IStorage
             PRIMARY KEY (character_id, mount_id)
         ) STRICT;
         """;
-    static readonly string[] Children = ["character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_exteriors", "character_mounts"];
+    /// <summary>
+    /// Coins, clothes and mounts belong to the account instead of the character. The starting coins count once: what each character spent is taken from its starting coins first,
+    /// so whatever it had beyond them was earned and stays. What two characters had bought both is paid once. The price of a mount was not kept, it shows as missing coins.
+    /// </summary>
+    const string Fourth = """
+        CREATE TABLE account_shop (
+            account       TEXT    NOT NULL PRIMARY KEY,
+            coins         INTEGER NOT NULL CHECK (coins >= 0)
+        ) STRICT;
+        CREATE TABLE account_exteriors (
+            account       TEXT    NOT NULL,
+            exterior_id   INTEGER NOT NULL,
+            price         INTEGER NOT NULL DEFAULT 0 CHECK (price >= 0),
+            bought_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+            PRIMARY KEY (account, exterior_id)
+        ) STRICT;
+        CREATE TABLE account_mounts (
+            account       TEXT    NOT NULL,
+            mount_id      INTEGER NOT NULL,
+            unlocked_at   TEXT    NOT NULL DEFAULT (datetime('now')),
+            PRIMARY KEY (account, mount_id)
+        ) STRICT;
+        CREATE TABLE character_outfits (
+            character_id  INTEGER NOT NULL REFERENCES characters (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            slot          INTEGER NOT NULL,
+            exterior_id   INTEGER NOT NULL,
+            PRIMARY KEY (character_id, slot)
+        ) STRICT;
+        CREATE TABLE character_favourite_mounts (
+            character_id  INTEGER NOT NULL REFERENCES characters (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            mount_id      INTEGER NOT NULL,
+            PRIMARY KEY (character_id, mount_id)
+        ) STRICT;
+        INSERT INTO account_exteriors (account, exterior_id, price, bought_at)
+            SELECT c.account, e.exterior_id, max(e.price), min(e.bought_at) FROM character_exteriors e JOIN characters c ON c.id = e.character_id GROUP BY c.account, e.exterior_id;
+        INSERT INTO account_mounts (account, mount_id, unlocked_at)
+            SELECT c.account, m.mount_id, min(m.unlocked_at) FROM character_mounts m JOIN characters c ON c.id = m.character_id GROUP BY c.account, m.mount_id;
+        INSERT INTO character_outfits (character_id, slot, exterior_id)
+            SELECT character_id, worn_slot, min(exterior_id) FROM character_exteriors WHERE worn_slot > 0 AND character_id IN (SELECT id FROM characters) GROUP BY character_id, worn_slot;
+        INSERT INTO character_favourite_mounts (character_id, mount_id)
+            SELECT character_id, mount_id FROM character_mounts WHERE favourite = 1 AND character_id IN (SELECT id FROM characters);
+        WITH each_one AS (
+            SELECT c.account, c.shop_coins AS coins,
+                max(coalesce((SELECT sum(e.price) FROM character_exteriors e WHERE e.character_id = c.id), 0), start_coins() - c.shop_coins) AS used
+            FROM characters c WHERE c.shop_coins IS NOT NULL
+        ), twice AS (
+            SELECT c.account, sum(e.price) - max(e.price) AS price FROM character_exteriors e JOIN characters c ON c.id = e.character_id GROUP BY c.account, e.exterior_id
+        )
+        INSERT INTO account_shop (account, coins)
+            SELECT o.account, sum(o.coins - max(0, start_coins() - o.used))
+                + max(0, start_coins() - sum(o.used) + coalesce((SELECT sum(t.price) FROM twice t WHERE t.account = o.account), 0))
+            FROM each_one o GROUP BY o.account;
+        DROP TABLE character_exteriors;
+        DROP TABLE character_mounts;
+        ALTER TABLE characters DROP COLUMN shop_coins;
+        """;
+    static readonly string[] Children = ["character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_outfits", "character_favourite_mounts"];
 
     readonly string _dir;
     readonly SqliteConnection _read, _write; // the second one belongs to the writing thread
@@ -177,6 +233,7 @@ sealed class Database : IStorage
     {
         long version = Number(c, "PRAGMA user_version");
         if (version >= steps.Length) return;
+        c.CreateFunction("start_coins", () => StartCoins(dir)); // for step 4
         if (version > 0)
         {
             Copy(dir, Path.Combine(BackupIn(dir), $"vor-version-{steps.Length}", FileName));
@@ -189,6 +246,12 @@ sealed class Database : IStorage
             Do(c, $"PRAGMA user_version = {version + 1}");
             t.Commit();
         }
+    }
+
+    /// <summary>From the settings next to the database: a command on the console can do the upgrade before the server reads them.</summary>
+    static long StartCoins(string dir)
+    {
+        try { return Config.Load(dir).Shop.StartCoins; } catch (InvalidDataException) { return Config.Now.Shop.StartCoins; }
     }
 
     static string PathIn(string dir) => Path.Combine(dir, FileName);
@@ -292,6 +355,9 @@ sealed class Database : IStorage
 
     readonly object _gate = new(); // for all fields below
     Dictionary<long, Change> _pending = [], _writing = [];
+    Dictionary<string, LuaTable> _pendingAccounts = [], _writingAccounts = [];
+    bool Waiting => _pending.Count + _pendingAccounts.Count > 0;
+    bool Writing => _writing.Count + _writingAccounts.Count > 0;
     int _together;
     bool _closing, _hurry, _ended;
 
@@ -307,6 +373,15 @@ sealed class Database : IStorage
 
     public void Add(string account, LuaTable actor) => Put((long)actor["pid"]!, Change.New(account, actor));
     public void Save(long pid, string part, LuaTable value) => Put(pid, Change.Part(part, value));
+    public void SaveAccount(string account, LuaTable value)
+    {
+        lock (_gate)
+        {
+            if (_ended) { Program.Log($"ACHTUNG: Konto {account} wurde nach dem Schließen der Datenbank geändert, das wird nicht mehr gespeichert"); return; }
+            _pendingAccounts[account] = value;
+            Monitor.PulseAll(_gate);
+        }
+    }
     public void Delete(long pid) => Put(pid, new(Gone: true));
 
     sealed class Release(Database d) : IDisposable
@@ -323,7 +398,7 @@ sealed class Database : IStorage
         {
             _hurry = true;
             Monitor.PulseAll(_gate);
-            while (_pending.Count > 0 || _writing.Count > 0)
+            while (Waiting || Writing)
             {
                 if (until - Environment.TickCount64 is var left && left <= 0) return false;
                 Monitor.Wait(_gate, (int)left);
@@ -351,20 +426,20 @@ sealed class Database : IStorage
         {
             lock (_gate)
             {
-                while (!_ended && (_pending.Count == 0 || _together > 0))
+                while (!_ended && (!Waiting || _together > 0))
                 {
                     if (dirty && Environment.TickCount64 - copied > CopyEvery.TotalMilliseconds) break;
                     Monitor.Wait(_gate, 60_000);
                 }
                 if (_ended) break;
-                if (_together == 0) (_writing, _pending) = (_pending, []);
+                if (_together == 0) (_writing, _pending, _writingAccounts, _pendingAccounts) = (_pending, [], _pendingAccounts, []);
                 _hurry = false;
             }
             var pause = Pause;
             try
             {
-                if (_writing.Count > 0) { Write(_writing); dirty = true; }
-                lock (_gate) { _writing = []; Monitor.PulseAll(_gate); }
+                if (Writing) { Write(_writing, _writingAccounts); dirty = true; }
+                lock (_gate) { _writing = []; _writingAccounts = []; Monitor.PulseAll(_gate); }
             }
             catch (Exception e)
             {
@@ -372,7 +447,9 @@ sealed class Database : IStorage
                 lock (_gate)
                 {
                     foreach (var (pid, change) in _writing) _pending[pid] = _pending.TryGetValue(pid, out var later) ? change.Then(later) : change;
+                    foreach (var (account, value) in _writingAccounts) _pendingAccounts.TryAdd(account, value);
                     _writing = [];
+                    _writingAccounts = [];
                 }
                 bool busy = e is SqliteException { SqliteErrorCode: Busy or Locked };
                 if (!busy) pause = AfterError;
@@ -398,22 +475,25 @@ sealed class Database : IStorage
         _write.Dispose(); // the last one that closes the file also tidies up the log next to it
     }
 
-    void Write(Dictionary<long, Change> changes)
+    void Write(Dictionary<long, Change> changes, Dictionary<string, LuaTable> accounts)
     {
         using var t = _write.BeginTransaction();
-        foreach (var (pid, change) in changes)
+        foreach (var (pid, change) in changes) One($"Charakter {pid}", () => Write(pid, change));
+        foreach (var (account, value) in accounts) One($"Konto {account}", () => Write(account, value));
+        t.Commit();
+
+        void One(string who, Action write)
         {
             t.Save("one");
-            try { Write(pid, change); }
+            try { write(); }
             catch (SqliteException e) when (e.SqliteErrorCode == Constraint)
             {
-                t.Rollback("one"); // one character that cannot be saved must not stop the others
+                t.Rollback("one"); // one that cannot be saved must not stop the others
                 Interlocked.Increment(ref Program.Faults);
-                Program.Log($"ACHTUNG: Charakter {pid} ließ sich nicht speichern: {e.Message}");
+                Program.Log($"ACHTUNG: {who} ließ sich nicht speichern: {e.Message}");
             }
             t.Release("one");
         }
-        t.Commit();
     }
 
     public static string Now => DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
@@ -443,12 +523,8 @@ sealed class Database : IStorage
                 List(q["done"]).Select(id => new object?[] { N(id), "done", 0L })
                 .Concat(List(q["active"]).OfType<LuaTable>().Select(a => new object?[] { N(a.Array[0]), N(a.Array[1]) == 4 ? "ready" : "accepted", a.Array.Count > 2 ? N(a.Array[2]) : 0L }))
                 .DistinctBy(r => r[0]));
-        if (c.Mall is { } m)
-        {
-            Do(_write, "UPDATE characters SET shop_coins = @1 WHERE id = @0", pid, Math.Max(0, N(m["coins"])));
-            Sync("character_exteriors", pid, ["exterior_id"], ["price", "bought_at", "worn_slot"], List(m["owned"]).OfType<LuaTable>().Select(o => new[] { o.Array[0], o.Array[1], o.Array[2], N(o.Array[3]) == 0 ? null : o.Array[3] }));
-        }
-        if (c.Mounts is { } r) Sync("character_mounts", pid, ["mount_id"], ["unlocked_at", "favourite"], r.Array.OfType<LuaTable>().Select(o => o.Array.ToArray()));
+        if (c.Mall is { } m) Sync("character_outfits", pid, ["slot"], ["exterior_id"], m.Array.OfType<LuaTable>().Select(o => o.Array.ToArray()));
+        if (c.Mounts is { } r) Sync("character_favourite_mounts", pid, ["mount_id"], [], r.Array.Select(id => new[] { id }));
         if (c.Items is not { } b) return;
         Do(_write, "UPDATE characters SET money = @1, level = @2, experience = @3, equipment_set = @4 WHERE id = @0", pid, Math.Max(0, N(b["money"])), Math.Max(1, N(b["level"]) - Uncounted), Math.Max(0, N(b["exp"])), N(b["set"]));
         Sync("character_equipment_sets", pid, ["number"], ["name", "short_name"], List(b["sets"]).OfType<LuaTable>().Select((s, i) => new[] { i + 1L, s.Array[0], s.Array[1] }));
@@ -460,21 +536,28 @@ sealed class Database : IStorage
         }));
     }
 
-    /// <summary>Makes the rows of a character the given ones. Only what is different is written.</summary>
-    void Sync(string table, long pid, string[] keys, string[] values, IEnumerable<object?[]> rows)
+    void Write(string account, LuaTable w)
+    {
+        Do(_write, "INSERT INTO account_shop (account, coins) VALUES (@0, @1) ON CONFLICT (account) DO UPDATE SET coins = excluded.coins", account, Math.Max(0, N(w["coins"])));
+        Sync("account_exteriors", account, ["exterior_id"], ["price", "bought_at"], List(w["exteriors"]).OfType<LuaTable>().Select(o => o.Array.ToArray()), "account");
+        Sync("account_mounts", account, ["mount_id"], ["unlocked_at"], List(w["mounts"]).OfType<LuaTable>().Select(o => o.Array.ToArray()), "account");
+    }
+
+    /// <summary>Makes the rows of a character (or an account) the given ones. Only what is different is written.</summary>
+    void Sync(string table, object owner, string[] keys, string[] values, IEnumerable<object?[]> rows, string by = "character_id")
     {
         string[] all = [.. keys, .. values];
         static string Id(IEnumerable<object?> key) => string.Join('\n', key);
-        var old = Rows(_write, $"SELECT {string.Join(", ", all)} FROM {table} WHERE character_id = @0", pid).ToDictionary(r => Id(r.Take(keys.Length)));
-        var insert = $"INSERT INTO {table} (character_id, {string.Join(", ", all)}) VALUES (@0, {string.Join(", ", all.Select((_, i) => $"@{i + 1}"))}) "
-            + $"ON CONFLICT (character_id, {string.Join(", ", keys)}) DO UPDATE SET {string.Join(", ", values.Select(v => $"{v} = excluded.{v}"))}";
+        var old = Rows(_write, $"SELECT {string.Join(", ", all)} FROM {table} WHERE {by} = @0", owner).ToDictionary(r => Id(r.Take(keys.Length)));
+        var insert = $"INSERT INTO {table} ({by}, {string.Join(", ", all)}) VALUES (@0, {string.Join(", ", all.Select((_, i) => $"@{i + 1}"))}) "
+            + $"ON CONFLICT ({by}, {string.Join(", ", keys)}) DO {(values.Length == 0 ? "NOTHING" : "UPDATE SET " + string.Join(", ", values.Select(v => $"{v} = excluded.{v}")))}";
         foreach (var row in rows)
         {
             if (old.Remove(Id(row.Take(keys.Length)), out var before) && before.Zip(row).All(p => p.First is byte[] a && p.Second is byte[] b ? a.AsSpan().SequenceEqual(b) : Equals(p.First, p.Second))) continue;
-            Do(_write, insert, [pid, .. row]);
+            Do(_write, insert, [owner, .. row]);
         }
         foreach (var gone in old.Values)
-            Do(_write, $"DELETE FROM {table} WHERE character_id = @0 AND {string.Join(" AND ", keys.Select((k, i) => $"{k} = @{i + 1}"))}", [pid, .. gone.Take(keys.Length)]);
+            Do(_write, $"DELETE FROM {table} WHERE {by} = @0 AND {string.Join(" AND ", keys.Select((k, i) => $"{k} = @{i + 1}"))}", [owner, .. gone.Take(keys.Length)]);
     }
 
     // ---- reading ----
@@ -507,7 +590,7 @@ sealed class Database : IStorage
         lock (_reading)
         {
             using var t = _read.BeginTransaction(deferred: true);
-            var rows = Rows(_read, "SELECT id, account, slot, name, class, level, experience, money, map, x, y, z, direction, equipment_set, shop_coins FROM characters WHERE account IN (@0, @1) ORDER BY slot, id", account, Unnamed(account));
+            var rows = Rows(_read, "SELECT id, account, slot, name, class, level, experience, money, map, x, y, z, direction, equipment_set FROM characters WHERE account IN (@0, @1) ORDER BY slot, id", account, Unnamed(account));
             list = [.. rows.Select(Actor)];
             foreach (var r in rows) if (!Equals(r[1], account)) Put((long)r[0]!, new(account));
         }
@@ -527,6 +610,18 @@ sealed class Database : IStorage
             if (change.Items is { } bag) ShowLevel(actor, N(bag["level"]));
         }
         return list;
+    }
+
+    public LuaTable LoadAccount(string account)
+    {
+        lock (_gate) if ((_pendingAccounts.GetValueOrDefault(account) ?? _writingAccounts.GetValueOrDefault(account)) is { } open) return open;
+        lock (_reading)
+        {
+            using var t = _read.BeginTransaction(deferred: true);
+            LuaTable Of(string columns, string table) => new([.. Rows(_read, $"SELECT {columns} FROM {table} WHERE account = @0 ORDER BY {columns}", account).Select(r => (object?)new LuaTable(r))]);
+            return new LuaTable().Set("coins", Rows(_read, "SELECT coins FROM account_shop WHERE account = @0", account).FirstOrDefault()?[0])
+                .Set("exteriors", Of("exterior_id, price, bought_at", "account_exteriors")).Set("mounts", Of("mount_id, unlocked_at", "account_mounts"));
+        }
     }
 
     static void Replace(LuaTable t, string key, object? value) { t.Hash.RemoveAll(kv => Equals(kv.Key, key)); t.Set(key, value); }
@@ -549,11 +644,8 @@ sealed class Database : IStorage
             if (i[6] is not null || i[7] is not null || !Items.IsEquip((int)(long)i[3]!)) item.Array.AddRange([FromJson(i[6]), FromJson(i[7])]);
             return (object?)item; // without values the bag draws new ones
         });
-        if (r[14] is long coins)
-            actor.Set(IStorage.MallKey, new LuaTable().Set("coins", coins)
-                .Set("owned", new LuaTable([.. Of("exterior_id, price, bought_at, worn_slot", "character_exteriors").Select(o => (object?)new LuaTable(o[0], o[1], o[2], o[3] ?? 0L))])));
-        var mounts = Of("mount_id, unlocked_at, favourite", "character_mounts");
-        if (mounts.Count > 0) actor.Set(IStorage.MountKey, new LuaTable([.. mounts.Select(m => (object?)new LuaTable(m))]));
+        if (Of("slot, exterior_id", "character_outfits") is { Count: > 0 } worn) actor.Set(IStorage.MallKey, new LuaTable([.. worn.Select(o => (object?)new LuaTable(o))]));
+        if (Of("mount_id", "character_favourite_mounts") is { Count: > 0 } favourites) actor.Set(IStorage.MountKey, new LuaTable([.. favourites.Select(m => m[0])]));
         return actor.Set(IStorage.PlaceKey, new LuaTable(r[8..13]))
             .Set(IStorage.QuestKey, new LuaTable()
                 .Set("done", new LuaTable([.. quests.Where(q => q[1] is "done").Select(q => q[0])]))
@@ -576,7 +668,7 @@ sealed class Database : IStorage
         Dictionary<long, Change> all = actors.ToDictionary(a => (long)a["pid"]!, a => Change.New(owner, a));
         lock (_gate)
         {
-            while (_writing.Count > 0) Monitor.Wait(_gate);
+            while (Writing) Monitor.Wait(_gate);
             using var t = _write.BeginTransaction();
             foreach (var (pid, change) in all) Write(pid, change);
             Do(_write, "INSERT INTO imported_files (name, imported_at) VALUES (@0, @1)", file, Now);

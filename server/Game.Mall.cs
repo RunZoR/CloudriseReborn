@@ -43,22 +43,27 @@ sealed partial class Game
     {
         if (c.Mall is not { } s || c.Mounts is not { } mounts) return;
         List<(Mall.Good Good, int Price)> bought = [];
-        int result = !Config.Now.Shop.Enabled || !c.InWorld ? Mall.Closed
-            : a.FirstOrDefault() is not 1L || Num(a.ElementAtOrDefault(1)) is not { } pay || Num(a.ElementAtOrDefault(2)) is not { } bound || pay != Math.Floor(pay) || Math.Abs(pay) > Mall.MostCoins ? Mall.Unknown
-            : _mall.Now.Check(s, mounts, (long)pay, bound == 0 ? 0 : 1, a.ElementAtOrDefault(3), a.ElementAtOrDefault(4), a.ElementAtOrDefault(5), DateTime.UtcNow, out bought);
+        int result;
+        lock (s.Wallet.Gate) // another character of the account may be buying at the same moment
+        {
+            result = !Config.Now.Shop.Enabled || !c.InWorld ? Mall.Closed
+                : a.FirstOrDefault() is not 1L || Num(a.ElementAtOrDefault(1)) is not { } pay || Num(a.ElementAtOrDefault(2)) is not { } bound || pay != Math.Floor(pay) || Math.Abs(pay) > Mall.MostCoins ? Mall.Unknown
+                : _mall.Now.Check(s, mounts, (long)pay, bound == 0 ? 0 : 1, a.ElementAtOrDefault(3), a.ElementAtOrDefault(4), a.ElementAtOrDefault(5), DateTime.UtcNow, out bought);
+            if (result == Mall.Fine)
+                using (_store.Together()) // coins and goods in one piece
+                {
+                    foreach (var (good, price) in bought) if (good.Mount == 0) s.Wallet.Buy(good.Exterior, price); else s.Pay(-price);
+                    foreach (var (good, _) in bought) if (good.Mount != 0) mounts.Unlock(good.Mount);
+                    SaveWallet(c);
+                    if (bought.Any(b => b.Good.Mount != 0)) SaveMounts(c);
+                }
+        }
         if (result != Mall.Fine)
         {
             c.Log($"Purchase refused ({result})");
             await c.Send(stop, MallOrderResult, result);
             if (result is Mall.NotSold or Mall.WrongPrice) await SendGoods(c, s, stop); // an offer has begun or ended since the client got the list
             return;
-        }
-        using (_store.Together()) // coins and goods in one piece
-        {
-            foreach (var (good, price) in bought) if (good.Mount == 0) s.Buy(good.Exterior, price); else s.Pay(-price);
-            SaveMall(c);
-            foreach (var (good, _) in bought) if (good.Mount != 0) mounts.Unlock(good.Mount);
-            if (bought.Any(b => b.Good.Mount != 0)) SaveMounts(c);
         }
         c.Log($"Purchase: {string.Join(", ", bought.Select(b => $"{b.Good.Id} for {b.Price}"))}, {s.Coins} shop coins left");
         foreach (int id in bought.Where(b => b.Good.Mount != 0).Select(b => b.Good.Mount)) await TellMount(c, id, stop);
@@ -67,7 +72,8 @@ sealed partial class Game
             await c.Send(stop, ExteriorActive, id, Mall.State.Record());
             await c.Send(stop, ExteriorReady, id, Mall.State.Record()); // now the client puts it on, if the player wanted that
         }
-        await c.Send(stop, MallCounts, s.Counts(mounts));
+        TellSiblings(c, [.. bought.Where(b => b.Good.Mount == 0).Select(b => b.Good.Exterior)], [.. bought.Where(b => b.Good.Mount != 0).Select(b => b.Good.Mount)]);
+        await c.Send(stop, MallCounts, s.Counts());
         await SendCoins(c, stop);
         await c.Send(stop, MallOrderResult, Mall.Fine);
     }
@@ -76,21 +82,64 @@ sealed partial class Game
     {
         var goods = Config.Now.Shop.Enabled ? _mall.Now.List(s.Body, DateTime.UtcNow) : new LuaTable();
         c.Log($"→ {MallGoods} ({goods.Hash.Count} goods)"); // the whole list would fill the log
-        await c.SendFrame(World.ScriptFrame, Pickle.Pack(MallGoods, goods, s.Counts(c.Mounts!), new LuaTable(), 1, null), stop);
+        await c.SendFrame(World.ScriptFrame, Pickle.Pack(MallGoods, goods, s.Counts(), new LuaTable(), 1, null), stop);
     }
 
     static async Task SendCoins(Connection c, CancellationToken stop)
     {
-        c.Mall!.Changed = false;
-        await c.Send(stop, MallBalance, 0, c.Mall.Coins, null, null, 0, 0);
+        await c.Send(stop, MallBalance, 0, c.Mall!.Tell(), null, null, 0, 0);
+    }
+
+    /// <summary>The other characters of the account that are in the game have the new things too, and the coins of today.</summary>
+    void TellSiblings(Connection c, int[] clothes, int[] mounts)
+    {
+        if (c.Mall is not { Wallet: var wallet }) return;
+        foreach (var o in SignedIn())
+        {
+            if (o == c || !o.InWorld || o.Mall is not { } s || s.Wallet != wallet || o.Mounts is not { } own || o.Selected is not { } actor) continue;
+            void Say(params object?[] m) => o.Post(World.ScriptFrame, Pickle.Pack(m));
+            foreach (int id in clothes.Where(s.Fits))
+            {
+                Say(ExteriorActive, id, Mall.State.Record());
+                Say(ExteriorReady, id, Mall.State.Record());
+            }
+            foreach (int id in mounts.Where(own.Fits)) Say(CollectionNew, id, own.Record(id), 0);
+            if (clothes.Length + mounts.Length > 0) Say(MallCounts, s.Counts());
+            Say(MallBalance, 0, wallet.Coins, null, null, 0, 0);
+        }
     }
 
     /// <summary>New coins: tells the client and saves.</summary>
     async Task MallNews(Connection c, CancellationToken stop)
     {
         if (c.Mall is not { Changed: true }) return;
+        SaveWallet(c);
         await SendCoins(c, stop);
-        SaveMall(c);
+        TellSiblings(c, [], []);
+    }
+
+    readonly Lock _wallets = new();
+
+    /// <summary>
+    /// Gives the character the things of its account. All characters of an account that are in the game get the same object, it stays as long as one of them does.
+    /// </summary>
+    void OpenWallet(Connection c, LuaTable actor)
+    {
+        if (c.Mall is not null) return;
+        lock (_wallets)
+        {
+            var wallet = SignedIn().Where(o => o != c && o.Account == c.Account).Select(o => o.Mall?.Wallet).FirstOrDefault(w => w is not null) ?? Wallet.From(_store.LoadAccount(c.Account));
+            c.Mounts = MountsOf(wallet, actor);
+            c.Mall = MallOf(wallet, actor);
+            if (wallet.IsNew) SaveWallet(c); // the starting coins, once
+        }
+    }
+
+    /// <summary>In the order of the changes, so nothing older can overwrite something newer.</summary>
+    void SaveWallet(Connection c)
+    {
+        var wallet = c.Mall!.Wallet;
+        lock (wallet.Gate) _store.SaveAccount(c.Account, wallet.Save());
     }
 
     void SaveMall(Connection c) => Store(c, IStorage.MallKey, c.Mall!.Save());
@@ -114,6 +163,6 @@ sealed partial class Game
         }
     }
 
-    static Mall.State MallOf(LuaTable actor) => Mall.State.From(actor[IStorage.MallKey] as LuaTable,
+    static Mall.State MallOf(Wallet wallet, LuaTable actor) => Mall.State.From(wallet, actor[IStorage.MallKey] as LuaTable,
         actor["prop_base_skeleton"] is long body and >= 1 and <= 3 ? (int)body : 1, actor["prop_base_vocation"] is long v and >= 0 and < 31 ? (int)v : 0);
 }

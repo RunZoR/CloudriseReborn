@@ -22,6 +22,7 @@ static partial class SelfTest
             Databases(Path.Combine(dir, "datenbank"));
             MallFile(Path.Combine(dir, "shop"));
             MallDatabase(Path.Combine(dir, "shop-datenbank"));
+            AccountDatabase(Path.Combine(dir, "konto-datenbank"));
             await ManagingTheShop(Path.Combine(dir, "shop-verwaltung"), stop.Token);
             MountDatabase(Path.Combine(dir, "mounts-datenbank"));
             OldAccounts(Path.Combine(dir, "alte-konten"));

@@ -81,9 +81,7 @@ sealed partial class Game
                 c.Quests ??= Quests.State.From(actor[QuestKey] as LuaTable, actor["prop_base_vocation"] is long v ? (int)v : 0);
                 c.Items.CatchUp(c.Quests.Done.Where(Quests.All.ContainsKey).Select(id => Quests.All[id].Level));
                 c.Quests.Level = c.Items.Level;
-                c.Mall ??= MallOf(actor);
-                if (actor[IStorage.MallKey] is null) SaveMall(c); // the starting coins, once
-                c.Mounts ??= MountsOf(actor);
+                OpenWallet(c, actor);
                 c.Outfit = World.Outfit.From(c.Items, c.Mall);
                 c.Log($"← Map loaded, character {pid} enters the world");
                 c.Resources ??= new(actor["prop_base_vocation"] is long way ? (int)way : 0, false);
@@ -97,7 +95,7 @@ sealed partial class Game
                 foreach (var e in _fight.On(c.Place.Map)) Present(c, e);
                 await Quests.Enter(c, c.Quests, stop);
                 await SaveQuests(c, stop); // some begin and end on arrival
-                await c.Send(stop, ExteriorAll, c.Mall.Wardrobe());
+                await c.Send(stop, ExteriorAll, c.Mall!.Wardrobe());
                 await SendCoins(c, stop);
                 await SendMounts(c, stop);
                 if (_cooldowns.Of(Pid(c.Selected!)) is { Hash.Count: > 0 } resting) await c.Send(stop, Cooldowns.All, resting);

@@ -40,48 +40,56 @@ static class Mounts
     });
     public static Combat.Buff? BuffOf(int tid) => _buffs.Value.GetValueOrDefault(tid);
 
-    /// <summary>The mounts of a character. Only its own connection changes them, under its gate.</summary>
-    public sealed class State(int vocation)
+    /// <summary>The mounts of the account as one character has them, with its own favourites. Only its own connection changes it, under its gate.</summary>
+    public sealed class State(Wallet wallet, int vocation)
     {
-        sealed record Own(string At) { public bool Favourite; }
-        readonly SortedDictionary<int, Own> _owned = [];
+        readonly SortedSet<int> _favourites = [];
 
-        public bool Has(int id) => _owned.ContainsKey(id);
+        public bool Has(int id) => wallet.HasMount(id);
         public bool Fits(int id) => All.TryGetValue(id, out var m) && m.Fits(vocation);
-        public IEnumerable<int> Ids => _owned.Keys;
+        /// <summary>Those the character can use. The account can have others, for another class.</summary>
+        public IEnumerable<int> Ids => wallet.MountIds.Where(Fits);
 
         public bool CanUnlock(int id) => Fits(id) && !Has(id);
-        /// <summary>False if it is there already or not for this class. The first one becomes a favourite, without one the client's mount key does nothing.</summary>
+        /// <summary>False if it is there already or not for this class.</summary>
         public bool Unlock(int id)
         {
-            if (!CanUnlock(id)) return false;
-            _owned[id] = new(Database.Now) { Favourite = !_owned.Values.Any(o => o.Favourite) };
+            var before = Favourite();
+            if (!Fits(id) || !wallet.AddMount(id)) return false;
+            _favourites.UnionWith(before.Length > 0 ? before : [id]);
             return true;
+        }
+
+        /// <summary>Never empty as long as there is a mount: without a favourite the client's mount key does nothing.</summary>
+        int[] Favourite()
+        {
+            int[] own = [.. Ids];
+            int[] chosen = [.. own.Where(_favourites.Contains)];
+            return chosen.Length > 0 ? chosen : own[..Math.Min(1, own.Length)];
         }
 
         /// <summary>Favourite or not. The mount key takes one of them, so the last one stays.</summary>
         public bool Toggle(int id)
         {
-            if (!_owned.TryGetValue(id, out var own) || own.Favourite && _owned.Values.Count(o => o.Favourite) == 1) return false;
-            own.Favourite = !own.Favourite;
+            var now = Favourite();
+            if (!Has(id) || !Fits(id) || now is [var last] && last == id) return false;
+            _favourites.UnionWith(now);
+            if (!now.Contains(id)) _favourites.Add(id); else _favourites.Remove(id);
             return true;
         }
 
-        // What the client's tables do not have (any more) would only confuse it.
-        IEnumerable<KeyValuePair<int, Own>> Known => _owned.Where(o => All.ContainsKey(o.Key));
-        public LuaTable Favourites() => new([.. Known.Where(o => o.Value.Favourite).Select(o => (object?)(long)o.Key)]);
+        public LuaTable Favourites() => new([.. Favourite().Select(id => (object?)(long)id)]);
 
         /// <summary>One mount as the client keeps it: level, experience, how many, since when.</summary>
         public LuaTable Record(int id) => new LuaTable().Set("clv", 1).Set("exp", 0).Set("count", 1)
-            .Set("stamp", DateTime.TryParse(_owned[id].At, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var t) ? new DateTimeOffset(t).ToUnixTimeSeconds() : 0);
-        public LuaTable List() => new([.. Known.Select(o => (object?)new LuaTable((long)o.Key, Record(o.Key)))]);
+            .Set("stamp", DateTime.TryParse(wallet.MountSince(id), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var t) ? new DateTimeOffset(t).ToUnixTimeSeconds() : 0);
+        public LuaTable List() => new([.. Ids.Select(id => (object?)new LuaTable((long)id, Record(id)))]);
 
-        public LuaTable Save() => new([.. _owned.Select(o => (object?)new LuaTable((long)o.Key, o.Value.At, o.Value.Favourite ? 1L : 0L))]);
-        public static State From(LuaTable? saved, int vocation)
+        public LuaTable Save() => new([.. _favourites.Select(id => (object?)(long)id)]);
+        public static State From(Wallet wallet, LuaTable? saved, int vocation)
         {
-            var s = new State(vocation);
-            foreach (var o in saved?.Array.OfType<LuaTable>() ?? [])
-                if (o.Array is [long id, string at, long favourite]) s._owned[(int)id] = new(at) { Favourite = favourite != 0 };
+            var s = new State(wallet, vocation);
+            foreach (var id in saved?.Array.OfType<long>() ?? []) s._favourites.Add((int)id);
             return s;
         }
     }

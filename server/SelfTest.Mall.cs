@@ -38,23 +38,51 @@ static partial class SelfTest
         using (var db = new Database(dir))
         {
             var old = db.Load("local").Single();
-            Expect(old[IStorage.MallKey] is null && ((LuaTable)old[IStorage.ItemKey]!)["money"] is 55L && File.Exists(Path.Combine(dir, "backup", $"vor-version-{Database.Steps.Length}", Database.FileName)), "Shop: ältere Datenbank gesichert und erweitert, Charakter unverändert");
-            var s = Mall.State.From(null, 1, 1);
-            s.Buy(id, 300);
-            Expect(s.Coins == Config.Now.Shop.StartCoins - 300 && s.Wear(26, id) && !s.Wear(25, id) && Throws<InvalidOperationException>(() => s.Buy(id, 1)), "Shop: Startguthaben, Kauf, nur auf den passenden Platz");
+            Expect(db.LoadAccount("local")["coins"] is null && ((LuaTable)old[IStorage.ItemKey]!)["money"] is 55L && File.Exists(Path.Combine(dir, "backup", $"vor-version-{Database.Steps.Length}", Database.FileName)), "Shop: ältere Datenbank gesichert und erweitert, Charakter unverändert");
+            var s = Mall.State.From(Wallet.From(db.LoadAccount("local")), null, 1, 1);
+            s.Wallet.Buy(id, 300);
+            Expect(s.Coins == Config.Now.Shop.StartCoins - 300 && s.Wear(26, id) && !s.Wear(25, id) && Throws<InvalidOperationException>(() => s.Wallet.Buy(id, 1)), "Shop: Startguthaben, Kauf, nur auf den passenden Platz");
             db.Save(7, IStorage.MallKey, s.Save());
+            db.SaveAccount("local", s.Wallet.Save());
+            Expect(db.LoadAccount("local")["coins"] is long soon && soon == s.Coins && db.LoadAccount("other")["coins"] is null, "Shop: Konto sofort lesbar, jedes für sich");
             Expect(db.Flush(TimeSpan.FromSeconds(5)), "Shop: gespeichert");
         }
         using (var db = new Database(dir))
         {
-            var s = Mall.State.From((LuaTable)db.Load("local").Single()[IStorage.MallKey]!, 1, 1);
+            var wallet = Wallet.From(db.LoadAccount("local"));
+            var s = Mall.State.From(wallet, (LuaTable)db.Load("local").Single()[IStorage.MallKey]!, 1, 1);
             Expect(s.Coins == Config.Now.Shop.StartCoins - 300 && s.Has(id) && s.Worn.Single() == (26, id), "Shop: Münzen, Kleidung und was angezogen ist nach einem Neustart");
-            Expect(!Mall.State.From((LuaTable)db.Load("local").Single()[IStorage.MallKey]!, 4, 1).Worn.Any(), "Shop: unpassende Kleidung wird nicht angezogen");
-            Expect(Throws<Microsoft.Data.Sqlite.SqliteException>(() => Outside(dir, "UPDATE characters SET shop_coins = -1")), "Shop: kein negatives Guthaben");
+            Expect(!Mall.State.From(wallet, (LuaTable)db.Load("local").Single()[IStorage.MallKey]!, 4, 1).Worn.Any(), "Shop: unpassende Kleidung wird nicht angezogen");
+            Expect(Throws<Microsoft.Data.Sqlite.SqliteException>(() => Outside(dir, "UPDATE account_shop SET coins = -1")), "Shop: kein negatives Guthaben");
             db.Delete(7);
             Expect(db.Flush(TimeSpan.FromSeconds(5)), "Shop: Charakter gelöscht");
-            Outside(dir, "CREATE TABLE left_over (n INTEGER CHECK (n = 0)); INSERT INTO left_over SELECT count(*) FROM character_exteriors"); // fails if something is left
+            Outside(dir, "CREATE TABLE left_over (n INTEGER CHECK (n = 0)); INSERT INTO left_over SELECT count(*) FROM character_outfits"); // fails if something is left
+            Expect(Wallet.From(db.LoadAccount("local")) is { IsNew: false } left && left.Has(id) && left.Coins == s.Coins, "Shop: Münzen und Kleidung bleiben dem Konto, neue Figuren bekommen kein zweites Startguthaben");
         }
+    }
+
+    /// <summary>A database in which coins, clothes and mounts belonged to each character.</summary>
+    static void AccountDatabase(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, Config.FileName), "{ \"shop\": { \"startCoins\": 1000 } }");
+        using (var c = Database.Open(Path.Combine(dir, Database.FileName))) Database.Upgrade(c, dir, Database.Steps[..3]);
+        string Hero(int pid, string account, string coins) => $"INSERT INTO characters (id, account, slot, name, class, saved_at, shop_coins) VALUES ({pid}, '{account}', {pid}, 'N{pid}', 1, '2026-01-01 00:00:00', {coins});";
+        string Has(int pid, int id, int price, string slot = "NULL") => $"INSERT INTO character_exteriors (character_id, exterior_id, price, worn_slot) VALUES ({pid}, {id}, {price}, {slot});";
+        Outside(dir, string.Concat(
+            Hero(1, "one", "700"), Has(1, 11, 300, "26"), Hero(2, "one", "1000"), Hero(3, "one", "NULL"),            // one shopped, one did not, one never entered
+            Hero(4, "earned", "1400"), Has(4, 11, 600), Hero(5, "earned", "0"), Has(5, 12, 1000, "26"),              // 1000 earned, 1600 spent
+            Hero(6, "same", "700"), Has(6, 11, 300, "26"), Hero(7, "same", "700"), Has(7, 11, 300, "26"),            // both have the same coat
+            Hero(8, "rider", "400"), Hero(9, "rider", "1000"), "INSERT INTO character_mounts (character_id, mount_id, favourite) VALUES (8, 21, 1), (9, 21, 0), (9, 22, 1);",
+            Hero(10, "new", "NULL")));
+        using var db = new Database(dir);
+        long? Coins(string account) => db.LoadAccount(account)["coins"] as long?;
+        long[] Clothes(string account) => [.. ((LuaTable)db.LoadAccount(account)["exteriors"]!).Array.Select(e => (long)((LuaTable)e!).Array[0]!)];
+        Expect(Coins("one") == 700 && Coins("earned") == 1000 && Coins("same") == 700 && Coins("rider") == 400 && Coins("new") is null, "Shop: Guthaben je Konto zusammengelegt, Startguthaben einmal, Verdientes bleibt");
+        Expect(Clothes("one") is [11] && Clothes("earned") is [11, 12] && Clothes("same") is [11] && ((LuaTable)db.LoadAccount("rider")["mounts"]!).Array.Count == 2, "Shop: alles Gekaufte gehört dem Konto");
+        LuaTable? Part(string account, int pid, string part) => db.Load(account).Single(a => Equals(a["pid"], (long)pid))[part] as LuaTable;
+        Expect(Part("same", 7, IStorage.MallKey)?.Array is [LuaTable { Array: [26L, 11L] }] && Part("one", 2, IStorage.MallKey) is null && Part("rider", 9, IStorage.MountKey)?.Array is [22L]
+            && File.Exists(Path.Combine(dir, "backup", $"vor-version-{Database.Steps.Length}", Database.FileName)), "Shop: jede Figur behält, was sie trägt, Sicherung davor");
     }
 
     static async Task Malls(IPEndPoint game, Accounts accounts, CancellationToken stop)
@@ -164,5 +192,24 @@ static partial class SelfTest
         byte[] met;
         do met = await viewer.Next(); while (viewer.LastType != World.SyncEnter);
         Expect(Holds(met, id), "Shop: wer dazukommt, sieht die Kleidung sofort");
+
+        // A second character of the same account, in the game at the same time
+        var (sister, tcpSister, _, hers) = await Join("Kundin", "Schwester");
+        using var closingSister = tcpSister;
+        Expect(Of(hers, 368)?[2] is long shared && shared == left + 500 && Of(hers, 102) is [_, LuaTable { Hash.Count: 2 }, _, LuaTable { Hash.Count: 0 }], "Shop: die zweite Figur hat Münzen und Kleidung des Kontos, trägt aber nichts davon");
+        var next = mine.First(g => What(g).Klass == 3 && g != coat);
+        await Until(again, []);
+        await sister.Send(0xFF, Pickle.Pack(34, 1, Price(next), 0, new LuaTable(Wish(next)), null, null));
+        Expect(Of(await Until(sister, []), 306) is [_, 0L, ..], "Shop: die zweite Figur kauft");
+        back = await Until(again, []);
+        Expect(Of(back, 371)?[1] is long gift && gift == (long)next["customID"]! && Of(back, 368)?[2] is long now && now == left + 500 - Price(next), "Shop: die erste bekommt Stück und Guthaben sofort");
+        await again.Send(0xFF, Pickle.Pack(34, 1, Price(next), 0, new LuaTable(Wish(next)), null, null));
+        Expect(Of(await Until(again, []), 306) is [_, 308L, ..], "Shop: das Konto kauft nichts doppelt");
+        await again.Send(0xFF, Pickle.Pack(429, 26, next["customID"]));
+        Expect(Of(await Until(again, []), 263) is not null, "Shop: und kann es anziehen");
+        await viewer.Send(0xFF, Pickle.Pack(115, 0, "!coins 100 Schwester"));
+        await Get(sister, 368);
+        await viewer.Send(0xFF, Pickle.Pack(115, 0, "!coins 100 Kundin"));
+        Expect((await Get(sister, 368))[2] is long both && both == left + 700 - Price(next), "Shop: Münzen für eine Figur kommen beim Konto an");
     }
 }

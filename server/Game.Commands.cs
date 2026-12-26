@@ -110,7 +110,7 @@ sealed partial class Game
                 {
                     t.Mall!.Pay(amount);
                     await MallNews(t, stop);
-                    await Say($"{NameOf(t)} now has {t.Mall.Coins} shop coins");
+                    await Say($"{NameOf(t)} now has {t.Mall.Coins} shop coins, shared by all characters of the account");
                 });
                 break;
             }

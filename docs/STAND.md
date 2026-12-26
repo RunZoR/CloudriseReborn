@@ -42,6 +42,8 @@
 - Regeln beim Laufen, Springen, Kämpfen (Q, E, R) und Ansprechen eines NPC mit einem Verwalterkonto: ein Fehlalarm beim Sprung, behoben, danach nur im Selbsttest geprüft
 - Minimap auf Karten mit Teilkarten (Eigenschaft 227, `server/Areas.cs`): Auf Karte 5 passt sie, vom Projektinhaber am 25.12.2026 gesehen. Andere Karten und die Grenzen zwischen den Teilkarten sind nicht geprüft.
 
+- Shop mit Kleidung: Das Fenster öffnet sich, kaufen und anziehen funktioniert (vom Projektinhaber am 26.12.2026 gesehen, noch mit Guthaben je Figur). Zwei Waren hatten kein Vorschaubild.
+
 ## Gebaut, aber nur im Selbsttest geprüft
 
 - Erste Quest, die Wand: Mit Quest 2933 an der Klippe (etwa 15093, -64379, 69163) startet der Server die Sequenz `cg_g10_01` (Nachricht 289) und setzt die Figur
@@ -77,12 +79,14 @@
   zwei PCs in verschiedenen Netzen, ein öffentlich erreichbarer Server, viele Spieler über lange Zeit. Öffnen über `start.ps1 -Internet` ist auf 127.0.0.1 geprüft, über das Startfenster ebenso.
 - Linux ohne Fenster und ohne Spiel: Selbsttest auf Ubuntu 24.04 (WSL2) bestanden, dazu Dienst unter systemd mit eigenem Benutzer, Neustart nach Absturz, sauberes Ende, Sperre gegen einen zweiten Server, Dateirechte.
   `data/content` kommt von einem Windows-PC. Pakete gehen dort ungepackt hinaus, das ist am echten Client noch nicht gesehen.
-- Shopfenster und Kleiderschrank (`Mall.cs`, `Game.Mall.cs`, Waren in `data/shop.json`): Waren mit Reiter, Startseite, Angebotspreis und Zeitraum, Startguthaben 2000 je Figur, geprüfter Kauf, anziehen und ausziehen, für andere sichtbar,
-  nach erneuter Anmeldung noch da, `!coins`, Münzen für Quests und auf Wunsch für Gegner. Datenbank auf Version 2 erweitert. **Alles nur gelesen, nichts davon am Client gesehen.** Dort zuerst prüfen: öffnet sich das Fenster ohne Sicherheitsabfrage
-  (Eigenschaft 377), stimmen Bilder und Namen, läuft der Kauf durch, zieht der Client das Stück an, sieht ein zweiter Client es, stimmt die Frisur auf dem Kopf (Eigenschaften 109 und 128).
+- Shop je Konto (`Wallet.cs`, Datenbank Version 4): Münzen, Kleidung und Mounts gehören allen Figuren eines Kontos, auch die aus Gegenständen freigeschalteten Mounts. Was eine Figur trägt und ihre Favoriten bleiben ihre eigenen.
+  Der Kleiderschrank zeigt nur, was der Figur passt. Sind mehrere Figuren des Kontos im Spiel, bekommen alle Käufe und Münzen sofort. Umbau an einer Kopie der echten Datenbank geprüft. Offen am Client: Sieht eine zweite Figur Guthaben und Kleidung, und zieht sie sie an.
+- Shopfenster und Kleiderschrank (`Mall.cs`, `Game.Mall.cs`, Waren in `data/shop.json`): Waren mit Reiter, Startseite, Angebotspreis und Zeitraum, Startguthaben 2000 je Konto, geprüfter Kauf, anziehen und ausziehen, für andere sichtbar,
+  nach erneuter Anmeldung noch da, `!coins`, Münzen für Quests und auf Wunsch für Gegner. Datenbank auf Version 2 erweitert. Kaufen und Anziehen sind am Client bestätigt. Dort noch
+  offen: sieht ein zweiter Client die Kleidung, ist sie nach einem Neustart noch da, laufen Angebote richtig ab, stimmt die Frisur auf dem Kopf (Eigenschaften 109 und 128).
 - Shop-Verwaltung im Browser (`ShopAdmin.cs`, `ShopArt.cs`, `server/shopadmin/`, Start mit `shop.cmd`, im Startfenster „Shop verwalten“ oder `--shop-admin`): 3507 Gegenstände mit Name (de, en) und Bild aus dem eigenen Client
   (Bilder für 5340 von 5649 gesuchten Namen), aufnehmen, ändern, herausnehmen, Zeiträume und Rabatt, auch für mehrere zugleich. Nur 127.0.0.1, mit Schlüssel. Geprüft im Selbsttest und im Browser mit Testdaten. Die Seite erscheint auf Englisch, Deutsch ist dort wählbar, und die Meldungen des laufenden Spiels in `server.log` sind englisch.
-  Der laufende Server liest `shop.json` nach einer Änderung neu. **Am Client nicht gesehen**, ebenso wenig mit Firefox oder unter Linux. Eine Stückzahlbegrenzung gibt es nicht: Jede Figur kauft jedes Teil ohnehin nur einmal.
+  Der laufende Server liest `shop.json` nach einer Änderung neu. **Am Client nicht gesehen**, ebenso wenig mit Firefox oder unter Linux. Eine Stückzahlbegrenzung gibt es nicht: Jedes Konto kauft jedes Teil ohnehin nur einmal.
 - Mounts (`Mounts.cs`, `Game.Mounts.cs`, `Fight.Mounts.cs`, Datenbank Version 3): Gegenstand benutzen schaltet frei, Liste unter Skills > Mounts, Favoriten für die Reittaste, auf- und absteigen, Tempo am Boden, Fliegen, Sicht für andere,
   Kauf im Shop. Ein Kartenwechsel lässt die Figur im Sattel, ein Treffer, eine Kampffähigkeit, der Tod und das Abmelden nicht. Reiten am Boden ist bestätigt, der Rest nur gelesen.
   Nach Kings Test geändert und am Client offen: Der Server nennt eine passende Bewegungsliste (vorher waren die Tiere starr) und schickt Eigenschaft 1328 nicht mehr, an der der Client die Flugschalter 479 bis 481 mit verwarf.
@@ -134,6 +138,7 @@
   Karte. Im Original liegen sie woanders.
 - Questorte: Mittelpunkt wie bei den Objekten, Umkreis 10 Meter. Der Client nennt nur Namen oder Nummern der Gebiete.
 - Mounts: Ausdauer für den Boost höchstens 100, das reicht für etwa 25 Sekunden. Verbrauch und Erholung stehen im Client. Aufsteigen ohne Wartezeit. Im Flug erlaubt der Server das Dreifache des Tempos am Boden. Ohne Angabe in `ride_params` gelten die Vorgaben aus `OnRideBuffStart` (80 % schneller).
+- Shop, Umbau auf Konten: Ausgaben zählen zuerst gegen das Startguthaben, was darüber lag, gilt als verdient. Der Preis alter Mounts war nicht gespeichert, er wird aus den fehlenden Münzen geschlossen.
 - Shop: Preise 300, 600 und 1000 Münzen nach Qualität, 5 Münzen je Quest, Auswahl der Beispielwaren (die neuesten Stücke, die der Client selbst als Shopware führt)
 - Geld: 500 Silber je Quest, 20 je Gegner. Beute mit 30 % Wahrscheinlichkeit. Welche Gegenstände es gibt, steht im Client, Betrag und Häufigkeit nicht.
 - Geforderte Mengen: immer 1, auch bei Gegnern

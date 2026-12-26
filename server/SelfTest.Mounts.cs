@@ -17,19 +17,23 @@ static partial class SelfTest
         int foreign = Mounts.All.First(m => !m.Value.Fits(1)).Key;
         using (var db = new Database(dir))
         {
-            var s = Mounts.State.From(db.Load("local").Single()[IStorage.MountKey] as LuaTable, 1);
+            var wallet = Wallet.From(db.LoadAccount("local"));
+            var s = Mounts.State.From(wallet, null, 1);
             Expect(!s.Ids.Any() && s.Unlock(ids[0]) && s.Unlock(ids[1]) && !s.Unlock(ids[1]) && !s.Unlock(foreign) && !s.Unlock(1), "Mounts: jedes nur einmal und nur passende");
             Expect(s.Favourites().Array is [long first] && first == ids[0] && !s.Toggle(ids[0]) && s.Toggle(ids[1]) && s.Toggle(ids[0]) && !s.Toggle(foreign), "Mounts: ein Favorit bleibt immer");
             db.Save(7, IStorage.MountKey, s.Save());
-            Expect(db.Load("local").Single()[IStorage.MountKey] is LuaTable { Array.Count: 2 } && db.Flush(TimeSpan.FromSeconds(5)), "Mounts: gespeichert");
+            db.SaveAccount("local", wallet.Save());
+            Expect(db.LoadAccount("local")["mounts"] is LuaTable { Array.Count: 2 } && db.Flush(TimeSpan.FromSeconds(5)), "Mounts: gespeichert");
         }
         using (var db = new Database(dir))
         {
-            var s = Mounts.State.From((LuaTable)db.Load("local").Single()[IStorage.MountKey]!, 1);
+            var wallet = Wallet.From(db.LoadAccount("local"));
+            Expect(Mounts.State.From(wallet, null, 1).Favourites().Array.Count == 1, "Mounts: eine neue Figur des Kontos hat gleich einen Favoriten");
+            var s = Mounts.State.From(wallet, (LuaTable)db.Load("local").Single()[IStorage.MountKey]!, 1);
             Expect(s.Ids.SequenceEqual(ids.Order()) && s.Favourites().Array is [long one] && one == ids[1] && (long)s.Record(ids[0])["stamp"]! > 1_700_000_000, "Mounts: nach einem Neustart noch da");
             db.Delete(7);
             Expect(db.Flush(TimeSpan.FromSeconds(5)), "Mounts: Charakter gelöscht");
-            Outside(dir, "CREATE TABLE left_over (n INTEGER CHECK (n = 0)); INSERT INTO left_over SELECT count(*) FROM character_mounts"); // fails if something is left
+            Outside(dir, "CREATE TABLE left_over (n INTEGER CHECK (n = 0)); INSERT INTO left_over SELECT count(*) FROM character_favourite_mounts"); // fails if something is left
         }
     }
 

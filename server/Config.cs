@@ -34,7 +34,7 @@ sealed record Config
         public double Drops { get; init; } = 1;
     }
 
-    /// <summary>The shop window. The goods stand in their own file, see <see cref="CloudriseReborn.Mall"/>. The coins are only for the game.</summary>
+    /// <summary>The shop window. The goods stand in their own file, see <see cref="CloudriseReborn.Mall"/>. The coins belong to the account and are only for the game.</summary>
     public sealed record Mall
     {
         public bool Enabled { get; init; } = true;

@@ -17,9 +17,13 @@ interface IStorage : IDisposable
     bool HasCharacters(string account);
     /// <summary>In the order they were made. Contains everything that was handed over before, also what is not written yet. The tables belong to the caller.</summary>
     List<LuaTable> Load(string account);
+    /// <summary>What was saved for the account last. Without "coins" if there was nothing yet.</summary>
+    LuaTable LoadAccount(string account);
 
     // These only hand the change over and return at once. The tables must not be changed afterwards.
     void Add(string account, LuaTable actor);
+    /// <summary>What belongs to all characters of an account, see <see cref="Wallet"/>.</summary>
+    void SaveAccount(string account, LuaTable value);
     void Save(long pid, string part, LuaTable value);
     void Delete(long pid);
 
