@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Loot rolls and leader assignment.** Groups can roll "need or greed" for good finds, or the leader hands them out.
+  The leader picks the mode and the quality in the group window; with everybody for themselves nothing changes. Who does not answer in time passes,
+  and an unassigned find goes to somebody who can use it. `rollSeconds` and `assignSeconds` in `data/loot.json` set the times. Read from the client's scripts, tested with the self-test only.
 - New: **Guild levels and abilities.** Guilds gain experience and guild tokens, and buy abilities with them.
   Levels, prices and tasks come from the game's own tables. Working: more members (up to 200 with all of them), more bank pages, more experience from enemies, free letters between members, more from gathering, a shorter wait for reviving on the spot and cheaper repairs. Abilities without an effect on this server cannot be bought. Members can recommend weekly abilities.
   `guild` in `server.json` sets how fast guilds grow. Database version 13, backed up before the update. The game data is read once more on the next start. Administrators try it with `!guild exp` and `!guild tokens`. Read from the client's scripts, tested with the self-test only.

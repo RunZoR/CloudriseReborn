@@ -87,7 +87,8 @@ at the same time and whether the smallest group size of the game counts. Set `fu
 
 What enemies drop is set in `data\loot.json`, made at the first start: the chance and amount for enemies for which the game lists loot, the same
 for all other enemies (healing potions, none below level 5), and your own lists by enemy number. `drops` in `server.json` multiplies every
-chance. Restart the server after a change.
+chance. In a group whose leader has set "need before greed" or "leader assigns", finds from the chosen quality on wait for that decision;
+`rollSeconds` (60) and `assignSeconds` (120) set how long. Restart the server after a change.
 
 ## What happens to your game
 

@@ -148,6 +148,7 @@ sealed partial class Game
             await GestureMessage(c, msg, a, stop) || // before the mounts, both use 85
             await MountMessage(c, msg, a, stop) ||
             await TeamMessage(c, msg, a, stop) ||
+            c.InWorld && DropMessage(c, msg, a) ||
             FriendMessage(c, msg, a) ||
             await MailMessage(c, msg, a, stop) ||
             await GuildMessage(c, msg, a, stop) ||

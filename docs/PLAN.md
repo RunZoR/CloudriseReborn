@@ -151,7 +151,7 @@ So kommt eine neue Aufgabe in den Code, ohne den anderen Spuren in die Quere zu 
 
 ### A4 Beute: gebaut am 26.12.2026, Prüfung am Client offen
 
-Gebaut in `Loot.cs` und `Game.Loot.cs`, Stand in `STAND.md`, Tabellen und Nachrichten in `PROTOKOLL.md` unter „Beute“. Offen: Beutefenster, Würfeln, Zuteilen nach Einstellung der Gruppe. Die Punkte unten waren die Vorgabe.
+Gebaut in `Loot.cs` und `Game.Loot.cs`, Stand in `STAND.md`, Tabellen und Nachrichten in `PROTOKOLL.md` unter „Beute“. Würfeln und Zuteilen nach Einstellung der Gruppe sind gebaut (`Drops.cs`). Offen: am Client prüfen. Die Punkte unten waren die Vorgabe.
 
 
 - `item_source` (8150 Zeilen, Feld `itemdrop_source`), `catalog_drops`, `trail_drop`, `items`. Mengen und Häufigkeit stehen meist nicht im Client, unsere Werte als geraten vermerken.
@@ -465,7 +465,7 @@ Stand: **geht**, **teilweise**, **fehlt**, **offen** (nicht geprüft, ob der Cli
 | Meisterschaft wechseln, Kernfähigkeiten, Restseiten | fehlt | mittel | Opus | `combat` 35, 294, 535, gehört zu C3 |
 | Tägliche Aufgaben, Aktivitätskalender, Belohnungen | fehlt | groß | Sonnet nach dem 467-Verteiler | `PracticeRouteNew`, `ActivityRun`, siehe „Tägliche Quests“ |
 | Begleiter und Haustiere | fehlt | groß | Opus | `pet` (11 Nachrichten), `pets` |
-| Würfeln um Beute | fehlt | klein bis mittel | Sonnet | `drop` 160, 138, nach A4 |
+| Würfeln um Beute | gebaut, am Client offen | klein bis mittel | Sonnet | `drop` 160, 138, nach A4 |
 | Gruppensuche, Schlachtzug, Abstimmungen | fehlt | mittel | Sonnet | `party`, `commando`, `team_vote` über 467 |
 | Meister und Schüler | fehlt | mittel | Sonnet | `social` 83, 207, 365, `Mentoring` |
 | Angeln, Rangliste der Fische | fehlt | mittel | Sonnet | `fishing` 524, `player_fishing` |

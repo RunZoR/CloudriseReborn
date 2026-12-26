@@ -235,8 +235,17 @@ Wie oft und wie viel fällt, steht nicht im Client. Unsere Regeln: `server/Loot.
 | Nummer | Richtung | Zweck |
 |---|---|---|
 | 489 | Server | `pid, {uid, tid, num}`: der Client schreibt „X erhält Gegenstand ×n“, nur bei Mitgliedern der eigenen Gruppe (`drop_pick_msg`). Mit `uid` 0 gibt es keinen Gegenstand am Boden. Gelesen, am Client offen |
-| 753, 37, 28, 178, 352, 777, 55, 170 | Server | Beutefenster, Würfeln und Zuteilen (`modules/drop`). Werden nicht gesendet |
-| 160, 138 | Client → Server | würfeln, zuteilen. Ohne Antwort |
+| 37 | Server | Würfelfenster: `{uid, tid, num, bind, state, roll_time, disp_time, operate_time, roll_end, disp_end}`, Zeiten in ms, `*_end` als Serverzeit (`drop_roll_msg`) |
+| 160 | Client → Server | `uid, Wahl`: 0 passen, 1 Bedarf, 2 Gier. Bei Zeitablauf schickt der Client selbst 0 |
+| 178 | Server | `pid, {uid, tid}, Wahl, Punkte`: Chatzeile zu jeder Antwort |
+| 777 | Server | `pid des Gewinners, {uid, tid, num}` |
+| 28 | Server, an den Leiter | Zuteilfenster: `Gegenstand, pid des Verteilers, [pids], {pid: {index, voc, name}}`; `index` ist der Platz in der Gruppe |
+| 138 | Client → Server | `uid, pid`: zuteilen |
+| 55 | Server | `{uid, tid, num}, pid`: zugeteilt; pid 0 heißt, niemand nimmt ihn, das Fenster geht zu |
+| 753, 352, 170 | Server | Besitzerhinweis, leer im Client, Gegenstände am Boden. Werden nicht gesendet |
+
+Einstellungen der Gruppe (`Teams`): `drop_type` 1 jeder für sich, 2 verteilen; `disp` 2 Würfeln, 3 Leiter verteilt; `roll` ist die Güte (0 grau bis 6 orange), ab der entschieden wird.
+Alles aus den Skripten gelesen, am Client noch nicht gesehen.
 
 ### Läden
 

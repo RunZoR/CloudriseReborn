@@ -86,6 +86,61 @@ static partial class SelfTest
         await b.Send(2, new byte[13]);
         await Watching(b, pidB, m => m.Length == 12 && b.LastType == World.TimeSync);
         Expect(notices is [var told] && told.To != told.Winner && (told.Winner == pidA || told.Winner == pidB), "ein Fund für die Gruppe, der andere erfährt, wer ihn hat");
+
+        // the group decides: "need before greed", then "the leader assigns"
+        await Say(a, 283);
+        long chief = (long)((LuaTable)(await Get(a, 580))[1]!)["leader_id"]!;
+        var (boss, other) = chief == pidA ? (a, b) : (b, a);
+        long otherPid = chief == pidA ? pidB : pidA;
+        await Say(boss, 283);
+        await Say(boss, 181, 2);
+        await Say(boss, 111, 0);
+        await Say(boss, 263, 2);
+        static bool Is(byte[] m, long msg) => m.Length > 0 && Pickle.Unpack(m) is [long n, ..] && n == msg;
+        async Task<object?[]> Script(Peer p, long msg)
+        {
+            while (true)
+            {
+                var m = await p.Next();
+                if (p.LastType == World.ScriptFrame && Is(m, msg)) return Pickle.Unpack(m);
+            }
+        }
+        async Task<object?[]> Slay(Peer watch, long msg)
+        {
+            await Say(a, 115, 0, "!gegner 615");
+            var found = Script(watch, msg);
+            for (int i = 0; i < 80 && !found.IsCompleted; i++)
+            {
+                await a.Send(9, cast);
+                await Task.Delay(200);
+            }
+            Expect(found.IsCompletedSuccessfully, $"der Gegner lässt etwas liegen, über das entschieden wird ({msg})");
+            return await found;
+        }
+        var offer = (LuaTable)(await Slay(a, 37))[1]!;
+        long uid = (long)offer["uid"]!;
+        Expect((long)offer["tid"]! == Potion && offer["roll_end"] is long, "das Würfelfenster nennt Gegenstand und Ende");
+        await Script(b, 37);
+        await Say(a, 160, uid + 1000, 1);
+        await Say(a, 160, uid, 7);
+        await Say(a, 160, uid, 1);
+        await Say(b, 160, uid, 2);
+        var won = await Script(a, 777);
+        Expect((long)won[1]! == pidA && (long)((LuaTable)won[2]!)["uid"]! == uid, "Bedarf schlägt Gier");
+        await Script(b, 777);
+        await Say(b, 160, uid, 1); // too late, nothing happens
+
+        await Say(boss, 263, 3);
+        var window = await Slay(boss, 28);
+        uid = (long)((LuaTable)window[1]!)["uid"]!;
+        Expect((long)window[2]! == chief && ((LuaTable)window[3]!).Array.Count == 2 && ((LuaTable)window[4]!)[otherPid] is LuaTable { Hash.Count: 3 }, "der Anführer sieht, wem er geben kann");
+        await Say(other, 138, uid, otherPid); // only the leader assigns
+        await Say(boss, 138, uid, 999999L);
+        await Say(boss, 138, uid, otherPid);
+        var given = await Script(other, 55);
+        Expect((long)given[2]! == otherPid && (long)((LuaTable)given[1]!)["uid"]! == uid, "der Anführer teilt zu");
+        await Script(boss, 55);
+        await Say(boss, 181, 1);
         Loot.Now = new() { Listed = new(), Common = new() };
 
         // map change: the group stays, the player hears about it again

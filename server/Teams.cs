@@ -19,7 +19,7 @@ sealed class Team(int id)
     public readonly List<Member> Members = [];
     public readonly Dictionary<long, long> Askers = []; // who wants to join, and until when that counts
     public readonly SortedDictionary<int, LuaTable> Marks = [];
-    /// <summary>How loot is shared. Kept and shown, but the server does not follow it yet: see Game.Loot.cs for what happens.</summary>
+    /// <summary>How loot is shared, see <see cref="LootRules"/>.</summary>
     public readonly Dictionary<string, object> Settings = new() { ["disp"] = 2L, ["drop_type"] = 1L, ["roll"] = 2L, ["is_locked"] = false, ["ban_ob"] = false };
     public long EmptySince;
 
@@ -76,6 +76,22 @@ sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Ac
     static void TellAll(Team t, int msg, params object?[] a) { foreach (var m in t.Members) Tell(m.Conn, msg, a); }
 
     public long IdOf(long pid) { lock (_lock) return _of.GetValueOrDefault(pid)?.Id ?? 0; }
+
+    public const long NeedFirst = 2, LeaderAssigns = 3;
+
+    /// <summary>How a group wants its finds shared: which way (0 if everybody for themselves), from which quality on, and who sits where.</summary>
+    public sealed record Sharing(long Team, long Way, long Grade, long Leader, Dictionary<long, int> Places);
+
+    /// <summary>Null for somebody without a group.</summary>
+    public Sharing? LootRules(long pid)
+    {
+        lock (_lock)
+        {
+            if (_of.GetValueOrDefault(pid) is not { } t) return null;
+            long Number(string key) => t.Settings[key] is long n ? n : 0;
+            return new(t.Id, Number("drop_type") == 2 ? Number("disp") : 0, Number("roll"), t.Leader, t.Members.ToDictionary(m => m.Pid, m => m.Index));
+        }
+    }
 
     public bool Leads(long pid) { lock (_lock) return _of.GetValueOrDefault(pid)?.Leader == pid; }
 

@@ -36,6 +36,10 @@ sealed class Loot
     /// <summary>Own lists by enemy number. They replace both rules above, every line is rolled by itself.</summary>
     public Dictionary<int, Entry[]> Enemies { get; init; } = [];
 
+    /// <summary>How long a group has for a roll, and its leader for assigning a find.</summary>
+    public int RollSeconds { get; init; } = 60;
+    public int AssignSeconds { get; init; } = 120;
+
     /// <summary>What the running server uses.</summary>
     public static Loot Now { get; set; } = new();
 
@@ -74,6 +78,8 @@ sealed class Loot
         if (loot.Listed is not { } a || loot.Common is not { } b || loot.Enemies is null || !Fine(a.Chance, a.Min, a.Max) || !Fine(b.Chance, b.Min, b.Max)
             || loot.Enemies.Values.Any(l => l is null || l.Any(e => e is null || !Fine(e.Chance, e.Min, e.Max))))
             throw new InvalidDataException($"{FileName}: chance must be between 0 and 100, min at least 1 and max between min and 1000");
+        if (loot.RollSeconds is < 5 or > 600 || loot.AssignSeconds is < 5 or > 600)
+            throw new InvalidDataException($"{FileName}: rollSeconds and assignSeconds must be between 5 and 600");
         return loot;
     }
 
@@ -98,7 +104,11 @@ sealed class Loot
 
             // Own lists, by enemy number. They replace the two rules above, every line is rolled by itself. Example:
             //   "702": [ { "item": 17077317, "chance": 50, "min": 1, "max": 3 } ]
-            "enemies": {}
+            "enemies": {},
+
+            // A group that shares by "need before greed" or by its leader has this long to decide.
+            "rollSeconds": 60,
+            "assignSeconds": 120
         }
         """;
 }
