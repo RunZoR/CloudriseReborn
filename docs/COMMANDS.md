@@ -21,6 +21,8 @@ Players who register themselves are never administrators.
 
 `!guild disband NAME` ends your own guild for good. Only its leader can do that, and the name has to be typed in full. The client has no button for it.
 
+`!leave` brings you out of a dungeon, in front of its entrance.
+
 ## Commands
 
 `player` is the name of a character that is online. Spaces in names work. Without a player the command applies to you.
@@ -37,12 +39,15 @@ Parts in parentheses are optional.
 | `!money AMOUNT (player)` | Give silver (up to 1,000,000,000 at once), a negative amount takes it away |
 | `!coins AMOUNT (player)` | Give shop coins, a negative amount takes them away. The coins belong to the account, so all its characters share them |
 | `!heal (player)` | Full health, qi and class points |
+| `!kit (player)` | Silver, material and an enchantment for the weapon that is worn. If it cannot be strengthened, a better one for the class comes along: put it on. Best tried at level 73 |
+| `!wear PERCENT (player)` | Wears out the equipment that is worn, to try repairs at a merchant |
 | `!fly (on or off) (player)` | Allow flying without the quest for it, for good. `off` takes that back, whoever has done the quest still flies |
 | `!tp player` | Travel to a player |
 | `!summon player` | Bring a player to you |
 | `!map N` | Travel to a map that has a travel point |
 | `!start` | Travel to the starting point |
 | `!npc ID` | Travel to an NPC |
+| `!dungeon (ID) (difficulty)` | Without anything the list of dungeons, with an ID to its entrance, with a difficulty straight into it |
 | `!announce text` | Message to everybody, in the world chat |
 | `!kick player` | Disconnect a player |
 | `!ban player-or-account` | Lock the account and disconnect it. A player who is offline has to be named by the account. Needs accounts with passwords |

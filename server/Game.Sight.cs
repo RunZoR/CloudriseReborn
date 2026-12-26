@@ -3,6 +3,45 @@ namespace CloudriseReborn;
 /// <summary>Players in sight of one another. Cells and the last reported positions belong to _world.</summary>
 sealed partial class Game
 {
+    /// <summary>What the others still have to hear about a player's movements and its target.</summary>
+    public sealed class Motion
+    {
+        public bool Held;       // a skill was used whose end the client has not reported yet
+        public bool Jumped;     // the last skill was a jump
+        public long SettleAt;   // when to tell the place after a jump once more, 0 for not at all
+        public long Aim, AimAt; // the target the others know, and since when. Aim belongs to _world
+    }
+
+    static readonly int[] Jumps = [1000011, 1000012, 1000018, 1000036]; // single, double, triple, from a mount that stands
+    // While a jump runs, the client refuses "walk to a position" (its table of moves at 142EFBA90). It hears of the jump later than of nothing, so it may
+    // still be in the air when the last position comes, and would leave the player there where the jump ended.
+    const int SettleAfter = 500;
+    const int AimInterval = 200; // changing the target quickly must not flood the others
+
+    /// <summary>The player lets go of a skill. The client reports it after every jump as well. Without it the skill goes on for the others.</summary>
+    void LetGoOfSkill(Connection c, long pid)
+    {
+        if (!c.Motion.Held) return; // once for each skill
+        c.Motion.Held = false;
+        var frame = World.ChargeEnd(pid, c.Place);
+        lock (_world) foreach (var o in Viewers(pid)) if (o != c) o.Post(World.MoveChargeEnd, frame);
+    }
+
+    /// <summary>Tells the others whom the player has chosen. Only somebody it can see, whatever the client says.</summary>
+    void ShareAim(Connection c)
+    {
+        long now = Environment.TickCount64, target = c.Target != 0 && c.Sees(c.Target) ? c.Target : 0;
+        if (target == c.Motion.Aim || now - c.Motion.AimAt < AimInterval) return;
+        long pid = Pid(c.Selected!);
+        var frame = World.Aim(pid, target);
+        lock (_world)
+        {
+            if (_online.GetValueOrDefault(pid) != c) return;
+            (c.Motion.Aim, c.Motion.AimAt) = (target, now);
+            foreach (var o in Viewers(pid)) if (o != c) o.Post(World.SyncUpdate, frame);
+        }
+    }
+
     const double ShowAt = 10000, HideBeyond = 12000; // 100 and 120 metres, guessed
     readonly record struct Cell(int Scene, int X, int Y)
     {
@@ -90,6 +129,7 @@ sealed partial class Game
         to.Show(id);
         to.Post(World.SyncEnter, World.Enter(id, player.Selected!, player.Shown, player.Outfit, team: player.Team, guild: player.Guild.Badge));
         to.Post(World.SyncEnterFinish, World.EnterFinish(id));
+        if (player.Motion.Aim != 0) to.Post(World.SyncUpdate, World.Aim(id, player.Motion.Aim));
     }
 
     // Fight can itself take _world, so never call it from inside that lock.

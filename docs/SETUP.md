@@ -77,6 +77,12 @@ no longer match its numbers.
 Gathering is set under `crafting`: how long it takes, how much it gives, when the same player can use a spot again, how often the rarer finds
 come and how many spots of a kind a map has. These are rules of this server. Recipes, materials and prices come from the game.
 
+Equipment is set under `gear`: the chance when strengthening, how much durability a defeat costs and whether upgraded pieces are bound to the
+character. These are rules of this server. Prices, materials and limits come from the game.
+
+Dungeons are set under `dungeons`: how long an empty one stays as it is, when somebody who left the group is brought out, how many there can be
+at the same time and whether the smallest group size of the game counts. Set `fullGroups` to `false` to enter every difficulty alone.
+
 What enemies drop is set in `data\loot.json`, made at the first start: the chance and amount for enemies for which the game lists loot, the same
 for all other enemies (healing potions, none below level 5), and your own lists by enemy number. `drops` in `server.json` multiplies every
 chance. Restart the server after a change.

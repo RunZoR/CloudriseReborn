@@ -4,6 +4,22 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Dungeons.** Enter 22 dungeons through their portals in the world; every group gets a dungeon of its own.
+  Talk to the portal, choose a difficulty and enter, alone or with a group as the game asks for. A portal inside leads on once the boss next to it is defeated.
+  `!leave`, the portal at the beginning, travel points and the window after a defeat lead out. Logging out, a lost connection or a restart put you in front of the entrance.
+  The leader resets a dungeon that everybody has left. Whoever leaves the group is brought out after a minute, an empty dungeon stays for 10 minutes (`dungeons` in `server.json`).
+  Administrators have `!dungeon`. Bosses still fight like ordinary enemies, and arrival points are our own choice. The game data is read once more on the next start. Tested with the self-test only.
+- New: **Strengthen and enchant equipment.** Use materials and silver to make weapons and armour stronger, or put an enchantment on them.
+  Prices, materials, limits and bonuses are the ones the game shows. Upgraded pieces are bound and keep everything in letters, auctions and trades. The chance to succeed (100 %) and the binding can be changed under `gear` in `server.json`.
+  Administrators try it with `!kit`. Database version 12 (three new columns for items), backed up before the update. The game data is read once more on the next start. Read from the client's scripts, tested with the self-test only. Gems, refining and appraising are still missing.
+- New: **Wear and repair.** Being defeated by an enemy wears out your equipment, and merchants repair it for silver.
+  5 % for each defeat, a rule of this server (`gear.wearOnDeath`). At 0 % a piece gives no more stats until it is repaired. "Unstuck" costs nothing. The repair price is the one the game shows. Administrators try it with `!wear`. Tested with the self-test only.
+- Improved: **Playing together.** You see whom other players and enemies are targeting, and jumps and charged skills of other players end properly.
+  The place after a jump is told once more, so nobody stays hanging where a jump ended. Players who come into sight later learn the targets as well. Read from the client's program and scripts, tested with the self-test only.
+- New: **Healing numbers.** Healing skills show how much they restore, for everybody in sight.
+  Only what was really missing counts. Potions and natural recovery show no number. Tested with the self-test only.
+- Improved: **Levels of friends and guild members.** A new level appears in both lists at once.
+  Before, it took a map change. Tested with the self-test only.
 - New: **Professions.** Gather raw goods, learn recipes and craft at a crafting table.
   Clothing, talismans, medicine, dyes, gems and the recipes of the cooking group, with materials, prices and levels from the game's own tables. Gathering spots are on eleven maps, among them the start map of the fox mages; a crafting table and recipe teachers stand near the travel point of every map.
   Where they stand, how long gathering takes, how much it gives and when a spot is ready again are server rules (`crafting` in `server.json`). Database version 11 (`character_recipes`, `character_materials`), backed up before the update. The game data is read once more on the next start. Administrators test with `!learn` and `!material`. Tested with the self-test only.

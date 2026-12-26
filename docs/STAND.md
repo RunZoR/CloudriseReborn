@@ -52,6 +52,13 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
+- Dungeons, Kern von C4 (`Instances.cs`, `Dungeons.cs`, `Game.Dungeons.cs`, Daten in `dungeons.json`, Nachrichten in `docs/PROTOKOLL.md`): 31 Dungeons, 22 davon mit Eingang in der offenen Welt, 96 Bosse. Jede Gruppe (oder ein Spieler allein) bekommt ihre eigene Kopie der Karte mit eigenen Gegnern.
+  Eingänge, Stufen, Gruppengrößen, Schwierigkeiten und die Plätze der Bosse stehen im Client. Gespeichert wird immer der Platz vor dem Eingang: Abmelden, Verbindungsabbruch, Gruppenwechsel und Neustart setzen niemanden fest. Geprüft mit zwei Gruppen gleichzeitig.
+  **Am Client ist noch nichts davon gesehen.** Zum Testen: `!level 40`, `!dungeon 1028` (führt zum Eingang auf Karte 2), Portal ansprechen, erste Schwierigkeit, betreten. Oder `!dungeon 1028 1` direkt hinein. Zuerst prüfen: steht das Portal, öffnet und schließt sich das Fenster, lädt die Karte, steht man auf dem Boden, stehen die Bosse,
+  führt das Portal nach dem Boss weiter, geht `!leave`, erscheint nach dem Tod der dritte Knopf „Leave the dungeon“, geht das Zurücksetzen. Mit zwei Clients ohne Gruppe: im selben Dungeon sieht man sich nicht. Fehler in `gujianol.log` mit „dungeon“ oder „scene“ notieren.
+- Ausrüstung aufwerten und reparieren (A6, `Forge.cs`, `Game.Forge.cs`, Datenbankversion 12, Nachrichten in `docs/PROTOKOLL.md`): Verstärken mit Silber und Material, Verzaubern, Abnutzung bei einer Niederlage gegen Gegner, Reparieren beim Händler. Preise, Material, höchste Stufe, Zuwachs und Reparaturpreis kommen aus dem Client.
+  Bezahlen und Ergebnis werden in einem Schritt gespeichert. Stufe, Verzauberung und Abnutzung bleiben bei Handel, Post, Auktionshaus und Rückkauf am Stück. 18797 von 28786 Teilen lassen sich verstärken, 2134 Waffen und Rüstungen haben im Client nicht für jede Stufe einen Preis und enden dort.
+  **Am Client ist noch nichts davon gesehen.** Zum Testen: `!level 73`, `!kit` (Waffe, Material, Silber, Verzauberung), dann im Fenster zum Verstärken und durch Benutzen der Verzauberung; `!wear 50`, danach bei einem Händler reparieren. Zuerst prüfen: wartet das Fenster nach dem Balken nicht ewig, steigen Stufe und grüner Zuwachs am Gegenstand, steht die Verzauberung im Hinweisfenster, stimmt der angezeigte Reparaturpreis mit dem abgezogenen, ändert sich das Symbol für die Haltbarkeit.
 - Berufe (`Crafting.cs`, `Game.Crafting.cs`, Datenbankversion 11, Nachrichten in `docs/PROTOKOLL.md`): Rohstoffe an Sammelpunkten holen, in die Materialtasche umwandeln, Material veredeln, Rezepte beim Lehrer, aus Rollen oder durch Quests lernen, am Handwerkstisch (制造台) herstellen. Abziehen und Geben geschieht in einem Schritt, bei voller Tasche oder Weggehen passiert nichts.
   **Am Client ist noch nichts davon gesehen.** Zuerst prüfen, auf Karte 3006 (Start der Fox Mage): stehen die Sammelpunkte, der Tisch und der Lehrer beim Reisepunkt, läuft beim Anklicken der Ladebalken, landet der Rohstoff in der Tasche, lässt er sich in Material umwandeln, öffnet der Lehrer sein Fenster, stimmt die Materialanzeige, stellt der Tisch her.
   Zum Testen: `!learn 6012`, `!material 4011 10`, `!material 2021 10`, `!money 5000`, dann am Tisch herstellen. Nicht gebaut: das Kochfenster (`cook_recipe`, Nachrichten 88, 525, 18), Berufsstufen und ihre Erfahrung, größere Materialtasche, kritische Ergebnisse.
@@ -67,10 +74,10 @@
   Zum Testen in `data/loot.json` bei `common` die Chance auf 100 setzen und Gegner ab Stufe 5 besiegen. Fenster, Würfeln, Zuteilen und die Einstellungen der Gruppe (`roll`, `drop_type`) wirken nicht.
 - Freunde und Ignorierte (`Friends.cs`, `Game.Friends.cs`, Datenbankversion 7, Nachrichten in `docs/PROTOKOLL.md`): suchen, anfragen, annehmen, ablehnen, entfernen, online und abgemeldet, auch bei Abgemeldeten und nach einem Neustart. Ignorierte kommen
   mit Chat, Flüstern, Gruppeneinladung, Bitte um Aufnahme, Handel, Schere-Stein-Papier und Freundschaftsanfrage nicht durch. Umbau an einer Kopie der echten Datenbank geprüft (Version 5 auf 7), alle Charaktere gleich. **Am Client ist noch nichts davon gesehen.** Zuerst prüfen: erscheint das Anfragefenster,
-  stehen Name, Stufe, Karte und „abgemeldet seit“ richtig in der Liste, kommt die Chatzeile beim An- und Abmelden. Eine neue Stufe sehen Freunde erst nach dem nächsten Kartenwechsel.
+  stehen Name, Stufe, Karte und „abgemeldet seit“ richtig in der Liste, kommt die Chatzeile beim An- und Abmelden. Eine neue Stufe kommt sofort an.
 - Fensterknöpfe über 467 (`Game.Windows.cs`): Der Server kennt eine eigene Liste von Skript und Funktion, bisher zwei. Alles andere steht als „Window button … is not answered yet“ in `server.log`. Ein neuer Knopf ist eine Zeile in `Buttons` und eine Methode, die ihre Werte prüft.
 - Wiederbelebung mit Auswahl: Nach dem Tod oder „Festgesteckt“ öffnet der Server das Fenster des Clients (714, `RevivePanel`) mit „Revive here“ und „Return to the travel point“. Wer nicht wählt, steht nach 60 Sekunden am Reisepunkt auf, auch wenn das Fenster nicht erscheint. **Am Client offen:** erscheint das Fenster, geht es wieder zu, steht die Figur am Ort richtig auf und lässt sich danach steuern, zählt der gesperrte Knopf herunter.
-  Aus bleiben: gegen Geld, durch andere Spieler, Lager, Gefängnis, Zuschauen, Szene verlassen. Preise und Regeln dafür sind nicht bekannt.
+  Aus bleiben: gegen Geld, durch andere Spieler, Lager, Gefängnis, Zuschauen. Preise und Regeln dafür sind nicht bekannt.
 - Gesten (`Gestures.cs`, `Fight.Gestures.cs`, Daten in `gestures.json`): 29 Gesten unter Skills > Emotion, dazu Schere, Stein, Papier mit einem anderen Spieler. **Am Client offen:** sind die Symbole hell, spielt die Bewegung, sieht sie ein zweiter Client, endet Hinsetzen beim Laufen, erscheint die Einladung, öffnen und schließen sich die Fenster. Der Satz im Chat („… lacht“) und die Kurzbefehle wie `/smile` fehlen.
   Aus bleiben: Grüße der Klassen und alles, was man freischalten muss (Quelle unbekannt), Umarmen und Tragen (Skripte fehlen im Client), Fingerherz (der Serverteil `EmotionChooseResponseBixin` fehlt) und das Kniekissen (braucht ein Paar-System).
 - Schnellleiste (`Game.Preferences.cs`, `PlayerPreferences.cs`): Fähigkeiten mit der Maus auf die Leiste ziehen, Plätze leeren und die Leiste für Gegenstände. Beim Test am 26.12.2026 löste das automatische Ziehen im Spiel keine Nachricht aus, also von Hand prüfen.
@@ -89,7 +96,9 @@
 - Der Server bestimmt die Betriebsart. `--start-info` meldet die geplanten Einstellungen, `--status` den tatsächlich laufenden Server zum Datenordner. Der Starter übernimmt lokale Anmeldung, Passwortpflicht oder LAN und die Ports daraus. Im Selbsttest sind die Statusabfrage, die Sperre gegen einen zweiten Server und das Ende der Anzeige geprüft. Ein Wechsel der Betriebsart braucht weiter einen Neustart.
 - Verwalterbefehle im Chat (`Game.Commands.cs`, Liste in `docs/COMMANDS.md`): Stufe, Gegenstände, Silber, Heilen, Teleport, Holen, Ansage, Kicken, Sperren. Die Rolle wird bei jedem Befehl neu geprüft. Die Befehle sind am Client benutzt worden. Ob jeder einzelne, auch die Ansage (Weltchat, Kanal 5), geprüft ist, ist nicht festgehalten. Gesperrt wird das Konto (Tabelle `accounts`), nicht die Person.
 - Sichtweite zwischen Spielern (`Game.Sight.cs`), Umgebungschat nur in Sichtweite. Kartenchat und Flüstern funktionieren im Test auch auf Abstand. Beim Wiedersehen kommen Buff und Tempo wieder an. NPCs und Gegner bleiben kartenweit sichtbar. Der Selbsttest startet den Testserver neu und prüft auf Karte 5 für alle 50 Verbindungen, wen sie sehen, erst zusammen, dann zweimal 25 und wieder zusammen. Die großen Schritte dürfen die Testspieler als Verwalter machen. Das ist kein Dauertest.
-- Drehen im Stand mit Typ 14 und gleichem Start und Ziel. Beim Sprung kommen Fähigkeit 1000011 (Typ 15) und die gemeldeten Höhen (Typ 14) an. Ob der zweite Client die Drehung und Sprunganimation zeigt, ist offen. Die Sonderrahmen 16 und 18 werden bisher nicht gesendet.
+- Drehen im Stand mit Typ 14 und gleichem Start und Ziel. Beim Sprung kommen Fähigkeit 1000011 (Typ 15) und die gemeldeten Höhen (Typ 14) an. Ob der zweite Client die Drehung und Sprunganimation zeigt, ist offen. Die Sonderrahmen 16 und 18 braucht es laut Programmcode nicht.
+- Zusammenspiel (C2, 26.12.2026): Ende von Sprung und Aufladen für die anderen (Typ 10 des Clients wird zu Typ 19), Landeplatz nach dem Sprung noch einmal, das gewählte Ziel von Spielern und das Ziel von Gegnern (Eigenschaft 185), auch für Hinzukommende, Heilzahlen für alle in Sichtweite. Geprüft mit mehreren Testspielern.
+  **Am Client ist noch nichts davon gesehen.** Zuerst mit zwei Clients prüfen: Endet der Sprung des anderen sauber und steht er am richtigen Ort, zeigt das Zielfenster das Ziel des Ziels, erscheint beim Heilen eine grüne Zahl. Fehler in `gujianol.log` mit „target“ notieren.
 - Neue Charakternamen sind kontenübergreifend eindeutig. Beim Vergleich entfallen äußere Leerzeichen, Groß- und Kleinschreibung und Unterschiede der Unicode-Darstellung (NFC). Alte Doppelungen bleiben spielbar, erst nach dem Löschen der letzten Figur wird der Name frei. Die Anzeige des Fehlers 270 beim Erstellen ist am Client offen.
 - Handel: Abbrechen, Ablehnen, Herausnehmen, Abbruch durch Kartenwechsel, Abmelden oder Abstand, volle Tasche. Ebenso, dass gebundene Gegenstände nicht gehen.
   Bei Abstand und Abmelden prüft der Selbsttest auch, dass beide Figuren ihre Gegenstände wieder aus der Tasche entfernen können und ihr Silber behalten.
@@ -156,10 +165,15 @@
 - Ladungen: Ablehnung ohne Ladung (460). Der Client verhindert den Einsatz vorher selbst.
 - Buffs: Anzeige für andere Spieler. Rechenregeln für Schutz, Rüstung und Kontrolle sind einzeln geprüft. Ob ein betäubter Gegner
   im Kampf wirklich stillhält und der Schaden sinkt, hat noch kein Test gezeigt.
-- Heilende Fähigkeiten, auch auf andere Spieler. Es erscheint noch keine Heilzahl.
+- Heilende Fähigkeiten, auch auf andere Spieler. Die Heilzahl (348 mit positivem Wert) zählt nur, was wirklich fehlte. Tränke und Erholung zeigen keine.
 
 ## Geraten
 
+- Dungeons, eigene Regeln (`dungeons` in `server.json`): Eine leere Kopie bleibt 10 Minuten, wer nicht mehr zur Gruppe gehört, wird nach 60 Sekunden hinausgebracht, höchstens 200 Kopien. Wer allein beginnt und dann eine Gruppe gründet, nimmt seine Kopie mit. Besiegte Gegner bleiben weg, bis zurückgesetzt wird.
+  Ankunft etwa 15 m vor dem ersten Boss und die Portale von Boss zu Boss sind unsere, im Client steht dazu nichts. Bei Karten mit verschlüsseltem oder fehlendem Wegenetz (1009, 1021, 1033, 1034, 1040, 1050, 1056, 1057, dazu einzelne Bosse in 1022, 1041, 1042, 1048) sind es 4 m neben dem Boss auf seiner Höhe, dort kann man in einer Wand stehen.
+  Eine Stufe aus `dungeons` lesen wir wie die Stufe des Spielers (49 ist angezeigt 13).
+- Aufwerten, eigene Regeln (`gear` in `server.json`): Verstärken gelingt immer; schlägt es bei kleinerer Chance fehl, sind Silber und Material weg und das Stück bleibt gleich. Eine Niederlage gegen einen Gegner kostet 5 % Haltbarkeit, „Festgesteckt“ nichts. Bei 0 gibt ein Stück keine Werte mehr. In den Skripten haben wir keine Regel dafür gefunden, nur die Anzeige.
+  Dass Verstärken bindet, sagt der Text des Clients. Beim Verzaubern gilt dasselbe. „Alles reparieren“ nimmt die Teile aller Sets, wie der angezeigte Preis.
 - Gilden, eigene Regeln: Einladungen gelten 60 Sekunden, nach einem Nein darf dieselbe Gilde erst danach wieder fragen, höchstens 5 offene je Spieler. Höchstens 5 Bewerbungen je Spieler und 50 je Gilde, 30 Tage lang. Die Leitung wechselt sofort, und der alte Leiter bekommt den Rang des neuen.
   Eine kleine Gilde löst sich nicht von selbst auf. Die ersten fünf Ränge (Leader, Deputy, Officer, Member, Recruit) und ihre Rechte sind unsere. Beitreten ab angezeigter Stufe 10 ist aus dem Fehlertext „初窥10层“ geschlossen. Standorte der Gildenverwalter wie bei den Händlern.
 - Auktionshaus, eigene Regeln: ein Gebot braucht mindestens 1 Silber mehr als das letzte; wer Höchstbietender ist, kann nur noch sofort kaufen; ein Gebot in den letzten 10 Minuten verlängert auf 10 Minuten; die Post des Hauses wartet 365 Tage, danach verfällt sie. Das Pfand bleibt beim Zurückziehen und beim Ablauf weg (so der Regeltext des Clients).
@@ -171,6 +185,7 @@
 - Wiederbelebung: am Ort mit vollen Lebenspunkten, höchstens alle 3 Minuten. Nach 60 Sekunden ohne Wahl geht es zum Reisepunkt.
 - Schere, Stein, Papier: Einladung bis 10 Meter, 20 Sekunden lang, je Spieler nur eine zugleich und die nächste frühestens nach 3 Sekunden. Eine Ablehnung meldet der Client nicht, der andere wartet dann bis zum Ende der Zeit.
 - Welche Teilkarte gilt: das kleinste Rechteck eines Kartenbilds, in dem die Figur steht (nur x und y, ohne Höhe). Wo sich Bilder überlappen, kann die falsche erscheinen.
+- Landeplatz nach einem Sprung: noch einmal 0,5 Sekunden nach dem Anhalten. Ein neues Ziel melden wir den anderen höchstens alle 0,2 Sekunden.
 - Sichtweite in drei Dimensionen, Einblenden bis einschließlich 100 Meter, Ausblenden über 120 Meter. Dazwischen bleibt der bisherige Zustand bestehen.
 - Grenzen der Regeln: höchstens 20 Meter je Sekunde und 60 Meter auf einmal, Gespräch bis 15 Meter, 6 Fähigkeiten je Sekunde, Hilfe für andere bis 50 Meter
 - Gruppen: höchstens 40 Mitglieder, jedes darf einladen, Einladungen gelten 60 Sekunden. Eine Gruppe ohne angemeldete Mitglieder endet nach 10 Minuten, eine mit nur einem Mitglied sofort.
@@ -221,7 +236,8 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 
 ## Bekannte Fehler und Lücken
 
-- Gilden: Stufen, Fähigkeiten, Aufgaben, Gildenbank, Protokoll, Umbenennen, Lager (camp), Absetzen des Leiters, Gildenland, Boss und Krieg fehlen. Der Server beantwortet diese Nachrichten nicht. Eine neue Stufe sehen die anderen erst nach dem nächsten Kartenwechsel.
+- Dungeons: Verhalten und Stärke der Bosse (C5), gewöhnliche Gegner, Beute je Schwierigkeit, Gruppensuche, Begleiter und Sperrzeiten fehlen. Bosse ohne Platz im Client fehlen. Kein Eingang bekannt: 1007, 1008, 1013, 1014, 1016, 1017, 1026, 1029, 1064 (nur `!dungeon N D`).
+- Gilden: Stufen, Fähigkeiten, Aufgaben, Gildenbank, Protokoll, Umbenennen, Lager (camp), Absetzen des Leiters, Gildenland, Boss und Krieg fehlen. Der Server beantwortet diese Nachrichten nicht.
 - Auktionshaus: keine Zeitkarten. Briefe des Hauses sind englisch. Die Suche geht alle Angebote durch und ist für sehr viele Angebote nicht gebaut.
 - Freunde: Notizen (553), Gruppen (463, 280, 480, 25), Stimmung (458), Vorschläge (531), Freundschaftspunkte, der eigene Chat unter Freunden (169) sowie Meister und Schüler fehlen. Der Server beantwortet diese Nachrichten nicht.
 - Nach dem Video an der Mauer in der ersten Quest war die Steuerung blockiert. Eine Korrektur ist eingebaut, am Client noch offen.
@@ -247,8 +263,8 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 - Die Rückkaufliste der Läden wird nicht gespeichert.
 - Gruppen: Die Beuteverteilung lässt sich einstellen, wirkt aber noch nicht (jeder Fund geht an ein zufälliges Mitglied, das ihn benutzen kann).
 - Beute: Die Grenze „nur einmal besitzen“ (`max_own`) prüft der Server nicht. Sprachchat, Zusatznachrichten der Addons (473) und Gruppensuche fehlen.
-- Ausrüstung über Stufe 315 hat keine Werte, die Tabellen des Clients enden dort. Fassungen, Verstärken und besondere Werte fehlen.
-- Heiltränke wirken nur im Kampf. Kein Reparieren. Kontobank und Gildenbank fehlen.
+- Ausrüstung über Stufe 315 hat keine Werte, die Tabellen des Clients enden dort. Fassungen und Edelsteine, Verfeinern, Bestimmen und besondere Werte fehlen.
+- Heiltränke wirken nur im Kampf. Kontobank und Gildenbank fehlen.
 - „Quit Game“ schickt 392 und beendet das Spiel nach etwa 5 Sekunden von selbst. Das ist kein Serverfehler.
 
 ## Release-Vorarbeit
@@ -269,12 +285,12 @@ Ziel ist, das Projekt später sauber zu veröffentlichen. Bis der Projektinhaber
 
 Die Aufgaben mit Fundstellen, Reihenfolge und Aufteilung stehen in `docs/PLAN.md`. Kurzfassung:
 
-1. Mehrspieler mit zwei Clients prüfen: Springen und Drehen im Stand, Sichtgrenzen, Flüstern und Namensfehler. Falls die Bewegungen fehlen, Typ 16 und 18 untersuchen.
+1. Mehrspieler mit zwei Clients prüfen: Springen und Drehen im Stand, Sichtgrenzen, Flüstern und Namensfehler. Dazu Ende des Sprungs, Ziel des Ziels und Heilzahlen.
 2. Internetbetrieb: gebaut und geprüft, es fehlt der Test mit dem echten Spiel und mit Mitspielern aus anderen Netzen
 3. Kampf ausbauen: eigene Angriffe je Gegner, Fähigkeiten lernen
-4. Reparieren, Ruf und seine Läden
+4. Ruf und seine Läden, Edelsteine (Rest von A6)
 5. Quests ohne NPC-Standort und ohne prüfbares Ziel, siehe `docs/QUESTS.md`
-6. Übrige Systeme: Gruppen, Gilden, Handel, Berufe, PvP, Dungeons, Housing. Umfang siehe `docs/PLAN.md`.
+6. Übrige Systeme: Gruppen, Gilden, Handel, Berufe, PvP, Bosse, Housing. Umfang siehe `docs/PLAN.md`.
 
 ## Was der Client nicht enthält
 

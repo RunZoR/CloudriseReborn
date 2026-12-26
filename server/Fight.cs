@@ -11,6 +11,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public double Hp = Stats.EnemyHealth(npc.Level);
     public bool Dead => Hp <= 0;
     public long NextAct; // when it does something again, in ticks
+    public long Aim; // the player it goes for, as the clients know it
     public readonly HashSet<long> Attackers = []; // players who hit it in this life
 }
 
@@ -19,7 +20,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
 /// the client's tables, attack and health of the players from their equipment (see <see cref="Stats"/>).
 /// </summary>
 sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action<int, long, object?[]> messageToViewers, Action<Enemy, IReadOnlyCollection<long>> killed,
-    Func<long, Place?> where, Action<long, long> playerDied, Func<long, Stats> statsOf,
+    Func<long, Place?> where, Action<long, long, bool> playerDied, Func<long, Stats> statsOf,
     Func<long, Resources?> resourcesOf, Action<long, int, byte[]> frameToPlayer,
     Action<long, long, (int Type, byte[] Frame)[]> showState, Func<int?, long[]> playersOn)
 {
@@ -89,11 +90,13 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         if (target.At is null || Way(e.Home, target.At.X, target.At.Y) > Leash) // nobody left to fight: home, healed
         {
             e.Attackers.Clear();
+            TurnTo(e, 0);
             e.Hp = e.MaxHp;
             Walk(e, e.Home.X, e.Home.Y, e.Home.Z, double.MaxValue);
             frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Health(e.Npc.Uid, 1, false));
             return;
         }
+        TurnTo(e, target.Pid);
         if (target.Way > Reach)
         {
             if (Buffs.IsRooted(e.Npc.Uid)) return;
@@ -105,6 +108,14 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         frameToViewers(e.Scene, target.Pid, World.MoveCombat, World.Casting(e.Npc.Uid, new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face), BlowSkill, target.Pid, target.At));
         long pid = target.Pid;
         _ = Later(BlowTime, () => Land(e, pid));
+    }
+
+    /// <summary>The players see whom an enemy goes for.</summary>
+    void TurnTo(Enemy e, long pid)
+    {
+        if (e.Aim == pid) return;
+        e.Aim = pid;
+        frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Aim(e.Npc.Uid, pid));
     }
 
     /// <summary>The blow of an enemy reaches the player.</summary>
@@ -128,7 +139,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             }
             death = MarkFallen(pid, e.Scene, true);
         }
-        playerDied(pid, death);
+        playerDied(pid, death, true);
     }
 
     /// <summary>The player has confirmed the game's option to be knocked out.</summary>
@@ -140,7 +151,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             if (_fallen.ContainsKey(pid) || where(pid) is not { } at) return;
             death = MarkFallen(pid, at.Scene, _players.ContainsKey(pid));
         }
-        playerDied(pid, death);
+        playerDied(pid, death, false);
     }
 
     // Called with the fight lock held. One death corresponds to one scheduled revival.
@@ -175,13 +186,15 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     /// <summary>The health of a player from 0 to 1.</summary>
     public double LifeOf(long pid) { lock (_lock) return _fallen.ContainsKey(pid) ? 0 : _players.TryGetValue(pid, out var p) ? p.Part : 1; }
 
-    /// <summary>A player heals itself. Outside of a fight it is healthy anyway.</summary>
-    public void Heal(long pid, int amount)
+    /// <summary>A player is healed. Outside of a fight it is healthy anyway. With a skill and its effect everybody in sight gets the number, as for a hit.</summary>
+    public void Heal(long pid, int amount, long from = 0, int skill = 0, int effect = 0)
     {
         lock (_lock)
         {
             if (!_players.TryGetValue(pid, out var p) || p.Part <= 0 || where(pid) is not { } at) return;
+            double before = p.Part;
             p.Part = Math.Min(1, p.Part + amount * Math.Max(0, 1 + Buffs.Sum(pid, Buffs.MoreHealing) - Buffs.Sum(pid, Buffs.LessHealing)) / statsOf(pid).Health);
+            if (skill != 0 && Math.Round((p.Part - before) * statsOf(pid).Health) is >= 1 and var healed) messageToViewers(at.Scene, pid, World.HitMessage(from, pid, -healed, skill, effect));
             frameToViewers(at.Scene, pid, World.SyncUpdate, World.Health(pid, p.Part, true));
         }
     }
@@ -287,7 +300,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             foreach (long o in whom)
             {
                 double of = gain.Property switch { 11 => own.Health, 1001 => statsOf(o).Health, 95 => own.Attack, _ => 0 }; // 95 is the healing value, taken as strong as the attack
-                Heal(o, (int)(gain.Amount + of * gain.Ratio));
+                Heal(o, (int)(gain.Amount + of * gain.Ratio), pid, cast.Skill, gain.Id);
             }
         }
     }
@@ -395,7 +408,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
                 frameToViewers(e.Scene, pid, World.SyncUpdate, World.Health(pid, p.Part, true));
                 messageToViewers(e.Scene, pid, World.HitMessage(pid, e.Npc.Uid, damage, cast.Skill, hit.Id, critical));
                 frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Health(e.Npc.Uid, e.Hp / e.MaxHp, !e.Dead));
-                if (e.Dead) { died.Add((e, [.. e.Attackers])); e.Attackers.Clear(); Buffs.Clear(e.Npc.Uid); }
+                if (e.Dead) { died.Add((e, [.. e.Attackers])); e.Attackers.Clear(); TurnTo(e, 0); Buffs.Clear(e.Npc.Uid); }
             }
         }
         foreach (var (e, by) in died)

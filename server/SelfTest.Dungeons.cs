@@ -46,6 +46,7 @@ static partial class SelfTest
     static async Task Exploring(string dir, Accounts accounts, CancellationToken all)
     {
         const int Cave = 1028;
+        Game.LeaveAfter = 3;
         var door = Dungeons.All[Cave].Door!;
         long doorUid = Quests.On(door.Map).First(n => Dungeons.Behind(n.Uid) == Cave).Uid;
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(all);

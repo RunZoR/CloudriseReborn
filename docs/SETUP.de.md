@@ -78,6 +78,12 @@ Das Sammeln steht unter `crafting`: wie lange es dauert, wie viel es gibt, wann 
 seltene Funde kommen und wie viele Sammelpunkte einer Art eine Karte hat. Das sind Regeln dieses Servers. Rezepte, Materialien und Preise kommen
 aus dem Spiel.
 
+Ausrüstung steht unter `gear`: die Chance beim Verstärken, wie viel Haltbarkeit eine Niederlage kostet und ob aufgewertete Stücke an die Figur
+gebunden sind. Das sind Regeln dieses Servers. Preise, Material und Grenzen kommen aus dem Spiel.
+
+Dungeons stehen unter `dungeons`: wie lange ein leerer bleibt, wie er ist, wann jemand hinausgebracht wird, der die Gruppe verlassen hat, wie viele
+es gleichzeitig geben darf und ob die kleinste Gruppengröße des Spiels gilt. Mit `fullGroups` auf `false` kommt man in jede Schwierigkeit allein.
+
 Was Gegner fallen lassen, steht in `data\loot.json`, die beim ersten Start entsteht: Chance und Menge für Gegner, für die das Spiel Beute
 nennt, dasselbe für alle anderen (Heiltränke, unter Stufe 5 keine) und eigene Listen je Gegnernummer. `drops` in `server.json` vervielfacht jede
 Chance. Nach einer Änderung den Server neu starten.

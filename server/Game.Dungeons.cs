@@ -8,6 +8,9 @@ sealed partial class Game
 {
     const int ReviveLeave = 5; // "leave the scene" in addons/RevivePanel
 
+    /// <summary>Seconds before a stranger is brought out, only for the self-test. Otherwise the setting counts.</summary>
+    public static int? LeaveAfter;
+
     readonly Instances _instances = new();
 
     static string OwnerOf(long pid) => $"player:{pid}";
@@ -133,6 +136,7 @@ sealed partial class Game
     async Task WatchDungeons(CancellationToken stop)
     {
         var rules = Config.Now.Dungeons;
+        int patience = LeaveAfter ?? rules.LeaveSeconds;
         var used = new HashSet<int>();
         foreach (var c in SignedIn())
         {
@@ -147,9 +151,9 @@ sealed partial class Game
                 if (c.StrangerSince is null)
                 {
                     c.StrangerSince = Environment.TickCount64;
-                    await Tell(c, $"This dungeon belongs to another group now. You will be brought to the entrance in {rules.LeaveSeconds} seconds", stop);
+                    await Tell(c, $"This dungeon belongs to another group now. You will be brought to the entrance in {patience} seconds", stop);
                 }
-                if (Environment.TickCount64 - c.StrangerSince >= rules.LeaveSeconds * 1000L) await LeaveDungeon(c, stop);
+                if (Environment.TickCount64 - c.StrangerSince >= patience * 1000L) await LeaveDungeon(c, stop);
             }
             catch (Exception e) when (e is not OperationCanceledException) { c.Log("Leaving the dungeon: " + e.Message); }
             finally { c.Gate.Release(); }

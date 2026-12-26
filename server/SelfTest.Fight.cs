@@ -8,7 +8,16 @@ static partial class SelfTest
     /// <summary>One quest that asks to defeat an enemy: skills, damage, death.</summary>
     static async Task Fighting(Peer c)
     {
-        async Task<object?[]> Get(long id) { while (true) if (await c.Next() is var p && c.LastType == 0 && Pickle.Unpack(p) is var m && Equals(m[0], id)) return m; }
+        var updates = new List<byte[]>();
+        async Task<object?[]> Get(long id)
+        {
+            while (true)
+            {
+                var p = await c.Next();
+                if (c.LastType == World.SyncUpdate) updates.Add(p);
+                if (c.LastType == 0 && Pickle.Unpack(p) is var m && Equals(m[0], id)) return m;
+            }
+        }
         async Task Go(int tid) { await c.Send(0xFF, Pickle.Pack(115, 0, "!npc " + tid)); await Get(772); await c.Send(3, new byte[21]); await Get(546); await Task.Delay(100); }
         var s = new Quests.State(1) { Level = Levels.Last };
         var (id, q) = Quests.All.First(x => x.Value.AcceptNpc != 0 && x.Value.SubmitNpc != 0 && x.Value.Goals is [{ Kind: "TargetMonster" }] && x.Value.Goals[0].Map == x.Value.Map && x.Value.SubmitMap == x.Value.Map
@@ -39,6 +48,8 @@ static partial class SelfTest
         await Stand();
         Expect(Equals(((LuaTable)(await Get(100))[1]!)["status"], 4L), "Gegner besiegt, Questziel erfüllt");
         Expect(back, "der Gegner hat sich gewehrt");
+        int at = updates.FindIndex(f => f.AsSpan().SequenceEqual(World.Aim(enemy.Uid, self)));
+        Expect(at >= 0 && updates.FindIndex(at, f => f.AsSpan().SequenceEqual(World.Aim(enemy.Uid, 0))) > at, "alle sehen, auf wen ein Gegner losgeht, bis er besiegt ist (185)");
         async Task<(double Part, bool Fighting)> Life()
         {
             while (true)
@@ -47,6 +58,8 @@ static partial class SelfTest
         }
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), Combat.AnyHeal);
         await c.Send(9, cast);
+        var healed = await Get(348);
+        Expect(Equals(healed[1], self) && Equals(healed[2], self) && Convert.ToDouble(healed[7]) >= 1 && Equals(healed[9], (long)Combat.AnyHeal), "Heilung als Zahl (348, positiv)");
         var life = await Life();
         Expect(life.Fighting && life.Part > hurt, $"Heilung wirkt ({hurt:0.00} auf {life.Part:0.00})");
         // Sprinting brings its buff until the player stands

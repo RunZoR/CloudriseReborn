@@ -198,6 +198,8 @@ static partial class SelfTest
         await Do(a, 539, pidB, 2);
         Expect(Of(await Until(b), Guilds.Changed) is [_, _, LuaTable up] && Equals(up["pid"], pidB) && up["title"] is 2L && await Saved($"SELECT rank FROM guild_members WHERE character_id = {pidB}", 2), "Gilden: neuer Rang (552)");
         await Fails(b, -8607542151222925755, "niemand wirft den Leiter hinaus", 20, pidA);
+        await Do(a, 115, 0, "!level 16 Vize");
+        Expect(Of(await Until(b), Guilds.Changed) is [_, _, LuaTable grown] && Equals(grown["pid"], pidB) && Equals(grown["lv"], (long)Levels.First + 15), "Gilden: eine neue Stufe kommt sofort an (552)");
 
         // Applying, also while everybody is away
         await Fails(c, 8295498490870706125, "bei einer unbekannten Gilde bewerben", 37, id + 5);

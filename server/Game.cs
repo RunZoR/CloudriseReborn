@@ -37,13 +37,14 @@ sealed partial class Game
                 Spoils(enemy, shares);
             },
             pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Place; },
-            (pid, death) =>
+            (pid, death, defeated) =>
             {
                 Connection? c;
                 lock (_world) c = _online.GetValueOrDefault(pid);
                 if (c is null) return;
                 c.Log("The character fell");
                 _ = Fallen(c, pid, death);
+                if (defeated) _ = WearOut(c);
             },
             pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Stats ?? Stats.Bare; },
             pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Resources; },
@@ -120,6 +121,7 @@ sealed partial class Game
         or 11 or 307 or 172 // quests
         or 258 or 198 or 434 or 395 or 127 or 298 or 222 or 140 or 502 // items
         or 29 or 158 or 287 or 243 // shops, trading
+        or Forge.Strengthen or Forge.Enchanting or Forge.Repair
         or 177 or 34 or 429 or 322 // shop window, wardrobe
         or PlayerPreferences.SaveGame or PlayerPreferences.SaveChat or PlayerPreferences.SaveHud or PlayerPreferences.SelectHud
         or PlayerPreferences.SaveItemShortcuts or PlayerPreferences.SetSlot or PlayerPreferences.SetSkill
@@ -139,6 +141,7 @@ sealed partial class Game
             await QuestMessage(c, msg, a, stop) ||
             await ItemMessage(c, msg, a, stop) ||
             await ShopMessage(c, msg, a, stop) ||
+            await ForgeMessage(c, msg, a, stop) ||
             await MallMessage(c, msg, a, stop) ||
             await WindowMessage(c, msg, a, stop) ||
             await GestureMessage(c, msg, a, stop) || // before the mounts, both use 85

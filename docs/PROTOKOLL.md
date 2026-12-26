@@ -49,7 +49,8 @@ Ist die gepackte Länge gleich der Rohlänge, liegt das Paket ungepackt vor. So 
 | Server | 8 | Akteur vollständig: i64 id |
 | Server | 9 | Akteure verschwinden: nur i64 ids hintereinander |
 | Server | 10 | Eigenschaften ändern: i64 id, dann ein Eigenschaftsblock. Bestätigt |
-| Server | 13 bis 19 | Bewegungen anderer Akteure, siehe unten: 13 Richtung, 14 zu einer Position, 15 Kampf, 16 Sprung, 17 Halt, 18 Drehen |
+| Server | 13 bis 19 | Bewegungen anderer Akteure, siehe unten: 13 Richtung, 14 zu einer Position, 15 Kampf, 16 Sprung, 17 Halt, 18 Drehen, 19 Ende des Aufladens |
+| Client | 10 | Ende einer gehaltenen Fähigkeit (`CTS_PROTOCOL_MOVE_FINISH_CHARGE`), 165 Bytes, nur der Kopf wie bei Typ 9. Laut `server.log` auch rund 30 ms nach jedem Sprung (1000011, 1000012) |
 
 ## Zwischensequenzen
 
@@ -123,7 +124,7 @@ Eine abgelehnte Eigenschaft bricht den Rest des Blocks ab. Alle Namen: `node ana
 | 262 | Client | Reise zu einem Punkt: id, optional wahr für das Klassentalent. Antwort 190 nur bei Fehlern |
 | 352 | Client | „Festgesteckt“, ohne Argumente. `UIOption` fragt, ob die Figur schwer verletzt werden soll, danach sendet `extra.KillMyselfPlease` die Nachricht. |
 | 115 | Client | Chat: Kanal, Text, weitere Daten. Texte mit `/` wertet der Client selbst aus |
-| 159 | Client | Ziel: 1 das gewählte Ziel oder 2 der Akteur unter der Maus, dann die uid, 0 für keines (gelesen in `modules/target/target`, im Protokoll gesehen) |
+| 159 | Client | Ziel: 1 das gewählte Ziel oder 2 der Akteur unter der Maus, dann die uid, 0 für keines (gelesen in `modules/target/target`, im Protokoll gesehen). Die anderen erfahren das gewählte Ziel über Eigenschaft 185 (`prop_sys_target_select`, uid): Zielfenster („Ziel des Ziels“), Raid- und PvP-Leisten und die Blickrichtung des Kopfs lesen sie. Der Server schickt sie für Spieler und Gegner, nur gelesen |
 
 Bewegungen anderer Akteure (Rahmentyp 13 bis 19, aus dem Programmcode gelesen): Alle beginnen mit i64 id, u8 Art des Kopfes. Ist diese größer als 0,
 folgen i64 Zeit in Millisekunden, i32 x, y, z und i16 Blickrichtung. **Die Zeit muss durch 16 teilbar sein**, sonst
@@ -134,13 +135,16 @@ verwirft der Client die Bewegung ohne Meldung. Danach kommt der eigene Teil, und
   Im Selbsttest kommt auch das Drehen im Stand mit gleicher Start- und Zielposition und neuer Blickrichtung an. Beim Sprung wird die Fähigkeit 1000011 über Typ 15 weitergegeben. Typ 14 übernimmt die Höhe aus Nachricht 97 ohne Vorausberechnung. Ob das die Animationen auslöst, ist am Client offen.
   Bewegungsfähigkeiten: Der Client verweigert sie still, solange der passende Schalter nicht über 0 steht: `prop_switch_jump` (975), `_dodge` (976), `_double_jump` (977), `_triple_jump` (978), `_fall_down` (982, für 1000060 bis 1000062), gelesen aus `combat/combat_require`. Welche Fähigkeit je Klasse gemeint ist, steht in seiner Tabelle `vocation_dodge_templ` (Sprung 1000011, Doppelsprung 1000012, Dreifachsprung 1000018, Ausweichen je Klasse).
   Schalter 4 schaltet die Wegsuche ein, 0x20 überspringt eine Prüfung. 0x80 und 0x400 hängen weitere Werte an.
+- 19 (Ende des Aufladens): kein eigener Teil, der Kopf genügt. Bei anderen Akteuren beendet es die gehaltene Fähigkeit (`on_finish_charging`).
+- Was der Client gerade ausführt, entscheidet, was danach noch gilt (Tabelle 142EFBA90 im Programm, nur gelesen). Während eines Sprungs verwirft er Typ 14, deshalb schickt der Server den Landeplatz 0,5 Sekunden nach dem Anhalten noch einmal.
+  Typ 18 gilt nur im Stillstand oder nach Typ 13, nach Typ 14, 15 und 17 verwirft er es. Drehen im Stand bleibt deshalb bei Typ 14. Bewegungen, die älter sind als die letzte ausgeführte, verwirft er ebenfalls.
 - 17 (Halt): u8 Art
 - 13 (Richtung): u8 Richtung, dann fünf i16: Blickrichtung, Abweichung, Neigung und Tempo-Anteile. Die Reihenfolge der letzten drei ist nicht gesichert.
 
 Kampf: Rahmentyp 9 hat 165 Bytes Kopf (Zeit, Position, Richtung ab Byte 25, der Rest unbekannt), dann i32 Fähigkeit, i64 Ziel (0 ohne Ziel), u8 Schalter
 und bei gesetztem Schalter vier floats, dann drei floats Zielpunkt, float Richtung, u16 unbekannt, u16 Länge und Zusatztabelle, zwei floats, i64. Rahmentyp 15 ist
 derselbe Teil hinter dem üblichen Kopf der Bewegungen. Trefferform in `instant_effect`: `range_type` 1 Einzelziel, 2 Kreis, 3 Sektor (Radius,
-Winkel), 4 Rechteck (Länge, Breite). `effect_type` 1 bis 4 Schaden, 5 Heilung, 9 Mana. Nummer 348 (Server) meldet den Treffer: wer, wen, immun, verfehlt, kritisch, gekontert (echte Wahrheitswerte, denn 0 gilt in Lua als wahr),
+Winkel), 4 Rechteck (Länge, Breite). `effect_type` 1 bis 4 Schaden, 5 Heilung, 9 Mana. Nummer 348 (Server) meldet den Treffer: wer, wen, immun, verfehlt, kritisch, gekontert (echte Wahrheitswerte, denn 0 gilt in Lua als wahr; die Änderung der Lebenspunkte ist bei Schaden negativ, positiv erscheint sie als grünes „+…“, gelesen in `addons/Combat/CombatConsoleStyleNumber`),
 Änderung der Lebenspunkte (negativ), Art und Nummer der Quelle, zwei unbekannte, Dauer und Richtung eines schweren Treffers, geteilter Schaden, drei
 unbekannte, Effekt (muss es geben, sonst Skriptfehler), eins unbekannt.
 
@@ -359,6 +363,15 @@ Gelesen in `modules/team/team` und `modules/msgbox/msgbox`, am Client bestätigt
 Eigenschaft 102 ist die Nummer der Gruppe. Fehlt sie beim Eintritt, verwirft der Client seine Gruppe. Der Aufbau von Gruppe und Mitglied steht in
 `Team.Detail` und `Teams.Refresh`. Fehlt ein Zahlenfeld eines Mitglieds, bricht das Skript des Clients ab.
 
+### Dungeons (gelesen in `dungeon_enter`, `EntranceToDungeonsNew`, `addons/RevivePanel`, am Client offen)
+
+- Eingang ansprechen (11), Antwort 714 `"EntranceToDungeonsNew", "CrashDungeonsDoor", Karte, Kennung des Portals`. Das Fenster schließt sich ab 5 m Abstand zum Portal oder wenn es fehlt.
+- Knöpfe über 467, Skript `scripts/system_modules/system_utilities/dungeon_enter.lua`: `PlayerEnterDungens(Karte, Schwierigkeit, Portal[, Begleiter])` und `PlayerResetDungens(Karte, Name)`.
+- 772 in einem Dungeon: `scene_uid` Nummer der Kopie (bei uns ab 1000001, sonst die Karte), `scene_tid` Karte, `scene_lv` Schwierigkeit, `scene_type` 1. In der Gruppe steht `scene` = `{uid, tid, Schwierigkeit}`.
+- Wiederbelebung: Knopf `tExitRevive` ist `nReviveType` 5 (Szene verlassen), der Client fragt vorher nach.
+- Chatkanal 3 geht an alle in derselben Kopie.
+- Tabelle `dungeons`: `difficulty` (Platz zu Nummer), `level`, `array` („1-10“, Gruppengröße), `open_time` („0“ zu, „1“ offen, Datum: offen seit). `catalog_boss_list`: Zeilen mit `isBoss` nennen den Eingang (`MapID`, `Position`), die anderen die Bosse und ihre Plätze im Dungeon.
+
 ### Handel
 
 Gelesen in `modules/trade/trade`, `addons/Trade` und `addons/MsgBox`. Dieselbe Zahl hat je Richtung eine eigene Bedeutung.
@@ -445,6 +458,30 @@ Eintrag: `id`, `item` (wie in der Tasche), `price` und `bid_price` (Höchstgebot
 Sortierung: gerade Zahl aufsteigend, ungerade absteigend (aus dem Aufbau geschlossen): 0/1 Restzeit, 2/3 Name, 6/7 Stufe, 8/9 Gebot je Stück, 10/11 Sofortkauf je Stück.
 Arten: vier 64-Bit-Zahlen. Der Client nummeriert alle vorkommenden `(Vorlage >> 24) << 8 | klass` der Tabelle `items` aufsteigend ab 1, Bit `Nummer % 64` in Zahl `Nummer / 64`. `auction_list` fasst sie zu den 31 Rubriken zusammen.
 Aus `global_config`: `auction_deposit_min` 10, Pfandsätze 0,01 / 0,02 / 0,04, `auction_sale_max` 50, `auction_tax_rate` 0,05. Pfand je Angebot: aufgerundet `max(Sofortkauf, sonst Startpreis; 10 × Stück) × Satz`. Laut Regeltext des Clients kommt es nur nach einem Verkauf zurück, die Steuer geht vom Erlös ab. `auction_delay_after_bid` („10“) hat keine bekannte Einheit. Die Fehler (270) stehen in `server/AuctionHouse.cs`.
+
+### Ausrüstung aufwerten und reparieren
+
+Gelesen in `modules/item` (`forge`, `equip`, `item_shop`), `share/item_logic/item_category` und `addons/Blacksmith`, am Client noch nicht gesehen.
+
+| Vom Client | Werte | Bedeutung |
+|---|---|---|
+| 256 | Ort, Fach | verstärken, nach einem Balken von 2 Sekunden. Kein NPC nötig |
+| 369 | Ort, Fach, Ort und Fach der Verzauberung | verzaubern |
+| 52 | uid des NPC, Laden, Art, Ort, Fach | reparieren. Art 0 und 1 alles, 2 nur ein Stück (nur dann mit Ort und Fach) |
+| 239, 547, 69 | | Edelsteine, Bestimmen. Nicht beantwortet |
+
+| Vom Server | Werte | Bedeutung |
+|---|---|---|
+| 618 | uid, {{Feld, Wert}, …} | Felder eines Gegenstands neu setzen, hier `equip_prop` und `bind`. 43 (uid, Feld, Wert) tut dasselbe für eines |
+| 146 / 401 | | verstärkt / nicht verstärkt. Beendet das Warten des Fensters, nach 618 schicken |
+| 38 | Fach, Haltbarkeit | Haltbarkeit eines getragenen Stücks |
+| 515 | uid | Fenster beim Schmied öffnen. Schicken wir nicht |
+
+`equip_prop`: `durability` (neu 100000), `strengthen_level`, `basic_prop` und `hyper_prop` (drittes Feld jedes Werts ist der Zuwachs durch Verstärken: Betrag × `strengthen_bonus[Eigenschaft][Stufe]`),
+`enchant_prop` {[1]={Eigenschaft, Betrag}, `enchant_id`, `enchant_level`, `material_id`}.
+Verstärken: `strengthen_cost[Art << 24 | klass << 16 | Güte << 8 | jetzige Stufe][pve oder pvp][templ_lv]` = {`money`, `mats` {{Vorlage, Anzahl}}}, höchste Stufe `strengthen_level_max` des Gegenstands, sonst `str_max_lvs[templ_lv]` der Stufe 0. Schmuck geht nur mit klass 17.
+Verzaubern (`_check_enchant`): Wert aus `enchant_prop_table[enchant_id].numeric[enchant_lv]`, dazu `part_mask`, `vocation_restriction`, `target_restriction` (0 pve, 1 pvp, 2 beides), `extra_values[1]` als höchste Ausrüstungsstufe und `gem_enchant_lv_max` (die nächstniedrigere vorhandene Stufe gilt).
+Reparieren: aufgerundet `repair_coef × buy_price × 0,01 × fehlender Anteil` je Stück. `repair_coef` 0 in Nachricht 606 blendet die Knöpfe aus. Schmuck und sechs Waffen haben keine Haltbarkeit.
 
 ### Gilden
 

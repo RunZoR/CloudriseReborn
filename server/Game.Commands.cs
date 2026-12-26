@@ -20,6 +20,8 @@ sealed partial class Game
         ("money", "!money AMOUNT (player): give silver, a negative amount takes it away"),
         ("coins", "!coins AMOUNT (player): give shop coins, a negative amount takes them away"),
         ("heal", "!heal (player): full health, qi and class points"),
+        ("kit", "!kit (player): what it takes to strengthen and enchant the weapon that is worn"),
+        ("wear", "!wear PERCENT (player): wear out what is worn, to try repairs"),
         ("fly", "!fly (on or off) (player): allow flying without the quest, off takes that back"),
         ("tp", "!tp player: travel to a player"),
         ("summon", "!summon player: bring a player to you"),
@@ -169,6 +171,25 @@ sealed partial class Game
                     await Say($"{NameOf(t)} is healed");
                 });
                 break;
+            case "kit":
+                await OnTarget(c, From(1), stop, async t =>
+                {
+                    if (t.Items!.GiveKit() is not { } text) { await Say($"There is no weapon to strengthen for {NameOf(t)} at this level. Try !level 73"); return; }
+                    await ItemNews(t, stop);
+                    await Say(text);
+                });
+                break;
+            case "wear":
+            {
+                if (!Number(1, out int percent) || percent is < 1 or > 100) { await Usage("wear"); break; }
+                await OnTarget(c, From(2), stop, async t =>
+                {
+                    t.Items!.WearOut(percent);
+                    await ItemNews(t, stop);
+                    if (t != c) await Say($"The equipment of {NameOf(t)} is worn by {percent} % more");
+                });
+                break;
+            }
             case "fly":
             {
                 string word = w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "";

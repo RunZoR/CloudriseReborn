@@ -28,6 +28,7 @@ sealed record Config
     public Rate Rates { get; init; } = new();
     public Mall Shop { get; init; } = new();
     public AuctionRules Auction { get; init; } = new();
+    public GearRules Gear { get; init; } = new();
     public Professions Crafting { get; init; } = new();
 
     public Copies Dungeons { get; init; } = new();
@@ -89,6 +90,20 @@ sealed record Config
             && new[] { DepositRate12Hours, DepositRate24Hours, DepositRate48Hours, TaxRate }.All(r => r is >= 0 and <= 1);
     }
 
+    /// <summary>
+    /// Strengthening and wear of equipment. The client knows prices and materials, but neither a chance nor when something wears out: those are our own rules.
+    /// It tells the players that strengthening binds the piece.
+    /// </summary>
+    public sealed record GearRules
+    {
+        /// <summary>In percent. If it fails, silver and material are gone and the piece stays as it was.</summary>
+        public double StrengthenChance { get; init; } = 100;
+        /// <summary>How much durability everything worn loses when an enemy defeats the player, in percent.</summary>
+        public double WearOnDeath { get; init; } = 5;
+        /// <summary>Whether strengthened and enchanted pieces are bound to the character.</summary>
+        public bool BindOnUpgrade { get; init; } = true;
+    }
+
     /// <summary>What the running server uses.</summary>
     public static Config Now { get; set; } = new();
 
@@ -127,6 +142,7 @@ sealed record Config
         foreach (var (key, name) in new[] { ("serverName", ServerName), ("realmName", RealmName) })
             Need(name is { Length: >= 1 and <= 32 } && !string.IsNullOrWhiteSpace(name) && !name.Any(ch => char.IsControl(ch) || ":[]{}\"\\".Contains(ch)), $"{key} needs 1 to 32 characters, without : [ ] {{ }} \" and \\");
         Need(Auction is { Sensible: true }, "auction has a value out of range: rates 0 to 1, mostListings up to 1000, letterDays 1 to 3650");
+        Need(Gear is not null && new[] { Gear.StrengthenChance, Gear.WearOnDeath }.All(p => p is >= 0 and <= 100), "strengthenChance and wearOnDeath under gear must be between 0 and 100");
         Need(Port is >= 1024 and <= 65535, "port must be between 1024 and 65535");
         Need(LoginAt is >= 1024 and <= 65535 && LoginAt != Port, "loginPort must be between 1024 and 65535 and differ from port");
         Need(Address == "" || (Lan || Internet) && IPAddress.TryParse(Address, out var a) && a.ToString() == Address && Program.IsPrivate(a), "address must be an address of the home network and needs lan: true");
