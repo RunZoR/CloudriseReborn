@@ -15,6 +15,7 @@ sealed partial class Fight
         {
             if (where(pid) is not { } at || _players.ContainsKey(pid) || _fallen.Contains(pid) || Buffs.IsHelpless(pid) || !_riding.TryAdd(pid, mount)) return false;
             frameToViewers(at.Map, pid, World.SyncUpdate, World.Riding(pid, mount));
+            Halt(pid);
             Buffs.Give(pid, mount.Buff, 1, 0, pid);
             messageToViewers(at.Map, pid, World.Bind(pid, mount, true));
             Buffs.Give(pid, Mounts.Riding, 1, 0, pid, new LuaTable().Set("buff.dwBindID", mount.Bind)); // the client's scripts ask this one which model it is

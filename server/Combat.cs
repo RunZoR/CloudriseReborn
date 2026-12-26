@@ -46,6 +46,7 @@ static class Combat
     static Skill[] Of(int vocation) => Data.Skills.GetValueOrDefault(vocation, []);
 
     /// <summary>Sprint (1000001, 1000002, 1000019), sitting down and getting up (1000003, 1000004), jumps (1000011, 1000012), slow fall (1000060 to 1000062).</summary>
+    public const int SprintSkill = 1000001, SprintBuff = 1090002;
     static readonly int[] Movement = [1000001, 1000002, 1000003, 1000004, 1000011, 1000012, 1000019, 1000060, 1000061, 1000062];
 
     /// <summary>Every skill of the class at level 1. Learning them is not built yet.</summary>
