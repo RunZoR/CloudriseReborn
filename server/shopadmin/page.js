@@ -302,7 +302,7 @@ async function store(next) {
   const list = [...next.values()].map(g => {
     const row = { price: g.price, active: g.active, home: g.home };
     if (g.mount) row.mount = g.mount; else row.exterior = g.exterior;
-    for (const field of ['salePrice', 'saleFrom', 'saleUntil', 'from', 'until', 'note']) if (g[field]) row[field] = g[field];
+    for (const field of ['salePrice', 'saleFrom', 'saleUntil', 'from', 'until', 'banner', 'note']) if (g[field]) row[field] = g[field];
     return row;
   });
   const answer = await (await api('/api/goods', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revision: data.revision, goods: list }) })).json();

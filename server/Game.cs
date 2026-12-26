@@ -19,6 +19,7 @@ sealed partial class Game
     {
         _store = new Database(dataDir);
         _mall = new(dataDir);
+        _banners = new(dataDir);
         this.accounts = accounts;
         _fight = new(
             (map, owner, type, frame) => { lock (_world) foreach (var o in Viewers(owner, map)) o.Post(type, frame); },

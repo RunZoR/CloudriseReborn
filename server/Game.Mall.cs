@@ -4,8 +4,9 @@ namespace CloudriseReborn;
 sealed partial class Game
 {
     readonly Mall.Live _mall;
+    readonly Banners _banners;
 
-    const int MallGoods = 778, MallBalance = 368, MallCounts = 745, MallOrderResult = 306;
+    const int MallBanners = 140, MallPicture = 411, MallGoods = 778, MallBalance = 368, MallCounts = 745, MallOrderResult = 306;
     const int ExteriorAll = 102, ExteriorActive = 371, ExteriorReady = 437, ExteriorOn = 263, ExteriorOff = 355;
 
     async Task<bool> MallMessage(Connection c, int msg, object?[] a, CancellationToken stop)
@@ -13,7 +14,15 @@ sealed partial class Game
         switch (msg)
         {
             case 177: // all goods. The value is the version the client already has, it always gets them anew
-                if (c.Mall is { } s) await SendGoods(c, s, stop);
+                if (c.Mall is { } s)
+                {
+                    await SendGoods(c, s, stop);
+                    await c.Send(stop, MallBanners, Config.Now.Shop.Enabled ? _banners.List(_mall.Now, s.Body, DateTime.UtcNow) : new LuaTable());
+                }
+                break;
+            case 341 when c.Mall is not null && a.ElementAtOrDefault(0) is string picture && At(a, 1) is { } index: // a piece of an advertising picture
+                if (_banners.Part(picture, index) is not { } part) break;
+                await c.SendFrame(World.ScriptFrame, Pickle.Pack(MallPicture, picture, part.Data, index, part.Last), stop);
                 break;
             case 266 or 268: // the balance, on entering and every 30 seconds while the window is open
                 if (c.Mall is not null) await SendCoins(c, stop);

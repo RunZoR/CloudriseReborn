@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Shop front page.** The two areas at the top can show your own advertising pictures, and a click tries the item on.
+  Pictures: data/banners/top.png and bottom.png (about 462x230 and 462x140). Goods: "banner": 1 or 2 in shop.json. Tested with the self-test only.
+
 - Improved: **Shop coins and purchases for the whole account.** All your characters now share the shop coins, clothes and mounts.
   Every account gets the starting coins once. What a character wears and its favourite mounts stay its own, and clothes still have to fit body and class.
   Existing coins are combined: the starting coins count once, spending is taken from them first, earned coins stay. Nothing bought is lost. The database is backed up and updated at the next start (version 4). Tested with the self-test and a copy of a real database, not yet in the game.
