@@ -16,9 +16,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - Improved: **Shop coins and purchases for the whole account.** All your characters now share the shop coins, clothes and mounts.
   Every account gets the starting coins once. What a character wears and its favourite mounts stay its own, and clothes still have to fit body and class.
-  Existing coins are combined: the starting coins count once, spending is taken from them first, earned coins stay. Nothing bought is lost. The database is backed up and updated at the next start (version 4). Tested with the self-test and a copy of a real database, not yet in the game.
+  Existing coins are combined: the starting coins count once, spending is taken from them first, earned coins stay. Nothing bought is lost. The database is backed up and updated at the next start (version 4). Tested with the self-test and a copy of a real database.
 - Fixed: **Shop pictures.** Weapons in the shop window now have their picture instead of "???".
-  The cards need another picture name (`qin040a_000`, not `wpn_qin040a_000`), found in the data at export time (`Content.cs`). Items the client has no large picture for are marked "no preview picture" in the shop management and left out of the example list. Weapon pictures tested with the self-test only, not yet in the game.
+  The cards need another picture name (`qin040a_000`, not `wpn_qin040a_000`), found in the data at export time (`Content.cs`). Items the client has no large picture for are marked "no preview picture" in the shop management and left out of the example list.
 - Fixed: **Opening the shop management.** It now starts while the game server is running, and a reload, a bookmark or a second start opens the page again.
 - Fixed: **Taking off on flying mounts.** The game no longer answers "not learned" when you stand still on a mount and press Space.
   The client looks for the mount's jump (1000036) and landing (1000040) among the learned skills, `Combat.cs` did not list them. The boost needs no entry. Tested with the self-test only.
@@ -30,46 +30,45 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - Fixed: **Faster sprint and slow fall.** Sprinting now makes you as fast as it should, which also makes the slow fall possible.
   Sprint, jump, then press Shift in the air. The server gives buff 1090002 (`Fight.Sprint.cs`). Tested with the self-test only.
 - New: **Cutscene at the cliff.** In the first quest, the scene with Haocang now starts when you reach the edge, and you can skip it.
-  Messages 289 and 303. Tested with the self-test only.
+  Messages 289 and 303.
 - Improved: **English server messages.** The shop management now opens in English, and the server log of the running game and the settings template are English.
   German stays selectable on the shop page. Text changes only, tested with the self-test. Launcher, start scripts and start-up messages follow separately.
 - New: **Flying boost.** Double-tap forward or press Shift while flying forward to speed up for a while.
   49 of the 57 flying mounts have it. It uses up energy, which comes back afterwards, and needs a short rest (`Fight.Mounts.cs`). Rules read from the client's scripts, the maximum energy is a guess. Tested with the self-test only.
 - Improved: **The cliff in the first quest.** Walk up to the edge and you are taken to Haocang on the platform above.
-  The video that belongs there does not play yet. Tested with the self-test only.
+  The video that belongs there does not play yet.
 - New: **Shop management in the browser.** Server owners can browse all items with pictures and decide what the shop sells, at which price and in which month.
-  Start with `shop.cmd` or the launcher. It only listens on the own PC, and the running server takes changes over. Tested with the self-test and in the browser, not yet with the game.
+  Start with `shop.cmd` or the launcher. It only listens on the own PC, and the running server takes changes over. Tested with the self-test and in the browser.
 - Fixed: **Stiff mounts.** Mounts now move when they stand, walk, run and turn.
   All 96 mounts. The server named the wrong set of moves (message 542, `Content.cs`). It also no longer sends the flying speed, which made the client drop the switches for moves in the air.
-  Found in the logs of the first test in the real game, where riding on the ground worked. The fix itself is tested with the self-test only.
+  Found in the logs of the first test in the real game, where riding on the ground worked.
 - New: **One invitation to join.** Hosts copy one line from the launcher, and players paste it to join.
   It holds address, ports and fingerprint (`cloudrise:address:port:login port:fingerprint`). The launcher remembers the last server. The README now starts with the launcher and explains the fingerprint.
 - Fixed: **LAN and internet buttons in the launcher.** They no longer do nothing while a local server is running: the launcher says what to do and continues when that server has stopped.
   They were disabled without looking like it. A new account is now preselected when the account has no password yet. Tested with a server on one PC and a stand-in for the game.
 - Fixed: **Hairstyles in the world.** Characters with certain hairstyles no longer turn into a black bald head once they enter the game.
-  Affected characters do not need to be created again. The server dropped appearance data containing '|' (`World.cs`). Tested with the self-test only, not yet in the game.
+  Affected characters do not need to be created again. The server dropped appearance data containing '|' (`World.cs`).
 - New: **Mounts.** Use a mount item to unlock it, then ride or fly it from Skills > Mounts.
   Speeds and flying come from the client's data, some maps do not allow flying. Others see you ride. A hit, a combat skill or death ends the ride, a map change does not.
-  The shop window has mounts too, hosts add them in `data/shop.json` with `mount` instead of `exterior`. Tested with the self-test only, not yet in the game.
+  The shop window has mounts too, hosts add them in `data/shop.json` with `mount` instead of `exterior`. Riding works in the game, flying not yet.
 - New: **Sprint and sitting.** Double-tap forward outside of combat to sprint, and your character can now sit down to rest.
-  All classes, and a second attempt at the double jump without a dash. Tested with the self-test only.
+  All classes, and a second attempt at the double jump without a dash.
 - New: **Slow fall.** While sprinting, press Shift in the air to float down.
   The server switches the move on. Tested with the self-test only.
 - New: **Shop window.** Spend shop coins on clothes, hairstyles, pendants and weapon looks. Every character starts with 2000 coins.
   What you buy stays with the character, and others see what you wear. Quests give a few coins, admins can give more with `!coins`. The coins only exist in the game, there is no real money.
   Hosts choose goods, prices, limited offers and rewards in `data/shop.json` and `data/server.json`, or turn the shop off. Mounts are not in the shop yet.
-  Tested with the self-test only, not yet in the game.
 - Improved: **Server log.** It now shows the skills an administrator uses, to find out why the double jump does not work yet.
   With the raw bytes, `Game.Fight.cs`.
 - Fixed: **Minimap on multi-level maps.** The minimap now switches to the level you are on, so your arrow should stay in the middle.
-  For example on the mountain at the start. Tested with the self-test only, not yet in the game.
+  For example on the mountain at the start.
 - Accounts used on the server's own PC without a password can no longer be claimed by other players, whatever the spelling. Only the host can give them a password. Please update before hosting for others.
-- New: dash (Shift), double jump and triple jump (Space again in the air) for all classes. The server now switches these moves on for your character. Tested with the self-test only, not yet in the game.
+- New: dash (Shift), double jump and triple jump (Space again in the air) for all classes. The server now switches these moves on for your character. Dash and double jump work in the game.
 - New: internet mode. Start a server that anyone can join with "Internet eröffnen" in the launcher, `start.cmd -Internet`, or `--internet` on Linux. Login and game are encrypted and passwords are always required. Without this choice the server stays on your own PC. The guide covers ports, firewall, admins, backups and joining: docs/HOSTING.md (English) and docs/HOSTING.de.md (German). Tested with a test player only, not yet with the real game or players from other networks, so start small.
 - New: the server runs on Linux without a window and without the game installed. Tested on Ubuntu 24.04.
-- Characters and accounts are now stored in an SQLite database (`data/players.db`) that you can open and edit yourself, for example with DB Browser for SQLite. Existing characters and accounts are taken over automatically at the first start, the old files stay as a backup. How to edit it safely: docs/DATABASE.md. Tested with the self-test, not yet in the game client.
+- Characters and accounts are now stored in an SQLite database (`data/players.db`) that you can open and edit yourself, for example with DB Browser for SQLite. Existing characters and accounts are taken over automatically at the first start, the old files stay as a backup. How to edit it safely: docs/DATABASE.md. Tested with the self-test and in the game.
 - Second security review of accounts, login and network code, with stricter limits for guessing passwords, for what a single player can demand of the server, and for what is passed on to other players. If you host for others, please update.
-- New admin commands in the chat line: set level, give items and silver, heal, teleport to players or summon them, announce, kick, ban and unban. Type `!help` in the game or read docs/COMMANDS.md. Tested with the self-test only, not yet in the game client.
+- New admin commands in the chat line: set level, give items and silver, heal, teleport to players or summon them, announce, kick, ban and unban. Type `!help` in the game or read docs/COMMANDS.md.
 - New: a start window. Double-click `launcher.cmd` to play on your own PC, open a LAN game or join one, without typing commands. The window is in German for now.
 
 - CloudriseReborn is now public on GitHub, licensed under the AGPL-3.0.

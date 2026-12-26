@@ -37,6 +37,7 @@ Funktionen, auch Housing. Der Projektinhaber schreibt Deutsch, Antworten bitte a
 | `docs/PLAN.md` | Alle kommenden Aufgaben mit Fundstellen, Fallen, passendem Modell und Reihenfolge. Vor einer neuen Aufgabe ihren Abschnitt lesen |
 | `docs/PROTOKOLL.md` | Alles Bekannte über Nachrichten und Datenformate |
 | `docs/COMMANDS.md` | Die Verwalterbefehle im Chat (englisch), gehört zu `server/Game.Commands.cs` |
+| `docs/SETUP.md`, `docs/SETUP.de.md` | Alles Technische aus der README: Fingerabdruck, Kommandozeile, Konten, Shop, Einstellungen. Die README bleibt kurz. Immer beide Sprachen ändern |
 | `docs/HOSTING.md`, `docs/HOSTING.de.md` | Anleitung für einen Server im Internet, Windows und Linux. Immer beide Sprachen ändern |
 | `docs/DATABASE.md` | Die Datenbank der Spieler: Tabellen, sicher ändern, Sicherungen (englisch und deutsch) |
 | `docs/WERKZEUGE.md` | Wie man Skripte und Tabellen des Clients liest |

@@ -1,0 +1,88 @@
+# Setup details
+
+*[Deutsche Fassung](SETUP.de.md)*
+
+Everything beyond the three steps in the [README](../README.md): the fingerprint, the command line, accounts, the shop,
+server settings and what happens to your game. Hosting on the internet or on Linux is covered in [HOSTING.md](HOSTING.md).
+
+## What is the fingerprint?
+
+It is the server's ID card: 64 characters that belong to this one server. With it your PC knows that it has really reached your friend's server **before** it sends your password.
+
+- **Do I have to enter anything?** No. It is part of the invitation. Whoever opens the server never enters it anywhere.
+- **Does it have to match?** Yes, exactly. But there is only one, the server's. Your PC compares it with the one in the invitation.
+- **What if it is missing or wrong?** Then nothing is sent and you see why. If your PC already knows the server, you do not need it again.
+- **Does it change?** Only if the host loses the `data` folder or starts a new one. Then the host sends a new invitation.
+
+## Command line
+
+Everything also works without the window, with `start.cmd` in the project folder:
+
+```powershell
+.\start.cmd
+.\start.cmd -Lan -Account <name>
+.\start.cmd -Internet -Account <name>
+.\start.cmd -Server <address> -Account <own name> -Register -Fingerprint <from the host>
+```
+
+These are playing alone, opening a LAN game, opening an internet game and joining. From the second time on, `-Server` and `-Account` are enough to join.
+An invitation looks like `cloudrise:<address>:<game port>:<login port>:<fingerprint>`, so you can read the values from it.
+
+The host manages accounts on the PC with the server:
+
+```powershell
+.\server\bin\Release\net10.0\CloudriseReborn.exe --list-accounts --data data
+.\server\bin\Release\net10.0\CloudriseReborn.exe --set-password <name> --data data
+.\server\bin\Release\net10.0\CloudriseReborn.exe --grant-admin <name> --data data
+.\server\bin\Release\net10.0\CloudriseReborn.exe --revoke-admin <name> --data data
+```
+
+`--set-password` helps with forgotten passwords. The last administrator keeps their role. For connected players a new role takes effect the next time they sign in.
+
+Other switches: start only the server, use another port, name the game folder.
+
+```powershell
+.\start.cmd -ServerOnly
+.\start.cmd -Port 8002
+.\start.cmd -Client "D:\path\to\Swords of Legends Online"
+```
+
+## The shop
+
+`shop.cmd` (or "Manage shop" in the launcher) opens the shop management in your browser. You see every outfit, hairstyle, weapon and mount with its name and picture,
+put it into the shop, set price and discount and choose from when until when it is sold, for example one month. The running server takes changes over without a restart;
+players see them when the shop window loads its list again.
+
+The page is only reachable on the PC it runs on, also with an open internet game, and it needs the key in the address that the start prints.
+Names and pictures come from your own game folder. On Linux run `./CloudriseReborn --shop-admin --data data --no-browser`, see [HOSTING.md](HOSTING.md).
+The goods are kept in `data/shop.json`.
+
+## Server settings
+
+The running server decides how to log in. The starter reads its mode and ports. From the project folder run `.\server\bin\Release\net10.0\CloudriseReborn.exe --status` to see the current mode. `local` is for testing locally, `accounts` requires passwords locally, `lan` requires passwords on the home network and `internet` requires passwords and encryption for everyone. The command returns exit code 3 when no server is running.
+
+Use `start.cmd -Accounts -Account <name>` to require a password on your own PC. The account name determines which characters you see. Characters from the default local start belong to `local`.
+
+Hosting for other computers requires `start.cmd -Lan` or `CloudriseReborn.exe --lan`. With `lan` set to `true` in the file, starting without that flag keeps passwords mandatory and connections local. Stop the running server before switching modes.
+
+Save `server.example.json` as `data\server.json` and change it: names of server and realm, ports, LAN, rates for experience, money and
+drops. The file explains every entry. Then restart the server. Options such as `-Port` on the command line win.
+
+## What happens to your game
+
+No game file is changed. For a single program start, `start-client.ps1` sets three environment variables that the client
+reads on its own:
+
+| Variable | Content |
+|---|---|
+| `gj_uinfo` | `group:zone:server name:account type:account:user number` |
+| `gj_gates` | `127.0.0.1:8001` |
+| `gj_ticket` | ticket from the login, any text without passwords |
+
+It also passes `--fs=data:_index:_index`, the same argument Steam uses. Starting the game through Steam works as before.
+On start, the client itself creates `settings\`, `ExportFace\`, `ExportPrefab\`, `bin64\gujianol.log` and
+`bin64\Log_gujianol.htm`. The Oodle DLL is loaded from your installation and is not included here.
+
+The server only listens on `127.0.0.1`. With `-Lan` it accepts your private network, and only with `-Internet` everyone. Forward ports in your router
+only for a server started with `-Internet`. Do not share `data\`, the accounts are stored there too.
+Characters, the log and the generated game data are stored in `data\`. Characters and accounts are in an SQLite database, [DATABASE.md](DATABASE.md) explains how to look at it and change it. Please do not share `data\content`, it contains game texts.

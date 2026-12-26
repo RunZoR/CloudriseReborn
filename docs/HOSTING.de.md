@@ -15,7 +15,7 @@ verschiedenen Netzen, ein gemieteter Server und viele Spieler über lange Zeit. 
   Das Spiel selbst kann das nicht, deshalb läuft bei jedem Mitspieler `tunnel.ps1` und reicht die Daten weiter. Das erledigen die Startskripte.
 - Im LAN ist nur die Anmeldung so verschlüsselt. Die eigene Verschlüsselung des Spiels ist schwach: Wer dort mithören kann, kann alles lesen und verändern.
 - Der **Fingerabdruck** beweist, dass man mit deinem Server spricht. Er steckt in der Einladung, niemand muss ihn abtippen. Schicke die Einladung direkt, denn wer sie
-  unterwegs austauscht, könnte Mitspieler auf seinen Server locken. Geheim ist sie nicht. Genauer erklärt in der [README](../README.de.md#was-ist-der-fingerabdruck).
+  unterwegs austauscht, könnte Mitspieler auf seinen Server locken. Geheim ist sie nicht. Genauer erklärt in [Einrichtung im Detail](SETUP.de.md#was-ist-der-fingerabdruck).
 - Passwörter sind immer Pflicht. Anmeldeversuche, Verbindungen und Nachrichten sind je Adresse und Konto begrenzt.
 - Gegen eine große Datenflut (DDoS) kann der Server nichts tun, das kann nur dein Anbieter.
 - Du kannst auf deinem Server alles lesen, auch den Chat zwischen Spielern. Sag das deinen Mitspielern.

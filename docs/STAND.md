@@ -3,6 +3,9 @@
 ## Am echten Client bestätigt
 
 - Ausweichen, Doppelsprung (auch ohne Ausweichen davor) und Hinsetzen. Mounts am Boden mit Bewegung. Die Frisuren in der Welt stimmen.
+- Am 26.12.2026 vom Projektinhaber im Spiel bestätigt: Sprint, Startfenster, Shopfenster samt Kaufen, Anziehen und Vorschaubildern, Münzen und Gekauftes je Konto,
+  Shop-Verwaltung mit Preisänderung im laufenden Spiel, Verwalterbefehle im Chat (welche einzeln, ist nicht festgehalten), Stufe und Silber nach der Umstellung auf SQLite,
+  Video an der Mauer in der ersten Quest (danach bleibt die Steuerung blockiert, siehe „Bekannte Fehler“).
 - Verbindung, Verschlüsselung (XTEA), Kompression (Oodle Network), Anmeldung
 - Startfenster (`launcher.cmd`), Weg „This PC“ ohne Passwort: baut und startet Server und Spiel, der Client meldet sich an (bis zur Charaktererstellung gesehen)
 - Charakter erstellen, Charakterliste, Auswahl
@@ -48,16 +51,14 @@
 ## Gebaut, aber nur im Selbsttest geprüft
 
 - Startorte je Klasse (`Travel.BirthOf`): Klassen 6, 7, 9 beginnen auf Karte 3006 mit ihrer eigenen ersten Quest (4331, 4298, 6548), Figuren dieser Klassen ohne jede Quest ziehen beim nächsten Anmelden dorthin. Die Karte der Klasse 8 (3007) fehlt: Sie beginnt auf Karte 5 und zählt bei allen Quests der ersten sechs Klassen mit (geraten). Am Client offen.
-- Sprint (Fähigkeit 1000001): Der Server gibt den Buff 1090002 (70 % schneller) und nimmt ihn nach 1 Sekunde Stehen, bei einem Treffer, einer anderen Fähigkeit,
-  beim Aufsteigen und beim Kartenwechsel (`Fight.Sprint.cs`). Vorher fehlte er, der Sprint war dadurch zu langsam (vom Projektinhaber gesehen, neuer Stand offen).
-- Langsames Fallen (1000060): braucht laut `logic_move` den Sprint-Buff. Also sprinten, springen, in der Luft Shift. Am Client offen. Das Gleiten mit der Leertaste
+- Langsames Fallen (1000060): braucht laut `logic_move` den Sprint-Buff. Also sprinten, springen, in der Luft Shift. Geht im Spiel noch nicht (26.12.2026). Das Gleiten mit der Leertaste
   (`CastGlideSkill`) ist im Client fest abgeschaltet, die Funktion kehrt sofort zurück.
 - Erste Quest, die Wand: Mit Quest 2933 an der Klippe (etwa 15093, -64379, 69163) startet der Server die Sequenz `cg_g10_01` (Nachricht 289) und setzt die Figur
-  nach ihrem Ende (303) oder spätestens nach 90 Sekunden auf die Plattform zu 昊苍 (`Travel.Lifts`, von Hand gesetzt). Offen am Client: läuft die Sequenz, kommt 303.
+  nach ihrem Ende (303) oder spätestens nach 90 Sekunden auf die Plattform zu 昊苍 (`Travel.Lifts`, von Hand gesetzt). Das Video läuft im Spiel, danach ist die Steuerung noch blockiert.
   Ob der Fußweg bis zur Klippe führt, ist nur am Wegenetz geschätzt. Ein Objekt zum Benutzen an der Wand wurde in den Client-Daten nicht gefunden.
 - Startfenster (seit 26.12.2026 englisch): „Host internet“ mit „Start the server only“ und „Join“ sind mit echtem Server auf 127.0.0.1 und einem Platzhalter statt des Spiels geprüft (neues Konto, Einladung, fehlender und falscher Fingerabdruck, zweites Mal ohne Fingerabdruck, Ende des Servers). „Host LAN“ nur über die Eingaben, sonst nichts davon mit dem echten Spiel. Läuft schon ein Server in anderer Betriebsart, erklärt das Fenster, dass er zuerst beendet werden muss.
 - Der Server bestimmt die Betriebsart. `--start-info` meldet die geplanten Einstellungen, `--status` den tatsächlich laufenden Server zum Datenordner. Der Starter übernimmt lokale Anmeldung, Passwortpflicht oder LAN und die Ports daraus. Im Selbsttest sind die Statusabfrage, die Sperre gegen einen zweiten Server und das Ende der Anzeige geprüft. Ein Wechsel der Betriebsart braucht weiter einen Neustart.
-- Verwalterbefehle im Chat (`Game.Commands.cs`, Liste in `docs/COMMANDS.md`): Stufe, Gegenstände, Silber, Heilen, Teleport, Holen, Ansage, Kicken, Sperren. Die Rolle wird bei jedem Befehl neu geprüft. Ob der echte Client die Antworten (Umgebungschat, Kanal 0) und die Ansage (Weltchat, Kanal 5) gut anzeigt, ist offen. `!level`, `!item`, `!map`, `!npc`, `!buff` gab es schon und sind am Client benutzt worden. Gesperrt wird das Konto (Tabelle `accounts`), nicht die Person.
+- Verwalterbefehle im Chat (`Game.Commands.cs`, Liste in `docs/COMMANDS.md`): Stufe, Gegenstände, Silber, Heilen, Teleport, Holen, Ansage, Kicken, Sperren. Die Rolle wird bei jedem Befehl neu geprüft. Die Befehle sind am Client benutzt worden. Ob jeder einzelne, auch die Ansage (Weltchat, Kanal 5), geprüft ist, ist nicht festgehalten. Gesperrt wird das Konto (Tabelle `accounts`), nicht die Person.
 - Sichtweite zwischen Spielern (`Game.Sight.cs`), Umgebungschat nur in Sichtweite. Kartenchat und Flüstern funktionieren im Test auch auf Abstand. Beim Wiedersehen kommen Buff und Tempo wieder an. NPCs und Gegner bleiben kartenweit sichtbar. Der Selbsttest startet den Testserver neu und prüft auf Karte 5 für alle 50 Verbindungen, wen sie sehen, erst zusammen, dann zweimal 25 und wieder zusammen. Die großen Schritte dürfen die Testspieler als Verwalter machen. Das ist kein Dauertest.
 - Drehen im Stand mit Typ 14 und gleichem Start und Ziel. Beim Sprung kommen Fähigkeit 1000011 (Typ 15) und die gemeldeten Höhen (Typ 14) an. Ob der zweite Client die Drehung und Sprunganimation zeigt, ist offen. Die Sonderrahmen 16 und 18 werden bisher nicht gesendet.
 - Neue Charakternamen sind kontenübergreifend eindeutig. Beim Vergleich entfallen äußere Leerzeichen, Groß- und Kleinschreibung und Unterschiede der Unicode-Darstellung (NFC). Alte Doppelungen bleiben spielbar, erst nach dem Löschen der letzten Figur wird der Name frei. Die Anzeige des Fehlers 270 beim Erstellen ist am Client offen.
@@ -69,7 +70,7 @@
 - Lokale Kontoverwaltung mit `--list-accounts`, `--grant-admin` und `--revoke-admin`. Geprüft sind die Metadaten der Liste, Rollenwechsel ohne Passwortänderung und der Schutz des letzten Verwalterkontos. Aktive Spielverbindungen übernehmen eine neue Rolle bei der nächsten Anmeldung, ein Entzug gilt für Befehle sofort.
 - Speicherung in SQLite (`data/players.db`, `docs/DATABASE.md`): Charaktere und Konten in lesbaren Tabellen, Übernahme der alten Dateien, Schreiben in einem eigenen Faden, Sicherung beim Start und stündlich, Ersatz einer
   beschädigten Datei, Umbau älterer Versionen. Dazu von Hand geprüft: Übernahme einer Kopie der echten Charaktere, Testspieler, harter Abbruch des Servers, Konsolenbefehle für Konten unter Linux (WSL). Bei einem Absturz fehlen höchstens die letzten Augenblicke.
-  Offen: am echten Client, Bearbeiten mit DB Browser selbst (geprüft ist dasselbe mit einer zweiten Verbindung), das ganze Spiel unter Linux.
+  Am Client bestätigt sind Stufe und Silber nach der Umstellung. Offen: Bearbeiten mit DB Browser selbst (geprüft ist dasselbe mit einer zweiten Verbindung), das ganze Spiel unter Linux.
 - Server und Konsolenbefehle greifen gleichzeitig auf die Datenbank zu. Ein Passwortwechsel über die Konsole entwertet bereits ausgestellte Tickets beim Einlösen.
 - Der Betreiber legt mit `--create-admin <Name> --data <Ordner>` ein neues Verwalterkonto an. Bei belegtem Kontonamen endet der Befehl mit Code 3 und erhält das vorhandene Konto. Umgeleitete Passworteingabe erfolgt als UTF-8 ohne BOM.
 - Regeln für gewöhnliche Spieler (`Game.Rules.cs`): Tempo, Entfernung zu NPCs, fremde Fähigkeiten, Chatmenge, Zurücksetzen der Figur. Ob eine davon den echten Client zu Unrecht trifft, zeigen die Zeilen
@@ -84,19 +85,18 @@
 - Charakterauswahl: Die Liste (228) nennt jetzt Ausrüstung und Shop-Kleidung samt Frisur und Waffe (`Outfit.Show`), vorher stand die Vorschau ohne da (vom Projektinhaber gesehen). Am Client offen, vor allem Umhang, Festkleidung und
   Fußspuren: Deren Schalter liest die Auswahl des Clients nicht aus der Liste, sie könnten dort fehlen.
 - Shop je Konto (`Wallet.cs`, Datenbank Version 4): Münzen, Kleidung und Mounts gehören allen Figuren eines Kontos, auch die aus Gegenständen freigeschalteten Mounts. Was eine Figur trägt und ihre Favoriten bleiben ihre eigenen.
-  Der Kleiderschrank zeigt nur, was der Figur passt. Sind mehrere Figuren des Kontos im Spiel, bekommen alle Käufe und Münzen sofort. Umbau an einer Kopie der echten Datenbank geprüft. Offen am Client: Sieht eine zweite Figur Guthaben und Kleidung, und zieht sie sie an.
+  Der Kleiderschrank zeigt nur, was der Figur passt. Sind mehrere Figuren des Kontos im Spiel, bekommen alle Käufe und Münzen sofort. Umbau an einer Kopie der echten Datenbank geprüft. Guthaben und Gekauftes je Konto sind am Client bestätigt.
 - Shopfenster und Kleiderschrank (`Mall.cs`, `Game.Mall.cs`, Waren in `data/shop.json`): Waren mit Reiter, Startseite, Angebotspreis und Zeitraum, Startguthaben 2000 je Konto, geprüfter Kauf, anziehen und ausziehen, für andere sichtbar,
   nach erneuter Anmeldung noch da, `!coins`, Münzen für Quests und auf Wunsch für Gegner. Datenbank auf Version 2 erweitert. Kaufen und Anziehen sind am Client bestätigt. Dort noch
   offen: sieht ein zweiter Client die Kleidung, ist sie nach einem Neustart noch da, laufen Angebote richtig ab, stimmt die Frisur auf dem Kopf (Eigenschaften 109 und 128).
-- Vorschaubilder im Shopfenster: Die Karte sucht den Bildnamen nur unter den großen Bildern (`bigicon_*`), sonst steht dort „???“ (vom Projektinhaber gesehen). Waffen heißen dort ohne `wpn_`, das schickt der Server jetzt. Am Client offen, ob damit die Waffenbilder erscheinen.
 - Werbeflächen auf der Startseite (`Banners.cs`, Nachrichten 140, 341, 411): Bilder `data/banners/top.png` und `bottom.png` des Betreibers, in `shop.json` legt `"banner": 1` oder `2` fest, was ein Klick anprobiert. Ohne Datei bleibt die Fläche grau (ausblenden kann der Server sie nicht). **Am Client offen:** erscheinen die Bilder, stimmt die Größe (462×230 und 462×140, aus der Fensterbreite geschätzt), tut der Klick etwas.
 - Bereich „Settings“ in der Shop-Verwaltung (`ShopSettings.cs`): Shop offen oder zu, Startguthaben (gilt für neue Konten), Münzen je Quest und Gegner, je Werbefläche Waren für die drei Körper, Bild erzeugen oder hochladen, Vorschau, abschalten. Steht in `data/shop-settings.json`, geht `server.json` vor und gilt ohne Neustart. Geprüft im Selbsttest und im Browser mit einer Kopie der Daten. Am Client offen: wann er geänderte Bilder neu lädt. Eine abgeschaltete Fläche behält ihr Bild bis zum Neustart des Spiels.
 - Shop-Verwaltung: Der Schlüssel bleibt gleich (`data/shop-key.txt`), `shop.cmd` baut nach `server/bin/Shop` und läuft so auch neben dem laufenden Server.
 - Shop-Verwaltung im Browser (`ShopAdmin.cs`, `ShopArt.cs`, `server/shopadmin/`, Start mit `shop.cmd`, im Startfenster „Manage shop“ oder `--shop-admin`): 3507 Gegenstände mit Name (de, en) und Bild aus dem eigenen Client
   (Bilder für 5340 von 5649 gesuchten Namen), aufnehmen, ändern, herausnehmen, Zeiträume und Rabatt, auch für mehrere zugleich. Nur 127.0.0.1, mit Schlüssel. Geprüft im Selbsttest und im Browser mit Testdaten. Die Seite erscheint auf Englisch, Deutsch ist dort wählbar, und die Meldungen des laufenden Spiels in `server.log` sind englisch.
-  Der laufende Server liest `shop.json` nach einer Änderung neu. **Am Client nicht gesehen**, ebenso wenig mit Firefox oder unter Linux. Eine Stückzahlbegrenzung gibt es nicht: Jedes Konto kauft jedes Teil ohnehin nur einmal.
+  Der laufende Server liest `shop.json` nach einer Änderung neu. Eine Preisänderung kommt im laufenden Spiel an (bestätigt). Mit Firefox oder unter Linux nicht gesehen. Eine Stückzahlbegrenzung gibt es nicht: Jedes Konto kauft jedes Teil ohnehin nur einmal.
 - Mounts (`Mounts.cs`, `Game.Mounts.cs`, `Fight.Mounts.cs`, Datenbank Version 3): Gegenstand benutzen schaltet frei, Liste unter Skills > Mounts, Favoriten für die Reittaste, auf- und absteigen, Tempo am Boden, Fliegen, Sicht für andere,
-  Kauf im Shop. Ein Kartenwechsel lässt die Figur im Sattel, ein Treffer, eine Kampffähigkeit, der Tod und das Abmelden nicht. Reiten am Boden ist bestätigt, der Rest nur gelesen.
+  Kauf im Shop. Ein Kartenwechsel lässt die Figur im Sattel, ein Treffer, eine Kampffähigkeit, der Tod und das Abmelden nicht. Reiten am Boden ist bestätigt, Fliegen geht noch nicht (26.12.2026), der Rest ist nur gelesen.
   Abheben, am Client offen: Auf Karte 2 meldete das Spiel „not learned“. Der Sprung aus dem Stand auf dem Mount (1000036) und das Landen (1000040) fehlten in den gelernten Fähigkeiten (490), seit dem 26.12.2026 stehen sie dort. Eigenschaft 1328 schickt der Server nicht mehr, an ihr verwarf der Client die Flugschalter 479 bis 481 mit.
   Boost im Flug (vorwärts doppelt oder Shift nach vorn) mit Ausdauer und Pause: nur im Selbsttest geprüft. Kein Mount hat das Ausweichen in der Luft, 49 der 57 fliegenden haben den Boost.
   Zuerst prüfen: geht auf Karte 2 das Abheben, im Stand mit der Leertaste (auf Karte 5 verbietet der Client das Fliegen), wie schnell fliegt man, sieht ein zweiter Client es auch, wenn er erst später dazukommt.
@@ -174,6 +174,8 @@ Kanäle, Webhook und GitHub-Secret sind seit dem 25.12.2026 eingerichtet (`node 
 
 ## Bekannte Fehler und Lücken
 
+- Nach dem Video an der Mauer in der ersten Quest bleibt die Steuerung blockiert. Daran wird gearbeitet.
+- Fliegen auf Mounts und langsames Fallen gehen im Spiel noch nicht.
 - Die Meldung des Ausweichens hat 218 statt 233 Bytes, die Fähigkeit beginnt dort bei Byte 150 statt 165. `World.Cast.From` liest sie falsch: Andere sehen das Ausweichen
   nicht, im Protokoll steht eine unsinnige Nummer mit „Regel: …“.
 - Selbsttest: Liegt in `%TEMP%\cloudrise-none` eine Datenbank aus einem neueren Zweig, scheitert der Teil Schutz. Dann mit anderem `TEMP` starten.
