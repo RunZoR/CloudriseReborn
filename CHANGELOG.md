@@ -7,6 +7,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - New: **Shop settings.** Server owners can set up the shop and its two advertising areas in the shop management.
   Choose the advertised items, upload a picture or have one made, preview it, switch an area off, open or close the shop and set the coins. Kept in data/shop-settings.json, counts without a restart. Tested with the self-test and in the browser.
 
+- Fixed: **Clothes in the character selection.** Your characters now wear their equipment and shop clothes there too.
+  Message 228 now has `prop_sys_equips` and the switches for each part, as the client's selection reads them. Read from the client's scripts, tested with the self-test only.
 - New: **Shop front page.** The two areas at the top can show your own advertising pictures, and a click tries the item on.
   Pictures: data/banners/top.png and bottom.png (about 462x230 and 462x140). Goods: "banner": 1 or 2 in shop.json. Tested with the self-test only.
 

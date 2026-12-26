@@ -198,6 +198,18 @@ static partial class SelfTest
 
         await viewer.Send(0xFF, Pickle.Pack(115, 0, "!coins 500 Kundin"));
         Expect((await Get(viewer, 378))[3] is string told && told.Contains($"{left + 500} shop coins") && Of(await Until(buyer, []), 368)?[2] is long more && more == left + 500, "Shop: Verwalter gibt Münzen");
+
+        // The character selection shows the same as the world
+        await buyer.Send(0xFF, Pickle.Pack(292));
+        var shown = (LuaTable)((LuaTable)(await Get(buyer, 228))[2]!).Array.Single()!;
+        Expect(shown["prop_sys_equips"] is LuaTable looks && Equals(looks[26L], (long)id) && looks[25L] is null && looks.Hash.Count + looks.Array.Count > 1 && shown["prop_sys_show_exterior"] is true && shown["prop_sys_show_equip_head"] is false && shown["prop_sys_show_equip_weapon"] is true
+            && IStorage.Parts.All(p => shown[p] is null), "Shop: die Charakterauswahl zeigt Ausrüstung und Kleidung");
+        await buyer.Send(0xFF, Pickle.Pack(429, 25, hairId));
+        await buyer.Send(0xFF, Pickle.Pack(292));
+        shown = (LuaTable)((LuaTable)(await Get(buyer, 228))[2]!).Array.Single()!;
+        Expect(((LuaTable)shown["prop_sys_equips"]!)[25L] is long style && style == hairId && shown["prop_sys_show_equip_head"] is true, "Shop: und die Frisur");
+        await buyer.Send(0xFF, Pickle.Pack(322, 25));
+        await Until(buyer, []);
         tcpBuyer.Dispose();
         while (true) { await viewer.Next(); if (viewer.LastType == World.SyncLeave) break; }
         var (again, tcpAgain, enter, back) = await Join("Kundin", "", buyerPid);

@@ -242,6 +242,8 @@ Alles aus `modules/shoppingmall`, `modules/exterior` und `modules/net` gelesen, 
   Zeiten als `JJJJ-MM-TT hh:mm:ss` in UTC. Der Angebotspreis gilt beim Client sofort, der Beginn wird nicht beachtet.
 - Plätze: 24 Waffe, 25 Kopf, 26 Brust, 27 Hände, 28 Füße, 29 und 30/31 Anhänger, 32 Anhänger (Typ 8), 33 Umhang, 34 Festkleidung, 35 Fußspuren. Der Platz folgt aus `klass` in der Tabelle `exteriors`.
   `gender_restriction`: Bit 1 bis 3 für den Körperbau (`prop_base_skeleton`), `vocation_restriction`: Bit je Klasse.
+- In der Charakterauswahl liest der Client dasselbe mit Namen aus jedem Eintrag von 228: `prop_sys_equips`, `prop_sys_show_equip_<Teil>`, `prop_sys_show_exterior` (`pregame_actor`, `UpdataActorModel`). Was fehlt, gilt als „nicht zeigen“.
+  Für Umhang, Festkleidung und Fußspuren (141, 143, 144) gibt er dort nichts weiter.
 - Sichtbar wird es über Eigenschaft 222 mit denselben Plätzen, dazu 145 (Kleidung zeigen) und 128 bis 144 (Teil zeigen).
 - Eigenschaft 377 (Sicherheitssperre): ohne Bit 31 verlangt der Client vor dem Kauf eine Prüfung, die es hier nicht gibt. Wir schicken 2147483648: bekannt, keine Sperre gesetzt.
 
