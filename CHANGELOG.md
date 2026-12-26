@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Auction house.** Sell items to other players and bid or buy at the auctioneer; purchases and earnings arrive by mail.
+  Listings of 12, 24 or 48 hours with deposit and tax as the game shows them, bids, buyout, cancel, search. Works while the seller or bidder is offline.
+  Tested with the self-test only, not yet seen in the game.
 - New: **Mail.** Talk to a mail carrier to send letters with items and silver, also to players who are offline.
   A mail carrier stands near the travel point of every map. You can ask for payment on delivery, send letters back and delete them. Postage is 30 silver per letter or per item in it, up to 8 items, 30 letters a day per account.
   What nobody takes within 30 days goes back to the sender. Ignored players cannot write to you. Items and money are saved in one step with the letter. Database version 8 (`letters`, `letter_items`), backed up before the update.

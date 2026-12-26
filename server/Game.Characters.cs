@@ -23,7 +23,8 @@ sealed partial class Game
             {
                 long gone = At(a, 0) ?? 0;
                 var contacts = _store.Contacts(gone); // the database takes them away together with the character
-                bool deleted = _mail.Forget(gone, () =>
+                if (Load(c.Account).Any(x => Pid(x) == gone) && _auction.Trades(gone)) await c.Send(stop, Mail.Error, AuctionHouse.Unfinished);
+                bool deleted = _auction.Delete(gone, () => _mail.Forget(gone, () =>
                 {
                     lock (_lock)
                     {
@@ -32,7 +33,7 @@ sealed partial class Game
                         if (actor["prop_base_name"] is string name) CountName(name, -1);
                         return true;
                     }
-                });
+                }));
                 if (deleted) { _teams.Forget(gone); _friends.Forget(gone, contacts); }
                 else c.Log("Character is not deleted: unknown or in the game right now");
                 await SendActors(c, stop);
