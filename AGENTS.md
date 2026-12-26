@@ -41,7 +41,7 @@ Funktionen, auch Housing. Der Projektinhaber schreibt Deutsch, Antworten bitte a
 | `docs/DATABASE.md` | Die Datenbank der Spieler: Tabellen, sicher ändern, Sicherungen (englisch und deutsch) |
 | `docs/WERKZEUGE.md` | Wie man Skripte und Tabellen des Clients liest |
 | `CHANGELOG.md` | Was sich wann geändert hat |
-| `discord/`, `.github/workflows/discord-changelog.yml` | Richtet den Discord-Server ein und postet neue Changelog-Einträge dorthin |
+| `.github/changelog-posten.js`, `.github/workflows/discord-changelog.yml` | Postet neue Changelog-Einträge nach Discord |
 | `analyse/werkzeuge/` | Die Analyse-Werkzeuge |
 | `analyse/skripte/`, `analyse/arbeitsdaten/` | Entpackte Client-Inhalte, nicht im Git, neu erzeugbar |
 | `data/` | Charaktere, `server.log`, erzeugte Spieldaten (`content/`), gefundener Spielordner. Nicht im Git |

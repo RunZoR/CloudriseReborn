@@ -38,7 +38,7 @@ jobs:
             exit 0
           fi
           git fetch origin refs/discord/posted
-          node discord/changelog-posten.js "$(git rev-parse FETCH_HEAD)" HEAD $PROBE
+          node .github/changelog-posten.js "$(git rev-parse FETCH_HEAD)" HEAD $PROBE
           if [ -z "$PROBE" ]; then
             git push --force origin HEAD:refs/discord/posted || { sleep 20; git push --force origin HEAD:refs/discord/posted; }
           fi
