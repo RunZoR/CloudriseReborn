@@ -13,13 +13,18 @@ sealed partial class Game
 
     /// <summary>
     /// A group gets one roll of the dice for all of it, who is alone one of their own. Each find goes to one member who can use it,
-    /// or the group decides. Nothing is rolled or given twice for one defeat.
+    /// or the group decides. Nothing is rolled or given twice for one defeat. Bosses who fight together leave theirs when the last of them has fallen.
     /// </summary>
     void Spoils(Enemy enemy, IReadOnlyDictionary<long, double> shares)
     {
         // The groups first: their lock must not be taken while holding the list of players.
         var groups = shares.ToDictionary(s => s.Key, s => _teams!.LootRules(s.Key));
         int difficulty = _instances.DifficultyOf(enemy.Scene); // 0 outside of dungeons
+        bool boss = difficulty > 0 && enemy is { Npc.Boss: true, CalledBy: 0 };
+        int[] left = boss ? BossesLeft(enemy.Scene) : [], together = Items.Together(enemy.Map, enemy.Npc.Tid);
+        if (boss && (together.Any(left.Contains) || !Once(enemy.Scene, together[0]))) return;
+        bool done = boss && Dungeons.IsDone(enemy.Map, difficulty, enemy.Npc.Tid, left) && Once(enemy.Scene, 0);
+        int made = boss && Dungeons.All.TryGetValue(enemy.Map, out var dungeon) && dungeon.Modes.TryGetValue(difficulty, out var mode) ? mode.Min : 1;
         lock (_world)
         {
             // A boss of the open world has something for everybody.
@@ -32,7 +37,16 @@ sealed partial class Game
                 var members = party.ToList();
                 var rules = groups[members[0].Pid];
                 bool Usable(int tid) => members.Any(m => Items.For(tid, m.Conn.Items!.Vocation));
-                foreach (var (tid, count) in Loot.Now.Roll(enemy.Map, enemy.Npc.Tid, enemy.Npc.Level, Usable, members.Sum(m => m.Share) * Config.Now.Rates.Drops, difficulty))
+                var finds = new List<(int Tid, int Count)>();
+                void Take((List<(int Tid, int Count)> Each, List<(int Tid, int Count)> Shared) of)
+                {
+                    foreach (var m in members) foreach (var one in of.Each) m.Conn.Looted.Enqueue(one);
+                    finds.AddRange(of.Shared);
+                }
+                if (boss && Loot.Now.OfBoss(enemy.Map, enemy.Npc.Tid, difficulty, made, Usable, Config.Now.Rates.Drops) is { } his) Take(his);
+                else finds = Loot.Now.Roll(enemy.Map, enemy.Npc.Tid, enemy.Npc.Level, Usable, members.Sum(m => m.Share) * Config.Now.Rates.Drops, difficulty);
+                if (done && Loot.Now.OfBoss(enemy.Map, 0, difficulty, made, Usable, Config.Now.Rates.Drops) is { } atTheEnd) Take(atTheEnd);
+                foreach (var (tid, count) in finds)
                 {
                     var can = members.Where(m => Items.For(tid, m.Conn.Items!.Vocation)).ToList();
                     if (rules is { Way: Teams.NeedFirst or Teams.LeaderAssigns } g && members.Count > 1 && Goods.QualityOf(tid) >= g.Grade)

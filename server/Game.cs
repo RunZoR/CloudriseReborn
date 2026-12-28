@@ -104,6 +104,8 @@ sealed partial class Game
     readonly Homes _homes;
     internal Homes HomesForTest => _homes;
     readonly Fight _fight;
+    internal Fight FightForTest => _fight;
+    internal Bag? BagForTest(long pid) { lock (_world) return _online.GetValueOrDefault(pid)?.Items; }
     readonly Teams _teams;
     readonly Trades _trades;
     readonly Friends _friends;

@@ -4,6 +4,11 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-28
 
+- Fixed: **Loot of dungeon bosses.** Every boss now leaves what the game lists for it, with equipment in raids and stones for strengthening in most dungeons.
+  Export 74 reads the owner of each list from the book of bosses. Amounts are a rule of ours, `bosses` in `data/loot.json`. Bosses who fight together leave one loot, the dungeon adds its own at the end, and a hidden boss comes only once when two fall at the same time. Client verification pending.
+
+- New: **Defeat a boss at once.** Administrators can type `!slay` to try what comes after a fight.
+
 - New: **Bosses of all dungeons.** Almost every boss now uses its own skills in order, calls its helpers, changes phases and warns before dangerous moves.
   198 encounter files for 100 of 104 dungeon bosses, 40 with times from recorded fights. New fields: `combo`, `far`, `stays`, `strengths`, `names`, `values`, `waits`, `aside`, `effect`, `gives`, `ends`, `health`, `named`. Client verification pending.
 

@@ -1,6 +1,9 @@
+using System.Net;
+using System.Net.Sockets;
+
 namespace CloudriseReborn;
 
-/// <summary>What enemies leave. The steps that play a fight are in SelfTest.Teams.cs.</summary>
+/// <summary>What enemies leave. The steps that play a fight are in SelfTest.Teams.cs, those with bosses here.</summary>
 static partial class SelfTest
 {
     static void Looting(string dir)
@@ -27,6 +30,8 @@ static partial class SelfTest
         const int Potion = 17077317;
         var own = new Loot { Listed = new() { Chance = 100 }, Enemies = new() { [Boss] = [new() { Item = Potion, Chance = 100, Min = 2, Max = 3 }, new() { Item = Potion, Chance = 0 }] } };
         Expect(own.Roll(Map, Boss, 50, All, 1) is [var mine] && mine.Tid == Potion && mine.Count is 2 or 3, "eine eigene Liste ersetzt die Regeln");
+
+        BossLists();
 
         var bag = Bag.From(null, 1);
         int stack = Items.Of(Potion)!.Stack;
@@ -57,5 +62,102 @@ static partial class SelfTest
         drops.Add(held);
         Expect(drops.Assign(2, held.Uid, 2) is null && drops.Assign(1, held.Uid, 9) is null && drops.Assign(1, held.Uid, 3) == held
             && drops.Assign(1, held.Uid, 2) is null && Drops.Winner(held, new HashSet<long> { 1, 2, 3 }) == 3, "der Anführer gibt ihn einmal");
+    }
+
+    static void BossLists()
+    {
+        // Whose the lists are, from a small book of bosses
+        static Dictionary<object, object?> T(params (object, object?)[] all) => all.ToDictionary(x => x.Item1, x => x.Item2);
+        static Dictionary<object, object?> L(params long[] all) => all.Select((n, i) => ((object)(long)(i + 1), (object?)n)).ToDictionary(x => x.Item1, x => x.Item2);
+        static Dictionary<object, object?> Page(long id, long map, bool whole, long[] npcs, long[] difficulties, long[] drops) =>
+            T(("ID", id), ("sceneID", map), ("isBoss", whole), ("npcID", L(npcs)), ("difficulty", L(difficulties)), ("drop", L(drops)));
+        var listed = new SortedDictionary<(int Map, int Npc), SortedDictionary<int, SortedSet<int>>>
+        {
+            [(1, 9001)] = new() { [1] = [11] }, [(1, 9002)] = new() { [2] = [12] }, [(1, 9003)] = new() { [3] = [13], [7] = [17] }, [(1, 9000)] = new() { [1] = [10], [2] = [20] },
+            [(1, 77)] = new() { [1] = [70] }, [(2, 50)] = new() { [1] = [51], [4] = [54] },
+        };
+        var (lists, together) = Content.BossLoot(T((1L, Page(1, 1, true, [0], [1, 2, 3, 7], [9000, 9000])), (2L, Page(2, 1, false, [5, 6], [1, 2, 3, 7], [9001, 9002, 9003])),
+            (3L, Page(3, 2, false, [50], [1], [50])), (4L, Page(4, 3, false, [50], [4], [50])), (5L, Page(5, 1, false, [77], [1], [0]))), listed);
+        string Of(int map, int npc) => lists.TryGetValue((map, npc), out var of) ? string.Join(' ', of.Select(d => $"{d.Key}:{string.Join(',', d.Value)}")) : "";
+        Expect(Of(1, 5) == "1:11 2:12 3:13 7:17" && Of(1, 6) == Of(1, 5) && Of(1, 0) == "1:10 2:20" && Of(2, 50) == "1:51 4:54" && Of(3, 50) == "4:54" && Of(1, 77) == "1:70" && lists.Count == 6
+            && together.Count == 1 && together[1] is [[5, 6]], $"Beute: das Buch der Bosse sagt, wem welche Liste gehört ({string.Join(" | ", lists.Keys.Select(k => k + " " + Of(k.Map, k.Npc)))})");
+
+        // The game's own ones
+        var without = Dungeons.All.SelectMany(d => d.Value.Stops.SelectMany(s => s.Bosses).SelectMany(b => b.Difficulties.Where(m => Items.LootOf(d.Key, b.Tid, m).Length == 0).Select(m => $"{d.Key} {b.Tid} {m}"))).ToArray();
+        Expect(without.Length == 0, $"Beute: jeder Boss in jedem Dungeon hat auf jeder Schwierigkeit eine Liste ({string.Join(", ", without)})");
+        var gear = Dungeons.All.Values.Where(d => d.Raid).Select(d => d.Modes.Keys.Max()).ToArray();
+        Expect(Dungeons.All.Where(d => d.Value.Raid).All(d => d.Value.Stops.SelectMany(s => s.Bosses).Any(b => Items.LootOf(d.Key, b.Tid, 0).Length > 0)) && gear.Length > 10, $"Beute: {gear.Length} große Dungeons");
+
+        const int Map = 1009, Boss = 1390, Hard = 5, Small = 1042, End = 0;
+        static bool Bard(int tid) => Items.For(tid, 3);
+        var rule = new Loot { Bosses = new() { Equipment = 1, Stones = 4, Other = 100 } };
+        bool Fair()
+        {
+            var (each, shared) = rule.OfBoss(Map, Boss, Hard, 10, Bard, 1)!.Value;
+            int[] pieces = [.. shared.Select(f => f.Tid).Where(Items.IsEquip)];
+            return each is [var stone] && Forge.IsStone(stone.Tid) && stone.Count == 4 && pieces.Length == 2 && pieces.Distinct().Count() == 2 && pieces.All(Bard) && shared.Count == 3 && shared.All(f => f.Count == 1)
+                && shared.All(f => Items.LootOf(Map, Boss, Hard).Contains(f.Tid));
+        }
+        Expect(Enumerable.Range(0, 50).All(_ => Fair()), "Beute: ein Boss für zehn gibt zwei verschiedene Teile, jedem Steine und eine Zugabe");
+        Expect(rule.OfBoss(Map, Boss, Hard, 10, Bard, 0) is { Each.Count: 0, Shared.Count: 0 } && rule.OfBoss(Map, Boss, Hard, 10, _ => true, 2) is { Each: [(_, 8)] } twice && twice.Shared.Count(f => Items.IsEquip(f.Tid)) == 4
+            && rule.OfBoss(Map, Boss, Hard, 10, _ => false, 1) is { Each.Count: 1, Shared.Count: 0 }, "Beute: die Rate des Servers zählt für die Mengen, und niemand bekommt, was keiner braucht");
+        Expect(rule.OfBoss(Small, End, 3, 5, Bard, 1) is { } last && last.Shared.Count(f => Items.IsEquip(f.Tid)) == 1 && rule.OfBoss(Map, End, Hard, 10, Bard, 1) is null, "Beute: am Ende gibt ein schwerer Dungeon ein Teil, große geben nur bei ihren Bossen");
+        Expect(new Loot { Enemies = new() { [Boss] = [] } }.OfBoss(Map, Boss, Hard, 10, Bard, 1) is null, "Beute: eine eigene Liste geht auch bei Bossen vor");
+        static bool Refused(string text) { try { Loot.Parse(text); return false; } catch (InvalidDataException) { return true; } }
+        Expect(Loot.Parse("{\"bosses\":{\"equipment\":2,\"stones\":0,\"other\":5}}").Bosses is { Equipment: 2, Stones: 0, Other: 5 } && Loot.Parse("{}").Bosses is { Equipment: 1, Stones: 3, Other: 30 }
+            && Refused("{\"bosses\":{\"equipment\":21}}") && Refused("{\"bosses\":{\"other\":101}}") && Refused("{\"bosses\":null}"), "Beute: die Regel für Bosse steht in loot.json, ohne Eintrag gilt die übliche");
+    }
+
+    /// <summary>A whole dungeon: every boss leaves something, three who fight together once, and at the end the dungeon as well.</summary>
+    static async Task Spoiled(string dir, Accounts accounts, CancellationToken all)
+    {
+        const int Cave = 1028, Hard = 3;
+        var before = Loot.Now;
+        Loot.Now = new() { Listed = new(), Common = new(), Bosses = new() { Equipment = 1, Stones = 4, Other = 0 } };
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(all);
+        try
+        {
+            Directory.CreateDirectory(dir);
+            var game = new Game(dir, accounts);
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            var serve = Program.Serve(listener, game, stop.Token);
+            _ = game.RunWorld(stop.Token);
+            accounts.SetPassword("Beute", "ein gutes Wort", true);
+            var (p, tcp, _) = await Enter((IPEndPoint)listener.LocalEndpoint, accounts.Issue(accounts.Find("Beute")!, IPAddress.Loopback), "Beute", all);
+            using var closing = tcp;
+            Task Say(params object?[] m) => p.Send(0xFF, Pickle.Pack(m));
+            async Task<object?[]> Get(long id) { while (true) if (await p.Next() is var f && p.LastType == 0 && Pickle.Unpack(f) is var m && Equals(m[0], id)) return m; }
+            async Task Calm() { await p.Send(World.ClientTimeSync, new byte[13]); do await p.Next(); while (p.LastType != World.TimeSync); }
+            await Say(304, new LuaTable().Set("prop_base_name", "Beute").Set("prop_base_vocation", 3).Set("prop_base_skeleton", 1));
+            long pid = (long)((LuaTable)(await Get(628))[1]!)["pid"]!;
+            await Say(10, pid);
+            await Get(772);
+            await p.Send(World.ClientEnter, new byte[21]);
+            await Say(115, 0, "!level 73");
+            await Say(115, 0, $"!dungeon {Cave} {Hard}");
+            int scene = (int)(long)((LuaTable)(await Get(772))[2]!)["scene_uid"]!;
+            await p.Send(World.ClientEnter, new byte[21]);
+            await Calm();
+            int stone = Items.LootOf(Cave, 0, Hard).Single(Forge.IsStone);
+            var stand = Dungeons.Arrival(Cave, 0);
+            // What is in the bag after somebody has fallen. The bag takes it with the next step of the player.
+            async Task<int> After(int tid)
+            {
+                if (game.FightForTest.On(scene).FirstOrDefault(e => e.Npc.Tid == tid) is not { } boss) return -1;
+                if (tid == 5663) await Say(115, 0, "!slay"); // the one next to the entrance
+                else game.FightForTest.Slay(boss.Npc.Uid, pid);
+                await Say(97, new LuaTable().Set("x", stand.X).Set("y", stand.Y).Set("z", stand.Z));
+                await Calm();
+                return game.BagForTest(pid)!.Count(stone);
+            }
+            var counts = new List<int>();
+            foreach (int tid in new[] { 5663, 5665, 7790, 7792, 7791 }) counts.Add(await After(tid));
+            Expect(counts.SequenceEqual([4, 8, 8, 8, 12]), $"Beute: jeder Boss lässt Steine liegen, drei zusammen erst, wenn der letzte fällt ({string.Join(' ', counts)})");
+            for (int i = 0; i < 80 && game.FightForTest.On(scene).All(e => e.Npc.Tid != 5666); i++) await Task.Delay(100, all);
+            await Task.Delay(300, all);
+            int hidden = game.FightForTest.On(scene).Count(e => e.Npc.Tid == 5666), most = await After(5666);
+            Expect(hidden == 1 && most == 20, $"Beute: der versteckte Boss kommt noch, einmal, und erst danach gibt auch der Dungeon etwas ({hidden}, {most})");
+        }
+        finally { stop.Cancel(); Loot.Now = before; }
     }
 }

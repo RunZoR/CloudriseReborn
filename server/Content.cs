@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 73; // raise it when the exported files change, then they are created again
+    public const int Version = 74; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -819,9 +819,10 @@ static partial class Content
         // Our own rule for enemies the client lists nothing for: the ordinary healing potions (class 3, up to quality 3).
         foreach (var i in t["items"].Values.OfType<Table>())
             if (Int(i, "tid") is var potion && uses.GetValueOrDefault(potion) is { Heal: > 0 } && Int(i, "klass") == 3 && Int(i, "quality") <= 3) common.Add(potion);
-        var drops = listed.GroupBy(l => l.Key.Map).ToDictionary(m => m.Key, m => m.ToDictionary(l => l.Key.Npc, l => l.Value));
-        Program.Log($"{items.Count} items, {rewards.Count} quests with rewards, drops for {listed.Count} enemies, {common.Count} common items");
-        return new { items, uses, rewards, drops, common };
+        var (lists, together) = BossLoot(t["catalog_boss_list"], listed);
+        var drops = lists.GroupBy(l => l.Key.Map).ToDictionary(m => m.Key, m => m.ToDictionary(l => l.Key.Npc, l => l.Value));
+        Program.Log($"{items.Count} items, {rewards.Count} quests with rewards, drops for {lists.Keys.Count(l => l.Npc != 0)} enemies and {lists.Keys.Count(l => l.Npc == 0)} dungeons, {common.Count} common items");
+        return new { items, uses, rewards, drops, common, together };
     }
 
     // Merchants by the word in their title, the shops of all their levels, and one from the city of Jiangdu for maps without an own one

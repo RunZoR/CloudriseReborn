@@ -41,6 +41,10 @@ static class Forge
     public static int Count => Data.Prices.Count;
     public static IReadOnlyDictionary<int, Charm> Charms => Data.Charms;
 
+    static readonly HashSet<int> Stones = [.. Data.PriceLists.SelectMany(l => l.Values).Where(p => p.Length > 1).Select(p => p[1])];
+    /// <summary>Whether strengthening some equipment takes this.</summary>
+    public static bool IsStone(int tid) => Stones.Contains(tid);
+
     /// <summary>The key of the client's price table.</summary>
     public static int Key(int tid, int equipClass, int quality, int strength) => tid >> 24 << 24 | equipClass << 16 | quality << 8 | strength;
 

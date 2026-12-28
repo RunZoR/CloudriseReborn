@@ -105,8 +105,10 @@ Bosse stehen unter `bosses`: `health` ist ein Faktor für die Lebenspunkte aller
 Beispiel `event:/bgm/2_2/bgm_temp_swhx_judabosszhandou`. Weitere Namen nennt im Spiel `!music`.
 
 Was Gegner fallen lassen, steht in `data\loot.json`, die beim ersten Start entsteht: Chance und Menge für Gegner, für die das Spiel Beute
-nennt, dasselbe für alle anderen (Heiltränke, unter Stufe 5 keine) und eigene Listen je Gegnernummer. `rates.drops` in `server.json` vervielfacht jede
-Chance. Hat der Gruppenleiter „Bedarf vor Gier“ oder „Leiter verteilt“ eingestellt, warten Funde ab der gewählten Güte auf diese Entscheidung.
+nennt, dasselbe für alle anderen (Heiltränke, unter Stufe 5 keine) und eigene Listen je Gegnernummer. Für Bosse in Dungeons gilt der eigene Eintrag
+`bosses`: Teile Ausrüstung (`equipment`) je fünf Spieler, für die die Schwierigkeit gemacht ist, Steine zum Verstärken (`stones`) für jeden Spieler und die
+Chance auf etwas anderes (`other`). Fehlt der Eintrag in einer älteren Datei, gelten 1, 3 und 30. `rates.drops` in `server.json` vervielfacht jede Chance
+und die Mengen der Bosse. Hat der Gruppenleiter „Bedarf vor Gier“ oder „Leiter verteilt“ eingestellt, warten Funde ab der gewählten Güte auf diese Entscheidung.
 Wie lange, stellen `rollSeconds` (60) und `assignSeconds` (120) ein. Nach einer Änderung den Server neu starten.
 
 ## Was mit deinem Spiel passiert

@@ -111,9 +111,15 @@ Type !boss 1 to get to the Spiny Spider. Hit it and stay in its webs until you a
 
 # A hidden boss
 !level 73
-!dungeon 1001 1
-Type !boss 3 and defeat Gua Dazhuang. Then wait ten seconds.
+!dungeon 1001 3
+Type !boss 3 and defeat Gua Dazhuang, or type !slay next to him. Then wait ten seconds.
 ? Does Han Yi appear at his place, and does he fight you?
+
+# Loot of bosses
+!level 73
+!dungeon 1012 3
+Type !boss 1 and then !slay. Do the same in a large dungeon with !dungeon 1009 4.
+? Do you get three stones for strengthening (Runestone or Sealstone) from each, and two pieces of equipment you can wear from the second one?
 
 # Quest signs
 !level 73

@@ -104,7 +104,7 @@ sealed partial class Game
     void CloseCopy(Instance copy)
     {
         if (!_instances.Close(copy)) return;
-        _fight.Clear(copy.Uid);
+        Empty(copy.Uid);
         Program.Log($"Copy {copy.Uid} of map {copy.Map} is gone");
     }
 
@@ -162,19 +162,33 @@ sealed partial class Game
         }
         foreach (var gone in _instances.Sweep(used, rules.KeepMinutes * 60_000L))
         {
-            _fight.Clear(gone.Uid);
+            Empty(gone.Uid);
             Program.Log($"Copy {gone.Uid} of map {gone.Map} is gone, nobody was there");
         }
     }
+
+    void Empty(int scene)
+    {
+        _fight.Clear(scene);
+        lock (_happened) _happened.RemoveWhere(h => h.Scene == scene);
+    }
+
+    /// <summary>What happens only once on a copy, by a number of ours: two bosses may fall at the same moment.</summary>
+    readonly HashSet<(int Scene, int What)> _happened = [];
+    bool Once(int scene, int what) { lock (_happened) return _happened.Add((scene, what)); }
+
+    /// <summary>The bosses that still stand on a copy, without the helpers they have called.</summary>
+    int[] BossesLeft(int scene) => [.. _fight.On(scene).Where(e => e is { Npc.Boss: true, CalledBy: 0 }).Select(e => e.Npc.Tid)];
 
     /// <summary>The hidden boss of a dungeon comes a few seconds after the one before it has fallen.</summary>
     async Task Unveil(Enemy fallen)
     {
         await Task.Delay(HiddenAfter);
-        var left = _fight.On(fallen.Scene).Where(e => e.Npc.Boss && e.CalledBy == 0).Select(e => e.Npc.Tid).ToArray();
+        var left = BossesLeft(fallen.Scene);
         lock (_world) if (!_online.Values.Any(o => o.Place.Scene == fallen.Scene)) return; // nobody is there any more
         foreach (var npc in Dungeons.Following(fallen.Map, fallen.Npc.Mode, fallen.Npc.Tid, left))
         {
+            if (!Once(fallen.Scene, -npc.Tid)) continue;
             var boss = _fight.Add(npc, fallen.Map, fallen.Scene);
             foreach (var o in OnScene(fallen.Scene)) Present(o, boss);
             Program.Log($"Hidden boss {npc.Tid} appears on {fallen.Map}");

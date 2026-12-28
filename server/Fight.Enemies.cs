@@ -152,6 +152,33 @@ sealed partial class Fight
         return answer;
     }
 
+    /// <summary>For testing: the boss nearby, or else the nearest enemy, falls at once as if this player had defeated it.</summary>
+    public string Slay(long pid)
+    {
+        Enemy? found;
+        lock (_lock)
+        {
+            if (where(pid) is not { } at) return "You are not on a map";
+            found = _enemies.Values.Where(e => e.Scene == at.Scene && !e.Dead && !e.Npc.Dummy && Way(e.Npc, at.X, at.Y) < 5000)
+                .OrderByDescending(e => e.Npc.Boss && e.CalledBy == 0).ThenBy(e => Way(e.Npc, at.X, at.Y)).FirstOrDefault();
+        }
+        if (found is null) return "There is no enemy nearby";
+        Slay(found.Npc.Uid, pid);
+        return $"NPC {found.Npc.Tid} has fallen";
+    }
+
+    internal void Slay(long uid, long pid)
+    {
+        var died = new List<(Enemy, long[])>();
+        lock (_lock)
+        {
+            if (_enemies.GetValueOrDefault(uid) is not { Dead: false } e) return;
+            e.Attackers.Add(pid);
+            Lose(e, pid, double.MaxValue, false, 0, 0, false, died);
+        }
+        Bury(died);
+    }
+
     /// <summary>How close an enemy has to be for a usual attack: as far as its hits reach, but not further than an arm.</summary>
     static double MeleeOf(int skill) => Math.Clamp(Combat.HitsOf(skill)?.Hits.Where(h => h.Shape is 2 or 3 or 4 or 6).Select(h => h.A * 0.8).DefaultIfEmpty(300).Max() ?? 300, 250, 450);
 

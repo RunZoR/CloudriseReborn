@@ -11,6 +11,7 @@
 | 1 | [HOU-004 · Verify workshops and daily rewards](Tasks/HOU-004.md) | backlog | H05, H09 |
 | 2 | [AST-001 · Switch between saved star maps](Tasks/AST-001.md) | review | K14 |
 | 2 | [EQP-001 · Review gem and socket recovery](Tasks/EQP-001.md) | backlog | B04, B05 |
+| 2 | [EQP-002 · Restore the ladder of equipment](Tasks/EQP-002.md) | backlog | D14 |
 | 2 | [MOV-001 · Investigate missing boost](Tasks/MOV-001.md) | review | K02 |
 | 2 | [QST-001 · Verify quest offers on both maps](Tasks/QST-001.md) | backlog | W02 |
 | 2 | [QST-002 · Show every quest giver close by its sign](Tasks/QST-002.md) | review | W10 |

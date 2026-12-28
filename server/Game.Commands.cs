@@ -48,6 +48,7 @@ sealed partial class Game
         ("dummy", "!dummy (LEVEL): put a post here to practise on, it tells the damage per second. !dummy off takes away everything you put on this map"),
         ("phase", "!phase NUMBER or NAME: let the boss you fight jump to a phase of its file, for testing"),
         ("cast", "!cast ID: the nearest enemy uses this skill against you at once, for testing"),
+        ("slay", "!slay: the boss nearby, or else the nearest enemy, falls at once and leaves its loot, for testing"),
         ("voice", "!voice TEXT or event:/…: play a spoken line and list the others that fit, for testing"),
         ("music", "!music TEXT or event:/…: play music from the client and list the others that fit, for a boss file. !music off stops it"),
         ("buff", "!buff ID: give yourself a buff, for testing"),
@@ -374,6 +375,9 @@ sealed partial class Game
                 break;
             case "cast":
                 if (Number(1, out int move)) await Say(_fight.Let(Pid(c.Selected!), move)); else await Usage("cast");
+                break;
+            case "slay":
+                await Say(_fight.Slay(Pid(c.Selected!)));
                 break;
             case "voice":
                 if (From(1) is not { Length: > 2 } part) { await Usage("voice"); break; }

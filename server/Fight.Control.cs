@@ -435,12 +435,6 @@ sealed partial class Fight
     internal void Knock(long who, Place by, int how) { lock (_lock) Topple(who, by, how, _ => 0); }
     internal double Adds(long who, string prop) { lock (_lock) return Buffs.Sum(who, prop); }
     internal bool Carries(long who, int buff) { lock (_lock) return Buffs.AllOf(who).Any(b => b.Tid == buff); }
-    internal void Slay(long uid, long pid)
-    {
-        var died = new List<(Enemy, long[])>();
-        lock (_lock) Lose(_enemies[uid], pid, double.MaxValue, false, 0, 0, false, died);
-        Bury(died);
-    }
     internal void Calmly(long pid) { lock (_lock) Unhand(pid, told: false); }
     internal void GiveKnown(long pid, int buff) { lock (_lock) _stage!.Give(_stage.Of(pid)!, buff, pid, 1, 0); }
 

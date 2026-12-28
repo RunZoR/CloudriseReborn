@@ -3,7 +3,7 @@
 
 [Current work](../STATUS.md) · [Roadmap](../ROADMAP.md) · [Task board](../05-Development/Task-Board.md) · [Workflow](../01-Project/Workflow.md)
 
-Content export **73** · SQLite schema **16** · No active handover
+Content export **74** · SQLite schema **16** · No active handover
 
 ## Knowledge
 
@@ -15,7 +15,7 @@ Content export **73** · SQLite schema **16** · No active handover
 
 [Procedures and evidence](../CLIENT-TESTS.md) · [Test strategy](../06-Testing/Strategy.md)
 
-- open (36) H04, H05, H06, H07, H08, K04, K11, K12, K13, K15, K16, K17, K18, K08, D01, D02, D04, D05, D06, D07, D11, D09, D12, D13, B01, B03, B05, S01, S04, S05, S08, S09, W09, N02, N03, N04
+- open (37) H04, H05, H06, H07, H08, K04, K11, K12, K13, K15, K16, K17, K18, K08, D01, D02, D04, D05, D06, D07, D11, D09, D12, D13, D14, B01, B03, B05, S01, S04, S05, S08, S09, W09, N02, N03, N04
 - partial (32) H01, H02, H03, H09, K01, K02, K03, K05, K06, K07, K09, K10, K14, D03, D08, D10, B02, B04, B06, S02, S06, S07, W01, W02, W03, W04, W05, W06, W07, W08, W10, N01
 - failed (1) S03
 - client-verified (0)
@@ -43,7 +43,7 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 | [Housing](../03-Systems/Housing.md) | partial | H01, H02, H03, H04, H05, H06, H07, H08, H09 |
 | [Inventory](../03-Systems/Inventory.md) | partial | B06, W05 |
 | [Login](../03-Systems/Login.md) | partial | N01, N02, N03, N04, W06 |
-| [Loot](../03-Systems/Loot.md) | partial | D06 |
+| [Loot](../03-Systems/Loot.md) | partial | D06, D14 |
 | [Mail](../03-Systems/Mail.md) | partial | S02 |
 | [Mounts](../03-Systems/Mounts.md) | partial | K02, W03 |
 | [Movement](../03-Systems/Movement.md) | partial | K01, K08, W02 |

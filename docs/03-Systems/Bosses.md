@@ -3,7 +3,7 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-28
-source_digest: 307562963d29c505f1efbe87d9d756fccd93d1a35c3d4057bb20b9908b6e20b0
+source_digest: 493136ec78ca441e19f58906048979831a703dd99d694e6732e3252a8f959d42
 review_interval_days: 30
 sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
 tests: [D03, D08, D09, D10, D12, D13]
@@ -27,7 +27,7 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | step, helpers | `spawn` with `count`, `distance`, `ifAtMost`, `health` (percent of the boss, they hit 0.6 times as hard), `named` (`stone#` is stone1, stone2 …), `by` (skill whose program calls these helpers, then the step does not) |
 | step, rest | `buff` for the boss with `lasts`, `ends` (buffs of the boss that end), `gives` (a buff for every player), `effect` (a single effect), `form`, `say`, `voice`, `warn` with `color` |
 
-The clock of a phase starts with the phase. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line, `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice` and `!music` help while building.
+The clock of a phase starts with the phase. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line, `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice`, `!music` and `!slay` help while building.
 
 ## Shipped encounters
 
@@ -37,7 +37,7 @@ Every file was played on the server with five standing or circling players witho
 
 ## Hidden last bosses
 
-The client lists twelve bosses without saying where they stand. Four have a place of their own, taken from their skills: 205, 2637, 12608 and 13647. The other eight (9010, 331, 5666, 11480, 11141, 10646 to 10648) come five seconds after the last of the bosses before them has fallen, at that place (`After` in `dungeons.json`, `Unveil`, custom rule).
+The client lists twelve bosses without saying where they stand, all for the difficulties 3 and 7 only. Four have a place of their own, taken from their skills: 205, 2637, 12608 and 13647. The other eight (9010, 331, 5666, 11480, 11141, 10646 to 10648) come five seconds after the last of the bosses before them has fallen, at that place (`After` in `dungeons.json`, `Unveil`, custom rule).
 
 ## Golden shell
 

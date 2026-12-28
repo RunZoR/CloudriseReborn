@@ -46,6 +46,11 @@ static partial class Content
         var all = new JsonObject();
         var asked = lines.Select(l => (Line: l, Words: l.Split([' ', ',', '\t'], StringSplitOptions.RemoveEmptyEntries))).Where(a => a.Words.Length > 0).ToArray();
         var rows = tables.Rows([.. asked.Select(a => a.Words[0]).Distinct()]);
+        // The small tables all at once: each reading goes through everything there is.
+        string[] small = [.. asked.Where(a => a.Words.Length == 1 && a.Words[0] != "*" && rows[a.Words[0]].Keys.Count <= MostWhole).Select(a => a.Words[0]).Distinct()];
+        Dictionary<string, Dictionary<object, object?>> loaded = [];
+        try { if (small.Length > 0) loaded = tables.Load(small.ToDictionary(n => n, _ => 9), small); }
+        catch (Exception e) when (IsUnreadable(e)) { } // then one after the other, and only the bad one has no answer
         int size = 0;
         foreach (var (line, words) in asked)
         {
@@ -67,14 +72,16 @@ static partial class Content
                     answer = keys.Count == 0 ? "no such table, or its keys are no numbers" : some;
                 }
                 else if (keys.Count > MostWhole) answer = $"{keys.Count} rows, ask for single ones";
-                else answer = tables.Load(new() { [words[0]] = 9 }, words[0]).TryGetValue(words[0], out var whole) ? Node(whole) : "no such table";
+                else answer = (loaded.Count > 0 ? loaded : tables.Load(new() { [words[0]] = 9 }, words[0])).TryGetValue(words[0], out var whole) ? Node(whole) : "no such table";
             }
-            catch (Exception e) when (e is InvalidDataException or ArgumentException or IndexOutOfRangeException or InvalidCastException) { answer = e.Message; }
+            catch (Exception e) when (IsUnreadable(e)) { answer = e.Message; }
             size += answer?.ToJsonString().Length ?? 0;
             all[line] = answer;
         }
         return all.ToJsonString(Json);
     }
+
+    static bool IsUnreadable(Exception e) => e is InvalidDataException or ArgumentException or IndexOutOfRangeException or InvalidCastException;
 
     static JsonNode? Node(object? v) => v switch
     {

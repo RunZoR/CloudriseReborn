@@ -90,6 +90,9 @@ static class Dungeons
             ? [.. stop.Bosses.Where(b => b.After && Here(b) && !left.Contains(b.Tid)).Select(b => Fighter(b, mode, difficulty))] : [];
     }
 
+    /// <summary>Whether the dungeon is done now that this boss is defeated: nobody of <paramref name="left"/> stands any more, and no hidden one is still to come.</summary>
+    public static bool IsDone(int map, int difficulty, int tid, IReadOnlyCollection<int> left) => left.Count == 0 && Following(map, difficulty, tid, left).Length == 0;
+
     /// <summary>
     /// Everybody to fight on a new copy: the bosses of this difficulty, the enemies the quests ask for there and groups of ordinary ones on the way to each boss,
     /// so many and so large as the settings say. The groups of one dungeon take turns through its kinds of enemies.
