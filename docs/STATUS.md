@@ -18,6 +18,8 @@ Bosses and monsters now run the programs of their own skills by default, with pr
 
 Encounter files now cover 100 of the 104 dungeon bosses, and twelve hidden bosses appear. All of it ran on the server only. Start with D12 and D13, `!boss NUMBER` inside a dungeon leads straight to each fight. The skills of 14923, 14909, 14891 and 14892 (1048) are known after export 73, their files are still to be written.
 
+Only the 16 nearest quest givers get a sign above their head, because the client has room for 36 and map 14 has more. Check Gu Mingzhu (W10, `!npc 8465`). The list to switch sets of stars has names now (K14).
+
 The rider test now measures the rush up to its stop frame. The previous fixed window included a later walk back into range. Repeat D08 in the client.
 
 The changelog groups changes by Berlin calendar date. Documentation checks reject undated, repeated or out-of-order day headings.

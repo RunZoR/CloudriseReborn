@@ -68,7 +68,7 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | W07 | partial | !pet all, open the window, choose a look. It follows, stays after a map change and a relog and B sees it. | 2026-12-27 window, look and following confirmed. B open. |
 | W08 | partial | !test through all cases. !hints on, then meet a boss. Each hint appears, closes and does not return after a relog. | 2026-12-27 guided test used for 22 cases, questions and answers work. Hints open. |
 | W09 | open | Two clients. Open the details of the other player, check equipment, stars and an item linked in the chat. |  |
-| W10 | partial | Map 5. Compare signs above givers and takers before, during and after a quest, and the glow of quest objects. | 2026-12-27 several givers showed their sign. NPC 8465 showed none for quest 3215 although the server sends it. |
+| W10 | partial | Map 5. Compare signs above givers and takers before, during and after a quest, and the glow of quest objects. | 2026-12-27 several givers showed their sign. NPC 8465 on map 14 showed none for quest 3215 although the server sent it: the client had no room left, only the nearest NPCs get one since. !level 73, !npc 8465 to check. |
 | N01 | partial | Local -Accounts -Account TestAdmin. Register ordinary user. Verify movement, NPCs, trading, bank, combat and denied commands. Inspect Rule lines. | Valid ticket and invalid login tested. Ordinary player coverage open. |
 | N02 | open | Authorized LAN session on two PCs with passwords. Check names, movement, chat and return to local default. |  |
 | N03 | open | Authorized separate networks only. Check TLS tunnel, fingerprint, relog, Linux long packets and real multiplayer. | Loopback bot to WSL tested separately. |

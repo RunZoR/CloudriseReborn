@@ -244,6 +244,7 @@ sealed partial class Game
     /// </summary>
     void Moved(Connection c)
     {
+        WalkOnSigns(c);
         long now = Environment.TickCount64, passed = now - c.ShownAt;
         if (passed < MoveInterval) return;
         double dx = c.Place.X - c.Shown.X, dy = c.Place.Y - c.Shown.Y, dz = c.Place.Z - c.Shown.Z, way = Math.Sqrt(dx * dx + dy * dy + dz * dz);

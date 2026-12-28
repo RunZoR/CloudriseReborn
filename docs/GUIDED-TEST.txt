@@ -115,6 +115,12 @@ Type !boss 1 to get to the Spiny Spider. Hit it and stay in its webs until you a
 Type !boss 3 and defeat Gua Dazhuang. Then wait ten seconds.
 ? Does Han Yi appear at his place, and does he fight you?
 
+# Quest signs
+!level 73
+!npc 8465
+Look at Gu Mingzhu, then walk through the town for a while.
+? Does he show an exclamation mark, and do others show theirs as you come closer?
+
 # Sets of stars
 !level 73
 Open the star map, light a few stars and choose another set in the list at the top. Then go back to the first one.

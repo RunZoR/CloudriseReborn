@@ -19,6 +19,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - New: **Blade Heart in dungeons.** Skills such as Power of Melody now strengthen the whole group for half a minute, once every eight minutes.
   They only work in dungeons, as the client demands. Client verification pending.
 
+- Fixed: **Quest signs above heads.** In busy places every quest giver close to you now shows its exclamation mark.
+  The client has room for 36 signs and Cloudrise has more. The 16 nearest NPCs get one, exchanged while the player walks.
+
 - New: **Travel to a dungeon boss.** `!boss` inside a dungeon lists its bosses and leads administrators to one of them.
 
 - New: **Bosses and monsters use their full skills.** They now throw bubbles and arrows, leave moving areas on the ground and call helpers the way the game describes it.

@@ -32,10 +32,10 @@ sealed partial class Game
                 await Quests.Trace(c, q, (int)id, scene, stop);
                 break;
             case 323 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long uid: // an NPC has appeared: which sign is above it?
-                if (Quests.SignsAbove(q, c.Place.Map, [uid])[uid] is long and not 0 and var sign) await c.Send(stop, Quests.Sign, uid, sign);
+                if (LookForSigns(c, q).Signs.TryGetValue(uid, out int sign)) await c.Send(stop, Quests.Sign, uid, sign);
                 break;
             case 305 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is LuaTable { Array: var all }: // something about the quests has changed: the signs above all of them
-                if (Quests.SignsAbove(q, c.Place.Map, all.OfType<long>()) is { Hash.Count: > 0 } signs) await c.Send(stop, Quests.Signs, signs);
+                if (Quests.SignsAbove(c.Place.Map, NewSigns(c, q).Signs, all.OfType<long>()) is { Hash.Count: > 0 } signs) await c.Send(stop, Quests.Signs, signs);
                 break;
             default:
                 return false;

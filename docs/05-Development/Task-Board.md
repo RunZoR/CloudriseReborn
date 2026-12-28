@@ -13,7 +13,7 @@
 | 2 | [EQP-001 · Review gem and socket recovery](Tasks/EQP-001.md) | backlog | B04, B05 |
 | 2 | [MOV-001 · Investigate missing boost](Tasks/MOV-001.md) | review | K02 |
 | 2 | [QST-001 · Verify quest offers on both maps](Tasks/QST-001.md) | backlog | W02 |
-| 2 | [QST-002 · Find out why one quest giver shows no sign](Tasks/QST-002.md) | backlog | W10 |
+| 2 | [QST-002 · Show every quest giver close by its sign](Tasks/QST-002.md) | review | W10 |
 | 2 | [WIN-001 · Trace the green respawn marker](Tasks/WIN-001.md) | backlog | K07 |
 | 3 | [CMB-002 · Let the Blade Heart skills work](Tasks/CMB-002.md) | review | K18 |
 | 3 | [PVP-001 · Verify duel boundaries](Tasks/PVP-001.md) | in-progress | K08, S08 |

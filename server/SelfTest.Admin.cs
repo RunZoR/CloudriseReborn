@@ -6,6 +6,29 @@ namespace CloudriseReborn;
 /// <summary>The commands of the administrators, with one administrator and one ordinary player.</summary>
 static partial class SelfTest
 {
+    /// <summary>The busiest map has more signs above its NPCs than the client has room for: only the nearest get theirs, and others as soon as the player walks there.</summary>
+    static async Task AboveTheHeads(Peer p, Func<long, Task<object?[]>> get)
+    {
+        const int Map = 14;
+        await p.Send(0xFF, Pickle.Pack(115, 0, "!level 73"));
+        var known = Quests.Signed(new Quests.State(1) { Level = Levels.Last }, Map);
+        if (known.Count <= Game.MostSigns) return; // this client's data has fewer
+        await p.Send(0xFF, Pickle.Pack(305, new LuaTable([.. Quests.On(Map).Select(n => (object?)n.Uid).Distinct()])));
+        var signs = ((LuaTable)(await get(Quests.Signs))[1]!).Hash.ToDictionary(s => (long)s.Key, s => (long)s.Value!);
+        var with = known.Where(n => signs.GetValueOrDefault(n.Npc.Uid) != 0).ToArray();
+        Expect(signs.Count(s => s.Value != 0) == Game.MostSigns && with.Length == Game.MostSigns, $"Zeichen: von {known.Count} auf der Karte bekommen nur die {Game.MostSigns} nächsten ihres");
+        var far = known.First(n => signs.GetValueOrDefault(n.Npc.Uid) == 0).Npc;
+        int usual = Game.SignsEvery;
+        try
+        {
+            Game.SignsEvery = 0;
+            await p.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", (double)far.X).Set("y", (double)far.Y).Set("z", (double)far.Z)));
+            var news = (LuaTable)(await get(Quests.Signs))[1]!;
+            Expect(news[far.Uid] is long and not 0 && news.Hash.Count(n => n.Value is 0L) == news.Hash.Count(n => n.Value is not 0L), "Zeichen: wer dorthin läuft, sieht sie, und dafür gehen andere");
+        }
+        finally { Game.SignsEvery = usual; }
+    }
+
     static async Task Commands(IPEndPoint game, Accounts accounts, CancellationToken stop)
     {
         accounts.SetPassword("Meister", "ein gutes Wort", true);
@@ -68,6 +91,7 @@ static partial class SelfTest
         await boss.Send(3, new byte[21]);
         await Get(boss, 546);
         await Until(boss);
+        await AboveTheHeads(boss, m => Get(boss, m));
         await Type(boss, "!map 3");
         await Get(boss, 772);
         await boss.Send(3, new byte[21]);

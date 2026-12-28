@@ -260,12 +260,16 @@ static class Quests
         return sign != 5 && Givers[(map, tid)].Any(s.CanAccept) ? 3 : sign;
     }
 
+    /// <summary>Everybody on a map who has a sign.</summary>
+    public static List<(Npc Npc, int Sign)> Signed(State s, int map) =>
+        [.. On(map).Where(n => Speakers.Contains((map, n.Tid))).DistinctBy(n => n.Uid).Select(n => (n, SignOf(s, map, n.Tid))).Where(n => n.Item2 != 0)];
+
     /// <summary>The signs of these NPCs by their number, also none for those who had one before.</summary>
-    public static LuaTable SignsAbove(State s, int map, IEnumerable<long> uids)
+    public static LuaTable SignsAbove(int map, IReadOnlyDictionary<long, int> signs, IEnumerable<long> uids)
     {
         var t = new LuaTable();
-        var here = On(map).Where(n => Speakers.Contains((map, n.Tid))).GroupBy(n => n.Uid).ToDictionary(g => g.Key, g => g.First().Tid);
-        foreach (long uid in uids.Distinct()) if (here.TryGetValue(uid, out int tid)) t.Set(uid, (long)SignOf(s, map, tid));
+        var here = On(map).Where(n => Speakers.Contains((map, n.Tid))).Select(n => n.Uid).ToHashSet();
+        foreach (long uid in uids.Distinct()) if (here.Contains(uid)) t.Set(uid, (long)signs.GetValueOrDefault(uid));
         return t;
     }
 
