@@ -16,8 +16,8 @@
         { "at": 50, "every": 45, "skill": 4102013, "target": "far", "rush": [ 0.9, 1.8 ], "note": "charges somebody far away" },
         { "at": 60, "every": 70, "skill": 4102055, "warn": "Rain of spears: heal!", "note": "large area" },
         { "at": 70, "every": 90, "skill": 4102049, "note": "calls the imperial guard" },
-        { "at": 72, "every": 90, "spawn": 1583, "count": 2, "distance": 700, "ifAtMost": 1 },
-        { "at": 72.5, "every": 90, "spawn": 1584, "count": 1, "distance": 1000, "ifAtMost": 2 }
+        { "at": 72, "every": 90, "spawn": 1583, "by": 4102049, "count": 2, "distance": 700, "ifAtMost": 1 },
+        { "at": 72.5, "every": 90, "spawn": 1584, "by": 4102049, "count": 1, "distance": 1000, "ifAtMost": 2 }
       ]
     }
   ]

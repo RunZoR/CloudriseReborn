@@ -15,13 +15,13 @@
         { "at": 23.2, "every": 40, "skill": 4101031, "target": "near", "note": "strikes" },
         { "at": 26.7, "every": 40, "skill": 4101029, "target": "near", "rush": [ 0.2, 1.1 ], "away": true, "note": "and leaps away again" },
         { "at": 26, "every": 70, "skill": 4101088, "note": "calls archers with poisoned arrows" },
-        { "at": 28, "every": 70, "spawn": 10444, "count": 3, "distance": 1200, "ifAtMost": 3 },
+        { "at": 28, "every": 70, "spawn": 10444, "by": 4101088, "count": 3, "distance": 1200, "ifAtMost": 3 },
         { "at": 30, "every": 40, "skill": 4101046, "target": "random", "note": "hail of arrows" },
         { "at": 38, "every": 60, "skill": 4101033, "note": "calls two bodyguards" },
-        { "at": 40, "every": 60, "spawn": 9014, "count": 2, "distance": 600, "ifAtMost": 2 },
+        { "at": 40, "every": 60, "spawn": 9014, "by": 4101033, "count": 2, "distance": 600, "ifAtMost": 2 },
         { "at": 47, "every": 40, "skill": 4101047, "target": "random", "note": "arrows on random places" },
         { "at": 54, "every": 80, "skill": 4101082, "warn": "Kill the cook before he eats!", "note": "cook, stronger afterwards" },
-        { "at": 56, "every": 80, "spawn": 10443, "count": 1, "distance": 900, "ifAtMost": 0 },
+        { "at": 56, "every": 80, "spawn": 10443, "by": 4101082, "count": 1, "distance": 900, "ifAtMost": 0 },
         { "at": 66, "every": 70, "skill": 4101083, "warn": "Away from him!", "note": "stench, 20 m, charges for 5 s" }
       ]
     }

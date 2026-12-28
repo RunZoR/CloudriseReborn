@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 72; // raise it when the exported files change, then they are created again
+    public const int Version = 73; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -92,6 +92,7 @@ static partial class Content
         ["home_templates"] = 4, ["facility_templates"] = 5, ["homeland_templates"] = 4, ["seed_templates"] = 4, ["seed_extra_templates"] = 3, ["prefab_limit_templates"] = 3,
         ["galaxy"] = 8, ["pets"] = 5, ["ai_data"] = 2,
         ["home_objects"] = 3, ["home_recipe_templates"] = 5, ["home_recipe_learn_templates"] = 5, ["model_binds_home"] = 2, ["quest_templates"] = 5,
+        ["model_avatar_configs"] = 2,
     };
 
     /// <summary>What the files are made from. Each file has its own method below, a new one also gets a line in <see cref="Export"/>.</summary>
@@ -103,6 +104,7 @@ static partial class Content
         public ClientTables? Raw;
         public readonly SortedSet<string> Music = new(StringComparer.Ordinal); // see WriteMusic
         public Dictionary<string, int[]> StarPassives = []; // see StarPassivesOf, known once the programs are read
+        public SortedSet<int> Helpers = []; // whom the programs of the skills call, known then too
         public (int[] Still, SortedDictionary<int, int> Stances) Steps = ([], []); // see StepContent, known once the attacks are
         public SortedDictionary<int, Travel.Station> Stations = [];
         public SortedDictionary<int, Travel.MapInfo> Maps = [];
@@ -129,7 +131,8 @@ static partial class Content
     {
         var archive = new ClientArchive(client);
         var raw = new ClientTables(archive.Read("data/caches/all_tables.new_cache"));
-        var t = raw.Load(Depths, "skill_group_set", "galaxy", "pets", "ai_data", "npc_function");
+        var t = raw.Load(Depths, "skill_group_set", "galaxy", "pets", "ai_data", "npc_function", "model_avatar_configs");
+        _boxes = t.GetValueOrDefault("model_avatar_configs") ?? [];
         // Some maps are only left in the table (map "test" or a folder that is gone). The client shows nothing but sky there.
         var present = archive.Maps();
         foreach (var k in t["scene"].Where(s => s.Value is not Table m || !present.Contains(Str(m, "map").Split('#')[0])).Select(s => s.Key).ToArray()) t["scene"].Remove(k);
@@ -189,7 +192,7 @@ static partial class Content
         void Put(int map, int island, int tid, double x, double y, double z, double face)
         {
             if (Sub(t["new_npcs"], (long)tid) is not { } npc) return;
-            var fields = NpcFields.Where(npc.ContainsKey).ToDictionary(f => f, f => JsonSerializer.SerializeToElement(npc[f]));
+            var fields = LookOf(npc).ToDictionary(f => f.Key, f => JsonSerializer.SerializeToElement(f.Value));
             fields["tid"] = JsonSerializer.SerializeToElement(tid);
             if (map == HomeRules.Map && tid == HomeRules.WorldPortal)
                 fields["prop_base_name"] = JsonSerializer.SerializeToElement("L(\"Cloudrise\")");
@@ -340,7 +343,7 @@ static partial class Content
                 spot ??= [at[0] + (float)(distance * Math.Cos(degrees * Math.PI / 180)), at[1] + (float)(distance * Math.Sin(degrees * Math.PI / 180)), at[2]];
                 taken.Add(spot);
                 float face = (float)((Math.Atan2(at[1] - spot[1], at[0] - spot[0]) * 180 / Math.PI + 360) % 360);
-                here.Add(new { tid, place = new[] { spot[0], spot[1], spot[2], face }, template = NpcFields.Where(all.ContainsKey).ToDictionary(f => f, f => all[f]) });
+                here.Add(new { tid, place = new[] { spot[0], spot[1], spot[2], face }, template = LookOf(all) });
             }
             foreach (var (i, tid) in stations.Concat(trainers).Index()) Put(tid, 700, 10 + 40 * i);
             Put(Cooking.Kitchen, 650, 200);
@@ -429,7 +432,7 @@ static partial class Content
         Dictionary<string, JsonElement> Template(long tid, string? name = null)
         {
             var t = Sub(npcs, tid)!;
-            var fields = NpcFields.Where(t.ContainsKey).ToDictionary(f => f, f => JsonSerializer.SerializeToElement(t[f]));
+            var fields = LookOf(t).ToDictionary(f => f.Key, f => JsonSerializer.SerializeToElement(f.Value));
             fields["tid"] = JsonSerializer.SerializeToElement(tid);
             if (name is not null) fields["prop_base_name"] = JsonSerializer.SerializeToElement(name);
             return fields;
@@ -1011,6 +1014,7 @@ static partial class Content
         static int Whole(Table? p, long n) => p?.GetValueOrDefault(n) switch { string s => int.TryParse(s, out int i) ? i : 0, _ => (int)Num(p, n) };
         // Condition 6: only those who do not have the buff yet. 2: only those who have it, written as a negative number. The others are not evaluated.
         // How much a hit breaks of a golden shell, see Fight.Shell.cs.
+        static Combat.Jolt? JoltOf(Table e) => Int(e, "heavy_hit") is > 0 and var ms ? new(ms, Combat.Jolt.From(Num(e, "hit_angle"))) : null;
         static double? DentOf(Table e) => Num(e, "extra_endure_compute_time") * 0.1 + Num(e, "endure_cost") * 10 is > 0 and var dent ? Math.Round(dent, 1) : null;
         static int Unless(Table e) => Whole(Sub(e, "condition_params1"), 1) * Int(e, "condition_type1") switch { 6 => 1, 2 => -1, _ => 0 };
         // What an effect adds: 2 gives a buff, 13 holds somebody
@@ -1046,11 +1050,15 @@ static partial class Content
             }
             return [.. beats];
         }
-        // Effect 11 changes a property, by its name
+        // Effect 11 changes a property, by its name. Others stand for one, see Buffs.EffectOf.
         static Combat.Change[] Changed(Table b, string type, string values, int most) => [.. Enumerable.Range(1, most).Where(k => Int(b, type + k) == 11).Select(k => Sub(b, values + k)).OfType<Table>()
-            .Where(p => p.GetValueOrDefault(1L) is string).Select(p => new Combat.Change((string)p[1L]!, Num(p, 2L), [.. (Sub(p, 3L) ?? []).OrderBy(x => x.Key is long at ? at : 0).Select(x => Num(Sub(p, 3L), x.Key))]))];
+            .Where(p => p.GetValueOrDefault(1L) is string).Select(p => new Combat.Change((string)p[1L]!, Num(p, 2L), [.. (Sub(p, 3L) ?? []).OrderBy(x => x.Key is long at ? at : 0).Select(x => Num(Sub(p, 3L), x.Key))])),
+            .. Enumerable.Range(1, most).Select(k => (Kind: Buffs.EffectOf(Int(b, type + k)), Level: Num(Sub(b, values + k), 1L))).Where(k => k.Kind is not null)
+                .Select(k => new Combat.Change(k.Kind!.Value.Prop, k.Level > 0 && k.Kind.Value.Prop != Buffs.Guard ? k.Level : k.Kind.Value.Usual, []))];
         static Combat.Buff Kept(Table b, bool shown) => new(Int(b, "duration"), Int(b, "max_stack"), Int(b, "crowd_controls"), shown,
-            Changed(b, "duration_effects_type", "duration_effects_params", 8), b.GetValueOrDefault("run_script_on_client") is true);
+            Changed(b, "duration_effects_type", "duration_effects_params", 8), b.GetValueOrDefault("run_script_on_client") is true, null, Int(b, "stack_type"), Int(b, "is_resetable") == 0,
+            Sub(b, "mutex_group")?.GetValueOrDefault(1L) is string { Length: > 0 } only ? only : null, (int)Num(Sub(b, "mutex_group"), 2L), Sub(b, "mutex_group")?.GetValueOrDefault(3L) is false,
+            Sub(b, "buff_restrict_list_black") is { Count: > 0 } never ? [.. never.Keys.OfType<long>().Select(n => (int)n)] : null, Math.Max(1, Int(b, "crowd_control_level")));
         // The scripts of the dungeon skills give and look for buffs no table connects with them.
         foreach (var b in t["buff"].Keys.OfType<long>().Where(b => Choreographed((int)b)).ToArray()) Keep((int)b);
         // Sprinting: a script gives this buff, no skill table does. The client has to know it for the slow fall.
@@ -1092,7 +1100,7 @@ static partial class Content
             var list = new List<Combat.Hit>();
             foreach (var (n, v) in Sub(s, "ie_id") ?? [])
                 if (v is long effect && Sub(t["instant_effect"], effect) is { } e && Int(e, "effect_type") is >= 1 and <= 4 && Int(e, "IFF") == 1 && Num(e, "ratio1") > 0)
-                    list.Add(new((int)effect, Num(whens, n) is var at and > 0 ? (int)at : 200, Int(e, "range_type"), Num(e, "range_param1"), Num(e, "range_param2"), Num(e, "ratio1"), Int(e, "max_effected"), Num(e, "basic_value"), Int(e, "effect_type") == 4, Unless(e), DentOf(e)));
+                    list.Add(new((int)effect, Num(whens, n) is var at and > 0 ? (int)at : 200, Int(e, "range_type"), Num(e, "range_param1"), Num(e, "range_param2"), Num(e, "ratio1"), Int(e, "max_effected"), Num(e, "basic_value"), Int(e, "effect_type") == 4, Unless(e), DentOf(e), JoltOf(e)));
             // Projectiles and scripts are not evaluated yet: such a skill hits its target once.
             if (list.Count == 0 && Int(s, "cast_target_relation") == 1 && Ints(Sub(s, "ie_id")) is { Length: > 0 } any) list.Add(new(any[0], 300, 1, 0, 0, 1, 1));
             if (list.Count > 0) hits[id] = new(Int(s, "cast_distance"), [.. list]);
@@ -1104,6 +1112,8 @@ static partial class Content
         Program.Log($"{gives.Count(g => g.Value.Any(x => x.Buffs.Any(b => b.Buff == Combat.Taunt)))} skills that taunt");
         // Buffs that no table connects with a skill, only the programs do.
         foreach (int b in ScriptContent(from, ids, groups, passives.Keys, enemies.Concat(times.Keys))) Keep(b);
+        // Whom the programs of the skills call: many of them have no name, some are only there to be seen or to mark a place
+        foreach (int n in from.Helpers) if (Sub(t["new_npcs"], (long)n) is { } helper && Str(helper, "prop_base_model_id") != "") monsters.TryAdd(n, helper);
         Program.Log($"{hits.Count} skills with hits, {gives.Count} with {buffs.Count} buffs");
         // How much threat an effect makes, where it is not simply as much as the damage
         var threats = new SortedDictionary<int, double[]>();
@@ -1118,7 +1128,7 @@ static partial class Content
         var points = new SortedDictionary<int, int[]>();
         foreach (var (voc, v) in t["mastery_templ"])
             if (int.TryParse(voc.ToString(), out int m) && Sub(v as Table, 0L) is { } first) { mains[m] = Str(first, "MainProps"); points[m] = [Int(first, "KpExchange"), Int(Sub(v as Table, 1L), "KpExchange")]; }
-        return new { attacks, passives, fighters, mains, skills, choices, glyphs, hits, threats, cooldowns, charges, costs, gains, points, gives, buffs, equips, weapons, times, paced, minds, still = from.Steps.Still, stances = from.Steps.Stances, upgrades = upgrades.Active, passiveUpgrades = upgrades.Passive, sets = places, monsters = monsters.ToDictionary(m => m.Key, m => NpcFields.Where(m.Value.ContainsKey).ToDictionary(f => f, f => m.Value[f])) };
+        return new { attacks, passives, fighters, mains, skills, choices, glyphs, hits, threats, cooldowns, charges, costs, gains, points, gives, buffs, equips, weapons, times, paced, minds, still = from.Steps.Still, stances = from.Steps.Stances, upgrades = upgrades.Active, passiveUpgrades = upgrades.Passive, sets = places, monsters = monsters.ToDictionary(m => m.Key, m => LookOf(m.Value, called: true)) };
     }
 
     /// <summary>The developers have left some quests in the tables that say so in their name: "deprecated", "out of use for now", "placeholder", or that have none.</summary>
@@ -1211,7 +1221,7 @@ static partial class Content
         {
             if (tid <= 1 || Sub(t["new_npcs"], (long)tid) is not { } all) return;
             if (!npcs.TryGetValue(map, out var here)) npcs[map] = here = [];
-            if (here.TryAdd(tid, new { place = at, from = source ?? From(map, tid), template = NpcFields.Where(all.ContainsKey).ToDictionary(f => f, f => all[f]) }))
+            if (here.TryAdd(tid, new { place = at, from = source ?? From(map, tid), template = LookOf(all) }))
                 (people.TryGetValue(map, out var known) ? known : people[map] = []).Add(at);
         }
         foreach (int id in StartQuests)
@@ -1238,7 +1248,7 @@ static partial class Content
             if (here.ContainsKey(tid)) return;
             lives(map, at);
             (camps.TryGetValue(map, out var others) ? others : camps[map] = []).Add(at);
-            here.Add(tid, new { place = at, from = source, level = EnemyLevel(map, tid), template = NpcFields.Where(Sub(t["new_npcs"], (long)tid)!.ContainsKey).ToDictionary(f => f, f => Sub(t["new_npcs"], (long)tid)![f]) });
+            here.Add(tid, new { place = at, from = source, level = EnemyLevel(map, tid), template = LookOf(Sub(t["new_npcs"], (long)tid)!) });
         }
         // Neither does it say where the other objects and the areas are. Guess: around the NPC the quest leads to,
         // or the one that gives it. An NPC known from a cutscene stands where that shows it.
@@ -1397,7 +1407,20 @@ static partial class Content
     // Words for fighting and dungeons in the texts of the client
     static readonly System.Text.RegularExpressions.Regex Fighting = new("击败|打败|战胜|消灭|清缴|清除|讨伐|斩|杀|降服|收服|击退|对抗|挑战|比试|切磋|秘境");
 
-    static readonly string[] NpcFields = ["prop_base_model_id", "prop_npc_race", "prop_npc_org", "prop_base_name", "prop_npc_title", "prop_ai_alert_range"];
+    static readonly string[] NpcFields = ["prop_base_model_id", "prop_npc_race", "prop_npc_org", "prop_base_name", "prop_npc_title", "prop_ai_alert_range", "prop_npc_rank", "prop_npc_intensity", "prop_npc_form", "prop_npc_energy_type",
+        "prop_npc_weapon_right", "prop_npc_weapon_left"];
+    // Nearly everybody has these. Only for those the programs of the skills call it matters who has not.
+    static readonly string[] NpcYes = ["prop_npc_selectable", "prop_npc_hover", "prop_npc_show_bar", "prop_npc_show_name"];
+
+    /// <summary>What is kept of the row of an NPC: how it looks and what the client shows of it. What is nothing is left out.</summary>
+    static Dictionary<string, object?> LookOf(Table npc, bool called = false)
+    {
+        var look = NpcFields.Where(f => npc.GetValueOrDefault(f) is not (null or "" or 0L or 0.0 or false)).Concat(called ? NpcYes.Where(f => npc.GetValueOrDefault(f) is 0L or 0.0 or false) : []).ToDictionary(f => f, f => npc[f]);
+        // How large it is for what hits it: half the width and the height, from the box of its body
+        if (_boxes.GetValueOrDefault(Str(npc, "prop_base_model_id")) is Table box && Num(box, "length") + Num(box, "width") is > 0 and var wide && Num(box, "height") is > 0 and var tall) look["body"] = new[] { Math.Round(wide / 4), Math.Round(tall) };
+        return look;
+    }
+    static Table _boxes = []; // see combat/combat_system, update_avatar_box_base
 
     // The client stores a map as "map << 4 | part".
     static int Map(Table q, string field) => (Int(q, field) is var packed and not 0 ? packed : Int(q, "scene_id")) >> 4;

@@ -53,6 +53,8 @@ static partial class SelfTest
             await AroundTheWall(stop.Token);
             await Things(stop.Token);
             await GoldenShell(stop.Token);
+            await EnemyPrograms(stop.Token);
+            await ControlPart(stop.Token);
             return true;
         }
         catch (Exception e) { Console.WriteLine("Teil Dinge FEHLGESCHLAGEN: " + e); return false; }

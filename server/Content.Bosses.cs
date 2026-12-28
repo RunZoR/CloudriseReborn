@@ -107,7 +107,7 @@ static partial class Content
             if (from.GroundOf(map)?.At(atX, atY) is not { } at) continue;
             // Two at one place took turns, only the first stands there.
             if (all.Exists(o => o.Map == map && Math.Abs(o.Place[0] - at[0]) + Math.Abs(o.Place[1] - at[1]) < 1500)) continue;
-            var template = NpcFields.Where(npc.ContainsKey).ToDictionary(f => f, f => JsonSerializer.SerializeToElement(npc[f]));
+            var template = LookOf(npc).ToDictionary(f => f.Key, f => JsonSerializer.SerializeToElement(f.Value));
             // "class_item;count;..." separated by #. Class 2 are points nobody takes on this server yet.
             var gifts = new[] { "tRewardItem1", "tRewardItem2" }.SelectMany(f => Str(b, f).Split('#', StringSplitOptions.RemoveEmptyEntries)).Select(g => g.Split('_', ';'))
                 .Where(g => g.Length >= 3 && g[0] == "1").Select(g => new WorldBosses.Gift(1 << 24 | int.Parse(g[1]), int.Parse(g[2]))).ToArray();

@@ -5,7 +5,7 @@
 
 | Priority | Task | Status | Cases |
 |---|---|---|---|
-| 1 | [CMB-001 · Run boss skills with their own programs](Tasks/CMB-001.md) | backlog | D08 |
+| 1 | [CMB-001 · Run boss skills with their own programs](Tasks/CMB-001.md) | review | D08 |
 | 1 | [HOU-002 · Place furniture on the building plot](Tasks/HOU-002.md) | ready | H03, H06 |
 | 1 | [HOU-003 · Restore a blueprint](Tasks/HOU-003.md) | backlog | H04 |
 | 1 | [HOU-004 · Verify workshops and daily rewards](Tasks/HOU-004.md) | backlog | H05, H09 |

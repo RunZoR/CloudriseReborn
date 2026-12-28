@@ -46,8 +46,7 @@ sealed partial class Fight
     long? ReachedFoe(long pid, Place at, World.Cast cast, double range, Combat.Hit hit)
     {
         if (FoeOf(pid) is not { } foe || where(foe) is not { } p || !Buffs.Allows(foe, hit.Unless)) return null;
-        bool area = hit.Shape is 2 or 3 or 4 or 6;
-        return (area ? Covers(at, p.X, p.Y, p.Z, hit.Shape, hit.A, hit.B) : cast.Target != 0 ? cast.Target == foe && Covers(at, p.X, p.Y, p.Z, 2, range, 0) : Covers(at, p.X, p.Y, p.Z, 3, range, 60)) ? foe : null;
+        return (IsArea(hit.Shape) ? Covers(at, p.X, p.Y, p.Z, hit.Shape, hit.A, hit.B, body: PlayerBody) : cast.Target != 0 ? cast.Target == foe && Covers(at, p.X, p.Y, p.Z, 2, range, 0) : Covers(at, p.X, p.Y, p.Z, 3, range, 60)) ? foe : null;
     }
 
     public Quests.Npc[] FlagsOn(int scene) { lock (_lock) return [.. _duels.Values.Where(d => d.Scene == scene).Distinct().Select(d => d.Flag)]; }

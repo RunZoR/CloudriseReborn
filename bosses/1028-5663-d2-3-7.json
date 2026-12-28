@@ -45,7 +45,7 @@
         { "at": 0, "skill": 4210177, "say": "event:/voice/boss/S18/wuyeyu_05", "target": "tank", "note": "gets off. Video 1:48" },
         { "at": 3.8, "form": "foot", "note": "on foot from here" },
         { "at": 4.1, "every": 30, "skill": 4210182, "say": "event:/voice/boss/S18/wuyeyu_03", "target": "tank", "damage": 0, "note": "ambush. Video 4, 30, 64, 91 s after getting off" },
-        { "at": 5.3, "every": 30, "spawn": 5773, "count": 3, "distance": 750, "ifAtMost": 1, "note": "three assassins, only if one at most is alive" },
+        { "at": 5.3, "every": 30, "spawn": 5773, "by": 4210182, "count": 3, "distance": 750, "ifAtMost": 1, "note": "three assassins, only if one at most is alive" },
         { "at": 10.5, "every": 18.1, "skill": 4210180, "target": "tank", "note": "heavy blow, recorded: safe from 3 m" },
         { "at": 21.2, "every": 61, "skill": 4210181, "target": "tank", "note": "spread. Video 21 and 82 s: safe close to her" },
         { "at": 32.5, "every": 61, "skill": 4210179, "say": "event:/voice/boss/S18/wuyeyu_04", "target": "random", "breakable": true, "note": "flexible gesture: interrupt. Video 32 and 93 s" }

@@ -3,7 +3,7 @@ id: SYS-ENEMIES
 type: system
 implementation: partial
 reviewed_at: 2026-12-28
-source_digest: 8106eb3ecbec2a4f151cd3022e734189efc806b6b93c8410b2a57bafc7683a51
+source_digest: 1b05d05dfbb211ceeca7bc724e7592e7d30ede2e9a02b38ef951c565feab8385
 review_interval_days: 30
 sources: [server/Fight.cs, server/Fight.Enemies.cs, server/Fight.Threat.cs, server/Content.Enemies.cs, server/Content.Attacks.cs, server/Crowd.cs, server/Walkways.cs, server/Floor.cs, server/HeightMap.cs]
 tests: [K03, K11, K12, K13]
@@ -17,6 +17,10 @@ An enemy notices players from as far as its `ai_data` row says. Without a row it
 ## Threat
 
 Each enemy follows whoever has the most threat. Damage counts fully, healing half and split between the enemies, hits of a tank five times, a taunt (buff 18) puts the tank on top. Five and one half are custom rules. The client shows the list in its damage meter, in red names and in the bars for one's own enemies.
+
+## Skills
+
+Ordinary enemies use the same [programs](Programs.md) as bosses. `enemies.programs` set to false goes back to the tables. Hard blows stop them, stuns, pushes and throws work on them as [on players](Control.md).
 
 ## Walking
 

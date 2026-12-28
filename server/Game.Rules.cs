@@ -37,6 +37,8 @@ sealed partial class Game
     /// <summary>Whether the player can have come there since its last position. Falling is free.</summary>
     bool CanStep(Connection c, double x, double y, double z)
     {
+        // Something else moves him, faster than he can run.
+        if (_fight.IsCarried(Pid(c.Selected!))) { c.Watch.Steps.Fill(); return true; }
         double dx = x - c.Place.X, dy = y - c.Place.Y, up = Math.Max(0, z - c.Place.Z), way = Math.Sqrt(dx * dx + dy * dy + up * up);
         bool ok = c.Watch.Steps.Take(way, Hurry(c, Pid(c.Selected!)));
         if (!ok && c.Admin) c.Watch.Steps.Fill();

@@ -1,0 +1,37 @@
+---
+id: SYS-CONTROL
+type: system
+implementation: partial
+reviewed_at: 2026-12-28
+source_digest: 82c8d76d44ee4757e260aaeee5b639435923f53f55cd9e07e2cd7a53adfff0f7
+review_interval_days: 30
+sources: [server/Fight.Control.cs, server/Buffs.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Content.cs]
+tests: [K15, K16, K17]
+---
+# Losing control
+
+What a blow or a buff takes from a player or an enemy. The rules come from scripts of the original server that the client still carries: `combat/server/combat_crowd_control`, the buffs 20 to 22 and `action_state_compute`, `heavy_hit_compute` and `instant_effect_result_addition` in `combat/default`. The client draws all of it as soon as it is told.
+
+## What holds somebody
+
+`crowd_controls` of a buff is a mask. Each bit has a property for its picture and up to two for what it takes: everything (254), skills (255) or steps (256). Whoever becomes stunned or silenced loses the skill he is using. Sleep ends with the next blow. Whoever is charmed walks slowly towards the one who has charmed him.
+
+## Hard blows, pushes and pulls
+
+- `heavy_hit` is a time in ms. The victim flinches that long and loses his skill, `max_heavy_hitted` limits how many of an area do.
+- Addition 1 pushes away or pulls closer, along the line between the two or by the direction the other one looks. The move starts twice as fast and brakes. Walls end it.
+- Additions 17 and 18 draw a player along who can still run against it.
+
+## In the air and on the ground
+
+`action_state` 1 lifts, 2 throws down, 3 throws away. Lifted means 0.2 s up, 3.5 s afloat, then falling and getting up. Pressing the left and right mouse button in turn ends the first two early, unless the effect forbids it. Another blow of the kind keeps a victim there longer, by less each time.
+
+## Who is immune
+
+Lasting effects of a buff (`duration_effects_type`) 1 to 6 and 18 protect from one kind of control, 7 from hard blows, 8 like a golden shell, 9 from everything that stops, 10 from all damage and 16 takes all of it. Levels decide, an effect can go through with `ignore_invincible`. Bosses and practice posts are never moved, that is a custom rule for the time after their shell breaks.
+
+## Limits
+
+Damage by falling, stealth and the resistance after several of these in a duel are missing. Enemies do not free themselves. None of it has been seen in the client yet.
+
+[Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Control.md)

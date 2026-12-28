@@ -3,7 +3,7 @@
 
 [Current work](../STATUS.md) · [Roadmap](../ROADMAP.md) · [Task board](../05-Development/Task-Board.md) · [Workflow](../01-Project/Workflow.md)
 
-Content export **72** · SQLite schema **16** · No active handover
+Content export **73** · SQLite schema **16** · No active handover
 
 ## Knowledge
 
@@ -15,7 +15,7 @@ Content export **72** · SQLite schema **16** · No active handover
 
 [Procedures and evidence](../CLIENT-TESTS.md) · [Test strategy](../06-Testing/Strategy.md)
 
-- open (29) H04, H05, H06, H07, H08, K04, K11, K12, K13, K08, D01, D02, D04, D05, D06, D07, D09, B01, B03, B05, S01, S04, S05, S08, S09, W09, N02, N03, N04
+- open (33) H04, H05, H06, H07, H08, K04, K11, K12, K13, K15, K16, K17, K08, D01, D02, D04, D05, D06, D07, D11, D09, B01, B03, B05, S01, S04, S05, S08, S09, W09, N02, N03, N04
 - partial (32) H01, H02, H03, H09, K01, K02, K03, K05, K06, K07, K09, K10, K14, D03, D08, D10, B02, B04, B06, S02, S06, S07, W01, W02, W03, W04, W05, W06, W07, W08, W10, N01
 - failed (1) S03
 - client-verified (0)
@@ -31,6 +31,7 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 | [Bosses](../03-Systems/Bosses.md) | partial | D03, D08, D09, D10 |
 | [Combat](../03-Systems/Combat.md) | partial | K03, K04, K05, K08 |
 | [Companions](../03-Systems/Companions.md) | partial | W07 |
+| [Control](../03-Systems/Control.md) | partial | K15, K16, K17 |
 | [Cooking](../03-Systems/Cooking.md) | partial | B02 |
 | [Crafting](../03-Systems/Crafting.md) | partial | B01, B02, B03 |
 | [Dungeons](../03-Systems/Dungeons.md) | partial | D01, D02, D04 |
@@ -49,7 +50,7 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 | [Parties](../03-Systems/Parties.md) | partial | S06, S07, K08 |
 | [Practice](../03-Systems/Practice.md) | implemented | K10, W08, W09 |
 | [Preferences](../03-Systems/Preferences.md) | partial | K05, K06, W05 |
-| [Programs](../03-Systems/Programs.md) | partial | K05, K09, K10 |
+| [Programs](../03-Systems/Programs.md) | partial | K05, K09, K10, D08, D11 |
 | [PvP](../03-Systems/PvP.md) | partial | K08, S08 |
 | [Quests](../03-Systems/Quests.md) | partial | W01, W02, W10 |
 | [Shop](../03-Systems/Shop.md) | partial | W03, W04, W05 |

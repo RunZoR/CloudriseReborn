@@ -60,6 +60,27 @@ Talk to the smith and strengthen a piece of your equipment.
 Go to the first boss and fight for a while. Also hit until her golden bar is empty.
 ? Does she stay close to you, and does she fall when the bar is empty? Does she get up again after about eight seconds?
 
+# Bubbles, arrows and helpers of bosses
+!level 73
+!dungeon 1001 2
+Go to Gua Dazhuang and hit him once. Then type !cast 4105014 a few times and stay where you are.
+? Do you see bubbles, and do they hurt where they are? Is there a red mark on the ground before he strikes?
+
+# Thrown around
+!dungeon 1001 2
+Let the bosses hit you for a while without moving away.
+? Do some blows push you, lift you up or throw you down, and can you move normally afterwards? If mouse buttons appear in the middle, press left and right in turn. Does that free you?
+
+# Weapons and marks
+!dungeon 1028 1
+Look at Wu Yeyu before and during the fight.
+? Does she hold her weapon, and are the red marks on the ground where her attacks land?
+
+# Stunned enemies
+!map 2
+Stun or freeze an ordinary enemy with one of your skills, then hit it hard.
+? Can you see that it is stunned, and does it stop attacking for that time?
+
 # Bosses of Frostbitten Path
 !dungeon 1001 1
 Fight Huang Chenshui, Gui Langjun and Gua Dazhuang.

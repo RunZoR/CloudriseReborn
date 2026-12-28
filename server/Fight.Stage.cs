@@ -1,9 +1,10 @@
 namespace CloudriseReborn;
 
 /// <summary>
-/// The programs of the client's skills, effects, buffs and passives run here as they did on the original server, if the owner wants it (skillPrograms in
-/// server.json, or !scripts). They come from the player's own client, see <see cref="Library"/>. What they may use is in Fight.Figures.cs: they ask, start
-/// effects and give buffs, but health, damage and messages stay the business of this server. How a skill, an effect and a buff take their course is in Fight.Acts.cs.
+/// The programs of the client's skills, effects, buffs and passives run here as they did on the original server: those of the players if the owner wants it (skillPrograms
+/// in server.json, or !scripts), those of the enemies unless he does not (enemies.programs). They come from the player's own client, see <see cref="Library"/>. What they
+/// may use is in Fight.Figures.cs: they ask, start effects and give buffs, but health, damage and messages stay the business of this server. How a skill, an effect and a
+/// buff take their course is in Fight.Acts.cs, what is different for enemies in Fight.Scripted.cs.
 /// </summary>
 sealed partial class Fight
 {
@@ -32,23 +33,25 @@ sealed partial class Fight
     public Cooldowns Cooling { get; set; } = new();
     /// <summary>A program has put another skill in a place of the bars. The client has heard it, its bars have to be built anew.</summary>
     public Action<long>? PlacesChanged { get; set; }
-    public bool HasPrograms { get { lock (_lock) return _stage is not null; } }
+    public bool HasPrograms { get { lock (_lock) return _stage is { ForPlayers: true }; } }
+    public bool HasEnemyPrograms { get { lock (_lock) return _stage is { ForEnemies: true }; } }
 
-    /// <summary>Lets the programs run or stops them. Returns false if there are none.</summary>
-    public bool UsePrograms(bool on, Library? library = null, bool trace = false)
+    /// <summary>Lets the programs of the players and of the enemies run or stops them. Returns false if there are none.</summary>
+    public bool UsePrograms(bool players, Library? library = null, bool trace = false, bool enemies = false)
     {
+        bool on = players || enemies;
         if (on && (library ??= Library.Open()) is null) return false;
         lock (_lock)
         {
             _stage?.Close();
-            _stage = on ? new Stage(this, library!) { Trace = trace } : null;
+            _stage = on ? new Stage(this, library!) { Trace = trace, ForPlayers = players, ForEnemies = enemies } : null;
             foreach (var (pid, perks) in _perks) { perks.Rows = RowsOf(pid); _stage?.Learn(pid, perks.Passives); }
         }
         Settle();
         return true;
     }
 
-    Func<string, int, Lua.Table?>? RowsOf(long pid) => _stage is null ? null : (kind, id) => { lock (_lock) return _stage?.Row(pid, kind, id); };
+    Func<string, int, Lua.Table?>? RowsOf(long pid) => _stage is not { ForPlayers: true } ? null : (kind, id) => { lock (_lock) return _stage?.Row(pid, kind, id); };
 
     /// <summary>The player lets go of a skill it was holding.</summary>
     public void Release(long pid) { lock (_lock) _stage?.Release(pid); Settle(); }
@@ -101,6 +104,8 @@ sealed partial class Fight
         string _program = ""; // whose function runs at the moment
         long _lastAct;
         public bool Closed { get; private set; }
+        public bool ForPlayers { get; init; } = true;
+        public bool ForEnemies { get; init; }
         /// <summary>Whether the log says what the programs do.</summary>
         public bool Trace { get; init; }
         public void Note(Func<string> text) { if (Trace) Program.Log(text()); }
@@ -345,6 +350,7 @@ sealed partial class Fight
         /// <summary>These passives count from now on. Those that stay go on undisturbed.</summary>
         public void Learn(long pid, int[] passives) => Safely("passives", () =>
         {
+            if (!ForPlayers) return;
             var who = Player(pid);
             if (!_passives.TryGetValue(pid, out var had)) _passives[pid] = had = [];
             foreach (var gone in had.Where(p => !passives.Contains(p.Key)).ToArray()) Drop(who, gone.Key);
@@ -396,10 +402,10 @@ sealed partial class Fight
             if (Closed || Of(owner) is not { } who) return;
             if (was is null)
             {
-                // What enemies give themselves is none of the classes' business.
-                if (!who.IsPlayer && F._enemies.ContainsKey(b.From) || Library.Row("buff", b.Tid) is null) return;
+                if (!(F._enemies.ContainsKey(b.From) ? ForEnemies : ForPlayers) || Library.Row("buff", b.Tid) is null) return;
                 Note(() => $"  buff {b.Tid} x{b.Stack} on {who}, {b.Time} ms");
                 var act = _buffs[b.Uid] = new BuffAct(this, who, b);
+                Ends(owner, b);
                 act.Begin();
                 return;
             }
@@ -407,8 +413,12 @@ sealed partial class Fight
             Note(() => $"  buff {b.Tid} x{was.Stack} is now x{b.Stack} on {who}, {b.Time} ms");
             running.Buff = b;
             if (was.Stack != b.Stack) running.Stacked(was.Stack, b.Stack);
+            if (was.Ends != b.Ends) Ends(owner, b);
             if (!running.Over && (was.Ends != b.Ends || was.Time != b.Time)) running.Timed(was, b);
         });
+
+        // What a program does at the end of a buff has to come in time, so it does not wait for the clock of the fight.
+        void Ends(long owner, Buffs.Active b) { if (b.Ends > 0) Later(Math.Max(1, b.Ends - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()), () => F.Buffs.Expire(owner, b.Uid)); }
 
         void OnBuffEnd(long owner, Buffs.Active b, int why)
         {
@@ -443,23 +453,26 @@ sealed partial class Fight
         // ---- Skills ----
 
         /// <summary>A player uses a skill. False if the programs know nothing of it, then it goes the usual way.</summary>
-        public bool Cast(long pid, Place at, World.Cast cast)
+        public bool Cast(long pid, Place at, World.Cast cast, long seen)
         {
-            if (Closed || Library.Row("skill", cast.Skill) is null) return false;
+            if (Closed || !ForPlayers || Library.Row("skill", cast.Skill) is null) return false;
             var who = Player(pid);
             var aim = cast.Aim();
             var pos = aim is { } a && Math.Abs(a.X - at.X) + Math.Abs(a.Y - at.Y) < 10000 && Math.Abs(a.Z - at.Z) < 5000 ? new Spot(a.X, a.Y, a.Z, at.Face) : new Spot(at.X, at.Y, at.Z, at.Face);
             // What the one before still does in this moment can make this one faster, so all of it comes first: a call of its own, because effects start when it is through.
             Safely($"before skill {cast.Skill}", () => who.Using?.CatchUp());
-            Safely($"skill {cast.Skill}", () => Start(who, cast.Skill, cast.Target, pos, aim?.With is { } with ? From(with) : new(), cast.Time));
+            Safely($"skill {cast.Skill}", () => Start(who, cast.Skill, cast.Target, pos, aim?.With is { } with ? From(with) : new(), cast.Time, seen, cast.Seed));
             return true;
         }
 
-        public SkillAct? Start(Figure who, int skill, long target, Spot? aim, Lua.Table? with = null, long started = 0)
+        /// <param name="started">When the client that uses it has begun, by its own clock.</param>
+        /// <param name="seen">When it began for everybody else.</param>
+        public SkillAct? Start(Figure who, int skill, long target, Spot? aim, Lua.Table? with = null, long started = 0, long seen = 0, ushort seed = 0)
         {
             who.Using?.CatchUp();
             if (Row(who.Real.Uid, "skill", skill) is not { } row) { Tell($"skill {skill} has no row"); return null; }
-            var act = new SkillAct(this, who, skill, row.Copy(true), target, aim ?? who.Spot, with ?? new()) { Started = started != 0 ? started : Now & ~15L };
+            if (started == 0) started = Now & ~15L;
+            var act = new SkillAct(this, who, skill, row.Copy(true), target, aim ?? who.Spot, with ?? new()) { Started = started, Seen = seen != 0 ? seen : started, Same = new(seed) };
             act.Begin();
             return act;
         }

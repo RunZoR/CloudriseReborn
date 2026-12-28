@@ -14,7 +14,7 @@ sealed partial class Fight
             public readonly Figure Owner;
             public readonly int Tid;
             public readonly long Uid;
-            /// <summary>1 a skill, 2 a buff, 3 a thing put somewhere, 4 a passive, 0 an effect.</summary>
+            /// <summary>1 a skill, 2 a buff, 3 a thing put somewhere, 4 a passive, 6 something that flies, 0 an effect.</summary>
             public readonly int Kind;
             public readonly string Program;
             public readonly Lua.Table Row;
@@ -24,12 +24,13 @@ sealed partial class Fight
             public bool Over;
             public Thing It { get; protected init; }
             readonly Dictionary<string, object> _timers = [];
+            readonly Dictionary<string, long> _due = [];
             int _count;
 
             protected Act(Stage s, Figure owner, int kind, int tid, Lua.Table row, Act? source, long belonger) : base(s)
             {
                 (Owner, Kind, Tid, Row, Source, Belonger, Uid) = (owner, kind, tid, row, source, belonger, ++s._lastAct);
-                Program = $"combat/{(kind switch { 1 => "skill", 2 => "buff", 3 => "dummy", 4 => "passive", _ => "effect" })}/{tid}";
+                Program = $"combat/{(kind switch { 1 => "skill", 2 => "buff", 3 => "dummy", 4 => "passive", 6 => "projectile", _ => "effect" })}/{tid}";
                 It = new Item(s, this);
             }
 
@@ -55,15 +56,18 @@ sealed partial class Fight
             {
                 key ??= "#" + ++_count;
                 var token = _timers[key] = new object();
+                _due[key] = Clock + (long)ms;
                 S.Later(ms, () =>
                 {
                     if (Over || _timers.GetValueOrDefault(key) != token) return;
                     _timers.Remove(key);
+                    _due.Remove(key);
                     if (does is Action own) own(); else Call(does, this, with);
                     if (!Over && _timers.Count == 0) Idle();
                 });
             }
             public bool Waits(string key) => _timers.ContainsKey(key);
+            public long Left(string key) => _timers.ContainsKey(key) ? Math.Max(0, _due.GetValueOrDefault(key) - Clock) : 0;
             public bool IsWaiting => _timers.Count > 0;
             public void Stop(string key) => _timers.Remove(key);
 
@@ -84,7 +88,13 @@ sealed partial class Fight
             public int State;
             public double Held; // how long it was held
             public long Started { get; init; } // by the clock of the client that uses it
-            int _marks;
+            public long Seen { get; init; }    // and as the others have heard it
+            public TinyMt Same { get; init; } = new(0); // the random numbers the clients draw as well
+            public Blow? Blow { get; init; }   // of an enemy: how strong it is
+            public Spot? Kept { get; private set; } // where the target was when the enemy stopped turning to it
+            int _marks, _shots;
+            (Spot From, double Pitch, long At)? _mark;
+            long _turns;
             readonly Spot _from;
             long _heldSince;
             // What comes next and when. The client starts the next skill by its own clock, a little earlier or later than this one: what is due in this moment still happens.
@@ -95,6 +105,7 @@ sealed partial class Fight
             public SkillAct(Stage s, Figure owner, int tid, Lua.Table row, long target, Spot aim, Lua.Table with) : base(s, owner, 1, tid, row, null, owner.Real.Uid)
             {
                 (Target, Aim, Custom, _from) = (target, aim, with, owner.Spot);
+                if (owner.Real.Enemy is not null) return; // whom it goes for has been decided, see Fight.Enemies.cs
                 double reach = Number("cast_distance");
                 bool hostile = Number("cast_target_relation") == 1;
                 // Without a target it is the one in front. Nobody hits what is far out of reach, whatever the client says.
@@ -153,7 +164,48 @@ sealed partial class Fight
             }
             public void Mark(Spot from, double pitch)
             {
-                if (++_marks <= 200) S.F.Say(Owner.Scene, Owner.Real.Uid, [77L, Owner.Uid, (Started << 8) + _marks, new Float4(from.X, from.Y, from.Z, from.W), pitch, Now]);
+                if (++_marks > 200) return;
+                _mark = (from.Copy(), pitch, Clock);
+                object?[] Told(long began) => [77L, Owner.Uid, (began << 8) + _marks, new Float4(from.X, from.Y, from.Z, from.W), pitch, Now];
+                S.F.Say(Owner.Scene, Owner.Real.Uid, Told(Seen));
+                if (Started != Seen) S.F.Send(Owner.Real.Uid, CloudriseReborn.World.ScriptFrame, Pickle.Pack(Told(Started))); // the player's own client knows it by its own clock
+            }
+
+            /// <summary>Something flies off from the last mark after a while: so far beside it, turned by so much or towards a place. The clients let the same one fly.</summary>
+            public void Shoot(double after, int tid, Spot? off, double turn, double pitch, Spot? to, Lua.Table? with, Lua.Table? values)
+            {
+                if (_mark is not { } mark || S.Row(Owner.Real.Uid, "projectile", tid) is not { } row) { S.Tell(_mark is null ? $"{Program}: something flies off without a mark" : $"projectile {tid} has no row"); return; }
+                row = row.Copy(true);
+                foreach (var (key, value) in values?.Pairs() ?? []) row[key] = value;
+                var from = off is null ? mark.From.Copy() : Ahead(mark.From, off.X, off.Y, off.Z);
+                if (to is null) (from.W, pitch) = (from.W + turn, mark.Pitch + pitch);
+                else (from.W, pitch) = (Math.Atan2(to.Y - from.Y, to.X - from.X) * 180 / Math.PI, Math.Atan2(to.Z - from.Z, from.Way(to)) * 180 / Math.PI);
+                var shot = new ShotAct(S, Owner, tid, row, from, pitch, to, with, this, (Seen << 8) + ++_shots);
+                S.Later(mark.At + after - Clock, shot.Begin);
+            }
+
+            /// <summary>
+            /// An enemy keeps turning to its target from and to these times of a step. The clients turn it by themselves (process/base_skill, on_face_to_actor). Where the
+            /// target is when it stops can count for what follows.
+            /// </summary>
+            void Turn(string step, double lasts)
+            {
+                if (Owner.Enemy is null || Row[step + "_face_to_target"] is not Lua.Table windows) return;
+                bool keep = Row[step + "_save_face_end_distance"] is 1L;
+                foreach (var (n, w) in windows.Pairs())
+                {
+                    double from = In(w, 1), to = Math.Min(In(w, 2), lasts);
+                    if (to <= from) continue;
+                    long ends = Clock + (long)to;
+                    _turns = Math.Max(_turns, ends);
+                    void Go()
+                    {
+                        if (S.Of(Target) is not { IsGone: false } target) return;
+                        Owner.LookAt(target.Spot);
+                        if (Clock + 20 < ends) Wait(Math.Min(100, ends - Clock), (Action)Go, null, "turn"); else if (keep) Kept = target.Spot.Copy();
+                    }
+                    Wait(Math.Max(1, from), (Action)Go, null, "turn " + step + n);
+                }
             }
 
             /// <summary>One step. False if it is over after that.</summary>
@@ -172,7 +224,7 @@ sealed partial class Fight
                 return !Over;
             }
 
-            bool Moved(string rule) => Lua.True(Row[rule]) && Row[rule] is not 0L && Owner.Spot.Way(_from) > 80;
+            bool Moved(string rule) => Owner.Real.IsPlayer && Lua.True(Row[rule]) && Row[rule] is not 0L && Owner.Spot.Way(_from) > 80;
 
             void Pay()
             {
@@ -196,11 +248,18 @@ sealed partial class Fight
                 Sing();
             }
 
-            void Sing() { if (Phase(2, "SingStart")) Then("sing_time", Launch); }
+            void Sing()
+            {
+                if (!Phase(2, "SingStart")) return;
+                Turn("sing", Number("sing_time"));
+                Then("sing_time", Launch);
+            }
 
             void Launch()
             {
                 if (Number("sing_time") > 0 && Moved("cast_break_by_move")) { Finish(3); return; }
+                if (_turns >= Clock - Near && S.Of(Target) is { IsGone: false } target) Owner.LookAt(target.Spot);
+                Turn("launch", Number("launch_time"));
                 if (Phase(3, "LaunchStart", Usual)) Then("launch_time", () => { if (Phase(4, "ComboStart")) Then("combo_time", () => { if (Phase(5, "EndingStart")) Then("ending_time", () => Finish(1)); }); });
             }
 
@@ -222,15 +281,16 @@ sealed partial class Fight
             void Fire(long i, int effect)
             {
                 _open.RemoveAll(o => o.Number == i);
-                S.Launch(Owner, effect, S.Of(Target), Aim, null, null, this);
-                if (In(Row["ie_interval"], i) is > 0 and var pause) Again(effect, pause, In(Row["ie_max_launch_times"], i), 1, "usual" + i);
+                var spared = In(Row["ie_exclude_actor"], i) switch { 1 => S.Of(Target), 2 => Owner, _ => null };
+                S.Launch(Owner, effect, S.Of(Target), Aim, null, null, this, spared);
+                if (In(Row["ie_interval"], i) is > 0 and var pause) Again(effect, pause, In(Row["ie_max_launch_times"], i), 1, "usual" + i, spared);
             }
 
-            void Again(int effect, double pause, double most, int times, string key) => Wait(Math.Max(50, pause), () =>
+            void Again(int effect, double pause, double most, int times, string key, Figure? spared) => Wait(Math.Max(50, pause), () =>
             {
                 if (State != 3 || most > 0 && times >= most) return;
-                S.Launch(Owner, effect, S.Of(Target), Aim, null, null, this);
-                Again(effect, pause, most, times + 1, key);
+                S.Launch(Owner, effect, S.Of(Target), Aim, null, null, this, spared);
+                Again(effect, pause, most, times + 1, key, spared);
             }, null, key);
 
             /// <summary>1: it has taken its course. 3: something else has come in between.</summary>
@@ -261,12 +321,14 @@ sealed partial class Fight
             public Figure? Spared { get; init; }
             public readonly Lua.Table Hit = new(); // those it has hit
             bool _done;
+            double _each = 1;
 
             public EffectAct(Stage s, Figure by, int tid, Lua.Table row, Figure? target, Spot? at, Lua.Table? custom, Act? source) : base(s, by, 0, tid, row, source, by.Real.Uid)
             {
-                bool own = Number("target_require") == 3 || Number("target_relation") == 5 && Number("IFF") == 2;
+                bool own = Number("target_require") == 3 || Number("target_relation") == 5 && Number("target_require") != 1;
                 Target = own ? by : target;
-                At = at?.Copy() ?? (Target ?? by).Spot;
+                // The place counts only for effects that are meant for one. For the others the original asks where the target is when they hit, see Reach.
+                At = (by.Real.Enemy is not null && Number("target_require") != 1 ? null : at?.Copy()) ?? (Target ?? by).Spot.Copy();
                 if (custom is not null) Custom = custom;
             }
 
@@ -291,7 +353,7 @@ sealed partial class Fight
 
             protected override void Idle()
             {
-                Says("OnEffectEnd", this, It, Owner, null);
+                Says("OnEffectEnd", this, It, Owner, Hit);
                 End();
             }
 
@@ -302,7 +364,11 @@ sealed partial class Fight
                 _done = true;
                 var hit = Hit;
                 var results = new Lua.Table();
-                foreach (var target in S.Reach(this))
+                bool place = Number("range_type") <= 1 && Number("target_require") == 1; // meant for a place and not for anybody
+                if (place) S.Add(this, Owner, null);
+                var reached = place ? [] : S.Reach(this);
+                if (Root is SkillAct { Blow.Attack.Shared: true }) _each = 1.0 / Math.Max(1, reached.Count);
+                foreach (var target in reached)
                 {
                     Says("OnEffectHit", this, It, Owner, target, (long)hit.Length + 1);
                     if (Over) return;
@@ -327,6 +393,19 @@ sealed partial class Fight
                 return Source is BuffAct b && !Lua.True(b.Row["cannot_overlap"]) ? r * Math.Max(1, b.Buff.Stack) : r;
             }
 
+            /// <summary>
+            /// How strong an effect of an enemy is besides its own share. The hits of a skill together have the strength it was given (<see cref="Combat.Attack"/>). What only a
+            /// program starts counts as its row says, but one of them alone does not kill.
+            /// </summary>
+            double Strength()
+            {
+                if (Root is not SkillAct { Blow: { } blow } act) return Math.Min(1, 3.5 / Math.Max(0.01, Number("ratio1")));
+                if (Source is SkillAct && Combat.HitsOf(act.Tid)?.Hits.Any(h => h.Id == Tid) == true) return blow.Attack.Strength;
+                return blow.Part * Math.Min(1, 3.5 / Math.Max(0.01, Number("ratio1")));
+            }
+
+            int _shaken;
+
             /// <summary>The effect on one of them. Null if there is none.</summary>
             Lua.Table? Count(Figure target)
             {
@@ -339,13 +418,18 @@ sealed partial class Fight
                 };
                 S.Emit(by.Uid, 10, r);
                 S.Emit(target.Uid, 11, r);
+                if (Row["IFF"] is 1L && by.Uid != target.Uid && S.F.Shrugs(target.Uid, by.Uid, Root.Tid, Tid, Root.Kind == 2, Root == this ? 1 : (int)SourceKind(Root))) { r["is_immune"] = true; return r; }
                 int type = (int)Number("effect_type"), resource = (int)Number("resource"), property = (int)Number("property1");
                 double basic = Number("basic_value"), ratio = Number("ratio1"), factor = Factor();
                 var enemy = S.F._enemies.GetValueOrDefault(target.Uid);
                 bool foe = enemy is null && S.F.Foes(by.Uid, target.Uid); // in a duel, for which some effects have their own ratio
                 // How much it breaks of a golden shell: the time of the attack, 1000 ms count 100 (module/skill_tips), and a share on top. Among many each gets less.
                 if (enemy is { MostShell: > 0, ShellBroken: false }) r["endure_bar"] = -(Number("extra_endure_compute_time") * 0.1 + Number("endure_cost") * 10);
-                if (type is >= 1 and <= 4 && (enemy is not null || foe) && resource is 0 or 1)
+                if (type is >= 1 and <= 4 && by.Enemy is { } attacker)
+                {
+                    if (enemy is null && resource is 0 or 1 && ratio > 0 && S.F.BlowBy(attacker, target.Uid, ratio * factor * Strength() * _each, type == 4) is var (damage, critical)) (r["hp"], r["is_cri"]) = (-damage, critical);
+                }
+                else if (type is >= 1 and <= 4 && (enemy is not null || foe) && resource is 0 or 1)
                 {
                     var stats = S.F.StatsOf(by.Uid);
                     // Up to two shares, each of a property. All kinds of attack are the same here, 11 is the own health.
@@ -372,8 +456,13 @@ sealed partial class Fight
                 Ask("AfterEffectBeforeCount", It, Owner, target, r);
                 foreach (int what in (int[])[12, 14]) { S.Emit(by.Uid, what, r); S.Emit(target.Uid, what + 1, r); }
                 if (target.IsGone) return null;
-                S.Apply(this, by, target, enemy, r);
+                // Only the first of those it hits flinch.
+                var jolt = Row["IFF"] is 1L && Number("heavy_hit") is > 0 and var ms && (Number("max_heavy_hitted") is var most && most <= 0 || _shaken < most) ? S.F.Shake(target.Uid, new((int)ms, Combat.Jolt.From(Number("hit_angle")))) : null;
+                if (jolt is not null) { _shaken++; r["heavy_hit_time"] = (long)jolt.Time; }
+                S.Apply(this, by, target, enemy, r, jolt);
                 if (foe && !S.F.Foes(by.Uid, target.Uid)) return r; // that has ended the duel
+                if (Row["IFF"] is 1L && Number("action_state") is > 0 and var how && !target.IsGone)
+                    S.F.Topple(target.Uid, SeatOf(by, this), (int)how, n => Lua.Number((Row["action_state_params"] as Lua.Table)?[(long)n]) is { } v ? Lua.Real(v) : 0);
                 S.Add(this, by, target);
                 S.Emit(by.Uid, 18, r);
                 S.Emit(target.Uid, 19, r);

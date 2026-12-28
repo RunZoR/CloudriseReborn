@@ -14,6 +14,8 @@ The 2026-12-28 documentation review used a separate Release build. Configuration
 
 The 2026-12-28 contribution adds boss encounters from files, golden shells, skill programs of the installed client, threat, walking enemies, duels, the star map, companions and a guided test. All ten self-test groups passed. One Bard saw much of it in the client on 2026-12-26 to 28 and reported faults that are fixed since, so repeat `!test` before relying on the revised parts, it asks again for everything that failed. Start with [boss programs](05-Development/Tasks/CMB-001.md) for the next step. Two-client cases K13, S08, S09 and W09 have never been seen. Export 72 reads the game data once more and takes one to two minutes.
 
+Bosses and monsters now run the programs of their own skills by default, with projectiles, bubbles, moving areas, helpers and marks on the ground. Players and enemies can be stunned, pushed, lifted and thrown, and buffs that make invulnerable work. All of it is new and only checked on the server, including all shipped encounters. Test D08, D11 and K15 to K17 first. Set `enemies.programs` to false if a fight breaks. Export 73 reads the game data once more.
+
 The rider test now measures the rush up to its stop frame. The previous fixed window included a later walk back into range. Repeat D08 in the client.
 
 The changelog groups changes by Berlin calendar date. Documentation checks reject undated, repeated or out-of-order day headings.

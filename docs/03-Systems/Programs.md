@@ -3,14 +3,14 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-28
-source_digest: 8e878d87c819a30f197a53b51c041b84f8007758f43c26209a742043b0b07c3f
+source_digest: f099e8e3c66378373ec47cc2fafca84517e83d118c04d1c388e8484ab00c5a0e
 review_interval_days: 30
-sources: [server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs]
-tests: [K05, K09, K10]
+sources: [server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/TinyMt.cs]
+tests: [K05, K09, K10, D08, D11]
 ---
 # Skill programs
 
-Much of what a skill, buff or passive does is in no table but in small Lua 5.3 programs that the client carries inside its own executable. The client runs its half (pictures, sounds, moves), the original server ran the other half. This server can do the same: `skillPrograms` in `data/server.json` or `!scripts on`. Without them, or if one fails, the tables apply as before.
+Much of what a skill, buff or passive does is in no table but in small Lua 5.3 programs that the client carries inside its own executable. The client runs its half (pictures, sounds, moves), the original server ran the other half. This server can do the same. For enemies it is on (`enemies.programs` in `data/server.json`), for players `skillPrograms` or `!scripts on` turns it on. Without them, or if one fails, the tables apply as before.
 
 `ClientScripts` reads the programs from the installed `gujianol.exe` into `scripts.bin`, `Content.Scripts` collects the table rows that the classes can reach into `rows.bin`. Neither file nor any program is part of the project. The interpreter only offers what `Fight.Figures` lists, stops after three million steps per call and an error ends that call only.
 
@@ -25,8 +25,16 @@ Much of what a skill, buff or passive does is in no table but in small Lua 5.3 p
 
 Effects can leave a thing (formation, bursting notes, fan) or call a helper (cauldron). Things are actors of their own kind with a program, a life time, collisions and movement. Leaving the map or the fight removes them. A click on the cauldron gives its master and the party the pill.
 
+## Enemies
+
+`Content.Scripts` also writes the rows the skills of enemies need (`rows-bosses.bin`). The server still decides when which skill comes, the program decides what happens then. `Perform` starts it, damage is scaled to the strength the skill has in the tables. Programs know places and helpers by nicknames, `Named` resolves those of the original scenes that can be derived. What they change in the look of an enemy (body, weapon, visibility, size, name) reaches the clients and is undone after the fight.
+
+- **Random numbers**: the message of a skill carries a seed, client and server draw the same numbers from it (`TinyMt`).
+- **Projectiles** (`Fight.Shots`): speed, gravity, tracking, chains and barrages. They end at the first victim, a wall, the ground or their life span. Both sides count them the same way.
+- **Things** move in lines, circles and spirals, follow somebody and can touch each other.
+
 ## Limits
 
-Missing: pushing and pulling players, projectiles with a flight path, haste, stealth, invulnerability, programs of enemies. The pill's 6% health is displayed but not counted. Lines beginning with `Programs:` in the log name functions that are not built.
+Missing: haste and stealth. The pill's 6% health is displayed but not counted. Nicknames that only the original scenes knew stay unknown, such a call does nothing. Lines beginning with `Programs:` in the log name functions that are not built.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Programs.md)

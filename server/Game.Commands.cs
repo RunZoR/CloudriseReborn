@@ -47,10 +47,11 @@ sealed partial class Game
         ("enemy", "!enemy ID: put an enemy here, for testing"),
         ("dummy", "!dummy (LEVEL): put a post here to practise on, it tells the damage per second. !dummy off takes away everything you put on this map"),
         ("phase", "!phase NUMBER or NAME: let the boss you fight jump to a phase of its file, for testing"),
+        ("cast", "!cast ID: the nearest enemy uses this skill against you at once, for testing"),
         ("voice", "!voice TEXT or event:/…: play a spoken line and list the others that fit, for testing"),
         ("music", "!music TEXT or event:/…: play music from the client and list the others that fit, for a boss file. !music off stops it"),
         ("buff", "!buff ID: give yourself a buff, for testing"),
-        ("scripts", "!scripts on, quiet or off: skills, buffs and passives follow the programs of the game, for everybody and until the server stops. on also writes to the log what they do"),
+        ("scripts", "!scripts on, quiet, enemies or off: skills, buffs and passives of everybody (on, quiet), only those of the enemies or none follow the programs of the game, until the server stops. on and enemies also write to the log what they do"),
         ("learn", "!learn ID or all (player): learn a recipe, for testing"),
         ("material", "!material ID COUNT (player): put pocket materials, for testing"),
         ("life", "!life LEVEL (player): set the profession level, for testing"),
@@ -362,6 +363,9 @@ sealed partial class Game
             case "phase":
                 await Say(_fight.Skip(c.Place.Scene, From(1)) ?? "No boss with a file in data/bosses is fighting here");
                 break;
+            case "cast":
+                if (Number(1, out int move)) await Say(_fight.Let(Pid(c.Selected!), move)); else await Usage("cast");
+                break;
             case "voice":
                 if (From(1) is not { Length: > 2 } part) { await Usage("voice"); break; }
                 var fits = Voices.Find(part);
@@ -391,9 +395,14 @@ sealed partial class Game
                 break;
             case "scripts":
                 string mode = w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "";
-                if (mode is not ("on" or "quiet" or "off")) { await Say($"The programs of the skills are {(_fight.HasPrograms ? "on" : "off")}. {Help.First(h => h.Name == "scripts").Text}"); break; }
-                if (!_fight.UsePrograms(mode != "off", trace: mode == "on")) { await Say("The programs are not there. They are read from the game when the server starts, server.log says why that failed"); break; }
-                await Say(mode == "off" ? "The skills only do what the tables say" : "Skills, buffs and passives follow the programs of the game now");
+                bool players = mode is "on" or "quiet", enemies = mode is "on" or "quiet" or "enemies";
+                if (!enemies && mode != "off")
+                {
+                    await Say($"The skills of the players follow {(_fight.HasPrograms ? "their programs" : "the tables")}, those of the enemies {(_fight.HasEnemyPrograms ? "their programs" : "the tables")}. {Help.First(h => h.Name == "scripts").Text}");
+                    break;
+                }
+                if (!_fight.UsePrograms(players, trace: mode is "on" or "enemies", enemies: enemies)) { await Say("The programs are not there. They are read from the game when the server starts, server.log says why that failed"); break; }
+                await Say(mode == "off" ? "The skills only do what the tables say" : players ? "Skills, buffs and passives of players and enemies follow the programs of the game now" : "Only the skills of the enemies follow the programs of the game now");
                 break;
             default:
                 await Say("Unknown command. !help lists all.");

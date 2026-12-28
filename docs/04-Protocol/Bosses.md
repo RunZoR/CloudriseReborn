@@ -10,8 +10,7 @@
 | 630 | Server | An actor makes a sound: actor, `event:/…`, then pairs of number and value (6 range in metres, 3 volume). Confirmed 2026-12-27 |
 | 620 | Server | Ends that sound |
 | 484 | Server | Puts an actor on another: rider, carrier (nil gets off), row of `model_binds`, offset, at once |
-| 694 | Server | Breaks off a skill: actor, how, skill |
-| 726 | Server | Stance: actor, 5 lies, 6 gets up, 0 stands, place |
+| 694, 726 | Server | Breaks off a skill, lies down and gets up, see [Control](Control.md) |
 
 Property 455 of the own character names the music of a fight and wins over the area's, empty returns to it. 456 is the section of the piece.
 
@@ -21,6 +20,6 @@ Properties 285 highest and 284 current value, 282 whole (true), 283 has one. A h
 
 ## Moving and changing the body
 
-Destination frame 14 with flag 0x20 skips the check whether the actor may move, so one frame lets a boss glide in the middle of a skill. Bodies use 2 (weapon), 72 (model) and 224 (set of moves). Do not leave 1379 set, it means that a skill is running.
+Destination frame 14 with flag 0x20 skips the check whether the actor may move, so one frame lets a boss glide in the middle of a skill. Bodies use 2 (model), 72 and 73 (weapon in the right and left hand) and 224 (set of moves). Do not leave 1379 set, it means that a skill is running.
 
-Frame 7 carries the difficulty in its second byte, which becomes property 88. The client scales warnings with it.
+63 is the rank (3 a boss) and 64 its kind (`BOSS`). Frame 7 carries the difficulty in its second byte, which becomes property 88. The client scales warnings with it.

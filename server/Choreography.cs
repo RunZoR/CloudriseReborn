@@ -69,6 +69,8 @@ static class Choreography
         public double Distance { get; init; } = 800;
         /// <summary>Helpers only come while not more than so many are left.</summary>
         public int? IfAtMost { get; init; }
+        /// <summary>The skill whose own program calls them. Then the step only counts as long as the programs of the enemies do not run.</summary>
+        public int By { get; init; }
         /// <summary>From when to when after the start of the skill the boss rushes to its target, in seconds.</summary>
         public double[]? Rush { get; init; }
         /// <summary>It leaps away from the target instead.</summary>
@@ -120,6 +122,7 @@ static class Choreography
             foreach (var s in p.Steps)
             {
                 Check(s.At >= 0 && s.Every is 0 or >= 1, at + "a step starts at 0 or later and comes again after 1 second at the earliest");
+                Check(s.By == 0 || s.By > 0 && s.Spawn > 0, at + "by is the skill that calls the helpers, so it needs spawn");
                 Check(s is { Skill: >= 0, Spawn: >= 0, Buff: >= 0 } && !(s.Skill > 0 && s.Spawn > 0) && (s.Skill > 0 || s.Spawn > 0 || s.Buff > 0 || s.Form != "" || s.Say != "" || s.Voice != "" || s.Warn != "") && (s.Voice == "" || s.Voice.StartsWith("event:/")), at + $"the step at {s.At} needs a skill, a spawn, a form, a buff or something to say, and not a skill and a spawn at once");
                 Check(s.Form == "" || plan.Forms.ContainsKey(s.Form), at + $"there is no form \"{s.Form}\"");
                 Check(s.Rush is null || s.Skill > 0 && s.Rush is [>= 0, <= 12] && s.Rush[0] < s.Rush[1], at + "rush needs a skill and two times, such as [1.5, 2.8]");
@@ -190,6 +193,7 @@ static class Choreography
         public readonly Plan Plan = plan;
         public readonly long Began = now;
         public Phase Phase => Plan.Phases[_phase];
+        public long Number => _phase + 1;
         public string Music { get; private set; } = plan.Phases[0].Music is { Length: > 0 } first ? first : plan.Music;
         int _phase;
         long _since = now;

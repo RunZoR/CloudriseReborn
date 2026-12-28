@@ -15,7 +15,7 @@
         { "at": 42, "every": 45, "skill": 4102046, "target": "random", "warn": "Leave the black pool!", "color": "yellow", "note": "throws the spear, a pool stays there" },
         { "at": 50, "every": 45, "skill": 4102013, "target": "far", "rush": [ 0.9, 1.8 ], "note": "charges somebody far away" },
         { "at": 58, "every": 65, "skill": 4102037, "note": "calls two villagers" },
-        { "at": 60, "every": 65, "spawn": 1582, "count": 2, "distance": 700, "ifAtMost": 1 },
+        { "at": 60, "every": 65, "spawn": 1582, "by": 4102037, "count": 2, "distance": 700, "ifAtMost": 1 },
         { "at": 63, "every": 65, "skill": 4102038, "target": "random", "rush": [ 1.0, 1.9 ], "note": "leaps at somebody random after that" }
       ]
     }

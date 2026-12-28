@@ -9,6 +9,7 @@ Numbers overlap across directions, frames, properties and script messages. Read 
 - [Bosses](04-Protocol/Bosses.md)
 - [Combat](04-Protocol/Combat.md)
 - [Companions](04-Protocol/Companions.md)
+- [Control](04-Protocol/Control.md)
 - [Cooking](04-Protocol/Cooking.md)
 - [Crafting](04-Protocol/Crafting.md)
 - [Duels](04-Protocol/Duels.md)

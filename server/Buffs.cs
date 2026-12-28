@@ -15,6 +15,20 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     // Kinds of control as bits, from the client's combat_crowd_control
     const int Slowed = 1 | 32, Helpless = 2 | 64 | 4 | 512 | 1024 | 2048 | 4096, Rooted = 8 | 128;
 
+    /// <summary>A golden shell for a while, nothing can stop him, nothing hurts him, no blow makes him flinch, nothing breaks his shell: levels, the highest one counts.</summary>
+    public const string Golden = "prop_combat_endure_force_buff", Unstoppable = "prop_combat_state_unstoppable_lv", Invincible = "prop_base_invincible_buff", Steady = "prop_combat_immune_heavy_hit_buff", Locked = "prop_combat_endure_lock";
+    /// <summary>Immune to a kind of control, up to a level (immune_prop__crowd_control_map in combat/module/buff).</summary>
+    static readonly (string Prop, int Control)[] Immune = [("prop_combat_slow_down_immune_lv", 1 | 32), ("prop_combat_stun_immune_lv", 2 | 64), ("prop_combat_freeze_immune_lv", 4),
+        ("prop_combat_immobilize_immune_lv", 8 | 128), ("prop_combat_silence_immune_lv", 16 | 256), ("prop_combat_sleep_immune_lv", 512 | 1024), ("prop_combat_charm_immune_lv", 2048 | 4096)];
+    /// <summary>
+    /// What a lasting effect of a buff or passive changes. 11 names its property, the others stand for one (combat/default/duration_effect.share): 1 to 6 and 18 make immune to a kind
+    /// of control, 7 to hard blows, 8 is a golden shell, 9 nothing stops him, 10 nothing hurts him, 16 takes all of the damage, 19 nothing breaks his shell.
+    /// </summary>
+    public static (string Prop, double Usual)? EffectOf(int type) => type switch
+    {
+        >= 1 and <= 6 => (Immune[type - 1].Prop, 1), 18 => (Immune[6].Prop, 1), 7 => (Steady, 1), 8 => (Golden, 1), 9 => (Unstoppable, 1), 10 => (Invincible, 9), 16 => (Guard, 1), 19 => (Locked, 1), _ => null,
+    };
+
     // Values are what the client's script of the buff wants to know.
     public sealed record Active(long Uid, int Tid, int Stack, long From, long Ends, int Time, LuaTable? Values)
     {
@@ -29,26 +43,53 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     /// <summary>For the programs of the skills (see <see cref="Fight"/>): a buff has begun or changed, with what it was before. A buff has ended, 3 if its time was over.</summary>
     public Action<long, Active, Active?>? Changed;
     public Action<long, Active, int>? Ended;
+    /// <summary>The buffs that take the control from somebody have changed.</summary>
+    public Action<long>? Holds;
     /// <summary>What the passives of whoever gives a buff make of it.</summary>
     public Func<long, int, Combat.Buff, Combat.Buff>? Adjust;
-    public const int OverInTime = 3;
+    public const int OverInTime = 3, Replaced = 4;
 
-    /// <summary>Gives the buff, or renews the one that is there.</summary>
+    /// <summary>Gives the buff, or renews the one that is there. How one meets another is in combat/module/buff of the client, see <see cref="Combat.Buff"/>.</summary>
     public Active? Give(long owner, int tid, int stack, int time, long from, LuaTable? values = null)
     {
         if (KindOf(tid) is not { } kind) return null;
         if (Adjust is not null) kind = Adjust(from, tid, kind);
-        if (!_all.TryGetValue(owner, out var list)) _all[owner] = list = [];
         if (time <= 0) time = kind.Time;
-        int at = list.FindIndex(b => b.Tid == tid && b.From == from);
-        var old = at < 0 ? null : list[at];
-        var now = new Active(old?.Uid ?? ++_lastUid, tid, Math.Clamp((old?.Stack ?? 0) + Math.Max(1, stack), 1, Math.Max(1, kind.Stacks)), from, time > 0 ? Now + time : 0, Math.Max(0, time), values);
+        long ends = time > 0 ? Now + time : 0;
+        var there = AllOf(owner);
+        if (kind.Unless is { } never && there.Any(b => never.Contains(b.Tid))) return null;
+        if (kind.Control != 0 && Resists(owner, kind)) return null;
+        var old = kind.Meets switch { 2 => null, 0 => there.FirstOrDefault(b => b.Tid == tid && b.From == from), _ => there.FirstOrDefault(b => b.Tid == tid) };
+        if (old is not null && kind.Meets is 3 or 4)
+        {
+            if (kind.Meets == 4 && old.Ends >= Now + time) return old;
+            Alter(owner, old.Uid, 0, why: Replaced);
+            old = null;
+        }
+        if (old is null && kind.Group is { } group && AllOf(owner).FirstOrDefault(b => KindOf(b.Tid)?.Group == group) is { } rival)
+        {
+            if (KindOf(rival.Tid)!.Rank is var rank && (rank > kind.Rank || rank == kind.Rank && kind.Holds)) return null;
+            Alter(owner, rival.Uid, 0, why: Replaced);
+        }
+        if (!_all.TryGetValue(owner, out var list)) _all[owner] = list = [];
+        bool renews = old is null || !kind.Keeps && old.Ends != 0 && (ends == 0 || old.Ends < ends);
+        var now = new Active(old?.Uid ?? ++_lastUid, tid, Math.Clamp((old?.Stack ?? 0) + Math.Max(1, stack), 1, Math.Max(1, kind.Stacks)), old?.From ?? from, renews ? ends : old!.Ends, renews ? Math.Max(0, time) : old!.Time, values ?? old?.Values);
         now.Shield = old?.Shield ?? 0;
         now.Next = old?.Next ?? [.. (kind.Beats ?? []).Select(b => Now + b.First)];
-        if (at < 0) list.Add(now); else list[at] = now;
+        if (old is null) list.Add(now); else list[list.FindIndex(b => b.Uid == old.Uid)] = now;
         if (kind.Shown) toOwnersMap(owner, Message(owner, now));
         Changed?.Invoke(owner, now, old);
-        return Find(owner, tid, from);
+        if (kind.Control != 0) Holds?.Invoke(owner);
+        // Whoever cannot be held any more is free at once.
+        if (kind.Changes.Any(c => c.Prop is Unstoppable or Invincible || Immune.Any(i => i.Prop == c.Prop)))
+            foreach (var b in AllOf(owner)) if (KindOf(b.Tid) is { Control: not 0 } held && Resists(owner, held)) Alter(owner, b.Uid, 0);
+        return ByUid(owner, now.Uid);
+    }
+
+    bool Resists(long owner, Combat.Buff kind)
+    {
+        int level = Math.Max(1, kind.Grade);
+        return LevelOf(owner, Unstoppable) >= level && level < 2 || LevelOf(owner, Invincible) >= level || Immune.Any(i => (kind.Control & i.Control) != 0 && LevelOf(owner, i.Prop) >= level);
     }
 
     public Active? Find(long owner, int tid, long from = 0) => _all.GetValueOrDefault(owner, []).Find(b => b.Tid == tid && (from == 0 || b.From == from));
@@ -56,16 +97,17 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     public Active[] AllOf(long owner) => [.. _all.GetValueOrDefault(owner, [])];
 
     /// <summary>Changes the stacks or the time of a buff that is there. Without stacks it ends.</summary>
-    public void Alter(long owner, long uid, int? stack = null, int? time = null)
+    public void Alter(long owner, long uid, int? stack = null, int? time = null, int why = 1)
     {
         if (!_all.TryGetValue(owner, out var list) || list.FindIndex(b => b.Uid == uid) is not (>= 0 and var at)) return;
-        if (stack <= 0) { Take(owner, list, b => b.Uid == uid); return; }
+        if (stack <= 0) { Take(owner, list, b => b.Uid == uid, why); return; }
         var old = list[at];
         var now = old with { Stack = stack ?? old.Stack, Time = time ?? old.Time, Ends = time is { } ms ? ms > 0 ? Now + ms : 0 : old.Ends };
         (now.Shield, now.Next) = (old.Shield, old.Next);
         list[at] = now;
         if (KindOf(old.Tid)!.Shown) toOwnersMap(owner, Message(owner, now));
         Changed?.Invoke(owner, now, old);
+        if (KindOf(old.Tid)!.Control != 0) Holds?.Invoke(owner);
     }
 
     /// <summary>Takes so many stacks away, 0 for all of them.</summary>
@@ -138,6 +180,9 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
         return [.. changed];
     }
 
+    /// <summary>Ends one buff if its time is over, for whoever waits for it to the moment.</summary>
+    public void Expire(long owner, long uid) { if (ByUid(owner, uid) is { Time: > 0 } b && b.Ends <= Now + 1) Alter(owner, uid, stack: 0, why: OverInTime); }
+
     public void Clear(long owner) { if (_all.TryGetValue(owner, out var list)) Take(owner, list, _ => true); }
 
     public void Remove(long owner, int tid) { if (_all.TryGetValue(owner, out var list)) Take(owner, list, b => b.Tid == tid); }
@@ -154,6 +199,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
         }
         if (list.Count == 0 && _all.GetValueOrDefault(owner) == list) _all.Remove(owner);
         if (Ended is not null) foreach (var b in gone) Ended(owner, b, why);
+        if (gone.Any(b => KindOf(b.Tid)!.Control != 0)) Holds?.Invoke(owner);
         return gone.Length > 0;
     }
 
@@ -172,12 +218,16 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     IEnumerable<double> Lasting(long owner, string prop) => _all.GetValueOrDefault(owner, []).SelectMany(b => KindOf(b.Tid)!.Changes.Where(c => c.Prop == prop)
         .Select(c => c.Value * (c.Steps.Length == 0 ? b.Stack : c.Steps[Math.Min(b.Stack, c.Steps.Length) - 1])));
     public double Sum(long owner, string prop) => Values(owner, prop).Sum();
+    /// <summary>Of several levels the highest one counts.</summary>
+    public double LevelOf(long owner, string prop) => Values(owner, prop).DefaultIfEmpty(0).Max();
+    public bool Any(long owner, string prop) => LevelOf(owner, prop) > 0;
     /// <summary>What is left of a damage: several guards each take their share of the rest.</summary>
     public double Through(long owner) => Values(owner, Guard).Aggregate(1.0, (left, v) => left * (1 - Math.Clamp(v, 0, 1)));
     public double SpeedOf(long owner) => Math.Clamp(1 + Speed.Sum(p => Sum(owner, p)) - Slower.Sum(p => Sum(owner, p)), 0.1, 3);
     public double AttackOf(long owner) => Math.Max(0.1, 1 + Attack.Sum(p => Sum(owner, p)));
 
-    bool Under(long owner, int control) => _all.TryGetValue(owner, out var list) && list.Any(b => (KindOf(b.Tid)!.Control & control) != 0);
+    /// <summary>Whether one of these kinds of control (bits) holds somebody.</summary>
+    public bool Under(long owner, int control) => _all.TryGetValue(owner, out var list) && list.Any(b => (KindOf(b.Tid)!.Control & control) != 0);
     public bool IsHelpless(long owner) => Under(owner, Helpless);
     public bool IsRooted(long owner) => Under(owner, Rooted);
     public bool IsSlowed(long owner) => Under(owner, Slowed);

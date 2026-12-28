@@ -69,12 +69,14 @@ sealed record Config
     /// <summary>The way a map changed before 27 December 2026: the client loses its own character and gets a new one. A way back in case the new one (<see cref="World.NextScene"/>) causes trouble.</summary>
     public bool RebuildFigure { get; init; }
 
-    /// <summary>Whether ordinary enemies attack those who come near, how far they see compared with the usual, and whether they walk about.</summary>
+    /// <summary>Whether ordinary enemies attack those who come near, how far they see compared with the usual, whether they walk about, and whether their skills follow the
+    /// programs of the client (see <see cref="Fight.UsePrograms"/>).</summary>
     public sealed record EnemyRules
     {
         public bool Attack { get; init; } = true;
         public double Sight { get; init; } = 1;
         public bool Stroll { get; init; } = true;
+        public bool Programs { get; init; } = true;
     }
 
     /// <summary>The copies of the dungeons. Our own rules, except that the client names the group sizes that fullGroups asks for.</summary>

@@ -39,12 +39,13 @@ sealed partial class Game
                     if (_fight.BeginGlide(me) && c.Admin) c.Log("Glide started");
                     break;
                 }
-                var casting = World.Casting(me, c.Place, cast);
+                long began = World.Moment;
+                var casting = World.Casting(me, c.Place, cast, began);
                 lock (_world) foreach (var o in Viewers(me)) if (o != c) o.Post(World.MoveCombat, casting);
                 (c.Motion.Held, c.Motion.Jumped, c.Motion.SettleAt) = (true, Jumps.Contains(cast.Skill), 0);
                 _fight.StopGesture(me);
                 _fight.Sprint(me, cast.Skill);
-                _fight.Cast(me, c.Place, cast);
+                _fight.Cast(me, c.Place, cast, began);
                 _fight.Soar(me, cast.Skill);
                 break;
             default:
@@ -66,6 +67,7 @@ sealed partial class Game
             if (e.Form is null && Combat.StanceOf(e.Npc.Tid) is > 0 and var stance) to.Post(World.SyncUpdate, World.Stance(e.Npc.Uid, stance));
         }
         if (e.Form is not null) Dress(to, e);
+        foreach (var (property, value) in e.Seen.ToArray()) to.Post(World.SyncUpdate, World.Look(e.Npc.Uid, property, value));
     }
 
     /// <summary>Shows the body a boss has at the moment, and who sits on it.</summary>

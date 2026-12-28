@@ -4,6 +4,24 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-28
 
+- New: **Bosses and monsters use their full skills.** They now throw bubbles and arrows, leave moving areas on the ground and call helpers the way the game describes it.
+  The programs of their skills run on the server and draw the same random numbers as the client. On by default (`enemies.programs`), `!cast SKILL` shows a single one. Client verification pending.
+
+- New: **Being stunned, pushed and thrown.** Strong attacks can now stun you, push or pull you, lift you up and throw you down, and both mouse buttons in turn set you free.
+  The same works on ordinary enemies, whose skills are interrupted by hard blows. Client verification pending.
+
+- New: **Skills that protect completely.** Buffs that make you invulnerable or unstoppable now do what they say.
+  Lasting effects 1 to 10, 16, 18 and 19 of the buff tables are read. Export 73.
+
+- New: **Warnings on the ground.** The game now marks where an attack of an enemy will land.
+  Property 970 and the rank of enemies are sent. Client verification pending.
+
+- Improved: **Exact hits.** Rings, parts of a circle, heights and the size of a body now count the way your game draws them.
+
+- Improved: **How buffs stack.** Buffs of several players now add up, replace each other or stay separate as their description says.
+
+- Improved: **Weapons of bosses.** Bosses and other enemies now hold their weapons.
+
 - Improved: **Dated changelog.** Changes are grouped by day.
 
 - Improved: **Boss encounter checks.** We now check the mounted charge separately from the return to melee range.

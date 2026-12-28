@@ -13,7 +13,13 @@ static class Combat
     public sealed record Option(Skill Skill, int Level, Skill[] Adds);
     /// <summary>Range is the distance to the target. Shape, A and B: see <see cref="Fight"/>. Ratio is the share of the attack value, Amount comes on top. Pure damage ignores the defence. Unless: who has this buff is not hit again.</summary>
     public sealed record SkillHits(int Range, Hit[] Hits);
-    public sealed record Hit(int Id, int Time, int Shape, double A, double B, double Ratio, int Max, double Amount = 0, bool Pure = false, int Unless = 0, double? Dent = null);
+    public sealed record Hit(int Id, int Time, int Shape, double A, double B, double Ratio, int Max, double Amount = 0, bool Pure = false, int Unless = 0, double? Dent = null, Jolt? Jolt = null);
+    /// <summary>A hard blow: how long whoever it hits flinches, and to which side, L, M or R.</summary>
+    public sealed record Jolt(int Time, string Way)
+    {
+        /// <summary>To which side a blow from this angle throws somebody (CountHitDirLR in combat/default/heavy_hit_compute). 180 is from the front.</summary>
+        public static string From(double angle) => ((angle % 360 + 360) % 360) switch { < 170 => "R", > 190 => "L", _ => "M" };
+    }
     /// <summary>An effect of a skill gives buffs: to the enemies in the area, to the player itself or to other players. Unless: not to those who have this buff, below 0 only to those.</summary>
     public sealed record Give(int Id, int Time, bool Enemies, bool Self, int Shape, double A, double B, int Max, int Unless, Given[] Buffs);
     /// <summary>Lasts is 0 if the buff has its usual time.</summary>
@@ -22,8 +28,10 @@ static class Combat
         /// <summary>What the programs of the buff get along, on the server and at the client.</summary>
         [System.Text.Json.Serialization.JsonIgnore] public LuaTable? Values { get; init; }
     }
-    /// <summary>Control: bits, see <see cref="Buffs"/>. Shown: whether the original server told the clients about it. Script: whether the client runs the script of the buff.</summary>
-    public sealed record Buff(int Time, int Stacks, int Control, bool Shown, Change[] Changes, bool Script = false, Beat[]? Beats = null);
+    /// <summary>Control: bits, see <see cref="Buffs"/>. Shown: whether the original server told the clients about it. Script: whether the client runs the script of the buff.
+    /// Meets is what happens if there is one like it already: 0 those of one giver add up, 1 those of everybody, 2 each stays on its own, 3 the new one replaces it, 4 only if the new one lasts longer.
+    /// Grade is how strong the control is. Keeps: a further one does not renew the time. Of a Group there is one at a time: the one with the higher Rank stays, of equal ones the new one, unless it Holds back. Unless: not on somebody who has one of these.</summary>
+    public sealed record Buff(int Time, int Stacks, int Control, bool Shown, Change[] Changes, bool Script = false, Beat[]? Beats = null, int Meets = 0, bool Keeps = false, string? Group = null, int Rank = 0, bool Holds = false, int[]? Unless = null, int Grade = 1);
     /// <summary>What a buff does to its owner again and again, in milliseconds. Resource 0 is damage, 1 health, 4 qi, 5 points, -1 only gives buffs.</summary>
     public sealed record Beat(int Id, int First, int Every, int Resource, double Amount, int Property, double Ratio, bool Pure, Given[] Gives);
     /// <summary>What a buff changes. The value counts once per stack, or as often as the step of the stack says.</summary>
@@ -57,7 +65,10 @@ static class Combat
     public static Cost[] CostsOf(int skill) => Data.Costs.GetValueOrDefault(skill, []);
     public static Gain[] GainsOf(int skill) => Data.Gains.GetValueOrDefault(skill, []);
     public static Give[] GivesOf(int skill) => Data.Gives.GetValueOrDefault(skill, []);
-    public static Buff? BuffOf(int tid) => Data.Buffs.GetValueOrDefault(tid);
+    public static Buff? BuffOf(int tid) => Data.Buffs.GetValueOrDefault(tid) ?? Further.GetValueOrDefault(tid);
+    /// <summary>Buffs that only the programs of the skills know, see <see cref="Library.Buff"/>.</summary>
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<int, Buff> Further = [];
+    public static void Learn(int tid, Buff kind) => Further.TryAdd(tid, kind);
     /// <summary>The buff of a taunt. Its program in the client only counts for enemies.</summary>
     public const int Taunt = 18;
     /// <summary>The buff that raises a fallen player. The five classes who heal have a skill that gives it.</summary>
@@ -70,6 +81,8 @@ static class Combat
     public const int Damager = 0, Tank = 1, Healer = 2;
     /// <summary>What a way of fighting (property 7) is for, as in GetMasteryType of the client: with the first one (0) everybody does damage, with the second some protect and others heal.</summary>
     public static int RoleOf(int vocation, int mastery) => mastery != 1 || vocation == 2 ? Damager : vocation is 0 or 1 or 6 or 9 ? Tank : Healer;
+    /// <summary>Whether a way of fighting is for a distance, as in IsRangedMastery of the client (share/design_share).</summary>
+    public static bool Shoots(int vocation, int mastery) => vocation is 3 or 4 or 7 or 8 || vocation == 2 && mastery == 0 || vocation == 5 && mastery == 1;
     public static int PointsOf(int vocation, int mastery) => Data.Points.GetValueOrDefault(vocation, [0, 0])[mastery];
     /// <summary>A skill that hits one enemy once and does nothing else, for the self-test.</summary>
     public static int AnyBlow => Data.Hits.First(h => h.Value is { Range: >= 400, Hits: [{ Shape: 1, Ratio: > 0, Time: < 1000, Unless: 0 }] } && !Data.Gives.ContainsKey(h.Key) && !Data.Gains.ContainsKey(h.Key)).Key;

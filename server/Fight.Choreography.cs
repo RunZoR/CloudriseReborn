@@ -50,7 +50,7 @@ sealed partial class Fight
             Note(e, now, voice == "" ? "says a line without a voice" : $"says {voice}");
         }
         if (step.Warn != "") { messageToViewers(e.Scene, e.Npc.Uid, World.Warning(step.Color, step.Warn)); Note(e, now, "warns"); }
-        if (step.Spawn != 0 && (step.IfAtMost is not { } most || _enemies.Values.Count(o => o.CalledBy == e.Npc.Uid && !o.Dead) <= most)) Call(e, step);
+        if (step.Spawn != 0 && !(step.By != 0 && _stage?.Knows(step.By) == true) && (step.IfAtMost is not { } most || _enemies.Values.Count(o => o.CalledBy == e.Npc.Uid && !o.Dead) <= most)) Call(e, step);
     }
 
     /// <summary>The body of a boss has changed: everybody there has to see it.</summary>
@@ -77,12 +77,12 @@ sealed partial class Fight
         if (form.Buff != 0) Buffs.Give(e.Npc.Uid, form.Buff, 1, 0, e.Npc.Uid);
     }
 
+    const int RushStep = 48; // ms, the client counts in steps of 16
+
     /// <summary>
     /// The boss rushes at the place its target had, a little further than that, or leaps away from it. Returns where it is at a time after the start of the skill, because its hits
     /// land along the way.
     /// </summary>
-    const int RushStep = 48; // ms, the client counts in steps of 16
-
     Func<int, Place> Rush(Enemy e, Place start, Place aim, double[] times, bool away = false)
     {
         int begins = (int)(times[0] * 1000), ends = (int)(times[1] * 1000);
@@ -90,34 +90,13 @@ sealed partial class Fight
         var to = start with { X = start.X + dx / way * far, Y = start.Y + dy / way * far, Z = start.Z + (aim.Z - start.Z) * Math.Clamp(far / way, 0, 1) };
         // It stays at its place of fight.
         if (Way(e.Home, to.X, to.Y) is > 2500 and var off) to = to with { X = e.Home.X + (to.X - e.Home.X) * 2500 / off, Y = e.Home.Y + (to.Y - e.Home.Y) * 2500 / off };
-        double length = Math.Sqrt((to.X - start.X) * (to.X - start.X) + (to.Y - start.Y) * (to.Y - start.Y));
         long life = e.Life;
         Place On(double part)
         {
             var at = start with { X = start.X + (to.X - start.X) * part, Y = start.Y + (to.Y - start.Y) * part, Z = start.Z + (to.Z - start.Z) * part };
             return at with { Z = Floor.At(e.Map, at.X, at.Y, at.Z) };
         }
-        // While a skill runs the client does not let anybody walk, but this kind of move does not ask for that (switch 0x20, 140171F74). So one message is enough,
-        // and the figure glides there evenly. The server goes along in small steps, because its hits land on the way.
-        _ = Later(begins, () => _ = Glide());
-        async Task Glide()
-        {
-            bool told = false;
-            for (long from = Environment.TickCount64; ; await Task.Delay(RushStep))
-            {
-                double part = Math.Min(1, (Environment.TickCount64 - from) / (double)(ends - begins));
-                lock (_lock)
-                {
-                    if (e.Dead || e.Life != life) return;
-                    var here = On(part);
-                    e.Npc = e.Npc with { X = (float)here.X, Y = (float)here.Y, Z = (float)here.Z };
-                    if (!told) frameToViewers(e.Scene, e.Npc.Uid, World.MoveToPosition, World.MoveTo(e.Npc.Uid, here, On(1), length / Math.Max(100, ends - begins) * 1000));
-                    told = true;
-                    if (part >= 1) frameToViewers(e.Scene, e.Npc.Uid, World.MoveToPosition, World.MoveTo(e.Npc.Uid, here, here, Speed, true));
-                }
-                if (part >= 1) return;
-            }
-        }
+        _ = Later(begins, () => { lock (_lock) if (!e.Dead && e.Life == life) Slide(e, to, ends - begins); });
         return time => On(Math.Clamp((time - begins) / (double)(ends - begins), 0, 1));
     }
 
@@ -129,7 +108,8 @@ sealed partial class Fight
         e.SingsUntil = 0;
         e.Life++; // its hits do not land any more
         e.NextAct = now + 1000;
-        frameToViewers(e.Scene, e.Npc.Uid, World.MoveCombat, World.Casting(e.Npc.Uid, new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face), Plain.Skill, e.Aim, new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face)));
+        if (_stage is { ForEnemies: true } stage) { stage.Interrupt(e.Npc.Uid, 2); messageToViewers(e.Scene, e.Npc.Uid, [694L, e.Npc.Uid, 2L]); }
+        else frameToViewers(e.Scene, e.Npc.Uid, World.MoveCombat, World.Casting(e.Npc.Uid, new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face), Plain.Skill, e.Aim, new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face)));
         if (e.Run is not null) Note(e, now, "interrupted");
     }
 
@@ -157,6 +137,7 @@ sealed partial class Fight
         helper.Life++; // nothing of it lands any more
         Calmed(helper);
         Buffs.Clear(helper.Npc.Uid);
+        _stage?.Leave(helper.Npc.Uid);
         _enemies.Remove(helper.Npc.Uid);
         frameToViewers(helper.Scene, helper.Npc.Uid, World.SyncLeave, World.Leave([helper.Npc.Uid]));
     }

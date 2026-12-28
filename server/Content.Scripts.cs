@@ -19,7 +19,7 @@ static partial class Content
     {
         ["AddBuff"] = "buff", ["RemoveBuffByTID"] = "buff", ["HasBuff"] = "buff", ["GetBuffByTID"] = "buff", ["GetBuffTempl"] = "buff", ["LaunchEffect"] = "effect", ["LaunchAimedEffect"] = "effect", ["GetEffectTempl"] = "effect",
         ["HasPassiveSkill"] = "passive", ["GetPassiveSkillTempl"] = "passive", ["AddPassiveSkill"] = "passive", ["GetPassiveSkill"] = "passive", ["CreateDummy"] = "dummy", ["GetDummyTempl"] = "dummy", ["CastSkillByTID"] = "skill",
-        ["GetSkillTempl"] = "skill", ["LaunchAimedProjectile"] = "projectile", ["DelayLaunchProjectile"] = "projectile", ["DelayLaunchProjectileWithTarget"] = "projectile", ["GetProjectileTempl"] = "projectile", ["LaunchProjectile"] = "projectile",
+        ["CreateNpc"] = "npc", ["GetSkillTempl"] = "skill", ["LaunchAimedProjectile"] = "projectile", ["DelayLaunchProjectile"] = "projectile", ["DelayLaunchProjectileWithTarget"] = "projectile", ["GetProjectileTempl"] = "projectile", ["LaunchProjectile"] = "projectile",
     };
     const int MostRows = 30000;
 
@@ -35,6 +35,7 @@ static partial class Content
             var programs = ClientScripts.Read(File.ReadAllBytes(exe), n => n.StartsWith("combat/", StringComparison.Ordinal) && n.Split('/') is [_, "skill" or "effect" or "buff" or "passive" or "dummy" or "projectile" or "utils", _]);
             from.StarPassives = StarPassivesOf(programs);
             foreach (var program in programs.Values) MusicNames(program, from.Music);
+            from.Helpers = [.. programs.Values.SelectMany(p => Mentioned(Lua.Load(p))).Where(m => m.Kind == "npc").Select(m => m.Id)];
             var tables = from.Raw.Rows([.. ScriptTables.Select(t => t.Table)]);
             var kinds = ScriptTables.ToDictionary(t => t.Kind, t => tables[t.Table]);
             var all = from.Tables["skill"].Values.OfType<Table>().Select(s => (Int(s, "ID"), Int(s, "group"))).ToArray();
@@ -96,7 +97,10 @@ static partial class Content
                     foreach (long s in Numbers(row.GetValueOrDefault("modify_skill_id")).Concat(Numbers(row.GetValueOrDefault("interested_skills")))) Want("skill", s);
                     foreach (long b in Numbers(row.GetValueOrDefault("interested_buffs"))) Want("buff", b);
                     break;
-                case "dummy" or "projectile": foreach (long n in Numbers(row).Where(n => n > 10000)) { Want("effect", n); Want("skill", n); Want("buff", n); } break;
+                case "dummy" or "projectile":
+                    foreach (long n in Numbers(row).Where(n => n > 10000)) { Want("effect", n); Want("skill", n); Want("buff", n); }
+                    Want("skill", Int(row, "invoke_skill"));
+                    break;
             }
             // The parameters of the programs name skills, effects and buffs too. Small numbers are times and shares.
             foreach (long n in Numbers(row.GetValueOrDefault("custom_params")).Where(n => n > 100_000)) foreach (var (kind, _) in tables) if (kind != "level") Want(kind, n);

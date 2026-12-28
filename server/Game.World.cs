@@ -56,6 +56,9 @@ sealed partial class Game
                     if (DateTime.UtcNow - c.PlaceSaved > TimeSpan.FromSeconds(30)) SavePlace(c);
                 }
                 break;
+            case World.Freed when c.InWorld: // left and right mouse button in turn
+                _fight.Freed(Pid(c.Selected!));
+                break;
             case World.CutsceneEnded when c.InWorld && c.Lifting is var (up, _): // watched or skipped
                 await LiftTo(c, up.To, stop);
                 break;

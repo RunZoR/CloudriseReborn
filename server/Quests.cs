@@ -27,6 +27,8 @@ static class Quests
         /// <summary>To practise on: it stands there, does nothing and never falls, see Fight.Practice.cs.</summary>
         public bool Dummy { get; init; }
         public string Text(string key) => Template.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
+        /// <summary>Half the width (0) and the height (1) of its body, from the box the client has for it. Null if there is none.</summary>
+        public double? BodyOf(int which) => Template.TryGetValue("body", out var v) && v.ValueKind == JsonValueKind.Array && v.GetArrayLength() > which && v[which].GetDouble() is > 0 and var size ? size : null;
         public int Int(string key) => Template.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
     }
 

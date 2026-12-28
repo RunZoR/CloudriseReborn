@@ -3,7 +3,7 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-28
-source_digest: 4d58d188752cad4bc5043f9bdc1a3291d704c1a487c2727c941782b280233ccf
+source_digest: c8371771ee0448966e1401babf6341c0c103ad5ea7e5fcc4e86f7d02ad617d92
 review_interval_days: 30
 sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs]
 tests: [D03, D08, D09, D10]
@@ -20,7 +20,7 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | `basic`, `distance` | Usual attack between the steps, distance a shooter keeps (100 units are one meter) |
 | `music`, `forms`, `start` | Sound event, bodies with rider, the body to begin with |
 | `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`), `next`, `immune`, `music` |
-| step | `at` and `every` in seconds, `skill` with `target` (tank, random, far, near), `rush` with optional `away`, `spawn` with `count` and `ifAtMost`, `buff` with `lasts`, `form`, `say`, `voice`, `warn` with `color`, `breakable`, `damage` |
+| step | `at` and `every` in seconds, `skill` with `target` (tank, random, far, near), `rush` with optional `away`, `spawn` with `count` and `ifAtMost`, `buff` with `lasts`, `form`, `say`, `voice`, `warn` with `color`, `breakable`, `damage`, `by` (skill whose program calls these helpers, then the step does not) |
 
 The clock of a phase starts with the phase. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line, `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice` and `!music` help while building.
 
@@ -38,6 +38,6 @@ Bosses and practice posts carry a shell of 3000 per player in the instance (cust
 
 ## Limits
 
-Bosses do not run their own client programs yet, so lasting areas, projectiles and split bodies are missing, see [CMB-001](../05-Development/Tasks/CMB-001.md). Which music belonged to which boss is not in the client.
+Bosses run the [programs of their skills](Programs.md), which bring bubbles, projectiles, lasting areas and most helpers. `!cast SKILL` lets the nearest enemy use one at once. Effects that only the original AI started are still missing, for example those of Li Xiaotang, see [CMB-001](../05-Development/Tasks/CMB-001.md). Which music belonged to which boss is not in the client.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Bosses.md)

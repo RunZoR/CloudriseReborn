@@ -3,7 +3,7 @@ id: SYS-MOVEMENT
 type: system
 implementation: partial
 reviewed_at: 2026-12-28
-source_digest: 0416191900d7590cb70a4642a98dfb7185dfe5f8e6defa6ce8074ad509c2795f
+source_digest: 57db4d3da50ef673da8e12f661b72a73695acf95833a92c2fb4a8cb9fcdc17b1
 review_interval_days: 30
 sources: [server/World.cs, server/Game.World.cs, server/Game.Sight.cs, server/Fight.Sprint.cs, server/Game.Rules.cs, server/Travel.cs, server/Areas.cs, server/Game.Fight.cs]
 tests: [K01, K08, W02]

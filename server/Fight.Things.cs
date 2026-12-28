@@ -58,12 +58,16 @@ sealed partial class Fight
         {
             public readonly Figure Body;
             readonly Spot _at;
-            readonly long _born = Clock, _aim;
+            readonly long _born = Clock;
+            long _aim;
+            Spot? _to;                              // where it goes, if a program has sent it there
+            (long At, double Face) _told;
             public readonly bool Shown;            // whether the clients have a program to draw it
             readonly int _scene, _map;
             long _moves, _until;                    // since when it is on its way, and until when
             Figure? _follows;                       // whom it goes after
             HashSet<long> _inside = [];             // who was in its range the last time
+            bool? _touches;
 
             public DummyAct(Stage s, Figure master, int tid, Lua.Table row, Spot at, Lua.Table? custom, long aim, Act? source) : base(s, master, 3, tid, row, source, master.Real.Uid)
             {
@@ -84,6 +88,11 @@ sealed partial class Fight
                 get
                 {
                     if (_moves == 0 || _follows is not null) return _at;
+                    if (_to is { } to)
+                    {
+                        double part = _until <= _moves ? 1 : Math.Min(1, (Clock - _moves) / (double)(_until - _moves));
+                        return new(_at.X + (to.X - _at.X) * part, _at.Y + (to.Y - _at.Y) * part, _at.Z + (to.Z - _at.Z) * part, _at.W);
+                    }
                     double way = Number("speed") * (Math.Min(Clock, _until) - _moves) / 1000, face = _at.W * Math.PI / 180;
                     return new(_at.X + Math.Cos(face) * way, _at.Y + Math.Sin(face) * way, _at.Z, _at.W);
                 }
@@ -97,6 +106,21 @@ sealed partial class Fight
                 (_at.X, _at.Y, _at.Z, _at.W, _moves) = (to.X, to.Y, to.Z, to.W, 0);
                 Tell(Wire.MoveToPosition, Wire.MoveTo(Body.Uid, Here(_at), Here(_at), 100));
             }
+
+            /// <summary>It goes to a place. Some programs say so fifty times in a second: the clients hear it when the way changes, and now and then.</summary>
+            public void Go(Spot to, double speed, Action? there)
+            {
+                var here = Spot.Copy();
+                double way = here.Way(to), face = way > 1 ? Math.Atan2(to.Y - here.Y, to.X - here.X) * 180 / Math.PI : here.W;
+                (_at.X, _at.Y, _at.Z, _at.W, _to, _follows) = (here.X, here.Y, here.Z, face, to.Copy(), null);
+                _moves = Clock;
+                _until = Clock + (long)Math.Max(1, way / Math.Max(1, speed) * 1000);
+                if (Clock - _told.At > 250 || Math.Abs(((face - _told.Face) % 360 + 540) % 360 - 180) > 4) { _told = (Clock, face); Tell(Wire.MoveToPosition, Wire.MoveTo(Body.Uid, Here(_at), Here(to), speed)); }
+                if (there is not null) Wait(_until - Clock, there, null, "there");
+            }
+
+            /// <summary>It goes after somebody from now on.</summary>
+            public void Hunt(long uid) { _aim = uid; if (S.Of(uid) is { } prey && Number("speed") is > 0 and var speed) { Put(Spot.Copy()); _follows = prey; Chase(speed, null); } }
 
             public override void Begin()
             {
@@ -116,7 +140,7 @@ sealed partial class Fight
                 if (Number("collision_param1") > 0) Look();
             }
 
-            // The kinds of motion: 0 straight on, 3 after its target, 4 round its master. The two others (circles) stand still here.
+            // As in default/dummy_default. The kinds of motion: 0 straight on, 1 and 2 in a circle, 3 after its target, 4 round its master.
             void Usual()
             {
                 double speed = Number("speed");
@@ -129,6 +153,14 @@ sealed partial class Fight
                     var to = new Spot(from.X + Math.Cos(face) * way, from.Y + Math.Sin(face) * way, from.Z, from.W);
                     Tell(Wire.MoveToPosition, Wire.MoveTo(Body.Uid, Here(from), Here(to), speed));
                 }
+                else if (speed > 0 && Number("motion_type") is 1 or 2 or 4 && Number("circular_motion_radius") is > 0 and var radius)
+                {
+                    bool ahead = Number("motion_type") == 1, round = Number("motion_type") == 4; // 1: the middle is in front of it. 2: it begins in the middle and winds outwards. 4: the middle walks
+                    double face = _at.W * Math.PI / 180, turn = speed / radius * (Lua.True(Row["clock_wise"]) ? -1 : 1);
+                    var middle = ahead ? new Spot(_at.X + Math.Cos(face) * radius, _at.Y + Math.Sin(face) * radius, _at.Z) : _at.Copy();
+                    double begins = ahead ? face + Math.PI : round && Owner.Spot.Way(_at) > 1 ? Math.Atan2(_at.Y - Owner.Spot.Y, _at.X - Owner.Spot.X) : face;
+                    Circle(() => round ? Owner.Spot : middle, begins, turn, radius, speed, Clock);
+                }
                 else if (speed > 0 && Number("motion_type") == 3 && (S.Of(_aim) ?? Owner.Real.Target) is { } prey) { _follows = prey; Chase(speed, null); }
                 if (Lua.Number(Row["invoke_skill"]) is long and > 0 and var skill)
                 {
@@ -138,6 +170,17 @@ sealed partial class Fight
                     Tell(Wire.MoveCombat, Wire.Casting(Body.Uid, Here(Spot), (int)skill, uid, Here(aim)));
                     S.Start(Body, (int)skill, uid, aim);
                 }
+            }
+
+            /// <summary>It goes after a point that moves in a circle, as fast as that one. The clients hear in short steps where to.</summary>
+            void Circle(Func<Spot> middle, double begins, double turn, double radius, double speed, long since)
+            {
+                const int Every = 150;
+                double angle = begins + turn * (Clock - since + Every * 2) / 1000;
+                var m = middle();
+                _told = default;
+                Go(new(m.X + Math.Cos(angle) * radius, m.Y + Math.Sin(angle) * radius, _at.Z), speed, null);
+                Wait(Every, () => Circle(middle, begins, turn, radius, speed, since), null, "circle");
             }
 
             /// <summary>It goes after somebody until its time is over.</summary>
@@ -161,12 +204,12 @@ sealed partial class Fight
                     (a, b) = (a + (Number("collision_param3") - a) * Math.Min(1, since / lasts), b + (Number("collision_param4") - b) * Math.Min(1, since / lasts));
                 var at = Spot;
                 int kind = (int)Number("collision_type");
-                var found = S.Near(Body, 3, at, kind == 2 ? a + b : a, 0).Where(f => kind switch
-                {
-                    2 => Covers(at.At(_map), f.Spot.X, f.Spot.Y, f.Spot.Z, 4, a, b),
-                    4 => at.Way(f.Spot) >= b - Fight.Body,
-                    _ => true,
-                }).ToList();
+                // Two things can touch each other too, if a program does something with that.
+                _touches ??= S.World(Program)?["OnDummyCollision"] is not null;
+                // The kinds of ranges: a circle, a box, a part of a circle, a ring. They begin at the ground and are as high as the thing (process/base_dummy).
+                int shape = kind switch { 2 => 4, 3 => 3, 4 => 6, _ => 2 };
+                double high = Number("height") is > 0 and var tall ? tall : Fight.Tall;
+                var found = S.Near(Body, _touches == true ? 7 : 3, at, kind == 2 ? a + b : a, 0).Where(f => Covers(at.At(_map), f.Spot.X, f.Spot.Y, f.Spot.Z, shape, a, b, body: f.Wide, low: -10, high: high, tall: f.High)).ToList();
                 if (Lua.True(Row["one_collision_per_cross"])) { var now = found.Select(f => f.Uid).ToHashSet(); found.RemoveAll(f => _inside.Contains(f.Uid)); _inside = now; }
                 // The programs can change it, so it is read every time. Below 0 it looks only once.
                 double every = Number("collision_interval");
@@ -199,14 +242,19 @@ sealed partial class Fight
             }
         }
 
-        const int MostThings = 50; // of one player
+        const int MostThings = 50, MostOfEnemies = 250;
 
-        public void Abandon(long pid) { if (_figures.TryGetValue(pid, out var who)) foreach (var thing in who.Things.ToArray()) Safely(thing.Program, thing.Finish); }
+        public void Abandon(long pid)
+        {
+            if (!_figures.TryGetValue(pid, out var who)) return;
+            foreach (var thing in who.Things.ToArray()) Safely(thing.Program, thing.Finish);
+            foreach (var shot in who.Shots.ToArray()) Safely(shot.Program, shot.End);
+        }
 
         public DummyAct? Put(Figure master, int tid, Spot at, Lua.Table? custom, long aim = 0, Act? source = null)
         {
             if (Row(master.Real.Uid, "dummy", tid) is not { } row) { Tell($"thing {tid} has no row"); return null; }
-            if (master.Real.Things.Count >= MostThings) return null;
+            if (master.Real.Things.Count >= (master.Real.IsPlayer ? MostThings : MostOfEnemies)) return null;
             var act = new DummyAct(this, master, tid, row.Copy(true), at, custom, aim, source);
             act.Begin();
             return act;
@@ -216,35 +264,24 @@ sealed partial class Fight
         /// Where an effect puts something, as in combat/default/instant_effect_result_addition: so far ahead (2), to the side (3) and up (6), seen from the player, from the
         /// target, or on the line between them (4). It looks where the player does, at the target or back (5), turned by (7). Null if the table names no such place.
         /// </summary>
-        static Spot? Beside(Lua.Table p, Figure by, Figure target)
+        static Spot? Beside(Lua.Table p, Spot own, Spot other)
         {
             double Of(long n) => Lua.Number(p[n]) switch { long l => l, double d => d, _ => 0 };
-            var (own, other) = (by.Spot, target.Spot);
-            double turn = own.W * Math.PI / 180, there = other.W * Math.PI / 180;
-            (Spot From, double X, double Y)? line = Lua.Show(p[4L]) switch
-            {
-                "相对自己" => (own, Math.Cos(turn), Math.Sin(turn)),
-                "相对目标" => (other, Math.Cos(there), Math.Sin(there)),
-                "目标到自己" => (other, own.X - other.X, own.Y - other.Y),
-                "自己到目标" => (own, other.X - own.X, other.Y - own.Y),
-                _ => null,
-            };
-            if (line is not { } l) return null;
-            double length = Math.Sqrt(l.X * l.X + l.Y * l.Y), ahead = Of(2), side = Of(3);
-            var at = length < 0.01 ? l.From.Copy() : new Spot(l.From.X + (l.X * ahead - l.Y * side) / length, l.From.Y + (l.Y * ahead + l.X * side) / length, l.From.Z + Of(6));
-            double Towards(Spot to) => at.Way(to) < 1 ? own.W : Math.Atan2(to.Y - at.Y, to.X - at.X) * 180 / Math.PI;
-            at.W = Lua.Show(p[5L]) switch { "同自己" => own.W, "面对目标" => Towards(other), "面对自己" => Towards(own), _ => other.W } + Of(7);
+            if (Line(Lua.Show(p[4L]), own, other) is not { } line) return null;
+            var at = Along(line, Of(2), Of(3), Of(6));
+            at.W = Facing(Lua.Show(p[5L]), own, other, at, other.W) + Of(7);
             at.W = (at.W % 360 + 360) % 360;
             return at;
         }
 
-        /// <summary>An effect leaves a thing on the ground (addition 6) or calls somebody (7).</summary>
-        void Leaves(EffectAct e, Figure by, Figure target, Lua.Table p, bool helper)
+        /// <summary>An effect leaves a thing on the ground (addition 6) or calls somebody (7). Some effects are meant for a place and not for anybody.</summary>
+        void Leaves(EffectAct e, Figure by, Figure target, Lua.Table p, bool helper, Spot? place)
         {
-            if (Lua.Number(p[1L]) is not (long and > 0 and var tid) || Beside(p, by, target) is not { } at) return;
+            if (Lua.Number(p[1L]) is not (long and > 0 and var tid) || Beside(p, by.Spot, place ?? target.Spot) is not { } at) return;
             if (Lua.Number(p[11L]) is 1L || helper) at.Z = Floor.At(by.Map, at.X, at.Y, at.Z);
-            if (helper) { if (F.PlaceOf(by.Real.Uid) is { } here) F.CallHelper(by.Real.Uid, (int)tid, here with { X = at.X, Y = at.Y, Z = at.Z, Face = at.W }); }
-            else Put(by, (int)tid, at, null, target.Uid, e);
+            if (!helper) Put(by, (int)tid, at, null, target.Uid, e);
+            else if (by.Real.Enemy is not null) Summon(by, (int)tid, at, at.W, 0);
+            else if (F.PlaceOf(by.Real.Uid) is { } here) F.CallHelper(by.Real.Uid, (int)tid, here with { X = at.X, Y = at.Y, Z = at.Z, Face = at.W });
         }
     }
 }

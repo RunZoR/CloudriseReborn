@@ -14,8 +14,9 @@ Connection handles a 64-byte greeting, length-prefixed packets, ping replies and
 | Server | 7 | i64 ID, u8 kind 1 player, 2 NPC or 4 thing on the ground, u8 difficulty (255 for players), u32 template and properties |
 | Server | 8, 9, 10 | Complete ID, remove IDs, update ID and properties |
 | Server | 13–19 | Direction, destination, cast, jump, stop, turn, charge end |
+| Server | 27–29 | Drawn along, around somebody, by a formula |
 
-The table includes client formats beyond the implemented handlers. WorldFrame takes facing from client frame 8. Position comes from script message 97. HandleNative routes frames to WorldFrame and FightFrame. Current movement broadcasts use 14, 15 and 19.
+The table includes client formats beyond the implemented handlers. WorldFrame takes facing from client frame 8. Position comes from script message 97. HandleNative routes frames to WorldFrame and FightFrame. Current movement broadcasts use 14, 15, 16, 17, 19 and 27, their formats are under [Control](Control.md).
 
 Movement timestamps must be multiples of 16 ms. After the actor ID use time, xyz and facing. Frame 14 adds destination, yaw, speed, flags and route (−1 none). Replay landing after 0.5 s because a jump can suppress frame 14. Stationary turns use equal endpoints. Switches 975–978 and 982 gate jump, dodge, double/triple jump and falling.
 

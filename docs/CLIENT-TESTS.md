@@ -26,6 +26,9 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | K12 | open | Lead enemies over slopes and around rocks and fences. They walk with moving legs, keep on the ground and find a way around. |  |
 | K13 | open | Two clients in a dungeon, one a tank. The boss stays with the tank, a taunt brings it back, names and the threat meter agree. |  |
 | K14 | partial | !level 73, N. Light a star, compare points and character values, change the configuration, relog. !astral reset. | 2026-12-27 window opens, the way lights up and stays after a relog. Whether the values count was not checked. Switching saved sets is not built. |
+| K15 | open | !level 73, !dungeon 1001 2, Gua Dazhuang, then !cast 4105014. Get hit by blows that push, lift or throw. Check moves, stars, the mouse picture, freeing oneself with both buttons, walking again. |  |
+| K16 | open | Hit ordinary enemies with a stun, ice, a root and a hard blow. They show it, stop and lose their skill. |  |
+| K17 | open | Use the skill of a class that makes invulnerable or unstoppable. Hits show a word instead of a number, stuns do nothing. |  |
 | K08 | open | Two clients. Check green healing numbers, target of target, turns, landing, charge end, sight boundaries and late joins. |  |
 | D01 | open | !level 40 then !dungeon 1028. Use portal, pick difficulty and check isolated copies with ungrouped B. |  |
 | D02 | open | Walk to each boss. Check pack count, strength, placement, terrain and walls. |  |
@@ -35,6 +38,7 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | D06 | open | Temporarily set common loot chance to 100 in test data. Kill level 5+ enemies. Compare need, greed, pass, assignment, timers, chat and full bag. |  |
 | D07 | open | Restore both test configurations and verify defaults after restart. |  |
 | D08 | partial | !level 73, then !dungeon 1028 1, 1001 1 and 1003 2. Fight the bosses with an encounter file. Compare order, moves, helpers, phases (!phase 2) and times with server.log. | 2026-12-27 Wu Yeyu went through all phases with voice and helpers. 2026-12-28 Frostbitten Path seen: bubbles of Gua Dazhuang missing, bosses too slow or too far, revised since. |
+| D11 | open | Red areas on the ground before a boss strikes, also lines and rings, at the place where it hits. Bosses hold their weapons. Bubbles, arrows and helpers appear where the damage is. |  |
 | D09 | open | !dummy, then a boss. Empty the golden bar. It breaks, the boss falls, does nothing for eight seconds and gets up with a full one. Skills for a broken shell only work then. |  |
 | D10 | partial | Compare large warnings (!announce), voice and music of a boss fight with its file, also with two clients. | 2026-12-27 voice and music confirmed. The line was too small and too short, enlarged since. |
 | B01 | open | Map 3006 gather, interrupt, convert to material, inspect teacher and table. |  |

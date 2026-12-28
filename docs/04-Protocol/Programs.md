@@ -6,7 +6,8 @@
 |---|---|---|
 | 151 | Server | Effect only the server knows: template, values, by, target, place, custom data, source kind (1 skill, 2 buff, 3 passive, 4 item, 5 thing, 6 projectile), source actor, number, counter, master |
 | 77 | Server | Where a projectile starts: actor, (start of the skill << 8) + number, place, pitch, time |
-| 452, 122 | Server | Projectile begins or disappears |
+| 452, 122 | Server | Projectile begins or disappears: actor, the same number, 1 with whom it hit |
+| 264 | Server | Ends a move that 74 has started |
 | 74, 469, 516 | Server | Show a move or an effect of an actor, end both |
 | 11, 498, 105 | Server | Beam between two actors |
 | 707, 95 | Server | Other material on or off |
@@ -22,3 +23,13 @@ Frame 7 with actor kind 4 and the row of the table `dummy` as template. Properti
 ## Properties programs rely on
 
 287 names the skill chosen for each place (`skill_group_set`). Row changes use 1387 to 1393 (skill, passive, buff, thing, effect, charge, projectile) followed by number and field.
+
+## Random numbers and places of a skill
+
+Frame 15 carries a u16 seed behind the direction. The client feeds a TinyMT64 with it, `SyncRandom` of a program draws from that. The time in the head is the number everything of this skill refers to.
+
+## How an area is reckoned
+
+`range_type` 2 is a circle (radius), 3 a sector (radius, angle), 4 a box from the place forward (length, width), 5 the way to the target, 6 a ring (outside, inside), 7 a line, 8 a part of a ring (outside, inside, angle in `range_param3`). `lower_deviation` and `upper_deviation` limit the height. `cast_target_require` 3 means the caster itself, `target_require` 1 a place, 2 a target, 3 the caster.
+
+The client marks the ground only while property 970 of the own character is true. Lines for charges and narrow boxes also need the rank (63) of the enemy above 0.

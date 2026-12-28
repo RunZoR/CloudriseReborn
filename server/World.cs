@@ -10,7 +10,7 @@ namespace CloudriseReborn;
 static class World
 {
     // Frame types (names from the client's own protocol list)
-    public const int ScriptFrame = 0, TimeSync = 2, SyncEnter = 7, SyncEnterFinish = 8, SyncLeave = 9, SyncUpdate = 10, MoveToPosition = 14, MoveCombat = 15, MoveChargeEnd = 19;
+    public const int ScriptFrame = 0, TimeSync = 2, SyncEnter = 7, SyncEnterFinish = 8, SyncLeave = 9, SyncUpdate = 10, MoveToPosition = 14, MoveCombat = 15, MoveJump = 16, MoveStop = 17, MoveChargeEnd = 19, MovePassive = 27;
     public const int ClientScript = 0, ClientTimeSync = 2, ClientEnter = 3, ClientLeave = 4, ClientCast = 9, ClientChargeEnd = 10, ClientGateScript = 0xFF;
 
     public const int LoadSceneMessage = 772, LogoutMessage = 330, CutsceneStart = 289, CutsceneEnded = 303, ChatMessage = 378, CombatResult = 348;
@@ -134,6 +134,7 @@ static class World
         // Last in the block: if the client refused one of them, nothing else would be lost.
         p.Add(MayWalk, 1);
         if (self) foreach (int move in (int[])[975, 976, 977, 978, 979, 980, 981, 982]) p.Add(move, 1);
+        if (self) p.Add(970, true);                        // prop_switch_skill_alert: without it the client shows nobody where on the ground an attack will land
         if (self && Config.Now.Auction.Enabled) { p.Add(1017, 1); p.Add(1018, 1); } // prop_switch_auction_sell and _buy
         if (self) p.Add(1022, 1); // FurnitureCraft and Life/Craft both check this before sending a request
         if (self) p.Add(227, Areas.At(at.Map, at.X, at.Y));  // which part of the map the minimap shows
@@ -203,6 +204,13 @@ static class World
         p.Add(42, Faction(n.Int("prop_npc_org"), enemy));
         if (enemy) p.Add(323, Combat.SightOf(n));          // prop_ai_alert_range, for the colour of the name
         if (enemy) { p.Add(67, true); p.Add(1221, -1); }   // health bar, prop_sys_relation: hostile. The client works it out again from the faction, see Factions
+        // Its rank (3 a boss): from 1 on the client warns of a charge with a line on the ground (combat/client/skill_range_alert), and a boss can be heard from further away.
+        if (n.Int("prop_npc_rank") is var rank && (rank > 0 || n.Boss)) p.Add(63, rank > 0 ? rank : 3);
+        if (n.Text("prop_npc_intensity") is { Length: > 0 } kind) p.Add(64, kind); // "BOSS", for the sign on the map
+        if (n.Int("prop_npc_form") is > 0 and var form) p.Add(39, form);           // these two for what one reads about it
+        if (n.Int("prop_npc_energy_type") is > 0 and var energy) p.Add(41, energy);
+        if (n.Text("prop_npc_weapon_right") is { Length: > 0 } right) p.Add(72, right); // what it holds
+        if (n.Text("prop_npc_weapon_left") is { Length: > 0 } left) p.Add(73, left);
         p.Add(51, !enemy);                                  // prop_npc_interactable, also for the quest objects
         p.Add(58, true); p.Add(59, true);                  // selectable, hover
         p.Add(68, true);                                   // name visible
@@ -229,6 +237,8 @@ static class World
         static Cast? At(byte[] f, int header) => f.Length < header + 13 ? null
             : new(BinaryPrimitives.ReadInt32LittleEndian(f.AsSpan(header)), BinaryPrimitives.ReadInt64LittleEndian(f.AsSpan(header + 4)), f[header..]);
         bool Plausible => Skill is > 0 and < 10_000_000 && Body[12] <= 1;
+        /// <summary>What its random numbers begin with, see <see cref="TinyMt"/>. It follows the direction.</summary>
+        public ushort Seed => (Body[12] == 1 ? 45 : 29) is var at && Body.Length >= at + 2 ? BinaryPrimitives.ReadUInt16LittleEndian(Body.AsSpan(at)) : (ushort)0;
 
         /// <summary>Where the skill is aimed at, and what the client gives its program along. Null if the message is not in order.</summary>
         public (double X, double Y, double Z, LuaTable? With)? Aim()
@@ -261,8 +271,7 @@ static class World
                     var values = Pickle.Unpack(Body[(at + 2)..end]);
                     int tables = 0;
                     if (values.Length > 8 || !values.All(v => Plain(v, ref tables, 0))) return null;
-                    table = Pickle.PackUpTo(Most, values);
-                    table = [(byte)(0x80 | values.Length), 0, (byte)(tables >> 8), (byte)tables, .. table[1..]]; // the way the client writes it
+                    table = Along(values);
                 }
                 catch (InvalidDataException) { return null; }
             return [.. Body[..at], (byte)table.Length, (byte)(table.Length >> 8), .. table, .. Body[end..]];
@@ -286,31 +295,49 @@ static class World
     }
 
     /// <summary>Another actor uses a skill. After the header this is what the client sent, or our own if that was not in order.</summary>
-    public static byte[] Casting(long id, Place at, Cast cast)
+    public static byte[] Casting(long id, Place at, Cast cast, long began = 0)
     {
-        if (cast.Checked() is not { } body) return Casting(id, at, cast.Skill, cast.Target, at);
+        if (cast.Checked() is not { } body) return Casting(id, at, cast.Skill, cast.Target, at, began);
         var f = new byte[31 + body.Length];
-        MoveHead(f, id, at);
+        MoveHead(f, id, at, began);
         body.CopyTo(f, 31);
         return f;
     }
 
-    /// <summary>A skill the server itself lets someone use. The part after the direction is copied from what the client sends.</summary>
-    public static byte[] Casting(long id, Place at, int skill, long target, Place aim)
+    /// <summary>
+    /// A skill the server itself lets someone use. After the direction come the seed of its random numbers (<see cref="TinyMt"/>), what its program gets along, and what
+    /// the client sends there as well.
+    /// </summary>
+    /// <param name="began">When it begins. By this number the clients find what belongs to it, such as the place a shot starts from (message 77).</param>
+    public static byte[] Casting(long id, Place at, int skill, long target, Place aim, long began = 0, ushort seed = 0, LuaTable? with = null)
     {
-        var b = new byte[68];
+        byte[] table = Along(with ?? new LuaTable().Set("__dir", 0L));
+        var f = new byte[31 + 33 + table.Length + 16];
+        MoveHead(f, id, at, began);
+        var b = f.AsSpan(31);
         BinaryPrimitives.WriteInt32LittleEndian(b, skill);
-        BinaryPrimitives.WriteInt64LittleEndian(b.AsSpan(4), target);
-        BinaryPrimitives.WriteSingleLittleEndian(b.AsSpan(13), (float)aim.X);
-        BinaryPrimitives.WriteSingleLittleEndian(b.AsSpan(17), (float)aim.Y);
-        BinaryPrimitives.WriteSingleLittleEndian(b.AsSpan(21), (float)aim.Z);
-        BinaryPrimitives.WriteSingleLittleEndian(b.AsSpan(25), (float)at.Face);
-        Convert.FromHexString("E00A1300810000010B0000000008055F5F64697203000000000000000000001400000000000000").CopyTo(b, 29);
-        var f = new byte[31 + b.Length];
-        MoveHead(f, id, at);
-        b.CopyTo(f, 31);
+        BinaryPrimitives.WriteInt64LittleEndian(b[4..], target);
+        BinaryPrimitives.WriteSingleLittleEndian(b[13..], (float)aim.X);
+        BinaryPrimitives.WriteSingleLittleEndian(b[17..], (float)aim.Y);
+        BinaryPrimitives.WriteSingleLittleEndian(b[21..], (float)aim.Z);
+        BinaryPrimitives.WriteSingleLittleEndian(b[25..], (float)at.Face);
+        BinaryPrimitives.WriteUInt16LittleEndian(b[29..], seed != 0 ? seed : (ushort)2784);
+        BinaryPrimitives.WriteUInt16LittleEndian(b[31..], (ushort)table.Length);
+        table.CopyTo(b[33..]);
+        BinaryPrimitives.WriteInt64LittleEndian(b[(33 + table.Length + 8)..], 20);
         return f;
     }
+
+    /// <summary>Values for the program of a skill, the way the client writes them: how many there are and how many tables come first.</summary>
+    static byte[] Along(params object?[] values)
+    {
+        static int Tables(object? v) => v is LuaTable t ? 1 + t.Array.Sum(Tables) + t.Hash.Sum(p => Tables(p.Value)) : 0;
+        int tables = values.Sum(Tables);
+        return [(byte)(0x80 | values.Length), 0, (byte)(tables >> 8), (byte)tables, .. Pickle.PackUpTo(Cast.Most, values)[1..]];
+    }
+
+    /// <summary>The time of a movement: the client drops every one whose time is not a multiple of 16 ms (140177257).</summary>
+    public static long Moment => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() & ~15L;
 
     /// <summary>Another actor lets go of a skill it was holding, jumps included. Only the header: the client's decoder of this kind (14008E470) reads nothing more.</summary>
     public static byte[] ChargeEnd(long id, Place at)
@@ -321,12 +348,11 @@ static class World
     }
 
     /// <summary>The start of every movement message: id, then time, position and direction.</summary>
-    static void MoveHead(Span<byte> s, long id, Place at)
+    static void MoveHead(Span<byte> s, long id, Place at, long time = 0)
     {
         BinaryPrimitives.WriteInt64LittleEndian(s, id);
         s[8] = 1; // full header: time, position, direction
-        // The client drops every movement whose time is not a multiple of 16 ms (140177257).
-        BinaryPrimitives.WriteInt64LittleEndian(s[9..], DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() & ~15L);
+        BinaryPrimitives.WriteInt64LittleEndian(s[9..], time != 0 ? time & ~15L : Moment);
         BinaryPrimitives.WriteInt32LittleEndian(s[17..], (int)at.X);
         BinaryPrimitives.WriteInt32LittleEndian(s[21..], (int)at.Y);
         BinaryPrimitives.WriteInt32LittleEndian(s[25..], (int)at.Z);
@@ -435,6 +461,19 @@ static class World
     /// </summary>
     public static byte[] Body(long id, string model, string weapon, int moves) { var p = new Props(); p.Add(2, model); p.Add(72, weapon); p.Add(224, (long)moves); return Update(id, p); }
 
+    /// <summary>One property of somebody, whichever it is. The value has to be of the kind the client keeps there.</summary>
+    public static byte[] Look(long id, int property, object value)
+    {
+        var p = new Props();
+        switch (value)
+        {
+            case bool yes: p.Add(property, yes); break;
+            case string text: p.Add(property, text); break;
+            case double size: p.Add(property, size); break;
+            default: p.Add(property, Convert.ToInt64(value, System.Globalization.CultureInfo.InvariantCulture)); break;
+        }
+        return Update(id, p);
+    }
     /// <summary>Another set of moves (prop_sys_action, a row of monster_action) for somebody who keeps his body, 0 for his own ones.</summary>
     public static byte[] Stance(long id, int moves) { var p = new Props(); p.Add(224, (long)moves); return Update(id, p); }
 
@@ -526,12 +565,14 @@ static class World
     }
 
     /// <summary>
-    /// The values of message 348: who, whom, immune, missed, critical, countered, the change of health, kind (1 a skill, 2 a buff) and id of the source, two unknown,
-    /// time and direction of a heavy hit, what shields took (buff, who gave it, how much, one after the other), three unknown, the effect, one unknown.
+    /// The values of message 348 (combat/server/combat_system): who, whom, immune, missed, critical, countered, the change of health, kind (1 a skill, 2 a buff, 3 a passive, 5 a
+    /// thing, 6 something that flies) and id of the source, how much of a heal was too much, the change of qi, time and direction of a heavy hit, what shields took (buff, who gave it,
+    /// how much, one after the other), what it took of a golden shell, the skill that countered it, the number of the process, the effect, and whether to show a special number.
     /// The four must be real booleans: for the client a 0 means "yes", and it shows no damage. A negative damage is a heal.
     /// </summary>
-    public static object?[] HitMessage(long from, long to, double damage, int source, int effect, bool critical = false, bool buff = false, (int Tid, long From, double Amount)[]? absorbed = null, double dent = 0) =>
-        [CombatResult, from, to, false, false, critical, false, -damage, buff ? 2 : 1, source, 0, 0, 0, 0,
+    public static object?[] HitMessage(long from, long to, double damage, int source, int effect, bool critical = false, bool buff = false, (int Tid, long From, double Amount)[]? absorbed = null, double dent = 0, int kind = 0,
+        bool immune = false, Combat.Jolt? jolt = null)
+        => [CombatResult, from, to, immune, false, critical, false, -damage, kind > 0 ? kind : buff ? 2 : 1, source, 0, 0, jolt?.Time ?? 0, jolt is null ? 0 : jolt.Way,
             absorbed is { Length: > 0 } ? new LuaTable([.. absorbed.SelectMany(a => new object?[] { a.Tid, a.From, a.Amount })]) : null, dent > 0 ? -Math.Round(dent) : 0, 0, 0, effect, 0];
 
     /// <summary>The golden shell of a boss: prop_combat_endure_max, _cur, and whether it is whole (_bar_state).</summary>
@@ -586,6 +627,73 @@ static class World
         BinaryPrimitives.WriteInt32LittleEndian(s[70..], -1);
         return f;
     }
+
+    /// <summary>
+    /// Somebody is moved by a blow, also the own character (the format of <see cref="MoveTo"/>, with the switches the client uses for it itself in modules/combat, plus 0x20:
+    /// whoever is stunned or lies on the ground is moved as well). The speed is the one at the start, and the pull changes it by so much in every second. Ground: along the floor.
+    /// </summary>
+    public static byte[] Shove(long id, Place from, Place to, double speed, double pull, bool ground)
+    {
+        var f = MoveTo(id, from, to, speed);
+        BinaryPrimitives.WriteInt16LittleEndian(f.AsSpan(65), (short)Math.Clamp(pull, short.MinValue, short.MaxValue));
+        BinaryPrimitives.WriteUInt16LittleEndian(f.AsSpan(67), (ushort)(1 | 8 | 0x20 | (ground ? 4 : 0x10)));
+        f[69] = 2;
+        return f;
+    }
+
+    /// <summary>
+    /// Somebody flies to a place in a curve (STC_PROTOCOL_MOVE_JUMP_POS, decoder 14016FF20): where to, how long and how high, then switches, 1 through whatever is in the way
+    /// and 2 without turning round, and a name that is always empty here.
+    /// </summary>
+    public static byte[] Fling(long id, Place from, Place to, int ms, int height)
+    {
+        var f = new byte[75];
+        var s = f.AsSpan();
+        MoveHead(s, id, from);
+        foreach (var (i, v) in new[] { to.X, to.Y, to.Z, from.Face }.Index()) BinaryPrimitives.WriteInt64LittleEndian(s[(31 + 8 * i)..], (long)v);
+        BinaryPrimitives.WriteInt32LittleEndian(s[63..], Math.Max(16, ms));
+        BinaryPrimitives.WriteInt32LittleEndian(s[67..], height);
+        s[71] = 3;
+        return f;
+    }
+
+    /// <summary>Somebody stops where he is (STC_PROTOCOL_MOVE_STOP, 140174400).</summary>
+    public static byte[] Halt(long id, Place at)
+    {
+        var f = new byte[32];
+        MoveHead(f, id, at);
+        return f;
+    }
+
+    /// <summary>
+    /// Something draws somebody along, who can still walk against it (STC_PROTOCOL_MOVE_PASSIVE, decoder 1401760A0, reckoned in 140160C40): the direction, or by how much it is off
+    /// the way to the actor that draws, then the speed there and upwards in percent of 500 units a second, below 0 the other way, and until when. Without a time it ends.
+    /// </summary>
+    public static byte[] Drift(long id, Place at, double yaw, long toward, double speed, double up, int ms)
+    {
+        var f = new byte[53];
+        var s = f.AsSpan();
+        MoveHead(s, id, at);
+        BinaryPrimitives.WriteInt16LittleEndian(s[31..], (short)Math.IEEERemainder(yaw, 360));
+        BinaryPrimitives.WriteInt64LittleEndian(s[33..], toward);
+        BinaryPrimitives.WriteInt16LittleEndian(s[41..], (short)Math.Clamp(speed, -1000, 1000));
+        BinaryPrimitives.WriteInt16LittleEndian(s[43..], (short)Math.Clamp(up, -1000, 1000));
+        BinaryPrimitives.WriteInt64LittleEndian(s[45..], ms > 0 ? Moment + ms : 0);
+        return f;
+    }
+
+    /// <summary>What holds somebody, see <see cref="Fight"/>: numbers of properties, and how strongly.</summary>
+    public static byte[] Held(long id, IEnumerable<(int Property, long Level)> all) { var p = new Props(); foreach (var (property, level) in all) p.Add(property, level); return Update(id, p); }
+    /// <summary>Somebody flinches after a hard blow (276), or is pushed away (277): prop_combat_state_heavy_hit and _hit_back.</summary>
+    public static byte[] Reels(long id, int property, bool on) { var p = new Props(); p.Add(property, on); return Update(id, p); }
+
+    /// <summary>
+    /// Left and right mouse button in turn: whoever does that so many times in this time gets free (modules/control/control_qte). The client tells it with 416. With kind 4
+    /// it only shows that nothing helps. Then the end of it.
+    /// </summary>
+    public static object?[] Struggle(int kind, int times, int ms) => kind == Useless ? [622, kind] : [622, kind, "", times, ms, false];
+    public static object?[] StruggleOver(int kind) => [377, kind];
+    public const int LeftRight = 1, Useless = 4, Freed = 416;
 
     /// <summary>The name of a player as the chat expects it, from the client's GetPlayerLink.</summary>
     public static string PlayerLink(LuaTable actor)

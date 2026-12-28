@@ -3,7 +3,7 @@ id: SYS-LOGIN
 type: system
 implementation: partial
 reviewed_at: 2026-12-28
-source_digest: 93ed5936f31068181c765d2ac0377ce512ebabe1d37f32f2411220c2b0a0365c
+source_digest: 0207e88a1c3ee0c31b6af78afabd409115b3f84a1040b95c1cc5d1a77cf78f9a
 review_interval_days: 30
 sources: [server/Accounts.cs, server/LoginServer.cs, server/Limits.cs, server/Game.Characters.cs, server/Game.Rules.cs, server/ServerStatus.cs]
 tests: [N01, N02, N03, N04, W06]

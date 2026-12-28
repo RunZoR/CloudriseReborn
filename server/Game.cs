@@ -91,7 +91,9 @@ sealed partial class Game
         _fight.PlacesChanged = pid => _ = Task.Run(() => RenewBars(pid));
         _fight.AimOf = pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Target ?? 0; };
         _fight.TeamOf = pid => { lock (_world) return _online.GetValueOrDefault(pid) is { Team: not 0 } c ? [.. _online.Where(o => o.Value.Team == c.Team).Select(o => o.Key)] : [pid]; };
-        if (Config.Now.SkillPrograms) Program.Log(_fight.UsePrograms(true) ? "The skills follow the programs of the client" : "skillPrograms: the programs of the client are not there, the skills go by its tables");
+        if (Config.Now is var set && (set.SkillPrograms || set.Enemies.Programs))
+            Program.Log(_fight.UsePrograms(set.SkillPrograms, enemies: set.Enemies.Programs) ? $"The skills of {(!set.SkillPrograms ? "the enemies" : set.Enemies.Programs ? "players and enemies" : "the players")} follow the programs of the client"
+                : "The programs of the client are not there, the skills go by the tables");
         _homes = new(_store);
         OldSaves.Import(dataDir, _store);
         _lastPid = Math.Max(1000, _store.LastId());
