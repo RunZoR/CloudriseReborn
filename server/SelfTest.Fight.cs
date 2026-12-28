@@ -46,7 +46,8 @@ static partial class SelfTest
         long self = 0;
         while (damage < Stats.EnemyHealth(enemy.Level))
         {
-            await c.Send(9, cast);
+            // With half of its health left it gets its turn first, some of its attacks take their time.
+            if (back || damage < Stats.EnemyHealth(enemy.Level) / 2) await c.Send(9, cast);
             var hit = await Get(348);
             if (!Equals(hit[2], enemy.Uid)) { back = true; self = (long)hit[2]!; hurt = BinaryPrimitives.ReadDoubleLittleEndian((await c.Next()).AsSpan(10)); continue; } // it fights back
             if (damage == 0) Expect(Equals(hit[2], enemy.Uid) && (await c.Next()) is var f && c.LastType == 10 && BinaryPrimitives.ReadInt64LittleEndian(f) == enemy.Uid, "Treffer und neue Lebenspunkte kommen an");

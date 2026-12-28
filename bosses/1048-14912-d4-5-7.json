@@ -1,0 +1,20 @@
+{
+  "boss": 14912,
+  "name": "White Dragon Bin Luo",
+  "stays": true,
+  "modes": [4, 5, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The journal of this dragon is not in the client.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 73, "skill": 1000167, "target": "random", "warn": "Out of the stream of water!", "note": "time guessed" },
+        { "at": 16.6, "every": 73, "skill": 1000172, "warn": "Far away from him: his tail!", "note": "time guessed" },
+        { "at": 28.9, "every": 73, "skill": 1000177, "warn": "He roars: defeat what he calls!", "note": "time guessed" },
+        { "at": 42.6, "every": 73, "skill": 1000178, "target": "random", "warn": "Chaos: free whoever is caught!", "color": "yellow", "note": "time guessed" },
+        { "at": 54.6, "every": 73, "skill": 1000167, "target": "tank", "warn": "Out of the stream of water!", "note": "time guessed" },
+        { "at": 65.2, "every": 73, "skill": 1000179, "target": "random", "warn": "Chaos: free whoever is caught!", "color": "yellow", "note": "time guessed" }
+      ]
+    }
+  ]
+}

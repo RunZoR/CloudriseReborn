@@ -1,0 +1,37 @@
+{
+  "boss": 11553,
+  "name": "Yi Kong",
+  "basic": 4003231,
+  "combo": [4003232, 4003233],
+  "distance": 1500,
+  "modes": [4, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The former students fight at the same time, so each of them takes his time.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 35,
+      "steps": [
+        { "at": 17, "every": 80, "skill": 4003240, "target": "random", "warn": "Out of the wave!", "note": "time guessed" },
+        { "at": 39.0, "every": 80, "skill": 4003241, "warn": "Ice for everybody: heal!", "note": "time guessed" },
+        { "at": 59.1, "every": 80, "skill": 4003242, "target": "random", "warn": "Leave the lava!", "color": "yellow", "note": "time guessed" },
+        { "at": 76.4, "every": 80, "skill": 4003243, "target": "random", "warn": "Away from the whirlwind!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Resonance",
+      "untilSeconds": 37,
+      "steps": [
+        { "at": 1, "skill": 4003253, "breakable": true, "warn": "Resonance: destroy the snow memorial!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 72, "skill": 4003240, "target": "random", "warn": "Out of the wave!", "note": "time guessed" },
+        { "at": 26.0, "every": 72, "skill": 4003241, "warn": "Ice for everybody: heal!", "note": "time guessed" },
+        { "at": 44.1, "every": 72, "skill": 4003242, "target": "random", "warn": "Leave the lava!", "color": "yellow", "note": "time guessed" },
+        { "at": 59.4, "every": 72, "skill": 4003243, "target": "random", "warn": "Away from the whirlwind!", "color": "yellow", "note": "time guessed" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "boss": 185,
+  "name": "Slave of Fire",
+  "basic": 3500029,
+  "modes": [1, 2, 4],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. For one who fights beside a boss.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 28, "skill": 3500035, "target": "tank", "warn": "Fire: leave the circle!", "color": "yellow", "note": "time guessed" },
+        { "at": 17.2, "every": 28, "skill": 3500030, "target": "near", "warn": "Away from the Slave of Fire!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

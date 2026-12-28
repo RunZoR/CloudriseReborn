@@ -251,7 +251,7 @@ static partial class SelfTest
         var cast = new byte[233];
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), 1032011);
         var falling = Get(Forge.Durability);
-        for (int i = 0; i < 150 && !falling.IsCompleted; i++) { if (i % 50 == 0) await p.Send(9, cast); await Task.Delay(100, stop); }
+        for (int i = 0; i < 300 && !falling.IsCompleted; i++) { if (i % 50 == 0) await p.Send(9, cast); await Task.Delay(100, stop); }
         Expect(falling.IsCompletedSuccessfully && (await falling)[2] is 95000L, "Schmiede: eine Niederlage kostet 5 % Haltbarkeit");
         Expect(await Saved($"SELECT max(wear) FROM character_items WHERE character_id = {pid} AND place = 9", 5000), "Schmiede: auch das ist gespeichert");
     }

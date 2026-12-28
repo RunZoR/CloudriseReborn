@@ -5,15 +5,15 @@
 
 | Priority | Task | Status | Cases |
 |---|---|---|---|
-| 1 | [CMB-001 · Run boss skills with their own programs](Tasks/CMB-001.md) | review | D08 |
+| 1 | [CMB-001 · Run boss skills with their own programs](Tasks/CMB-001.md) | review | D08, D12, D13 |
 | 1 | [HOU-002 · Place furniture on the building plot](Tasks/HOU-002.md) | ready | H03, H06 |
 | 1 | [HOU-003 · Restore a blueprint](Tasks/HOU-003.md) | backlog | H04 |
 | 1 | [HOU-004 · Verify workshops and daily rewards](Tasks/HOU-004.md) | backlog | H05, H09 |
-| 2 | [AST-001 · Switch between saved star maps](Tasks/AST-001.md) | backlog | K14 |
+| 2 | [AST-001 · Switch between saved star maps](Tasks/AST-001.md) | review | K14 |
 | 2 | [EQP-001 · Review gem and socket recovery](Tasks/EQP-001.md) | backlog | B04, B05 |
 | 2 | [MOV-001 · Investigate missing boost](Tasks/MOV-001.md) | review | K02 |
 | 2 | [QST-001 · Verify quest offers on both maps](Tasks/QST-001.md) | backlog | W02 |
 | 2 | [QST-002 · Find out why one quest giver shows no sign](Tasks/QST-002.md) | backlog | W10 |
 | 2 | [WIN-001 · Trace the green respawn marker](Tasks/WIN-001.md) | backlog | K07 |
-| 3 | [CMB-002 · Give out Blade Heart points](Tasks/CMB-002.md) | backlog | K09 |
+| 3 | [CMB-002 · Let the Blade Heart skills work](Tasks/CMB-002.md) | review | K18 |
 | 3 | [PVP-001 · Verify duel boundaries](Tasks/PVP-001.md) | in-progress | K08, S08 |

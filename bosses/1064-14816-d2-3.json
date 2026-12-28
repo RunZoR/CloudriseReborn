@@ -1,0 +1,76 @@
+{
+  "boss": 14816,
+  "name": "Que Gui",
+  "basic": 3007282,
+  "names": ["quegui_1"],
+  "modes": [2, 3],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 65,
+      "steps": [
+        { "at": 6, "every": 47, "skill": 3007285, "target": "random", "warn": "He strikes somebody and changes places!", "color": "yellow", "note": "time guessed" },
+        { "at": 14.7, "every": 47, "skill": 3007287, "target": "tank", "warn": "Tank: reduce damage, the others behind him!", "note": "time guessed" },
+        { "at": 23.4, "every": 47, "skill": 3007294, "target": "random", "warn": "Out of the lines!", "note": "time guessed" },
+        { "at": 32.7, "every": 47, "skill": 3007295, "target": "random", "warn": "Behind him!", "note": "time guessed" },
+        { "at": 43.0, "every": 47, "skill": 3007299, "warn": "Away from him!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Doppelgangers",
+      "untilHelpersGone": true,
+      "steps": [
+        { "at": 0.5, "warn": "He splits: defeat his doppelgangers!", "color": "red" },
+        { "at": 1, "spawn": 15040, "count": 3, "distance": 900 },
+        { "at": 8, "every": 24, "skill": 3007302, "target": "random", "warn": "Out of the lines!", "note": "time guessed" },
+        { "at": 18, "every": 24, "skill": 3007303, "target": "random", "warn": "Behind him!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Death of the doppelgangers",
+      "untilSeconds": 8,
+      "steps": [
+        { "at": 0.5, "skill": 3007284, "warn": "Damage for everybody: heal!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 30,
+      "steps": [
+        { "at": 6, "every": 47, "skill": 3007285, "target": "random", "warn": "He strikes somebody and changes places!", "color": "yellow", "note": "time guessed" },
+        { "at": 14.7, "every": 47, "skill": 3007287, "target": "tank", "warn": "Tank: reduce damage, the others behind him!", "note": "time guessed" },
+        { "at": 23.4, "every": 47, "skill": 3007294, "target": "random", "warn": "Out of the lines!", "note": "time guessed" },
+        { "at": 32.7, "every": 47, "skill": 3007295, "target": "random", "warn": "Behind him!", "note": "time guessed" },
+        { "at": 43.0, "every": 47, "skill": 3007299, "warn": "Away from him!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Doppelgangers 2",
+      "untilHelpersGone": true,
+      "steps": [
+        { "at": 0.5, "warn": "He splits: defeat his doppelgangers!", "color": "red" },
+        { "at": 1, "spawn": 15040, "count": 3, "distance": 900 },
+        { "at": 8, "every": 24, "skill": 3007302, "target": "random", "warn": "Out of the lines!", "note": "time guessed" },
+        { "at": 18, "every": 24, "skill": 3007303, "target": "random", "warn": "Behind him!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Death of the doppelgangers 2",
+      "untilSeconds": 8,
+      "steps": [
+        { "at": 0.5, "skill": 3007284, "warn": "Damage for everybody: heal!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 42, "skill": 3007285, "target": "random", "warn": "He strikes somebody and changes places!", "color": "yellow", "note": "time guessed" },
+        { "at": 13.7, "every": 42, "skill": 3007287, "target": "tank", "warn": "Tank: reduce damage, the others behind him!", "note": "time guessed" },
+        { "at": 21.4, "every": 42, "skill": 3007294, "target": "random", "warn": "Out of the lines!", "note": "time guessed" },
+        { "at": 29.7, "every": 42, "skill": 3007295, "target": "random", "warn": "Behind him!", "note": "time guessed" },
+        { "at": 39.0, "every": 42, "skill": 3007299, "warn": "Away from him!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

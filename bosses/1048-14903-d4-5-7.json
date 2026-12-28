@@ -1,0 +1,19 @@
+{
+  "boss": 14903,
+  "name": "Human-headed Owl",
+  "basic": 4003709,
+  "modes": [4, 5, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. For one who fights beside a boss.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 10, "every": 53, "skill": 4003713, "target": "tank", "warn": "Do not stand in front of the owl!", "color": "yellow", "note": "time guessed" },
+        { "at": 20.6, "every": 53, "skill": 4003714, "target": "far", "warn": "Out of the way of the tornadoes!", "note": "time guessed" },
+        { "at": 31.6, "every": 53, "skill": 4003710, "warn": "Do not touch the echoes!", "color": "yellow", "note": "time guessed" },
+        { "at": 42.0, "every": 53, "skill": 4003712, "target": "random", "warn": "Share the damage!", "note": "time guessed" },
+        { "at": 52.4, "every": 53, "skill": 4003715, "target": "random", "warn": "Away from the claw!", "color": "yellow", "note": "time guessed" }
+      ]
+    }
+  ]
+}

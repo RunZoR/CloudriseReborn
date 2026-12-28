@@ -1,0 +1,18 @@
+{
+  "boss": 2689,
+  "name": "Raging Female Yin Beast",
+  "basic": 4210055,
+  "distance": 900,
+  "modes": [4, 5, 6, 7],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. For one who fights beside a boss.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 9, "every": 20.2, "skill": 4210056, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 24.1, "every": 40.4, "skill": 4210053, "target": "random", "warn": "Out of the beam!", "note": "time guessed" },
+        { "at": 44.3, "every": 40.4, "skill": 4210054, "target": "tank", "warn": "Turn with the beam!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

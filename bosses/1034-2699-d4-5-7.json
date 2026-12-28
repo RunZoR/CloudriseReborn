@@ -1,0 +1,50 @@
+{
+  "boss": 2699,
+  "name": "Blackstone Destroyer",
+  "basic": 3008003,
+  "modes": [4, 5, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 60,
+      "steps": [
+        { "at": 6, "every": 49, "skill": 4003060, "target": "tank", "note": "time guessed. Leaps at the tank" },
+        { "at": 13.8, "every": 49, "skill": 4003062, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 24.3, "every": 49, "skill": 4003064, "target": "random", "warn": "Out of the line!", "note": "time guessed" },
+        { "at": 34.5, "every": 49, "skill": 4003063, "target": "random", "warn": "He leaps: the further away the better!", "color": "yellow", "note": "time guessed" },
+        { "at": 44.0, "every": 49, "skill": 4003066, "target": "far", "warn": "Share the charge!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Riot",
+      "untilSeconds": 33,
+      "steps": [
+        { "at": 0.5, "skill": 4003069, "note": "time guessed. Raging" },
+        { "at": 3, "skill": 4003071, "warn": "His howl freezes: heal!", "note": "time guessed" },
+        { "at": 9, "every": 38, "skill": 4003065, "target": "random", "warn": "Run in a circle ahead of the beam!", "note": "time guessed" },
+        { "at": 23, "every": 38, "skill": 4003067, "target": "random", "lasts": 4, "warn": "Pull him into the pieces of armour!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 25,
+      "steps": [
+        { "at": 6, "every": 49, "skill": 4003060, "target": "tank", "note": "time guessed. Leaps at the tank" },
+        { "at": 13.8, "every": 49, "skill": 4003062, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 24.3, "every": 49, "skill": 4003064, "target": "random", "warn": "Out of the line!", "note": "time guessed" },
+        { "at": 34.5, "every": 49, "skill": 4003063, "target": "random", "warn": "He leaps: the further away the better!", "color": "yellow", "note": "time guessed" },
+        { "at": 44.0, "every": 49, "skill": 4003066, "target": "far", "warn": "Share the charge!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Riot for good",
+      "steps": [
+        { "at": 0.5, "skill": 4003069, "note": "time guessed. Raging" },
+        { "at": 3, "skill": 4003071, "warn": "His howl freezes: heal!", "note": "time guessed" },
+        { "at": 9, "every": 38, "skill": 4003065, "target": "random", "warn": "Run in a circle ahead of the beam!", "note": "time guessed" },
+        { "at": 23, "every": 38, "skill": 4003067, "target": "random", "lasts": 4, "warn": "Pull him into the pieces of armour!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

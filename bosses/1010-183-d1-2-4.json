@@ -1,0 +1,15 @@
+{
+  "boss": 183,
+  "name": "Slave of Darkness",
+  "modes": [1, 2, 4],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. For one who fights beside a boss.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 9, "every": 28, "skill": 3002140, "target": "random", "warn": "Leave the dark puddles!", "color": "yellow", "note": "time guessed" },
+        { "at": 20.6, "every": 28, "skill": 3400004, "target": "near", "note": "time guessed" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "boss": 1261,
+  "name": "Red Hydra",
+  "basic": 4109001,
+  "stays": true,
+  "names": ["TpxDog"],
+  "modes": [6],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The health at which a phase ends is guessed. Its side heads do not move, but what they do happens.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 45,
+      "steps": [
+        { "at": 2.5, "every": 30, "skill": 4109003, "warn": "Mind the ice at your feet!", "color": "yellow", "note": "time guessed" },
+        { "at": 9, "every": 44.2, "skill": 4109002, "target": "tank", "warn": "Do not stand in front of it!", "note": "time guessed" },
+        { "at": 11, "every": 41.5, "skill": 4109013, "target": "random", "aside": true, "warn": "Keep moving: a beam follows you!", "note": "time guessed" },
+        { "at": 14.8, "every": 30, "skill": 4109099, "target": "tank", "aside": true, "note": "time guessed. The left head bites" },
+        { "at": 20, "every": 44.2, "skill": 4109005, "target": "random", "warn": "The poison bursts: spread out!", "color": "yellow", "note": "time guessed" },
+        { "at": 24, "every": 30, "skill": 4109010, "target": "far", "aside": true, "note": "time guessed" },
+        { "at": 25, "every": 30, "skill": 4109011, "target": "far", "aside": true, "note": "time guessed" },
+        { "at": 29, "every": 30, "skill": 4109100, "target": "tank", "aside": true, "note": "time guessed. The right head bites" },
+        { "at": 33.8, "every": 45.6, "skill": 4109012, "target": "random", "aside": true, "warn": "Keep moving: a beam follows you!", "note": "time guessed" },
+        { "at": 38, "every": 88.4, "skill": 4109004, "target": "far", "warn": "It devours whoever is too far away!", "note": "time guessed" },
+        { "at": 41, "every": 64.5, "skill": 4109016, "target": "random", "aside": true, "warn": "A cage: to the edge!", "note": "time guessed" },
+        { "at": 52, "every": 60, "skill": 4109018, "target": "random", "aside": true, "warn": "Out of the line of its poison!", "color": "yellow", "note": "time guessed" },
+        { "at": 73.3, "every": 64.5, "skill": 4109017, "target": "random", "aside": true, "warn": "A cage: to the edge!", "note": "time guessed" },
+        { "at": 82, "every": 60, "skill": 4109019, "target": "random", "aside": true, "warn": "Out of the line of its poison!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Fury",
+      "steps": [
+        { "at": 2.5, "every": 24.0, "skill": 4109003, "warn": "Mind the ice at your feet!", "color": "yellow", "note": "time guessed" },
+        { "at": 9, "every": 35.4, "skill": 4109002, "target": "tank", "warn": "Do not stand in front of it!", "note": "time guessed" },
+        { "at": 11, "every": 33.2, "skill": 4109013, "target": "random", "aside": true, "warn": "Keep moving: a beam follows you!", "note": "time guessed" },
+        { "at": 14.8, "every": 24.0, "skill": 4109099, "target": "tank", "aside": true, "note": "time guessed. The left head bites" },
+        { "at": 20, "every": 35.4, "skill": 4109005, "target": "random", "warn": "The poison bursts: spread out!", "color": "yellow", "note": "time guessed" },
+        { "at": 24, "every": 24.0, "skill": 4109010, "target": "far", "aside": true, "note": "time guessed" },
+        { "at": 25, "every": 24.0, "skill": 4109011, "target": "far", "aside": true, "note": "time guessed" },
+        { "at": 29, "every": 24.0, "skill": 4109100, "target": "tank", "aside": true, "note": "time guessed. The right head bites" },
+        { "at": 33.8, "every": 36.5, "skill": 4109012, "target": "random", "aside": true, "warn": "Keep moving: a beam follows you!", "note": "time guessed" },
+        { "at": 41, "every": 51.6, "skill": 4109016, "target": "random", "aside": true, "warn": "A cage: to the edge!", "note": "time guessed" },
+        { "at": 46, "every": 64, "skill": 4109008, "aside": true, "warn": "Poison rains on its left!", "note": "time guessed" },
+        { "at": 52, "every": 48.0, "skill": 4109018, "target": "random", "aside": true, "warn": "Out of the line of its poison!", "color": "yellow", "note": "time guessed" },
+        { "at": 73.3, "every": 51.6, "skill": 4109017, "target": "random", "aside": true, "warn": "A cage: to the edge!", "note": "time guessed" },
+        { "at": 78, "every": 64, "skill": 4109009, "aside": true, "warn": "Poison rains on its right!", "note": "time guessed" },
+        { "at": 82, "every": 48.0, "skill": 4109019, "target": "random", "aside": true, "warn": "Out of the line of its poison!", "color": "yellow", "note": "time guessed" }
+      ]
+    }
+  ]
+}

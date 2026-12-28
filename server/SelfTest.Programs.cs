@@ -135,6 +135,15 @@ static partial class SelfTest
             Expect(keys.Contains(5) && rowOf(5) is { } five && five["ID"] is 5L && First(First(First(five["deep"]))) is 8L && rowOf(6) is null, $"Programme: einzelne Zeilen aus der Tabellendatei ({name})");
         }
         Expect(rows["nothing"].Keys.Count == 0, "Programme: eine Tabelle, die fehlt, hält nichts auf");
+        // The text functions of Lua with their patterns
+        static string Said(object?[] r) => string.Join(" ", r.Select(Lua.Show));
+        var words = LuaPatterns.Each("one two3", "%a+");
+        Expect(Said(LuaPatterns.Match("quegui_12", "quegui_(%d+)")) == "12" && Said(LuaPatterns.Match("a/b/c.lua", ".+/(.+)%.lua")) == "c" && Said(LuaPatterns.Match("  x ", "^%s*(.-)%s*$")) == "x" && Said(LuaPatterns.Match("abc", "^b")) == "nil"
+            && Said(LuaPatterns.Match("f(a(b)c)", "%(([^()]*)%)")) == "b" && Said(LuaPatterns.Match("k=[=v]", "()=(%p)")) == "2 [" && Said(LuaPatterns.Match("abab", "(ab)%1")) == "ab", "Programme: Muster in Texten finden");
+        Expect(Said(LuaPatterns.Find("boss_4_king", "_%d")) == "5 6" && Said(LuaPatterns.Find("a.b", ".", 2, true)) == "2 2" && Said(LuaPatterns.Find("a.b", "(%.)(b?)")) == "2 3 . b" && Said(LuaPatterns.Find("abc", "", 10)) == "nil"
+            && Said(words([])) == "one" && Said(words([])) == "two" && Said(words([])) == "nil", "Programme: wo sie stehen, und eines nach dem anderen");
+        Expect(Said(LuaPatterns.Replace("hi myname, myname", "myname", "Rat", 1000, (_, _) => null)) == "hi Rat, Rat 2" && Said(LuaPatterns.Replace("go [q_sound event='x'] ", "%[q_sound(.*)%]", "", 1000, (_, _) => null)) == "go   1"
+            && Said(LuaPatterns.Replace("ab", "(%w)", "<%1%0%%>", 1000, (_, _) => null)) == "<aa%><bb%> 2" && Said(LuaPatterns.Replace("a b", "[^ ]+", 5L, 1, (_, with) => with[0] + "!")) == "a! b 1", "Programme: Text ersetzen");
         var answers = System.Text.Json.Nodes.JsonNode.Parse(Content.Answers(tables, ["skill 5 6", "skill", "nothing", "nothing 1", "buff x", "*", "files Bgm .txt"], ["a/bgm_1.txt", "a/bgm_1.bin", "b.txt"]))!;
         Expect((long)answers["skill 5 6"]!["5"]!["ID"]! == 5 && answers["skill 5 6"]!["6"] is null && (string)answers["skill"]!["1"]! == "one" && (string)answers["nothing"]! == "no such table" && ((string)answers["nothing 1"]!).StartsWith("no such")
             && (string)answers["buff x"]!["x"]! == "only numbers" && answers["*"]!.ToJsonString() == "{\"buff\":2,\"skill\":2}", $"Programme: Fragen an die Tabellen des Clients: {answers["*"]!.ToJsonString()}");

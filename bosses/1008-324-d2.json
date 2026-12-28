@@ -1,0 +1,109 @@
+{
+  "boss": 324,
+  "name": "Qiu Ying",
+  "basic": 4001026,
+  "modes": [2],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The health at which a phase ends is guessed. The game with the lantern is missing.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 75,
+      "steps": [
+        { "at": 6, "every": 86, "skill": 4001027, "target": "tank", "warn": "Dodge the spinning swords!", "color": "yellow", "note": "time guessed" },
+        { "at": 15.2, "every": 86, "skill": 4001028, "target": "tank", "warn": "Do not stand in front of her!", "color": "yellow", "note": "time guessed" },
+        { "at": 25.0, "every": 86, "skill": 4001031, "target": "random", "warn": "Leave the marks: lightning!", "color": "yellow", "note": "time guessed" },
+        { "at": 33.4, "every": 86, "skill": 4001049, "target": "random", "warn": "Spread out: lightning on one of you!", "note": "time guessed" },
+        { "at": 41.9, "every": 86, "skill": 4001029, "target": "tank", "warn": "Do not stand in front of her!", "color": "yellow", "note": "time guessed" },
+        { "at": 53.9, "every": 86, "skill": 4001040, "target": "random", "warn": "Out of her line!", "note": "time guessed. Three thrusts at the same time" },
+        { "at": 60.4, "every": 103.7, "skill": 4001045, "target": "random", "warn": "She comes out of the ground!", "color": "yellow", "note": "recorded" },
+        { "at": 67.7, "every": 86, "skill": 4001041, "target": "random", "note": "time guessed" },
+        { "at": 70.8, "every": 86, "skill": 4001042, "target": "random", "note": "time guessed" },
+        { "at": 73.8, "every": 86, "skill": 4001043, "target": "random", "note": "time guessed. Throws up" },
+        { "at": 81.1, "every": 86, "skill": 4001046, "target": "random", "warn": "Spread out: chain lightning!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Ghosts",
+      "immune": true,
+      "untilSeconds": 45,
+      "steps": [
+        { "at": 0.5, "skill": 4001045, "note": "recorded. Goes under" },
+        { "at": 7, "skill": 4001059, "warn": "Ghosts: defeat them before they reach her!", "note": "time guessed" },
+        { "at": 9, "spawn": 313, "count": 1, "distance": 900 },
+        { "at": 11, "every": 12, "spawn": 311, "count": 4, "distance": 1500, "ifAtMost": 4 }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 50,
+      "steps": [
+        { "at": 6, "every": 86, "skill": 4001027, "target": "tank", "warn": "Dodge the spinning swords!", "color": "yellow", "note": "time guessed" },
+        { "at": 15.2, "every": 86, "skill": 4001028, "target": "tank", "warn": "Do not stand in front of her!", "color": "yellow", "note": "time guessed" },
+        { "at": 25.0, "every": 86, "skill": 4001031, "target": "random", "warn": "Leave the marks: lightning!", "color": "yellow", "note": "time guessed" },
+        { "at": 33.4, "every": 86, "skill": 4001049, "target": "random", "warn": "Spread out: lightning on one of you!", "note": "time guessed" },
+        { "at": 41.9, "every": 86, "skill": 4001029, "target": "tank", "warn": "Do not stand in front of her!", "color": "yellow", "note": "time guessed" },
+        { "at": 53.9, "every": 86, "skill": 4001040, "target": "random", "warn": "Out of her line!", "note": "time guessed. Three thrusts at the same time" },
+        { "at": 60.4, "every": 103.7, "skill": 4001045, "target": "random", "warn": "She comes out of the ground!", "color": "yellow", "note": "recorded" },
+        { "at": 67.7, "every": 86, "skill": 4001041, "target": "random", "note": "time guessed" },
+        { "at": 70.8, "every": 86, "skill": 4001042, "target": "random", "note": "time guessed" },
+        { "at": 73.8, "every": 86, "skill": 4001043, "target": "random", "note": "time guessed. Throws up" },
+        { "at": 81.1, "every": 86, "skill": 4001046, "target": "random", "warn": "Spread out: chain lightning!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Ghosts 2",
+      "immune": true,
+      "untilSeconds": 45,
+      "steps": [
+        { "at": 0.5, "skill": 4001045, "note": "recorded. Goes under" },
+        { "at": 7, "skill": 4001059, "warn": "Ghosts: defeat them before they reach her!", "note": "time guessed" },
+        { "at": 9, "spawn": 313, "count": 1, "distance": 900 },
+        { "at": 11, "every": 12, "spawn": 311, "count": 4, "distance": 1500, "ifAtMost": 4 }
+      ]
+    },
+    {
+      "name": "Fight 3",
+      "untilHealth": 25,
+      "steps": [
+        { "at": 6, "every": 86, "skill": 4001027, "target": "tank", "warn": "Dodge the spinning swords!", "color": "yellow", "note": "time guessed" },
+        { "at": 15.2, "every": 86, "skill": 4001028, "target": "tank", "warn": "Do not stand in front of her!", "color": "yellow", "note": "time guessed" },
+        { "at": 25.0, "every": 86, "skill": 4001031, "target": "random", "warn": "Leave the marks: lightning!", "color": "yellow", "note": "time guessed" },
+        { "at": 33.4, "every": 86, "skill": 4001049, "target": "random", "warn": "Spread out: lightning on one of you!", "note": "time guessed" },
+        { "at": 41.9, "every": 86, "skill": 4001029, "target": "tank", "warn": "Do not stand in front of her!", "color": "yellow", "note": "time guessed" },
+        { "at": 53.9, "every": 86, "skill": 4001040, "target": "random", "warn": "Out of her line!", "note": "time guessed. Three thrusts at the same time" },
+        { "at": 60.4, "every": 103.7, "skill": 4001045, "target": "random", "warn": "She comes out of the ground!", "color": "yellow", "note": "recorded" },
+        { "at": 67.7, "every": 86, "skill": 4001041, "target": "random", "note": "time guessed" },
+        { "at": 70.8, "every": 86, "skill": 4001042, "target": "random", "note": "time guessed" },
+        { "at": 73.8, "every": 86, "skill": 4001043, "target": "random", "note": "time guessed. Throws up" },
+        { "at": 81.1, "every": 86, "skill": 4001046, "target": "random", "warn": "Spread out: chain lightning!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Ghosts 3",
+      "immune": true,
+      "untilSeconds": 45,
+      "steps": [
+        { "at": 0.5, "skill": 4001045, "note": "recorded. Goes under" },
+        { "at": 7, "skill": 4001059, "warn": "Ghosts: defeat them before they reach her!", "note": "time guessed" },
+        { "at": 9, "spawn": 313, "count": 1, "distance": 900 },
+        { "at": 11, "every": 12, "spawn": 311, "count": 4, "distance": 1500, "ifAtMost": 4 }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 86, "skill": 4001027, "target": "tank", "warn": "Dodge the spinning swords!", "color": "yellow", "note": "time guessed" },
+        { "at": 15.2, "every": 86, "skill": 4001028, "target": "tank", "warn": "Do not stand in front of her!", "color": "yellow", "note": "time guessed" },
+        { "at": 25.0, "every": 86, "skill": 4001031, "target": "random", "warn": "Leave the marks: lightning!", "color": "yellow", "note": "time guessed" },
+        { "at": 33.4, "every": 86, "skill": 4001049, "target": "random", "warn": "Spread out: lightning on one of you!", "note": "time guessed" },
+        { "at": 41.9, "every": 86, "skill": 4001029, "target": "tank", "warn": "Do not stand in front of her!", "color": "yellow", "note": "time guessed" },
+        { "at": 53.9, "every": 86, "skill": 4001040, "target": "random", "warn": "Out of her line!", "note": "time guessed. Three thrusts at the same time" },
+        { "at": 60.4, "every": 103.7, "skill": 4001045, "target": "random", "warn": "She comes out of the ground!", "color": "yellow", "note": "recorded" },
+        { "at": 67.7, "every": 86, "skill": 4001041, "target": "random", "note": "time guessed" },
+        { "at": 70.8, "every": 86, "skill": 4001042, "target": "random", "note": "time guessed" },
+        { "at": 73.8, "every": 86, "skill": 4001043, "target": "random", "note": "time guessed. Throws up" },
+        { "at": 81.1, "every": 86, "skill": 4001046, "target": "random", "warn": "Spread out: chain lightning!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

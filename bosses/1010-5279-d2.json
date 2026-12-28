@@ -1,0 +1,58 @@
+{
+  "boss": 5279,
+  "name": "Changli",
+  "basic": 4104019,
+  "modes": [2],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 65,
+      "steps": [
+        { "at": 6, "every": 44, "skill": 4104020, "target": "tank", "note": "time guessed. Stuns" },
+        { "at": 14.2, "every": 44, "skill": 4104021, "target": "tank", "warn": "Dodge the axes!", "color": "yellow", "note": "time guessed" },
+        { "at": 24.7, "every": 44, "skill": 4104023, "target": "far", "warn": "He leaps after his axes!", "color": "yellow", "note": "time guessed" },
+        { "at": 33.2, "every": 44, "skill": 4104022, "warn": "The axes circle around him: mind the gap!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Guards",
+      "untilSeconds": 9,
+      "steps": [
+        { "at": 1, "skill": 4104024, "warn": "Guards: defeat them!", "color": "yellow", "note": "time guessed" },
+        { "at": 2, "spawn": 5248, "count": 2, "distance": 600, "by": 4104024 },
+        { "at": 2, "spawn": 5249, "count": 1, "distance": 600, "by": 4104024 },
+        { "at": 2, "spawn": 5250, "count": 1, "distance": 600, "by": 4104024 }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 30,
+      "steps": [
+        { "at": 6, "every": 44, "skill": 4104020, "target": "tank", "note": "time guessed. Stuns" },
+        { "at": 14.2, "every": 44, "skill": 4104021, "target": "tank", "warn": "Dodge the axes!", "color": "yellow", "note": "time guessed" },
+        { "at": 24.7, "every": 44, "skill": 4104023, "target": "far", "warn": "He leaps after his axes!", "color": "yellow", "note": "time guessed" },
+        { "at": 33.2, "every": 44, "skill": 4104022, "warn": "The axes circle around him: mind the gap!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Guards 2",
+      "untilSeconds": 9,
+      "steps": [
+        { "at": 1, "skill": 4104024, "warn": "Guards: defeat them!", "color": "yellow", "note": "time guessed" },
+        { "at": 2, "spawn": 5248, "count": 2, "distance": 600, "by": 4104024 },
+        { "at": 2, "spawn": 5249, "count": 1, "distance": 600, "by": 4104024 },
+        { "at": 2, "spawn": 5250, "count": 1, "distance": 600, "by": 4104024 }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 40, "skill": 4104020, "target": "tank", "note": "time guessed. Stuns" },
+        { "at": 13.2, "every": 40, "skill": 4104021, "target": "tank", "warn": "Dodge the axes!", "color": "yellow", "note": "time guessed" },
+        { "at": 22.7, "every": 40, "skill": 4104023, "target": "far", "warn": "He leaps after his axes!", "color": "yellow", "note": "time guessed" },
+        { "at": 30.2, "every": 40, "skill": 4104022, "warn": "The axes circle around him: mind the gap!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

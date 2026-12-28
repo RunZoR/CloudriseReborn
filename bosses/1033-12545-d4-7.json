@@ -1,0 +1,56 @@
+{
+  "boss": 12545,
+  "name": "Wuling",
+  "basic": 4003286,
+  "names": ["wuling"],
+  "modes": [4, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 60,
+      "steps": [
+        { "at": 6, "every": 57, "skill": 4003290, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 15.4, "every": 57, "skill": 4003287, "target": "tank", "warn": "Out of the lightning, mind the balls!", "color": "yellow", "note": "time guessed" },
+        { "at": 28.1, "every": 57, "skill": 4003293, "target": "random", "warn": "Three strikes on one of you: share them!", "note": "time guessed" },
+        { "at": 38.4, "every": 57, "skill": 4003300, "target": "near", "warn": "Away from his formation!", "note": "time guessed" },
+        { "at": 49.7, "every": 57, "skill": 4003291, "target": "random", "warn": "Out of his line!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Plucked feathers",
+      "untilSeconds": 9,
+      "steps": [
+        { "at": 1, "skill": 4003294, "lasts": 5, "warn": "He pushes everybody back!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 25,
+      "steps": [
+        { "at": 6, "every": 57, "skill": 4003290, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 15.4, "every": 57, "skill": 4003287, "target": "tank", "warn": "Out of the lightning, mind the balls!", "color": "yellow", "note": "time guessed" },
+        { "at": 28.1, "every": 57, "skill": 4003293, "target": "random", "warn": "Three strikes on one of you: share them!", "note": "time guessed" },
+        { "at": 38.4, "every": 57, "skill": 4003300, "target": "near", "warn": "Away from his formation!", "note": "time guessed" },
+        { "at": 49.7, "every": 57, "skill": 4003291, "target": "random", "warn": "Out of his line!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Plucked feathers 2",
+      "untilSeconds": 9,
+      "steps": [
+        { "at": 1, "skill": 4003294, "lasts": 5, "warn": "He pushes everybody back!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 52, "skill": 4003290, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 14.4, "every": 52, "skill": 4003287, "target": "tank", "warn": "Out of the lightning, mind the balls!", "color": "yellow", "note": "time guessed" },
+        { "at": 26.1, "every": 52, "skill": 4003293, "target": "random", "warn": "Three strikes on one of you: share them!", "note": "time guessed" },
+        { "at": 35.4, "every": 52, "skill": 4003300, "target": "near", "warn": "Away from his formation!", "note": "time guessed" },
+        { "at": 45.7, "every": 52, "skill": 4003291, "target": "random", "warn": "Out of his line!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

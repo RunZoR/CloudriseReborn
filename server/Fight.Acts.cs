@@ -45,7 +45,11 @@ sealed partial class Fight
             public object?[] Call(object? does, params object?[] a)
             {
                 if (does is string name) does = S.World(Program)?[name];
-                return does is Lua.Function or Lua.Native ? S.Call(does, Program, a) : Lua.None;
+                if (does is not (Lua.Function or Lua.Native)) return Lua.None;
+                var before = S._speaks;
+                S._speaks = this;
+                try { return S.Call(does, Program, a); }
+                finally { S._speaks = before; }
             }
 
             /// <summary>Its program has a word. False if it wants that the usual thing does not follow.</summary>
@@ -91,6 +95,7 @@ sealed partial class Fight
             public long Seen { get; init; }    // and as the others have heard it
             public TinyMt Same { get; init; } = new(0); // the random numbers the clients draw as well
             public Blow? Blow { get; init; }   // of an enemy: how strong it is
+            public bool Aside { get; init; }   // the clients do not know of the skill, so they have to hear of its effects
             public Spot? Kept { get; private set; } // where the target was when the enemy stopped turning to it
             int _marks, _shots;
             (Spot From, double Pitch, long At)? _mark;
@@ -260,7 +265,36 @@ sealed partial class Fight
                 if (Number("sing_time") > 0 && Moved("cast_break_by_move")) { Finish(3); return; }
                 if (_turns >= Clock - Near && S.Of(Target) is { IsGone: false } target) Owner.LookAt(target.Spot);
                 Turn("launch", Number("launch_time"));
-                if (Phase(3, "LaunchStart", Usual)) Then("launch_time", () => { if (Phase(4, "ComboStart")) Then("combo_time", () => { if (Phase(5, "EndingStart")) Then("ending_time", () => Finish(1)); }); });
+                if (!Phase(3, "LaunchStart", Usual)) return;
+                Then("launch_time", () => { if (Phase(4, "ComboStart")) Then("combo_time", () => { if (Phase(5, "EndingStart")) Then("ending_time", () => Finish(1)); }); });
+                if (Owner.Enemy is not null && Blow is { Stays: false } && Lua.True(Row["tracking"]) && Number("tracking_speed") > 0) Track(null);
+            }
+
+            /// <summary>
+            /// An enemy runs after its target while the skill lasts, so fast and until it is so near (tracking_speed, tracking_distance). Then its program goes on with
+            /// OnTrackingReach. The original server alone does this, the clients only see where it goes. Effects that spare the target and that nobody starts by the clock
+            /// (ie_time below 0) meet those it passes on its way.
+            /// </summary>
+            void Track(Spot? aimed)
+            {
+                if (Over || State != 3 || Owner.Enemy is not { Dead: false } e || S.Of(Target) is not { IsGone: false } target) return;
+                double near = Math.Max(0, Number("tracking_distance")), left = Owner.Spot.Way(target.Spot) - near;
+                if (left <= 40)
+                {
+                    S.F.Slide(e, Owner.Spot.At(e.Map), 1);
+                    Says("OnTrackingReach", this, It, Owner);
+                    return;
+                }
+                if (aimed is null || aimed.Way(target.Spot) > 50)
+                {
+                    aimed = target.Spot.Copy();
+                    double part = left / (left + near);
+                    var to = new Place(e.Map, e.Npc.X + (aimed.X - e.Npc.X) * part, e.Npc.Y + (aimed.Y - e.Npc.Y) * part, e.Npc.Z + (aimed.Z - e.Npc.Z) * part, Math.Atan2(aimed.Y - e.Npc.Y, aimed.X - e.Npc.X) * 180 / Math.PI);
+                    S.F.Slide(e, to, (int)Math.Clamp(left / Number("tracking_speed") * 1000, 50, 20_000));
+                }
+                for (long i = 1; (Row["ie_id"] as Lua.Table)?[i] is { } id; i++)
+                    if (Lua.Number(id) is long and > 0 and var effect && In(Row["ie_exclude_actor"], i) == 1 && In(Row["ie_time"], i) < 0) S.Launch(Owner, (int)effect, target, Aim, null, null, this, target, seen: true);
+                Wait(150, () => Track(aimed), null, "track");
             }
 
             /// <summary>What the table says: which effects start when, and which of them again and again. Below 0 or without a time only the program starts it.</summary>
@@ -282,14 +316,14 @@ sealed partial class Fight
             {
                 _open.RemoveAll(o => o.Number == i);
                 var spared = In(Row["ie_exclude_actor"], i) switch { 1 => S.Of(Target), 2 => Owner, _ => null };
-                S.Launch(Owner, effect, S.Of(Target), Aim, null, null, this, spared);
+                S.Launch(Owner, effect, S.Of(Target), Aim, null, null, this, spared, seen: Aside);
                 if (In(Row["ie_interval"], i) is > 0 and var pause) Again(effect, pause, In(Row["ie_max_launch_times"], i), 1, "usual" + i, spared);
             }
 
             void Again(int effect, double pause, double most, int times, string key, Figure? spared) => Wait(Math.Max(50, pause), () =>
             {
                 if (State != 3 || most > 0 && times >= most) return;
-                S.Launch(Owner, effect, S.Of(Target), Aim, null, null, this, spared);
+                S.Launch(Owner, effect, S.Of(Target), Aim, null, null, this, spared, seen: Aside);
                 Again(effect, pause, most, times + 1, key, spared);
             }, null, key);
 
@@ -427,7 +461,7 @@ sealed partial class Fight
                 if (enemy is { MostShell: > 0, ShellBroken: false }) r["endure_bar"] = -(Number("extra_endure_compute_time") * 0.1 + Number("endure_cost") * 10);
                 if (type is >= 1 and <= 4 && by.Enemy is { } attacker)
                 {
-                    if (enemy is null && resource is 0 or 1 && ratio > 0 && S.F.BlowBy(attacker, target.Uid, ratio * factor * Strength() * _each, type == 4) is var (damage, critical)) (r["hp"], r["is_cri"]) = (-damage, critical);
+                    if (enemy is null && resource is 0 or 1 && ratio > 0 && S.F.BlowBy(attacker, target.Uid, ratio * factor * Strength() * _each * S.F.Share(by.Uid, Root.Tid), type == 4) is var (damage, critical)) (r["hp"], r["is_cri"]) = (-damage, critical);
                 }
                 else if (type is >= 1 and <= 4 && (enemy is not null || foe) && resource is 0 or 1)
                 {
@@ -534,6 +568,7 @@ sealed partial class Fight
                 if (Over) return;
                 Step("StackNumChanged", (long)Buff.Stack, 0L);
                 S.Emit(Owner.Uid, 31, Buff.Uid, (long)Tid, Buff.From, (long)Buff.Stack);
+                Says("OnBuffSaveBeforeEnd", this, It, Owner); // some only tidy up here
                 Step("BuffEnd", (long)why);
                 S.Emit(Owner.Uid, 32, Buff.Uid, (long)Tid);
                 End();

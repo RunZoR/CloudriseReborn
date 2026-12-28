@@ -1,0 +1,21 @@
+{
+  "boss": 5278,
+  "name": "Awakener Silver Scorpion Envoy",
+  "basic": 4104009,
+  "distance": 1300,
+  "names": ["yinxieshizhe"],
+  "modes": [1, 4],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 55, "skill": 4104015, "warn": "Dodge the beams!", "note": "time guessed" },
+        { "at": 16.4, "every": 55, "skill": 4104012, "warn": "The balls jump at somebody: spread out!", "color": "yellow", "note": "time guessed" },
+        { "at": 26.5, "every": 55, "skill": 4104016, "target": "random", "warn": "Dodge the ball: it bursts!", "note": "time guessed" },
+        { "at": 43.0, "every": 55, "skill": 4104010, "note": "time guessed" },
+        { "at": 53.2, "every": 55, "spawn": 5264, "count": 3, "distance": 700, "by": 4104010, "ifAtMost": 3 }
+      ]
+    }
+  ]
+}

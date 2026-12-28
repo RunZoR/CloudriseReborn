@@ -25,10 +25,11 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | K11 | open | Map 2. Red names attack on their own, yellow ones only fight back, people in towns are left alone. |  |
 | K12 | open | Lead enemies over slopes and around rocks and fences. They walk with moving legs, keep on the ground and find a way around. |  |
 | K13 | open | Two clients in a dungeon, one a tank. The boss stays with the tank, a taunt brings it back, names and the threat meter agree. |  |
-| K14 | partial | !level 73, N. Light a star, compare points and character values, change the configuration, relog. !astral reset. | 2026-12-27 window opens, the way lights up and stays after a relog. Whether the values count was not checked. Switching saved sets is not built. |
+| K14 | partial | !level 73, N. Light a star, compare points and character values, change the configuration, relog. !astral reset. | 2026-12-27 window opens, the way lights up and stays after a relog. Whether the values count was not checked. The list to switch sets was empty, its names are sent since. |
 | K15 | open | !level 73, !dungeon 1001 2, Gua Dazhuang, then !cast 4105014. Get hit by blows that push, lift or throw. Check moves, stars, the mouse picture, freeing oneself with both buttons, walking again. |  |
 | K16 | open | Hit ordinary enemies with a stun, ice, a root and a hard blow. They show it, stop and lose their skill. |  |
 | K17 | open | Use the skill of a class that makes invulnerable or unstoppable. Hits show a word instead of a number, stuns do nothing. |  |
+| K18 | open | !level 73, !dungeon 1001 1. Use Power of Melody of the Bard or the skill of the same kind of another class in the first way of fighting. Everybody there gets a buff for 30 seconds and one that counts down eight minutes. Outside dungeons the client refuses it. Swords beside the group show what is left. |  |
 | K08 | open | Two clients. Check green healing numbers, target of target, turns, landing, charge end, sight boundaries and late joins. |  |
 | D01 | open | !level 40 then !dungeon 1028. Use portal, pick difficulty and check isolated copies with ungrouped B. |  |
 | D02 | open | Walk to each boss. Check pack count, strength, placement, terrain and walls. |  |
@@ -41,6 +42,8 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | D11 | open | Red areas on the ground before a boss strikes, also lines and rings, at the place where it hits. Bosses hold their weapons. Bubbles, arrows and helpers appear where the damage is. |  |
 | D09 | open | !dummy, then a boss. Empty the golden bar. It breaks, the boss falls, does nothing for eight seconds and gets up with a full one. Skills for a broken shell only work then. |  |
 | D10 | partial | Compare large warnings (!announce), voice and music of a boss fight with its file, also with two clients. | 2026-12-27 voice and music confirmed. The line was too small and too short, enlarged since. |
+| D12 | open | !level 73, !dungeon 1047 2, !boss 1. Let the Spiny Spider wrap you in its webs. A button appears beside the skill bars. Hold it, the webs come off one after the other. Then !boss 3 (Taotie): whoever its spittle hits gets one for a cover. |  |
+| D13 | open | Dungeons beyond the first five, with !dungeon and !boss: 1034 5, 1033 4, 1009 4, 1050 4, 1064 3. Compare order, helpers, moves, damage and warnings with the note in each file. Hidden last bosses: 1028 7 and 1001 7 after the others, 1011 2 and 1022 7 at their own place. |  |
 | B01 | open | Map 3006 gather, interrupt, convert to material, inspect teacher and table. |  |
 | B02 | partial | !learn 6012, !material 4011 10, !material 2021 10, !money 5000. Check table costs and repeat cooking. | 2026-12-28 the workbench on map 3006 could not be opened because somebody stood inside it, spread since. Stew and two learned vegetable portions confirmed 2026-12-26 with supplied ingredients. Table open. |
 | B03 | open | Use !life 11 and craft. Compare XP, material capacity and vendor scroll learning. |  |

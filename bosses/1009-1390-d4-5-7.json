@@ -1,0 +1,31 @@
+{
+  "boss": 1390,
+  "name": "Rain Flower",
+  "stays": true,
+  "names": ["huayao"],
+  "values": { "LiuHuaGong.huayao.nToPhase": 1 },
+  "modes": [4, 5, 7],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. Her tendrils use the skills of the tables.",
+  "phases": [
+    {
+      "name": "Tendrils",
+      "immune": true,
+      "untilHelpersGone": true,
+      "steps": [
+        { "at": 1.5, "spawn": 1391, "count": 2, "distance": 700, "health": 6 },
+        { "at": 5, "skill": 4106022, "note": "time guessed. Feeds her tendrils" },
+        { "at": 12.6, "every": 34, "skill": 4106020, "target": "random", "warn": "Pollen: away from the others!", "color": "yellow", "note": "time guessed" },
+        { "at": 24, "every": 45, "skill": 4106021, "note": "time guessed" },
+        { "at": 26, "every": 45, "spawn": 1393, "count": 3, "distance": 900, "by": 4106021, "ifAtMost": 3 }
+      ]
+    },
+    {
+      "name": "Dizzy",
+      "untilSeconds": 20,
+      "next": "Tendrils",
+      "steps": [
+        { "at": 0.5, "skill": 4106023, "lasts": 5, "warn": "Now: hit her with all you have!", "color": "yellow", "note": "time guessed" }
+      ]
+    }
+  ]
+}

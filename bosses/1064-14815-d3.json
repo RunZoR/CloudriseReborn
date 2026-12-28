@@ -1,0 +1,22 @@
+{
+  "boss": 14815,
+  "name": "Zombie General",
+  "basic": 3007270,
+  "modes": [3],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 68, "skill": 3007271, "target": "random", "warn": "He blinks to somebody!", "color": "yellow", "note": "time guessed" },
+        { "at": 17.0, "every": 68, "skill": 3007272, "target": "random", "warn": "Stop attacking: somebody else takes the damage!", "note": "time guessed" },
+        { "at": 29.0, "every": 68, "skill": 3007273, "target": "random", "warn": "Out of the line: the virus spreads!", "color": "yellow", "note": "time guessed" },
+        { "at": 30, "every": 70, "spawn": 15008, "count": 1, "distance": 800, "ifAtMost": 2 },
+        { "at": 32, "every": 70, "spawn": 15009, "count": 1, "distance": 800, "ifAtMost": 2 },
+        { "at": 36.9, "every": 68, "skill": 3007274, "target": "random", "warn": "Thorns from the ground: move!", "color": "yellow", "note": "time guessed" },
+        { "at": 46.5, "every": 68, "skill": 3007275, "warn": "Thorns everywhere: keep moving!", "note": "time guessed" },
+        { "at": 61.9, "every": 68, "skill": 3007307, "target": "random", "warn": "Share the landing!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

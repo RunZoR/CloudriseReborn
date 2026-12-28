@@ -16,6 +16,8 @@ The 2026-12-28 contribution adds boss encounters from files, golden shells, skil
 
 Bosses and monsters now run the programs of their own skills by default, with projectiles, bubbles, moving areas, helpers and marks on the ground. Players and enemies can be stunned, pushed, lifted and thrown, and buffs that make invulnerable work. All of it is new and only checked on the server, including all shipped encounters. Test D08, D11 and K15 to K17 first. Set `enemies.programs` to false if a fight breaks. Export 73 reads the game data once more.
 
+Encounter files now cover 100 of the 104 dungeon bosses, and twelve hidden bosses appear. All of it ran on the server only. Start with D12 and D13, `!boss NUMBER` inside a dungeon leads straight to each fight. The skills of 14923, 14909, 14891 and 14892 (1048) are known after export 73, their files are still to be written.
+
 The rider test now measures the rush up to its stop frame. The previous fixed window included a later walk back into range. Repeat D08 in the client.
 
 The changelog groups changes by Berlin calendar date. Documentation checks reject undated, repeated or out-of-order day headings.

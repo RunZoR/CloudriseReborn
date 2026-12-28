@@ -1,0 +1,68 @@
+{
+  "boss": 13929,
+  "name": "Eyang",
+  "basic": 4003471,
+  "modes": [4, 5, 7],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "Scouts",
+      "immune": true,
+      "waits": true,
+      "untilHelpersGone": true,
+      "steps": [
+        { "at": 1, "warn": "He watches: defeat his two scouts!", "color": "red" },
+        { "at": 2, "spawn": 13930, "count": 1, "distance": 600, "health": 15 },
+        { "at": 2.5, "spawn": 13931, "count": 1, "distance": 600, "health": 15 }
+      ]
+    },
+    {
+      "name": "Sky demon",
+      "untilHealth": 70,
+      "steps": [
+        { "at": 14, "every": 21.8, "skill": 4003474, "target": "random", "warn": "Away from the others!", "note": "recorded" },
+        { "at": 29.3, "every": 60, "skill": 4003475, "target": "tank", "warn": "Out of the way of the claws!", "color": "yellow", "note": "recorded" },
+        { "at": 42, "every": 60, "skill": 4003476, "warn": "He calls the claws back!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Burn the sky",
+      "untilSeconds": 6,
+      "steps": [
+        { "at": 1, "skill": 4003478, "warn": "He takes up his great weapon!", "color": "yellow", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "Great weapon",
+      "untilHealth": 40,
+      "basic": 4003506,
+      "steps": [
+        { "at": 8, "every": 24, "skill": 4003506, "target": "tank", "note": "time guessed" },
+        { "at": 22, "every": 32.5, "skill": 4003479, "target": "tank", "warn": "Two turns: away from him!", "note": "recorded" },
+        { "at": 28, "every": 56.7, "skill": 4003480, "target": "far", "warn": "Share the blades!", "note": "recorded" },
+        { "at": 40, "every": 66.7, "skill": 4003473, "target": "tank", "warn": "Tank: reduce damage!", "note": "recorded" },
+        { "at": 55, "every": 65, "skill": 4003472, "target": "tank", "warn": "He turns: away from him!", "note": "recorded" },
+        { "at": 62, "every": 60, "skill": 4003508, "target": "tank", "warn": "Tanks: share the blow!", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "King of the world",
+      "untilSeconds": 36,
+      "steps": [
+        { "at": 1, "skill": 4003510, "lasts": 1, "warn": "Break his shield before he strikes!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Decision",
+      "basic": 4003506,
+      "steps": [
+        { "at": 7, "every": 30.4, "skill": 4003505, "target": "tank", "warn": "Mind the ring!", "note": "recorded" },
+        { "at": 16, "every": 60.6, "skill": 4003507, "target": "tank", "warn": "Three turns, then change tanks!", "note": "recorded" },
+        { "at": 26, "every": 40.6, "skill": 4003509, "target": "random", "warn": "Away from the others!", "note": "recorded" },
+        { "at": 33, "every": 30, "skill": 4003506, "target": "tank", "note": "time guessed" },
+        { "at": 44, "every": 56.7, "skill": 4003480, "target": "far", "warn": "Share the blades!", "note": "recorded" },
+        { "at": 56, "every": 60, "skill": 4003563, "note": "time guessed. Damage for everybody" }
+      ]
+    }
+  ]
+}

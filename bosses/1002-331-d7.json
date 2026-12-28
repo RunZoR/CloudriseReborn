@@ -1,0 +1,82 @@
+{
+  "boss": 331,
+  "name": "Nightmare Wu Rui: Mosheng Sword",
+  "basic": 4102026,
+  "modes": [7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed. He comes where Nightmare Wu Rui has fallen.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 60,
+      "steps": [
+        { "at": 6, "every": 92, "skill": 4102031, "target": "tank", "note": "time guessed. First of three" },
+        { "at": 9.0, "every": 92, "skill": 4102035, "target": "tank", "note": "time guessed" },
+        { "at": 11.7, "every": 92, "skill": 4102027, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed. The third hits hard" },
+        { "at": 19.6, "every": 92, "skill": 4102030, "target": "random", "warn": "Dodge the soldiers!", "color": "yellow", "note": "time guessed" },
+        { "at": 28.4, "every": 92, "skill": 4102036, "target": "near", "note": "time guessed" },
+        { "at": 35.7, "every": 92, "skill": 4102031, "target": "tank", "note": "time guessed" },
+        { "at": 38.7, "every": 92, "skill": 4102035, "target": "tank", "note": "time guessed" },
+        { "at": 41.4, "every": 92, "skill": 4102027, "target": "tank", "note": "time guessed" },
+        { "at": 49.3, "every": 92, "skill": 4102034, "note": "time guessed. Goes to the side of the room" },
+        { "at": 52.9, "every": 92, "skill": 4102032, "lasts": 12, "warn": "Rain of arrows: follow the gap!", "note": "time guessed" },
+        { "at": 71.4, "every": 92, "skill": 4102052, "target": "random", "warn": "Catch the falling sword!", "note": "time guessed" },
+        { "at": 81.0, "every": 92, "skill": 4102053, "target": "random", "warn": "Free whoever dreams!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Heart demon",
+      "untilSeconds": 36,
+      "steps": [
+        { "at": 1, "skill": 4102040, "note": "time guessed. Goes to the middle" },
+        { "at": 5, "skill": 4102028, "target": "random", "warn": "Destroy the horses before they charge!", "note": "time guessed" },
+        { "at": 14, "every": 10, "skill": 4102042, "aside": true, "note": "time guessed" },
+        { "at": 24, "skill": 4102028, "target": "random", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 25,
+      "steps": [
+        { "at": 6, "every": 92, "skill": 4102031, "target": "tank", "note": "time guessed. First of three" },
+        { "at": 9.0, "every": 92, "skill": 4102035, "target": "tank", "note": "time guessed" },
+        { "at": 11.7, "every": 92, "skill": 4102027, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed. The third hits hard" },
+        { "at": 19.6, "every": 92, "skill": 4102030, "target": "random", "warn": "Dodge the soldiers!", "color": "yellow", "note": "time guessed" },
+        { "at": 28.4, "every": 92, "skill": 4102036, "target": "near", "note": "time guessed" },
+        { "at": 35.7, "every": 92, "skill": 4102031, "target": "tank", "note": "time guessed" },
+        { "at": 38.7, "every": 92, "skill": 4102035, "target": "tank", "note": "time guessed" },
+        { "at": 41.4, "every": 92, "skill": 4102027, "target": "tank", "note": "time guessed" },
+        { "at": 49.3, "every": 92, "skill": 4102034, "note": "time guessed. Goes to the side of the room" },
+        { "at": 52.9, "every": 92, "skill": 4102032, "lasts": 12, "warn": "Rain of arrows: follow the gap!", "note": "time guessed" },
+        { "at": 71.4, "every": 92, "skill": 4102052, "target": "random", "warn": "Catch the falling sword!", "note": "time guessed" },
+        { "at": 81.0, "every": 92, "skill": 4102053, "target": "random", "warn": "Free whoever dreams!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Heart demon 2",
+      "untilSeconds": 36,
+      "steps": [
+        { "at": 1, "skill": 4102040, "note": "time guessed. Goes to the middle" },
+        { "at": 5, "skill": 4102028, "target": "random", "warn": "Destroy the horses before they charge!", "note": "time guessed" },
+        { "at": 14, "every": 10, "skill": 4102042, "aside": true, "note": "time guessed" },
+        { "at": 24, "skill": 4102028, "target": "random", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 89, "skill": 4102031, "target": "tank", "note": "time guessed. First of three" },
+        { "at": 9.0, "every": 89, "skill": 4102035, "target": "tank", "note": "time guessed" },
+        { "at": 11.7, "every": 89, "skill": 4102027, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed. The third hits hard" },
+        { "at": 19.1, "every": 89, "skill": 4102030, "target": "random", "warn": "Dodge the soldiers!", "color": "yellow", "note": "time guessed" },
+        { "at": 27.4, "every": 89, "skill": 4102036, "target": "near", "note": "time guessed" },
+        { "at": 34.2, "every": 89, "skill": 4102031, "target": "tank", "note": "time guessed" },
+        { "at": 37.2, "every": 89, "skill": 4102035, "target": "tank", "note": "time guessed" },
+        { "at": 39.9, "every": 89, "skill": 4102027, "target": "tank", "note": "time guessed" },
+        { "at": 47.3, "every": 89, "skill": 4102034, "note": "time guessed. Goes to the side of the room" },
+        { "at": 50.9, "every": 89, "skill": 4102032, "lasts": 12, "warn": "Rain of arrows: follow the gap!", "note": "time guessed" },
+        { "at": 68.9, "every": 89, "skill": 4102052, "target": "random", "warn": "Catch the falling sword!", "note": "time guessed" },
+        { "at": 78.0, "every": 89, "skill": 4102053, "target": "random", "warn": "Free whoever dreams!", "color": "yellow", "note": "time guessed" }
+      ]
+    }
+  ]
+}

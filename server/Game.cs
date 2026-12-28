@@ -35,6 +35,7 @@ sealed partial class Game
                 var shares = _teams!.Share(by);
                 lock (_world) foreach (var (pid, share) in shares) if (_online.TryGetValue(pid, out var o)) o.Defeated.Enqueue((enemy.Npc.Tid, enemy.Npc.Level, share * (enemy.Npc.Boss ? 10 : 1))); // our own rule
                 Spoils(enemy, shares);
+                if (enemy.Npc.Boss && enemy.Scene != enemy.Map) _ = Unveil(enemy);
             },
             pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Place; },
             (pid, death, defeated) =>

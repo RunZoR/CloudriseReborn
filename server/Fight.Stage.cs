@@ -34,6 +34,9 @@ sealed partial class Fight
     /// <summary>A program has put another skill in a place of the bars. The client has heard it, its bars have to be built anew.</summary>
     public Action<long>? PlacesChanged { get; set; }
     public bool HasPrograms { get { lock (_lock) return _stage is { ForPlayers: true }; } }
+
+    /// <summary>A fight has given this player a skill of its own for a while, with a button beside the bars.</summary>
+    public bool Lends(long pid, int skill) { lock (_lock) return _stage?.Lends(pid, skill) == true; }
     public bool HasEnemyPrograms { get { lock (_lock) return _stage is { ForEnemies: true }; } }
 
     /// <summary>Lets the programs of the players and of the enemies run or stops them. Returns false if there are none.</summary>
@@ -284,11 +287,31 @@ sealed partial class Fight
 
         void Renew(long owner, int prop, object[] path)
         {
-            if (RowKinds.TryGetValue(prop, out var kind)) { if (path[0] is long id) _changed.Remove((owner, kind, (int)id)); return; }
-            if (!Known.ContainsKey(prop)) return;
-            (string, double)[] now = [.. _scopes.GetValueOrDefault(owner, []).Where(s => Known.ContainsKey(s.Prop) && Lua.Number(s.Value) is not null).Select(s => (Known[s.Prop], Lua.Real(s.Value)))];
+            if (RowKinds.TryGetValue(prop, out var kind))
+            {
+                if (path[0] is long id) _changed.Remove((owner, kind, (int)id));
+                if (kind != "buff") return;
+            }
+            else if (!Known.ContainsKey(prop)) return;
+            var mine = _scopes.GetValueOrDefault(owner, []);
+            (string, double)[] now = [.. mine.Where(s => Known.ContainsKey(s.Prop) && Lua.Number(s.Value) is not null).Select(s => (Known[s.Prop], Lua.Real(s.Value))), .. Written(mine)];
             if (now.Length == 0) F.Buffs.Scoped.Remove(owner); else F.Buffs.Scoped[owner] = now;
             if (!F._enemies.ContainsKey(owner)) F.Pace(owner);
+        }
+
+        /// <summary>
+        /// Some buffs write what they add to a property into their own row (duration_effects_type 11 with the name and the value), because it depends on the class. What the
+        /// table says anyway counts already.
+        /// </summary>
+        static IEnumerable<(string Prop, double Value)> Written(List<Scope> mine)
+        {
+            const string Kind = "duration_effects_type", With = "duration_effects_params";
+            foreach (var s in mine)
+                if (RowKinds.GetValueOrDefault(s.Prop) == "buff" && s.Path is [long buff, string field] && field.StartsWith(Kind, StringComparison.Ordinal) && s.Value is 11L)
+                {
+                    object? Value(long n) => mine.LastOrDefault(o => o.By == s.By && RowKinds.GetValueOrDefault(o.Prop) == "buff" && o.Path is [long of, string name, long at] && of == buff && at == n && name == With + field[Kind.Length..])?.Value;
+                    if (Value(1) is string prop && Lua.Number(Value(2)) is { } value && Buffs.KindOf((int)buff)?.Changes.Any(c => c.Prop == prop) != true) yield return (prop, Lua.Real(value));
+                }
         }
 
         // ---- Who listens to what ----
@@ -340,6 +363,7 @@ sealed partial class Fight
             _listeners.Remove(uid);
             _scopes.Remove(uid);
             _places.Remove(uid);
+            _lent.Remove(uid);
             F._people.Remove(uid);
             F.Buffs.Scoped.Remove(uid);
             foreach (var key in _changed.Keys.Where(k => k.Item1 == uid).ToArray()) _changed.Remove(key);
@@ -442,7 +466,7 @@ sealed partial class Fight
             return r;
         }
 
-        /// <summary>A player would fall. Returns how much health something leaves it, 0 if nothing does.</summary>
+        /// <summary>Somebody would fall (event 16). Returns how much health something leaves him, 0 if nothing does.</summary>
         public double Saves(long pid, long from, Lua.Table? told, double damage)
         {
             var left = new Lua.Table { ["hp"] = 0L };
@@ -450,12 +474,27 @@ sealed partial class Fight
             return Lua.True(left["force_prevent"]) ? 1 : Lua.Number(left["hp"]) is { } hp ? Lua.Real(hp) : 0;
         }
 
+        /// <summary>Somebody has fallen, and both of them hear of it: who has done it, and who it was. That is how a cage lets go of a player as soon as somebody has broken it.</summary>
+        public void Fell(long who, long by)
+        {
+            var (from, to) = (Of(by), Of(who));
+            Emit(who, 17, from, null, to);
+            if (by != who) Emit(by, 17, from, null, to);
+        }
+
         // ---- Skills ----
 
         /// <summary>A player uses a skill. False if the programs know nothing of it, then it goes the usual way.</summary>
         public bool Cast(long pid, Place at, World.Cast cast, long seen)
         {
-            if (Closed || !ForPlayers || Library.Row("skill", cast.Skill) is null) return false;
+            if (Closed) return false;
+            if (!ForPlayers && !Lends(pid, cast.Skill))
+            {
+                // He goes on with a skill of his own, which ends what a fight has lent him.
+                if (_figures.GetValueOrDefault(pid)?.Using is { } lent) Safely(lent.Program, () => lent.Finish(2));
+                return false;
+            }
+            if (Library.Row("skill", cast.Skill) is null) return false;
             var who = Player(pid);
             var aim = cast.Aim();
             var pos = aim is { } a && Math.Abs(a.X - at.X) + Math.Abs(a.Y - at.Y) < 10000 && Math.Abs(a.Z - at.Z) < 5000 ? new Spot(a.X, a.Y, a.Z, at.Face) : new Spot(at.X, at.Y, at.Z, at.Face);

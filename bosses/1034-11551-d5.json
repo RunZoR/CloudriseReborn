@@ -1,0 +1,40 @@
+{
+  "boss": 11551,
+  "name": "Song",
+  "basic": 4003109,
+  "combo": [4003110, 4003111, 4003112],
+  "modes": [5],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The former students fight at the same time, so each of them takes his time.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 35,
+      "steps": [
+        { "at": 5, "every": 90, "skill": 4003113, "target": "tank", "note": "time guessed. Leaps at the tank" },
+        { "at": 21.1, "every": 90, "skill": 4003114, "target": "near", "warn": "Away from Song!", "color": "yellow", "note": "time guessed" },
+        { "at": 38.6, "every": 90, "skill": 4003121, "target": "random", "warn": "Out of the way of his spear!", "color": "yellow", "note": "time guessed" },
+        { "at": 56.3, "every": 90, "skill": 4003144, "target": "tank", "warn": "Do not stand in front of Song!", "color": "yellow", "note": "time guessed" },
+        { "at": 74.1, "every": 90, "skill": 4003123, "target": "random", "warn": "Dodge the dragon souls!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Resonance",
+      "untilSeconds": 18,
+      "steps": [
+        { "at": 0.5, "skill": 4003120, "note": "time guessed" },
+        { "at": 4, "skill": 4003142, "warn": "Resonance: dragon souls everywhere!", "note": "time guessed" },
+        { "at": 12, "skill": 4003143, "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 80, "skill": 4003113, "target": "tank", "note": "time guessed. Leaps at the tank" },
+        { "at": 20.1, "every": 80, "skill": 4003114, "target": "near", "warn": "Away from Song!", "color": "yellow", "note": "time guessed" },
+        { "at": 35.6, "every": 80, "skill": 4003121, "target": "random", "warn": "Out of the way of his spear!", "color": "yellow", "note": "time guessed" },
+        { "at": 51.3, "every": 80, "skill": 4003144, "target": "tank", "warn": "Do not stand in front of Song!", "color": "yellow", "note": "time guessed" },
+        { "at": 67.1, "every": 80, "skill": 4003123, "target": "random", "warn": "Dodge the dragon souls!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

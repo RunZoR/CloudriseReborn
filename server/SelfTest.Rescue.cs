@@ -48,6 +48,7 @@ static partial class SelfTest
             static bool Within(List<byte[]> frames, Action<Props> what) { var p = new Props(); what(p); var part = p.ToArray(); return frames.Any(f => f.AsSpan().IndexOf(part) >= 0); }
             static bool Has(List<byte[]> frames, byte[] wanted) => frames.Any(f => f.AsSpan().SequenceEqual(wanted));
             Expect(Within(entered, p => { p.Add(World.Rescues, World.MostRescues); p.Add(248, World.MostRescues); }), "Aufhelfen: der Client weiß beim Betreten der Welt, dass es noch geht");
+            Expect(Within(entered, p => { p.Add(245, false); p.Add(246, false); }), "Aufhelfen: draußen zeigt er nicht an, wie oft noch");
             await Say(a, 195, pidB);
             LuaTable? box = null;
             while (box is null) box = (await Until(b)).Said.Find(m => m[0] is 656L) is [_, LuaTable { Array: [LuaTable asked, ..] }] ? asked : null;

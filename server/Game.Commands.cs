@@ -37,7 +37,7 @@ sealed partial class Game
         ("start", "!start: travel to the starting point"),
         ("npc", "!npc ID: travel to an NPC"),
         ("dungeon", "!dungeon (ID) (difficulty): list the dungeons, travel to an entrance, or enter at once"),
-        ("boss", "!boss (NUMBER): list the bosses of the open world, or travel to one"),
+        ("boss", "!boss (NUMBER): list the bosses of the open world, or travel to one. Inside a dungeon those who stand there"),
         ("home", "!home: travel to your home, or to the planet where plots are sold. For testing: !home resources (N), furniture, recipes, level N, facilities N, grow"),
         ("announce", "!announce text: message to everybody"),
         ("kick", "!kick player: disconnect a player"),
@@ -310,6 +310,15 @@ sealed partial class Game
                 else if (wantedDungeon.Door is not { } door) await Say("The entrance of this dungeon is not known. Add a difficulty to enter at once");
                 else await With(c, stop, () => GoTo(c, new(door.Map, door.Place[0] + 150, door.Place[1], door.Place[2] + 20, 180), stop));
                 break;
+            case "boss" when Dungeons.All.ContainsKey(c.Place.Map): // inside a dungeon those who stand there, to look at a single fight
+            {
+                var bosses = _fight.On(c.Place.Scene).Where(e => e.Npc.Boss && e.CalledBy == 0).OrderBy(e => e.Npc.Uid).ToArray();
+                if (bosses.Length == 0) await Say("No boss is left here");
+                else if (!Number(1, out int chosen) || chosen < 1 || chosen > bosses.Length)
+                    await Say(string.Join(", ", bosses.Select((e, i) => $"{i + 1}: {Choreography.Of(e.Npc.Tid, e.Npc.Mode)?.Name ?? $"NPC {e.Npc.Tid}"}")));
+                else await With(c, stop, () => LiftTo(c, BeforeIt(c.Place, bosses[chosen - 1].Npc), stop));
+                break;
+            }
             case "boss":
                 if (!Number(1, out int number))
                     foreach (var some in WorldBosses.All.Chunk(6)) await Say(string.Join(", ", some.Select(b => $"{b.Number}: map {b.Map}, level {WorldBosses.LevelOf(b) - Levels.First + 1}")));
@@ -451,6 +460,18 @@ sealed partial class Game
             if (t.InWorld && t.Selected is not null && t.Items is not null) await change(t);
             else await Tell(c, $"{NameOf(t)} is not on a map right now", stop);
         });
+    }
+
+    /// <summary>A place some metres in front of a boss, closer if the ground ends there.</summary>
+    static Place BeforeIt(Place now, Quests.Npc boss)
+    {
+        double way = boss.Face * Math.PI / 180;
+        Place At(double far)
+        {
+            double x = boss.X + Math.Cos(way) * far, y = boss.Y + Math.Sin(way) * far;
+            return now with { X = x, Y = y, Z = Floor.At(now.Map, x, y, boss.Z) + 20, Face = (boss.Face + 180) % 360 };
+        }
+        return new[] { 1200.0, 800, 500 }.Select(At).FirstOrDefault(p => Math.Abs(p.Z - boss.Z) < 300) ?? At(300);
     }
 
     static async Task With(Connection t, CancellationToken stop, Func<Task> act)

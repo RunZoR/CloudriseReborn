@@ -166,4 +166,19 @@ sealed partial class Game
             Program.Log($"Copy {gone.Uid} of map {gone.Map} is gone, nobody was there");
         }
     }
+
+    /// <summary>The hidden boss of a dungeon comes a few seconds after the one before it has fallen.</summary>
+    async Task Unveil(Enemy fallen)
+    {
+        await Task.Delay(HiddenAfter);
+        var left = _fight.On(fallen.Scene).Where(e => e.Npc.Boss && e.CalledBy == 0).Select(e => e.Npc.Tid).ToArray();
+        lock (_world) if (!_online.Values.Any(o => o.Place.Scene == fallen.Scene)) return; // nobody is there any more
+        foreach (var npc in Dungeons.Following(fallen.Map, fallen.Npc.Mode, fallen.Npc.Tid, left))
+        {
+            var boss = _fight.Add(npc, fallen.Map, fallen.Scene);
+            foreach (var o in OnScene(fallen.Scene)) Present(o, boss);
+            Program.Log($"Hidden boss {npc.Tid} appears on {fallen.Map}");
+        }
+    }
+    const int HiddenAfter = 5000;
 }

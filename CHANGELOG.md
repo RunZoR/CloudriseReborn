@@ -4,6 +4,23 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-28
 
+- New: **Bosses of all dungeons.** Almost every boss now uses its own skills in order, calls its helpers, changes phases and warns before dangerous moves.
+  198 encounter files for 100 of 104 dungeon bosses, 40 with times from recorded fights. New fields: `combo`, `far`, `stays`, `strengths`, `names`, `values`, `waits`, `aside`, `effect`, `gives`, `ends`, `health`, `named`. Client verification pending.
+
+- New: **Hidden last bosses.** Twelve bosses that were missing now appear, some of them only after the others have fallen.
+  Han Yi, Mosheng Sword, the second form of Wu Yeyu and others. Client verification pending.
+
+- New: **Buttons for special moves.** Some bosses now lend you a skill of your own, such as tearing off the webs of the Spiny Spider.
+  Message 714 calls `SHORTCUTS.SetSpecialShortcuts`. Client verification pending.
+
+- New: **Breaking friends out of ice.** Ice and cocoons around a player now break when the others destroy them, or when the player struggles free.
+  A hold without an end of its own ends after eight seconds.
+
+- New: **Blade Heart in dungeons.** Skills such as Power of Melody now strengthen the whole group for half a minute, once every eight minutes.
+  They only work in dungeons, as the client demands. Client verification pending.
+
+- New: **Travel to a dungeon boss.** `!boss` inside a dungeon lists its bosses and leads administrators to one of them.
+
 - New: **Bosses and monsters use their full skills.** They now throw bubbles and arrows, leave moving areas on the ground and call helpers the way the game describes it.
   The programs of their skills run on the server and draw the same random numbers as the client. On by default (`enemies.programs`), `!cast SKILL` shows a single one. Client verification pending.
 

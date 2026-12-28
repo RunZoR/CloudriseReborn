@@ -1,0 +1,76 @@
+{
+  "boss": 331,
+  "name": "Nightmare Wu Rui: Mosheng Sword",
+  "basic": 4102026,
+  "modes": [1, 2, 3],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed. He comes where Nightmare Wu Rui has fallen.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 60,
+      "steps": [
+        { "at": 6, "every": 72, "skill": 4102031, "target": "tank", "note": "time guessed. First of three" },
+        { "at": 9.0, "every": 72, "skill": 4102035, "target": "tank", "note": "time guessed" },
+        { "at": 11.7, "every": 72, "skill": 4102027, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed. The third hits hard" },
+        { "at": 21.2, "every": 72, "skill": 4102030, "target": "random", "warn": "Dodge the soldiers!", "color": "yellow", "note": "time guessed" },
+        { "at": 31.6, "every": 72, "skill": 4102036, "target": "near", "note": "time guessed" },
+        { "at": 38.9, "every": 72, "skill": 4102031, "target": "tank", "note": "time guessed" },
+        { "at": 41.9, "every": 72, "skill": 4102035, "target": "tank", "note": "time guessed" },
+        { "at": 44.6, "every": 72, "skill": 4102027, "target": "tank", "note": "time guessed" },
+        { "at": 54.1, "every": 72, "skill": 4102034, "note": "time guessed. Goes to the side of the room" },
+        { "at": 57.7, "every": 72, "skill": 4102032, "lasts": 12, "warn": "Rain of arrows: follow the gap!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Heart demon",
+      "untilSeconds": 36,
+      "steps": [
+        { "at": 1, "skill": 4102040, "note": "time guessed. Goes to the middle" },
+        { "at": 5, "skill": 4102028, "target": "random", "warn": "Destroy the horses before they charge!", "note": "time guessed" },
+        { "at": 14, "every": 10, "skill": 4102042, "aside": true, "note": "time guessed" },
+        { "at": 24, "skill": 4102028, "target": "random", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 25,
+      "steps": [
+        { "at": 6, "every": 72, "skill": 4102031, "target": "tank", "note": "time guessed. First of three" },
+        { "at": 9.0, "every": 72, "skill": 4102035, "target": "tank", "note": "time guessed" },
+        { "at": 11.7, "every": 72, "skill": 4102027, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed. The third hits hard" },
+        { "at": 21.2, "every": 72, "skill": 4102030, "target": "random", "warn": "Dodge the soldiers!", "color": "yellow", "note": "time guessed" },
+        { "at": 31.6, "every": 72, "skill": 4102036, "target": "near", "note": "time guessed" },
+        { "at": 38.9, "every": 72, "skill": 4102031, "target": "tank", "note": "time guessed" },
+        { "at": 41.9, "every": 72, "skill": 4102035, "target": "tank", "note": "time guessed" },
+        { "at": 44.6, "every": 72, "skill": 4102027, "target": "tank", "note": "time guessed" },
+        { "at": 54.1, "every": 72, "skill": 4102034, "note": "time guessed. Goes to the side of the room" },
+        { "at": 57.7, "every": 72, "skill": 4102032, "lasts": 12, "warn": "Rain of arrows: follow the gap!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Heart demon 2",
+      "untilSeconds": 36,
+      "steps": [
+        { "at": 1, "skill": 4102040, "note": "time guessed. Goes to the middle" },
+        { "at": 5, "skill": 4102028, "target": "random", "warn": "Destroy the horses before they charge!", "note": "time guessed" },
+        { "at": 14, "every": 10, "skill": 4102042, "aside": true, "note": "time guessed" },
+        { "at": 24, "skill": 4102028, "target": "random", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 70, "skill": 4102031, "target": "tank", "note": "time guessed. First of three" },
+        { "at": 9.0, "every": 70, "skill": 4102035, "target": "tank", "note": "time guessed" },
+        { "at": 11.7, "every": 70, "skill": 4102027, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed. The third hits hard" },
+        { "at": 20.7, "every": 70, "skill": 4102030, "target": "random", "warn": "Dodge the soldiers!", "color": "yellow", "note": "time guessed" },
+        { "at": 30.6, "every": 70, "skill": 4102036, "target": "near", "note": "time guessed" },
+        { "at": 37.4, "every": 70, "skill": 4102031, "target": "tank", "note": "time guessed" },
+        { "at": 40.4, "every": 70, "skill": 4102035, "target": "tank", "note": "time guessed" },
+        { "at": 43.1, "every": 70, "skill": 4102027, "target": "tank", "note": "time guessed" },
+        { "at": 52.1, "every": 70, "skill": 4102034, "note": "time guessed. Goes to the side of the room" },
+        { "at": 55.7, "every": 70, "skill": 4102032, "lasts": 12, "warn": "Rain of arrows: follow the gap!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

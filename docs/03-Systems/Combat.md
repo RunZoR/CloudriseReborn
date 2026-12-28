@@ -3,7 +3,7 @@ id: SYS-COMBAT
 type: system
 implementation: partial
 reviewed_at: 2026-12-28
-source_digest: 94ad6e8757a75669ca56557994ee391c7063aa59ac8921d63be044da4b03f945
+source_digest: e7d4625414e4ac59c155b345e9ab3d52578aba7c25293ed8e75ccb4671be756c
 review_interval_days: 30
 sources: [server/Combat.cs, server/Fight.cs, server/Fight.Enemies.cs, server/Game.Rescue.cs, server/Game.Inspect.cs, server/Game.Fight.cs, server/Resources.cs, server/Buffs.cs, server/Cooldowns.cs, server/Talents.cs, server/Game.Talents.cs, server/Content.Attacks.cs]
 tests: [K03, K04, K05, K08]

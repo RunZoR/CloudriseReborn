@@ -147,6 +147,8 @@ static class World
         // prop_sys_security_lock_status: known, and no lock is set. Without it the shop asks for a verification that does not exist here.
         if (self) p.Add(377, 2147483648.0);
         if (self) { p.Add(Rescues, MostRescues); p.Add(248, MostRescues); }
+        // prop_combat_lb_dps_switch and _lb_switch: beside the group it shows what is left of Blade Heart, in dungeons only
+        if (self) { bool deep = at.Copy is not null && Dungeons.All.ContainsKey(at.Map); p.Add(245, deep); p.Add(246, deep); }
         if (mounts is not null)
         {
             p.Add(984, mounts.MayFly ? 1 : 0);             // prop_switch_fly

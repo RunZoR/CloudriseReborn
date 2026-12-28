@@ -1,0 +1,18 @@
+{
+  "boss": 1475,
+  "name": "Jiang Kanhua",
+  "basic": 4101115,
+  "modes": [2, 3],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 12.1, "every": 40.8, "skill": 4101124, "warn": "Tank: pull her out of the poison!", "color": "yellow", "note": "recorded" },
+        { "at": 21.7, "every": 40.8, "skill": 4101120, "target": "tank", "warn": "Do not stand in front of her!", "color": "yellow", "note": "time guessed" },
+        { "at": 33, "every": 40.8, "skill": 4101127, "target": "random", "note": "recorded. When a firestone hits another one or the poison, it explodes" },
+        { "at": 76.7, "every": 51.3, "skill": 4101126, "target": "random", "warn": "Falling rocks: heal!", "note": "recorded" }
+      ]
+    }
+  ]
+}

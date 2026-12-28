@@ -1,0 +1,17 @@
+{
+  "boss": 10648,
+  "name": "Ayin",
+  "basic": 4101222,
+  "distance": 1200,
+  "modes": [2, 3, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The three fight together; what happens when one of them flees is missing. They come where the mountain ghost has fallen.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 15, "every": 31, "skill": 4101220, "target": "random", "warn": "Goo on somebody", "color": "yellow", "note": "time guessed" },
+        { "at": 30.2, "every": 31, "skill": 4101223, "target": "random", "warn": "Out of the green water!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

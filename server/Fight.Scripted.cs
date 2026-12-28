@@ -21,6 +21,13 @@ sealed partial class Fight
         frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Health(e.Npc.Uid, e.Hp / e.MaxHp, true));
     }
 
+    /// <summary>A program sets the health of an enemy: ice that cracks, a boss who heals. Only the players defeat somebody, so a little always stays.</summary>
+    void Leaves(Enemy e, double health)
+    {
+        e.Hp = Math.Clamp(health, 1, e.MaxHp);
+        frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Health(e.Npc.Uid, e.Hp / e.MaxHp, true));
+    }
+
     /// <summary>Whether an enemy may hit this player: those it fights and those who fight nearby.</summary>
     bool Meets(Enemy e, long pid) => e.Attackers.Contains(pid) || _players.ContainsKey(pid) || e.CalledBy != 0 && _enemies.GetValueOrDefault(e.CalledBy)?.Attackers.Contains(pid) == true;
 
@@ -86,19 +93,27 @@ sealed partial class Fight
         /// <summary>It does not turn to its target as it begins.</summary>
         public bool KeepsLooking(int skill) => Library.Row("skill", skill)?["rotate_type"] is 3L;
 
-        /// <summary>An enemy, or something it has put somewhere, uses a skill: everybody there sees it begin, and it takes its course here.</summary>
-        public SkillAct? Perform(Figure who, Combat.Attack attack, double part, long target, Spot aim, Lua.Table? with = null, bool stays = false)
+        /// <summary>An enemy, or something it has put somewhere, uses a skill: everybody there sees it begin, and it takes its course here. Aside: beside another one, without a move.</summary>
+        public SkillAct? Perform(Figure who, Combat.Attack attack, double part, long target, Spot aim, Lua.Table? with = null, bool stays = false, bool aside = false)
         {
             if (Closed || Row(who.Real.Uid, "skill", attack.Skill) is not { } row) return null;
             if (row["cast_target_require"] is 3L) (target, aim) = (who.Uid, who.Spot); // a skill that needs nobody is about itself (combat/module/skill, new_skill)
             long began = Wire.Moment;
             var seed = (ushort)Dice.Next(1, 65536);
-            F.Show(who.Scene, who.Real.Uid, Wire.MoveCombat, Wire.Casting(who.Uid, who.Enemy is { } e ? Feet(e) : who.Spot.At(who.Map), attack.Skill, target, aim.At(who.Map), began, seed, with is null ? null : Wired(with, 0)));
+            if (!aside) F.Show(who.Scene, who.Real.Uid, Wire.MoveCombat, Wire.Casting(who.Uid, who.Enemy is { } e ? Feet(e) : who.Spot.At(who.Map), attack.Skill, target, aim.At(who.Map), began, seed, with is null ? null : Wired(with, 0)));
             row = row.Copy(true);
             row["sing_time"] = (long)attack.Sing;
-            var act = new SkillAct(this, who, attack.Skill, row, target, aim.Copy(), with ?? new()) { Started = began, Seen = began, Same = new(seed), Blow = new(attack, part, stays) };
+            if (aside) row["instant_skill"] = true;
+            var act = new SkillAct(this, who, attack.Skill, row, target, aim.Copy(), with ?? new()) { Started = began, Seen = began, Same = new(seed), Blow = new(attack, part, stays || aside), Aside = aside };
             Safely(act.Program, act.Begin);
             return act;
+        }
+
+        /// <summary>An effect that no skill starts: the course of a boss names it.</summary>
+        public void Spark(Enemy e, int effect, long target, Place at)
+        {
+            if (Closed || !ForEnemies || Of(e.Npc.Uid) is not { } by) return;
+            Safely($"effect {effect}", () => Launch(by, effect, Of(target), new(at.X, at.Y, at.Z, at.Face), null, null, null, seen: true));
         }
 
         /// <summary>A program lets somebody use a skill.</summary>
@@ -229,6 +244,7 @@ sealed partial class Fight
         // ---- Whom it calls and what it says ----
 
         const int MostCalled = 60; // by one enemy at a time
+        Act? _speaks; // whose program is running at the moment
 
         /// <summary>A program calls somebody who fights for the enemy. Null if it is up to the file of the encounter.</summary>
         Figure? Summon(Figure by, int tid, Spot at, double face, double life)
@@ -246,6 +262,7 @@ sealed partial class Fight
             helper.Airy = No("prop_npc_selectable");
             helper.Puppet = helper.Airy || Combat.AttacksOf(tid).Length == 0;
             helper.Attackers.UnionWith(boss.Attackers);
+            if (_speaks is BuffAct { Owner: { IsPlayer: true } caught } cage && Buffs.KindOf(cage.Tid) is { Control: not 0 }) helper.Holds = (caught.Uid, cage.Tid);
             F._enemies[helper.Npc.Uid] = helper;
             boss.Called.Add(tid);
             F.Returned?.Invoke(helper);
@@ -265,9 +282,36 @@ sealed partial class Fight
         }
         [System.Text.RegularExpressions.GeneratedRegex("""event=\\?["']+(event:[^"'\\\]]+)""")] private static partial System.Text.RegularExpressions.Regex Sound();
 
+        // Skills a program has given to a player for a while, with a button of their own beside the bars
+        readonly Dictionary<long, HashSet<int>> _lent = [];
+        public bool Lends(long pid, int skill) => !Closed && _lent.GetValueOrDefault(pid)?.Contains(skill) == true;
+
+        /// <summary>
+        /// A program calls a function that a window of the client offers (message 714): a guiding line, an icon that lights up, scenery that moves. The buttons for extra skills
+        /// come the same way: whoever is shown one may use that skill without having learned it, until the program takes it away again.
+        /// </summary>
+        void Invoke(Figure who, object?[] a)
+        {
+            var (window, function) = (T(a, 1), T(a, 2));
+            if (window == "SHORTCUTS" && N(a, 3) == 1 && N(a, 4) is > 0 and <= int.MaxValue and var skill)
+            {
+                if (!_lent.TryGetValue(who.Uid, out var mine)) _lent[who.Uid] = mine = [];
+                if (function == "SetSpecialShortcuts") mine.Add((int)skill); else mine.Remove((int)skill);
+            }
+            F.Send(who.Uid, Wire.ScriptFrame, Pickle.Pack([714L, window, function, .. a.Skip(3).Select(Wired)]));
+        }
+
+        /// <summary>A program lets a player struggle. If he makes it in time, the function it has named goes on with him.</summary>
+        void Try(Figure who, int times, int ms, object? does, object? with)
+        {
+            if (_speaks is not { } act) return;
+            F.Try(who.Uid, times, ms, () => { if (does is not null) Safely(act.Program, () => act.Call(does, who, with)); });
+        }
+
         // ---- What mostly their programs ask for ----
 
         readonly Dictionary<(int, string), long> _names = [];
+        public void Name(int scene, string name, long uid) => _names[(scene, name)] = uid;
         readonly Dictionary<(int, string), object?> _sceneNotes = []; // most of them are for the achievements
 
         /// <summary>Some functions fill a table they are given, all of them return one.</summary>
@@ -308,6 +352,7 @@ sealed partial class Fight
 
             static Dictionary<string, Func<Stadium, object?[], object?>> OfEnemies => new()
             {
+                ["IsWildScene"] = (t, _) => t.Who.Scene == t.Who.Map,
                 ["GetInstanceDifficulty"] = (t, _) => (long)(t.Who.Real.Enemy?.Npc.Mode ?? t.S.F._enemies.Values.FirstOrDefault(e => e.Scene == t.Who.Scene)?.Npc.Mode ?? 1), ["GetMaxPlayerNum"] = (t, _) => Dungeons.IsRaid(t.Who.Map) ? 10L : 5L,
                 ["GetNpcByNickName"] = (t, a) => t.S.Named(t.Who, T(a, 1)), ["GetActorByNickName"] = (t, a) => t.S.Named(t.Who, T(a, 1)),
                 // which one, on whose behalf, where, facing where, for how long, and as the eleventh its name
@@ -332,6 +377,9 @@ sealed partial class Fight
         {
             if (_names.TryGetValue((who.Scene, name), out long uid) && F._enemies.ContainsKey(uid)) return Of(uid);
             if (name != "" && F._enemies.Values.FirstOrDefault(e => e.Scene == who.Scene && !e.Dead && e.Npc.Text("prop_base_name") == $"L(\"{name}\")") is { } called) return Of(called.Npc.Uid);
+            if (name.Length > 1 && F._enemies.Values.FirstOrDefault(e => e.Scene == who.Scene && !e.Dead && (e.Run?.Plan ?? Choreography.Of(e.Npc.Tid, e.Npc.Mode))?.Names.Contains(name) == true) is { } known) return Of(known.Npc.Uid);
+            // The original server gave its bosses names of their own, often with a title in front: "Prince Yunqing" is Yunqing.
+            if (name.Length > 1 && F._enemies.Values.FirstOrDefault(e => e.Scene == who.Scene && !e.Dead && e.Npc.Boss && e.Npc.Text("prop_base_name") is ['L', '(', '"', .. var own, '"', ')'] && own.Split('·', '：')[0] is { Length: > 1 } part && (name.Contains(part) || part.Contains(name))) is { } titled) return Of(titled.Npc.Uid);
             if (!name.StartsWith("boss", StringComparison.Ordinal)) return null;
             var boss = who.Real.Enemy is { } own ? own.CalledBy != 0 ? F._enemies.GetValueOrDefault(own.CalledBy) ?? own : own
                 : F._enemies.Values.Where(e => e.Scene == who.Scene && !e.Dead && e.Attackers.Count > 0).OrderByDescending(e => e.Npc.Boss).ThenBy(e => Way(e.Npc, who.Spot.X, who.Spot.Y)).FirstOrDefault();
@@ -410,17 +458,18 @@ sealed partial class Fight
                 ["GetSlaveNpcs"] = (f, _) => Lua.Table.Of([.. f.S.F._enemies.Values.Where(e => e.CalledBy == f.Uid && !e.Dead).Select(e => (object?)f.S.Of(e.Npc.Uid))]),
                 ["IsInTrigger"] = (_, a) => T(a, 1).EndsWith("trigger", StringComparison.Ordinal), ["IsRangedMastery"] = (f, _) => f.Real.Person is { } p && Combat.Shoots(p.Vocation, p.Mastery), ["ClearThreatList"] = (_, _) => null, ["CopyThreat"] = (_, _) => null,
                 // what a class fights with: 1 strength, 2 magic, 3 it protects, 4 it heals
+                ["CheckProperty"] = (f, _) => f.Real.Person is { } p && Combat.MainOf(p.Vocation) == "prop_num_add_tech" ? 20L : 17L, // which kind of attack the class has
                 ["GetMasteryPropType"] = (f, _) => f.Real.Person is { } p ? Combat.RoleOf(p.Vocation, p.Mastery) switch { Combat.Tank => 3L, Combat.Healer => 4L, _ => Combat.MainOf(p.Vocation) == "prop_num_add_tech" ? 2L : 1L } : 0L,
                 // how it acts
-                ["AI_GetActualTarget"] = (f, a) => a.Length < 2 ? f.Target : Lua.True(V(a, 2)) ? Lua.Table.Of([.. f.S.Meant(f, T(a, 1))]) : f.S.Meant(f, T(a, 1)).FirstOrDefault(), ["AI_GetPhase"] = (f, _) => f.Enemy?.Run?.Number ?? 1L, ["AI_SkillCDReset"] = (_, _) => null, ["AI_FireEvent"] = (_, _) => null, ["AI_SetSkillActionTime"] = (_, _) => null,
+                ["AI_GetActualTarget"] = (f, a) => a.Length < 2 ? f.Target : Lua.True(V(a, 2)) ? Lua.Table.Of([.. f.S.Meant(f, T(a, 1))]) : f.S.Meant(f, T(a, 1)).FirstOrDefault(), ["AI_GetPhase"] = (f, _) => f.Enemy?.Run?.Number ?? 1L, ["AI_SkillCDReset"] = (_, _) => null, ["AI_SkillCDGap"] = (_, _) => null, ["AI_ResetPlayerAITemplate"] = (_, _) => null, ["AI_FireEvent"] = (_, _) => null, ["AI_SetSkillActionTime"] = (_, _) => null,
                 ["AI_SetActionTime"] = (f, a) => { if (f.Enemy is { } e) e.NextAct = Environment.TickCount64 + Math.Clamp(N(a, 1), 0, 60_000); return null; },
                 ["HasTimer"] = (f, a) => f._timers.ContainsKey(T(a, 1)), ["GetTimerRemainingTimeMS"] = (f, a) => f._timers.TryGetValue(T(a, 1), out var runs) ? Math.Max(0, runs.Ends - Clock) : 0L, ["KeepRotateToActor"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to) f.LookAt(to); return null; }, ["StopRotate"] = (_, _) => null,
-                ["GetBindSlaveUID"] = (_, _) => 0L, ["GetBindPosOffset"] = (_, _) => new Spot(0, 0, 0), ["RemoteInvokeToClient"] = (_, _) => null, ["SetFightingMessage"] = (_, _) => null, ["DisablePlayerSkillInvincible"] = (_, _) => null,
+                ["GetBindSlaveUID"] = (_, _) => 0L, ["GetBindPosOffset"] = (_, _) => new Spot(0, 0, 0), ["SetFightingMessage"] = (_, _) => null, ["DisablePlayerSkillInvincible"] = (_, _) => null,
                 ["RemoveAOIDummy"] = (_, _) => null, ["SetSceneAreaGroup"] = (_, _) => null, ["SetSceneZoneVisible"] = (_, _) => null,
                 ["Say"] = (f, a) => { f.S.Speak(f, a); return null; }, ["GetAnimLength"] = (_, _) => 0L, ["DelayCall"] = (f, a) => { if (V(a, 2) is { } does) f.Wait(D(a, 1), does, null, null); return null; },
                 ["SetDummyTrackingTarget"] = (f, a) => { f.Dummy?.Hunt(Whom(a)); return null; },
                 ["SetDelayKillTimeMS"] = (f, a) => { if (f.Dummy is null) f.Vanish(Math.Max(1, D(a, 1))); return null; }, ["Kill"] = (f, _) => { if (f.Dummy is null) f.Vanish(1); return null; },
-                ["SetNickName"] = (f, a) => { if (T(a, 1) is { Length: > 0 } nick) f.S._names[(f.Scene, nick)] = f.Uid; return null; }, ["GetNickName"] = (f, _) => f.S._names.FirstOrDefault(n => n.Value == f.Uid).Key.Item2 ?? "",
+                ["SetNickName"] = (f, a) => { if (T(a, 1) is { Length: > 0 } nick) f.S._names[(f.Scene, nick)] = f.Uid; return null; }, ["GetNickName"] = (f, _) => f.S._names.FirstOrDefault(n => n.Value == f.Uid).Key.Item2 ?? f.Enemy?.Run?.Plan.Names.FirstOrDefault() ?? "",
                 // Its body and its set of moves come from the file of the encounter, see Choreography.Form.
                 ["SetNewModel"] = (_, _) => null, ["SetActionStateTID"] = (_, _) => null, ["SetCombatActionStateTID"] = (_, _) => null, ["SetNamePos"] = (_, _) => null, ["EnableClientFastSync"] = (_, _) => null, ["SetSpanMask"] = (_, _) => null,
                 ["UnSetSpanMask"] = (_, _) => null, ["SetInvincibleLevel"] = (_, _) => null, ["SetCampOverlapID"] = (_, _) => null, ["RemoveCampOverlapID"] = (_, _) => null, ["SetInteractable"] = (_, _) => null, ["SetOrientation"] = (_, _) => null,

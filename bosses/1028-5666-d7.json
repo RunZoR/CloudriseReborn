@@ -1,0 +1,64 @@
+{
+  "boss": 5666,
+  "name": "Wu Yeyu",
+  "basic": 4210160,
+  "modes": [7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed. Her second body. She comes where the three servants have fallen.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 60,
+      "steps": [
+        { "at": 6, "every": 78, "skill": 4210161, "target": "random", "warn": "Out of her way!", "color": "yellow", "note": "time guessed" },
+        { "at": 16.9, "every": 78, "skill": 4210163, "target": "random", "warn": "Dodge the bombs!", "color": "yellow", "note": "time guessed" },
+        { "at": 24.9, "every": 78, "skill": 4210162, "target": "random", "note": "time guessed" },
+        { "at": 34.6, "every": 78, "skill": 4210164, "target": "random", "note": "time guessed. Vanishes" },
+        { "at": 36.4, "every": 78, "skill": 4210165, "target": "random", "warn": "She strikes from behind!", "note": "time guessed" },
+        { "at": 47.2, "every": 78, "skill": 4210163, "target": "random", "note": "time guessed" },
+        { "at": 55.3, "every": 78, "skill": 4210167, "target": "random", "warn": "Leave the marks before they burst!", "color": "yellow", "note": "time guessed" },
+        { "at": 68.5, "every": 78, "skill": 4210237, "warn": "Away from the others!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Dark qi",
+      "untilSeconds": 12,
+      "steps": [
+        { "at": 1, "skill": 4210166, "breakable": true, "warn": "Interrupt or endure: heal!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 25,
+      "steps": [
+        { "at": 6, "every": 78, "skill": 4210161, "target": "random", "warn": "Out of her way!", "color": "yellow", "note": "time guessed" },
+        { "at": 16.9, "every": 78, "skill": 4210163, "target": "random", "warn": "Dodge the bombs!", "color": "yellow", "note": "time guessed" },
+        { "at": 24.9, "every": 78, "skill": 4210162, "target": "random", "note": "time guessed" },
+        { "at": 34.6, "every": 78, "skill": 4210164, "target": "random", "note": "time guessed. Vanishes" },
+        { "at": 36.4, "every": 78, "skill": 4210165, "target": "random", "warn": "She strikes from behind!", "note": "time guessed" },
+        { "at": 47.2, "every": 78, "skill": 4210163, "target": "random", "note": "time guessed" },
+        { "at": 55.3, "every": 78, "skill": 4210167, "target": "random", "warn": "Leave the marks before they burst!", "color": "yellow", "note": "time guessed" },
+        { "at": 68.5, "every": 78, "skill": 4210237, "warn": "Away from the others!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Dark qi 2",
+      "untilSeconds": 12,
+      "steps": [
+        { "at": 1, "skill": 4210166, "breakable": true, "warn": "Interrupt or endure: heal!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 78, "skill": 4210161, "target": "random", "warn": "Out of her way!", "color": "yellow", "note": "time guessed" },
+        { "at": 16.9, "every": 78, "skill": 4210163, "target": "random", "warn": "Dodge the bombs!", "color": "yellow", "note": "time guessed" },
+        { "at": 24.9, "every": 78, "skill": 4210162, "target": "random", "note": "time guessed" },
+        { "at": 34.6, "every": 78, "skill": 4210164, "target": "random", "note": "time guessed. Vanishes" },
+        { "at": 36.4, "every": 78, "skill": 4210165, "target": "random", "warn": "She strikes from behind!", "note": "time guessed" },
+        { "at": 47.2, "every": 78, "skill": 4210163, "target": "random", "note": "time guessed" },
+        { "at": 55.3, "every": 78, "skill": 4210167, "target": "random", "warn": "Leave the marks before they burst!", "color": "yellow", "note": "time guessed" },
+        { "at": 68.5, "every": 78, "skill": 4210237, "warn": "Away from the others!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "boss": 14185,
+  "name": "Heart Demon",
+  "basic": 4003568,
+  "modes": [4, 5, 7],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The health at which a phase ends is guessed. The balls of thoughts and the game with the barrier are missing.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 60,
+      "steps": [
+        { "at": 10.7, "every": 51, "skill": 4003581, "target": "far", "warn": "A claw goes for the one furthest away!", "note": "recorded" },
+        { "at": 16, "every": 61, "skill": 4003579, "target": "near", "warn": "Melee: away from it!", "note": "recorded" },
+        { "at": 20.9, "every": 41.8, "skill": 4003582, "target": "random", "warn": "Out of the lines!", "color": "yellow", "note": "recorded" },
+        { "at": 30.5, "every": 76, "skill": 4003569, "target": "tank", "warn": "Tank: reduce damage, then change tanks!", "note": "recorded" },
+        { "at": 46.7, "every": 49, "skill": 4003575, "target": "random", "note": "recorded. Taints somebody" },
+        { "at": 55, "every": 51, "skill": 4003580, "target": "random", "warn": "Out of its breath!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Blood moon",
+      "untilSeconds": 50,
+      "steps": [
+        { "at": 1, "skill": 4003666, "warn": "Blood moon: defeat the mutants!", "note": "time guessed" },
+        { "at": 10, "every": 24, "skill": 4003579, "target": "near", "warn": "Melee: away from it!", "note": "recorded" },
+        { "at": 18, "every": 24, "skill": 4003580, "target": "random", "warn": "Out of its breath!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 25,
+      "steps": [
+        { "at": 10.7, "every": 51, "skill": 4003581, "target": "far", "warn": "A claw goes for the one furthest away!", "note": "recorded" },
+        { "at": 16, "every": 61, "skill": 4003579, "target": "near", "warn": "Melee: away from it!", "note": "recorded" },
+        { "at": 20.9, "every": 41.8, "skill": 4003582, "target": "random", "warn": "Out of the lines!", "color": "yellow", "note": "recorded" },
+        { "at": 30.5, "every": 76, "skill": 4003569, "target": "tank", "warn": "Tank: reduce damage, then change tanks!", "note": "recorded" },
+        { "at": 46.7, "every": 49, "skill": 4003575, "target": "random", "note": "recorded. Taints somebody" },
+        { "at": 55, "every": 51, "skill": 4003580, "target": "random", "warn": "Out of its breath!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Blood moon 2",
+      "untilSeconds": 50,
+      "steps": [
+        { "at": 1, "skill": 4003666, "warn": "Blood moon: defeat the mutants!", "note": "time guessed" },
+        { "at": 10, "every": 24, "skill": 4003579, "target": "near", "warn": "Melee: away from it!", "note": "recorded" },
+        { "at": 18, "every": 24, "skill": 4003580, "target": "random", "warn": "Out of its breath!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 10.7, "every": 51, "skill": 4003581, "target": "far", "warn": "A claw goes for the one furthest away!", "note": "recorded" },
+        { "at": 16, "every": 61, "skill": 4003579, "target": "near", "warn": "Melee: away from it!", "note": "recorded" },
+        { "at": 20.9, "every": 41.8, "skill": 4003582, "target": "random", "warn": "Out of the lines!", "color": "yellow", "note": "recorded" },
+        { "at": 30.5, "every": 76, "skill": 4003569, "target": "tank", "warn": "Tank: reduce damage, then change tanks!", "note": "recorded" },
+        { "at": 46.7, "every": 49, "skill": 4003575, "target": "random", "note": "recorded. Taints somebody" },
+        { "at": 55, "every": 51, "skill": 4003580, "target": "random", "warn": "Out of its breath!", "color": "yellow", "note": "time guessed" }
+      ]
+    }
+  ]
+}

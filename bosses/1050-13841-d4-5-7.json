@@ -1,0 +1,21 @@
+{
+  "boss": 13841,
+  "name": "Phantom Yulin",
+  "basic": 4003513,
+  "combo": [4003514, 4003515, 4003516, 4003517],
+  "modes": [4, 5, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. For one who fights beside a boss.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 64, "skill": 4003518, "target": "tank", "warn": "Do not stand in front of Yulin!", "color": "yellow", "note": "time guessed" },
+        { "at": 15.8, "every": 64, "skill": 4003519, "target": "random", "warn": "Yulin leaps: away from there!", "color": "yellow", "note": "time guessed" },
+        { "at": 24.4, "every": 64, "skill": 4003520, "target": "tank", "warn": "Away from Yulin!", "note": "time guessed" },
+        { "at": 36.4, "every": 64, "skill": 4003521, "target": "random", "warn": "Leave the cracks in the ground!", "color": "yellow", "note": "recorded" },
+        { "at": 46.3, "every": 64, "skill": 4003522, "target": "tank", "warn": "Far away from Yulin!", "note": "time guessed" },
+        { "at": 58.4, "every": 64, "skill": 4003523, "target": "random", "warn": "Leave the cracks in the ground!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

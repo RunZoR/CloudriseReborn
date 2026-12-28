@@ -1,0 +1,21 @@
+{
+  "boss": 14902,
+  "name": "Xinhe",
+  "basic": 4003700,
+  "modes": [4, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. Both fall for themselves: nobody comes back to life.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 1, "spawn": 14903, "count": 1, "distance": 500, "health": 60, "note": "The owl fights at his side" },
+        { "at": 6, "every": 72, "skill": 4003701, "target": "tank", "warn": "Do not stand in front of Xinhe!", "color": "yellow", "note": "time guessed" },
+        { "at": 17.9, "every": 72, "skill": 4003702, "warn": "Stop attacking Xinhe!", "note": "time guessed" },
+        { "at": 27.2, "every": 72, "skill": 4003706, "target": "random", "warn": "Out of the lava waves!", "note": "time guessed" },
+        { "at": 40.8, "every": 72, "skill": 4003703, "warn": "Do not interrupt him, get ready to be silenced!", "note": "time guessed" },
+        { "at": 54.8, "every": 72, "skill": 4003707, "warn": "Fire under you: move!", "note": "time guessed" },
+        { "at": 65.8, "every": 72, "skill": 4003704, "target": "far", "warn": "Out of his way!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

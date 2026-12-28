@@ -18,6 +18,7 @@ static partial class SelfTest
             BossRules();
             var threat = ThreatRules();
             await ChoreographyRules();
+            await Encounters();
             await threat;
             var accounts = new Accounts(dir);
             await Exploring(dir, accounts, stop.Token);
@@ -177,6 +178,11 @@ static partial class SelfTest
         Expect(!Loads(shut.Said) && Hears(shut.Said, "The portal opens"), "Dungeon: das Portal ist zu, solange der Boss lebt");
         await Say(a, 115, 0, "!level 73");
         var boss = Dungeons.All[Cave].Stops[0].Bosses[0].Place;
+        Expect(Hears((await Do(a, 115, 0, "!boss")).Said, "1: "), "Dungeon: !boss nennt, wer darin steht");
+        await Say(a, 115, 0, "!boss 1");
+        Expect(Loads((await Until(a)).Said), "Dungeon: und führt zu einem davon");
+        await a.Send(World.ClientEnter, new byte[21]);
+        await Until(a);
         var cast = new byte[233];
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), 1032011);
         bool open = false;

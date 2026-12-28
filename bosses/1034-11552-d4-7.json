@@ -1,0 +1,43 @@
+{
+  "boss": 11552,
+  "name": "Yin Xiangtian",
+  "basic": 4003149,
+  "combo": [4003150],
+  "modes": [4, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The former students fight at the same time, so each of them takes his time.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 35,
+      "steps": [
+        { "at": 11, "every": 103, "skill": 4003153, "target": "tank", "note": "time guessed. Cloudripper" },
+        { "at": 16.5, "every": 103, "skill": 4003154, "target": "near", "warn": "Away from Yin Xiangtian!", "note": "time guessed" },
+        { "at": 22.5, "every": 103, "skill": 4003155, "target": "far", "warn": "Close to Yin Xiangtian!", "note": "time guessed" },
+        { "at": 41.3, "every": 103, "skill": 4003158, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 58.3, "every": 103, "skill": 4003156, "target": "far", "warn": "Out of his way!", "color": "yellow", "note": "time guessed" },
+        { "at": 74.8, "every": 103, "skill": 4003163, "target": "random", "warn": "Out of his way!", "color": "yellow", "note": "time guessed" },
+        { "at": 91.2, "every": 103, "skill": 4003159, "lasts": 0.5, "warn": "Stop attacking Yin Xiangtian!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Resonance",
+      "untilSeconds": 10,
+      "steps": [
+        { "at": 0.5, "skill": 4003157, "note": "time guessed" },
+        { "at": 3, "skill": 4003170, "target": "random", "warn": "Resonance: share the blow!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 93, "skill": 4003153, "target": "tank", "note": "time guessed. Cloudripper" },
+        { "at": 11.5, "every": 93, "skill": 4003154, "target": "near", "warn": "Away from Yin Xiangtian!", "note": "time guessed" },
+        { "at": 17.5, "every": 93, "skill": 4003155, "target": "far", "warn": "Close to Yin Xiangtian!", "note": "time guessed" },
+        { "at": 34.3, "every": 93, "skill": 4003158, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 49.3, "every": 93, "skill": 4003156, "target": "far", "warn": "Out of his way!", "color": "yellow", "note": "time guessed" },
+        { "at": 63.8, "every": 93, "skill": 4003163, "target": "random", "warn": "Out of his way!", "color": "yellow", "note": "time guessed" },
+        { "at": 78.2, "every": 93, "skill": 4003159, "lasts": 0.5, "warn": "Stop attacking Yin Xiangtian!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

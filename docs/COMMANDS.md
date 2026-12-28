@@ -59,7 +59,7 @@ Parts in parentheses are optional.
 | `!guild exp N`, `!guild tokens N` | Give your own guild experience (without the limit of a day) or guild tokens, up to 2,000,000 at once |
 | `!start` | Travel to the starting point |
 | `!npc ID` | Travel to an NPC |
-| `!boss (NUMBER)` | Without anything the list of bosses in the open world, with a number to one of them |
+| `!boss (NUMBER)` | Without anything the list of bosses in the open world, with a number to one of them. Inside a dungeon the bosses that stand there |
 | `!dungeon (ID) (difficulty)` | Without anything the list of dungeons, with an ID to its entrance, with a difficulty straight into it, also from inside another one |
 | `!home` | Travel to your own home, without one to the planet where plots are sold |
 | `!home resources (N)` | Replaces all 12 resource balances with their limits or the requested amount clamped to 0–100000. Use only on test homes |

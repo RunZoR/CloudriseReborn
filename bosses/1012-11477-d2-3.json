@@ -1,0 +1,43 @@
+{
+  "boss": 11477,
+  "name": "Obsidian Giant Mosquito",
+  "basic": 4101182,
+  "modes": [2, 3],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 40,
+      "steps": [
+        { "at": 6, "every": 59, "skill": 4101186, "target": "tank", "note": "time guessed" },
+        { "at": 13.1, "every": 59, "skill": 4101183, "target": "random", "warn": "Poison: cleanse!", "color": "yellow", "note": "time guessed" },
+        { "at": 23.8, "every": 59, "skill": 4101185, "target": "tank", "warn": "Tank: step away from his sword!", "color": "yellow", "note": "time guessed" },
+        { "at": 31.0, "every": 59, "skill": 4101214, "target": "far", "warn": "Away from where he lands!", "color": "yellow", "note": "time guessed" },
+        { "at": 38.7, "every": 59, "skill": 4101187, "target": "random", "warn": "He strikes at everybody in turn!", "note": "time guessed" },
+        { "at": 49.4, "every": 59, "skill": 4101184, "target": "tank", "warn": "Death sword: tank, reduce damage!", "note": "time guessed" },
+        { "at": 58.1, "every": 59, "skill": 4101213, "note": "time guessed. Leaps back" }
+      ]
+    },
+    {
+      "name": "To the finish",
+      "untilSeconds": 30,
+      "steps": [
+        { "at": 1, "skill": 4101212, "note": "time guessed. Calls two sword guardians" },
+        { "at": 1.5, "spawn": 12032, "count": 2, "distance": 500, "by": 4101212 },
+        { "at": 16, "skill": 4101339, "breakable": true, "warn": "Interrupt or he grows much stronger!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 52, "skill": 4101186, "target": "tank", "note": "time guessed" },
+        { "at": 12.1, "every": 52, "skill": 4101183, "target": "random", "warn": "Poison: cleanse!", "color": "yellow", "note": "time guessed" },
+        { "at": 21.8, "every": 52, "skill": 4101185, "target": "tank", "warn": "Tank: step away from his sword!", "color": "yellow", "note": "time guessed" },
+        { "at": 28.0, "every": 52, "skill": 4101214, "target": "far", "warn": "Away from where he lands!", "color": "yellow", "note": "time guessed" },
+        { "at": 34.7, "every": 52, "skill": 4101187, "target": "random", "warn": "He strikes at everybody in turn!", "note": "time guessed" },
+        { "at": 44.4, "every": 52, "skill": 4101184, "target": "tank", "warn": "Death sword: tank, reduce damage!", "note": "time guessed" },
+        { "at": 52.1, "every": 52, "skill": 4101213, "note": "time guessed. Leaps back" }
+      ]
+    }
+  ]
+}

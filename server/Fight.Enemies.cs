@@ -48,7 +48,7 @@ sealed partial class Fight
         var attacks = Combat.AttacksOf(e.Npc.Tid) is { Length: > 0 } own ? own : [Plain];
         var run = Follows(e, now);
         double off = run?.Plan.Distance ?? 0; // some shoot, and want to stand away from their target
-        if ((e.Form is { Basic: > 0 } form ? form.Basic : run?.Plan.Basic ?? 0) is > 0 and var basic)
+        if ((e.Form is { Basic: > 0 } form ? form.Basic : run?.Basic ?? 0) is > 0 and var basic)
             attacks = [Scripted(attacks, basic) with { Kind = "basic", Reach = off > 0 ? off * 1.4 : MeleeOf(basic) }, .. attacks[1..]];
         Choreography.Step? doing = null;
         Combat.Attack? chosen;
@@ -57,14 +57,24 @@ sealed partial class Fight
             if (run.Take(now) is { } step)
             {
                 Extras(e, step, now);
+                var goal = Aimed(e, step.Target, target);
+                if (step.Effect != 0) _stage?.Spark(e, step.Effect, goal.Pid, goal.At);
                 if (step.Skill == 0) { e.NextAct = now; return; } // the next one may be due as well
-                doing = step;
-                chosen = Scripted(attacks, step.Skill) is var usual ? usual with { Strength = usual.Strength * step.Damage } : null;
-                target = Aimed(e, step.Target, target);
+                var usual = Scripted(attacks, step.Skill);
+                chosen = usual with { Strength = usual.Strength * step.Damage, Lasts = step.Lasts > 0 ? usual.Sing + (int)(step.Lasts * 1000) : usual.Lasts };
+                if (step.Aside)
+                {
+                    if (_stage is { } beside && beside.Knows(step.Skill)) beside.Perform(beside.Of(e.Npc.Uid)!, usual, step.Damage, goal.Pid, new(goal.At.X, goal.At.Y, goal.At.Z, e.Npc.Face), aside: true);
+                    Note(e, now, $"skill {step.Skill} beside");
+                    e.NextAct = now;
+                    return;
+                }
+                (doing, target) = (step, goal);
             }
+            else if (run.Phase.Waits) { Stand(e, now); e.NextAct = Math.Min(now + 250, run.NextAt); return; }
             else
             {
-                chosen = target.Way <= attacks[0].Reach ? attacks[0] : null;
+                chosen = target.Way <= attacks[0].Reach ? attacks[0] : run.Plan.Far > 0 ? Scripted(attacks, run.Plan.Far) : null;
                 // Better a short wait than a step that comes too late.
                 if (chosen is not null && run.NextAt < now + chosen.Lasts + 200) { e.NextAct = run.NextAt; return; }
                 e.NextAct = Math.Min(e.NextAct, run.NextAt);
@@ -75,11 +85,12 @@ sealed partial class Fight
         if (chosen is not { } attack)
         {
             e.NextAct = Math.Min(e.NextAct, now + WalkEvery);
-            if (Buffs.IsRooted(e.Npc.Uid)) { Stand(e, now); return; }
+            if (Buffs.IsRooted(e.Npc.Uid) || run?.Plan.Stays == true) { Stand(e, now); return; }
             double part = Math.Max(0, (target.Way - attacks[0].Reach * 0.6) / Math.Max(1, target.Way));
             Walk(e, e.Npc.X + (target.At.X - e.Npc.X) * part, e.Npc.Y + (target.At.Y - e.Npc.Y) * part, target.At.Z, PaceTo(e, target.Way) * (Buffs.IsSlowed(e.Npc.Uid) ? Slow : 1), now);
             return;
         }
+        if (doing is null) run?.Struck();
         Use(e, attack, doing, target, now, attack.Skill != attacks[0].Skill);
     }
 
@@ -318,7 +329,7 @@ sealed partial class Fight
         if (_fallen.ContainsKey(pid) || where(pid) is null || from != pid && !_enemies.ContainsKey(from) && !Foes(pid, from)) return;
         if (from != pid && Shrugs(pid, from, source, effect, buff)) return;
         var (damage, critical) = Foes(pid, from) ? BlowOn(pid, from, statsOf(from), mean, pure)
-            : Damage(mean * (pure ? 1 : 1 - statsOf(pid).Reduction) * Buffs.Through(pid), EnemyCritical);
+            : Damage(mean * Share(from, source) * (pure ? 1 : 1 - statsOf(pid).Reduction) * Buffs.Through(pid), EnemyCritical);
         var told = Struck(pid, from, ref damage, critical, effect);
         Harm(pid, from, damage, critical, source, effect, buff, fell, told, jolt: Shake(pid, jolt));
         if (told is not null && !_fallen.ContainsKey(pid)) _stage?.Emit(pid, 19, told);
@@ -347,7 +358,7 @@ sealed partial class Fight
         var lost = p.Part <= 0 && Foes(pid, from) ? _duels[pid] : null;
         if (lost is not null) p.Part = 1 / stats.Health; // nobody falls in a duel
         messageToViewers(at.Scene, pid, World.HitMessage(from, pid, damage, source, effect, critical, buff, absorbed, kind: kind, jolt: jolt));
-        if (p.Part <= 0) { fell.Add((pid, MarkFallen(pid, at.Scene, true))); return; }
+        if (p.Part <= 0) { _stage?.Fell(pid, from); fell.Add((pid, MarkFallen(pid, at.Scene, true))); return; }
         frameToViewers(at.Scene, pid, World.SyncUpdate, World.Health(pid, p.Part, true));
         if (absorbed.Length > 0) Pace(pid);
         _stage?.Changes(pid, 1458, Math.Round(was * stats.Health), Math.Round(p.Part * stats.Health));
@@ -446,6 +457,7 @@ sealed partial class Fight
         Wake(e.Npc.Uid);
         if (e.Npc.Dummy) damage = Count(e, pid, damage, critical);
         damage = Math.Min(damage, e.Hp);
+        if (damage >= e.Hp) _stage?.Saves(e.Npc.Uid, pid, null, damage); // the programs hear of it, but no enemy is saved: only the original server would know when to let it die
         e.Hp -= damage;
         Menace(e, pid, damage, threat ?? Combat.ThreatOf(effect));
         messageToViewers(e.Scene, pid, World.HitMessage(pid, e.Npc.Uid, damage, source, effect, critical, buff, dent: e.ShellBroken || e.MostShell <= 0 ? 0 : dent, kind: kind, jolt: jolt));
@@ -453,6 +465,8 @@ sealed partial class Fight
         if (!e.Dead) { Dent(e, dent); return; }
         died.Add((e, [.. e.Attackers.Where(e.Threat.ContainsKey)])); // not those it has only noticed
         e.Life++;
+        _stage?.Fell(e.Npc.Uid, pid);
+        if (e.Holds is { } cage) Buffs.Remove(cage.Pid, cage.Buff);
         _stage?.Quiet(e.Npc.Uid);
         SendAway(e);
         Calmed(e);

@@ -1,0 +1,55 @@
+{
+  "boss": 5240,
+  "name": "Fei Chi",
+  "basic": 3002086,
+  "modes": [1, 2, 4],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 60,
+      "steps": [
+        { "at": 6, "every": 61, "skill": 3002087, "target": "random", "warn": "Out of the line!", "note": "time guessed" },
+        { "at": 15.9, "every": 61, "skill": 3002094, "target": "far", "warn": "He leaps at somebody far away!", "color": "yellow", "note": "time guessed" },
+        { "at": 26.0, "every": 61, "skill": 3002092, "target": "random", "warn": "Two of you are thrown up: share the landing!", "note": "time guessed" },
+        { "at": 36.3, "every": 61, "skill": 3002090, "target": "near", "warn": "Away from the polearm!", "color": "yellow", "note": "time guessed" },
+        { "at": 51.3, "every": 61, "skill": 3002089, "target": "tank", "warn": "Share the landing with the tank!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Angry water",
+      "untilSeconds": 21,
+      "steps": [
+        { "at": 1, "skill": 3002091, "lasts": 8, "warn": "Angry water everywhere: dodge the jets!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 25,
+      "steps": [
+        { "at": 6, "every": 61, "skill": 3002087, "target": "random", "warn": "Out of the line!", "note": "time guessed" },
+        { "at": 15.9, "every": 61, "skill": 3002094, "target": "far", "warn": "He leaps at somebody far away!", "color": "yellow", "note": "time guessed" },
+        { "at": 26.0, "every": 61, "skill": 3002092, "target": "random", "warn": "Two of you are thrown up: share the landing!", "note": "time guessed" },
+        { "at": 36.3, "every": 61, "skill": 3002090, "target": "near", "warn": "Away from the polearm!", "color": "yellow", "note": "time guessed" },
+        { "at": 51.3, "every": 61, "skill": 3002089, "target": "tank", "warn": "Share the landing with the tank!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Angry water 2",
+      "untilSeconds": 21,
+      "steps": [
+        { "at": 1, "skill": 3002091, "lasts": 8, "warn": "Angry water everywhere: dodge the jets!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 56, "skill": 3002087, "target": "random", "warn": "Out of the line!", "note": "time guessed" },
+        { "at": 14.9, "every": 56, "skill": 3002094, "target": "far", "warn": "He leaps at somebody far away!", "color": "yellow", "note": "time guessed" },
+        { "at": 24.0, "every": 56, "skill": 3002092, "target": "random", "warn": "Two of you are thrown up: share the landing!", "note": "time guessed" },
+        { "at": 33.3, "every": 56, "skill": 3002090, "target": "near", "warn": "Away from the polearm!", "color": "yellow", "note": "time guessed" },
+        { "at": 47.3, "every": 56, "skill": 3002089, "target": "tank", "warn": "Share the landing with the tank!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

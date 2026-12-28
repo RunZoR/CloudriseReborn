@@ -1,0 +1,21 @@
+{
+  "boss": 11478,
+  "name": "Demonic Dung Beetle",
+  "basic": 4101188,
+  "modes": [7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 57, "skill": 4101190, "note": "time guessed. Brings an Essence Pearl" },
+        { "at": 14.0, "every": 57, "spawn": 11481, "count": 1, "distance": 500, "by": 4101190, "ifAtMost": 1 },
+        { "at": 19.1, "every": 57, "skill": 4101371, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed" },
+        { "at": 27.8, "every": 57, "skill": 4101372, "target": "tank", "warn": "Leave the golden water!", "color": "yellow", "note": "time guessed" },
+        { "at": 35.6, "every": 57, "skill": 4101375, "target": "random", "warn": "Dodge the orbs!", "color": "yellow", "note": "time guessed" },
+        { "at": 43.6, "every": 57, "skill": 4101373, "target": "far", "warn": "Away from where he lands!", "color": "yellow", "note": "time guessed" },
+        { "at": 52.3, "every": 57, "skill": 4101189, "target": "random", "note": "time guessed. Pushes the pearl" }
+      ]
+    }
+  ]
+}

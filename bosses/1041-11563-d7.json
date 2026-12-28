@@ -1,0 +1,22 @@
+{
+  "boss": 11563,
+  "name": "Five-Hundred-Year-Old Turtle",
+  "basic": 4101319,
+  "modes": [7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 71, "skill": 4101320, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 14.5, "every": 71, "skill": 4101321, "target": "near", "warn": "Away from it!", "color": "yellow", "note": "time guessed" },
+        { "at": 23.4, "every": 71, "skill": 4101322, "target": "random", "warn": "Leave the pillar of water!", "color": "yellow", "note": "time guessed" },
+        { "at": 33.7, "every": 71, "skill": 4101326, "note": "time guessed. Rain, and a water sprite helps it" },
+        { "at": 41.0, "every": 71, "spawn": 11564, "count": 1, "distance": 600, "by": 4101326, "ifAtMost": 2 },
+        { "at": 46.1, "every": 71, "skill": 4101324, "target": "random", "lasts": 6, "warn": "Out of the way of its shell!", "note": "time guessed" },
+        { "at": 58.1, "every": 71, "skill": 4101325, "target": "random", "warn": "Destroy the water dungeon!", "note": "time guessed" },
+        { "at": 66.7, "every": 71, "skill": 4101361, "target": "random", "warn": "Out of the wave!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

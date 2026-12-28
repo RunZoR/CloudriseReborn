@@ -45,7 +45,7 @@ static partial class Content
             // Those of the enemies are not used yet, only written down.
             try
             {
-                var theirs = ScriptRows(programs, kinds, all, ofEnemies, new HashSet<int>(), []);
+                var theirs = ScriptRows(programs, kinds, all, ofEnemies, new HashSet<int>(), [], Choreography.Named());
                 File.WriteAllBytes(Path.Combine(_dir, BossRowFile), PackRows(theirs));
                 Program.Log($"The skills of the enemies know {string.Join(", ", theirs.Select(r => $"{r.Value.Count} {r.Key}"))} rows");
             }
@@ -58,7 +58,7 @@ static partial class Content
 
     /// <summary>Everything the classes can reach: from skill to effect to buff and so on, by the tables and by what the programs mention.</summary>
     public static SortedDictionary<string, SortedDictionary<int, Table>> ScriptRows(SortedDictionary<string, byte[]> programs, Dictionary<string, (IReadOnlyCollection<long> Keys, Func<long, Table?> Row)> tables,
-        IEnumerable<(int Id, int Group)> all, IEnumerable<int> skills, IReadOnlySet<int> groups, IEnumerable<int> passives)
+        IEnumerable<(int Id, int Group)> all, IEnumerable<int> skills, IReadOnlySet<int> groups, IEnumerable<int> passives, IEnumerable<(string Kind, int Id)>? more = null)
     {
         var has = tables.ToDictionary(t => t.Key, t => t.Value.Keys.ToHashSet());
         var need = new SortedDictionary<string, SortedDictionary<int, Table>>(StringComparer.Ordinal);
@@ -76,6 +76,7 @@ static partial class Content
         foreach (int s in skills) Want("skill", s);
         foreach (int g in groups) { Want("charge", g); foreach (int s in ofGroup[g]) Want("skill", s); }
         foreach (int p in passives) Want("passive", p);
+        foreach (var (kind, id) in more ?? []) Want(kind, id);
         while (todo.TryDequeue(out var next))
         {
             var row = need[next.Kind][next.Id];
@@ -137,6 +138,8 @@ static partial class Content
                 // The first value behind the object it is called on, with a delay the second
                 if (held[a] is string name && Mentions.TryGetValue(name.TrimStart(':'), out var kind) && a + (name[0] == ':' ? 2 : 1) + (name.Contains("Delay") ? 1 : 0) is < 256 and var at && (b == 0 || at < a + b) && held[at] is long and > 0 and <= int.MaxValue and var id)
                     yield return (kind, (int)id);
+                // A button for an extra skill: SHORTCUTS, SetSpecialShortcuts, 1 for a skill, its number
+                if (held[a] is ":RemoteInvokeToClient" && a + 5 < 256 && held[a + 3] is "SetSpecialShortcuts" && held[a + 4] is 1L && held[a + 5] is long and > 0 and <= int.MaxValue and var button) yield return ("skill", (int)button);
                 for (int k = a; k < 256; k++) held[k] = null;
                 continue;
             }

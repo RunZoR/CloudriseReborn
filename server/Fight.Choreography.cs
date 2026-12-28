@@ -6,7 +6,7 @@ sealed partial class Fight
     /// <summary>The course of this fight, started with the first blow. Moves on to the next phase when it is time.</summary>
     Choreography.Run? Follows(Enemy e, long now)
     {
-        if (!e.Npc.Boss) return null;
+        if (!e.Npc.Boss && e.CalledBy == 0) return null; // a helper can have a file of its own
         if (e.Run is null)
         {
             if (Choreography.Of(e.Npc.Tid, e.Npc.Mode) is not { } plan) return null;
@@ -36,11 +36,27 @@ sealed partial class Fight
         return all.Length == 0 ? tank : whom switch { "far" => all[^1], "near" => all[0], _ => all[Random.Shared.Next(all.Length)] };
     }
 
+    /// <summary>How strong something of this enemy is in the file of the fight, also if it is one of the boss's helpers.</summary>
+    double Share(long from, int source)
+    {
+        if (_enemies.GetValueOrDefault(from) is not { } e) return 1;
+        double Of(Enemy? one) => one?.Run?.Plan.Strengths.GetValueOrDefault(source, 1) ?? 1;
+        return Of(e) * (e.CalledBy == 0 ? 1 : Of(_enemies.GetValueOrDefault(e.CalledBy)));
+    }
+
     /// <summary>What a step does besides its skill.</summary>
     void Extras(Enemy e, Choreography.Step step, long now)
     {
         if (step.Form != "") { Wear(e, e.Run!.Plan.Forms[step.Form]); Dressed?.Invoke(e); Note(e, now, $"form \"{step.Form}\""); }
         if (step.Buff != 0) { Buffs.Give(e.Npc.Uid, step.Buff, 1, (int)(step.Lasts * 1000), e.Npc.Uid); Note(e, now, $"buff {step.Buff}"); }
+        foreach (int buff in step.Ends) Buffs.Remove(e.Npc.Uid, buff);
+        if (step.Gives != 0)
+        {
+            foreach (long pid in Fighters(e).ToArray())
+                if (_stage is { ForEnemies: true } stage) stage.Give(pid, step.Gives, e.Npc.Uid, (int)(step.Lasts * 1000));
+                else if (Buffs.KindOf(step.Gives) is not null) Bless(pid, e.Npc.Uid, [new(step.Gives, 1, (int)(step.Lasts * 1000))]);
+            Note(e, now, $"gives everybody {step.Gives}");
+        }
         if (step.Say != "" || step.Voice != "")
         {
             var (text, voice) = step.Say == "" ? ("", "") : Voices.Of(step.Say);
@@ -121,9 +137,11 @@ sealed partial class Fight
             double angle = 2 * Math.PI * i / step.Count + Random.Shared.NextDouble() * 0.5;
             var at = new Place(boss.Map, boss.Home.X, boss.Home.Y, boss.Home.Z, 0);
             if (Combat.Create(step.Spawn, at) is not { } npc) { Program.Log($"Boss {boss.Npc.Tid}: there is no NPC {step.Spawn} to call"); return; }
+            if (step.Health > 0) npc = npc with { Size = boss.Npc.Size * step.Health / 100, Power = boss.Npc.Power * 0.6 };
             var helper = new Enemy(npc with { X = (float)(at.X + Math.Cos(angle) * step.Distance), Y = (float)(at.Y + Math.Sin(angle) * step.Distance), Level = boss.Npc.Level, Mode = boss.Npc.Mode }, boss.Map, boss.Scene) { CalledBy = boss.Npc.Uid, NextAct = Environment.TickCount64 + 2000 };
             helper.Attackers.UnionWith(boss.Attackers);
             _enemies[helper.Npc.Uid] = helper;
+            if (step.Named != "") _stage?.Name(boss.Scene, step.Named.Replace("#", (i + 1).ToString()), helper.Npc.Uid);
             Returned?.Invoke(helper);
         }
         Note(boss, Environment.TickCount64, $"{step.Count} × NPC {step.Spawn}");
@@ -137,6 +155,7 @@ sealed partial class Fight
         helper.Life++; // nothing of it lands any more
         Calmed(helper);
         Buffs.Clear(helper.Npc.Uid);
+        if (helper.Holds is { } cage) Buffs.Remove(cage.Pid, cage.Buff); // whoever is in it is free
         _stage?.Leave(helper.Npc.Uid);
         _enemies.Remove(helper.Npc.Uid);
         frameToViewers(helper.Scene, helper.Npc.Uid, World.SyncLeave, World.Leave([helper.Npc.Uid]));

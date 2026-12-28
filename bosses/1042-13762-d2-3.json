@@ -1,0 +1,25 @@
+{
+  "boss": 13762,
+  "name": "Souleater Black Fog",
+  "basic": 4101434,
+  "modes": [2, 3],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The dream of the hardest difficulty is missing.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 101, "skill": 4101435, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 15.4, "every": 101, "skill": 4101438, "target": "random", "warn": "Memory: not two of the same!", "color": "yellow", "note": "time guessed" },
+        { "at": 26.2, "every": 101, "skill": 4101440, "target": "random", "warn": "Demonic qi: not two of the same!", "color": "yellow", "note": "time guessed" },
+        { "at": 37.1, "every": 101, "skill": 4101436, "target": "random", "warn": "Three charges at somebody!", "note": "time guessed" },
+        { "at": 40.8, "every": 101, "skill": 4101490, "target": "random", "note": "time guessed" },
+        { "at": 44.1, "every": 101, "skill": 4101491, "target": "random", "note": "time guessed" },
+        { "at": 51.7, "every": 101, "skill": 4101437, "target": "random", "warn": "Share the wave!", "note": "time guessed" },
+        { "at": 62.7, "every": 101, "skill": 4101439, "target": "random", "warn": "Share the wave!", "note": "time guessed" },
+        { "at": 73.7, "every": 101, "skill": 4101442, "target": "random", "warn": "Do not stand beside it!", "color": "yellow", "note": "time guessed" },
+        { "at": 84.5, "every": 101, "skill": 4101443, "target": "random", "warn": "Do not stand beside it!", "color": "yellow", "note": "time guessed" },
+        { "at": 95.4, "every": 101, "skill": 4101470, "warn": "Phantoms: touch the one that is the opposite of yours!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

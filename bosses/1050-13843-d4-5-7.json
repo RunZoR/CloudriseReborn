@@ -1,0 +1,17 @@
+{
+  "boss": 13843,
+  "name": "Phantom Ying Lei",
+  "basic": 4003496,
+  "strengths": { "40011305": 0.6 },
+  "modes": [4, 5, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. For one who fights beside a boss.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 32, "skill": 4003497, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 16.6, "every": 32, "skill": 4003498, "target": "random", "warn": "Dodge the blades of Ying Lei!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

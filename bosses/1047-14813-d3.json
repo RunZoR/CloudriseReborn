@@ -1,0 +1,19 @@
+{
+  "boss": 14813,
+  "name": "Taotie",
+  "basic": 3007251,
+  "modes": [3],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. Nobody has seen the button for the cover of spittle yet, so his thunder does less.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 61, "skill": 3007252, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed" },
+        { "at": 17.7, "every": 61, "skill": 3007253, "target": "random", "warn": "He licks all around: get behind him!", "note": "time guessed" },
+        { "at": 27.7, "every": 61, "skill": 3007255, "target": "random", "warn": "Thunder: away from the others!", "note": "time guessed" },
+        { "at": 38.8, "every": 61, "skill": 3007254, "damage": 0.6, "warn": "Thunder for everybody: heal!", "note": "time guessed" },
+        { "at": 53.4, "every": 61, "skill": 3007301, "target": "random", "warn": "He is hungry: step into the circle together!", "color": "yellow", "note": "time guessed" }
+      ]
+    }
+  ]
+}

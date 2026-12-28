@@ -3,7 +3,7 @@ id: SYS-DUNGEONS
 type: system
 implementation: partial
 reviewed_at: 2026-12-28
-source_digest: e09178f9fb3358d075e0b6775afd70076ec102c5966b3ccfebe0e26e557484bf
+source_digest: 73961ab510e8623015c9ee1e3fdf6c462ad4d14c5e2eb4034132d98f43925445
 review_interval_days: 30
 sources: [server/Instances.cs, server/Dungeons.cs, server/Game.Dungeons.cs, server/Content.Packs.cs]
 tests: [D01, D02, D04]
@@ -14,6 +14,6 @@ C4 uses Place.Copy and Scene to isolate parties. Persist the return location so 
 
 ## Instance lifecycle
 
-The instance pool also serves housing planets. An existing solo instance can follow its owner into a party. With fullGroups enabled the minimum applies to a fresh direct entry. Finder matches and parties returning to their own started difficulty can enter below that minimum. Check the maximum separately. Reset and difficulty changes require an empty instance and, for parties, the leader. A reset closes the copy. A subsequent entry creates a new one.
+The instance pool also serves housing planets. An existing solo instance can follow its owner into a party. With fullGroups enabled the minimum applies to a fresh direct entry. Finder matches and parties returning to their own started difficulty can enter below that minimum. Check the maximum separately. A stop with a hidden last boss counts as cleared when that one has fallen, see [Bosses](Bosses.md). Reset and difficulty changes require an empty instance and, for parties, the leader. A reset closes the copy. A subsequent entry creates a new one.
 
 [Client checks](../CLIENT-TESTS.md) · [Protocol index](../PROTOCOL.md)

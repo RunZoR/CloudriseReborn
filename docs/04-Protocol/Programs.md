@@ -11,6 +11,8 @@
 | 74, 469, 516 | Server | Show a move or an effect of an actor, end both |
 | 11, 498, 105 | Server | Beam between two actors |
 | 707, 95 | Server | Other material on or off |
+| 714 | Server | Calls a function that a window of the client offers: window, function, values. `SHORTCUTS.SetSpecialShortcuts` 1, skill shows a button for an extra skill, `RemoveSpecialShortcutsByID` takes it away |
+| 622, 377 | Server | Left and right mouse button in turn: 1, text, how often, time in ms. Ends it |
 
 A place (`ks.float4`) is Pickle tag 13, the name `Float4` and a table of x, y, z and facing.
 
@@ -33,3 +35,13 @@ Frame 15 carries a u16 seed behind the direction. The client feeds a TinyMT64 wi
 `range_type` 2 is a circle (radius), 3 a sector (radius, angle), 4 a box from the place forward (length, width), 5 the way to the target, 6 a ring (outside, inside), 7 a line, 8 a part of a ring (outside, inside, angle in `range_param3`). `lower_deviation` and `upper_deviation` limit the height. `cast_target_require` 3 means the caster itself, `target_require` 1 a place, 2 a target, 3 the caster.
 
 The client marks the ground only while property 970 of the own character is true. Lines for charges and narrow boxes also need the rank (63) of the enemy above 0.
+
+## Chasing
+
+`tracking`, `tracking_speed` and `tracking_distance` of a skill row are only read by the original server, the client's executable does not know the words. Thirteen skills have them. Effects with a negative `ie_time` and `ie_exclude_actor` 1 hit those on the way.
+
+## Events of a fall
+
+Callbacks of `RegEvent` get the process, the own value, the event, the one it is about and then the values. 16 comes before somebody falls: from whom, effect, a table for the health that stays, damage. 17 comes after it, for both sides: who has done it, effect, who has fallen.
+
+`dispense_learn` in a skill row means that nobody has to learn it. The client then lets a borrowed button through.

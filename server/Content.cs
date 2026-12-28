@@ -419,10 +419,16 @@ static partial class Content
 
     static void WriteDungeons(Source from) => Write("dungeons.json", DungeonContent(from), true);
 
+    /// <summary>Where hidden bosses fight: the middle of the places that their skills mark, throw things at or go to.</summary>
+    static readonly Dictionary<int, float[]> Hidden = new()
+    {
+        [205] = [-13180, 10880, 1030, 90], [2637] = [7946, 30072, -10657, 90], [12608] = [9960, -14897, 53848, 90], [13647] = [260, 50030, -2480, 90],
+    };
+
     /// <summary>
     /// Levels, group sizes and which difficulties were open come from `dungeons`, the entrances and the places of the bosses from the client's
-    /// book of bosses, `catalog_boss_list`. A boss without a place there (most hidden last ones) is left out. Where players arrived is not in the client:
-    /// they do some 15 meters from each boss, which is our own choice.
+    /// book of bosses, `catalog_boss_list`. Most hidden last ones have no place there. For some of them the middle of the places their skills name is known, the others come
+    /// where the last boss before them has fallen. Where players arrived is not in the client: they do some 15 meters from each boss, which is our own choice.
     /// </summary>
     static Dungeons.File DungeonContent(Source from)
     {
@@ -467,9 +473,20 @@ static partial class Content
                 return [at[0] + (float)(400 * Math.Cos(way)), at[1] + (float)(400 * Math.Sin(way)), at[2], (float)((at[3] + toward + 180) % 360)];
             }
             var stops = new List<Dungeons.Stop>();
-            foreach (var r in rows.Where(r => Int(r, "sceneID") == id && r.GetValueOrDefault("isBoss") is not true && (int)Num(Sub(r, "MapID"), 1L) == id))
+            var mine = rows.Where(r => Int(r, "sceneID") == id && r.GetValueOrDefault("isBoss") is not true).ToArray();
+            foreach (var r in mine.Where(r => At(r) is null || (int)Num(Sub(r, "MapID"), 1L) == id).OrderBy(r => At(r) is null))
             {
-                if (At(r) is not { } at) continue;
+                if ((At(r) ?? Hidden.GetValueOrDefault((int)Num(Sub(r, "npcID"), 1L))) is not { } at)
+                {
+                    // No place at all: after the last one that has one.
+                    int[] open = [.. Ints(Sub(r, "difficulty")).Where(modes.ContainsKey)];
+                    if (stops.Count == 0 || open.Length == 0) continue;
+                    var known = stops[^1].Bosses.Select(b => b.Tid).ToHashSet();
+                    var more = Ints(Sub(r, "npcID")).Where(n => Sub(npcs, (long)n) is not null && known.Add(n))
+                        .Select((n, i) => new Dungeons.Boss(n, i == 0 ? stops[^1].Bosses[0].Place : [.. Beside(stops[^1].Bosses[0].Place, 250 + 150 * i)[..3], stops[^1].Bosses[0].Place[3]], open, Template(n), After: true));
+                    stops[^1] = stops[^1] with { Bosses = [.. stops[^1].Bosses, .. more] };
+                    continue;
+                }
                 int[] when = [.. Ints(Sub(r, "difficulty")).Where(modes.ContainsKey)];
                 var tids = Ints(Sub(r, "npcID")).Where(n => Sub(npcs, (long)n) is not null).ToArray();
                 if (when.Length == 0 || tids.Length == 0) continue;
@@ -997,10 +1014,12 @@ static partial class Content
         foreach (var all in places.Values) groups.UnionWith(all.Where(g => g != 0));
         Program.Log($"{places.Count} places for one of several skills");
         var enemies = attacks.Values.SelectMany(a => a).Select(a => a.Skill).ToHashSet();
-        // For the files in data/bosses: also the skills the dungeon book does not name
+        // For the files in data/bosses: every skill of an enemy, also those the dungeon book does not name
+        var booked = Booked(t);
+        Program.Log($"{booked.Count} skills outside the usual range are in the dungeon book");
         var times = new SortedDictionary<int, int[]>();
-        foreach (var s in t["skill"].Values.OfType<Table>()) if (Choreographed(Int(s, "ID"))) times[Int(s, "ID")] = [Math.Max(0, Int(s, "sing_time")), Math.Max(0, Int(s, "launch_time"))];
-        int[] paced = Optional("How long skills are prepared at other difficulties", [], () => PacedContent(t["skill"], id => Choreographed(id) || enemies.Contains(id)));
+        foreach (var s in t["skill"].Values.OfType<Table>()) if (Choreographed(Int(s, "ID")) || booked.Contains(Int(s, "ID")) || enemies.Contains(Int(s, "ID"))) times[Int(s, "ID")] = [Math.Max(0, Int(s, "sing_time")), Math.Max(0, Int(s, "launch_time"))];
+        int[] paced = Optional("How long skills are prepared at other difficulties", [], () => PacedContent(t["skill"], id => Choreographed(id) || enemies.Contains(id) || booked.Contains(id)));
         Program.Log($"{paced.Length} skills of enemies take longer or shorter at other difficulties");
         var minds = Optional("The behaviour of the enemies", [], () => MindContent(t.GetValueOrDefault("ai_data"), attacks.Keys.Concat(monsters.Keys)));
         var hits = new SortedDictionary<int, Combat.SkillHits>();
@@ -1010,6 +1029,7 @@ static partial class Content
         var gains = new SortedDictionary<int, Combat.Gain[]>();
         var gives = new SortedDictionary<int, Combat.Give[]>();
         var buffs = new SortedDictionary<int, Combat.Buff>();
+        var resonance = new SortedSet<int>(); // skills that hearten a whole group
         // In the parameters numbers are sometimes written as text.
         static int Whole(Table? p, long n) => p?.GetValueOrDefault(n) switch { string s => int.TryParse(s, out int i) ? i : 0, _ => (int)Num(p, n) };
         // Condition 6: only those who do not have the buff yet. 2: only those who have it, written as a negative number. The others are not evaluated.
@@ -1068,7 +1088,7 @@ static partial class Content
         foreach (var s in t["skill"].Values.OfType<Table>())
         {
             int id = Int(s, "ID");
-            if (!ids.Contains(id) && !groups.Contains(Int(s, "group")) && !enemies.Contains(id) && !Choreographed(id)) continue;
+            if (!ids.Contains(id) && !groups.Contains(Int(s, "group")) && !enemies.Contains(id) && !Choreographed(id) && !booked.Contains(id)) continue;
             // Skills with charges come back by the rule of their group. Below 0 only other skills give the charges back, that is not built.
             if (Int(s, "charge_cost") > 0 && Sub(t["skill_combo"], (long)Int(s, "group")) is { } combo && Int(combo, "max_layer_num") > 0 && Int(combo, "layer_charge_time") > 0)
                 charges[id] = new(Int(s, "group"), Int(combo, "max_layer_num"), Int(combo, "layer_charge_time"), Int(s, "charge_cost"));
@@ -1077,6 +1097,7 @@ static partial class Content
             var cost = (Sub(s, "cost_property") ?? []).Where(c => c.Value is "MP" or "KP")
                 .Select(c => new Combat.Cost(c.Value is "KP", (int)Num(Sub(s, "cost_point_type"), c.Key), Num(Sub(s, "cost_point_value"), c.Key))).Where(c => c.Value > 0).ToArray();
             if (cost.Length > 0) costs[id] = cost;
+            if (Sub(s, "cost_property")?.Values.Contains("LB_DPS_POINT") == true) resonance.Add(id);
             // What helps: healing (5) and getting qi or points (9). Resource 1 is health, 4 qi, 5 points, 12 a shield.
             var gain = new List<Combat.Gain>();
             foreach (var (n, v) in Sub(s, "ie_id") ?? [])
@@ -1111,7 +1132,9 @@ static partial class Content
                 gives[taunt] = [.. gives.GetValueOrDefault(taunt, []), new(0, 200, true, false, 1, 0, 0, 1, 0, [new(Combat.Taunt, 1, 3000)])];
         Program.Log($"{gives.Count(g => g.Value.Any(x => x.Buffs.Any(b => b.Buff == Combat.Taunt)))} skills that taunt");
         // Buffs that no table connects with a skill, only the programs do.
-        foreach (int b in ScriptContent(from, ids, groups, passives.Keys, enemies.Concat(times.Keys))) Keep(b);
+        foreach (int b in ScriptContent(from, ids, groups, passives.Keys, times.Keys)) Keep(b);
+        // Its program adds a tenth to several properties. Two of them count here: critical hits as they are, and the damage in place of the others (custom rule).
+        if (Keep(Combat.Heartened) && Keep(Combat.HeartSpent) && buffs[Combat.Heartened] is { Changes.Length: 0 } heart) buffs[Combat.Heartened] = heart with { Changes = [new(Buffs.CriticalChance, 0.1, []), new("prop_num_rat_pd", 0.1, [])] };
         // Whom the programs of the skills call: many of them have no name, some are only there to be seen or to mark a place
         foreach (int n in from.Helpers) if (Sub(t["new_npcs"], (long)n) is { } helper && Str(helper, "prop_base_model_id") != "") monsters.TryAdd(n, helper);
         Program.Log($"{hits.Count} skills with hits, {gives.Count} with {buffs.Count} buffs");
@@ -1128,7 +1151,7 @@ static partial class Content
         var points = new SortedDictionary<int, int[]>();
         foreach (var (voc, v) in t["mastery_templ"])
             if (int.TryParse(voc.ToString(), out int m) && Sub(v as Table, 0L) is { } first) { mains[m] = Str(first, "MainProps"); points[m] = [Int(first, "KpExchange"), Int(Sub(v as Table, 1L), "KpExchange")]; }
-        return new { attacks, passives, fighters, mains, skills, choices, glyphs, hits, threats, cooldowns, charges, costs, gains, points, gives, buffs, equips, weapons, times, paced, minds, still = from.Steps.Still, stances = from.Steps.Stances, upgrades = upgrades.Active, passiveUpgrades = upgrades.Passive, sets = places, monsters = monsters.ToDictionary(m => m.Key, m => LookOf(m.Value, called: true)) };
+        return new { attacks, passives, fighters, mains, skills, choices, glyphs, hits, threats, cooldowns, charges, costs, gains, points, gives, buffs, equips, weapons, times, paced, minds, resonance, still = from.Steps.Still, stances = from.Steps.Stances, upgrades = upgrades.Active, passiveUpgrades = upgrades.Passive, sets = places, monsters = monsters.ToDictionary(m => m.Key, m => LookOf(m.Value, called: true)) };
     }
 
     /// <summary>The developers have left some quests in the tables that say so in their name: "deprecated", "out of use for now", "placeholder", or that have none.</summary>

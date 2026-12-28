@@ -632,8 +632,10 @@ static class Lua
 
     static readonly Table StringLibrary = Library(
         ("format", a => One(Format(Show(At(a, 0)), a))),
-        ("find", a => Find(a)),
-        ("match", a => Find(a, true)),
+        ("find", a => LuaPatterns.Find(Show(At(a, 0)), Show(At(a, 1)), (long)Real(At(a, 2) ?? 1L), True(At(a, 3)))),
+        ("match", a => LuaPatterns.Match(Show(At(a, 0)), Show(At(a, 1)), (long)Real(At(a, 2) ?? 1L))),
+        ("gmatch", a => One(LuaPatterns.Each(Show(At(a, 0)), Show(At(a, 1))))),
+        ("gsub", a => LuaPatterns.Replace(Show(At(a, 0)), Show(At(a, 1)), At(a, 2), (long)Real(At(a, 3) ?? 1e15), (does, with) => First(Call(does, with)))),
         ("sub", a => One(Sub(Show(At(a, 0)), (long)Real(At(a, 1) ?? 1L), (long)Real(At(a, 2) ?? -1L)))),
         ("len", a => One((long)Show(At(a, 0)).Length)),
         ("lower", a => One(Show(At(a, 0)).ToLowerInvariant())),
@@ -712,22 +714,6 @@ static class Lua
     }
 
     // Only plain texts and numbers (%d+) are looked for, not the patterns of Lua.
-    static object?[] Find(object?[] a, bool match = false)
-    {
-        string s = Show(At(a, 0)), what = Show(At(a, 1));
-        int from = Math.Clamp((int)Real(At(a, 2) ?? 1L) - 1, 0, s.Length);
-        if (what is "%d+" or "(%d+)")
-        {
-            int first = s.AsSpan(from).IndexOfAnyInRange('0', '9'), end;
-            if (first < 0) return [null];
-            for (first += from, end = first; end < s.Length && char.IsAsciiDigit(s[end]);) end++;
-            return match ? [s[first..end]] : [(long)first + 1, (long)end];
-        }
-        what = what.Replace("%", "");
-        int at = s.IndexOf(what, from, StringComparison.Ordinal);
-        return at < 0 ? [null] : match ? [what] : [(long)at + 1, (long)(at + what.Length)];
-    }
-
     static string Format(string how, object?[] a)
     {
         var s = new StringBuilder();

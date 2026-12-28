@@ -1,0 +1,19 @@
+{
+  "boss": 13842,
+  "name": "Phantom Lanxiang",
+  "basic": 4003525,
+  "modes": [4, 5, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. For one who fights beside a boss.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 10, "every": 55, "skill": 4003526, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 20.9, "every": 55, "skill": 4003527, "target": "tank", "warn": "Out of the way of the lance!", "color": "yellow", "note": "time guessed" },
+        { "at": 32.1, "every": 55, "skill": 4003528, "target": "random", "warn": "Leave the marks!", "color": "yellow", "note": "recorded" },
+        { "at": 42.1, "every": 55, "skill": 4003529, "target": "far", "warn": "Out of the way of Lanxiang!", "note": "time guessed" },
+        { "at": 52.3, "every": 55, "skill": 4003530, "target": "random", "warn": "Out of the way of Lanxiang!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "boss": 13646,
+  "name": "Ye Changgeng",
+  "basic": 4101387,
+  "modes": [7],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 9, "every": 46.5, "skill": 4101388, "target": "tank", "note": "time guessed. Tank: reduce damage" },
+        { "at": 16.9, "every": 45.7, "skill": 4101389, "target": "random", "warn": "He appears behind you: step forward!", "color": "yellow", "note": "recorded" },
+        { "at": 21.8, "every": 47, "skill": 4101390, "target": "tank", "warn": "Share the damage!", "note": "recorded" },
+        { "at": 31.6, "every": 46.5, "skill": 4101391, "target": "random", "warn": "Leave the red circles!", "color": "yellow", "note": "recorded" },
+        { "at": 40, "every": 94, "skill": 4101396, "aside": true, "warn": "The lanterns burst!", "note": "time guessed" },
+        { "at": 50.2, "every": 47, "skill": 4101393, "target": "random", "warn": "Spread out, away from him!", "note": "recorded" },
+        { "at": 62, "every": 94, "skill": 4101392, "warn": "He feeds on your feelings!", "color": "yellow", "note": "time guessed" }
+      ]
+    }
+  ]
+}

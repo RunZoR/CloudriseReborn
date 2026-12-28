@@ -3,7 +3,7 @@ id: SYS-CONTROL
 type: system
 implementation: partial
 reviewed_at: 2026-12-28
-source_digest: 82c8d76d44ee4757e260aaeee5b639435923f53f55cd9e07e2cd7a53adfff0f7
+source_digest: 8a051c9b34e11d98877cf26942e76ed094b82dee6755cf53f2e7408fb11e211e
 review_interval_days: 30
 sources: [server/Fight.Control.cs, server/Buffs.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Content.cs]
 tests: [K15, K16, K17]
@@ -25,6 +25,10 @@ What a blow or a buff takes from a player or an enemy. The rules come from scrip
 ## In the air and on the ground
 
 `action_state` 1 lifts, 2 throws down, 3 throws away. Lifted means 0.2 s up, 3.5 s afloat, then falling and getting up. Pressing the left and right mouse button in turn ends the first two early, unless the effect forbids it. Another blow of the kind keeps a victim there longer, by less each time.
+
+## How long somebody is held
+
+A cage or block of ice that a buff has put around a player (`Holds`) takes the buff along when others break it. A program can also let the player struggle: both mouse buttons in turn, as often and as long as it says. A hold without an end of its own ends after eight seconds, with a living cage after 32, because the scripts that ended it are lost (custom rule, `LongestHold`).
 
 ## Who is immune
 

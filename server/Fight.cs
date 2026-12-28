@@ -40,6 +40,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public double MostShell = npc.Boss || npc.Dummy ? 3000 : 0, Shell = npc.Boss || npc.Dummy ? 3000 : 0;
     public bool ShellBroken;
     public long Slides; // counts its leaps, a new one ends the one before
+    public (long Pid, int Buff)? Holds; // it is the ice or the cocoon around a player, and the buff that made it ends with it
     public bool Puppet; // a program says what it does, so it does nothing by itself
     public bool Airy; // only there to be seen or to mark a place: nobody can hit it
     public readonly HashSet<int> Called = []; // which NPCs the programs of its skills have called
@@ -396,6 +397,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         bool taken;
         lock (_lock) taken = _stage?.Cast(pid, at, cast, seen) == true;
         if (taken) { Settle(); return; }
+        if (Combat.Resonates(cast.Skill)) _ = Later(Combat.HeartSings, () => Hearten(pid, at));
         lock (_lock)
         {
             perks = PerksOf(pid);
@@ -417,6 +419,20 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             Then(hit.Time, () => { Strike(pid, at, cast, Combat.HitsOf(cast.Skill)!, perks.Hit(cast.Skill, hit)); if (after is not null) Give(pid, at, cast, after); });
         }
         foreach (var give in gives) Then(give.Time, () => Give(pid, at, cast, give));
+    }
+
+    /// <summary>Everybody on the map becomes stronger for half a minute, and none of them can do it again for eight. With the programs of the players the skill's own effect does this.</summary>
+    void Hearten(long pid, Place at)
+    {
+        lock (_lock)
+        {
+            if (_fallen.ContainsKey(pid) || where(pid) is not { } now || now.Scene != at.Scene || Buffs.Has(pid, Combat.HeartSpent)) return;
+            foreach (long o in PlayersOn(at.Scene))
+            {
+                Bless(o, pid, [new(Combat.HeartSpent, 1, 0)]);
+                Bless(o, pid, [new(Combat.Heartened, 1, 0)]);
+            }
+        }
     }
 
     /// <summary>A skill helps the player itself, the chosen player or those around.</summary>

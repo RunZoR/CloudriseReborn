@@ -1,0 +1,22 @@
+{
+  "boss": 11559,
+  "name": "Zhenbao Mountain Ghost",
+  "basic": 4101224,
+  "modes": [2, 3],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 68, "skill": 4101247, "target": "tank", "warn": "Out of the line!", "color": "yellow", "note": "time guessed" },
+        { "at": 15.4, "every": 68, "skill": 4101250, "target": "random", "warn": "Miasma: away from the others!", "note": "time guessed" },
+        { "at": 23.5, "every": 68, "skill": 4101248, "warn": "Fog: keep the miasma out of it!", "color": "yellow", "note": "time guessed" },
+        { "at": 31.9, "every": 68, "skill": 4101257, "warn": "Stones from the sky: leave the circles!", "note": "time guessed" },
+        { "at": 40.8, "every": 68, "skill": 4101258, "target": "far", "warn": "The miasma bursts: leave the circle!", "color": "yellow", "note": "time guessed" },
+        { "at": 52.3, "every": 68, "skill": 4101316, "note": "time guessed" },
+        { "at": 58.3, "every": 68, "spawn": 11561, "count": 2, "distance": 700, "by": 4101316, "ifAtMost": 3 },
+        { "at": 63.4, "every": 68, "skill": 4101249, "note": "time guessed. Swallows the fog" }
+      ]
+    }
+  ]
+}

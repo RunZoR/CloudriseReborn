@@ -3,9 +3,9 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-28
-source_digest: f099e8e3c66378373ec47cc2fafca84517e83d118c04d1c388e8484ab00c5a0e
+source_digest: 15ffc65f31dc5ac6a69bcf189fd1e5395aa1ed6a3842e789f6f71266d419e043
 review_interval_days: 30
-sources: [server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/TinyMt.cs]
+sources: [server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/TinyMt.cs, server/LuaPatterns.cs]
 tests: [K05, K09, K10, D08, D11]
 ---
 # Skill programs
@@ -27,14 +27,22 @@ Effects can leave a thing (formation, bursting notes, fan) or call a helper (cau
 
 ## Enemies
 
-`Content.Scripts` also writes the rows the skills of enemies need (`rows-bosses.bin`). The server still decides when which skill comes, the program decides what happens then. `Perform` starts it, damage is scaled to the strength the skill has in the tables. Programs know places and helpers by nicknames, `Named` resolves those of the original scenes that can be derived. What they change in the look of an enemy (body, weapon, visibility, size, name) reaches the clients and is undone after the fight.
+`Content.Scripts` also writes the rows the skills of enemies need (`rows-bosses.bin`). The server still decides when which skill comes, the program decides what happens then. `Perform` starts it, damage is scaled to the strength the skill has in the tables. Programs know places and helpers by nicknames, `Named` resolves those that can be derived or that an [encounter file](Bosses.md) names. What they change in the look of an enemy (body, weapon, visibility, size, name) reaches the clients and is undone after the fight.
 
 - **Random numbers**: the message of a skill carries a seed, client and server draw the same numbers from it (`TinyMt`).
 - **Projectiles** (`Fight.Shots`): speed, gravity, tracking, chains and barrages. They end at the first victim, a wall, the ground or their life span. Both sides count them the same way.
 - **Things** move in lines, circles and spirals, follow somebody and can touch each other.
+- **Chase**: skills with `tracking` let the caster run after its target until it is near. Then `OnTrackingReach` follows, whoever stands in the way is hit.
+- **Somebody falls**: programs can wait for it (events 16 and 17). A cage or a block of ice ends that way as soon as others have broken it.
+- **Buttons**: a program can lend a player a skill for a while. The client shows it beside the bars, and it works without `skillPrograms` and without having learned it.
+- **Windows of the client**: other calls of that kind (guiding lines, icons that light up, scenery that moves) go through to the player.
+
+## Blade Heart
+
+Skills that cost `LB_DPS_POINT` strengthen everybody on the map of a dungeon for 30 seconds and lock all of them for eight minutes (buffs 1090044 and 1090045). It works with and without the programs. What programs write into the lasting effects of their own buff counts, as do the values from its table row.
 
 ## Limits
 
-Missing: haste and stealth. The pill's 6% health is displayed but not counted. Nicknames that only the original scenes knew stay unknown, such a call does nothing. Lines beginning with `Programs:` in the log name functions that are not built.
+Missing: haste and stealth. The pill's 6% health is displayed but not counted. Nicknames that only the original scenes knew stay unknown, such a call does nothing. Files that only the original server had count as empty. Lines beginning with `Programs:` in the log name functions that are not built.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Programs.md)

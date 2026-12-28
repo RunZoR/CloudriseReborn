@@ -14,6 +14,6 @@ The star map (called galaxy in the client) opens once property 1023 is set. Each
 
 Levels give 24 points up to 73, the first victory over each dungeon boss one more, up to 74. Which levels give a point is a custom rule. Values of the stars count for the character. Special stars (`prop_num_galaxy_1` to `_69`) belong to a passive whose program does the work, so they need [skill programs](Programs.md). Stars that ask for an achievement stay dark, all others count as unlocked. `!astral reset` frees the points. The state is saved with the character's settings.
 
-Saved sets of stars are not built, see [AST-001](../05-Development/Tasks/AST-001.md).
+The list in the window switches between the five configurations, see [AST-001](../05-Development/Tasks/AST-001.md).
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Astral.md)

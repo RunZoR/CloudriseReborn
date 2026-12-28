@@ -1,0 +1,38 @@
+{
+  "boss": 14846,
+  "name": "Madam Bei Li",
+  "basic": 1139,
+  "distance": 1000,
+  "modes": [4, 5, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed. The two who clean the vessel and her fantasy dance are missing.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 50,
+      "steps": [
+        { "at": 6, "every": 67, "skill": 1140, "target": "random", "warn": "A butterfly seal on somebody", "color": "yellow", "note": "time guessed" },
+        { "at": 14.5, "every": 67, "skill": 1142, "target": "tank", "warn": "Dance: to her right!", "note": "time guessed" },
+        { "at": 23.8, "every": 67, "skill": 1141, "target": "near", "warn": "Away from her!", "note": "time guessed" },
+        { "at": 34.1, "every": 67, "skill": 1144, "target": "random", "warn": "Out of the waves in four directions!", "color": "yellow", "note": "time guessed" },
+        { "at": 35, "every": 60, "spawn": 14847, "count": 3, "distance": 1200, "ifAtMost": 4 },
+        { "at": 42.9, "every": 67, "skill": 1143, "target": "tank", "warn": "Dance: to her left!", "note": "time guessed" },
+        { "at": 52.2, "every": 67, "skill": 1145, "target": "random", "warn": "Out of the lines!", "color": "yellow", "note": "time guessed" },
+        { "at": 60.8, "every": 67, "skill": 1146, "target": "random", "warn": "Cocoons: leave the circles!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Enraged",
+      "steps": [
+        { "at": 6, "every": 72, "skill": 1140, "target": "random", "warn": "A butterfly seal on somebody", "color": "yellow", "note": "time guessed" },
+        { "at": 14.0, "every": 72, "skill": 1142, "target": "tank", "warn": "Dance: to her right!", "note": "time guessed" },
+        { "at": 22.8, "every": 72, "skill": 1141, "target": "near", "warn": "Away from her!", "note": "time guessed" },
+        { "at": 32.6, "every": 72, "skill": 1144, "target": "random", "warn": "Out of the waves in four directions!", "color": "yellow", "note": "time guessed" },
+        { "at": 35, "every": 60, "spawn": 14847, "count": 3, "distance": 1200, "ifAtMost": 4 },
+        { "at": 40.9, "every": 72, "skill": 1143, "target": "tank", "warn": "Dance: to her left!", "note": "time guessed" },
+        { "at": 49.7, "every": 72, "skill": 1145, "target": "random", "warn": "Out of the lines!", "color": "yellow", "note": "time guessed" },
+        { "at": 57.8, "every": 72, "skill": 1146, "target": "random", "warn": "Cocoons: leave the circles!", "note": "time guessed" },
+        { "at": 67.9, "every": 72, "skill": 1149, "warn": "She takes back the butterflies: break her shield!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

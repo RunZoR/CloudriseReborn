@@ -1,0 +1,19 @@
+{
+  "boss": 1391,
+  "name": "Praying Tendril",
+  "basic": 4106010,
+  "stays": true,
+  "far": 4106017,
+  "modes": [4, 5, 6, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. For one who fights beside a boss.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 49, "skill": 4106013, "target": "tank", "warn": "Out of the fog!", "color": "yellow", "note": "time guessed" },
+        { "at": 23.5, "every": 49, "skill": 4106011, "target": "random", "warn": "Thorns under you: move!", "color": "yellow", "note": "time guessed" },
+        { "at": 40.5, "every": 49, "skill": 4106014, "target": "near", "warn": "Out of the beam!", "color": "yellow", "note": "time guessed" }
+      ]
+    }
+  ]
+}

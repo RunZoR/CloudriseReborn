@@ -51,6 +51,7 @@ static partial class SelfTest
             Ways();
             RoomForAll();
             await AroundTheWall(stop.Token);
+            await Hearts(stop.Token);
             await Things(stop.Token);
             await GoldenShell(stop.Token);
             await EnemyPrograms(stop.Token);
@@ -171,6 +172,19 @@ static partial class SelfTest
         var below = back.Route(1300, 100, 100, 1800, 100, 400)?[^1];
         Expect(below is (_, _, 100) && Math.Sqrt(Math.Pow(below.Value.X - 1800, 2) + Math.Pow(below.Value.Y - 100, 2)) is > 200 and < 300, $"Wege: wo keiner hinaufführt, geht es bis darunter ({below})");
         Expect(back.Route(1550, 100, 100, 1800, 100, 400) is { Count: 0 } && back.Route(2000, 1900, 100, 5000, 1900, 100) is null, "Wege: näher geht es nicht, und über unbekanntes Gelände wird nichts behauptet");
+    }
+
+    /// <summary>Blade Heart: one of a group makes everybody on its map stronger, and only once in eight minutes.</summary>
+    static async Task Hearts(CancellationToken stop)
+    {
+        if (Combat.AnyResonance is not { } skill) return; // exported by an older version
+        var places = new Dictionary<long, Place> { [1] = new(5, 0, 0, 0, 0), [2] = new(5, 9000, 0, 0, 0), [3] = new(2, 0, 0, 0, 0) };
+        var fight = new Fight((_, _, _, _) => { }, (_, _, _) => { }, (_, _) => { }, places.GetValueOrDefault, (_, _, _) => { }, _ => Stats.Bare, _ => null, (_, _, _) => { }, (_, _, _) => { }, scene => [.. places.Where(p => p.Value.Scene == scene).Select(p => p.Key)]);
+        fight.Cast(1, places[1], new World.Cast(skill, 0, new byte[233]));
+        Expect(!fight.Carries(1, Combat.Heartened), "Schwertherz: erst nach dem Singen");
+        for (int i = 0; i < 80 && !fight.Carries(2, Combat.Heartened); i++) await Task.Delay(50, stop);
+        Expect(new long[] { 1, 2 }.All(p => fight.Carries(p, Combat.Heartened) && fight.Carries(p, Combat.HeartSpent) && fight.Adds(p, "prop_num_rat_pd") > 0.05 && fight.Adds(p, Buffs.CriticalChance) > 0.05) && !fight.Carries(3, Combat.Heartened),
+            "Schwertherz: alle auf der Karte werden stärker, und keiner kann es so bald noch einmal");
     }
 
     /// <summary>An enemy with a wall between itself and its target goes around it.</summary>

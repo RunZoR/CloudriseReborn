@@ -1,0 +1,19 @@
+{
+  "boss": 14620,
+  "name": "Yunqing: Desolate Cold",
+  "basic": 3007241,
+  "combo": [3007242, 3007243],
+  "modes": [2],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The ice storm and the ice crystals are missing.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 45, "skill": 3007244, "target": "far", "warn": "Out of his way!", "note": "time guessed" },
+        { "at": 17.7, "every": 45, "skill": 3007245, "target": "random", "warn": "Share the circle!", "note": "time guessed" },
+        { "at": 30.2, "every": 45, "skill": 3007249, "target": "random", "warn": "Leave the circles, then free whoever is in the ice!", "note": "time guessed" },
+        { "at": 38.3, "every": 45, "skill": 3007250, "warn": "Behind an icicle!", "note": "time guessed. Icicles break" }
+      ]
+    }
+  ]
+}

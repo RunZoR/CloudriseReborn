@@ -37,8 +37,31 @@ sealed partial class Fight
         if (More(Stunned) || More(Silenced)) Stop(who);
         if (More(Stunned) || More(Bound)) StopSteps(who);
         if (More(272) || More(273)) Lure(who);
+        if (!_enemies.ContainsKey(who))
+            foreach (var b in Buffs.AllOf(who).Where(b => b.Ends == 0 && Buffs.KindOf(b.Tid) is { Control: not (0 or 1 or 32) } && where(b.From) is null)) Loosen(who, b.Uid, LongestHold);
         // It does not wait for its next turn when it is free again.
         if (_enemies.TryGetValue(who, out var e) && !now.ContainsKey(Stunned) && was.ContainsKey(Stunned)) e.NextAct = Math.Min(e.NextAct, Environment.TickCount64 + 300);
+    }
+
+    /// <summary>
+    /// Some buffs hold a player without an end of their own: the original server lets go of him when the boss goes on, or when he presses a button this server does not know.
+    /// So that nobody is caught for good, they end after this time. Not while there is something around him that others can break, that has four times as long.
+    /// </summary>
+    internal static int LongestHold = 8000;
+    readonly HashSet<long> _loosening = [];
+
+    void Loosen(long pid, long buff, int after, int round = 1)
+    {
+        if (round == 1 && !_loosening.Add(buff)) return;
+        _ = Later(after, () =>
+        {
+            lock (_lock)
+            {
+                if (Buffs.ByUid(pid, buff) is { Ends: 0 } b && round < 4 && _enemies.Values.Any(e => !e.Dead && e.Holds == (pid, b.Tid))) { Loosen(pid, buff, after, round + 1); return; }
+                _loosening.Remove(buff);
+                if (Buffs.ByUid(pid, buff) is { Ends: 0 }) Buffs.Alter(pid, buff, stack: 0);
+            }
+        });
     }
 
     /// <summary>Everybody who sees him is told, he himself as well.</summary>
@@ -382,11 +405,26 @@ sealed partial class Fight
         t.Struggles = 0;
     }
 
+    readonly Dictionary<long, (long FreeAt, Action Does)> _tries = [];
+
+    /// <summary>He can free himself of something else in the same way, such as ice: so many presses in this time.</summary>
+    void Try(long pid, int times, int ms, Action does)
+    {
+        times = Math.Clamp(times, 1, 100);
+        long free = Environment.TickCount64 + (times - 1) * 200 - 300;
+        _tries[pid] = (free, does);
+        frameToPlayer(pid, World.ScriptFrame, Pickle.Pack(World.Struggle(World.LeftRight, times, ms)));
+        _ = Later(ms + 1000, () => { lock (_lock) if (_tries.GetValueOrDefault(pid).FreeAt == free) _tries.Remove(pid); });
+    }
+
+    void GiveUp(long pid) { if (_tries.Remove(pid)) frameToPlayer(pid, World.ScriptFrame, Pickle.Pack(World.StruggleOver(World.LeftRight))); }
+
     /// <summary>The client says that he has struggled free. He rolls to his feet, everybody sees it.</summary>
     public void Freed(long pid)
     {
         lock (_lock)
         {
+            if (_tries.Remove(pid, out var tried) && Environment.TickCount64 >= tried.FreeAt) { tried.Does(); return; }
             if (!_tumbles.TryGetValue(pid, out var t) || t.Struggles is not (> 0 and var skill) || Environment.TickCount64 < t.FreeAt || where(pid) is not { } at) return;
             frameToViewers(at.Scene, pid, World.MoveCombat, World.Casting(pid, at, skill, pid, at));
             Stands(pid);
@@ -395,6 +433,14 @@ sealed partial class Fight
 
     // Only for the self-test
     internal void Knock(long who, Place by, int how) { lock (_lock) Topple(who, by, how, _ => 0); }
+    internal double Adds(long who, string prop) { lock (_lock) return Buffs.Sum(who, prop); }
+    internal bool Carries(long who, int buff) { lock (_lock) return Buffs.AllOf(who).Any(b => b.Tid == buff); }
+    internal void Slay(long uid, long pid)
+    {
+        var died = new List<(Enemy, long[])>();
+        lock (_lock) Lose(_enemies[uid], pid, double.MaxValue, false, 0, 0, false, died);
+        Bury(died);
+    }
     internal void Calmly(long pid) { lock (_lock) Unhand(pid, told: false); }
     internal void GiveKnown(long pid, int buff) { lock (_lock) _stage!.Give(_stage.Of(pid)!, buff, pid, 1, 0); }
 

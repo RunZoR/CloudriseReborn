@@ -1,0 +1,19 @@
+{
+  "boss": 14812,
+  "name": "Demon Poison King",
+  "basic": 3007232,
+  "modes": [2, 3],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The cocoons are missing.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 47, "skill": 3007233, "target": "tank", "warn": "Tank: reduce damage!", "note": "time guessed. Stuns otherwise" },
+        { "at": 17.3, "every": 47, "skill": 3007234, "target": "random", "warn": "Out of the line, leave the trail!", "color": "yellow", "note": "time guessed" },
+        { "at": 24, "every": 45, "spawn": 15218, "count": 3, "distance": 900, "ifAtMost": 3 },
+        { "at": 29.2, "every": 47, "skill": 3007235, "target": "tank", "warn": "Away from it!", "color": "yellow", "note": "time guessed" },
+        { "at": 39.2, "every": 47, "skill": 3007236, "warn": "It leaps up: jump over the wave!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "boss": 11554,
+  "name": "Si Luan",
+  "basic": 4003195,
+  "distance": 1500,
+  "modes": [5],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The former students fight at the same time, so each of them takes his time.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 35,
+      "steps": [
+        { "at": 23, "every": 79, "skill": 4003199, "warn": "A moluo: defeat it!", "color": "yellow", "note": "time guessed" },
+        { "at": 38.4, "every": 79, "skill": 4003197, "breakable": true, "warn": "Interrupt Si Luan!", "note": "time guessed" },
+        { "at": 62.7, "every": 79, "skill": 4003200, "warn": "A spirit bear: tank!", "color": "yellow", "note": "time guessed" },
+        { "at": 81.3, "every": 79, "skill": 4003202, "warn": "Leave the weasels alone!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Resonance",
+      "untilSeconds": 42,
+      "steps": [
+        { "at": 1, "skill": 4003270, "warn": "Resonance: dodge the birds!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 71, "skill": 4003199, "warn": "A moluo: defeat it!", "color": "yellow", "note": "time guessed" },
+        { "at": 19.4, "every": 71, "skill": 4003197, "breakable": true, "warn": "Interrupt Si Luan!", "note": "time guessed" },
+        { "at": 41.7, "every": 71, "skill": 4003200, "warn": "A spirit bear: tank!", "color": "yellow", "note": "time guessed" },
+        { "at": 58.3, "every": 71, "skill": 4003202, "warn": "Leave the weasels alone!", "color": "yellow", "note": "time guessed" }
+      ]
+    }
+  ]
+}

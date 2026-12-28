@@ -1,0 +1,19 @@
+{
+  "boss": 14814,
+  "name": "Green Underworld Xie",
+  "basic": 3007258,
+  "modes": [2, 3],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 39, "skill": 3007259, "target": "tank", "warn": "Tank: reduce damage!", "note": "time guessed. Stuns otherwise" },
+        { "at": 14.6, "every": 39, "skill": 3007261, "target": "far", "warn": "It leaps at somebody far away!", "color": "yellow", "note": "time guessed" },
+        { "at": 20, "every": 50, "spawn": 14928, "count": 2, "distance": 900, "ifAtMost": 4 },
+        { "at": 23.1, "every": 39, "skill": 3007262, "warn": "Away from it, stop attacking!", "note": "time guessed" },
+        { "at": 35.4, "every": 39, "skill": 3007264, "target": "random", "warn": "It comes out of the ground!", "color": "yellow", "note": "time guessed" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "boss": 2678,
+  "name": "Priest of Red Blood",
+  "basic": 4210039,
+  "distance": 1200,
+  "modes": [4, 5, 6, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. For one who fights beside a boss.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 5, "every": 28, "skill": 4210041, "note": "time guessed. Protects the others" },
+        { "at": 16.7, "every": 28, "skill": 4210040, "target": "random", "note": "time guessed" }
+      ]
+    }
+  ]
+}

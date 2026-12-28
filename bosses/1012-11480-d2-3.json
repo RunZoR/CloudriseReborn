@@ -1,0 +1,40 @@
+{
+  "boss": 11480,
+  "name": "Yao'an",
+  "basic": 4101193,
+  "modes": [2, 3],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed. He comes where the beetle has fallen.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 50,
+      "steps": [
+        { "at": 6, "every": 54, "skill": 4101195, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed" },
+        { "at": 16.1, "every": 54, "skill": 4101196, "target": "tank", "warn": "Leave the swords of ice!", "color": "yellow", "note": "time guessed" },
+        { "at": 24.4, "every": 54, "skill": 4101211, "target": "random", "note": "time guessed. Slows" },
+        { "at": 32.9, "every": 54, "skill": 4101232, "target": "random", "warn": "Dodge the river of ice!", "color": "yellow", "note": "time guessed" },
+        { "at": 39.5, "every": 54, "skill": 4101194, "target": "far", "lasts": 6, "warn": "Out of his way!", "color": "yellow", "note": "time guessed" },
+        { "at": 50.0, "every": 54, "skill": 4101196, "target": "random", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Ice",
+      "untilSeconds": 32,
+      "steps": [
+        { "at": 1, "skill": 4101197, "lasts": 15, "warn": "Ice for everybody: heal!", "note": "time guessed" },
+        { "at": 22, "skill": 4101240, "target": "far", "warn": "He tries to flee with somebody!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 51, "skill": 4101195, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed" },
+        { "at": 15.6, "every": 51, "skill": 4101196, "target": "tank", "warn": "Leave the swords of ice!", "color": "yellow", "note": "time guessed" },
+        { "at": 23.4, "every": 51, "skill": 4101211, "target": "random", "note": "time guessed. Slows" },
+        { "at": 31.4, "every": 51, "skill": 4101232, "target": "random", "warn": "Dodge the river of ice!", "color": "yellow", "note": "time guessed" },
+        { "at": 37.5, "every": 51, "skill": 4101194, "target": "far", "lasts": 6, "warn": "Out of his way!", "color": "yellow", "note": "time guessed" },
+        { "at": 47.5, "every": 51, "skill": 4101196, "target": "random", "note": "time guessed" }
+      ]
+    }
+  ]
+}

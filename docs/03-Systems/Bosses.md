@@ -3,10 +3,10 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-28
-source_digest: c8371771ee0448966e1401babf6341c0c103ad5ea7e5fcc4e86f7d02ad617d92
+source_digest: 307562963d29c505f1efbe87d9d756fccd93d1a35c3d4057bb20b9908b6e20b0
 review_interval_days: 30
-sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs]
-tests: [D03, D08, D09, D10]
+sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
+tests: [D03, D08, D09, D10, D12, D13]
 ---
 # Bosses
 
@@ -16,17 +16,28 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 
 | Field | Meaning |
 |---|---|
-| `boss`, `name`, `modes`, `note` | NPC ID, label, difficulties, where the times come from and what is missing |
-| `basic`, `distance` | Usual attack between the steps, distance a shooter keeps (100 units are one meter) |
+| `boss`, `name`, `modes`, `note` | NPC ID, label, difficulties, where the times come from and what is missing. An NPC that a boss calls can have a file of its own |
+| `basic`, `combo`, `far` | Usual attack between the steps, others that follow it in turn, the one it uses when nobody is close |
+| `distance`, `stays` | Distance a shooter keeps (100 units are one meter), the boss does not leave its place |
 | `music`, `forms`, `start` | Sound event, bodies with rider, the body to begin with |
-| `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`), `next`, `immune`, `music` |
-| step | `at` and `every` in seconds, `skill` with `target` (tank, random, far, near), `rush` with optional `away`, `spawn` with `count` and `ifAtMost`, `buff` with `lasts`, `form`, `say`, `voice`, `warn` with `color`, `breakable`, `damage`, `by` (skill whose program calls these helpers, then the step does not) |
+| `strengths` | Share of the usual damage for single skills, buffs or projectiles by number, for blows whose remedy is not built yet |
+| `names`, `values` | What the programs of the client call the boss and which values they expect. The scene scripts of the original server gave both, some skills do nothing without |
+| `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`), `next`, `immune`, `music`, `waits` (the boss only does its steps while others fight for it), `basic` and `combo` of its own |
+| step | `at` and `every` in seconds, `skill` with `target` (tank, random, far, near), `aside` (the skill runs beside what the boss does, without a move), `rush` with optional `away`, `breakable`, `damage`, `lasts` |
+| step, helpers | `spawn` with `count`, `distance`, `ifAtMost`, `health` (percent of the boss, they hit 0.6 times as hard), `named` (`stone#` is stone1, stone2 …), `by` (skill whose program calls these helpers, then the step does not) |
+| step, rest | `buff` for the boss with `lasts`, `ends` (buffs of the boss that end), `gives` (a buff for every player), `effect` (a single effect), `form`, `say`, `voice`, `warn` with `color` |
 
 The clock of a phase starts with the phase. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line, `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice` and `!music` help while building.
 
 ## Shipped encounters
 
-The bosses of the first five western dungeons: 1001 Frostbitten Path, 1002 Nightmare Temple of Mercy, 1003 Chou Prison, 1011 Raging River Ruins and 1028 Yemo City. Times come from recordings of real fights for 9008, 9009, 184, 199, 5663, 5665, 7790, 7791 and 7792. For 9007, 377, 378, 2634, 2635 and 2636 the times are guessed and only skills and targets follow the dungeon journal. The health at which a phase ends is guessed everywhere except for 5663. Each file says so in `note`. The files hold our own timings and skill numbers, no text or data of the client.
+All 31 dungeons have encounter files for all their bosses except Chiya and Huo Dou (14923, 14909) and the Qigong pair (14891, 14892) of 1048, whose skills only export 73 brings. Times come from recordings of real fights for 40 of 104 bosses, the others are guessed: skills and targets follow the dungeon journal, the order follows what the skills do. The health at which a phase ends is guessed everywhere except for 5663. Each file says so in `note` and names the parts of a fight that are missing, each step says `recorded` or `time guessed`. The files hold our own timings and skill numbers, no text or data of the client.
+
+Every file was played on the server with five standing or circling players without equipment. Except for mechanics they did not answer (sharing a charge, breaking a shield, fire and ice) nobody fell.
+
+## Hidden last bosses
+
+The client lists twelve bosses without saying where they stand. Four have a place of their own, taken from their skills: 205, 2637, 12608 and 13647. The other eight (9010, 331, 5666, 11480, 11141, 10646 to 10648) come five seconds after the last of the bosses before them has fallen, at that place (`After` in `dungeons.json`, `Unveil`, custom rule).
 
 ## Golden shell
 
@@ -38,6 +49,6 @@ Bosses and practice posts carry a shell of 3000 per player in the instance (cust
 
 ## Limits
 
-Bosses run the [programs of their skills](Programs.md), which bring bubbles, projectiles, lasting areas and most helpers. `!cast SKILL` lets the nearest enemy use one at once. Effects that only the original AI started are still missing, for example those of Li Xiaotang, see [CMB-001](../05-Development/Tasks/CMB-001.md). Which music belonged to which boss is not in the client.
+Bosses run the [programs of their skills](Programs.md), which bring bubbles, projectiles, lasting areas and most helpers. `!cast SKILL` lets the nearest enemy use one at once, `!boss NUMBER` inside a dungeon leads to one of its bosses. Effects that only the original AI started are still missing, for example those of Li Xiaotang, see [CMB-001](../05-Development/Tasks/CMB-001.md). Which music belonged to which boss is not in the client.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Bosses.md)

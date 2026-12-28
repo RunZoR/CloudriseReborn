@@ -1,0 +1,26 @@
+{
+  "boss": 13914,
+  "name": "Phantom Cen Ying",
+  "basic": 4003424,
+  "combo": [4003425, 4003426, 4003427],
+  "names": ["cenying"],
+  "modes": [4, 5, 7],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The stones one can travel between are missing.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 2, "every": 121.4, "skill": 4003437, "warn": "She changes the trigram: get back to her!", "color": "yellow", "note": "recorded. Pushes everybody away" },
+        { "at": 8.2, "every": 63, "skill": 4003428, "target": "tank", "note": "time guessed. Damage reduction stops the throw" },
+        { "at": 15.5, "every": 63, "skill": 4003430, "target": "random", "warn": "Dodge the blast!", "color": "yellow", "note": "time guessed" },
+        { "at": 23.1, "every": 63, "skill": 4003429, "target": "tank", "note": "time guessed" },
+        { "at": 30.8, "every": 32.2, "skill": 4003434, "target": "tank", "warn": "Tank: reduce damage, then change tanks!", "note": "recorded" },
+        { "at": 34.5, "every": 48.6, "skill": 4003432, "target": "random", "warn": "Out of her way!", "color": "yellow", "note": "recorded" },
+        { "at": 38.6, "every": 63, "skill": 4003431, "target": "random", "warn": "Dodge the blast!", "color": "yellow", "note": "time guessed" },
+        { "at": 46.8, "every": 49.4, "skill": 4003433, "target": "near", "warn": "Leave the ring around her!", "note": "recorded" },
+        { "at": 50.7, "every": 63, "skill": 4003435, "target": "tank", "note": "time guessed" },
+        { "at": 58.5, "every": 63, "skill": 4003436, "target": "random", "warn": "She jumps behind somebody!", "color": "yellow", "note": "time guessed" }
+      ]
+    }
+  ]
+}

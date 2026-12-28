@@ -1,0 +1,33 @@
+{
+  "boss": 13645,
+  "name": "Shunwang",
+  "basic": 4101397,
+  "modes": [7],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilSeconds": 57,
+      "steps": [
+        { "at": 6.4, "every": 19.9, "skill": 4101399, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "recorded" },
+        { "at": 9.8, "skill": 4101376, "target": "random", "warn": "Away from his sides!", "color": "yellow", "note": "time guessed" },
+        { "at": 19.3, "skill": 4101400, "target": "near", "note": "time guessed" },
+        { "at": 29.7, "skill": 4101402, "target": "tank", "warn": "Do not stand behind him!", "color": "yellow", "note": "time guessed" },
+        { "at": 35.8, "skill": 4101401, "target": "near", "note": "time guessed" },
+        { "at": 46.6, "skill": 4101405, "breakable": true, "warn": "Interrupt!", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "Without a head",
+      "untilSeconds": 22,
+      "next": "Fight",
+      "note": "The game with his head is missing",
+      "steps": [
+        { "at": 1, "skill": 4101407, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed" },
+        { "at": 8, "skill": 4101408, "target": "random", "warn": "Away from his sides!", "color": "yellow", "note": "time guessed" },
+        { "at": 13, "skill": 4101406, "aside": true, "note": "time guessed" },
+        { "at": 18, "skill": 4101404, "target": "far", "note": "recorded. Leaps at his head" }
+      ]
+    }
+  ]
+}

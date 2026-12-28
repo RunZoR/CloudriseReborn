@@ -1,0 +1,34 @@
+{
+  "boss": 5275,
+  "name": "Dahan",
+  "basic": 4104001,
+  "strengths": { "40011056": 0.5, "40011058": 0.7, "40011059": 0.7 },
+  "modes": [2],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 50,
+      "steps": [
+        { "at": 6, "every": 35, "skill": 4104002, "target": "random", "warn": "Out of the line!", "color": "yellow", "note": "time guessed" },
+        { "at": 15.8, "every": 35, "skill": 4104003, "target": "tank", "warn": "Out of the waves!", "color": "yellow", "note": "time guessed" },
+        { "at": 26.7, "every": 35, "skill": 4104004, "target": "random", "warn": "Away from his kicks!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Demonic surge",
+      "untilSeconds": 22,
+      "steps": [
+        { "at": 1, "skill": 4104030, "lasts": 2, "damage": 0.6, "warn": "Balls all around him: dodge, then get away from him!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Fury",
+      "steps": [
+        { "at": 6, "every": 33, "skill": 4104006, "target": "random", "warn": "Waves in all directions!", "note": "time guessed" },
+        { "at": 15.1, "every": 33, "skill": 4104007, "target": "tank", "warn": "Out of the waves!", "note": "time guessed" },
+        { "at": 25.6, "every": 33, "skill": 4104004, "target": "random", "warn": "Away from his kicks!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

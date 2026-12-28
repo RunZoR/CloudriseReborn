@@ -81,6 +81,12 @@ Look at Wu Yeyu before and during the fight.
 Stun or freeze an ordinary enemy with one of your skills, then hit it hard.
 ? Can you see that it is stunned, and does it stop attacking for that time?
 
+# Blade Heart
+!level 73
+!dungeon 1001 1
+Use the skill of your class that strengthens the group in the first way of fighting. For the Bard it is Power of Melody.
+? Do you get a buff for half a minute, and are there swords beside the picture of your group?
+
 # Bosses of Frostbitten Path
 !dungeon 1001 1
 Fight Huang Chenshui, Gui Langjun and Gua Dazhuang.
@@ -90,6 +96,29 @@ Fight Huang Chenshui, Gui Langjun and Gua Dazhuang.
 !dungeon 1003 2
 Fight Zi Sanqian and then Li Xiaotang. If it takes too long, !phase 2 jumps to the second phase.
 ? Do both use different skills that fit their moves, and do the large warnings come in time? Add what looks wrong.
+
+# A button against the webs
+!level 73
+!dungeon 1047 2
+Type !boss 1 to get to the Spiny Spider. Hit it and stay in its webs until you are wrapped up.
+? Does a button appear beside your skill bars, and do the webs come off while you hold it down?
+
+# Bosses of other dungeons
+!level 73
+!dungeon 1034 5
+!boss shows who is there, !boss 1 leads to the first one. Fight as many as you like, here or in !dungeon 1033 4, 1009 4, 1050 4 and 1064 3.
+? Do they use different skills that fit their moves, and do the large warnings come in time? Add which boss it was and what looks wrong.
+
+# A hidden boss
+!level 73
+!dungeon 1001 1
+Type !boss 3 and defeat Gua Dazhuang. Then wait ten seconds.
+? Does Han Yi appear at his place, and does he fight you?
+
+# Sets of stars
+!level 73
+Open the star map, light a few stars and choose another set in the list at the top. Then go back to the first one.
+? Does the list have five entries, is the other set empty at first, and are your stars there again afterwards?
 
 # Own house
 !home

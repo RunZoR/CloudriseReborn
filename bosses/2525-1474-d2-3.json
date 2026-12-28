@@ -1,0 +1,22 @@
+{
+  "boss": 1474,
+  "name": "Xiefang Colossus",
+  "basic": 4101101,
+  "stays": true,
+  "far": 4101107,
+  "modes": [2, 3],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 12, "every": 30, "skill": 4101102, "target": "tank", "note": "time guessed. Stuns the tank" },
+        { "at": 21, "every": 30, "skill": 4101103, "target": "tank", "warn": "Step out of the line!", "color": "yellow", "note": "time guessed. Pushes far away" },
+        { "at": 31.6, "every": 181.8, "skill": 4101104, "warn": "Destroy the slabs!", "note": "recorded" },
+        { "at": 38, "every": 39.5, "skill": 4101127, "target": "random", "warn": "Take the slab to the edge!", "color": "yellow", "note": "recorded" },
+        { "at": 94.9, "every": 182, "skill": 4101105, "warn": "Go to the gap between the slabs!", "note": "recorded. 30 s, pushes everybody else away" },
+        { "at": 148.4, "every": 182, "skill": 4101107, "target": "tank", "warn": "Tank: go to him!", "color": "yellow", "note": "recorded" }
+      ]
+    }
+  ]
+}

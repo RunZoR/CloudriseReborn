@@ -1,0 +1,23 @@
+{
+  "boss": 11262,
+  "name": "Blightbeast",
+  "basic": 4003079,
+  "names": ["feishou"],
+  "modes": [5],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. Meijia does her part unseen, and Zhenren Nanxun is missing.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 60, "skill": 4003080, "target": "tank", "warn": "Tank: it throws you behind it!", "color": "yellow", "note": "time guessed" },
+        { "at": 16.3, "every": 60, "skill": 4003084, "target": "random", "warn": "Out of the line of its eyes!", "color": "yellow", "note": "time guessed" },
+        { "at": 20, "every": 60, "spawn": 11263, "count": 2, "distance": 900, "ifAtMost": 2 },
+        { "at": 25.3, "every": 60, "skill": 4003082, "target": "far", "breakable": true, "warn": "Out of its way, or interrupt it together!", "note": "time guessed" },
+        { "at": 28, "every": 45, "skill": 4003077, "target": "random", "aside": true, "warn": "Water behind you: move!", "color": "yellow", "note": "time guessed" },
+        { "at": 38.3, "every": 60, "skill": 4003085, "warn": "Earthquake: heal!", "note": "time guessed" },
+        { "at": 49.7, "every": 60, "skill": 4003081, "breakable": true, "warn": "Interrupt!", "note": "time guessed" },
+        { "at": 50, "every": 45, "skill": 4003100, "aside": true, "note": "time guessed. Meijia: turbulence" }
+      ]
+    }
+  ]
+}

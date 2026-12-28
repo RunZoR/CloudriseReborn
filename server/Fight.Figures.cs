@@ -134,6 +134,7 @@ sealed partial class Fight
                 },
                 // skills
                 ["GetSkillTarget"] = (it, _) => it.S.Of((it.Act as SkillAct)?.Target ?? 0), ["GetSkillTargetUID"] = (it, _) => (it.Act as SkillAct)?.Target ?? 0, ["SetSkillTargetUID"] = (it, a) => { if (it.Act is SkillAct s) s.Target = N(a, 1); return null; },
+                ["SetTargetPos"] = (it, a) => { if (it.Act is SkillAct s && SpotOf(V(a, 1)) is { } to) s.Aim = to.Copy(); return null; },
                 ["GetTargetPos"] = (it, _) => (it.Act as SkillAct)?.Aim.Copy() ?? (it.Act as EffectAct)?.At.Copy(), ["GetSkillState"] = (it, _) => (it.Act as SkillAct)?.State, ["IsInstantSkill"] = (it, _) => it.Act is SkillAct { Instant: true },
                 ["GetChargedTime"] = (it, _) => (it.Act as SkillAct)?.Held ?? 0, ["GetDirectCaster"] = (it, _) => it.Act.Owner, ["IsFinished"] = (it, _) => it.Act.Over, ["IsMergingEffect"] = (_, _) => false,
                 ["Finish"] = (it, a) => { if (it.Act is SkillAct s) s.Finish((int)N(a, 2, 1)); else it.Act.End(); return null; }, ["TryStop"] = (it, _) => { (it.Act as SkillAct)?.Finish(3); return null; },
@@ -225,6 +226,7 @@ sealed partial class Fight
                 ["HasBuff"] = (p, a) => p.S.HasBuff(p.Owner.Uid, a), ["GetBuffByTID"] = (p, a) => p.S.BuffItem(p.Owner.Uid, a), ["HasPassiveSkill"] = (p, a) => p.S.PassiveOf(p.Owner.Real.Uid, (int)N(a, 1)) is not null,
                 // number, target, place, what its program gets along, values instead of those of the row, who is spared, who does it, whether the clients hear of it
                 ["LaunchEffect"] = (p, a) => p.S.Launch(V(a, 7) as Figure ?? (p.Kind == 2 && p.S.Of(p.Belonger) is { } doer ? doer : p.Owner), (int)N(a, 1), V(a, 2) as Figure, V(a, 3) as Spot, V(a, 4) as Lua.Table, V(a, 5) as Lua.Table, p, spared: V(a, 6) as Figure, seen: Lua.True(V(a, 8)))?.It,
+                ["LaunchEffectToPos"] = (p, a) => V(a, 2) is Spot there ? p.S.Launch(V(a, 7) as Figure ?? p.Owner, (int)N(a, 1), null, there, V(a, 5) as Lua.Table, V(a, 6) as Lua.Table, p, seen: Lua.True(V(a, 9)))?.It : null,
                 ["LaunchAimedEffect"] = (p, a) => p.S.Launch(p.Owner, (int)N(a, 1), p.S.Of((p as SkillAct)?.Target ?? 0) ?? p.Owner.Target, (p as SkillAct)?.Aim, null, null, p)?.It,
                 // number, place, what its program gets along, whom it is for
                 ["CreateDummy"] = (p, a) => p.S.Put(p.Owner, (int)N(a, 1), V(a, 2) as Spot ?? p.Owner.Spot, V(a, 3) as Lua.Table, N(a, 4), p)?.Body,
@@ -288,7 +290,8 @@ sealed partial class Fight
             /// <summary>Its skill ends here. If somebody else does that to a player, his client has to hear of it.</summary>
             void Breaks() { if (IsPlayer && Using?.Program != S._program) S.F.Stop(Uid); else Using?.Finish(3); }
 
-            public object? Note(string key) => _notes.TryGetValue(key, out var n) ? n.Ends == 0 || n.Ends > Clock ? n.Value : null : null;
+            public object? Note(string key) => _notes.TryGetValue(key, out var n) ? n.Ends == 0 || n.Ends > Clock ? n.Value : null
+                : Enemy?.Run?.Plan.Values.TryGetValue(key, out double told) == true ? told == Math.Floor(told) ? (long)told : told : null;
             void Wait(double ms, object does, object? with, string? key)
             {
                 string program = S._program;
@@ -377,7 +380,7 @@ sealed partial class Fight
                 ["SetMasterUID"] = (_, _) => null, ["GetCombatPetUID"] = (_, _) => 0L, ["GetBelongerUID"] = (f, _) => f.Real.Uid, ["GetProcess"] = (f, _) => f.Dummy,
                 ["GetPropertyValue"] = (f, a) => f.Property((int)N(a, 1)), ["SetPropertyValue"] = (f, a) => { f.Set((int)N(a, 1), V(a, 2)); return null; },
                 ["GetName"] = (f, _) => f.Real.Person?.Name ?? "", ["GetLevel"] = (f, _) => f.Enemy?.Npc.Level ?? f.Real.Person?.Level ?? 1, ["GetVocation"] = (f, _) => f.Real.Person?.Vocation ?? 0, ["GetGender"] = (f, _) => f.Real.Person?.Gender ?? 0, ["GetMasteryType"] = (f, _) => Mastery(f),
-                ["GetHP"] = (f, _) => f.Health, ["GetHPMax"] = (f, _) => Math.Round(f.Most), ["GetHPRat"] = (f, _) => f.Most > 0 ? f.Health / f.Most : 0, ["SetHP"] = (_, _) => null, ["GetMP"] = (f, _) => f.Property(301), ["GetMPMax"] = (_, _) => Resources.MaxQi, ["SetMP"] = (f, a) => { f.Set(301, V(a, 1)); return null; },
+                ["GetHP"] = (f, _) => f.Health, ["GetHPMax"] = (f, _) => Math.Round(f.Most), ["GetHPRat"] = (f, _) => f.Most > 0 ? f.Health / f.Most : 0, ["SetHP"] = (f, a) => { if (f.Enemy is { Dead: false } e) f.S.F.Leaves(e, D(a, 1)); return null; }, ["GetMP"] = (f, _) => f.Property(301), ["GetMPMax"] = (_, _) => Resources.MaxQi, ["SetMP"] = (f, a) => { f.Set(301, V(a, 1)); return null; },
                 // places
                 ["GetPosition"] = (f, _) => f.Spot, ["GetSmoothedPosition"] = (f, _) => f.Spot, ["GetCenterPos"] = (f, _) => f.Spot, ["GetRotationAngle"] = (f, _) => f.Spot.W, ["GetYaw"] = (f, _) => f.Spot.W, ["GetHeight"] = (_, _) => 180.0, ["IsGround"] = (_, _) => true, ["IsInAir"] = (f, _) => f.Dummy is null && f.S.F.TumbleOf(f.Uid) is 1 or 2 or 3 or 7,
                 ["GetDistance"] = (f, a) => SpotOf(V(a, 1)) is { } to ? f.Spot.Way(to) : 0, ["GetDistanceToPosition"] = (f, a) => SpotOf(V(a, 1)) is { } to ? f.Spot.Way(to) : 0,
@@ -389,11 +392,17 @@ sealed partial class Fight
                 // friend and enemy
                 ["IsEnemy"] = (f, a) => f.Relation(V(a, 1) as Figure) < 0, ["IsFriendly"] = (f, a) => f.Relation(V(a, 1) as Figure) > 0, ["IsTeammate"] = (f, a) => V(a, 1) is Figure o && f.S.F.TeamOf(f.Real.Uid).Contains(o.Real.Uid), ["GetActorFightRelation"] = (f, a) => f.Relation(V(a, 1) as Figure),
                 ["IsInPvpState"] = (_, _) => false, ["IsInvincible"] = (f, a) => f.S.F.Buffs.LevelOf(f.Real.Uid, Buffs.Invincible) > Math.Max(0, D(a, 1)), ["IsTransforming"] = (_, _) => false, ["IsRiding"] = (f, _) => f.S.F._riding.ContainsKey(f.Uid), ["IsBindingState"] = (_, _) => false, ["IsElevatorState"] = (_, _) => false, ["HasEndureBar"] = (f, _) => f.Enemy is { MostShell: > 0 },
-                ["GetTarget"] = (f, _) => f.Target, ["SetTarget"] = (f, a) => { if (f.Enemy is { Dead: false } e && Whom(a) is var pid && e.Attackers.Contains(pid)) { e.Provoked = (pid, Math.Max(e.Provoked.Until, Environment.TickCount64 + 2000)); f.S.F.TurnTo(e, pid); } return null; }, ["GetTeamMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]),
+                ["GetTarget"] = (f, _) => f.Target, ["SetTarget"] = (f, a) => { if (f.Enemy is { Dead: false } e && Whom(a) is var pid && e.Attackers.Contains(pid)) { e.Provoked = (pid, Math.Max(e.Provoked.Until, Environment.TickCount64 + 2000)); f.S.F.TurnTo(e, pid); } return null; }, ["GetTeamOnlineMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]), ["GetTeamMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]),
                 // shape (2 a circle, 3 a part of it, 4 a box in front), place, length, width or angle. Everybody there, the programs sort them out.
                 ["GetRangeActors"] = (f, a) => (SpotOf(V(a, 2)) ?? f.Spot) is var at && N(a, 1, 2) is >= 3 and <= 4 and var shape
                     ? Into(V(a, 10), f.S.Near(f, 3, at, D(a, 3) + D(a, 4), 0).Where(o => o.Spot is var p && Covers(at.At(f.Map), p.X, p.Y, p.Z, (int)shape, D(a, 3), D(a, 4), body: o.Wide, tall: o.High))) : Into(V(a, 10), f.S.Near(f, 3, at, D(a, 3), 0)),
                 ["GetScene"] = (f, _) => new Stadium(f.S, f),
+                // so far around him: 1 players, 2 the others, he himself as well
+                ["GetActorsAround"] = (f, a) => Lua.Table.Of([.. f.S.Near(f, N(a, 2, 3) switch { 1 => 1, 2 => 2, _ => 3 }, f.Spot, D(a, 1), 0)]),
+                // both mouse buttons in turn: what for, how often, in what time, a function that follows if he makes it and what it gets
+                ["StartQTEMouseLeftRight"] = (f, a) => { if (f.IsPlayer) f.S.Try(f, (int)Math.Ceiling(D(a, 2, 10)), (int)D(a, 3, 5000), V(a, 5), V(a, 7)); return null; },
+                ["RemoteInvokeToClient"] = (f, a) => { if (f.IsPlayer) f.S.Invoke(f, a); return null; },
+                ["CancelQTEMouseLeftRight"] = (f, _) => { if (f.IsPlayer) f.S.F.GiveUp(f.Uid); return null; },
                 ["GetActorThreatOrder"] = (f, a) => Array.IndexOf(f.Threats, Whom(a)) + 1,
                 ["GetThreatListCount"] = (f, _) => f.Enemy?.Attackers.Count ?? 0, ["GetActorsInThreatList"] = (f, a) => Into(V(a, 1), f.Threats.Skip((int)Math.Max(0, N(a, 2, 1) - 1)).Take(N(a, 3, -1) is >= 0 and var most ? (int)most : 100).Select(p => (object?)f.S.Of(p))),
                 ["GetActorThreatValue"] = (f, a) => f.Enemy?.Threat.GetValueOrDefault(Whom(a)) ?? 0,
@@ -623,6 +632,7 @@ sealed partial class Fight
         /// <summary>Whoever is held by something is free again.</summary>
         void Free(Figure who) { foreach (var b in F.Buffs.AllOf(who.Uid)) if (Buffs.KindOf(b.Tid) is { Control: not 0 }) F.Buffs.Alter(who.Uid, b.Uid, stack: 0); }
 
+        public void Give(long pid, int buff, long from, int ms) => Safely($"buff {buff}", () => Give(Player(pid), buff, from, 1, ms));
         public Item? Give(Figure who, int tid, long from, int stack, int time, Lua.Table? custom = null)
         {
             if (who.IsGone) return null;
@@ -700,7 +710,12 @@ sealed partial class Fight
         {
             var t = Lua.Basics(Dice);
             void Add(string name, Func<object?[], object?> does) => t[name] = (Lua.Native)(a => Answer(does(a)));
-            object? Look(object?[] a) => V(a, 0) is { } path && World(Path(Lua.Show(path)))?[V(a, 1)] is { } found ? found : null;
+            // Some files were only on the original server. What they do is lost, but the program that asks for them goes on.
+            object? Look(object?[] a)
+            {
+                if (V(a, 0) is not { } path) return null;
+                return World(Path(Lua.Show(path))) is { } file ? file[V(a, 1)] : (Lua.Native)(_ => Lua.None);
+            }
             static string Path(string file) => file.StartsWith("scripts/", StringComparison.Ordinal) ? file[8..].Replace(".luac", "").Replace(".lua", "") : file;
             static Spot? At(object? v) => v as Spot ?? (v as Figure)?.Spot;
             static double Angle(Spot from, Spot to) => (Math.Atan2(to.Y - from.Y, to.X - from.X) * 180 / Math.PI + 360) % 360;

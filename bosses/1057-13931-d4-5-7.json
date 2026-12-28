@@ -1,0 +1,19 @@
+{
+  "boss": 13931,
+  "name": "Mistblade Demon",
+  "basic": 4003464,
+  "combo": [4003465],
+  "modes": [4, 5, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. For one who fights beside a boss.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 9, "every": 40, "skill": 4003466, "target": "random", "warn": "Blades follow somebody: run!", "note": "recorded" },
+        { "at": 17.8, "every": 40, "skill": 4003467, "target": "random", "warn": "Out of its way!", "color": "yellow", "note": "time guessed" },
+        { "at": 28.1, "every": 40, "skill": 4003468, "warn": "Away: blades all around it!", "note": "recorded" },
+        { "at": 37.3, "every": 40, "skill": 4003469, "target": "random", "warn": "Out of the line!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

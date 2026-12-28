@@ -1,0 +1,18 @@
+{
+  "boss": 5276,
+  "name": "Shi Dao",
+  "basic": 4104054,
+  "modes": [1, 2, 4],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. He fights together with Vixen Yuzao.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 43, "skill": 4104055, "target": "random", "warn": "Out of the line of his sword!", "color": "yellow", "note": "time guessed" },
+        { "at": 16.0, "every": 43, "skill": 4104056, "target": "random", "warn": "Talisman: away from the others!", "note": "time guessed" },
+        { "at": 25.3, "every": 43, "skill": 4104058, "note": "time guessed. Slows everybody" },
+        { "at": 36.2, "every": 43, "skill": 4104059, "target": "near", "warn": "Away from his swords!", "color": "yellow", "note": "time guessed" }
+      ]
+    }
+  ]
+}

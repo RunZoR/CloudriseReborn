@@ -1,0 +1,27 @@
+{
+  "boss": 1472,
+  "name": "Firestarter Grave Guardian",
+  "basic": 4101109,
+  "modes": [7],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilSeconds": 44.9,
+      "steps": [
+        { "at": 10.4, "every": 30, "skill": 4101110, "target": "tank", "warn": "Away from him!", "color": "yellow", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "Darkness",
+      "untilSeconds": 45,
+      "next": "Fight",
+      "note": "What ends the darkness in the original, the fires, is not built",
+      "steps": [
+        { "at": 0.5, "skill": 4101111, "target": "tank", "note": "recorded. He covers himself in darkness. Light the fires" },
+        { "at": 7, "every": 20, "skill": 4101122, "target": "random", "warn": "Dodge the fire snake!", "color": "yellow", "note": "time guessed" },
+        { "at": 15, "every": 20, "skill": 4101112, "warn": "Rain of fire around him!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

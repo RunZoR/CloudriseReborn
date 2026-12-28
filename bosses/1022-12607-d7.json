@@ -1,0 +1,26 @@
+{
+  "boss": 12607,
+  "name": "Yin Xiangtian",
+  "basic": 4101342,
+  "modes": [7],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The order of the waves after the first minute is guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 5, "every": 74.2, "skill": 4003153, "target": "tank", "note": "time guessed" },
+        { "at": 12, "every": 74.2, "skill": 4101354, "target": "random", "note": "time guessed" },
+        { "at": 20.7, "skill": 4101356, "target": "near", "warn": "Away from him, at least 8 m!", "note": "recorded" },
+        { "at": 30.8, "every": 79.1, "skill": 4101480, "target": "random", "warn": "Share the damage!", "note": "recorded" },
+        { "at": 41.6, "every": 74.1, "skill": 4101349, "target": "far", "warn": "Dodge his leap!", "color": "yellow", "note": "recorded" },
+        { "at": 49.5, "every": 74.2, "skill": 4101357, "target": "far", "warn": "Close to him, within 15 m!", "note": "recorded" },
+        { "at": 55.7, "every": 74.2, "skill": 4101347, "target": "near", "warn": "Away from him, at least 8 m!", "note": "recorded" },
+        { "at": 61.8, "every": 74.2, "skill": 4101351, "lasts": 0.5, "warn": "Stop attacking!", "note": "recorded. Answers every blow" },
+        { "at": 84, "every": 74.2, "skill": 4101353, "target": "random", "warn": "Away from him!", "color": "yellow", "note": "recorded" },
+        { "at": 87.2, "every": 74.2, "skill": 4101353, "target": "random", "note": "recorded" },
+        { "at": 90.4, "every": 74.2, "skill": 4101353, "target": "random", "note": "recorded" },
+        { "at": 104.8, "every": 74.2, "skill": 4101350, "target": "tank", "note": "recorded. Tank: reduce damage" }
+      ]
+    }
+  ]
+}

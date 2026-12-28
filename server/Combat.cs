@@ -55,7 +55,7 @@ static class Combat
     public sealed record Mod(bool Effect, int Id, string Prop, string How, double Value);
     sealed record File(Dictionary<int, Passive> Passives, Dictionary<int, Attack[]> Attacks, Dictionary<int, Skill[]> Skills, Dictionary<int, SkillHits> Hits, Dictionary<int, int> Cooldowns, Dictionary<int, Charge> Charges, Dictionary<int, Cost[]> Costs, Dictionary<int, Gain[]> Gains, Dictionary<int, int[]> Points, Dictionary<int, Give[]> Gives, Dictionary<int, Buff> Buffs, Dictionary<int, Dictionary<string, JsonElement>> Monsters,
         Dictionary<int, Dictionary<int, long>> Equips, Dictionary<int, int> Weapons, Dictionary<int, double[]> Fighters, Dictionary<int, string> Mains, Dictionary<int, Choice[]>? Choices = null, Glyph[]? Glyphs = null, Dictionary<int, int[]>? Times = null, Dictionary<int, Upgrade>? Upgrades = null, Dictionary<int, Upgrade>? PassiveUpgrades = null, Dictionary<int, int[]>? Sets = null, HashSet<int>? Paced = null,
-        Dictionary<long, Mind>? Minds = null, HashSet<int>? Still = null, Dictionary<int, int>? Stances = null, Dictionary<int, double[]>? Threats = null);
+        Dictionary<long, Mind>? Minds = null, HashSet<int>? Still = null, Dictionary<int, int>? Stances = null, Dictionary<int, double[]>? Threats = null, HashSet<int>? Resonance = null);
 
     static readonly File Data = Content.Load<File>("combat.json");
     public static SkillHits? HitsOf(int skill) => Data.Hits.GetValueOrDefault(skill);
@@ -73,6 +73,13 @@ static class Combat
     public const int Taunt = 18;
     /// <summary>The buff that raises a fallen player. The five classes who heal have a skill that gives it.</summary>
     public const int Rescue = 1090004;
+    /// <summary>
+    /// Blade Heart: a skill that heartens the whole group in a dungeon (cost LB_DPS_POINT), such as Power of Melody. There are no points for it, the client only asks whether somebody
+    /// still wears the buff that says it is used up.
+    /// </summary>
+    public static bool Resonates(int skill) => Data.Resonance?.Contains(skill) == true;
+    internal static int? AnyResonance => Data.Resonance?.Order().Cast<int?>().FirstOrDefault(); // for the self-test
+    public const int Heartened = 1090044, HeartSpent = 1090045, HeartSings = 2450; // the last one is sing_time of these skills
     /// <summary>How long it takes until a skill has raised somebody, in milliseconds. Null if it does not do that.</summary>
     public static int? RescueOf(int skill) => GivesOf(skill).FirstOrDefault(g => g.Buffs.Any(b => b.Buff == Rescue))?.Time;
     internal static int AnyRescue(int vocation) => AllOf(vocation).First(s => RescueOf(s.Id) is not null && CooldownOf(s.Id) == 0).Id; // for the self-test

@@ -1,0 +1,21 @@
+{
+  "boss": 14619,
+  "name": "Yunqing",
+  "basic": 3007222,
+  "distance": 1200,
+  "modes": [2, 3],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. How often his flute sounds does not depend on your mistakes.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 55, "skill": 3007223, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 17.8, "every": 55, "skill": 3007224, "target": "tank", "warn": "Do not stand in front of him!", "note": "time guessed" },
+        { "at": 27.1, "every": 55, "skill": 3007225, "target": "random", "warn": "Sound bomb: away from the others!", "note": "time guessed" },
+        { "at": 37.6, "every": 55, "skill": 3007226, "warn": "Triple tactic: he pushes everybody back, get close to him!", "note": "time guessed" },
+        { "at": 41.5, "every": 55, "skill": 3007227, "warn": "Closer than 10 m!", "note": "time guessed" },
+        { "at": 50.2, "every": 55, "skill": 3007231, "warn": "Damage for everybody: heal!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

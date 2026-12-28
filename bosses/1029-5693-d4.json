@@ -1,0 +1,23 @@
+{
+  "boss": 5693,
+  "name": "Plaguebringer",
+  "basic": 3002101,
+  "combo": [3002107],
+  "modes": [4],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The cocoon and the two great magics of the hard difficulty are missing.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 9, "every": 45, "skill": 3002108, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 18, "every": 50, "skill": 3002100, "target": "random", "warn": "Poisonous seeds: away from the others!", "color": "yellow", "note": "time guessed" },
+        { "at": 26, "every": 45, "skill": 3002109, "target": "tank", "warn": "Share the damage in front of her!", "note": "time guessed" },
+        { "at": 35, "every": 50, "skill": 3002118, "target": "random", "warn": "Inner dark qi: spread out!", "note": "time guessed" },
+        { "at": 58, "every": 64, "skill": 3002111, "target": "far", "warn": "Out of her way!", "note": "time guessed" },
+        { "at": 66, "every": 64, "skill": 3002110, "target": "random", "warn": "Her scythe holds somebody!", "color": "yellow", "note": "time guessed" },
+        { "at": 80, "every": 64, "skill": 3002112, "target": "far", "warn": "Dodge the scythe!", "color": "yellow", "note": "time guessed" },
+        { "at": 191.2, "every": 110, "skill": 3002114, "warn": "Reduce damage, stand in the dark qi!", "note": "recorded" }
+      ]
+    }
+  ]
+}

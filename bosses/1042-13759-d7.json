@@ -1,0 +1,55 @@
+{
+  "boss": 13759,
+  "name": "Jisha",
+  "basic": 4101422,
+  "modes": [7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 60,
+      "steps": [
+        { "at": 6, "every": 58, "skill": 4101444, "target": "tank", "warn": "Out of the sand bombs!", "color": "yellow", "note": "time guessed" },
+        { "at": 15.5, "every": 58, "skill": 4101445, "target": "random", "warn": "Do not stand in front of him!", "note": "time guessed. Draws in and silences" },
+        { "at": 25.0, "every": 58, "skill": 4101462, "target": "tank", "warn": "Three kinds of sand: stay in the same one!", "note": "time guessed" },
+        { "at": 36.6, "every": 58, "skill": 4101449, "target": "random", "warn": "He leaps at somebody!", "color": "yellow", "note": "time guessed" },
+        { "at": 45.7, "every": 58, "skill": 4101447, "target": "random", "lasts": 7, "warn": "He burrows after somebody: run!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Sandstorm",
+      "untilSeconds": 19,
+      "steps": [
+        { "at": 1, "skill": 4101446, "lasts": 2, "warn": "Sandstorm: away from him!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 25,
+      "steps": [
+        { "at": 6, "every": 58, "skill": 4101444, "target": "tank", "warn": "Out of the sand bombs!", "color": "yellow", "note": "time guessed" },
+        { "at": 15.5, "every": 58, "skill": 4101445, "target": "random", "warn": "Do not stand in front of him!", "note": "time guessed. Draws in and silences" },
+        { "at": 25.0, "every": 58, "skill": 4101462, "target": "tank", "warn": "Three kinds of sand: stay in the same one!", "note": "time guessed" },
+        { "at": 36.6, "every": 58, "skill": 4101449, "target": "random", "warn": "He leaps at somebody!", "color": "yellow", "note": "time guessed" },
+        { "at": 45.7, "every": 58, "skill": 4101447, "target": "random", "lasts": 7, "warn": "He burrows after somebody: run!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Sandstorm 2",
+      "untilSeconds": 19,
+      "steps": [
+        { "at": 1, "skill": 4101446, "lasts": 2, "warn": "Sandstorm: away from him!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 53, "skill": 4101444, "target": "tank", "warn": "Out of the sand bombs!", "color": "yellow", "note": "time guessed" },
+        { "at": 14.5, "every": 53, "skill": 4101445, "target": "random", "warn": "Do not stand in front of him!", "note": "time guessed. Draws in and silences" },
+        { "at": 23.0, "every": 53, "skill": 4101462, "target": "tank", "warn": "Three kinds of sand: stay in the same one!", "note": "time guessed" },
+        { "at": 33.6, "every": 53, "skill": 4101449, "target": "random", "warn": "He leaps at somebody!", "color": "yellow", "note": "time guessed" },
+        { "at": 41.7, "every": 53, "skill": 4101447, "target": "random", "lasts": 7, "warn": "He burrows after somebody: run!", "note": "time guessed" }
+      ]
+    }
+  ]
+}
