@@ -111,7 +111,8 @@ sealed partial class Fight
             if (all.Length > 0 && all[Random.Shared.Next(all.Length)] is var any && where(any) is { } there) target = (any, there, Way(e.Npc, there.X, there.Y));
         }
         var stage = _stage?.Knows(attack.Skill) == true ? _stage : null;
-        if (stage?.KeepsLooking(attack.Skill) != true) e.Npc = e.Npc with { Face = (float)(Math.Atan2(target.At.Y - e.Npc.Y, target.At.X - e.Npc.X) * 180 / Math.PI) };
+        bool home = doing?.Target == "home";
+        if (!home && stage?.KeepsLooking(attack.Skill) != true) e.Npc = e.Npc with { Face = (float)(Math.Atan2(target.At.Y - e.Npc.Y, target.At.X - e.Npc.X) * 180 / Math.PI) };
         var at = new Place(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face);
         if (stage is null) frameToViewers(e.Scene, target.Pid, World.MoveCombat, World.Casting(e.Npc.Uid, Feet(e), attack.Skill, target.Pid, target.At));
         e.NextAct = now + Math.Max(ActEvery, attack.Lasts + 200); // it stands still until the move is over
@@ -120,11 +121,11 @@ sealed partial class Fight
         if (stage is not null)
         {
             // The table knows best when and where it leaps. Only leaping away is our own.
-            if (doing is { Rush: { } when } && (doing.Away || !stage.Leaps(attack.Skill))) Rush(e, at, target.At, [when[0] + late / 1000.0, when[1] + late / 1000.0], doing.Away);
+            if (doing is { Rush: { } when } && (doing.Away || home || !stage.Leaps(attack.Skill))) Rush(e, at, target.At, [when[0] + late / 1000.0, when[1] + late / 1000.0], doing.Away, home);
             stage.Perform(stage.Of(e.Npc.Uid)!, attack, doing?.Damage ?? 1, target.Pid, new(target.At.X, target.At.Y, target.At.Z, e.Npc.Face), stays: doing is { Away: true });
             return;
         }
-        var rush = doing?.Rush is { } times ? Rush(e, at, target.At, [times[0] + late / 1000.0, times[1] + late / 1000.0], doing.Away) : null;
+        var rush = doing?.Rush is { } times ? Rush(e, at, target.At, [times[0] + late / 1000.0, times[1] + late / 1000.0], doing.Away, home) : null;
         long life = e.Life;
         var gives = Combat.GivesOf(attack.Skill).ToList();
         foreach (var hit in doing is { Damage: 0 } ? [] : attack == Plain ? PlainHits : Combat.HitsOf(attack.Skill)?.Hits ?? (attack.Strength > 0 ? PlainHits : []))
@@ -364,7 +365,7 @@ sealed partial class Fight
         if (_fallen.ContainsKey(pid) || where(pid) is null || from != pid && !_enemies.ContainsKey(from) && !Foes(pid, from)) return;
         if (from != pid && Shrugs(pid, from, source, effect, buff)) return;
         var (damage, critical) = Foes(pid, from) ? BlowOn(pid, from, statsOf(from), mean, pure)
-            : Damage(mean * Share(from, source) * (pure ? 1 : 1 - statsOf(pid).Reduction) * Buffs.Through(pid), EnemyCritical);
+            : Damage(mean * Share(from, source, effect) * (pure ? 1 : 1 - statsOf(pid).Reduction) * Buffs.Through(pid), EnemyCritical);
         var told = Struck(pid, from, ref damage, critical, effect);
         Harm(pid, from, damage, critical, source, effect, buff, fell, told, jolt: Shake(pid, jolt));
         if (told is not null && !_fallen.ContainsKey(pid)) _stage?.Emit(pid, 19, told);

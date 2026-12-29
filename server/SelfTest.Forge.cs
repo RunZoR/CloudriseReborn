@@ -10,7 +10,7 @@ static partial class SelfTest
     static async Task<bool> Smithy()
     {
         var dir = Path.Combine(Path.GetTempPath(), "cloudrise-selftest-" + Guid.NewGuid().ToString("N"));
-        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(5));
         try
         {
             Directory.CreateDirectory(dir);

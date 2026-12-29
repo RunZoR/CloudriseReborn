@@ -32,16 +32,17 @@ sealed partial class Fight
     (long Pid, Place At, double Way) Aimed(Enemy e, string whom, (long Pid, Place At, double Way) tank)
     {
         if (whom == "tank") return tank;
+        if (whom == "home") return (tank.Pid, new(e.Map, e.Home.X, e.Home.Y, e.Home.Z, e.Home.Face), Way(e.Npc, e.Home.X, e.Home.Y));
         var all = Fighters(e).Select(pid => (Pid: pid, At: where(pid)!)).Select(p => (p.Pid, p.At, Way: Way(e.Npc, p.At.X, p.At.Y))).OrderBy(p => p.Way).ToArray();
         if (whom == "other" && all.Length > 1) all = [.. all.Where(p => p.Pid != tank.Pid)]; // anybody but the one he is after
         return all.Length == 0 ? tank : whom switch { "far" => all[^1], "near" => all[0], _ => all[Random.Shared.Next(all.Length)] };
     }
 
     /// <summary>How strong something of this enemy is in the file of the fight, also if it is one of the boss's helpers.</summary>
-    double Share(long from, int source)
+    double Share(long from, int source, int effect = 0)
     {
         if (_enemies.GetValueOrDefault(from) is not { } e) return 1;
-        double Of(Enemy? one) => one?.Run?.Plan.Strengths.GetValueOrDefault(source, 1) ?? 1;
+        double Of(Enemy? one) => one?.Run?.Plan.Strengths is { Count: > 0 } all ? all.GetValueOrDefault(source, 1) * (effect == source ? 1 : all.GetValueOrDefault(effect, 1)) : 1;
         return Of(e) * (e.CalledBy == 0 ? 1 : Of(_enemies.GetValueOrDefault(e.CalledBy))) * (e.Beside && e.Run?.Plan.StrongerBeside is { } pair ? 1 + pair.Damage : 1);
     }
 
@@ -117,14 +118,14 @@ sealed partial class Fight
     /// The boss rushes at the place its target had, a little further than that, or leaps away from it. Returns where it is at a time after the start of the skill, because its hits
     /// land along the way.
     /// </summary>
-    Func<int, Place> Rush(Enemy e, Place start, Place aim, double[] times, bool away = false)
+    Func<int, Place> Rush(Enemy e, Place start, Place aim, double[] times, bool away = false, bool exactly = false)
     {
         int begins = (int)(times[0] * 1000), ends = (int)(times[1] * 1000);
-        double dx = aim.X - start.X, dy = aim.Y - start.Y, way = Math.Max(1, Math.Sqrt(dx * dx + dy * dy)), far = away ? -900 : Math.Clamp(way + 300, 300, 2500);
+        double dx = aim.X - start.X, dy = aim.Y - start.Y, way = Math.Max(1, Math.Sqrt(dx * dx + dy * dy)), far = away ? -900 : exactly ? way : Math.Clamp(way + 300, 300, 2500);
         var to = start with { X = start.X + dx / way * far, Y = start.Y + dy / way * far, Z = start.Z + (aim.Z - start.Z) * Math.Clamp(far / way, 0, 1) };
         // It stays at its place of fight.
         if (Way(e.Home, to.X, to.Y) is > 2500 and var off) to = to with { X = e.Home.X + (to.X - e.Home.X) * 2500 / off, Y = e.Home.Y + (to.Y - e.Home.Y) * 2500 / off };
-        if (Clear(start, to) is < 0.999 and var clear) to = to with { X = start.X + (to.X - start.X) * clear, Y = start.Y + (to.Y - start.Y) * clear };
+        if (!exactly && Clear(start, to) is < 0.999 and var clear) to = to with { X = start.X + (to.X - start.X) * clear, Y = start.Y + (to.Y - start.Y) * clear };
         long life = e.Life;
         Place On(double part)
         {

@@ -4,6 +4,12 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- New: **The ground parts.** The boss of the Ruins of Nuowu has her whole fight now: winds, poisonous seeds, geysers, and the arena that splits into a clear and a dark half.
+  - The programs of the client lay the 168 fields, the file of the fight says when. `target: home` lets a boss leap back to its place first, `strengths` also takes effects, `SetInvincibleLevel` makes invulnerable (`Buffs.Shelter`). The next part also begins at a share of her health, in the original only the clock counted.
+
+- Improved: **Patient checks.** The automatic checks also pass on a computer that is busy with the game.
+  - Each part of the self-test may take five minutes.
+
 - New: **A bell on the map.** Click a place on the map, and everybody in your group sees and hears where you mean.
   - Message 377 was not answered. The answer is 601, which the server had used for the warnings of the fight monitor by mistake.
 

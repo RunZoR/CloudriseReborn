@@ -3,10 +3,10 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 7b8170f07091dcd03c62c6b3adfae664c9e3c5bc78b921d762a349b8b6f11152
+source_digest: dfcb8b1a7465314fe8343e34a177f6fc558b4231b7568d1200c4e4e4549085b2
 review_interval_days: 30
 sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
-tests: [D03, D08, D09, D10, D51, D52, D54, D56, D62]
+tests: [D03, D08, D09, D10, D51, D52, D54, D56, D62, D63]
 ---
 # Bosses
 
@@ -20,7 +20,7 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | `basic`, `combo`, `far` | Usual attack between the steps, others that follow it in turn, the one it uses when nobody is close |
 | `distance`, `stays` | Distance a shooter keeps (100 units are one meter), the boss does not leave its place |
 | `music`, `forms`, `start` | Sound event, bodies with rider, the body to begin with |
-| `strengths` | Share of the usual damage for single skills, buffs or projectiles by number, for blows whose remedy is not built yet |
+| `strengths` | Share of the usual damage for single skills, effects, buffs or projectiles by number, for blows whose remedy is not built yet or that kill |
 | `also`, `airy`, `height` | Other NPC IDs that use the same file. An airy one cannot be selected or hit and does not count as a helper that has to fall. How far above the ground a helper hangs (100 units are one meter) |
 | `protects`, `guardedBy` | A buff the boss carries while this helper lives, one stack for each of them. The IDs of the helpers who keep everything away from this one while they live |
 | `strongerBeside` | `npc` with `within` (8 m without a value): beside that one it does the share `damage` more and gets the share `heals` of its health back each second, `buff` shows it, `warn` is what those read who want warnings. It ends 2 m further apart than it begins |
@@ -28,7 +28,7 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | `names`, `values` | What the programs of the client call the boss and which values they expect. The scene scripts of the original server gave both, some skills do nothing without |
 | `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`), `next`, `immune`, `music`, `waits` (the boss only does its steps while others fight for it), `basic` and `combo` of its own, `by` (the phase begins when the program of this skill asks for it, without programs it is left out) |
 | step, when | `modes` (only these difficulties), `when` (only while the boss carries this buff), `noted` (a note of the scene that programs read, `#` counts), `turns` (the NPC becomes this other one), `last` (it is gone after this skill) |
-| step | `at` and `every` in seconds, `skill` with `target` (tank, random, other (anybody but the tank), far, near), `aside` (the skill runs beside what the boss does, without a move), `rush` with optional `away`, `breakable`, `damage`, `lasts` |
+| step | `at` and `every` in seconds, `skill` with `target` (tank, random, other (anybody but the tank), far, near, home (its own place, only for a rush back there)), `aside` (the skill runs beside what the boss does, without a move), `rush` with optional `away`, `breakable`, `damage`, `lasts` |
 | step, helpers | `spawn` with `count`, `distance` or an exact `place` (x, y, z), `ifAtMost`, `health` (percent of the boss, they hit 0.6 times as hard), `named` (`stone#` is stone1, stone2 …), `by` (skill whose program calls these helpers, then the step does not) |
 | step, rest | `buff` for the boss with `lasts`, `ends` (buffs of the boss that end), `gives` (a buff for every player; without `lasts` also for those who join later or have been raised), `effect` (a single effect), `form`, `say`, `voice`, `warn` with `color` |
 
@@ -43,6 +43,12 @@ Every file was played on the server with five standing or circling players witho
 ## What helpers do
 
 The program of a skill calls most helpers itself, and a file under the ID of the helper says what it does. Built this way and played on the server only: the phantoms of Zhaoli and the mushrooms of 1001, officers and hearts of 1002, the shadow swords of 1003, the trials of 1014 and 1016, the phantoms of Ismael (1021), the cocoons of 1026, tiger and mutated servants of 1028 and the eye of 1040. Their times are guessed. What an enemy puts on the ground belongs to the map the enemy stands on.
+
+## Plaguebringer (5693)
+
+Her programs hold the whole fight, only their order was with the original AI. Buff 3333085 marks two players with an arrow and lets a wind fly at each six seconds later, with 3333086 the winds leave puddles. World's Creation (3002114) lifts her up, invulnerable (`SetInvincibleLevel`), hits everybody, kills whoever stands on the middle line (1020287) and lays 168 fields of 5 m, one half clear, the other dark (3500021, 3500022, program of 14250026). Puddles turn clear fields dark. The Wild God (3002117) draws all of them in and makes her stronger for each, then come her blows with the scythe.
+
+Order and first parting (3:11) follow a recording and guides of the Chinese version, normal without the last two parts. All other times are guessed. In the original only the clock led to the next part. Here a share of her health does so too, otherwise a strong group would never see the ground part (own rule).
 
 ## Hidden last bosses
 

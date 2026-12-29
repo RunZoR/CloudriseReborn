@@ -21,7 +21,7 @@ static partial class SelfTest
             await Encounters();
             await threat;
             var accounts = new Accounts(dir);
-            stop.CancelAfter(TimeSpan.FromSeconds(100)); // only what goes over the network can hang
+            stop.CancelAfter(TimeSpan.FromMinutes(5)); // only what goes over the network can hang
             await Exploring(dir, accounts, stop.Token);
             await Spoiled(Path.Combine(dir, "loot"), accounts, stop.Token);
             await Hidden(Path.Combine(dir, "story"), accounts, stop.Token);

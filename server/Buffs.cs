@@ -196,7 +196,12 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     /// <summary>Ends one buff if its time is over, for whoever waits for it to the moment.</summary>
     public void Expire(long owner, long uid) { if (ByUid(owner, uid) is { Time: > 0 } b && b.Ends <= Now + 1) Alter(owner, uid, stack: 0, why: OverInTime); }
 
-    public void Clear(long owner) { if (_all.TryGetValue(owner, out var list)) Take(owner, list, _ => true); }
+    public void Clear(long owner) { _sheltered.Remove(owner); if (_all.TryGetValue(owner, out var list)) Take(owner, list, _ => true); }
+
+    readonly Dictionary<long, double> _sheltered = [];
+
+    /// <summary>A program makes somebody invulnerable without a buff (SetInvincibleLevel), a boss that rises into the air for example. 0 ends it.</summary>
+    public void Shelter(long owner, double level) { if (level > 0) _sheltered[owner] = level; else _sheltered.Remove(owner); }
 
     public void Remove(long owner, int tid) { if (_all.TryGetValue(owner, out var list)) Take(owner, list, b => b.Tid == tid); }
     /// <summary>Which buff has this uid, 0 for none.</summary>
@@ -233,7 +238,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
         .Select(c => c.Value * (c.Steps.Length == 0 ? b.Stack : c.Steps[Math.Min(b.Stack, c.Steps.Length) - 1])));
     public double Sum(long owner, string prop) => Values(owner, prop).Sum();
     /// <summary>Of several levels the highest one counts.</summary>
-    public double LevelOf(long owner, string prop) => Values(owner, prop).DefaultIfEmpty(0).Max();
+    public double LevelOf(long owner, string prop) => Math.Max(Values(owner, prop).DefaultIfEmpty(0).Max(), prop == Invincible ? _sheltered.GetValueOrDefault(owner) : 0);
     public bool Any(long owner, string prop) => LevelOf(owner, prop) > 0;
     /// <summary>What is left of a damage: several guards each take their share of the rest.</summary>
     public double Through(long owner) => Values(owner, Guard).Aggregate(1.0, (left, v) => left * (1 - Math.Clamp(v, 0, 1)));

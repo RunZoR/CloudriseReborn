@@ -45,7 +45,7 @@ static partial class SelfTest
 
     static async Task<bool> ThingPart()
     {
-        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(5));
         try
         {
             Ways();

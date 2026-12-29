@@ -116,7 +116,7 @@ static class Choreography
         public bool Aside { get; init; }
         /// <summary>A single effect of the client's tables, for those the skills do not start themselves.</summary>
         public int Effect { get; init; }
-        /// <summary>tank (whom the boss goes for), random, far or near.</summary>
+        /// <summary>tank (whom the boss goes for), random, other, far or near. home: the place where the boss stands before a fight, to rush back there.</summary>
         public string Target { get; init; } = "tank";
         /// <summary>The NPC to call, how many, and how far from the place of the boss (100 is a metre).</summary>
         public int Spawn { get; init; }
@@ -171,7 +171,7 @@ static class Choreography
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow, RespectRequiredConstructorParameters = true, RespectNullableAnnotations = true,
         ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
-    static readonly string[] Targets = ["tank", "random", "other", "far", "near"], Colors = ["red", "yellow", "green"];
+    static readonly string[] Targets = ["tank", "random", "other", "far", "near", "home"], Colors = ["red", "yellow", "green"];
 
     /// <summary>Reads a file. What is wrong with it is said in the exception.</summary>
     public static Plan Read(string json)
@@ -186,7 +186,7 @@ static class Choreography
         Check(plan is { Protects: >= 0, Becomes: >= 0, Last: >= 0, Dying: >= 0 } && plan.Also.All(n => n > 0) && plan.GuardedBy.All(n => n > 0) && plan.Falls.All(n => n > 0), "protects is a buff, also, guardedBy and becomes are NPCs, last and dying are skills, falls lists effects");
         Check(plan.Height is >= 0 and <= 5000, "height is how far above the ground a helper hangs, 100 is a metre");
         Check(plan.StrongerBeside is null or { Npc: > 0, Within: > 0 and <= 5000, Damage: >= 0 and <= 10, Heals: >= 0 and <= 0.1, Buff: >= 0 }, "strongerBeside names an npc, how near it has to be, the share of damage more and the share of health back each second, at most 0.1");
-        Check(plan.Strengths.All(x => x is { Key: > 0, Value: >= 0 and <= 100 }), "strengths are numbers of skills, buffs or projectiles with a factor between 0 and 100");
+        Check(plan.Strengths.All(x => x is { Key: > 0, Value: >= 0 and <= 100 }), "strengths are numbers of skills, effects, buffs or projectiles with a factor between 0 and 100");
         Check(plan.Forms.Values.All(x => x.Model != "" && x.Rider is null or { Npc: > 0, Bind: > 0 }), "a form needs a model, and its rider an NPC and a bind");
         Check(plan.Phases.Select(p => p.Name).Distinct().Count() == plan.Phases.Length, "two phases have the same name");
         Check(plan.Phases.Select(p => p.Music).Append(plan.Music).All(m => m == "" || IsMusic(m)), "music is the name of a sound, such as \"event:/bgm/…\"");
@@ -211,6 +211,7 @@ static class Choreography
                 Check(s.Ends.All(b => b > 0), at + "ends lists the numbers of buffs");
                 Check(s.Form == "" || plan.Forms.ContainsKey(s.Form), at + $"there is no form \"{s.Form}\"");
                 Check(s.Rush is null || s.Skill > 0 && s.Rush is [>= 0, <= 12] && s.Rush[0] < s.Rush[1], at + "rush needs a skill and two times, such as [1.5, 2.8]");
+                Check(s.Target != "home" || s.Rush is not null && !s.Away, at + "the target home is for a rush back to its own place, so it needs rush and no away");
                 Check(s.Damage is >= 0 and <= 100 && s.Lasts is >= 0 and <= 3600 && s.Say.Length <= 300 && s.IfAtMost is null or >= 0, at + "damage is between 0 and 100, lasts is at most 3600 seconds, a line at most 300 characters long");
                 Check(s.Warn.Length <= 200 && Colors.Contains(s.Color), at + $"a warning is at most 200 characters long, its color is {string.Join(", ", Colors)}");
                 Check(Targets.Contains(s.Target), at + $"\"{s.Target}\" is no target, there are {string.Join(", ", Targets)}");

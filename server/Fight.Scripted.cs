@@ -561,7 +561,7 @@ sealed partial class Fight
                 ["SetNickName"] = (f, a) => { if (T(a, 1) is { Length: > 0 } nick) f.S._names[(f.Scene, nick)] = f.Uid; return null; }, ["GetNickName"] = (f, _) => f.S._names.FirstOrDefault(n => n.Value == f.Uid).Key.Item2 ?? f.Enemy?.Run?.Plan.Names.FirstOrDefault() ?? "",
                 // Its body and its set of moves come from the file of the encounter, see Choreography.Form.
                 ["SetNewModel"] = (_, _) => null, ["SetActionStateTID"] = (_, _) => null, ["SetCombatActionStateTID"] = (_, _) => null, ["SetNamePos"] = (_, _) => null, ["EnableClientFastSync"] = (_, _) => null, ["SetSpanMask"] = (_, _) => null,
-                ["UnSetSpanMask"] = (_, _) => null, ["SetInvincibleLevel"] = (_, _) => null, ["SetCampOverlapID"] = (_, _) => null, ["RemoveCampOverlapID"] = (_, _) => null, ["SetInteractable"] = (_, _) => null, ["SetOrientation"] = (_, _) => null,
+                ["UnSetSpanMask"] = (_, _) => null, ["SetInvincibleLevel"] = (f, a) => { f.S.F.Buffs.Shelter(f.Real.Uid, D(a, 1)); return null; }, ["SetCampOverlapID"] = (_, _) => null, ["RemoveCampOverlapID"] = (_, _) => null, ["SetInteractable"] = (_, _) => null, ["SetOrientation"] = (_, _) => null,
             };
 
             /// <summary>It goes to a place. A player is carried there, whatever he does himself.</summary>

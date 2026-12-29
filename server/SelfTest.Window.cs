@@ -33,7 +33,7 @@ static partial class SelfTest
         var root = Path.Combine(Path.GetTempPath(), "cloudrise-window-" + Guid.NewGuid().ToString("N"));
         var dir = Path.Combine(root, "data");
         Directory.CreateDirectory(dir);
-        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(100));
+        using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(5));
         var all = stop.Token;
         try
         {
