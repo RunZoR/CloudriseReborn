@@ -20,7 +20,7 @@ Encounter files now cover 100 of the 104 dungeon bosses, and twelve hidden bosse
 
 Dungeon bosses had no loot except in some raids, because the lists of the client use numbers of their own. Export 74 connects them ([Loot](03-Systems/Loot.md)). Check D14 with `!slay`. All difficulties of a dungeon are still equally strong and set bonuses do not count, see [EQP-002](05-Development/Tasks/EQP-002.md).
 
-The health of dungeon bosses follows the number of players on the copy since 2026-12-29 ([Bosses](03-Systems/Bosses.md)). Alone it is what it was for the smallest group before. Check D15 with two clients.
+The health of dungeon bosses follows the number of players on the copy since 2026-12-29 ([Bosses](03-Systems/Bosses.md)). Alone it is what it was for the smallest group before. Check D15 with two clients. Equipment from these bosses is bound to its winner now (D16).
 
 Only the 16 nearest quest givers get a sign above their head, because the client has room for 36 and map 14 has more. Check Gu Mingzhu (W10, `!npc 8465`). The list to switch sets of stars has names now (K14).
 

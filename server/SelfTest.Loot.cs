@@ -39,6 +39,10 @@ static partial class SelfTest
         Expect(bag.Loot(Potion, stack * 30) == false && bag.Waiting == 1, "was keinen Platz hat, wartet");
         for (int i = 1; i < Bag.MostWaiting; i++) bag.Loot(Potion, stack);
         Expect(bag.Waiting == Bag.MostWaiting && bag.Loot(Potion, 1) is null && bag.Waiting == Bag.MostWaiting, "die Warteschlange hat eine Grenze");
+        var bound = Bag.From(null, 1);
+        Expect(bound.Loot(Potion, 1) == true && bound.Loot(Potion, 1, true) == true && bound.Offerable(1) is { Count: 1 } && bound.Offerable(2) is null && bound.Count(Potion) == 2, "gebundene Beute liegt neben freier und lässt sich nicht handeln");
+        var saved = bound.Loot(Potion, stack * 30, true) == false ? Bag.From(new LuaTable().Set("waiting", bound.Save()["waiting"]), 1) : null;
+        Expect(saved is { Waiting: 1 } && saved.Loot(Potion, 1) is not null && saved.At(Bag.Pack, 1) is { Tid: Potion } && saved.Offerable(1) is null, "auch die, die gespeichert auf Platz gewartet hat");
 
         var drops = new Drops();
         Drops.Drop Open(long leader, long until = 100) => new()
@@ -121,7 +125,6 @@ static partial class SelfTest
             var game = new Game(dir, accounts);
             var listener = new TcpListener(IPAddress.Loopback, 0);
             var serve = Program.Serve(listener, game, stop.Token);
-            _ = game.RunWorld(stop.Token);
             accounts.SetPassword("Beute", "ein gutes Wort", true);
             var (p, tcp, _) = await Enter((IPEndPoint)listener.LocalEndpoint, accounts.Issue(accounts.Find("Beute")!, IPAddress.Loopback), "Beute", all);
             using var closing = tcp;
@@ -157,6 +160,22 @@ static partial class SelfTest
             await Task.Delay(300, all);
             int hidden = game.FightForTest.On(scene).Count(e => e.Npc.Tid == 5666), most = await After(5666);
             Expect(hidden == 1 && most == 20, $"Beute: der versteckte Boss kommt noch, einmal, und erst danach gibt auch der Dungeon etwas ({hidden}, {most})");
+            // Raid bosses have whole pieces, those of the dungeons only boxes.
+            var raid = Dungeons.All.Where(d => d.Value.Modes.TryGetValue(1, out var mode) && mode.Min >= 10).SelectMany(d => Dungeons.Enemies(d.Key, 1, 0, 0).Where(n => n.Boss).Select(n => (Map: d.Key, n.Tid)))
+                .First(b => Items.Together(b.Map, b.Tid).Length == 1 && Items.LootOf(b.Map, b.Tid, 1).Any(i => Items.IsEquip(i) && Items.For(i, 3)));
+            await Say(115, 0, "!leave");
+            await Get(772);
+            await p.Send(World.ClientEnter, new byte[21]);
+            await Say(115, 0, $"!dungeon {raid.Map} 1");
+            scene = (int)(long)((LuaTable)(await Get(772))[2]!)["scene_uid"]!;
+            await p.Send(World.ClientEnter, new byte[21]);
+            await Calm();
+            stand = Dungeons.Arrival(raid.Map, 0);
+            await After(raid.Tid);
+            var bag = game.BagForTest(pid)!;
+            int[] slots = [.. Enumerable.Range(1, 24).Where(slot => bag.At(Bag.Pack, slot) is not null)];
+            bool Gear(int slot) => Items.IsEquip(bag.At(Bag.Pack, slot)!.Value.Tid);
+            Expect(slots.Any(Gear) && slots.Any(slot => !Gear(slot)) && slots.All(slot => Gear(slot) == bag.Offerable(slot) is null), $"Beute: Ausrüstung eines Raidbosses ist gebunden ({slots.Count(Gear)} Stück), Steine nicht");
         }
         finally { stop.Cancel(); Loot.Now = before; }
     }

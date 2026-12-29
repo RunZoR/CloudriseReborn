@@ -89,10 +89,12 @@
     //   strengthenChance: in percent. If it fails, silver and material are used up and the piece stays as it was.
     //   wearOnDeath: how much durability everything worn loses when an enemy defeats the player, in percent. 0: nothing wears out.
     //   bindOnUpgrade: strengthened and enchanted pieces are bound to the character, as the client tells the players.
+    //   bindBossLoot: equipment from the bosses of dungeons is bound to whoever gets it. Stones and materials can always be passed on.
     "gear": {
         "strengthenChance": 100,
         "wearOnDeath": 5,
-        "bindOnUpgrade": true
+        "bindOnUpgrade": true,
+        "bindBossLoot": true
     },
 
     // Dungeons. Every group has a copy of its own. These are rules of this server, the group sizes and levels come from the game.

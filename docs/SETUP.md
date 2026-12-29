@@ -89,8 +89,8 @@ no longer match its numbers.
 Gathering is set under `crafting`: how long it takes, how much it gives, when the same player can use a spot again, how often the rarer finds
 come and how many spots of a kind a map has. These are rules of this server. Recipes, materials and prices come from the game.
 
-Equipment is set under `gear`: the chance when strengthening, how much durability a defeat costs and whether upgraded pieces are bound to the
-character. These are rules of this server. Prices, materials and limits come from the game.
+Equipment is set under `gear`: the chance when strengthening, how much durability a defeat costs, whether upgraded pieces are bound to the
+character and whether what the bosses of dungeons leave is bound to whoever gets it (`bindBossLoot`). These are rules of this server. Prices, materials and limits come from the game.
 
 Guilds are set under `guild`: factors for the experience and the tokens they get, and the most experience of a day (the game itself shows 5000).
 

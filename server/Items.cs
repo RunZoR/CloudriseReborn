@@ -93,17 +93,17 @@ sealed class Bag
     }
 
     readonly SortedDictionary<(int Place, int Slot), Item> _items = [];
-    readonly Queue<(int Tid, int Count)> _waiting = []; // there was no room for these yet
+    readonly Queue<(int Tid, int Count, bool Bound)> _waiting = []; // there was no room for these yet
     /// <summary>How many stacks wait for room.</summary>
     public int Waiting => _waiting.Count;
     public const int MostWaiting = 20; // what comes on top is lost, or farming with a full bag would grow without end
 
     /// <summary>Loot: true if it is in the bag, false if it waits for room, null if it is lost.</summary>
-    public bool? Loot(int tid, int count)
+    public bool? Loot(int tid, int count, bool bound = false)
     {
         if (Waiting >= MostWaiting) return null;
         int before = Waiting;
-        Give(tid, count);
+        Await(tid, count, bound);
         return Waiting == before;
     }
     readonly int _vocation;
@@ -158,13 +158,13 @@ sealed class Bag
                 else i.Drawn(); // from before equipment had values
             }
         foreach (var x in (t["waiting"] as LuaTable)?.Array ?? [])
-            if (x is LuaTable { Array: [var tid, var count] }) bag._waiting.Enqueue(((int)N(tid), (int)N(count)));
+            if (x is LuaTable { Array: [var tid, var count, .. var bound] }) bag._waiting.Enqueue(((int)N(tid), (int)N(count), bound is [var b] && N(b) != 0));
         return bag;
     }
 
     public LuaTable Save() => new LuaTable().Set("money", Money).Set("level", (long)Level).Set("exp", Exp).Set("set", (long)Worn).Set("sets", new LuaTable([.. _sets.Select(s => (object?)new LuaTable(s.Name, s.Short))]))
         .Set("items", new LuaTable([.. _items.Select(i => (object?)Saved(i.Key.Place, i.Key.Slot, i.Value))]))
-        .Set("waiting", new LuaTable([.. _waiting.Select(w => (object?)new LuaTable((long)w.Tid, (long)w.Count))]));
+        .Set("waiting", new LuaTable([.. _waiting.Select(w => (object?)(w.Bound ? new LuaTable((long)w.Tid, (long)w.Count, 1L) : new LuaTable((long)w.Tid, (long)w.Count)))]));
 
     static LuaTable Saved(int place, int slot, Item i)
     {
@@ -419,10 +419,12 @@ sealed class Bag
     }
 
     /// <summary>New items. What finds no room waits and comes when there is some.</summary>
-    public void Give(int tid, int count)
+    public void Give(int tid, int count) => Await(tid, count, false);
+
+    void Await(int tid, int count, bool bound)
     {
         if (count <= 0 || Items.Of(tid) is null) return;
-        _waiting.Enqueue((tid, count));
+        _waiting.Enqueue((tid, count, bound));
         Deliver();
     }
 
@@ -432,11 +434,11 @@ sealed class Bag
     {
         for (int n = _waiting.Count; n > 0; n--)
         {
-            var (tid, count) = _waiting.Dequeue();
+            var (tid, count, bound) = _waiting.Dequeue();
             if (Items.Of(tid) is not { } t) continue;
             int place = PlaceOf(t), stack = Math.Max(1, t.Stack);
             foreach (var ((p, slot), i) in _items)
-                if (count > 0 && p == place && i.Tid == tid && !i.Bound && i.Count < stack && !Held.Contains(i.Uid))
+                if (count > 0 && p == place && i.Tid == tid && i.Bound == bound && i.Count < stack && !Held.Contains(i.Uid))
                 {
                     int add = Math.Min(count, stack - i.Count);
                     i.Count += add;
@@ -445,11 +447,11 @@ sealed class Bag
                 }
             while (count > 0 && Free(place) is var slot and > 0)
             {
-                var i = _items[(place, slot)] = new Item(NextUid(), tid, Math.Min(count, stack), false).Drawn();
+                var i = _items[(place, slot)] = new Item(NextUid(), tid, Math.Min(count, stack), bound).Drawn();
                 count -= i.Count;
                 Created(place, slot, i);
             }
-            if (count > 0) _waiting.Enqueue((tid, count));
+            if (count > 0) _waiting.Enqueue((tid, count, bound));
         }
     }
 

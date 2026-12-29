@@ -127,6 +127,14 @@ Type !boss 1 and then !slay. Do the same in a large dungeon with !dungeon 1009 4
 Look at Gu Mingzhu, then walk through the town for a while.
 ? Does he show an exclamation mark, and do others show theirs as you come closer?
 
+# Bound loot
+!level 73
+!dungeon 1009 4
+!boss 1
+!slay
+Take a step, open your bag and hold the mouse over the new equipment and over the new stones.
+? Does the equipment say that it is bound, and do the stones not?
+
 # Sets of stars
 !level 73
 Open the star map, light a few stars and choose another set in the list at the top. Then go back to the first one.

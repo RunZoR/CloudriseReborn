@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Improved: **Boss equipment is bound.** Equipment from the bosses of dungeons now belongs to whoever gets it, stones and materials can still be passed on.
+  A recording of the original shows that pieces of a raid boss bind when obtained. `gear.bindBossLoot` in server.json turns it off. Bound loot keeps this while it waits for room, also in the save. Client verification pending.
+
 - Improved: **Boss health follows your group.** The more of you enter a dungeon, the more health its bosses have, as in the original.
   60 times the health the client's table gives a fighter of that level for each player on the copy, counted from one (`Fight.Fit`). Before, it was fixed for the smallest group the game names. A recording of the original shows 61 for each of ten players. During a fight it only grows. Helpers grow along. Client verification pending.
 

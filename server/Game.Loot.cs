@@ -24,13 +24,15 @@ sealed partial class Game
         int[] left = boss ? BossesLeft(enemy.Scene) : [], together = Items.Together(enemy.Map, enemy.Npc.Tid);
         if (boss && (together.Any(left.Contains) || !Once(enemy.Scene, together[0]))) return;
         bool done = boss && Dungeons.IsDone(enemy.Map, difficulty, enemy.Npc.Tid, left) && Once(enemy.Scene, 0);
+        // What a raid boss of the original dropped was bound to whoever got it, as a recording shows. Its stones and materials can be passed on.
+        bool Binds(int tid) => boss && Config.Now.Gear.BindBossLoot && Equips.Of(tid) is not null;
         int made = boss && Dungeons.All.TryGetValue(enemy.Map, out var dungeon) && dungeon.Modes.TryGetValue(difficulty, out var mode) ? mode.Min : 1;
         lock (_world)
         {
             // A boss of the open world has something for everybody.
             foreach (var gift in WorldBosses.GiftsOf(enemy.Npc.Uid))
                 foreach (long pid in shares.Keys)
-                    if (_online.TryGetValue(pid, out var lucky) && lucky.Items is { } bag && Items.For(gift.Item, bag.Vocation)) lucky.Looted.Enqueue((gift.Item, gift.Count));
+                    if (_online.TryGetValue(pid, out var lucky) && lucky.Items is { } bag && Items.For(gift.Item, bag.Vocation)) lucky.Looted.Enqueue((gift.Item, gift.Count, false));
             foreach (var party in shares.Where(s => _online.GetValueOrDefault(s.Key)?.Items is not null)
                 .GroupBy(s => groups[s.Key]?.Team ?? -s.Key, s => (Pid: s.Key, Conn: _online[s.Key], Share: s.Value)))
             {
@@ -40,7 +42,7 @@ sealed partial class Game
                 var finds = new List<(int Tid, int Count)>();
                 void Take((List<(int Tid, int Count)> Each, List<(int Tid, int Count)> Shared) of)
                 {
-                    foreach (var m in members) foreach (var one in of.Each) m.Conn.Looted.Enqueue(one);
+                    foreach (var m in members) foreach (var (tid, count) in of.Each) m.Conn.Looted.Enqueue((tid, count, Binds(tid)));
                     finds.AddRange(of.Shared);
                 }
                 if (boss && Loot.Now.OfBoss(enemy.Map, enemy.Npc.Tid, difficulty, made, Usable, Config.Now.Rates.Drops) is { } his) Take(his);
@@ -51,11 +53,11 @@ sealed partial class Game
                     var can = members.Where(m => Items.For(tid, m.Conn.Items!.Vocation)).ToList();
                     if (rules is { Way: Teams.NeedFirst or Teams.LeaderAssigns } g && members.Count > 1 && Goods.QualityOf(tid) >= g.Grade)
                     {
-                        Decide(g, tid, count, members.ConvertAll(m => (m.Pid, m.Conn)), [.. can.Select(m => m.Pid)]);
+                        Decide(g, tid, count, Binds(tid), members.ConvertAll(m => (m.Pid, m.Conn)), [.. can.Select(m => m.Pid)]);
                         continue;
                     }
                     var winner = can[Random.Shared.Next(can.Count)];
-                    winner.Conn.Looted.Enqueue((tid, count));
+                    winner.Conn.Looted.Enqueue((tid, count, Binds(tid)));
                     var notice = Pickle.Pack(LootNotice, winner.Pid, new LuaTable().Set("uid", 0L).Set("tid", tid).Set("num", count));
                     foreach (var m in members)
                         if (m.Pid != winner.Pid && m.Conn.InWorld) m.Conn.Post(World.ScriptFrame, notice);
@@ -65,20 +67,20 @@ sealed partial class Game
     }
 
     /// <summary>Opens the roll window of everybody, or the assign window of the leader.</summary>
-    void Decide(Teams.Sharing group, int tid, int count, List<(long Pid, Connection Conn)> members, HashSet<long> usable)
+    void Decide(Teams.Sharing group, int tid, int count, bool bound, List<(long Pid, Connection Conn)> members, HashSet<long> usable)
     {
         // The leader assigns. If the leader did not take part, the group rolls instead.
         long leader = group.Way == Teams.LeaderAssigns && members.Any(m => m.Pid == group.Leader) ? group.Leader : 0;
         int roll = Loot.Now.RollSeconds, assign = Loot.Now.AssignSeconds;
         var drop = new Drops.Drop
         {
-            Uid = _drops.NextUid(), Tid = tid, Count = count, Looters = [.. members.Select(m => m.Pid)], Usable = usable, Leader = leader,
+            Uid = _drops.NextUid(), Tid = tid, Count = count, Bound = bound, Looters = [.. members.Select(m => m.Pid)], Usable = usable, Leader = leader,
             // A little longer than the client counts, its own "pass" at the end should still arrive.
             Until = Environment.TickCount64 + (leader == 0 ? roll + 3 : assign) * 1000L,
         };
         _drops.Add(drop);
         long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        var item = new LuaTable().Set("uid", drop.Uid).Set("tid", tid).Set("num", count).Set("bind", 0).Set("state", 0)
+        var item = new LuaTable().Set("uid", drop.Uid).Set("tid", tid).Set("num", count).Set("bind", bound ? 2 : 0).Set("state", 0)
             .Set("roll_time", roll * 1000).Set("disp_time", assign * 1000).Set("operate_time", 0)
             .Set("roll_end", now + roll * 1000L).Set("disp_end", now + assign * 1000L);
         if (leader == 0)
@@ -129,7 +131,7 @@ sealed partial class Game
         {
             var here = d.Looters.Where(p => _online.GetValueOrDefault(p)?.Items is not null).ToHashSet();
             long winner = Drops.Winner(d, here);
-            if (winner != 0) _online[winner].Looted.Enqueue((d.Tid, d.Count));
+            if (winner != 0) _online[winner].Looted.Enqueue((d.Tid, d.Count, d.Bound));
             var about = new LuaTable().Set("uid", d.Uid).Set("tid", d.Tid).Set("num", d.Count);
             // A roll tells who has won. An assignment, or nobody, closes the window of the leader.
             var frame = d.Leader == 0 && winner != 0 ? Pickle.Pack(RollWon, winner, about) : Pickle.Pack(Assigned, about, winner);
@@ -147,7 +149,7 @@ sealed partial class Game
     static async Task TakeLoot(Connection c, CancellationToken stop)
     {
         while (c.Items is { } bag && c.Looted.TryDequeue(out var found))
-            if (bag.Loot(found.Tid, found.Count) is var taken && taken != true)
+            if (bag.Loot(found.Tid, found.Count, found.Bound) is var taken && taken != true)
                 await Tell(c, taken is null ? "Your bag is full. This loot is lost." : "Your bag is full. The loot waits until there is room.", stop);
     }
 }

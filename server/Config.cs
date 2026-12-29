@@ -153,6 +153,8 @@ sealed record Config
         public double WearOnDeath { get; init; } = 5;
         /// <summary>Whether strengthened and enchanted pieces are bound to the character.</summary>
         public bool BindOnUpgrade { get; init; } = true;
+        /// <summary>Whether equipment from the bosses of dungeons is bound to whoever gets it.</summary>
+        public bool BindBossLoot { get; init; } = true;
     }
 
     /// <summary>What the running server uses.</summary>

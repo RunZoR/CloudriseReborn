@@ -90,8 +90,8 @@ Das Sammeln steht unter `crafting`: wie lange es dauert, wie viel es gibt, wann 
 seltene Funde kommen und wie viele Sammelpunkte einer Art eine Karte hat. Das sind Regeln dieses Servers. Rezepte, Materialien und Preise kommen
 aus dem Spiel.
 
-Ausrüstung steht unter `gear`: die Chance beim Verstärken, wie viel Haltbarkeit eine Niederlage kostet und ob aufgewertete Stücke an die Figur
-gebunden sind. Das sind Regeln dieses Servers. Preise, Material und Grenzen kommen aus dem Spiel.
+Ausrüstung steht unter `gear`: die Chance beim Verstärken, wie viel Haltbarkeit eine Niederlage kostet, ob aufgewertete Stücke an die Figur
+gebunden sind und ob Beute von Dungeonbossen an den gebunden ist, der sie bekommt (`bindBossLoot`). Das sind Regeln dieses Servers. Preise, Material und Grenzen kommen aus dem Spiel.
 
 Gilden stehen unter `guild`: Faktoren für ihre Erfahrung und ihre Gildenmarken und die höchste Erfahrung je Tag (das Spiel selbst zeigt 5000).
 
