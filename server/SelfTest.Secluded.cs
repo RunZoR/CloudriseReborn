@@ -122,6 +122,24 @@ static partial class SelfTest
             Expect(await Walks(() => !fight.Has(rival.Uid)) && !await Walks(Stands), "Gegner auf Zeit: danach kommt er nicht wieder");
             // Somebody else needs him no more than this one, so he leaves
             Expect(fight.Comes(rival, duel.Map, out _) && Stands() && await Walks(() => !Stands()), "Gegner auf Zeit: braucht ihn niemand, geht er");
+
+            // A travel point on the same map: he walks there by himself
+            var from2 = game.PlaceForTest(pid)!;
+            var (goalId, goal) = Travel.Stations.First(s => s.Value.Shown && s.Value.Map == duel.Map && Math.Abs(s.Value.X - from2.X) + Math.Abs(s.Value.Y - from2.Y) > 4000);
+            async Task<byte[]> Frame(int type) { while (true) if (await p.Next() is var f && p.LastType == type && f.Length > 8 && System.Buffers.Binary.BinaryPrimitives.ReadInt64LittleEndian(f) == pid) return f; }
+            Task Step(double part) => Say(97, new LuaTable().Set("x", from2.X + (goal.X - from2.X) * part).Set("y", from2.Y + (goal.Y - from2.Y) * part).Set("z", goal.Z));
+            await Say(262, goalId);
+            var led = await Frame(World.MoveToPosition);
+            Expect(led[69] == 1 && System.Buffers.Binary.BinaryPrimitives.ReadInt64LittleEndian(led.AsSpan(31)) == (long)goal.X && fight.Carries(pid, Mounts.Navigation), "Reisepunkt: auf derselben Karte sucht der Client den Weg und geht ihn");
+            for (int i = 1; i <= 12; i++) { await Step(i / 12.0); await Task.Delay(60, all); }
+            for (int i = 0; i < 100 && fight.Carries(pid, Mounts.Navigation); i++) await Task.Delay(30, all);
+            Expect(!fight.Carries(pid, Mounts.Navigation) && game.PlaceForTest(pid) is { } there3 && there3.Map == duel.Map && Math.Abs(there3.X - goal.X) < 1, "Reisepunkt: angekommen, ohne die Karte neu zu laden");
+            await Step(0);
+            await Say(262, goalId);
+            await Frame(World.MoveToPosition);
+            Expect(fight.EndByHand(pid, fight.UidOf(pid, Mounts.Navigation)) && await Frame(World.MoveStop) is not null, "Reisepunkt: eine Lauftaste beendet es, und er bleibt stehen");
+            await Say(262, goalId);
+            Expect(await Travelled() is var set && set.Map == duel.Map && Math.Abs(set.X - goal.X) < 1 && !fight.Carries(pid, Mounts.Navigation), "Reisepunkt: findet der Client keinen Weg, wird er dort abgesetzt");
         }
         finally { stop.Cancel(); }
     }

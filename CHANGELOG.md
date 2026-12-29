@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- New: **Walk there by yourself.** Click a travel point on the map you are on, and your character walks or rides there. Any key for walking stops it, Alt+G goes on.
+  - As the program of buff 10201 describes it. The client looks for the way itself (frame 14, way 1), `Game.Traffic` follows and sets a player down there who gets no further for four seconds. Other maps are still reached at once. `walkToTravelPoints` in server.json or the window of the game master switch it off.
+
 - Fixed: **Masters in peace.** The masters on Cloudrise and other people of the story can no longer be attacked. They only fight whoever has come to them with a quest for it.
   - 22 enemies carry the name of somebody who stands on the same map in peace, and a single step of a single quest wants to fight them. The script of that quest called them, here `Game.Rivals` does while somebody with that step is on the map (`Quests.Npc.Rival`). They stand where the quest leads.
 

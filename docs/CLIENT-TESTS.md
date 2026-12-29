@@ -90,6 +90,7 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | W14 | open | Map 14 without a quest: nobody of the masters on Cloudrise can be attacked. `!quest 6074` as a Bard (6070 to 6077 and 6132 for the other classes), walk to the mark: the master of the class fights, afterwards he is gone. | 2026-12-29 the masters stood there twice, once to attack. Revised. |
 | W15 | open | !master, tab Buffs. Search one by name, give it to the other player and to a boss, see it in the game, take it away. |  |
 | W16 | open | `!map 2547`: the window of the game opens, its button leads back to where you were. | 2026-12-29 two players were stuck, even after a relog. Revised. |
+| W17 | open | Map 2, on foot and on a mount: click a travel point far away on the same map. The character goes there by itself, around walls, with the picture of the navigation. A key for walking stops it, Alt+G goes on, others see it walk. Standing still and then being set down there means the client did not obey. |  |
 | N01 | partial | Local -Accounts -Account TestAdmin. Register ordinary user. Verify movement, NPCs, trading, bank, combat and denied commands. Inspect Rule lines. | Valid ticket and invalid login tested. Ordinary player coverage open. |
 | N02 | open | Authorized LAN session on two PCs with passwords. Check names, movement, chat and return to local default. |  |
 | N03 | open | Authorized separate networks only. Check TLS tunnel, fingerprint, relog, Linux long packets and real multiplayer. | Loopback bot to WSL tested separately. |

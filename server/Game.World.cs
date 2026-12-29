@@ -70,7 +70,7 @@ sealed partial class Game
                 await EndScene(c, stop);
                 break;
             case 262 when c.InWorld && a.FirstOrDefault() is long id: // travel point clicked on the map
-                if (Travel.Stations.TryGetValue((int)id, out var station)) await GoTo(c, station.Place, stop);
+                if (Travel.Stations.TryGetValue((int)id, out var station)) await TravelTo(c, station, a.ElementAtOrDefault(1) is true, stop);
                 else c.Log($"Travel point {id} is unknown");
                 break;
             case World.Unstuck:

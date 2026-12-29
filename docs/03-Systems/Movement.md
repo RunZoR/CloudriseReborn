@@ -3,7 +3,7 @@ id: SYS-MOVEMENT
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 93761ab411633e12f8247f2be74796672765bab2e8dab2014c271041dbd7b004
+source_digest: d221487625c63253a0ff2dee60cabc74d3d2f99a8ae6e241ea283d374642d2d8
 review_interval_days: 30
 sources: [server/World.cs, server/Game.World.cs, server/Game.Sight.cs, server/Fight.Sprint.cs, server/Game.Rules.cs, server/Travel.cs, server/Areas.cs, server/Game.Fight.cs]
 tests: [K01, K08, W02]
@@ -19,6 +19,12 @@ Skill 1000001 starts sprint buff 1090002 for a living, unmounted player. During 
 The server restores gravity after three seconds or when `Fight.Sprint` processes another skill. Landing skill 1000061 during the glide also grants buff 1090040. Check the owner's fall speed and a second player's view separately.
 
 The program of a sprint ends it as soon as the player stands still. So the server keeps property 1322 (moves) and 1321 (0 on the ground, 3 in the air) of each player for the programs (`Tread`). While a Summoner flies, the beast stays behind.
+
+## Walking to a travel point
+
+A click on a travel point (262) gave the buff "Navigation" (10201) on the original server, and its program there looked for the way, moved the player along it and ended at the point or with the first key for walking. The client carries that program too, but it only runs on a server. `Game.Traffic` does the same on one map: buff, one frame 14 to the player's own client with way 1, which lets the client find the way as it does for any other walk (`find_new_path`, 140171810), and a look twice a second. The buff ends within 3 m of the point, with message 96, in a fight that stops him, or on another map. Whoever has not moved for a second and a half is sent again, after four seconds he is set down at the point. Nobody has seen in the game yet whether the client obeys, see W17.
+
+Travel points on other maps are reached at once. Which one leads to which map stood in functions of the original server only (`GetTrafficNextStations`). While flying, on copies and for the leap of a Summoner (262 with true) one is there at once as well.
 
 ## On the ground and below it
 

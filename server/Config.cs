@@ -68,6 +68,9 @@ sealed record Config
     /// <summary>Whether the clients hear how the programs change their skills: time, cost, cooldown. Without it they show and check what is in their tables.</summary>
     public bool ShareRows { get; init; } = true;
 
+    /// <summary>Whether a click on a travel point of the same map lets the player walk or ride there by himself, as in the original. Without it he is there at once.</summary>
+    public bool WalkToTravelPoints { get; init; } = true;
+
     /// <summary>Whether the skills of a class come one after the other with the level of the character and with quests, as in the original. Without it all of them are there from the start.</summary>
     public bool SkillsByLevel { get; init; }
 

@@ -24,6 +24,7 @@ const Words = {
     announce: 'Message to everybody', send: 'Send', command: 'Any command', commandHint: 'Everything the chat of the game knows, such as !find sword or !buff 1234. !help lists all.', run: 'Run', dummy: 'Practice post here', noDummy: 'Practice post away',
     trust: 'Rules for players', strict: 'strict', lax: 'only write them down', trustHint: 'The server refuses what looks like cheating. If that hits a friend by mistake, let it only be written into the log. Until the server stops.',
     refused: 'The server has refused something from {0} {1} times ({2}).', relax: 'Only write it down',
+    walk: 'Travel points on the same map', walks: 'walk there', leaps: 'be there at once', walkHint: 'As in the original you walk or ride there by yourself, any key for walking stops it. Until the server stops.',
     health: 'Health of the bosses', healthHint: 'Counts for every dungeon that begins after this.', kick: 'Disconnect', kickSure: 'Really disconnect {0}?', shop: 'Manage the shop',
     size: 'Size of your target', sizeOf: '{0}: {1} times its model', noAim: 'Choose a boss or an NPC as your target in the game.', smaller: 'smaller', larger: 'larger', sizeHint: 'The files of the game do not say how large something was. Set it by eye, everybody sees it at once. The server remembers it for all of this kind.',
     pin: 'Keep above the game', pinned: 'This window lies above the game now.', back: 'Bring it back',
@@ -49,6 +50,7 @@ const Words = {
     announce: 'Nachricht an alle', send: 'Senden', command: 'Beliebiger Befehl', commandHint: 'Alles, was der Chat im Spiel kennt, zum Beispiel !find sword oder !buff 1234. !help zeigt alle.', run: 'Ausführen', dummy: 'Übungspuppe hierher', noDummy: 'Übungspuppe weg',
     trust: 'Regeln für Mitspieler', strict: 'streng', lax: 'nur mitschreiben', trustHint: 'Der Server lehnt ab, was nach Schummeln aussieht. Trifft das einen Freund zu Unrecht, lass es ihn nur ins Protokoll schreiben. Gilt, bis der Server beendet wird.',
     refused: 'Der Server hat bei {0} schon {1}× etwas abgelehnt ({2}).', relax: 'Nur mitschreiben',
+    walk: 'Reisepunkte auf derselben Karte', walks: 'hinlaufen', leaps: 'sofort dort', walkHint: 'Wie im Original läuft oder reitet man von selbst hin, jede Lauftaste bricht ab. Gilt, bis der Server beendet wird.',
     health: 'Leben der Bosse', healthHint: 'Gilt für jeden Dungeon, der danach beginnt.', kick: 'Verbindung trennen', kickSure: '{0} wirklich vom Server trennen?', shop: 'Shop verwalten',
     size: 'Größe deines Ziels', sizeOf: '{0}: {1}-mal so groß wie das Modell', noAim: 'Wähle im Spiel einen Boss oder NPC als Ziel.', smaller: 'kleiner', larger: 'größer', sizeHint: 'Wie groß etwas war, steht nicht in den Spieldateien. Stell es nach Augenmaß ein, alle sehen es sofort. Der Server merkt es sich für alle dieser Art.',
     pin: 'Über dem Spiel halten', pinned: 'Das Fenster liegt jetzt über dem Spiel.', back: 'Zurückholen',
@@ -250,6 +252,7 @@ function showStrength() {
   for (const e of app.querySelectorAll('[data-strength]')) e.classList.toggle('on', Number(e.dataset.strength) === state.rules.damage);
   for (const e of $('panes').querySelectorAll('[data-health]')) e.classList.toggle('on', Number(e.dataset.health) === state.rules.health);
   for (const e of $('panes').querySelectorAll('[data-trust]')) e.classList.toggle('on', (e.dataset.trust === 'yes') === state.rules.trust);
+  for (const e of $('panes').querySelectorAll('[data-walk]')) e.classList.toggle('on', (e.dataset.walk === 'yes') === state.rules.walk);
 }
 
 // ---- the tabs ----
@@ -399,6 +402,8 @@ const Panes = {
       make('p', { className: 'hint', textContent: t('sizeHint') }),
       make('h3', { textContent: t('trust') }), make('div', { className: 'switch', role: 'group' }, button(t('strict'), () => wish('trust', { on: false }, t('trust')), { 'data-trust': 'no' }), button(t('lax'), () => wish('trust', { on: true }, t('trust')), { 'data-trust': 'yes' })),
       make('p', { className: 'hint', textContent: t('trustHint') }),
+      make('h3', { textContent: t('walk') }), make('div', { className: 'switch', role: 'group' }, button(t('walks'), () => wish('walk', { on: true }, t('walk')), { 'data-walk': 'yes' }), button(t('leaps'), () => wish('walk', { on: false }, t('walk')), { 'data-walk': 'no' })),
+      make('p', { className: 'hint', textContent: t('walkHint') }),
       make('h3', { textContent: t('health') }), make('div', { className: 'switch', role: 'group' }, ...[0.1, 0.25, 0.5, 1, 2].map(x => button(percent(x), () => wish('health', { value: x }, t('health')), { 'data-health': x }))),
       make('p', { className: 'hint', textContent: t('healthHint') }),
       make('div', { className: 'buttons' }, button(t('dummy'), () => wish('dummy', { on: true })), button(t('noDummy'), () => wish('dummy', { on: false }, t('noDummy'))),

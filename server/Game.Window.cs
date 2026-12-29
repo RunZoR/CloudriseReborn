@@ -75,7 +75,7 @@ sealed partial class Game
         {
             me = me is null ? 0 : Pid(me.Selected!), language = me?.Language ?? "", players = SignedIn().Where(o => o.Selected is not null).Select(Player), fight = Fight(), aim = Aim(),
             buffs = new { mine = me is null ? [] : Wears(Pid(me.Selected!)), target = chosen == 0 || me is not null && chosen == Pid(me.Selected!) ? null : Wears(chosen) },
-            rules = new { damage = Config.Now.Enemies.Damage, health = Config.Now.Bosses.Health, trust = Config.Now.TrustPlayers },
+            rules = new { damage = Config.Now.Enemies.Damage, health = Config.Now.Bosses.Health, trust = Config.Now.TrustPlayers, walk = Config.Now.WalkToTravelPoints },
             trials = trials.Select((t, i) => new { number = i + 1, title = t.Title, pair = t.Together, answer = results.GetValueOrDefault(t.Title)?.Answer ?? "", note = results.GetValueOrDefault(t.Title)?.Note ?? "" }),
             trial = trial is null ? null : new { number = Array.IndexOf(trials, trial) + 1, title = trial.Title, words = trial.Words, question = trial.Question },
         };
@@ -153,7 +153,7 @@ sealed partial class Game
             await Bring(who, to, stop);
         }
 
-        string[] alone = ["dungeon", "again", "boss", "phase", "slay", "strength", "health", "trust", "say", "line", "test", "dummy", "size"];
+        string[] alone = ["dungeon", "again", "boss", "phase", "slay", "strength", "health", "trust", "walk", "say", "line", "test", "dummy", "size"];
         if (who.Length == 0 && !alone.Contains(o.Do) && !(o.Do == "buff" && o.Strong)) return ["Nobody is chosen who is on a map right now"];
         switch (o.Do)
         {
@@ -195,6 +195,7 @@ sealed partial class Game
                     else if (!_fight.Endow(one, o.Id, o.Count, (int)Math.Clamp(o.Value, 0, LongestBuff) * 1000)) said.Add("Something keeps this buff away");
                 break;
             case "trust": Config.Now = Config.Now with { TrustPlayers = o.On }; break;
+            case "walk": Config.Now = Config.Now with { WalkToTravelPoints = o.On }; break;
             case "kick": foreach (var c in who.Where(c => c != me)) c.Kick("by the game master"); break;
             case "say" when o.Text.Trim().Length > 0: await Line("!announce " + o.Text.Trim()); break;
             case "line" when o.Text.TrimStart().StartsWith('!'): await Line(o.Text.Trim()); break;

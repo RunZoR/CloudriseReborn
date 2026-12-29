@@ -682,6 +682,9 @@ static class World
         return f;
     }
 
+    /// <summary>The own character walks to a place, and the client looks for the way there (way 1, see <see cref="MoveTo"/>).</summary>
+    public static byte[] Lead(long id, Place from, Place to, double speed) { var f = MoveTo(id, from, to, speed, true); f[69] = 1; return f; }
+
     /// <summary>
     /// Somebody is moved by a blow, also the own character (the format of <see cref="MoveTo"/>, with the switches the client uses for it itself in modules/combat, plus 0x20:
     /// whoever is stunned or lies on the ground is moved as well). The speed is the one at the start, and the pull changes it by so much in every second. Ground: along the floor.

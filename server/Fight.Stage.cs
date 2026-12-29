@@ -441,7 +441,7 @@ sealed partial class Fight
         }
 
         /// <summary>Riding, flying, the boost and the glide are built in Fight.Mounts.cs and Fight.Sprint.cs. The programs of these buffs would do the same once more and get in the way.</summary>
-        static readonly HashSet<int> OwnRules = [Mounts.Riding, Mounts.Flying, Mounts.Boost, Combat.GlideBuff, Combat.LandingBuff];
+        static readonly HashSet<int> OwnRules = [Mounts.Riding, Mounts.Flying, Mounts.Boost, Mounts.Navigation, Combat.GlideBuff, Combat.LandingBuff];
 
         void OnBuff(long owner, Buffs.Active b, Buffs.Active? was) => Safely($"buff {b.Tid}", () =>
         {

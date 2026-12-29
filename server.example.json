@@ -128,6 +128,8 @@
         "programs": true,
         "warnings": false
     },
+    // A click on a travel point of the same map lets the player walk or ride there by himself, as in the original. false: he is there at once.
+    "walkToTravelPoints": true,
     // true: the skills of a class come one after the other, with the level of the character and with some quests, as in the original. false: all of them are there from the start.
     "skillsByLevel": false,
     // true: what the rules against cheating find wrong with a player is only written into the log and allowed all the same. For a test evening with people you know.

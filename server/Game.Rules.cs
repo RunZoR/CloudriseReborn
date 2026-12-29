@@ -7,7 +7,7 @@ namespace CloudriseReborn;
 sealed partial class Game
 {
     // Running is 500 units per second. Jumps, dashes and flying are faster, how much is not known: these are guesses with much room.
-    const double MostSpeed = 2000, MostDash = 6000;
+    const double Running = 500, MostSpeed = 2000, MostDash = 6000;
     const double TalkReach = 1500, TalkHeight = 3000;
     const double WorldSize = 10_000_000; // no map is that large
     const int LostFor = 3000;
