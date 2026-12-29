@@ -119,6 +119,7 @@ sealed partial class Game
                 await c.Send(stop, Talents.All, pid, Talents.List(Learn(c)));
                 await c.Send(stop, Astral.All, Astral.Whole(c.Items.Vocation, actor[IStorage.PreferenceKey] as LuaTable));
                 c.Skills = SkillLevels(c);
+                c.SkillLevels = Combat.LevelsOf(c.Items.Vocation, GrowthOf(c));
                 c.Log($"Skills: {c.Skills}");
                 if (_cooldowns.Of(Pid(c.Selected!)) is { Hash.Count: > 0 } resting) await c.Send(stop, Cooldowns.All, resting);
                 if (_cooldowns.ChargesOf(pid) is { Hash.Count: > 0 } used) await c.Send(stop, Cooldowns.AllCharges, used);

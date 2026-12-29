@@ -30,6 +30,7 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | K16 | open | Hit ordinary enemies with a stun, ice, a root and a hard blow. They show it, stop and lose their skill. |  |
 | K17 | open | Use the skill of a class that makes invulnerable or unstoppable. Hits show a word instead of a number, stuns do nothing. |  |
 | K18 | open | !level 73, !dungeon 1001 1. Use Power of Melody of the Bard or the skill of the same kind of another class in the first way of fighting. Everybody there gets a buff for 30 seconds and one that counts down eight minutes. Outside dungeons the client refuses it. Swords beside the group show what is left. |  |
+| K19 | open | !skills level, then a new character. The skill book shows only the first skills, the others with the level they need. !level 13 and !level 24: light, sound and an icon for each new skill, which also stands on the bar. Arrange the bar yourself, then !level 30: the bar stays, the icon can be dragged onto it. !skills all brings everything back. |  |
 | K08 | open | Two clients. Check green healing numbers, target of target, turns, landing, charge end, sight boundaries and late joins. |  |
 | D01 | open | !level 40 then !dungeon 1028. Use portal, pick difficulty and check isolated copies with ungrouped B. |  |
 | D02 | open | Walk to each boss. Check pack count, strength, placement, terrain and walls. |  |

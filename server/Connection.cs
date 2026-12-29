@@ -35,6 +35,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public int[] Passives = [];
     /// <summary>What the client was last told about the levels of its skills, see Game.SkillNews. Empty before it is in the world.</summary>
     public string Skills = "";
+    public Dictionary<(int Id, bool Passive), int> SkillLevels = [];
     public Perks Perks = Perks.None; // what the passives of the character change
     public (int All, int Used, int FromBosses) AstralTold; // the Astral Points the client knows of
     public readonly HashSet<long> HintsShown = []; // hints for beginners the client shows now

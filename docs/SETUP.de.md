@@ -90,6 +90,9 @@ Das Sammeln steht unter `crafting`: wie lange es dauert, wie viel es gibt, wann 
 seltene Funde kommen und wie viele Sammelpunkte einer Art eine Karte hat. Das sind Regeln dieses Servers. Rezepte, Materialien und Preise kommen
 aus dem Spiel.
 
+`skillsByLevel` bestimmt, wann die Fähigkeiten einer Klasse kommen: mit `true` nach und nach mit der Stufe der Figur und mit manchen Aufträgen, wie im
+Original. Mit `false`, der Voreinstellung, sind alle von Anfang an da.
+
 Ausrüstung steht unter `gear`: die Chance beim Verstärken, wie viel Haltbarkeit eine Niederlage kostet, ob aufgewertete Stücke an die Figur
 gebunden sind und ob Beute von Dungeonbossen an den gebunden ist, der sie bekommt (`bindBossLoot`). Das sind Regeln dieses Servers. Preise, Material und Grenzen kommen aus dem Spiel.
 

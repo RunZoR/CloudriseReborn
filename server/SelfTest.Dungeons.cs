@@ -10,7 +10,7 @@ static partial class SelfTest
     static async Task<bool> DungeonPart()
     {
         var dir = Path.Combine(Path.GetTempPath(), "cloudrise-selftest-" + Guid.NewGuid().ToString("N"));
-        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+        using var stop = new CancellationTokenSource();
         try
         {
             Directory.CreateDirectory(dir);
@@ -21,9 +21,11 @@ static partial class SelfTest
             await Encounters();
             await threat;
             var accounts = new Accounts(dir);
+            stop.CancelAfter(TimeSpan.FromSeconds(100)); // only what goes over the network can hang
             await Exploring(dir, accounts, stop.Token);
             await Spoiled(Path.Combine(dir, "loot"), accounts, stop.Token);
             await Hidden(Path.Combine(dir, "story"), accounts, stop.Token);
+            await Learning(Path.Combine(dir, "learning"), accounts, stop.Token);
             Console.WriteLine("Teil Dungeons bestanden");
             return true;
         }

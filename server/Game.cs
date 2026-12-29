@@ -106,6 +106,7 @@ sealed partial class Game
     readonly Fight _fight;
     internal Fight FightForTest => _fight;
     internal Bag? BagForTest(long pid) { lock (_world) return _online.GetValueOrDefault(pid)?.Items; }
+    internal bool KnowsForTest(long pid, int skill) { Connection? c; lock (_world) c = _online.GetValueOrDefault(pid); return c is not null && KnowsSkill(c, skill); }
     internal Place? PlaceForTest(long pid) { lock (_world) return _online.GetValueOrDefault(pid)?.Place; }
     readonly Teams _teams;
     readonly Trades _trades;

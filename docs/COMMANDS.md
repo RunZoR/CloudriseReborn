@@ -55,6 +55,7 @@ Parts in parentheses are optional.
 | `!wear PERCENT (player)` | Adds 1–100 percent wear to equipped gear for repair tests |
 | `!fly (on or off) (player)` | Allow flying without the quest for it, for good. `off` takes that back, whoever has done the quest still flies |
 | `!unlock (player)` | Everything a quest unlocks counts as unlocked: flying and levels of skills. `!fly off` takes flying back |
+| `!skills level`, `!skills all` | The skills of a class come with the level of the character and with quests, as in the original, or all of them are there from the start. Until the server stops, for good it is `skillsByLevel` in `data/server.json` |
 | `!quest ID (player)` | Everything before this quest counts as done, the level rises if needed and you stand in front of whoever gives it. For testing |
 | `!tp player` or `!tp city` | Travel to an online player or a map by name. An online player with the same name takes priority. |
 | `!summon player` | Bring a player to you |

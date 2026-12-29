@@ -15,6 +15,7 @@
 | 436 → 526 | Client | Inspect another player |
 | 310 | Server | All passives |
 | 448, 72 | Server | Add or remove passive |
+| 537, 284 | Server | A skill (537) or passive (284) and its new level. Has to come before the update of property 490 or 493: the client then shows light, sound and icon |
 | 294 | Client | Toggle glyph |
 | 492 | Client | Change mastery |
 | 378 → 479 | Client | Activate configuration |

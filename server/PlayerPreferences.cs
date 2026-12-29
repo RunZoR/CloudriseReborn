@@ -76,9 +76,9 @@ static class PlayerPreferences
         return With(bars, mastery, AtSlot(configs, configuration, AtSlot(config, (int)bar, AtSlot(slots, (int)slot, entry))));
     }
 
-    public static LuaTable BarLayout(LuaTable? saved, int vocation)
+    public static LuaTable BarLayout(LuaTable? saved, int vocation, Combat.Growth? growth = null)
     {
-        var bars = saved?[(long)Bars] as LuaTable ?? Combat.Bars(vocation);
+        var bars = saved?[(long)Bars] as LuaTable ?? Combat.Bars(vocation, growth);
         if (saved?[(long)Game] is not LuaTable settings || settings["tShortcutBar"] is not LuaTable options) return bars;
 
         var shared = bars["singleBars"] as LuaTable;
@@ -108,9 +108,9 @@ static class PlayerPreferences
         configurations?.Array.ElementAtOrDefault(to - 1) is not null ? configurations : AtSlot(configurations, to, configurations?.Array.ElementAtOrDefault(from - 1));
 
     /// <summary>The same for the bars (masteries count from 0) and the mouse skills (from 1).</summary>
-    public static (LuaTable Bars, LuaTable Mouse) Opened(LuaTable? saved, int vocation, int mastery, int from, int to)
+    public static (LuaTable Bars, LuaTable Mouse) Opened(LuaTable? saved, int vocation, int mastery, int from, int to, Combat.Growth? growth = null)
     {
-        LuaTable bars = BarLayout(saved, vocation), mouse = MouseLayout(saved, vocation);
+        LuaTable bars = BarLayout(saved, vocation, growth), mouse = MouseLayout(saved, vocation);
         return (With(bars, (long)mastery - 1, Copied(bars[(long)mastery - 1] as LuaTable, from, to)),
             AtSlot(mouse, mastery, Copied(mouse.Array.ElementAtOrDefault(mastery - 1) as LuaTable, from, to)));
     }

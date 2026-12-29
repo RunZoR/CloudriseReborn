@@ -55,6 +55,7 @@ sealed partial class Game
         ("music", "!music TEXT or event:/…: play music from the client and list the others that fit, for a boss file. !music off stops it"),
         ("buff", "!buff ID: give yourself a buff, for testing"),
         ("scripts", "!scripts on, quiet, enemies or off: skills, buffs and passives of everybody (on, quiet), only those of the enemies or none follow the programs of the game, until the server stops. on and enemies also write to the log what they do"),
+        ("skills", "!skills level or all: the skills of a class come with the level of the character as in the original, or all are there from the start, until the server stops. For good it is skillsByLevel in data/server.json"),
         ("learn", "!learn ID or all (player): learn a recipe, for testing"),
         ("material", "!material ID COUNT (player): put pocket materials, for testing"),
         ("life", "!life LEVEL (player): set the profession level, for testing"),
@@ -131,6 +132,20 @@ sealed partial class Game
                     await ItemNews(t, stop);
                     if (t != c) await Say($"{NameOf(t)} got {count} of item {kind}");
                 });
+                break;
+            }
+            case "skills":
+            {
+                if (w.Length < 2 || w[1].ToLowerInvariant() is not ("level" or "all")) { await Usage("skills"); break; }
+                Config.Now = Config.Now with { SkillsByLevel = w[1].Equals("level", StringComparison.OrdinalIgnoreCase) };
+                foreach (var o in SignedIn().Where(o => o.InWorld))
+                    await With(o, stop, async () =>
+                    {
+                        if (!o.InWorld || o.Selected is not { } them || o.Items is not { } theirs) return;
+                        await SkillNews(o, stop);
+                        o.Post(World.SyncUpdate, World.Bars(Pid(them), theirs.Vocation, them[IStorage.PreferenceKey] as LuaTable, GrowthOf(o)));
+                    });
+                await Say(Config.Now.SkillsByLevel ? "Skills come with the level of the character and with quests now" : "All skills of a class are there from the start now");
                 break;
             }
             case "quest":

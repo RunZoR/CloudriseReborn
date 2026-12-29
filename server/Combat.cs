@@ -304,18 +304,30 @@ static class Combat
     /// It brings passives, More only while the way of fighting is the one of the skill, and skills that get the same level as this one.
     /// </summary>
     public sealed record Step(int Level, int Quest, int[]? Before, int Passive, int PassiveMastery, int[] More, Skill[] Adds);
-    /// <summary>What decides about the levels of skills. Free: everything a quest unlocks counts as unlocked.</summary>
-    public sealed record Growth(int Level, bool Free, IReadOnlySet<int> Done);
+    /// <summary>What decides about the levels of skills. Free: everything a quest unlocks counts as unlocked. Strict: a skill only comes with its first level, as in the original.</summary>
+    public sealed record Growth(int Level, bool Free, IReadOnlySet<int> Done, bool Strict = false);
 
     static Upgrade? UpgradeOf(int id, bool passive) => (passive ? Data.PassiveUpgrades : Data.Upgrades)?.GetValueOrDefault(id);
 
-    /// <summary>The level of every skill of the class, by the rules of combat/combat_skill_upgrade (check_auto_learn). Everything has at least level 1: our own rule, and the levels cost no money.</summary>
+    /// <summary>
+    /// The level of every skill of the class, by the rules of combat/combat_skill_upgrade (check_auto_learn). Without <see cref="Growth.Strict"/> everything has at least level 1:
+    /// our own rule, and the levels cost no money. With it those that have not come yet are not in the list.
+    /// </summary>
     public static Dictionary<(int Id, bool Passive), int> LevelsOf(int vocation, Growth? growth) => LevelsOf(Of(vocation), UpgradeOf, growth);
 
     public static Dictionary<(int Id, bool Passive), int> LevelsOf(Skill[] skills, Func<int, bool, Upgrade?> upgradeOf, Growth? growth)
     {
         var levels = skills.Select(s => (s.Id, s.Passive)).Distinct().ToDictionary(s => s, _ => 1);
         if (growth is null) return levels;
+        if (growth.Strict)
+        {
+            // Those that belong to another skill come along with it.
+            var own = skills.Where(s => !s.Extra && upgradeOf(s.Id, s.Passive) is { Steps.Length: > 0 }).Select(s => (s.Id, s.Passive)).ToHashSet();
+            foreach (var s in own.Concat(own.SelectMany(s => upgradeOf(s.Id, s.Passive)!.Steps.SelectMany(x => x.Adds).Select(a => (a.Id, a.Passive)))).Where(levels.ContainsKey).ToArray()) levels[s] = 0;
+            // Two classes begin at level 10 in the original. Whoever plays one earlier here has what they begin with.
+            int first = own.Where(s => !s.Passive).Select(s => upgradeOf(s.Id, false)!.Steps[0].Level).DefaultIfEmpty(0).Min();
+            if (growth.Level < first) growth = growth with { Level = first };
+        }
         bool Open(Step s) => (growth.Free && s.Quest != 0 || s.Quest != 0 && growth.Done.Contains(s.Quest) || growth.Level >= s.Level)
             && (s.Before is not [var kind, var id, var least] || levels.GetValueOrDefault((id, kind == 2)) >= least);
         var book = skills.Where(s => !s.Extra).DistinctBy(s => (s.Id, s.Passive)).ToArray();
@@ -335,8 +347,14 @@ static class Combat
                 }
             }
         }
+        if (growth.Strict) foreach (var none in levels.Where(l => l.Value == 0).Select(l => l.Key).ToArray()) levels.Remove(none);
         return levels;
     }
+
+    public static bool IsInBook(int vocation, int skill, bool passive) => Of(vocation).Any(s => s.Id == skill && s.Passive == passive && !s.Extra);
+
+    /// <summary>Whether a skill of the book has not come yet. About one that is not in the book itself nothing is known, it belongs to another.</summary>
+    public static bool IsStillLocked(int vocation, int skill, Growth growth) => growth.Strict && Of(vocation).Any(s => s.Id == skill && !s.Passive && !s.Extra) && !LevelsOf(vocation, growth).ContainsKey((skill, false));
 
     /// <summary>The passives that come with the levels of the skills, for the way of fighting in use. Those of a choice come with its first level.</summary>
     static IEnumerable<int> Unlocked(int vocation, LuaTable? preferences, Growth? growth)
@@ -374,12 +392,18 @@ static class Combat
     /// <summary>The names of the skill configurations: [mastery + 1][configuration].</summary>
     public static LuaTable ConfigNames() => new(new LuaTable(""), new LuaTable(""));
 
-    /// <summary>The action bars: [mastery][configuration][bar][slot] = { type, id }, type 1 is a skill. The skills fill the first bar.</summary>
-    public static LuaTable Bars(int vocation)
+    /// <summary>
+    /// The action bars: [mastery][configuration][bar][slot] = { type, id }, type 1 is a skill. The skills fill the first bar. If they only come with the levels, those that are
+    /// there stand in the order in which they came, so that a new one never moves the others.
+    /// </summary>
+    public static LuaTable Bars(int vocation, Growth? growth = null)
     {
+        var has = growth is { Strict: true } ? LevelsOf(vocation, growth) : null;
+        IEnumerable<Skill> book = Of(vocation).Where(s => !s.Passive && !s.Extra);
+        if (has is not null) book = book.Where(s => has.ContainsKey((s.Id, false))).OrderBy(s => UpgradeOf(s.Id, false) is { Steps: [var one, ..] } ? one.Level : 0);
         var bars = new LuaTable().Set("singleBars", new LuaTable());
         for (int mastery = 0; mastery < 2; mastery++)
-            bars.Set((long)mastery, new LuaTable(new LuaTable(new LuaTable([.. Of(vocation).Where(s => !s.Passive && !s.Extra && s.Mastery == mastery + 1).Take(12)
+            bars.Set((long)mastery, new LuaTable(new LuaTable(new LuaTable([.. book.Where(s => s.Mastery == mastery + 1 || has is not null && s.Mastery == 0).Take(12) // some classes only begin with those that both ways share
                 .Select(s => (object?)new LuaTable().Set("type", 1).Set("id", s.Group))]))));
         return bars;
     }

@@ -105,7 +105,7 @@ static class World
         p.Add(493, Combat.Learned(vocation, true, preferences, growth));  // the passive ones
         if (self)
         {
-            p.Add(PlayerPreferences.Bars, PlayerPreferences.BarLayout(preferences, vocation));
+            p.Add(PlayerPreferences.Bars, PlayerPreferences.BarLayout(preferences, vocation, growth));
             if (preferences is not null)
                 foreach (var (key, value) in preferences.Hash)
                     if (key is long id && PlayerPreferences.IsKept(id) && value is not null) PlayerPreferences.Write(p, (int)id, value);
@@ -400,7 +400,7 @@ static class World
     /// <summary>The glyphs, see <see cref="Combat.Pages"/>.</summary>
     public static byte[] Glyphs(long id, int vocation, LuaTable? preferences) { var p = new Props(); p.Add(Combat.GlyphPages, Combat.Pages(vocation, preferences)); return Update(id, p); }
     /// <summary>The action bars and the mouse skills.</summary>
-    public static byte[] Bars(long id, int vocation, LuaTable? preferences) { var p = new Props(); p.Add(PlayerPreferences.Bars, PlayerPreferences.BarLayout(preferences, vocation)); p.Add(PlayerPreferences.MouseSkills, PlayerPreferences.MouseLayout(preferences, vocation)); return Update(id, p); }
+    public static byte[] Bars(long id, int vocation, LuaTable? preferences, Combat.Growth? growth = null) { var p = new Props(); p.Add(PlayerPreferences.Bars, PlayerPreferences.BarLayout(preferences, vocation, growth)); p.Add(PlayerPreferences.MouseSkills, PlayerPreferences.MouseLayout(preferences, vocation)); return Update(id, p); }
     /// <summary>The way of fighting, 0 or 1.</summary>
     public static byte[] Fights(long id, long mastery) { var p = new Props(); p.Add(Combat.Mastery, mastery); return Update(id, p); }
     public static byte[] Purse(long id, long money) { var p = new Props(); p.Add(369, money); return Update(id, p); }

@@ -140,6 +140,14 @@ Take a step, open your bag and hold the mouse over the new equipment and over th
 Talk to the woman in front of you and accept her quest. A window should ask whether you want to go to another place. Say yes. Do the next two quests there, then type !leave
 ? Did the window appear, did you arrive safely, could you go on there, and did !leave bring you back?
 
+# Skills one by one
+!level 5
+!skills level
+!level 13
+!level 15
+Open the skill book and look at the bars. Then type !skills all and !level 73
+? Did new skills appear with a light, a sound and an icon, does the book show the others as not learned yet, and was everything back at the end?
+
 # Sets of stars
 !level 73
 Open the star map, light a few stars and choose another set in the list at the top. Then go back to the first one.

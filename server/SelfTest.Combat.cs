@@ -53,6 +53,21 @@ static partial class SelfTest
         }
         Expect(Grow(37).SequenceEqual([1, 1, 1, 0]) && Grow(45).SequenceEqual([2, 2, 1, 0]) && Grow(109).SequenceEqual([3, 2, 1, 3]), "Fähigkeiten steigen mit der Stufe der Figur und bringen andere mit");
         Expect(Grow(37, false, 900).SequenceEqual([2, 2, 1, 0]) && Grow(37, true).SequenceEqual([2, 2, 1, 0]) && Grow(37, false, 901).SequenceEqual([1, 1, 1, 0]), "oder mit einer Quest, auch mit !unlock");
+        // As in the original: 4 comes with level 45 or quest 900, 5 along with the third level of 1, and 3 without levels is always there
+        ups[(4, false)] = new(1, [Lv(45, 900)]);
+        int[] Known(int level, Combat.Skill[] book, params int[] done) => [.. Combat.LevelsOf(book, (id, passive) => ups.GetValueOrDefault((id, passive)), new(level, false, done.ToHashSet(), true)).Keys.Where(k => !k.Passive).Select(k => k.Id).Order()];
+        Combat.Skill[] shelf = [Sk(1), Sk(2, true), Sk(3), Sk(4), Sk(5, false, true)];
+        Expect(Known(37, shelf).SequenceEqual([1, 3]) && Known(45, shelf).SequenceEqual([1, 3, 4]) && Known(37, shelf, 900).SequenceEqual([1, 3, 4]) && Known(60, shelf).SequenceEqual([1, 3, 4, 5]), "auf Wunsch kommt eine Fähigkeit wie im Original erst mit ihrer Stufe oder ihrer Quest");
+        Expect(Known(37, [Sk(4)]).SequenceEqual([4]), "wessen Klasse erst später beginnt, hat trotzdem ihre ersten Fähigkeiten");
+        var everyQuest = Quests.All.Keys.ToHashSet();
+        foreach (int way in Enumerable.Range(0, 11))
+        {
+            var least = Combat.LevelsOf(way, new(Levels.First, false, new HashSet<int>(), true)).Keys.Where(k => !k.Passive).Select(k => k.Id).ToArray();
+            var (whole, usual) = (Combat.LevelsOf(way, new(Levels.Last, true, everyQuest, true)), Combat.LevelsOf(way, new(Levels.Last, true, everyQuest)));
+            var bar = ((LuaTable)((LuaTable)((LuaTable)Combat.Bars(way, new(Levels.First, false, new HashSet<int>(), true))[0L]!).Array[0]!).Array[0]!).Array;
+            Expect(least.Any(id => Combat.HitsOf(id) is not null) && least.Length < usual.Count / 3 && whole.Count == usual.Count && whole.All(w => usual[w.Key] == w.Value) && bar.Count is > 0 and <= 10
+                && !Combat.IsStillLocked(way, least[0], new(Levels.First, false, new HashSet<int>(), true)), $"Klasse {way}: beginnt mit {least.Length} Fähigkeiten, {bar.Count} auf der Leiste, und hat am Ende alle {usual.Count}");
+        }
 
         // 1010047: three skills 48 % stronger, one effect 0.1 more
         var perks = new Perks([1010047]);

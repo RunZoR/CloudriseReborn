@@ -66,6 +66,9 @@ sealed record Config
     /// <summary>Whether skills, buffs and passives follow the programs of the client, see Fight.Stage.cs. Without that they only do what its tables say.</summary>
     public bool SkillPrograms { get; init; }
 
+    /// <summary>Whether the skills of a class come one after the other with the level of the character and with quests, as in the original. Without it all of them are there from the start.</summary>
+    public bool SkillsByLevel { get; init; }
+
     /// <summary>The way a map changed before 27 December 2026: the client loses its own character and gets a new one. A way back in case the new one (<see cref="World.NextScene"/>) causes trouble.</summary>
     public bool RebuildFigure { get; init; }
 

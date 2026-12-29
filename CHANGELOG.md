@@ -4,6 +4,12 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- New: **Learn skills one by one.** The owner can let the skills of a class come with your level and some quests, as in the original.
+  `skillsByLevel` in server.json, off by default, or `!skills level` until the server stops. The levels are those of the client's table for upgrades. A new character begins with 3 to 5 skills, new ones go onto bars nobody has arranged yet. Client verification pending.
+
+- Improved: **New skill levels are shown.** When a skill reaches a new level, the game now shows its light, sound and icon.
+  The client only does that if messages 537 and 284 name the level before the list changes. After a jump over many levels it stays quiet. Client verification pending.
+
 - New: **The story goes on everywhere.** When a quest continues at a place no road leads to, the game now asks whether to take you there, and later back again.
   37 maps such as visions, memories and hidden caves had no travel point, so 108 quests of each class ended in a dead end and 680 more behind them were out of reach. The client's own window for a change of scene (656 with the tag `scene`) asks after accepting. `!story` asks again, `!leave` leads back, and talking to the giver works too. Client verification pending.
 

@@ -8,6 +8,7 @@ static class Talents
 {
     /// <summary>Client: look at the choices of another player. Server: these, passive added, removed, all of them.</summary>
     public const int Look = 436, Theirs = 526, Add = 448, Remove = 72, All = 310;
+    public const int SkillRisen = 537, PassiveRisen = 284; // id and new level, before the list of levels changes
 
     /// <summary>Message 310 for the own player: all of its passives.</summary>
     public static LuaTable List(int[] passives) => new([.. passives.Select(id => (object?)new LuaTable().Set("passive_skill_id", id).Set("lv", 1))]);
