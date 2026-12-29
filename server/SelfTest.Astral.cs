@@ -103,7 +103,7 @@ static partial class SelfTest
             {
                 var f = await p.Next();
                 if (p.LastType == World.TimeSync) return (said, frames);
-                if (p.LastType == 0) said.Add(Pickle.Unpack(f)); else if (p.LastType is World.SyncUpdate or World.SyncEnter) frames.Add(f);
+                if (p.LastType == 0) said.Add(Pickle.Unpack(f)); else if (p.LastType is World.SyncUpdate or World.SyncEnter or World.MoveCombat) frames.Add(f);
             }
         }
         static async Task<(List<object?[]> Said, List<byte[]> Frames)> Do(Peer p, params object?[] m) { await p.Send(0xFF, Pickle.Pack(m)); return await Until(p); }

@@ -9,6 +9,7 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - Fixed: **Skills from the saddle.** A skill used on a mount or in another body works with the first press.
   - The client does not begin these by itself, it asks for them (message 112) and waits for the frame everybody gets. The message was not answered, 427 casts of one evening were lost that way. A right click ends every buff the client's table lets the player end.
+  - The peers of the self-test for duels keep the frames of a fight as well now, so they see that the one who asks gets the same frame as the others.
 
 - Fixed: **Healers cleanse again.** Skills that free an ally of harmful effects do that now, for every class.
   - Effects with the addition 9 drive out what `stack_lose_on_driven_out` of the buff allows, the program of the buff hears the reason 2 and event 35 follows.
