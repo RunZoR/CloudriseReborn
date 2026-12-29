@@ -3,7 +3,7 @@ id: RANK-001
 type: task
 system: Windows
 area: Rewards
-phase: 3
+phase: 6
 after: []
 status: backlog
 priority: 3

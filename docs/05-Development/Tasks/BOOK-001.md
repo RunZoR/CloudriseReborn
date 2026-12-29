@@ -3,7 +3,7 @@ id: BOOK-001
 type: task
 system: Quests
 area: Rewards
-phase: 4
+phase: 6
 after: [COL-001]
 status: backlog
 priority: 3

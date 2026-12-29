@@ -104,7 +104,7 @@ These scenarios describe acceptance goals. Confirm version support and rules bef
 | T10 | open | ACT-001 — Complete one daily and one weekly activity. Check progress, relog, repeated claims and independent reset boundaries. |  |
 | T11 | open | EXP-001 — Obtain a map, follow its marker, try digging out of range, then recover the reward once and check marker removal after relog. |  |
 | T12 | open | EXP-002 — Complete objectives in two areas, revisit a location and claim one threshold. Check separate totals and persistence. |  |
-| T13 | open | EXP-003 — Enter a supported room, change rooms, disconnect and return. Verify progress and exit without duplicate rewards. |  |
+| T13 | open | EXP-003 — Recruit a helper, send it on a mission, relog and collect the result once. Check costs, a busy helper and a full bag. |  |
 | T14 | open | EXP-004 — Join midway with a second player, leave the area and return. Check shared counters and individual eligibility at completion. |  |
 | T15 | open | EXP-005 — Visit a trigger before and after eligibility, complete the encounter and revisit after relog. Check repeat behavior. |  |
 | T16 | open | WBO-001 — Find a live boss from the map, defeat it with a second player and compare tracker state, respawn and reward eligibility after relog. |  |
@@ -142,3 +142,16 @@ These scenarios describe acceptance goals. Confirm version support and rules bef
 | T48 | open | EVT-002 — Fall, resume and finish in order. Check skipped checkpoints and controls after leaving. |  |
 | T49 | open | EVT-003 — Start a race, miss a gate and finish a valid run. Check standings and dismount on exit. |  |
 | T50 | open | EVT-004 — Compare closed and open entry in a test schedule. Finish a round and verify reward limits and restored skills. |  |
+| T51 | open | BOS-001 — On each finished map fight every boss on two difficulties. Compare order, warnings, helpers and phases with the sources and note what is guessed. |  |
+| T52 | open | BOS-002 — With a raid group fight each boss of one finished map. Compare mechanics for tank, healer and damage dealers with the sources and note what is guessed. |  |
+| T53 | open | LNT-001 — Unlock the lantern, enter the spirit realm, find a marked spirit, defeat it and spend the reward. Check return, peers outside the realm, relog and the weekly reset. |  |
+| T54 | open | TRM-001 — Activate a memory, enter with a group, defeat the boss and open the chest. Compare owner and helper rewards, the next level, a failed run and the weekly reward after the reset. |  |
+| T55 | open | TWR-001 — Finish one climb, unlock the next level, lose one and relog in between. Check points, daily first rewards, the weekly map and the fall of the level. |  |
+| T56 | open | CMP-001 — With two accounts join opposing factions, fight with the skill active and refuse hits without it. Check safe places, own faction, the daily end, the wait before a change and relog. |  |
+| T57 | open | GRP-004 — Found a team, invite, decline, change the leader, remove a member and disband. Compare the list on both clients after relog. |  |
+| T58 | open | PVP-006 — Watch a match, switch between players and leave. The watcher cannot act, is not seen and returns to the former place. |  |
+| T59 | open | EQP-005 — Save two sets, switch, rename and delete one. Check a missing piece, a full bag, a switch during a fight and relog. |  |
+| T60 | open | SKL-001 — Finish one lesson of each role, abort another and claim the reward once. Check locked lessons and relog. |  |
+| T61 | open | MNT-001 — Upgrade a mount and compare its speed. Invite a second rider, move, change the map, get hit and dismount. Compare both clients. |  |
+| T62 | open | OPS-001 — Let 50, 100, 200 and 300 bots walk, fight and trade for 30 minutes each, spread out and in one place. Record processor, memory, answer time, lost connections and the storage queue, and set maxPlayers to what holds. |  |
+| T63 | open | OPS-003 — Report a player from the menu and find the report as an administrator. Mute a player for a time in all chat channels, relog, lift it and check that ordinary accounts can do neither. |  |

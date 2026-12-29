@@ -57,6 +57,10 @@ for(const line of read('docs/CLIENT-TESTS.md').split('\n').filter(l=>/^\| [A-Z]\
   tests.set(id,state)
 }
 if(!tests.size) fail('Empty client test matrix')
+const played = [...(data.get('docs/06-Testing/Play-Sessions.md')||'').matchAll(/\b[A-Z]\d\d\b/g)].map(m=>m[0])
+for(const id of played) if(!tests.has(id)) fail('Unknown case in play sessions '+id)
+// T cases mostly wait for features. Housing is only retested for reported bugs.
+for(const [id,state] of tests) if(!/^[TH]/.test(id) && (state==='client-verified')===played.includes(id)) fail('Play sessions must list exactly the unconfirmed cases, see '+id)
 const review = process.argv[3]
 for(const f of notes){
   const task=f.startsWith('docs/05-Development/Tasks/')
@@ -130,9 +134,9 @@ function checkPlan(t,chain=[]){
   if(chain.includes(t.id)) return fail('Dependency cycle '+[...chain,t.id].join(' -> '))
   if(visited.has(t.id)) return
   visited.add(t.id)
-  if(!Object.hasOwn(areas,t.area)||!/^[1-5]$/.test(t.phase)&&!(t.phase==='0'&&t.status==='done'&&t.area==='Housing'))
+  if(!Object.hasOwn(areas,t.area)||!/^[1-6]$/.test(t.phase)&&!(t.phase==='0'&&t.status==='done'&&t.area==='Housing'))
     fail(t.file+' invalid area or phase')
-  if(t.focus&&(!/^[1-8]$/.test(t.focus)||['done','blocked'].includes(t.status))) fail(t.file+' invalid focus')
+  if(t.focus&&(!/^[1-4]$/.test(t.focus)||['done','blocked'].includes(t.status))) fail(t.file+' invalid focus')
   if(!/^\[.*\]$/.test(t.after)) fail(t.file+' invalid prerequisites')
   for(const id of list(t.after)){
     if(!byId.has(id)) fail(t.file+' unknown prerequisite '+id)
@@ -149,12 +153,13 @@ function section(title,rows){
     ...rows.map(t=>'| '+(t.phase==='0'?'—':t.phase)+' | '+t.priority+' | '+linkTask(t.id)+' · '+t.title+' | '+t.status+' | '+(list(t.after).map(linkTask).join(', ')||'—')+' | '+t.cases.join(', ')+' |')
   ])]
 }
-const nav='[Roadmap](../ROADMAP.md) · [Client checks](../CLIENT-TESTS.md) · [By area](Areas.md) · [Archive](Archive.md) · [Task template](../99-Templates/Task.md)'
+const nav='[Play sessions](../06-Testing/Play-Sessions.md) · [Roadmap](../ROADMAP.md) · [Client checks](../CLIENT-TESTS.md) · [By area](Areas.md) · [Archive](Archive.md) · [Task template](../99-Templates/Task.md)'
 generate(board,['# Task board',notice,'',nav,'',
-  'Now highlights selected tasks from the workflow below. Each open task appears once by status. Within a status, phase comes before priority.',
+  'Now holds at most three tasks to build and one [play session](../06-Testing/Play-Sessions.md). Below, each open task appears once by status, phase before priority. Operations run alongside the phases.',
   ...section('Now',queue),
   ...Object.entries({'in-progress':'In progress',review:'Review and client retests',ready:'Ready',blocked:'Blocked',backlog:'Backlog'})
-    .flatMap(([state,title])=>section(title,active.filter(t=>t.status===state)))])
+    .flatMap(([state,title])=>section(title,active.filter(t=>t.status===state&&t.area!=='Infrastructure'))),
+  ...section('Operations',active.filter(t=>t.area==='Infrastructure'))])
 generate('docs/05-Development/Areas.md',['# Gameplay areas',notice,'','[Task board](Task-Board.md) · [Roadmap](../ROADMAP.md) · [Archive](Archive.md)',
   ...Object.entries(areas).flatMap(([area,title])=>section(title,active.filter(t=>t.area===area)))])
 generate('docs/05-Development/Archive.md',['# Completed tasks',notice,'','[Task board](Task-Board.md) · [By area](Areas.md)',
