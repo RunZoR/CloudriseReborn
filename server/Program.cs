@@ -70,6 +70,7 @@ static class Program
             config = Config.Load(data);
             Choreography.Open(data);
             Trials.Open(data);
+            Sizes.Open(data);
             if (int.TryParse(Opt("--port", ""), out int wanted)) config = config with { Port = wanted };
             if (int.TryParse(Opt("--login-port", ""), out int wantedLogin)) config = config with { LoginPort = wantedLogin };
             if (config.Lan && !args.Contains("--lan") && !args.Contains("--internet") && !args.Any(a => a is "--check-config" or "--start-info" or "--find-client" or "--selftest" or "--bot"))
@@ -149,6 +150,7 @@ static class Program
         else login = new LoginServer(accounts, certificate!, game.HasCharacters).Serve(new TcpListener(config.ListenOn, config.LoginAt), stop.Token);
         var play = Serve(new TcpListener(config.ListenOn, config.Port), game, stop.Token, config.Internet ? certificate : null);
         if (!play.IsCompleted && !login.IsFaulted) ServerStatus.Of(config).Publish(session);
+        if (client is not null && !play.IsCompleted) _ = Task.Run(() => Content.WatchQuestions(client, data, stop.Token));
         // Beside the game, and whatever happens to it the game runs on. The address carries the key, so it goes to a window only, never into a log.
         if (config.ShopPage && !play.IsCompleted)
             _ = Task.Run(() => ShopAdmin.Beside(data, client, config.ShopPageAt, Console.Out, !Console.IsOutputRedirected, TimeSpan.FromSeconds(15), stop.Token, game));

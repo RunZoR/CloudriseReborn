@@ -56,19 +56,17 @@ sealed partial class Fight
         e.ShellBroken = true;
         TellShell(e);
         _stage?.Changes(e.Npc.Uid, 282, true, false);
-        if (!e.Npc.Dummy)
-        {
-            Stand(e, now);
-            e.Life++; // what it has begun does not land any more
-            _stage?.Interrupt(e.Npc.Uid, 3);
-            e.SingsUntil = 0;
-            e.NextAct = now + ShellReturns + GetsUp;
-            e.NextSpecial = Math.Max(e.NextSpecial, e.NextAct + 1000);
-            if (e.Run is { } run) { run.Hold(ShellReturns + GetsUp); Note(e, now, "the shell breaks"); }
-            Pose(e, 5);
-        }
-        long life = e.Life;
-        void Then(int ms, Action does) => _ = Later(ms, () => { lock (_lock) if (e.Life == life && !e.Dead && e.ShellBroken) does(); });
+        Stand(e, now);
+        e.Life++; // what it has begun does not land any more
+        _stage?.Interrupt(e.Npc.Uid, 3);
+        e.SingsUntil = 0;
+        e.NextAct = now + ShellReturns + GetsUp;
+        e.NextSpecial = Math.Max(e.NextSpecial, e.NextAct + 1000);
+        if (e.Run is { } run) { run.Hold(ShellReturns + GetsUp); Note(e, now, "the shell breaks"); }
+        Pose(e, 5);
+        // Not e.Life: whoever stuns or interrupts it while it lies there would keep it from ever getting a new shell.
+        long turn = ++e.ShellTurn;
+        void Then(int ms, Action does) => _ = Later(ms, () => { lock (_lock) if (e.ShellTurn == turn && !e.Dead && e.ShellBroken) does(); });
         for (int i = 1; i < 8; i++)
         {
             double part = i / 8.0;
@@ -80,15 +78,15 @@ sealed partial class Fight
     /// <summary>The shell is whole again, and a boss gets up.</summary>
     void Restore(Enemy e)
     {
-        bool lay = e.ShellBroken && !e.Npc.Dummy && !e.Dead;
+        bool lay = e.ShellBroken && !e.Dead;
         if (!e.ShellBroken && e.Shell == e.MostShell) return;
         (e.Shell, e.ShellBroken) = (e.MostShell, false);
         TellShell(e);
         _stage?.Changes(e.Npc.Uid, 282, false, true);
         if (!lay) return;
         Pose(e, 6);
-        long life = e.Life;
-        _ = Later(GetsUp, () => { lock (_lock) if (e.Life == life && !e.Dead && !e.ShellBroken) Pose(e, 0); });
+        long turn = ++e.ShellTurn;
+        _ = Later(GetsUp, () => { lock (_lock) if (e.ShellTurn == turn && !e.Dead && !e.ShellBroken) Pose(e, 0); });
     }
 
     /// <summary>

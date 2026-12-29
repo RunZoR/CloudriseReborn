@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 85; // raise it when the exported files change, then they are created again
+    public const int Version = 86; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -111,6 +111,7 @@ static partial class Content
         public ClientTables? Raw;
         public readonly SortedSet<string> Music = new(StringComparer.Ordinal); // see WriteMusic
         public Dictionary<string, int[]> StarPassives = []; // see StarPassivesOf, known once the programs are read
+        public SortedDictionary<int, Combat.Buff> OtherBuffs = []; // those with a name that no skill gives, known once the fight is written
         public SortedSet<int> Helpers = []; // whom the programs of the skills call, known then too
         public (int[] Still, SortedDictionary<int, int> Stances) Steps = ([], []); // see StepContent, known once the attacks are
         public SortedDictionary<int, Travel.Station> Stations = [];
@@ -161,6 +162,7 @@ static partial class Content
         WriteBosses(from);
         WriteChoreography(from);
         WriteVoices(from);
+        WriteBuffNames(from); // after the fight, which knows the buffs
         WriteMusic(from); // after the fight, which reads the programs
         WriteAuction(from);
         WriteForge(from);
@@ -1273,6 +1275,7 @@ static partial class Content
         // Its program adds a tenth to several properties. Two of them count here: critical hits as they are, and the damage in place of the others (custom rule).
         if (Keep(Combat.Heartened) && Keep(Combat.HeartSpent) && buffs[Combat.Heartened] is { Changes.Length: 0 } heart) buffs[Combat.Heartened] = heart with { Changes = [new(Buffs.CriticalChance, 0.1, []), new("prop_num_rat_pd", 0.1, [])] };
         foreach (var (b, _, changes) in Buffs.OfCompany) if (Keep(b) && buffs[b] is { Changes.Length: 0 } band) buffs[b] = band with { Changes = changes };
+        foreach (var (id, b) in t["buff"]) if (id is long n && n > 0 && b is Table other && Str(other, "name") != "" && !buffs.ContainsKey((int)n)) from.OtherBuffs[(int)n] = Kept(other, true);
         // Whom the programs of the skills call: many of them have no name, some are only there to be seen or to mark a place
         foreach (int n in from.Helpers.Concat(Fight.Pills.Keys)) if (Sub(t["new_npcs"], (long)n) is { } helper && Str(helper, "prop_base_model_id") != "") monsters.TryAdd(n, helper);
         Program.Log($"{hits.Count} skills with hits, {gives.Count} with {buffs.Count} buffs");

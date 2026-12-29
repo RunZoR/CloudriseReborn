@@ -65,6 +65,8 @@ sealed record Config
 
     /// <summary>Whether skills, buffs and passives follow the programs of the client, see Fight.Stage.cs. Without that they only do what its tables say.</summary>
     public bool SkillPrograms { get; init; }
+    /// <summary>Whether the clients hear how the programs change their skills: time, cost, cooldown. Without it they show and check what is in their tables.</summary>
+    public bool ShareRows { get; init; } = true;
 
     /// <summary>Whether the skills of a class come one after the other with the level of the character and with quests, as in the original. Without it all of them are there from the start.</summary>
     public bool SkillsByLevel { get; init; }

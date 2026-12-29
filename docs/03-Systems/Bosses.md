@@ -3,7 +3,7 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: bcc026a25c65e03a228df105339e57cad360a4f249a10c783836297a33953ff2
+source_digest: 5fa3ff971f8f7c2ac1ed0198c351bbf70e41d01aeab7ff11831817f69ff5446e
 review_interval_days: 30
 sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
 tests: [D03, D08, D09, D10, D13, D14, D16, D18]
@@ -21,7 +21,7 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | `distance`, `stays` | Distance a shooter keeps (100 units are one meter), the boss does not leave its place |
 | `music`, `forms`, `start` | Sound event, bodies with rider, the body to begin with |
 | `strengths` | Share of the usual damage for single skills, buffs or projectiles by number, for blows whose remedy is not built yet |
-| `also`, `airy` | Other NPC IDs that use the same file. An airy one cannot be selected or hit and does not count as a helper that has to fall |
+| `also`, `airy`, `height` | Other NPC IDs that use the same file. An airy one cannot be selected or hit and does not count as a helper that has to fall. How far above the ground a helper hangs (100 units are one meter) |
 | `protects`, `guardedBy` | A buff the boss carries while this helper lives, one stack for each of them. The IDs of the helpers who keep everything away from this one while they live |
 | `becomes`, `falls`, `dying`, `last` | What this NPC turns into when players defeat it, effects at that place, the skill it uses instead of falling, and the skill it uses when a program takes it away |
 | `names`, `values` | What the programs of the client call the boss and which values they expect. The scene scripts of the original server gave both, some skills do nothing without |
@@ -57,7 +57,7 @@ While a boss fights in a dungeon everybody within 55 m of it and within 12 m of 
 
 ## Size
 
-The client draws an NPC in the size of its model unless the server says otherwise (property 216). `prop_base_scale_range` in the client's table names the smallest and the largest, the original chose one of them. `Npc.Scale` does the same by the number of the NPC, so everybody sees the same one, and its body for hits grows along.
+The client draws an NPC in the size of its model unless the server says otherwise (property 216, `prop_sys_avatar_scale`). No table of the client says how large anything was: `prop_base_scale_range` of the NPC table is known by name only, the values are gone. So an administrator sets it by eye in the [window of the game master](GameMaster.md), `Sizes` keeps it in `data/sizes.json` by the number of the NPC, and the body for hits grows along. Only what players of the original have named begins larger: Tongpi (205) 2.5, Zhi Fengbiao (6024) 2. Both numbers are guesses.
 
 ## Room to move
 
@@ -69,7 +69,7 @@ Some hits take a share of all the health of whoever they hit (property 1001, `TA
 
 ## Golden shell
 
-Bosses and practice posts carry a shell of 3000 per player in the instance (custom rule). Each hit removes what the effect's table row says, 40 without a value. At zero the boss drops its skill, lies for eight seconds, refills and gets up. Steps due meanwhile are postponed by the same time.
+Bosses and practice posts carry a shell of 3000 per player in the instance (custom rule). Each hit removes what the effect's table row says, 40 without a value. At zero the boss drops its skill, lies for eight seconds, refills and gets up. Steps due meanwhile are postponed by the same time. Being stunned or interrupted meanwhile does not keep the shell away, it has its own counter.
 
 ## Generic behavior
 

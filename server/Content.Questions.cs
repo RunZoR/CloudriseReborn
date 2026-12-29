@@ -10,13 +10,35 @@ namespace CloudriseReborn;
 /// </summary>
 static partial class Content
 {
-    const string QuestionFile = "questions.txt", AnswerFile = "answers.json";
+    const string QuestionFile = "questions.txt", AnswerFile = "answers.json", LiveFile = "answers-live.json";
     const int MostAnswered = 40_000_000; // characters
     const int MostWhole = 3000; // of a table that is asked for as a whole
     const int MostFound = 200; // of the rows with a text
     const int MostFiles = 200, MostText = 300_000; // files with their content, and how long each may be
 
-    public static void Answer(string client, string dataDir)
+    /// <summary>
+    /// While the server runs the questions may change as well, and nobody has to wait for the next start: the answers are in data/content/answers-live.json a little later. Reading
+    /// the tables takes a while, but the game goes on meanwhile.
+    /// </summary>
+    public static async Task WatchQuestions(string client, string dataDir, CancellationToken stop)
+    {
+        string asked = Path.Combine(dataDir, QuestionFile);
+        DateTime Changed() { try { return File.GetLastWriteTimeUtc(asked); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return default; } }
+        var seen = Changed();
+        try
+        {
+            while (true)
+            {
+                await Task.Delay(10_000, stop);
+                if (Changed() is var now && now == seen) continue;
+                Answer(client, dataDir, LiveFile);
+                seen = Changed();
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    public static void Answer(string client, string dataDir, string answers = AnswerFile)
     {
         string asked = Path.Combine(dataDir, QuestionFile);
         if (!File.Exists(asked)) return;
@@ -28,14 +50,15 @@ static partial class Content
             Exception? error = null;
             // The tables are nested deeply, so this needs more stack than the main thread has.
             var t = new Thread(() => { try { var archive = new ClientArchive(client); found = Answers(new(archive.Read("data/caches/all_tables.new_cache")), lines, archive.Files, f => archive.Has(f) ? archive.Read(f) : null); } catch (Exception e) { error = e; } }, 256 << 20);
+            if (answers == LiveFile) t.Priority = ThreadPriority.BelowNormal;
             t.Start();
             t.Join();
             if (error is not null) throw new InvalidDataException(error.Message, error);
             Directory.CreateDirectory(Path.Combine(dataDir, "content"));
-            File.WriteAllText(Path.Combine(dataDir, "content", AnswerFile), found);
+            File.WriteAllText(Path.Combine(dataDir, "content", answers), found);
+            Program.Log($"{lines.Length} questions to the tables of the game are answered in data/content/{answers}");
             // Deleting or moving a file can be forbidden in this folder, writing it is not.
             File.WriteAllLines(asked, Answered(File.ReadAllLines(asked)));
-            Program.Log($"{lines.Length} questions to the tables of the game are answered in data/content/{AnswerFile}");
         }
         catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException) { Program.Log("The questions to the tables of the game are not answered: " + e.Message); }
     }

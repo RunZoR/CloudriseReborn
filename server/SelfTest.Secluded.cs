@@ -8,7 +8,7 @@ static partial class SelfTest
 {
     static async Task Hidden(string dir, Accounts accounts, CancellationToken all)
     {
-        Expect(Travel.Stations.Values.All(s => !Secluded.Is(s.Map)) && Dungeons.All.Keys.All(d => !Secluded.Is(d)) && !Secluded.Is(HomeRules.Map) && !Secluded.Is(-1), "Verborgene Karten: wohin ein Reisepunkt oder ein Eingang führt, ist keine");
+        Expect(Travel.Stations.Values.All(s => Secluded.Is(s.Map) == Travel.IsPlayground(s.Map)) && Dungeons.All.Keys.All(d => !Secluded.Is(d)) && !Secluded.Is(HomeRules.Map) && !Secluded.Is(-1), "Verborgene Karten: wohin ein Reisepunkt oder ein Eingang führt, ist keine");
         var steps = Quests.All.SelectMany(q => q.Value.Goals.Select(g => new Secluded.Step(g.Map, g.Tids, g.Place, g.Kind == "TargetMonster")).Append(new(q.Value.SubmitMap, [q.Value.SubmitNpc], null, false)))
             .Where(s => Secluded.Is(s.Map) && (s.Place is not null || Quests.On(s.Map).Any(n => s.Tids.Contains(n.Tid)))).ToArray();
         double Off(Secluded.Step s, Place at) => Quests.On(s.Map).FirstOrDefault(n => s.Tids.Contains(n.Tid)) is { } n ? Math.Sqrt(Math.Pow(n.X - at.X, 2) + Math.Pow(n.Y - at.Y, 2)) : 0;
@@ -79,6 +79,49 @@ static partial class SelfTest
             await Say(115, 0, "!leave");
             var home2 = await Travelled();
             Expect(home2.Map == quest.Map && Math.Abs(home2.X - giver.X) < 5, "Geschichte: !leave führt zurück an den Platz davor");
+
+            // The maps of the games: the snowball fight and the fight of the ducks have travel points, but nobody should end up there by accident or be stuck
+            const int Snow = 2018, Ducks = 2547;
+            string places = System.Text.Json.JsonSerializer.Serialize(Game.Lists());
+            Expect(Travel.IsPlayground(Snow) && Travel.IsPlayground(Ducks) && Travel.Stations.Values.Any(s => s is { Map: Snow, Shown: true }) && !places.Contains($"\"map\":{Snow},") && !places.Contains($"\"map\":{Ducks},")
+                && places.Contains("\"map\":14,"), "Spielkarten: die Reiseliste führt nicht dorthin");
+            await Say(115, 0, $"!map {Ducks}");
+            Expect((await Travelled()).Map == Ducks, "Spielkarten: ansehen geht weiterhin");
+            await Say(115, 0, $"!map {Snow}");
+            Expect((await Travelled()).Map == Snow, "Spielkarten: von einer zur anderen");
+            await Say(163);
+            var out1 = await Travelled();
+            Expect(out1.Map == quest.Map && Math.Abs(out1.X - giver.X) < 5, "Spielkarten: der Knopf zum Verlassen führt zurück, wo man davor war");
+
+            // Somebody who stands there in peace for everybody else, and whom one quest wants to fight
+            Expect(Quests.Rivals.GetValueOrDefault(14, []).Length == 9 && Quests.Rivals.All(m => m.Value.All(r => Quests.On(m.Key).Any(n => n.Text("prop_base_name") == r.Text("prop_base_name")))), "Gegner auf Zeit: die neun Meister auf Wolkenstieg");
+            var (trial, duel) = Quests.All.First(q => q.Value is { AcceptNpc: 0, Pre.Length: > 0, Goals: [{ Kind: "TargetMonster", Tids: [var foe] } g] } && (q.Value.Vocations & 1 << Bard) != 0 && g.Map == q.Value.Map && !Secluded.Is(g.Map) && Travel.Stations.Values.Any(t => t.Map == g.Map)
+                && Quests.Rivals.GetValueOrDefault(g.Map, []).Any(n => n.Tid == foe));
+            var rival = Quests.Rivals[duel.Map].First(n => n.Tid == duel.Goals[0].Tids[0]);
+            var fight = game.FightForTest;
+            bool Stands() => fight.On(duel.Map).Any(e => e.Npc.Uid == rival.Uid);
+            async Task<bool> Walks(Func<bool> until)
+            {
+                var at = game.PlaceForTest(pid)!;
+                for (int i = 0; i < 100 && !until(); i++) { await Say(97, new LuaTable().Set("x", at.X + i % 2).Set("y", at.Y).Set("z", at.Z)); await Task.Delay(100, all); }
+                return until();
+            }
+            await Say(115, 0, $"!map {duel.Map}");
+            await Travelled();
+            await Walks(() => false);
+            Expect(!Stands(), $"Gegner auf Zeit: ohne den Auftrag ist {rival.Tid} auf Karte {duel.Map} nicht da");
+            await Say(115, 0, $"!quest {trial}");
+            await Travelled();
+            bool there2 = await Walks(Stands);
+            var foeNow = fight.On(duel.Map).FirstOrDefault(e => e.Npc.Uid == rival.Uid);
+            Expect(there2 && foeNow is not null && Math.Abs(foeNow.Npc.X - duel.Goals[0].Place![0]) < 1, "Gegner auf Zeit: mit dem Auftrag steht er dort, wohin dieser führt");
+            Expect(!fight.Comes(rival, duel.Map, out var same) && same == foeNow, "Gegner auf Zeit: es kommt kein zweiter");
+            fight.Slay(rival.Uid, pid);
+            for (int i = 0; i < 3; i++) { await Say(97, new LuaTable().Set("x", (double)rival.X).Set("y", (double)rival.Y).Set("z", (double)rival.Z)); await Task.Delay(50, all); }
+            Expect((await Get(100))[1] is LuaTable won && Equals(won["ID"], (long)trial), "Gegner auf Zeit: besiegt, der Schritt ist getan");
+            Expect(await Walks(() => !fight.Has(rival.Uid)) && !await Walks(Stands), "Gegner auf Zeit: danach kommt er nicht wieder");
+            // Somebody else needs him no more than this one, so he leaves
+            Expect(fight.Comes(rival, duel.Map, out _) && Stands() && await Walks(() => !Stands()), "Gegner auf Zeit: braucht ihn niemand, geht er");
         }
         finally { stop.Cancel(); }
     }

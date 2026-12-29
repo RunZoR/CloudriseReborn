@@ -248,6 +248,7 @@ sealed partial class Fight
             public readonly long Uid = uid;
             public readonly DummyAct? Dummy = thing;
             public SkillAct? Using;
+            public (long Own, long Seen) Began; // its last skill, by the clock of its own client and as the others have heard it
             public readonly List<DummyAct> Things = []; // what it has put somewhere
             public readonly List<ShotAct> Shots = []; // what flies off from it
             readonly Dictionary<string, (object? Value, long Ends)> _notes = []; // what the programs remember of it
@@ -315,7 +316,7 @@ sealed partial class Fight
                 if (RowKinds.TryGetValue(n, out var kind)) return new Lua.Table { Meta = new Lua.Table().With("__index", (Lua.Native)(a => [S.Row(Real.Uid, kind, (int)N(a, 1))])) };
                 if (Dummy is null && S.F.HoldOf(Uid, n) is { } held) return held;
                 if (Enemy is { } e)
-                    return n switch { 282 => e.MostShell > 0 && !e.ShellBroken, 283 => e.MostShell > 0, 284 => Math.Round(e.Shell), 285 => Math.Round(e.MostShell), 1379 => e.ShellBroken && !e.Npc.Dummy ? 5L : 0L, 304 => Math.Round(e.MaxHp), 1458 => Math.Round(e.Hp), 300 => e.Hp / e.MaxHp, 88 => (long)e.Npc.Mode, 322 => Math.Max(1L, S.F.PlayersOn(e.Scene).Count()), 9 => (long)e.Npc.Level, 63 => e.Npc.Boss ? 3L : 0L, 15 => e.Dead ? 1L : 0L, 253 => Fights, 185 => e.Aim, 218 => 60.0, 216 => 1.0, 1098 => 2L, _ => Other(n) };
+                    return n switch { 282 => e.MostShell > 0 && !e.ShellBroken, 283 => e.MostShell > 0, 284 => Math.Round(e.Shell), 285 => Math.Round(e.MostShell), 1379 => e.ShellBroken ? 5L : 0L, 304 => Math.Round(e.MaxHp), 1458 => Math.Round(e.Hp), 300 => e.Hp / e.MaxHp, 88 => (long)e.Npc.Mode, 322 => Math.Max(1L, S.F.PlayersOn(e.Scene).Count()), 9 => (long)e.Npc.Level, 63 => e.Npc.Boss ? 3L : 0L, 15 => e.Dead ? 1L : 0L, 253 => Fights, 185 => e.Aim, 218 => 60.0, 216 => 1.0, 1098 => 2L, _ => Other(n) };
                 var me = Real;
                 if (Dummy is not null && n is 28) return me.Uid;
                 var r = S.F.PurseOf(me.Uid);

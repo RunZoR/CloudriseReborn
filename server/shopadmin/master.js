@@ -7,7 +7,7 @@ const $ = id => app.querySelector('#' + id); // the window may lie in another do
 const Words = {
   en: {
     title: 'Game master', who: 'Who takes part', strength: 'How hard enemies hit', strengthHint: 'Large dungeons are made for 5 to 20 players. For two of you less is fairer. Counts at once, until the server stops.',
-    start: 'Start', dungeons: 'Dungeons', travel: 'Travel', things: 'Items', test: 'Test', more: 'More',
+    start: 'Start', dungeons: 'Dungeons', travel: 'Travel', things: 'Items', buffs: 'Buffs', test: 'Test', more: 'More',
     you: 'you', level: 'Level {0}', gear: 'gear {0}', noGear: 'no gear', loading: 'loading', fallen: 'has fallen', saved: 'saved {0}×', safeOn: 'cannot fall',
     bring: 'Bring here', visit: 'Go there', heal: 'Heal', safe: 'Cannot fall', warnings: 'Boss warnings', leave: 'Out of the dungeon', group: 'Form a group',
     again: 'Begin again', slay: 'Boss falls now', here: 'Go', defeated: 'defeated', hidden: 'comes later', phase: 'Jump to phase',
@@ -17,19 +17,22 @@ const Words = {
     party: 'Dungeons, 5 to 10', raid: 'Raids, 10 to 20', dungeonHint: 'One click forms a group of everybody you have chosen and takes all of you inside. The number is the level of the enemies: up to 73 they get harder.', door: 'to the entrance', from: 'from level {0}',
     m1: 'Story', m2: 'Normal', m3: 'Hard', m4: 'Extreme', m5: 'Extreme +', searchPlace: 'Search for a place', wild: 'Bosses of the open world', wildBoss: 'Boss {0}, level {1}',
     searchItem: 'Search by name, also a part of it', give: 'Give', count: 'Count', results: '{0} found, the first {1} are shown', nothing: 'Nothing found.',
+    searchBuff: 'Search by name or number', buffFor: 'For', onPlayers: 'the players chosen above', onTarget: 'your target in the game', lasts: 'Lasts', usual: 'as in the game', seconds: '{0} s', minutes: '{0} min', stays: 'stays',
+    stacks: 'Stacks', upTo: 'up to {0} stacks', worn: 'On you right now', wornTarget: 'On your target right now', noBuffs: 'Nothing.', takeAway: 'Take away', noAimBuff: 'You have no target in the game.',
     testStart: 'Next test', works: 'Works', broken: 'Does not work', skip: 'Skip', note: 'What happened? One sentence is enough.', testHint: 'The test prepares everything, says what to do and asks one question. The answers are saved in data/test-results.txt.',
     noTests: 'There is no list of tests.', pair: 'for two', repeat: 'Start', open: 'open', yes: 'works', no: 'does not work', skipped: 'skipped',
     announce: 'Message to everybody', send: 'Send', command: 'Any command', commandHint: 'Everything the chat of the game knows, such as !find sword or !buff 1234. !help lists all.', run: 'Run', dummy: 'Practice post here', noDummy: 'Practice post away',
     trust: 'Rules for players', strict: 'strict', lax: 'only write them down', trustHint: 'The server refuses what looks like cheating. If that hits a friend by mistake, let it only be written into the log. Until the server stops.',
     refused: 'The server has refused something from {0} {1} times ({2}).', relax: 'Only write it down',
     health: 'Health of the bosses', healthHint: 'Counts for every dungeon that begins after this.', kick: 'Disconnect', kickSure: 'Really disconnect {0}?', shop: 'Manage the shop',
+    size: 'Size of your target', sizeOf: '{0}: {1} times its model', noAim: 'Choose a boss or an NPC as your target in the game.', smaller: 'smaller', larger: 'larger', sizeHint: 'The files of the game do not say how large something was. Set it by eye, everybody sees it at once. The server remembers it for all of this kind.',
     pin: 'Keep above the game', pinned: 'This window lies above the game now.', back: 'Bring it back',
     nobody: 'Nobody is in the game. Start it and go into the world with your character, then the buttons appear here.', noMaster: 'Only the character of an administrator can use this. Go into the world with yours.',
     gone: 'No connection to the server. This page goes on by itself as soon as it runs again.', done: 'Done: {0}', choose: 'Choose at least one player above.',
   },
   de: {
     title: 'Spielleitung', who: 'Wer macht mit?', strength: 'So stark schlagen Gegner zu', strengthHint: 'Große Dungeons sind für 5 bis 20 Spieler gemacht. Zu zweit ist weniger fairer. Gilt sofort, bis der Server beendet wird.',
-    start: 'Start', dungeons: 'Dungeons', travel: 'Reisen', things: 'Gegenstände', test: 'Test', more: 'Mehr',
+    start: 'Start', dungeons: 'Dungeons', travel: 'Reisen', things: 'Gegenstände', buffs: 'Buffs', test: 'Test', more: 'Mehr',
     you: 'du', level: 'Stufe {0}', gear: 'Ausrüstung {0}', noGear: 'ohne Ausrüstung', loading: 'lädt', fallen: 'liegt am Boden', saved: '{0}× gerettet', safeOn: 'kann nicht sterben',
     bring: 'Zu mir holen', visit: 'Hingehen', heal: 'Heilen', safe: 'Kann nicht sterben', warnings: 'Boss-Ansagen', leave: 'Raus aus dem Dungeon', group: 'Gruppe bilden',
     again: 'Neu beginnen', slay: 'Boss fällt sofort', here: 'Hin', defeated: 'besiegt', hidden: 'kommt später', phase: 'Zu Phase springen',
@@ -39,12 +42,15 @@ const Words = {
     party: 'Dungeons, 5 bis 10', raid: 'Raids, 10 bis 20', dungeonHint: 'Ein Klick bildet aus allen Ausgewählten eine Gruppe und bringt euch zusammen hinein. Die Zahl ist die Stufe der Gegner, mit 73 wird es am schwersten.', door: 'zum Eingang', from: 'ab Stufe {0}',
     m1: 'Story', m2: 'Normal', m3: 'Schwer', m4: 'Extrem', m5: 'Extrem +', searchPlace: 'Ort suchen', wild: 'Bosse der offenen Welt', wildBoss: 'Boss {0}, Stufe {1}',
     searchItem: 'Nach Namen suchen, ein Teil davon genügt', give: 'Geben', count: 'Anzahl', results: '{0} gefunden, die ersten {1} sind zu sehen', nothing: 'Nichts gefunden.',
+    searchBuff: 'Nach Namen oder Nummer suchen', buffFor: 'Für', onPlayers: 'die ausgewählten Spieler', onTarget: 'dein Ziel im Spiel', lasts: 'Dauer', usual: 'wie im Spiel', seconds: '{0} s', minutes: '{0} Min.', stays: 'bleibt',
+    stacks: 'Stapel', upTo: 'bis {0} Stapel', worn: 'Gerade auf dir', wornTarget: 'Gerade auf deinem Ziel', noBuffs: 'Nichts.', takeAway: 'Wegnehmen', noAimBuff: 'Du hast im Spiel kein Ziel gewählt.',
     testStart: 'Nächster Test', works: 'Klappt', broken: 'Klappt nicht', skip: 'Überspringen', note: 'Was ist passiert? Ein Satz genügt.', testHint: 'Der Test bereitet alles vor, sagt was zu tun ist und stellt eine Frage. Die Antworten stehen in data/test-results.txt.',
     noTests: 'Es gibt keine Liste mit Tests.', pair: 'zu zweit', repeat: 'Starten', open: 'offen', yes: 'klappt', no: 'klappt nicht', skipped: 'übersprungen',
     announce: 'Nachricht an alle', send: 'Senden', command: 'Beliebiger Befehl', commandHint: 'Alles, was der Chat im Spiel kennt, zum Beispiel !find sword oder !buff 1234. !help zeigt alle.', run: 'Ausführen', dummy: 'Übungspuppe hierher', noDummy: 'Übungspuppe weg',
     trust: 'Regeln für Mitspieler', strict: 'streng', lax: 'nur mitschreiben', trustHint: 'Der Server lehnt ab, was nach Schummeln aussieht. Trifft das einen Freund zu Unrecht, lass es ihn nur ins Protokoll schreiben. Gilt, bis der Server beendet wird.',
     refused: 'Der Server hat bei {0} schon {1}× etwas abgelehnt ({2}).', relax: 'Nur mitschreiben',
     health: 'Leben der Bosse', healthHint: 'Gilt für jeden Dungeon, der danach beginnt.', kick: 'Verbindung trennen', kickSure: '{0} wirklich vom Server trennen?', shop: 'Shop verwalten',
+    size: 'Größe deines Ziels', sizeOf: '{0}: {1}-mal so groß wie das Modell', noAim: 'Wähle im Spiel einen Boss oder NPC als Ziel.', smaller: 'kleiner', larger: 'größer', sizeHint: 'Wie groß etwas war, steht nicht in den Spieldateien. Stell es nach Augenmaß ein, alle sehen es sofort. Der Server merkt es sich für alle dieser Art.',
     pin: 'Über dem Spiel halten', pinned: 'Das Fenster liegt jetzt über dem Spiel.', back: 'Zurückholen',
     nobody: 'Niemand ist im Spiel. Starte es und geh mit deiner Figur in die Welt, dann erscheinen hier die Knöpfe.', noMaster: 'Das geht nur mit der Figur eines Verwalters. Geh mit deiner in die Welt.',
     gone: 'Keine Verbindung zum Server. Die Seite macht von selbst weiter, sobald er wieder läuft.', done: 'Erledigt: {0}', choose: 'Wähle oben mindestens einen Spieler aus.',
@@ -57,6 +63,8 @@ const Answers = [
   [/^This dungeon takes (\d+) players at most$/, 'In diesen Dungeon passen höchstens $1 Spieler'], [/^All of you are in there already$/, 'Ihr seid schon alle drin'], [/^The dungeon begins again$/, 'Der Dungeon beginnt von vorn'],
   [/^(.+) is still loading a map, please try again$/, '$1 lädt noch eine Karte, bitte gleich noch einmal'], [/^This takes longer, the answer comes into the chat$/, 'Das dauert länger, die Antwort kommt in den Chat'], [/^You are not in a dungeon$/, 'Du bist in keinem Dungeon'], [/^This boss is not here any more$/, 'Dieser Boss ist nicht mehr da'], [/^There is no enemy nearby$/, 'Hier ist kein Gegner in der Nähe'],
   [/^NPC (\d+) has fallen$/, 'Der Boss ist gefallen'], [/^No boss with a file is fighting here$/, 'Hier kämpft gerade kein Boss'], [/^Phase (\d+): (.+)$/, 'Phase $1: $2'],
+  [/^Something keeps this buff away$/, 'Dieser Buff hält hier nicht, etwas verhindert ihn'],
+  [/^Choose a boss or an NPC as your target first$/, 'Wähle zuerst einen Boss oder NPC als Ziel'],
   [/^Nobody is chosen who is on a map right now$/, 'Von den Ausgewählten ist gerade niemand in der Welt'], [/^Somebody has just left$/, 'Jemand ist gerade gegangen, bitte noch einmal'],
   [/^No administrator is in the game right now$/, 'Gerade ist kein Verwalter im Spiel'], [/^Too many dungeons are open right now, please try again later$/, 'Gerade sind zu viele Dungeons offen'],
 ];
@@ -147,7 +155,7 @@ function rows(list, all, idOf, create, update) {
 }
 
 const dungeonName = map => { const d = lists.dungeons.find(x => x.id === map); return d ? named(d.name) : ''; };
-const placeName = p => p.copy ? `${dungeonName(p.map)}` : named(lists.places.find(x => x.map === p.map)?.mapName ?? ['', '', '']);
+const placeName = p => p.copy ? `${dungeonName(p.map)}` : named(p.mapName ?? ['', '', '']);
 
 function showPlayers() {
   rows($('players'), state.players, p => p.pid, p => {
@@ -175,7 +183,7 @@ function showPlayers() {
     $('rule').replaceChildren(rule + ' ', button(t('relax'), () => wish('trust', { on: true }, t('trust')), { className: 'quiet' }));
   }
   const all = picked(), safe = all.length > 0 && all.every(p => p.kept !== null), warned = all.length > 0 && all.every(p => p.warnings);
-  for (const [id, off] of [['bring', all.every(p => p.pid === state.me)], ['heal', !all.length], ['safe', !all.length], ['warnings', !all.length], ['leave', !all.some(p => p.copy)], ['group', all.length < 2]]) $('care-' + id).disabled = off;
+  for (const [id, off] of [['bring', all.every(p => p.pid === state.me)], ['heal', !all.length], ['safe', !all.length], ['warnings', !all.length], ['leave', !all.some(p => p.away)], ['group', all.length < 2]]) $('care-' + id).disabled = off;
   $('care-safe').classList.toggle('on', safe);
   $('care-safe').onclick = () => wish('safe', { on: !safe });
   $('care-warnings').classList.toggle('on', warned);
@@ -188,7 +196,8 @@ function showFight() {
   if (!f) return;
   $('fightTitle').textContent = `${dungeonName(f.map)}, ${modeName(f.map, f.mode)}`;
   rows($('bosses'), f.bosses, b => b.tid + ':' + language, b => make('li', { className: 'boss' }, make('span', { className: 'name' }), make('span', { className: 'share' }),
-    button(t('here'), () => wish('boss', { target: Number(b.uid) }, b.name)), make('span', { className: 'bar' }, make('i')), make('div', { className: 'phases' })), (row, b) => {
+    button(t('here'), () => wish('boss', { target: Number(b.uid) }, b.name)), make('span', { className: 'bar' }, make('i')), make('div', { className: 'phases' }),
+    make('div', { className: 'size' }, ...sizers(() => state.fight?.bosses.find(o => o.tid === b.tid)), make('span'))), (row, b) => {
     const live = b.uid !== 0, started = live && (b.life < 1 || b.phase);
     row.className = 'boss' + (live ? '' : ' gone');
     row.querySelector('.name').textContent = b.name || `NPC ${b.tid}`;
@@ -197,11 +206,44 @@ function showFight() {
     go.hidden = !live;
     go.onclick = null;
     row.querySelector('.bar').hidden = !live;
+    row.querySelector('.size').hidden = !live;
+    row.querySelector('.size span').textContent = `${number(b.size)}×`;
     row.querySelector('.bar i').style.width = percent(b.life);
     const phases = row.querySelector('.phases'), shown = b.phase && b.phases.length > 1 ? b.phases : [];
     if (phases.children.length !== shown.length) phases.replaceChildren(...shown.map((p, i) => button(p, () => wish('phase', { text: String(i + 1) }, p), { title: t('phase') })));
     [...phases.children].forEach((e, i) => e.classList.toggle('on', shown[i] === b.phase));
   });
+}
+
+const number = x => x.toLocaleString(language, { maximumFractionDigits: 2 });
+/** Two buttons that make something larger or smaller, a tenth at a time. What it is about is asked for with each click. */
+const sizers = of => [['smaller', '−', 1 / 1.1], ['larger', '+', 1.1]].map(([word, sign, by]) => button(sign, () => {
+  const o = of();
+  if (o?.uid) { o.size = Math.min(20, Math.max(0.2, o.size * by)); wish('size', { target: Number(o.uid), value: o.size }, t('size')); }
+}, { title: t(word), 'aria-label': t(word) }));
+
+function showAim() {
+  const line = $('aim');
+  if (!line) return;
+  line.textContent = state.aim ? t('sizeOf', aimName(), number(state.aim.size)) : t('noAim');
+  for (const b of $('aimSizes').children) b.disabled = !state.aim;
+}
+const aimName = () => state.fight?.bosses.find(b => b.tid === state.aim.tid)?.name || `NPC ${state.aim.tid}`;
+
+const time = s => s < 120 ? t('seconds', number(s)) : t('minutes', number(Math.round(s / 60)));
+/** What is on the administrator and on the target, with a button that takes it away. */
+function showBuffs() {
+  if (!$('worn')) return;
+  for (const [list, all, target] of [[$('worn'), state.buffs.mine, false], [$('wornTarget'), state.buffs.target, true]]) {
+    const none = all?.length ? '' : t(all ? 'noBuffs' : 'noAimBuff');
+    if (none) { list.replaceChildren(make('li', { className: 'hint', textContent: none })); continue; }
+    rows(list, all, b => `${b.id}:${language}`, () => make('li', {}, make('span', { className: 'name' }), make('small'), button(t('takeAway'), () => {}, { className: 'quiet' })), (row, b) => {
+      row.querySelector('.name').textContent = named(b.name.length ? b.name : ['', '', '']) || `Buff ${b.id}`;
+      row.querySelector('.name').classList.toggle('harms', b.harms);
+      row.querySelector('small').textContent = [String(b.id), b.stacks > 1 ? `${b.stacks}×` : '', b.left ? time(b.left) : ''].filter(Boolean).join(', ');
+      row.querySelector('button').onclick = () => wish('buff', { id: b.id, on: false, strong: target, who: [state.me] }, t('takeAway'));
+    });
+  }
 }
 
 function showStrength() {
@@ -313,6 +355,33 @@ const Panes = {
     };
     return [make('input', { type: 'search', placeholder: t('searchItem'), 'aria-label': t('searchItem'), oninput: e => seek(e.target.value.trim()) }), make('label', { className: 'tick' }, t('count'), count), found];
   },
+  buffs() {
+    const found = make('div'), stacks = make('input', { type: 'number', min: 1, max: 100, value: 1, 'aria-label': t('stacks') });
+    const pick = (name, options, usual) => {
+      const box = make('select', { onchange: e => keep(name, e.target.value) }, ...options.map(([value, text]) => make('option', { value, textContent: text })));
+      box.value = kept(name, usual);
+      if (!box.value) box.value = usual;
+      return box;
+    };
+    const whom = pick('buffFor', [['players', t('onPlayers')], ['target', t('onTarget')]], 'players');
+    const lasts = pick('buffLasts', [['0', t('usual')], ['60', t('minutes', 1)], ['600', t('minutes', 10)], ['3600', t('minutes', 60)]], '0');
+    let typed = 0;
+    const seek = async text => {
+      const turn = ++typed;
+      await new Promise(go => setTimeout(go, 250));
+      if (turn !== typed) return;
+      if (text.length < 2) { found.replaceChildren(); return; }
+      const { all, buffs } = await api('/api/game/buffs?' + encodeURIComponent(text)).catch(e => { log(e.message, true); return { all: 0, buffs: [] }; });
+      if (turn !== typed) return;
+      found.replaceChildren(make('p', { className: 'hint', textContent: all ? t('results', all, buffs.length) : t('nothing') }), ...buffs.map(b => make('div', { className: 'entry' },
+        make('div', {}, make('span', { className: b.harms ? 'harms' : '', textContent: named(b.name) }), make('small', { textContent: [`!buff ${b.id}`, b.time ? time(b.time) : t('stays'), b.stacks > 1 ? t('upTo', b.stacks) : ''].filter(Boolean).join(', ') }),
+          named(['', ...b.says]) ? make('small', { textContent: named(['', ...b.says]) }) : null),
+        button(t('give'), () => wish('buff', { id: b.id, on: true, strong: whom.value === 'target', count: Number(stacks.value) || 1, value: Number(lasts.value) }, named(b.name))))));
+    };
+    return [make('input', { type: 'search', placeholder: t('searchBuff'), 'aria-label': t('searchBuff'), oninput: e => seek(e.target.value.trim()) }),
+      make('div', { className: 'choose' }, make('label', { className: 'tick' }, t('buffFor'), whom), make('label', { className: 'tick' }, t('lasts'), lasts), make('label', { className: 'tick' }, t('stacks'), stacks)), found,
+      make('h3', { textContent: t('worn') }), make('ul', { id: 'worn', className: 'worn' }), make('h3', { textContent: t('wornTarget') }), make('ul', { id: 'wornTarget', className: 'worn' })];
+  },
   test() { return [make('div', { id: 'trial' }), make('p', { className: 'hint', textContent: t('testHint') }), make('div', { id: 'trials' })]; },
   more() {
     const output = make('ul', { className: 'output' });
@@ -325,6 +394,9 @@ const Panes = {
         if (box.value.trim()) wish('line', { text: box.value.trim().replace(/^!?/, '!') }, box.value).then(said => { output.replaceChildren(...said.map(s => make('li', { textContent: s }))); box.select(); });
       }, t('commandHint')), output,
       ...line('announce', 'announce', box => { if (box.value.trim()) wish('say', { text: box.value }, t('announce')).then(() => { box.value = ''; }); }),
+      make('h3', { textContent: t('size') }), make('p', { id: 'aim' }), make('div', { id: 'aimSizes', className: 'buttons' }, ...sizers(() => state.aim),
+        ...[1, 1.5, 2, 3, 4].map(x => button(`${number(x)}×`, () => { if (state.aim) wish('size', { target: Number(state.aim.uid), value: x }, t('size')); }))),
+      make('p', { className: 'hint', textContent: t('sizeHint') }),
       make('h3', { textContent: t('trust') }), make('div', { className: 'switch', role: 'group' }, button(t('strict'), () => wish('trust', { on: false }, t('trust')), { 'data-trust': 'no' }), button(t('lax'), () => wish('trust', { on: true }, t('trust')), { 'data-trust': 'yes' })),
       make('p', { className: 'hint', textContent: t('trustHint') }),
       make('h3', { textContent: t('health') }), make('div', { className: 'switch', role: 'group' }, ...[0.1, 0.25, 0.5, 1, 2].map(x => button(percent(x), () => wish('health', { value: x }, t('health')), { 'data-health': x }))),
@@ -359,7 +431,7 @@ function showTrial() {
 function showTab() {
   for (const e of $('tabs').children) e.setAttribute('aria-selected', e.dataset.tab === tab);
   $('panes').replaceChildren(make('div', { className: 'pane' }, ...Panes[tab]()));
-  showWork(); showTrial(); if (state) showStrength();
+  showWork(); showTrial(); if (state) { showStrength(); showAim(); showBuffs(); }
 }
 
 /** Everything that depends on the language. */
@@ -392,7 +464,7 @@ async function look() {
   notice(master ? '' : t(state.players.some(p => p.there) ? 'noMaster' : 'nobody'));
   $('desk').hidden = !master;
   if (!master) return;
-  showPlayers(); showFight(); showStrength(); showWork(); showTrial();
+  showPlayers(); showFight(); showStrength(); showAim(); showBuffs(); showWork(); showTrial();
 }
 
 // ---- above the game: browsers of the Chrome family can keep a small window in front of everything ----

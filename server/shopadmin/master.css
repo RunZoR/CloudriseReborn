@@ -51,7 +51,10 @@ label.tick { display: inline-flex; align-items: center; gap: 7px; cursor: pointe
 
 .boss { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 10px; align-items: center; padding: 7px 0; }
 .boss + .boss { border-top: 1px dashed var(--line); }
-.boss .bar, .boss .phases { grid-column: 1 / -1; }
+.boss .bar, .boss .phases, .boss .size { grid-column: 1 / -1; }
+.boss .size { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; }
+.boss .size button { min-width: 30px; min-height: 27px; padding: 1px 8px; }
+.boss .size[hidden] { display: none; }
 .boss .share { color: var(--muted); font-variant-numeric: tabular-nums; }
 .boss.gone { color: var(--muted); }
 .phases { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -80,6 +83,11 @@ label.tick { display: inline-flex; align-items: center; gap: 7px; cursor: pointe
 .entry .buttons small { display: inline; margin-left: 3px; }
 .entry button.link { background: none; padding: 0; min-height: 0; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
 .q3 { color: #7fd38a; } .q4 { color: #8cc6ff; } .q5 { color: #d6a5ff; } .q6, .q7 { color: #ffb45c; }
+.harms { color: #ffb3a4; }
+.worn { margin-bottom: 14px; }
+.worn li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 5px 0; }
+.worn li + li { border-top: 1px dashed var(--line); }
+.worn small { color: var(--muted); flex: 1; font-variant-numeric: tabular-nums; }
 .places { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
 .places button { text-align: left; }
 

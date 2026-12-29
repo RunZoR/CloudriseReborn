@@ -33,6 +33,12 @@ static class Travel
     public sealed record MapInfo(string Name, int Type, int Station, double? Bottom = null);
 
     /// <summary>
+    /// The map of a game such as the snowball fight (type 6) or the fight of the ducks (a copy like a dungeon, but none). Some have travel points of their own. The client shows
+    /// the windows of the game as long as one is there, after the next login too, so it is no place to be sent to or to stay.
+    /// </summary>
+    public static bool IsPlayground(int map) => Maps.GetValueOrDefault(map) is { } m && (m.Type == 6 || m.Type == 1 && m.Station != 0 && !Dungeons.All.ContainsKey(map));
+
+    /// <summary>
     /// Below this height nobody lives on: what the table says, and in a dungeon also far below everything that is known of it. There the sky under it can be something to stand on.
     /// </summary>
     public static double BottomOf(int map) => Bottoms.GetOrAdd(map, id =>

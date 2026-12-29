@@ -3,7 +3,7 @@ id: SYS-MOVEMENT
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 4c89912135adfe11cd1b32bbdf53441bcdddd4cf4977847e6b98ddff1c2632aa
+source_digest: 93761ab411633e12f8247f2be74796672765bab2e8dab2014c271041dbd7b004
 review_interval_days: 30
 sources: [server/World.cs, server/Game.World.cs, server/Game.Sight.cs, server/Fight.Sprint.cs, server/Game.Rules.cs, server/Travel.cs, server/Areas.cs, server/Game.Fight.cs]
 tests: [K01, K08, W02]
@@ -22,6 +22,6 @@ The program of a sprint ends it as soon as the player stands still. So the serve
 
 ## On the ground and below it
 
-Others see a player with ground under the feet through a frame 14 with the flag for the ground and a height inside the highest layer (`Floor.Under`), otherwise the figure plays the moves for flying. The lowest height of a map is `zlimit` in the client's scene table. Whoever reports a height below it dies, and lies at the last place where the same height was reported twice with ground under it (`OutOfTheWorld`).
+Others see a player with ground under the feet through a frame 14 with the flag for the ground and a height inside the highest layer (`Floor.Under`), otherwise the figure plays the moves for flying. The lowest height of a map is `zlimit` in the client's scene table. Whoever reports a height below it dies, and lies at the last place where the same height was reported twice with ground under it (`OutOfTheWorld`). The lowest 15 m above that limit do not count as such a place: far below an island the client lets one walk on the sky. What the client still reports of a fall during the next three seconds belongs to it, and a second fall within ten seconds leads to the travel point.
 
 [Client checks](../CLIENT-TESTS.md) · [Protocol index](../PROTOCOL.md)

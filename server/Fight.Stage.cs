@@ -129,6 +129,9 @@ sealed partial class Fight
         /// <summary>Nothing of the programs is left.</summary>
         public void Close()
         {
+            foreach (var (owner, all) in _scopes) foreach (var s in all) HasNews(owner, s.Prop, s.Path);
+            _scopes.Clear();
+            Share();
             Closed = true;
             (F.Buffs.Changed, F.Buffs.Ended, F.Buffs.Adjust) = (null, null, null);
             foreach (var act in _passives.Values.SelectMany(p => p.Values).Cast<Act>().Concat(_buffs.Values).Concat(_figures.Values.Select(g => g.Using).OfType<Act>()).ToArray()) act.Over = true;
@@ -167,7 +170,7 @@ sealed partial class Fight
             _inside++;
             try { return does(); }
             catch (Exception e) when (e is not OutOfMemoryException) { Tell($"{what}: {e.GetType().Name}, {e.Message} {string.Join(" < ", (e.StackTrace ?? "").Split('\n').Take(3).Select(l => l.Trim()))}"); return default; }
-            finally { if (--_inside == 0) Drain(); }
+            finally { if (--_inside == 0) { Drain(); if (!_draining && !Closed) Share(); } }
         }
         void Safely(string what, Action does) => Safely(what, () => { does(); return true; });
 
@@ -211,7 +214,8 @@ sealed partial class Fight
             [303] = Buffs.Guard, [767] = QiCost, [1377] = CastTime, [1636] = Buffs.MoreHealing, [1709] = Buffs.CriticalRate, [1857] = Buffs.CriticalChance, [1860] = Buffs.CriticalBonus, [1876] = "prop_num_eadd_speed", [2038] = "prop_num_erat_pd", [2065] = "prop_num_erat_speed", [2066] = "prop_num_erat_speed_slow",
         };
 
-        const string QiCost = "prop_num_combat_cost_mp_ratio", CastTime = "prop_combat_cast_ratio";
+        const string QiCost = "prop_num_combat_cost_mp_ratio";
+        internal const string CastTime = "prop_combat_cast_ratio";
 
         /// <summary>The levels of the skills of a player may have changed.</summary>
         public void Anew(long owner) { foreach (var key in _changed.Keys.Where(k => k.Item1 == owner).ToArray()) _changed.Remove(key); }
@@ -271,6 +275,7 @@ sealed partial class Fight
             if (!_scopes.TryGetValue(owner, out var all)) _scopes[owner] = all = [];
             all.RemoveAll(s => s.By == by && s.Key == key && s.Prop == prop && s.How == how && s.Path.SequenceEqual(path));
             all.Add(new(by, key, how, prop, path, value));
+            HasNews(owner, prop, path);
             Renew(owner, prop, path);
         }
 
@@ -281,7 +286,7 @@ sealed partial class Fight
                 var gone = all.Where(s => s.By == by && which(s.Key)).ToArray();
                 if (gone.Length == 0) continue;
                 all.RemoveAll(gone.Contains);
-                foreach (var s in gone) Renew(owner, s.Prop, s.Path);
+                foreach (var s in gone) { HasNews(owner, s.Prop, s.Path); Renew(owner, s.Prop, s.Path); }
                 if (all.Count == 0) _scopes.Remove(owner);
             }
         }
@@ -371,6 +376,8 @@ sealed partial class Fight
             if (_figures.Remove(uid, out var figure)) { figure.Using?.End(); foreach (var thing in figure.Things.ToArray()) thing.End(); }
             _listeners.Remove(uid);
             _scopes.Remove(uid);
+            _news.Remove(uid);
+            _heard.Remove(uid);
             _places.Remove(uid);
             _lent.Remove(uid);
             F._people.Remove(uid);

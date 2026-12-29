@@ -79,7 +79,7 @@ sealed partial class Game
         if (channel == PrivateChannel)
         {
             var line = PrivateLineOf(c, to[^1], text);
-            foreach (var o in to) await o.Send(stop, PrivateLine, line);
+            foreach (var o in to) await o.Send(stop, PrivateLine, null, line); // the client takes the second value, the first one it never looks at
             return;
         }
         foreach (var o in to) await o.Send(stop, World.ChatMessage, channel, World.PlayerLink(c.Selected!), text, receiver);

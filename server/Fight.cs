@@ -42,11 +42,13 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     /// <summary>The golden shell, see Fight.Shell.cs. MostShell 0: it has none.</summary>
     public double MostShell = npc.Boss || npc.Dummy ? 3000 : 0, Shell = npc.Boss || npc.Dummy ? 3000 : 0;
     public bool ShellBroken;
+    public long ShellTurn; // counts how often it broke and was mended
     public long Slides, Swings; // count its leaps and turns, a new one ends the one before
     public (long Pid, int Buff)? Holds; // it is the ice or the cocoon around a player, and the buff that made it ends with it
     public bool Puppet; // a program says what it does, so it does nothing by itself
     public bool Ends; // its last skill runs, then it goes
     public bool Airy; // only there to be seen or to mark a place: nobody can hit it
+    public bool Floats; // it hangs in the air where it is, see Choreography.Plan.Height
     public readonly HashSet<int> Called = []; // which NPCs the programs of its skills have called
     public long NextStroll;
     public readonly Dictionary<long, Fight.Practice> Practised = []; // what a dummy has endured, by player
@@ -312,7 +314,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     static double Way(Quests.Npc n, double x, double y) => Math.Sqrt((n.X - x) * (n.X - x) + (n.Y - y) * (n.Y - y));
 
     /// <summary>Where the clients put an enemy. At any other height it falls, or slides from place to place instead of walking, see <see cref="Floor.Stand"/>.</summary>
-    static Place Feet(Enemy e) => OnFeet(new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face));
+    static Place Feet(Enemy e) => new Place(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face) is var at && e.Floats ? at : OnFeet(at);
     static Place OnFeet(Place at) => at with { Z = Floor.Stand(at.Map, at.X, at.Y, at.Z) };
 
     /// <summary>
@@ -411,6 +413,30 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         }
     }
 
+    /// <summary>Somebody a quest wants to fight comes. False if he is there already, or still lies on the ground.</summary>
+    public bool Comes(Quests.Npc npc, int map, out Enemy rival)
+    {
+        lock (_lock)
+        {
+            if (_enemies.GetValueOrDefault(npc.Uid) is { } there) { rival = there; return false; }
+            rival = Add(npc, map);
+            return true;
+        }
+    }
+
+    internal bool Has(long uid) { lock (_lock) return _enemies.ContainsKey(uid); }
+
+    /// <summary>Nobody needs him any more. He stays as long as somebody fights with him.</summary>
+    public bool Goes(long uid)
+    {
+        lock (_lock)
+        {
+            if (_enemies.GetValueOrDefault(uid) is not { Dead: false } e || e.Attackers.Count > 0 || e.Aim != 0) return false;
+            Dismiss(e);
+            return true;
+        }
+    }
+
     public Enemy Add(Quests.Npc npc, int map, int? scene = null)
     {
         var e = new Enemy(npc, map, scene ?? map);
@@ -505,7 +531,25 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     public bool Eaten(long pid) { lock (_lock) return Cooking.MealBuffs.Any(b => Buffs.Has(pid, b)); }
 
     /// <summary>The player gives itself a buff, for testing.</summary>
-    public void Give(long pid, int buff) { lock (_lock) { Buffs.Give(pid, buff, 1, 0, pid); Pace(pid); } }
+    public void Give(long pid, int buff) => Endow(pid, buff);
+
+    /// <summary>A player or an enemy gets a buff by hand, for as long as it usually lasts or for so many milliseconds. False if there is none with this number, or if something keeps it away.</summary>
+    public bool Endow(long who, int buff, int stacks = 1, int time = 0)
+    {
+        if (Buffs.KindOf(buff) is null && BuffNames.KindOf(buff) is { } kind) Combat.Learn(buff, kind);
+        lock (_lock)
+        {
+            if (SceneOf(who) is null || Buffs.Give(who, buff, Math.Max(1, stacks), time, who) is null) return false;
+            if (!_enemies.ContainsKey(who)) Pace(who);
+            return true;
+        }
+    }
+
+    /// <summary>Takes a buff away by hand.</summary>
+    public void Strip(long who, int buff) { lock (_lock) { Buffs.Remove(who, buff); if (!_enemies.ContainsKey(who)) Pace(who); } }
+
+    /// <summary>The buffs a player or an enemy has at the moment, and for how many milliseconds each still lasts. 0 if it stays.</summary>
+    public (int Tid, int Stacks, long Left)[] Wears(long who) { lock (_lock) return [.. Buffs.AllOf(who).Select(b => (b.Tid, b.Stack, b.Ends == 0 ? 0 : Math.Max(1, b.Ends - Buffs.Now)))]; }
 
     /// <summary>An effect of a skill gives its buffs.</summary>
     void Give(long pid, Place at, World.Cast cast, Combat.Give give)
@@ -539,6 +583,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     void Pace(long pid)
     {
         Cover(pid);
+        TellHaste(pid);
         double speed = Buffs.SpeedOf(pid) + (Buffs.Has(pid, Mounts.Boost) ? BoostSpeed : 0);
         if (speed == _pace.GetValueOrDefault(pid, 1)) return;
         if (speed == 1) _pace.Remove(pid); else _pace[pid] = speed;
@@ -567,6 +612,8 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             else if (_players.TryGetValue(owner, out var p)) frames.Add((World.SyncUpdate, World.Health(owner, p.Part, true)));
             if (_enemies.TryGetValue(owner, out var enemy) && ThreatsOf(enemy) is { } threats) frames.Add((World.ScriptFrame, threats));
             _stage?.Introduce(owner, frames);
+            if (_haste.TryGetValue(owner, out double haste)) frames.Add((World.ScriptFrame, Pickle.Pack(CastsFaster, owner, 1.0, haste)));
+            _stage?.AllRows(owner, viewer == owner, frames);
             if (frames.Count > 0) showState(viewer, owner, [.. frames]);
         }
     }

@@ -177,6 +177,12 @@ sealed partial class Fight
             helper.Seen[58] = false; // nobody can select it
             helper.NextAct = Environment.TickCount64;
         }
+        if (helper.Role is { Height: > 0 and var height })
+        {
+            helper.Floats = true;
+            helper.Npc = helper.Npc with { Z = (float)(Floor.At(boss.Map, x, y, z) + height) };
+            helper.Seen[World.Weightless] = true;
+        }
         helper.Attackers.UnionWith(boss.Attackers);
         _enemies[helper.Npc.Uid] = helper;
         Enter(helper);

@@ -121,6 +121,8 @@ static partial class SelfTest
                         && Dungeons.Following(map, difficulty, first[^1], last).Length == 0 && Dungeons.Following(map, difficulty, last[0], []).Length == 0, $"der versteckte letzte Boss {string.Join(' ', last)} kommt, wenn die anderen gefallen sind ({map})");
                 }
 
+        Expect(Dungeons.All[1003].Stops is [_, { Bosses: [{ Tid: 199, After: false }, { Tid: 205, After: true }] } both] && both.Chests.Any(c => c.Of.Contains(205)), "Chou Prison: Tongpi kommt erst, wenn Li Xiaotang besiegt ist");
+
         // Three who take turns, and the hidden one after the last of them
         foreach (int difficulty in Dungeons.All[1028].Modes.Keys)
         {

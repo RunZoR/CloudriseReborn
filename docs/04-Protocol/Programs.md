@@ -13,6 +13,8 @@
 | 707, 95 | Server | Other material on or off |
 | 714 | Server | Calls a function that a window of the client offers: window, function, values. `SHORTCUTS.SetSpecialShortcuts` 1, skill shows a button for an extra skill, `RemoveSpecialShortcutsByID` takes it away |
 | 622, 377 | Server | Left and right mouse button in turn: 1, text, how often, time in ms. Ends it |
+| 523 | Server | What programs have changed in the rows of an actor: uid, `{[1387 to 1393] = {[row] = {[field] = {overwrite, or add, rat, ex_rat, or is_clear}}}}`, time, state, state time. A change for a skill that is running counts only if the time is the start of the skill and the state greater than its own |
+| 711 | Server | Casting haste of an actor: uid, value of 1366, value of 1377, time, state, state time |
 
 A place (`ks.float4`) is Pickle tag 13, the name `Float4` and a table of x, y, z and facing.
 

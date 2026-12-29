@@ -73,7 +73,7 @@ sealed partial class Game
         _auction = new(_store, _mail, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep);
         _guilds = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep,
             (pid, guild, name) => { var frame = World.Guild(pid, guild, name); lock (_world) foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, frame); });
-        foreach (var (map, here) in Quests.Enemies) foreach (var npc in here) _fight.Add(npc, map);
+        foreach (var (map, here) in Quests.Enemies) foreach (var npc in here) if (!npc.Rival) _fight.Add(npc, map);
         foreach (var (map, boss) in WorldBosses.Standing) _fight.Add(boss, map);
         _fight.Returned += e => { foreach (var o in OnScene(e.Scene)) Present(o, e); };
         _fight.Raised += (pid, by, death) => _ = Offer(pid, by, death);
@@ -94,6 +94,7 @@ sealed partial class Game
         };
         _fight.Cooling = _cooldowns;
         _fight.MealEnded = pid => _ = Task.Run(() => MealOver(pid));
+        _fight.ToOthers = (scene, who, type, frame) => { lock (_world) foreach (var o in Viewers(who, scene)) if (o.Selected is not { } a || Pid(a) != who) o.Post(type, frame); };
         _fight.PlacesChanged = pid => _ = Task.Run(() => RenewBars(pid));
         _fight.AimOf = pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Target ?? 0; };
         _fight.TeamOf = pid => { lock (_world) return _online.GetValueOrDefault(pid) is { Team: not 0 } c ? [.. _online.Where(o => o.Value.Team == c.Team).Select(o => o.Key)] : [pid]; };
@@ -191,6 +192,7 @@ sealed partial class Game
             await WindowMessage(c, msg, a, stop) ||
             await HintMessage(c, msg, a, stop) ||
             await GestureMessage(c, msg, a, stop) || // before the mounts, both use 85
+            await ExitMessage(c, msg, stop) ||
             await MountMessage(c, msg, a, stop) ||
             await PetMessage(c, msg, a, stop) ||
             await AstralMessage(c, msg, a, stop) ||

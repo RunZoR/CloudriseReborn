@@ -12,7 +12,7 @@ static partial class SelfTest
         """;
     const string Watch = """{ "boss": 615, "name": "Wache", "modes": [4, 5], "protects": 4109449, "becomes": 9014, "phases": [ { "name": "A", "steps": [ { "at": 0, "every": 1, "skill": 4100002, "when": 4109450 } ] } ] }""";
     const string Heart = """{ "boss": 9014, "name": "Kern", "modes": [4, 5], "stays": true, "guardedBy": [615], "phases": [ { "name": "A", "waits": true, "steps": [ { "at": 1.5, "turns": 615 } ] } ] }""";
-    const string Shade = """{ "boss": 9007, "name": "Schatten", "modes": [4], "airy": true, "phases": [ { "name": "A", "waits": true, "steps": [] } ] }""";
+    const string Shade = """{ "boss": 9007, "name": "Schatten", "modes": [4], "airy": true, "height": 1000, "phases": [ { "name": "A", "waits": true, "steps": [] } ] }""";
 
     static async Task Guards()
     {
@@ -51,7 +51,7 @@ static partial class SelfTest
             boss.Attackers.Add(1); boss.Threat[1] = 1e9;
             async Task<bool> Until(Func<bool> done, int ms = 6000) { for (int i = 0; i < ms / 20 && !done(); i++) await Task.Delay(20); return done(); }
             Enemy[] Of(int tid) => [.. fight.On(5).Where(e => e.Npc.Tid == tid)];
-            Expect(await Until(() => came.Count == 3) && Of(615).Length == 2 && Of(9007) is [{ Airy: true, Puppet: true }], "wer nur da ist, damit die Programme ihn finden, ist kein Gegner");
+            Expect(await Until(() => came.Count == 3) && Of(615).Length == 2 && Of(9007) is [{ Airy: true, Puppet: true, Floats: true } above] && Math.Abs(above.Npc.Z - Floor.At(5, above.Npc.X, above.Npc.Y, 0) - 1000) < 1, "wer nur da ist, damit die Programme ihn finden, ist kein Gegner, und er schwebt in seiner Höhe");
             Expect(await Until(() => fight.Carries(boss.Npc.Uid, 4109449)), "seine Wachen schützen ihn, solange sie stehen");
             var guards = Of(615);
             fight.Slay(guards[0].Npc.Uid, 1);

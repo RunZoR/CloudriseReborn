@@ -63,8 +63,26 @@ static class Dungeons
     }
     public sealed record File(SortedDictionary<int, Dungeon> Dungeons, Dictionary<string, JsonElement> Gate, Dictionary<string, JsonElement> Exit);
 
-    static readonly File Data = Content.Load<File>("dungeons.json");
+    static readonly File Data = Content.Load<File>("dungeons.json") is var read ? read with { Dungeons = new(read.Dungeons.ToDictionary(d => d.Key, d => d.Value with { Stops = Joined(d.Value.Stops) })) } : null!;
     public static IReadOnlyDictionary<int, Dungeon> All => Data.Dungeons;
+
+    const double SamePlace = 1500, SameFloor = 300;
+    /// <summary>
+    /// The book of the client gives some bosses a place of their own that is the place of the one before: Tongpi stands where Li Xiaotang falls. They fought both at once. Such a boss
+    /// comes when the one before is defeated, like those without a place, and shares his stop with him.
+    /// </summary>
+    internal static Stop[] Joined(Stop[] stops)
+    {
+        var all = new List<Stop>();
+        foreach (var stop in stops)
+        {
+            if (all.Count > 0 && all[^1] is var last && stop.Bosses is [var late] && last.Bosses[0] is var first && late.Difficulties.All(first.Difficulties.Contains)
+                && Math.Sqrt(Math.Pow(late.Place[0] - first.Place[0], 2) + Math.Pow(late.Place[1] - first.Place[1], 2)) < SamePlace && Math.Abs(late.Place[2] - first.Place[2]) < SameFloor)
+                all[^1] = last with { Bosses = [.. last.Bosses, late with { After = true }], Chests = [.. last.Chests, .. stop.Chests] };
+            else all.Add(stop);
+        }
+        return [.. all];
+    }
     /// <summary>One of the large ones for several groups.</summary>
     public static bool IsRaid(int map) => All.TryGetValue(map, out var d) && d.Raid;
 

@@ -37,6 +37,8 @@ static class Choreography
         public Dictionary<int, double> Strengths { get; init; } = [];
         /// <summary>For helpers. Nobody can hit it and it does not count as one of those who have to be defeated: it only does what the programs of the boss tell it.</summary>
         public bool Airy { get; init; }
+        /// <summary>For helpers. So far above the ground it hangs in the air, such as an eye that looks down. 100 is a metre.</summary>
+        public double Height { get; init; }
         /// <summary>For helpers. A buff the boss carries while they stand, with a stack for each of them.</summary>
         public int Protects { get; init; }
         /// <summary>Nobody can hurt it while one of these NPCs fights beside it.</summary>
@@ -167,6 +169,7 @@ static class Choreography
         Check(plan.Combo.All(c => c > 0) && (plan.Combo.Length == 0 || plan.Basic > 0), "combo names the usual attacks after basic");
         Check(plan.Names.All(n => n is { Length: > 0 and <= 60 }), "names are what the programs call the boss");
         Check(plan is { Protects: >= 0, Becomes: >= 0, Last: >= 0, Dying: >= 0 } && plan.Also.All(n => n > 0) && plan.GuardedBy.All(n => n > 0) && plan.Falls.All(n => n > 0), "protects is a buff, also, guardedBy and becomes are NPCs, last and dying are skills, falls lists effects");
+        Check(plan.Height is >= 0 and <= 5000, "height is how far above the ground a helper hangs, 100 is a metre");
         Check(plan.Strengths.All(x => x is { Key: > 0, Value: >= 0 and <= 100 }), "strengths are numbers of skills, buffs or projectiles with a factor between 0 and 100");
         Check(plan.Forms.Values.All(x => x.Model != "" && x.Rider is null or { Npc: > 0, Bind: > 0 }), "a form needs a model, and its rider an NPC and a bind");
         Check(plan.Phases.Select(p => p.Name).Distinct().Count() == plan.Phases.Length, "two phases have the same name");

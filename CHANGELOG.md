@@ -4,6 +4,37 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Fixed: **Masters in peace.** The masters on Cloudrise and other people of the story can no longer be attacked. They only fight whoever has come to them with a quest for it.
+  - 22 enemies carry the name of somebody who stands on the same map in peace, and a single step of a single quest wants to fight them. The script of that quest called them, here `Game.Rivals` does while somebody with that step is on the map (`Quests.Npc.Rival`). They stand where the quest leads.
+
+- New: **Buffs by name.** The window of the game master finds every buff by its name, gives it to you, your friends or your target, and takes it away again.
+  - Export 86 writes `buffs.json` with the names and descriptions in the languages of the client. `!buff NAME` lists the numbers in the chat, `!buff ID SECONDS` and `!buff ID off` are new. Those no skill gives work as well.
+
+- New: **As large as you remember.** The game master makes a boss or an NPC larger or smaller with two buttons, and everybody sees it at once.
+  - The tables of the client do not say how large anything was: `prop_base_scale_range` is known by name only, so the entry about sizes below was wrong about its source. `data/sizes.json` keeps what is set, Tongpi and Zhi Fengbiao begin larger.
+
+- Fixed: **Quick casts look quick.** When a passive or a buff makes a skill faster, cheaper or ready at once, the game shows it too, such as Black River after Autumn Water.
+  - Messages 523 (changes of a row for one actor) and 711 (casting haste), `Fight.Rows`. Others see the shorter cast as well. `shareRows` in server.json switches it off.
+
+- Fixed: **Out of the games again.** The snowball fight and the fight of the ducks hold nobody any more, and their button to leave works.
+  - The maps 2018 and 2547 open the windows of these games. They are no travel goals now, 163 leads back to where one was before, a login does not end there.
+
+- Fixed: **Golden shells mend.** The shell of a boss comes back after eight seconds even when he is stunned meanwhile, and practice posts fall over as well.
+
+- Fixed: **One fall is enough.** Whoever falls below the world lies where the ground was, and is not thrown back again and again.
+  - The sky far below an island counted as ground. The last steps the client still reports of its fall count as one with it.
+
+- Fixed: **Tongpi waits his turn.** In Chou Prison and two raids the hidden boss only comes when the one at the same place has fallen.
+
+- Fixed: **An eye in the sky.** The Destroyer's Eye hangs above the nest of the Niao Minion instead of sticking in the ground, and its light falls on you from there.
+  - `height` in a boss file. Ten metres follow from its light: 2 m wide by the effect, 0.2 per metre by the program.
+
+- Fixed: **The window for private talks shows them.** What you whisper and hear appears in the window of its own.
+  - Message 169 has the line in the second place, the function of the client leaves the first one alone.
+
+- Improved: **Answers without a restart.** Whoever helps building can ask for tables of the game while the server runs.
+  - A change of data/questions.txt is answered in data/content/answers-live.json a little later.
+
 - Fixed: **The button to struggle free reaches everybody.** What all players of a boss fight carry now also reaches those who join later or have been raised.
   - Only whoever had struck the Spiny Spider first got it. Buffs of a boss file (`gives`) without an end are handed out once a second to whoever lacks them.
 

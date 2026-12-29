@@ -4,7 +4,8 @@
   "modes": [2, 3, 7],
   "airy": true,
   "stays": true,
-  "note": "The eye above the nest. It looks for players and follows the colour of the feathers on them (buff 1490). Whoever has ten stacks is caught by its light. Place and times are guessed.",
+  "height": 1000,
+  "note": "The eye above the nest. It looks for players and follows the colour of the feathers on them (buff 1490). Whoever has ten stacks is caught by its light. Its light has a radius of 2 m (effect 12400160) and widens by 0.2 for each metre (program 4101238), so it hangs 10 m high. Place and times are guessed.",
   "phases": [
     {
       "name": "Watches",

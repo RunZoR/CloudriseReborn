@@ -41,6 +41,7 @@ sealed partial class Game
                             await c.Send(stop, World.CutsceneStart, $"{lift.Cutscene}_{body}", 0, true, true);
                         }
                         if (await Quests.Arrive(c, active, stop)) await SaveQuests(c, stop);
+                        CallRivals(c);
                         await LookAround(c, stop);
                         await WatchMausoleum(c, stop);
                         await WatchScenes(c, stop);
@@ -91,6 +92,7 @@ sealed partial class Game
                 break;
             case World.ClientEnter when c.InWorld: // the player was only set down elsewhere (LiftTo), its actor is still there
                 c.Log("← Second entry");
+                c.Motion.Put = null;
                 await c.SendFrame(World.SyncEnterFinish, World.EnterFinish(Pid(c.Selected!)), stop); // the client holds back all its messages until it gets this
                 await ShowMausoleum(c, stop);
                 break;
@@ -114,6 +116,7 @@ sealed partial class Game
                 await c.SendFrame(World.SyncEnterFinish, World.EnterFinish(pid), stop);
                 c.Show(pid);
                 _friends.Open(c); // from here on others can reach the player
+                CallRivals(c, arrives: true);
                 var met = Appear(c, pid);
                 foreach (var m in c.Items.All()) await c.Send(stop, (int)m[0]!, m[1..]);
                 foreach (var e in _fight.On(c.Place.Scene)) Present(c, e);
@@ -189,6 +192,7 @@ sealed partial class Game
         else if (c.Place.Copy is null) c.Outside = c.Place;
         if (c.Guest != at.Copy) c.Guest = null;
         c.StrangerSince = null;
+        if (Secluded.Is(at.Map)) { if (!Secluded.Is(c.Place.Map)) c.Before = LastingPlace(c); c.Arrived = at; }
         c.Place = at;
         c.Watch.Steps.Fill();
         // The client keeps the player's own actor from map to map, moves it and takes all others away itself. Taking it away too would leave its
@@ -289,22 +293,31 @@ sealed partial class Game
         ShareEffects(pid, met);
     }
 
+    const double SkyAbove = 1500;                     // so far above the bottom of a map nobody lives
+    const int StillFalls = 3000, FallsAgain = 10_000; // milliseconds
+
     /// <summary>
     /// Whoever falls below the world dies, and lies where there was ground under his feet last: there the others can raise him, and he does not fall again as soon as he stands up.
     /// On its way down the client names any height, on the ground the same whole layer again and again.
     /// </summary>
     async Task<bool> OutOfTheWorld(Connection c, CancellationToken stop)
     {
-        double z = c.Place.Z;
-        if (z > Travel.BottomOf(c.Place.Map))
+        double z = c.Place.Z, bottom = Travel.BottomOf(c.Place.Map);
+        long now = Environment.TickCount64;
+        if (z > bottom)
         {
-            if (z == c.Motion.Told && Floor.Holds(z)) c.Motion.Firm = c.Place;
+            // The sky far below an island can be walked on as well, but that is no ground to come back to.
+            if (z == c.Motion.Told && Floor.Holds(z) && z > bottom + SkyAbove) c.Motion.Firm = c.Place;
             c.Motion.Told = z;
             return false;
         }
+        // The client still tells the last steps of its fall until it has arrived where it was put.
+        if (c.Motion.Put is { } put && put.Scene == c.Place.Scene && now - c.Motion.FellAt < StillFalls) { c.Place = put; return true; }
         long pid = Pid(c.Selected!);
-        var back = c.Motion.Firm is { } firm && firm.Scene == c.Place.Scene ? firm : c.Place.Copy is { } copy ? BackTo(copy) : CampOf(c) ?? Travel.Command($"!map {c.Place.Map}", 0) ?? Travel.BirthOf(c.Items!.Vocation);
+        bool again = now - c.Motion.FellAt < FallsAgain; // then the place before was not as firm as it seemed
+        var back = !again && c.Motion.Firm is { } firm && firm.Scene == c.Place.Scene ? firm : c.Place.Copy is { } copy ? BackTo(copy) : CampOf(c) ?? Travel.Command($"!map {c.Place.Map}", 0) ?? Travel.BirthOf(c.Items!.Vocation);
         c.Log($"Fell out of map {c.Place.Map} at height {z:0}");
+        (c.Motion.FellAt, c.Motion.Put) = (now, back);
         _fight.Fall(pid);
         if (back.Scene == c.Place.Scene) await LiftTo(c, back, stop); else await GoTo(c, back, stop);
         return true;

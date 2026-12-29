@@ -172,6 +172,7 @@ sealed partial class Game
     static Place StartingPlace(LuaTable actor)
     {
         var saved = Place.From(actor[PlaceKey] as LuaTable);
+        if (Travel.IsPlayground(saved.Map)) return Secluded.WayOut(null, null); // saved by a version that let him stay there
         int vocation = actor["prop_base_vocation"] is long v ? (int)v : 0;
         var quests = Quests.State.From(actor[QuestKey] as LuaTable, vocation);
         return saved.Map == Place.Birth.Map && quests.Done.Count == 0 && quests.Active.Count == 0 ? Travel.BirthOf(vocation) is var home && home.Map != saved.Map ? home : saved : saved;

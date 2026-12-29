@@ -63,7 +63,7 @@ The goods are kept in `data/shop.json`.
 ## The window of the game master
 
 Next to the shop management there is a page with buttons for everything one needs to try things out: get players ready (level, equipment, potions, flying), go into a dungeon together,
-travel, jump to each other, heal, begin a boss again or let it fall, search and give items, and the guided test. "Game master" in the launcher, `gamemaster.cmd` or `!master` in the
+travel, jump to each other, heal, begin a boss again or let it fall, search and give items and buffs, make bosses larger or smaller, and the guided test. "Game master" in the launcher, `gamemaster.cmd` or `!master` in the
 chat opens it. The buttons appear as soon as your character is in the world. In Chrome and Edge "Keep above the game" holds it as a small window in front of the game, if that runs in
 a window or without borders. The same rules hold as for the shop management: only on this PC, only with its key.
 

@@ -6,7 +6,8 @@ namespace CloudriseReborn;
 /// </summary>
 static class Secluded
 {
-    static readonly HashSet<int> Roads = [.. Travel.Stations.Values.Select(s => s.Map), .. Dungeons.All.Keys, HomeRules.Map];
+    static readonly HashSet<int> Roads = [.. Travel.Stations.Values.Select(s => s.Map).Where(m => !Travel.IsPlayground(m)), .. Dungeons.All.Keys, HomeRules.Map];
+    /// <summary>The maps of the games count as well: no road leads there, and one has to get out again.</summary>
     public static bool Is(int map) => Travel.Maps.ContainsKey(map) && !Roads.Contains(map);
 
     /// <summary>One thing a quest still wants: people, things or enemies on a map, or a place.</summary>
@@ -19,6 +20,9 @@ static class Secluded
         if (status == Quests.Ready) return q.SubmitNpc == 0 ? [] : [new(q.SubmitMap, [q.SubmitNpc], null, false)];
         return q.Goals.Index().Where(g => !s.Has(id, g.Index)).Select(g => new Step(g.Item.Map, g.Item.Tids, g.Item.Place, g.Item.Kind == "TargetMonster"));
     }
+
+    /// <summary>Whom the quests of a player want to fight on this map right now.</summary>
+    public static IEnumerable<int> Foes(Quests.State s, int map) => s.Active.Keys.SelectMany(id => Steps(s, id)).Where(p => p.Fight && p.Map == map).SelectMany(p => p.Tids);
 
     static bool Busy(Quests.State s, int map) => s.Active.Keys.Any(id => Steps(s, id).Any(p => p.Map == map));
 

@@ -183,6 +183,7 @@ static class World
     public const int Reputations = 658;
     static readonly int[] HostileFactions = [15, 16]; // nearly all enemies have one of these
     const int NeutralFaction = 12;                    // nearly all others, but some enemies too
+    public static bool IsHostile(int faction) => HostileFactions.Contains(faction);
 
     /// <summary>The faction (prop_npc_org) an NPC is shown with, so that it fits to whether one can fight it here.</summary>
     static int Faction(int own, bool enemy) => HostileFactions.Contains(own) == enemy ? own : enemy ? HostileFactions[0] : NeutralFaction;
@@ -193,12 +194,16 @@ static class World
 
     /// <summary>prop_switch_move. As long as it is 0 the client takes over where somebody is, but does not let him walk (140211250). The same is true while he is stunned, held or uses a skill (1379).</summary>
     const int MayWalk = 974;
+    /// <summary>prop_move_gravity_ignore: it stays in the air instead of falling to the ground.</summary>
+    public const int Weightless = 1334;
     /// <summary>prop_sys_action_borning: somebody rises from the ground or falls from the sky (asm_common_addi_non_player, npc_born).</summary>
     public const int Rising = 225;
 
     /// <summary>prop_sys_avatar_scale: how large it is drawn. The client only knows the model, the server has to say this.</summary>
     const int Size = 216;
     static void AddSize(Props p, Quests.Npc n) { if (n.Scale is var scale && scale != 1) p.Add(Size, scale); }
+    /// <summary>It grows or shrinks while one looks at it.</summary>
+    public static byte[] Sized(long id, double scale) { var p = new Props(); p.Add(Size, scale); return Update(id, p); }
 
     /// <summary>An NPC: same frame as for the player, with actor type 2 and the template id as last number.</summary>
     /// <param name="comes">It has just been called and still rises from the ground. The client lets it do nothing else until it hears that this is over.</param>
@@ -535,7 +540,7 @@ static class World
         p.Add(252, tid);
         if (target != 0) p.Add(448, target);
         p.Add(218, radius);
-        if (floats) p.Add(1334, true);                     // prop_move_gravity_ignore
+        if (floats) p.Add(Weightless, true);
         p.Add(MayWalk, 1);
         p.Add(1099, tid);
         return Frame(id, 4, tid, p);

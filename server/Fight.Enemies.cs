@@ -533,8 +533,12 @@ sealed partial class Fight
         {
             if (e.CalledBy == 0) killed(e, by); // helpers leave nothing, otherwise a boss could be used to collect
             else lock (_lock) { _stage?.Leave(e.Npc.Uid); _enemies.Remove(e.Npc.Uid); }
-            _ = Later(CorpseTime, () => frameToViewers(e.Scene, e.Npc.Uid, World.SyncLeave, World.Leave(e.Rider is { } rider ? [rider.Uid, e.Npc.Uid] : [e.Npc.Uid])));
-            if (e.Returns) _ = Later(e.Npc.Boss ? Config.Now.Bosses.ReturnMinutes * 60_000 : ReturnTime, () => { lock (_lock) { e.Hp = e.MaxHp; e.Npc = e.Home; Prepare(e); } Enter(e); });
+            _ = Later(CorpseTime, () =>
+            {
+                frameToViewers(e.Scene, e.Npc.Uid, World.SyncLeave, World.Leave(e.Rider is { } rider ? [rider.Uid, e.Npc.Uid] : [e.Npc.Uid]));
+                if (e.Npc.Rival) lock (_lock) { _stage?.Leave(e.Npc.Uid); _enemies.Remove(e.Npc.Uid); }
+            });
+            if (e.Returns && !e.Npc.Rival) _ = Later(e.Npc.Boss ? Config.Now.Bosses.ReturnMinutes * 60_000 : ReturnTime, () => { lock (_lock) { e.Hp = e.MaxHp; (e.Shell, e.ShellBroken) = (e.MostShell, false); e.ShellTurn++; e.Npc = e.Home; Prepare(e); } Enter(e); });
         }
     }
 

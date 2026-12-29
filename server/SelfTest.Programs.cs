@@ -178,7 +178,11 @@ static partial class SelfTest
         var sent = new List<object?[]>();
         var moved = new List<int>();
         var purse = new Resources(3, false);
-        var fight = new Fight((_, _, _, _) => { }, (_, _, m) => { lock (sent) sent.Add(m); }, (_, _) => { }, id => id == pid ? at : null, (_, _, _) => { }, _ => Stats.Bare, _ => purse, (_, type, _) => { lock (moved) moved.Add(type); }, (_, _, _) => { }, _ => [pid]);
+        var (his, theirs, shown) = (new List<object?[]>(), new List<object?[]>(), new List<object?[]>()); // what his own client hears of the programs, what the others hear, and whoever sees him for the first time
+        void Heard(List<object?[]> who, int type, byte[] frame) { if (type == World.ScriptFrame) lock (sent) who.Add(Pickle.Unpack(frame)); }
+        bool away = false;
+        var fight = new Fight((_, _, _, _) => { }, (_, _, m) => { lock (sent) sent.Add(m); }, (_, _) => { }, id => id == pid && !away ? at : null, (_, _, _) => { }, _ => Stats.Bare, _ => purse, (_, type, frame) => { lock (moved) moved.Add(type); Heard(his, type, frame); },
+            (_, _, frames) => { foreach (var (type, frame) in frames) Heard(shown, type, frame); }, _ => [pid]) { ToOthers = (_, _, type, frame) => Heard(theirs, type, frame) };
         var enemy = fight.Add(new Quests.Npc(615, 900077, 100, 0, 0, 0, [], Levels.Last), 5);
         enemy.Hp = 1e9;
         static Lua.Table Row(params (string Name, object? Value)[] all) { var t = new Lua.Table(); foreach (var (name, value) in all) t[name] = value; return t; }
@@ -201,6 +205,21 @@ static partial class SelfTest
         Expect(!fight.HasPrograms && fight.UsePrograms(true, new Library(name => mine.GetValueOrDefault(name + ".luac"), RowOf)) && fight.HasPrograms, "Programme: lassen sich einschalten");
         fight.Learn(pid, perks);
         Expect(perks.Cooldown(900301) == 600, "Programme: eine Passive verkürzt die Abklingzeit");
+        // Message 523: which field of which row is how much more now. The client leaves such changes to the server, so without it the player saw the old cooldown.
+        LuaTable? Told(List<object?[]> who, params object[] path) { lock (sent) return who.Where(m => m is [523L, pid, LuaTable, ..]).Select(m => path.Aggregate(m[2], (t, step) => (t as LuaTable)?[step]) as LuaTable).LastOrDefault(t => t is not null); }
+        object[] cooldown = [1387L, 900301L, "cd"], stronger = [1391L, 900101L, "ratio1"];
+        Expect(Told(his, cooldown) is { } less && less["add"] is -400L && Told(his, stronger) is { } more && more["rat"] is 0.5 && more["ex_rat"] is 1.0 && Told(theirs, cooldown) is not null, "Programme: die Clients hören, was sich an ihren Zeilen ändert");
+        fight.Show(pid + 1, pid);
+        Expect(Told(shown, cooldown)?["add"] is -400L, "Programme: wer ihn zum ersten Mal sieht, hört es auch");
+        away = true;
+        fight.Learn(pid, new Perks([]));
+        Expect(Told(his, cooldown)?["is_clear"] is null, "Programme: unterwegs zu einer anderen Karte hört er nichts");
+        away = false;
+        shown.Clear();
+        fight.Show(pid, pid);
+        Expect(Told(shown, cooldown)?["is_clear"] is true && Told(shown, stronger)?["is_clear"] is true, "Programme: danach hört er auch, was wieder wie vorher ist");
+        fight.Learn(pid, perks);
+        Expect(perks.Cooldown(900301) == 600 && Told(his, cooldown)?["add"] is -400L, "Programme: und was von jetzt an gilt");
         purse.Put(true, 3);
         var body = new byte[45];
         System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(body, 900301);
@@ -291,6 +310,13 @@ static partial class SelfTest
         }
         double without = await Blow(0), with = await Blow(9);
         Expect(with > without * 5 && with < without * 20, $"Programme: ein Stern macht jeden Treffer stärker: {without:0} und {with:0}");
-        Expect(fight.UsePrograms(false) && !fight.HasPrograms && perks.Cooldown(900301) == 0, "Programme: lassen sich abschalten");
+        lock (sent) his.Clear();
+        fight.Cast(pid, at, Using(900301, 5_000_000));
+        fight.Learn(pid, perks = new Perks([2101999]));
+        object?[]? last;
+        lock (sent) last = his.LastOrDefault(m => m is [523L, ..]);
+        Expect(last is [523L, pid, LuaTable, 5_000_000L, 9L, 0L] && Told(his, cooldown)?["is_clear"] is true, "Programme: eine Änderung gehört zur laufenden Fähigkeit, die davon nicht anders wird");
+        fight.Learn(pid, perks = new Perks([900001, 2101999]));
+        Expect(Told(his, cooldown)?["add"] is -400L && fight.UsePrograms(false) && !fight.HasPrograms && perks.Cooldown(900301) == 0 && Told(his, cooldown)?["is_clear"] is true, "Programme: lassen sich abschalten, und alles ist wieder wie vorher");
     }
 }

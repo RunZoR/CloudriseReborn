@@ -3,9 +3,9 @@ id: SYS-GAMEMASTER
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 578c4d74c4c452387ad6a29004382219152d585a3046aa97adba82c0068b49e8
+source_digest: f5cf5dd7e940d81e96c16aa9fa00fd717ebad1a24956583aaee2612dbf1b4222
 review_interval_days: 30
-sources: [server/Game.Master.cs, server/Game.Window.cs, server/Outfits.cs, server/ShopAdmin.cs, server/Travel.cs]
+sources: [server/Game.Master.cs, server/Game.Window.cs, server/Outfits.cs, server/ShopAdmin.cs, server/Travel.cs, server/BuffNames.cs, server/Sizes.cs]
 tests: [W12]
 ---
 # Game master
@@ -17,6 +17,10 @@ Several commands do more than one step and for more than one player, a page besi
 `ShopAdmin` serves it next to the shop management, on 127.0.0.1 and with the same key, normally at game port + 200 under `/master`. It needs the running game and therefore only answers beside the server, not from `shop.cmd`. `Game.Overview` is asked once a second for players, bosses and the guided test, `Game.Obey` does what a button wants. Whoever has the key could change the files of the server as well, so no role is asked. The page speaks for the character of an administrator who is in the game: places and dungeons are meant from there, and the answers of commands reach the chat of that character too. `shopPage` in `data/server.json` switches both pages off.
 
 Names of dungeons, maps and travel points come from the client (export 75, `titles` and `spots` in `travel.json`) in the language of the administrator's game. Chrome and Edge can keep the page above the game in a small window (Document Picture-in-Picture), as long as the game does not run in exclusive full screen.
+
+The tab for buffs searches `buffs.json` by a part of the name or by the number (`BuffNames`) and gives one to the chosen players or to the target of the administrator, for as long as the game says or for a time of one's own. Below it stands what the administrator and his target wear right now, with a button that takes it away. A buff no skill gives is learned on the spot (`Combat.Learn`): the client draws it and its values count, but nothing on the server knows what else it was for.
+
+Two buttons beside each boss and in the last tab make it larger or smaller by a tenth, see [Bosses](Bosses.md).
 
 ## Outfits
 

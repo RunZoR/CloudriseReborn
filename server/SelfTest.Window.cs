@@ -119,6 +119,31 @@ static partial class SelfTest
             await Want(new { @do = "boss", target = middle.Uid, who = both });
             bool Near(Place p) => Math.Abs(p.X - middle.X) + Math.Abs(p.Y - middle.Y) < 2500;
             Expect(await There(Near) && game.PlaceForTest(first) is var a && game.PlaceForTest(second) is var b && (a!.X, a.Y) != (b!.X, b.Y), "Spielleitung: beide vor den gewählten Boss, nebeneinander");
+            // How large something is, set by eye
+            Sizes.Open(root);
+            double usual = middle.Scale;
+            await Want(new { @do = "size", target = middle.Uid, value = 2.5 });
+            var grown = (await Look()).GetProperty("fight").GetProperty("bosses").EnumerateArray().Single(b => b.GetProperty("tid").GetInt32() == 9008).GetProperty("size").GetDouble();
+            Sizes.Open(root);
+            Expect(usual == 1 && grown == 2.5 && middle.Scale == 2.5 && Sizes.Of(9007) is null, "Spielleitung: ein Boss wächst, und der Server merkt es sich");
+            Expect((await Want(new { @do = "size", target = 1, value = 2 })) is [var none] && none.Contains("target") && (await Want(new { @do = "size", target = middle.Uid, value = 500 })) is ["This cannot be done"], "Spielleitung: nur ein Boss oder NPC, und nicht beliebig groß");
+            // Buffs by name: for a player, for the target, also one no skill gives
+            Task<string[]> Buff(int id, bool on, double lasts = 0, bool aim = false, params long[] to) => Want(new { @do = "buff", id, on, value = lasts, strong = aim, target = aim ? middle.Uid : 0, who = to });
+            const int Invincible = 7;
+            var fight = game.FightForTest;
+            var called = (await Ask("/api/game/buffs?" + Uri.EscapeDataString(BuffNames.Of(Invincible)!.Name))).Json.GetProperty("buffs").EnumerateArray().Select(b => b.GetProperty("id").GetInt32()).ToArray();
+            Expect(called.Contains(Invincible) && (await Ask("/api/game/buffs?" + Invincible)).Json.GetProperty("buffs").GetArrayLength() == 1 && (await Ask("/api/game/buffs?xyzxyz")).Json.GetProperty("all").GetInt32() == 0, "Spielleitung: Buffs nach Namen oder Nummer");
+            await Buff(Invincible, true, 60, to: second);
+            Expect(fight.Wears(second).Any(b => b.Tid == Invincible && b.Left is > 50_000 and <= 60_000) && fight.Wears(first).All(b => b.Tid != Invincible), "Spielleitung: ein Buff für den Gast, eine Minute lang");
+            await Buff(Invincible, false, to: second);
+            int rare = Enumerable.Range(1, 10_000_000).First(id => BuffNames.Of(id)?.Kind is not null);
+            await Buff(rare, true, 60, to: first);
+            await Buff(Invincible, true, 60, aim: true);
+            var worn = (await Look()).GetProperty("buffs");
+            Expect(fight.Wears(second).All(b => b.Tid != Invincible) && fight.Wears(middle.Uid).Any(b => b.Tid == Invincible) && worn.GetProperty("mine").EnumerateArray().Any(b => b.GetProperty("id").GetInt32() == rare), "Spielleitung: weggenommen, einer für das Ziel, und einer, den keine Fähigkeit gibt");
+            await Buff(Invincible, false, aim: true);
+            Expect((await Buff(999_999_999, true, to: first)) is ["This cannot be done"], "Spielleitung: ein Buff, den es nicht gibt");
+
             Expect((await Want(new { @do = "slay" })) is [var fell] && fell.Contains("9008") && await Until(async () => game.FightForTest.On(copy).All(e => e.Npc.Tid != 9008)), "Spielleitung: der nächste Boss fällt");
             await Want(new { @do = "again" });
             Expect(await There(p => p.Copy is { Map: 1001, Difficulty: 3 } c && c.Uid != copy && Near(p)) && game.FightForTest.On(game.PlaceForTest(first)!.Scene).Count(e => e.Npc.Boss) == 3 && game.FightForTest.On(copy).Length == 0,

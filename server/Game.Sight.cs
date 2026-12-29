@@ -12,6 +12,8 @@ sealed partial class Game
         /// <summary>Where the player has stood last with ground under the feet, and the height told before, see <see cref="OutOfTheWorld"/>.</summary>
         public Place? Firm;
         public double Told;
+        public Place? Put;      // where a fall out of the world has ended, until the client is there
+        public long FellAt = -1_000_000;
         public long SettleAt;   // when to tell the place after a jump once more, 0 for not at all
         public long Aim, AimAt; // the target the others know, and since when. Aim belongs to _world
     }

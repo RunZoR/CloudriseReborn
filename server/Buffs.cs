@@ -51,7 +51,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     public Action<long, int>? Gone;
     readonly Dictionary<long, List<Active>> _all = [];
     long _lastUid;
-    static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+    internal static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
     /// <summary>For the programs of the skills (see <see cref="Fight"/>): a buff has begun or changed, with what it was before. A buff has ended, 3 if its time was over.</summary>
     public Action<long, Active, Active?>? Changed;

@@ -184,8 +184,8 @@ static partial class SelfTest
         await Do(b, 115, 1, "Ohne Server", new LuaTable().Set("name", "Freundin Anna"));
         Expect(Of(await Until(a), 378)?[3] is "Ohne Server", "Flüstern nach Namen ohne Server");
         said = await Do(b, 115, 9, "Unter uns", To(pidA));
-        Expect(Of(said, Game.PrivateLine) is [_, LuaTable mine] && Equals(mine["send_id"], pidB) && Equals(mine["rec_id"], pidA) && mine["rec_name"] is "Freundin Anna" && mine["content"] is "Unter uns" && Of(said, 378) is null
-            && Of(await Until(a), Game.PrivateLine) is [_, LuaTable hers] && Equals(hers["send_id"], pidB) && hers["content"] is "Unter uns" && Of(await Until(c), Game.PrivateLine) is null, "das Fenster für einen Freund: beide hören die Zeile, sonst niemand");
+        Expect(Of(said, Game.PrivateLine) is [_, null, LuaTable mine] && Equals(mine["send_id"], pidB) && Equals(mine["rec_id"], pidA) && mine["rec_name"] is "Freundin Anna" && mine["content"] is "Unter uns" && Of(said, 378) is null
+            && Of(await Until(a), Game.PrivateLine) is [_, null, LuaTable hers] && Equals(hers["send_id"], pidB) && hers["content"] is "Unter uns" && Of(await Until(c), Game.PrivateLine) is null, "das Fenster für einen Freund: beide hören die Zeile, sonst niemand");
         await Do(b, 115, 15, "Guten Abend");
         Expect(Of(await Until(a), 378) is [_, 15L, _, "Guten Abend", ..] && Of(await Until(c), 378) is [_, 15L, _, "Guten Abend", ..], "die Kanäle für eine Sprache hört jeder");
         foreach (var nobody in new object?[] { new LuaTable().Set("name", "Niemand@Unknown"), new LuaTable().Set("name", "@"), To(987654321), new LuaTable(), "Freundin Anna", null })

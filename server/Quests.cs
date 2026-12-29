@@ -24,11 +24,17 @@ static class Quests
         public int Mode { get; init; }
         /// <summary>An enemy that stands among people. It leaves players alone until they attack it.</summary>
         public bool Meek { get; init; }
+        /// <summary>
+        /// The same person stands there in peace as well, and a single step of a quest wants to fight it: the master of a class who tests somebody, or a quarrel. The script of the
+        /// quest called this one, so it is only there while somebody needs it, see Game.Rivals.cs.
+        /// </summary>
+        public bool Rival { get; init; }
         /// <summary>To practise on: it stands there, does nothing and never falls, see Fight.Practice.cs.</summary>
         public bool Dummy { get; init; }
         public string Text(string key) => Template.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
-        /// <summary>How much larger than its model it is, one number between the two of the export. The same for everybody who sees it.</summary>
-        public double Scale => Template.TryGetValue("scale", out var v) && v.ValueKind == JsonValueKind.Array && v.GetArrayLength() == 2 && v[0].GetDouble() is var low && v[1].GetDouble() is var high
+        /// <summary>How much larger than its model it is: what somebody has set, see <see cref="Sizes"/>, or one number between the two of the export. The same for everybody who sees it.</summary>
+        public double Scale => Sizes.Of(Tid) ?? OfTables;
+        double OfTables => Template.TryGetValue("scale", out var v) && v.ValueKind == JsonValueKind.Array && v.GetArrayLength() == 2 && v[0].GetDouble() is var low && v[1].GetDouble() is var high
             ? Math.Round(low + (high - low) * (Uid * 0.6180339887 % 1), 3) : 1;
         /// <summary>Half the width (0) and the height (1) of its body, from the box the client has for it and how large it is drawn. Null if there is none.</summary>
         public double? BodyOf(int which) => Template.TryGetValue("body", out var v) && v.ValueKind == JsonValueKind.Array && v.GetArrayLength() > which && v[which].GetDouble() is > 0 and var size ? size * Scale : null;
@@ -47,6 +53,7 @@ static class Quests
     static readonly Dictionary<int, Npc[]> Npcs;
     public static readonly Dictionary<int, Npc[]> Enemies; // by map, for the quests that ask to defeat them
     public static Npc[] On(int map) => Npcs.GetValueOrDefault(map, []);
+    public static readonly Dictionary<int, Npc[]> Rivals; // those of them who are not always there, by map
     static readonly ILookup<(int Map, int Tid), int> Givers; // the quests somebody has to give
     static readonly HashSet<(int Map, int Tid)> Speakers;    // everybody who gives a quest, takes it or is asked for in one
     static readonly HashSet<int> Things;                     // what is only there to be used for a quest
@@ -79,6 +86,19 @@ static class Quests
         long next = 2_000_000; // the same kind can stand on several maps, so each one gets a number of its own
         foreach (var here in Enemies.Values) for (int i = 0; i < here.Length; i++) here[i] = here[i] with { Uid = ++next };
         foreach (var (map, here) in Enemies) for (int i = 0; i < here.Length; i++) here[i] = here[i] with { Meek = Crowd.IsNear(On(map), here[i]) };
+        var wanted = All.Values.SelectMany(q => q.Goals).Where(g => g.Kind == "TargetMonster").SelectMany(g => g.Tids.Select(t => (Key: (g.Map, Tid: t), Goal: g))).ToLookup(w => w.Key, w => w.Goal);
+        foreach (var (map, here) in Enemies.Where(m => !Dungeons.All.ContainsKey(m.Key)))
+        {
+            var peaceful = On(map).Where(n => !World.IsHostile(n.Int("prop_npc_org"))).Select(n => n.Text("prop_base_name")).Where(name => name != "").ToHashSet();
+            for (int i = 0; i < here.Length; i++)
+                if (peaceful.Contains(here[i].Text("prop_base_name")) && wanted[(map, here[i].Tid)].ToArray() is [{ Tids.Length: 1 } goal])
+                {
+                    here[i] = here[i] with { Rival = true, Meek = true };
+                    // It waits where the quest leads.
+                    if (goal.Place is { Length: >= 3 } p) here[i] = here[i] with { X = p[0], Y = p[1], Z = p[2], Face = p.Length > 3 ? p[3] : here[i].Face };
+                }
+        }
+        Rivals = Enemies.Select(m => (m.Key, Here: m.Value.Where(n => n.Rival).ToArray())).Where(m => m.Here.Length > 0).ToDictionary(m => m.Key, m => m.Here);
     }
 
     /// <summary>A place next to an NPC, on the current map if it stands there. For testing.</summary>

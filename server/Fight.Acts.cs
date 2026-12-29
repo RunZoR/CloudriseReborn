@@ -137,6 +137,7 @@ sealed partial class Fight
             public override void Begin()
             {
                 _began = Clock;
+                if (Told > 0 || Owner.Enemy is not null && !Aside) Owner.Began = (Told, Seen);
                 if (!Instant)
                 {
                     if (Owner.Using is { } before) { before.CatchUp(); before.Finish(3); }

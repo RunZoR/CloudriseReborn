@@ -63,7 +63,7 @@ Die Waren stehen in `data/shop.json`.
 ## Das Fenster der Spielleitung
 
 Neben der Shop-Verwaltung gibt es eine Seite mit Knöpfen für alles, was man zum Ausprobieren braucht: Mitspieler startklar machen (Stufe, Ausrüstung, Tränke, Fliegen),
-zusammen in einen Dungeon gehen, reisen, zueinander springen, heilen, einen Boss neu beginnen oder umfallen lassen, Gegenstände suchen und geben und den geführten Test. Sie öffnet
+zusammen in einen Dungeon gehen, reisen, zueinander springen, heilen, einen Boss neu beginnen oder umfallen lassen, Gegenstände und Buffs suchen und geben, Bosse größer oder kleiner machen und den geführten Test. Sie öffnet
 sich mit „Game master“ im Startfenster, mit `gamemaster.cmd` oder mit `!master` im Chat. Die Knöpfe erscheinen, sobald deine Figur in der Welt ist. In Chrome und Edge hält
 „Über dem Spiel halten“ sie als kleines Fenster vor dem Spiel, wenn dieses im Fenster oder randlos läuft. Für die Seite gilt dasselbe wie für die Shop-Verwaltung: nur auf diesem PC, nur mit ihrem Schlüssel.
 

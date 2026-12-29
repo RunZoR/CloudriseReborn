@@ -64,7 +64,7 @@ sealed partial class Game
         ("slay", "!slay: the boss nearby, or else the nearest enemy, falls at once and leaves its loot, for testing"),
         ("voice", "!voice TEXT or event:/…: play a spoken line and list the others that fit, for testing"),
         ("music", "!music TEXT or event:/…: play music from the client and list the others that fit, for a boss file. !music off stops it"),
-        ("buff", "!buff ID: give yourself a buff, for testing"),
+        ("buff", "!buff ID (SECONDS or off): give yourself a buff or take it away, for testing. !buff NAME lists those with this name"),
         ("scripts", "!scripts on, quiet, enemies or off: skills, buffs and passives of everybody (on, quiet), only those of the enemies or none follow the programs of the game, until the server stops. on and enemies also write to the log what they do"),
         ("skills", "!skills level or all: the skills of a class come with the level of the character as in the original, or all are there from the start, until the server stops. For good it is skillsByLevel in data/server.json"),
         ("learn", "!learn ID or all (player): learn a recipe, for testing"),
@@ -75,7 +75,7 @@ sealed partial class Game
     /// <summary>Whether there is a command with this name, for the list of the guided test.</summary>
     internal static bool Knows(string command) => Help.Any(h => command.TrimStart('!').Split(' ')[0].Equals(h.Name, StringComparison.OrdinalIgnoreCase));
 
-    const int MostGiven = 1000;
+    const int MostGiven = 1000, LongestBuff = 86_400; // seconds
     const long MostMoney = 1_000_000_000;
 
     /// <summary>The role counts as it is now, not as it was at the login.</summary>
@@ -454,8 +454,16 @@ sealed partial class Game
                 break;
             }
             case "buff":
-                if (Number(1, out int buff)) _fight.Give(Pid(c.Selected!), buff);
-                else await Usage("buff");
+                if (Number(1, out int buff))
+                {
+                    if (w.ElementAtOrDefault(2)?.Equals("off", StringComparison.OrdinalIgnoreCase) == true) _fight.Strip(Pid(c.Selected!), buff);
+                    else if (!_fight.Endow(Pid(c.Selected!), buff, time: Number(2, out int seconds) ? Math.Clamp(seconds, 0, LongestBuff) * 1000 : 0)) await Say("There is no buff with this ID, or something keeps it away");
+                    break;
+                }
+                if (w.Length < 2) { await Usage("buff"); break; }
+                var (called, howMany) = BuffNames.Find(From(1), 12);
+                await Say(howMany == 0 ? "No buff has this name" : $"{howMany} buffs with this name{(howMany > called.Length ? $", the first {called.Length}" : "")}:");
+                foreach (int one in called) await Say($"{one} {BuffNames.Of(one)!.Name}{(BuffNames.Of(one)!.Says is [{ Length: > 0 } says, ..] ? ": " + says : "")}");
                 break;
             case "scripts":
                 string mode = w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "";

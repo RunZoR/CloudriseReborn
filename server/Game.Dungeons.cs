@@ -19,8 +19,8 @@ sealed partial class Game
     /// <summary>Those on a copy, also while they are still loading it.</summary>
     Connection[] Inside(Instance copy) => [.. SignedIn().Where(o => o.Selected is not null && o.Place.Copy == copy)];
 
-    /// <summary>What to save as the place of a player: never one on a copy, it may be gone tomorrow.</summary>
-    static Place LastingPlace(Connection c) => c.Place.Copy is null ? c.Place
+    /// <summary>What to save as the place of a player: never one on a copy, it may be gone tomorrow, and never one on the map of a game.</summary>
+    static Place LastingPlace(Connection c) => Travel.IsPlayground(c.Place.Map) ? Secluded.WayOut(c.Before, null) : c.Place.Copy is null ? c.Place
         : c.Outside ?? (c.Place.Map == HomeRules.Map ? null : Travel.Command($"!map {c.Place.Map}", 0)) ?? Travel.BirthOf(c.Items?.Vocation ?? 0);
 
     /// <summary>A click on one of our portals. False if it is none.</summary>
@@ -118,6 +118,15 @@ sealed partial class Game
         if (c.Place.Copy is null) { await Tell(c, "You are not in a dungeon", stop); return; }
         await GoTo(c, LastingPlace(c), stop);
         SavePlace(c);
+    }
+
+    const int ExitButton = 163;
+    /// <summary>The button "Exit" the client shows beside the map in a dungeon and in every game.</summary>
+    async Task<bool> ExitMessage(Connection c, int msg, CancellationToken stop)
+    {
+        if (msg != ExitButton || !c.InWorld || c.Selected is null) return false;
+        await LeaveDungeon(c, stop);
+        return true;
     }
 
     /// <summary>"!leave", for every player. Also the way out of the map of the homes.</summary>

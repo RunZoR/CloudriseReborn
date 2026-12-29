@@ -30,6 +30,8 @@ sealed partial class Game
         return all.FirstOrDefault(o => Pid(o.Selected!) == wished) ?? all.FirstOrDefault();
     }
 
+    static bool CanLeave(Connection c) => c.Place.Copy is not null || Secluded.Is(c.Place.Map);
+
     /// <summary>Everything that changes, the page asks once a second.</summary>
     internal object Overview(long wished)
     {
@@ -39,7 +41,7 @@ sealed partial class Game
             long pid = Pid(o.Selected!);
             return new
             {
-                pid, name = NameOf(o), admin = o.Admin, vocation = o.Items?.Vocation ?? 0, level = ShownLevel(o), map = o.Place.Map, copy = o.Place.Copy?.Uid ?? 0, mode = o.Place.Copy?.Difficulty ?? 0, there = o.InWorld,
+                pid, name = NameOf(o), admin = o.Admin, vocation = o.Items?.Vocation ?? 0, level = ShownLevel(o), map = o.Place.Map, mapName = Travel.TitleOf(o.Place.Map), copy = o.Place.Copy?.Uid ?? 0, away = CanLeave(o), mode = o.Place.Copy?.Difficulty ?? 0, there = o.InWorld,
                 life = Math.Round(_fight.LifeOf(pid), 3), fallen = _fight.DeathOf(pid) is not null, team = o.Team, leads = _teams.Leads(pid), kept = _fight.KeptOf(pid), warnings = WantsWarnings(o), way = WayOf(o), gear = o.Items?.GearLevel ?? 0, refused = o.Watch.Refused, rule = o.Watch.Said,
             };
         }
@@ -56,18 +58,23 @@ sealed partial class Game
                     var plan = Choreography.Of(b.Tid, copy.Difficulty);
                     return new
                     {
-                        tid = b.Tid, uid = e?.Npc.Uid ?? 0, name = plan?.Name ?? "", life = e is null ? 0 : Math.Round(Math.Max(0, e.Hp / e.MaxHp), 4), most = e is null ? 0 : Math.Round(e.MaxHp), hidden = e is null && IsToCome(copy.Uid, copy.Map, b),
+                        tid = b.Tid, uid = e?.Npc.Uid ?? 0, size = e?.Npc.Scale ?? 1, name = plan?.Name ?? "", life = e is null ? 0 : Math.Round(Math.Max(0, e.Hp / e.MaxHp), 4), most = e is null ? 0 : Math.Round(e.MaxHp), hidden = e is null && IsToCome(copy.Uid, copy.Map, b),
                         phase = e?.Run?.Phase.Name ?? "", phases = plan?.Phases.Select(p => p.Name) ?? [],
                     };
                 }),
             };
         }
+        // The names come from their own file, a buff without one is only known to the programs.
+        object[] Wears(long who) => [.. _fight.Wears(who).DistinctBy(b => b.Tid).Select(b => (object)new { id = b.Tid, name = BuffNames.Of(b.Tid)?.Names ?? [], harms = BuffNames.Of(b.Tid)?.Harms ?? false, stacks = b.Stacks, left = (b.Left + 999) / 1000 })];
+        object? Aim() => me is not null && NpcOf(me, me.Target) is { } npc ? new { uid = npc.Uid, tid = npc.Tid, name = npc.Text("prop_base_name"), size = npc.Scale } : null;
+        long chosen = me?.Target ?? 0;
         var trials = Trials.All();
         var results = Trials.Results();
         var trial = me is null ? null : trials.FirstOrDefault(t => t.Title == me.Trial);
         return new
         {
-            me = me is null ? 0 : Pid(me.Selected!), language = me?.Language ?? "", players = SignedIn().Where(o => o.Selected is not null).Select(Player), fight = Fight(),
+            me = me is null ? 0 : Pid(me.Selected!), language = me?.Language ?? "", players = SignedIn().Where(o => o.Selected is not null).Select(Player), fight = Fight(), aim = Aim(),
+            buffs = new { mine = me is null ? [] : Wears(Pid(me.Selected!)), target = chosen == 0 || me is not null && chosen == Pid(me.Selected!) ? null : Wears(chosen) },
             rules = new { damage = Config.Now.Enemies.Damage, health = Config.Now.Bosses.Health, trust = Config.Now.TrustPlayers },
             trials = trials.Select((t, i) => new { number = i + 1, title = t.Title, pair = t.Together, answer = results.GetValueOrDefault(t.Title)?.Answer ?? "", note = results.GetValueOrDefault(t.Title)?.Note ?? "" }),
             trial = trial is null ? null : new { number = Array.IndexOf(trials, trial) + 1, title = trial.Title, words = trial.Words, question = trial.Question },
@@ -82,7 +89,7 @@ sealed partial class Game
             id = d.Key, name = Travel.TitleOf(d.Key), raid = d.Value.Raid, door = d.Value.Door is not null, modes = d.Value.Modes.Select(m => new { id = m.Key, level = m.Value.Level - Levels.First + 1, min = m.Value.Min, most = m.Value.Most }),
             bosses = d.Value.Stops.SelectMany(s => s.Bosses).Select(b => b.Difficulties.Select(m => Choreography.Of(b.Tid, m)?.Name).FirstOrDefault(n => n is not null)).OfType<string>().Distinct(),
         }),
-        places = Travel.Stations.Where(s => s.Value.Shown).Select(s => new { id = s.Key, map = s.Value.Map, name = Travel.SpotOf(s.Key), mapName = Travel.TitleOf(s.Value.Map) }),
+        places = Travel.Stations.Where(s => s.Value.Shown && !Travel.IsPlayground(s.Value.Map)).Select(s => new { id = s.Key, map = s.Value.Map, name = Travel.SpotOf(s.Key), mapName = Travel.TitleOf(s.Value.Map) }),
         bosses = WorldBosses.All.Select(b => new { number = b.Number, map = b.Map, mapName = Travel.TitleOf(b.Map), level = WorldBosses.LevelOf(b) - Levels.First + 1 }),
         tiers = Outfits.Tiers,
         ways = Enumerable.Range(0, 10).Select(v => Enumerable.Range(0, Outfits.WaysOf(v)).Select(w => Combat.RoleOf(v, w) switch { Combat.Tank => "tank", Combat.Healer => "healer", _ => v == 2 ? w == 0 ? "ranged" : "melee" : "damage" })),
@@ -99,6 +106,28 @@ sealed partial class Game
                 id, name = Goods.NamesOf(id), quality = Goods.QualityOf(id), gear = Equips.Of(id)?.Level ?? 0, vocations = Items.Of(id)?.Vocations ?? 0, level = (Items.Of(id)?.Level ?? 0) - Levels.First + 1,
             }),
         };
+    }
+
+    /// <summary>Buffs by a part of their name or by their number, for the search of the window.</summary>
+    internal static object FindBuffs(string text)
+    {
+        var (best, all) = BuffNames.Find(text, 40);
+        return new { all, buffs = best.Select(id => (Id: id, It: BuffNames.Of(id)!, Kind: BuffNames.KindOf(id))).Select(b => new { id = b.Id, name = b.It.Names, says = b.It.Says, harms = b.It.Harms, time = (b.Kind?.Time ?? 0) / 1000.0, stacks = b.Kind?.Stacks ?? 1 }) };
+    }
+
+    /// <summary>An NPC or enemy on the map of this player, null if it is none.</summary>
+    Quests.Npc? NpcOf(Connection c, long uid) => uid == 0 ? null : _fight.On(c.Place.Scene).FirstOrDefault(e => e.Npc.Uid == uid)?.Npc ?? Quests.On(c.Place.Map).FirstOrDefault(n => n.Uid == uid);
+
+    /// <summary>All of a kind are as large as somebody says from now on, and everybody sees them grow or shrink.</summary>
+    string Resize(Connection me, long uid, double size)
+    {
+        if (NpcOf(me, uid) is not { Tid: not 0 and var tid } npc) return "Choose a boss or an NPC as your target first";
+        Sizes.Set(tid, size);
+        foreach (var c in SignedIn().Where(c => c.InWorld))
+            foreach (long one in _fight.On(c.Place.Scene).Select(e => e.Npc).Concat(Quests.On(c.Place.Map)).Where(n => n.Tid == tid).Select(n => n.Uid).Distinct())
+                c.Post(World.SyncUpdate, World.Sized(one, size));
+        Program.Log(FormattableString.Invariant($"Size of NPC {tid} ({npc.Text("prop_base_name")}): {size}"));
+        return "";
     }
 
     /// <summary>Does what a button wants. Returns what there is to say about it, in the words of the server.</summary>
@@ -124,8 +153,8 @@ sealed partial class Game
             await Bring(who, to, stop);
         }
 
-        string[] alone = ["dungeon", "again", "boss", "phase", "slay", "strength", "health", "trust", "say", "line", "test", "dummy"];
-        if (who.Length == 0 && !alone.Contains(o.Do)) return ["Nobody is chosen who is on a map right now"];
+        string[] alone = ["dungeon", "again", "boss", "phase", "slay", "strength", "health", "trust", "say", "line", "test", "dummy", "size"];
+        if (who.Length == 0 && !alone.Contains(o.Do) && !(o.Do == "buff" && o.Strong)) return ["Nobody is chosen who is on a map right now"];
         switch (o.Do)
         {
             case "ready": await ForEach(who, stop, async c => said.Add(await Prepare(c, o.Id, WayFor(c), o.Strong, stop))); break;
@@ -141,7 +170,7 @@ sealed partial class Game
             case "group": if (!_teams.Gather(who)) said.Add("Somebody has just left"); break;
             case "dungeon": said.Add(await Together(who.Length == 0 ? [me] : who, o.Id, o.Mode, o.On, stop)); break;
             case "again": said.Add(await Again(me, stop)); break;
-            case "leave": await ForEach(who, stop, async c => { Heal(c); if (c.Place.Copy is not null) await LeaveDungeon(c, stop); }); break;
+            case "leave": await ForEach(who, stop, async c => { Heal(c); if (CanLeave(c)) await LeaveDungeon(c, stop); }); break;
             case "boss":
                 if (me.Place.Copy is not { } copy || _fight.On(copy.Uid).FirstOrDefault(e => e.Npc.Uid == o.Target) is not { } boss) { said.Add("This boss is not here any more"); break; }
                 if (who.Length == 0) who = [me];
@@ -157,6 +186,14 @@ sealed partial class Game
             case "worldboss" when WorldBosses.All.FirstOrDefault(b => b.Number == o.Id) is { } wild: await Travelling(new(wild.Map, wild.Place[0] + 600, wild.Place[1], wild.Place[2] + 50, 180)); break;
             case "strength" when o.Value is >= 0 and <= 10: Config.Now = Config.Now with { Enemies = Config.Now.Enemies with { Damage = o.Value } }; break;
             case "health" when o.Value is > 0 and <= 100: Config.Now = Config.Now with { Bosses = Config.Now.Bosses with { Health = o.Value } }; break;
+            case "size" when Sizes.Fits(o.Value): said.Add(Resize(me, o.Target != 0 ? o.Target : me.Target, Math.Round(o.Value, 2))); break;
+            case "buff" when BuffNames.KindOf(o.Id) is not null: // for the chosen players, or for whatever the administrator has as his target
+                long aim = o.Target != 0 ? o.Target : me.Target;
+                if (o.Strong && aim == 0) { said.Add("Choose a boss or an NPC as your target first"); break; }
+                foreach (long one in o.Strong ? [aim] : who.Select(c => Pid(c.Selected!)).ToArray())
+                    if (!o.On) _fight.Strip(one, o.Id);
+                    else if (!_fight.Endow(one, o.Id, o.Count, (int)Math.Clamp(o.Value, 0, LongestBuff) * 1000)) said.Add("Something keeps this buff away");
+                break;
             case "trust": Config.Now = Config.Now with { TrustPlayers = o.On }; break;
             case "kick": foreach (var c in who.Where(c => c != me)) c.Kick("by the game master"); break;
             case "say" when o.Text.Trim().Length > 0: await Line("!announce " + o.Text.Trim()); break;
