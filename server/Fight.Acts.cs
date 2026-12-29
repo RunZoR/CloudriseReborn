@@ -430,6 +430,11 @@ sealed partial class Fight
                 S.Emit(Owner.Uid, 29, Buff.Uid, (long)Tid, Buff.From, (long)Buff.Stack);
                 S.Emit(Owner.Uid, 33, Buff.Uid, (long)Tid, 0L, Buff.From, (long)Buff.Stack);
                 Step("BuffStart", Usual, []);
+                // Blade Heart writes the bonus into its own row after the static buff has been applied.
+                if (!Over && Tid == 1090044 && S.Row(Owner.Uid, "buff", Tid) is { } changed)
+                    for (int i = 1; i <= 4; i++)
+                        if (changed["duration_effects_params" + i] is Lua.Table bonus && bonus[1L] is Buffs.CriticalChance && Lua.Number(bonus[2L]) is { } value)
+                            S.Change(this, Owner.Uid, "heart", 0, 1857, [], value);
             }
 
             public void Stacked(int was, int now)

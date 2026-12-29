@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- New: **Blade Heart in boss fights** Your group can boost its critical chance without spending a revival.
+
 - Improved: **Skill programs on by default** Skills and boss attacks now use their installed programs automatically when available.
 
 - Improved: **Gua Dazhuang’s bubbles** With skill programs enabled, three bubbles fly toward you and the boss speaks when you interrupt his sweep.

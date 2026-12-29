@@ -372,6 +372,7 @@ sealed partial class Fight
     }
 
     /// <summary>How often a player hits critically.</summary>
+    internal double CriticalChance(long pid) { lock (_lock) return ChanceOf(pid, statsOf(pid)); }
     double ChanceOf(long pid, Stats stats) =>
         (Stats.BaseCritical + (stats.Critical - Stats.BaseCritical) * (1 + Buffs.Sum(pid, Buffs.CriticalLevel)) + Buffs.Sum(pid, Buffs.CriticalChance)) * Math.Max(0, 1 + Buffs.Sum(pid, Buffs.CriticalRate));
 

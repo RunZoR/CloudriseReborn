@@ -36,4 +36,4 @@ A walking actor needs 974 above 0, and 18, 254, 256, 276, 277 and 1379 at 0. The
 
 ## Raising the fallen
 
-Buff 1090004 on the fallen character, then 714 `RevivePanel.ActiveHelpRevive` with `{dwCD, szText}` shows the button for type 4. The skills spend `LB_POINT`, property 247 of at most 248, and the client subtracts it itself.
+Buff 1090004 on the fallen character, then 714 `RevivePanel.ActiveHelpRevive` with `{dwCD, szText}` shows the button for type 4. The skills spend `LB_POINT`, property 247 of at most 248, and the client subtracts it itself. Frame 10 sends the authoritative values to each character. The RaidGrid panel watches booleans 245 (damage ready) and 246 (rescue display active) and integers 247 and 248 (rescues left and maximum). Both switches go off on reset. See [Blade Heart](../03-Systems/Programs.md#blade-heart).

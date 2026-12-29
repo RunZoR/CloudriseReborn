@@ -145,7 +145,7 @@ static class World
         p.Add(145, true);                                  // prop_sys_show_exterior
         // prop_sys_security_lock_status: known, and no lock is set. Without it the shop asks for a verification that does not exist here.
         if (self) p.Add(377, 2147483648.0);
-        if (self) { p.Add(Rescues, MostRescues); p.Add(248, MostRescues); }
+        if (self) { p.Add(245, false); p.Add(246, false); p.Add(Rescues, MostRescues); p.Add(248, MostRescues); }
         if (mounts is not null)
         {
             p.Add(984, mounts.MayFly ? 1 : 0);             // prop_switch_fly
@@ -348,14 +348,23 @@ static class World
     public static byte[] SetNames(long id, Bag bag) { var p = new Props(); p.Add(416, bag.SetNames()); return Update(id, p); }
     /// <summary>
     /// prop_combat_lb_point and _max: how often a healer may still raise somebody. The skill can cost one, then the client refuses it without any, and it counts by itself.
-    /// The original gave a raid a few for each boss. Here they never run out, the time the skill takes has to do.
+    /// Outside boss attempts the client keeps a full reserve for ordinary rescues.
     /// </summary>
     public const int Rescues = 247, MostRescues = 3;
     /// <summary>prop_sys_bgm_combat_bgm of the own character: the music of a fight, over that of the area. Empty stops it.</summary>
     public static byte[] Music(long id, string name) { var p = new Props(); p.Add(455, name); return Update(id, p); }
     /// <summary>An item in a line of the chat. The client shows its name and, after a click, its hint.</summary>
     public static string ItemLink(int tid) => $" [link type=\"item\" pid=\"0\" tid=\"{tid}\"] ";
-    public static byte[] AllRescues(long id) { var p = new Props(); p.Add(Rescues, MostRescues); return Update(id, p); }
+    public static byte[] AllRescues(long id) => BladeHearts(id, false, false, MostRescues, MostRescues);
+    public static byte[] BladeHearts(long id, bool active, bool ready, int left, int maximum)
+    {
+        var p = new Props();
+        p.Add(245, ready);
+        p.Add(246, active);
+        p.Add(Rescues, left);
+        p.Add(248, maximum);
+        return Update(id, p);
+    }
     public static byte[] ShortcutStyle(long id, int style) { var p = new Props(); p.Add(421, style); return Update(id, p); }
     public static byte[] Preference(long id, int property, object value) { var p = new Props(); PlayerPreferences.Write(p, property, value); return Update(id, p); }
     /// <summary>What the player has learned, after a choice in the skill book. The client takes a choice as done when 494 has it, so that comes last.</summary>

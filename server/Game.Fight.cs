@@ -26,7 +26,17 @@ sealed partial class Game
                     break;
                 }
                 if (Travel.Face(p) is { } look) c.Place = c.Place with { Face = look };
-                if (_cooldowns.Use(me, cast.Skill, c.Perks) is { } refusal)
+                object?[]? StartCooldown() => _cooldowns.Use(me, cast.Skill, c.Perks);
+                object?[]? refusal;
+                if (Combat.HeartOf(cast.Skill) is { } cost)
+                {
+                    if (!Allowed(c, Combat.Knows(c.Items!.Vocation, cast.Skill) &&
+                        Combat.RoleOf(c.Items.Vocation, (int)Combat.MasteryOf(c.Selected![IStorage.PreferenceKey] as LuaTable)) ==
+                        (cost.Damage ? Combat.Damager : Combat.Healer), "wrong Blade Heart class or mastery")) break;
+                    if (!_fight.UseHeart(me, cast, cost, StartCooldown, out refusal) && refusal is null) break;
+                }
+                else refusal = StartCooldown();
+                if (refusal is not null)
                 {
                     c.Log($"Skill {cast.Skill} is not ready yet");
                     await c.Send(stop, (int)refusal[0]!, refusal[1..]);

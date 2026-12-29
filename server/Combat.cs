@@ -31,6 +31,7 @@ static class Combat
     public sealed record Change(string Prop, double Value, double[] Steps);
     /// <summary>A skill that can be used several times in a row. Its group has Most charges and gets one back in Time, a use takes Cost.</summary>
     public sealed record Charge(int Group, int Most, int Time, int Cost);
+    public sealed record HeartCost(bool Damage, int Points);
     /// <summary>What a skill costs: qi or points. Kind: see <see cref="Resources"/>.</summary>
     public sealed record Cost(bool Points, int Kind, double Value);
     /// <summary>What a skill gives. Resource 1 is health, 4 qi, 5 points, 12 a shield that the buff Shield carries. Property says of what the ratio is taken.</summary>
@@ -48,13 +49,14 @@ static class Combat
     public sealed record Mod(bool Effect, int Id, string Prop, string How, double Value);
     sealed record File(Dictionary<int, Passive> Passives, Dictionary<int, Attack[]> Attacks, Dictionary<int, Skill[]> Skills, Dictionary<int, SkillHits> Hits, Dictionary<int, int> Cooldowns, Dictionary<int, Charge> Charges, Dictionary<int, Cost[]> Costs, Dictionary<int, Gain[]> Gains, Dictionary<int, int[]> Points, Dictionary<int, Give[]> Gives, Dictionary<int, Buff> Buffs, Dictionary<int, Dictionary<string, JsonElement>> Monsters,
         Dictionary<int, Dictionary<int, long>> Equips, Dictionary<int, int> Weapons, Dictionary<int, double[]> Fighters, Dictionary<int, string> Mains, Dictionary<int, Choice[]>? Choices = null, Glyph[]? Glyphs = null, Dictionary<int, int[]>? Times = null, Dictionary<int, Upgrade>? Upgrades = null, Dictionary<int, Upgrade>? PassiveUpgrades = null, Dictionary<int, int[]>? Sets = null, HashSet<int>? Paced = null,
-        Dictionary<long, Mind>? Minds = null, HashSet<int>? Still = null, Dictionary<int, int>? Stances = null, Dictionary<int, double[]>? Threats = null);
+        Dictionary<long, Mind>? Minds = null, HashSet<int>? Still = null, Dictionary<int, int>? Stances = null, Dictionary<int, double[]>? Threats = null, Dictionary<int, HeartCost>? Hearts = null);
 
     static readonly File Data = Content.Load<File>("combat.json");
     public static SkillHits? HitsOf(int skill) => Data.Hits.GetValueOrDefault(skill);
     /// <summary>How long a skill rests after its use, in milliseconds. 0 if it does not.</summary>
     public static int CooldownOf(int skill) => Data.Cooldowns.GetValueOrDefault(skill);
     public static Charge? ChargeOf(int skill) => Data.Charges.GetValueOrDefault(skill);
+    public static HeartCost? HeartOf(int skill) => Data.Hearts?.GetValueOrDefault(skill);
     public static Cost[] CostsOf(int skill) => Data.Costs.GetValueOrDefault(skill, []);
     public static Gain[] GainsOf(int skill) => Data.Gains.GetValueOrDefault(skill, []);
     public static Give[] GivesOf(int skill) => Data.Gives.GetValueOrDefault(skill, []);
@@ -136,7 +138,7 @@ static class Combat
         return t;
     }
     /// <summary>Skills of every class, such as 1000011, which the client sends with each jump. Only as long as they do nothing on the server.</summary>
-    public static bool IsShared(int skill) => skill / 10000 == 100 && HitsOf(skill) is null && GainsOf(skill).Length == 0 && GivesOf(skill).Length == 0;
+    public static bool IsShared(int skill) => skill / 10000 == 100 && HeartOf(skill) is null && HitsOf(skill) is null && GainsOf(skill).Length == 0 && GivesOf(skill).Length == 0;
     public static Passive? PassiveOf(int id) => Data.Passives.GetValueOrDefault(id);
     /// <summary>Whether the skill is one of a choice in the skill book and not in the book itself.</summary>
     public static bool IsChoice(int vocation, int skill) => Of(vocation).All(s => s.Id != skill) && ChoicesOf(vocation).Any(c => c.Options.Any(o => o.Adds.Prepend(o.Skill).Any(s => !s.Passive && s.Id == skill)));

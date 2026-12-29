@@ -9,19 +9,22 @@ sealed partial class Fight
     readonly Dictionary<long, string> _music = []; // what the clients play, by player
     long _playedAt;
 
-    /// <summary>Whoever fights a boss hears its music, in a dungeon everybody who is there. It ends with the fight.</summary>
+    /// <summary>Refresh boss music and the party heart display together, even for bosses without music.</summary>
     void Play(long now)
     {
         if (now - _playedAt < 500) return;
         _playedAt = now;
+        var active = new HashSet<int>();
         var wanted = new Dictionary<long, string>();
         foreach (var e in _enemies.Values)
         {
             if (!e.Npc.Boss || e.Dead || e.Attackers.Count == 0) continue;
+            if (HeartBoss(e)) active.Add(e.Scene);
             string music = e.Run?.Music is { Length: > 0 } own ? own : OtherMusic ?? Config.Now.Bosses.Music;
             if (music == "") continue;
             foreach (long pid in e.Returns ? Fighters(e) : playersOn(e.Scene)) wanted[pid] = music;
         }
+        UpdateHearts(active, now);
         foreach (long pid in _music.Keys.Where(pid => !wanted.ContainsKey(pid)).ToArray())
         {
             _music.Remove(pid);

@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 94; // raise it when the exported files change, then they are created again
+    public const int Version = 95; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -1321,6 +1321,7 @@ static partial class Content
         var cooldowns = new SortedDictionary<int, int>();
         var charges = new SortedDictionary<int, Combat.Charge>();
         var costs = new SortedDictionary<int, Combat.Cost[]>();
+        var hearts = new SortedDictionary<int, Combat.HeartCost>();
         var gains = new SortedDictionary<int, Combat.Gain[]>();
         var gives = new SortedDictionary<int, Combat.Give[]>();
         var buffs = new SortedDictionary<int, Combat.Buff>();
@@ -1393,6 +1394,9 @@ static partial class Content
                 if (plain || !known && swing == 0) return Num(whens, n) is var at and > 0 ? (int)at : 200;
                 return swing + (known ? (int)Num(whens, n) : 0) + (int)Math.Clamp(-Num(effect, "fly_speed"), 0, 2000);
             }
+            foreach (var (slot, kind) in Sub(s, "cost_property") ?? [])
+                if (kind is "LB_POINT" or "LB_DPS_POINT" && Num(Sub(s, "cost_point_type"), slot) == 1 && Num(Sub(s, "cost_point_value"), slot) is > 0 and var price)
+                    hearts[id] = new(kind is "LB_DPS_POINT", (int)Math.Ceiling(price));
             var cost = (Sub(s, "cost_property") ?? []).Where(c => c.Value is "MP" or "KP")
                 .Select(c => new Combat.Cost(c.Value is "KP", (int)Num(Sub(s, "cost_point_type"), c.Key), Num(Sub(s, "cost_point_value"), c.Key))).Where(c => c.Value > 0).ToArray();
             if (cost.Length > 0) costs[id] = cost;
@@ -1445,7 +1449,7 @@ static partial class Content
         var points = new SortedDictionary<int, int[]>();
         foreach (var (voc, v) in t["mastery_templ"])
             if (int.TryParse(voc.ToString(), out int m) && Sub(v as Table, 0L) is { } first) { mains[m] = Str(first, "MainProps"); points[m] = [Int(first, "KpExchange"), Int(Sub(v as Table, 1L), "KpExchange")]; }
-        return new { attacks, passives, fighters, mains, skills, choices, glyphs, hits, threats, cooldowns, charges, costs, gains, points, gives, buffs, equips, weapons, times, paced, minds, still = from.Steps.Still, stances = from.Steps.Stances, upgrades = upgrades.Active, passiveUpgrades = upgrades.Passive, sets = places, monsters = monsters.ToDictionary(m => m.Key, m => NpcFields.Where(m.Value.ContainsKey).ToDictionary(f => f, f => m.Value[f])) };
+        return new { attacks, passives, fighters, mains, skills, choices, glyphs, hits, threats, cooldowns, charges, costs, hearts, gains, points, gives, buffs, equips, weapons, times, paced, minds, still = from.Steps.Still, stances = from.Steps.Stances, upgrades = upgrades.Active, passiveUpgrades = upgrades.Passive, sets = places, monsters = monsters.ToDictionary(m => m.Key, m => NpcFields.Where(m.Value.ContainsKey).ToDictionary(f => f, f => m.Value[f])) };
     }
 
     /// <summary>The developers have left some quests in the tables that say so in their name: "deprecated", "out of use for now", "placeholder", or that have none.</summary>

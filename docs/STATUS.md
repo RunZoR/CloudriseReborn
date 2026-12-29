@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-29 Blade Heart.** [CMB-002](05-Development/Tasks/CMB-002.md) separates the group buff and rescue points for each dungeon boss attempt. Export 95, no storage change. Self-test only. Check both kinds in [K09](CLIENT-TESTS.md). Small parties, training difficulty and spending at cast start are estimates. Critical chance works, haste, mastery and penetration remain open. See [Programs](03-Systems/Programs.md#blade-heart).
+
 **2026-12-29 skill programs.** New and unconfigured servers start with [skill programs](03-Systems/Programs.md) enabled. Explicit false remains an override. The first run exposed duplicate movement handling on landing and mount braking. Dedicated handlers now keep control of movement and gesture duration. The shield test uses a timed shield of the test class because the previous cross-class skill requires a passive and a buff. Check K09, K10 and D08 after a normal startup.
 
 **2026-12-29 boss programs.** [CMB-001](05-Development/Tasks/CMB-001.md) now runs Bubble and Sweep for Gua Dazhuang with skill programs enabled. Self-test only. Check [D08](CLIENT-TESTS.md) for movement, overlapping damage and interruption audio before extending this to other bosses. Mode 7 ground effects remain open. No export or storage change.

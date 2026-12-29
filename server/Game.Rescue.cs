@@ -16,7 +16,6 @@ sealed partial class Game
     void Rescuing(Connection c, long whom)
     {
         long me = Pid(c.Selected!);
-        c.Post(World.SyncUpdate, World.AllRescues(me)); // the client may have counted one down
         Connection? fallen;
         lock (_world) fallen = _online.GetValueOrDefault(whom);
         if (fallen is null || _fight.DeathOf(whom) is null) return;

@@ -380,6 +380,7 @@ sealed partial class Fight
                 ["StudySkill"] = (_, _) => null, ["ForgetSkill"] = (_, _) => null, ["GetSkillChoiceSelection"] = (f, a) => f.Real.Person?.Picks.GetValueOrDefault(N(a, 1)) is > 0 and var pick ? (long)pick : null,
                 ["ChooseSkillGroupInSet"] = (f, a) => { if (f.IsPlayer) f.S.Place(f.Uid, N(a, 1), N(a, 2)); return null; },
                 ["Say"] = (f, a) => { f.S.BossLine(f, a); return null; },
+                ["CheckProperty"] = (f, _) => f.S._program == "combat/buff/1090044" ? (Combat.MainOf(f.Person?.Vocation ?? 0) == "prop_num_add_tech" ? 18L : 17L) : null,
                 ["GetUsingSkill"] = (f, _) => f.Using?.It, ["CancelUsingSkill"] = (f, _) => { f.Using?.Finish(3); return null; }, ["StopCasting"] = (f, _) => { f.Using?.Finish(3); return null; },
                 ["CastSkillByTID"] = (f, a) => { f.S.Start(f, (int)N(a, 1), (V(a, 2) as Figure)?.Uid ?? (V(a, 2) is long whom ? whom : f.S.F.AimOf(f.Real.Uid)), V(a, 3) as Spot); return null; }, ["StartKeepCombo"] = (_, _) => null,
                 ["AddCDs"] = (f, a) => { f.S.Shift(f.Real, (int)N(a, 1), N(a, 2), Lua.True(V(a, 4))); return null; }, ["GetSkillCDRemainMS"] = (f, a) => f.S.F.Cooling.Left(f.Real.Uid, (int)N(a, 1)),
@@ -411,6 +412,8 @@ sealed partial class Fight
             static readonly Dictionary<string, Lua.Native> Own = Methods<Stadium>(new()
             {
                 ["GetTID"] = (t, _) => t.Who.Map, ["GetSceneType"] = (_, _) => 0L, ["IsArena"] = (_, _) => false, ["IsRaid"] = (_, _) => false, ["GetNpcByNickName"] = (_, _) => null, ["CreateNpc"] = (_, _) => null,
+                ["GetAllPlayersNonwild"] = (t, _) => t.S._program == "combat/effect/6630171"
+                    ? Lua.Table.Of([.. t.S.F.HeartTargets(t.Who.Uid, t.Who.Scene).Select(t.S.Of).OfType<Figure>().Where(f => !f.IsGone && f.Scene == t.Who.Scene)]) : null,
                 ["GetAllPlayersAndFightNpcNonwild"] = (t, _) => Lua.Table.Of([.. t.S.Near(t.Who, 3, t.Who.Spot, 5000, 0)]),
             });
             Figure Who => who;

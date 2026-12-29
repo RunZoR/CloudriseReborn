@@ -49,6 +49,7 @@ static partial class SelfTest
         try
         {
             await BossPrograms();
+            await BladeHearts();
             Ways();
             RoomForAll();
             await AroundTheWall(stop.Token);

@@ -3,10 +3,10 @@ id: SYS-COMBAT
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: bb227f9b5eb34c67550d284dd2c0f516b918c016d1df9e4fbf6d124e4701dd94
+source_digest: 6cb327cd3e23968f0a0cb6f6885a1b8e5224ed95e3e27546be7517172b65da03
 review_interval_days: 30
-sources: [server/Combat.cs, server/Fight.cs, server/Fight.Enemies.cs, server/Game.Rescue.cs, server/Game.Inspect.cs, server/Game.Fight.cs, server/Resources.cs, server/Buffs.cs, server/Cooldowns.cs, server/Talents.cs, server/Game.Talents.cs, server/Content.Attacks.cs]
-tests: [K03, K04, K05, K08, K15, K17, K18]
+sources: [server/Fight.Hearts.cs, server/Combat.cs, server/Fight.cs, server/Fight.Enemies.cs, server/Game.Rescue.cs, server/Game.Inspect.cs, server/Game.Fight.cs, server/Resources.cs, server/Buffs.cs, server/Cooldowns.cs, server/Talents.cs, server/Game.Talents.cs, server/Content.Attacks.cs]
+tests: [K03, K04, K05, K08, K09, K15, K17, K18]
 ---
 # Combat
 
@@ -18,6 +18,6 @@ Without skill programs a blow of a player lands `sing_time` + `ie_time` + the de
 
 Attack matching uses skeleton, weapon and animation names. Export investigation matched 641/692 world enemies, fallback 2154. Delayed areas check position at impact. Test a fleeing target and enemy reset. Enemies and threat are described under [Enemies](Enemies.md). Talent effects were identified for 42 passives and 19 glyphs. Seven glyph points and full access are local rules.
 
-Healers of classes 3, 4, 5, 7 and 10 raise the fallen with their second mastery. The fallen sees a button for 30 seconds and stands up on the spot with 35% health. Raids of the original had a limit, here there is none.
+Healers of classes 3, 4, 5, 7 and 10 raise the fallen with their second mastery. The fallen sees a button for 30 seconds and stands up on the spot with 35% health. Dungeon and raid bosses use the shared [Blade Heart allowance](Programs.md#blade-heart).
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Combat.md)
