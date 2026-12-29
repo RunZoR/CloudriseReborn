@@ -48,6 +48,9 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public int Id => id;
     public Place Place = Place.Birth;
     public Place? Outside;          // where a player on a copy of a map came from, and gets back to
+    public Place? Before, Arrived;  // on a map no road leads to: where the player was before, and where he has arrived, see Game.Follow
+    public Game.Way? Way;           // the window that asks whether to go to one
+    public int LastWay;             // the map it is about if the player has asked for it: the next time comes the one after that
     public Instance? Guest;         // the copy an administrator visits without belonging to it
     public readonly Game.HomeVisit Visit = new();
     public long OwnNumber;          // the number of the account the client knows, it finds its own home by it

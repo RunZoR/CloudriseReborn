@@ -36,7 +36,7 @@ static class Quests
     sealed record NpcEntry(float[] Place, Dictionary<string, JsonElement> Template, int Level = Levels.First, string From = "");
 
     // Status values of the client: 0 unknown, 1 not acceptable, 2 acceptable, 3 accepted, 4 ready to submit, 5 submitted
-    const int Accepted = 3, Ready = 4;
+    internal const int Accepted = 3, Ready = 4;
 
     const int FinishWords = 8434 / 64 + 1; // highest quest id in the client
 
@@ -96,6 +96,7 @@ static class Quests
         public readonly Dictionary<int, (int Day, int Count, bool Claimed)> Residence = [];
         public readonly Dictionary<int, int> Active = [];
         public readonly Dictionary<int, int> Got = []; // reached goals of the active quests, one bit each
+        public readonly HashSet<int> Moved = []; // those that have gone on since the last look, see Game.OfferWay
         public bool Has(int id, int goal) => Active.GetValueOrDefault(id) == Ready || (Got.GetValueOrDefault(id) & 1 << goal) != 0;
 
         public static State From(LuaTable? t, int vocation)
@@ -111,6 +112,7 @@ static class Quests
                 if (!All.ContainsKey(id)) continue; // no longer part of the game data
                 s.Active[id] = (int)(long)a[1]!;
                 if (a.Count > 2) s.Got[id] = (int)(long)a[2]!;
+                s.Moved.Add(id);
             }
             return s;
         }
@@ -127,6 +129,18 @@ static class Quests
             if (!All.TryGetValue(id, out var q) || Done.Contains(id) || Active.ContainsKey(id) || !ForMe(q) || q.Level > Level || q.Mutex.Any(Done.Contains)) return false;
             var pre = q.Pre.Where(p => ForMe(All[p])).ToArray(); // quests of other classes do not count
             return pre.Length == 0 || (q.AnyPre ? pre.Any(Done.Contains) : pre.All(Done.Contains));
+        }
+
+        /// <summary>For testing: everything before a quest counts as done, and the quest itself is new again. False if it belongs to another class.</summary>
+        public bool Open(int id)
+        {
+            if (!All.TryGetValue(id, out var q) || !ForMe(q)) return false;
+            var before = new Stack<int>(q.Pre);
+            while (before.TryPop(out int p))
+                if (All.TryGetValue(p, out var one) && ForMe(one) && Done.Add(p)) { Active.Remove(p); Got.Remove(p); foreach (int more in one.Pre) before.Push(more); }
+            foreach (int gone in q.Mutex.Append(id)) { Done.Remove(gone); Active.Remove(gone); Got.Remove(gone); }
+            Level = Math.Max(Level, q.Level);
+            return true;
         }
     }
 
@@ -213,6 +227,7 @@ static class Quests
         var q = All[id];
         int got = s.Got[id] = s.Got.GetValueOrDefault(id) | 1 << goal;
         if (got == (1 << q.Goals.Length) - 1) s.Active[id] = Ready;
+        s.Moved.Add(id);
         await c.Send(stop, 100, new LuaTable().Set("ID", id).Set("status", s.Active[id]).Set("progress", Progress(s, id)));
         if (s.Active[id] == Ready && q.SubmitNpc == 0) await Finish(c, s, id, stop);
     }
@@ -239,6 +254,10 @@ static class Quests
 
     /// <summary>To the client: the sign above one NPC, the signs above several, and which NPCs are things for quests. Those shine while a quest needs them, and cannot be clicked otherwise.</summary>
     public const int Sign = 42, Signs = 596, QuestThings = 73;
+
+    /// <summary>Whether somebody has sent the player on his way for this quest: gave it, was asked for in it, or took the one before.</summary>
+    public static bool Sends(int id, int tid, int map) => All[id] is var q && (q.AcceptNpc == tid && q.Map == map || q.Goals.Any(g => g.Map == map && g.Tids.Contains(tid))
+        || q.Pre.Any(p => All.TryGetValue(p, out var before) && before.SubmitNpc == tid && before.SubmitMap == map));
 
     static bool Spoken(Goal g) => g.Kind is "TargetDialog" or "TargetCustom"; // see Goal: here the scripted ones are done by talking too
 
@@ -322,6 +341,7 @@ static class Quests
         if (!s.CanAccept(id)) { c.Log($"Quest {id} cannot be accepted right now"); return; }
         var q = All[id];
         int status = s.Active[id] = q.Goals.Length > 0 ? Accepted : Ready;
+        s.Moved.Add(id);
         await c.Send(stop, 636, Record(s, id));
         if (status == Ready && q.SubmitNpc == 0) await Finish(c, s, id, stop);
         else await SendAcceptable(c, s, stop);
@@ -337,6 +357,7 @@ static class Quests
     {
         s.Active.Remove(id);
         s.Got.Remove(id);
+        s.Moved.Add(id);
         if (s.Done.Add(id) && c.Items is { } bag)
         {
             s.JustDone++;

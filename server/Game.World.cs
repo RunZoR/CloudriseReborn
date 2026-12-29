@@ -112,7 +112,7 @@ sealed partial class Game
                 foreach (var e in _fight.On(c.Place.Scene)) Present(c, e);
                 foreach (var flag in _fight.FlagsOn(c.Place.Scene)) PutUp(c, flag);
                 await Quests.Enter(c, c.Quests, stop);
-                await SaveQuests(c, stop); // some begin and end on arrival
+                await SaveQuests(c, stop, offer: false); // some begin and end on arrival
                 await c.Send(stop, ExteriorAll, c.Mall!.Wardrobe());
                 await SendCoins(c, stop);
                 await SendMounts(c, stop);
@@ -130,6 +130,7 @@ sealed partial class Game
                 _mail.Entered(c);
                 _guilds.Entered(c);
                 await HomeEntered(c, stop);
+                await OfferWay(c, stop);
                 break;
             case World.ClientLeave:
                 c.Log("← Client leaves the game world");
@@ -161,6 +162,7 @@ sealed partial class Game
         c.Resources = null;
         c.Visit.Clear();
         c.Defeated.Clear();
+        (c.Before, c.Arrived, c.Way, c.LastWay) = (null, null, null, 0);
     }
 
     /// <summary>Loads a map on the client. It answers with "client enter", then the player appears there.</summary>

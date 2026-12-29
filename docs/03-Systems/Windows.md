@@ -3,7 +3,7 @@ id: SYS-WINDOWS
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 2ca94376e6bf8f96506c1c2ed740d47dcb869efb6923e9df1388345c017fcef0
+source_digest: 8027fba7757e5e6ec05aafc8a01f7d4e659b29e8615f99a964d8a56406341640
 review_interval_days: 30
 sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs]
 tests: [K07]

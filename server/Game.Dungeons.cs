@@ -110,6 +110,7 @@ sealed partial class Game
 
     async Task LeaveDungeon(Connection c, CancellationToken stop)
     {
+        if (c.Place.Copy is null && Secluded.Is(c.Place.Map)) { await Follow(c, Secluded.WayOut(c.Before, null), stop); return; }
         if (c.Place.Copy is null) { await Tell(c, "You are not in a dungeon", stop); return; }
         await GoTo(c, LastingPlace(c), stop);
         SavePlace(c);

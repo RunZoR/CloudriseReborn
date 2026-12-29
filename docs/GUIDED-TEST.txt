@@ -135,6 +135,11 @@ Look at Gu Mingzhu, then walk through the town for a while.
 Take a step, open your bag and hold the mouse over the new equipment and over the new stones.
 ? Does the equipment say that it is bound, and do the stones not?
 
+# A place without a road
+!quest 259
+Talk to the woman in front of you and accept her quest. A window should ask whether you want to go to another place. Say yes. Do the next two quests there, then type !leave
+? Did the window appear, did you arrive safely, could you go on there, and did !leave bring you back?
+
 # Sets of stars
 !level 73
 Open the star map, light a few stars and choose another set in the list at the top. Then go back to the first one.

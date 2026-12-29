@@ -4,6 +4,11 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- New: **The story goes on everywhere.** When a quest continues at a place no road leads to, the game now asks whether to take you there, and later back again.
+  37 maps such as visions, memories and hidden caves had no travel point, so 108 quests of each class ended in a dead end and 680 more behind them were out of reach. The client's own window for a change of scene (656 with the tag `scene`) asks after accepting. `!story` asks again, `!leave` leads back, and talking to the giver works too. Client verification pending.
+
+- New: **Jump to a quest.** Administrators can type `!quest ID`: everything before it counts as done and they stand in front of whoever gives it.
+
 - Improved: **Boss equipment is bound.** Equipment from the bosses of dungeons now belongs to whoever gets it, stones and materials can still be passed on.
   A recording of the original shows that pieces of a raid boss bind when obtained. `gear.bindBossLoot` in server.json turns it off. Bound loot keeps this while it waits for room, also in the save. Client verification pending.
 

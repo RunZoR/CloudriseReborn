@@ -23,6 +23,7 @@ static partial class SelfTest
             var accounts = new Accounts(dir);
             await Exploring(dir, accounts, stop.Token);
             await Spoiled(Path.Combine(dir, "loot"), accounts, stop.Token);
+            await Hidden(Path.Combine(dir, "story"), accounts, stop.Token);
             Console.WriteLine("Teil Dungeons bestanden");
             return true;
         }

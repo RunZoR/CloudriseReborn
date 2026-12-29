@@ -20,7 +20,9 @@ Players who register themselves are never administrators.
 
 `!guild disband NAME` ends your own guild for good. Only its leader can do that, and the name has to be typed in full. The client has no button for it.
 
-`!leave` exits a dungeon or housing planet. It prefers the saved outside position. With no saved position it tries the dungeon travel point, then the class start. Housing falls back directly to the class start.
+`!story` asks whether to go to the next part of a quest no road leads to, such as a vision or a hidden cave. Type it again for the next place if there are several. The server asks by itself when a quest gets there.
+
+`!leave` exits a dungeon or housing planet, or a place of the story no road leads to. It prefers the saved outside position. With no saved position it tries the dungeon travel point, then the class start. Housing falls back directly to the class start.
 
 `!build` asks the client to enter build mode on your own building plot. Stand on the plot and save any open prefab first. The on-screen build button also handles the prefab save prompt.
 
@@ -53,6 +55,7 @@ Parts in parentheses are optional.
 | `!wear PERCENT (player)` | Adds 1–100 percent wear to equipped gear for repair tests |
 | `!fly (on or off) (player)` | Allow flying without the quest for it, for good. `off` takes that back, whoever has done the quest still flies |
 | `!unlock (player)` | Everything a quest unlocks counts as unlocked: flying and levels of skills. `!fly off` takes flying back |
+| `!quest ID (player)` | Everything before this quest counts as done, the level rises if needed and you stand in front of whoever gives it. For testing |
 | `!tp player` or `!tp city` | Travel to an online player or a map by name. An online player with the same name takes priority. |
 | `!summon player` | Bring a player to you |
 | `!map N` or `!map name` | Travel to a map with a travel point, even if a player shares the name. `!map Cloudrise` and `!map 14` go to the same place. |

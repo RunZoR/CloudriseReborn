@@ -22,6 +22,8 @@ Dungeon bosses had no loot except in some raids, because the lists of the client
 
 The health of dungeon bosses follows the number of players on the copy since 2026-12-29 ([Bosses](03-Systems/Bosses.md)). Alone it is what it was for the smallest group before. Check D15 with two clients. Equipment from these bosses is bound to its winner now (D16).
 
+Quests that go on at a place without a road ask with the client's own window now (`Secluded`, [Quests](03-Systems/Quests.md)). A simulated player got through the story of a class with it. Check W11 with `!quest 259`. The window is known from the client's scripts only, nobody has seen it in the game yet.
+
 Only the 16 nearest quest givers get a sign above their head, because the client has room for 36 and map 14 has more. Check Gu Mingzhu (W10, `!npc 8465`). The list to switch sets of stars has names now (K14).
 
 The rider test now measures the rush up to its stop frame. The previous fixed window included a later walk back into range. Repeat D08 in the client.

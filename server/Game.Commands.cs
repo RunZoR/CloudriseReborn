@@ -12,6 +12,7 @@ sealed partial class Game
         ("help", "!help (command): lists the commands"),
         ("guild", "!guild disband NAME: end your own guild for good. Every player may use this one"),
         ("leave", "!leave: leave the dungeon or the planet with the homes. Every player may use this one"),
+        ("story", "!story: asks whether to go to the next part of a quest no road leads to, or out of there again. Every player may use this one"),
         ("hints", "!hints off: no more hints for beginners. !hints on: all of them again. Every player may use these"),
         ("astral", "!astral: your Astral Points. !astral reset puts out all stars of the map in use. Every player may use these. For testing: !astral points N (player)"),
         ("build", "!build: open build mode on your own plot"),
@@ -31,6 +32,7 @@ sealed partial class Game
         ("fly", "!fly (on or off) (player): allow flying without the quest, off takes that back"),
         ("pet", "!pet all, NUMBER or off (player): looks for the companion. Without a word it lists them"),
         ("unlock", "!unlock (player): everything a quest unlocks counts as unlocked, flying and levels of skills. !fly off takes it back"),
+        ("quest", "!quest ID (player): everything before this quest counts as done and you stand in front of whoever gives it, for testing"),
         ("tp", "!tp player or city: online players take priority"),
         ("summon", "!summon player: bring a player to you"),
         ("map", "!map number or name: travel to a map, e.g. !map Cloudrise"),
@@ -69,7 +71,7 @@ sealed partial class Game
 
     async Task Command(Connection c, string line, CancellationToken stop)
     {
-        if (await GuildCommand(c, line, stop) || await LeaveCommand(c, line, stop) || await AstralCommand(c, line, stop) || await HintCommand(c, line, stop) || await TrialCommand(c, line, stop) || await ResidenceCommand(c, line, stop)) return;
+        if (await GuildCommand(c, line, stop) || await LeaveCommand(c, line, stop) || await StoryCommand(c, line, stop) || await AstralCommand(c, line, stop) || await HintCommand(c, line, stop) || await TrialCommand(c, line, stop) || await ResidenceCommand(c, line, stop)) return;
         if (!MayCommand(c)) { c.Log("Command refused, the account is not an administrator"); return; }
         if (!c.InWorld || c.Selected is null || line.Length > 500) return;
         var w = line[1..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -128,6 +130,21 @@ sealed partial class Game
                     t.Items!.Give(kind, count);
                     await ItemNews(t, stop);
                     if (t != c) await Say($"{NameOf(t)} got {count} of item {kind}");
+                });
+                break;
+            }
+            case "quest":
+            {
+                if (!Number(1, out int wantedQuest) || !Quests.All.TryGetValue(wantedQuest, out var opened)) { await (w.Length < 2 ? Usage("quest") : Say("There is no quest with this ID")); break; }
+                await OnTarget(c, From(2), stop, async t =>
+                {
+                    if (t.Quests is not { } s || !s.Open(wantedQuest)) { await Say("This quest belongs to another class"); return; }
+                    if (t.Items!.Level < s.Level) t.Items.SetLevel(s.Level);
+                    await SaveQuests(t, stop, offer: false);
+                    // One without a giver begins by itself on arrival, where the one before it ends.
+                    var last = opened.Pre.Select(Quests.All.GetValueOrDefault).FirstOrDefault(q => q is { SubmitNpc: not 0 });
+                    var giver = opened.AcceptNpc != 0 || last is null ? (opened.Map, Tid: opened.AcceptNpc) : (last.SubmitMap, Tid: last.SubmitNpc);
+                    await GoTo(t, Secluded.Arrival(new(giver.Item1, [giver.Tid], opened.Goals.FirstOrDefault(g => g.Map == giver.Item1)?.Place, false)), stop);
                 });
                 break;
             }
