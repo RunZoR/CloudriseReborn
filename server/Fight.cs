@@ -12,6 +12,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public readonly double Body = npc.BodyOf(0) ?? Fight.Body, Tall = npc.BodyOf(1) ?? Fight.Tall;
     public Choreography.Run? Run; // the course of the fight, if there is a file for this boss
     public long CalledBy; // the boss it helps
+    public Choreography.Plan? Role; // of a helper: what its own file says about it, if it has one
     public Choreography.Form? Form; // its body at the moment, if it is not its own
     public Quests.Npc? Rider; // who sits on it
     public long RiderBefore; // who sat there last, to take it away
@@ -43,6 +44,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public long Slides; // counts its leaps, a new one ends the one before
     public (long Pid, int Buff)? Holds; // it is the ice or the cocoon around a player, and the buff that made it ends with it
     public bool Puppet; // a program says what it does, so it does nothing by itself
+    public bool Ends; // its last skill runs, then it goes
     public bool Airy; // only there to be seen or to mark a place: nobody can hit it
     public readonly HashSet<int> Called = []; // which NPCs the programs of its skills have called
     public long NextStroll;
@@ -134,10 +136,11 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
                 if (e.Attackers.Count == 0 && e.Aim == 0 || e.Dead || now < e.NextAct) continue; // with an aim but no attackers left it goes home
                 e.NextAct = now + ActEvery;
                 if (e.Npc.Dummy) { Endure(e, now); continue; }
-                if (e.Puppet) continue;
+                if (e.Puppet && (e.CalledBy == 0 || e.Ends || Follows(e, now) is null)) continue; // one with a file of its own does what that says
                 if (Buffs.IsHelpless(e.Npc.Uid) || _tumbles.ContainsKey(e.Npc.Uid)) continue;
                 Act(e, now);
             }
+            Shelter();
             Play(now);
             Judge(now);
             foreach (var (pid, p) in _players.ToArray())

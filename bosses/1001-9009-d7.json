@@ -3,7 +3,7 @@
   "name": "Gua Dazhuang",
   "basic": 4301001,
   "modes": [7],
-  "note": "Times from a recorded fight (difficulty 7). The mushrooms and their explosion are missing.",
+  "note": "Times from a recorded fight (difficulty 7). The programs of the client let a mushroom grow where he has landed, see 10448.",
   "phases": [
     {
       "name": "Fight",
@@ -24,7 +24,7 @@
         { "at": 4.4, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
         { "at": 6.8, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
         { "at": 9.2, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
-        { "at": 14.7, "skill": 4105035, "warn": "Fire wave: heal!", "note": "recorded: 14.7 s after the hops. Burns the mushrooms, which are missing here" }
+        { "at": 14.7, "skill": 4105035, "warn": "Fire wave: heal!", "note": "recorded: 14.7 s after the hops. Burns the mushrooms" }
       ]
     },
     {
@@ -46,7 +46,7 @@
         { "at": 4.4, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
         { "at": 6.8, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
         { "at": 9.2, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
-        { "at": 14.7, "skill": 4105035, "warn": "Fire wave: heal!", "note": "recorded: 14.7 s after the hops. Burns the mushrooms, which are missing here" }
+        { "at": 14.7, "skill": 4105035, "warn": "Fire wave: heal!", "note": "recorded: 14.7 s after the hops. Burns the mushrooms" }
       ]
     },
     {

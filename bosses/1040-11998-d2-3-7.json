@@ -1,0 +1,17 @@
+{
+  "boss": 11998,
+  "name": "Destroyer's Eye",
+  "modes": [2, 3, 7],
+  "airy": true,
+  "stays": true,
+  "note": "The eye above the nest. It looks for players and follows the colour of the feathers on them (buff 1490). Whoever has ten stacks is caught by its light. Place and times are guessed.",
+  "phases": [
+    {
+      "name": "Watches",
+      "waits": true,
+      "steps": [
+        { "at": 3, "every": 30, "skill": 4101238, "target": "random", "note": "time guessed" }
+      ]
+    }
+  ]
+}

@@ -183,6 +183,18 @@ The other player shows an item from his bag in the chat, you click it.
 Hit enemies together and open the damage meter.
 ? Are both in it, and do the numbers roughly fit?
 
+# Things of a boss on the ground
+!level 73
+!dungeon 1028 2
+!boss 1
+Let Wu Yeyu fight you and stand in what he leaves on the ground.
+? Do pools and flames on the ground hurt, and does a mark on you burst around you and not around him?
+# Helpers of the bosses
+!level 73
+!dungeon 1021 2
+!boss 4
+Ismael calls phantoms. Only one of them is real. !phase 2 jumps ahead if it takes too long. Then !dungeon 1026 2: cocoons come after 48 seconds, break them.
+? Do phantoms and cocoons appear, move and vanish in a way that fits the fight? Add what looks wrong.
 # Boss health for two
 +
 !level 73

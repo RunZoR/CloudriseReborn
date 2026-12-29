@@ -13,7 +13,7 @@ sealed partial class Fight
             e.Run = new(plan, now);
             Note(e, now, $"phase \"{e.Run.Phase.Name}\", {e.MaxHp:0} health for {e.For}");
         }
-        if (e.Run.Advance(e.Hp / e.MaxHp, _enemies.Values.Any(o => o.CalledBy == e.Npc.Uid && !o.Dead), now)) Note(e, now, $"phase \"{e.Run.Phase.Name}\" at {e.Hp / e.MaxHp:P0}");
+        if (e.Run.Advance(e.Hp / e.MaxHp, _enemies.Values.Any(o => o.CalledBy == e.Npc.Uid && !o.Dead && !o.Airy), now, skill => _stage?.Knows(skill) == true)) Note(e, now, $"phase \"{e.Run.Phase.Name}\" at {e.Hp / e.MaxHp:P0}");
         return e.Run;
     }
 
@@ -48,7 +48,11 @@ sealed partial class Fight
     void Extras(Enemy e, Choreography.Step step, long now)
     {
         if (step.Form != "") { Wear(e, e.Run!.Plan.Forms[step.Form]); Dressed?.Invoke(e); Note(e, now, $"form \"{step.Form}\""); }
-        if (step.Buff != 0) { Buffs.Give(e.Npc.Uid, step.Buff, 1, (int)(step.Lasts * 1000), e.Npc.Uid); Note(e, now, $"buff {step.Buff}"); }
+        if (step.Buff != 0)
+        {
+            if (_stage is { ForEnemies: true } own) own.Take(e, step.Buff, (int)(step.Lasts * 1000)); else Buffs.Give(e.Npc.Uid, step.Buff, 1, (int)(step.Lasts * 1000), e.Npc.Uid);
+            Note(e, now, $"buff {step.Buff}");
+        }
         foreach (int buff in step.Ends) Buffs.Remove(e.Npc.Uid, buff);
         if (step.Gives != 0)
         {
@@ -66,7 +70,8 @@ sealed partial class Fight
             Note(e, now, voice == "" ? "says a line without a voice" : $"says {voice}");
         }
         if (step.Warn != "") { messageToViewers(e.Scene, e.Npc.Uid, World.Warning(step.Color, step.Warn)); Note(e, now, "warns"); }
-        if (step.Spawn != 0 && !(step.By != 0 && _stage?.Knows(step.By) == true) && (step.IfAtMost is not { } most || _enemies.Values.Count(o => o.CalledBy == e.Npc.Uid && !o.Dead) <= most)) Call(e, step);
+        if (step.Spawn != 0 && !(step.By != 0 && _stage?.Knows(step.By) == true) && (step.IfAtMost is not { } most || (e.CalledBy == 0 ? _enemies.Values.Count(o => o.CalledBy == e.Npc.Uid && !o.Dead && !o.Airy)
+            : _enemies.Values.Count(o => o.CalledBy == e.CalledBy && !o.Dead && o.Npc.Tid == step.Spawn)) <= most)) Call(e, step);
     }
 
     /// <summary>The body of a boss has changed: everybody there has to see it.</summary>
@@ -129,22 +134,75 @@ sealed partial class Fight
         if (e.Run is not null) Note(e, now, "interrupted");
     }
 
-    /// <summary>Helpers appear around the place of the boss and go for those who fight it.</summary>
-    void Call(Enemy boss, Choreography.Step step)
+    /// <summary>Helpers appear around the place of the boss and go for those who fight it. What a helper calls comes to where he is, and belongs to the boss like himself.</summary>
+    void Call(Enemy by, Choreography.Step step)
     {
+        var boss = by.CalledBy == 0 ? by : _enemies.GetValueOrDefault(by.CalledBy);
+        if (boss is not { Dead: false }) return;
+        var (x, y, z) = by == boss ? (boss.Home.X, boss.Home.Y, boss.Home.Z) : (by.Npc.X, by.Npc.Y, by.Npc.Z);
         for (int i = 0; i < step.Count; i++)
         {
             double angle = 2 * Math.PI * i / step.Count + Random.Shared.NextDouble() * 0.5;
-            var at = new Place(boss.Map, boss.Home.X, boss.Home.Y, boss.Home.Z, 0);
-            if (Combat.Create(step.Spawn, at) is not { } npc) { Program.Log($"Boss {boss.Npc.Tid}: there is no NPC {step.Spawn} to call"); return; }
-            if (step.Health > 0) npc = npc with { Size = boss.Npc.Size * boss.For * step.Health / 100, Power = boss.Npc.Power * 0.6 };
-            var helper = new Enemy(npc with { X = (float)(at.X + Math.Cos(angle) * step.Distance), Y = (float)(at.Y + Math.Sin(angle) * step.Distance), Level = boss.Npc.Level, Mode = boss.Npc.Mode }, boss.Map, boss.Scene) { CalledBy = boss.Npc.Uid, NextAct = Environment.TickCount64 + 2000 };
-            helper.Attackers.UnionWith(boss.Attackers);
-            _enemies[helper.Npc.Uid] = helper;
+            if (Appear(boss, step.Spawn, x + Math.Cos(angle) * step.Distance, y + Math.Sin(angle) * step.Distance, z, 0, step.Health) is not { } helper) return;
             if (step.Named != "") _stage?.Name(boss.Scene, step.Named.Replace("#", (i + 1).ToString()), helper.Npc.Uid);
-            Returned?.Invoke(helper);
+            if (step.Noted != "") _stage?.Enlist(boss.Scene, step.Noted, helper.Npc.Uid);
         }
-        Note(boss, Environment.TickCount64, $"{step.Count} × NPC {step.Spawn}");
+        Note(by, Environment.TickCount64, $"{step.Count} × NPC {step.Spawn}");
+    }
+
+    /// <summary>Somebody who fights for a boss appears at a place. Health: in percent of the boss, 0 for an ordinary enemy.</summary>
+    Enemy? Appear(Enemy boss, int tid, double x, double y, double z, double face, double health = 0)
+    {
+        if (Combat.Create(tid, new(boss.Map, x, y, z, face)) is not { } npc) { Program.Log($"Boss {boss.Npc.Tid}: there is no NPC {tid} to call"); return null; }
+        npc = health > 0 ? npc with { Size = boss.Npc.Size * boss.For * health / 100, Power = boss.Npc.Power * 0.6 } : npc with { Size = npc.Size * boss.For };
+        var helper = new Enemy(npc with { X = (float)x, Y = (float)y, Z = (float)z, Face = (float)face, Level = boss.Npc.Level, Mode = boss.Npc.Mode }, boss.Map, boss.Scene) { CalledBy = boss.Npc.Uid, NextAct = Environment.TickCount64 + 2000 };
+        if ((helper.Role = Choreography.Of(tid, boss.Npc.Mode)) is { Airy: true })
+        {
+            helper.Airy = helper.Puppet = true;
+            helper.Seen[58] = false; // nobody can select it
+            helper.NextAct = Environment.TickCount64;
+        }
+        helper.Attackers.UnionWith(boss.Attackers);
+        _enemies[helper.Npc.Uid] = helper;
+        Returned?.Invoke(helper);
+        return helper;
+    }
+
+    /// <summary>A helper uses its last skill where it stands, then it goes.</summary>
+    internal void Finish(Enemy e, int skill)
+    {
+        if (e.Ends) return;
+        (e.Puppet, e.Ends) = (true, true);
+        var attack = Scripted([], skill);
+        Stand(e, Environment.TickCount64);
+        Use(e, attack, null, (e.Npc.Uid, new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face), 0), Environment.TickCount64, false);
+        _ = Later(attack.Lasts + 100, () => { lock (_lock) if (!e.Dead && _enemies.GetValueOrDefault(e.Npc.Uid) == e) Dismiss(e); });
+    }
+
+    /// <summary>A helper goes, and another one comes in its place.</summary>
+    void Turn(Enemy e, int tid, long now)
+    {
+        if (_enemies.GetValueOrDefault(e.CalledBy) is not { Dead: false } boss) return;
+        Note(e, now, $"turns into NPC {tid}");
+        Dismiss(e);
+        Appear(boss, tid, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face);
+    }
+
+    /// <summary>Nobody can hurt a boss in some phases, nor somebody whose guards still stand.</summary>
+    internal bool IsGuarded(Enemy e) => e.Run is { Phase.Immune: true } || (e.Role ?? e.Run?.Plan)?.GuardedBy is { Length: > 0 } guards && _enemies.Values.Any(o => o != e && !o.Dead && o.Scene == e.Scene && (o.CalledBy == e.CalledBy || o.Npc.Uid == e.CalledBy || o.CalledBy == e.Npc.Uid) && guards.Contains(o.Npc.Tid));
+
+    readonly HashSet<(long Boss, int Buff)> _sheltered = [];
+    /// <summary>A boss carries a stack of a buff for each of the helpers that protect him.</summary>
+    void Shelter()
+    {
+        var now = new Dictionary<(long Boss, int Buff), int>();
+        foreach (var e in _enemies.Values) if (e.CalledBy != 0 && !e.Dead && e.Role?.Protects is > 0 and var buff) now[(e.CalledBy, buff)] = now.GetValueOrDefault((e.CalledBy, buff)) + 1;
+        foreach (var key in now.Keys.Union(_sheltered).ToArray())
+        {
+            int want = Math.Min(now.GetValueOrDefault(key), Math.Max(1, Buffs.KindOf(key.Buff)?.Stacks ?? 1)), has = Buffs.Find(key.Boss, key.Buff)?.Stack ?? 0;
+            if (want > has) Buffs.Give(key.Boss, key.Buff, want - has, 0, key.Boss); else if (want < has) Buffs.Lose(key.Boss, key.Buff, has - want);
+            if (want == 0) _sheltered.Remove(key); else _sheltered.Add(key);
+        }
     }
 
     /// <summary>The fight is over, the helpers go.</summary>

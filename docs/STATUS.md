@@ -18,6 +18,8 @@ Bosses and monsters now run the programs of their own skills by default, with pr
 
 Encounter files now cover 100 of the 104 dungeon bosses, and twelve hidden bosses appear. All of it ran on the server only. Start with D12 and D13, `!boss NUMBER` inside a dungeon leads straight to each fight. The skills of 14923, 14909, 14891 and 14892 (1048) are known after export 73, their files are still to be written.
 
+Since 2026-12-29 what a boss leaves on the ground hits, effects of a mark start at the marked player, and twelve helpers of bosses have files of their own ([Bosses](03-Systems/Bosses.md), D17). Mechanics whose numbers are not in the exported rows yet are still missing for 14812, 14620, 12046, 12843, 14846, 7791 and the great magics of 5693.
+
 Dungeon bosses had no loot except in some raids, because the lists of the client use numbers of their own. Export 74 connects them ([Loot](03-Systems/Loot.md)). Check D14 with `!slay`. All difficulties of a dungeon are still equally strong and set bonuses do not count, see [EQP-002](05-Development/Tasks/EQP-002.md).
 
 The health of dungeon bosses follows the number of players on the copy since 2026-12-29 ([Bosses](03-Systems/Bosses.md)). Alone it is what it was for the smallest group before. Check D15 with two clients. Equipment from these bosses is bound to its winner now (D16).

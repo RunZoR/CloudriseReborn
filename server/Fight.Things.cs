@@ -277,7 +277,7 @@ sealed partial class Fight
         /// <summary>An effect leaves a thing on the ground (addition 6) or calls somebody (7). Some effects are meant for a place and not for anybody.</summary>
         void Leaves(EffectAct e, Figure by, Figure target, Lua.Table p, bool helper, Spot? place)
         {
-            if (Lua.Number(p[1L]) is not (long and > 0 and var tid) || Beside(p, by.Spot, place ?? target.Spot) is not { } at) return;
+            if (Lua.Number(p[1L]) is not (long and > 0 and var tid) || Beside(p, e.Front.Spot, place ?? target.Spot) is not { } at) return;
             if (Lua.Number(p[11L]) is 1L || helper) at.Z = Floor.At(by.Map, at.X, at.Y, at.Z);
             if (!helper) Put(by, (int)tid, at, null, target.Uid, e);
             else if (by.Real.Enemy is not null) Summon(by, (int)tid, at, at.W, 0);

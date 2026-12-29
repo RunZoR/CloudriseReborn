@@ -3,22 +3,24 @@
   "name": "Niao Minion",
   "basic": 4101167,
   "modes": [7],
-  "note": "Skills and targets follow the dungeon journal, the times are guessed. What happens to the wrong colour is missing.",
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The colour of the feathers and what the eye makes of it are in the programs.",
   "phases": [
     {
       "name": "Fight",
       "steps": [
-        { "at": 6, "every": 82, "skill": 4101168, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed. Stuns otherwise" },
-        { "at": 14.5, "every": 82, "skill": 4101169, "target": "near", "warn": "Away from it!", "color": "yellow", "note": "time guessed" },
-        { "at": 22.7, "every": 82, "skill": 4101170, "target": "far", "warn": "Out of its way!", "color": "yellow", "note": "time guessed" },
-        { "at": 32.5, "every": 82, "skill": 4101235, "target": "random", "warn": "Leave the feathers on the ground!", "color": "yellow", "note": "time guessed" },
-        { "at": 41.7, "every": 82, "skill": 4101231, "target": "random", "warn": "Dodge the feather knives!", "note": "time guessed" },
-        { "at": 49.3, "every": 82, "skill": 4101171, "warn": "Feathers for everybody: mind your colour!", "color": "yellow", "note": "time guessed" },
-        { "at": 58.2, "every": 82, "skill": 4101229, "target": "random", "warn": "It grabs somebody!", "color": "yellow", "note": "time guessed" },
-        { "at": 64.4, "every": 82, "skill": 4101230, "target": "random", "warn": "Away from where it throws him!", "note": "time guessed" },
-        { "at": 73.1, "every": 82, "skill": 4101237, "note": "time guessed. Back to its nest" },
-        { "at": 76.0, "every": 82, "skill": 4101239, "target": "random", "note": "time guessed" },
-        { "at": 81.0, "every": 82, "spawn": 12110, "count": 2, "distance": 900, "by": 4101239, "ifAtMost": 2 }
+        { "at": 4, "spawn": 11998, "distance": 0, "note": "the eye that looks for the coloured ones, see 11998" },
+        { "at": 6, "every": 104, "skill": 4101168, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed. Stuns otherwise" },
+        { "at": 14.5, "every": 104, "skill": 4101169, "target": "near", "warn": "Away from it!", "color": "yellow", "note": "time guessed" },
+        { "at": 22.7, "every": 104, "skill": 4101170, "target": "far", "warn": "Out of its way!", "color": "yellow", "note": "time guessed" },
+        { "at": 32.5, "every": 104, "skill": 4101235, "target": "random", "warn": "Leave the feathers on the ground!", "color": "yellow", "note": "time guessed" },
+        { "at": 41.7, "every": 104, "skill": 4101231, "target": "random", "warn": "Dodge the feather knives!", "note": "time guessed" },
+        { "at": 49.3, "every": 104, "skill": 4101171, "warn": "Feathers for everybody: mind your colour!", "color": "yellow", "note": "time guessed" },
+        { "at": 58.2, "every": 104, "skill": 4101229, "target": "random", "warn": "It grabs somebody!", "color": "yellow", "note": "time guessed" },
+        { "at": 64.4, "every": 104, "skill": 4101230, "target": "random", "warn": "Away from where it throws him!", "note": "time guessed" },
+        { "at": 73.1, "every": 104, "skill": 4101237, "note": "time guessed. Back to its nest" },
+        { "at": 76.1, "every": 104, "skill": 4101236, "warn": "It circles around the nest: out of its way!", "note": "time guessed" },
+        { "at": 98.0, "every": 104, "skill": 4101239, "target": "random", "note": "time guessed" },
+        { "at": 103.0, "every": 104, "spawn": 12110, "count": 2, "distance": 900, "by": 4101239, "ifAtMost": 2 }
       ]
     }
   ]

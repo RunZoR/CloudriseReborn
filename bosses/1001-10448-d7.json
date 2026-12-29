@@ -1,0 +1,17 @@
+{
+  "boss": 10448,
+  "name": "Mushroom",
+  "modes": [7],
+  "stays": true,
+  "last": 4105037,
+  "strengths": {"4105037": 3},
+  "note": "Grows where Gua Dazhuang has landed. If his fire wave catches it, it explodes, so the players have to fell it before. The programs of the client call it and burn it.",
+  "phases": [
+    {
+      "name": "Waits",
+      "waits": true,
+      "steps": [
+      ]
+    }
+  ]
+}

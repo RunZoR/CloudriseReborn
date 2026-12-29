@@ -20,7 +20,9 @@ sealed partial class Fight
             public readonly Lua.Table Row;
             public readonly Act? Source;
             public Lua.Table Custom = new();
-            public long Belonger; // the player whose doing it is
+            public long Belonger; // whose doing it is
+            /// <summary>An enemy is behind it, even if one player got it from another: two who are bound together by a boss.</summary>
+            public readonly bool Hostile;
             public bool Over;
             public Thing It { get; protected init; }
             readonly Dictionary<string, object> _timers = [];
@@ -30,6 +32,7 @@ sealed partial class Fight
             protected Act(Stage s, Figure owner, int kind, int tid, Lua.Table row, Act? source, long belonger) : base(s)
             {
                 (Owner, Kind, Tid, Row, Source, Belonger, Uid) = (owner, kind, tid, row, source, belonger, ++s._lastAct);
+                Hostile = s.F._enemies.ContainsKey(belonger) || s._speaks?.Hostile == true;
                 Program = $"combat/{(kind switch { 1 => "skill", 2 => "buff", 3 => "dummy", 4 => "passive", 6 => "projectile", _ => "effect" })}/{tid}";
                 It = new Item(s, this);
             }
@@ -353,16 +356,19 @@ sealed partial class Fight
             public Figure? Target;
             public Spot At;
             public Figure? Spared { get; init; }
+            /// <summary>Where it starts, and whom its program calls the owner: whoever carries the buff it comes from. Owner is whose doing it is, whose strength and friends count.</summary>
+            public readonly Figure Front;
             public readonly Lua.Table Hit = new(); // those it has hit
             bool _done;
             double _each = 1;
 
-            public EffectAct(Stage s, Figure by, int tid, Lua.Table row, Figure? target, Spot? at, Lua.Table? custom, Act? source) : base(s, by, 0, tid, row, source, by.Real.Uid)
+            public EffectAct(Stage s, Figure by, int tid, Lua.Table row, Figure? target, Spot? at, Lua.Table? custom, Act? source, Figure? front = null) : base(s, by, 0, tid, row, source, by.Real.Uid)
             {
+                Front = front ?? by;
                 bool own = Number("target_require") == 3 || Number("target_relation") == 5 && Number("target_require") != 1;
-                Target = own ? by : target;
+                Target = own ? Front : target;
                 // The place counts only for effects that are meant for one. For the others the original asks where the target is when they hit, see Reach.
-                At = (by.Real.Enemy is not null && Number("target_require") != 1 ? null : at?.Copy()) ?? (Target ?? by).Spot.Copy();
+                At = (by.Real.Enemy is not null && Number("target_require") != 1 ? null : at?.Copy()) ?? (Target ?? Front).Spot.Copy();
                 if (custom is not null) Custom = custom;
             }
 
@@ -373,11 +379,11 @@ sealed partial class Fight
             public override void Begin()
             {
                 Ask("BeforeEffectStart", this, It, Owner, Target, At);
-                bool plain = !Over && Says("OnEffectStart", this, It, Owner, Target, At);
+                bool plain = !Over && Says("OnEffectStart", this, It, Front, Target, At);
                 if (Over) return;
                 if (plain)
                 {
-                    double fly = Number("fly_speed"), ms = fly > 0 ? Owner.Spot.Way(Target?.Spot ?? At) / fly * 1000 : -fly;
+                    double fly = Number("fly_speed"), ms = fly > 0 ? Front.Spot.Way(Target?.Spot ?? At) / fly * 1000 : -fly;
                     if (ms > 0) Wait(ms, (Action)Strike, null, null); else Strike();
                 }
                 if (Over) return;
@@ -387,7 +393,7 @@ sealed partial class Fight
 
             protected override void Idle()
             {
-                Says("OnEffectEnd", this, It, Owner, Hit);
+                Says("OnEffectEnd", this, It, Front, Hit);
                 End();
             }
 
@@ -404,7 +410,7 @@ sealed partial class Fight
                 if (Root is SkillAct { Blow.Attack.Shared: true }) _each = 1.0 / Math.Max(1, reached.Count);
                 foreach (var target in reached)
                 {
-                    Says("OnEffectHit", this, It, Owner, target, (long)hit.Length + 1);
+                    Says("OnEffectHit", this, It, Front, target, (long)hit.Length + 1);
                     if (Over) return;
                     if (Count(target) is not { } result) continue;
                     hit.Add(target);
@@ -414,7 +420,7 @@ sealed partial class Fight
                 if (hit.Length > 0)
                 {
                     Ask("BeforeEffectAfterHit", this, It, Owner, hit, results);
-                    Says("OnEffectAfterHit", this, It, Owner, hit, results);
+                    Says("OnEffectAfterHit", this, It, Front, hit, results);
                     Ask("AfterEffectAfterHit", this, It, Owner, hit, results);
                 }
                 S.Emit(Owner.Real.Uid, 20, (long)Tid, It, hit);
@@ -486,7 +492,7 @@ sealed partial class Fight
                 // What a skill takes from the player itself
                 else if (type == 4 && enemy is null && resource is 4 or 5) r[resource == 4 ? "mp" : "kp"] = -(basic + (property is 13 or 14 or 305 or 1011 ? ratio * (resource == 5 ? S.F.PurseOf(target.Uid)?.MaxPoints ?? 0 : Resources.MaxQi) : 0)) * factor;
                 Ask("BeforeEffectBeforeCount", It, Owner, target, r);
-                Says("OnEffectBeforeCount", It, Owner, target, r);
+                Says("OnEffectBeforeCount", It, Front, target, r);
                 Ask("AfterEffectBeforeCount", It, Owner, target, r);
                 foreach (int what in (int[])[12, 14]) { S.Emit(by.Uid, what, r); S.Emit(target.Uid, what + 1, r); }
                 if (target.IsGone) return null;

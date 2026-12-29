@@ -1,0 +1,15 @@
+{
+  "boss": 10446,
+  "name": "Zhaoli Phantom",
+  "modes": [7],
+  "stays": true,
+  "note": "Her treasure falls from the sky on somebody. A buff of Gui Langjun calls her, everything else is in the programs of the client. The time is guessed.",
+  "phases": [
+    {
+      "name": "Treasure",
+      "steps": [
+        { "at": 0.2, "skill": 4101084, "target": "random", "note": "time guessed" }
+      ]
+    }
+  ]
+}

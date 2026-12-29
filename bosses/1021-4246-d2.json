@@ -3,16 +3,64 @@
   "name": "Ismael",
   "basic": 4210017,
   "modes": [2],
-  "note": "Skills and targets follow the dungeon journal, the times are guessed. His phantoms and the thoughts he takes over are missing.",
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed. Which phantom is the false one and what happens to the others is in the programs, see 4247 and 4437.",
   "phases": [
     {
       "name": "Fight",
+      "untilHealth": 70,
       "steps": [
-        { "at": 6, "every": 45, "skill": 4210018, "target": "tank", "warn": "He cuts to all four sides!", "color": "yellow", "note": "time guessed" },
-        { "at": 11.8, "every": 45, "skill": 4210019, "target": "tank", "warn": "Stay behind him!", "note": "time guessed" },
-        { "at": 20.0, "every": 45, "skill": 4210020, "target": "random", "warn": "Stand in the way of the blow and share it!", "note": "time guessed" },
-        { "at": 29.1, "every": 45, "skill": 4210028, "target": "far", "note": "time guessed. Leaps" },
-        { "at": 36.9, "every": 45, "skill": 4210242, "breakable": true, "warn": "Interrupt, whoever does it gets the answer!", "note": "time guessed" }
+        { "at": 6, "every": 56, "skill": 4210018, "target": "tank", "warn": "He cuts to all four sides!", "color": "yellow", "note": "time guessed" },
+        { "at": 11.8, "every": 56, "skill": 4210019, "target": "tank", "warn": "Stay behind him!", "note": "time guessed" },
+        { "at": 20.0, "every": 56, "skill": 4210020, "target": "random", "warn": "Stand in the way of the blow and share it!", "note": "time guessed" },
+        { "at": 29.1, "every": 56, "skill": 4210028, "target": "far", "note": "time guessed. Leaps" },
+        { "at": 36.9, "every": 56, "skill": 4210242, "breakable": true, "warn": "Interrupt, whoever does it gets the answer!", "note": "time guessed" },
+        { "at": 45.5, "every": 56, "skill": 4210021, "target": "random", "warn": "He strikes from one to the next: spread out!", "color": "yellow", "note": "time guessed. Leaves a phantom at each of them" },
+        { "at": 56, "every": 56, "skill": 4210022, "aside": true, "warn": "Away from the phantoms, they explode!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Thoughts",
+      "immune": true,
+      "waits": true,
+      "by": 4210023,
+      "untilHelpersGone": true,
+      "steps": [
+        { "at": 0.5, "skill": 4210023, "warn": "One of the phantoms is false: fell only that one!", "note": "he hides. The program calls the phantoms and stabs somebody every 40 s" }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 35,
+      "steps": [
+        { "at": 6, "every": 56, "skill": 4210018, "target": "tank", "warn": "He cuts to all four sides!", "color": "yellow", "note": "time guessed" },
+        { "at": 11.8, "every": 56, "skill": 4210019, "target": "tank", "warn": "Stay behind him!", "note": "time guessed" },
+        { "at": 20.0, "every": 56, "skill": 4210020, "target": "random", "warn": "Stand in the way of the blow and share it!", "note": "time guessed" },
+        { "at": 29.1, "every": 56, "skill": 4210028, "target": "far", "note": "time guessed. Leaps" },
+        { "at": 36.9, "every": 56, "skill": 4210242, "breakable": true, "warn": "Interrupt, whoever does it gets the answer!", "note": "time guessed" },
+        { "at": 45.5, "every": 56, "skill": 4210021, "target": "random", "warn": "He strikes from one to the next: spread out!", "color": "yellow", "note": "time guessed. Leaves a phantom at each of them" },
+        { "at": 56, "every": 56, "skill": 4210022, "aside": true, "warn": "Away from the phantoms, they explode!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Thoughts 2",
+      "immune": true,
+      "waits": true,
+      "by": 4210023,
+      "untilHelpersGone": true,
+      "steps": [
+        { "at": 0.5, "skill": 4210023, "warn": "One of the phantoms is false: fell only that one!", "note": "he hides. The program calls the phantoms and stabs somebody every 40 s" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 56, "skill": 4210018, "target": "tank", "warn": "He cuts to all four sides!", "color": "yellow", "note": "time guessed" },
+        { "at": 11.8, "every": 56, "skill": 4210019, "target": "tank", "warn": "Stay behind him!", "note": "time guessed" },
+        { "at": 20.0, "every": 56, "skill": 4210020, "target": "random", "warn": "Stand in the way of the blow and share it!", "note": "time guessed" },
+        { "at": 29.1, "every": 56, "skill": 4210028, "target": "far", "note": "time guessed. Leaps" },
+        { "at": 36.9, "every": 56, "skill": 4210242, "breakable": true, "warn": "Interrupt, whoever does it gets the answer!", "note": "time guessed" },
+        { "at": 45.5, "every": 56, "skill": 4210021, "target": "random", "warn": "He strikes from one to the next: spread out!", "color": "yellow", "note": "time guessed. Leaves a phantom at each of them" },
+        { "at": 56, "every": 56, "skill": 4210022, "aside": true, "warn": "Away from the phantoms, they explode!", "note": "time guessed" }
       ]
     }
   ]

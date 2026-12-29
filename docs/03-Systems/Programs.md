@@ -3,7 +3,7 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 9a2069bc042b0bb7c62f3a59b781149e48a2cc529b0d89c11ce8732dcc14caa6
+source_digest: ee23301012851efe390f26f3802107abe3c426a2a9b6012e78a54844aff6782c
 review_interval_days: 30
 sources: [server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/TinyMt.cs, server/LuaPatterns.cs]
 tests: [K05, K09, K10, D08, D11]
@@ -20,6 +20,7 @@ Much of what a skill, buff or passive does is in no table but in small Lua 5.3 p
 - **Effect**: starts when the running program is through, flies, looks for targets, then per target `OnEffectHit`, damage, `OnEffectBeforeCount`, result, and finally `OnEffectAfterHit`.
 - **Buff**: `OnBuffStart`, `OnStackNumChanged`, `OnTimeChanged`, `OnBuffEnd`. Values handed over by the skill reach the program.
 - **Row changes**: `AddPropScope` alters table fields for as long as its owner runs (0 add, 1 and 6 share, 2 replace, 3 share of the rest). Costs, charges and cooldowns follow.
+- **Whose effect**: what a buff starts has the carrier of the buff as its owner and middle, and whoever gave the buff as the one it belongs to. That one decides who is hit. So a mark of a boss on a player bursts around the player and hits the others, and buffs that players give each other inside the program of a boss work on for the boss (`Act.Hostile`). Helpers have their boss as master.
 
 ## Things on the ground and helpers
 

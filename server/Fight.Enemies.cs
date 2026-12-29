@@ -24,6 +24,8 @@ sealed partial class Fight
     void Act(Enemy e, long now)
     {
         var target = Foremost(e, now);
+        // What only stands there or has a part in the fight goes on as long as the boss has somebody to fight, however far away that is.
+        if (target.At is null && (e.Puppet || e.Role is not null) && _enemies.GetValueOrDefault(e.CalledBy) is { Dead: false } master && Foremost(master, now) is { At: { } far } his) target = (his.Pid, far, Way(e.Npc, far.X, far.Y));
         if (target.At is null) // nobody left to fight: home, healed
         {
             if (e.CalledBy != 0) { Dismiss(e); return; }
@@ -44,7 +46,7 @@ sealed partial class Fight
             }
             return;
         }
-        TurnTo(e, target.Pid);
+        if (!e.Puppet) TurnTo(e, target.Pid);
         var attacks = Combat.AttacksOf(e.Npc.Tid) is { Length: > 0 } own ? own : [Plain];
         var run = Follows(e, now);
         double off = run?.Plan.Distance ?? 0; // some shoot, and want to stand away from their target
@@ -54,9 +56,11 @@ sealed partial class Fight
         Combat.Attack? chosen;
         if (run is not null)
         {
-            if (run.Take(now) is { } step)
+            if (run.Take(now, buff => Buffs.Has(e.Npc.Uid, buff)) is { } step)
             {
                 Extras(e, step, now);
+                if (step.Turns != 0) { Turn(e, step.Turns, now); return; }
+                if (step.Last && e.CalledBy != 0) { Finish(e, step.Skill); return; }
                 var goal = Aimed(e, step.Target, target);
                 if (step.Effect != 0) _stage?.Spark(e, step.Effect, goal.Pid, goal.At);
                 if (step.Skill == 0) { e.NextAct = now; return; } // the next one may be due as well
@@ -71,7 +75,7 @@ sealed partial class Fight
                 }
                 (doing, target) = (step, goal);
             }
-            else if (run.Phase.Waits) { Stand(e, now); e.NextAct = Math.Min(now + 250, run.NextAt); return; }
+            else if (run.Phase.Waits || e.Puppet) { Stand(e, now); e.NextAct = Math.Min(now + 250, run.NextAt); return; }
             else
             {
                 chosen = target.Way <= attacks[0].Reach ? attacks[0] : run.Plan.Far > 0 ? Scripted(attacks, run.Plan.Far) : null;
@@ -471,7 +475,7 @@ sealed partial class Fight
     (double Damage, bool Critical) Blow(Enemy e, long pid, Stats stats, double mean, bool pure)
     {
         // The order of the client's combat/compute_result_system: amount plus share of the attack, then the defence, then a critical hit.
-        if (e.Run is { Phase.Immune: true }) mean = 0;
+        if (IsGuarded(e)) mean = 0;
         mean *= Buffs.Through(e.Npc.Uid) * (pure ? 1 : 1 - Math.Max(0, Stats.EnemyDefence(e.Npc.Level) - Buffs.Sum(e.Npc.Uid, Buffs.Armor)));
         return Damage(mean, ChanceOf(pid, stats), Buffs.Sum(pid, Buffs.CriticalBonus));
     }
@@ -485,6 +489,16 @@ sealed partial class Fight
         Wake(e.Npc.Uid);
         if (e.Npc.Dummy) damage = Count(e, pid, damage, critical);
         damage = Math.Min(damage, e.Hp);
+        if (damage >= e.Hp && e is { Role.Dying: > 0 and var parting, Ends: false } && _stage?.Knows(parting) == true)
+        {
+            // It is as good as dead, but it still has something to do.
+            damage = Math.Max(0, e.Hp - 1);
+            e.Airy = true;
+            messageToViewers(e.Scene, pid, World.HitMessage(pid, e.Npc.Uid, damage, source, effect, critical, buff, kind: kind));
+            Leaves(e, 1);
+            Finish(e, parting);
+            return;
+        }
         if (damage >= e.Hp) _stage?.Saves(e.Npc.Uid, pid, null, damage); // the programs hear of it, but no enemy is saved: only the original server would know when to let it die
         e.Hp -= damage;
         Menace(e, pid, damage, threat ?? Combat.ThreatOf(effect));
@@ -493,6 +507,11 @@ sealed partial class Fight
         if (!e.Dead) { Dent(e, dent); return; }
         died.Add((e, [.. e.Attackers.Where(e.Threat.ContainsKey)])); // not those it has only noticed
         e.Life++;
+        if (e.Role is { } role && _enemies.GetValueOrDefault(e.CalledBy) is { Dead: false } master)
+        {
+            foreach (int id in role.Falls) _stage?.Leave(master, id, new(e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face));
+            if (role.Becomes > 0) Appear(master, role.Becomes, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face);
+        }
         _stage?.Fell(e.Npc.Uid, pid);
         if (e.Holds is { } cage) Buffs.Remove(cage.Pid, cage.Buff);
         _stage?.Quiet(e.Npc.Uid);

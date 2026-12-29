@@ -45,7 +45,7 @@ sealed partial class Fight
     /// <summary>A blow wears the shell down.</summary>
     void Dent(Enemy e, double by)
     {
-        if (e.MostShell <= 0 || e.ShellBroken || e.Dead || by <= 0 || e.Run is { Phase.Immune: true } || Buffs.Any(e.Npc.Uid, Buffs.Locked) || Buffs.Any(e.Npc.Uid, Buffs.Invincible)) return;
+        if (e.MostShell <= 0 || e.ShellBroken || e.Dead || by <= 0 || IsGuarded(e) || Buffs.Any(e.Npc.Uid, Buffs.Locked) || Buffs.Any(e.Npc.Uid, Buffs.Invincible)) return;
         e.Shell = Math.Max(0, e.Shell - by);
         if (e.Shell > 0) TellShell(e); else Shatter(e);
     }

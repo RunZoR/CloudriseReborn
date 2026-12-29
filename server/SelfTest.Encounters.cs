@@ -123,6 +123,7 @@ static partial class SelfTest
 
         await Waiting();
         await Chased();
+        await Guards();
     }
 
     /// <summary>A boss that lets somebody else fight first, and that person has a file of his own.</summary>
@@ -189,6 +190,10 @@ static partial class SelfTest
             ("buff", 990114) => Row(("max_stack", 1L), ("crowd_controls", 4L), ("sync_type", 3L)),
             ("buff", 990115 or 990116) => Row(("max_stack", 1L), ("sync_type", 3L)),
             ("skill", 900467) => Row(("launch_time", 200L), ("dispense_learn", true)),
+            ("skill", 900475) => Row(("launch_time", 200L), ("ie_id", Lua.Table.Of(900476L)), ("ie_time", Lua.Table.Of(0L))),
+            ("effect", 900476) => Blow(("target_require", 2L), ("range_type", 1L), ("addition_result1", 6L), ("addition_params1", Set((1, 990117L), (4, "相对目标")))),
+            ("dummy", 990117) => Row(("life_time", 2000L), ("collision_interval", 200L), ("collision_type", 1L), ("collision_param1", 100L), ("height", 180L), ("collision_effect", 900477L)),
+            ("effect", 900477) => Blow(("target_require", 2L), ("range_type", 1L)),
             _ => null,
         };
         var mine = new Dictionary<string, string> { ["combat/skill/900461"] = RunsAfter, ["combat/buff/990111"] = IceAround, ["combat/buff/990112"] = WaitsForIt, ["combat/buff/990114"] = PullsLoose, ["combat/buff/990115"] = ShowsButton,
@@ -225,6 +230,9 @@ static partial class SelfTest
         Expect(!Has(91, 990114), "Freischlagen: wer es schafft, ist frei");
         fight.Let(91, 900473);
         Expect(await Until(() => Has(91, 990116)) && await Until(() => Math.Abs(fight.Adds(91, Buffs.CriticalChance) - 0.2) < 1e-6), "Wirkung: was ein Programm in ihre eigene Zeile schreibt, zählt");
+        // What an enemy leaves on the ground hurts by itself, and again and again
+        fight.Let(91, 900475);
+        Expect(await Until(() => sent.Count(m => m is [World.CombatResult, long by, 91L, ..] && by == boss.Npc.Uid && Convert.ToInt32(m[9]) == 990117) > 2), "Lache: was ein Gegner auf den Boden legt, trifft, wer darin steht");
         // A button beside the bars for a skill nobody has learned
         fight.Let(91, 900471);
         Expect(await Until(() => Has(91, 990115)) && await Until(() => sent.Any(m => m is [714L, "SHORTCUTS", "SetSpecialShortcuts", 1L, 900467L])) && fight.Lends(91, 900467) && !fight.Lends(92, 900467), "Knopf: ein Programm leiht einem Spieler eine Fähigkeit");

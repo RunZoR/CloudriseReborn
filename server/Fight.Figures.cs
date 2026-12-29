@@ -123,7 +123,7 @@ sealed partial class Fight
             static object? Set(Item it, object?[] a) { if (V(a, 1) is { } key) it.Act.Row[key] = V(a, 2); return null; }
             static readonly Dictionary<string, Lua.Native> Own = Methods<Item>(new()
             {
-                ["GetTID"] = (it, _) => it.Act.Tid, ["GetUID"] = (it, _) => (it.Act as BuffAct)?.Buff.Uid ?? it.Act.Uid, ["GetProcess"] = (it, _) => it.Act, ["GetOwner"] = (it, _) => it.Act.Owner, ["GetTempl"] = (it, _) => it.Act.Row,
+                ["GetTID"] = (it, _) => it.Act.Tid, ["GetUID"] = (it, _) => (it.Act as BuffAct)?.Buff.Uid ?? it.Act.Uid, ["GetProcess"] = (it, _) => it.Act, ["GetOwner"] = (it, _) => FrontOf(it.Act), ["GetTempl"] = (it, _) => it.Act.Row,
                 ["IsValid"] = (it, _) => !it.Act.Over, ["GetCustomData"] = (it, _) => it.Act.Custom, ["GetExtraImprove"] = (_, _) => null, ["GetSourceType"] = (it, _) => SourceKind(it.Act.Source ?? it.Act),
                 ["GetSourceData"] = (it, a) => SourceData(it.Act, T(a, 1)), ["GetBelongerUID"] = (it, _) => it.Act.Belonger,
                 ["GetSkillData"] = Get, ["GetEffectData"] = Get, ["GetBuffData"] = Get, ["GetPassiveSkillData"] = Get, ["SetSkillData"] = Set, ["SetEffectData"] = Set,
@@ -204,7 +204,7 @@ sealed partial class Fight
             static Figure Whom(Act p, object?[] a, int i) => V(a, i) as Figure ?? p.Owner;
             static readonly Dictionary<string, Lua.Native> Own = Methods<Act>(new()
             {
-                ["GetUID"] = (p, _) => p.Uid, ["GetOwner"] = (p, _) => p.Owner, ["IsClientOnly"] = (_, _) => false, ["GetBelongerUID"] = (p, _) => p.Belonger, ["GetSourceType"] = (p, _) => SourceKind(p.Source ?? p), ["GetSourceData"] = (p, a) => SourceData(p, T(a, 1)),
+                ["GetUID"] = (p, _) => p.Uid, ["GetOwner"] = (p, _) => FrontOf(p), ["IsClientOnly"] = (_, _) => false, ["GetBelongerUID"] = (p, _) => p.Belonger, ["GetSourceType"] = (p, _) => SourceKind(p.Source ?? p), ["GetSourceData"] = (p, a) => SourceData(p, T(a, 1)),
                 ["GetSkill"] = (p, _) => p.Kind == 1 ? p.It : null, ["GetEffect"] = (p, _) => p.Kind == 0 ? p.It : null, ["GetBuff"] = (p, _) => p.Kind == 2 ? p.It : null, ["GetPskill"] = (p, _) => p.Kind == 4 ? p.It : null, ["GetDummy"] = (p, _) => p.Kind == 3 ? p.It : null,
                 ["GetProjectile"] = (p, _) => p.Kind == 6 ? p.It : null, ["IsValid"] = (p, _) => !p.Over, ["GetTarget"] = (p, _) => p.Owner.Target, ["GetTID"] = (p, _) => p.Tid,
                 ["Finish"] = (p, _) => { if (p is SkillAct s) s.Finish(1); else if (p is DummyAct d) d.Finish(); else p.End(); return null; }, ["TryStop"] = (p, _) => { if (p is SkillAct s) s.Finish(3); return null; },
@@ -225,8 +225,8 @@ sealed partial class Fight
                 ["RemoveBuffByTID"] = (p, a) => { p.S.F.Buffs.Lose(p.Owner.Uid, (int)N(a, 1), (int)Math.Max(0, N(a, 2))); return null; },
                 ["HasBuff"] = (p, a) => p.S.HasBuff(p.Owner.Uid, a), ["GetBuffByTID"] = (p, a) => p.S.BuffItem(p.Owner.Uid, a), ["HasPassiveSkill"] = (p, a) => p.S.PassiveOf(p.Owner.Real.Uid, (int)N(a, 1)) is not null,
                 // number, target, place, what its program gets along, values instead of those of the row, who is spared, who does it, whether the clients hear of it
-                ["LaunchEffect"] = (p, a) => p.S.Launch(V(a, 7) as Figure ?? (p.Kind == 2 && p.S.Of(p.Belonger) is { } doer ? doer : p.Owner), (int)N(a, 1), V(a, 2) as Figure, V(a, 3) as Spot, V(a, 4) as Lua.Table, V(a, 5) as Lua.Table, p, spared: V(a, 6) as Figure, seen: Lua.True(V(a, 8)))?.It,
-                ["LaunchEffectToPos"] = (p, a) => V(a, 2) is Spot there ? p.S.Launch(V(a, 7) as Figure ?? p.Owner, (int)N(a, 1), null, there, V(a, 5) as Lua.Table, V(a, 6) as Lua.Table, p, seen: Lua.True(V(a, 9)))?.It : null,
+                ["LaunchEffect"] = (p, a) => p.S.Launch(V(a, 7) as Figure ?? p.S.DoerOf(p), (int)N(a, 1), V(a, 2) as Figure, V(a, 3) as Spot, V(a, 4) as Lua.Table, V(a, 5) as Lua.Table, p, spared: V(a, 6) as Figure, seen: Lua.True(V(a, 8)), front: FrontOf(p))?.It,
+                ["LaunchEffectToPos"] = (p, a) => V(a, 2) is Spot there ? p.S.Launch(V(a, 7) as Figure ?? p.S.DoerOf(p), (int)N(a, 1), null, there, V(a, 5) as Lua.Table, V(a, 6) as Lua.Table, p, seen: Lua.True(V(a, 9)), front: FrontOf(p))?.It : null,
                 ["LaunchAimedEffect"] = (p, a) => p.S.Launch(p.Owner, (int)N(a, 1), p.S.Of((p as SkillAct)?.Target ?? 0) ?? p.Owner.Target, (p as SkillAct)?.Aim, null, null, p)?.It,
                 // number, place, what its program gets along, whom it is for
                 ["CreateDummy"] = (p, a) => p.S.Put(p.Owner, (int)N(a, 1), V(a, 2) as Spot ?? p.Owner.Spot, V(a, 3) as Lua.Table, N(a, 4), p)?.Body,
@@ -263,8 +263,8 @@ sealed partial class Fight
             /// <summary>Half as wide as it is and as tall, for what touches it.</summary>
             public double Wide => Enemy?.Body ?? PlayerBody;
             public double High => Enemy?.Tall ?? Tall;
-            public int Scene => Enemy?.Scene ?? S.F.PlaceOf(Real.Uid)?.Scene ?? 0;
-            public int Map => Enemy?.Map ?? S.F.PlaceOf(Real.Uid)?.Map ?? 0;
+            public int Scene => Real.Enemy?.Scene ?? S.F.PlaceOf(Real.Uid)?.Scene ?? 0;
+            public int Map => Real.Enemy?.Map ?? S.F.PlaceOf(Real.Uid)?.Map ?? 0;
             public Spot Spot => Stands?.Copy() ?? Dummy?.Spot ?? (Enemy is { } e ? new(e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face) : S.F.PlaceOf(Uid) is { } p ? new(p.X, p.Y, p.Z, p.Face) : new(0, 0, 0));
             public Figure? Target => S.Of(Enemy?.Aim ?? S.F.AimOf(Real.Uid)) is { IsGone: false } t ? t : null;
             public double Most => Enemy?.MaxHp ?? S.F.StatsOf(Uid).Health;
@@ -376,7 +376,7 @@ sealed partial class Fight
             {
                 ["GetUID"] = (f, _) => f.Uid, ["IsValid"] = (f, _) => f.Dummy is { } d ? !d.Over : f.Enemy is not null || !f.IsGone || f.S.F.PlaceOf(f.Uid) is not null, ["IsPlayer"] = (f, _) => f.IsPlayer, ["IsNpc"] = (f, _) => f.Enemy is not null, ["IsFightNpc"] = (f, _) => f.Enemy is not null,
                 ["IsDummy"] = (f, _) => f.Dummy is not null, ["IsLocal"] = (_, _) => false, ["IsClientActor"] = (_, _) => false, ["IsDead"] = (f, _) => f.IsGone, ["IsFighting"] = (f, _) => f.Fights, ["GetTID"] = (f, _) => f.Enemy?.Npc.Tid ?? f.Dummy?.Tid ?? 0,
-                ["GetMaster"] = (f, _) => f.Dummy is null ? null : f.Real, ["GetMasterActor"] = (f, _) => f.Real, ["GetDummyMaster"] = (f, _) => f.Dummy is null ? null : f.Real, ["GetMasterPlayer"] = (f, _) => f.Real is { IsPlayer: true } p ? p : null, ["GetMasterUID"] = (f, _) => f.Dummy is null ? 0L : f.Real.Uid,
+                ["GetMaster"] = (f, _) => f.Dummy is null ? null : f.Real, ["GetMasterActor"] = (f, _) => f.Real, ["GetDummyMaster"] = (f, _) => f.Dummy is null ? null : f.Real, ["GetMasterPlayer"] = (f, _) => f.Real is { IsPlayer: true } p ? p : null, ["GetMasterUID"] = (f, _) => f.Dummy is null ? f.Enemy?.CalledBy ?? 0L : f.Real.Uid,
                 ["SetMasterUID"] = (_, _) => null, ["GetCombatPetUID"] = (_, _) => 0L, ["GetBelongerUID"] = (f, _) => f.Real.Uid, ["GetProcess"] = (f, _) => f.Dummy,
                 ["GetPropertyValue"] = (f, a) => f.Property((int)N(a, 1)), ["SetPropertyValue"] = (f, a) => { f.Set((int)N(a, 1), V(a, 2)); return null; },
                 ["GetName"] = (f, _) => f.Real.Person?.Name ?? "", ["GetLevel"] = (f, _) => f.Enemy?.Npc.Level ?? f.Real.Person?.Level ?? 1, ["GetVocation"] = (f, _) => f.Real.Person?.Vocation ?? 0, ["GetGender"] = (f, _) => f.Real.Person?.Gender ?? 0, ["GetMasteryType"] = (f, _) => Mastery(f),
@@ -626,13 +626,15 @@ sealed partial class Fight
 
         static double Real(Lua.Table p, long n) => Lua.Number(p[n]) is { } v ? Lua.Real(v) : 0;
         /// <summary>From where an effect pushes: the thing on the ground it comes from, or whoever uses it.</summary>
-        static Place SeatOf(Figure by, EffectAct e) => (e.Owner.Dummy is null ? by : e.Owner).Spot is var at ? at.At(by.Map) : null!;
+        static Place SeatOf(Figure by, EffectAct e) => (e.Front != e.Owner ? e.Front : e.Owner.Dummy is null ? by : e.Owner).Spot is var at ? at.At(by.Map) : null!;
         static long SeenAs(Figure who) => who.Dummy is { Shown: false } ? who.Real.Uid : who.Uid;
 
         /// <summary>Whoever is held by something is free again.</summary>
         void Free(Figure who) { foreach (var b in F.Buffs.AllOf(who.Uid)) if (Buffs.KindOf(b.Tid) is { Control: not 0 }) F.Buffs.Alter(who.Uid, b.Uid, stack: 0); }
 
         public void Give(long pid, int buff, long from, int ms) => Safely($"buff {buff}", () => Give(Player(pid), buff, from, 1, ms));
+        /// <summary>An enemy gives himself a buff, also one no skill leads to.</summary>
+        public void Take(Enemy e, int buff, int ms) => Safely($"buff {buff}", () => { if (Of(e.Npc.Uid) is { } who) Give(who, buff, e.Npc.Uid, 1, ms); });
         public Item? Give(Figure who, int tid, long from, int stack, int time, Lua.Table? custom = null)
         {
             if (who.IsGone) return null;

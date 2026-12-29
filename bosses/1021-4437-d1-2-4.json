@@ -1,0 +1,16 @@
+{
+  "boss": 4437,
+  "also": [4438, 4439, 4440, 4441, 4442, 4443, 4444, 4445, 4446, 9747, 9758, 9759, 9760, 9761, 9762, 9765, 9766],
+  "name": "Real phantom",
+  "modes": [1, 2, 4],
+  "stays": true,
+  "dying": 4210027,
+  "note": "Whoever fells one of these hurts everybody, and it stands up again.",
+  "phases": [
+    {
+      "name": "Stands",
+      "waits": true,
+      "steps": []
+    }
+  ]
+}

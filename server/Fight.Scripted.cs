@@ -116,6 +116,14 @@ sealed partial class Fight
             Safely($"effect {effect}", () => Launch(by, effect, Of(target), new(at.X, at.Y, at.Z, at.Face), null, null, null, seen: true));
         }
 
+        /// <summary>An effect of an enemy that starts at a place where nobody is any more.</summary>
+        public void Leave(Enemy e, int effect, Spot at)
+        {
+            if (Closed || !ForEnemies || Of(e.Npc.Uid) is not { } by) return;
+            var front = new Figure(this, 0) { Stands = at.Copy() };
+            Safely($"effect {effect}", () => Launch(by, effect, null, at, null, null, null, seen: true, front: front));
+        }
+
         /// <summary>A program lets somebody use a skill.</summary>
         void Order(Figure who, int skill, object? target, object? at, Lua.Table? with)
         {
@@ -147,6 +155,7 @@ sealed partial class Fight
             Changes(uid, 253, true, false);
             foreach (var act in who.Things.Cast<Act>().Concat(who.Shots).ToArray()) Safely(act.Program, act.End);
             who.Forgets();
+            foreach (long gone in _masters.Where(m => m.Value == uid).Select(m => m.Key).ToArray()) _masters.Remove(gone);
         }
 
         /// <summary>The copy of a dungeon is gone.</summary>
@@ -171,11 +180,11 @@ sealed partial class Fight
                 bool blow = whom == 1 && D("effect_type") is >= 1 and <= 4 && e.Source is SkillAct;
                 return blow && by.Spot.Way(one.Spot) > Math.Max(((SkillAct)e.Source!).Blow?.Attack.Reach ?? 0, Lua.Number(e.Source.Row["cast_distance"]) is { } far ? Math.Min(Lua.Real(far), 3000) : 0) + Follow ? [] : [one];
             }
-            var at = needs == 1 ? e.At.Copy() : (e.Target ?? by).Spot.Copy();
+            var at = needs == 1 ? e.At.Copy() : (e.Target ?? e.Front).Spot.Copy();
             double a = D("range_param1"), b = D("range_param2");
-            if (range == 5 && e.Target is { } far2) // from the enemy to its target
+            if (range == 5 && e.Target is { } far2) // from where it starts to its target
             {
-                at = by.Spot.Copy();
+                at = e.Front.Spot.Copy();
                 (at.W, a) = (Math.Atan2(far2.Spot.Y - at.Y, far2.Spot.X - at.X) * 180 / Math.PI, at.Way(far2.Spot));
             }
             var center = Ahead(at, D("range_offset_x"), D("range_offset_y"), D("range_offset_z"));
@@ -260,6 +269,8 @@ sealed partial class Fight
             bool No(string what) => npc.Template.TryGetValue(what, out var set) && set.ValueKind is System.Text.Json.JsonValueKind.Number or System.Text.Json.JsonValueKind.False;
             foreach (var (what, property) in new[] { ("prop_npc_selectable", 58), ("prop_npc_hover", 59), ("prop_npc_show_bar", 67), ("prop_npc_show_name", 68) }) if (No(what)) helper.Seen[property] = false;
             helper.Airy = No("prop_npc_selectable");
+            helper.Role = Choreography.Of(tid, boss.Npc.Mode);
+            if (helper.Role is { Airy: true }) (helper.Airy, helper.Seen[58]) = (true, false);
             helper.Puppet = helper.Airy || Combat.AttacksOf(tid).Length == 0;
             helper.Attackers.UnionWith(boss.Attackers);
             if (_speaks is BuffAct { Owner: { IsPlayer: true } caught } cage && Buffs.KindOf(cage.Tid) is { Control: not 0 }) helper.Holds = (caught.Uid, cage.Tid);
@@ -312,6 +323,12 @@ sealed partial class Fight
 
         readonly Dictionary<(int, string), long> _names = [];
         public void Name(int scene, string name, long uid) => _names[(scene, name)] = uid;
+        /// <summary>Writes down who a helper is, under the first number nobody alive has.</summary>
+        public void Enlist(int scene, string name, long uid)
+        {
+            for (int n = 1; n <= MostCalled; n++)
+                if ((scene, name.Replace("#", n.ToString())) is var key && !(Lua.Number(_sceneNotes.GetValueOrDefault(key)) is long there && F._enemies.GetValueOrDefault(there) is { Dead: false })) { _sceneNotes[key] = uid; return; }
+        }
         readonly Dictionary<(int, string), object?> _sceneNotes = []; // most of them are for the achievements
 
         /// <summary>Some functions fill a table they are given, all of them return one.</summary>
@@ -445,6 +462,8 @@ sealed partial class Fight
             {
                 // at once, how, where, what to do there and when something is in the way, one unused, how fast. Or at once, how, where, in what time, what to do there
                 ["MoveToPos"] = (f, a) => { if (SpotOf(V(a, 3)) is { } to) f.Go(to, D(a, 7) is > 0 and var speed ? speed : Normal, V(a, 4)); return null; }, ["StopMove"] = (f, _) => { f.Go(f.Spot, Normal, null); return null; },
+                // On and on in a direction, so far at most. The program that lets a bird circle its nest turns it a little every time. 1638 is how fast.
+                ["MoveToAngle"] = (f, a) => { double turn = D(a, 3) * Math.PI / 180, far = D(a, 4, 300); var here = f.Spot; f.Go(new(here.X + Math.Cos(turn) * far, here.Y + Math.Sin(turn) * far, here.Z, D(a, 3)), f._set.GetValueOrDefault(1638) is { } fast && Lua.Number(fast) is { } n && Lua.Real(n) > 0 ? Lua.Real(n) : 500, null); return null; },
                 ["MoveToPosByTime"] = (f, a) => { if (SpotOf(V(a, 3)) is { } to) f.Go(to, f.Spot.Way(to) / Math.Max(0.02, D(a, 4, 1000) / 1000), V(a, 5)); return null; },
                 ["JumpToPos"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to) f.Go(to, f.Spot.Way(to) / Math.Max(0.05, D(a, 2, 1000) / 1000), null); return null; },
                 ["BlinkToPositionWithDelayTimeMs"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to && f.Enemy is { } e) f.S.F.Slide(e, to.At(e.Map), 1); return null; },
@@ -468,7 +487,7 @@ sealed partial class Fight
                 ["RemoveAOIDummy"] = (_, _) => null, ["SetSceneAreaGroup"] = (_, _) => null, ["SetSceneZoneVisible"] = (_, _) => null,
                 ["Say"] = (f, a) => { f.S.Speak(f, a); return null; }, ["GetAnimLength"] = (_, _) => 0L, ["DelayCall"] = (f, a) => { if (V(a, 2) is { } does) f.Wait(D(a, 1), does, null, null); return null; },
                 ["SetDummyTrackingTarget"] = (f, a) => { f.Dummy?.Hunt(Whom(a)); return null; },
-                ["SetDelayKillTimeMS"] = (f, a) => { if (f.Dummy is null) f.Vanish(Math.Max(1, D(a, 1))); return null; }, ["Kill"] = (f, _) => { if (f.Dummy is null) f.Vanish(1); return null; },
+                ["SetDelayKillTimeMS"] = (f, a) => { if (f.Dummy is null) f.Vanish(Math.Max(1, D(a, 1))); return null; }, ["Kill"] = (f, _) => { if (f.Dummy is null) f.Perish(); return null; },
                 ["SetNickName"] = (f, a) => { if (T(a, 1) is { Length: > 0 } nick) f.S._names[(f.Scene, nick)] = f.Uid; return null; }, ["GetNickName"] = (f, _) => f.S._names.FirstOrDefault(n => n.Value == f.Uid).Key.Item2 ?? f.Enemy?.Run?.Plan.Names.FirstOrDefault() ?? "",
                 // Its body and its set of moves come from the file of the encounter, see Choreography.Form.
                 ["SetNewModel"] = (_, _) => null, ["SetActionStateTID"] = (_, _) => null, ["SetCombatActionStateTID"] = (_, _) => null, ["SetNamePos"] = (_, _) => null, ["EnableClientFastSync"] = (_, _) => null, ["SetSpanMask"] = (_, _) => null,
@@ -495,6 +514,12 @@ sealed partial class Fight
                 if (Dummy is { } d) { d.Last(ms); return; }
                 if (Enemy is not { CalledBy: not 0 } e) return;
                 S.Later(ms, () => { if (!e.Dead && S.F._enemies.GetValueOrDefault(Uid) == e) S.F.Dismiss(e); });
+            }
+
+            /// <summary>A program makes an end of somebody an enemy has called. If the file of the encounter gives him a last skill, he uses that first.</summary>
+            void Perish()
+            {
+                if (Enemy is { Dead: false, Role.Last: > 0 and var last } e) S.F.Finish(e, last); else Vanish(1);
             }
 
             /// <summary>The fight is over: what the programs remember of it is gone, and nothing waits any more.</summary>

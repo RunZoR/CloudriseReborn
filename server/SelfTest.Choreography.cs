@@ -74,9 +74,11 @@ static partial class SelfTest
             if (Path.Combine(up.FullName, "bosses") is var there && Directory.Exists(there) && Directory.GetFiles(there, "*.json").Select(f => (File: Path.GetFileName(f), Plan: Choreography.Read(File.ReadAllText(f)))).ToArray() is { Length: > 0 } shipped)
             {
                 Expect(shipped.SelectMany(s => s.Plan.Modes.Select(m => (s.Plan.Boss, m))).GroupBy(b => b).All(g => g.Count() == 1), $"{shipped.Length} mitgelieferte Bossabläufe, je Boss und Stufe höchstens einer");
-                // A boss of a dungeon, or somebody one of them calls
-                bool Called(Choreography.Plan plan) => plan.Modes.All(m => shipped.Any(o => o.Plan.Modes.Contains(m) && o.Plan.Boss != plan.Boss && o.Plan.Phases.Any(p => p.Steps.Any(t => t.Spawn == plan.Boss))));
-                string[] lost = [.. shipped.Where(s => !Dungeons.All.Values.Any(d => s.Plan.Modes.All(d.Modes.ContainsKey) && d.Stops.Any(o => o.Bosses.Any(b => b.Tid == s.Plan.Boss))) && !Called(s.Plan)).Select(s => s.File)];
+                // A boss of a dungeon, or somebody one of them calls. The file says so, or a program of the client does: then it is for a dungeon that has a boss with a file on this difficulty
+                bool Fights(int boss, int mode, string dungeon) => Dungeons.All.Any(d => (dungeon == "" || d.Key.ToString() == dungeon) && d.Value.Modes.ContainsKey(mode) && d.Value.Stops.Any(o => o.Bosses.Any(b => b.Tid == boss)));
+                bool Called(string file, Choreography.Plan plan) => plan.Modes.All(m => shipped.Any(o => o.Plan.Modes.Contains(m) && o.Plan.Boss != plan.Boss && (o.Plan.Phases.Any(p => p.Steps.Any(t => t.Spawn == plan.Boss))
+                    || Fights(o.Plan.Boss, m, file.Split('-')[0]) && Combat.Create(plan.Boss, Place.Birth) is not null)));
+                string[] lost = [.. shipped.Where(s => !s.Plan.Modes.All(m => Fights(s.Plan.Boss, m, "")) && !Called(s.File, s.Plan)).Select(s => s.File)];
                 Expect(lost.Length == 0, $"jeder ist für einen Boss, den es auf dieser Stufe gibt, oder für jemanden, den er ruft {string.Join(' ', lost)}");
                 string[] unknown = [.. shipped.SelectMany(s => s.Plan.Phases.SelectMany(p => p.Steps).Where(o => o.Skill != 0 && Combat.TimeOf(o.Skill) is null && !Combat.AttacksOf(s.Plan.Boss).Any(a => a.Skill == o.Skill) || o.Spawn != 0 && Combat.Create(o.Spawn, Place.Birth) is null).Select(o => $"{s.File}: {o.Skill + o.Spawn}"))];
                 Expect(unknown.Length == 0, $"und nennt nur Angriffe und Helfer, die der Client kennt {string.Join(", ", unknown)}");

@@ -4,6 +4,15 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Fixed: **Ground hazards of bosses hurt.** Pools, flames and shadows that a boss leaves on the ground now hit everybody who stands in them.
+  What an enemy put on the ground counted as standing on no map, so its area never met anybody. Client verification pending.
+
+- Fixed: **Effects start at the marked player.** When a boss puts something on a player, it now bursts around that player instead of around the boss.
+  An effect that a buff starts has the carrier of the buff as its middle and whoever gave the buff as its author. Message 151 names the carrier. Client verification pending.
+
+- New: **More boss mechanics.** Officers leave cores behind, mushrooms explode in the fire wave, and phantoms, trials, cocoons and a tiger join their fights.
+  Twelve helpers have encounter files of their own. New fields: `also`, `airy`, `protects`, `guardedBy`, `becomes`, `falls`, `last`, `dying`, a phase `by` a skill, and steps with `modes`, `when`, `turns`, `noted` and `last`. Helpers far from every player no longer vanish while their boss fights. Client verification pending.
+
 - New: **Learn skills one by one.** The owner can let the skills of a class come with your level and some quests, as in the original.
   `skillsByLevel` in server.json, off by default, or `!skills level` until the server stops. The levels are those of the client's table for upgrades. A new character begins with 3 to 5 skills, new ones go onto bars nobody has arranged yet. Client verification pending.
 

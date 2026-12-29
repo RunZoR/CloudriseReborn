@@ -354,9 +354,17 @@ sealed partial class Fight
 
         Figure Player(long pid) => _figures.TryGetValue(pid, out var known) ? known : _figures[pid] = new(this, pid);
 
+        readonly Dictionary<long, long> _masters = []; // helpers who have gone, and whose they were
+        /// <summary>Whose doing an effect is: a buff counts for whoever gave it. If that was a helper who has gone since, his boss answers for it.</summary>
+        Figure DoerOf(Act p) => p.Kind != 2 ? p.Owner : Of(p.Belonger) ?? (_masters.TryGetValue(p.Belonger, out long boss) ? Of(boss) : null) ?? p.Owner;
+
+        /// <summary>Whom the programs call the owner. An effect that a buff starts belongs to whoever carries the buff, however much it is the doing of somebody else.</summary>
+        static Figure FrontOf(Act p) => (p as EffectAct)?.Front ?? p.Owner;
+
         /// <summary>Somebody is gone for good.</summary>
         public void Leave(long uid)
         {
+            if (F._enemies.GetValueOrDefault(uid) is { CalledBy: not 0 and var master }) _masters[uid] = master;
             foreach (var p in _passives.GetValueOrDefault(uid)?.Values.ToArray() ?? []) p.End();
             _passives.Remove(uid);
             if (_figures.Remove(uid, out var figure)) { figure.Using?.End(); foreach (var thing in figure.Things.ToArray()) thing.End(); }
@@ -426,7 +434,7 @@ sealed partial class Fight
             if (Closed || Of(owner) is not { } who) return;
             if (was is null)
             {
-                if (!(F._enemies.ContainsKey(b.From) ? ForEnemies : ForPlayers) || Library.Row("buff", b.Tid) is null) return;
+                if (!(F._enemies.ContainsKey(b.From) || _speaks?.Hostile == true ? ForEnemies : ForPlayers) || Library.Row("buff", b.Tid) is null) return;
                 Note(() => $"  buff {b.Tid} x{b.Stack} on {who}, {b.Time} ms");
                 var act = _buffs[b.Uid] = new BuffAct(this, who, b);
                 Ends(owner, b);
@@ -525,7 +533,7 @@ sealed partial class Fight
             static long Seen(Figure f) => f.Dummy is { Shown: false } ? f.Real.Uid : f.Uid;
             var from = act.Source;
             object? number = from switch { SkillAct s => s.Started, BuffAct b => b.Buff.Uid, DummyAct d => d.Body.Uid, _ => null };
-            F.Say(by.Scene, by.Real.Uid, [151L, (long)act.Tid, values is null ? null : Wired(values, 0), Seen(by), target is null ? null : Seen(target),
+            F.Say(by.Scene, by.Real.Uid, [151L, (long)act.Tid, values is null ? null : Wired(values, 0), Seen(act.Front), target is null ? null : Seen(target),
                 at is null ? null : Wired(at), custom is null ? null : Wired(custom, 0), from is null ? 0L : SourceKind(from), from?.Owner is { } own ? Seen(own) : by.Real.Uid, (long?)from?.Tid, number, by.Real.Uid]);
         }
 
@@ -537,14 +545,14 @@ sealed partial class Fight
         int _effects;
 
         /// <summary>An effect starts. Values given along replace those of its row.</summary>
-        public EffectAct? Launch(Figure by, int id, Figure? target, Spot? at, Lua.Table? custom, Lua.Table? values, Act? source, Figure? spared = null, bool seen = false)
+        public EffectAct? Launch(Figure by, int id, Figure? target, Spot? at, Lua.Table? custom, Lua.Table? values, Act? source, Figure? spared = null, bool seen = false, Figure? front = null)
         {
             if (Row(by.Real.Uid, "effect", id) is not { } row) { Tell($"effect {id} has no row"); return null; }
             if (_second != Clock / 1000) (_second, _effects) = (Clock / 1000, 0);
             if (_running >= Deepest || ++_effects > MostEffects) { Tell($"effect {id}: too many effects at once"); return null; }
             row = row.Copy(true);
             foreach (var (key, value) in values?.Pairs() ?? []) row[key] = value;
-            var act = new EffectAct(this, by, id, row, target, at, custom, source) { Spared = spared };
+            var act = new EffectAct(this, by, id, row, target, at, custom, source, front) { Spared = spared };
             if (seen) Announce(act, by, target, at, custom, values);
             Soon(act.Begin);
             return act;
@@ -569,8 +577,9 @@ sealed partial class Fight
         public static Lua.Table From(LuaTable t)
         {
             var r = new Lua.Table();
-            foreach (var v in t.Array) r.Add(v is LuaTable inner ? From(inner) : v);
-            foreach (var (key, v) in t.Hash) r[key] = v is LuaTable inner ? From(inner) : v;
+            static object? One(object? v) => v switch { LuaTable inner => From(inner), Float4 at => new Spot(at.X, at.Y, at.Z, at.W), _ => v };
+            foreach (var v in t.Array) r.Add(One(v));
+            foreach (var (key, v) in t.Hash) r[key] = One(v);
             return r;
         }
     }

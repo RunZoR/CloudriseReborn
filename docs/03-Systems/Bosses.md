@@ -3,10 +3,10 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 08a1602b805987510ac7f811b7af6ab94745a70bd6b07e8e1fbb9d6ffe340996
+source_digest: c0548cd4be5f46375dccf07ca547c8af0247ee3a9cbb6b2d0fd8568055710c81
 review_interval_days: 30
 sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
-tests: [D03, D08, D09, D10, D12, D13, D15]
+tests: [D03, D08, D09, D10, D12, D13, D15, D17]
 ---
 # Bosses
 
@@ -21,8 +21,12 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | `distance`, `stays` | Distance a shooter keeps (100 units are one meter), the boss does not leave its place |
 | `music`, `forms`, `start` | Sound event, bodies with rider, the body to begin with |
 | `strengths` | Share of the usual damage for single skills, buffs or projectiles by number, for blows whose remedy is not built yet |
+| `also`, `airy` | Other NPC IDs that use the same file. An airy one cannot be selected or hit and does not count as a helper that has to fall |
+| `protects`, `guardedBy` | A buff the boss carries while this helper lives, one stack for each of them. The IDs of the helpers who keep everything away from this one while they live |
+| `becomes`, `falls`, `dying`, `last` | What this NPC turns into when players defeat it, effects at that place, the skill it uses instead of falling, and the skill it uses when a program takes it away |
 | `names`, `values` | What the programs of the client call the boss and which values they expect. The scene scripts of the original server gave both, some skills do nothing without |
-| `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`), `next`, `immune`, `music`, `waits` (the boss only does its steps while others fight for it), `basic` and `combo` of its own |
+| `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`), `next`, `immune`, `music`, `waits` (the boss only does its steps while others fight for it), `basic` and `combo` of its own, `by` (the phase begins when the program of this skill asks for it, without programs it is left out) |
+| step, when | `modes` (only these difficulties), `when` (only while the boss carries this buff), `noted` (a note of the scene that programs read, `#` counts), `turns` (the NPC becomes this other one), `last` (it is gone after this skill) |
 | step | `at` and `every` in seconds, `skill` with `target` (tank, random, far, near), `aside` (the skill runs beside what the boss does, without a move), `rush` with optional `away`, `breakable`, `damage`, `lasts` |
 | step, helpers | `spawn` with `count`, `distance`, `ifAtMost`, `health` (percent of the boss, they hit 0.6 times as hard), `named` (`stone#` is stone1, stone2 …), `by` (skill whose program calls these helpers, then the step does not) |
 | step, rest | `buff` for the boss with `lasts`, `ends` (buffs of the boss that end), `gives` (a buff for every player), `effect` (a single effect), `form`, `say`, `voice`, `warn` with `color` |
@@ -34,6 +38,10 @@ The clock of a phase starts with the phase. A rush is one movement order with th
 All 31 dungeons have encounter files for all their bosses except Chiya and Huo Dou (14923, 14909) and the Qigong pair (14891, 14892) of 1048, whose skills only export 73 brings. Times come from recordings of real fights for 40 of 104 bosses, the others are guessed: skills and targets follow the dungeon journal, the order follows what the skills do. The health at which a phase ends is guessed everywhere except for 5663. Each file says so in `note` and names the parts of a fight that are missing, each step says `recorded` or `time guessed`. The files hold our own timings and skill numbers, no text or data of the client.
 
 Every file was played on the server with five standing or circling players without equipment. Except for mechanics they did not answer (sharing a charge, breaking a shield, fire and ice) nobody fell.
+
+## What helpers do
+
+The program of a skill calls most helpers itself, and a file under the ID of the helper says what it does. Built this way and played on the server only: the phantoms of Zhaoli and the mushrooms of 1001, officers and hearts of 1002, the shadow swords of 1003, the trials of 1014 and 1016, the phantoms of Ismael (1021), the cocoons of 1026, tiger and mutated servants of 1028 and the eye of 1040. Their times are guessed. What an enemy puts on the ground belongs to the map the enemy stands on.
 
 ## Hidden last bosses
 
