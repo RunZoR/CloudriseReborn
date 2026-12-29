@@ -26,6 +26,7 @@ function Set-LocalServer($Found) {
 
 if (-not $Selbsttest) {
     if (Test-Path -LiteralPath $known) { $ui.Folder.Text = [IO.File]::ReadAllText($known).Trim() }
+    else { try { $ui.Folder.Text = [string](& (Join-Path $PSScriptRoot 'find-game.ps1')) } catch { } }      # wer nur mitspielt, hat keinen Server, der danach sucht
     if (Test-Path -LiteralPath $settings) {
         try {
             $config = (@(Get-Content -LiteralPath $settings -Encoding UTF8) -notmatch '^\s*//') -join "`n" | ConvertFrom-Json
@@ -53,6 +54,12 @@ $job = @{ Shell = $null; Pending = $null; Password = $null; Options = $null }
 function Read-Invitation([string]$Text) {
     if ($Text -notmatch 'cloudrise:([^:\s]*):(\d{1,5}):(\d{1,5}):([0-9A-Fa-f]{64})(?![0-9A-Fa-f])') { return }
     [pscustomobject]@{ Server = ($Matches[1] -replace '^<.*>$', ''); Port = $Matches[2]; LoginPort = $Matches[3]; Fingerprint = $Matches[4].ToUpperInvariant() }
+}
+
+# Mit Tailscale oder etwas Ähnlichem braucht niemand Einstellungen am Router. Die Adresse dieses PCs dort steht schon in der Einladung.
+function Get-TunnelAddress {
+    if ($Selbsttest) { return }
+    try { Get-NetIPAddress -AddressFamily IPv4 -ErrorAction Stop | Where-Object { $_.InterfaceAlias -like 'Tailscale*' -and $_.IPAddress -like '100.*' } | Select-Object -First 1 -ExpandProperty IPAddress } catch { }
 }
 
 function Test-ServerAddress([string]$Address) {
@@ -190,6 +197,7 @@ foreach ($mode in $ui.Local,$ui.Hosting,$ui.Public,$ui.Joining) {
             $state.OtherName, $ui.Account.Text = $ui.Account.Text, $state.OtherName
         }
         if (-not $ui.Local.IsChecked) { Update-AccountChoice }
+        if ($ui.Public.IsChecked -and -not $ui.Reach.Text.Trim()) { $ui.Reach.Text = [string](Get-TunnelAddress) }
         Update-Launcher
     })
 }
@@ -310,6 +318,7 @@ $ui.Launch.Add_Click({
 $window.Add_Closing({ param($sender, $eventArgs)
     if ($job.Pending) { $eventArgs.Cancel = $true; Set-LauncherStatus 'Please wait until the start has finished.' }
 })
+if (-not $Selbsttest -and -not (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'server'))) { $ui.Joining.IsChecked = $true }      # hier gibt es nur etwas zum Mitspielen
 if (-not $ui.Local.IsChecked -or $ui.WithPassword.IsChecked) { Update-AccountChoice }
 Update-Launcher
 

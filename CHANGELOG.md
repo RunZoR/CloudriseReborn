@@ -4,6 +4,12 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Improved: **Joining finds the game.** Players who join the server of somebody else no longer have to look for their game folder.
+  `find-game.ps1` reads the Steam libraries as the server does, and the folder that worked is kept. In a folder without the server the launcher begins with "Join".
+
+- Improved: **Online play without router settings.** With Tailscale on both computers the invitation of the launcher already has the right address in it.
+  The field for the internet address takes the address of the Tailscale adapter. Two simulated players went through an evening over login.ps1 and tunnel.ps1 with answers of 70 to 700 ms: chat, group, trade, a dungeon with a boss, a lost connection and a second login. Not tried between two real PCs yet.
+
 - Fixed: **Ground hazards of bosses hurt.** Pools, flames and shadows that a boss leaves on the ground now hit everybody who stands in them.
   What an enemy put on the ground counted as standing on no map, so its area never met anybody. Client verification pending.
 

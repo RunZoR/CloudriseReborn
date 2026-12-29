@@ -79,3 +79,4 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | N02 | open | Authorized LAN session on two PCs with passwords. Check names, movement, chat and return to local default. |  |
 | N03 | open | Authorized separate networks only. Check TLS tunnel, fingerprint, relog, Linux long packets and real multiplayer. | Loopback bot to WSL tested separately. |
 | N04 | open | Fresh clone on another PC. Build, run self-tests, locate installed client and log in. |  |
+| N05 | open | Two PCs in different homes with Tailscale: share the machine, "Host internet", send the invitation, join with the small folder for players. Check that the launcher has filled in the 100. address and the game folder, then movement, chat, group, a dungeon together, a lost connection and a new login. |  |
