@@ -65,7 +65,7 @@ sealed record Config
     public EnemyRules Enemies { get; init; } = new();
 
     /// <summary>Whether skills, buffs and passives follow the programs of the client, see Fight.Stage.cs. Without that they only do what its tables say.</summary>
-    public bool SkillPrograms { get; init; }
+    public bool SkillPrograms { get; init; } = true;
 
     /// <summary>The way a map changed before 27 December 2026: the client loses its own character and gets a new one. A way back in case the new one (<see cref="World.NextScene"/>) causes trouble.</summary>
     public bool RebuildFigure { get; init; }

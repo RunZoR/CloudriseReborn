@@ -3,16 +3,18 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: f03e9554c66497113e2e57dc6849d7b6bb25386612d94ecd4086fe33bd52e08c
+source_digest: 95ac4faf78b47360c098c697915d63b6f28a052a66b754ca57e1211663b4fcec
 review_interval_days: 30
 sources: [server/Fight.BossPrograms.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs]
 tests: [K05, K09, K10]
 ---
 # Skill programs
 
-Much of what a skill, buff or passive does is in no table but in small Lua 5.3 programs that the client carries inside its own executable. The client runs its half (pictures, sounds, moves), the original server ran the other half. This server can do the same: `skillPrograms` in `data/server.json` or `!scripts on`. Without them, or if one fails, the tables apply as before.
+Much of what a skill, buff or passive does is in no table but in small Lua 5.3 programs that the client carries inside its own executable. The client runs its half (pictures, sounds, moves), the original server ran the other half. Skill programs run by default without detailed logging. An explicit `skillPrograms: false` in `data/server.json` selects tables on startup. Missing programs use the tables. Use `!scripts on` for detailed logging and `!scripts quiet` to restore the normal mode.
 
 `ClientScripts` reads the programs from the installed `gujianol.exe` into `scripts.bin`, `Content.Scripts` collects the table rows that the classes can reach into `rows.bin`. Neither file nor any program is part of the project. The interpreter only offers what `Fight.Figures` lists, stops after three million steps per call and an error ends that call only.
+
+Sprint, glide, landing, mount boost and gestures keep their dedicated handlers to avoid applying changes twice.
 
 ## Order of events
 

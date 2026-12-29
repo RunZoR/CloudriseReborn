@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Improved: **Skill programs on by default** Skills and boss attacks now use their installed programs automatically when available.
+
 - Improved: **Gua Dazhuang’s bubbles** With skill programs enabled, three bubbles fly toward you and the boss speaks when you interrupt his sweep.
 
 - Improved: **Plan along the way of a player** The roadmap now leads from combat and leveling to dungeons, weekly goals, PvP and a living world.

@@ -42,6 +42,7 @@ static partial class SelfTest
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(120));
         try
         {
+            Expect(Config.Load(dir).SkillPrograms, "Skill programs are enabled without a configuration file");
             CheckPickle();
             Expect(new[] { "127.0.0.1", "192.168.1.20", "10.0.0.5", "172.31.0.1" }.All(a => Program.IsPrivate(IPAddress.Parse(a)))
                 && !new[] { "8.8.8.8", "172.32.0.1", "192.169.0.1", "2001:db8::1", "a00::1" }.Any(a => Program.IsPrivate(IPAddress.Parse(a))), "nur Adressen aus dem Heimnetz");

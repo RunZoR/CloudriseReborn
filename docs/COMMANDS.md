@@ -81,7 +81,7 @@ Parts in parentheses are optional.
 | `!phase NUMBER` or `!phase NAME` | Let the boss you fight jump to a phase of its file, for testing |
 | `!voice TEXT` or `!voice event:/…` | Play a spoken line of an enemy and list the others that fit, for testing |
 | `!music TEXT` or `!music event:/…`, `!music off` | Play music of your client, only for you, and list the others with this text in their name |
-| `!scripts on`, `!scripts quiet`, `!scripts off` | Let skills, buffs and passives follow the programs of the game, for everybody and until the server stops. `on` also writes to `server.log` what they do. See [skill programs](03-Systems/Programs.md) |
+| `!scripts on`, `!scripts quiet`, `!scripts off` | Let skills, buffs and passives follow the programs of the game, for everybody and until the server stops. The startup default is `quiet`. `on` also writes to `server.log` what they do. See [skill programs](03-Systems/Programs.md) |
 | `!pet all (player)`, `!pet NUMBER (player)`, `!pet off (player)` | Unlock every look for the companion, unlock and show one, or hide it. Without a word it lists the bodies |
 | `!astral points N (player)` | Set the Astral Points that otherwise come from bosses, for testing |
 | `!kick player` | Disconnect a player |

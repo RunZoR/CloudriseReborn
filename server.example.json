@@ -128,9 +128,8 @@
         "sight": 1,
         "stroll": true
     },
-    // true: skills, buffs and passives follow the programs the game carries inside its exe, as on the original server. Still being tested, so it is off.
-    //   !scripts on does the same until the server stops.
-    "skillPrograms": false,
+    // Skills, buffs and passives use the installed programs by default. Use !scripts on for detailed logging.
+    "skillPrograms": true,
     // Only if the game hangs when the map changes: true takes your own character away and builds it again, as before. Icons of skills may then stand still until the next login.
     "rebuildFigure": false,
     // Bosses, rules of this server. health: a factor for all of them. world: bosses in the open world.

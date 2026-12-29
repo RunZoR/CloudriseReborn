@@ -394,6 +394,9 @@ sealed partial class Fight
 
         void OnBuff(long owner, Buffs.Active b, Buffs.Active? was) => Safely($"buff {b.Tid}", () =>
         {
+            // Dedicated movement and gesture handlers already own these buffs and their lifetimes.
+            if (b.Tid == Combat.SprintBuff && F._sprinting.ContainsKey(owner)) return;
+            if (b.Tid is Combat.GlideBuff or Combat.LandingBuff or Mounts.Boost or Mounts.Riding or Mounts.Flying or Gestures.Buff) return;
             if (Closed || Of(owner) is not { } who) return;
             if (was is null)
             {
@@ -446,6 +449,8 @@ sealed partial class Fight
         /// <summary>A player uses a skill. False if the programs know nothing of it, then it goes the usual way.</summary>
         public bool Cast(long pid, Place at, World.Cast cast)
         {
+            // Fight.Sprint and Fight.Mounts handle these transitions once, even with programs enabled.
+            if (cast.Skill is Combat.SprintSkill or 1000061 or Mounts.BoostSkill or Mounts.BrakeSkill or Mounts.LandSkill or Mounts.TouchSkill) return false;
             if (Closed || Library.Row("skill", cast.Skill) is null) return false;
             var who = Player(pid);
             var aim = cast.Aim();
