@@ -121,7 +121,7 @@ die Gruppensuche zusammenbringt: 0 heißt wie im Spiel (10, große Dungeons 20),
 Gegner stehen unter `enemies`: `attack` und `stroll` sagen, ob sie von selbst angreifen und umherlaufen, `sight` ist ein Faktor für ihre Sichtweite. `elite` (3) und `boss` (10) sagen, wie viel mal so viel Leben diese außerhalb der Dungeons haben wie normale Gegner.
 
 Die Lebenspunkte eines Dungeonbosses richten sich nach der Zahl der Spieler im Dungeon, schon ab einem Spieler.
-Bosse stehen unter `bosses`: `health` ist ein Faktor für die Lebenspunkte aller Bosse, `byDifficulty` (an als Vorgabe) macht die einfache Form eines Dungeons schwächer und die schwere und die extreme stärker als die normale, wie es in den Tabellen des Spiels steht, `world` schaltet die Bosse der offenen Welt an oder aus und
+Bosse stehen unter `bosses`: `health` ist ein Faktor für die Lebenspunkte aller Bosse, `byDifficulty` (an als Vorgabe) macht jede Form eines Dungeons so stark wie im Original, nach der Ausrüstungsstufe, die in den Tabellen des Spiels für sie steht, `world` schaltet die Bosse der offenen Welt an oder aus und
 `returnMinutes` sagt, wie lange diese nach einer Niederlage wegbleiben. `music` spielt in allen Kämpfen, deren Datei in `data\bosses` keine nennt, zum
 Beispiel `event:/bgm/2_2/bgm_temp_swhx_judabosszhandou`. Weitere Namen nennt im Spiel `!music`.
 

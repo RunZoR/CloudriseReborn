@@ -10,8 +10,8 @@ namespace CloudriseReborn;
 sealed partial class Fight
 {
     /// <summary>How hard an enemy hits a player with an attack of this strength. The shields take their part later.</summary>
-    (double Damage, bool Critical) BlowBy(Enemy e, long pid, double strength, bool pure) =>
-        Damage(Stats.EnemyBlow(e.Npc.Level) * e.Npc.Power * Buffs.AttackOf(e.Npc.Uid) * strength * (pure ? 1 : 1 - statsOf(pid).Reduction) * Buffs.Through(pid), EnemyCritical);
+    (double Damage, bool Critical) BlowBy(Enemy e, long pid, double strength, int kind, bool pure) =>
+        Damage(Worth(e, kind) * Buffs.AttackOf(e.Npc.Uid) * strength * (pure ? 1 : (1 - statsOf(pid).Reduction) * Guard(e.Npc.Uid, pid)) * Buffs.Through(pid), EnemyCritical);
 
     const int HealthOfTarget = 1001; // TARGET_HP_MAX in the client's share/enum_base
 

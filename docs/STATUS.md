@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**Bosses are as strong as in the original** by two recordings and the levels in the client ([D64](CLIENT-TESTS.md), [Bosses](03-Systems/Bosses.md)), unseen. Too much for three players? The window of the game master lowers the blows, `bosses.byDifficulty` false is the old way.
+
 **The Plaguebringer (1026, 1029) has her whole fight** and is unseen ([D63](CLIENT-TESTS.md)): winds, seeds, geysers, the parting ground, and on hard cocoons and the Wild God. Three rows of tables her winds need only come with the next export (3333085, 3333086, 3500025).
 
 **Two lines are one again since 2026-12-29, export 95.** The main line (dungeon progress, personal chests, cutscenes, biographies, loot outside of dungeons, coin merchants) and the line of the three evenings together (bosses, control, forms, game master) are merged. Loot follows the main line, bound equipment and the switch `dungeons.lootLimits` come from the other one. Missing enemies no longer come to the last boss by themselves, the original had nothing like it (`progress.gatherMinutes`, 0). Biographies lead to places without a road and back the way quests do. The difficulties of dungeons have the names of the client, twelve extreme forms came in and easy, hard and extreme differ from normal in strength (D62). Test cases from 51 on are those of the second line. The tables of the client are needed for the test groups biografien, geschichten and part of spiel, they have to run on a PC with the game.

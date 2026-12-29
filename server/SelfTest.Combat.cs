@@ -122,16 +122,21 @@ static partial class SelfTest
         int own = bosses.Count(b => Combat.AttacksOf(b.Tid).Any(a => a.Modes is not null && a.Modes.Contains(b.Mode)));
         Expect(own > bosses.Length * 3 / 4, $"{own} von {bosses.Length} Bossen haben Fähigkeiten aus dem Buch der Dungeons");
         var solo = Dungeons.All.SelectMany(d => d.Value.Modes.Select(m => (d.Key, Mode: m.Key, m.Value.Min))).ToArray();
-        (double Health, double Blow) Form(int map, int mode, int tid) => Dungeons.Against(Dungeons.All[map].Modes[mode], mode, Dungeons.All[map].Stops.SelectMany(x => x.Bosses).First(b => b.Tid == tid));
+        (double Health, double Foe) Form(int map, int mode, int tid) => Dungeons.Against(Dungeons.All[map].Modes[mode], mode, Dungeons.All[map].Stops.SelectMany(x => x.Bosses).First(b => b.Tid == tid));
         Expect(solo.All(s => Dungeons.Enemies(s.Key, s.Mode, 0, 0).Where(n => n.Boss).All(n => Math.Abs(n.Size - (s.Min > 1 ? 60 : 12) * Config.Now.Bosses.Health * Form(s.Key, s.Mode, n.Tid).Health) < 1e-9 && n.Mode == s.Mode)), "Bosse für eine Gruppe haben je Spieler mehr Lebenspunkte als die für einen allein");
         // What the client calls easy is easier, hard and extreme are harder, by its own levels
-        var forms = Dungeons.All.SelectMany(d => d.Value.Modes.SelectMany(m => d.Value.Stops.SelectMany(x => x.Bosses).Where(b => b.Difficulties.Contains(m.Key) && b.Usual > 0 && b.Levels.ContainsKey(m.Key))
-            .Select(b => (m.Value.Name, Is: Dungeons.Against(m.Value, m.Key, b))))).ToArray();
-        Expect(forms.Length > 150 && forms.All(f => f.Name switch { Dungeons.Practice => f.Is is { Health: <= 1, Blow: <= 1 }, Dungeons.Hard or Dungeons.Extreme => f.Is is { Health: >= 1, Blow: >= 1 }, _ => f.Is == (1, 1) })
-            && forms.Where(f => f.Name == Dungeons.Extreme).Average(f => f.Is.Blow) > forms.Where(f => f.Name == Dungeons.Hard).Average(f => f.Is.Blow), $"Schwierigkeiten: leicht ist leichter, schwer und extrem sind schwerer ({forms.Length} Bosse)");
+        var forms = Dungeons.All.SelectMany(d => d.Value.Modes.SelectMany(m => d.Value.Stops.SelectMany(x => x.Bosses).Where(b => b.Difficulties.Contains(m.Key) && b.Levels.ContainsKey(m.Key))
+            .Select(b => (b.Tid, m.Value.Name, m.Value.Level, Is: Dungeons.Against(m.Value, m.Key, b))))).Where(f => f.Is.Foe > 0).ToArray();
+        static int Rank(int name) => name switch { Dungeons.Practice => 0, Dungeons.Normal => 1, Dungeons.Hard => 2, _ => 3 };
+        Expect(forms.Length > 150 && forms.GroupBy(f => f.Tid).All(g => g.OrderBy(f => Rank(f.Name)).ToArray() is var all && all.Zip(all.Skip(1)).All(p => p.First.Is.Foe <= p.Second.Is.Foe
+            && Stats.EnemyHealth(p.First.Level) * p.First.Is.Health <= Stats.EnemyHealth(p.Second.Level) * p.Second.Is.Health + 1)), $"Schwierigkeiten: leicht ist leichter, schwer und extrem sind schwerer ({forms.Length} Bosse)");
+        // The recording of the original: ten players against Wu Yeyu on hard, 2.66 million, a healer with 10254 health
+        var recorded = Dungeons.Enemies(1028, 3, 0, 0).First(n => n.Tid == 5663);
+        Expect(Math.Abs(recorded.Size / Config.Now.Bosses.Health * Stats.EnemyHealth(recorded.Level) * 10 / 2_660_000 - 1) < 0.03 && Math.Abs(recorded.Foe / 10254 - 1) < 0.03,
+            $"Schwierigkeiten: Wu Yeyu ist so stark wie im Original ({recorded.Size / Config.Now.Bosses.Health * Stats.EnemyHealth(recorded.Level) * 10:0}, {recorded.Foe:0})");
         var before = Config.Now;
         Config.Now = before with { Bosses = before.Bosses with { ByDifficulty = false } };
-        bool same = Dungeons.All.All(d => d.Value.Modes.All(m => d.Value.Stops.SelectMany(x => x.Bosses).All(b => Dungeons.Against(m.Value, m.Key, b) == (1, 1))));
+        bool same = Dungeons.All.All(d => d.Value.Modes.All(m => d.Value.Stops.SelectMany(x => x.Bosses).All(b => Dungeons.Against(m.Value, m.Key, b) == (1, 0))));
         Config.Now = before;
         Expect(same, "Schwierigkeiten: abschaltbar");
         // Extreme forms the book of bosses leaves out have the bosses and the fights of the closest one

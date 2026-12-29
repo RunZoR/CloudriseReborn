@@ -170,6 +170,8 @@ sealed class Stats
     public static double EnemyHealth(int level) => Combat.Fighter(level)[1];
     public static double EnemyDefence(int level) => Combat.Fighter(level)[3];
     public static double EnemyBlow(int level) => Combat.Fighter(level)[0];
+    /// <summary>The health of somebody of this level in full equipment of a level: what the pools of the equipment give in constitution on average, up to 125 and from 150 on.</summary>
+    public static double Fitting(int level, int gear) => Combat.Fighter(level)[2] + 10 * (gear <= 125 ? 4.74 * gear : 10.79 * (gear - 90));
     // Share of a slot in the gear level, from the client's equipment_evaluate
     static readonly Dictionary<int, double> SlotShare = new()
     {

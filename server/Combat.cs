@@ -45,7 +45,11 @@ static class Combat
     public sealed record Gain(int Id, int Time, int Resource, bool Self, int Shape, double Radius, double Amount, int Property, double Ratio, int Max, int Shield = 0);
     /// <summary>An attack of an enemy. Kind: basic, heavy, area, combo or ranged. Sing is how long it announces the attack, Lasts how long it takes with that. Strength times the ratios of the hits is what it does in blows.
     /// Only bosses have the rest. Modes: the difficulties it belongs to. Below: only with less than this share of health. Whom: 0 the current target, 1 a random one, 2 everybody. Shared: the damage is split. Rest: until it comes again.</summary>
-    public sealed record Attack(int Skill, string Kind, int Sing, int Lasts, double Reach, double Strength, int[]? Modes = null, double Below = 1, int Whom = 0, bool Shared = false, int Rest = 0);
+    public sealed record Attack(int Skill, string Kind, int Sing, int Lasts, double Reach, double Strength, int[]? Modes = null, double Below = 1, int Whom = 0, bool Shared = false, int Rest = 0)
+    {
+        /// <summary>What the file of a fight makes of its usual damage, already part of Strength.</summary>
+        public double Part { get; init; } = 1;
+    }
     /// <summary>
     /// How an enemy behaves. Sight: from how far it attacks somebody on its own, 0 if it only fights back. Range: how far it goes from its place.
     /// Angle, Pause and SkillPause (milliseconds between its actions) are read, but not used yet.

@@ -154,7 +154,7 @@
     // Only if the game hangs when the map changes: true takes your own character away and builds it again, as before. Icons of skills may then stand still until the next login.
     "rebuildFigure": false,
     // Bosses, rules of this server. health: a factor for all of them. world: bosses in the open world.
-    //   byDifficulty: in dungeons the easy form for practice is weaker, hard and extreme are stronger than normal, by the levels in the tables of the game. false: all the same.
+    //   byDifficulty: each form of a dungeon is as strong as in the original, by the level of equipment the tables of the game have for it. false: all forms alike and much weaker in the late raids.
     //   returnMinutes: how long those stay away after a defeat. music: for the fights whose file names none, such as "event:/bgm/2_2/bgm_temp_swhx_judabosszhandou". !music lists more.
     "bosses": {
         "health": 1,

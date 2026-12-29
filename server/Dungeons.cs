@@ -201,22 +201,19 @@ static class Dungeons
     {
         // Harder blows where the game asks for a group are our own rule.
         bool group = mode.Min > 1;
-        var (health, blow) = Against(mode, difficulty, boss);
+        var (health, foe) = Against(mode, difficulty, boss);
         return new(boss.Tid, Interlocked.Increment(ref _nextUid), boss.Place[0], boss.Place[1], boss.Place[2], boss.Place[3], boss.Template, mode.Level)
-            { Boss = true, Size = (group ? GroupHealth : AloneHealth) * Config.Now.Bosses.Health * health, Power = (group ? 1.5 : 1) * blow, Mode = difficulty, Like = mode.Like };
+            { Boss = true, Size = (group ? GroupHealth : AloneHealth) * Config.Now.Bosses.Health * health, Power = group && foe <= 0 ? 1.5 : 1, Foe = foe, Party = mode.Min, Tier = health, Mode = difficulty, Like = mode.Like };
     }
 
     /// <summary>
-    /// How much more health a boss has than at the normal difficulty and how much harder it hits: practice is easier, hard and extreme are harder. The client has a level for each
-    /// boss and difficulty (lv_templates) and the strength of every level (fight_npc_prop), so only the ratio between two of them counts. What the normal difficulty is like stays
-    /// our own rule. Story has a level of character of its own and is meant for one player, it stays as it is.
+    /// How strong a boss is in the original: how much more health than its level of character would give, and how much health those are expected to have who fight it. The client has the
+    /// level of equipment each boss is made for, by difficulty (lv_templates), and the health of every level (fight_npc_prop). In a recording of the original a boss has 61 times that of
+    /// its level for each player. Story has a level of character of its own and is meant for one player, it stays our own rule.
     /// </summary>
-    public static (double Health, double Blow) Against(Mode mode, int difficulty, Boss boss)
-    {
-        if (!Config.Now.Bosses.ByDifficulty || mode.Name is not (Hard or Extreme or Practice) || boss.Usual <= 0 || !boss.Levels.TryGetValue(difficulty, out int level)) return (1, 1);
-        double[] now = Combat.Fighter(level), usual = Combat.Fighter(boss.Usual);
-        return (now[2] / usual[2], now[0] / usual[0]);
-    }
+    public static (double Health, double Foe) Against(Mode mode, int difficulty, Boss boss) =>
+        !Config.Now.Bosses.ByDifficulty || mode.Name is not (Normal or Hard or Extreme or Practice) || !boss.Levels.TryGetValue(difficulty, out int level) ? (1, 0)
+        : (Combat.Fighter(level)[1] / Combat.Fighter(mode.Level)[1], Stats.Fitting(mode.Level, level));
 
     /// <summary>An enemy only a quest asks for, on a copy. Its rank counts in the open world only.</summary>
     public static Quests.Npc Wanted(Quests.Npc n, int difficulty) => n with { Uid = Interlocked.Increment(ref _nextUid), Mode = difficulty, Size = 1 };
@@ -262,10 +259,10 @@ static class Dungeons
         int kind = 0;
         foreach (var stop in d.Stops.Where(s => s.Bosses.Any(bosses.Contains)))
         {
-            var (health, blow) = Against(d.Modes[difficulty], difficulty, stop.Bosses.First(bosses.Contains)); // as much stronger or weaker as the boss they guard
+            var (health, foe) = Against(d.Modes[difficulty], difficulty, stop.Bosses.First(bosses.Contains)); // made for the same equipment as the boss they guard
             foreach (var pack in stop.Groups(packs))
                 foreach (var spot in pack.Take(members))
-                    yield return At(Interlocked.Increment(ref _nextUid), spot, KindsOf(d, stop) is var kinds ? kinds[kind++ % kinds.Length] : []) with { Level = level, Mode = difficulty, Size = health, Power = blow };
+                    yield return At(Interlocked.Increment(ref _nextUid), spot, KindsOf(d, stop) is var kinds ? kinds[kind++ % kinds.Length] : []) with { Level = level, Mode = difficulty, Size = health, Power = foe > 0 ? Fight.OfHelper : 1, Foe = foe, Party = d.Modes[difficulty].Min, Tier = health };
         }
     }
 }

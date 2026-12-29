@@ -411,7 +411,7 @@ sealed partial class Fight
                 bool place = Number("range_type") <= 1 && Number("target_require") == 1; // meant for a place and not for anybody
                 if (place) S.Add(this, Owner, null);
                 var reached = place ? [] : S.Reach(this);
-                if (Root is SkillAct { Blow.Attack.Shared: true }) _each = 1.0 / Math.Max(1, reached.Count);
+                _each = S.F.Each(Owner.Real.Enemy, (int)Number("shared_damage_min"), Root is SkillAct { Blow.Attack.Shared: true }, reached.Count);
                 foreach (var target in reached)
                 {
                     Says("OnEffectHit", this, It, Front, target, (long)hit.Length + 1);
@@ -443,6 +443,7 @@ sealed partial class Fight
             /// </summary>
             double Strength()
             {
+                if (Owner.Real.Enemy is { Npc.Foe: > 0 }) return Root is SkillAct { Blow: { } step } ? step.Part : 1;
                 if (Root is not SkillAct { Blow: { } blow } act) return Math.Min(1, 3.5 / Math.Max(0.01, Number("ratio1")));
                 if (Source is SkillAct && Combat.HitsOf(act.Tid)?.Hits.Any(h => h.Id == Tid) == true) return blow.Attack.Strength;
                 return blow.Part * Math.Min(1, 3.5 / Math.Max(0.01, Number("ratio1")));
@@ -473,8 +474,8 @@ sealed partial class Fight
                 {
                     if (enemy is null && resource is 0 or 1 && ratio > 0)
                     {
-                        double part = ratio * factor * _each * S.F.Share(by.Uid, Root.Tid);
-                        var (damage, critical) = property == HealthOfTarget ? (S.F.PartOf(target.Uid, part, type == 4), false) : S.F.BlowBy(attacker, target.Uid, part * Strength(), type == 4);
+                        double part = ratio * factor * _each * S.F.Share(by.Uid, Root.Tid, Tid);
+                        var (damage, critical) = property == HealthOfTarget ? (S.F.PartOf(target.Uid, part, type == 4), false) : S.F.BlowBy(attacker, target.Uid, part * Strength(), property, type == 4);
                         (r["hp"], r["is_cri"]) = (-damage, critical);
                     }
                 }
@@ -485,7 +486,7 @@ sealed partial class Fight
                     double attack = (foe ? stats.AttackOnPlayers : stats.Attack) * S.F.Buffs.AttackOf(by.Uid) * stats.Power, mean = basic;
                     double Share(int n) => foe && Number("pvpratio" + n) is > 0 and var special ? special : Number("ratio" + n);
                     foreach (var (of, share) in new[] { (property, Share(1)), ((int)Number("property2"), Number("property2") > 0 ? Share(2) : 0) }) mean += (of == 11 ? stats.Health : attack) * Math.Max(0, share);
-                    mean *= factor;
+                    mean *= factor * _each;
                     if (mean > 0)
                     {
                         var (damage, critical) = enemy is not null ? S.F.Blow(enemy, by.Uid, stats, mean, type == 4) : S.F.BlowOn(target.Uid, by.Uid, stats, mean, type == 4);

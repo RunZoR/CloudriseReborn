@@ -3,7 +3,6 @@
   "name": "Plaguebringer",
   "basic": 3002101,
   "modes": [2],
-  "strengths": {"1020287": 100},
   "note": "The first parting is recorded (3:11), the order of the parts follows Chinese guides, the other times are guessed. In the original only the clock led to the next part.",
   "phases": [
     {
@@ -25,7 +24,7 @@
       "immune": true,
       "untilSeconds": 8,
       "steps": [
-        {"at": 0, "skill": 3002114, "target": "home", "rush": [0, 0.5], "damage": 4, "warn": "Off the middle, half of you to each side!", "note": "recorded"}
+        {"at": 0, "skill": 3002114, "target": "home", "rush": [0, 0.5], "warn": "Off the middle, half of you to each side!", "note": "recorded"}
       ]
     },
     {
@@ -62,7 +61,7 @@
         {"at": 0, "skill": 3002117, "target": "home", "rush": [0, 0.5], "warn": "She draws in all the qi!", "note": "time guessed"},
         {"at": 14, "every": 92, "skill": 3002108, "target": "tank", "warn": "Tank: reduce damage, then change!", "color": "yellow", "note": "time guessed"},
         {"at": 20, "every": 30, "buff": 3333085, "lasts": 7, "warn": "Winds: whoever has an arrow keeps the way free!", "note": "time guessed"},
-        {"at": 25, "every": 92, "skill": 3002109, "target": "tank", "damage": 6, "warn": "All behind the tank, share the harvest!", "note": "time guessed"},
+        {"at": 25, "every": 92, "skill": 3002109, "target": "tank", "warn": "All behind the tank, share the harvest!", "note": "time guessed"},
         {"at": 39, "every": 92, "skill": 3002110, "target": "random", "warn": "Bound: heal them!", "color": "yellow", "note": "time guessed"},
         {"at": 51, "every": 92, "skill": 3002111, "target": "tank", "warn": "Tank: she charges, reduce damage!", "color": "yellow", "note": "time guessed"},
         {"at": 63, "every": 92, "skill": 3002112, "target": "far", "warn": "Out of the way of the scythe!", "note": "time guessed"},

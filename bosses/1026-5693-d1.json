@@ -3,7 +3,6 @@
   "name": "Plaguebringer",
   "basic": 3002101,
   "modes": [1],
-  "strengths": {"1020287": 100},
   "note": "The first parting is recorded (3:11), the order of the parts follows Chinese guides, the other times are guessed. In the original only the clock led to the next part.",
   "phases": [
     {
@@ -25,7 +24,7 @@
       "immune": true,
       "untilSeconds": 8,
       "steps": [
-        {"at": 0, "skill": 3002114, "target": "home", "rush": [0, 0.5], "damage": 4, "warn": "Off the middle, half of you to each side!", "note": "recorded"}
+        {"at": 0, "skill": 3002114, "target": "home", "rush": [0, 0.5], "warn": "Off the middle, half of you to each side!", "note": "recorded"}
       ]
     },
     {
@@ -46,7 +45,7 @@
       "immune": true,
       "untilSeconds": 8,
       "steps": [
-        {"at": 0, "skill": 3002114, "target": "home", "rush": [0, 0.5], "damage": 4, "warn": "Off the middle, half of you to each side!", "note": "time guessed"}
+        {"at": 0, "skill": 3002114, "target": "home", "rush": [0, 0.5], "warn": "Off the middle, half of you to each side!", "note": "time guessed"}
       ]
     },
     {

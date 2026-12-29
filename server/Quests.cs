@@ -21,6 +21,11 @@ static class Quests
         public bool Boss { get; init; }
         public double Size { get; init; } = 1;
         public double Power { get; init; } = 1;
+        /// <summary>In a dungeon: how much health somebody with the equipment it is made for has, and for how many players it is made. From that comes how hard it hits, see Fight.Blows.cs. 0 elsewhere, there its level counts.</summary>
+        public double Foe { get; init; }
+        public int Party { get; init; } = 1;
+        /// <summary>How many times the health of its level those of this dungeon have, for whoever a boss calls.</summary>
+        public double Tier { get; init; } = 1;
         public int Mode { get; init; }
         /// <summary>The difficulty whose fight it has, if the client does not list its own, see <see cref="Dungeons.Mode.Like"/>.</summary>
         public int Like { get; init; }

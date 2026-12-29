@@ -4,6 +4,12 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Improved: **As strong as they were.** Bosses in dungeons and raids last and hit as in the original, each difficulty made for its own level of equipment.
+  - Health 60 times and blows a tenth per share of what `fight_npc_prop` and the pools of the equipment give for the level in `lv_templates`, measured in two recordings of the western version (`Fight.Blows.cs`). Tanks take 35 percent. The window of the game master still lowers the blows, `bosses.byDifficulty` false brings back the old way.
+
+- Fixed: **Shared pain.** Blows that a group should share are shared by everybody they hit, and skills on very many enemies give each of them less, as in the original.
+  - `shared_damage_min` of the effects, the client reckons with it as well (`get_share_num`).
+
 - New: **The ground parts.** The boss of the Ruins of Nuowu has her whole fight now: winds, poisonous seeds, geysers, and the arena that splits into a clear and a dark half.
   - The programs of the client lay the 168 fields, the file of the fight says when. `target: home` lets a boss leap back to its place first, `strengths` also takes effects, `SetInvincibleLevel` makes invulnerable (`Buffs.Shelter`). The next part also begins at a share of her health, in the original only the clock counted.
 

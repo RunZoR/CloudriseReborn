@@ -3,10 +3,10 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: dfcb8b1a7465314fe8343e34a177f6fc558b4231b7568d1200c4e4e4549085b2
+source_digest: b92ed360d8d24e9a9360f2caa359fd177bc713a42157f20ad5cab4faee4eceb5
 review_interval_days: 30
-sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
-tests: [D03, D08, D09, D10, D51, D52, D54, D56, D62, D63]
+sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Fight.Blows.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
+tests: [D03, D08, D09, D10, D51, D52, D54, D56, D62, D63, D64]
 ---
 # Bosses
 
@@ -86,11 +86,23 @@ Bosses and practice posts carry a shell of 3000 per player in the instance (cust
 
 The dungeons of the original are made for 5 to 10 players and its raids for 10 to 20, both numbers are in the client's table. The health of a boss followed the group. In a recording of the western version ten players fight Wu Yeyu (1028, second difficulty, strength 50 on his name plate): 2.66 million, 61 times `fight_npc_prop.hp_max_0` of level 50 for each of them, gone after three and a half minutes.
 
-Here a boss has 60 times that value of its level for each player on the copy (custom rule, counted from one player on, the fallen too). Dungeons that also admit a single player use 12. While the boss is whole its health follows the number both ways, once it is hurt only upwards, and the share it has lost stays (`Fight.Fit`). Properties 304 and 300 tell the clients. Helpers get their share of the boss as it is when he calls them. `bosses.health` multiplies everything. How strong the normal form is against players of today is still open, see [EQP-051](../05-Development/Tasks/EQP-051.md).
+Here a boss has 60 times that value of the level of equipment it is made for, for each player on the copy (custom rule, counted from one player on, the fallen too). Dungeons that also admit a single player use 12. While the boss is whole its health follows the number both ways, once it is hurt only upwards, and the share it has lost stays (`Fight.Fit`). Properties 304 and 300 tell the clients. Helpers get their share of the boss as it is when he calls them. `bosses.health` multiplies everything. How strong the attack of players was at the highest levels is still open, see [EQP-051](../05-Development/Tasks/EQP-051.md).
 
 ## Strength by difficulty
 
-`lv_templates` has a level for each boss and difficulty, the equipment level the client recommends: Wu Yeyu 10, 45, 50 and 70, the Blight Beast of 1034 easy 160, normal 170, hard 195. `fight_npc_prop` has health and damage for each of these levels. The server takes the ratio to the normal form of the same boss: the easy form of the Blight Beast has 92 percent of the health and hits 91 percent as hard, the hard one 126 and 125 percent. Small dungeons differ more in the blows, extreme hits two and a half times as hard as normal. The groups on the way follow their boss. What normal itself is like stays our own rule, and so does the story form, which has a level of character of its own. `bosses.byDifficulty` switches it off.
+`lv_templates` has the level of equipment each boss is made for, by difficulty: Wu Yeyu 10, 45, 50 and 70, the Blight Beast of 1034 easy 160, normal 170, hard 195. Health and blows follow from it (`Dungeons.Against`, `Fight.Blows.cs`). How much, two recordings of the western version show (Wu Yeyu on hard with ten players, in the story alone):
+
+| What | Recorded | Rule here |
+|---|---|---|
+| Health of a boss | 2.66 million for ten at level 50 | 60 times `fight_npc_prop.hp_max_0` of its level for each player |
+| Health of a player | Healer 10254 with equipment of about 52 | Health of the level plus 10 for each point of constitution (`Stats.Fitting`) |
+| Blow for anybody, `property1` 17, 20 or 303 | 48 percent lost to a share of 4.8, 66 to 74 percent where stripes of 1.3 overlap | A share of 1 takes 10 percent of that health |
+| Blow for the tank, 300 or 302 | 1350 of 16925 with a share of 1.141, after armour | 20 percent, of all blows 35 percent reach a tank |
+| Helpers | 543 and 564 of 10254 with a share of 1.8 | 0.3 times as hard as the boss, those who fight in its place 0.6 times |
+
+The names of these properties are in combat/server/combat_system of the client. 4000 to 4003 count in whole healths, for tanks and for the others. From more than `shared_damage_min` on those who are hit share what so many would get, also for the skills of players. In a fight for ten the missing ones are thought to stand there, so a blow that ten should share is no worse for three.
+
+Healers here give several times what those of the recording gave (250 to 370 at a time of 10000 health), which is why fewer players can do it. Story keeps our own rule, its characters are far weaker in the original. `bosses.byDifficulty` switches all of this off, the window of the game master lowers the blows for an evening.
 
 Ten simulated players without equipment went through all dungeons in the network test of 2026-12-29: 107 fights without an error or a lost connection, answers within 60 ms, 5 to 10 kB a second for each client.
 

@@ -20,7 +20,7 @@ Everything that is built but not confirmed in the client, bundled into evenings.
 
 | Session | Cases |
 |---|---|
-| Start here: one dungeon together | T08, K08, K17, K13, S09, D11, D04, D01, D51, D54, D58, D61, D62, D63 |
+| Start here: one dungeon together | T08, K08, K17, K13, S09, D11, D04, D01, D51, D54, D58, D61, D62, D63, D64 |
 | Fighting together | S08, K16, D10, K54, K57, K59, D56, D59, S51, S52, S53, T02, T03 |
 | Trade, mail before auctions | S02, S03, T09, S06 |
 | Contacts and the window of the game master | S01, S04, S07, S10, W07, W09, W06, W51, W54 |

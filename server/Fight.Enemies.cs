@@ -65,7 +65,7 @@ sealed partial class Fight
                 if (step.Effect != 0) _stage?.Spark(e, step.Effect, goal.Pid, goal.At);
                 if (step.Skill == 0) { e.NextAct = now; return; } // the next one may be due as well
                 var usual = Scripted(attacks, step.Skill);
-                chosen = usual with { Strength = usual.Strength * step.Damage, Lasts = step.Lasts > 0 ? usual.Sing + (int)(step.Lasts * 1000) : usual.Lasts };
+                chosen = usual with { Strength = usual.Strength * step.Damage, Part = step.Damage, Lasts = step.Lasts > 0 ? usual.Sing + (int)(step.Lasts * 1000) : usual.Lasts };
                 if (step.Aside)
                 {
                     if (_stage is { } beside && beside.Knows(step.Skill)) beside.Perform(beside.Of(e.Npc.Uid)!, usual, step.Damage, goal.Pid, new(goal.At.X, goal.At.Y, goal.At.Z, e.Npc.Face), aside: true);
@@ -319,10 +319,10 @@ sealed partial class Fight
             if (hit is null && !give!.Enemies) return; // helping other enemies is not built yet
             var (shape, a, b, most) = hit is null ? (give!.Shape, give.A, give.B, give.Max) : (hit.Shape, hit.A, hit.B, hit.Max);
             var struck = attack.Whom == 2 && !IsArea(shape) ? Fighters(e) : Struck(e, target, attack.Kind == "ranged" && shape == 2 ? aim : at, attack.Reach, shape, a, b, most);
-            double each = attack.Shared ? 1.0 / Math.Max(1, struck.Length) : 1;
+            double each = Each(e, hit is null ? 0 : (int)RowOf(hit.Id, "shared_damage_min"), attack.Shared, struck.Length);
             foreach (long pid in struck)
             {
-                if (hit is not null && Buffs.Allows(pid, hit.Unless)) Hurt(pid, e.Npc.Uid, Stats.EnemyBlow(e.Npc.Level) * e.Npc.Power * each * Buffs.AttackOf(e.Npc.Uid) * attack.Strength * hit.Ratio, hit.Pure, attack.Skill, hit.Id, false, fell, hit.Jolt);
+                if (hit is not null && Buffs.Allows(pid, hit.Unless)) Hurt(pid, e.Npc.Uid, Worth(e, attack.Kind == "basic" ? Tanks : (int)RowOf(hit.Id, "property1")) * each * Buffs.AttackOf(e.Npc.Uid) * (e.Npc.Foe > 0 ? attack.Part : attack.Strength) * hit.Ratio, hit.Pure, attack.Skill, hit.Id, false, fell, hit.Jolt);
                 if (give is { Enemies: true } && !_fallen.ContainsKey(pid) && Buffs.Allows(pid, give.Unless)) Bless(pid, e.Npc.Uid, give.Buffs);
             }
         }
@@ -365,7 +365,7 @@ sealed partial class Fight
         if (_fallen.ContainsKey(pid) || where(pid) is null || from != pid && !_enemies.ContainsKey(from) && !Foes(pid, from)) return;
         if (from != pid && Shrugs(pid, from, source, effect, buff)) return;
         var (damage, critical) = Foes(pid, from) ? BlowOn(pid, from, statsOf(from), mean, pure)
-            : Damage(mean * Share(from, source, effect) * (pure ? 1 : 1 - statsOf(pid).Reduction) * Buffs.Through(pid), EnemyCritical);
+            : Damage(mean * Share(from, source, effect) * (pure ? 1 : (1 - statsOf(pid).Reduction) * Guard(from, pid)) * Buffs.Through(pid), EnemyCritical);
         var told = Struck(pid, from, ref damage, critical, effect);
         Harm(pid, from, damage, critical, source, effect, buff, fell, told, jolt: Shake(pid, jolt));
         if (told is not null && !_fallen.ContainsKey(pid)) _stage?.Emit(pid, 19, told);
@@ -440,7 +440,7 @@ sealed partial class Fight
         var giver = _enemies.GetValueOrDefault(from);
         if (giver is null && where(from) is null) return; // whoever gave it has left the game
         var stats = giver is null ? statsOf(from) : null;
-        double attack = giver is null ? stats!.Attack * stats.Power : Stats.EnemyBlow(giver.Npc.Level) * giver.Npc.Power;
+        double attack = giver is null ? stats!.Attack * stats.Power : Worth(giver, beat.Property);
         if (beat.Resource == 0)
         {
             double mean = beat.Amount + (giver is not null && beat.Property == HealthOfTarget && enemy is null ? statsOf(owner).Health : attack * Buffs.AttackOf(from)) * beat.Ratio;
