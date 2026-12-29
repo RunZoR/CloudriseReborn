@@ -52,6 +52,7 @@ static partial class SelfTest
             ("effect", 900536) => Blow(("heavy_hit", 300L), ("hit_angle", 90L), ("max_heavy_hitted", 1L)),
             ("effect", 900537) => Blow(("addition_result1", 17L), ("addition_params1", Set((1, 1000L), (2, 80L)))),
             ("effect", 900538) => Blow(),
+            ("effect", 900540) => Blow(("ratio1", 50.0)),
             ("effect", 900539) => Blow(("addition_result1", 13L), ("addition_params1", Set((1, 990102L), (2, 5000L)))),
             ("buff", 990101) => Row(("duration", 1000L), ("max_stack", 1L), ("crowd_controls", 2L), ("crowd_control_level", 1L), ("sync_type", 3L)),
             ("buff", 990102) => Row(("duration", 1000L), ("max_stack", 1L), ("crowd_controls", 512L), ("sync_type", 3L)),
@@ -67,6 +68,14 @@ static partial class SelfTest
         bool Reels(int property, bool on, long who = pid) { lock (sent) return frames.Any(f => f.Type == World.SyncUpdate && f.Uid == who && f.Frame.AsSpan().SequenceEqual(World.Reels(who, property, on))); }
         object?[][] Own() { lock (sent) return [.. own.Where(o => o.Type == World.ScriptFrame).Select(o => Pickle.Unpack(o.Frame))]; }
         void Use(int skill) { lock (sent) { sent.Clear(); frames.Clear(); own.Clear(); } fight.Let(pid, skill); }
+
+        // Whoever is kept gets the whole health back instead of falling
+        async Task<bool> Beaten(Func<bool> done) { for (int i = 0; i < 40 && !done(); i++) { Use(900440); await Task.Delay(260, stop); } return done(); }
+        fight.Keep(pid, true);
+        Expect(await Beaten(() => fight.KeptOf(pid) > 0) && fight.DeathOf(pid) is null && fight.LifeOf(pid) > 0.5, "Kontrolle: wer nicht fallen kann, hat statt dessen wieder alles Leben");
+        fight.Keep(pid, false);
+        Expect(await Beaten(() => fight.DeathOf(pid) is not null) && fight.KeptOf(pid) is null && fight.Rise(pid), "Kontrolle: ohne das fällt er");
+        fight.Restore(pid);
 
         Use(900430);
         Expect(await Until(() => Shown(254, 1) && Shown(262, 1)), "Kontrolle: betäubt, der Client bekommt die Sterne (262) und dass er nichts mehr kann (254)");

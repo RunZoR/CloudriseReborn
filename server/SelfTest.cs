@@ -11,12 +11,12 @@ namespace CloudriseReborn;
 /// </summary>
 static partial class SelfTest
 {
-    /// <summary>The parts do not touch each other and run at the same time. "spiel", "schutz", "post", "auktion", "gilden", "schmiede", "dungeons", "housing", "sterne" or "dinge" runs only one.</summary>
+    /// <summary>The parts do not touch each other and run at the same time. "spiel", "schutz", "post", "auktion", "gilden", "schmiede", "dungeons", "housing", "sterne", "dinge" or "fenster" runs only one.</summary>
     public static async Task<bool> Run(string part)
     {
         Config.Now = Config.Now with { Bosses = new() { Health = 0.05 }, Enemies = new() { Attack = false, Stroll = false } }; // the fights should not take minutes
         var parts = new List<Task<bool>>();
-        bool Wanted(string name) => part == name || part is not ("spiel" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons" or "housing" or "sterne" or "dinge");
+        bool Wanted(string name) => part == name || part is not ("spiel" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons" or "housing" or "sterne" or "dinge" or "fenster");
         if (Wanted("spiel")) parts.Add(Playing());
         if (Wanted("schutz")) parts.Add(Task.Run(Protection));
         if (Wanted("post")) parts.Add(Task.Run(Post));
@@ -27,6 +27,7 @@ static partial class SelfTest
         if (Wanted("schmiede")) parts.Add(Task.Run(Smithy));
         if (Wanted("sterne")) parts.Add(Task.Run(StarPart));
         if (Wanted("dinge")) parts.Add(Task.Run(ThingPart));
+        if (Wanted("fenster")) parts.Add(Task.Run(WindowPart));
         bool ok = (await Task.WhenAll(parts)).All(x => x);
         Console.WriteLine(ok ? "Selbsttest bestanden" : "Selbsttest FEHLGESCHLAGEN, siehe oben");
         return ok;

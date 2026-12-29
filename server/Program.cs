@@ -151,7 +151,7 @@ static class Program
         if (!play.IsCompleted && !login.IsFaulted) ServerStatus.Of(config).Publish(session);
         // Beside the game, and whatever happens to it the game runs on. The address carries the key, so it goes to a window only, never into a log.
         if (config.ShopPage && !play.IsCompleted)
-            _ = Task.Run(() => ShopAdmin.Beside(data, client, config.ShopPageAt, Console.Out, !Console.IsOutputRedirected, TimeSpan.FromSeconds(15), stop.Token));
+            _ = Task.Run(() => ShopAdmin.Beside(data, client, config.ShopPageAt, Console.Out, !Console.IsOutputRedirected, TimeSpan.FromSeconds(15), stop.Token, game));
         var ended = await Task.WhenAny(login == Task.CompletedTask ? Task.Delay(Timeout.Infinite, stop.Token) : login, play);
         stop.Cancel();
         await ended.ContinueWith(t => { if (t.Exception is { } e) Log("Server stopped: " + e.GetBaseException().Message); }, TaskScheduler.Default);

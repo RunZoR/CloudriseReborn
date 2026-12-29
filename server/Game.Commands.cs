@@ -26,7 +26,14 @@ sealed partial class Game
         ("gift", "!gift ID COUNT player: send items by letter, also to somebody who is offline"),
         ("money", "!money AMOUNT (player): give silver, a negative amount takes it away"),
         ("coins", "!coins AMOUNT (player): give shop coins, a negative amount takes them away"),
-        ("heal", "!heal (player): full health, qi and class points"),
+        ("heal", "!heal (player): full health, qi and class points, also for somebody who has fallen"),
+        ("master", "!master: open the window of the game master in the browser, with buttons for most of these commands"),
+        ("ready", "!ready (player): level 73, a complete outfit, potions, silver and flying, everything a new character needs to come along"),
+        ("gear", "!gear (LEVEL) (player): a complete outfit for the class and the chosen way of fighting, put on at once. LEVEL is that of the equipment, 180 to 285"),
+        ("together", "!together ID DIFFICULTY: one group for everybody online and all of you into this dungeon"),
+        ("again", "!again: the dungeon you are in begins again for everybody in it, in front of the same boss"),
+        ("safe", "!safe (on or off) (player): whoever would fall gets the whole health back instead, for testing"),
+        ("strength", "!strength PERCENT: how hard enemies and bosses hit, for small groups in large dungeons, until the server stops. For good it is enemies.damage in data/server.json"),
         ("kit", "!kit (player): what it takes to strengthen and enchant the weapon that is worn"),
         ("wear", "!wear PERCENT (player): wear out what is worn, to try repairs"),
         ("fly", "!fly (on or off) (player): allow flying without the quest, off takes that back"),
@@ -92,6 +99,7 @@ sealed partial class Game
                 await With(c, stop, () => GoTo(c, place, stop));
         }
 
+        if (await MasterCommand(c, w, stop)) return;
         switch (w[0].ToLowerInvariant())
         {
             case "help" or "hilfe":
@@ -115,8 +123,7 @@ sealed partial class Game
                 if (!Number(1, out int level) || level < 1 || level > Levels.Last - Levels.First + 1) { await Usage("level"); break; }
                 await OnTarget(c, From(2), stop, async t =>
                 {
-                    t.Items!.SetLevel(Levels.First - 1 + level);
-                    await ItemNews(t, stop);
+                    await Lift(t, level, stop);
                     if (t != c) await Say($"{NameOf(t)} is now level {level}");
                 });
                 break;
@@ -253,7 +260,7 @@ sealed partial class Game
             case "heal":
                 await OnTarget(c, From(1), stop, async t =>
                 {
-                    _fight.Restore(Pid(t.Selected!));
+                    Heal(t);
                     await Say($"{NameOf(t)} is healed");
                 });
                 break;
@@ -282,11 +289,8 @@ sealed partial class Game
                 bool on = word != "off";
                 await OnTarget(c, From(word is "on" or "off" ? 2 : 1), stop, async t =>
                 {
-                    t.Mounts!.Gift = on;
-                    SaveMounts(t);
-                    await SkillNews(t, stop);
-                    if (LearnToFly(t)) await t.SendFrame(World.SyncUpdate, World.MayFly(Pid(t.Selected!), t.Mounts.MayFly), stop);
-                    await Say(on ? $"{NameOf(t)} can fly now, on mounts and maps that allow it" : t.Mounts.MayFly ? $"{NameOf(t)} still flies, the quest for it is done" : $"{NameOf(t)} needs the quest to fly again");
+                    await AllowFlying(t, on, stop);
+                    await Say(on ? $"{NameOf(t)} can fly now, on mounts and maps that allow it" : t.Mounts!.MayFly ? $"{NameOf(t)} still flies, the quest for it is done" : $"{NameOf(t)} needs the quest to fly again");
                 });
                 break;
             }
@@ -518,6 +522,9 @@ sealed partial class Game
     }
 
     /// <summary>An answer that only the administrator sees. Sent on the nearby channel, which the real client is known to show.</summary>
-    static Task Tell(Connection c, string text, CancellationToken stop) =>
-        c.Selected is { } me ? c.Send(stop, World.ChatMessage, 0L, World.PlayerLink(me), "Server: " + text, null) : Task.CompletedTask;
+    static Task Tell(Connection c, string text, CancellationToken stop)
+    {
+        c.Heard?.Enqueue(text);
+        return c.Selected is { } me ? c.Send(stop, World.ChatMessage, 0L, World.PlayerLink(me), "Server: " + text, null) : Task.CompletedTask;
+    }
 }

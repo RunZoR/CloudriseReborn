@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 74; // raise it when the exported files change, then they are created again
+    public const int Version = 75; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -643,10 +643,12 @@ static partial class Content
         // Where each class begins. A class whose own map the client no longer has begins with the first ones.
         var births = Vocations(from.Tables).Where(v => Sub(from.Tables["scene"], (long)Int(v.Value, "BornScendTID")) is not null)
             .ToDictionary(v => v.Key, v => new Place(Int(v.Value, "BornScendTID"), Num(v.Value, "Bornfx"), Num(v.Value, "Bornfy"), Num(v.Value, "Bornfz"), (Num(v.Value, "BornFaceDegree") + 360) % 360));
-        var names = LocalNames(from, from.Maps.Where(m => from.Stations.ContainsKey(m.Value.Station)
-            && m.Value.Name.StartsWith("L(\"", StringComparison.Ordinal) && m.Value.Name.EndsWith("\")", StringComparison.Ordinal))
-            .ToDictionary(m => m.Key, m => m.Value.Name[3..^2]));
-        Write("travel.json", new { stations = from.Stations, maps = from.Maps, births, names });
+        static bool IsText(string name) => name.StartsWith("L(\"", StringComparison.Ordinal) && name.EndsWith("\")", StringComparison.Ordinal);
+        var names = LocalNames(from, from.Maps.Where(m => from.Stations.ContainsKey(m.Value.Station) && IsText(m.Value.Name)).ToDictionary(m => m.Key, m => m.Value.Name[3..^2]));
+        // For people to choose from: the names of the dungeons, too, and of the travel points.
+        var titles = LocalNames(from, from.Maps.Where(m => IsText(m.Value.Name)).ToDictionary(m => m.Key, m => m.Value.Name[3..^2]));
+        var spots = LocalNames(from, from.Stations.Where(s => s.Value.Shown && IsText(s.Value.Name)).ToDictionary(s => s.Key, s => s.Value.Name[3..^2]));
+        Write("travel.json", new { stations = from.Stations, maps = from.Maps, births, names, titles, spots });
     }
 
     static void WriteCombat(Source from) => Write("combat.json", CombatContent(from));

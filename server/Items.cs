@@ -345,6 +345,34 @@ sealed class Bag
         return $"{(other ? "New weapon" : "For the weapon")} {tid}: {needs.Values.Sum()} material, {money} silver{(charm == 0 ? ", there is no enchantment for it" : $", enchantment {charm}")}";
     }
 
+    /// <summary>The level of the worn equipment on average, empty places count as nothing.</summary>
+    public int GearLevel => (int)Math.Round(_items.Where(i => i.Key.Place == Worn).Sum(i => Equips.Of(i.Value.Tid)?.Level ?? 0) / (double)Outfits.Places);
+
+    /// <summary>
+    /// For testing: a complete outfit, put on at once. What was worn goes into the bag. Each piece comes into the bag first, as the client is used to.
+    /// Returns how many are missing because the bag was full.
+    /// </summary>
+    public int PutOn(IReadOnlyDictionary<int, int> outfit, bool strong)
+    {
+        int missing = 0;
+        foreach (var (slot, tid) in outfit)
+        {
+            int most = strong ? Forge.MostOf(tid) : 0;
+            if (_items.GetValueOrDefault((Worn, slot)) is not { } worn || worn.Tid != tid)
+            {
+                if (Free(Pack) is not (> 0 and var free) || IsHeld(Worn, slot)) { missing++; continue; }
+                Created(Pack, free, _items[(Pack, free)] = new Item(NextUid(), tid, 1, true) { Up = Upgrade.None with { Strength = most } }.Drawn());
+                if (!Move(Pack, free, Worn, slot)) missing++;
+            }
+            else if (worn.Up.Strength < most)
+            {
+                worn.Up = worn.Up with { Strength = most };
+                Changed(Worn, worn);
+            }
+        }
+        return missing;
+    }
+
     /// <summary>For testing: the strength, wear and charm of an item.</summary>
     public Upgrade? UpgradeAt(int place, int slot) => _items.GetValueOrDefault((place, slot))?.Up;
 

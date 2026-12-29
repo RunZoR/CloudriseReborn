@@ -60,6 +60,15 @@ Die Seite ist nur auf dem PC erreichbar, auf dem sie läuft, auch bei offenem In
 Namen und Bilder kommen aus deinem eigenen Spielordner. Unter Linux: `./CloudriseReborn --shop-admin --data data --no-browser`, siehe [HOSTING.de.md](HOSTING.de.md).
 Die Waren stehen in `data/shop.json`.
 
+## Das Fenster der Spielleitung
+
+Neben der Shop-Verwaltung gibt es eine Seite mit Knöpfen für alles, was man zum Ausprobieren braucht: Mitspieler startklar machen (Stufe, Ausrüstung, Tränke, Fliegen),
+zusammen in einen Dungeon gehen, reisen, zueinander springen, heilen, einen Boss neu beginnen oder umfallen lassen, Gegenstände suchen und geben und den geführten Test. Sie öffnet
+sich mit „Game master“ im Startfenster, mit `gamemaster.cmd` oder mit `!master` im Chat. Die Knöpfe erscheinen, sobald deine Figur in der Welt ist. In Chrome und Edge hält
+„Über dem Spiel halten“ sie als kleines Fenster vor dem Spiel, wenn dieses im Fenster oder randlos läuft. Für die Seite gilt dasselbe wie für die Shop-Verwaltung: nur auf diesem PC, nur mit ihrem Schlüssel.
+
+`enemies.damage` in `data/server.json` sagt, wie stark Gegner und Bosse zuschlagen. 1 ist das Übliche, mit 0.25 schaffen auch zwei Spieler einen großen Dungeon.
+
 ## Den Server einstellen
 
 Der laufende Server entscheidet über die Anmeldung. `start.cmd` fragt seinen Modus ab und übernimmt auch die Ports. Du kannst den Stand im Projektordner mit `.\server\bin\Release\net10.0\CloudriseReborn.exe --status` ansehen. `local` bedeutet lokaler Testbetrieb, `accounts` lokal mit Passwort, `lan` Heimnetz mit Passwort und `internet` für alle, mit Passwort und Verschlüsselung. Ohne laufenden Server liefert die Abfrage den Rückgabewert 3.

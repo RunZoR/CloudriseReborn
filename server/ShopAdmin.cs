@@ -7,8 +7,8 @@ using System.Text.Json;
 namespace CloudriseReborn;
 
 /// <summary>
-/// The management page of the shop, for the owner of the server (--shop-admin). It only changes data/shop.json, the running server reads that file again.
-/// A process of its own: the game server never speaks HTTP.
+/// The pages for the owner of the server: the management of the shop (--shop-admin), which only changes data/shop.json, the running server reads that file again,
+/// and the window of the game master (/master), which needs the running game and therefore only works beside it, see <see cref="Game.Overview"/>.
 ///
 /// Who gets in: it listens on 127.0.0.1 only, in every mode of the server. Whoever asks for data needs the key from the address the start prints.
 /// The key stays the same from start to start (data/shop-key.txt), so a reload or a bookmark in the owner's browser keeps working.
@@ -24,15 +24,19 @@ sealed partial class ShopAdmin
     readonly ShopSettings.Live _settings;
     readonly TcpListener _listener;
     readonly Lock _saving = new();
+    readonly Game? _game;
 
     const string KeyFile = "shop-key.txt";
 
     public string Key { get; }
     public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
     public string Address => $"http://127.0.0.1:{Port}/#{Key}";
+    /// <summary>The window of the game master for the server with this data folder.</summary>
+    public static string MasterAddress(string data, int port) => $"http://127.0.0.1:{port}/master#{ReadKey(Path.Combine(data, KeyFile))}";
 
-    public ShopAdmin(string data, string? client, int port)
+    public ShopAdmin(string data, string? client, int port, Game? game = null)
     {
+        _game = game;
         _data = data;
         _file = Path.Combine(data, Mall.FileName);
         _art = new(data, client);
@@ -83,16 +87,16 @@ sealed partial class ShopAdmin
     /// once the port is free. Nothing here may stop the server.
     /// </summary>
     /// <param name="show">False if nobody sees the window: the output of a service ends up in a log, which must not have the key.</param>
-    public static async Task Beside(string data, string? client, int port, TextWriter window, bool show, TimeSpan retry, CancellationToken stop)
+    public static async Task Beside(string data, string? client, int port, TextWriter window, bool show, TimeSpan retry, CancellationToken stop, Game? game = null)
     {
-        void Say(string address) => window.WriteLine(show ? $"{Environment.NewLine}  Shop management: {address}{Environment.NewLine}"
+        void Say(string address) => window.WriteLine(show ? $"{Environment.NewLine}  Shop management: {address}{Environment.NewLine}  Game master:     {address.Replace("/#", "/master#")}{Environment.NewLine}"
             : "Shop management is running. For its address run --shop-admin --no-browser with the same --data folder.");
         try
         {
             for (bool told = false; !stop.IsCancellationRequested; await Task.Delay(retry, stop))
             {
                 ShopAdmin admin;
-                try { admin = new(data, client, port); }
+                try { admin = new(data, client, port, game); }
                 catch (SocketException)
                 {
                     if (told) continue;
@@ -172,7 +176,7 @@ sealed partial class ShopAdmin
         time.CancelAfter(TimeSpan.FromSeconds(20));
         var net = tcp.GetStream();
         Reply reply;
-        try { reply = await Read(net, time.Token) is { } request ? Handle(request) : Fail(400, "bad request"); }
+        try { reply = await Read(net, time.Token) is not { } request ? Fail(400, "bad request") : request.Path.StartsWith("/api/game", StringComparison.Ordinal) ? await Master(request, time.Token) : Handle(request); }
         catch (Exception e) when (e is InvalidDataException or UnauthorizedAccessException) { reply = Fail(500, e.Message); }
         var head = $"HTTP/1.1 {reply.Status} {(reply.Status == 200 ? "OK" : "Error")}\r\nContent-Type: {reply.Type}\r\nContent-Length: {reply.Body.Length}\r\n"
             + "Connection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nCross-Origin-Resource-Policy: same-origin\r\n"
@@ -215,13 +219,39 @@ sealed partial class ShopAdmin
     /// <summary>The name in the Host header. A port other than ours is fine, a tunnel may use one.</summary>
     static bool IsOwnHost(string host) => Uri.TryCreate("http://" + host, UriKind.Absolute, out var u) && u.UserInfo == "" && u.PathAndQuery == "/" && u.Host is "127.0.0.1" or "localhost";
 
+    static Reply? Stranger(Request r) =>
+        !r.Headers.TryGetValue("Host", out var host) || !IsOwnHost(host) ? Fail(403, "wrong host")
+        : r.Headers.TryGetValue("Origin", out var origin) && origin != "http://" + host ? Fail(403, "wrong origin") : null;
+
+    Reply? WithoutKey(Request r) =>
+        !r.Headers.TryGetValue("X-Shop-Key", out var key) || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes(Key))
+            ? Fail(401, "This page was opened without its key. Start shop.cmd (on Linux --shop-admin) and use the page it opens.") : null;
+
+    static bool IsJson(Request r) => r.Headers.TryGetValue("Content-Type", out var type) && type.StartsWith("application/json", StringComparison.Ordinal);
+
+    /// <summary>The window of the game master: what it shows, and what its buttons do.</summary>
+    async Task<Reply> Master(Request r, CancellationToken stop)
+    {
+        if ((Stranger(r) ?? WithoutKey(r)) is { } refused) return refused;
+        if (_game is null) return Fail(503, "The game does not run here. Start the server and open the page it names.");
+        switch (r.Method, r.Path)
+        {
+            case ("GET", "/api/game"): return Json(_game.Overview(long.TryParse(r.Query, out long me) ? me : 0));
+            case ("GET", "/api/game/lists"): return Json(new { lists = Game.Lists(), classes = _art.Vocations, server = Config.Now.ServerName });
+            case ("GET", "/api/game/items"): return Json(Game.FindItems(Uri.UnescapeDataString(r.Query)));
+            case ("POST", "/api/game") when IsJson(r):
+                Game.Wish? wish;
+                try { wish = JsonSerializer.Deserialize<Game.Wish>(r.Body, Web); } catch (JsonException) { wish = null; }
+                return wish is null ? Fail(400, "bad request") : Json(new { said = await _game.Obey(wish, stop) });
+            default: return Fail(404, "not found");
+        }
+    }
+
     Reply Handle(Request r)
     {
-        if (!r.Headers.TryGetValue("Host", out var host) || !IsOwnHost(host)) return Fail(403, "wrong host");
-        if (r.Headers.TryGetValue("Origin", out var origin) && origin != "http://" + host) return Fail(403, "wrong origin");
+        if (Stranger(r) is { } refused) return refused;
         if (r.Method == "GET" && Page(r.Path) is { } page) return page;
-        if (!r.Headers.TryGetValue("X-Shop-Key", out var key) || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes(Key)))
-            return Fail(401, "This page was opened without its key. Start shop.cmd (on Linux --shop-admin) and use the page it opens.");
+        if (WithoutKey(r) is { } keyless) return keyless;
         return (r.Method, r.Path) switch
         {
             ("GET", "/api/state") => State(),
@@ -229,8 +259,8 @@ sealed partial class ShopAdmin
             ("GET", "/api/atlas") => int.TryParse(r.Query, out int n) && _art.Atlas(n) is { } dds ? new(200, "application/octet-stream", dds) : Fail(404, "no such picture"),
             ("GET", "/api/banner") => Array.IndexOf(Banners.Places, r.Query) is >= 0 and var at && _banners.Read(at + 1) is { } png ? new(200, "image/png", png) : Fail(404, "no such picture"),
             ("POST", "/api/banner") => r.Headers.TryGetValue("Content-Type", out var kind) && kind == "image/png" ? SavePicture(r.Query, r.Body) : Fail(415, "PNG only"),
-            ("POST", "/api/settings") => r.Headers.TryGetValue("Content-Type", out var form) && form.StartsWith("application/json", StringComparison.Ordinal) ? SaveSettings(r.Body) : Fail(415, "JSON only"),
-            ("POST", "/api/goods") => r.Headers.TryGetValue("Content-Type", out var type) && type.StartsWith("application/json", StringComparison.Ordinal) ? Save(r.Body) : Fail(415, "JSON only"),
+            ("POST", "/api/settings") => IsJson(r) ? SaveSettings(r.Body) : Fail(415, "JSON only"),
+            ("POST", "/api/goods") => IsJson(r) ? Save(r.Body) : Fail(415, "JSON only"),
             _ => Fail(404, "not found"),
         };
     }
@@ -242,6 +272,9 @@ sealed partial class ShopAdmin
             "/" => ("page.html", "text/html; charset=utf-8"),
             "/page.js" => ("page.js", "text/javascript; charset=utf-8"),
             "/page.css" => ("page.css", "text/css; charset=utf-8"),
+            "/master" => ("master.html", "text/html; charset=utf-8"),
+            "/master.js" => ("master.js", "text/javascript; charset=utf-8"),
+            "/master.css" => ("master.css", "text/css; charset=utf-8"),
             _ => ("", ""),
         };
         if (name == "") return null;

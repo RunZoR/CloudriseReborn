@@ -199,12 +199,22 @@ Ismael calls phantoms. Only one of them is real. !phase 2 jumps ahead if it take
 +
 !level 73
 !dungeon 1028 2
-Form a group first. Select Wu Yeyu while only one of you is in the dungeon and remember his health. Then the other one comes in with !dungeon 1028 2.
+Select Wu Yeyu while only you are in the dungeon and remember his health. Then type !together 1028 2, and the other one comes in as well.
 ? Does his health double when the second player arrives, and does it stay like that during the fight?
 
+# Ready in one step
++
+!ready
+Type !ready NAME for the other player as well. Look at your equipment, your bag and your values.
+? Do both of you wear a complete new outfit, does the figure show it, is the old one in the bag, and do the values fit it?
+# Together into a dungeon
++
+!together 1001 2
+Fight a boss together, then type !again.
+? Are you in one group and in the same dungeon, does !again bring both of you back in front of the same boss, and is it whole again?
 # A tank holds the boss
 +
-!dungeon 1028 1
+!together 1028 2
 One plays a class that protects, with its second way of fighting. He attacks the boss first, the other one does damage. The tank also uses his taunt.
 ? Does the boss stay with the tank, and does the taunt bring it back?
 

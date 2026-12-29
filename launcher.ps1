@@ -5,7 +5,7 @@ Add-Type -AssemblyName PresentationFramework, System.Windows.Forms
 $window = [Windows.Markup.XamlReader]::Parse([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'launcher.xaml')))
 $window.MaxHeight = [System.Windows.SystemParameters]::WorkArea.Height * 0.94
 $ui = @{}
-foreach ($name in 'Local','Hosting','Public','Joining','Inputs','Hint','Remote','Invitation','Target','Manual','Details','Outside','Reach','Server','Port','LoginPort','Fingerprint','WithPassword','Account','Credentials','Secret','Create','Confirmation','Repeat','Folder','Browse','OnlyServer','Status','Guests','Invite','GuestsHint','Copy','Launch','Shop','ShopLink','ShopAddress','ShopCopy') {
+foreach ($name in 'Local','Hosting','Public','Joining','Inputs','Hint','Remote','Invitation','Target','Manual','Details','Outside','Reach','Server','Port','LoginPort','Fingerprint','WithPassword','Account','Credentials','Secret','Create','Confirmation','Repeat','Folder','Browse','OnlyServer','Status','Guests','Invite','GuestsHint','Copy','Launch','Shop','Master','ShopLink','ShopAddress','ShopCopy') {
     $ui[$name] = $window.FindName($name)
     if (-not $ui[$name]) { throw "The window has no field $name" }
 }
@@ -106,6 +106,7 @@ function Update-ShopLink {
     $address = if ($state.ShopPage -and -not $ui.Joining.IsChecked) { Get-ShopAddress }
     $ui.ShopAddress.Text = [string]$address
     $ui.ShopLink.Visibility = if ($address) { 'Visible' } else { 'Collapsed' }
+    $ui.Master.Visibility = $ui.ShopLink.Visibility
 }
 
 function Update-Launcher {
@@ -223,6 +224,14 @@ $ui.Shop.Add_Click({
         if ($address) { Start-Process $address; Set-LauncherStatus 'The shop management opens in your browser.'; return }
         Start-Process (Join-Path $PSScriptRoot 'shop.cmd')
         Set-LauncherStatus 'The shop management opens in your browser. Leave its window open while you use it.'
+    } catch { Set-LauncherStatus $_.Exception.GetBaseException().Message $true }
+})
+$ui.Master.Add_Click({
+    try {
+        $address = Get-ShopAddress
+        if (-not $address) { throw 'Start the server first.' }
+        Start-Process $address.Replace('/#', '/master#')
+        Set-LauncherStatus 'The window of the game master opens in your browser. Its buttons appear once your character is in the game.'
     } catch { Set-LauncherStatus $_.Exception.GetBaseException().Message $true }
 })
 $ui.ShopCopy.Add_Click({

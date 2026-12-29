@@ -223,6 +223,13 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         }
     }
 
+    readonly Dictionary<long, int> _kept = [];
+
+    /// <summary>For testing: whoever would fall gets the whole health back instead.</summary>
+    public void Keep(long pid, bool on) { lock (_lock) if (on) _kept.TryAdd(pid, 0); else _kept.Remove(pid); }
+    /// <summary>How often that has saved a player, null if it is off.</summary>
+    public int? KeptOf(long pid) { lock (_lock) return _kept.TryGetValue(pid, out int times) ? times : null; }
+
     /// <summary>The health of a player from 0 to 1.</summary>
     public double LifeOf(long pid) { lock (_lock) return _fallen.ContainsKey(pid) ? 0 : _players.TryGetValue(pid, out var p) ? p.Part : 1; }
 

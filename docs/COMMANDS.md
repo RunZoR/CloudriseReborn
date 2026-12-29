@@ -50,7 +50,14 @@ Parts in parentheses are optional.
 | `!gift ID COUNT player` | Send items by letter, up to 100 at once. Also works for a player who is offline |
 | `!money AMOUNT (player)` | Give silver (up to 1,000,000,000 at once), a negative amount takes it away |
 | `!coins AMOUNT (player)` | Give shop coins, a negative amount takes them away. The coins belong to the account, so all its characters share them |
-| `!heal (player)` | Full health, qi and class points |
+| `!master` | Open the window of the game master in the browser: buttons for most of these commands, for one or for several players. Only on the computer the server runs on |
+| `!ready (player)` | Everything a new character needs to come along: level 73, a complete outfit of level 285, 50 potions, 200000 silver, flying and full health |
+| `!gear (LEVEL) (player)` | A complete outfit for the class and the chosen way of fighting, put on at once. LEVEL is that of the equipment: 180, 195, 210, 225, 240, 255, 270 or 285. What was worn goes into the bag |
+| `!together ID DIFFICULTY` | One group for everybody online, you lead it, and all of you into this dungeon |
+| `!again` | The dungeon you are in begins again for everybody in it, in front of the boss you stand nearest to |
+| `!safe (on or off) (player)` | Whoever would fall gets the whole health back instead. Without a word it switches. For testing |
+| `!strength PERCENT` | How hard enemies and bosses hit, 100 is the usual. For small groups in large dungeons, until the server stops. For good it is `enemies.damage` in `data/server.json` |
+| `!heal (player)` | Full health, qi and class points. The fallen stand up |
 | `!kit (player)` | Silver, material to strengthen everything that is worn by three steps, and an enchantment for the weapon. If it cannot be strengthened, a better one for the class comes along: put it on. Best tried at level 73 |
 | `!wear PERCENT (player)` | Adds 1–100 percent wear to equipped gear for repair tests |
 | `!fly (on or off) (player)` | Allow flying without the quest for it, for good. `off` takes that back, whoever has done the quest still flies |

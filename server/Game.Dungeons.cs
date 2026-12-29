@@ -81,11 +81,7 @@ sealed partial class Game
             else if (there.Length >= mode.Most) { await Tell(c, "This dungeon is full", stop); return; }
             else copy.Owner = owner;
         }
-        copy ??= _instances.Open(owner, Dungeons.Arrival(map, 0), difficulty, rules.MostCopies, i =>
-        {
-            foreach (var npc in Dungeons.Enemies(map, difficulty, rules.Groups, rules.GroupSize)) _fight.Add(npc, map, i.Uid);
-            Program.Log($"Copy {i.Uid} of map {map}, difficulty {difficulty}, for {i.Owner}");
-        });
+        copy ??= OpenCopy(owner, map, difficulty);
         if (copy is null) { await Tell(c, "Too many dungeons are open right now, please try again later", stop); return; }
         await GoTo(c, copy.Entry with { Copy = copy }, stop);
     }

@@ -15,8 +15,11 @@ sealed partial class Game
     readonly Accounts? accounts;
     public bool HasPasswords => accounts is not null;
 
+    readonly string _dataDir;
+
     public Game(string dataDir, Accounts? accounts = null)
     {
+        _dataDir = dataDir;
         _store = new Database(dataDir);
         _mall = new(dataDir);
         _banners = new(dataDir);

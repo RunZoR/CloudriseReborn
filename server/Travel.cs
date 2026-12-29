@@ -41,12 +41,19 @@ static class Travel
 
     public static Lift? LiftAt(Place at) => Array.Find(Lifts, l => l.From.Map == at.Map && Math.Abs(at.Z - l.From.Z) < 1000
         && Math.Pow(at.X - l.From.X, 2) + Math.Pow(at.Y - l.From.Y, 2) < 1500 * 1500);
-    sealed record File(Dictionary<int, Station> Stations, Dictionary<int, MapInfo> Maps, Dictionary<int, Place> Births, Dictionary<int, string[]> Names);
+    sealed record File(Dictionary<int, Station> Stations, Dictionary<int, MapInfo> Maps, Dictionary<int, Place> Births, Dictionary<int, string[]> Names,
+        Dictionary<int, string[]>? Titles = null, Dictionary<int, string[]>? Spots = null);
     static readonly ILookup<string, int> Destinations;
     static string Key(string name) => string.Concat(name.Where(char.IsLetterOrDigit)).ToUpperInvariant();
     public static int[] Named(string name) => Destinations[Key(name)].Distinct().Order().ToArray();
 
     static readonly Dictionary<int, Place> Births;
+
+    static readonly Dictionary<int, string[]> Titles, Spots;
+    /// <summary>The names of a map or of a travel point in Chinese, English and German, as far as the client has them.</summary>
+    public static string[] TitleOf(int map) => Titles.GetValueOrDefault(map) ?? [Plain(Maps.GetValueOrDefault(map)?.Name), "", ""];
+    public static string[] SpotOf(int station) => Spots.GetValueOrDefault(station) ?? [Plain(Stations.GetValueOrDefault(station)?.Name), "", ""];
+    static string Plain(string? name) => name is null ? "" : name.StartsWith("L(\"", StringComparison.Ordinal) && name.EndsWith("\")", StringComparison.Ordinal) ? name[3..^2] : name;
 
     /// <summary>Where a new character of this class appears. The newer classes have a first map of their own.</summary>
     public static Place BirthOf(int vocation) => Births.GetValueOrDefault(vocation, Place.Birth);
@@ -60,6 +67,8 @@ static class Travel
         Stations = c.Stations;
         Maps = c.Maps;
         Births = c.Births;
+        Titles = c.Titles ?? c.Names;
+        Spots = c.Spots ?? [];
         Destinations = c.Names.SelectMany(m => m.Value.Select(n => (Name: Key(n), Id: m.Key)))
             .Where(m => m.Name.Length > 0).ToLookup(m => m.Name, m => m.Id);
     }

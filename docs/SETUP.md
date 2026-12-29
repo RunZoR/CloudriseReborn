@@ -60,6 +60,15 @@ The page is only reachable on the PC it runs on, also with an open internet game
 Names and pictures come from your own game folder. On Linux run `./CloudriseReborn --shop-admin --data data --no-browser`, see [HOSTING.md](HOSTING.md).
 The goods are kept in `data/shop.json`.
 
+## The window of the game master
+
+Next to the shop management there is a page with buttons for everything one needs to try things out: get players ready (level, equipment, potions, flying), go into a dungeon together,
+travel, jump to each other, heal, begin a boss again or let it fall, search and give items, and the guided test. "Game master" in the launcher, `gamemaster.cmd` or `!master` in the
+chat opens it. The buttons appear as soon as your character is in the world. In Chrome and Edge "Keep above the game" holds it as a small window in front of the game, if that runs in
+a window or without borders. The same rules hold as for the shop management: only on this PC, only with its key.
+
+`enemies.damage` in `data/server.json` says how hard enemies and bosses hit. 1 is the usual, with 0.25 two players can manage a large dungeon.
+
 ## Server settings
 
 The running server decides how to log in. The starter reads its mode and ports. From the project folder run `.\server\bin\Release\net10.0\CloudriseReborn.exe --status` to see the current mode. `local` is for testing locally, `accounts` requires passwords locally, `lan` requires passwords on the home network and `internet` requires passwords and encryption for everyone. The command returns exit code 3 when no server is running.

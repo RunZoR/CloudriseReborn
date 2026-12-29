@@ -382,6 +382,7 @@ sealed partial class Fight
         Halt(pid);
         Wake(pid);
         var p = Fighting(pid, Environment.TickCount64);
+        if (Config.Now.Enemies.Damage != 1 && _enemies.ContainsKey(from)) damage = Math.Round(damage * Config.Now.Enemies.Damage);
         var absorbed = Buffs.Absorb(pid, damage);
         damage = Math.Min(damage - absorbed.Sum(s => s.Amount), Math.Ceiling(p.Part * stats.Health));
         double was = p.Part;
@@ -389,6 +390,7 @@ sealed partial class Fight
         if (p.Part <= 0 && _stage?.Saves(pid, from, told, damage) is > 0 and var left) p.Part = Math.Min(1, left / stats.Health);
         var lost = p.Part <= 0 && Foes(pid, from) ? _duels[pid] : null;
         if (lost is not null) p.Part = 1 / stats.Health; // nobody falls in a duel
+        if (p.Part <= 0 && _kept.TryGetValue(pid, out int times)) (p.Part, _kept[pid]) = (1, times + 1);
         messageToViewers(at.Scene, pid, World.HitMessage(from, pid, damage, source, effect, critical, buff, absorbed, kind: kind, jolt: jolt));
         if (p.Part <= 0) { _stage?.Fell(pid, from); fell.Add((pid, MarkFallen(pid, at.Scene, true))); return; }
         frameToViewers(at.Scene, pid, World.SyncUpdate, World.Health(pid, p.Part, true));

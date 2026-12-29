@@ -1,0 +1,401 @@
+'use strict';
+// The key comes with the address the server prints. This browser remembers it, and it is never part of a request address.
+if (location.hash.length > 1) { localStorage.setItem('shopKey', location.hash.slice(1)); history.replaceState(null, '', '/master'); }
+const app = document.getElementById('app');
+const $ = id => app.querySelector('#' + id); // the window may lie in another document, see the pin
+
+const Words = {
+  en: {
+    title: 'Game master', who: 'Who takes part', strength: 'How hard enemies hit', strengthHint: 'Large dungeons are made for 5 to 20 players. For two of you less is fairer. Counts at once, until the server stops.',
+    start: 'Start', dungeons: 'Dungeons', travel: 'Travel', things: 'Items', test: 'Test', more: 'More',
+    you: 'you', level: 'Level {0}', gear: 'gear {0}', noGear: 'no gear', loading: 'loading', fallen: 'has fallen', saved: 'saved {0}×', safeOn: 'cannot fall',
+    bring: 'Bring here', visit: 'Go there', heal: 'Heal', safe: 'Cannot fall', leave: 'Out of the dungeon', group: 'Form a group',
+    again: 'Begin again', slay: 'Boss falls now', here: 'Go', defeated: 'defeated', hidden: 'comes later', phase: 'Jump to phase',
+    readyAll: 'Get everybody ready', readyTwo: 'Get both ready', readyOne: 'Get {0} ready', readyHint: 'Level 73, a complete outfit, 50 potions, silver, flying and full health. What you wear goes into the bag.',
+    tier: 'Equipment of level', strong: 'fully strengthened', fights: 'Fights as', damage: 'Damage', ranged: 'Ranged', melee: 'Melee', tank: 'Tank', healer: 'Healer',
+    single: 'Only one of these', onlyLevel: 'Level 73', onlyGear: 'Equipment', onlySupplies: 'Potions and silver', onlyFly: 'Flying',
+    party: 'Dungeons, 5 to 10', raid: 'Raids, 10 to 20', dungeonHint: 'One click forms a group of everybody you have chosen and takes all of you inside. The number is the level of the enemies: up to 73 they get harder.', door: 'to the entrance', from: 'from level {0}',
+    m1: 'Story', m2: 'Normal', m3: 'Hard', m4: 'Extreme', m5: 'Extreme +', searchPlace: 'Search for a place', wild: 'Bosses of the open world', wildBoss: 'Boss {0}, level {1}',
+    searchItem: 'Search by name, also a part of it', give: 'Give', count: 'Count', results: '{0} found, the first {1} are shown', nothing: 'Nothing found.',
+    testStart: 'Next test', works: 'Works', broken: 'Does not work', skip: 'Skip', note: 'What happened? One sentence is enough.', testHint: 'The test prepares everything, says what to do and asks one question. The answers are saved in data/test-results.txt.',
+    noTests: 'There is no list of tests.', pair: 'for two', repeat: 'Start', open: 'open', yes: 'works', no: 'does not work', skipped: 'skipped',
+    announce: 'Message to everybody', send: 'Send', command: 'Any command', commandHint: 'Everything the chat of the game knows, such as !find sword or !buff 1234. !help lists all.', run: 'Run', dummy: 'Practice post here', noDummy: 'Practice post away',
+    health: 'Health of the bosses', healthHint: 'Counts for every dungeon that begins after this.', kick: 'Disconnect', kickSure: 'Really disconnect {0}?', shop: 'Manage the shop',
+    pin: 'Keep above the game', pinned: 'This window lies above the game now.', back: 'Bring it back',
+    nobody: 'Nobody is in the game. Start it and go into the world with your character, then the buttons appear here.', noMaster: 'Only the character of an administrator can use this. Go into the world with yours.',
+    gone: 'No connection to the server. This page goes on by itself as soon as it runs again.', done: 'Done: {0}', choose: 'Choose at least one player above.',
+  },
+  de: {
+    title: 'Spielleitung', who: 'Wer macht mit?', strength: 'So stark schlagen Gegner zu', strengthHint: 'Große Dungeons sind für 5 bis 20 Spieler gemacht. Zu zweit ist weniger fairer. Gilt sofort, bis der Server beendet wird.',
+    start: 'Start', dungeons: 'Dungeons', travel: 'Reisen', things: 'Gegenstände', test: 'Test', more: 'Mehr',
+    you: 'du', level: 'Stufe {0}', gear: 'Ausrüstung {0}', noGear: 'ohne Ausrüstung', loading: 'lädt', fallen: 'liegt am Boden', saved: '{0}× gerettet', safeOn: 'kann nicht sterben',
+    bring: 'Zu mir holen', visit: 'Hingehen', heal: 'Heilen', safe: 'Kann nicht sterben', leave: 'Raus aus dem Dungeon', group: 'Gruppe bilden',
+    again: 'Neu beginnen', slay: 'Boss fällt sofort', here: 'Hin', defeated: 'besiegt', hidden: 'kommt später', phase: 'Zu Phase springen',
+    readyAll: 'Alle startklar machen', readyTwo: 'Beide startklar machen', readyOne: '{0} startklar machen', readyHint: 'Stufe 73, komplette Ausrüstung, 50 Tränke, Silber, Fliegen und volles Leben. Was ihr tragt, kommt in den Beutel.',
+    tier: 'Ausrüstung der Stufe', strong: 'voll verstärkt', fights: 'Kämpft als', damage: 'Schaden', ranged: 'Fernkampf', melee: 'Nahkampf', tank: 'Tank', healer: 'Heilung',
+    single: 'Nur eines davon', onlyLevel: 'Stufe 73', onlyGear: 'Ausrüstung', onlySupplies: 'Tränke und Silber', onlyFly: 'Fliegen',
+    party: 'Dungeons, 5 bis 10', raid: 'Raids, 10 bis 20', dungeonHint: 'Ein Klick bildet aus allen Ausgewählten eine Gruppe und bringt euch zusammen hinein. Die Zahl ist die Stufe der Gegner, mit 73 wird es am schwersten.', door: 'zum Eingang', from: 'ab Stufe {0}',
+    m1: 'Story', m2: 'Normal', m3: 'Schwer', m4: 'Extrem', m5: 'Extrem +', searchPlace: 'Ort suchen', wild: 'Bosse der offenen Welt', wildBoss: 'Boss {0}, Stufe {1}',
+    searchItem: 'Nach Namen suchen, ein Teil davon genügt', give: 'Geben', count: 'Anzahl', results: '{0} gefunden, die ersten {1} sind zu sehen', nothing: 'Nichts gefunden.',
+    testStart: 'Nächster Test', works: 'Klappt', broken: 'Klappt nicht', skip: 'Überspringen', note: 'Was ist passiert? Ein Satz genügt.', testHint: 'Der Test bereitet alles vor, sagt was zu tun ist und stellt eine Frage. Die Antworten stehen in data/test-results.txt.',
+    noTests: 'Es gibt keine Liste mit Tests.', pair: 'zu zweit', repeat: 'Starten', open: 'offen', yes: 'klappt', no: 'klappt nicht', skipped: 'übersprungen',
+    announce: 'Nachricht an alle', send: 'Senden', command: 'Beliebiger Befehl', commandHint: 'Alles, was der Chat im Spiel kennt, zum Beispiel !find sword oder !buff 1234. !help zeigt alle.', run: 'Ausführen', dummy: 'Übungspuppe hierher', noDummy: 'Übungspuppe weg',
+    health: 'Leben der Bosse', healthHint: 'Gilt für jeden Dungeon, der danach beginnt.', kick: 'Verbindung trennen', kickSure: '{0} wirklich vom Server trennen?', shop: 'Shop verwalten',
+    pin: 'Über dem Spiel halten', pinned: 'Das Fenster liegt jetzt über dem Spiel.', back: 'Zurückholen',
+    nobody: 'Niemand ist im Spiel. Starte es und geh mit deiner Figur in die Welt, dann erscheinen hier die Knöpfe.', noMaster: 'Das geht nur mit der Figur eines Verwalters. Geh mit deiner in die Welt.',
+    gone: 'Keine Verbindung zum Server. Die Seite macht von selbst weiter, sobald er wieder läuft.', done: 'Erledigt: {0}', choose: 'Wähle oben mindestens einen Spieler aus.',
+  },
+};
+// What the server says is English, like the chat. These are the answers one meets most.
+const Answers = [
+  [/^(.+) wears equipment of level (\d+)$/, '$1 trägt Ausrüstung der Stufe $2'], [/^(.+) has no room in the bag, (\d+) pieces are missing$/, 'Der Beutel von $1 ist voll, es fehlen $2 Teile'],
+  [/^(.+) needs level (\d+) for this dungeon$/, '$1 braucht für diesen Dungeon Stufe $2'], [/^(.+) needs level (\d+) for this equipment$/, '$1 braucht für diese Ausrüstung Stufe $2'],
+  [/^This dungeon takes (\d+) players at most$/, 'In diesen Dungeon passen höchstens $1 Spieler'], [/^All of you are in there already$/, 'Ihr seid schon alle drin'], [/^The dungeon begins again$/, 'Der Dungeon beginnt von vorn'],
+  [/^(.+) is still loading a map, please try again$/, '$1 lädt noch eine Karte, bitte gleich noch einmal'], [/^You are not in a dungeon$/, 'Du bist in keinem Dungeon'], [/^This boss is not here any more$/, 'Dieser Boss ist nicht mehr da'], [/^There is no enemy nearby$/, 'Hier ist kein Gegner in der Nähe'],
+  [/^NPC (\d+) has fallen$/, 'Der Boss ist gefallen'], [/^No boss with a file is fighting here$/, 'Hier kämpft gerade kein Boss'], [/^Phase (\d+): (.+)$/, 'Phase $1: $2'],
+  [/^Nobody is chosen who is on a map right now$/, 'Von den Ausgewählten ist gerade niemand in der Welt'], [/^Somebody has just left$/, 'Jemand ist gerade gegangen, bitte noch einmal'],
+  [/^No administrator is in the game right now$/, 'Gerade ist kein Verwalter im Spiel'], [/^Too many dungeons are open right now, please try again later$/, 'Gerade sind zu viele Dungeons offen'],
+];
+
+const kept = (name, usual) => { try { return localStorage.getItem('master.' + name) ?? usual; } catch { return usual; } };
+const keep = (name, value) => { try { localStorage.setItem('master.' + name, value); } catch { /* only a convenience */ } };
+let language = kept('language', navigator.language.startsWith('de') ? 'de' : 'en'), tab = kept('tab', 'start'), kind = kept('kind', 'party');
+let lists = null, classes = {}, state = null, built = false, last = Promise.resolve();
+const waiting = new Map();
+const chosen = new Map(), ways = new Map();
+
+const t = (word, ...values) => values.reduce((s, v, i) => s.replace(`{${i}}`, v), Words[language][word]);
+/** Names as the game of the administrator shows them, whatever language the window has. */
+const named = n => (state?.language === 'de' ? n[2] || n[1] : n[1] || n[2]) || n[0];
+const strengths = () => [1, 0.5, 0.25, 0.1, 0].map(x => button(percent(x), () => wish('strength', { value: x }, t('strength')), { 'data-strength': x }));
+const both = n => [n[2], n[1], n[0]].join(' ').toLowerCase();
+const percent = x => `${Math.round(x * 100)} %`;
+
+function make(tag, about = {}, ...inside) {
+  const e = app.ownerDocument.createElement(tag);
+  for (const [name, value] of Object.entries(about))
+    if (name.startsWith('on')) e.addEventListener(name.slice(2), value);
+    else if (name in e && name !== 'list') e[name] = value;
+    else e.setAttribute(name, value);
+  e.append(...inside.filter(x => x !== null && x !== undefined));
+  return e;
+}
+const button = (text, act, about = {}) => make('button', { type: 'button', textContent: text, onclick: act, ...about });
+
+async function api(path, body) {
+  const answer = await fetch(path, { method: body ? 'POST' : 'GET', headers: { 'X-Shop-Key': localStorage.getItem('shopKey') || '', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body) });
+  const got = await answer.json().catch(() => ({}));
+  if (!answer.ok) throw Object.assign(new Error(got.error || answer.statusText), { status: answer.status });
+  return got;
+}
+
+function log(text, error = false) {
+  const line = make('li', { textContent: text, className: error ? 'error' : '' });
+  $('log').prepend(line);
+  while ($('log').children.length > 3) $('log').lastChild.remove();
+  setTimeout(() => line.remove(), error ? 12000 : 6000);
+}
+
+function notice(text, error = false) {
+  $('notice').textContent = text;
+  $('notice').className = error ? 'error' : '';
+  $('notice').hidden = !text;
+}
+
+const mine = () => state.players.find(p => p.pid === state.me);
+const picked = () => state.players.filter(p => chosen.get(p.pid));
+
+/** Sends a wish. One after the other, and a second click on the same button while the first one is on its way counts as one. */
+function wish(what, about = {}, name = '') {
+  const order = { do: what, me: state.me, who: picked().map(p => p.pid), ...about }, text = JSON.stringify(order);
+  if (waiting.has(text)) return waiting.get(text);
+  const turn = last.then(async () => {
+    app.classList.add('busy');
+    let said = [];
+    try {
+      ({ said } = await api('/api/game', order));
+      said = said.map(line => language === 'de' ? Answers.reduce((s, [en, de]) => s.replace(en, de), line) : line);
+      if (said.length === 0) log(t('done', name || t(what)));
+      for (const line of said) log(line);
+    } catch (e) { log(e.message, true); }
+    finally { waiting.delete(text); if (waiting.size === 0) app.classList.remove('busy'); }
+    await look();
+    return said;
+  });
+  waiting.set(text, turn);
+  return last = turn;
+}
+
+// ---- what changes all the time: players, fight ----
+
+/** Keeps the rows that are there, so that nothing jumps under the mouse. */
+function rows(list, all, idOf, create, update) {
+  const there = new Map([...list.children].map(e => [e.dataset.id, e]));
+  for (const x of all) {
+    const id = String(idOf(x));
+    let row = there.get(id);
+    if (!row) { row = create(x); row.dataset.id = id; }
+    there.delete(id);
+    list.append(row);
+    update(row, x);
+  }
+  for (const old of there.values()) old.remove();
+}
+
+const dungeonName = map => { const d = lists.dungeons.find(x => x.id === map); return d ? named(d.name) : ''; };
+const placeName = p => p.copy ? `${dungeonName(p.map)}` : named(lists.places.find(x => x.map === p.map)?.mapName ?? ['', '', '']);
+
+function showPlayers() {
+  rows($('players'), state.players, p => p.pid, p => {
+    if (!chosen.has(p.pid)) chosen.set(p.pid, true);
+    const tick = make('input', { type: 'checkbox', checked: chosen.get(p.pid), onchange: e => { chosen.set(p.pid, e.target.checked); showWork(); } });
+    return make('li', {}, make('label', { className: 'player' }, tick, make('span', { className: 'name' }), make('span', { className: 'move' }), make('span', { className: 'bar' }, make('i')), make('span', { className: 'about' })));
+  }, (row, p) => {
+    const me = p.pid === state.me, box = row.firstChild;
+    box.className = 'player' + (p.fallen ? ' fallen' : '');
+    box.querySelector('.name').replaceChildren(p.name, make('small', { textContent: [me && t('you'), p.leads && state.players.length > 1 && '♛'].filter(Boolean).join(' ') }));
+    box.querySelector('.bar i').style.width = percent(p.fallen ? 0 : p.life);
+    const about = [named(['', ...(classes[p.vocation] ?? ['', ''])]), t('level', p.level), p.gear ? t('gear', p.gear) : t('noGear'), p.there ? p.fallen ? t('fallen') : placeName(p) : t('loading')].filter(Boolean).join(', ');
+    box.querySelector('.about').replaceChildren(about, p.kept === null ? '' : make('span', { className: 'saved', textContent: `, ${p.kept ? t('saved', p.kept) : t('safeOn')}` }));
+    const move = box.querySelector('.move');
+    if (!me && move.dataset.for !== language) {
+      move.dataset.for = language;
+      move.replaceChildren(button(t('visit'), e => { e.preventDefault(); wish('visit', { target: p.pid }, t('visit')); }, { className: 'quiet' }));
+    }
+    if (me) move.replaceChildren();
+  });
+  const all = picked(), safe = all.length > 0 && all.every(p => p.kept !== null);
+  for (const [id, off] of [['bring', all.every(p => p.pid === state.me)], ['heal', !all.length], ['safe', !all.length], ['leave', !all.some(p => p.copy)], ['group', all.length < 2]]) $('care-' + id).disabled = off;
+  $('care-safe').classList.toggle('on', safe);
+  $('care-safe').onclick = () => wish('safe', { on: !safe });
+}
+
+function showFight() {
+  const f = state.fight;
+  $('fight').hidden = !f;
+  if (!f) return;
+  $('fightTitle').textContent = `${dungeonName(f.map)}, ${modeName(f.map, f.mode)}`;
+  rows($('bosses'), f.bosses, b => b.tid + ':' + language, b => make('li', { className: 'boss' }, make('span', { className: 'name' }), make('span', { className: 'share' }),
+    button(t('here'), () => wish('boss', { target: Number(b.uid) }, b.name)), make('span', { className: 'bar' }, make('i')), make('div', { className: 'phases' })), (row, b) => {
+    const live = b.uid !== 0, started = live && (b.life < 1 || b.phase);
+    row.className = 'boss' + (live ? '' : ' gone');
+    row.querySelector('.name').textContent = b.name || `NPC ${b.tid}`;
+    row.querySelector('.share').textContent = live ? started ? percent(b.life) : '' : b.hidden ? t('hidden') : t('defeated');
+    const go = row.querySelector('button');
+    go.hidden = !live;
+    go.onclick = null;
+    row.querySelector('.bar').hidden = !live;
+    row.querySelector('.bar i').style.width = percent(b.life);
+    const phases = row.querySelector('.phases'), shown = b.phase && b.phases.length > 1 ? b.phases : [];
+    if (phases.children.length !== shown.length) phases.replaceChildren(...shown.map((p, i) => button(p, () => wish('phase', { text: String(i + 1) }, p), { title: t('phase') })));
+    [...phases.children].forEach((e, i) => e.classList.toggle('on', shown[i] === b.phase));
+  });
+}
+
+function showStrength() {
+  for (const e of app.querySelectorAll('[data-strength]')) e.classList.toggle('on', Number(e.dataset.strength) === state.rules.damage);
+  for (const e of $('panes').querySelectorAll('[data-health]')) e.classList.toggle('on', Number(e.dataset.health) === state.rules.health);
+}
+
+// ---- the tabs ----
+
+/** Dungeons that exist several times for their difficulties are one entry. */
+const entries = raid => {
+  const all = new Map();
+  for (const d of lists.dungeons.filter(d => d.raid === raid)) {
+    const e = all.get(d.name[0]) ?? { name: d.name, modes: [], bosses: [], ids: [] };
+    e.ids.push(d.id);
+    if (d.door) e.door = d.id;
+    e.modes.push(...d.modes.map(m => ({ ...m, map: d.id })));
+    e.bosses = [...new Set([...e.bosses, ...d.bosses])];
+    e.modes.sort((a, b) => a.id - b.id);
+    all.set(d.name[0], e);
+  }
+  return [...all.values()];
+};
+function modeName(map, mode) {
+  const d = lists.dungeons.find(x => x.id === map);
+  if (!d) return '';
+  if (!d.raid) return t({ 1: 'm1', 2: 'm2', 3: 'm3', 7: 'm4' }[mode] ?? 'm2');
+  const own = entries(true).find(e => e.ids.includes(map)).modes.map(m => m.id);
+  return own[0] === 1 || own.length === 1 ? t({ 1: 'm2', 2: 'm3', 4: 'm4' }[mode] ?? 'm4') : t(['m2', 'm3', 'm4', 'm5'][own.indexOf(mode)] ?? 'm5');
+}
+
+function showWork() {
+  if (!lists || !state) return;
+  const all = picked();
+  for (const e of $('panes').querySelectorAll('[data-needs]')) e.disabled = all.length === 0;
+  const ready = $('panes').querySelector('#ready');
+  if (ready) ready.textContent = all.length === 1 ? t('readyOne', all[0].name) : all.length === 2 ? t('readyTwo') : t('readyAll');
+  const roles = $('panes').querySelector('#roles');
+  if (roles) {
+    const now = all.map(p => [p.pid, p.vocation, ways.get(p.pid) ?? p.way].join(':')).join(' ');
+    if (roles.dataset.now !== now) {
+      roles.dataset.now = now;
+      roles.replaceChildren(...all.flatMap(p => [make('span', { textContent: p.name }), make('div', { className: 'switch', role: 'group' }, ...lists.ways[p.vocation].map((w, i) =>
+        button(t(w), () => { ways.set(p.pid, i); showWork(); }, { className: (ways.get(p.pid) ?? p.way) === i || lists.ways[p.vocation].length === 1 ? 'on' : '' })))]));
+    }
+  }
+}
+
+const Panes = {
+  start() {
+    const tier = make('select', { id: 'tier', onchange: e => keep('tier', e.target.value) }, ...[...lists.tiers].reverse().map(x => make('option', { value: x, textContent: x })));
+    tier.value = kept('tier', String(lists.tiers.at(-1)));
+    if (!tier.value) tier.value = String(lists.tiers.at(-1));
+    const strong = make('input', { type: 'checkbox', checked: kept('strong', '') === 'yes', onchange: e => keep('strong', e.target.checked ? 'yes' : '') });
+    const about = () => ({ id: Number(tier.value), strong: strong.checked, ways: Object.fromEntries(picked().map(p => [p.pid, ways.get(p.pid) ?? p.way])) });
+    return [
+      button('', e => wish('ready', about(), e.target.textContent), { id: 'ready', className: 'main big', 'data-needs': '' }),
+      make('p', { className: 'hint', textContent: t('readyHint') }),
+      make('div', { className: 'choose' }, make('label', { className: 'tick' }, t('tier'), tier), make('label', { className: 'tick' }, strong, t('strong'))),
+      make('h3', { textContent: t('fights') }), make('div', { id: 'roles', className: 'roles' }),
+      make('h3', { textContent: t('single') }),
+      make('div', { className: 'buttons' }, button(t('onlyGear'), () => wish('gear', about(), t('onlyGear')), { 'data-needs': '' }), button(t('onlyLevel'), () => wish('level', { id: 73 }, t('onlyLevel')), { 'data-needs': '' }),
+        button(t('onlySupplies'), () => wish('supplies', {}, t('onlySupplies')), { 'data-needs': '' }), button(t('onlyFly'), () => wish('fly', { on: true }, t('onlyFly')), { 'data-needs': '' })),
+    ];
+  },
+  dungeons() {
+    const list = make('div');
+    const fill = () => list.replaceChildren(...entries(kind === 'raid').map(e => make('div', { className: 'entry' },
+      make('div', {}, named(e.name), ' ', e.door && button(t('door'), () => wish('door', { id: e.door }, named(e.name)), { className: 'link', 'data-needs': '' }), make('small', { textContent: e.bosses.join(', ') })),
+      make('div', { className: 'buttons' }, ...e.modes.map(m => make('button', { type: 'button', onclick: () => wish('dungeon', { id: m.map, mode: m.id }, named(e.name)), 'data-needs': '', title: `${t('from', m.level)}, !together ${m.map} ${m.id}` }, modeName(m.map, m.id), ' ', make('small', { textContent: m.level })))))));
+    const choice = make('div', { className: 'switch', role: 'group' }, ...['party', 'raid'].map(k => button(t(k), e => {
+      keep('kind', kind = k);
+      for (const b of e.target.parentNode.children) b.classList.toggle('on', b === e.target);
+      fill(); showWork();
+    }, { className: k === kind ? 'on' : '' })));
+    fill();
+    return [make('p', { className: 'hint', textContent: t('dungeonHint') }), choice, list,
+      make('h3', { textContent: t('strength') }), make('div', { className: 'switch', role: 'group' }, ...strengths()), make('p', { className: 'hint', textContent: t('strengthHint') })];
+  },
+  travel() {
+    const list = make('div');
+    const fill = text => {
+      const maps = new Map();
+      for (const p of lists.places.filter(p => both([...p.name, ...p.mapName].reduce((a, n, i) => (a[i % 3] += ' ' + n, a), ['', '', ''])).includes(text.toLowerCase()))) maps.set(p.map, [...(maps.get(p.map) ?? []), p]);
+      list.replaceChildren(...[...maps.values()].flatMap(places => [make('h3', { textContent: named(places[0].mapName) }), make('div', { className: 'places' }, ...places.map(p => button(named(p.name), () => wish('place', { id: p.id }, named(p.name)), { 'data-needs': '' })))]));
+      showWork();
+    };
+    fill('');
+    return [
+      make('input', { type: 'search', placeholder: t('searchPlace'), 'aria-label': t('searchPlace'), oninput: e => fill(e.target.value.trim()) }), list,
+      make('h3', { textContent: t('wild') }), make('div', { className: 'places' }, ...lists.bosses.map(b => button(`${named(b.mapName)}: ${t('wildBoss', b.number, b.level)}`, () => wish('worldboss', { id: b.number }, t('wildBoss', b.number, b.level)), { 'data-needs': '' }))),
+    ];
+  },
+  things() {
+    const found = make('div'), count = make('input', { type: 'number', min: 1, max: 1000, value: 1, 'aria-label': t('count') });
+    let typed = 0;
+    const seek = async text => {
+      const turn = ++typed;
+      await new Promise(go => setTimeout(go, 250));
+      if (turn !== typed) return;
+      if (text.length < 2) { found.replaceChildren(); return; }
+      const { all, items } = await api('/api/game/items?' + encodeURIComponent(text)).catch(e => { log(e.message, true); return { all: 0, items: [] }; });
+      if (turn !== typed) return;
+      found.replaceChildren(make('p', { className: 'hint', textContent: all ? t('results', all, items.length) : t('nothing') }), ...items.map(i => make('div', { className: 'entry' },
+        make('div', {}, make('span', { className: 'q' + i.quality, textContent: named(i.name) }), make('small', { textContent: [i.gear ? t('gear', i.gear) : '', i.vocations ? Object.entries(classes).filter(([v]) => i.vocations >> v & 1).map(([, n]) => named(['', ...n])).join(', ') : '', i.id].filter(Boolean).join(', ') })),
+        button(t('give'), () => wish('item', { id: i.id, count: Number(count.value) || 1 }, named(i.name)), { 'data-needs': '' }))));
+      showWork();
+    };
+    return [make('input', { type: 'search', placeholder: t('searchItem'), 'aria-label': t('searchItem'), oninput: e => seek(e.target.value.trim()) }), make('label', { className: 'tick' }, t('count'), count), found];
+  },
+  test() { return [make('div', { id: 'trial' }), make('p', { className: 'hint', textContent: t('testHint') }), make('div', { id: 'trials' })]; },
+  more() {
+    const output = make('ul', { className: 'output' });
+    const line = (name, word, act, hint) => {
+      const box = make('input', { id: name, 'aria-label': t(word), onkeydown: e => { if (e.key === 'Enter') act(box); } });
+      return [make('h3', { textContent: t(word) }), make('div', { className: 'line' }, box, button(t(name === 'command' ? 'run' : 'send'), () => act(box))), hint && make('p', { className: 'hint', textContent: hint })];
+    };
+    return [
+      ...line('command', 'command', box => {
+        if (box.value.trim()) wish('line', { text: box.value.trim().replace(/^!?/, '!') }, box.value).then(said => { output.replaceChildren(...said.map(s => make('li', { textContent: s }))); box.select(); });
+      }, t('commandHint')), output,
+      ...line('announce', 'announce', box => { if (box.value.trim()) wish('say', { text: box.value }, t('announce')).then(() => { box.value = ''; }); }),
+      make('h3', { textContent: t('health') }), make('div', { className: 'switch', role: 'group' }, ...[0.1, 0.25, 0.5, 1, 2].map(x => button(percent(x), () => wish('health', { value: x }, t('health')), { 'data-health': x }))),
+      make('p', { className: 'hint', textContent: t('healthHint') }),
+      make('div', { className: 'buttons' }, button(t('dummy'), () => wish('dummy', { on: true })), button(t('noDummy'), () => wish('dummy', { on: false }, t('noDummy'))),
+        button(t('kick'), e => {
+          const all = picked().filter(p => p.pid !== state.me), names = all.map(p => p.name).join(', ');
+          if (e.target.dataset.sure === names && names) { wish('kick', { who: all.map(p => p.pid) }); e.target.dataset.sure = ''; e.target.textContent = t('kick'); return; }
+          if (names) { e.target.dataset.sure = names; e.target.textContent = t('kickSure', names); }
+        }, { className: 'danger', 'data-needs': '' }),
+        button(t('shop'), () => window.open('/', '_blank'))),
+    ];
+  },
+};
+
+function showTrial() {
+  const box = $('panes').querySelector('#trial'), list = $('panes').querySelector('#trials');
+  if (!box) return;
+  const now = JSON.stringify([state.trial, state.trials]);
+  if (box.dataset.now === now) return;
+  box.dataset.now = now;
+  const say = text => wish('test', { text }, t('test')), trial = state.trial;
+  if (trial) {
+    const note = make('input', { placeholder: t('note'), 'aria-label': t('note') });
+    box.replaceChildren(make('div', { className: 'trial' }, make('h3', { textContent: `${trial.number}. ${trial.title}` }), ...trial.words.map(w => make('p', { textContent: w })), make('p', { className: 'question', textContent: trial.question }), note,
+      make('div', { className: 'buttons' }, button(t('works'), () => say('yes ' + note.value), { className: 'main' }), button(t('broken'), () => { if (note.value.trim()) say('no ' + note.value); else note.focus(); }), button(t('skip'), () => say('skip'), { className: 'quiet' }))));
+  } else box.replaceChildren(state.trials.length ? button(t('testStart'), () => say('test'), { className: 'main big' }) : make('p', { textContent: t('noTests') }));
+  list.replaceChildren(...state.trials.map(x => make('div', { className: 'entry' },
+    make('div', {}, `${x.number}. ${x.title}`, make('small', { className: 'answer-' + x.answer, textContent: [x.pair && t('pair'), t(x.answer || 'open'), x.note].filter(Boolean).join(', ') })), button(t('repeat'), () => say('test ' + x.number)))));
+}
+
+function showTab() {
+  for (const e of $('tabs').children) e.setAttribute('aria-selected', e.dataset.tab === tab);
+  $('panes').replaceChildren(make('div', { className: 'pane' }, ...Panes[tab]()));
+  showWork(); showTrial(); if (state) showStrength();
+}
+
+/** Everything that depends on the language. */
+function build() {
+  app.ownerDocument.documentElement.lang = language;
+  document.title = 'CloudriseReborn · ' + t('title');
+  for (const e of app.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
+  $('language').value = language;
+  $('pin').textContent = t('pin');
+  $('care').replaceChildren(...['bring', 'heal', 'safe', 'group', 'leave'].map(w => button(t(w), () => wish(w), { id: 'care-' + w })));
+  $('fightButtons').replaceChildren(button(t('again'), () => wish('again')), button(t('slay'), () => wish('slay')));
+  $('strengths').replaceChildren(...strengths());
+  $('tabs').replaceChildren(...Object.keys(Panes).map(name => button(t(name), () => { keep('tab', tab = name); showTab(); }, { role: 'tab', 'data-tab': name })));
+  $('players').replaceChildren();
+  showTab();
+}
+
+async function look() {
+  try {
+    const before = state?.language;
+    state = await api('/api/game?' + (state?.me || 0));
+    if (!lists) ({ lists, classes } = await api('/api/game/lists'));
+    if (before !== state.language || !built) { built = true; build(); }
+  } catch (e) {
+    notice(e.status === 401 || e.status === 503 ? e.message : t('gone'), true);
+    $('desk').hidden = true;
+    return;
+  }
+  const master = state.me !== 0;
+  notice(master ? '' : t(state.players.some(p => p.there) ? 'noMaster' : 'nobody'));
+  $('desk').hidden = !master;
+  if (!master) return;
+  showPlayers(); showFight(); showStrength(); showWork(); showTrial();
+}
+
+// ---- above the game: browsers of the Chrome family can keep a small window in front of everything ----
+
+if ('documentPictureInPicture' in window) {
+  $('pin').hidden = false;
+  $('pin').addEventListener('click', async () => {
+    const small = await documentPictureInPicture.requestWindow({ width: 440, height: 760 });
+    small.document.head.append(Object.assign(small.document.createElement('link'), { rel: 'stylesheet', href: location.origin + '/master.css' }));
+    small.document.title = document.title;
+    small.document.body.append(app);
+    $('pin').hidden = true;
+    const away = document.getElementById('away');
+    away.replaceChildren(t('pinned') + ' ', Object.assign(document.createElement('button'), { textContent: t('back'), onclick: () => small.close() }));
+    away.hidden = false;
+    small.addEventListener('pagehide', () => { document.body.prepend(app); $('pin').hidden = false; away.hidden = true; });
+  });
+}
+
+$('language').addEventListener('change', e => { keep('language', language = e.target.value); build(); look(); });
+(async () => { for (;;) { if (waiting.size === 0) await look(); await new Promise(go => setTimeout(go, 1000)); } })();

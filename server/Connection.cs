@@ -45,6 +45,11 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public readonly Guilds.State Guild = new();
     public bool MailTold; // the character has heard of its new letters, belongs to the lock of Mail
     public bool Ignores(long pid) => Friends.Ignored.Contains(pid);
+    public System.Net.IPAddress From => from;
+    /// <summary>The language of the game, "en" or "de".</summary>
+    public string Language { get; private set; } = "";
+    /// <summary>What the server answers to a command, for the window of the game master while it waits.</summary>
+    public volatile System.Collections.Concurrent.ConcurrentQueue<string>? Heard;
     public readonly SemaphoreSlim Gate = new(1, 1); // held while something changes the player's things
     public int Id => id;
     public Place Place = Place.Birth;
@@ -301,6 +306,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
         }
         (Account, Admin) = (account, admin);
         OwnNumber = a.ElementAtOrDefault(3) is long own ? own : 0;
+        Language = a.ElementAtOrDefault(9) as string ?? "";
         Log($"Login: account {Account}, group {Pickle.Dump(a.ElementAtOrDefault(4))}, Client {Pickle.Dump(a.ElementAtOrDefault(5))}, language {Pickle.Dump(a.ElementAtOrDefault(9))}");
         _authed = true;
         await SendFrame(0, "ok"u8.ToArray(), stop);

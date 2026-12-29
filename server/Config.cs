@@ -73,9 +73,10 @@ sealed record Config
     public bool RebuildFigure { get; init; }
 
     /// <summary>Whether ordinary enemies attack those who come near, how far they see compared with the usual, whether they walk about, and whether their skills follow the
-    /// programs of the client (see <see cref="Fight.UsePrograms"/>).</summary>
+    /// programs of the client (see <see cref="Fight.UsePrograms"/>). Damage: how hard they and the bosses hit compared with the usual.</summary>
     public sealed record EnemyRules
     {
+        public double Damage { get; init; } = 1;
         public bool Attack { get; init; } = true;
         public double Sight { get; init; } = 1;
         public bool Stroll { get; init; } = true;
@@ -210,7 +211,7 @@ sealed record Config
             "crafting needs gatherSeconds 0 to 60, gatherAmount 1 to 99, regrowSeconds 0 to 86400, rarePercent 0 to 100 and nodesPerKind 1 to 6");
         Need(Housing is { FirstPrice: >= 0 and <= 1_000_000_000, NextPrice: >= 0 and <= 1_000_000_000 }, "housing needs firstPrice and nextPrice between 0 and 1000000000");
         Need(Dungeons is { KeepMinutes: >= 1 and <= 1440, LeaveSeconds: >= 0 and <= 3600, MostCopies: >= 1 and <= 5000, Groups: >= 0 and <= 6, GroupSize: >= 1 and <= 5, FinderPlayers: >= 0 and <= 20 }, "dungeons needs keepMinutes 1 to 1440, leaveSeconds 0 to 3600, mostCopies 1 to 5000, groups 0 to 6, groupSize 1 to 5 and finderPlayers 0 to 20");
-        Need(Enemies is { Sight: >= 0.1 and <= 5 }, "enemies needs sight 0.1 to 5");
+        Need(Enemies is { Sight: >= 0.1 and <= 5, Damage: >= 0 and <= 100 }, "enemies needs sight 0.1 to 5 and damage 0 to 100");
         Need(Bosses is { Health: >= 0.01 and <= 100, ReturnMinutes: >= 1 and <= 1440 }, "bosses needs health 0.01 to 100 and returnMinutes 1 to 1440");
         Need(Bosses.Music == "" || Choreography.IsMusic(Bosses.Music), "the music of the bosses is the name of a sound, such as event:/bgm/...");
         return this;
