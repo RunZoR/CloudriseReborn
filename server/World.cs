@@ -10,7 +10,7 @@ namespace CloudriseReborn;
 static class World
 {
     // Frame types (names from the client's own protocol list)
-    public const int ScriptFrame = 0, TimeSync = 2, SyncEnter = 7, SyncEnterFinish = 8, SyncLeave = 9, SyncUpdate = 10, MoveToPosition = 14, MoveCombat = 15, MoveJump = 16, MoveStop = 17, MoveChargeEnd = 19, MovePassive = 27;
+    public const int ScriptFrame = 0, TimeSync = 2, SyncEnter = 7, SyncEnterFinish = 8, SyncLeave = 9, SyncUpdate = 10, MoveToPosition = 14, MoveCombat = 15, MoveJump = 16, MoveStop = 17, MoveTurn = 18, MoveChargeEnd = 19, MovePassive = 27;
     public const int ClientScript = 0, ClientTimeSync = 2, ClientEnter = 3, ClientLeave = 4, ClientCast = 9, ClientChargeEnd = 10, ClientGateScript = 0xFF;
 
     public const int LoadSceneMessage = 772, LogoutMessage = 330, CutsceneStart = 289, CutsceneEnded = 303, ChatMessage = 378, CombatResult = 348;
@@ -340,6 +340,20 @@ static class World
 
     /// <summary>The time of a movement: the client drops every one whose time is not a multiple of 16 ms (140177257).</summary>
     public static long Moment => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() & ~15L;
+
+    /// <summary>
+    /// An actor turns on the spot in so many ms, also in the middle of a skill (STC_PROTOCOL_MOVE_YAW, read from the client's decoder at 140174A30). It turns to where the angles
+    /// grow, or the other way if it is said so, and never takes the shorter way by itself (1401745E0). With 0 ms it stands like that at once.
+    /// </summary>
+    public static byte[] TurnTo(long id, Place at, double face, int ms, bool back = false)
+    {
+        var f = new byte[47];
+        MoveHead(f, id, at);
+        BinaryPrimitives.WriteSingleLittleEndian(f.AsSpan(31), (float)face);
+        BinaryPrimitives.WriteInt32LittleEndian(f.AsSpan(35), Math.Max(0, ms));
+        BinaryPrimitives.WriteInt32LittleEndian(f.AsSpan(39), back ? 1 : 0);
+        return f;
+    }
 
     /// <summary>Another actor lets go of a skill it was holding, jumps included. Only the header: the client's decoder of this kind (14008E470) reads nothing more.</summary>
     public static byte[] ChargeEnd(long id, Place at)

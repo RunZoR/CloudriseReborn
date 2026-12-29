@@ -26,6 +26,8 @@ Players who register themselves are never administrators.
 
 `!story` asks whether to go to the next part of a quest no road leads to, such as a vision or a hidden cave. Type it again for the next place if there are several. The server asks by itself when a quest gets there.
 
+`!warnings on` shows large lines on the screen that say what to do against the next skill of a boss, `!warnings off` hides them again. They are off until you want them. The server remembers it for each character.
+
 `!leave` exits a dungeon or housing planet, or a place of the story no road leads to. It prefers the saved outside position. With no saved position it tries the dungeon travel point, then the class start. Housing falls back directly to the class start.
 
 `!build` asks the client to enter build mode on your own building plot. Stand on the plot and save any open prefab first. The on-screen build button also handles the prefab save prompt.

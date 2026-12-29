@@ -69,10 +69,17 @@ sealed partial class Fight
             if (voice != "") messageToViewers(e.Scene, e.Npc.Uid, World.Voice(e.Npc.Uid, voice));
             Note(e, now, voice == "" ? "says a line without a voice" : $"says {voice}");
         }
-        if (step.Warn != "") { messageToViewers(e.Scene, e.Npc.Uid, World.Warning(step.Color, step.Warn)); Note(e, now, "warns"); }
+        if (step.Warn != "")
+        {
+            if (Warns is { } warns) warns(e.Scene, e.Npc.Uid, step.Color, step.Warn); else messageToViewers(e.Scene, e.Npc.Uid, World.Warning(step.Color, step.Warn));
+            Note(e, now, "warns");
+        }
         if (step.Spawn != 0 && !(step.By != 0 && _stage?.Knows(step.By) == true) && (step.IfAtMost is not { } most || (e.CalledBy == 0 ? _enemies.Values.Count(o => o.CalledBy == e.Npc.Uid && !o.Dead && !o.Airy)
             : _enemies.Values.Count(o => o.CalledBy == e.CalledBy && !o.Dead && o.Npc.Tid == step.Spawn)) <= most)) Call(e, step);
     }
+
+    /// <summary>Who gets the line of a step to read (map or copy, boss, color, text). Without it everybody who is there.</summary>
+    public Action<int, long, string, string>? Warns;
 
     /// <summary>The body of a boss has changed: everybody there has to see it.</summary>
     public event Action<Enemy>? Dressed;
@@ -111,6 +118,7 @@ sealed partial class Fight
         var to = start with { X = start.X + dx / way * far, Y = start.Y + dy / way * far, Z = start.Z + (aim.Z - start.Z) * Math.Clamp(far / way, 0, 1) };
         // It stays at its place of fight.
         if (Way(e.Home, to.X, to.Y) is > 2500 and var off) to = to with { X = e.Home.X + (to.X - e.Home.X) * 2500 / off, Y = e.Home.Y + (to.Y - e.Home.Y) * 2500 / off };
+        if (Clear(start, to) is < 0.999 and var clear) to = to with { X = start.X + (to.X - start.X) * clear, Y = start.Y + (to.Y - start.Y) * clear };
         long life = e.Life;
         Place On(double part)
         {
@@ -130,7 +138,7 @@ sealed partial class Fight
         e.Life++; // its hits do not land any more
         e.NextAct = now + 1000;
         if (_stage is { ForEnemies: true } stage) { stage.Interrupt(e.Npc.Uid, 2); messageToViewers(e.Scene, e.Npc.Uid, [694L, e.Npc.Uid, 2L]); }
-        else frameToViewers(e.Scene, e.Npc.Uid, World.MoveCombat, World.Casting(e.Npc.Uid, new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face), Plain.Skill, e.Aim, new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face)));
+        else frameToViewers(e.Scene, e.Npc.Uid, World.MoveCombat, World.Casting(e.Npc.Uid, Feet(e), Plain.Skill, e.Aim, Feet(e)));
         if (e.Run is not null) Note(e, now, "interrupted");
     }
 

@@ -38,6 +38,7 @@ All start with the head of frame 14. The client replaces a time that is not late
 | 14 | place and facing (4 × i64), speed and change of speed per second (i16), switches (u16), way (u8, 2 straight), i32, u8 |
 | 16 | place and facing (4 × i64), ms and height (i32), switches (u8: 1 through walls, 2 keeps its facing, 4, 8 takes the facing at the end), text (u16 length, bytes, 0) |
 | 17 | u8 0, stops |
+| 18 | facing (f32), ms or 0 for at once (i32), way (i32: 0 rising angles, 1 falling), 0 (i32). Turns on the spot, also in the middle of a skill |
 | 27 | direction (i16), actor that draws or 0 (i64), speed there and upwards in percent of 500 per second (i16), end in server ms or 0 (i64) |
 
 Switches of 14: 2 looks ahead, 4 stays on the ground, 0x20 moves also whoever may not walk. The client uses 1, 8 and 0x10 for its own moves after 726. A push of `d` in `t` seconds starts with `2d/t` and changes by `-2d/t²`.

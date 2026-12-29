@@ -67,7 +67,7 @@ zusammen in einen Dungeon gehen, reisen, zueinander springen, heilen, einen Boss
 sich mit „Game master“ im Startfenster, mit `gamemaster.cmd` oder mit `!master` im Chat. Die Knöpfe erscheinen, sobald deine Figur in der Welt ist. In Chrome und Edge hält
 „Über dem Spiel halten“ sie als kleines Fenster vor dem Spiel, wenn dieses im Fenster oder randlos läuft. Für die Seite gilt dasselbe wie für die Shop-Verwaltung: nur auf diesem PC, nur mit ihrem Schlüssel.
 
-`enemies.damage` in `data/server.json` sagt, wie stark Gegner und Bosse zuschlagen. 1 ist das Übliche, mit 0.25 schaffen auch zwei Spieler einen großen Dungeon.
+`enemies.damage` in `data/server.json` sagt, wie stark Gegner und Bosse zuschlagen. 1 ist das Übliche, mit 0.25 schaffen auch zwei Spieler einen großen Dungeon. `enemies.warnings` auf true zeigt allen die großen Zeilen, die sagen, was gegen einen Boss zu tun ist, sonst entscheidet jeder selbst mit `!warnings on`.
 
 Mitspieler ohne Verwalterrechte bremst der Server, wenn etwas nach Schummeln aussieht, zum Beispiel ein zu weiter Sprung. Trifft das jemanden zu Unrecht, zeigt es das Fenster an.
 Mit `"trustPlayers": true` in `data/server.json` oder „nur mitschreiben“ im Fenster steht es dann nur noch in `data/server.log`. Nur für Runden mit Leuten, die du kennst.

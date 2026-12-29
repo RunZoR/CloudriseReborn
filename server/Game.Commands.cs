@@ -14,6 +14,7 @@ sealed partial class Game
         ("leave", "!leave: leave the dungeon or the planet with the homes. Every player may use this one"),
         ("story", "!story: asks whether to go to the next part of a quest no road leads to, or out of there again. Every player may use this one"),
         ("hints", "!hints off: no more hints for beginners. !hints on: all of them again. Every player may use these"),
+        ("warnings", "!warnings on: large lines say what to do against the skills of a boss. !warnings off: none of them. Every player may use these"),
         ("astral", "!astral: your Astral Points. !astral reset puts out all stars of the map in use. Every player may use these. For testing: !astral points N (player)"),
         ("build", "!build: open build mode on your own plot"),
         ("blueprint", "!blueprint: list slots, or use !blueprint save N, load N or name N TITLE on your plot"),
@@ -82,7 +83,7 @@ sealed partial class Game
 
     async Task Command(Connection c, string line, CancellationToken stop)
     {
-        if (await GuildCommand(c, line, stop) || await LeaveCommand(c, line, stop) || await StoryCommand(c, line, stop) || await AstralCommand(c, line, stop) || await HintCommand(c, line, stop) || await TrialCommand(c, line, stop) || await ResidenceCommand(c, line, stop)) return;
+        if (await GuildCommand(c, line, stop) || await LeaveCommand(c, line, stop) || await StoryCommand(c, line, stop) || await AstralCommand(c, line, stop) || await HintCommand(c, line, stop) || await WarningCommand(c, line, stop) || await TrialCommand(c, line, stop) || await ResidenceCommand(c, line, stop)) return;
         if (!MayCommand(c)) { c.Log("Command refused, the account is not an administrator"); return; }
         if (!c.InWorld || c.Selected is null || line.Length > 500) return;
         var w = line[1..].Split(' ', StringSplitOptions.RemoveEmptyEntries);

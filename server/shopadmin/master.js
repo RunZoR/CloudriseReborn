@@ -9,7 +9,7 @@ const Words = {
     title: 'Game master', who: 'Who takes part', strength: 'How hard enemies hit', strengthHint: 'Large dungeons are made for 5 to 20 players. For two of you less is fairer. Counts at once, until the server stops.',
     start: 'Start', dungeons: 'Dungeons', travel: 'Travel', things: 'Items', test: 'Test', more: 'More',
     you: 'you', level: 'Level {0}', gear: 'gear {0}', noGear: 'no gear', loading: 'loading', fallen: 'has fallen', saved: 'saved {0}×', safeOn: 'cannot fall',
-    bring: 'Bring here', visit: 'Go there', heal: 'Heal', safe: 'Cannot fall', leave: 'Out of the dungeon', group: 'Form a group',
+    bring: 'Bring here', visit: 'Go there', heal: 'Heal', safe: 'Cannot fall', warnings: 'Boss warnings', leave: 'Out of the dungeon', group: 'Form a group',
     again: 'Begin again', slay: 'Boss falls now', here: 'Go', defeated: 'defeated', hidden: 'comes later', phase: 'Jump to phase',
     readyAll: 'Get everybody ready', readyTwo: 'Get both ready', readyOne: 'Get {0} ready', readyHint: 'Level 73, a complete outfit, 50 potions, silver, flying and full health. What you wear goes into the bag.',
     tier: 'Equipment of level', strong: 'fully strengthened', fights: 'Fights as', damage: 'Damage', ranged: 'Ranged', melee: 'Melee', tank: 'Tank', healer: 'Healer',
@@ -31,7 +31,7 @@ const Words = {
     title: 'Spielleitung', who: 'Wer macht mit?', strength: 'So stark schlagen Gegner zu', strengthHint: 'Große Dungeons sind für 5 bis 20 Spieler gemacht. Zu zweit ist weniger fairer. Gilt sofort, bis der Server beendet wird.',
     start: 'Start', dungeons: 'Dungeons', travel: 'Reisen', things: 'Gegenstände', test: 'Test', more: 'Mehr',
     you: 'du', level: 'Stufe {0}', gear: 'Ausrüstung {0}', noGear: 'ohne Ausrüstung', loading: 'lädt', fallen: 'liegt am Boden', saved: '{0}× gerettet', safeOn: 'kann nicht sterben',
-    bring: 'Zu mir holen', visit: 'Hingehen', heal: 'Heilen', safe: 'Kann nicht sterben', leave: 'Raus aus dem Dungeon', group: 'Gruppe bilden',
+    bring: 'Zu mir holen', visit: 'Hingehen', heal: 'Heilen', safe: 'Kann nicht sterben', warnings: 'Boss-Ansagen', leave: 'Raus aus dem Dungeon', group: 'Gruppe bilden',
     again: 'Neu beginnen', slay: 'Boss fällt sofort', here: 'Hin', defeated: 'besiegt', hidden: 'kommt später', phase: 'Zu Phase springen',
     readyAll: 'Alle startklar machen', readyTwo: 'Beide startklar machen', readyOne: '{0} startklar machen', readyHint: 'Stufe 73, komplette Ausrüstung, 50 Tränke, Silber, Fliegen und volles Leben. Was ihr tragt, kommt in den Beutel.',
     tier: 'Ausrüstung der Stufe', strong: 'voll verstärkt', fights: 'Kämpft als', damage: 'Schaden', ranged: 'Fernkampf', melee: 'Nahkampf', tank: 'Tank', healer: 'Heilung',
@@ -174,10 +174,12 @@ function showPlayers() {
     $('rule').hidden = !rule;
     $('rule').replaceChildren(rule + ' ', button(t('relax'), () => wish('trust', { on: true }, t('trust')), { className: 'quiet' }));
   }
-  const all = picked(), safe = all.length > 0 && all.every(p => p.kept !== null);
-  for (const [id, off] of [['bring', all.every(p => p.pid === state.me)], ['heal', !all.length], ['safe', !all.length], ['leave', !all.some(p => p.copy)], ['group', all.length < 2]]) $('care-' + id).disabled = off;
+  const all = picked(), safe = all.length > 0 && all.every(p => p.kept !== null), warned = all.length > 0 && all.every(p => p.warnings);
+  for (const [id, off] of [['bring', all.every(p => p.pid === state.me)], ['heal', !all.length], ['safe', !all.length], ['warnings', !all.length], ['leave', !all.some(p => p.copy)], ['group', all.length < 2]]) $('care-' + id).disabled = off;
   $('care-safe').classList.toggle('on', safe);
   $('care-safe').onclick = () => wish('safe', { on: !safe });
+  $('care-warnings').classList.toggle('on', warned);
+  $('care-warnings').onclick = () => wish('warnings', { on: !warned });
 }
 
 function showFight() {
@@ -367,7 +369,7 @@ function build() {
   for (const e of app.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
   $('language').value = language;
   $('pin').textContent = t('pin');
-  $('care').replaceChildren(...['bring', 'heal', 'safe', 'group', 'leave'].map(w => button(t(w), () => wish(w), { id: 'care-' + w })));
+  $('care').replaceChildren(...['bring', 'heal', 'safe', 'warnings', 'group', 'leave'].map(w => button(t(w), () => wish(w), { id: 'care-' + w })));
   $('fightButtons').replaceChildren(button(t('again'), () => wish('again')), button(t('slay'), () => wish('slay')));
   $('strengths').replaceChildren(...strengths());
   $('tabs').replaceChildren(...Object.keys(Panes).map(name => button(t(name), () => { keep('tab', tab = name); showTab(); }, { role: 'tab', 'data-tab': name })));

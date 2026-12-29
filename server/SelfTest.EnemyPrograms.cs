@@ -77,6 +77,9 @@ static partial class SelfTest
             // And one that only puts a thing somewhere, by its table
             ("skill", 900421) => Row(("launch_time", 100L), ("ie_id", Lua.Table.Of(900422L)), ("ie_time", Lua.Table.Of(0L))),
             ("effect", 900422) => Row(("target_relation", 5L), ("target_require", 3L), ("range_type", 1L), ("addition_result1", 6L), ("addition_params1", Set((1, 900512L), (4, "相对自己"), (5, "同自己")))),
+            // And one that takes a quarter of all the health somebody has, whoever strikes
+            ("skill", 900431) => Row(("launch_time", 100L), ("cast_target_relation", 1L), ("cast_target_require", 2L), ("ie_id", Lua.Table.Of(900432L)), ("ie_time", Lua.Table.Of(0L))),
+            ("effect", 900432) => Row(("effect_type", 4L), ("IFF", 1L), ("target_relation", 1L), ("target_require", 2L), ("range_type", 1L), ("property1", 1001L), ("ratio1", 0.25), ("resource", 1L), ("max_effected", 1L)),
             ("dummy", 900512) => Row(("life_time", 900L), ("run_script_on_client", true)),
             _ => null,
         };
@@ -102,6 +105,9 @@ static partial class SelfTest
         lock (sent) { sent.Clear(); frames.Clear(); }
         fight.Let(pid, 900421);
         Expect(await Until(() => Told(m => m is [469L, _, "there", 10L, Float4 { X: > 299 and < 301, Y: > 299 and < 301 }])), "Gegner: ein Ding geht, wohin sein Programm es schickt, und sagt, wenn es da ist");
+        await Until(() => fight.Let(pid, 900431).StartsWith("NPC", StringComparison.Ordinal));
+        Expect(await Until(() => Told(m => m is [World.CombatResult, long by, long who, ..] && by == boss.Npc.Uid && who == pid && Convert.ToInt32(m[18]) == 900432 && Convert.ToDouble(m[7]) == -Math.Round(Stats.Bare.Health * 0.25))),
+            "Gegner: ein Treffer, der einen Teil des ganzen Lebens nimmt, hängt nicht davon ab, wie stark der Gegner ist");
         boss.Attackers.Clear();
         fight.UsePrograms(false);
         Expect(!fight.HasEnemyPrograms, "Gegner: ihre Programme lassen sich abschalten");

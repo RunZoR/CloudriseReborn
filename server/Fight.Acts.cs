@@ -467,7 +467,12 @@ sealed partial class Fight
                 if (enemy is { MostShell: > 0, ShellBroken: false }) r["endure_bar"] = -(Number("extra_endure_compute_time") * 0.1 + Number("endure_cost") * 10);
                 if (type is >= 1 and <= 4 && by.Enemy is { } attacker)
                 {
-                    if (enemy is null && resource is 0 or 1 && ratio > 0 && S.F.BlowBy(attacker, target.Uid, ratio * factor * Strength() * _each * S.F.Share(by.Uid, Root.Tid), type == 4) is var (damage, critical)) (r["hp"], r["is_cri"]) = (-damage, critical);
+                    if (enemy is null && resource is 0 or 1 && ratio > 0)
+                    {
+                        double part = ratio * factor * _each * S.F.Share(by.Uid, Root.Tid);
+                        var (damage, critical) = property == HealthOfTarget ? (S.F.PartOf(target.Uid, part, type == 4), false) : S.F.BlowBy(attacker, target.Uid, part * Strength(), type == 4);
+                        (r["hp"], r["is_cri"]) = (-damage, critical);
+                    }
                 }
                 else if (type is >= 1 and <= 4 && (enemy is not null || foe) && resource is 0 or 1)
                 {
@@ -559,6 +564,7 @@ sealed partial class Fight
                 S.Emit(Owner.Uid, 29, Buff.Uid, (long)Tid, Buff.From, (long)Buff.Stack);
                 S.Emit(Owner.Uid, 33, Buff.Uid, (long)Tid, 0L, Buff.From, (long)Buff.Stack);
                 Step("BuffStart", Usual, []);
+                Step("StackNumChanged", 0L, (long)Buff.Stack); // the client counts the first ones as well, from none (combat/module/buff, new_buff)
             }
 
             public void Stacked(int was, int now)

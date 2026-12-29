@@ -40,7 +40,7 @@ sealed partial class Game
             return new
             {
                 pid, name = NameOf(o), admin = o.Admin, vocation = o.Items?.Vocation ?? 0, level = ShownLevel(o), map = o.Place.Map, copy = o.Place.Copy?.Uid ?? 0, mode = o.Place.Copy?.Difficulty ?? 0, there = o.InWorld,
-                life = Math.Round(_fight.LifeOf(pid), 3), fallen = _fight.DeathOf(pid) is not null, team = o.Team, leads = _teams.Leads(pid), kept = _fight.KeptOf(pid), way = WayOf(o), gear = o.Items?.GearLevel ?? 0, refused = o.Watch.Refused, rule = o.Watch.Said,
+                life = Math.Round(_fight.LifeOf(pid), 3), fallen = _fight.DeathOf(pid) is not null, team = o.Team, leads = _teams.Leads(pid), kept = _fight.KeptOf(pid), warnings = WantsWarnings(o), way = WayOf(o), gear = o.Items?.GearLevel ?? 0, refused = o.Watch.Refused, rule = o.Watch.Said,
             };
         }
         object? Fight()
@@ -135,6 +135,7 @@ sealed partial class Game
             case "fly": await ForEach(who, stop, c => AllowFlying(c, o.On, stop)); break;
             case "heal": await ForEach(who, stop, c => { Heal(c); return Task.CompletedTask; }); break;
             case "safe": foreach (var c in who) _fight.Keep(Pid(c.Selected!), o.On); break;
+            case "warnings": await ForEach(who, stop, c => { Keep(c, Warnings, o.On); return Task.CompletedTask; }); break;
             case "item" when Items.Of(o.Id) is not null: await ForEach(who, stop, async c => { c.Items!.Give(o.Id, Math.Clamp(o.Count, 1, MostGiven)); await ItemNews(c, stop); }); break;
             case "money": await ForEach(who, stop, async c => { c.Items!.Pay(Math.Clamp((long)o.Value, 0, MostMoney)); await ItemNews(c, stop); }); break;
             case "group": if (!_teams.Gather(who)) said.Add("Somebody has just left"); break;

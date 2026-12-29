@@ -30,7 +30,9 @@ The own character has a list too, the enemies that fight it. The client derives 
 
 ## Walking
 
-A walking actor needs 974 above 0, and 18, 254, 256, 276, 277 and 1379 at 0. The client always takes the position in the head of frame 14. Flag 2 sets the direction of the legs (1322), flag 4 means on the ground, 0x20 in the air. The speed of the move comes from 1325, and a change of it restarts an animation that did not begin. 253 decides whether the moves for a fight are used. A height that does not fit the ground makes the actor fall instead of walk.
+A walking actor needs 974 above 0, and 18, 254, 256, 276, 277 and 1379 at 0. The client always takes the position in the head of frame 14. Flag 2 sets the direction of the legs (1322), flag 4 means on the ground, 0x20 in the air. The speed of the move comes from 1325, and a change of it restarts an animation that did not begin. 253 decides whether the moves for a fight are used. A height outside the layers of the floor, see below, keeps the actor from walking.
+
+The ground is a field of cells 25 units wide in layers 10 units high. The layer of an actor is its height divided by 10, rounded up. It stands only while that layer lies between the lowest and the highest of the floor. Above it falls. Below a thin floor it hangs in the air, never takes a step, and each frame 14 only sets its place. So `Floor.Stand` sends every height five units below the upper edge of the highest layer. Only residences (property 242) test the ground with a ray instead.
 
 ## Raising the fallen
 

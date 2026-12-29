@@ -119,4 +119,12 @@ static class Floor
 
     /// <summary>The height of the ground at a place, about as high as somebody is there. Without a spot nearby it stays what it is.</summary>
     public static double At(int map, double x, double y, double z) => Walkways.On(map)?.At(x, y, z) ?? (Maps.Value.TryGetValue(map, out var spots) ? spots.At(x, y, z) : null) ?? z;
+
+    /// <summary>
+    /// The height at which the clients take somebody for standing on the ground. They keep it in layers of 10 units and round a height up to the next one (140166840):
+    /// above the top layer a figure falls first, and below a thin floor, a square or a bridge, it is in the air for good and does not walk a step. So this is the
+    /// middle of the top layer.
+    /// </summary>
+    public static double Stand(int map, double x, double y, double z) => Math.Ceiling(Math.Round(Walkways.On(map)?.Top(x, y, z) ?? At(map, x, y, z), 2) / Layer) * Layer - Layer / 2;
+    const double Layer = 10;
 }

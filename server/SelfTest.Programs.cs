@@ -80,22 +80,26 @@ static partial class SelfTest
         "5gAAASYAgAADAAAABA1MYXVuY2hFZmZlY3QTBbwNAAAAAAAED0dldFNraWxsVGFyZ2V0AAAAAAAAAAAIAAAABQAAAAUAAAAFAAAABQAAAAUAAAAGAAAABgAAAAcAAAADAAAACHByb2Nlc3MAAAAACAAAAAZza2lsbAAAAAAIAAAABm93bmVy" +
         "AAAAAAgAAAAAAAAABQAAAAMAAAABAAAABwAAAAQAAAAHAAAAAAAAAAEAAAAFX0VOVg==";
 
+    //   local first -- the stacks it begins with, counted from none
     //   function OnBuffStart(process, buff, owner, master)
     //     owner:SetCombatCustomValue("probe", "stacks", buff:GetStackNumber())
     //     process:SetTimer(30, "Away", "gone")
     //   end
+    //   function OnStackNumChanged(process, buff, owner, master, was, now) if was == 0 then first = now end end
     //   function Away(process, what)
     //     process:GetOwner():SetCombatCustomValue("probe", "end", what)
     //     process:GetOwner():RemoveBuffByTID(1090002)
     //   end
-    //   function OnBuffEnd(process, buff, owner, master, why) owner:SetPropertyValue(768, 2) end
-    const string ABuff = "G0x1YVMAGZMNChoKBAgECAh4VgAAAAAAAAAAAAAAKHdAFUBjb21iYXQvYnVmZi8xMDkwMDAyAAAAAAAAAAAAAQIHAAAALAAAAAgAAIAsQAAACACAgCyAAAAIAACBJgCAAAMAAAAEDE9uQnVmZlN0YXJ0BAVBd2F5BApPbkJ1ZmZFbmQBAAAA" +
-        "AQADAAAAAAEAAAAEAAAABAAKDAAAAAwBQAGBQQAAwYEAAAzCwAAkAgABJEEAAAwBQQCBQQEAwYEBAAHCAQAkQYACJgCAAAgAAAAEFVNldENvbWJhdEN1c3RvbVZhbHVlBAZwcm9iZQQHc3RhY2tzBA9HZXRTdGFja051bWJlcgQJU2V0VGlt" +
-        "ZXITHgAAAAAAAAAEBUF3YXkEBWdvbmUAAAAAAAAAAAwAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAADAAAAAwAAAAMAAAADAAAAAwAAAAQAAAAEAAAACHByb2Nlc3MAAAAADAAAAAVidWZmAAAAAAwAAAAGb3duZXIAAAAADAAAAAdtYXN0" +
-        "ZXIAAAAADAAAAAAAAAAABQAAAAgAAAACAAcNAAAAjABAAKSAAAGMQEABAYEAAEHBAACAAYAApECAAowAQACkgAABjABBAQFBAQCkQIABJgCAAAYAAAAECUdldE93bmVyBBVTZXRDb21iYXRDdXN0b21WYWx1ZQQGcHJvYmUEBGVuZAQQUmVt" +
-        "b3ZlQnVmZkJ5VElEE9KhEAAAAAAAAAAAAAAAAAANAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAcAAAAHAAAABwAAAAcAAAAHAAAACAAAAAIAAAAIcHJvY2VzcwAAAAANAAAABXdoYXQAAAAADQAAAAAAAAAACQAAAAkAAAAFAAkF" +
-        "AAAATAFAAcFBAAABggAAZEEAAiYAgAADAAAABBFTZXRQcm9wZXJ0eVZhbHVlEwADAAAAAAAAEwIAAAAAAAAAAAAAAAAAAAAFAAAACQAAAAkAAAAJAAAACQAAAAkAAAAFAAAACHByb2Nlc3MAAAAABQAAAAVidWZmAAAAAAUAAAAGb3duZXIA" +
-        "AAAABQAAAAdtYXN0ZXIAAAAABQAAAAR3aHkAAAAABQAAAAAAAAAHAAAABAAAAAEAAAAIAAAABQAAAAkAAAAJAAAACQAAAAAAAAABAAAABV9FTlY=";
+    //   function OnBuffEnd(process, buff, owner, master, why) owner:SetPropertyValue(768, first and 2 or 0) end
+    const string ABuff = "G0x1YVMAGZMNChoKBAgECAh4VgAAAAAAAAAAAAAAKHdAFUBjb21iYXQvYnVmZi8xMDkwMDAyAAAAAAAAAAAAAQIKAAAABAAAAGwAAAAIQACAbEAAAAhAgIBsgAAACEAAgWzAAAAIQICBJgCAAAQAAAAEDE9uQnVmZlN0YXJ0BBJPblN0YWNr" +
+        "TnVtQ2hhbmdlZAQFQXdheQQKT25CdWZmRW5kAQAAAAEABAAAAAADAAAABgAAAAQACgwAAAAMAUABgUEAAMGBAAAMwsAAJAIAASRBAAAMAUEAgUEBAMGBAQABwgEAJEGAAiYAgAAIAAAABBVTZXRDb21iYXRDdXN0b21WYWx1ZQQGcHJvYmUE" +
+        "B3N0YWNrcwQPR2V0U3RhY2tOdW1iZXIECVNldFRpbWVyEx4AAAAAAAAABAVBd2F5BAVnb25lAAAAAAAAAAAMAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABQAAAAUAAAAFAAAABQAAAAUAAAAGAAAABAAAAAhwcm9jZXNzAAAAAAwAAAAF" +
+        "YnVmZgAAAAAMAAAABm93bmVyAAAAAAwAAAAHbWFzdGVyAAAAAAwAAAAAAAAAAAcAAAAHAAAABgAGBAAAAB8AQAIeAACASQEAACYAgAABAAAAEwAAAAAAAAAAAQAAAAEAAAAAAAQAAAAHAAAABwAAAAcAAAAHAAAABgAAAAhwcm9jZXNzAAAA" +
+        "AAQAAAAFYnVmZgAAAAAEAAAABm93bmVyAAAAAAQAAAAHbWFzdGVyAAAAAAQAAAAEd2FzAAAAAAQAAAAEbm93AAAAAAQAAAABAAAABmZpcnN0AAgAAAALAAAAAgAHDQAAAIwAQACkgAABjEBAAQGBAABBwQAAgAGAAKRAgAKMAEAApIAAAYwA" +
+        "QQEBQQEApECAASYAgAAGAAAABAlHZXRPd25lcgQVU2V0Q29tYmF0Q3VzdG9tVmFsdWUEBnByb2JlBARlbmQEEFJlbW92ZUJ1ZmZCeVRJRBPSoRAAAAAAAAAAAAAAAAAADQAAAAkAAAAJAAAACQAAAAkAAAAJAAAACQAAAAkAAAAKAAAACgAA" +
+        "AAoAAAAKAAAACgAAAAsAAAACAAAACHByb2Nlc3MAAAAADQAAAAV3aGF0AAAAAA0AAAAAAAAAAAwAAAAMAAAABQAJCwAAAEwBQAHBQQAABQIAACICAAAegACAAYIAACJCAAAeAACAAcIAAGRBAAImAIAABAAAAAQRU2V0UHJvcGVydHlWYWx1" +
+        "ZRMAAwAAAAAAABMCAAAAAAAAABMAAAAAAAAAAAEAAAABAAAAAAALAAAADAAAAAwAAAAMAAAADAAAAAwAAAAMAAAADAAAAAwAAAAMAAAADAAAAAwAAAAFAAAACHByb2Nlc3MAAAAACwAAAAVidWZmAAAAAAsAAAAGb3duZXIAAAAACwAAAAdt" +
+        "YXN0ZXIAAAAACwAAAAR3aHkAAAAACwAAAAEAAAAGZmlyc3QKAAAAAgAAAAYAAAADAAAABwAAAAcAAAALAAAACAAAAAwAAAAMAAAADAAAAAEAAAAGZmlyc3QBAAAACgAAAAEAAAAFX0VOVg==";
 
     static async Task Programs(CancellationToken stop)
     {
@@ -144,10 +148,11 @@ static partial class SelfTest
             && Said(words([])) == "one" && Said(words([])) == "two" && Said(words([])) == "nil", "Programme: wo sie stehen, und eines nach dem anderen");
         Expect(Said(LuaPatterns.Replace("hi myname, myname", "myname", "Rat", 1000, (_, _) => null)) == "hi Rat, Rat 2" && Said(LuaPatterns.Replace("go [q_sound event='x'] ", "%[q_sound(.*)%]", "", 1000, (_, _) => null)) == "go   1"
             && Said(LuaPatterns.Replace("ab", "(%w)", "<%1%0%%>", 1000, (_, _) => null)) == "<aa%><bb%> 2" && Said(LuaPatterns.Replace("a b", "[^ ]+", 5L, 1, (_, with) => with[0] + "!")) == "a! b 1", "Programme: Text ersetzen");
-        var answers = System.Text.Json.Nodes.JsonNode.Parse(Content.Answers(tables, ["skill 5 6", "skill", "nothing", "nothing 1", "buff x", "*", "files Bgm .txt"], ["a/bgm_1.txt", "a/bgm_1.bin", "b.txt"]))!;
+        var answers = System.Text.Json.Nodes.JsonNode.Parse(Content.Answers(tables, ["skill 5 6", "skill", "nothing", "nothing 1", "buff x", "*", "files Bgm .txt", "buff ~ON"], ["a/bgm_1.txt", "a/bgm_1.bin", "b.txt"]))!;
         Expect((long)answers["skill 5 6"]!["5"]!["ID"]! == 5 && answers["skill 5 6"]!["6"] is null && (string)answers["skill"]!["1"]! == "one" && (string)answers["nothing"]! == "no such table" && ((string)answers["nothing 1"]!).StartsWith("no such")
             && (string)answers["buff x"]!["x"]! == "only numbers" && answers["*"]!.ToJsonString() == "{\"buff\":2,\"skill\":2}", $"Programme: Fragen an die Tabellen des Clients: {answers["*"]!.ToJsonString()}");
 
+        Expect((long)answers["buff ~ON"]!["all"]! >= 0 && answers["buff ~ON"]!["first"] is System.Text.Json.Nodes.JsonObject, $"Programme: Zeilen mit einem Wort finden: {answers["buff ~ON"]!.ToJsonString()}");
         Expect(answers["files Bgm .txt"]!.ToJsonString() == "{\"all\":1,\"first\":[\"a/bgm_1.txt\"]}", "Programme: Fragen nach Dateien des Clients");
         Expect(Content.Answered(["# a remark", "", "skill 5 6"]).SequenceEqual(["# a remark", "", "# answered: skill 5 6"]), "Programme: beantwortete Fragen werden nicht noch einmal gestellt");
         var mine = new SortedDictionary<string, byte[]>(StringComparer.Ordinal) { ["combat/passive/900001.luac"] = Code(APassive), ["combat/skill/900301.luac"] = Code(ASkill), ["combat/buff/1090002.luac"] = Code(ABuff), ["combat/passive/2101999.luac"] = Code(AStar) };
@@ -203,7 +208,7 @@ static partial class SelfTest
         bool usual;
         lock (sent) usual = sent.Any(m => m[0] is World.CombatResult && m[18] is 900102);
         Expect(!usual, "Programme: was das Programm selbst macht, kommt nicht noch einmal aus der Tabelle");
-        Expect(Buffed(Buffs.Begin) && purse.Points == 2, $"Programme: Treffer gibt den Buff, sein Programm beendet ihn und setzt die Punkte: {purse.Points}");
+        Expect(Buffed(Buffs.Begin) && purse.Points == 2, $"Programme: Treffer gibt den Buff, sein Programm hört schon vom ersten Stapel, beendet ihn und setzt die Punkte: {purse.Points}");
         fight.Know(pid, new("T", 3, 0, 100, 0, new Dictionary<long, int>(), new LuaTable(), new Dictionary<(int, bool), int> { [(900301, false)] = 2 }));
         double health = 0;
         bool atOnce = false;

@@ -102,6 +102,7 @@ sealed partial class Fight
     void Use(Enemy e, Combat.Attack attack, Choreography.Step? doing, (long Pid, Place At, double Way) target, long now, bool special)
     {
         (e.Goal, e.Then) = (null, null); // the skill says where it stands
+        e.Swings++;
         int late = Combat.SingAt(attack.Skill, attack.Sing, e.Npc.Mode, Dungeons.IsRaid(e.Map)) - attack.Sing;
         if (late != 0) attack = attack with { Sing = attack.Sing + late, Lasts = attack.Lasts + late };
         if (attack.Whom == 1)
@@ -203,7 +204,9 @@ sealed partial class Fight
     /// <summary>Only for the self-test, whose parts run side by side.</summary>
     internal Config.EnemyRules? OtherRules;
     const double AlertHeight = 400;
-    static double LeashOf(Enemy e) => Combat.MindOf(e.Npc.Tid, e.Npc.Mode) is { Range: >= 500 } mind ? Math.Clamp(mind.Range, 1500, 8000) : Leash;
+    /// <summary>How far from where it stands an enemy fights. The arena of a boss in a dungeon is large, and there he does not give up because somebody runs to its edge.</summary>
+    static double LeashOf(Enemy e) => Math.Max(e.Npc.Boss && e.Scene != e.Map ? ArenaLeash : 0, Combat.MindOf(e.Npc.Tid, e.Npc.Mode) is { Range: >= 500 } mind ? Math.Clamp(mind.Range, 1500, 8000) : Leash);
+    const double ArenaLeash = 6000;
     const double StrollWay = 250, StrollSpeed = 120, StrollSeen = 6000;
     readonly Dictionary<long, long> _spared = []; // who has just arrived or got up again is left alone until then
     const int SpareFor = 5000;
@@ -439,7 +442,7 @@ sealed partial class Fight
         double attack = giver is null ? stats!.Attack * stats.Power : Stats.EnemyBlow(giver.Npc.Level) * giver.Npc.Power;
         if (beat.Resource == 0)
         {
-            double mean = beat.Amount + attack * Buffs.AttackOf(from) * beat.Ratio;
+            double mean = beat.Amount + (giver is not null && beat.Property == HealthOfTarget && enemy is null ? statsOf(owner).Health : attack * Buffs.AttackOf(from)) * beat.Ratio;
             if (enemy is null) Hurt(owner, from, mean, beat.Pure, tid, beat.Id, true, fell);
             else if (giver is null) Wound(enemy, from, stats!, mean, beat.Pure, tid, beat.Id, true, died);
             return;

@@ -3,7 +3,7 @@ id: SYS-ENEMIES
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: b3c909ae5513e50528094801ac791613249b8d37d245eb5cd864d27ad77ab21a
+source_digest: 512ead77fb0891943cfa3ac0ee9e80e4a55b22bc2c2e1d0da7d94a31f65c09a3
 review_interval_days: 30
 sources: [server/Fight.cs, server/Fight.Enemies.cs, server/Fight.Threat.cs, server/Content.Enemies.cs, server/Content.Attacks.cs, server/Crowd.cs, server/Walkways.cs, server/Floor.cs, server/HeightMap.cs]
 tests: [K03, K11, K12, K13]
@@ -24,7 +24,7 @@ Ordinary enemies use the same [programs](Programs.md) as bosses. `enemies.progra
 
 ## Walking
 
-`HeightMap` reads the client's exact heights around every enemy, `Floor` and `Walkways` keep them in `ground.bin` and `walk.bin`. Enemies walk straight where the ground allows it and look for a way around rocks and fences otherwise, at most once a second and with a limited search. Outside the known area they go straight. Enemies without steps for peace stay where they are, those without steps for a fight borrow moves their body knows.
+`HeightMap` reads the client's exact heights around every enemy, `Floor` and `Walkways` keep them in `ground.bin` and `walk.bin`. Enemies walk straight where the ground allows it and look for a way around rocks and fences otherwise, at most once a second and with a limited search. Outside the known area they go straight. Every height sent lies in the highest layer of the floor, otherwise clients show jumps instead of steps ([Walking](../04-Protocol/Combat.md)). Enemies without steps for peace stay where they are, those without steps for a fight borrow moves their body knows.
 
 ## Where they stand
 

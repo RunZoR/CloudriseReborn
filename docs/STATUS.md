@@ -2,6 +2,10 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+On 2026-12-29 a Bard played export 75 against five bosses and reported faults. Enemies and helpers jumped instead of walking, because the server sent heights below the lowest layer of the ground ([Walking](04-Protocol/Combat.md)). Blight Beast left its arena, the beam of the Blackstone Destroyer did nothing and Ismael's stab was weak. All four are fixed and checked with simulated players and the client's data only. Repeat K12, D08 and D13 first. Still open from the same evening: the armour that should fall in the fight against the Blackstone Destroyer, travel points inside raids, ordinary enemies in raids and in the open world, and the instant Black River, of which only one cause is known (K09).
+
+Large warnings of bosses are off until a player types `!warnings on`. Skill programs of players stay off by default, a server needs `skillPrograms` in server.json for passives.
+
 Dishes with an effect now give their buff and rolled values, food merchants sell the reputation recipe scrolls and three profession levels send a scroll by mail. The self-test covers it, the real client has not, see [B08](CLIENT-TESTS.md). Export 82.
 
 Administrators on password-protected servers can grant and revoke account roles in chat using account or character names. The protection self-test covers both changes, ambiguous names and the last active administrator. Real-client verification remains open in [W06](CLIENT-TESTS.md).

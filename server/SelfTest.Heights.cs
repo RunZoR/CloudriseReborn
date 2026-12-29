@@ -10,6 +10,17 @@ static partial class SelfTest
         var floor = Floor.Read(Floor.Write([(7, Of((0, 0, 100), (200, 0, 140), (0, 0, 900))), (8, Of((-390, -10, 5)))]));
         Expect(floor.Count == 2 && floor[7].At(1, 0, 130) is > 99 and < 101 && floor[7].At(100, 0, 200) is > 119 and < 121 && floor[7].At(0, 0, 850) is > 899 and < 901
             && floor[7].At(5000, 0, 33) is null && floor[8].At(-410, 0, 0) is 5 && Floor.At(999999, 0, 0, 12) == 12, "Höhe des Bodens");
+        // Where the clients take somebody for standing: in the middle of the top layer, never above it and never below a thin floor
+        var square = new Walkways();
+        for (int x = -500; x <= 500; x += 50) for (int y = -500; y <= 500; y += 50) if (x < 350 || x > 400) square.Add(x, y, x > 400 ? 40 : x < -200 ? 20 : 0);
+        Walkways.Others[999998] = square;
+        static int Layer(double z) => (int)MathF.Ceiling((float)z * 0.1f); // as the client reckons
+        Expect(Layer(Floor.Stand(999998, 10, 10, 3)) == 0 && Layer(Floor.Stand(999998, -480, 0, 3)) == 2 && Layer(Floor.Stand(999998, -215, 0, 3)) == 0 && Layer(Floor.Stand(999998, -240, 0, 3)) == 2
+            && Layer(Floor.Stand(999997, 0, 0, 13740)) == 1374 && Layer(Floor.Stand(999997, 0, 0, -9820)) == -982 && Layer(Floor.Stand(999997, 0, 0, 6581.4)) == 659, "Höhe der Füße: genau die Schicht, die der Client für den Boden hält");
+        Expect(square.Clear(0, 0, 0, 200, 0) == 1 && square.Clear(0, 0, 0, 450, 0) is 1 && square.Clear(0, 0, 0, 0, 2000) is > 0.24 and < 0.27 && square.Clear(5000, 0, 0, 9000, 0) == 1, $"ein Ansturm endet, wo der Boden endet, und kommt über eine schmale Lücke: {square.Clear(0, 0, 0, 200, 0)} {square.Clear(0, 0, 0, 450, 0)} {square.Clear(0, 0, 0, 0, 2000)} {square.Clear(5000, 0, 0, 9000, 0)}");
+        Walkways.Others.TryRemove(999998, out _);
+        var turn = World.TurnTo(7, new(1, 0, 0, 0, 90), -90, 7400, true);
+        Expect(turn.Length == 47 && BitConverter.ToSingle(turn, 31) == -90 && BitConverter.ToInt32(turn, 35) == 7400 && BitConverter.ToInt32(turn, 39) == 1, "langsam drehen, wie es der Client liest");
         Expect(Of((0, 0, 0), (40, 0, 200), (80, 0, 200)).At(10, 0, 0) == 0 && Of((0, 0, 0), (40, 0, 200), (80, 0, 200)).At(35, 0, 180) == 200, "die Kante einer Terrasse ist keine Schräge");
 
         // 48 x 32 cells: flat at 100, a ramp up to a platform at 420 with room below, and a rock one cannot climb

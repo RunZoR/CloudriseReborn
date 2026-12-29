@@ -41,7 +41,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     /// <summary>The golden shell, see Fight.Shell.cs. MostShell 0: it has none.</summary>
     public double MostShell = npc.Boss || npc.Dummy ? 3000 : 0, Shell = npc.Boss || npc.Dummy ? 3000 : 0;
     public bool ShellBroken;
-    public long Slides; // counts its leaps, a new one ends the one before
+    public long Slides, Swings; // count its leaps and turns, a new one ends the one before
     public (long Pid, int Buff)? Holds; // it is the ice or the cocoon around a player, and the buff that made it ends with it
     public bool Puppet; // a program says what it does, so it does nothing by itself
     public bool Ends; // its last skill runs, then it goes
@@ -294,11 +294,9 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
 
     static double Way(Quests.Npc n, double x, double y) => Math.Sqrt((n.X - x) * (n.X - x) + (n.Y - y) * (n.Y - y));
 
-    /// <summary>
-    /// Where the clients put an enemy: a little lower than it stands, as far as we know. One that is too high falls first, from below the client lifts it to the floor
-    /// with the first step (up to 50 units, 1401DEE50).
-    /// </summary>
-    static Place Feet(Enemy e) => new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z - 12, e.Npc.Face);
+    /// <summary>Where the clients put an enemy. At any other height it falls, or slides from place to place instead of walking, see <see cref="Floor.Stand"/>.</summary>
+    static Place Feet(Enemy e) => OnFeet(new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face));
+    static Place OnFeet(Place at) => at with { Z = Floor.Stand(at.Map, at.X, at.Y, at.Z) };
 
     /// <summary>
     /// An enemy sets off. The client walks the whole way by itself, so it only has to hear of a new goal, and now and then where the enemy is by now.
@@ -346,7 +344,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         var here = Feet(e);
         int pace = (int)Math.Round(speed / Normal * 100);
         if (e.Pace != pace) PaceOf(e, pace);
-        frameToViewers(e.Scene, e.Npc.Uid, World.MoveToPosition, World.MoveTo(e.Npc.Uid, here, here with { X = x, Y = y, Z = z }, speed, true));
+        frameToViewers(e.Scene, e.Npc.Uid, World.MoveToPosition, World.MoveTo(e.Npc.Uid, here, OnFeet(here with { X = x, Y = y, Z = z }), speed, true));
         // The client sets the speed to 0 as a move begins (140171FE3) and picks the animation at once. With 0 it plays none (get_anim_speed), and it only
         // tries again when 1325 changes. So it changes a little as soon as the figure is on its way.
         long told = now;

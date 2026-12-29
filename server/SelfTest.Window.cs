@@ -124,6 +124,12 @@ static partial class SelfTest
             Expect(await There(p => p.Copy is { Map: 1001, Difficulty: 3 } c && c.Uid != copy && Near(p)) && game.FightForTest.On(game.PlaceForTest(first)!.Scene).Count(e => e.Npc.Boss) == 3 && game.FightForTest.On(copy).Length == 0,
                 "Spielleitung: von vorn, alle Bosse stehen wieder, beide vor demselben");
 
+            // The lines of the encounter files are only for those who want them
+            async Task<bool> Warned(long pid) => (await Look()).GetProperty("players").EnumerateArray().Single(p => p.GetProperty("pid").GetInt64() == pid).GetProperty("warnings").GetBoolean();
+            bool quiet = !await Warned(first) && !await Warned(second);
+            await Want(new { @do = "warnings", on = true, who = new[] { second } });
+            Expect(quiet && !await Warned(first) && await Warned(second), "Spielleitung: Ansagen zu den Bossen sieht nur, wer sie einschaltet");
+            await Want(new { @do = "warnings", on = false, who = both });
             await Want(new { @do = "safe", on = true, who = both });
             game.FightForTest.Fall(second);
             Expect(game.FightForTest.KeptOf(first) == 0 && game.FightForTest.DeathOf(second) is not null, "Spielleitung: unverwundbar gilt für Treffer, nicht für das Aufgeben");

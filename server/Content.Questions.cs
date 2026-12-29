@@ -5,6 +5,7 @@ namespace CloudriseReborn;
 /// <summary>
 /// Rows of the client's tables for whoever develops this server and has no tools at hand: what data/questions.txt asks for on the next start is in data/content/answers.json then.
 /// One question per line: the name of a table and the keys of the rows, nothing behind it for a small table as a whole, or * for the names of all tables.
+/// "npcs ~TEXT" looks for the rows of a table that have this text anywhere.
 /// "files TEXT" lists the names of the files in the client's archive with this text. See docs/TOOLS.md.
 /// </summary>
 static partial class Content
@@ -12,6 +13,7 @@ static partial class Content
     const string QuestionFile = "questions.txt", AnswerFile = "answers.json";
     const int MostAnswered = 40_000_000; // characters
     const int MostWhole = 3000; // of a table that is asked for as a whole
+    const int MostFound = 200; // of the rows with a text
 
     public static void Answer(string client, string dataDir)
     {
@@ -65,6 +67,11 @@ static partial class Content
                     answer = new JsonObject { ["all"] = names.Length, ["first"] = new JsonArray([.. names.Take(MostWhole).Select(n => (JsonNode?)n)]) };
                 }
                 else if (words[0] == "*") answer = new JsonObject(tables.Sizes().Select(p => KeyValuePair.Create(p.Key, (JsonNode?)p.Value)));
+                else if (words.Length > 1 && words[1].StartsWith('~') && words[1].Length > 1)
+                {
+                    var found = keys.Select(k => (Key: k, Row: row(k))).Where(r => HasText(r.Row, words[1][1..])).ToArray();
+                    answer = new JsonObject { ["all"] = found.Length, ["first"] = new JsonObject(found.Take(MostFound).Select(r => KeyValuePair.Create(r.Key.ToString(System.Globalization.CultureInfo.InvariantCulture), Node(r.Row)))) };
+                }
                 else if (words.Length > 1)
                 {
                     var some = new JsonObject();
@@ -80,6 +87,14 @@ static partial class Content
         }
         return all.ToJsonString(Json);
     }
+
+    /// <summary>Whether a row has this text anywhere.</summary>
+    static bool HasText(object? v, string text) => v switch
+    {
+        string s => s.Contains(text, StringComparison.OrdinalIgnoreCase),
+        Dictionary<object, object?> t => t.Values.Any(x => HasText(x, text)),
+        _ => false,
+    };
 
     static bool IsUnreadable(Exception e) => e is InvalidDataException or ArgumentException or IndexOutOfRangeException or InvalidCastException;
 

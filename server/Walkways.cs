@@ -70,6 +70,9 @@ sealed class Walkways
         return weight > 0.2 ? sum / weight : null;
     }
 
+    /// <summary>The exact height of the point that is closest to a place, never between two. Null if nobody can stand there.</summary>
+    public double? Top(double x, double y, double z) => Point(Near(x), Near(y), z, 150);
+
     /// <summary>Whether somebody can stand here, as far as it is known.</summary>
     public bool Has(double x, double y, double z) => Point(Near(x), Near(y), z, 150) is not null;
 
@@ -96,6 +99,24 @@ sealed class Walkways
             (lx, ly, z) = (gx, gy, next);
         }
         return true;
+    }
+
+    /// <summary>
+    /// How much of a straight way somebody can leap or charge before he would leave the ground: the part up to the last point he can stand on. A gap no wider than a
+    /// stair or a railing does not stop him, a wall or a cliff does. All of it if the ground is not known where he starts.
+    /// </summary>
+    public double Clear(double ax, double ay, double az, double bx, double by)
+    {
+        const double Gap = 160;
+        if (Point(Near(ax), Near(ay), az, 150) is not { } z) return 1;
+        double way = Math.Sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)), good = 0;
+        for (double at = Grid / 2.0; at < way + Grid / 2.0; at += Grid / 2.0)
+        {
+            double here = Math.Min(at, way), part = here / way;
+            if (Point(Near(ax + (bx - ax) * part), Near(ay + (by - ay) * part), z, Step + (here - good)) is { } next) (good, z) = (here, next);
+            else if (here - good > Gap) break;
+        }
+        return way < 1 ? 1 : good / way;
     }
 
     /// <summary>

@@ -3,7 +3,7 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 29b3f8bd4d42a0243c8b91ede659813fe10dd4e95fceaa5d0aa56857a6d10251
+source_digest: fde50b69a241d929dc7f695ff361d76f800a2789f662395f941c38f856eef0d2
 review_interval_days: 30
 sources: [server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/TinyMt.cs, server/LuaPatterns.cs]
 tests: [K05, K09, K10, D08, D19]
@@ -18,7 +18,7 @@ Much of what a skill, buff or passive does is in no table but in small Lua 5.3 p
 
 - **Skill**: start, `cast_time`, cost, charge, `sing_time`, launch, combo, ending. At each point first the watching passives (`Before…`), then the skill's own program (`On…`), then the usual table effects unless it returned false, then the passives again (`After…`). What the previous skill still has due is finished before the next one reads its row, otherwise a buff that makes it instant comes too late.
 - **Effect**: starts when the running program is through, flies, looks for targets, then per target `OnEffectHit`, damage, `OnEffectBeforeCount`, result, and finally `OnEffectAfterHit`.
-- **Buff**: `OnBuffStart`, `OnStackNumChanged`, `OnTimeChanged`, `OnBuffEnd`. Values handed over by the skill reach the program.
+- **Buff**: `OnBuffStart`, `OnStackNumChanged` (also for the first stacks, from 0), `OnTimeChanged`, `OnBuffEnd`. Values handed over by the skill reach the program.
 - **Row changes**: `AddPropScope` alters table fields for as long as its owner runs (0 add, 1 and 6 share, 2 replace, 3 share of the rest). Costs, charges and cooldowns follow.
 - **Whose effect**: what a buff starts has the carrier of the buff as its owner and middle, and whoever gave the buff as the one it belongs to. That one decides who is hit. So a mark of a boss on a player bursts around the player and hits the others, and buffs that players give each other inside the program of a boss work on for the boss (`Act.Hostile`). Helpers have their boss as master.
 

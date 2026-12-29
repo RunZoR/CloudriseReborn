@@ -3,7 +3,8 @@
   "name": "Blackstone Destroyer",
   "basic": 3008003,
   "modes": [4, 5, 7],
-  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed.",
+  "strengths": { "4003067": 0.06 },
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed. 4003067 kills at once in the original unless a piece of armour stands in the way. They do not fall yet, so it is weaker here.",
   "phases": [
     {
       "name": "Fight",

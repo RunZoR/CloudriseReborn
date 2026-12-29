@@ -13,6 +13,15 @@ sealed partial class Fight
     (double Damage, bool Critical) BlowBy(Enemy e, long pid, double strength, bool pure) =>
         Damage(Stats.EnemyBlow(e.Npc.Level) * e.Npc.Power * Buffs.AttackOf(e.Npc.Uid) * strength * (pure ? 1 : 1 - statsOf(pid).Reduction) * Buffs.Through(pid), EnemyCritical);
 
+    const int HealthOfTarget = 1001; // TARGET_HP_MAX in the client's share/enum_base
+
+    /// <summary>
+    /// Some hits of enemies take a share of all the health somebody has, however strong the enemy is: a fifth, or ten times of it, "kills at once". From the whole health on
+    /// no armour helps.
+    /// </summary>
+    double PartOf(long pid, double share, bool pure) =>
+        statsOf(pid) is var stats ? Math.Round(stats.Health * share * (pure || share >= 1 ? 1 : 1 - stats.Reduction) * Buffs.Through(pid)) : 0;
+
     /// <summary>An enemy gets back health.</summary>
     void Mend(Enemy e, double by)
     {
@@ -33,6 +42,9 @@ sealed partial class Fight
 
     const double FarFromHome = 3500; // no leap leads further away from where it stands
 
+    /// <summary>How much of a leap there is ground for. Otherwise a charge leads through the wall of the arena, and from there nobody gets back.</summary>
+    static double Clear(Place from, Place to) => Walkways.On(from.Map)?.Clear(from.X, from.Y, from.Z, to.X, to.Y) ?? 1;
+
     /// <summary>
     /// An enemy glides to a place, also in the middle of a skill. While a skill runs the client does not let anybody walk, but this kind of move does not ask for that
     /// (switch 0x20, 140171F74). So one message is enough, and the figure glides there evenly. The server goes along in small steps, because its hits land on the way.
@@ -42,6 +54,8 @@ sealed partial class Fight
     {
         var start = new Place(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face);
         if (Way(e.Home, to.X, to.Y) is > FarFromHome and var off) to = to with { X = e.Home.X + (to.X - e.Home.X) * FarFromHome / off, Y = e.Home.Y + (to.Y - e.Home.Y) * FarFromHome / off };
+        if (frame is null && Clear(start, to) is < 0.999 and var clear)
+            (to, ms) = (to with { X = start.X + (to.X - start.X) * clear, Y = start.Y + (to.Y - start.Y) * clear }, ms <= 1 ? ms : (int)(ms * clear));
         double length = Math.Sqrt((to.X - start.X) * (to.X - start.X) + (to.Y - start.Y) * (to.Y - start.Y));
         (e.Goal, e.Then) = (null, null);
         long life = e.Life, mine = ++e.Slides;
@@ -50,7 +64,7 @@ sealed partial class Fight
             var at = to with { X = start.X + (to.X - start.X) * part, Y = start.Y + (to.Y - start.Y) * part, Z = start.Z + (to.Z - start.Z) * part };
             return at with { Z = Floor.At(e.Map, at.X, at.Y, at.Z) };
         }
-        frameToViewers(e.Scene, e.Npc.Uid, how, frame ?? World.MoveTo(e.Npc.Uid, start, On(1), length / Math.Max(16, ms) * 1000));
+        frameToViewers(e.Scene, e.Npc.Uid, how, frame ?? World.MoveTo(e.Npc.Uid, OnFeet(start), OnFeet(On(1)), length / Math.Max(16, ms) * 1000));
         _ = Glide();
         async Task Glide()
         {
@@ -64,13 +78,49 @@ sealed partial class Fight
                     e.Npc = e.Npc with { X = (float)here.X, Y = (float)here.Y, Z = (float)here.Z, Face = (float)to.Face };
                     if (part >= 1)
                     {
-                        frameToViewers(e.Scene, e.Npc.Uid, World.MoveToPosition, World.MoveTo(e.Npc.Uid, here, here, Speed, true));
+                        frameToViewers(e.Scene, e.Npc.Uid, World.MoveToPosition, World.MoveTo(e.Npc.Uid, Feet(e), Feet(e), Speed, true));
                         try { there?.Invoke(); } catch (Exception x) when (x is not OutOfMemoryException) { Program.Log("Combat: " + x); }
                         return;
                     }
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// An enemy turns on the spot, also in the middle of a skill: a beam that goes half around the arena. The figure turns evenly by itself, and the server goes along in small
+    /// steps, because the hits follow where the enemy looks.
+    /// </summary>
+    /// <param name="back">To where the angles get smaller. Without it to where they grow, even if that is the longer way.</param>
+    void Swing(Enemy e, double to, int ms, bool back = false)
+    {
+        static double Whole(double a) => (a % 360 + 360) % 360;
+        double from = e.Npc.Face, way = back ? -Whole(from - to) : Whole(to - from);
+        long life = e.Life, mine = ++e.Swings;
+        frameToViewers(e.Scene, e.Npc.Uid, World.MoveTurn, World.TurnTo(e.Npc.Uid, Feet(e), to, ms, back));
+        if (ms <= 0) { e.Npc = e.Npc with { Face = (float)to }; return; }
+        _ = Go();
+        async Task Go()
+        {
+            for (long began = Environment.TickCount64; ; await Task.Delay(RushStep))
+            {
+                double part = Math.Min(1, (Environment.TickCount64 - began) / (double)ms);
+                lock (_lock)
+                {
+                    if (e.Dead || e.Life != life || e.Swings != mine) return;
+                    e.Npc = e.Npc with { Face = (float)((from + way * part) % 360) };
+                    if (part >= 1) return;
+                }
+            }
+        }
+    }
+
+    /// <summary>An enemy turns to somebody, the shorter way.</summary>
+    void SwingTo(Enemy e, double x, double y, Func<double, double> time)
+    {
+        if (Way(e.Npc, x, y) < 1) return;
+        double to = Math.Atan2(y - e.Npc.Y, x - e.Npc.X) * 180 / Math.PI, way = ((to - e.Npc.Face) % 360 + 540) % 360 - 180;
+        if (Math.Abs(way) > 1) Swing(e, to, (int)Math.Clamp(time(Math.Abs(way)), 0, 20_000), way < 0);
     }
 
     sealed partial class Stage
@@ -467,8 +517,10 @@ sealed partial class Fight
                 ["MoveToPosByTime"] = (f, a) => { if (SpotOf(V(a, 3)) is { } to) f.Go(to, f.Spot.Way(to) / Math.Max(0.02, D(a, 4, 1000) / 1000), V(a, 5)); return null; },
                 ["JumpToPos"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to) f.Go(to, f.Spot.Way(to) / Math.Max(0.05, D(a, 2, 1000) / 1000), null); return null; },
                 ["BlinkToPositionWithDelayTimeMs"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to && f.Enemy is { } e) f.S.F.Slide(e, to.At(e.Map), 1); return null; },
-                ["RotateToActorBySpeed"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to) f.LookAt(to); return null; }, ["SetAngleToActor"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to) f.LookAt(to); return null; },
-                ["RotateToAngle"] = (f, a) => { if (f.Enemy is { } e) e.Npc = e.Npc with { Face = (float)(D(a, 1) % 360) }; return null; }, ["GetInitPos"] = (f, _) => f.Enemy is { } e ? new Spot(e.Home.X, e.Home.Y, e.Home.Z, e.Home.Face) : f.Spot,
+                // to somebody: with so many degrees in a second, or in so many ms. To an angle: in so many ms, and whether to where the angles get smaller
+                ["RotateToActorBySpeed"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to && f.Enemy is { } e) f.S.F.SwingTo(e, to.X, to.Y, far => far / Math.Max(1, D(a, 2, 360)) * 1000); return null; },
+                ["SetAngleToActor"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to && f.Enemy is { } e) f.S.F.SwingTo(e, to.X, to.Y, _ => D(a, 2)); return null; },
+                ["RotateToAngle"] = (f, a) => { if (f.Enemy is { } e) f.S.F.Swing(e, D(a, 1) % 360, (int)Math.Clamp(D(a, 2), 0, 60_000), Lua.True(V(a, 3))); return null; }, ["GetInitPos"] = (f, _) => f.Enemy is { } e ? new Spot(e.Home.X, e.Home.Y, e.Home.Z, e.Home.Face) : f.Spot,
                 ["GetAttachedGroundZ"] = (f, a) => f.Ground(SpotOf(V(a, 1)) ?? f.Spot).Z,
                 // whom it knows: the first is the one it attacks, 0 means any, below 0 it counts from the end
                 ["GetActorInThreatList"] = (f, a) => f.Threats is { Length: > 0 } all ? N(a, 1, 1) switch { 0 => f.S.Meant(f, "random").FirstOrDefault(), < 0 => f.S.Of(all[^1]), var n => n <= all.Length ? f.S.Of(all[n - 1]) : null } : null,

@@ -3,7 +3,7 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 64d74647fe2c1d0d2925655411188e62199b2be6a8d5ee5cfc90450864ad9cc8
+source_digest: dbc3f05a8ab285c43dac4d9ec095c223910d37c299afca56a320edbb94b1e629
 review_interval_days: 30
 sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
 tests: [D03, D08, D09, D10, D13, D14, D16, D18]
@@ -31,7 +31,7 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | step, helpers | `spawn` with `count`, `distance`, `ifAtMost`, `health` (percent of the boss, they hit 0.6 times as hard), `named` (`stone#` is stone1, stone2 …), `by` (skill whose program calls these helpers, then the step does not) |
 | step, rest | `buff` for the boss with `lasts`, `ends` (buffs of the boss that end), `gives` (a buff for every player), `effect` (a single effect), `form`, `say`, `voice`, `warn` with `color` |
 
-The clock of a phase starts with the phase. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line, `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice`, `!music` and `!slay` help while building.
+The clock of a phase starts with the phase. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line to those who want it (`!warnings on`, for everybody with `enemies.warnings`), `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice`, `!music` and `!slay` help while building.
 
 ## Shipped encounters
 
@@ -46,6 +46,14 @@ The program of a skill calls most helpers itself, and a file under the ID of the
 ## Hidden last bosses
 
 The client lists twelve bosses without saying where they stand, all for the difficulties 3 and 7 only. Four have a place of their own, taken from their skills: 205, 2637, 12608 and 13647. The other eight (9010, 331, 5666, 11480, 11141, 10646 to 10648) come five seconds after the last of the bosses before them has fallen, at that place (`After` in `dungeons.json`, `Unveil`, custom rule).
+
+## Room to move
+
+A charge or leap ends where the known ground ends (`Walkways.Clear`), gaps of up to 160 units are crossed. A dungeon boss follows a player up to 60 m from its place before it gives up. A program that turns the boss (`RotateToAngle`, `RotateToActorBySpeed`, `SetAngleToActor`) turns it on the server and in the clients over the same time, so a beam that sweeps hits what it passes.
+
+## Shares of health
+
+Some hits take a share of all the health of whoever they hit (property 1001, `TARGET_HP_MAX` in the client's scripts) instead of depending on the attack: a fifth, or ten times of it, which the tables call a kill. From the whole health on no armour helps (custom rule). `strengths` in a file lowers them as any other skill. The deadly charge of 2699 is at 0.06 until the armour that should stop it falls.
 
 ## Golden shell
 

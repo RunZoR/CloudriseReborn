@@ -4,6 +4,27 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Fixed: **Enemies walk again.** Bosses, helpers and monsters no longer jump from place to place while they follow you.
+  - The client counts heights in layers of 10 units and lets an enemy walk only inside the layers of the floor. The server put them 12 units below it, which left the lowest layer wherever the floor is thin. Now every height lies in the highest layer (`Floor.Stand`). Found in the video of a player. Checked against the client's data for all enemies of four dungeons, not seen in the real client yet, see K12 and D08.
+
+- Fixed: **Bosses stay in their arena.** Charges and leaps now end where the ground ends, and dungeon bosses follow you farther before they give up.
+  - `Walkways.Clear`, 60 m for dungeon bosses. Reported for Blight Beast (11262), whose charge led 45 m past the wall and below the map.
+
+- Fixed: **Sweeping beams hit.** The beam of the Blackstone Destroyer and of other bosses that turn now hits whoever it passes.
+  - The server turned the boss at once and told nobody. It now turns over the time the program gives and sends frame 18. The pieces of armour that should fall in this fight are still missing.
+
+- Fixed: **Deadly attacks are deadly.** Attacks that take a share of your health, such as the stab of Ismael, now do so however good your equipment is.
+  - Property 1001 is `TARGET_HP_MAX` in the client's scripts. 16 hits in the tables take at least five times the whole health, a kill. The stab of Ismael took a tenth before.
+
+- Fixed: **Stacks count from the start.** An effect that comes with several stacks at once now does so for your skills as well, such as the instant Black River of the Bard.
+  - The client calls `OnStackNumChanged` with 0 and the first number, the server did not.
+
+- Improved: **Warnings of bosses on request.** The large lines that say what to do are hidden now, `!warnings on` or a button of the game master shows them to you.
+  - For each character, `enemies.warnings` sets what counts for everybody who has not chosen.
+
+- Improved: **Better questions to the game data.** Whoever helps building can now search the tables of the game for a text.
+  - `npcs ~TEXT` in data/questions.txt gives the rows that contain it, at most 200.
+
 - Fixed: **Gems stay after a restart.** Some pieces lost their gems and their strength when the server started again, now they keep both.
   - Pieces for which the tables have no values of their own were loaded without the columns behind them. The check for it failed with the content of export 84.
 

@@ -28,6 +28,8 @@ Names of dungeons, maps and travel points come from the client (export 75, `titl
 
 `!safe` belongs to the character until the server stops: a blow that would defeat it gives back the whole health instead and is counted (`Fight.Keep`). `enemies.damage` is a factor on every blow of enemies and bosses, before shields. Both are custom rules for testing.
 
+The button for warnings of bosses counts for the character of the administrator alone, like `!warnings` in the chat. Everybody else chooses in the same way.
+
 Rules refuse what the server does not believe an ordinary player (`Allowed`). The page counts that for each player and names the last reason. `trustPlayers` treats everybody like an administrator there: the log says `Rule:`, and it is allowed. In 99,000 lines of real play by an administrator only the auction house, small groups and four skills without enough qi met a rule.
 
 [Client checks](../CLIENT-TESTS.md)

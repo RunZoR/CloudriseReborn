@@ -67,7 +67,7 @@ travel, jump to each other, heal, begin a boss again or let it fall, search and 
 chat opens it. The buttons appear as soon as your character is in the world. In Chrome and Edge "Keep above the game" holds it as a small window in front of the game, if that runs in
 a window or without borders. The same rules hold as for the shop management: only on this PC, only with its key.
 
-`enemies.damage` in `data/server.json` says how hard enemies and bosses hit. 1 is the usual, with 0.25 two players can manage a large dungeon.
+`enemies.damage` in `data/server.json` says how hard enemies and bosses hit. 1 is the usual, with 0.25 two players can manage a large dungeon. `enemies.warnings` set to true shows everybody the large lines that say what to do against a boss, otherwise each player decides with `!warnings on`.
 
 The server stops players who are not administrators when something looks like cheating, a leap that is too far for example. If that hits somebody by mistake, the window shows it.
 With `"trustPlayers": true` in `data/server.json` or "only write them down" in the window it only goes into `data/server.log`. Only for rounds with people you know.

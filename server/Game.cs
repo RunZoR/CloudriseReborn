@@ -84,6 +84,7 @@ sealed partial class Game
             if (c?.Selected is { } actor) c.Post(World.ScriptFrame, Pickle.Pack(World.ChatMessage, 0L, World.PlayerLink(actor), "Server: " + done, null));
         };
         _fight.Dressed += e => { foreach (var o in OnScene(e.Scene)) Dress(o, e); };
+        _fight.Warns = Warn;
         _fight.Flagged += Flag;
         _fight.Strays += (pid, seconds) =>
         {

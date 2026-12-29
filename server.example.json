@@ -119,12 +119,14 @@
     // Ordinary enemies. attack: they attack players who come near, except for those with a yellow name. sight: how far they notice them, 1 is as in the original, 0.1 to 5.
     //   stroll: they walk about a little while nothing happens. programs: they and the bosses use their skills the way the game describes it, with bubbles, arrows and helpers.
     //   damage: how hard they and the bosses hit, 1 is the usual. Less makes large dungeons possible for a few players.
+    //   warnings: large lines say what to do against the skills of a boss, for everybody who has not chosen with !warnings on or !warnings off.
     "enemies": {
         "attack": true,
         "sight": 1,
         "damage": 1,
         "stroll": true,
-        "programs": true
+        "programs": true,
+        "warnings": false
     },
     // true: the skills of a class come one after the other, with the level of the character and with some quests, as in the original. false: all of them are there from the start.
     "skillsByLevel": false,

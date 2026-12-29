@@ -84,6 +84,8 @@ sealed record Config
         public double Sight { get; init; } = 1;
         public bool Stroll { get; init; } = true;
         public bool Programs { get; init; } = true;
+        /// <summary>Whether players who have not chosen themselves see the lines of the encounter files that say what to do, see Game.Warnings.cs.</summary>
+        public bool Warnings { get; init; }
     }
 
     /// <summary>The copies of the dungeons. Our own rules, except that the client names the group sizes that fullGroups asks for.</summary>

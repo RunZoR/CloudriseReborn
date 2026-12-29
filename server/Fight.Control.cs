@@ -212,7 +212,7 @@ sealed partial class Fight
         if (pull < short.MinValue || speed > short.MaxValue) (speed, pull) = (Math.Min(short.MaxValue, length / time), 0);
         Reel(who, Pushed, 600);
         int ms = (int)(time * 1000);
-        if (_enemies.TryGetValue(who, out var e)) Slide(e, to, ms, frame: World.Shove(who, Feet(e), to with { Z = to.Z - 12 }, speed, pull, true));
+        if (_enemies.TryGetValue(who, out var e)) Slide(e, to, ms, frame: World.Shove(who, Feet(e), OnFeet(to), speed, pull, true));
         else { Halt(who); Carried(who, ms); frameToPlayer(who, World.MoveToPosition, World.Shove(who, at, to, speed, pull, true)); }
     }
 
