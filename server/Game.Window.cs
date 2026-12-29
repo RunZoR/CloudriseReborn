@@ -113,7 +113,8 @@ sealed partial class Game
         {
             // The answers go to the chat as well. A command may take its time, but nobody waits longer than this for it.
             var heard = me.Heard = new();
-            await Command(me, line, stop).WaitAsync(TimeSpan.FromSeconds(10), stop);
+            try { await Command(me, line, stop).WaitAsync(TimeSpan.FromSeconds(10), stop); }
+            catch (TimeoutException) { heard.Enqueue("This takes longer, the answer comes into the chat"); }
             me.Heard = null;
             said.AddRange(heard);
         }
