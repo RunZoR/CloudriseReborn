@@ -76,6 +76,8 @@ static partial class SelfTest
             BinaryPrimitives.WriteInt64LittleEndian(body.AsSpan(169), target);
             await by.Send(World.ClientCast, body);
         }
+        // From the back of a mount or in another body the client asks for a skill (112) and waits for the frame everybody gets
+        static byte[][] Casts(List<byte[]> frames, long who, int skill) => [.. frames.Where(f => f.Length > 60 && BinaryPrimitives.ReadInt64LittleEndian(f) == who && BinaryPrimitives.ReadInt32LittleEndian(f.AsSpan(31)) == skill)];
         // The first one that hits soon and can be used again at once
         int hit = Combat.Learned(1, false).Hash.Select(s => Convert.ToInt32(s.Key, System.Globalization.CultureInfo.InvariantCulture)).Where(s => Combat.CooldownOf(s) == 0 && Combat.ChargeOf(s) is null
             && Combat.CostsOf(s).Length == 0 && Combat.HitsOf(s) is { Range: > 200, Hits: { Length: > 0 } hits } && hits.All(h => h.Time < 600 && h.Unless == 0)).DefaultIfEmpty().Min();
@@ -109,6 +111,12 @@ static partial class SelfTest
         (saidB, framesB) = await Wait(b, s => The(s, 483) is not null);
         Expect(The(saidB, 483) is [_, long o1, long f1] && (o1, f1) == (pidA, pole) && The((await Wait(a, s => The(s, 483) is not null)).Said, 483) is [_, long o2, long f2] && (o2, f2) == (pidB, pole), "Duell: es geht los, der Gegner steht vorn (483)");
         Expect(Has(framesB, World.Duels(pidA, pidB)) && Has(framesB, World.Duels(pidB, pidA)), "Duell: beide sind für den anderen ein Gegner (Eigenschaft 188)");
+        var place = new Float4(1, 2, 3, 90);
+        var own = (await send(a, [112, hit, pidB, null, place, new LuaTable().Set("__dir", 0L), 5])).Frames;
+        var theirs = (await News(b)).Frames;
+        Expect(Casts(own, pidA, hit) is [var one] && Casts(theirs, pidA, hit) is [var same2] && one.AsSpan().SequenceEqual(same2), "Fähigkeit auf Bitte des Clients: er bekommt denselben Rahmen wie die anderen (112)");
+        Expect(Casts((await send(a, [112, hit, pidB, null, "x", null, 5])).Frames, pidA, hit).Length + Casts((await send(a, [112, "x", pidB, null, place, null, 5])).Frames, pidA, hit).Length
+            + Casts((await send(a, [112, hit, pidB, null, new Float4(double.NaN, 0, 0, 0), null, 5])).Frames, pidA, hit).Length + Casts((await send(a, [112])).Frames, pidA, hit).Length + (await send(a, [14])).Frames.Count == 0, "Fähigkeit auf Bitte des Clients: ungültige Bitten bewirken nichts");
         Expect(saidB.All(m => m[0] is not (long)World.CombatResult), "Duell: vorher trifft niemand");
 
         // Every hit counts, but none takes too much. The weaker one falls behind.

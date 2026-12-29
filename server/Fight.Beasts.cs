@@ -46,8 +46,9 @@ sealed partial class Fight
         }
 
         /// <summary>What somebody sees who meets the master.</summary>
-        public void Introduce(long owner, List<(int, byte[])> frames)
+        public void Introduce(long owner, bool himself, List<(int, byte[])> frames)
         {
+            Reveal(owner, himself, frames);
             foreach (var beast in _figures.GetValueOrDefault(owner)?.Things.Where(d => d.Beast is not null) ?? []) beast.Introduce(frames);
         }
 

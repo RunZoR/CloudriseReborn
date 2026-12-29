@@ -12,6 +12,8 @@ static partial class SelfTest
         """;
     const string Watch = """{ "boss": 615, "name": "Wache", "modes": [4, 5], "protects": 4109449, "becomes": 9014, "phases": [ { "name": "A", "steps": [ { "at": 0, "every": 1, "skill": 4100002, "when": 4109450 } ] } ] }""";
     const string Heart = """{ "boss": 9014, "name": "Kern", "modes": [4, 5], "stays": true, "guardedBy": [615], "phases": [ { "name": "A", "waits": true, "steps": [ { "at": 1.5, "turns": 615 } ] } ] }""";
+    const string Friend = """{ "boss": 990076, "name": "Freund", "strongerBeside": { "npc": 990077, "within": 500, "damage": 0.5, "heals": 0.05, "buff": 4109449 }, "phases": [ { "name": "A", "waits": true, "steps": [] } ] }""";
+    const string Other = """{ "boss": 990077, "name": "Freundin", "phases": [ { "name": "A", "waits": true, "steps": [] } ] }""";
     const string Shade = """{ "boss": 9007, "name": "Schatten", "modes": [4], "airy": true, "height": 1000, "phases": [ { "name": "A", "waits": true, "steps": [] } ] }""";
 
     static async Task Guards()
@@ -31,7 +33,7 @@ static partial class SelfTest
 
         var root = Path.Combine(Path.GetTempPath(), "guards-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(root, "data", "bosses"));
-        foreach (var (name, text) in new[] { ("herr", Lord), ("wache", Watch), ("kern", Heart), ("schatten", Shade) }) File.WriteAllText(Path.Combine(root, "data", "bosses", name + ".json"), text);
+        foreach (var (name, text) in new[] { ("herr", Lord), ("wache", Watch), ("kern", Heart), ("schatten", Shade), ("freund", Friend), ("freundin", Other) }) File.WriteAllText(Path.Combine(root, "data", "bosses", name + ".json"), text);
         Choreography.Open(Path.Combine(root, "data"));
         try
         {
@@ -68,6 +70,18 @@ static partial class SelfTest
             fight.Finish(shade, 4100003);
             fight.Finish(shade, 4100003);
             Expect(casts.Count(c => c.Who == shade.Npc.Uid && c.Skill == 4100003) == 1 && await Until(() => Of(9007).Length == 0), "wen ein Programm beendet, der setzt noch einmal seine letzte Fähigkeit ein und geht dann");
+
+            // Two who are stronger side by side: he does more damage and gets health back, until they are pulled apart
+            Expect(Wrong(Friend.Replace("\"heals\": 0.05", "\"heals\": 2")).Contains("strongerBeside"), "Bossdatei: wie stark er neben ihr wird, hat Grenzen");
+            var friend = fight.Add(new(990076, 990076, 4000, 0, 0, 0, []) { Boss = true, Size = 1000, Power = 0.01, Mode = 4 }, 5);
+            var other = fight.Add(new(990077, 990077, 4300, 0, 0, 0, []) { Boss = true, Size = 1000, Power = 0.01, Mode = 4 }, 5);
+            at = at with { X = 4100 };
+            foreach (var one in new[] { friend, other }) { one.Hp = one.MaxHp / 2; one.Attackers.Add(1); one.Threat[1] = 1e9; }
+            Expect(await Until(() => friend.Beside) && fight.Carries(990076, 4109449) && !other.Beside && fight.ShareOf(990076) == 1.5 && fight.ShareOf(990077) == 1, "nebeneinander ist er stärker, sie nicht");
+            double had = friend.Hp;
+            Expect(await Until(() => friend.Hp > had), "und er bekommt Leben zurück");
+            friend.Npc = friend.Npc with { X = 3000 };
+            Expect(await Until(() => !friend.Beside) && !fight.Carries(990076, 4109449) && fight.ShareOf(990076) == 1, "auseinandergezogen ist es damit vorbei");
             end.Cancel();
             await running;
         }

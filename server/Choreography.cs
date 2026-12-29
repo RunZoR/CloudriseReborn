@@ -43,12 +43,27 @@ static class Choreography
         public int Protects { get; init; }
         /// <summary>Nobody can hurt it while one of these NPCs fights beside it.</summary>
         public int[] GuardedBy { get; init; } = [];
+        /// <summary>Beside another one it is stronger, so the two have to be kept apart.</summary>
+        public Company? StrongerBeside { get; init; }
         /// <summary>Who appears where the players have defeated it, and the effects of the client's tables that happen there: a cocoon that bursts.</summary>
         public int Becomes { get; init; }
         public int[] Falls { get; init; } = [];
         /// <summary>The skill it uses when a program makes an end of it, before it goes: a mushroom that catches fire. Dying: the one it uses when the players do.</summary>
         public int Last { get; init; }
         public int Dying { get; init; }
+    }
+
+    /// <summary>
+    /// As long as this NPC stands within so many units (100 is a metre) it does this share more damage and gets this share of all its health back each second. Buff: what shows it.
+    /// Warn: what those can read who want warnings, when it begins.
+    /// </summary>
+    public sealed record Company(int Npc)
+    {
+        public double Within { get; init; } = 800;
+        public double Damage { get; init; }
+        public double Heals { get; init; }
+        public int Buff { get; init; }
+        public string Warn { get; init; } = "";
     }
 
     /// <summary>
@@ -170,6 +185,7 @@ static class Choreography
         Check(plan.Names.All(n => n is { Length: > 0 and <= 60 }), "names are what the programs call the boss");
         Check(plan is { Protects: >= 0, Becomes: >= 0, Last: >= 0, Dying: >= 0 } && plan.Also.All(n => n > 0) && plan.GuardedBy.All(n => n > 0) && plan.Falls.All(n => n > 0), "protects is a buff, also, guardedBy and becomes are NPCs, last and dying are skills, falls lists effects");
         Check(plan.Height is >= 0 and <= 5000, "height is how far above the ground a helper hangs, 100 is a metre");
+        Check(plan.StrongerBeside is null or { Npc: > 0, Within: > 0 and <= 5000, Damage: >= 0 and <= 10, Heals: >= 0 and <= 0.1, Buff: >= 0 }, "strongerBeside names an npc, how near it has to be, the share of damage more and the share of health back each second, at most 0.1");
         Check(plan.Strengths.All(x => x is { Key: > 0, Value: >= 0 and <= 100 }), "strengths are numbers of skills, buffs or projectiles with a factor between 0 and 100");
         Check(plan.Forms.Values.All(x => x.Model != "" && x.Rider is null or { Npc: > 0, Bind: > 0 }), "a form needs a model, and its rider an NPC and a bind");
         Check(plan.Phases.Select(p => p.Name).Distinct().Count() == plan.Phases.Length, "two phases have the same name");

@@ -121,8 +121,8 @@ sealed partial class Fight
         {
             (F, Library) = (f, library);
             _basics = Basics();
-            f.Buffs.Changed = OnBuff;
-            f.Buffs.Ended = OnBuffEnd;
+            f.Buffs.Changed = (owner, b, was) => { OnBuff(owner, b, was); if (was is null) Forms(owner, b, true); };
+            f.Buffs.Ended = (owner, b, why) => { OnBuffEnd(owner, b, why); Forms(owner, b, false); };
             f.Buffs.Adjust = Adjust;
         }
 
@@ -380,6 +380,7 @@ sealed partial class Fight
             _heard.Remove(uid);
             _places.Remove(uid);
             _lent.Remove(uid);
+            _shapes.Remove(uid);
             F._people.Remove(uid);
             F.Buffs.Scoped.Remove(uid);
             foreach (var key in _changed.Keys.Where(k => k.Item1 == uid).ToArray()) _changed.Remove(key);

@@ -153,6 +153,20 @@ static partial class SelfTest
         await Say(boss, 181, 1);
         Loot.Now = new() { Listed = new(), Common = new() };
 
+        // The symbol in the group follows the way of fighting, also if somebody had chosen one for the way of before
+        await Say(b, 506, 0);
+        await Get(a, 241, m => m[2] is "mem" && ((LuaTable)m[3]!)["team_mastery"] is 0L);
+        await Say(b, Combat.ChangeMastery, 2);
+        bool seen = false;
+        LuaTable? sign = null;
+        while (sign is null)
+        {
+            var f = await a.Next();
+            seen |= a.LastType == World.SyncUpdate && f.AsSpan().SequenceEqual(World.Fights(pidB, 1));
+            if (a.LastType == World.ScriptFrame && Is(f, 241) && Pickle.Unpack(f) is [_, _, "mem", LuaTable news, ..] && news["skill_mastery"] is not null) sign = news;
+        }
+        Expect(seen && Equals(sign["pid"], pidB) && sign["skill_mastery"] is 1L && sign["team_mastery"] is 1L, "wechselt jemand die Kampfweise, ändert sich sein Zeichen in der Gruppe");
+
         // map change: the group stays, the player hears about it again
         await Say(b, 115, 0, "!start");
         await Get(b, 772);

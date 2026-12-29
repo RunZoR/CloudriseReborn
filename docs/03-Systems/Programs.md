@@ -3,10 +3,10 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: cb61376f0ffa4449fc556f4f4523f99795ad0d7127a2ed200cb7119c8a864cc9
+source_digest: dee39736cc429d8a901dd7e31904ca730cb0a46a86083a63dcf42a916cc8df22
 review_interval_days: 30
-sources: [server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/TinyMt.cs, server/LuaPatterns.cs]
-tests: [K05, K09, K10, D08, D19]
+sources: [server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/TinyMt.cs, server/LuaPatterns.cs]
+tests: [K05, K09, K10, K20, K21, K22, K23, K24, D08, D19]
 ---
 # Skill programs
 
@@ -45,6 +45,18 @@ Effects can leave a thing (formation, bursting notes, fan) or call a helper (cau
 ## Beasts of the Summoner
 
 Buffs 1050041 and 1050042 call a tiger (10000086) and a healer (10000087), an actor with a master (property 28) whose number the master knows (30). The skills of the Summoner tell the beast what to do. Walking, biting on its own and healing are our own rules (`Fight.Beasts`).
+
+## Another body and another bar
+
+A buff of type 10 changes the body of a player (`transform_params`: 1 the model, 2 and 12 the sets of moves outside and in a fight), `action_bar_params` gives him a bar in place of his own ones (`skill_transform`). `Fight.Forms` does what the common program of all buffs did on the original server. Companions wait meanwhile and come back. While such a bar lasts the client allows only its skills, and the server accepts them without their having been learned. It ends with a skill of the bar, a right click on the buff if the table allows it, or the button beside the bar if the bar has one (message 14). What a form forbids (jumping, gestures, using items) is not told to the client yet, nor the extra health and energy some bars bring.
+
+## Skills the client asks for
+
+The client begins most skills by itself and tells the server. On a mount, with the buffs 1025065 (wolf) and 1081032 (fox) and for the few rows with `no_preview` it sends message 112 instead and does nothing before frame 15 comes back, which the caster gets like everybody else. The number of such a skill is the moment the server began it, for the caster too.
+
+## Driving out
+
+Effects with the addition 9 take from their target what `stack_lose_on_driven_out` of each buff says: nothing without a value, all stacks below zero, otherwise so many. The program of the buff ends with the reason 2, then whoever carried it, gave it and drove it out hears event 35. Being freed of control has the same reason.
 
 ## Blade Heart
 

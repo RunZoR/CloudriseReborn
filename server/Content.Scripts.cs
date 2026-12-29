@@ -13,7 +13,7 @@ static partial class Content
 {
     public const string ScriptFile = "scripts.bin", RowFile = "rows.bin", BossRowFile = "rows-bosses.bin";
     /// <summary>The kinds of rows and where they come from. A program of the kind "skill" is called combat/skill/ID.</summary>
-    static readonly (string Kind, string Table)[] ScriptTables = [("skill", "skill"), ("effect", "instant_effect"), ("buff", "buff"), ("passive", "passive_skill"), ("dummy", "dummy"), ("projectile", "projectile"), ("charge", "skill_combo"), ("level", "instant_effect_level_info")];
+    static readonly (string Kind, string Table)[] ScriptTables = [("skill", "skill"), ("effect", "instant_effect"), ("buff", "buff"), ("passive", "passive_skill"), ("dummy", "dummy"), ("projectile", "projectile"), ("charge", "skill_combo"), ("bar", "skill_transform"), ("level", "instant_effect_level_info")];
     // What a program does with the number behind it
     static readonly Dictionary<string, string> Mentions = new()
     {
@@ -92,7 +92,11 @@ static partial class Content
                     for (int i = 1; i <= 4; i++) if (Int(row, "addition_result" + i) == 6 && Sub(row, "addition_params" + i) is { } thing) Want("dummy", (int)Num(thing, 1L));
                     Want("buff", Int(row, "shield_buff_tid"));
                     break;
-                case "buff": foreach (long e in Numbers(row.GetValueOrDefault("duration_effect"))) Want("effect", e); break;
+                case "buff":
+                    foreach (long e in Numbers(row.GetValueOrDefault("duration_effect"))) Want("effect", e);
+                    if (Sub(row, "action_bar_params") is { } bars) Want("bar", (long)Num(bars, 1L)); // another body has a bar of its own, see Fight.Forms.cs
+                    break;
+                case "bar": foreach (long s in (Sub(row, "skill_list") ?? []).Where(s => s.Key is long and >= 1 and <= 12).Select(s => s.Value).OfType<long>()) Want("skill", s); break;
                 case "passive":
                     for (int i = 1; i <= 7; i++) if (Str(row, "imp_type" + i) is { Length: > 0 } type) Want(type == "ie" ? "effect" : need.ContainsKey(type) ? type : "skill", Int(row, "imp_id" + i));
                     foreach (long s in Numbers(row.GetValueOrDefault("modify_skill_id")).Concat(Numbers(row.GetValueOrDefault("interested_skills")))) Want("skill", s);

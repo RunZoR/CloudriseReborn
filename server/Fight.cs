@@ -3,7 +3,9 @@ namespace CloudriseReborn;
 /// <summary>An enemy standing on a map or on a copy of it. All players there see the same one.</summary>
 sealed class Enemy(Quests.Npc npc, int map, int scene)
 {
-    public double MaxHp => Stats.EnemyHealth(Npc.Level) * Npc.Size * For;
+    public double MaxHp => Stats.EnemyHealth(Npc.Level) * Npc.Size * For * Times;
+    /// <summary>How many times its usual health, see <see cref="BossHealth"/>.</summary>
+    public double Times = npc.Boss ? BossHealth.Of(npc.Tid) : 1;
     public int For = 1; // a boss on a copy: for how many players its health is, see Fight.Fit
     public Quests.Npc Npc = npc; // with its current position
     public readonly Quests.Npc Home = npc;
@@ -13,13 +15,16 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public Choreography.Run? Run; // the course of the fight, if there is a file for this boss
     public long CalledBy; // the boss it helps
     public Choreography.Plan? Role; // of a helper: what its own file says about it, if it has one
+    public bool Beside; // the other one of a pair stands near it, see Choreography.Company, with the buff that shows it and when it heals next
+    public int BesideBuff;
+    public long NextRest;
     public Choreography.Form? Form; // its body at the moment, if it is not its own
     public Quests.Npc? Rider; // who sits on it
     public long RiderBefore; // who sat there last, to take it away
     public readonly SortedDictionary<int, object> Seen = []; // properties the programs of its skills have changed and everybody sees, see Fight.Scripted.cs
     public long SingsUntil; // until then a breakable skill can be stopped
     public bool Returns => Scene == Map && CalledBy == 0; // on a copy the defeated stay away until it is reset
-    public double Hp = Stats.EnemyHealth(npc.Level) * npc.Size;
+    public double Hp = Stats.EnemyHealth(npc.Level) * npc.Size * (npc.Boss ? BossHealth.Of(npc.Tid) : 1);
     public bool Dead => Hp <= 0;
     public long NextAct; // when it does something again, in ticks
     public long RisesUntil; // see Fight.Enter
@@ -148,6 +153,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
                 Act(e, now);
             }
             Shelter();
+            Pair(now);
             Play(now);
             Judge(now);
             foreach (var (pid, p) in _players.ToArray())
@@ -156,6 +162,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
                     _players.Remove(pid);
                     if (where(pid) is { } at) frameToViewers(at.Scene, pid, World.SyncUpdate, World.Health(pid, 1, false));
                     _stage?.Changes(pid, 253, true, false);
+                    _stage?.Reshape(pid);
                 }
         }
         Settle();
@@ -306,6 +313,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             _players[pid] = p = new();
             p.LastFight = now;
             _stage?.Changes(pid, 253, false, true);
+            _stage?.Reshape(pid);
         }
         p.LastFight = now;
         return p;
@@ -611,7 +619,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             if (_fallen.ContainsKey(owner)) frames.Add((World.SyncUpdate, World.Health(owner, 0, false)));
             else if (_players.TryGetValue(owner, out var p)) frames.Add((World.SyncUpdate, World.Health(owner, p.Part, true)));
             if (_enemies.TryGetValue(owner, out var enemy) && ThreatsOf(enemy) is { } threats) frames.Add((World.ScriptFrame, threats));
-            _stage?.Introduce(owner, frames);
+            _stage?.Introduce(owner, viewer == owner, frames);
             if (_haste.TryGetValue(owner, out double haste)) frames.Add((World.ScriptFrame, Pickle.Pack(CastsFaster, owner, 1.0, haste)));
             _stage?.AllRows(owner, viewer == owner, frames);
             if (frames.Count > 0) showState(viewer, owner, [.. frames]);

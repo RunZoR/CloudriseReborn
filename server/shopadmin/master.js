@@ -26,6 +26,7 @@ const Words = {
     refused: 'The server has refused something from {0} {1} times ({2}).', relax: 'Only write it down',
     walk: 'Travel points on the same map', walks: 'walk there', leaps: 'be there at once', walkHint: 'As in the original you walk or ride there by yourself, any key for walking stops it. Until the server stops.',
     health: 'Health of the bosses', healthHint: 'Counts for every dungeon that begins after this.', kick: 'Disconnect', kickSure: 'Really disconnect {0}?', shop: 'Manage the shop',
+    times: 'Health', sized: 'Size', less: 'less health', moreLife: 'more health',
     size: 'Size of your target', sizeOf: '{0}: {1} times its model', noAim: 'Choose a boss or an NPC as your target in the game.', smaller: 'smaller', larger: 'larger', sizeHint: 'The files of the game do not say how large something was. Set it by eye, everybody sees it at once. The server remembers it for all of this kind.',
     pin: 'Keep above the game', pinned: 'This window lies above the game now.', back: 'Bring it back',
     nobody: 'Nobody is in the game. Start it and go into the world with your character, then the buttons appear here.', noMaster: 'Only the character of an administrator can use this. Go into the world with yours.',
@@ -52,6 +53,7 @@ const Words = {
     refused: 'Der Server hat bei {0} schon {1}× etwas abgelehnt ({2}).', relax: 'Nur mitschreiben',
     walk: 'Reisepunkte auf derselben Karte', walks: 'hinlaufen', leaps: 'sofort dort', walkHint: 'Wie im Original läuft oder reitet man von selbst hin, jede Lauftaste bricht ab. Gilt, bis der Server beendet wird.',
     health: 'Leben der Bosse', healthHint: 'Gilt für jeden Dungeon, der danach beginnt.', kick: 'Verbindung trennen', kickSure: '{0} wirklich vom Server trennen?', shop: 'Shop verwalten',
+    times: 'Leben', sized: 'Größe', less: 'weniger Leben', moreLife: 'mehr Leben',
     size: 'Größe deines Ziels', sizeOf: '{0}: {1}-mal so groß wie das Modell', noAim: 'Wähle im Spiel einen Boss oder NPC als Ziel.', smaller: 'kleiner', larger: 'größer', sizeHint: 'Wie groß etwas war, steht nicht in den Spieldateien. Stell es nach Augenmaß ein, alle sehen es sofort. Der Server merkt es sich für alle dieser Art.',
     pin: 'Über dem Spiel halten', pinned: 'Das Fenster liegt jetzt über dem Spiel.', back: 'Zurückholen',
     nobody: 'Niemand ist im Spiel. Starte es und geh mit deiner Figur in die Welt, dann erscheinen hier die Knöpfe.', noMaster: 'Das geht nur mit der Figur eines Verwalters. Geh mit deiner in die Welt.',
@@ -66,7 +68,7 @@ const Answers = [
   [/^(.+) is still loading a map, please try again$/, '$1 lädt noch eine Karte, bitte gleich noch einmal'], [/^This takes longer, the answer comes into the chat$/, 'Das dauert länger, die Antwort kommt in den Chat'], [/^You are not in a dungeon$/, 'Du bist in keinem Dungeon'], [/^This boss is not here any more$/, 'Dieser Boss ist nicht mehr da'], [/^There is no enemy nearby$/, 'Hier ist kein Gegner in der Nähe'],
   [/^NPC (\d+) has fallen$/, 'Der Boss ist gefallen'], [/^No boss with a file is fighting here$/, 'Hier kämpft gerade kein Boss'], [/^Phase (\d+): (.+)$/, 'Phase $1: $2'],
   [/^Something keeps this buff away$/, 'Dieser Buff hält hier nicht, etwas verhindert ihn'],
-  [/^Choose a boss or an NPC as your target first$/, 'Wähle zuerst einen Boss oder NPC als Ziel'],
+  [/^Choose a boss or an NPC as your target first$/, 'Wähle zuerst einen Boss oder NPC als Ziel'], [/^Choose a boss as your target first$/, 'Wähle zuerst einen Boss als Ziel'],
   [/^Nobody is chosen who is on a map right now$/, 'Von den Ausgewählten ist gerade niemand in der Welt'], [/^Somebody has just left$/, 'Jemand ist gerade gegangen, bitte noch einmal'],
   [/^No administrator is in the game right now$/, 'Gerade ist kein Verwalter im Spiel'], [/^Too many dungeons are open right now, please try again later$/, 'Gerade sind zu viele Dungeons offen'],
 ];
@@ -199,7 +201,9 @@ function showFight() {
   $('fightTitle').textContent = `${dungeonName(f.map)}, ${modeName(f.map, f.mode)}`;
   rows($('bosses'), f.bosses, b => b.tid + ':' + language, b => make('li', { className: 'boss' }, make('span', { className: 'name' }), make('span', { className: 'share' }),
     button(t('here'), () => wish('boss', { target: Number(b.uid) }, b.name)), make('span', { className: 'bar' }, make('i')), make('div', { className: 'phases' }),
-    make('div', { className: 'size' }, ...sizers(() => state.fight?.bosses.find(o => o.tid === b.tid)), make('span'))), (row, b) => {
+    make('div', { className: 'size' },
+      make('span', { textContent: t('times') }), ...tougheners(() => state.fight?.bosses.find(o => o.tid === b.tid)), make('span', { className: 'times' }),
+      make('span', { textContent: t('sized') }), ...sizers(() => state.fight?.bosses.find(o => o.tid === b.tid)), make('span', { className: 'scale' }))), (row, b) => {
     const live = b.uid !== 0, started = live && (b.life < 1 || b.phase);
     row.className = 'boss' + (live ? '' : ' gone');
     row.querySelector('.name').textContent = b.name || `NPC ${b.tid}`;
@@ -209,7 +213,8 @@ function showFight() {
     go.onclick = null;
     row.querySelector('.bar').hidden = !live;
     row.querySelector('.size').hidden = !live;
-    row.querySelector('.size span').textContent = `${number(b.size)}×`;
+    row.querySelector('.scale').textContent = `${number(b.size)}×`;
+    row.querySelector('.times').textContent = `${number(b.times)}×`;
     row.querySelector('.bar i').style.width = percent(b.life);
     const phases = row.querySelector('.phases'), shown = b.phase && b.phases.length > 1 ? b.phases : [];
     if (phases.children.length !== shown.length) phases.replaceChildren(...shown.map((p, i) => button(p, () => wish('phase', { text: String(i + 1) }, p), { title: t('phase') })));
@@ -222,6 +227,13 @@ const number = x => x.toLocaleString(language, { maximumFractionDigits: 2 });
 const sizers = of => [['smaller', '−', 1 / 1.1], ['larger', '+', 1.1]].map(([word, sign, by]) => button(sign, () => {
   const o = of();
   if (o?.uid) { o.size = Math.min(20, Math.max(0.2, o.size * by)); wish('size', { target: Number(o.uid), value: o.size }, t('size')); }
+}, { title: t(word), 'aria-label': t(word) }));
+
+const lives = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 7.5, 10, 15, 20, 30, 50, 100];
+/** Two buttons that give a boss less or more health, in steps that grow. */
+const tougheners = of => [['less', '−', lives.toReversed(), (x, now) => x < now - 0.001], ['moreLife', '+', lives, (x, now) => x > now + 0.001]].map(([word, sign, steps, fits]) => button(sign, () => {
+  const o = of(), next = o?.uid ? steps.find(x => fits(x, o.times)) : 0;
+  if (next) { o.times = next; wish('times', { target: Number(o.uid), value: next }, t('times')); }
 }, { title: t(word), 'aria-label': t(word) }));
 
 function showAim() {

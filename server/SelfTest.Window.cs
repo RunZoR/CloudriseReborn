@@ -127,6 +127,17 @@ static partial class SelfTest
             Sizes.Open(root);
             Expect(usual == 1 && grown == 2.5 && middle.Scale == 2.5 && Sizes.Of(9007) is null, "Spielleitung: ein Boss wächst, und der Server merkt es sich");
             Expect((await Want(new { @do = "size", target = 1, value = 2 })) is [var none] && none.Contains("target") && (await Want(new { @do = "size", target = middle.Uid, value = 500 })) is ["This cannot be done"], "Spielleitung: nur ein Boss oder NPC, und nicht beliebig groß");
+            // How much health one boss has, also in the middle of a fight
+            BossHealth.Open(root);
+            var tough = game.FightForTest.On(copy).Single(e => e.Npc.Tid == 9008);
+            var (whole, healthOfOther) = (tough.MaxHp, game.FightForTest.On(copy).Single(e => e.Npc.Tid == 9007).MaxHp);
+            tough.Hp = whole / 2;
+            await Want(new { @do = "times", target = middle.Uid, value = 3 });
+            double told = (await Look()).GetProperty("fight").GetProperty("bosses").EnumerateArray().Single(b => b.GetProperty("tid").GetInt32() == 9008).GetProperty("times").GetDouble();
+            BossHealth.Open(root);
+            Expect(told == 3 && Math.Abs(tough.MaxHp - 3 * whole) < 1 && Math.Abs(tough.Hp - 1.5 * whole) < 1 && game.FightForTest.On(copy).Single(e => e.Npc.Tid == 9007).MaxHp == healthOfOther
+                && BossHealth.Of(9008) == 3 && BossHealth.Of(9007) == 1 && Math.Abs(new Enemy(middle, 1001, copy).Hp - 3 * Stats.EnemyHealth(middle.Level) * middle.Size) < 1, "Spielleitung: ein einzelner Boss bekommt mehr Leben, sofort und beim nächsten Mal");
+            Expect((await Want(new { @do = "times", target = 1, value = 2 })) is [var nobody] && nobody.Contains("boss") && (await Want(new { @do = "times", target = middle.Uid, value = 500 })) is ["This cannot be done"], "Spielleitung: nur ein Boss, und nicht beliebig viel");
             // Buffs by name: for a player, for the target, also one no skill gives
             Task<string[]> Buff(int id, bool on, double lasts = 0, bool aim = false, params long[] to) => Want(new { @do = "buff", id, on, value = lasts, strong = aim, target = aim ? middle.Uid : 0, who = to });
             const int Invincible = 7;

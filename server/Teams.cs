@@ -284,6 +284,21 @@ sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Ac
             if (_of.GetValueOrDefault(PidOf(c)) is { } t && t.Find(PidOf(c)) is { } m) { m.Role = role; Refresh(t, m); }
     }
 
+    /// <summary>
+    /// The player fights in the other way now. The symbol in the group goes by what somebody has chosen to be there, then by this. Whoever had chosen something had done
+    /// so for the way of before.
+    /// </summary>
+    public void WayChanged(Connection c)
+    {
+        lock (_lock)
+        {
+            if (_of.GetValueOrDefault(PidOf(c)) is not { } t || t.Find(PidOf(c)) is not { } m) return;
+            if (m.Role is not null) m.Role = WayOf(c);
+            Refresh(t, m);
+        }
+    }
+    static long WayOf(Connection c) => Combat.MasteryOf(c.Selected?[IStorage.PreferenceKey] as LuaTable);
+
     /// <summary>The leader asks whether all are ready.</summary>
     public void AskReady(Connection c) { lock (_lock) if (Led(c) is { } t) TellAll(t, ReadyAsk, t.Id, NameOf(c.Selected)); }
 
@@ -420,7 +435,7 @@ sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Ac
             double life = Math.Clamp(lifeOf(m.Pid), 0, 1), most = c.Stats.Health;
             var card = Card(c).Array;
             now.AddRange([("name", card[1]), ("lv", card[2]), ("voc", card[3]), ("portrait", card[4]), ("pve_lv", card[5]), ("pvp_lv", card[6]), ("group_id", card[9]),
-                ("skill_mastery", 0L), ("guild_id", 0L), ("dead", life <= 0 ? 1L : 0L), ("hp", Math.Ceiling(life * most)), ("hp_max", most),
+                ("skill_mastery", WayOf(c)), ("guild_id", 0L), ("dead", life <= 0 ? 1L : 0L), ("hp", Math.Ceiling(life * most)), ("hp_max", most),
                 ("mp", (long)(c.Resources?.Qi ?? Resources.MaxQi)), ("mp_max", (long)Resources.MaxQi)]);
             if ((m.About["scene"] as LuaTable)?.Array[0] is not long scene || scene != c.Place.Scene) now.Add(("scene", new LuaTable((long)c.Place.Scene, (long)c.Place.Map, (long)(c.Place.Copy?.Difficulty ?? 1))));
             pos = new(c.Place.X, c.Place.Y, c.Place.Z, c.Place.Face);

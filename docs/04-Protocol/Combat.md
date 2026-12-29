@@ -10,12 +10,21 @@
 | 567 | Server | Start buff, owner, rays, custom values, duration, end ms, run_script_on_client, source, caster, stacks, template, instance |
 | 612 | Server | End by owner and instance |
 | 262, 602 | Server | Stack or timer delta, server refreshes with 567 |
+| 112 | Client | Asks for a skill it does not begin by itself: skill, target or 0, chosen place or nil, own place with direction (Float4), values for the program, its time. Answer is frame 15 to everybody including the caster |
+| 14 | Client | The button beside a bar of another body, no values |
+| 96 | Client | End a buff by hand: its instance. Allowed for mounts, the boost, meals, the navigation and rows with `allow_manully_remove` |
 
 `World.Cast.From` normally reads the skill at offset 165 in client frame 9, with offset 150 as a fallback for dodge. The body begins with skill i32, target i64, conditional vector, target point, direction, extra table and trailer. Frame 15 relays the validated cast. The server can rebuild it from the current position. Cooldown checks allow 300 ms of tolerance. Insufficient charges trigger a 460 update. 348 reports source, target, immune, missed, critical, countered (real booleans), signed health delta, source kind and number, heal that was too much, qi, time and side of a hard blow, shields, golden shell, countered skill, process, effect and special number. Lua treats zero as true. 149/460 set all/one charge groups (curr_layer, start_time, end_time in server ms). Buff duration zero means permanent. Field seven controls client scripts. addition_result 2 applies addition_params. duration_effects_type 11 changes a property. See [Control](Control.md) for the others and for control masks.
 
 Resource IDs 1/4/5/6/12 mean health, Qi, KP, KP2 and shield. cost_point_type 1/2/3/5 means fixed, percent maximum, percent remaining or base multiple. Client compute_result_system combines basic_value + attack × ratio1, weapon spread ±10%, skill multiplier, defense 303, type defense 799/800 and critical bonus. PvP uses pvpratio1, 801 and 1522. The server approximates defense and critical damage.
 
 Resource checks tolerate a shortfall of 10% of maximum Qi or one class point. Source kind in 348 is 1 skill, 2 buff, 3 passive, 5 thing or 6 projectile. Absorbed damage is a flat list of buff, caster and amount triples. resource 12 uses shield_buff_tid. condition_type1 6 excludes an existing buff, 2 requires one. Periodic effects use duration_effect_first and duration_effect_interval in milliseconds. Glyphs reference passive_skill_id and imp_func can be abs, per or overwrite.
+
+## Another body
+
+Frame 10 with property 2 (model) and 224 (row of `monster_action`) changes the body of a player, an empty text and 0 give him his own back. Property 423 is the list of the skills of the other bar by their places, 421 its row of `skill_transform`, 0 brings the usual bars back. The client then refuses every skill outside of 423 (error 3024236693918687399), except those whose row says `ignore_action_bar`.
+
+A frame 9 with the switch set carries two places: the chosen one first, then where the player stands. The time in its head is the next multiple of 16 ms after the press, and message 523 with that time counts at once.
 
 ## Threat and who is hostile
 

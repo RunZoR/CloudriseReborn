@@ -256,18 +256,42 @@ static class World
         /// <summary>What its random numbers begin with, see <see cref="TinyMt"/>. It follows the direction.</summary>
         public ushort Seed => (Body[12] == 1 ? 45 : 29) is var at && Body.Length >= at + 2 ? BinaryPrimitives.ReadUInt16LittleEndian(Body.AsSpan(at)) : (ushort)0;
 
-        /// <summary>Where the skill is aimed at, and what the client gives its program along. Null if the message is not in order.</summary>
+        /// <summary>
+        /// Where the skill is aimed at, and what the client gives its program along. Null if the message is not in order. If the player has chosen a place it comes first and
+        /// where he stands behind it, otherwise there is only the latter.
+        /// </summary>
         public (double X, double Y, double Z, LuaTable? With)? Aim()
         {
             if (Checked() is not { } body) return null;
             int at = body[12] == 1 ? 29 : 13;
-            double Of(int i) => BinaryPrimitives.ReadSingleLittleEndian(body.AsSpan(at + i * 4));
+            double Of(int i) => BinaryPrimitives.ReadSingleLittleEndian(body.AsSpan(13 + i * 4));
             int length = BinaryPrimitives.ReadUInt16LittleEndian(body.AsSpan(at + 18));
             return (Of(0), Of(1), Of(2), length > 0 ? Pickle.Unpack(body[(at + 20)..(at + 20 + length)]).OfType<LuaTable>().FirstOrDefault() : null);
         }
 
         /// <summary>
-        /// What the others may get: skill, target, switch (then four floats), aim and direction, u16, u16 length and a table, two floats, i64.
+        /// A skill the client asks for instead of beginning it by itself (message 112): from the back of a mount, or in another body. The same as the message it sends otherwise.
+        /// The place is null if the player has not chosen one.
+        /// </summary>
+        public static Cast Asked(int skill, long target, Place? place, Place from, LuaTable? with, ushort seed)
+        {
+            byte[] table = Along(with ?? new LuaTable().Set("__dir", 0L));
+            int at = place is null ? 13 : 29;
+            var b = new byte[at + 20 + table.Length + 16];
+            BinaryPrimitives.WriteInt32LittleEndian(b, skill);
+            BinaryPrimitives.WriteInt64LittleEndian(b.AsSpan(4), target);
+            void Write(int to, Place p) { foreach (var (i, v) in new[] { p.X, p.Y, p.Z, p.Face }.Index()) BinaryPrimitives.WriteSingleLittleEndian(b.AsSpan(to + i * 4), (float)v); }
+            if (place is not null) { b[12] = 1; Write(13, place); }
+            Write(at, from);
+            BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(at + 16), seed);
+            BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(at + 18), (ushort)table.Length);
+            table.CopyTo(b, at + 20);
+            BinaryPrimitives.WriteInt64LittleEndian(b.AsSpan(at + 20 + table.Length + 8), 20);
+            return new(skill, target, b);
+        }
+
+        /// <summary>
+        /// What the others may get: skill, target, switch (then four floats: the chosen place), where it begins and the direction, u16, u16 length and a table, two floats, i64.
         /// The clients of the others read this in machine code, so everything is checked and the table is written anew. Null if it is not built like that.
         /// </summary>
         public byte[]? Checked()
@@ -388,6 +412,12 @@ static class World
         BinaryPrimitives.WriteInt32LittleEndian(s[25..], (int)at.Z);
         BinaryPrimitives.WriteInt16LittleEndian(s[29..], (short)Math.Clamp(at.Face, -360, 360));
     }
+
+    /// <summary>A player with another body: its model and its set of moves. Without a name it is his own again.</summary>
+    public static byte[] Shape(long id, string model, long moves) { var p = new Props(); p.Add(2, model); p.Add(224, moves); return Update(id, p); }
+
+    /// <summary>A bar that takes the place of the player's own ones (prop_sys_shortcuts_bar), with its skills by their places. 0 gives him his own back.</summary>
+    public static byte[] OtherBar(long id, int bar, long[] skills) { var p = new Props(); p.Add(423, new LuaTable([.. skills.Cast<object?>()])); p.Add(421, (long)bar); return Update(id, p); }
 
     /// <summary>Changed properties of an actor that is already there: i64 id, then a property block.</summary>
     static byte[] Update(long id, Props p)

@@ -54,6 +54,7 @@ label.tick { display: inline-flex; align-items: center; gap: 7px; cursor: pointe
 .boss .bar, .boss .phases, .boss .size { grid-column: 1 / -1; }
 .boss .size { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; }
 .boss .size button { min-width: 30px; min-height: 27px; padding: 1px 8px; }
+.boss .size .times { margin-right: 14px; }
 .boss .size[hidden] { display: none; }
 .boss .share { color: var(--muted); font-variant-numeric: tabular-nums; }
 .boss.gone { color: var(--muted); }

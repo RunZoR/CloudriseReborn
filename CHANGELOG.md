@@ -4,6 +4,27 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- New: **The little fox.** A Fox Mage who turns into the fox looks like one now and has the three skills of that form, one of them to turn back.
+  - Any buff that changes the body of a player or gives him a bar of its own does so now, as the common program of all buffs did on the original server (`combat/default/buff_default`, Transform and ActionBarChange): model 2, moves 224, bar 421 with its skills 423. Export 87 adds the bars (`skill_transform`) and their skills. Bosses who hand out such a bar profit too.
+
+- Fixed: **Skills from the saddle.** A skill used on a mount or in another body works with the first press.
+  - The client does not begin these by itself, it asks for them (message 112) and waits for the frame everybody gets. The message was not answered, 427 casts of one evening were lost that way. A right click ends every buff the client's table lets the player end.
+
+- Fixed: **Healers cleanse again.** Skills that free an ally of harmful effects do that now, for every class.
+  - Effects with the addition 9 drive out what `stack_lose_on_driven_out` of the buff allows, the program of the buff hears the reason 2 and event 35 follows.
+
+- New: **Keep those two apart.** Shi Dao hits harder and heals as long as he stands beside Vixen Yuzao, so tank them away from each other.
+  - The dungeon journal says that her rosemary heals and strengthens him. `strongerBeside` in the file of a fight, how near and how much is guessed.
+
+- New: **More health for one boss.** The game master gives a single boss more or less health, also in the middle of the fight.
+  - `data/bosshealth.json`, from a twentieth to a hundred times. The share it has lost stays.
+
+- Fixed: **Symbols follow the way of fighting.** Whoever changes the way of fighting inside a group or a dungeon carries the right symbol at once.
+  - The group window shows what was chosen for the group first (506), then property 7. Both follow a change now, and everybody nearby hears of it.
+
+- Fixed: **Where you aim.** A skill set on a place on the ground happens at that place.
+  - With a chosen place the client sends it first and the place of the player behind it. The programs got the second one.
+
 - New: **Walk there by yourself.** Click a travel point on the map you are on, and your character walks or rides there. Any key for walking stops it, Alt+G goes on.
   - As the program of buff 10201 describes it. The client looks for the way itself (frame 14, way 1), `Game.Traffic` follows and sets a player down there who gets no further for four seconds. Other maps are still reached at once. `walkToTravelPoints` in server.json or the window of the game master switch it off.
 

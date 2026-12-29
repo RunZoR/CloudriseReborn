@@ -60,7 +60,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     public Action<long>? Holds;
     /// <summary>What the passives of whoever gives a buff make of it.</summary>
     public Func<long, int, Combat.Buff, Combat.Buff>? Adjust;
-    public const int OverInTime = 3, Replaced = 4;
+    public const int DrivenOut = 2, OverInTime = 3, Replaced = 4;
 
     /// <summary>Gives the buff, or renews the one that is there. How one meets another is in combat/module/buff of the client, see <see cref="Combat.Buff"/>.</summary>
     public Active? Give(long owner, int tid, int stack, int time, long from, LuaTable? values = null)

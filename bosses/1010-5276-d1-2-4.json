@@ -3,7 +3,8 @@
   "name": "Shi Dao",
   "basic": 4104054,
   "modes": [1, 2, 4],
-  "note": "Skills and targets follow the dungeon journal, the times are guessed. He fights together with Vixen Yuzao.",
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. He fights together with Vixen Yuzao. Her rosemary heals and strengthens him when he touches it, and the journal tells the tank to keep the two apart. How near and how much is guessed.",
+  "strongerBeside": { "npc": 5297, "within": 800, "damage": 0.4, "heals": 0.004, "warn": "Pull the two apart!" },
   "phases": [
     {
       "name": "Fight",

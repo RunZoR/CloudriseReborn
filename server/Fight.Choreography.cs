@@ -42,7 +42,7 @@ sealed partial class Fight
     {
         if (_enemies.GetValueOrDefault(from) is not { } e) return 1;
         double Of(Enemy? one) => one?.Run?.Plan.Strengths.GetValueOrDefault(source, 1) ?? 1;
-        return Of(e) * (e.CalledBy == 0 ? 1 : Of(_enemies.GetValueOrDefault(e.CalledBy)));
+        return Of(e) * (e.CalledBy == 0 ? 1 : Of(_enemies.GetValueOrDefault(e.CalledBy))) * (e.Beside && e.Run?.Plan.StrongerBeside is { } pair ? 1 + pair.Damage : 1);
     }
 
     /// <summary>What a step does besides its skill.</summary>
@@ -223,6 +223,27 @@ sealed partial class Fight
             int want = Math.Min(now.GetValueOrDefault(key), Math.Max(1, Buffs.KindOf(key.Buff)?.Stacks ?? 1)), has = Buffs.Find(key.Boss, key.Buff)?.Stack ?? 0;
             if (want > has) Buffs.Give(key.Boss, key.Buff, want - has, 0, key.Boss); else if (want < has) Buffs.Lose(key.Boss, key.Buff, has - want);
             if (want == 0) _sheltered.Remove(key); else _sheltered.Add(key);
+        }
+    }
+
+    /// <summary>Two who fight together and are stronger side by side. A little further apart than where it begins it ends, otherwise it would flicker.</summary>
+    void Pair(long now)
+    {
+        const double Loose = 200;
+        foreach (var e in _enemies.Values.ToArray())
+        {
+            var pair = e.Dead ? null : e.Run?.Plan.StrongerBeside;
+            if (pair is null && !e.Beside) continue;
+            bool beside = pair is not null && _enemies.Values.Any(o => o != e && !o.Dead && o.Scene == e.Scene && o.Npc.Tid == pair.Npc && Way(e.Npc, o.Npc.X, o.Npc.Y) <= pair.Within + (e.Beside ? Loose : 0));
+            if (beside != e.Beside)
+            {
+                (e.Beside, e.NextRest) = (beside, now + 1000);
+                if (beside) e.BesideBuff = pair!.Buff;
+                if (e.BesideBuff != 0) { if (beside) Buffs.Give(e.Npc.Uid, e.BesideBuff, 1, 0, e.Npc.Uid); else Buffs.Remove(e.Npc.Uid, e.BesideBuff); }
+                if (e.Run is not null) Note(e, now, beside ? $"stands beside NPC {pair!.Npc}" : "stands alone again");
+                if (beside && pair!.Warn != "") { if (Warns is { } warns) warns(e.Scene, e.Npc.Uid, "yellow", pair.Warn); else messageToViewers(e.Scene, e.Npc.Uid, World.Warning("yellow", pair.Warn)); }
+            }
+            else if (beside && pair!.Heals > 0 && now >= e.NextRest) { e.NextRest = now + 1000; Mend(e, e.MaxHp * pair.Heals); }
         }
     }
 

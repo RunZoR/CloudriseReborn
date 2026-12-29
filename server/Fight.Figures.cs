@@ -398,7 +398,7 @@ sealed partial class Fight
                 ["SetPosition"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to) if (f.Dummy is { } d) d.Put(to); else if (f.Enemy is { } e) f.S.F.Slide(e, to.At(e.Map), 1); else f.Go(to, 30_000, null); return null; }, ["IsTargetInSyncRange"] = (_, _) => true, ["CanSeeTarget"] = (_, _) => true,
                 // friend and enemy
                 ["IsEnemy"] = (f, a) => f.Relation(V(a, 1) as Figure) < 0, ["IsFriendly"] = (f, a) => f.Relation(V(a, 1) as Figure) > 0, ["IsTeammate"] = (f, a) => V(a, 1) is Figure o && f.S.F.TeamOf(f.Real.Uid).Contains(o.Real.Uid), ["GetActorFightRelation"] = (f, a) => f.Relation(V(a, 1) as Figure),
-                ["IsInPvpState"] = (_, _) => false, ["IsInvincible"] = (f, a) => f.S.F.Buffs.LevelOf(f.Real.Uid, Buffs.Invincible) > Math.Max(0, D(a, 1)), ["IsTransforming"] = (_, _) => false, ["IsRiding"] = (f, _) => f.S.F._riding.ContainsKey(f.Uid), ["IsBindingState"] = (_, _) => false, ["IsElevatorState"] = (_, _) => false, ["HasEndureBar"] = (f, _) => f.Enemy is { MostShell: > 0 },
+                ["IsInPvpState"] = (_, _) => false, ["IsInvincible"] = (f, a) => f.S.F.Buffs.LevelOf(f.Real.Uid, Buffs.Invincible) > Math.Max(0, D(a, 1)), ["IsTransforming"] = (f, _) => f.S.IsTransformed(f.Real.Uid), ["IsRiding"] = (f, _) => f.S.F._riding.ContainsKey(f.Uid), ["IsBindingState"] = (_, _) => false, ["IsElevatorState"] = (_, _) => false, ["HasEndureBar"] = (f, _) => f.Enemy is { MostShell: > 0 },
                 ["GetTarget"] = (f, a) => f.Dummy is { Beast: not null } beast ? beast.AimOf(N(a, 1, 1)) : f.Target,
                 ["SetTarget"] = (f, a) => { if (f.Dummy is { Beast: not null } beast) beast.Aim(N(a, 2, 1), (V(a, 1) as Figure)?.Uid ?? N(a, 1)); else if (f.Enemy is { Dead: false } e && Whom(a) is var pid && e.Attackers.Contains(pid)) { e.Provoked = (pid, Math.Max(e.Provoked.Until, Environment.TickCount64 + 2000)); f.S.F.TurnTo(e, pid); } return null; }, ["GetTeamOnlineMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]), ["GetTeamMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]),
                 // shape (2 a circle, 3 a part of it, 4 a box in front), place, length, width or angle. Everybody there, the programs sort them out.
@@ -612,7 +612,8 @@ sealed partial class Fight
         static (double, double) ThreatOf(Lua.Table row) => (Lua.Number(row["threat_rate"]) is { } rate ? Lua.Real(rate) : 1, Lua.Number(row["threat_rate_main"]) is { } own ? Lua.Real(own) : 0);
 
         /// <summary>
-        /// What an effect adds: 1 pushes or pulls, 2 gives a buff, 3 and 4 move an enemy, 6 leaves a thing on the ground, 7 calls a helper, 10 takes a buff, 11 frees, 13 gives one with
+        /// What an effect adds: 1 pushes or pulls, 2 gives a buff, 3 and 4 move an enemy, 6 leaves a thing on the ground, 7 calls a helper, 9 drives out what can be driven out,
+        /// 10 takes a buff, 11 frees, 13 gives one with
         /// a time first, 14 brings to one's feet, 16 stops a skill, 17 and 18 draw along. Without a target it is meant for a place.
         /// </summary>
         void Add(EffectAct e, Figure by, Figure? target)
@@ -629,6 +630,7 @@ sealed partial class Fight
                     case not null when target is null: break;
                     case 2L when At(1) > 0: Give(target, At(1), e.Belonger, Math.Max(1, At(2)), At(3)); break;
                     case 13L when At(1) > 0: Give(target, At(1), e.Belonger, Math.Max(1, At(3)), At(2)); break;
+                    case 9L: DriveOut(target, by); break;
                     case 10L when At(1) > 0: F.Buffs.Lose(target.Uid, At(1), Math.Max(0, At(2))); break;
                     case 11L: Free(target); Give(target, 62, target.Uid, 1, 0); break; // and nothing holds him for a moment
                     case 14L: F.Stands(target.Uid); break;
@@ -647,8 +649,26 @@ sealed partial class Fight
         static Place SeatOf(Figure by, EffectAct e) => (e.Front != e.Owner ? e.Front : e.Owner.Dummy is null ? by : e.Owner).Spot is var at ? at.At(by.Map) : null!;
         static long SeenAs(Figure who) => who.Dummy is { Shown: false } ? who.Real.Uid : who.Uid;
 
+        /// <summary>
+        /// A healer takes away what can be driven out: the table of the buffs says how many stacks each loses that way, below zero all of them (stack_lose_on_driven_out). The
+        /// program of the buff hears why it ends, some of them do something then. Everybody it concerns hears of each one (event 35): the buff, its kind, whom it was on, who had
+        /// given it, who has driven it out and how many stacks.
+        /// </summary>
+        void DriveOut(Figure who, Figure by)
+        {
+            foreach (var b in F.Buffs.AllOf(who.Uid))
+            {
+                var row = BuffOf(b.Uid)?.Row ?? Row(b.From, "buff", b.Tid);
+                if (Lua.Number(row?["stack_lose_on_driven_out"]) is not { } tells || (int)Lua.Real(tells) is not (not 0 and var loses) || F.Buffs.ByUid(who.Uid, b.Uid) is not { } now) continue;
+                int gone = loses < 0 ? now.Stack : Math.Min(now.Stack, loses);
+                F.Buffs.Alter(who.Uid, b.Uid, stack: now.Stack - gone, why: Buffs.DrivenOut);
+                foreach (long uid in new[] { who.Uid, by.Uid, b.From }.Distinct()) Emit(uid, 35, b.Uid, (long)b.Tid, who.Uid, b.From, by.Uid, (long)gone);
+            }
+            if (who.IsPlayer) F.Pace(who.Uid);
+        }
+
         /// <summary>Whoever is held by something is free again.</summary>
-        void Free(Figure who) { foreach (var b in F.Buffs.AllOf(who.Uid)) if (Buffs.KindOf(b.Tid) is { Control: not 0 }) F.Buffs.Alter(who.Uid, b.Uid, stack: 0); }
+        void Free(Figure who) { foreach (var b in F.Buffs.AllOf(who.Uid)) if (Buffs.KindOf(b.Tid) is { Control: not 0 }) F.Buffs.Alter(who.Uid, b.Uid, stack: 0, why: Buffs.DrivenOut); }
 
         public void Give(long pid, int buff, long from, int ms) => Safely($"buff {buff}", () => Give(Player(pid), buff, from, 1, ms));
         /// <summary>An enemy gives himself a buff, also one no skill leads to.</summary>

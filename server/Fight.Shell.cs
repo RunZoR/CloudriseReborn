@@ -30,6 +30,19 @@ sealed partial class Fight
         if (e.Run is not null) Note(e, Environment.TickCount64, $"health for {players} players from here on");
     }
 
+    /// <summary>All bosses of a kind have so many times their usual health from now on, also in the middle of a fight. The share they have lost stays lost.</summary>
+    public void Toughen(int tid, double times)
+    {
+        lock (_lock)
+            foreach (var e in _enemies.Values.Where(e => e.Npc.Boss && e.Npc.Tid == tid && !e.Dead))
+            {
+                double part = e.Hp / e.MaxHp;
+                e.Times = times;
+                e.Hp = e.MaxHp * part;
+                frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Vigour(e.Npc.Uid, e.MaxHp, part));
+            }
+    }
+
     /// <summary>With more players the shell is stronger. What is broken already stays broken.</summary>
     void Harden(Enemy e)
     {

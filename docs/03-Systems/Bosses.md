@@ -3,7 +3,7 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 5fa3ff971f8f7c2ac1ed0198c351bbf70e41d01aeab7ff11831817f69ff5446e
+source_digest: f01cad3ef03775832f2b60c8127f0b71d02b4f5101c05a426719cb39e44a1aa4
 review_interval_days: 30
 sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
 tests: [D03, D08, D09, D10, D13, D14, D16, D18]
@@ -23,6 +23,7 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | `strengths` | Share of the usual damage for single skills, buffs or projectiles by number, for blows whose remedy is not built yet |
 | `also`, `airy`, `height` | Other NPC IDs that use the same file. An airy one cannot be selected or hit and does not count as a helper that has to fall. How far above the ground a helper hangs (100 units are one meter) |
 | `protects`, `guardedBy` | A buff the boss carries while this helper lives, one stack for each of them. The IDs of the helpers who keep everything away from this one while they live |
+| `strongerBeside` | `npc` with `within` (8 m without a value): beside that one it does the share `damage` more and gets the share `heals` of its health back each second, `buff` shows it, `warn` is what those read who want warnings. It ends 2 m further apart than it begins |
 | `becomes`, `falls`, `dying`, `last` | What this NPC turns into when players defeat it, effects at that place, the skill it uses instead of falling, and the skill it uses when a program takes it away |
 | `names`, `values` | What the programs of the client call the boss and which values they expect. The scene scripts of the original server gave both, some skills do nothing without |
 | `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`), `next`, `immune`, `music`, `waits` (the boss only does its steps while others fight for it), `basic` and `combo` of its own, `by` (the phase begins when the program of this skill asks for it, without programs it is left out) |

@@ -194,6 +194,7 @@ sealed partial class Game
             await GestureMessage(c, msg, a, stop) || // before the mounts, both use 85
             await ExitMessage(c, msg, stop) ||
             await MountMessage(c, msg, a, stop) ||
+            await FormMessage(c, msg, a, stop) ||
             await PetMessage(c, msg, a, stop) ||
             await AstralMessage(c, msg, a, stop) ||
             await InspectMessage(c, msg, a, stop) ||

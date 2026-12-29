@@ -86,6 +86,7 @@ static partial class SelfTest
             Professions(dir);
             CombatRules();
             await Programs(stop.Token);
+            await Forms(stop.Token);
             // No loot by chance in the steps below, they do not expect new items. The group step sets its own.
             Loot.Now = new() { Listed = new(), Common = new() };
             await Quest(c);

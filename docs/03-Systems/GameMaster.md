@@ -3,10 +3,10 @@ id: SYS-GAMEMASTER
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: f262c5e71eb13f6d4f820a99d570535bcb7cf9fd6ef72e76ed7e8807bcf1dd78
+source_digest: 98fd30d06164e5aa6e0ff934221e84ecd666fb603f3a1cd4a733dcc2f86d46e8
 review_interval_days: 30
 sources: [server/Game.Master.cs, server/Game.Window.cs, server/Outfits.cs, server/ShopAdmin.cs, server/Travel.cs, server/BuffNames.cs, server/Sizes.cs]
-tests: [W12]
+tests: [W12, W18]
 ---
 # Game master
 
@@ -20,7 +20,7 @@ Names of dungeons, maps and travel points come from the client (export 75, `titl
 
 The tab for buffs searches `buffs.json` by a part of the name or by the number (`BuffNames`) and gives one to the chosen players or to the target of the administrator, for as long as the game says or for a time of one's own. Below it stands what the administrator and his target wear right now, with a button that takes it away. A buff no skill gives is learned on the spot (`Combat.Learn`): the client draws it and its values count, but nothing on the server knows what else it was for.
 
-Two buttons beside each boss and in the last tab make it larger or smaller by a tenth, see [Bosses](Bosses.md). The last tab also chooses whether a click on a travel point of the same map lets a player walk there or sets him down at once.
+Two buttons beside each boss and in the last tab make it larger or smaller by a tenth, see [Bosses](Bosses.md). Two more give one boss more or less health (`BossHealth`, `data/bosshealth.json`, from 0.05 to 100 times), on top of `bosses.health` that counts for all of them. In a fight the share it has lost stays (`Fight.Toughen`). The last tab also chooses whether a click on a travel point of the same map lets a player walk there or sets him down at once.
 
 ## Outfits
 

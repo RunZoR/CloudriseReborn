@@ -352,7 +352,7 @@ sealed partial class Fight
 
         // Skills a program has given to a player for a while, with a button of their own beside the bars
         readonly Dictionary<long, HashSet<int>> _lent = [];
-        public bool Lends(long pid, int skill) => !Closed && _lent.GetValueOrDefault(pid)?.Contains(skill) == true;
+        public bool Lends(long pid, int skill) => !Closed && (_lent.GetValueOrDefault(pid)?.Contains(skill) == true || OnBar(pid, skill));
 
         /// <summary>
         /// A program calls a function that a window of the client offers (message 714): a guiding line, an icon that lights up, scenery that moves. The buttons for extra skills
