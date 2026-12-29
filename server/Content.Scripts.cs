@@ -35,11 +35,11 @@ static partial class Content
             var programs = ClientScripts.Read(File.ReadAllBytes(exe), n => n.StartsWith("combat/", StringComparison.Ordinal) && n.Split('/') is [_, "skill" or "effect" or "buff" or "passive" or "dummy" or "projectile" or "utils", _]);
             from.StarPassives = StarPassivesOf(programs);
             foreach (var program in programs.Values) MusicNames(program, from.Music);
-            from.Helpers = [.. programs.Values.SelectMany(p => Mentioned(Lua.Load(p))).Where(m => m.Kind == "npc").Select(m => m.Id)];
+            from.Helpers = [.. programs.Values.SelectMany(p => Called(Lua.Load(p)))];
             var tables = from.Raw.Rows([.. ScriptTables.Select(t => t.Table)]);
             var kinds = ScriptTables.ToDictionary(t => t.Kind, t => tables[t.Table]);
             var all = from.Tables["skill"].Values.OfType<Table>().Select(s => (Int(s, "ID"), Int(s, "group"))).ToArray();
-            var rows = ScriptRows(programs, kinds, all, skills, groups, passives.Concat(from.StarPassives.Values.SelectMany(p => p)));
+            var rows = ScriptRows(programs, kinds, all, skills, groups, passives.Concat(from.StarPassives.Values.SelectMany(p => p)), Fight.MarksOfBeasts);
             File.WriteAllBytes(Path.Combine(_dir, ScriptFile), PackScripts(programs));
             File.WriteAllBytes(Path.Combine(_dir, RowFile), PackRows(rows));
             // Those of the enemies are not used yet, only written down.
@@ -122,6 +122,16 @@ static partial class Content
         Table t => t.Values.SelectMany(Numbers),
         _ => [],
     };
+
+    /// <summary>
+    /// Whom a program calls. Many keep the number in a list or a variable of the whole file, the companion of the summoner for example, so there every number may be one.
+    /// Those that are none are sorted out by the table later.
+    /// </summary>
+    public static IEnumerable<int> Called(Lua.Proto p)
+    {
+        static bool Calls(Lua.Proto p) => p.K.Any(k => k is "CreateNpc") || p.Protos.Any(Calls);
+        return Mentioned(p).Where(m => m.Kind == "npc").Select(m => m.Id).Concat(Calls(p) ? Constants(p).Where(n => n is > 100 and <= int.MaxValue).Select(n => (int)n) : []);
+    }
 
     static IEnumerable<long> Constants(Lua.Proto p) => p.K.OfType<long>().Concat(p.Protos.SelectMany(Constants));
 

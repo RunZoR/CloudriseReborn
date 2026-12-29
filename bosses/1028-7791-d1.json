@@ -3,7 +3,8 @@
   "name": "Mona",
   "basic": 4210223,
   "modes": [1],
-  "note": "Times from a recorded fight (difficulty 2). Fights together with Yi Siwen and Yi Jiatuo.",
+  "names": ["sboss2"],
+  "note": "The second of three who take turns, see 7790. Times from a recorded fight (difficulty 2).",
   "phases": [
     {
       "name": "Fight",

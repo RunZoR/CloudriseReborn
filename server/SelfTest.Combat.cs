@@ -69,6 +69,17 @@ static partial class SelfTest
                 && !Combat.IsStillLocked(way, least[0], new(Levels.First, false, new HashSet<int>(), true)), $"Klasse {way}: beginnt mit {least.Length} Fähigkeiten, {bar.Count} auf der Leiste, und hat am Ende alle {usual.Count}");
         }
 
+        // On the mouse buttons lie the attacks of the class and never a skill of Blade Heart, which one click would use up for the whole group.
+        static long?[] Clicks(LuaTable all, int way) => [.. ((LuaTable)((LuaTable)all.Array[way]!).Array[0]!).Array.Select(g => g as long?)];
+        Expect(Clicks(Combat.MouseSkills(0), 0).SequenceEqual([1011001, 1012008]) && Clicks(Combat.MouseSkills(0), 1).SequenceEqual([1011001, 1012008]) && Clicks(Combat.MouseSkills(1), 0).SequenceEqual([1021001, 1022007]), "Maustasten: die Angriffe der Klasse");
+        Expect(Enumerable.Range(0, 11).All(way => new[] { 0, 1 }.All(m => Clicks(Combat.MouseSkills(way), m) is [long left, long right] && left != right && !Combat.Resonates((int)left) && !Combat.Resonates((int)right))), "Maustasten: keine Klasse löst mit einem Klick ein Schwertherz aus");
+        var kept = new LuaTable().Set((long)PlayerPreferences.MouseSkills, Combat.FormerMouseSkills(0));
+        Expect(Clicks(PlayerPreferences.MouseLayout(kept, 0), 0).SequenceEqual([1011001, 1012008]) && Pickle.Pack(PlayerPreferences.MouseLayout(kept, 0)).AsSpan().SequenceEqual(Pickle.Pack(Combat.MouseSkills(0))), "Maustasten: was eine ältere Version gespeichert hat, wird ersetzt");
+        var chosen = PlayerPreferences.WithMouseSkill(Combat.FormerMouseSkills(3), 1, 2, 1043061);
+        Expect(Clicks(PlayerPreferences.MouseLayout(new LuaTable().Set((long)PlayerPreferences.MouseSkills, chosen), 3), 1)[1] == 1043061, "Maustasten: die eigene Wahl bleibt");
+        var places = ((LuaTable)((LuaTable)Combat.Bars(0)[0L]!).Array[0]!).Array.OfType<LuaTable>().SelectMany(b => b.Array).OfType<LuaTable>().Select(s => Convert.ToInt32(s["id"])).ToArray();
+        Expect(places.Length is > 8 and <= 16 && places.Contains(1013017) && !places.Contains(1011001) && places.Distinct().Count() == places.Length, $"Leisten: auch die Fähigkeiten beider Kampfarten, ohne die auf der Maus ({places.Length})");
+
         // 1010047: three skills 48 % stronger, one effect 0.1 more
         var perks = new Perks([1010047]);
         var plain = new Combat.Hit(840389, 0, 1, 0, 0, 1, 1);

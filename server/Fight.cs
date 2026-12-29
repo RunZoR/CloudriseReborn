@@ -22,6 +22,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public double Hp = Stats.EnemyHealth(npc.Level) * npc.Size;
     public bool Dead => Hp <= 0;
     public long NextAct; // when it does something again, in ticks
+    public long RisesUntil; // see Fight.Enter
     public long Aim; // the player it goes for, as the clients know it
     public readonly HashSet<long> Attackers = []; // players who hit it in this life
     public long Life; // counts its deaths, so that nothing of the last life lands in the next
@@ -78,11 +79,11 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     readonly Dictionary<long, long> _fallen = []; // the death awaiting revival, cleared on arrival
     long _lastDeath;
     Buffs? _buffs;
-    Buffs Buffs => _buffs ??= new((owner, message) => { if (SceneOf(owner) is { } scene) messageToViewers(scene, owner, message); })
+    Buffs Buffs => _buffs ??= new((owner, message) => { if (SceneOf(owner) is { } scene) messageToViewers(scene, SeenWith(owner), message); })
         { Holds = Hold, Gone = (owner, tid) => { if (Cooking.BuffOf(tid) is not null) MealEnded?.Invoke(owner); } };
     /// <summary>The buff of a meal has ended. Called under the lock of the fight.</summary>
     public Action<long>? MealEnded;
-    int? SceneOf(long id) => _enemies.TryGetValue(id, out var e) ? e.Scene : where(id)?.Scene;
+    int? SceneOf(long id) => _enemies.TryGetValue(id, out var e) ? e.Scene : where(SeenWith(id))?.Scene;
 
     readonly Dictionary<long, Perks> _perks = []; // of the players in the world
     public void Learn(long pid, Perks perks)
@@ -131,6 +132,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             foreach (long id in Buffs.Expire()) if (!_enemies.ContainsKey(id)) Pace(id);
             EndActs();
             Watch(now);
+            Gather(now);
             foreach (var e in _enemies.Values.ToArray()) // a boss may call others
             {
                 Stride(e, now);
@@ -147,7 +149,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             Play(now);
             Judge(now);
             foreach (var (pid, p) in _players.ToArray())
-                if (now - p.LastFight > Calm)
+                if (now - p.LastFight > Calm && !Pursued(pid))
                 {
                     _players.Remove(pid);
                     if (where(pid) is { } at) frameToViewers(at.Scene, pid, World.SyncUpdate, World.Health(pid, 1, false));
@@ -246,6 +248,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         {
             if (!_players.TryGetValue(pid, out var p) || p.Part <= 0 || where(pid) is not { } at) return;
             double before = p.Part, health = statsOf(pid).Health;
+            if (from != 0 && !_enemies.ContainsKey(from)) amount = (int)Math.Round(amount * Buffs.HealingOf(from));
             p.Part = Math.Min(1, p.Part + amount * StrengthOn(pid) * Math.Max(0, 1 + Buffs.Sum(pid, Buffs.MoreHealing) - Buffs.Sum(pid, Buffs.LessHealing)) / statsOf(pid).Health);
             if (source != 0 && Math.Round((p.Part - before) * statsOf(pid).Health) is >= 1 and var healed)
             {
@@ -254,6 +257,20 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             }
             frameToViewers(at.Scene, pid, World.SyncUpdate, World.Health(pid, p.Part, true));
             _stage?.Changes(pid, 1458, Math.Round(before * health), Math.Round(p.Part * health));
+        }
+    }
+
+    /// <summary>The classes in the group of a player make him stronger, see <see cref="Combat.GroupBuffs"/>. Asked for again and again, so it does not matter what takes a buff away.</summary>
+    /// <returns>How much more health he has now because of all of his buffs.</returns>
+    public double Band(long pid, IReadOnlySet<int> classes)
+    {
+        lock (_lock)
+        {
+            if (!_fallen.ContainsKey(pid) && where(pid) is not null)
+                foreach (var (buff, from, _) in Combat.GroupBuffs)
+                    if (Combat.BuffOf(buff) is { } kind && from.Any(classes.Contains) is var gives && gives != Buffs.Has(pid, buff))
+                        if (gives) Buffs.Give(pid, buff, 1, kind.Time > 0 ? 86_400_000 : 0, pid); else Buffs.Remove(pid, buff);
+            return Buffs.Sum(pid, Buffs.MoreHealth);
         }
     }
 
@@ -549,6 +566,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             if (_fallen.ContainsKey(owner)) frames.Add((World.SyncUpdate, World.Health(owner, 0, false)));
             else if (_players.TryGetValue(owner, out var p)) frames.Add((World.SyncUpdate, World.Health(owner, p.Part, true)));
             if (_enemies.TryGetValue(owner, out var enemy) && ThreatsOf(enemy) is { } threats) frames.Add((World.ScriptFrame, threats));
+            _stage?.Introduce(owner, frames);
             if (frames.Count > 0) showState(viewer, owner, [.. frames]);
         }
     }
@@ -575,7 +593,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     }
 
     /// <summary>The player has left the world.</summary>
-    public void Left(long pid) { lock (_lock) { _stage?.Leave(pid); StopActing(pid); Unhand(pid, told: false); _gestured.Remove(pid); Dismount(pid); Buffs.Clear(pid); _pace.Remove(pid); _shields.Remove(pid); _perks.Remove(pid); Buffs.Always.Remove(pid); _fallen.Remove(pid); _breath.Remove(pid); _boostRests.Remove(pid); _sprinting.Remove(pid); _descending.Remove(pid); _pilots.Remove(pid); _spared.Remove(pid); _leapt.Remove(pid); _soaring.Remove(pid); _foes.Remove(pid); } }
+    public void Left(long pid) { lock (_lock) { _stage?.Leave(pid); StopActing(pid); Unhand(pid, told: false); _gestured.Remove(pid); Dismount(pid); Buffs.Clear(pid); _legs.Remove(pid); _waits.Remove(pid); _pace.Remove(pid); _shields.Remove(pid); _perks.Remove(pid); Buffs.Always.Remove(pid); _fallen.Remove(pid); _breath.Remove(pid); _boostRests.Remove(pid); _sprinting.Remove(pid); _descending.Remove(pid); _pilots.Remove(pid); _spared.Remove(pid); _leapt.Remove(pid); _soaring.Remove(pid); _foes.Remove(pid); } }
 
     static async Task Later(int ms, Action what)
     {

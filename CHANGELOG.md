@@ -4,6 +4,67 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Fixed: **As large as they were.** Bosses, monsters and things that skills call are drawn in the size the game gives them, no longer all in that of their model.
+  - The client only knows the model, the size came from the server (`prop_base_scale_range` of the NPC table, property 216). Export 85, `Npc.Scale`. The bodies that blows hit grow along. Suspected by two players who knew the original, the numbers have not been seen yet.
+
+- Fixed: **Gathering ends when it ends.** The bar goes away as soon as you are done or walk off, and what you have gathered is gone until it has grown again.
+  - Message 544 has to say true or false, a zero leaves the bar standing. 255 is the client calling it off. The node goes for this one player and comes back after `crafting.regrowSeconds`. The same bar opens chests.
+
+- Fixed: **One after another in Yemo City.** The three last bosses come one after the other instead of all at once, and the royal family only appears after the fight.
+  - The programs of the client call them sboss1 to sboss3 and those who watch act_sboss, guides speak of three fights in a row. On extreme the next one stands at the side and joins in. `place` in a boss file puts a helper at an exact spot.
+
+- New: **Boss fights close their doors.** Once a boss fights, everybody near it stays in the fight, nobody walks in or out, and only your group can raise you.
+  - Our own rule for raids and dungeons, 55 m around the boss (`Fight.Arena`), as two players remember the original. The buttons to get up alone are off until the fight is over.
+
+- New: **Strength in company.** Each class in your group makes everybody a little stronger, and the signs over the group window light up.
+  - Buffs 1556 to 1561, who gives what comes from the client's group window. More health and more healing by buffs count now, so the pill of the cauldron does what it says.
+
+- Fixed: **Spells find their target.** Skills that burst around the target hit it again when you stand far away from it.
+  - The aim in the message of the client is the place of the caster for these skills. The server took it for the middle of the area, so a Summoner 18 m away hit nothing.
+
+- Fixed: **Quick casts keep their hits.** Pressing the next skill early no longer swallows the last hits of the one before.
+  - The server lets time pass by the two starts the client reports, at most a second, instead of by the arrival of the messages.
+
+- Fixed: **Skills that leap.** Skills whose program moves you do so now, such as the second press of Desert Ice.
+
+- Fixed: **The right skills on the mouse.** Both mouse buttons begin with the attacks of your class, and more skills lie on the bars.
+  - Some classes had Blade Heart there, whose skill rests for eight minutes. What an older version has put there is replaced, what you have chosen yourself stays.
+
+- Fixed: **Marks on the ground.** The leader of a group can place the numbered marks again.
+  - Skill 8 belongs to everybody now, before the client refused it as not learned.
+
+- Fixed: **No walking on the sky.** Whoever falls below the map dies there and lies where the ground was last.
+
+- Fixed: **Gear score over the name.** Other players show their gear score instead of 0.
+
+- Fixed: **Fast flight lasts.** The sprint in the air goes on until the breath is used up.
+  - The program asks every moment whether the player moves (properties 1322 and 1321), the server never told it.
+
+- Fixed: **Friends have legs.** Other players walk and run on the ground instead of gliding in the pose for flying.
+
+- New: **Beasts of the Summoner.** The tiger fights and the healing spirit heals, both follow their master.
+  - `Fight.Beasts`, buffs 1050041 and 1050042. How they walk and choose is our own.
+
+- Fixed: **Flying blades.** Skills that send out several blades or arrows in a fan do so now, such as the spinning sword of the Angry Wild Spectre.
+
+- Fixed: **Ghosts take steps.** Enemies that rise from the ground walk afterwards instead of jumping from place to place.
+
+- Fixed: **Hops for the others.** The jumps of Gua Dazhuang go for somebody else than the tank.
+  - New target `other` in boss files.
+
+- New: **A window for private talks.** Whispers open in the window of the client as well, and the channels for languages and beginners work.
+
+- Improved: **Portals where the boss fell.** The way on opens right beside the defeated boss, and the chat says so.
+  - The chests of two bosses at one place stand apart now.
+
+- New: **Company on the way in raids.** Groups of enemies stand where the patrols of three raids begin.
+  - 1009, 1021 and 1057. The map itself gives no way there.
+
+- Fixed: **More merchants open their shop.** Merchants with a shop of their own number answer again, such as the food trader Mu Wei.
+
+- Improved: **Whole tables on request.** Whoever helps building can ask for a table as a whole and for the text of files.
+  - `TABLE *` and `text TEXT` in data/questions.txt, see docs/TOOLS.md. Answers of the guided test go into a second file when the first one cannot be written.
+
 - Fixed: **Enemies walk again.** Bosses, helpers and monsters no longer jump from place to place while they follow you.
   - The client counts heights in layers of 10 units and lets an enemy walk only inside the layers of the floor. The server put them 12 units below it, which left the lowest layer wherever the floor is thin. Now every height lies in the highest layer (`Floor.Stand`). Found in the video of a player. Checked against the client's data for all enemies of four dungeons, not seen in the real client yet, see K12 and D08.
 

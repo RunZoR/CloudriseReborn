@@ -20,10 +20,10 @@
       "untilSeconds": 13,
       "steps": [
         { "at": 0.5, "warn": "Damage for everybody: heal!", "color": "red" },
-        { "at": 2.0, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
-        { "at": 4.4, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
-        { "at": 6.8, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
-        { "at": 9.2, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" }
+        { "at": 2.0, "skill": 4105015, "target": "other", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
+        { "at": 4.4, "skill": 4105015, "target": "other", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
+        { "at": 6.8, "skill": 4105015, "target": "other", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
+        { "at": 9.2, "skill": 4105015, "target": "other", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" }
       ]
     },
     {
@@ -41,10 +41,10 @@
       "untilSeconds": 13,
       "steps": [
         { "at": 0.5, "warn": "Damage for everybody: heal!", "color": "red" },
-        { "at": 2.0, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
-        { "at": 4.4, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
-        { "at": 6.8, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
-        { "at": 9.2, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" }
+        { "at": 2.0, "skill": 4105015, "target": "other", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
+        { "at": 4.4, "skill": 4105015, "target": "other", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
+        { "at": 6.8, "skill": 4105015, "target": "other", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
+        { "at": 9.2, "skill": 4105015, "target": "other", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" }
       ]
     },
     {

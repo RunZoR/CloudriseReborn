@@ -87,13 +87,25 @@ sealed partial class Game
     async Task Fallen(Connection c, long pid, long death)
     {
         int patience = LongestFall;
-        double rest = Math.Max(0, _hereAgain.GetValueOrDefault(pid) - Environment.TickCount64);
         bool copy = c.Place.Copy is { Map: not HomeRules.Map };
-        var choice = new LuaTable().Set("szNotice", "You are badly hurt.")
-            .Set("tSelfRevive", new LuaTable().Set("bIsEnable", true).Set("szText", "Revive here").Set("dwCD", (long)Math.Ceiling(rest / 1000)))
-            .Set("tCampRevive", new LuaTable().Set("bIsEnable", true).Set("szText", copy ? "Return to the beginning" : "Return to the travel point"));
-        if (copy) choice.Set("tExitRevive", new LuaTable().Set("bIsEnable", true).Set("szText", "Leave the dungeon"));
-        await c.Send(CancellationToken.None, World.InvokeClient, "RevivePanel", "Open", choice);
+        Task Offer(bool free)
+        {
+            double rest = Math.Max(0, _hereAgain.GetValueOrDefault(pid) - Environment.TickCount64);
+            var choice = new LuaTable().Set("szNotice", free ? "You are badly hurt." : "You are badly hurt. Your group can raise you.")
+                .Set("tSelfRevive", new LuaTable().Set("bIsEnable", free).Set("szText", "Revive here").Set("dwCD", (long)Math.Ceiling(rest / 1000)))
+                .Set("tCampRevive", new LuaTable().Set("bIsEnable", free).Set("szText", copy ? "Return to the beginning" : "Return to the travel point"));
+            if (copy) choice.Set("tExitRevive", new LuaTable().Set("bIsEnable", true).Set("szText", "Leave the dungeon"));
+            return c.Send(CancellationToken.None, World.InvokeClient, "RevivePanel", "Open", choice);
+        }
+        // While the others fight a boss, only they can help. When that is over, everything is offered.
+        bool battle = copy && _fight.IsBattle(c.Place.Scene);
+        await Offer(!battle);
+        if (battle)
+        {
+            while (StillFallen(c, pid, death) && _fight.IsBattle(c.Place.Scene)) await Task.Delay(500);
+            if (!StillFallen(c, pid, death)) return;
+            if (!(_offers.TryGetValue(pid, out var raised) && raised.Death == death && raised.Until > Environment.TickCount64)) { await CloseRevivePanel(c, CancellationToken.None); await Offer(true); }
+        }
         await Task.Delay(copy && _teams.SizeOf(pid) > 1 ? patience * 5 : patience); // the others may still win, or raise it
         while (_offers.TryGetValue(pid, out var offer) && offer.Death == death && offer.Until - Environment.TickCount64 is > 0 and var left) await Task.Delay((int)left);
         await c.Gate.WaitAsync();
@@ -117,6 +129,11 @@ sealed partial class Game
         if (values is not [LuaTable choice] || choice["nReviveType"] is not long kind) return false;
         long pid = Pid(c.Selected!), now = Environment.TickCount64;
         if (_fight.DeathOf(pid) is null) return true; // a second click
+        if (kind is ReviveHere or ReviveAtStation && c.Place.Copy is { Map: not HomeRules.Map } && _fight.IsBattle(c.Place.Scene))
+        {
+            await Tell(c, "Only your group can raise you while the boss fights", stop);
+            return true;
+        }
         switch (kind)
         {
             case ReviveHere:

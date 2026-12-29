@@ -3,7 +3,7 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: dbc3f05a8ab285c43dac4d9ec095c223910d37c299afca56a320edbb94b1e629
+source_digest: 6995b88e35aa9e14a3ff279634ac3f94088b3b0607c30438028129ef822431b3
 review_interval_days: 30
 sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
 tests: [D03, D08, D09, D10, D13, D14, D16, D18]
@@ -27,8 +27,8 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | `names`, `values` | What the programs of the client call the boss and which values they expect. The scene scripts of the original server gave both, some skills do nothing without |
 | `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`), `next`, `immune`, `music`, `waits` (the boss only does its steps while others fight for it), `basic` and `combo` of its own, `by` (the phase begins when the program of this skill asks for it, without programs it is left out) |
 | step, when | `modes` (only these difficulties), `when` (only while the boss carries this buff), `noted` (a note of the scene that programs read, `#` counts), `turns` (the NPC becomes this other one), `last` (it is gone after this skill) |
-| step | `at` and `every` in seconds, `skill` with `target` (tank, random, far, near), `aside` (the skill runs beside what the boss does, without a move), `rush` with optional `away`, `breakable`, `damage`, `lasts` |
-| step, helpers | `spawn` with `count`, `distance`, `ifAtMost`, `health` (percent of the boss, they hit 0.6 times as hard), `named` (`stone#` is stone1, stone2 …), `by` (skill whose program calls these helpers, then the step does not) |
+| step | `at` and `every` in seconds, `skill` with `target` (tank, random, other (anybody but the tank), far, near), `aside` (the skill runs beside what the boss does, without a move), `rush` with optional `away`, `breakable`, `damage`, `lasts` |
+| step, helpers | `spawn` with `count`, `distance` or an exact `place` (x, y, z), `ifAtMost`, `health` (percent of the boss, they hit 0.6 times as hard), `named` (`stone#` is stone1, stone2 …), `by` (skill whose program calls these helpers, then the step does not) |
 | step, rest | `buff` for the boss with `lasts`, `ends` (buffs of the boss that end), `gives` (a buff for every player), `effect` (a single effect), `form`, `say`, `voice`, `warn` with `color` |
 
 The clock of a phase starts with the phase. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line to those who want it (`!warnings on`, for everybody with `enemies.warnings`), `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice`, `!music` and `!slay` help while building.
@@ -46,6 +46,18 @@ The program of a skill calls most helpers itself, and a file under the ID of the
 ## Hidden last bosses
 
 The client lists twelve bosses without saying where they stand, all for the difficulties 3 and 7 only. Four have a place of their own, taken from their skills: 205, 2637, 12608 and 13647. The other eight (9010, 331, 5666, 11480, 11141, 10646 to 10648) come five seconds after the last of the bosses before them has fallen, at that place (`After` in `dungeons.json`, `Unveil`, custom rule).
+
+## Bosses who take turns
+
+The last three of Yemo City fight one after another (`Dungeons.Turns`): Yi Siwen, Mona, Yi Jiatuo, each 2.5 seconds after the one before has fallen. The programs name them sboss1 to sboss3, guides of the Chinese version speak of three fights in a row. On extreme the one who is next stands at the side (7818, 7819, called act_sboss2_7 and act_sboss3_7) and casts when the fighter's skill tells it (4210240, 4210241, 4210252). The chest and the portal come after the last one. The absorbing of Yi Jiatuo's pools (4210254) is still missing.
+
+## The closed fight
+
+While a boss fights in a dungeon everybody within 55 m of it and within 12 m of its height is in the fight until it falls or gives up (`Fight.Arena`, custom rule after what players of the original describe). Nobody walks across that border, in or out. The fallen can only be raised by others, the buttons to get up alone come back when the fight is over. Programs that count the players of the fight see all of them.
+
+## Size
+
+The client draws an NPC in the size of its model unless the server says otherwise (property 216). `prop_base_scale_range` in the client's table names the smallest and the largest, the original chose one of them. `Npc.Scale` does the same by the number of the NPC, so everybody sees the same one, and its body for hits grows along.
 
 ## Room to move
 

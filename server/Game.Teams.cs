@@ -41,10 +41,32 @@ sealed partial class Game
         return true;
     }
 
+    /// <summary>The classes in a group make everybody in it a little stronger. More health than before is told here, whatever buff it comes from.</summary>
+    void Band()
+    {
+        Connection[] all;
+        lock (_world) all = [.. _online.Values];
+        foreach (var c in all)
+        {
+            if (c.Selected is not { } actor || c.Items is not { } bag || !c.InWorld) continue;
+            long pid = Pid(actor);
+            double more = Math.Round(1 + _fight.Band(pid, _teams.Classes(pid)), 4);
+            if (more == bag.Vigour) continue;
+            bag.Vigour = more;
+            var outfit = World.Outfit.From(bag, c.Mall);
+            var frame = World.Vigour(pid, outfit.Stats.Health, _fight.LifeOf(pid));
+            lock (_world)
+            {
+                c.Outfit = outfit;
+                foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, frame);
+            }
+        }
+    }
+
     async Task RunTeams(CancellationToken stop)
     {
         using var clock = new PeriodicTimer(TimeSpan.FromSeconds(1));
-        try { while (await clock.WaitForNextTickAsync(stop)) try { _teams.Tick(); _finder.Tick(); SettleDrops(); } catch (Exception e) { Program.Log("Teams: " + e); } }
+        try { while (await clock.WaitForNextTickAsync(stop)) try { _teams.Tick(); _finder.Tick(); SettleDrops(); Band(); Regrow(); } catch (Exception e) { Program.Log("Teams: " + e); } }
         catch (OperationCanceledException) { }
     }
 }

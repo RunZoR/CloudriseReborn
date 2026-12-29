@@ -41,6 +41,11 @@ static partial class SelfTest
         File.SetLastWriteTime(Path.Combine(dir, "tests.txt"), DateTime.Now.AddMinutes(-1));
         Expect((await Shown("!test 1")).Contains("Test 1 of 3: Eins / zwei") && (await Do("!test 9")).Any(l => l.Contains("!test 1 to !test 3", StringComparison.Ordinal)) && (await Do("!yes")).Length > 0 && Trials.Results()["Eins / zwei"].Answer == "yes", "Geführter Test: einen wiederholen, die letzte Antwort zählt");
         Expect(Lines((await send(b, [115, 0, "!test"])).Said).All(l => !l.StartsWith("Test ", StringComparison.Ordinal)), "Geführter Test: nur für Verwalter");
+        // A protection program lets nobody write to text files
+        File.Move(Path.Combine(dir, "test-results.txt"), Path.Combine(dir, "earlier.txt"));
+        Directory.CreateDirectory(Path.Combine(dir, "test-results.txt"));
+        await Shown("!test 3");
+        Expect((await Do("!no gesperrt")).Length > 0 && Trials.Results().GetValueOrDefault("Drei") is { Answer: "no", Note: "gesperrt" }, "Geführter Test: darf die Textdatei nicht geschrieben werden, steht die Antwort daneben");
         File.Delete(Path.Combine(dir, "tests.txt"));
         Expect((await Do("!test")).Any(l => l.StartsWith("There is no list", StringComparison.Ordinal)), "Geführter Test: ohne Liste");
     }

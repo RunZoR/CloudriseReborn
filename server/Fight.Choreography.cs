@@ -33,6 +33,7 @@ sealed partial class Fight
     {
         if (whom == "tank") return tank;
         var all = Fighters(e).Select(pid => (Pid: pid, At: where(pid)!)).Select(p => (p.Pid, p.At, Way: Way(e.Npc, p.At.X, p.At.Y))).OrderBy(p => p.Way).ToArray();
+        if (whom == "other" && all.Length > 1) all = [.. all.Where(p => p.Pid != tank.Pid)]; // anybody but the one he is after
         return all.Length == 0 ? tank : whom switch { "far" => all[^1], "near" => all[0], _ => all[Random.Shared.Next(all.Length)] };
     }
 
@@ -147,11 +148,12 @@ sealed partial class Fight
     {
         var boss = by.CalledBy == 0 ? by : _enemies.GetValueOrDefault(by.CalledBy);
         if (boss is not { Dead: false }) return;
-        var (x, y, z) = by == boss ? (boss.Home.X, boss.Home.Y, boss.Home.Z) : (by.Npc.X, by.Npc.Y, by.Npc.Z);
+        var (x, y, z) = step.Place is [var px, var py, var pz] ? (px, py, pz) : by == boss ? (boss.Home.X, boss.Home.Y, boss.Home.Z) : ((double)by.Npc.X, by.Npc.Y, by.Npc.Z);
+        double around = step.Place is null ? step.Distance : 0;
         for (int i = 0; i < step.Count; i++)
         {
             double angle = 2 * Math.PI * i / step.Count + Random.Shared.NextDouble() * 0.5;
-            if (Appear(boss, step.Spawn, x + Math.Cos(angle) * step.Distance, y + Math.Sin(angle) * step.Distance, z, 0, step.Health) is not { } helper) return;
+            if (Appear(boss, step.Spawn, x + Math.Cos(angle) * around, y + Math.Sin(angle) * around, z, step.Place is null ? 0 : (Math.Atan2(boss.Home.Y - y, boss.Home.X - x) * 180 / Math.PI + 360) % 360, step.Health) is not { } helper) return;
             if (step.Named != "") _stage?.Name(boss.Scene, step.Named.Replace("#", (i + 1).ToString()), helper.Npc.Uid);
             if (step.Noted != "") _stage?.Enlist(boss.Scene, step.Noted, helper.Npc.Uid);
         }
@@ -172,7 +174,7 @@ sealed partial class Fight
         }
         helper.Attackers.UnionWith(boss.Attackers);
         _enemies[helper.Npc.Uid] = helper;
-        Returned?.Invoke(helper);
+        Enter(helper);
         return helper;
     }
 

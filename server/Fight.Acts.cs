@@ -25,9 +25,8 @@ sealed partial class Fight
             public readonly bool Hostile;
             public bool Over;
             public Thing It { get; protected init; }
-            readonly Dictionary<string, object> _timers = [];
-            readonly Dictionary<string, long> _due = [];
-            int _count;
+            readonly Dictionary<string, (object Token, long Due, long Number, Action Does)> _waits = [];
+            long _count;
 
             protected Act(Stage s, Figure owner, int kind, int tid, Lua.Table row, Act? source, long belonger) : base(s)
             {
@@ -62,27 +61,38 @@ sealed partial class Fight
             public void Wait(double ms, object does, object? with, string? key)
             {
                 key ??= "#" + ++_count;
-                var token = _timers[key] = new object();
-                _due[key] = Clock + (long)ms;
-                S.Later(ms, () =>
+                var token = new object();
+                void Run()
                 {
-                    if (Over || _timers.GetValueOrDefault(key) != token) return;
-                    _timers.Remove(key);
-                    _due.Remove(key);
+                    if (Over || !_waits.TryGetValue(key, out var mine) || mine.Token != token) return;
+                    _waits.Remove(key);
                     if (does is Action own) own(); else Call(does, this, with);
-                    if (!Over && _timers.Count == 0) Idle();
-                });
+                    if (!Over && _waits.Count == 0) Idle();
+                }
+                _waits[key] = (token, Clock + (long)ms, ++_count, Run);
+                S.Later(ms, Run);
             }
-            public bool Waits(string key) => _timers.ContainsKey(key);
-            public long Left(string key) => _timers.ContainsKey(key) ? Math.Max(0, _due.GetValueOrDefault(key) - Clock) : 0;
-            public bool IsWaiting => _timers.Count > 0;
-            public void Stop(string key) => _timers.Remove(key);
+            public bool Waits(string key) => _waits.ContainsKey(key);
+            public long Left(string key) => _waits.TryGetValue(key, out var w) ? Math.Max(0, w.Due - Clock) : 0;
+            public bool IsWaiting => _waits.Count > 0;
+            public void Stop(string key) => _waits.Remove(key);
+
+            /// <summary>What is due until then happens now, in its order.</summary>
+            protected void Hasten(long until)
+            {
+                for (int i = 0; i < 200 && !Over && _waits.Count > 0; i++)
+                {
+                    var next = _waits.Values.MinBy(w => (w.Due, w.Number));
+                    if (next.Due > until) return;
+                    next.Does();
+                }
+            }
 
             public virtual void End()
             {
                 if (Over) return;
                 Over = true;
-                _timers.Clear();
+                _waits.Clear();
                 S.Forget(this);
             }
         }
@@ -105,10 +115,11 @@ sealed partial class Fight
             long _turns;
             readonly Spot _from;
             long _heldSince;
-            // What comes next and when. The client starts the next skill by its own clock, a little earlier or later than this one: what is due in this moment still happens.
-            const int Near = 150;
-            (long At, Action Does)? _next;
-            readonly List<(long At, long Number, int Effect)> _open = [];
+            // The client starts the next skill by its own clock, a little earlier or later than this one: what is due in this moment still happens.
+            const int Near = 150, MostHaste = 1000;
+            long _began;
+            /// <summary>When the client that uses it has begun, 0 if the server began it.</summary>
+            public long Told { get; init; }
 
             public SkillAct(Stage s, Figure owner, int tid, Lua.Table row, long target, Spot aim, Lua.Table with) : base(s, owner, 1, tid, row, null, owner.Real.Uid)
             {
@@ -125,6 +136,7 @@ sealed partial class Fight
 
             public override void Begin()
             {
+                _began = Clock;
                 if (!Instant)
                 {
                     if (Owner.Using is { } before) { before.CatchUp(); before.Finish(3); }
@@ -132,33 +144,26 @@ sealed partial class Fight
                 }
                 if (!Lua.True(Row["ignore_cast_acc"]) && S.F.Buffs.Sum(Owner.Real.Uid, CastTime) is not 0 and var slower) Row["cast_time"] = Number("cast_time") * Math.Max(0, 1 + slower);
                 S.Note(() => $"Skill {Tid} of {Owner} on {Target}, times {string.Join('/', new[] { "cast_time", "charging_time", "sing_time", "launch_time", "combo_time", "ending_time" }.Select(Number))}");
-                S.Emit(Owner.Uid, 7, (long)Tid, Row["class"], Owner, S.Of(Target));
-                S.Emit(Owner.Uid, 8, (long)Tid, Row["class"], Owner, S.Of(Target));
+                if (Number("class") == 0) S.Emit(Owner.Uid, 7, (long)Tid, It, Owner, S.Of(Target));
+                S.Emit(Owner.Uid, 8, (long)Tid, It, Owner, S.Of(Target));
                 if (Phase(0, "SkillStart")) Then("cast_time", Pay);
             }
 
             void Then(string time, Action next)
             {
                 if (Number(time) is not (> 0 and var ms)) { next(); return; }
-                _next = (Clock + (long)ms, next);
-                Wait(ms, () => { _next = null; next(); }, null, "phase");
+                Wait(ms, next, null, "phase");
             }
 
-            public void CatchUp()
+            /// <summary>
+            /// Another skill begins, and what was due before still happens. The way from the client takes longer at one time than at another, so it can seem too early here
+            /// by more than a moment: then its last hits were lost. How much of this skill the client has seen is certain, because it says when it has begun both.
+            /// </summary>
+            public void CatchUp(long next = 0)
             {
-                while (!Over && _next is { } next && next.At <= Clock + Near)
-                {
-                    if (State == 3) Rest();
-                    _next = null;
-                    Stop("phase");
-                    next.Does();
-                }
-                if (State == 3) Rest();
-            }
-
-            void Rest()
-            {
-                foreach (var o in _open.Where(o => o.At <= Clock + Near).ToArray()) { Stop("usual" + o.Number); Fire(o.Number, o.Effect); if (Over) return; }
+                long until = Clock + Near;
+                if (next > 0 && Told > 0 && next - Told is > 0 and < 60_000 and var seen) until = Math.Clamp(_began + seen + Near, until, Clock + MostHaste);
+                Hasten(until);
             }
 
             /// <summary>
@@ -309,7 +314,6 @@ sealed partial class Fight
                     double ms = Lua.Real(when);
                     if (ms < 0) continue;
                     long at = i;
-                    _open.Add((Clock + (long)ms, i, (int)effect));
                     if (ms > 0) Wait(ms, () => Fire(at, (int)effect), null, "usual" + i); else Fire(i, (int)effect);
                     if (Over) return;
                 }
@@ -317,7 +321,6 @@ sealed partial class Fight
 
             void Fire(long i, int effect)
             {
-                _open.RemoveAll(o => o.Number == i);
                 var spared = In(Row["ie_exclude_actor"], i) switch { 1 => S.Of(Target), 2 => Owner, _ => null };
                 S.Launch(Owner, effect, S.Of(Target), Aim, null, null, this, spared, seen: Aside);
                 if (In(Row["ie_interval"], i) is > 0 and var pause) Again(effect, pause, In(Row["ie_max_launch_times"], i), 1, "usual" + i, spared);
@@ -521,7 +524,7 @@ sealed partial class Fight
             public BuffAct(Stage s, Figure owner, Buffs.Active b) : base(s, owner, 2, b.Tid, s.Row(b.From, "buff", b.Tid)!.Copy(true), null, b.From)
             {
                 Buff = b;
-                if (b.Values is { } values) Custom = From(values);
+                (Custom, s._along) = (s._along ?? (b.Values is { } values ? From(values) : Custom), null);
             }
             public Figure? Giver => S.Of(Buff.From);
 

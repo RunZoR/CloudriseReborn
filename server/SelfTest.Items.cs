@@ -89,7 +89,7 @@ static partial class SelfTest
         async Task<object?[]> Get(long id) { while (true) if (await c.Next() is var p && c.LastType == 0 && Pickle.Unpack(p) is var m && Equals(m[0], id)) return m; }
         async Task<LuaTable> Change() => (LuaTable)((LuaTable)(await Get(12))[1]!).Array[0]!;
         Task Ask(params object?[] m) => c.Send(0xFF, Pickle.Pack(m));
-        Expect(Travel.Maps.Where(m => m.Value.Station != 0).All(m => Shops.On(m.Key).Count() == 10), "vier Händler, ein Lager, ein Bote, ein Auktionator, ein Gildenverwalter, eine Gildenbank und ein Schmied auf jeder Karte mit Reisepunkt");
+        Expect(Travel.Maps.Where(m => m.Value.Station != 0).All(m => Shops.On(m.Key).Count() is >= 10 and <= 14 && Shops.On(m.Key).Select(s => s.Shop).Distinct().Count() == 10), "vier Händler, ein Lager, ein Bote, ein Auktionator, ein Gildenverwalter, eine Gildenbank und ein Schmied auf jeder Karte mit Reisepunkt");
         var (npc, _) = Shops.On(3).First(m => m.Shop == 3);
         await Ask(115, 0, $"!npc {npc.Tid}"); await Get(772); await c.Send(3, new byte[21]); await Get(546);
         await Ask(219, 3);

@@ -31,6 +31,14 @@ static partial class SelfTest
         "AAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAADAAAAAQAAAAIcHJvY2VzcwAAAAARAAAABnNraWxsAAAAABEAAAAGb3duZXIAAAAAEQAAAARob3cAAAAAEQAAAAAAAAAFAAAACAAAAAEAAAAMAAAACQAAAAwAAAAA" +
         "AAAAAQAAAAVfRU5W";
 
+    //   function OnLaunchStart(process, skill, owner)
+    //     PlayBarrage(owner, skill:GetSkillTarget(), process, 900513, 20, 0, 3, -15, 15)
+    //   end
+    const string FansOut = "G0x1YVMAGZMNChoKBAgECAh4VgAAAAAAAAAAAAAAKHdAFUBjb21iYXQvc2tpbGwvOTAwNDQxAAAAAAAAAAAAAQIDAAAALAAAAAgAAIAmAIAAAQAAAAQOT25MYXVuY2hTdGFydAEAAAABAAEAAAAAAQAAAAMAAAADAA0NAAAAxgBAAAABAAFM" +
+        "QcAAZIEAAYABAADBgQAAAcIAAEECAQCBQgEAwYIBAAHDAQDkQAAFJgCAAAgAAAAEDFBsYXlCYXJyYWdlBA9HZXRTa2lsbFRhcmdldBOhvQ0AAAAAABMUAAAAAAAAABMAAAAAAAAAABMDAAAAAAAAABPx/////////xMPAAAAAAAAAAEAAAAA" +
+        "AAAAAAANAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAwAAAAMAAAAIcHJvY2VzcwAAAAANAAAABnNraWxsAAAAAA0AAAAGb3duZXIAAAAADQAAAAEAAAAFX0VOVgMAAAADAAAAAQAAAAMAAAAA" +
+        "AAAAAQAAAAVfRU5W";
+
     //   function OnDummyStart(process, dummy, owner)
     //     dummy:MoveToPos(true, 0, CreatePos(300, 300, 0), "There", nil, nil, 1500)
     //   end
@@ -81,9 +89,12 @@ static partial class SelfTest
             ("skill", 900431) => Row(("launch_time", 100L), ("cast_target_relation", 1L), ("cast_target_require", 2L), ("ie_id", Lua.Table.Of(900432L)), ("ie_time", Lua.Table.Of(0L))),
             ("effect", 900432) => Row(("effect_type", 4L), ("IFF", 1L), ("target_relation", 1L), ("target_require", 2L), ("range_type", 1L), ("property1", 1001L), ("ratio1", 0.25), ("resource", 1L), ("max_effected", 1L)),
             ("dummy", 900512) => Row(("life_time", 900L), ("run_script_on_client", true)),
+            // And one whose program throws three blades in a fan
+            ("skill", 900441) => Row(("launch_time", 200L), ("cast_target_relation", 1L), ("cast_target_require", 2L)),
+            ("dummy", 900513) => Row(("life_time", 400L), ("run_script_on_client", true), ("speed", 1000L)),
             _ => null,
         };
-        var mine = new Dictionary<string, string> { ["combat/skill/900411"] = FrogSpits, ["combat/dummy/900512"] = ThingRuns };
+        var mine = new Dictionary<string, string> { ["combat/skill/900411"] = FrogSpits, ["combat/dummy/900512"] = ThingRuns, ["combat/skill/900441"] = FansOut };
         Expect(fight.Let(pid, 900411).StartsWith("There is no skill", StringComparison.Ordinal), "Gegner: ohne Programme kennt niemand diese Fähigkeit");
         Expect(fight.UsePrograms(false, new Library(name => mine.TryGetValue(name, out var code) ? Convert.FromBase64String(code) : null, RowOf), enemies: true) && fight.HasEnemyPrograms && !fight.HasPrograms, "Gegner: ihre Programme laufen auch, wenn die der Spieler aus sind");
         async Task<bool> Until(Func<bool> done, int ms = 3000) { for (int i = 0; i < ms / 10 && !done(); i++) await Task.Delay(10, stop); return done(); }
@@ -108,6 +119,10 @@ static partial class SelfTest
         await Until(() => fight.Let(pid, 900431).StartsWith("NPC", StringComparison.Ordinal));
         Expect(await Until(() => Told(m => m is [World.CombatResult, long by, long who, ..] && by == boss.Npc.Uid && who == pid && Convert.ToInt32(m[18]) == 900432 && Convert.ToDouble(m[7]) == -Math.Round(Stats.Bare.Health * 0.25))),
             "Gegner: ein Treffer, der einen Teil des ganzen Lebens nimmt, hängt nicht davon ab, wie stark der Gegner ist");
+        await Until(() => fight.Let(pid, 900441).StartsWith("NPC", StringComparison.Ordinal));
+        long[] Blades() { lock (sent) return [.. frames.Where(f => f.Type == World.SyncEnter && BinaryPrimitives.ReadInt32LittleEndian(f.Frame.AsSpan(10)) == 900513).Select(f => BinaryPrimitives.ReadInt64LittleEndian(f.Frame))]; }
+        double[] Ends() { lock (sent) return [.. frames.Where(f => f.Type == World.MoveToPosition && Blades().Contains(BinaryPrimitives.ReadInt64LittleEndian(f.Frame))).Select(f => (double)BinaryPrimitives.ReadInt64LittleEndian(f.Frame.AsSpan(39))).Distinct().Order()]; }
+        Expect(await Until(() => Ends().Length == 3) && Ends() is [< -50, > -50 and < 50, > 50], $"Gegner: Klingen fliegen im Fächer davon ({string.Join(", ", Ends())})");
         boss.Attackers.Clear();
         fight.UsePrograms(false);
         Expect(!fight.HasEnemyPrograms, "Gegner: ihre Programme lassen sich abschalten");

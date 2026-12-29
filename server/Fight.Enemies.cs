@@ -534,8 +534,26 @@ sealed partial class Fight
             if (e.CalledBy == 0) killed(e, by); // helpers leave nothing, otherwise a boss could be used to collect
             else lock (_lock) { _stage?.Leave(e.Npc.Uid); _enemies.Remove(e.Npc.Uid); }
             _ = Later(CorpseTime, () => frameToViewers(e.Scene, e.Npc.Uid, World.SyncLeave, World.Leave(e.Rider is { } rider ? [rider.Uid, e.Npc.Uid] : [e.Npc.Uid])));
-            if (e.Returns) _ = Later(e.Npc.Boss ? Config.Now.Bosses.ReturnMinutes * 60_000 : ReturnTime, () => { lock (_lock) { e.Hp = e.MaxHp; e.Npc = e.Home; Prepare(e); } Returned?.Invoke(e); });
+            if (e.Returns) _ = Later(e.Npc.Boss ? Config.Now.Bosses.ReturnMinutes * 60_000 : ReturnTime, () => { lock (_lock) { e.Hp = e.MaxHp; e.Npc = e.Home; Prepare(e); } Enter(e); });
         }
+    }
+
+    /// <summary>
+    /// Somebody is there who was not there before. Some rise from the ground or fall from the sky first. Until the client hears that this is over it shows nothing else of
+    /// them, so they glided or jumped from place to place without steps.
+    /// </summary>
+    void Enter(Enemy e)
+    {
+        lock (_lock)
+            if (e.Npc.Text("prop_npc_action_born") != "")
+            {
+                int time = Math.Clamp(e.Npc.Int("prop_npc_action_born_time") is > 0 and var told ? told < 20 ? told * 1000 : told : 1500, 200, 5000);
+                long life = e.Life;
+                e.RisesUntil = Environment.TickCount64 + time;
+                e.NextAct = Math.Max(e.NextAct, e.RisesUntil);
+                _ = Later(time, () => { lock (_lock) if (e.Life == life && !e.Dead) frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Look(e.Npc.Uid, World.Rising, false)); });
+            }
+        Returned?.Invoke(e);
     }
 
     readonly Dictionary<long, double> _shields = []; // what the clients know

@@ -93,6 +93,8 @@ sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Ac
         }
     }
 
+    /// <summary>The classes of everybody in the group who is in the game. None without a group.</summary>
+    public HashSet<int> Classes(long pid) { lock (_lock) return [.. (_of.GetValueOrDefault(pid)?.Members ?? []).Select(m => m.Conn?.Items?.Vocation).OfType<int>()]; }
     public bool Leads(long pid) { lock (_lock) return _of.GetValueOrDefault(pid)?.Leader == pid; }
 
     /// <summary>How many are in the group, also those who are not in the world. 0 without a group.</summary>

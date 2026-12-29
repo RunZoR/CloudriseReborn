@@ -110,7 +110,7 @@ static partial class SelfTest
 
         // The hidden last bosses of the dungeons, if this client's data has some
         foreach (var (map, d) in Dungeons.All)
-            foreach (var stop in d.Stops.Where(s => s.Bosses.Any(b => b.After)))
+            foreach (var stop in d.Stops.Where(s => s.Bosses.Any(b => b.After) && !s.Bosses.Any(b => !b.After && Dungeons.Waits(map, b))))
                 foreach (int difficulty in d.Modes.Keys)
                 {
                     int[] first = [.. stop.Bosses.Where(b => !b.After && b.Difficulties.Contains(difficulty)).Select(b => b.Tid)], last = [.. stop.Bosses.Where(b => b.After && b.Difficulties.Contains(difficulty)).Select(b => b.Tid)];
@@ -120,6 +120,15 @@ static partial class SelfTest
                         && Dungeons.Following(map, difficulty, first[^1], []) is var next && next.Select(n => n.Tid).Order().SequenceEqual(last.Order()) && next.All(n => n.Boss && n.Mode == difficulty)
                         && Dungeons.Following(map, difficulty, first[^1], last).Length == 0 && Dungeons.Following(map, difficulty, last[0], []).Length == 0, $"der versteckte letzte Boss {string.Join(' ', last)} kommt, wenn die anderen gefallen sind ({map})");
                 }
+
+        // Three who take turns, and the hidden one after the last of them
+        foreach (int difficulty in Dungeons.All[1028].Modes.Keys)
+        {
+            int[] Next(int tid, params int[] left) => [.. Dungeons.Following(1028, difficulty, tid, left).Select(n => n.Tid)];
+            int[] there = [.. Dungeons.Enemies(1028, difficulty, 0, 0).Where(n => n.Boss).Select(n => n.Tid)];
+            Expect(there.Contains(7790) && !there.Contains(7791) && !there.Contains(7792) && Next(7790) is [7791] && Next(7790, 7791) is [] && Next(7791) is [7792] && !Dungeons.IsDone(1028, difficulty, 7791, [])
+                && (difficulty is 3 or 7 ? Next(7792) is [5666] : Next(7792) is []) && Dungeons.IsDone(1028, difficulty, 7792, []) == difficulty is not (3 or 7), $"Yemo: die drei letzten Bosse kommen nacheinander ({difficulty})");
+        }
 
         await Waiting();
         await Chased();

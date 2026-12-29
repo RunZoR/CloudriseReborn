@@ -101,7 +101,16 @@ static class PlayerPreferences
         return AtSlot(skills, mastery + 1, AtSlot(configs, configuration, AtSlot(current, slot, group)));
     }
 
-    public static LuaTable MouseLayout(LuaTable? saved, int vocation) => saved?[(long)MouseSkills] as LuaTable ?? Combat.MouseSkills(vocation);
+    /// <summary>[way of fighting][configuration][button]. Where a saved one is only what an older version has put there, today's takes its place.</summary>
+    public static LuaTable MouseLayout(LuaTable? saved, int vocation)
+    {
+        var usual = Combat.MouseSkills(vocation);
+        if (saved?[(long)MouseSkills] is not LuaTable own) return usual;
+        var former = Combat.FormerMouseSkills(vocation);
+        static LuaTable? Page(LuaTable of, int way, int configuration) => (of.Array.ElementAtOrDefault(way) as LuaTable)?.Array.ElementAtOrDefault(configuration) as LuaTable;
+        return new([.. own.Array.Select((ways, way) => ways is not LuaTable configurations ? ways : new LuaTable([.. configurations.Array.Select((page, configuration) =>
+            page is LuaTable buttons && Page(former, way, configuration) is { } old && buttons.Array.SequenceEqual(old.Array) ? Page(usual, way, configuration) : page)]))]);
+    }
 
     /// <summary>A configuration that was never used begins as a copy of the one before, or the bars would be empty.</summary>
     public static LuaTable Copied(LuaTable? configurations, int from, int to) =>

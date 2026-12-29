@@ -175,11 +175,13 @@ sealed partial class Fight
         }
 
         /// <summary>A program lets somebody use a skill.</summary>
-        void Order(Figure who, int skill, object? target, object? at, Lua.Table? with)
+        /// <returns>0 if it begins, as in the client. Programs send a companion away when it does not.</returns>
+        long Order(Figure who, int skill, object? target, object? at, Lua.Table? with)
         {
             long whom = (target as Figure)?.Uid ?? (Lua.Number(target) is long n ? n : 0);
-            if (who.Real.Enemy is not { } boss) { Start(who, skill, whom, at as Spot); return; } // of a player: its client does the same by itself
-            if (boss.Dead) return;
+            if (who.Dummy is { Beast: not null } beast) return beast.Use(skill, true, whom, with) ? 0 : 1;
+            if (who.Real.Enemy is not { } boss) return Start(who, skill, whom, at as Spot, with) is null ? 1 : 0; // of a player: its client does the same by itself
+            if (boss.Dead) return 1;
             var attack = Scripted(Combat.AttacksOf(boss.Npc.Tid), skill);
             int late = Combat.SingAt(skill, attack.Sing, boss.Npc.Mode, Dungeons.IsRaid(boss.Map)) - attack.Sing;
             attack = attack with { Sing = attack.Sing + late, Lasts = attack.Lasts + late };
@@ -192,6 +194,7 @@ sealed partial class Fight
                 own.NextAct = Math.Max(own.NextAct, Environment.TickCount64 + attack.Lasts + 200);
             }
             Perform(who, attack, 1, whom, aim, with);
+            return 0;
         }
 
         /// <summary>The skill an enemy uses ends early: 2 somebody has broken it off, 3 something else comes in between.</summary>
@@ -250,11 +253,13 @@ sealed partial class Fight
 
         /// <summary>
         /// An effect moves whoever starts it (default/instant_effect_result_addition, 3 at once, 4 on its way): so far ahead (1) and to the side (2) of its target or of itself
-        /// (3), facing somebody (4), in so many seconds or that fast (5), turned by (6). With 0 at (7) it stays if it is nearer already. Players are moved by their own client.
+        /// (3), facing somebody (4), in so many seconds or that fast (5), turned by (6). With 0 at (7) it stays if it is nearer already. The client of a player only does this by
+        /// itself where the skill says so (client_move). In all other cases it waits for the server: a charge ended where it began, and a leap back did nothing.
         /// </summary>
         void Leap(EffectAct e, Figure by, Figure? target, Lua.Table p, bool atOnce)
         {
-            if (e.Owner.Enemy is not { Dead: false } enemy || e.Root is SkillAct { Blow.Stays: true }) return;
+            if (by.Enemy is { Dead: true } || e.Root is SkillAct { Blow.Stays: true }) return;
+            if (by.IsPlayer && e.Root is SkillAct { Row: var skill } && Lua.True(skill["client_move"]) && skill["client_move"] is not 0L) return;
             double Of(long n) => Lua.Number(p[n]) is { } v ? Lua.Real(v) : 0;
             var own = by.Spot.Copy();
             var other = (e.Root as SkillAct)?.Kept ?? (target is null ? e.At : target.Spot).Copy();
@@ -270,8 +275,10 @@ sealed partial class Fight
             to.W = atOnce ? own.W : Facing(Lua.Show(p[4L]), own, other, to, own.W) + Of(6);
             double way = own.Way(to), time = Of(5) == 0 ? 1 : Of(5);
             int ms = atOnce ? 1 : (int)Math.Clamp(time <= 10 ? time * 1000 : way / time * 1000, 1, 10_000);
-            Note(() => $"  {enemy.Npc.Tid} leaps {way:0} in {ms} ms");
-            F.Slide(enemy, to.At(enemy.Map), ms);
+            Note(() => $"  {by.Enemy?.Npc.Tid ?? by.Uid} leaps {way:0} in {ms} ms");
+            if (by.Dummy is { } thing) thing.Go(to, way / Math.Max(1, ms) * 1000, null);
+            else if (by.Enemy is { } enemy) F.Slide(enemy, to.At(enemy.Map), ms);
+            else if (Clear(own.At(by.Map), to.At(by.Map)) is var clear) F.Carry(by.Uid, own.X + (to.X - own.X) * clear, own.Y + (to.Y - own.Y) * clear, to.Z, way * clear / ms * 1000, to.W);
         }
 
         /// <summary>Where a place in the tables counts from and which way: from the target to oneself or the other way round, or ahead of one of them.</summary>
@@ -326,7 +333,7 @@ sealed partial class Fight
             if (_speaks is BuffAct { Owner: { IsPlayer: true } caught } cage && Buffs.KindOf(cage.Tid) is { Control: not 0 }) helper.Holds = (caught.Uid, cage.Tid);
             F._enemies[helper.Npc.Uid] = helper;
             boss.Called.Add(tid);
-            F.Returned?.Invoke(helper);
+            F.Enter(helper);
             Note(() => $"  calls NPC {tid} at {at.X:0} {at.Y:0}{(life > 0 ? $" for {life:0} ms" : "")}");
             var figure = Of(helper.Npc.Uid)!;
             if (life > 0) figure.Vanish(life);
@@ -425,6 +432,7 @@ sealed partial class Fight
                 // which one, on whose behalf, where, facing where, for how long, and as the eleventh its name
                 ["CreateNpc"] = (t, a) =>
                 {
+                    if (t.Who.IsPlayer && IsBeast(N(a, 1))) return t.S.CallBeast(t.Who, (int)N(a, 1), SpotOf(V(a, 3)) ?? t.Who.Spot, D(a, 4));
                     if (t.S.Summon(t.Who, (int)N(a, 1), SpotOf(V(a, 3)) ?? t.Who.Spot, D(a, 4), D(a, 5)) is not { } called) return null;
                     if (T(a, 11) is { Length: > 0 } nick) t.S._names[(t.Who.Scene, nick)] = called.Uid;
                     return called;
@@ -489,7 +497,7 @@ sealed partial class Fight
         /// </summary>
         void Barrage(object?[] a)
         {
-            if (V(a, 0) is not Figure who || V(a, 2) is not Item { Act: var by }) return;
+            if (V(a, 0) is not Figure who || (V(a, 2) as Act ?? (V(a, 2) as Item)?.Act) is not { } by) return;
             int tid = (int)N(a, 3), count = (int)Math.Clamp(N(a, 6, 1), 1, 60);
             double first = D(a, 4), then = D(a, 5), from = D(a, 7), to = D(a, 8), away = D(a, 11), turned = D(a, 12);
             bool back = N(a, 9) != 0;
@@ -533,6 +541,8 @@ sealed partial class Fight
                 ["GetMasteryPropType"] = (f, _) => f.Real.Person is { } p ? Combat.RoleOf(p.Vocation, p.Mastery) switch { Combat.Tank => 3L, Combat.Healer => 4L, _ => Combat.MainOf(p.Vocation) == "prop_num_add_tech" ? 2L : 1L } : 0L,
                 // how it acts
                 ["AI_GetActualTarget"] = (f, a) => a.Length < 2 ? f.Target : Lua.True(V(a, 2)) ? Lua.Table.Of([.. f.S.Meant(f, T(a, 1))]) : f.S.Meant(f, T(a, 1)).FirstOrDefault(), ["AI_GetPhase"] = (f, _) => f.Enemy?.Run?.Number ?? 1L, ["AI_SkillCDReset"] = (_, _) => null, ["AI_SkillCDGap"] = (_, _) => null, ["AI_ResetPlayerAITemplate"] = (_, _) => null, ["AI_FireEvent"] = (_, _) => null, ["AI_SetSkillActionTime"] = (_, _) => null,
+                ["AI_SetInstantPetSkillTID"] = (f, a) => { if (f.Dummy is { Beast: not null } beast) beast.Order((int)N(a, 1), true); return null; }, ["AI_AddSkillToPetSkillQueue"] = (f, a) => { if (f.Dummy is { Beast: not null } beast) beast.Order((int)N(a, 1), false); return null; },
+                ["AI_SetPetCombatRadius"] = (_, _) => null, ["AI_FireEvent"] = (_, _) => null,
                 ["AI_SetActionTime"] = (f, a) => { if (f.Enemy is { } e) e.NextAct = Environment.TickCount64 + Math.Clamp(N(a, 1), 0, 60_000); return null; },
                 ["HasTimer"] = (f, a) => f._timers.ContainsKey(T(a, 1)), ["GetTimerRemainingTimeMS"] = (f, a) => f._timers.TryGetValue(T(a, 1), out var runs) ? Math.Max(0, runs.Ends - Clock) : 0L, ["KeepRotateToActor"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to) f.LookAt(to); return null; }, ["StopRotate"] = (_, _) => null,
                 ["GetBindSlaveUID"] = (_, _) => 0L, ["GetBindPosOffset"] = (_, _) => new Spot(0, 0, 0), ["SetFightingMessage"] = (_, _) => null, ["DisablePlayerSkillInvincible"] = (_, _) => null,
@@ -586,6 +596,8 @@ sealed partial class Fight
             /// <summary>If the clients see this property, they are told. Returns the value as this property has it.</summary>
             object? Looks(int n, object? value)
             {
+                if (Dummy is { Beast: not null } beast) { if (n is 58 or 67 or 68) S.F.Show(Uid, Wire.SyncUpdate, Wire.Look(Uid, n, Lua.True(value) && value is not 0L)); return value; }
+                if (IsPlayer && n == 30) S.F.Show(Uid, Wire.SyncUpdate, Wire.Look(Uid, 30, Lua.Number(value) is long pet ? pet : 0L));
                 if (Dummy is not null || Stands is not null || !Seen.TryGetValue(n, out char kind) || IsPlayer && n != 456) return value;
                 object now = kind switch { 'b' => Lua.True(value) && value is not 0L, 's' => value as string ?? "", 'n' => Lua.Number(value) is { } size ? Lua.Real(size) : 1.0, _ => value is true ? 1L : Lua.Number(value) is { } v ? (long)Lua.Real(v) : 0L };
                 if (Enemy is { } e) { e.Seen[n] = now; S.F.Show(e.Scene, Uid, Wire.SyncUpdate, Wire.Look(Uid, n, now)); }

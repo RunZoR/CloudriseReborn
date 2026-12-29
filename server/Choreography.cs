@@ -105,6 +105,8 @@ static class Choreography
         public int Spawn { get; init; }
         public int Count { get; init; } = 1;
         public double Distance { get; init; } = 800;
+        /// <summary>The exact place on the map instead, as x, y and z: somebody who stands at the side and joins in from there.</summary>
+        public double[]? Place { get; init; }
         /// <summary>How much health each of them has, in percent of the boss, for those who fight in his place. They hit a good half as hard as he does. 0: they are ordinary enemies.</summary>
         public double Health { get; init; }
         /// <summary>What the programs call the helpers. A # in it stands for the number of each: "shitouren#" is shitouren1, shitouren2 and so on.</summary>
@@ -152,7 +154,7 @@ static class Choreography
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow, RespectRequiredConstructorParameters = true, RespectNullableAnnotations = true,
         ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
-    static readonly string[] Targets = ["tank", "random", "far", "near"], Colors = ["red", "yellow", "green"];
+    static readonly string[] Targets = ["tank", "random", "other", "far", "near"], Colors = ["red", "yellow", "green"];
 
     /// <summary>Reads a file. What is wrong with it is said in the exception.</summary>
     public static Plan Read(string json)
@@ -193,6 +195,7 @@ static class Choreography
                 Check(s.Damage is >= 0 and <= 100 && s.Lasts is >= 0 and <= 3600 && s.Say.Length <= 300 && s.IfAtMost is null or >= 0, at + "damage is between 0 and 100, lasts is at most 3600 seconds, a line at most 300 characters long");
                 Check(s.Warn.Length <= 200 && Colors.Contains(s.Color), at + $"a warning is at most 200 characters long, its color is {string.Join(", ", Colors)}");
                 Check(Targets.Contains(s.Target), at + $"\"{s.Target}\" is no target, there are {string.Join(", ", Targets)}");
+                Check(s.Place is null || s.Spawn > 0 && s.Place.Length == 3, at + "place is for helpers and has x, y and z");
                 Check(s.Count is >= 1 and <= 40 && s.Distance is >= 0 and <= 3000 && s.Health is >= 0 and <= 100, at + "at most 40 helpers, at most 3000 away, each with at most 100 percent of the health of the boss");
             }
         }

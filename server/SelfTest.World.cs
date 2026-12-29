@@ -159,6 +159,17 @@ static partial class SelfTest
         await Step(500);
         var move = await FromA();
         Expect(a.LastType == 14 && move.Length == 75 && Who(move) == pidB && BinaryPrimitives.ReadInt32LittleEndian(move.AsSpan(17)) == (int)origin.X + 500 && (move[9] & 15) == 0, "Bewegung kommt beim anderen an");
+        // The client names whole tens as long as it stands on something
+        double tens = Math.Round(origin.Z / 10) * 10 - origin.Z;
+        async Task<(int Flags, long Z)> Walks(int offset, double height)
+        {
+            await Task.Delay(130, stop);
+            await b.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", origin.X + offset).Set("y", origin.Y).Set("z", origin.Z + height)));
+            var f = await FromA();
+            return (BinaryPrimitives.ReadUInt16LittleEndian(f.AsSpan(67)), BinaryPrimitives.ReadInt64LittleEndian(f.AsSpan(47)));
+        }
+        Expect(await Walks(460, tens) is (6, var low) && low == (long)Math.Round(origin.Z / 10) * 10 - 5, "auf dem Boden sehen die anderen ihn laufen, in der Mitte der obersten Schicht");
+        Expect(await Walks(500, tens + 3.5) is (0x20, _), "in der Luft nicht");
         var turn = new byte[200];
         BinaryPrimitives.WriteInt16LittleEndian(turn.AsSpan(25), 75);
         await b.Send(8, turn);
@@ -212,7 +223,7 @@ static partial class SelfTest
         var rests = System.Diagnostics.Stopwatch.StartNew();
         for (int i = 0; i < 5; i++) await Step(500); // the client reports its place all the time
         var rest = await FromA();
-        Expect(a.LastType == 14 && BinaryPrimitives.ReadInt64LittleEndian(rest.AsSpan(47)) == (long)origin.Z && rests.ElapsedMilliseconds > 500, "der Landeplatz kommt nach dem Sprung noch einmal");
+        Expect(a.LastType == 14 && Math.Abs(BinaryPrimitives.ReadInt64LittleEndian(rest.AsSpan(47)) - (long)origin.Z) <= 5 && rests.ElapsedMilliseconds > 500, "der Landeplatz kommt nach dem Sprung noch einmal");
 
         // Whom a player has chosen: only what it can see
         async Task Chooses(long whom) { await b.Send(0xFF, Pickle.Pack(159, 1, whom)); await Task.Delay(100, stop); await Step(500); }

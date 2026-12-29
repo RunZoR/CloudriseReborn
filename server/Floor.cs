@@ -117,6 +117,9 @@ static class Floor
     /// <summary>The known spots around a place, the closest first. None that is much higher or lower: that is another storey, or a cliff.</summary>
     public static IEnumerable<(int X, int Y, int Z)> Around(int map, double x, double y, double z, double far) => Maps.Value.TryGetValue(map, out var spots) ? spots.Around(x, y, z, far) : [];
 
+    /// <summary>The lowest known ground of a map, null if none is known.</summary>
+    public static double? Lowest(int map) => Maps.Value.TryGetValue(map, out var spots) && spots.Count > 0 ? spots.All.Min(s => s.Z) : null;
+
     /// <summary>The height of the ground at a place, about as high as somebody is there. Without a spot nearby it stays what it is.</summary>
     public static double At(int map, double x, double y, double z) => Walkways.On(map)?.At(x, y, z) ?? (Maps.Value.TryGetValue(map, out var spots) ? spots.At(x, y, z) : null) ?? z;
 
@@ -127,4 +130,12 @@ static class Floor
     /// </summary>
     public static double Stand(int map, double x, double y, double z) => Math.Ceiling(Math.Round(Walkways.On(map)?.Top(x, y, z) ?? At(map, x, y, z), 2) / Layer) * Layer - Layer / 2;
     const double Layer = 10;
+
+    /// <summary>
+    /// The client names its own height in whole layers as long as it stands on something. In the air it is any number. That is how the server knows whether a player has
+    /// ground under the feet, also where it does not know the ground itself.
+    /// </summary>
+    public static bool Holds(double z) => Math.Abs(z / Layer - Math.Round(z / Layer)) < 0.001;
+    /// <summary>The middle of the layer such a height is the top of, for the others who see the player walk.</summary>
+    public static double Under(double z) => Math.Round(z / Layer) * Layer - Layer / 2;
 }

@@ -36,6 +36,30 @@ static partial class SelfTest
                 found = (LuaTable)((LuaTable)(await Get(12))[1]!).Array[0]!;
                 item = (LuaTable)found["crt"]!;
             }
+            // With the bar of the client: only true and false end it, the resource is gone until it has grown again, and moving calls the work off
+            var rules = Config.Now;
+            Config.Now = rules with { Crafting = rules.Crafting with { RegrowSeconds = 1 } };
+            Game.CastScale = 0.1;
+            var others = Quests.On(Map).Where(n => n.Tid == Node && n.Uid != node.Uid).ToArray();
+            await Ask(11, others[0].Uid);
+            await Get(519);
+            bool gone = false;
+            object?[]? end = null;
+            while (end is null)
+            {
+                var p = await c.Next();
+                if (c.LastType == World.SyncLeave) gone |= p.SequenceEqual(World.Leave([others[0].Uid]));
+                else if (c.LastType == 0 && Pickle.Unpack(p) is [544L, ..] m) end = m;
+            }
+            Expect(gone && end is [544L, true, 0L, 0L, false], "Sammeln: der Fund verschwindet, und der Balken endet mit Erfolg");
+            while (true) if (await c.Next() is var back && c.LastType == World.SyncEnter && back.SequenceEqual(World.EnterNpc(others[0]))) break; // it has grown again
+            await Ask(11, others[1].Uid);
+            await Get(519);
+            await Ask(255);
+            Expect(await Get(544) is [544L, false, 0L, 0L, false], "Sammeln: wer sich bewegt, bricht ab, und der Balken geht weg");
+            Game.CastScale = 0;
+            Config.Now = rules;
+
             await Ask(519, item["uid"], 2, found["slot"], 1);
             var pocket = (LuaTable)(await Get(554))[1]!;
             Expect((long)pocket["num"]! > 0 && (long)pocket["tid"]! == Crafting.OreOf(raw)![0].Id, "der Rohstoff geht in die Materialtasche");

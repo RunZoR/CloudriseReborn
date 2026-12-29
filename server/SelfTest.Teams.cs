@@ -35,6 +35,9 @@ static partial class SelfTest
         Expect(Equals((await Get(a, 559))[2], pidB), "Ablehnung kommt zurück");
 
         long team = await Form();
+        // Both are of class 1, which makes everybody in its group hit harder: its sign lights up for both. Unknown to what an older version has exported.
+        if (Combat.BuffOf(1557) is not null)
+            foreach (var p in (Peer[])[a, b]) Expect((await Get(p, Buffs.Begin, m => Equals(m[10], 1557L)))[8] is long, "Klassen in der Gruppe stärken alle");
         await Say(a, 115, 2, "Gruppenchat", null);
         Expect((await Get(a, 378))[3] is "Gruppenchat" && (await Get(b, 378))[3] is "Gruppenchat", "Gruppenchat");
         await Say(b, 356, 300, pidB, pidA);

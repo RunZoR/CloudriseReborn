@@ -3,7 +3,8 @@
   "name": "Yi Jiatuo",
   "basic": 4210211,
   "modes": [1],
-  "note": "Times from a recorded fight (difficulty 2). Fights together with Yi Siwen and Mona.",
+  "names": ["sboss3"],
+  "note": "The last of three who take turns, see 7790. Times from a recorded fight (difficulty 2).",
   "phases": [
     {
       "name": "Fight",

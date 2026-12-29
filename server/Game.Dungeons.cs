@@ -32,10 +32,9 @@ sealed partial class Game
         else if (Dungeons.IsExit(map, uid)) await LeaveDungeon(c, stop);
         else if (Dungeons.StopOf(map, uid) is >= 0 and var at)
         {
-            var stops = Dungeons.All[map].Stops;
-            if (stops[at].Bosses.Any(b => _fight.On(c.Place.Scene).Any(e => e.Npc.Tid == b.Tid)))
-                await Tell(c, "The portal opens when the boss next to it is defeated. To leave the dungeon type !leave", stop);
-            else if (at + 1 < stops.Length) await GoTo(c, Dungeons.Arrival(map, at + 1) with { Copy = c.Place.Copy }, stop);
+            int next = Dungeons.After(map, at, _instances.DifficultyOf(c.Place.Scene));
+            if (!IsOver(c.Place.Scene, map, at)) await Tell(c, "The portal opens when the boss next to it is defeated. To leave the dungeon type !leave", stop);
+            else if (next >= 0) await GoTo(c, Dungeons.Arrival(map, next) with { Copy = c.Place.Copy }, stop);
             else await LeaveDungeon(c, stop);
         }
         else return false;
@@ -91,7 +90,8 @@ sealed partial class Game
     {
         if (!Dungeons.All.ContainsKey(copy.Map)) return copy.Entry with { Copy = copy };
         var alive = _fight.On(copy.Uid).Select(e => e.Npc.Tid).ToHashSet();
-        return Dungeons.Return(copy.Map, copy.Difficulty, alive.Contains) with { Copy = copy };
+        var stops = Dungeons.All[copy.Map].Stops;
+        return Dungeons.Return(copy.Map, copy.Difficulty, tid => alive.Contains(tid) || stops.SelectMany(s => s.Bosses).Any(b => b.Tid == tid && IsToCome(copy.Uid, copy.Map, b))) with { Copy = copy };
     }
 
     /// <summary>"Reset" in the same window: dungeon and its name.</summary>
@@ -183,13 +183,43 @@ sealed partial class Game
     readonly HashSet<(int Scene, int What)> _happened = [];
     bool Once(int scene, int what) { lock (_happened) return _happened.Add((scene, what)); }
 
+    /// <summary>Whether somebody has yet to come: the next in turn, or a hidden one.</summary>
+    bool IsToCome(int scene, int map, Dungeons.Boss b) { if (!Dungeons.Waits(map, b)) return false; lock (_happened) return !_happened.Contains((scene, -b.Tid)); }
+
+    /// <summary>Whether all bosses of a stop are defeated on a copy, also those that come after the others.</summary>
+    bool IsOver(int scene, int map, int stop)
+    {
+        int difficulty = _instances.DifficultyOf(scene);
+        var bosses = Dungeons.All[map].Stops[stop].Bosses.Where(b => b.Difficulties.Contains(difficulty)).ToArray();
+        if (bosses.Any(b => IsToCome(scene, map, b))) return false;
+        return !_fight.On(scene).Any(e => bosses.Any(b => b.Tid == e.Npc.Tid));
+    }
+
+    /// <summary>The portals of a dungeon stay hidden until the bosses next to them are defeated, and so do those who only come after the fight.</summary>
+    bool IsNotThereYet(Place at, Quests.Npc npc) => at.Copy is not null && Dungeons.ComesAfter(at.Map, npc) is >= 0 and var stop && !IsOver(at.Scene, at.Map, stop);
+
+    /// <summary>The bosses of a stop are defeated: the portal to the next ones appears, or the one that leads out.</summary>
+    void OpenGate(Enemy fallen)
+    {
+        if (fallen.CalledBy != 0 || !Dungeons.All.TryGetValue(fallen.Map, out var dungeon)) return;
+        int stop = Array.FindIndex(dungeon.Stops, s => s.Bosses.Any(b => b.Tid == fallen.Npc.Tid));
+        if (stop < 0 || !IsOver(fallen.Scene, fallen.Map, stop) || Quests.On(fallen.Map).FirstOrDefault(n => Dungeons.StopOf(fallen.Map, n.Uid) == stop) is null) return;
+        string text = Dungeons.After(fallen.Map, stop, _instances.DifficultyOf(fallen.Scene)) >= 0 ? "A portal to the next boss has opened where this one stood" : "The portal that leads out has opened";
+        foreach (var o in OnScene(fallen.Scene))
+        {
+            if (!o.InWorld) continue;
+            foreach (var n in Quests.On(fallen.Map)) if (Dungeons.ComesAfter(fallen.Map, n) == stop) Present(o, n);
+            _ = Tell(o, text, CancellationToken.None);
+        }
+    }
+
     /// <summary>The bosses that still stand on a copy, without the helpers they have called.</summary>
     int[] BossesLeft(int scene) => [.. _fight.On(scene).Where(e => e is { Npc.Boss: true, CalledBy: 0 }).Select(e => e.Npc.Tid)];
 
-    /// <summary>The hidden boss of a dungeon comes a few seconds after the one before it has fallen.</summary>
+    /// <summary>The next boss in turn and the hidden one of a dungeon come a few seconds after the one before has fallen.</summary>
     async Task Unveil(Enemy fallen)
     {
-        await Task.Delay(HiddenAfter);
+        await Task.Delay(Dungeons.TakesTurns(fallen.Map, fallen.Npc.Tid) ? NextAfter : HiddenAfter);
         var left = BossesLeft(fallen.Scene);
         lock (_world) if (!_online.Values.Any(o => o.Place.Scene == fallen.Scene)) return; // nobody is there any more
         foreach (var npc in Dungeons.Following(fallen.Map, fallen.Npc.Mode, fallen.Npc.Tid, left))
@@ -197,8 +227,8 @@ sealed partial class Game
             if (!Once(fallen.Scene, -npc.Tid)) continue;
             var boss = _fight.Add(npc, fallen.Map, fallen.Scene);
             foreach (var o in OnScene(fallen.Scene)) Present(o, boss);
-            Program.Log($"Hidden boss {npc.Tid} appears on {fallen.Map}");
+            Program.Log($"Boss {npc.Tid} comes on {fallen.Map} after {fallen.Npc.Tid}");
         }
     }
-    const int HiddenAfter = 5000;
+    const int HiddenAfter = 5000, NextAfter = 2500;
 }

@@ -164,7 +164,9 @@ static partial class SelfTest
             // What is in the bag after somebody has fallen and what came for it is open. The bag takes it with the next step of the player.
             async Task<int> After(int tid)
             {
-                if (game.FightForTest.On(scene).FirstOrDefault(e => e.Npc.Tid == tid) is not { } boss) return -1;
+                Enemy? Standing() => game.FightForTest.On(scene).FirstOrDefault(e => e.Npc.Tid == tid);
+                for (int i = 0; i < 80 && Standing() is null; i++) await Task.Delay(100, all); // some only come when the one before has fallen
+                if (Standing() is not { } boss) return -1;
                 game.FightForTest.Slay(boss.Npc.Uid, pid);
                 Task Step(double x, double y, double z) => Say(97, new LuaTable().Set("x", x).Set("y", y).Set("z", z));
                 await Step(stand.X, stand.Y, stand.Z);
@@ -180,7 +182,7 @@ static partial class SelfTest
                 return game.BagForTest(pid)!.Count(stone);
             }
             var counts = new List<int>();
-            foreach (int tid in new[] { 5663, 5665, 7790, 7792, 7791 }) counts.Add(await After(tid));
+            foreach (int tid in new[] { 5663, 5665, 7790, 7791, 7792 }) counts.Add(await After(tid));
             Expect(counts.SequenceEqual([4, 8, 8, 8, 12]) && boxes.SequenceEqual([10000273, 10000274, 10000279]), $"Beute: jeder Boss lässt eine Kiste mit Steinen da, drei zusammen eine, wenn der letzte fällt ({string.Join(' ', counts)}, {string.Join(' ', boxes)})");
             for (int i = 0; i < 80 && game.FightForTest.On(scene).All(e => e.Npc.Tid != 5666); i++) await Task.Delay(100, all);
             await Task.Delay(300, all);

@@ -3,7 +3,7 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: fde50b69a241d929dc7f695ff361d76f800a2789f662395f941c38f856eef0d2
+source_digest: 9510c828c19485309a3984ab17b6cbb77e1853ae8ccfc5d7f1f538697983fa52
 review_interval_days: 30
 sources: [server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/TinyMt.cs, server/LuaPatterns.cs]
 tests: [K05, K09, K10, D08, D19]
@@ -38,12 +38,20 @@ Effects can leave a thing (formation, bursting notes, fan) or call a helper (cau
 - **Buttons**: a program can lend a player a skill for a while. The client shows it beside the bars, and it works without `skillPrograms` and without having learned it.
 - **Windows of the client**: other calls of that kind (guiding lines, icons that light up, scenery that moves) go through to the player.
 
+- **Where an area is**: for a skill of a player the middle is where its target stands when it hits (`target_require` 2), where the caster stands (3), or the chosen place (1). The aim in the client's message is only used for the last kind.
+- **Time**: the next skill lets the one before run on until the moment the client has begun the new one, by the two times in its messages and at most a second, so that hits do not get lost when messages arrive close together (`CatchUp`).
+- **Leaps**: a program that moves its caster moves players too, except with `client_move`, where the client has already done so.
+
+## Beasts of the Summoner
+
+Buffs 1050041 and 1050042 call a tiger (10000086) and a healer (10000087), an actor with a master (property 28) whose number the master knows (30). The skills of the Summoner tell the beast what to do. Walking, biting on its own and healing are our own rules (`Fight.Beasts`).
+
 ## Blade Heart
 
 Skills that cost `LB_DPS_POINT` strengthen everybody on the map of a dungeon for 30 seconds and lock all of them for eight minutes (buffs 1090044 and 1090045). It works with and without the programs. What programs write into the lasting effects of their own buff counts, as do the values from its table row.
 
 ## Limits
 
-Missing: haste and stealth. The pill's 6% health is displayed but not counted. Nicknames that only the original scenes knew stay unknown, such a call does nothing. Files that only the original server had count as empty. Lines beginning with `Programs:` in the log name functions that are not built.
+Missing: haste and stealth. Nicknames that only the original scenes knew stay unknown, such a call does nothing. Files that only the original server had count as empty. Lines beginning with `Programs:` in the log name functions that are not built.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Programs.md)

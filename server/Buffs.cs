@@ -10,7 +10,8 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     public const int Begin = 567, End = 612;
     // Properties a buff can change, the ones the server calculates with
     public const string Guard = "prop_num_result_skill_def", Armor = "prop_num_result_npc_def_reduce", LessHealing = "prop_num_result_be_heal_reduce",
-        MoreHealing = "prop_num_eadd_be_heal", CriticalChance = "prop_num_eadd_cri", CriticalRate = "prop_num_rat_cri", CriticalBonus = "prop_num_eadd_cri_mul", CriticalLevel = "prop_num_erat_pcri_lv";
+        MoreHealing = "prop_num_eadd_be_heal", CriticalChance = "prop_num_eadd_cri", CriticalRate = "prop_num_rat_cri", CriticalBonus = "prop_num_eadd_cri_mul", CriticalLevel = "prop_num_erat_pcri_lv",
+        Healing = "prop_num_eadd_heal", MoreHealth = "prop_num_erat_hp_max"; // how much better he heals others, how much more health he has
     static readonly string[] Speed = ["prop_num_erat_speed", "prop_num_eadd_speed"], Slower = ["prop_num_erat_speed_slow", "prop_num_eadd_speed_slow"], Attack = ["prop_num_rat_pd", "prop_num_erat_pd", "prop_num_erat_md", "prop_num_erat_main"];
     // Kinds of control as bits, from the client's combat_crowd_control
     const int Slowed = 1 | 32, Helpless = 2 | 64 | 4 | 512 | 1024 | 2048 | 4096, Rooted = 8 | 128;
@@ -227,6 +228,8 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     /// <summary>What is left of a damage: several guards each take their share of the rest.</summary>
     public double Through(long owner) => Values(owner, Guard).Aggregate(1.0, (left, v) => left * (1 - Math.Clamp(v, 0, 1)));
     public double SpeedOf(long owner) => Math.Clamp(1 + Speed.Sum(p => Sum(owner, p)) - Slower.Sum(p => Sum(owner, p)), 0.1, 3);
+    /// <summary>How well somebody heals, 1 is normal.</summary>
+    public double HealingOf(long owner) => Math.Max(0, 1 + Sum(owner, Healing) + Sum(owner, "prop_num_erat_heal"));
     public double AttackOf(long owner) => Math.Max(0.1, 1 + Attack.Sum(p => Sum(owner, p)));
 
     /// <summary>Whether one of these kinds of control (bits) holds somebody.</summary>

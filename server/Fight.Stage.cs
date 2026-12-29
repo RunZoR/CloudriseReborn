@@ -196,6 +196,7 @@ sealed partial class Fight
             string before = _program;
             _program = name;
             try { return Lua.Call(does, a); }
+            catch (Lua.Pause) { return Lua.None; }
             catch (Lua.Error e) { Tell($"{name}: {e}"); return Lua.None; }
             catch (Exception e) when (e is InvalidCastException or NullReferenceException or ArgumentException or InvalidOperationException or OverflowException or KeyNotFoundException) { Tell($"{name}: {e.GetType().Name}, {e.Message} {e.StackTrace?.Split('\n').FirstOrDefault()?.Trim()}"); return Lua.None; }
             finally { _running--; _program = before; }
@@ -410,8 +411,11 @@ sealed partial class Fight
             if (!_passives.TryGetValue(pid, out var had)) return;
             int[] ids = F._perks.TryGetValue(pid, out var perks) ? perks.Passives : [.. had.Keys];
             _places.Remove(pid);
+            // On a new map a beast comes along. Some passives send it away when they end, but they only begin anew here.
+            var calls = F.Buffs.AllOf(pid).Where(b => CallsBeast.Contains(b.Tid)).ToArray();
             foreach (int id in ids) Drop(Player(pid), id);
             Learn(pid, ids);
+            foreach (var b in calls) if (F.Buffs.Find(pid, b.Tid) is null) F.Bless(pid, pid, [new(b.Tid, b.Stack, 0)]);
         }
 
         /// <summary>The passives that watch a skill (kind 1) or a buff (kind 2) have a word before and after each step.</summary>
@@ -429,12 +433,15 @@ sealed partial class Fight
             return kind with { Time = Lua.Number(row["duration"]) is { } time ? (int)Lua.Real(time) : kind.Time, Stacks = Lua.Number(row["max_stack"]) is { } most ? (int)Lua.Real(most) : kind.Stacks };
         }
 
+        /// <summary>Riding, flying, the boost and the glide are built in Fight.Mounts.cs and Fight.Sprint.cs. The programs of these buffs would do the same once more and get in the way.</summary>
+        static readonly HashSet<int> OwnRules = [Mounts.Riding, Mounts.Flying, Mounts.Boost, Combat.GlideBuff, Combat.LandingBuff];
+
         void OnBuff(long owner, Buffs.Active b, Buffs.Active? was) => Safely($"buff {b.Tid}", () =>
         {
             if (Closed || Of(owner) is not { } who) return;
             if (was is null)
             {
-                if (!(F._enemies.ContainsKey(b.From) || _speaks?.Hostile == true ? ForEnemies : ForPlayers) || Library.Row("buff", b.Tid) is null) return;
+                if (!(F._enemies.ContainsKey(b.From) || _speaks?.Hostile == true ? ForEnemies : ForPlayers) || OwnRules.Contains(b.Tid) || Library.Row("buff", b.Tid) is null) return;
                 Note(() => $"  buff {b.Tid} x{b.Stack} on {who}, {b.Time} ms");
                 var act = _buffs[b.Uid] = new BuffAct(this, who, b);
                 Ends(owner, b);
@@ -507,7 +514,7 @@ sealed partial class Fight
             var aim = cast.Aim();
             var pos = aim is { } a && Math.Abs(a.X - at.X) + Math.Abs(a.Y - at.Y) < 10000 && Math.Abs(a.Z - at.Z) < 5000 ? new Spot(a.X, a.Y, a.Z, at.Face) : new Spot(at.X, at.Y, at.Z, at.Face);
             // What the one before still does in this moment can make this one faster, so all of it comes first: a call of its own, because effects start when it is through.
-            Safely($"before skill {cast.Skill}", () => who.Using?.CatchUp());
+            Safely($"before skill {cast.Skill}", () => who.Using?.CatchUp(cast.Time));
             Safely($"skill {cast.Skill}", () => Start(who, cast.Skill, cast.Target, pos, aim?.With is { } with ? From(with) : new(), cast.Time, seen, cast.Seed));
             return true;
         }
@@ -516,10 +523,13 @@ sealed partial class Fight
         /// <param name="seen">When it began for everybody else.</param>
         public SkillAct? Start(Figure who, int skill, long target, Spot? aim, Lua.Table? with = null, long started = 0, long seen = 0, ushort seed = 0)
         {
-            who.Using?.CatchUp();
+            who.Using?.CatchUp(started);
             if (Row(who.Real.Uid, "skill", skill) is not { } row) { Tell($"skill {skill} has no row"); return null; }
+            long told = started;
             if (started == 0) started = Now & ~15L;
-            var act = new SkillAct(this, who, skill, row.Copy(true), target, aim ?? who.Spot, with ?? new()) { Started = started, Seen = seen != 0 ? seen : started, Same = new(seed) };
+            with ??= new();
+            with["__dir"] ??= 0L; // where the player walks meanwhile, which his client tells
+            var act = new SkillAct(this, who, skill, row.Copy(true), target, aim ?? who.Spot, with) { Started = started, Seen = seen != 0 ? seen : started, Told = who.IsPlayer ? told : 0, Same = new(seed) };
             act.Begin();
             return act;
         }

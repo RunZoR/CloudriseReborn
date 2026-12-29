@@ -181,7 +181,9 @@ sealed class Bag
 
     /// <summary>The attributes the worn equipment gives. What is completely worn out gives nothing.</summary>
     public Stats Stats() => new(_vocation, Level, _items.Where(i => i.Key.Place == Worn && !i.Value.Up.Broken).Select(i => (i.Key.Slot, i.Value.Tid, Worth(i.Value).Concat(OfGems(i.Value)))),
-        Meal.Count == 0 ? Stars : Stars.Concat(Meal).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.Sum(p => p.Value)));
+        Meal.Count == 0 ? Stars : Stars.Concat(Meal).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.Sum(p => p.Value)), Vigour);
+    /// <summary>How much health buffs leave or add, 1 is normal.</summary>
+    public double Vigour { get; set; } = 1;
     /// <summary>What the dish eaten last gives, as long as its buff lasts. Not saved: buffs end when the character leaves.</summary>
     public IReadOnlyDictionary<string, double> Meal { get; set; } = new Dictionary<string, double>();
 

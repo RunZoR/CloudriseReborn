@@ -44,7 +44,7 @@ sealed partial class Fight
     {
         bool may = mount.Flies && _pilots.Contains(pid) && Mounts.CanFlyOn(at.Map);
         if (may == Buffs.Has(pid, Mounts.Flying)) return;
-        if (may) Buffs.Give(pid, Mounts.Flying, 1, 0, pid); else { Touchdown(pid); Buffs.Remove(pid, Mounts.Flying); }
+        if (may) { Tether(pid, true); Buffs.Give(pid, Mounts.Flying, 1, 0, pid); } else { Touchdown(pid); Buffs.Remove(pid, Mounts.Flying); Tether(pid, false); }
         frameToViewers(at.Scene, pid, World.SyncUpdate, World.Wings(pid, may));
     }
 
@@ -127,6 +127,7 @@ sealed partial class Fight
                 frameToViewers(at.Scene, pid, World.SyncUpdate, World.Riding(pid, null));
                 if (flew) frameToViewers(at.Scene, pid, World.SyncUpdate, World.Wings(pid, false));
             }
+            if (flew) Tether(pid, false);
             Pace(pid);
             return true;
         }

@@ -69,12 +69,33 @@ sealed partial class Fight
         lock (_lock)
         {
             WalkedWhileActing(pid, at);
+            Fence(pid, at);
             Hover(pid, at);
+            Tread(pid, at);
             if (!_sprinting.TryGetValue(pid, out var last)) return;
             long now = Environment.TickCount64;
             if (Math.Abs(at.X - last.X) + Math.Abs(at.Y - last.Y) + Math.Abs(at.Z - last.Z) > 30) _sprinting[pid] = (at.X, at.Y, at.Z, now);
             else if (now - last.Since > StandsAfter && !_descending.ContainsKey(pid)) Halt(pid);
         }
+    }
+
+    sealed class Legs { public double X, Y; public long Moved, Space; public bool Go; }
+    readonly Dictionary<long, Legs> _legs = [];
+    const int StandsStill = 400; // milliseconds in the same place
+
+    /// <summary>
+    /// Whether a player walks (prop_move_direction) and where (prop_move_space_state: 0 on the ground, 3 in the air). The programs of the client ask for both: that of the
+    /// sprint ends it when somebody stands, so without these values it ended at once.
+    /// </summary>
+    void Tread(long pid, Place at)
+    {
+        long now = Environment.TickCount64;
+        if (!_legs.TryGetValue(pid, out var legs)) _legs[pid] = legs = new() { X = at.X, Y = at.Y };
+        if (Math.Abs(at.X - legs.X) + Math.Abs(at.Y - legs.Y) > 1) (legs.X, legs.Y, legs.Moved) = (at.X, at.Y, now);
+        var (went, space) = (legs.Go, legs.Space);
+        (legs.Go, legs.Space) = (now - legs.Moved < StandsStill, _soaring.GetValueOrDefault(pid) is { Up: true } || !Floor.Holds(at.Z) ? 3 : 0);
+        if (went != legs.Go) _stage?.Changes(pid, 1322, went ? 1L : 0L, legs.Go ? 1L : 0L);
+        if (space != legs.Space) _stage?.Changes(pid, 1321, space, legs.Space);
     }
 
     public void StopSprint(long pid) { lock (_lock) Halt(pid); }

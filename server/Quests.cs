@@ -27,8 +27,11 @@ static class Quests
         /// <summary>To practise on: it stands there, does nothing and never falls, see Fight.Practice.cs.</summary>
         public bool Dummy { get; init; }
         public string Text(string key) => Template.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
-        /// <summary>Half the width (0) and the height (1) of its body, from the box the client has for it. Null if there is none.</summary>
-        public double? BodyOf(int which) => Template.TryGetValue("body", out var v) && v.ValueKind == JsonValueKind.Array && v.GetArrayLength() > which && v[which].GetDouble() is > 0 and var size ? size : null;
+        /// <summary>How much larger than its model it is, one number between the two of the export. The same for everybody who sees it.</summary>
+        public double Scale => Template.TryGetValue("scale", out var v) && v.ValueKind == JsonValueKind.Array && v.GetArrayLength() == 2 && v[0].GetDouble() is var low && v[1].GetDouble() is var high
+            ? Math.Round(low + (high - low) * (Uid * 0.6180339887 % 1), 3) : 1;
+        /// <summary>Half the width (0) and the height (1) of its body, from the box the client has for it and how large it is drawn. Null if there is none.</summary>
+        public double? BodyOf(int which) => Template.TryGetValue("body", out var v) && v.ValueKind == JsonValueKind.Array && v.GetArrayLength() > which && v[which].GetDouble() is > 0 and var size ? size * Scale : null;
         public int Int(string key) => Template.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
     }
 
@@ -233,9 +236,9 @@ static class Quests
     }
 
     /// <summary>After the player: the NPCs, then all quests and the bit field of the finished ones.</summary>
-    public static async Task Enter(Connection c, State s, CancellationToken stop)
+    public static async Task Enter(Connection c, State s, CancellationToken stop, Func<Npc, bool>? hidden = null)
     {
-        var here = On(c.Place.Map);
+        var here = hidden is null ? On(c.Place.Map) : [.. On(c.Place.Map).Where(n => !hidden(n))];
         foreach (var n in here)
         {
             await c.SendFrame(World.SyncEnter, World.EnterNpc(n), stop);

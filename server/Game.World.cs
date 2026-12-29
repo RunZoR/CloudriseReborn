@@ -18,6 +18,7 @@ sealed partial class Game
                         await GoTo(c, c.Place, stop);
                         break;
                     }
+                    if (await OutOfTheWorld(c, stop)) break;
                     Moved(c);
                     ShareAim(c);
                     _fight.Stepped(Pid(c.Selected!), c.Place);
@@ -118,7 +119,7 @@ sealed partial class Game
                 foreach (var e in _fight.On(c.Place.Scene)) Present(c, e);
                 foreach (var flag in _fight.FlagsOn(c.Place.Scene)) PutUp(c, flag);
                 PresentChests(c);
-                await Quests.Enter(c, c.Quests, stop);
+                await Quests.Enter(c, c.Quests, stop, n => IsNotThereYet(c.Place, n) || IsPicked(pid, n.Uid));
                 await SaveQuests(c, stop, offer: false); // some begin and end on arrival
                 await EnterMausoleumMap(c, stop);
                 c.Watching = null;
@@ -242,7 +243,7 @@ sealed partial class Game
             var cell = Cell.At(c.Shown);
             RemoveFrom(cell, pid);
             _online.Remove(pid);
-            foreach (long id in Nearby(cell)) if (_online[id].Hide(pid)) _online[id].Post(World.SyncLeave, World.Leave([pid]));
+            foreach (long id in Nearby(cell)) if (_online[id].Hide(pid)) _online[id].Post(World.SyncLeave, World.Leave([pid, .. _fight.BeastsOf(pid)]));
         }
         _fight.Abandon(Pid(c.Selected!));
     }
@@ -271,7 +272,10 @@ sealed partial class Game
         // Predict a short horizontal step only. Extending the descent of a jump can put the goal below ground.
         var goal = walking && way <= MostSpeed * Hurry(c, pid) * MoveInterval / 1000
             ? c.Place with { X = c.Place.X + dx, Y = c.Place.Y + dy } : c.Place;
-        var frame = World.MoveTo(pid, c.Place, goal, speed);
+        // With ground under the feet the others see legs. Moved through the air a figure plays the moves for flying.
+        bool leaps = c.Motion.Jumped && dz != 0 && now - c.Motion.JumpedAt < 1200;
+        var frame = !leaps && Floor.Holds(c.Place.Z) && !_fight.IsSoaring(pid)
+            ? World.MoveTo(pid, c.Place with { Z = Floor.Under(c.Place.Z) }, goal with { Z = Floor.Under(c.Place.Z) }, speed, true) : World.MoveTo(pid, c.Place, goal, speed);
         List<long>? met;
         lock (_world)
         {
@@ -283,6 +287,27 @@ sealed partial class Game
             met = UpdateSight(c, pid, previous, frame);
         }
         ShareEffects(pid, met);
+    }
+
+    /// <summary>
+    /// Whoever falls below the world dies, and lies where there was ground under his feet last: there the others can raise him, and he does not fall again as soon as he stands up.
+    /// On its way down the client names any height, on the ground the same whole layer again and again.
+    /// </summary>
+    async Task<bool> OutOfTheWorld(Connection c, CancellationToken stop)
+    {
+        double z = c.Place.Z;
+        if (z > Travel.BottomOf(c.Place.Map))
+        {
+            if (z == c.Motion.Told && Floor.Holds(z)) c.Motion.Firm = c.Place;
+            c.Motion.Told = z;
+            return false;
+        }
+        long pid = Pid(c.Selected!);
+        var back = c.Motion.Firm is { } firm && firm.Scene == c.Place.Scene ? firm : c.Place.Copy is { } copy ? BackTo(copy) : CampOf(c) ?? Travel.Command($"!map {c.Place.Map}", 0) ?? Travel.BirthOf(c.Items!.Vocation);
+        c.Log($"Fell out of map {c.Place.Map} at height {z:0}");
+        _fight.Fall(pid);
+        if (back.Scene == c.Place.Scene) await LiftTo(c, back, stop); else await GoTo(c, back, stop);
+        return true;
     }
 
     void SavePlace(Connection c)

@@ -43,6 +43,7 @@ sealed partial class Game
                 var casting = World.Casting(me, c.Place, cast, began);
                 lock (_world) foreach (var o in Viewers(me)) if (o != c) o.Post(World.MoveCombat, casting);
                 (c.Motion.Held, c.Motion.Jumped, c.Motion.SettleAt) = (true, Jumps.Contains(cast.Skill), 0);
+                if (c.Motion.Jumped) c.Motion.JumpedAt = Environment.TickCount64;
                 _fight.StopGesture(me);
                 _fight.Sprint(me, cast.Skill);
                 _fight.Cast(me, c.Place, cast, began);
@@ -57,7 +58,7 @@ sealed partial class Game
     static void Present(Connection to, Enemy e)
     {
         to.Show(e.Npc.Uid);
-        to.Post(World.SyncEnter, World.EnterNpc(e.Npc, e.Hp / e.MaxHp, e.MaxHp));
+        to.Post(World.SyncEnter, World.EnterNpc(e.Npc, e.Hp / e.MaxHp, e.MaxHp, e.RisesUntil > Environment.TickCount64));
         to.Post(World.SyncEnterFinish, World.EnterFinish(e.Npc.Uid));
         if (e.MostShell > 0) to.Post(World.SyncUpdate, World.Shell(e.Npc.Uid, e.Shell, e.MostShell, !e.ShellBroken));
         if (e.Aim != 0)

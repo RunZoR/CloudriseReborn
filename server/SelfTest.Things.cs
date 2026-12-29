@@ -53,6 +53,7 @@ static partial class SelfTest
             await AroundTheWall(stop.Token);
             await Hearts(stop.Token);
             await Things(stop.Token);
+            await Beasts(stop.Token);
             await GoldenShell(stop.Token);
             await Grown(stop.Token);
             await EnemyPrograms(stop.Token);

@@ -193,13 +193,21 @@ static class World
 
     /// <summary>prop_switch_move. As long as it is 0 the client takes over where somebody is, but does not let him walk (140211250). The same is true while he is stunned, held or uses a skill (1379).</summary>
     const int MayWalk = 974;
+    /// <summary>prop_sys_action_borning: somebody rises from the ground or falls from the sky (asm_common_addi_non_player, npc_born).</summary>
+    public const int Rising = 225;
+
+    /// <summary>prop_sys_avatar_scale: how large it is drawn. The client only knows the model, the server has to say this.</summary>
+    const int Size = 216;
+    static void AddSize(Props p, Quests.Npc n) { if (n.Scale is var scale && scale != 1) p.Add(Size, scale); }
 
     /// <summary>An NPC: same frame as for the player, with actor type 2 and the template id as last number.</summary>
-    public static byte[] EnterNpc(Quests.Npc n, double? enemyHealth = null, double? most = null)
+    /// <param name="comes">It has just been called and still rises from the ground. The client lets it do nothing else until it hears that this is over.</param>
+    public static byte[] EnterNpc(Quests.Npc n, double? enemyHealth = null, double? most = null, bool comes = false)
     {
         var p = new Props();
         p.Add(1098, 2);                                    // prop_base_type: NPC
         if (n.Text("prop_base_model_id") is var model && model != "nil") p.Add(2, model);
+        AddSize(p, n);
         p.AddVector(16, n.X, n.Y, n.Z, n.Face);
         p.Add(38, n.Int("prop_npc_race"));
         bool enemy = enemyHealth is not null;
@@ -217,6 +225,7 @@ static class World
         p.Add(58, true); p.Add(59, true);                  // selectable, hover
         p.Add(68, true);                                   // name visible
         p.Add(MayWalk, 1);
+        p.Add(Rising, comes);                              // whoever stands there already does not rise again. Without this ghosts have no steps until their first blow
         p.Add(1325, 80);                                   // prop_move_speed, see Pace
         p.Add(9, n.Level);
         p.Add(304, enemyHealth is null ? 10000 : (long)(most ?? Stats.EnemyHealth(n.Level) * n.Size)); p.Add(300, enemyHealth ?? 1.0);
@@ -537,6 +546,7 @@ static class World
     {
         var p = new Props();
         p.Add(1098, 2);
+        if (Combat.Create(tid, at) is { } known) AddSize(p, known with { Uid = id });
         p.AddVector(16, (float)at.X, (float)at.Y, (float)at.Z, (float)at.Face);
         p.Add(19, 0);
         p.Add(28, master);
@@ -545,6 +555,26 @@ static class World
         p.Add(MayWalk, 1);
         p.Add(9, level); p.Add(304, 10000); p.Add(300, 1.0); p.Add(1099, tid);
         return Frame(id, 2, tid, p, 0);
+    }
+
+    /// <summary>The spirit beast of a summoner: somebody with a master, whom nobody can fight or talk to. See Fight.Beasts.cs.</summary>
+    public static byte[] EnterBeast(long id, Quests.Npc n, Place at, long master, int level, double most)
+    {
+        var p = new Props();
+        p.Add(1098, 2);
+        if (n.Text("prop_base_model_id") is { Length: > 0 } model && model != "nil") p.Add(2, model);
+        AddSize(p, n);
+        p.AddVector(16, (float)at.X, (float)at.Y, (float)at.Z, (float)at.Face);
+        p.Add(28, master);                                 // prop_base_master
+        p.Add(38, n.Int("prop_npc_race"));
+        p.Add(42, NeutralFaction);
+        p.Add(51, false);
+        p.Add(58, true); p.Add(59, true); p.Add(67, true); p.Add(68, true);
+        p.Add(MayWalk, 1);
+        p.Add(1325, 100);
+        p.Add(9, level); p.Add(304, (long)most); p.Add(300, 1.0); p.Add(1099, n.Tid);
+        p.Add(1, new LText(n.Text("prop_base_name")));     // last, see EnterNpc
+        return Frame(id, 2, n.Tid, p, 0);
     }
 
     /// <summary>Message 484 sets an actor onto another one: bind is a row of model_binds. Without a master it gets off. (modules/bind, OnActorBindInfoChanged)</summary>

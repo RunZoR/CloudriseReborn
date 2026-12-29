@@ -56,7 +56,7 @@ sealed partial class Game
                     var plan = Choreography.Of(b.Tid, copy.Difficulty);
                     return new
                     {
-                        tid = b.Tid, uid = e?.Npc.Uid ?? 0, name = plan?.Name ?? "", life = e is null ? 0 : Math.Round(Math.Max(0, e.Hp / e.MaxHp), 4), most = e is null ? 0 : Math.Round(e.MaxHp), hidden = e is null && b.After,
+                        tid = b.Tid, uid = e?.Npc.Uid ?? 0, name = plan?.Name ?? "", life = e is null ? 0 : Math.Round(Math.Max(0, e.Hp / e.MaxHp), 4), most = e is null ? 0 : Math.Round(e.MaxHp), hidden = e is null && IsToCome(copy.Uid, copy.Map, b),
                         phase = e?.Run?.Phase.Name ?? "", phases = plan?.Phases.Select(p => p.Name) ?? [],
                     };
                 }),

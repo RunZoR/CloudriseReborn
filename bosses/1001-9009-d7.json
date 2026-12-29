@@ -12,7 +12,7 @@
         { "at": 12, "every": 44.9, "skill": 4105011, "target": "near", "breakable": true, "note": "recorded. Safe from 5 m, interrupt" },
         { "at": 21.6, "every": 26.2, "skill": 4105013, "target": "tank", "breakable": true, "note": "recorded. Tank: reduce damage" },
         { "at": 26.2, "every": 37.3, "skill": 4105014, "target": "far", "warn": "Dodge the bubbles!", "color": "yellow", "note": "recorded" },
-        { "at": 35, "every": 45, "skill": 4105012, "target": "far", "rush": [ 2.0, 2.9 ], "note": "leaps at somebody far away. Time guessed" }
+        { "at": 35, "every": 45, "skill": 4105012, "target": "other", "rush": [ 2.0, 2.9 ], "note": "leaps at somebody far away. Time guessed" }
       ]
     },
     {
@@ -20,10 +20,10 @@
       "untilSeconds": 23,
       "steps": [
         { "at": 0.5, "warn": "Damage for everybody: heal!", "color": "red" },
-        { "at": 2.0, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
-        { "at": 4.4, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
-        { "at": 6.8, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
-        { "at": 9.2, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
+        { "at": 2.0, "skill": 4105015, "target": "other", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
+        { "at": 4.4, "skill": 4105015, "target": "other", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
+        { "at": 6.8, "skill": 4105015, "target": "other", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
+        { "at": 9.2, "skill": 4105015, "target": "other", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
         { "at": 14.7, "skill": 4105035, "warn": "Fire wave: heal!", "note": "recorded: 14.7 s after the hops. Burns the mushrooms" }
       ]
     },
@@ -34,7 +34,7 @@
         { "at": 12, "every": 44.9, "skill": 4105011, "target": "near", "breakable": true, "note": "recorded. Safe from 5 m, interrupt" },
         { "at": 21.6, "every": 26.2, "skill": 4105013, "target": "tank", "breakable": true, "note": "recorded. Tank: reduce damage" },
         { "at": 26.2, "every": 37.3, "skill": 4105014, "target": "far", "warn": "Dodge the bubbles!", "color": "yellow", "note": "recorded" },
-        { "at": 35, "every": 45, "skill": 4105012, "target": "far", "rush": [ 2.0, 2.9 ], "note": "leaps at somebody far away. Time guessed" }
+        { "at": 35, "every": 45, "skill": 4105012, "target": "other", "rush": [ 2.0, 2.9 ], "note": "leaps at somebody far away. Time guessed" }
       ]
     },
     {
@@ -42,10 +42,10 @@
       "untilSeconds": 23,
       "steps": [
         { "at": 0.5, "warn": "Damage for everybody: heal!", "color": "red" },
-        { "at": 2.0, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
-        { "at": 4.4, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
-        { "at": 6.8, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
-        { "at": 9.2, "skill": 4105015, "target": "random", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
+        { "at": 2.0, "skill": 4105015, "target": "other", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
+        { "at": 4.4, "skill": 4105015, "target": "other", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
+        { "at": 6.8, "skill": 4105015, "target": "other", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
+        { "at": 9.2, "skill": 4105015, "target": "other", "rush": [ 0.2, 0.9 ], "note": "several leaps, their number is guessed" },
         { "at": 14.7, "skill": 4105035, "warn": "Fire wave: heal!", "note": "recorded: 14.7 s after the hops. Burns the mushrooms" }
       ]
     },
@@ -55,7 +55,7 @@
         { "at": 12, "every": 44.9, "skill": 4105011, "target": "near", "breakable": true, "note": "recorded. Safe from 5 m, interrupt" },
         { "at": 21.6, "every": 26.2, "skill": 4105013, "target": "tank", "breakable": true, "note": "recorded. Tank: reduce damage" },
         { "at": 26.2, "every": 37.3, "skill": 4105014, "target": "far", "warn": "Dodge the bubbles!", "color": "yellow", "note": "recorded" },
-        { "at": 35, "every": 45, "skill": 4105012, "target": "far", "rush": [ 2.0, 2.9 ], "note": "leaps at somebody far away. Time guessed" }
+        { "at": 35, "every": 45, "skill": 4105012, "target": "other", "rush": [ 2.0, 2.9 ], "note": "leaps at somebody far away. Time guessed" }
       ]
     }
   ]

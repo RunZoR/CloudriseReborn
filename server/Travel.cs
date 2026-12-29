@@ -29,7 +29,21 @@ static class Travel
     {
         [System.Text.Json.Serialization.JsonIgnore] public Place Place => new(Map, X, Y, Z, Face);
     }
-    public sealed record MapInfo(string Name, int Type, int Station);
+    /// <param name="Bottom">Whoever is below this height has fallen out of the world. Null if the client's table does not say it.</param>
+    public sealed record MapInfo(string Name, int Type, int Station, double? Bottom = null);
+
+    /// <summary>
+    /// Below this height nobody lives on: what the table says, and in a dungeon also far below everything that is known of it. There the sky under it can be something to stand on.
+    /// </summary>
+    public static double BottomOf(int map) => Bottoms.GetOrAdd(map, id =>
+    {
+        double said = Maps.GetValueOrDefault(id)?.Bottom ?? double.MinValue;
+        if (!Dungeons.All.TryGetValue(id, out var dungeon)) return said;
+        double known = dungeon.Stops.SelectMany(s => s.Bosses.Select(b => (double)b.Place[2]).Append(s.Arrive[2])).DefaultIfEmpty(double.MaxValue).Min();
+        double? ground = Floor.Lowest(id);
+        return known == double.MaxValue ? said : Math.Max(said, Math.Min(known, ground ?? known) - (ground is null ? 6000 : 3000));
+    });
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<int, double> Bottoms = [];
 
     /// <summary>A spot from which a quest takes the player to a place one cannot walk to.</summary>
     public sealed record Lift(int Quest, Place From, Place To, string Cutscene);

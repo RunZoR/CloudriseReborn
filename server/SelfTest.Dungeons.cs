@@ -235,7 +235,7 @@ static partial class SelfTest
             await a.Send(8, turn); // looks along x
             await a.Send(9, cast);
             await Task.Delay(120, all);
-            if (i % 5 != 4) continue;
+            if (i % 5 != 4 || !(await Until(a)).Frames.Contains((World.SyncEnter, gate))) continue; // it only stands there after the victory
             await Say(a, 11, gate);
             open = Loads((await Until(a)).Said);
         }

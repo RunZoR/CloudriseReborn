@@ -65,7 +65,7 @@ sealed partial class Fight
     }
 
     /// <summary>Everybody who sees him is told, he himself as well.</summary>
-    void Show(long who, int type, byte[] frame) { if (SceneOf(who) is { } scene) frameToViewers(scene, who, type, frame); }
+    void Show(long who, int type, byte[] frame) { if (SceneOf(who) is { } scene) frameToViewers(scene, SeenWith(who), type, frame); }
 
     /// <summary>What he has begun does not come to its end.</summary>
     void Stop(long who, int why = 2)
@@ -217,10 +217,10 @@ sealed partial class Fight
     }
 
     /// <summary>A program moves a player to a place, whatever he does himself.</summary>
-    void Carry(long pid, double x, double y, double z, double speed)
+    void Carry(long pid, double x, double y, double z, double speed, double? face = null)
     {
         if (where(pid) is not { } at || _fallen.ContainsKey(pid) || Math.Abs(x - at.X) > 10_000 || Math.Abs(y - at.Y) > 10_000) return;
-        var to = at with { X = x, Y = y, Z = Floor.At(at.Map, x, y, z) };
+        var to = at with { X = x, Y = y, Z = Floor.At(at.Map, x, y, z), Face = face ?? at.Face };
         Halt(pid);
         Carried(pid, (int)(Math.Sqrt((x - at.X) * (x - at.X) + (y - at.Y) * (y - at.Y)) / Math.Max(1, speed) * 1000));
         frameToPlayer(pid, World.MoveToPosition, World.Shove(pid, at, to, Math.Clamp(speed, 1, short.MaxValue), 0, true));

@@ -11,6 +11,8 @@ namespace CloudriseReborn;
 static class Lua
 {
     public delegate object?[] Native(object?[] a);
+    /// <summary>A program cannot go on at the moment and will be asked again. Nothing is wrong with it.</summary>
+    public sealed class Pause : Exception;
     public sealed class Error(string text) : Exception(text)
     {
         public string? Place; // file and line of the program

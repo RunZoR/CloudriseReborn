@@ -5,8 +5,8 @@ namespace CloudriseReborn;
 /// <summary>
 /// Rows of the client's tables for whoever develops this server and has no tools at hand: what data/questions.txt asks for on the next start is in data/content/answers.json then.
 /// One question per line: the name of a table and the keys of the rows, nothing behind it for a small table as a whole, or * for the names of all tables.
-/// "npcs ~TEXT" looks for the rows of a table that have this text anywhere.
-/// "files TEXT" lists the names of the files in the client's archive with this text. See docs/TOOLS.md.
+/// "npcs ~TEXT" looks for the rows of a table that have this text anywhere, "npcs *" gives a table as a whole however large it is.
+/// "files TEXT" lists the names of the files in the client's archive with this text, "text TEXT" what is in them. See docs/TOOLS.md.
 /// </summary>
 static partial class Content
 {
@@ -14,6 +14,7 @@ static partial class Content
     const int MostAnswered = 40_000_000; // characters
     const int MostWhole = 3000; // of a table that is asked for as a whole
     const int MostFound = 200; // of the rows with a text
+    const int MostFiles = 200, MostText = 300_000; // files with their content, and how long each may be
 
     public static void Answer(string client, string dataDir)
     {
@@ -26,7 +27,7 @@ static partial class Content
             string found = "";
             Exception? error = null;
             // The tables are nested deeply, so this needs more stack than the main thread has.
-            var t = new Thread(() => { try { var archive = new ClientArchive(client); found = Answers(new(archive.Read("data/caches/all_tables.new_cache")), lines, archive.Files); } catch (Exception e) { error = e; } }, 256 << 20);
+            var t = new Thread(() => { try { var archive = new ClientArchive(client); found = Answers(new(archive.Read("data/caches/all_tables.new_cache")), lines, archive.Files, f => archive.Has(f) ? archive.Read(f) : null); } catch (Exception e) { error = e; } }, 256 << 20);
             t.Start();
             t.Join();
             if (error is not null) throw new InvalidDataException(error.Message, error);
@@ -43,7 +44,7 @@ static partial class Content
     public static string[] Answered(string[] lines) => [.. lines.Select(l => l.TrimStart().StartsWith('#') || l.Trim() == "" ? l : "# answered: " + l)];
 
     /// <summary>For each line the rows it asks for, or why there are none.</summary>
-    public static string Answers(ClientTables tables, string[] lines, IEnumerable<string>? files = null)
+    public static string Answers(ClientTables tables, string[] lines, IEnumerable<string>? files = null, Func<string, byte[]?>? read = null)
     {
         var all = new JsonObject();
         var asked = lines.Select(l => (Line: l, Words: l.Split([' ', ',', '\t'], StringSplitOptions.RemoveEmptyEntries))).Where(a => a.Words.Length > 0).ToArray();
@@ -66,11 +67,20 @@ static partial class Content
                     var names = (files ?? []).Where(f => words[1..].All(w => f.Contains(w, StringComparison.OrdinalIgnoreCase))).Order(StringComparer.Ordinal).ToArray();
                     answer = new JsonObject { ["all"] = names.Length, ["first"] = new JsonArray([.. names.Take(MostWhole).Select(n => (JsonNode?)n)]) };
                 }
+                else if (words[0] == "text" && words.Length > 1)
+                {
+                    var some = new JsonObject();
+                    foreach (var name in (files ?? []).Where(f => words[1..].All(w => f.Contains(w, StringComparison.OrdinalIgnoreCase))).Order(StringComparer.Ordinal).Take(MostFiles))
+                        some[name] = read?.Invoke(name) is not { } whole ? "missing" : whole.Length > MostText ? $"{whole.Length} bytes" : System.Text.Encoding.UTF8.GetString(whole);
+                    answer = some;
+                }
+                else if (words is [_, "*"]) answer = tables.Load(new() { [words[0]] = 9 }, words[0]).TryGetValue(words[0], out var full) ? Node(full) : "no such table";
                 else if (words[0] == "*") answer = new JsonObject(tables.Sizes().Select(p => KeyValuePair.Create(p.Key, (JsonNode?)p.Value)));
                 else if (words.Length > 1 && words[1].StartsWith('~') && words[1].Length > 1)
                 {
-                    var found = keys.Select(k => (Key: k, Row: row(k))).Where(r => HasText(r.Row, words[1][1..])).ToArray();
-                    answer = new JsonObject { ["all"] = found.Length, ["first"] = new JsonObject(found.Take(MostFound).Select(r => KeyValuePair.Create(r.Key.ToString(System.Globalization.CultureInfo.InvariantCulture), Node(r.Row)))) };
+                    // All of it, because the keys of some tables are names
+                    var found = tables.Load(new() { [words[0]] = 9 }, words[0]).GetValueOrDefault(words[0], []).Where(r => HasText(r.Key, words[1][1..]) || HasText(r.Value, words[1][1..])).ToArray();
+                    answer = new JsonObject { ["all"] = found.Length, ["first"] = new JsonObject(found.Take(MostFound).Select(r => KeyValuePair.Create(r.Key.ToString() ?? "", Node(r.Value)))) };
                 }
                 else if (words.Length > 1)
                 {
@@ -91,9 +101,9 @@ static partial class Content
     /// <summary>Whether a row has this text anywhere.</summary>
     static bool HasText(object? v, string text) => v switch
     {
-        string s => s.Contains(text, StringComparison.OrdinalIgnoreCase),
+        null or bool or long or double => false,
         Dictionary<object, object?> t => t.Values.Any(x => HasText(x, text)),
-        _ => false,
+        _ => v.ToString()!.Contains(text, StringComparison.OrdinalIgnoreCase),
     };
 
     static bool IsUnreadable(Exception e) => e is InvalidDataException or ArgumentException or IndexOutOfRangeException or InvalidCastException;

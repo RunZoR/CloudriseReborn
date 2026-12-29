@@ -3,7 +3,7 @@ id: SYS-MOVEMENT
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 711a133e82b93230d680ec62ad312935d7ecfd395a6a0b642e8748ec9c8d246c
+source_digest: 4c89912135adfe11cd1b32bbdf53441bcdddd4cf4977847e6b98ddff1c2632aa
 review_interval_days: 30
 sources: [server/World.cs, server/Game.World.cs, server/Game.Sight.cs, server/Fight.Sprint.cs, server/Game.Rules.cs, server/Travel.cs, server/Areas.cs, server/Game.Fight.cs]
 tests: [K01, K08, W02]
@@ -17,5 +17,11 @@ Use 100 as normal running speed. Up to 60 walks. Sight enters at 100 m and leave
 Skill 1000001 starts sprint buff 1090002 for a living, unmounted player. During a sprint, requests 1000060 and 1000065 can start a glide if the player is still eligible and is not already descending. Viewers receive skill 1000065 in frame 15. The player receives buff 1090017 and a gravity update.
 
 The server restores gravity after three seconds or when `Fight.Sprint` processes another skill. Landing skill 1000061 during the glide also grants buff 1090040. Check the owner's fall speed and a second player's view separately.
+
+The program of a sprint ends it as soon as the player stands still. So the server keeps property 1322 (moves) and 1321 (0 on the ground, 3 in the air) of each player for the programs (`Tread`). While a Summoner flies, the beast stays behind.
+
+## On the ground and below it
+
+Others see a player with ground under the feet through a frame 14 with the flag for the ground and a height inside the highest layer (`Floor.Under`), otherwise the figure plays the moves for flying. The lowest height of a map is `zlimit` in the client's scene table. Whoever reports a height below it dies, and lies at the last place where the same height was reported twice with ground under it (`OutOfTheWorld`).
 
 [Client checks](../CLIENT-TESTS.md) · [Protocol index](../PROTOCOL.md)

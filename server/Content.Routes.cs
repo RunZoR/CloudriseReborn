@@ -27,6 +27,21 @@ static partial class Content
         .Select(p => Sub(p, "tPosList")?.Values.OfType<Table>().FirstOrDefault()).OfType<Table>()
         .Select(p => new[] { (float)Num(p, "fX"), (float)Num(p, "fY"), (float)Num(p, "fZ") })];
 
+    /// <summary>A group of three at the beginning of each patrol, side by side and looking along its way.</summary>
+    static float[][][] WatchOf(Source from, int map)
+    {
+        var all = new List<float[][]>();
+        foreach (var path in Sub(from.Tables["path_infos"], (long)map)?.Values.OfType<Table>() ?? [])
+        {
+            var way = (Sub(path, "tPosList")?.OrderBy(p => p.Key is long n ? n : 0).Select(p => p.Value).OfType<Table>() ?? []).Select(p => new[] { (float)Num(p, "fX"), (float)Num(p, "fY"), (float)Num(p, "fZ") }).ToArray();
+            if (way.Length < 2 || Far(way[0], way[1]) < 1 || all.Any(g => Far(g[0], way[0]) < 1200)) continue;
+            float face = Toward(way[0], way[1]);
+            double side = (face + 90) * Math.PI / 180;
+            all.Add([.. new[] { 0, 220, -220 }.Select(d => new[] { way[0][0] + (float)(d * Math.Cos(side)), way[0][1] + (float)(d * Math.Sin(side)), way[0][2], face })]);
+        }
+        return [.. all];
+    }
+
     static double Far(float[] a, float[] b) => Math.Sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
     static float Toward(float[] from, float[] to) => (float)((Math.Atan2(to[1] - from[1], to[0] - from[0]) * 180 / Math.PI + 360) % 360);
 
@@ -41,6 +56,16 @@ static partial class Content
         var bosses = stops.Select(s => s.Bosses[0].Place).ToArray();
         var ways = bosses.Select(b => ground?.WaysFrom(b, Steepest)).ToArray();
         var patrols = PatrolsOf(from, map);
+
+        // Some raids keep their ground to themselves. Where their patrols begin somebody stood for sure, so there is a group at each of them.
+        if (ground is null)
+        {
+            if (crowded)
+                foreach (var here in WatchOf(from, map).GroupBy(p => Enumerable.Range(0, bosses.Length).MinBy(i => Far(bosses[i], p[0]))))
+                    if (here.Where(p => bosses.All(b => Far(b, p[0]) >= 1800)).ToArray() is { Length: > 0 } packs)
+                        stops[here.Key] = stops[here.Key] with { Packs = packs, Known = packs.Length, Way = 1 };
+            return ([.. stops.Select((s, i) => s with { Enter = s.Arrive })], stops[0].Arrive);
+        }
 
         float[] start = hand?.Start ?? StartOf(ground, ways[0], ways.Length > 1 ? ways[1] : null, patrols) ?? stops[0].Arrive;
         var taken = new List<float[]>(bosses) { start };

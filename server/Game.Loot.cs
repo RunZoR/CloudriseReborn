@@ -22,7 +22,7 @@ sealed partial class Game
         if (difficulty > 0 && enemy is { Npc.Boss: true, CalledBy: 0 })
         {
             int[] left = BossesLeft(enemy.Scene), together = Items.Together(enemy.Map, enemy.Npc.Tid);
-            if (together.Any(left.Contains) || !Once(enemy.Scene, together[0])) return;
+            if (together.Any(left.Contains) || Dungeons.Following(enemy.Map, difficulty, enemy.Npc.Tid, left).Any(next => together.Contains(next.Tid)) || !Once(enemy.Scene, together[0])) return;
             Leave(enemy.Npc.Tid);
             if (Dungeons.IsDone(enemy.Map, difficulty, enemy.Npc.Tid, left) && Once(enemy.Scene, 0)) Leave(0);
             return;

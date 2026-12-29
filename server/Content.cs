@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 84; // raise it when the exported files change, then they are created again
+    public const int Version = 85; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -519,8 +519,9 @@ static partial class Content
                 for (int turn = 0; turn < 12; turn++)
                     if (ground?.Near(at, distance, (at[3] + toward + 30 * (turn % 2 == 0 ? turn / 2 : -(turn + 1) / 2)) * Math.PI / 180) is { } p)
                         return [p[0], p[1], p[2], (float)((Math.Atan2(at[1] - p[1], at[0] - p[0]) * 180 / Math.PI + 360) % 360)];
-                double way = (at[3] + toward) * Math.PI / 180;
-                return [at[0] + (float)(400 * Math.Cos(way)), at[1] + (float)(400 * Math.Sin(way)), at[2], (float)((at[3] + toward + 180) % 360)];
+                // Nobody knows how far the floor goes there, so not too far. But two things beside the same place have to stay apart.
+                double way = (at[3] + toward) * Math.PI / 180, few = distance > 600 ? 400 : distance;
+                return [at[0] + (float)(few * Math.Cos(way)), at[1] + (float)(few * Math.Sin(way)), at[2], (float)((at[3] + toward + 180) % 360)];
             }
             var stops = new List<Dungeons.Stop>();
             var mine = rows.Where(r => Int(r, "sceneID") == id && r.GetValueOrDefault("isBoss") is not true).ToArray();
@@ -753,10 +754,15 @@ static partial class Content
 
     static void WriteEquips(Source from) => Write("equips.json", EquipContent(from.Tables), true);
 
-    static void WriteQuests(Source from) => Write("quests.json", QuestContent(from.Tables, from.GroundOf, from.StationOf, put =>
+    static void WriteQuests(Source from) => Write("quests.json", QuestContent(from.Tables, from.GroundOf, from.StationOf, (put, here) =>
     {
         foreach (var (map, m) in from.Maps)
+        {
             if (from.StationOf(map) is { } at) from.Merchants[map] = PlaceMerchants(from.Tables["npcs"], m.Name, at, from.GroundOf(map), (tid, place) => put(map, tid, place));
+            // Whoever else stands there with such a title sells it as well.
+            foreach (int tid in here(map))
+                if (TradeOf(Sub(from.Tables["npcs"], (long)tid)) is { } shop) (from.Merchants.TryGetValue(map, out var known) ? known : from.Merchants[map] = []).TryAdd(tid, shop);
+        }
     }, from.Lives));
 
     static void WriteLevels(Source from) =>
@@ -902,7 +908,8 @@ static partial class Content
             if (k is not long id || v is not Table m) continue;
             // Arrival point: the first one the client shows on its map, otherwise the first one at all
             var here = stations.Where(s => s.Value.Map == id).ToArray();
-            maps[(int)id] = new(Str(m, "name"), Int(m, "type"), here.FirstOrDefault(s => s.Value.Shown, here.FirstOrDefault()).Key);
+            // How deep it goes. With -99999 the game means that it has no bottom.
+            maps[(int)id] = new(Str(m, "name"), Int(m, "type"), here.FirstOrDefault(s => s.Value.Shown, here.FirstOrDefault()).Key, Sub(m, "zlimit") is { } deep && Num(deep, 1L) is > -90_000 and var bottom ? bottom : null);
         }
         return (stations, maps);
     }
@@ -979,10 +986,11 @@ static partial class Content
         return shops;
     }
 
+    static int? TradeOf(Table? npc) => npc is not null && Plain(Str(npc, "npc_title")) is { Length: > 0 } title && Trades.FirstOrDefault(k => k.Titles.Any(title.StartsWith)) is { Shops: not null } trade ? trade.Shops[0] : null;
+
     /// <summary>One merchant of each kind around the travel point. Taken are those the client files under a place of the same name.</summary>
     static SortedDictionary<int, int> PlaceMerchants(Table npcs, string mapName, float[] station, Ground? ground, Action<int, float[]> put)
     {
-        static string Plain(string s) => s.StartsWith("L(\"") ? s[3..^2] : s;
         string name = Plain(mapName);
         var here = npcs.Values.OfType<Table>().Where(n => name.Length >= 3 && Str(n, "category").Split('\\').Skip(1).FirstOrDefault()?.StartsWith(name[..3]) == true).OrderBy(n => Int(n, "ID")).ToArray();
         var result = new SortedDictionary<int, int>();
@@ -1120,6 +1128,8 @@ static partial class Content
         // Everybody hostile with a name and a body: bosses call helpers no quest asks for
         foreach (var n in t["new_npcs"].Values.OfType<Table>())
             if (Int(n, "prop_npc_org") == Hostile && Str(n, "prop_base_name") != "" && Str(n, "prop_base_model_id") != "" && Int(n, "ID") is > 0 and var foe) monsters.TryAdd(foe, n);
+        var sizes = t["new_npcs"].Values.OfType<Table>().Select(n => (Id: Int(n, "ID"), Boss: Str(n, "prop_npc_intensity") == "BOSS", Scale: ScaleOf(n))).Where(n => n.Scale is not null).ToArray();
+        Program.Log($"{sizes.Length} NPCs are larger or smaller than their model, {sizes.Count(n => n.Boss)} of them bosses: {string.Join(", ", sizes.Where(n => n.Boss).Take(12).Select(n => FormattableString.Invariant($"{n.Id} {n.Scale![0]}-{n.Scale[1]}")))}");
         Program.Log($"{skills.Values.Sum(s => s.Length)} skills, {choices.Values.Sum(c => c.Length)} skill choices, {glyphs.Length} glyphs and {monsters.Count} enemies");
         // The bosses and the other enemies of the dungeons are not asked for by quests.
         var carriers = t["quest_target"].Values.OfType<Table>().SelectMany(q => Enumerable.Range(1, 3).SelectMany(i => Ints(Sub(q, "TargetInterNpcIDs" + i)))).Where(n => n != 0); // those who have something a quest wants
@@ -1262,8 +1272,9 @@ static partial class Content
         foreach (int b in ScriptContent(from, ids, groups, passives.Keys, times.Keys)) Keep(b);
         // Its program adds a tenth to several properties. Two of them count here: critical hits as they are, and the damage in place of the others (custom rule).
         if (Keep(Combat.Heartened) && Keep(Combat.HeartSpent) && buffs[Combat.Heartened] is { Changes.Length: 0 } heart) buffs[Combat.Heartened] = heart with { Changes = [new(Buffs.CriticalChance, 0.1, []), new("prop_num_rat_pd", 0.1, [])] };
+        foreach (var (b, _, changes) in Combat.GroupBuffs) if (Keep(b) && buffs[b] is { Changes.Length: 0 } band) buffs[b] = band with { Changes = changes };
         // Whom the programs of the skills call: many of them have no name, some are only there to be seen or to mark a place
-        foreach (int n in from.Helpers) if (Sub(t["new_npcs"], (long)n) is { } helper && Str(helper, "prop_base_model_id") != "") monsters.TryAdd(n, helper);
+        foreach (int n in from.Helpers.Concat(Fight.Pills.Keys)) if (Sub(t["new_npcs"], (long)n) is { } helper && Str(helper, "prop_base_model_id") != "") monsters.TryAdd(n, helper);
         Program.Log($"{hits.Count} skills with hits, {gives.Count} with {buffs.Count} buffs");
         // How much threat an effect makes, where it is not simply as much as the damage
         var threats = new SortedDictionary<int, double[]>();
@@ -1289,7 +1300,7 @@ static partial class Content
     /// on the server, those where the client says whom or which place each step leads to.
     /// NPCs stand where the cutscenes of the quests show them; actor template 1 is the player.
     /// </summary>
-    static object QuestContent(Dictionary<string, Table> t, Func<int, Ground?> groundOf, Func<int, float[]?> stationOf, Action<Action<int, int, float[]>> merchants, Action<int, float[]> lives)
+    static object QuestContent(Dictionary<string, Table> t, Func<int, Ground?> groundOf, Func<int, float[]?> stationOf, Action<Action<int, int, float[]>, Func<int, int[]>> merchants, Action<int, float[]> lives)
     {
         var names = t["quest_name"].Values.OfType<Table>().ToDictionary(q => Int(q, "ID"));
         // Where a place comes from if not from an actor of a cutscene, see PlaceTheRest
@@ -1459,7 +1470,8 @@ static partial class Content
         }
         static float Towards(float[] at, float[] target) => (float)((Math.Atan2(target[1] - at[1], target[0] - at[0]) * 180 / Math.PI + 360) % 360);
         // A merchant a cutscene shows stands there
-        merchants((map, tid, at) => Put(map, tid, actors.TryGetValue((map, tid), out var places) ? places.First().Value : at, actors.ContainsKey((map, tid)) ? null : "guess")); // last: an NPC with a known place stays there
+        merchants((map, tid, at) => Put(map, tid, actors.TryGetValue((map, tid), out var places) ? places.First().Value : at, actors.ContainsKey((map, tid)) ? null : "guess"),
+            map => npcs.TryGetValue(map, out var here) ? [.. here.Keys] : []); // last: an NPC with a known place stays there
         // Now it is known where everybody is, and the enemies can stand away from them.
         foreach (var (map, tid, at) in outside)
         {
@@ -1560,7 +1572,7 @@ static partial class Content
     static readonly System.Text.RegularExpressions.Regex Fighting = new("击败|打败|战胜|消灭|清缴|清除|讨伐|斩|杀|降服|收服|击退|对抗|挑战|比试|切磋|秘境");
 
     static readonly string[] NpcFields = ["prop_base_model_id", "prop_npc_race", "prop_npc_org", "prop_base_name", "prop_npc_title", "prop_ai_alert_range", "prop_npc_rank", "prop_npc_intensity", "prop_npc_form", "prop_npc_energy_type",
-        "prop_npc_weapon_right", "prop_npc_weapon_left"];
+        "prop_npc_weapon_right", "prop_npc_weapon_left", "prop_npc_action_born", "prop_npc_action_born_time"];
     // Nearly everybody has these. Only for those the programs of the skills call it matters who has not.
     static readonly string[] NpcYes = ["prop_npc_selectable", "prop_npc_hover", "prop_npc_show_bar", "prop_npc_show_name"];
 
@@ -1569,10 +1581,30 @@ static partial class Content
     {
         var look = NpcFields.Where(f => npc.GetValueOrDefault(f) is not (null or "" or 0L or 0.0 or false)).Concat(called ? NpcYes.Where(f => npc.GetValueOrDefault(f) is 0L or 0.0 or false) : []).ToDictionary(f => f, f => npc[f]);
         // How large it is for what hits it: half the width and the height, from the box of its body
+        if (ScaleOf(npc) is { } scale) look["scale"] = scale;
         if (_boxes.GetValueOrDefault(Str(npc, "prop_base_model_id")) is Table box && Num(box, "length") + Num(box, "width") is > 0 and var wide && Num(box, "height") is > 0 and var tall) look["body"] = new[] { Math.Round(wide / 4), Math.Round(tall) };
         return look;
     }
     static Table _boxes = []; // see combat/combat_system, update_avatar_box_base
+
+    /// <summary>
+    /// Between which two numbers an NPC is drawn larger or smaller than its model. The original server chose one of them (prop_base_scale_range, "scale随机范围") and told the client
+    /// with prop_sys_avatar_scale. Null if it is as large as the model.
+    /// </summary>
+    internal static double[]? ScaleOf(Table npc)
+    {
+        double[] range = npc.GetValueOrDefault("prop_base_scale_range") switch
+        {
+            string text => [.. System.Text.RegularExpressions.Regex.Matches(text, @"\d+(?:\.\d+)?").Select(m => double.Parse(m.Value, System.Globalization.CultureInfo.InvariantCulture))],
+            Table t => [.. t.Values.Select(v => v is long l ? l : v is double d ? d : 0)],
+            long l => [l],
+            double d => [d],
+            _ => [],
+        };
+        if (range.Length == 0) range = [Num(npc, "prop_sys_avatar_scale")];
+        double low = Math.Min(range[0], range[^1]), high = Math.Max(range[0], range[^1]);
+        return low < 0.05 || high > 50 || low == 1 && high == 1 ? null : [low, high];
+    }
 
     // The client stores a map as "map << 4 | part".
     static int Map(Table q, string field) => (Int(q, field) is var packed and not 0 ? packed : Int(q, "scene_id")) >> 4;

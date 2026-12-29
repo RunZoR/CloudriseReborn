@@ -3,7 +3,7 @@ id: SYS-INVENTORY
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: b644271c094e099afd9f566653247a25baa8d97c274dc6416e7d19e454045d16
+source_digest: c4eb7dbe7f0129b6e7f1c6878c1e97667aba82543052dcf18f368670a4091d9a
 review_interval_days: 30
 sources: [server/Items.cs, server/Game.Items.cs, server/Equips.cs]
 tests: [B06, W05]

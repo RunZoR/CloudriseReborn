@@ -31,7 +31,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public Mall.State? Mall; // shop coins and wardrobe
     public Mounts.State? Mounts;
     public Crafting.State? Craft;
-    public object? Casting; // what is being gathered or made right now
+    public Game.Work? Casting; // what is being gathered or made right now
     public Resources? Resources;
     public int[] Passives = [];
     /// <summary>What the client was last told about the levels of its skills, see Game.SkillNews. Empty before it is in the world.</summary>

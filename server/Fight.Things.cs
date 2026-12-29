@@ -11,7 +11,7 @@ sealed partial class Fight
     static long _nextThing = 9_000_000_000;
 
     /// <summary>What somebody gets who takes something out of a cauldron: 6 % more health for half an hour. The second one is its other look.</summary>
-    static readonly Dictionary<int, int> Pills = new() { [5810] = 1041023, [18760] = 1041030 };
+    internal static readonly Dictionary<int, int> Pills = new() { [5810] = 1041023, [18760] = 1041030 };
     const int HelperStays = 180_000, OtherHelperStays = 10_000; // nothing in the client says how long
     sealed record Helper(long Uid, int Tid, long Master, Place At);
     readonly Dictionary<long, Helper> _helpers = [];
@@ -54,7 +54,7 @@ sealed partial class Fight
     sealed partial class Stage
     {
         /// <summary>Something put somewhere: it can fight as if it were the player.</summary>
-        public sealed class DummyAct : Act
+        public sealed partial class DummyAct : Act
         {
             public readonly Figure Body;
             readonly Spot _at;
@@ -124,6 +124,7 @@ sealed partial class Fight
 
             public override void Begin()
             {
+                if (Beast is not null) { Appear(); return; }
                 S._figures[Body.Uid] = Body;
                 Owner.Real.Things.Add(this);
                 if (Number("max_num") is > 0 and var most)
@@ -236,6 +237,7 @@ sealed partial class Fight
                 if (Over) return;
                 Body.Using?.End();
                 Owner.Real.Things.Remove(this);
+                if (Beast is not null) Depart();
                 S._figures.Remove(Body.Uid);
                 Tell(Wire.SyncLeave, Wire.Leave([Body.Uid]));
                 base.End();

@@ -168,6 +168,7 @@ sealed partial class Fight
                 ["GetMaster"] = (it, _) => (it.Act as BuffAct)?.Giver ?? it.Act.Owner.Real, ["GetMasterUID"] = (it, _) => (it.Act as BuffAct)?.Buff.From ?? it.Act.Owner.Real.Uid, ["GetStackNumber"] = (it, _) => (it.Act as BuffAct)?.Buff.Stack ?? 1,
                 ["GetMaxStackNumber"] = (it, _) => it.Act.Row["max_stack"] ?? 1L, ["GetTotalTimeMS"] = (it, _) => (it.Act as BuffAct)?.Buff.Time ?? 0, ["GetRemainingTimeMS"] = (it, _) => it.Act is BuffAct { Buff.Ends: > 0 and var ends } ? Math.Max(0, ends - Now) : 0L,
                 ["SetStackNumber"] = (it, a) => { if (it.Act is BuffAct b) it.S.F.Buffs.Alter(b.Owner.Uid, b.Buff.Uid, stack: (int)N(a, 1)); return null; },
+                ["DelayEnd"] = (_, _) => null, // what the clients show of it stays a little longer
                 ["SetTotalTimeMS"] = (it, a) => { if (it.Act is BuffAct b) it.S.F.Buffs.Alter(b.Owner.Uid, b.Buff.Uid, time: (int)Math.Clamp(N(a, 1), 1, int.MaxValue)); return null; },
                 ["Remove"] = (it, a) => { if (it.Act is BuffAct b) it.S.F.Buffs.Alter(b.Owner.Uid, b.Buff.Uid, stack: 0); else (it.Act as ShotAct)?.Remove((int)N(a, 1, 10)); return null; },
                 ["GetShieldValue"] = (it, _) => (it.Act as BuffAct)?.Buff.Shield ?? 0, ["ModifyShieldValue"] = (it, a) => { if (it.Act is BuffAct b) { b.Buff.Shield = Math.Max(0, b.Buff.Shield + D(a, 1)); it.S.F.Pace(b.Owner.Uid); } return null; },
@@ -223,14 +224,14 @@ sealed partial class Fight
                 ["RemovePropScope"] = (p, a) => { string key = T(a, 1); p.S.Unchange(p, k => k == key); return null; },
                 ["AddBuff"] = (p, a) => p.S.Give(Whom(p, a, 2), (int)N(a, 1), N(a, 3) is not 0 and var from ? from : p.Belonger, (int)N(a, 5, 1), (int)N(a, 6), V(a, 9) as Lua.Table),
                 ["RemoveBuffByTID"] = (p, a) => { p.S.F.Buffs.Lose(p.Owner.Uid, (int)N(a, 1), (int)Math.Max(0, N(a, 2))); return null; },
-                ["HasBuff"] = (p, a) => p.S.HasBuff(p.Owner.Uid, a), ["GetBuffByTID"] = (p, a) => p.S.BuffItem(p.Owner.Uid, a), ["HasPassiveSkill"] = (p, a) => p.S.PassiveOf(p.Owner.Real.Uid, (int)N(a, 1)) is not null,
+                ["HasBuff"] = (p, a) => p.S.HasBuff(p.Owner.Uid, a), ["GetBuffByTID"] = (p, a) => p.S.BuffItem(p.Owner.Uid, a), ["GetBuffByUID"] = (p, a) => p.S.BuffOf(N(a, 1))?.It, ["HasPassiveSkill"] = (p, a) => p.S.PassiveOf(p.Owner.Real.Uid, (int)N(a, 1)) is not null,
                 // number, target, place, what its program gets along, values instead of those of the row, who is spared, who does it, whether the clients hear of it
                 ["LaunchEffect"] = (p, a) => p.S.Launch(V(a, 7) as Figure ?? p.S.DoerOf(p), (int)N(a, 1), V(a, 2) as Figure, V(a, 3) as Spot, V(a, 4) as Lua.Table, V(a, 5) as Lua.Table, p, spared: V(a, 6) as Figure, seen: Lua.True(V(a, 8)), front: FrontOf(p))?.It,
                 ["LaunchEffectToPos"] = (p, a) => V(a, 2) is Spot there ? p.S.Launch(V(a, 7) as Figure ?? p.S.DoerOf(p), (int)N(a, 1), null, there, V(a, 5) as Lua.Table, V(a, 6) as Lua.Table, p, seen: Lua.True(V(a, 9)), front: FrontOf(p))?.It : null,
                 ["LaunchAimedEffect"] = (p, a) => p.S.Launch(p.Owner, (int)N(a, 1), p.S.Of((p as SkillAct)?.Target ?? 0) ?? p.Owner.Target, (p as SkillAct)?.Aim, null, null, p)?.It,
                 // number, place, what its program gets along, whom it is for
                 ["CreateDummy"] = (p, a) => p.S.Put(p.Owner, (int)N(a, 1), V(a, 2) as Spot ?? p.Owner.Spot, V(a, 3) as Lua.Table, N(a, 4), p)?.Body,
-                ["CastSkillByTID"] = (p, a) => { p.S.Order(p.Owner, (int)N(a, 1), V(a, 2), V(a, 3), V(a, 6) as Lua.Table); return null; },
+                ["CastSkillByTID"] = (p, a) => p.S.Order(p.Owner, (int)N(a, 1), V(a, 2), V(a, 3), V(a, 6) as Lua.Table),
                 ["AddPassiveSkill"] = (p, a) => { p.S.Teach(p.Owner.Real, (int)N(a, 1)); return null; }, ["DelPassiveSkill"] = (p, a) => { p.S.Unteach(p.Owner.Real, (int)N(a, 1)); return null; },
                 ["GetPassiveSkillTempl"] = (p, a) => p.S.Row(p.Owner.Real.Uid, "passive", (int)N(a, 1)), ["GetSkillTempl"] = (p, a) => p.S.Row(p.Owner.Real.Uid, "skill", (int)N(a, 1)),
                 ["GetEffectTempl"] = (p, a) => p.S.Row(p.Owner.Real.Uid, "effect", (int)N(a, 1)), ["GetBuffTempl"] = (p, a) => p.S.Row(p.Owner.Real.Uid, "buff", (int)N(a, 1)), ["GetTimerRemainingTimeMS"] = (p, a) => p.Left(T(a, 1)),
@@ -346,6 +347,11 @@ sealed partial class Fight
                     case 807: return Critical - 1;
                     case 1098: return 1L;
                     case 1325: return S.F.PaceOf(me.Uid) * 100;
+                    case 1322: return S.F._legs.GetValueOrDefault(me.Uid) is { Go: true } ? 1L : 0L;
+                    case 1321: return S.F._legs.GetValueOrDefault(me.Uid)?.Space ?? 0;
+                    case 232: return S.F._soaring.GetValueOrDefault(me.Uid) is { Up: true } ? 1L : 0L;
+                    case 772: return S.F._breath.GetValueOrDefault(me.Uid, MaxBreath);
+                    case 778: return MaxBreath;
                     case 1396: return new Lua.Table { Meta = new Lua.Table().With("__index", (Lua.Native)(a => [S.Charges(me, (int)N(a, 1))])) };
                     case 1377: return S.F.Buffs.Sum(me.Uid, CastTime);
                     case 1397: return (long)(Using?.Tid ?? 0);
@@ -374,10 +380,10 @@ sealed partial class Fight
 
             static readonly Dictionary<string, Lua.Native> Own = Methods<Figure>(new(OfEnemies)
             {
-                ["GetUID"] = (f, _) => f.Uid, ["IsValid"] = (f, _) => f.Dummy is { } d ? !d.Over : f.Enemy is not null || !f.IsGone || f.S.F.PlaceOf(f.Uid) is not null, ["IsPlayer"] = (f, _) => f.IsPlayer, ["IsNpc"] = (f, _) => f.Enemy is not null, ["IsFightNpc"] = (f, _) => f.Enemy is not null,
-                ["IsDummy"] = (f, _) => f.Dummy is not null, ["IsLocal"] = (_, _) => false, ["IsClientActor"] = (_, _) => false, ["IsDead"] = (f, _) => f.IsGone, ["IsFighting"] = (f, _) => f.Fights, ["GetTID"] = (f, _) => f.Enemy?.Npc.Tid ?? f.Dummy?.Tid ?? 0,
+                ["GetUID"] = (f, _) => f.Uid, ["IsValid"] = (f, _) => f.Dummy is { } d ? !d.Over : f.Enemy is not null || !f.IsGone || f.S.F.PlaceOf(f.Uid) is not null, ["IsPlayer"] = (f, _) => f.IsPlayer, ["IsNpc"] = (f, _) => f.Enemy is not null || f.Dummy is { Beast: not null }, ["IsFightNpc"] = (f, _) => f.Enemy is not null,
+                ["IsDummy"] = (f, _) => f.Dummy is { Beast: null }, ["IsLocal"] = (_, _) => false, ["IsClientActor"] = (_, _) => false, ["IsDead"] = (f, _) => f.IsGone, ["IsFighting"] = (f, _) => f.Fights, ["GetTID"] = (f, _) => f.Enemy?.Npc.Tid ?? f.Dummy?.Tid ?? 0,
                 ["GetMaster"] = (f, _) => f.Dummy is null ? null : f.Real, ["GetMasterActor"] = (f, _) => f.Real, ["GetDummyMaster"] = (f, _) => f.Dummy is null ? null : f.Real, ["GetMasterPlayer"] = (f, _) => f.Real is { IsPlayer: true } p ? p : null, ["GetMasterUID"] = (f, _) => f.Dummy is null ? f.Enemy?.CalledBy ?? 0L : f.Real.Uid,
-                ["SetMasterUID"] = (_, _) => null, ["GetCombatPetUID"] = (_, _) => 0L, ["GetBelongerUID"] = (f, _) => f.Real.Uid, ["GetProcess"] = (f, _) => f.Dummy,
+                ["SetMasterUID"] = (_, _) => null, ["GetCombatPetUID"] = (f, _) => f._set.GetValueOrDefault(30) ?? 0L, ["SetCombatPetUID"] = (f, a) => { f.Set(30, N(a, 1)); return null; }, ["GetBelongerUID"] = (f, _) => f.Real.Uid, ["GetProcess"] = (f, _) => f.Dummy,
                 ["GetPropertyValue"] = (f, a) => f.Property((int)N(a, 1)), ["SetPropertyValue"] = (f, a) => { f.Set((int)N(a, 1), V(a, 2)); return null; },
                 ["GetName"] = (f, _) => f.Real.Person?.Name ?? "", ["GetLevel"] = (f, _) => f.Enemy?.Npc.Level ?? f.Real.Person?.Level ?? 1, ["GetVocation"] = (f, _) => f.Real.Person?.Vocation ?? 0, ["GetGender"] = (f, _) => f.Real.Person?.Gender ?? 0, ["GetMasteryType"] = (f, _) => Mastery(f),
                 ["GetHP"] = (f, _) => f.Health, ["GetHPMax"] = (f, _) => Math.Round(f.Most), ["GetHPRat"] = (f, _) => f.Most > 0 ? f.Health / f.Most : 0, ["SetHP"] = (f, a) => { if (f.Enemy is { Dead: false } e) f.S.F.Leaves(e, D(a, 1)); return null; }, ["GetMP"] = (f, _) => f.Property(301), ["GetMPMax"] = (_, _) => Resources.MaxQi, ["SetMP"] = (f, a) => { f.Set(301, V(a, 1)); return null; },
@@ -392,7 +398,8 @@ sealed partial class Fight
                 // friend and enemy
                 ["IsEnemy"] = (f, a) => f.Relation(V(a, 1) as Figure) < 0, ["IsFriendly"] = (f, a) => f.Relation(V(a, 1) as Figure) > 0, ["IsTeammate"] = (f, a) => V(a, 1) is Figure o && f.S.F.TeamOf(f.Real.Uid).Contains(o.Real.Uid), ["GetActorFightRelation"] = (f, a) => f.Relation(V(a, 1) as Figure),
                 ["IsInPvpState"] = (_, _) => false, ["IsInvincible"] = (f, a) => f.S.F.Buffs.LevelOf(f.Real.Uid, Buffs.Invincible) > Math.Max(0, D(a, 1)), ["IsTransforming"] = (_, _) => false, ["IsRiding"] = (f, _) => f.S.F._riding.ContainsKey(f.Uid), ["IsBindingState"] = (_, _) => false, ["IsElevatorState"] = (_, _) => false, ["HasEndureBar"] = (f, _) => f.Enemy is { MostShell: > 0 },
-                ["GetTarget"] = (f, _) => f.Target, ["SetTarget"] = (f, a) => { if (f.Enemy is { Dead: false } e && Whom(a) is var pid && e.Attackers.Contains(pid)) { e.Provoked = (pid, Math.Max(e.Provoked.Until, Environment.TickCount64 + 2000)); f.S.F.TurnTo(e, pid); } return null; }, ["GetTeamOnlineMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]), ["GetTeamMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]),
+                ["GetTarget"] = (f, a) => f.Dummy is { Beast: not null } beast ? beast.AimOf(N(a, 1, 1)) : f.Target,
+                ["SetTarget"] = (f, a) => { if (f.Dummy is { Beast: not null } beast) beast.Aim(N(a, 2, 1), (V(a, 1) as Figure)?.Uid ?? N(a, 1)); else if (f.Enemy is { Dead: false } e && Whom(a) is var pid && e.Attackers.Contains(pid)) { e.Provoked = (pid, Math.Max(e.Provoked.Until, Environment.TickCount64 + 2000)); f.S.F.TurnTo(e, pid); } return null; }, ["GetTeamOnlineMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]), ["GetTeamMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]),
                 // shape (2 a circle, 3 a part of it, 4 a box in front), place, length, width or angle. Everybody there, the programs sort them out.
                 ["GetRangeActors"] = (f, a) => (SpotOf(V(a, 2)) ?? f.Spot) is var at && N(a, 1, 2) is >= 3 and <= 4 and var shape
                     ? Into(V(a, 10), f.S.Near(f, 3, at, D(a, 3) + D(a, 4), 0).Where(o => o.Spot is var p && Covers(at.At(f.Map), p.X, p.Y, p.Z, (int)shape, D(a, 3), D(a, 4), body: o.Wide, tall: o.High))) : Into(V(a, 10), f.S.Near(f, 3, at, D(a, 3), 0)),
@@ -408,7 +415,7 @@ sealed partial class Fight
                 ["GetActorThreatValue"] = (f, a) => f.Enemy?.Threat.GetValueOrDefault(Whom(a)) ?? 0,
                 ["AddThreat"] = (f, a) => { f.Threaten(Whom(a), (f.Enemy?.Threat.GetValueOrDefault(Whom(a)) ?? 0) + D(a, 2)); return null; }, ["AddActorToThreatList"] = (f, a) => { f.Threaten(Whom(a), D(a, 2)); return null; },
                 // buffs
-                ["HasBuff"] = (f, a) => f.S.HasBuff(f.Uid, a), ["GetBuffByTID"] = (f, a) => f.S.BuffItem(f.Uid, a), ["GetBuffs"] = (f, _) => f.S.BuffsOf(f.Uid), ["AddBuff"] = (f, a) => f.S.Give(f, (int)N(a, 1), N(a, 3) is not 0 and var from ? from : f.Real.Uid, (int)N(a, 4, 1), (int)N(a, 5), V(a, 8) as Lua.Table),
+                ["HasBuff"] = (f, a) => f.S.HasBuff(f.Uid, a), ["GetBuffByTID"] = (f, a) => f.S.BuffItem(f.Uid, a), ["GetBuffByUID"] = (f, a) => f.S.BuffOf(N(a, 1)) is { } act && act.Owner.Uid == f.Uid ? act.It : null, ["GetBuffs"] = (f, _) => f.S.BuffsOf(f.Uid), ["AddBuff"] = (f, a) => f.S.Give(f, (int)N(a, 1), N(a, 3) is not 0 and var from ? from : f.Real.Uid, (int)N(a, 4, 1), (int)N(a, 5), V(a, 8) as Lua.Table),
                 ["RemoveBuffByTID"] = (f, a) => { f.S.F.Buffs.Lose(f.Uid, (int)N(a, 1), (int)Math.Max(0, N(a, 2))); return null; }, ["RemoveBuffByUID"] = (f, a) => { f.S.F.Buffs.Alter(f.Uid, N(a, 1), stack: 0); return null; },
                 ["HasCrowdControl"] = (f, a) => N(a, 1) is > 0 and var bits ? f.S.F.Buffs.Under(f.Uid, (int)bits) : f.S.F.Buffs.IsHelpless(f.Uid), ["RemoveCrowdControl"] = (f, _) => { f.S.Free(f); return null; }, ["GetShieldValue"] = (f, _) => f.S.F.Buffs.ShieldOf(f.Uid),
                 ["SetBuffCustomValue"] = (f, a) => { f.Remember("b:" + T(a, 1), V(a, 2)); return null; }, ["GetBuffCustomValue"] = (f, a) => f.Note("b:" + T(a, 1)),
@@ -417,19 +424,20 @@ sealed partial class Fight
                 ["AddPassiveSkill"] = (f, a) => { f.S.Teach(f.Real, (int)N(a, 1)); return null; }, ["DelPassiveSkill"] = (f, a) => { f.S.Unteach(f.Real, (int)N(a, 1)); return null; }, ["ForceDelPassiveSkill"] = (f, a) => { f.S.Unteach(f.Real, (int)N(a, 1)); return null; },
                 ["GetPassiveSkillTempl"] = (f, a) => f.S.Row(f.Real.Uid, "passive", (int)N(a, 1)), ["GetSkillTempl"] = (f, a) => f.S.Row(f.Real.Uid, "skill", (int)N(a, 1)), ["GetEffectTempl"] = (f, a) => f.S.Row(f.Real.Uid, "effect", (int)N(a, 1)),
                 ["GetBuffTempl"] = (f, a) => f.S.Row(f.Real.Uid, "buff", (int)N(a, 1)), ["GetDummyTempl"] = (f, a) => f.S.Row(f.Real.Uid, "dummy", (int)N(a, 1)), ["GetActiveSkillLevel"] = (f, a) => f.S.Library.Row("skill", (int)N(a, 1)) is null ? 0L : 1L,
-                ["StudySkill"] = (_, _) => null, ["ForgetSkill"] = (_, _) => null, ["GetSkillChoiceSelection"] = (f, a) => f.Real.Person?.Picks.GetValueOrDefault(N(a, 1)) is > 0 and var pick ? (long)pick : null,
+                ["StudySkill"] = (_, _) => null, ["ForgetSkill"] = (_, _) => null, ["StudyPassiveSkill"] = (f, a) => { f.S.Teach(f.Real, (int)N(a, 1)); return null; }, ["ForgetPassiveSkill"] = (f, a) => { f.S.Unteach(f.Real, (int)N(a, 1)); return null; },
+                ["CanRushInArea"] = (_, _) => true, ["SendErrorCode"] = (_, _) => null, ["GetSkeleton"] = (f, _) => (long)(f.Real.Person?.Gender ?? 0) + 1, ["GetSkillChoiceSelection"] = (f, a) => f.Real.Person?.Picks.GetValueOrDefault(N(a, 1)) is > 0 and var pick ? (long)pick : null,
                 ["ChooseSkillGroupInSet"] = (f, a) => { if (f.IsPlayer) f.S.Place(f.Uid, N(a, 1), N(a, 2)); return null; },
                 ["GetUsingSkill"] = (f, _) => f.Using?.It, ["CancelUsingSkill"] = (f, _) => { f.Breaks(); return null; }, ["StopCasting"] = (f, _) => { f.Breaks(); return null; },
-                ["CastSkillByTID"] = (f, a) => { f.S.Order(f, (int)N(a, 1), V(a, 2) ?? f.S.F.AimOf(f.Real.Uid), V(a, 3), V(a, 6) as Lua.Table); return null; }, ["StartKeepCombo"] = (_, _) => null,
+                ["CastSkillByTID"] = (f, a) => f.S.Order(f, (int)N(a, 1), V(a, 2) ?? f.S.F.AimOf(f.Real.Uid), V(a, 3), V(a, 6) as Lua.Table), ["StartKeepCombo"] = (_, _) => null,
                 ["AddCDs"] = (f, a) => { f.S.Shift(f.Real, (int)N(a, 1), N(a, 2), Lua.True(V(a, 4))); return null; }, ["GetSkillCDRemainMS"] = (f, a) => f.S.F.Cooling.Left(f.Real.Uid, (int)N(a, 1)),
                 ["GetSkillCD"] = (f, a) => f.S.F.Cooling.Left(f.Real.Uid, (int)N(a, 1)) is > 0 and var left ? Now + left : 0L, ["GetSkillCDDuration"] = (f, a) => f.S.Row(f.Real.Uid, "skill", (int)N(a, 1))?["cd"] ?? 0L,
                 ["AddChargeLayers"] = (f, a) => { f.S.Recharge(f.Real, (int)N(a, 1), (int)N(a, 2), 0); return null; }, ["AddChargeTimes"] = (f, a) => { f.S.Recharge(f.Real, (int)N(a, 1), 0, N(a, 2)); return null; },
                 // what the programs remember of somebody
                 ["GetCombatCustomValue"] = (f, a) => f.Note("c:" + Key(a, 1, Math.Min(3, a.Length))), ["SetCombatCustomValue"] = (f, a) => { f.Remember("c:" + Key(a, 1, Math.Min(3, a.Length)), V(a, 3), D(a, 4)); return null; },
                 ["GetCustomValue"] = (f, a) => f.Note(Key(a, 1, a.Length)), ["SetCustomValue"] = (f, a) => { if (a.Length > 2) f.Remember(Key(a, 1, a.Length - 1), a[^1]); return null; }, ["DeleteCustomValues"] = (f, a) => { f.Remember(Key(a, 1, a.Length), null); return null; },
-                ["SetTeamCustomData"] = (_, _) => null, ["IsAchieveComplete"] = (_, _) => false, ["AddAchieveProgress"] = (_, _) => null,
+                ["SetTeamCustomData"] = (_, _) => null, ["AddCollection"] = (_, _) => null, ["RemoveCollection"] = (_, _) => null, ["IsAchieveComplete"] = (_, _) => false, ["AddAchieveProgress"] = (_, _) => null,
                 // things put somewhere
-                ["GetDummys"] = (f, _) => Lua.Table.Of([.. f.Real.Things.Select(d => (object?)d.Body)]), ["GetDummyData"] = (f, a) => V(a, 1) is { } key ? f.Dummy?.Row[key] : null, ["SetDummyData"] = (f, a) => { if (f.Dummy is { } d && V(a, 1) is { } key) d.Row[key] = V(a, 2); return null; },
+                ["GetDummys"] = (f, _) => Lua.Table.Of([.. f.Real.Things.Where(d => d.Beast is null).Select(d => (object?)d.Body)]), ["GetDummyData"] = (f, a) => V(a, 1) is { } key ? f.Dummy?.Row[key] : null, ["SetDummyData"] = (f, a) => { if (f.Dummy is { } d && V(a, 1) is { } key) d.Row[key] = V(a, 2); return null; },
                 ["GetDummyCustomData"] = (f, _) => f.Dummy?.Custom, ["SetDelayRemoveTimeMS"] = (f, a) => { f.Vanish(Math.Max(1, D(a, 1))); return null; }, ["Remove"] = (f, _) => { f.Vanish(1); return null; }, ["GetOwner"] = (f, _) => f.Real,
                 ["GetRemainingRemoveTimeMS"] = (f, _) => f.Dummy is { } d ? Math.Max(0, d.Ends - Clock) : 1000L, ["GetDummyTrackingTarget"] = (f, _) => f.Dummy?.Prey ?? f.Real.Target, ["SetDummyCollisionInterval"] = (f, a) => { if (f.Dummy is { } d) d.Row["collision_interval"] = V(a, 1); return null; }, ["SetTimer"] = (f, a) => { if (V(a, 2) is { } does) f.Wait(D(a, 1), does, V(a, 3), V(a, 4) as string); return null; }, ["KillTimer"] = (f, a) => { f._timers.Remove(T(a, 1)); return null; },
                 ["GetChargeLayers"] = (f, a) => f.S.Charges(f.Real, (int)N(a, 1))?["curr_layer"] ?? 0L, ["GetPassiveSkillLevel"] = (f, a) => f.S.PassiveOf(f.Real.Uid, (int)N(a, 1)) is null ? 0L : 1L, ["IsOnWater"] = (_, _) => false, ["GetItemAmountInBag"] = (_, _) => 0L,
@@ -522,14 +530,23 @@ sealed partial class Fight
             var target = e.Target is { } chosen && help && by.Relation(chosen) < 0 ? by.Real : e.Target;
             if (range <= 1) return target is not null && Works(target) ? [target] : help && target is null && Works(by.Real) ? [by.Real] : [];
             if (whom == 5) return Works(by.Real) ? [by.Real] : [];
-            var at = D("target_require") == 1 && target is not null ? target.Spot : e.At.Copy();
-            if (range is not 2) at.W = by.Spot.W;
+            // As in combat/module/effect, get_effect_center_pos: around where the target is now. Only an effect that is meant for a place (1) counts from there. The client of a
+            // player tells its own place along with every skill for a target, so what hits around the target has hit nothing from further away.
+            int needs = (int)D("target_require");
+            if ((needs == 1 ? e.At : (target ?? (needs == 2 ? null : e.Front))?.Spot)?.Copy() is not { } at) return [];
+            double a = D("range_param1"), b = D("range_param2");
+            if (range == 5 && target is not null) // from where it starts to its target
+            {
+                var to = target.Spot;
+                at = e.Front.Spot.Copy();
+                (at.W, a) = (Math.Atan2(to.Y - at.Y, to.X - at.X) * 180 / Math.PI, at.Way(to));
+            }
             double turn = at.W * Math.PI / 180, x = D("range_offset_x"), y = D("range_offset_y");
             var center = new Spot(at.X + x * Math.Cos(turn) - y * Math.Sin(turn), at.Y + x * Math.Sin(turn) + y * Math.Cos(turn), at.Z + D("range_offset_z"), (at.W + D("range_offset_w") + 360) % 360).At(by.Map);
             var near = new List<Figure>();
             if (!help) near.AddRange(F._enemies.Values.Where(o => o.Scene == by.Scene && !o.Dead && !o.Airy).Select(o => Of(o.Npc.Uid)!));
             if (whom != 1) near.AddRange(F.PlayersOn(by.Scene).Select(Of).OfType<Figure>()); else if (F.FoeOf(by.Real.Uid) is { } foe && Of(foe) is { } other) near.Add(other);
-            return [.. near.Where(o => Touches(center, o, range, D, D("range_param1"), D("range_param2")) && Works(o)).OrderByDescending(o => o == target).ThenBy(o => o.Spot.Way(at)).Take(Math.Clamp((int)D("max_effected"), 1, 100))];
+            return [.. near.Where(o => Touches(center, o, range, D, a, b) && Works(o)).OrderByDescending(o => o == target).ThenBy(o => o.Spot.Way(at)).Take(Math.Clamp((int)D("max_effected"), 1, 100))];
         }
 
         /// <summary>Whether the area of an effect touches somebody. How far it reaches down and up is in its row too.</summary>
@@ -635,6 +652,7 @@ sealed partial class Fight
         public void Give(long pid, int buff, long from, int ms) => Safely($"buff {buff}", () => Give(Player(pid), buff, from, 1, ms));
         /// <summary>An enemy gives himself a buff, also one no skill leads to.</summary>
         public void Take(Enemy e, int buff, int ms) => Safely($"buff {buff}", () => { if (Of(e.Npc.Uid) is { } who) Give(who, buff, e.Npc.Uid, 1, ms); });
+        Lua.Table? _along; // what a program gives a buff along
         public Item? Give(Figure who, int tid, long from, int stack, int time, Lua.Table? custom = null)
         {
             if (who.IsGone) return null;
@@ -657,7 +675,12 @@ sealed partial class Fight
                 if (Library.Buff(tid) is not { } kind) { Tell($"buff {tid} is not known"); return null; }
                 Combat.Learn(tid, kind);
             }
-            var given = F.Bless(who.Uid, from, [new(tid, stack, time) { Values = custom is null ? null : Wired(custom, 0) }], dents: false); // the effect has said how much it breaks
+            // The effect has said how much it breaks. The program of the buff gets the very table, with whatever is in it, the clients what can be written down.
+            var before = _along;
+            _along = custom;
+            Buffs.Active? given;
+            try { given = F.Bless(who.Uid, from, [new(tid, stack, time) { Values = custom is null ? null : Wired(custom, 0) }], dents: false); }
+            finally { _along = before; }
             return given is null ? null : BuffOf(given.Uid)?.It as Item;
         }
 
@@ -737,13 +760,16 @@ sealed partial class Fight
             foreach (var no in new[] { "IsClient", "IsSimulating", "IsGamePadMode", "IsDevelopEnviroment" }) Add(no, _ => false);
             foreach (var nothing in new[] { "FireEvent", "ComputeResultLock", "ComputeResultUnLock", "StartGlobalSlowMotion", "GetLocalPlayer", "GetSystemPreferenceByKey", "GetSceneUserDataByTID", "SetCurGravity", "SetWaitMovePosTime", "ServerPlayNewBeeFx", "ReleasePos" }) Add(nothing, _ => null);
             Add("GetCombatSimplifyLv", _ => 0L);
+            Add("IsSimplifying", _ => false);
             Add("GetActorByUID", a => Of(N(a, 0)));
             Add("GetPlayerByUID", a => Of(N(a, 0)) is { IsPlayer: true } p ? p : null);
             Add("GetPlayerByActor", a => V(a, 0) is Figure { IsPlayer: true } p ? p : null);
-            Add("GetNpcByActor", a => V(a, 0) is Figure { Enemy: not null } e ? e : null);
-            Add("GetNpcByUID", a => Of(N(a, 0)) is { Enemy: not null } e ? e : null);
+            static Figure? Npc(object? v) => v is Figure f && (f.Enemy is not null || f.Dummy is { Beast: not null }) ? f : null;
+            Add("GetNpcByActor", a => Npc(V(a, 0)));
+            Add("GetNpcByUID", a => Npc(Of(N(a, 0))));
             Add("LocalPosToWorldPos", a => At(V(a, 0)) is { } from && At(V(a, 1)) is { } off ? Ahead(from, off.X, off.Y, off.Z) : null);
-            Add("GetDummyByActor", a => V(a, 0) is Figure { Dummy: not null } d ? d : null);
+            Add("GetDummyByActor", a => V(a, 0) is Figure { Dummy: { Beast: null } } d ? d : null);
+            AddBeasts(Add);
             Add("CombatObjectIsInvalid", a => V(a, 0) switch { Item it => it.Act.Over, Act act => act.Over, null => true, _ => false });
             Add("GetNumberByEnum", a => Lua.Number(V(a, 0)));
             Add("GetSkillOriginalTempl", _ => new Lua.Table { Meta = new Lua.Table().With("__index", (Lua.Native)(a => [Library.Row("skill", (int)N(a, 1))])) }); // the rows without what changes them

@@ -129,7 +129,7 @@ sealed class Stats
     public static readonly Stats Bare = new(0, Levels.First, []);
 
     /// <summary>Stars: what the Astral Essence adds, by the same names, see <see cref="Astral.Gains"/>.</summary>
-    public Stats(int vocation, int ownLevel, IEnumerable<(int Slot, int Tid, IEnumerable<Equips.Value> Values)> worn, IReadOnlyDictionary<string, double>? stars = null)
+    public Stats(int vocation, int ownLevel, IEnumerable<(int Slot, int Tid, IEnumerable<Equips.Value> Values)> worn, IReadOnlyDictionary<string, double>? stars = null, double vigour = 1)
     {
         var sum = new Dictionary<string, double>();
         double gear = 0;
@@ -149,7 +149,7 @@ sealed class Stats
         double Of(string name) => sum.GetValueOrDefault("prop_num_add_" + name);
         double attack = Math.Max(Of("pd"), Of("md")), critical = Math.Max(Of("pcri_lv"), Of("mcri_lv")), defence = (Of("pdef_lv") + Of("mdef_lv")) / 2;
         double through = Math.Max(Of("pdef_minus_lv"), Of("mdef_minus_lv"));
-        Health = Math.Round(own[2] + Of("vit") * 10 + Of("hp_max"));
+        Health = Math.Round((own[2] + Of("vit") * 10 + Of("hp_max")) * Math.Max(0.1, vigour));
         Attack = Math.Round(own[0] * 7 + sum.GetValueOrDefault(main) + attack * 2 + sum.GetValueOrDefault(PveAttack));
         AttackOnPlayers = Attack - Math.Round(sum.GetValueOrDefault(PveAttack));
         Critical = Math.Min(0.6, BaseCritical + (critical + Of("luc")) / 5000);
@@ -173,7 +173,7 @@ sealed class Stats
     {
         if (self)
             foreach (var (id, v, whole) in _shown) if (whole) p.Add(id, (long)Math.Round(v)); else p.Add(id, v);
-        else if (Shown(296) is { } gear) p.Add(296, (long)gear);
+        else foreach (int id in (int[])[295, 296, 331]) if (Shown(id) is { } gear) p.Add(id, (long)gear); // the plate over the name of a target takes 331 or 295, his card 296
         p.Add(304, (long)Health); // prop_num_result_hp_max
     }
 }

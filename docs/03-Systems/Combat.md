@@ -3,7 +3,7 @@ id: SYS-COMBAT
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: d82b42765d8c3fe5fe8e21769c903858bce3c37e188cb068cfb84431d4030d52
+source_digest: 0e97c63e81ff7bde819ccc4f326cb8cda805aa1458e535e37c9e8e4505b19f0c
 review_interval_days: 30
 sources: [server/Combat.cs, server/Fight.cs, server/Fight.Enemies.cs, server/Game.Rescue.cs, server/Game.Inspect.cs, server/Game.Fight.cs, server/Resources.cs, server/Buffs.cs, server/Cooldowns.cs, server/Talents.cs, server/Game.Talents.cs, server/Content.Attacks.cs]
 tests: [K03, K04, K05, K08, K19]
@@ -15,6 +15,10 @@ Known casts must pass Resources.Affords after talent cost adjustments. Allowed l
 Attack matching uses skeleton, weapon and animation names. Export investigation matched 641/692 world enemies, fallback 2154. Delayed areas check position at impact. Test a fleeing target and enemy reset. Enemies and threat are described under [Enemies](Enemies.md). Talent effects were identified for 42 passives and 19 glyphs. Seven glyph points and full access are local rules.
 
 Areas follow the client's own reckoning: a body is a cylinder (radius and height from `model_avatar_configs`, 25 by 180 for a player), areas are circles, sectors, boxes, rings and parts of a ring with a lowest and highest point. How a buff meets another one is in its row: `stack_type` (0 per caster, 1 for all, 2 separate, 3 replaces, 4 only if longer), `is_resetable`, `mutex_group` and `buff_restrict_list_black`. Stuns, pushes and immunity are described under [Losing control](Control.md).
+
+The two mouse buttons begin with the attacks of the class (skills 10V1xxx and 10V2xxx) in each way of fighting, never with Blade Heart. The other skills fill the eight visible places of the first two bars. Only what an older version has put onto the mouse is replaced.
+
+Buffs change health (`prop_num_erat_hp_max`), healing given and healing received. `Bag.Vigour` carries the share of additional health and is told once a second when it has changed. Others get properties 295, 296 and 331, the last one is the gear score over the name.
 
 Healers of classes 3, 4, 5, 7 and 10 raise the fallen with their second mastery. The fallen sees a button for 30 seconds and stands up on the spot with 35% health. Raids of the original had a limit, here there is none.
 

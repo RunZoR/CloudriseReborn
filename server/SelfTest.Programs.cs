@@ -148,11 +148,12 @@ static partial class SelfTest
             && Said(words([])) == "one" && Said(words([])) == "two" && Said(words([])) == "nil", "Programme: wo sie stehen, und eines nach dem anderen");
         Expect(Said(LuaPatterns.Replace("hi myname, myname", "myname", "Rat", 1000, (_, _) => null)) == "hi Rat, Rat 2" && Said(LuaPatterns.Replace("go [q_sound event='x'] ", "%[q_sound(.*)%]", "", 1000, (_, _) => null)) == "go   1"
             && Said(LuaPatterns.Replace("ab", "(%w)", "<%1%0%%>", 1000, (_, _) => null)) == "<aa%><bb%> 2" && Said(LuaPatterns.Replace("a b", "[^ ]+", 5L, 1, (_, with) => with[0] + "!")) == "a! b 1", "Programme: Text ersetzen");
-        var answers = System.Text.Json.Nodes.JsonNode.Parse(Content.Answers(tables, ["skill 5 6", "skill", "nothing", "nothing 1", "buff x", "*", "files Bgm .txt", "buff ~ON"], ["a/bgm_1.txt", "a/bgm_1.bin", "b.txt"]))!;
+        var answers = System.Text.Json.Nodes.JsonNode.Parse(Content.Answers(tables, ["skill 5 6", "skill", "nothing", "nothing 1", "buff x", "*", "files Bgm .txt", "buff ~ON", "skill ~On", "skill *", "text bgm .txt"], ["a/bgm_1.txt", "a/bgm_1.bin", "b.txt"], f => System.Text.Encoding.UTF8.GetBytes("in " + f)))!;
         Expect((long)answers["skill 5 6"]!["5"]!["ID"]! == 5 && answers["skill 5 6"]!["6"] is null && (string)answers["skill"]!["1"]! == "one" && (string)answers["nothing"]! == "no such table" && ((string)answers["nothing 1"]!).StartsWith("no such")
             && (string)answers["buff x"]!["x"]! == "only numbers" && answers["*"]!.ToJsonString() == "{\"buff\":2,\"skill\":2}", $"Programme: Fragen an die Tabellen des Clients: {answers["*"]!.ToJsonString()}");
 
         Expect((long)answers["buff ~ON"]!["all"]! >= 0 && answers["buff ~ON"]!["first"] is System.Text.Json.Nodes.JsonObject, $"Programme: Zeilen mit einem Wort finden: {answers["buff ~ON"]!.ToJsonString()}");
+        Expect((string)answers["skill ~On"]!["first"]!["1"]! == "one" && (string)answers["skill *"]!["1"]! == "one" && answers["text bgm .txt"]!.ToJsonString() == "{\"a/bgm_1.txt\":\"in a/bgm_1.txt\"}", "Programme: ganze Tabellen und der Inhalt von Dateien");
         Expect(answers["files Bgm .txt"]!.ToJsonString() == "{\"all\":1,\"first\":[\"a/bgm_1.txt\"]}", "Programme: Fragen nach Dateien des Clients");
         Expect(Content.Answered(["# a remark", "", "skill 5 6"]).SequenceEqual(["# a remark", "", "# answered: skill 5 6"]), "Programme: beantwortete Fragen werden nicht noch einmal gestellt");
         var mine = new SortedDictionary<string, byte[]>(StringComparer.Ordinal) { ["combat/passive/900001.luac"] = Code(APassive), ["combat/skill/900301.luac"] = Code(ASkill), ["combat/buff/1090002.luac"] = Code(ABuff), ["combat/passive/2101999.luac"] = Code(AStar) };
@@ -175,14 +176,21 @@ static partial class SelfTest
         const long pid = 77;
         var at = new Place(5, 0, 0, 0, 0);
         var sent = new List<object?[]>();
+        var moved = new List<int>();
         var purse = new Resources(3, false);
-        var fight = new Fight((_, _, _, _) => { }, (_, _, m) => { lock (sent) sent.Add(m); }, (_, _) => { }, id => id == pid ? at : null, (_, _, _) => { }, _ => Stats.Bare, _ => purse, (_, _, _) => { }, (_, _, _) => { }, _ => [pid]);
+        var fight = new Fight((_, _, _, _) => { }, (_, _, m) => { lock (sent) sent.Add(m); }, (_, _) => { }, id => id == pid ? at : null, (_, _, _) => { }, _ => Stats.Bare, _ => purse, (_, type, _) => { lock (moved) moved.Add(type); }, (_, _, _) => { }, _ => [pid]);
         var enemy = fight.Add(new Quests.Npc(615, 900077, 100, 0, 0, 0, [], Levels.Last), 5);
         enemy.Hp = 1e9;
         static Lua.Table Row(params (string Name, object? Value)[] all) { var t = new Lua.Table(); foreach (var (name, value) in all) t[name] = value; return t; }
         Lua.Table? RowOf(string kind, int id) => (kind, id) switch
         {
             ("skill", 900301) => Row(("cast_time", 60L), ("launch_time", 20L), ("cd", 1000L), ("cast_distance", 500L), ("ie_id", Lua.Table.Of(900102L)), ("cost_property", Lua.Table.Of("KP")), ("cost_point_type", Lua.Table.Of(1L)), ("cost_point_value", Lua.Table.Of(1L))),
+            ("skill", 900302) => Row(("launch_time", 400L), ("cast_distance", 2000L), ("cast_target_relation", 1L), ("ie_id", Lua.Table.Of(900103L)), ("ie_time", Lua.Table.Of(300L))),
+            ("skill", 900303) => Row(("launch_time", 300L), ("ie_id", Lua.Table.Of(900104L)), ("ie_time", Lua.Table.Of(0L))),
+            ("skill", 900304) => Row(("launch_time", 300L), ("client_move", true), ("ie_id", Lua.Table.Of(900104L)), ("ie_time", Lua.Table.Of(0L))),
+            ("effect", 900103) => Row(("effect_type", 4L), ("IFF", 1L), ("target_require", 2L), ("target_relation", 1L), ("range_type", 2L), ("range_param1", 280L), ("ratio1", 1.0), ("resource", 1L)),
+            ("effect", 900104) => Row(("IFF", 2L), ("target_require", 3L), ("target_relation", 5L), ("range_type", 1L), ("addition_result1", 4L),
+                ("addition_params1", new Lua.Table { [1L] = -1400L, [3L] = "相对自己", [4L] = "同自己", [5L] = 4000L })),
             ("effect", 900101 or 900102) => Row(("effect_type", 4L), ("IFF", 1L), ("range_type", 1L), ("ratio1", 1.0), ("resource", 1L)),
             ("level", 900101) => new Lua.Table { ["ref_type"] = 1L, ["ref_value"] = 900301L, [2L] = Row(("basic_value", 50000L)) },
             ("buff", 1090002) => Row(("duration", 5000L), ("max_stack", 3L)),
@@ -233,6 +241,35 @@ static partial class SelfTest
         fight.Cast(pid, at, new World.Cast(900301, enemy.Npc.Uid, body));
         Expect(slow && Hits() == hit + 2, $"Programme: kurz vor dem Treffer kommt schon die nächste, und dessen Buff zählt für sie ({Hits() - hit} Treffer)");
         await Task.Delay(100, stop);
+
+        // What strikes around its target strikes there, also from 18 metres away. The client of a player tells his own place along with it.
+        World.Cast Using(int skill, long time)
+        {
+            var with = new byte[45];
+            System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(with, skill);
+            return new(skill, enemy.Npc.Uid, with) { Time = time };
+        }
+        int Struck(int effect) { lock (sent) return sent.Count(m => m[0] is World.CombatResult && Equals(Convert.ToInt32(m[18]), effect)); }
+        at = at with { X = -1700 };
+        fight.Cast(pid, at, Using(900302, 1_000_000));
+        await Until(() => Struck(900103) == 1);
+        Expect(Struck(900103) == 1, "Programme: was um das Ziel herum einschlägt, trifft es auch aus 18 Metern");
+        await Task.Delay(200, stop);
+        // The next skill seems to come too early here, but the client has seen the hit already: its two times say so.
+        fight.Cast(pid, at, Using(900302, 2_000_000));
+        fight.Cast(pid, at, Using(900303, 2_000_350));
+        Expect(Struck(900103) == 2, "Programme: ein Treffer geht nicht verloren, weil die nächste Fähigkeit schneller hier war");
+        fight.Cast(pid, at, Using(900302, 3_000_000));
+        fight.Cast(pid, at, Using(900303, 3_000_050));
+        await Task.Delay(400, stop);
+        Expect(Struck(900103) == 2, "Programme: wer wirklich vorher abbricht, trifft nicht");
+        // A leap back: the client of the player waits for the server, unless the skill says that it moves by itself.
+        int Moves() { lock (moved) return moved.Count(t => t == World.MoveToPosition); }
+        Expect(Moves() == 2 && fight.IsCarried(pid), $"Programme: ein Spieler springt mit seiner Fähigkeit zurück ({Moves()})");
+        fight.Cast(pid, at, Using(900304, 4_000_000));
+        Expect(Moves() == 2, "Programme: außer sein Client bewegt ihn selbst");
+        at = at with { X = 0 };
+        await Task.Delay(300, stop);
 
         // A star of the Astral Essence: its passive makes every hit stronger by what its property says, also when that changes
         Expect(Content.StarPassivesOf(mine) is { Count: 1 } stars && stars["prop_num_galaxy_1"] is [2101999], "Programme: zu welcher Eigenschaft eines Sterns sie gehören");

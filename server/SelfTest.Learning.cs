@@ -78,6 +78,7 @@ static partial class SelfTest
         }
         finally { stop.Cancel(); Config.Now = before; }
 
-        static byte[] BarsMark() { var x = new Props(); x.Add(PlayerPreferences.Bars, Combat.Bars(Bard)); return x.ToArray()[..2]; }
+        // The number of the property and its kind, which is another one for long tables.
+        static byte[] BarsMark() { var x = new Props(); x.Add(PlayerPreferences.Bars, Combat.Bars(Bard, new(Levels.First, false, new HashSet<int>(), true))); return x.ToArray()[..2]; }
     }
 }

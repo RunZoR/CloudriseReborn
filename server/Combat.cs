@@ -78,6 +78,15 @@ static class Combat
     /// still wears the buff that says it is used up.
     /// </summary>
     public static bool Resonates(int skill) => Data.Resonance?.Contains(skill) == true;
+    /// <summary>
+    /// What a class does for everybody in its group: six signs over the group window, bright as long as somebody of the class is there (addons/RaidGrid/RaidGrid_LimitBreakSkill of the
+    /// client, which says who gives what and how much). 6 and 9 are one class in two versions. The changes only count where the row of the buff has none of its own.
+    /// </summary>
+    public static readonly (int Buff, int[] From, Change[] Changes)[] GroupBuffs =
+    [
+        (1557, [1, 6, 9], [new("prop_num_erat_pd", 0.01, [])]), (1558, [3, 7], [new("prop_num_erat_md", 0.01, []), new(Buffs.Healing, 0.01, [])]), (1556, [0, 6, 9], [new(Buffs.MoreHealth, 0.03, [])]),
+        (1559, [2, 4], [new(Buffs.CriticalChance, 0.01, [])]), (1560, [5], [new(Buffs.CriticalBonus, 0.03, [])]), (1561, [7, 8], [new(Buffs.MoreHealing, 0.03, [])]),
+    ];
     internal static int? AnyResonance => Data.Resonance?.Order().Cast<int?>().FirstOrDefault(); // for the self-test
     public const int Heartened = 1090044, HeartSpent = 1090045, HeartSings = 2450; // the last one is sing_time of these skills
     /// <summary>How long it takes until a skill has raised somebody, in milliseconds. Null if it does not do that.</summary>
@@ -155,7 +164,7 @@ static class Combat
         return t;
     }
     /// <summary>Skills of every class, such as 1000011, which the client sends with each jump. Only as long as they do nothing on the server.</summary>
-    public static bool IsShared(int skill) => skill / 10000 == 100 && HitsOf(skill) is null && GainsOf(skill).Length == 0 && GivesOf(skill).Length == 0;
+    public static bool IsShared(int skill) => skill == PlacesMark || skill / 10000 == 100 && HitsOf(skill) is null && GainsOf(skill).Length == 0 && GivesOf(skill).Length == 0;
     public static Passive? PassiveOf(int id) => Data.Passives.GetValueOrDefault(id);
     /// <summary>Whether the skill is one of a choice in the skill book and not in the book itself.</summary>
     public static bool IsChoice(int vocation, int skill) => Of(vocation).All(s => s.Id != skill) && ChoicesOf(vocation).Any(c => c.Options.Any(o => o.Adds.Prepend(o.Skill).Any(s => !s.Passive && s.Id == skill)));
@@ -236,17 +245,24 @@ static class Combat
         return all;
     }
 
-    /// <summary>Skills for the two mouse buttons as long as the player has not chosen any: the first two of each way of fighting that never rest.</summary>
-    public static LuaTable MouseSkills(int vocation)
+    /// <summary>
+    /// What lies on the two mouse buttons as long as the player has not chosen it: the attack of the class, whose number goes on with 1, and the heavy one with 2. A way of fighting
+    /// without them in the book begins with its first skills that never rest. Skills of Blade Heart have the number of no class: a click would use them up for the whole group.
+    /// </summary>
+    public static LuaTable MouseSkills(int vocation) => OnButtons(way =>
     {
-        var all = new LuaTable();
-        for (int m = 1; m <= 2; m++)
-        {
-            long[] two = [.. Of(vocation).Where(s => !s.Passive && !s.Extra && s.Mastery == m && s.Group != 0).OrderBy(s => s.Cooldown > 0).Take(2).Select(s => (long)s.Group)];
-            all.Array.Add(new LuaTable([.. Enumerable.Range(0, Configurations).Select(_ => (object?)new LuaTable([.. two.Select(g => (object?)g)]))]));
-        }
-        return all;
-    }
+        var book = Of(vocation).Where(s => !s.Passive && !s.Extra && s.Group != 0 && s.Id / 10_000 == 101 + vocation && (s.Mastery == way || s.Mastery == 0) && RescueOf(s.Id) is null).ToArray();
+        long? Attack(int button) => book.Where(s => s.Id / 1000 % 10 == button && s.Cooldown < 10_000).OrderBy(s => s.Mastery == 0).FirstOrDefault()?.Group;
+        long?[] two = [Attack(1), Attack(2)];
+        foreach (long other in book.Where(s => s.Mastery == way).OrderBy(s => s.Cooldown > 0).Select(s => (long)s.Group))
+            if (!two.Contains(other) && Array.IndexOf(two, null) is >= 0 and var free) two[free] = other;
+        return two;
+    });
+    /// <summary>What it was until December 2026: for some classes Blade Heart, or nothing but skills that rest. Characters who have used a second configuration have it saved.</summary>
+    public static LuaTable FormerMouseSkills(int vocation) => OnButtons(way =>
+        [.. Of(vocation).Where(s => !s.Passive && !s.Extra && s.Mastery == way && s.Group != 0).OrderBy(s => s.Cooldown > 0).Take(2).Select(s => (long?)s.Group)]);
+    static LuaTable OnButtons(Func<int, long?[]> of) => new([.. Enumerable.Range(1, 2).Select(way => (object?)new LuaTable([.. Enumerable.Range(0, Configurations)
+        .Select(_ => (object?)new LuaTable([.. of(way).Select(g => (object?)g)]))]))]);
     public static Option? OptionOf(int vocation, long choice, long pick) =>
         ChoicesOf(vocation).FirstOrDefault(c => c.Id == choice)?.Options is { } options && pick >= 1 && pick <= options.Length ? options[pick - 1] : null;
 
@@ -292,7 +308,9 @@ static class Combat
 
     /// <summary>Sprint (1000001, 1000002, 1000019), sitting down and getting up (1000003, 1000004), jumps (1000011, 1000012), slow fall (1000060 to 1000062),
     /// on a mount the jump from a standstill, which is also how flying starts (1000036), and touching down (1000040). The other flying skills need no entry: seen in the game, the boost works without.</summary>
-    static readonly int[] Movement = [1000001, 1000002, 1000003, 1000004, 1000011, 1000012, 1000019, 1000036, 1000040, 1000060, 1000061, 1000062, GlideSkill];
+    static readonly int[] Movement = [1000001, 1000002, 1000003, 1000004, 1000011, 1000012, 1000019, 1000036, 1000040, 1000060, 1000061, 1000062, GlideSkill, PlacesMark];
+    /// <summary>With this skill the leader of a group chooses the place of a mark on the ground (modules/team/team_mark, SetTeamMark). The mark itself comes with message 331.</summary>
+    public const int PlacesMark = 8;
     public const int GlideSkill = 1000065, GlideBuff = 1090017;
     public const int LandingBuff = 1090040;
     public const int SprintSkill = 1000001, SprintBuff = 1090002;
@@ -393,18 +411,25 @@ static class Combat
     public static LuaTable ConfigNames() => new(new LuaTable(""), new LuaTable(""));
 
     /// <summary>
-    /// The action bars: [mastery][configuration][bar][slot] = { type, id }, type 1 is a skill. The skills fill the first bar. If they only come with the levels, those that are
-    /// there stand in the order in which they came, so that a new one never moves the others.
+    /// The action bars: [mastery][configuration][bar][slot] = { type, id }, type 1 is a skill. The skills fill the eight places of the first bar that are to be seen, then those of
+    /// the second: first those of the way of fighting, then those that both ways share, without the two on the mouse. If they only come with the levels, those that are there
+    /// stand in the order in which they came, so that a new one never moves the others.
     /// </summary>
     public static LuaTable Bars(int vocation, Growth? growth = null)
     {
+        const int Seen = 8;
         var has = growth is { Strict: true } ? LevelsOf(vocation, growth) : null;
         IEnumerable<Skill> book = Of(vocation).Where(s => !s.Passive && !s.Extra);
         if (has is not null) book = book.Where(s => has.ContainsKey((s.Id, false))).OrderBy(s => UpgradeOf(s.Id, false) is { Steps: [var one, ..] } ? one.Level : 0);
+        else book = book.OrderBy(s => s.Mastery == 0);
         var bars = new LuaTable().Set("singleBars", new LuaTable());
+        var mouse = MouseSkills(vocation);
         for (int mastery = 0; mastery < 2; mastery++)
-            bars.Set((long)mastery, new LuaTable(new LuaTable(new LuaTable([.. book.Where(s => s.Mastery == mastery + 1 || has is not null && s.Mastery == 0).Take(12) // some classes only begin with those that both ways share
-                .Select(s => (object?)new LuaTable().Set("type", 1).Set("id", s.Group))]))));
+        {
+            var clicks = ((LuaTable)((LuaTable)mouse.Array[mastery]!).Array[0]!).Array;
+            var all = book.Where(s => (s.Mastery == mastery + 1 || s.Mastery == 0) && !clicks.Contains((long)s.Group)).Take(2 * Seen).Select(s => (object?)new LuaTable().Set("type", 1).Set("id", s.Group)).ToArray();
+            bars.Set((long)mastery, new LuaTable(new LuaTable(new LuaTable([.. all.Take(Seen)]), new LuaTable([.. all.Skip(Seen)]))));
+        }
         return bars;
     }
 
