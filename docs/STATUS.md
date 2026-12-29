@@ -28,7 +28,7 @@ Dungeon bosses had no loot except in some raids, because the lists of the client
 
 The health of dungeon bosses follows the number of players on the copy since 2026-12-29 ([Bosses](03-Systems/Bosses.md)). Alone it is what it was for the smallest group before. Check D15 with two clients. Equipment from these bosses is bound to its winner now (D16).
 
-Quests that go on at a place without a road ask with the client's own window now (`Secluded`, [Quests](03-Systems/Quests.md)). A simulated player got through the story of a class with it. Check W11 with `!quest 259`. The window is known from the client's scripts only, nobody has seen it in the game yet.
+Quests that go on at a place without a road ask with the client's own window now (`Secluded`, [Quests](03-Systems/Quests.md)). Simulated players of all ten classes reached level 73 with it, each with more than 2100 quests. Only those inside dungeons for groups were left over. Check W11 with `!quest 259`. The window is known from the client's scripts only, nobody has seen it in the game yet.
 
 `skillsByLevel` brings the skills of a class with its level, as in the original. It is off by default. Check K19 with `!skills level` and a new character.
 
