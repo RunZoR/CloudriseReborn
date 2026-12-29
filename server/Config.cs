@@ -69,6 +69,9 @@ sealed record Config
     /// <summary>Whether the skills of a class come one after the other with the level of the character and with quests, as in the original. Without it all of them are there from the start.</summary>
     public bool SkillsByLevel { get; init; }
 
+    /// <summary>What the rules find wrong with a player is only written into the log, as for administrators. For an evening with people one knows, and to find rules that are too strict for the real game.</summary>
+    public bool TrustPlayers { get; init; }
+
     /// <summary>The way a map changed before 27 December 2026: the client loses its own character and gets a new one. A way back in case the new one (<see cref="World.NextScene"/>) causes trouble.</summary>
     public bool RebuildFigure { get; init; }
 

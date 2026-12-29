@@ -7,6 +7,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - New: **Buttons for the game master.** Whoever runs the server gets a page that equips players, starts a dungeon together, travels, heals and begins a boss again.
   It stands next to the shop management (`/master`), only on the server's own computer and only with its key. `!master`, `gamemaster.cmd` or the launcher opens it. English and German, names as the game shows them. In Chrome and Edge it can stay above the game. It shows the health and phase of the bosses and runs the guided test. Export 75 adds the names of dungeons and travel points. Played with two simulated players and a real browser, not beside the real game yet.
 
+- New: **Relaxed rules for a test evening.** The owner can let the rules against cheating only take notes, so that they do not stop a friend by mistake.
+  `trustPlayers` in server.json or "Rules for players" in the window of the game master until the server stops. The window says when a rule has stopped somebody, and why. Strict stays the default.
+
 - New: **Ready in one step.** `!ready` gives a new character level 73, a complete outfit, potions, silver and flying, `!gear` only the outfit.
   15 pieces of one level (180 to 285) for the class and the chosen way of fighting (`Outfits`). What was worn goes into the bag.
 

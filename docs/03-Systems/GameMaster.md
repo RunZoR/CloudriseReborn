@@ -3,7 +3,7 @@ id: SYS-GAMEMASTER
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: bf8f9408c0b040cbcc3827110324c832d08d1f1f776d830e27b9804a44985bb3
+source_digest: 145c00952c1f02fcd6de17cdfefb1e7adbe9967ce953dd526593e7cc422b0518
 review_interval_days: 30
 sources: [server/Game.Master.cs, server/Game.Window.cs, server/Outfits.cs, server/ShopAdmin.cs, server/Travel.cs]
 tests: [W12]
@@ -27,5 +27,7 @@ Names of dungeons, maps and travel points come from the client (export 75, `titl
 `!together` gathers the players into one group (`Teams.Gather`, the caller leads), opens the copy for that group and takes everybody to the entrance. The size of a group is not asked. `!again` closes the copy, opens a new one of the same difficulty and puts everybody in front of the boss they stood nearest to. The fallen stand up before every journey.
 
 `!safe` belongs to the character until the server stops: a blow that would defeat it gives back the whole health instead and is counted (`Fight.Keep`). `enemies.damage` is a factor on every blow of enemies and bosses, before shields. Both are custom rules for testing.
+
+Rules refuse what the server does not believe an ordinary player (`Allowed`). The page counts that for each player and names the last reason. `trustPlayers` treats everybody like an administrator there: the log says `Rule:`, and it is allowed. In 99,000 lines of real play by an administrator only the auction house, small groups and four skills without enough qi met a rule.
 
 [Client checks](../CLIENT-TESTS.md)

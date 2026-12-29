@@ -20,6 +20,8 @@ const Words = {
     testStart: 'Next test', works: 'Works', broken: 'Does not work', skip: 'Skip', note: 'What happened? One sentence is enough.', testHint: 'The test prepares everything, says what to do and asks one question. The answers are saved in data/test-results.txt.',
     noTests: 'There is no list of tests.', pair: 'for two', repeat: 'Start', open: 'open', yes: 'works', no: 'does not work', skipped: 'skipped',
     announce: 'Message to everybody', send: 'Send', command: 'Any command', commandHint: 'Everything the chat of the game knows, such as !find sword or !buff 1234. !help lists all.', run: 'Run', dummy: 'Practice post here', noDummy: 'Practice post away',
+    trust: 'Rules for players', strict: 'strict', lax: 'only write them down', trustHint: 'The server refuses what looks like cheating. If that hits a friend by mistake, let it only be written into the log. Until the server stops.',
+    refused: 'The server has refused something from {0} {1} times ({2}).', relax: 'Only write it down',
     health: 'Health of the bosses', healthHint: 'Counts for every dungeon that begins after this.', kick: 'Disconnect', kickSure: 'Really disconnect {0}?', shop: 'Manage the shop',
     pin: 'Keep above the game', pinned: 'This window lies above the game now.', back: 'Bring it back',
     nobody: 'Nobody is in the game. Start it and go into the world with your character, then the buttons appear here.', noMaster: 'Only the character of an administrator can use this. Go into the world with yours.',
@@ -40,6 +42,8 @@ const Words = {
     testStart: 'Nächster Test', works: 'Klappt', broken: 'Klappt nicht', skip: 'Überspringen', note: 'Was ist passiert? Ein Satz genügt.', testHint: 'Der Test bereitet alles vor, sagt was zu tun ist und stellt eine Frage. Die Antworten stehen in data/test-results.txt.',
     noTests: 'Es gibt keine Liste mit Tests.', pair: 'zu zweit', repeat: 'Starten', open: 'offen', yes: 'klappt', no: 'klappt nicht', skipped: 'übersprungen',
     announce: 'Nachricht an alle', send: 'Senden', command: 'Beliebiger Befehl', commandHint: 'Alles, was der Chat im Spiel kennt, zum Beispiel !find sword oder !buff 1234. !help zeigt alle.', run: 'Ausführen', dummy: 'Übungspuppe hierher', noDummy: 'Übungspuppe weg',
+    trust: 'Regeln für Mitspieler', strict: 'streng', lax: 'nur mitschreiben', trustHint: 'Der Server lehnt ab, was nach Schummeln aussieht. Trifft das einen Freund zu Unrecht, lass es ihn nur ins Protokoll schreiben. Gilt, bis der Server beendet wird.',
+    refused: 'Der Server hat bei {0} schon {1}× etwas abgelehnt ({2}).', relax: 'Nur mitschreiben',
     health: 'Leben der Bosse', healthHint: 'Gilt für jeden Dungeon, der danach beginnt.', kick: 'Verbindung trennen', kickSure: '{0} wirklich vom Server trennen?', shop: 'Shop verwalten',
     pin: 'Über dem Spiel halten', pinned: 'Das Fenster liegt jetzt über dem Spiel.', back: 'Zurückholen',
     nobody: 'Niemand ist im Spiel. Starte es und geh mit deiner Figur in die Welt, dann erscheinen hier die Knöpfe.', noMaster: 'Das geht nur mit der Figur eines Verwalters. Geh mit deiner in die Welt.',
@@ -164,6 +168,12 @@ function showPlayers() {
     }
     if (me) move.replaceChildren();
   });
+  const stopped = state.players.find(p => p.refused > 0), rule = state.rules.trust || !stopped ? '' : t('refused', stopped.name, stopped.refused, stopped.rule);
+  if ($('rule').dataset.now !== rule) {
+    $('rule').dataset.now = rule;
+    $('rule').hidden = !rule;
+    $('rule').replaceChildren(rule + ' ', button(t('relax'), () => wish('trust', { on: true }, t('trust')), { className: 'quiet' }));
+  }
   const all = picked(), safe = all.length > 0 && all.every(p => p.kept !== null);
   for (const [id, off] of [['bring', all.every(p => p.pid === state.me)], ['heal', !all.length], ['safe', !all.length], ['leave', !all.some(p => p.copy)], ['group', all.length < 2]]) $('care-' + id).disabled = off;
   $('care-safe').classList.toggle('on', safe);
@@ -195,6 +205,7 @@ function showFight() {
 function showStrength() {
   for (const e of app.querySelectorAll('[data-strength]')) e.classList.toggle('on', Number(e.dataset.strength) === state.rules.damage);
   for (const e of $('panes').querySelectorAll('[data-health]')) e.classList.toggle('on', Number(e.dataset.health) === state.rules.health);
+  for (const e of $('panes').querySelectorAll('[data-trust]')) e.classList.toggle('on', (e.dataset.trust === 'yes') === state.rules.trust);
 }
 
 // ---- the tabs ----
@@ -312,6 +323,8 @@ const Panes = {
         if (box.value.trim()) wish('line', { text: box.value.trim().replace(/^!?/, '!') }, box.value).then(said => { output.replaceChildren(...said.map(s => make('li', { textContent: s }))); box.select(); });
       }, t('commandHint')), output,
       ...line('announce', 'announce', box => { if (box.value.trim()) wish('say', { text: box.value }, t('announce')).then(() => { box.value = ''; }); }),
+      make('h3', { textContent: t('trust') }), make('div', { className: 'switch', role: 'group' }, button(t('strict'), () => wish('trust', { on: false }, t('trust')), { 'data-trust': 'no' }), button(t('lax'), () => wish('trust', { on: true }, t('trust')), { 'data-trust': 'yes' })),
+      make('p', { className: 'hint', textContent: t('trustHint') }),
       make('h3', { textContent: t('health') }), make('div', { className: 'switch', role: 'group' }, ...[0.1, 0.25, 0.5, 1, 2].map(x => button(percent(x), () => wish('health', { value: x }, t('health')), { 'data-health': x }))),
       make('p', { className: 'hint', textContent: t('healthHint') }),
       make('div', { className: 'buttons' }, button(t('dummy'), () => wish('dummy', { on: true })), button(t('noDummy'), () => wish('dummy', { on: false }, t('noDummy'))),

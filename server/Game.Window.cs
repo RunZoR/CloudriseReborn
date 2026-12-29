@@ -40,7 +40,7 @@ sealed partial class Game
             return new
             {
                 pid, name = NameOf(o), admin = o.Admin, vocation = o.Items?.Vocation ?? 0, level = ShownLevel(o), map = o.Place.Map, copy = o.Place.Copy?.Uid ?? 0, mode = o.Place.Copy?.Difficulty ?? 0, there = o.InWorld,
-                life = Math.Round(_fight.LifeOf(pid), 3), fallen = _fight.DeathOf(pid) is not null, team = o.Team, leads = _teams.Leads(pid), kept = _fight.KeptOf(pid), way = WayOf(o), gear = o.Items?.GearLevel ?? 0,
+                life = Math.Round(_fight.LifeOf(pid), 3), fallen = _fight.DeathOf(pid) is not null, team = o.Team, leads = _teams.Leads(pid), kept = _fight.KeptOf(pid), way = WayOf(o), gear = o.Items?.GearLevel ?? 0, refused = o.Watch.Refused, rule = o.Watch.Said,
             };
         }
         object? Fight()
@@ -68,7 +68,7 @@ sealed partial class Game
         return new
         {
             me = me is null ? 0 : Pid(me.Selected!), language = me?.Language ?? "", players = SignedIn().Where(o => o.Selected is not null).Select(Player), fight = Fight(),
-            rules = new { damage = Config.Now.Enemies.Damage, health = Config.Now.Bosses.Health },
+            rules = new { damage = Config.Now.Enemies.Damage, health = Config.Now.Bosses.Health, trust = Config.Now.TrustPlayers },
             trials = trials.Select((t, i) => new { number = i + 1, title = t.Title, pair = t.Together, answer = results.GetValueOrDefault(t.Title)?.Answer ?? "", note = results.GetValueOrDefault(t.Title)?.Note ?? "" }),
             trial = trial is null ? null : new { number = Array.IndexOf(trials, trial) + 1, title = trial.Title, words = trial.Words, question = trial.Question },
         };
@@ -123,7 +123,7 @@ sealed partial class Game
             await Bring(who, to, stop);
         }
 
-        string[] alone = ["dungeon", "again", "boss", "phase", "slay", "strength", "health", "say", "line", "test", "dummy"];
+        string[] alone = ["dungeon", "again", "boss", "phase", "slay", "strength", "health", "trust", "say", "line", "test", "dummy"];
         if (who.Length == 0 && !alone.Contains(o.Do)) return ["Nobody is chosen who is on a map right now"];
         switch (o.Do)
         {
@@ -155,6 +155,7 @@ sealed partial class Game
             case "worldboss" when WorldBosses.All.FirstOrDefault(b => b.Number == o.Id) is { } wild: await Travelling(new(wild.Map, wild.Place[0] + 600, wild.Place[1], wild.Place[2] + 50, 180)); break;
             case "strength" when o.Value is >= 0 and <= 10: Config.Now = Config.Now with { Enemies = Config.Now.Enemies with { Damage = o.Value } }; break;
             case "health" when o.Value is > 0 and <= 100: Config.Now = Config.Now with { Bosses = Config.Now.Bosses with { Health = o.Value } }; break;
+            case "trust": Config.Now = Config.Now with { TrustPlayers = o.On }; break;
             case "kick": foreach (var c in who.Where(c => c != me)) c.Kick("by the game master"); break;
             case "say" when o.Text.Trim().Length > 0: await Line("!announce " + o.Text.Trim()); break;
             case "line" when o.Text.TrimStart().StartsWith('!'): await Line(o.Text.Trim()); break;

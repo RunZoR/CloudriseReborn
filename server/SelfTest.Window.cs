@@ -138,6 +138,10 @@ static partial class SelfTest
             Expect(await Until(async () => game.PlaceForTest(first)?.Map == 14) && game.PlaceForTest(second)!.Map != 14, "Spielleitung: nur wer gewählt ist, reist");
             await Want(new { @do = "bring", who = both });
             Expect(await There(p => p.Map == 14), "Spielleitung: zu mir geholt");
+            var still = game.PlaceForTest(second)!;
+            await friend.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", still.X + 50000).Set("y", still.Y).Set("z", still.Z)));
+            Expect(await Until(async () => (await Look()).GetProperty("players").EnumerateArray().Single(p => p.GetProperty("pid").GetInt64() == second) is var guest && guest.GetProperty("refused").GetInt32() > 0
+                && guest.GetProperty("rule").GetString() == "movement too fast or too far") && game.PlaceForTest(second)!.X == still.X, "Spielleitung: sie zeigt, wenn eine Regel einen Mitspieler aufhält");
             await Want(new { @do = "item", id = 83886282, count = 2, who = new[] { second } });
             Expect(game.BagForTest(second)!.Count(83886282) == 2 && game.BagForTest(first)!.Count(83886282) == 0, "Spielleitung: ein Gegenstand für den Gast");
             Expect((await Ask("/api/game/items?" + Uri.EscapeDataString(Goods.NameOf(83886282)))).Json.GetProperty("items").GetArrayLength() > 0, "Spielleitung: Suche nach Gegenständen");

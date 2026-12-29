@@ -20,7 +20,7 @@ Encounter files now cover 100 of the 104 dungeon bosses, and twelve hidden bosse
 
 Since 2026-12-29 what a boss leaves on the ground hits, effects of a mark start at the marked player, and twelve helpers of bosses have files of their own ([Bosses](03-Systems/Bosses.md), D17). Mechanics whose numbers are not in the exported rows yet are still missing for 14812, 14620, 12046, 12843, 14846, 7791 and the great magics of 5693.
 
-The owner of a server has a page with buttons beside the game now ([Game master](03-Systems/GameMaster.md)), and `!ready`, `!gear`, `!together`, `!again`, `!safe` and `!strength` do the same from the chat. Checked with simulated players and a browser. Look at the outfits and the group in the client first (W12).
+The owner of a server has a page with buttons beside the game now ([Game master](03-Systems/GameMaster.md)), and `!ready`, `!gear`, `!together`, `!again`, `!safe` and `!strength` do the same from the chat. Checked with simulated players and a browser. Look at the outfits and the group in the client first (W12). Ordinary players have never met the rules with the real client (N01): the page shows when one stops them, `trustPlayers` only writes them down.
 
 Online play went through a rehearsal with two simulated players over login.ps1 and tunnel.ps1. The launcher fills in the address of Tailscale and joiners find their game folder by themselves ([Hosting](HOSTING.md)). Two real PCs are still missing (N05).
 

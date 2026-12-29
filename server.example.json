@@ -124,6 +124,8 @@
     },
     // true: the skills of a class come one after the other, with the level of the character and with some quests, as in the original. false: all of them are there from the start.
     "skillsByLevel": false,
+    // true: what the rules against cheating find wrong with a player is only written into the log and allowed all the same. For a test evening with people you know.
+    "trustPlayers": false,
     // true: skills, buffs and passives follow the programs the game carries inside its exe, as on the original server. Still being tested, so it is off.
     //   !scripts on does the same until the server stops.
     "skillPrograms": false,

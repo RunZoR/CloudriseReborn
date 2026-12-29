@@ -16,8 +16,8 @@ sealed partial class Game
             case World.ClientCast when c.InWorld && p.Length <= World.Cast.Most && World.Cast.From(p) is { } cast: // a skill
                 long me = Pid(c.Selected!);
                 if (_fight.DeathOf(me) is not null) break;
-                // Jumps and dashes get no answer, so only this line shows whether the client really used one. Administrators only, others would flood the log.
-                if (c.Admin) c.Log($"← Skill {cast.Skill}, {p.Length} bytes: {Convert.ToHexString(p)}");
+                // Jumps and dashes get no answer, so only this line shows whether the client really used one. Not for everybody, that would flood the log.
+                if (Trusted(c)) c.Log($"← Skill {cast.Skill}, {p.Length} bytes: {Convert.ToHexString(p)}");
                 if (!KnowsSkill(c, cast.Skill)) break;
                 // The programs may make a skill cheaper at the moment it starts.
                 if (!Allowed(c, _fight.HasPrograms || c.Resources?.Affords(c.Perks.Costs(cast.Skill)) != false, $"not enough qi or points for skill {cast.Skill}"))

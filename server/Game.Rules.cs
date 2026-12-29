@@ -20,7 +20,11 @@ sealed partial class Game
         public long? LostSince; // since when its positions have been impossible
         public string Said = "";
         public long SaidAt;
+        public int Refused; // how often a rule has stopped this player, for the window of the game master
     }
+
+    /// <summary>Administrators and, with trustPlayers in server.json, everybody. A rule is only written into the log for them.</summary>
+    static bool Trusted(Connection c) => c.Admin || Config.Now.TrustPlayers;
 
     static bool Allowed(Connection c, bool ok, string what)
     {
@@ -29,9 +33,10 @@ sealed partial class Game
         if (c.Watch.Said != what || now - c.Watch.SaidAt > 5000)
         {
             (c.Watch.Said, c.Watch.SaidAt) = (what, now);
-            c.Log($"Rule: {what}{(c.Admin ? " (allowed for an administrator)" : ", refused")}");
+            c.Log($"Rule: {what}{(c.Admin ? " (allowed for an administrator)" : Trusted(c) ? " (allowed, players are trusted)" : ", refused")}");
         }
-        return c.Admin;
+        if (!Trusted(c)) c.Watch.Refused++;
+        return Trusted(c);
     }
 
     /// <summary>Whether the player can have come there since its last position. Falling is free.</summary>
@@ -41,7 +46,7 @@ sealed partial class Game
         if (_fight.IsCarried(Pid(c.Selected!))) { c.Watch.Steps.Fill(); return true; }
         double dx = x - c.Place.X, dy = y - c.Place.Y, up = Math.Max(0, z - c.Place.Z), way = Math.Sqrt(dx * dx + dy * dy + up * up);
         bool ok = c.Watch.Steps.Take(way, Hurry(c, Pid(c.Selected!)));
-        if (!ok && c.Admin) c.Watch.Steps.Fill();
+        if (!ok && Trusted(c)) c.Watch.Steps.Fill();
         return Allowed(c, ok, "movement too fast or too far");
     }
 

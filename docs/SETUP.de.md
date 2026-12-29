@@ -69,6 +69,9 @@ sich mit „Game master“ im Startfenster, mit `gamemaster.cmd` oder mit `!mast
 
 `enemies.damage` in `data/server.json` sagt, wie stark Gegner und Bosse zuschlagen. 1 ist das Übliche, mit 0.25 schaffen auch zwei Spieler einen großen Dungeon.
 
+Mitspieler ohne Verwalterrechte bremst der Server, wenn etwas nach Schummeln aussieht, zum Beispiel ein zu weiter Sprung. Trifft das jemanden zu Unrecht, zeigt es das Fenster an.
+Mit `"trustPlayers": true` in `data/server.json` oder „nur mitschreiben“ im Fenster steht es dann nur noch in `data/server.log`. Nur für Runden mit Leuten, die du kennst.
+
 ## Den Server einstellen
 
 Der laufende Server entscheidet über die Anmeldung. `start.cmd` fragt seinen Modus ab und übernimmt auch die Ports. Du kannst den Stand im Projektordner mit `.\server\bin\Release\net10.0\CloudriseReborn.exe --status` ansehen. `local` bedeutet lokaler Testbetrieb, `accounts` lokal mit Passwort, `lan` Heimnetz mit Passwort und `internet` für alle, mit Passwort und Verschlüsselung. Ohne laufenden Server liefert die Abfrage den Rückgabewert 3.

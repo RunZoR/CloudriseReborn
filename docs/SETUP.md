@@ -69,6 +69,9 @@ a window or without borders. The same rules hold as for the shop management: onl
 
 `enemies.damage` in `data/server.json` says how hard enemies and bosses hit. 1 is the usual, with 0.25 two players can manage a large dungeon.
 
+The server stops players who are not administrators when something looks like cheating, a leap that is too far for example. If that hits somebody by mistake, the window shows it.
+With `"trustPlayers": true` in `data/server.json` or "only write them down" in the window it only goes into `data/server.log`. Only for rounds with people you know.
+
 ## Server settings
 
 The running server decides how to log in. The starter reads its mode and ports. From the project folder run `.\server\bin\Release\net10.0\CloudriseReborn.exe --status` to see the current mode. `local` is for testing locally, `accounts` requires passwords locally, `lan` requires passwords on the home network and `internet` requires passwords and encryption for everyone. The command returns exit code 3 when no server is running.
