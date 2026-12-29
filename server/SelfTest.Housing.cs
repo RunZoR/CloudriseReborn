@@ -143,8 +143,27 @@ static partial class SelfTest
         Expect((await Do(d, 172, 4872)).Any(m => m is [636L, LuaTable next] && next["ID"] is 4871L), "Housing: next guide starts");
         var portal = HomeRules.Npcs.Single(n => n.Npc.Tid == HomeRules.WorldPortal && HomeRules.Of(n.Npc.Uid)?.Stand.Island == 1).Npc;
         Expect(Math.Abs(portal.X + 9263) < 0.1 && Math.Abs(portal.Y - 33594) < 0.1 && portal.Z == 96070, "Housing: Rückportal am gemessenen Platz");
-        Expect(portal.Face == 331 && HomeRules.Data.Stands.Where(s => s.Island > 1 && s.Tid == HomeRules.WorldPortal)
-            .All(s => s.Place[3] == HomeRules.OnIsland(s.Island).Face), "Housing: only island one turns its return portal");
+        Expect(portal.Face == 331 && Enumerable.Range(1, HomeRules.Islands).All(i =>
+        {
+            var gates = HomeRules.Data.Stands.Where(s => s.Map == HomeRules.Map && s.Island == i && s.Tid is HomeRules.Portal or HomeRules.WorldPortal).ToArray();
+            var travel = gates.Single(s => s.Tid == HomeRules.Portal).Place;
+            var world = gates.Single(s => s.Tid == HomeRules.WorldPortal).Place;
+            var arrival = HomeRules.OnIsland(i).Face;
+            return gates.Length == 2 && travel[3] == (arrival + 29) % 360 && world[3] == (arrival + 90) % 360
+                && Math.Abs(Math.Sqrt(Math.Pow(travel[0] - world[0], 2) + Math.Pow(travel[1] - world[1], 2)) - 653) < 1
+                && travel[2] == world[2] - 15;
+        }), "Housing: both portals use their own facing on every island");
+        var island14 = HomeRules.Data.Stands.Single(s => s.Island == 14 && s.Tid == HomeRules.WorldPortal);
+        Expect(Math.Abs(island14.Place[0] - 46305.52) < 0.1 && Math.Abs(island14.Place[1] + 29720.38) < 0.1
+            && island14.Place[2] == 99070 && island14.Place[3] == 51, "Housing: keep the measured Cloudrise gate on island 14");
+        Expect(HomeRules.Data.Stands.Any(s => s.Map == HomeRules.Map && s.Island == 0 && s.Tid == HomeRules.Portal),
+            "Housing: the central transport menu remains available");
+        var transport = HomeRules.Npcs.Single(n => n.Npc.Tid == HomeRules.Portal && HomeRules.Of(n.Npc.Uid)?.Stand.Island == 1).Npc;
+        Expect(Math.Abs(transport.X + 8719) < 0.1 && Math.Abs(transport.Y - 33955) < 0.1 && transport.Z == 96055 && transport.Face == 270,
+            "Housing: island travel at the measured position");
+        await Do(d, 97, Vector(-8719, 33955, 96055));
+        Expect(One(await Do(d, 11, transport.Uid), 714) is [_, "HomeSystem", "OpenHomeTransportUI", true, _, _],
+            "Housing: the moved portal opens island travel");
         await Do(d, 97, Vector(-9263, 33594, 96070));
         await Say(d, 11, portal.Uid);
         var back = await Arrive(d);
@@ -366,14 +385,16 @@ static partial class SelfTest
         Expect(Hears(await Do(a, 432, 4), "level 5") && Hears(await Do(a, 106), "need"), "Housing: Ausbau hat Bedingungen");
         homes.Change(id, h => h with { Resources = Enumerable.Range(1, 12).ToImmutableSortedDictionary(i => i, _ => 400L) });
         Expect(One(await Do(a, 259), 696) is [_, 2L], "Housing: Baugrund erweitert");
-        var (recipeId, recipe) = HomeRules.Data.Recipes.First(r => r.Value is { Count: > 0, Activity: 0, Money: > 0 and < 20_000, Items.Length: 0, Materials.Length: 0 } v && v.Need.All(n => n <= 1) && v.Resources.All(n => n <= 100) && v.Object != plain);
+        var (recipeId, recipe) = HomeRules.Data.Recipes.First(r => r.Value is { Count: > 0, Chant: > 0, Activity: 0, Money: > 0 and < 20_000, Items.Length: 0, Materials.Length: 0 } v && v.Need.All(n => n <= 1) && v.Resources.All(n => n <= 100) && v.Object != plain);
         Expect(One(await Do(a, 220, recipeId), 600) is not null && Hears(await Do(a, 220, recipeId), "learned"), "Housing: erst lernen, dann herstellen");
         homes.Change(id, h => h with { Recipes = h.Recipes.Add(recipeId) });
         long madeBefore = homes.Of("Hausherr")!.Objects.GetValueOrDefault(recipe.Object);
         Expect(One(await Do(a, 220, recipeId + (1L << 32)), 600) is not null && homes.Of("Hausherr")!.Objects.GetValueOrDefault(recipe.Object) == madeBefore, "Housing: übergroße Rezeptnummer stellt nichts her");
-        await Do(a, 220, recipeId);
+        var started = await Do(a, 220, recipeId);
+        Expect(One(started, 519) is [_, 8L, long startId, long duration, _, false, false, false] && startId == recipeId && duration == recipe.Chant, "Housing: furniture progress starts with recipe and duration");
         List<object?[]> made = [];
-        for (int i = 0; i < 100 && One(made, 164) is null; i++) { await Task.Delay(50, all); made = await Until(a); }
+        for (int i = 0; i < 100 && One(made, 544) is null; i++) { await Task.Delay(50, all); made.AddRange(await Until(a)); }
+        Expect(One(made, 544) is [_, true, 8L, long endId, false] && endId == recipeId && One(made, 600) is null, "Housing: finish the same recipe without a failure event");
         Expect(One(made, 164) is [_, long thing, long count] && thing == recipe.Object && count == recipe.Count && homes.Of("Hausherr")!.Objects[recipe.Object] == recipe.Count, "Housing: Möbelstück hergestellt");
         homes.Change(garden, h => h with { Recipes = h.Recipes.Add(recipeId), Resources = Enumerable.Range(1, 12).ToImmutableSortedDictionary(i => i, _ => 400L) });
         await Do(d, 115, 0, "!money 300000");

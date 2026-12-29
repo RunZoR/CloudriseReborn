@@ -49,7 +49,7 @@ Never delete `players.db-wal` or `players.db-shm` while they are there. They bel
 | `home_furniture` | What stands there: `piece`, `object_id`, `parent` (the piece it stands on, 0 for the ground), place, turn, `scale`, `state` (doors and lamps), `is_model` (needs none from the stock) |
 | `home_soils`, `home_guests`, `home_plans` | What grows, who may build there, and saved layouts (`kind` 0) and prefabs (1 to 4) |
 | `auctions` | Offers in the auction house: `seller_id`, `seller_name`, `item_id`, `count`, `uid` and values as in `character_items`, `start_price`, `buyout_price` (0 for none), `deposit` paid, `bidder_id` (0 while nobody has bid), `bidder_name`, `bid` (the money of the highest bidder, held here), `anonymous`, `created_at` and `ends_at` (UTC). Setting `ends_at` into the past settles the offer within seconds |
-| `character_items` | Bag, bank and equipment. `place`: 2 bag, 3 bank, 4 bag extensions, 5 bank extensions, 6 quest items, 7 currency, 8 items of a map, 9 to 14 the equipment sets 1 to 6. `strength_level` how often it was strengthened, `wear` lost durability (100000 is worn out), `enchant_item` the item it was enchanted with (0 for none) |
+| `character_items` | Bag, bank and equipment. `place`: 2 bag, 3 bank, 4 bag extensions, 5 bank extensions, 6 quest items, 7 currency, 8 items of a map, 9 to 14 the equipment sets 1 to 6. `strength_level` how often it was strengthened, `wear` lost durability (100000 is worn out), `enchant_item` the item it was enchanted with (0 for none), `gems` the items in its sockets in order, such as `67110865,0` (0 is an empty socket) |
 | `character_waiting_items` | Items that found no room. They arrive when there is some |
 | `character_equipment_sets` | Names of the equipment sets |
 | `character_quests` | `status`: `accepted`, `ready` (can be handed in) or `done`. `goals_reached` has one bit for each goal |
@@ -125,7 +125,7 @@ Es geht auch bei laufendem Server, mit zwei Regeln:
 | `guild_bank_rights` | `rank`, `page` Seite, `may_store` einlegen, `may_take` herausnehmen. Der Leiter darf alles |
 | `guild_bank_items` | Gegenstände im Lager: `page`, `slot` 1 bis 60, der Rest wie in `character_items`. Nur bei ausgeschaltetem Server ändern |
 | `guild_applications` | Offene Bewerbungen: `guild_id`, `character_id`, `applied_at` Zeit in UTC. Sie enden nach 30 Tagen |
-| `character_items` | Tasche, Bank und Ausrüstung. `place`: 2 Tasche, 3 Bank, 4 Taschenerweiterungen, 5 Bankerweiterungen, 6 Questgegenstände, 7 Währungen, 8 Gegenstände einer Karte, 9 bis 14 die Ausrüstungssets 1 bis 6. `strength_level` wie oft verstärkt, `wear` verlorene Haltbarkeit (100000 ist ganz abgenutzt), `enchant_item` der Gegenstand der Verzauberung (0: keine) |
+| `character_items` | Tasche, Bank und Ausrüstung. `place`: 2 Tasche, 3 Bank, 4 Taschenerweiterungen, 5 Bankerweiterungen, 6 Questgegenstände, 7 Währungen, 8 Gegenstände einer Karte, 9 bis 14 die Ausrüstungssets 1 bis 6. `strength_level` wie oft verstärkt, `wear` verlorene Haltbarkeit (100000 ist ganz abgenutzt), `enchant_item` der Gegenstand der Verzauberung (0: keine), `gems` die Gegenstände in den Fassungen der Reihe nach, etwa `67110865,0` (0 ist eine leere Fassung) |
 | `character_waiting_items` | Gegenstände, für die kein Platz war. Sie kommen, sobald welcher frei ist |
 | `character_equipment_sets` | Namen der Ausrüstungssets |
 | `character_quests` | `status`: `accepted` angenommen, `ready` abgabebereit, `done` erledigt. `goals_reached` hat ein Bit je Ziel |

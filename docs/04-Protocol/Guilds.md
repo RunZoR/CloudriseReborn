@@ -6,8 +6,8 @@
 |---|---|---|
 | 554 | Client | Create for 10000 silver |
 | 534 / 56 | Client | Invite by character ID or name |
-| 433 | Client | Inviter ID, 1 to accept or 0 to decline, prompt ID |
-| 37 / 450 | Client | Apply or decide |
+| 433 | Client | Inviter ID, 0 to accept or 1 to decline, prompt ID. Accepting sends only this, the button for no sends 104 with the prompt ID instead |
+| 37 / 450 | Client | Apply, or decide: applicant ID, 0 to accept or 1 to decline |
 | 470 / 20 / 155 | Client | Leave, remove or transfer to rank 2 |
 | 539 / 55 | Client | Rank or note up to 20 characters |
 | 340 | Client | Rank rights bitmap |

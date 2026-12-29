@@ -31,6 +31,8 @@ static class Equips
     static readonly File Data = Content.Load<File>("equips.json");
 
     public static IReadOnlyCollection<int> All => Data.Kinds.Keys;
+    /// <summary>Whether a value changes the attributes of a character here. Those against players and demons do not yet.</summary>
+    public static bool Stats(string prop) => prop == CloudriseReborn.Stats.PveAttack || prop.StartsWith("prop_num_add_");
     public static Kind? Of(int tid) => Data.Kinds.GetValueOrDefault(tid);
     public static string MotherKey(int tid, int equipClass, int quality, bool pvp) => $"{(pvp ? "pvp" : "pve")}_{((long)(tid >> 24) << 16 | (uint)equipClass) << 16 | (uint)quality}";
 
@@ -118,9 +120,11 @@ sealed class Stats
         [11] = 2.1, [18] = 0.8, [19] = 0.8, [20] = 0.8, [1] = 1.25, [2] = 1.4, [3] = 1.1, [4] = 1.1, [5] = 1.4, [6] = 1.25, [7] = 1, [17] = 0.9, [21] = 0.9, [8] = 0.8, [9] = 0.8,
     };
 
-    public readonly double Health, Attack, Critical, Reduction, Power;
+    public readonly double Health, Attack, AttackOnPlayers, Critical, Reduction, Power;
     readonly List<(int Id, double Value, bool Whole)> _shown = [];
     public const double BaseCritical = 0.1;
+    /// <summary>Of gems. The client explains it as attack against monsters, so it does not count in a duel.</summary>
+    public const string PveAttack = "prop_num_pve_d_pmth";
     /// <summary>Without equipment.</summary>
     public static readonly Stats Bare = new(0, Levels.First, []);
 
@@ -146,7 +150,8 @@ sealed class Stats
         double attack = Math.Max(Of("pd"), Of("md")), critical = Math.Max(Of("pcri_lv"), Of("mcri_lv")), defence = (Of("pdef_lv") + Of("mdef_lv")) / 2;
         double through = Math.Max(Of("pdef_minus_lv"), Of("mdef_minus_lv"));
         Health = Math.Round(own[2] + Of("vit") * 10 + Of("hp_max"));
-        Attack = Math.Round(own[0] * 7 + sum.GetValueOrDefault(main) + attack * 2);
+        Attack = Math.Round(own[0] * 7 + sum.GetValueOrDefault(main) + attack * 2 + sum.GetValueOrDefault(PveAttack));
+        AttackOnPlayers = Attack - Math.Round(sum.GetValueOrDefault(PveAttack));
         Critical = Math.Min(0.6, BaseCritical + (critical + Of("luc")) / 5000);
         Reduction = defence / (defence + 2000);
         Power = 1 + (through + Of("skillful_lv")) / 5000;

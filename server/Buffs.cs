@@ -35,7 +35,9 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
         public double Shield;
         public long[] Next = []; // when each of its beats comes, 0 for never again
     }
-    public static Combat.Buff? KindOf(int tid) => Mounts.BuffOf(tid) ?? Gestures.BuffOf(tid) ?? Combat.BuffOf(tid);
+    public static Combat.Buff? KindOf(int tid) => Mounts.BuffOf(tid) ?? Gestures.BuffOf(tid) ?? Combat.BuffOf(tid) ?? Cooking.BuffOf(tid);
+    /// <summary>Told about every buff that has ended, also without a program of its own: whose, which one.</summary>
+    public Action<long, int>? Gone;
     readonly Dictionary<long, List<Active>> _all = [];
     long _lastUid;
     static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -200,6 +202,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
         if (list.Count == 0 && _all.GetValueOrDefault(owner) == list) _all.Remove(owner);
         if (Ended is not null) foreach (var b in gone) Ended(owner, b, why);
         if (gone.Any(b => KindOf(b.Tid)!.Control != 0)) Holds?.Invoke(owner);
+        if (Gone is not null) foreach (var b in gone) Gone(owner, b.Tid);
         return gone.Length > 0;
     }
 

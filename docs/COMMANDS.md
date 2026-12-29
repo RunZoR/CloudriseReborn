@@ -13,6 +13,10 @@ For real-client observations see [the test matrix](CLIENT-TESTS.md), especially 
 - **An existing account:** stop nothing, run on the server PC
   `dotnet run -c Release --project server -- --grant-admin <name> --data data` and sign in again.
   `--revoke-admin <name>` takes the role away, which counts from the next command on.
+- **From the game:** an administrator on a server with passwords can use `!grantadmin NAME` and `!revokeadmin NAME`.
+  Use the full account name or character name, including for offline characters. Use `account:NAME` to resolve ambiguity or
+  `character:NAME` to select by character explicitly. The role applies to the whole account. Grants take effect on sign-in,
+  revocation takes effect immediately, and the last administrator keeps the role.
 
 Players who register themselves are never administrators.
 
@@ -59,6 +63,7 @@ Parts in parentheses are optional.
 | `!strength PERCENT` | How hard enemies and bosses hit, 100 is the usual. For small groups in large dungeons, until the server stops. For good it is `enemies.damage` in `data/server.json` |
 | `!heal (player)` | Full health, qi and class points. The fallen stand up |
 | `!kit (player)` | Silver, material to strengthen everything that is worn by three steps, and an enchantment for the weapon. If it cannot be strengthened, a better one for the class comes along: put it on. Best tried at level 73 |
+| `!gems (player)` | Gems for the worn equipment with sockets. If nothing worn has sockets, a piece with sockets comes along. Shift and left click on the piece in the bag opens the window. Best tried at level 73 |
 | `!wear PERCENT (player)` | Adds 1–100 percent wear to equipped gear for repair tests |
 | `!fly (on or off) (player)` | Allow flying without the quest for it, for good. `off` takes that back, whoever has done the quest still flies |
 | `!unlock (player)` | Everything a quest unlocks counts as unlocked: flying and levels of skills. `!fly off` takes flying back |
@@ -93,6 +98,8 @@ Parts in parentheses are optional.
 | `!kick player` | Disconnect a player |
 | `!ban player-or-account` | Lock the account and disconnect it. A player who is offline has to be named by the account. Needs accounts with passwords |
 | `!unban account` | Unlock the account |
+| `!grantadmin name` | Grant administrator rights to the account or the character's account |
+| `!revokeadmin name` | Remove administrator rights from the account or the character's account |
 | `!enemy (ID)` | Put an enemy at your position, for testing (default 615) |
 | `!buff ID` | Give yourself a buff, for testing |
 | `!learn ID-or-all (player)` | Learn a recipe without teacher and price, for testing |

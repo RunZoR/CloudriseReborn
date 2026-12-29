@@ -11,8 +11,15 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 75; // raise it when the exported files change, then they are created again
+    public const int Version = 84; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
+
+    /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
+    static readonly Dictionary<(int Map, int Tid), float[]> InMausoleum = new()
+    {
+        [(5, 5630)] = [23200, -65300, 77660, 143], [(5, 5631)] = [23800, -66000, 77660, 139], [(5, 5632)] = [22900, -66800, 77650, 116], [(5, 5637)] = [22600, -68400, 77650, 103],
+        [(5, 5651)] = [23600, -68600, 77650, 114], [(5, 5652)] = [29200, -66400, 77660, 163], [(5, 5633)] = [29000, -63400, 77660, 185],
+    };
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
     // One name for each version, so a new one never has to remove the file of the version before. Windows has refused that on one PC.
@@ -79,15 +86,15 @@ static partial class Content
         ["quest_name"] = 5, ["quest"] = 6, ["quest_target"] = 5, ["new_npcs"] = 5, ["quest_camera"] = 10, ["quest_level"] = 3,
         ["skill_book_by_vocation"] = 4, ["skill_choice"] = 4, ["skill_upgrade"] = 5, ["skill_group_set"] = 3, ["remnant_page"] = 3, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
         ["model_avatar_configs"] = 2, ["weapon_avatar_configs"] = 2, ["passive_skill"] = 3,
-        ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6, ["cook_recipe"] = 5, ["pocket_upgrade"] = 3,
-        ["equip_pool"] = 8, ["equip_rand_mother"] = 6,
+        ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6, ["cook_recipe"] = 5, ["pocket_upgrade"] = 3, ["cook_pool"] = 9,
+        ["equip_pool"] = 8, ["equip_rand_mother"] = 12, ["gems"] = 10,
         ["shops"] = 3, ["npcs"] = 3, ["npc_function"] = 2,
-        ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 6,
+        ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 12,
         ["player_course_lv"] = 3,
         ["exteriors"] = 4,
         ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
-        ["submaps"] = 3, ["areas"] = 3,
+        ["submaps"] = 3, ["areas"] = 3, ["path_infos"] = 5,
         ["dungeons"] = 3, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2,
         ["home_templates"] = 4, ["facility_templates"] = 5, ["homeland_templates"] = 4, ["seed_templates"] = 4, ["seed_extra_templates"] = 3, ["prefab_limit_templates"] = 3,
         ["galaxy"] = 8, ["pets"] = 5, ["ai_data"] = 2,
@@ -157,6 +164,7 @@ static partial class Content
         WriteMusic(from); // after the fight, which reads the programs
         WriteAuction(from);
         WriteForge(from);
+        WriteGems(from);
         WriteGuilds(from);
         WriteHomes(from);
         WriteFloor(from);
@@ -196,9 +204,10 @@ static partial class Content
             fields["tid"] = JsonSerializer.SerializeToElement(tid);
             if (map == HomeRules.Map && tid == HomeRules.WorldPortal)
                 fields["prop_base_name"] = JsonSerializer.SerializeToElement("L(\"Cloudrise\")");
-            if (island == 1 && tid == HomeRules.WorldPortal) face += 90;
-            // Both ends of the route use measured heights. The central gate still uses the waypoint mesh.
-            float height = tid == HomeRules.WorldPortal && (island > 0 || map == HomeRules.CloudrisePortal.Map) ? (float)z :
+            // Keep the measured portal heights. Central gates still use the waypoint mesh.
+            bool measured = island > 0 && tid is HomeRules.Portal or HomeRules.WorldPortal
+                || map == HomeRules.CloudrisePortal.Map && tid == HomeRules.WorldPortal;
+            float height = measured ? (float)z :
                 from.GroundOf(map)?.At((float)x, (float)y) is { } g && Math.Abs(g[2] - z) < 200 ? g[2] : (float)z;
             stands.Add(new(map, island, tid, [(float)x, (float)y, height, (float)((face % 360 + 360) % 360)], fields));
         }
@@ -251,8 +260,38 @@ static partial class Content
             .Select(r => new Cooking.Dish(Int(r, "id"), Ingredients(r), Int(r, "money"), Int(r, "chant_time"), Int(r, "level_restriction"), Products(r)))
             .Where(d => d.Id > 0 && d.Ingredients.Length > 0 && d.Products.Length > 0)
             .OrderByDescending(d => d.Ingredients.Count(categories.ContainsKey)).ThenBy(d => d.Id).ToArray();
-        Program.Log($"{dishes.Length} cooking recipes, {categories.Count} cooking ingredients");
-        Write("cooking.json", new Cooking.File(categories, dishes), true);
+        var meals = Meals(from, templates);
+        Program.Log($"{dishes.Length} cooking recipes, {categories.Count} cooking ingredients, {meals.Count} dishes with an effect");
+        Write("cooking.json", new Cooking.File(categories, dishes, meals), true);
+    }
+
+    /// <summary>
+    /// What eating a dish does: the buff of the client ("831#1") and the properties of its pool in cook_pool. As the client's own
+    /// generator the level of a dish from 360 on counts 15 less.
+    /// </summary>
+    static Dictionary<int, Cooking.Meal> Meals(Source from, IEnumerable<Table> templates)
+    {
+        var meals = new SortedDictionary<int, Cooking.Meal>();
+        foreach (var i in templates)
+        {
+            if (Sub(i, "cook_basic_prop_idx") is not { Count: > 0 } pools
+                || !int.TryParse(Str(Sub(i, "effects"), "Effect_buff").Split('#')[0], out int buff)
+                || Sub(from.Tables["buff"], (long)buff) is not { } effect) continue;
+            int level = Int(i, "templ_lv");
+            if (level >= 360) level -= 15;
+            var bonuses = new List<Cooking.Bonus>();
+            foreach (var name in pools.Values.OfType<string>())
+                foreach (var group in (Sub(Sub(from.Tables["cook_pool"], name), "groups")?.Values ?? Enumerable.Empty<object?>()).OfType<Table>())
+                    foreach (var entry in group.Values.OfType<Table>())
+                    {
+                        var numeric = Sub(entry, "numeric");
+                        if (numeric is null || Sub(numeric, (long)Math.Clamp(level, 0, numeric.Count - 1)) is not { } range) continue;
+                        double min = Num(range, 1L), max = Num(range, 2L);
+                        if (max > 0) bonuses.Add(new(Str(entry, "magic_prop"), min, max));
+                    }
+            if (bonuses.Count > 0) meals[Int(i, "tid")] = new(buff, Int(effect, "duration"), Int(i, "level_restriction"), Math.Max(1, Int(i, "cook_basic_prop_count")), [.. bonuses]);
+        }
+        return new(meals);
     }
 
     /// <summary>
@@ -356,7 +395,16 @@ static partial class Content
         // What each profession level (神工) asks for before the next one.
         var pocket = t["pocket_upgrade"];
         int[] levels = [.. Enumerable.Range(1, pocket.Count).Select(level => Int(Sub(pocket, (long)level), "exp"))];
-        return new { recipes, materials, ores, scrolls, yields, stands, levels };
+        // Some scrolls are the reward for a level of the pocket: the client says so where it tells where an item comes from.
+        var gifts = new SortedDictionary<int, SortedSet<int>>();
+        foreach (var s in t["item_source"].Values.OfType<Table>())
+            if (scrolls.ContainsKey(Int(s, "ID")) && System.Text.RegularExpressions.Regex.Match(Str(s, "custom_source"), @"乾坤袋等级提升至(\d+)级") is { Success: true } at)
+            {
+                int level = int.Parse(at.Groups[1].Value);
+                if (!gifts.TryGetValue(level, out var list)) gifts[level] = list = [];
+                list.Add(Int(s, "ID"));
+            }
+        return new { recipes, materials, ores, scrolls, yields, stands, levels, gifts };
     }
 
     /// <summary>The heights of the ground on every map somebody can be on, see <see cref="Floor"/>.</summary>
@@ -428,7 +476,8 @@ static partial class Content
     /// <summary>
     /// Levels, group sizes and which difficulties were open come from `dungeons`, the entrances and the places of the bosses from the client's
     /// book of bosses, `catalog_boss_list`. Most hidden last ones have no place there. For some of them the middle of the places their skills name is known, the others come
-    /// where the last boss before them has fallen. Where players arrived is not in the client: they do some 15 meters from each boss, which is our own choice.
+    /// where the last boss before them has fallen. Where players arrived is not in the client: see RouteContent. A portal leads to some 15 meters from the next boss,
+    /// which is our own choice.
     /// </summary>
     static Dungeons.File DungeonContent(Source from)
     {
@@ -449,6 +498,7 @@ static partial class Content
         var rows = from.Tables["catalog_boss_list"].Values.OfType<Table>().OrderBy(r => Int(r, "ID")).ToArray();
         var all = new SortedDictionary<int, Dungeons.Dungeon>();
         var ordinary = OrdinaryContent(from);
+        var lines = LootLines(from.Tables["item_source"], from.Tables["items"]);
         // 3 and 6 are the kinds the entrance window of the client looks for: dungeons and large dungeons.
         var searches = from.Tables["arena_queue"].Values.OfType<Table>().Where(q => Int(q, "queue_type") is 3 or 6).OrderBy(q => Int(q, "id"))
             .GroupBy(q => (Int(q, "scene_tid"), Int(q, "scene_lv"))).ToDictionary(g => g.Key, g => new Dungeons.Search(Int(g.First(), "id"), Int(g.First(), "max_num"), Int(g.First(), "commit_time")));
@@ -507,16 +557,16 @@ static partial class Content
             foreach (var r in rows.Where(r => Int(r, "sceneID") == id && r.GetValueOrDefault("isBoss") is true))
                 if (At(r) is { } at && (int)Num(Sub(r, "MapID"), 1L) is var map && from.Maps.ContainsKey(map))
                     door ??= new(map, at, Template(byModel.GetValueOrDefault("portal_dungeons_" + Str(scene, "map"), Entrance), Str(d, "name")));
-            var exit = Beside(stops[0].Arrive, 400, 180);
             var kinds = ordinary.GetValueOrDefault(id, []);
-            var taken = new List<float[]>(stops.SelectMany(s => s.Bosses.Select(b => b.Place).Append(s.Arrive).Append(s.Gate))) { exit };
-            for (int i = 0; kinds.Length > 0 && i < stops.Count; i++)
-            {
-                stops[i] = stops[i] with { Packs = PackContent(ground, stops[i].Arrive, taken) };
-                taken.AddRange(stops[i].Packs.Select(p => p[0]));
-            }
-            foreach (var at in stops.SelectMany(s => s.Bosses.Select(b => b.Place).Concat(s.Packs.SelectMany(p => p)))) from.Lives(id, at);
-            all[id] = new(Str(d, "name"), modes, door, exit, [.. stops], [.. kinds.Select(k => Template(k))], Int(scene, "is_raid") == 1);
+            (stops, var start) = RouteContent(from, id, stops, kinds.Length > 0);
+            if (Routes.GetValueOrDefault(id)?.Kinds is { } before)
+                for (int i = 0; i < stops.Count && i < before.Length; i++) stops[i] = stops[i] with { Ordinary = [.. before[i].Where(kinds.Contains).Select(k => Template(k))] };
+            var exit = Beside(start, 400, 180);
+            foreach (var at in stops.SelectMany(s => s.Bosses.Select(b => b.Place).Append(s.Enter).Concat(s.Packs.SelectMany(p => p)))) from.Lives(id, at);
+            var rewards = ChestContent(from.Tables["catalog_boss_list"], lines, id, stops, tid => IsChest(from, tid), tid => Template(tid));
+            for (int i = 0; i < stops.Count; i++)
+                stops[i] = stops[i] with { ChestAt = Beside(stops[i].Bosses[0].Place, 300, 90), HiddenAt = Beside(stops[i].Bosses[0].Place, 300, 270), RewardAt = Beside(stops[i].Bosses[0].Place, 600, 90) };
+            all[id] = new(Str(d, "name"), modes, door, exit, [.. stops], [.. kinds.Select(k => Template(k))], Int(scene, "is_raid") == 1) { Rewards = rewards };
         }
         Program.Log($"{all.Count} dungeons, {all.Values.Count(d => d.Door is not null)} of them with an entrance, {all.Values.Sum(d => d.Stops.Sum(s => s.Bosses.Length))} bosses, ordinary enemies in {all.Values.Count(d => d.Stops.Any(s => s.Packs.Length > 0))} of them");
         return new(all, Template(Passage), Template(Exit));
@@ -609,6 +659,48 @@ static partial class Content
         var lasting = equips.Where(i => Int(i, "tid") >> 24 is 5 or 6 && Int(i, "max_durability") <= 0).Select(i => Int(i, "tid")).ToHashSet();
         Program.Log($"{prices.Count} prices for strengthening in {priceLists.Count} lists, {charms.Count} charms");
         Write("forge.json", new Forge.File(new(prices), [.. priceLists], new(limits), [.. limitLists], Own("strengthen_level_max"), new(bonus), new(charms), new(charmLimits), Own("enchant_level_max"), lasting), true);
+    }
+
+    /// <summary>Gems that are items, and the sockets of equipment. The client draws sockets like values, but every one of its lists has a single result.</summary>
+    static void WriteGems(Source from)
+    {
+        var all = from.Tables["items"].Values.OfType<Table>().ToArray();
+        var items = new SortedDictionary<int, int[]>(all.Where(i => Int(i, "gem_id") > 0 && Int(i, "gem_lv") > 0 && Sub(from.Tables["gems"], (long)Int(i, "gem_id")) is not null)
+            .ToDictionary(i => Int(i, "tid"), i => new[] { Int(i, "gem_id"), Int(i, "gem_lv") }));
+        var gems = new SortedDictionary<int, Gems.Gem>();
+        foreach (var (id, most) in items.Values.GroupBy(i => i[0]).Select(g => (g.Key, g.Max(i => i[1]))))
+        {
+            var g = Sub(from.Tables["gems"], (long)id)!;
+            gems[id] = new(Int(g, "type"), [.. Enumerable.Range(1, most).Select(n => Sub(Sub(g, "hierarchy"), (long)n)).TakeWhile(r => r is not null)
+                    .Select(r => new Gems.Rule(Int(r, "player_level_restriction"), Int(r, "equip_level_restriction"), Int(r, "max_level_restriction"), Int(r, "vocation_restriction")))],
+                [.. (Sub(g, "pool") ?? []).OrderBy(e => e.Key.ToString()).Select(e => e.Value).OfType<Table>()
+                    .Select(e => new Gems.Effect(Str(e, "prop"), [.. Enumerable.Range(1, most).Select(n => Num(Sub(e, "numeric"), (long)n))], (int)Num(e, "part_filter"), Int(e, "vocation_filter")))]);
+        }
+
+        var masks = new Dictionary<string, long[]>();
+        long[] Masks(string pool) => masks.TryGetValue(pool, out var known) ? known : masks[pool] = [.. (Sub(Sub(from.Tables["equip_pool"], pool), "groups") ?? []).Values.OfType<Table>().OrderByDescending(g => Int(g, "gweight"))
+            .Select(g => (long)Num(g.Values.OfType<Table>().FirstOrDefault(), "magic_prop"))];
+        var sockets = new SortedDictionary<int, int>();
+        var highest = new SortedDictionary<int, int>();
+        var (lists, numbers) = (new List<long[]>(), new Dictionary<string, int>());
+        foreach (var i in all.Where(i => Items.IsEquip(Int(i, "tid"))))
+        {
+            int tid = Int(i, "tid"), klass = Int(i, "klass"), level = Int(i, "templ_lv");
+            string mode = i.GetValueOrDefault("is_pvp") is true ? "pvp" : "pve";
+            var mother = Sub(Sub(from.Tables["equip_rand_mother"], mode), long.Parse(Equips.MotherKey(tid, klass, Int(i, "quality"), mode == "pvp")[4..]));
+            int count = i.GetValueOrDefault("socket_distribution_num") is long own ? (int)own : Int(mother, "socket_count");
+            string pool = Str(Sub(i, "socket_distribution_idx") ?? Sub(Sub(mother, "socket_distribution_idx"), (long)level), 1L);
+            if (count <= 0 || pool == "" || Masks(pool).Take(count).ToArray() is not { Length: > 0 } list) continue;
+            string text = string.Join(",", list);
+            if (!numbers.TryGetValue(text, out int n)) { numbers[text] = n = lists.Count; lists.Add(list); }
+            sockets[tid] = n;
+            // The highest gem: of the level of the piece, or of the next lower one in the table
+            var limits = Sub(from.Tables["gem_enchant_lv_max"], mode) ?? [];
+            int from2 = limits.Keys.Select(k => int.TryParse(k.ToString(), out int l) ? l : -1).Where(l => l >= 0 && l <= level).DefaultIfEmpty(-1).Max();
+            if (Int(Sub(Sub(Sub(limits, (long)from2), (long)(tid >> 24)), (long)klass), "gem_max_lv") is > 0 and var most) highest[tid] = most;
+        }
+        Program.Log($"{items.Count} gems, {sockets.Count} pieces of equipment with sockets");
+        Write("gems.json", new Gems.File(new(gems), new(items), [.. lists], new(sockets), new(highest)), true);
     }
 
     static void WriteAreas(Source from) => Write("areas.json", AreaContent(from.Tables["areas"], from.Tables["submaps"]));
@@ -743,7 +835,47 @@ static partial class Content
         Write("gestures.json", new Gestures.File(new(own), Gestures.GuessActs.ToDictionary(id => id, id => Act(id) ?? throw new InvalidDataException($"gesture {id} is missing")), Act(Gestures.Map)));
     }
 
-    static void WriteShops(Source from) => Write("shops.json", new { shops = ShopContent(from.Tables), merchants = from.Merchants });
+    static void WriteShops(Source from) => Write("shops.json", new { shops = ShopContent(from.Tables), merchants = from.Merchants, reputation = ReputationScrolls(from.Tables), supplies = Supplies(from.Tables) });
+
+    /// <summary>The shops for reputation and of the homestead, of which only the recipe scrolls are taken.</summary>
+    static readonly int[] ScrollShops = [37, 39, 47, 48, 51, 61, 1267];
+
+    /// <summary>A scroll of a recipe that can be made, the others are of no use.</summary>
+    static bool IsScroll(Table items, Table recipes, int tid) => Sub(items, (long)tid) is { } item
+        && int.TryParse(Str(Sub(item, "effects"), "Effect_master_recipe"), out int id) && Sub(recipes, (long)id)?.GetValueOrDefault("shown") is true;
+
+    /// <summary>Scrolls the original sold for reputation. The server has none, so it is a setting whether they are sold for silver.</summary>
+    static int[] ReputationScrolls(Dictionary<string, Table> t) => [.. t["item_source"].Values.OfType<Table>()
+        .Where(s => IsScroll(t["items"], t["recipe"], Int(s, "ID"))
+            && System.Text.RegularExpressions.Regex.Match(Str(s, "shop_source"), @"shop:\{([\d,]+)\}") is { Success: true } m
+            && Numbers(m.Groups[1].Value).Any(n => ScrollShops.Contains((int)n)) && !Numbers(m.Groups[1].Value).Any(n => Trades.Any(k => k.Shops.Contains((int)n))))
+        .Select(s => Int(s, "ID")).Order()];
+
+    /// <summary>
+    /// Gems of the first level and materials for strengthening for which the client names no quest, enemy or recipe a player could get here, dearest last.
+    /// The first stone for the lowest weapons, armour and the like is always among them, or nobody could begin.
+    /// </summary>
+    static int[] Supplies(Dictionary<string, Table> t)
+    {
+        var elsewhere = new HashSet<int>();
+        foreach (var s in t["item_source"].Values.OfType<Table>())
+            if (Str(s, "quest_source").Any(char.IsDigit) || System.Text.RegularExpressions.Regex.Matches(Str(s, "scene_source"), @"(\d+)\*\d+:npc_id=").Any(m => Sub(t["scene"], long.Parse(m.Groups[1].Value)) is not null)) elsewhere.Add(Int(s, "ID"));
+        foreach (var r in t["recipe"].Values.OfType<Table>())
+            if (r.GetValueOrDefault("shown") is true && Sub(Sub(r, "source"), "npc") is { Count: > 0 } && Sub(r, "study_repute_restriction") is not { Count: > 0 })
+                foreach (var p in (Sub(r, "products") ?? []).Values.OfType<Table>()) elsewhere.Add(Int(p, "tid"));
+        var first = new Dictionary<(long, string), (int Level, int Stone)>();
+        var stones = new HashSet<int>();
+        foreach (var (key, row) in t["strengthen_cost"].Where(r => r.Value is Table).Select(r => (long.TryParse(r.Key.ToString(), out long k) ? k : -1, (Table)r.Value!)))
+            foreach (string mode in new[] { "pve", "pvp" })
+                foreach (var (level, cost) in Sub(row, mode) ?? [])
+                    if (cost is Table c && Num(Sub(Sub(c, "mats"), 1L), 1L) is > 0 and var stone && Sub(t["items"], (long)stone) is not null)
+                    {
+                        stones.Add((int)stone);
+                        if ((key & 0xFF) == 0 && int.TryParse(level.ToString(), out int l) && l < first.GetValueOrDefault((key >> 24, mode), (int.MaxValue, 0)).Item1) first[(key >> 24, mode)] = (l, (int)stone);
+                    }
+        var gems = t["items"].Values.OfType<Table>().Where(i => Int(i, "gem_id") > 0 && Int(i, "gem_lv") == 1).Select(i => Int(i, "tid"));
+        return [.. stones.Concat(gems).Distinct().Where(i => first.Values.Any(f => f.Stone == i) || !elsewhere.Contains(i)).OrderBy(i => Int(Sub(t["items"], (long)i), "buy_price")).ThenBy(i => i)];
+    }
 
     // Some tables use "2932" as a key, others 2932.
     static Table? Sub(Table? t, object key) => (t?.GetValueOrDefault(key) ?? (key is long n ? t?.GetValueOrDefault(n.ToString()) : null)) as Table;
@@ -798,8 +930,6 @@ static partial class Content
             if (money != 0 || heal != 0 || gives.Length > 0 || mount != 0 || pet != 0) uses[tid] = new(Int(i, "consume_count"), money, heal, gives, mount, pet);
         }
         var rewards = new SortedDictionary<int, SortedSet<int>>();
-        // The client lists the loot of an enemy for every difficulty of its map, with the numbers its dungeons use.
-        var listed = new SortedDictionary<(int Map, int Npc), SortedDictionary<int, SortedSet<int>>>();
         var common = new SortedSet<int>();
         foreach (var s in t["item_source"].Values.OfType<Table>())
         {
@@ -807,21 +937,11 @@ static partial class Content
             if (!items.ContainsKey(tid)) continue;
             foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(Str(s, "quest_source"), @"quest:\{([\d,]+)\}"))
                 foreach (int quest in Numbers(m.Groups[1].Value)) { if (!rewards.TryGetValue(quest, out var list)) rewards[quest] = list = []; list.Add(tid); }
-            // "1009*4:npc_id={1390,2677}": map, difficulty, enemies
-            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(Str(s, "scene_source"), @"(\d+)\*(\d+):npc_id=\{([\d,]+)\}"))
-                foreach (int npc in Numbers(m.Groups[3].Value))
-                {
-                    var key = (int.Parse(m.Groups[1].Value), npc);
-                    if (!listed.TryGetValue(key, out var difficulties)) listed[key] = difficulties = [];
-                    int difficulty = int.Parse(m.Groups[2].Value);
-                    if (!difficulties.TryGetValue(difficulty, out var list)) difficulties[difficulty] = list = [];
-                    list.Add(tid);
-                }
         }
         // Our own rule for enemies the client lists nothing for: the ordinary healing potions (class 3, up to quality 3).
         foreach (var i in t["items"].Values.OfType<Table>())
             if (Int(i, "tid") is var potion && uses.GetValueOrDefault(potion) is { Heal: > 0 } && Int(i, "klass") == 3 && Int(i, "quality") <= 3) common.Add(potion);
-        var (lists, together) = BossLoot(t["catalog_boss_list"], listed);
+        var (lists, together) = BossLoot(t["catalog_boss_list"], LootLines(t["item_source"], t["items"]));
         var drops = lists.GroupBy(l => l.Key.Map).ToDictionary(m => m.Key, m => m.ToDictionary(l => l.Key.Npc, l => l.Value));
         Program.Log($"{items.Count} items, {rewards.Count} quests with rewards, drops for {lists.Keys.Count(l => l.Npc != 0)} enemies and {lists.Keys.Count(l => l.Npc == 0)} dungeons, {common.Count} common items");
         return new { items, uses, rewards, drops, common, together };
@@ -850,6 +970,9 @@ static partial class Content
                     }
         var shops = Trades.Where(k => k.Shops[0] > 0).ToDictionary(k => k.Shops[0], k => new Shops.Shop(Str(Sub(t["shops"], (long)k.Shops[0]), "name"), Int(Sub(t["shops"], (long)k.Shops[0]), "type"),
             [.. k.Shops.SelectMany(s => goods.GetValueOrDefault(s, [])).Distinct().OrderBy(g => g.Level).ThenBy(g => g.Tid).Select(g => g.Tid)], Num(Sub(t["shops"], (long)k.Shops[0]), "repair_coef")));
+        // The food merchants also sell the scrolls of the reputation shops, see Crafting.ReputationRecipes in the settings.
+        if (shops.TryGetValue(57, out var food))
+            shops[57] = food with { Goods = [.. food.Goods.Concat(ReputationScrolls(t)).Distinct()] };
         // The smith sells nothing, here is only what the map calls that kind of service
         long smith = (t.GetValueOrDefault("npc_function") ?? []).Where(f => f.Key is long && f.Value is Table row && new[] { "炼铸", "强化", "铸造" }.Any(Str(row, "name").Contains)).Select(f => (long)f.Key).Order().FirstOrDefault(1);
         shops[CloudriseReborn.Shops.Smith] = new("", (int)smith, [], 0);
@@ -1016,7 +1139,8 @@ static partial class Content
             if (int.TryParse(key.ToString(), out int set) && Ints(Sub(v as Table, "groups")) is { Length: > 1 } all && all.Any(groups.Contains)) places[set] = all;
         foreach (var all in places.Values) groups.UnionWith(all.Where(g => g != 0));
         Program.Log($"{places.Count} places for one of several skills");
-        var enemies = attacks.Values.SelectMany(a => a).Select(a => a.Skill).ToHashSet();
+        // Also what the files of the boss fights name. Some of it stands neither in the tables of the enemies nor in the dungeon book.
+        var enemies = attacks.Values.SelectMany(a => a).Select(a => a.Skill).Concat(Choreography.Named().Where(n => n.Kind == "skill").Select(n => n.Id)).ToHashSet();
         // For the files in data/bosses: every skill of an enemy, also those the dungeon book does not name
         var booked = Booked(t);
         Program.Log($"{booked.Count} skills outside the usual range are in the dungeon book");
@@ -1307,6 +1431,7 @@ static partial class Content
                 {
                     if (g.Kind == "TargetMonster")
                     {
+                        if (InMausoleum.TryGetValue((g.Map, tid), out var vision)) { PutEnemy(g.Map, tid, vision, "hand"); continue; }
                         // Best is where a cutscene shows this kind, then the named place the client files it under
                         if (actors.TryGetValue((g.Map, tid), out var seen)) { PutEnemy(g.Map, tid, seen.First().Value, From(g.Map, tid)); continue; }
                         double side = tid * 47 % 360 * Math.PI / 180;
@@ -1316,6 +1441,7 @@ static partial class Content
                         outside.Add((g.Map, tid, stand));
                         continue;
                     }
+                    if (InMausoleum.TryGetValue((g.Map, tid), out var hall)) { Put(g.Map, tid, hall, "hand"); continue; }
                     double angle = (tid * 40 + 60 * n++) % 360 * Math.PI / 180;
                     var at = g.Place!;
                     if (actors.TryGetValue((g.Map, tid), out var places)) Put(g.Map, tid, places.First().Value);

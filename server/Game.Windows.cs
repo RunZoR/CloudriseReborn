@@ -106,7 +106,7 @@ sealed partial class Game
     async Task ReviveAway(Connection c, CancellationToken stop)
     {
         await CloseRevivePanel(c, stop);
-        await GoTo(c, c.Place.Copy is { } copy ? copy.Entry with { Copy = copy } : CampOf(c) ?? Travel.Command($"!karte {c.Place.Map}", 0) ?? Travel.BirthOf(c.Items!.Vocation), stop);
+        await GoTo(c, c.Place.Copy is { } copy ? BackTo(copy) : CampOf(c) ?? Travel.Command($"!karte {c.Place.Map}", 0) ?? Travel.BirthOf(c.Items!.Vocation), stop);
         SavePlace(c);
     }
 
@@ -164,7 +164,20 @@ sealed partial class Game
     Task<bool> GuessButton(Connection c, object?[] values, CancellationToken stop)
     {
         if (values is not [long rival, long choice] || choice is < Gestures.Paper or > Gestures.Rock) return Task.FromResult(false);
-        if (!_fight.Choose(Pid(c.Selected!), rival, (int)choice)) c.Log("Rock-paper-scissors: nobody is waiting for this choice");
+        long pid = Pid(c.Selected!);
+        if (!_fight.Choose(pid, rival, (int)choice, out int answer)) c.Log("Rock-paper-scissors: nobody is waiting for this choice");
+        else if (answer != 0) TellGuess(c, pid, (int)choice, rival, answer);
         return Task.FromResult(true);
+    }
+
+    /// <summary>Whoever sees one of the two reads the result once. The original server used channel 69 as well: a system line of the chat.</summary>
+    void TellGuess(Connection c, long pid, int choice, long rival, int answer)
+    {
+        lock (_world)
+        {
+            if (!_online.TryGetValue(rival, out var other)) return;
+            var line = Pickle.Pack(World.ChatMessage, 69L, "", Gestures.Outcome(NameOf(c), choice, NameOf(other), answer), null);
+            foreach (var o in Viewers(pid).Union(Viewers(rival)).ToArray()) o.Post(World.ScriptFrame, line);
+        }
     }
 }

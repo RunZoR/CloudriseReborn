@@ -473,7 +473,7 @@ sealed partial class Fight
                 {
                     var stats = S.F.StatsOf(by.Uid);
                     // Up to two shares, each of a property. All kinds of attack are the same here, 11 is the own health.
-                    double attack = stats.Attack * S.F.Buffs.AttackOf(by.Uid) * stats.Power, mean = basic;
+                    double attack = (foe ? stats.AttackOnPlayers : stats.Attack) * S.F.Buffs.AttackOf(by.Uid) * stats.Power, mean = basic;
                     double Share(int n) => foe && Number("pvpratio" + n) is > 0 and var special ? special : Number("ratio" + n);
                     foreach (var (of, share) in new[] { (property, Share(1)), ((int)Number("property2"), Number("property2") > 0 ? Share(2) : 0) }) mean += (of == 11 ? stats.Health : attack) * Math.Max(0, share);
                     mean *= factor;

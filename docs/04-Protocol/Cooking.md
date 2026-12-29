@@ -12,3 +12,6 @@
 | 717 | Server | Recipe, total and next allowed time |
 | 519 | Server | Start type 7, recipe, duration ms, text and three false flags |
 | 544 | Server | Result bool, 7, recipe, false then client requests next portion |
+| 502 | Client | Eat a dish: uid, location, slot |
+| 567 | Server | Begin of the meal buff, as for every buff |
+| 96 | Client | End the meal buff by uid |

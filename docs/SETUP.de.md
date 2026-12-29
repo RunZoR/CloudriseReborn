@@ -112,7 +112,7 @@ Gilden stehen unter `guild`: Faktoren für ihre Erfahrung und ihre Gildenmarken 
 
 Dungeons stehen unter `dungeons`: wie lange ein leerer bleibt, wie er ist, wann jemand hinausgebracht wird, der die Gruppe verlassen hat, wie viele
 es gleichzeitig geben darf und ob die kleinste Gruppengröße des Spiels gilt. Mit `fullGroups` auf `false` entfällt die Mindestgruppengröße beim direkten Eintritt. Stufe und Schwierigkeit werden weiterhin geprüft. `mostCopies` zählt auch aktive Housing-Planeten.
-`groups` (0 bis 6) und `groupSize` (1 bis 5) bestimmen, wie viele gewöhnliche Gegner vor jedem Boss warten. `finderPlayers` ist die Zahl der Spieler, die
+`groups` (0 bis 6) bestimmt, wie viele Gruppen gewöhnlicher Gegner auf je 100 Metern Weg zu einem Boss warten, oder vor dem Boss, wo der Weg unbekannt ist. `groupSize` (1 bis 5) ist die Zahl der Gegner in einer Gruppe. `finderPlayers` ist die Zahl der Spieler, die
 die Gruppensuche zusammenbringt: 0 heißt wie im Spiel (10, große Dungeons 20), für einen kleinen Server passen 2 bis 5. Ein positiver Wert kann die Zielgröße der Warteschlange nur verkleinern.
 
 Die Lebenspunkte eines Dungeonbosses richten sich nach der Zahl der Spieler im Dungeon, schon ab einem Spieler.
@@ -121,7 +121,7 @@ Bosse stehen unter `bosses`: `health` ist ein Faktor für die Lebenspunkte aller
 Beispiel `event:/bgm/2_2/bgm_temp_swhx_judabosszhandou`. Weitere Namen nennt im Spiel `!music`.
 
 Was Gegner fallen lassen, steht in `data\loot.json`, die beim ersten Start entsteht: Chance und Menge für Gegner, für die das Spiel Beute
-nennt, dasselbe für alle anderen (Heiltränke, unter Stufe 5 keine) und eigene Listen je Gegnernummer. Für Bosse in Dungeons gilt der eigene Eintrag
+nennt, dasselbe für alle anderen (Heiltränke, unter Stufe 5 keine) und eigene Listen je Gegnernummer. Für Bosse in Dungeons und ihre Kisten gilt der eigene Eintrag
 `bosses`: Teile Ausrüstung (`equipment`) je fünf Spieler, für die die Schwierigkeit gemacht ist, Steine zum Verstärken (`stones`) für jeden Spieler und die
 Chance auf etwas anderes (`other`). Fehlt der Eintrag in einer älteren Datei, gelten 1, 3 und 30. `rates.drops` in `server.json` vervielfacht jede Chance
 und die Mengen der Bosse. Hat der Gruppenleiter „Bedarf vor Gier“ oder „Leiter verteilt“ eingestellt, warten Funde ab der gewählten Güte auf diese Entscheidung.

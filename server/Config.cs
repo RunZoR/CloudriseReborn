@@ -93,7 +93,7 @@ sealed record Config
         public int LeaveSeconds { get; init; } = 60; // for whoever is no longer in the group
         public int MostCopies { get; init; } = 200;
         public bool FullGroups { get; init; } = true;
-        /// <summary>Ordinary enemies: how many groups wait before each boss and how many are in one. 0 groups leave only the bosses.</summary>
+        /// <summary>Ordinary enemies: how many groups wait on each 100 meters of the way to a boss (before it if the way is unknown) and how many are in one. 0 groups leave only the bosses.</summary>
         public int Groups { get; init; } = 3;
         public int GroupSize { get; init; } = 3;
         /// <summary>How many players the group finder puts together. 0 takes the numbers of the client (10, or 20 for the large dungeons), a small server may want fewer.</summary>
@@ -108,6 +108,7 @@ sealed record Config
         public double RegrowSeconds { get; init; } = 60; // until the same player can use the same node again
         public double RarePercent { get; init; } = 5;
         public int NodesPerKind { get; init; } = 3;
+        public bool ReputationRecipes { get; init; } = true; // merchants sell the scrolls the original gave for reputation
     }
 
     public sealed record Rate
@@ -158,10 +159,12 @@ sealed record Config
         public double StrengthenChance { get; init; } = 100;
         /// <summary>How much durability everything worn loses when an enemy defeats the player, in percent.</summary>
         public double WearOnDeath { get; init; } = 5;
-        /// <summary>Whether strengthened and enchanted pieces are bound to the character.</summary>
+        /// <summary>Whether pieces that are strengthened, enchanted or get a gem are bound to the character.</summary>
         public bool BindOnUpgrade { get; init; } = true;
         /// <summary>Whether equipment from the bosses of dungeons is bound to whoever gets it.</summary>
         public bool BindBossLoot { get; init; } = true;
+        /// <summary>Whether grocers sell simple gems and stones for strengthening.</summary>
+        public bool SellSupplies { get; init; } = true;
     }
 
     /// <summary>What the running server uses.</summary>

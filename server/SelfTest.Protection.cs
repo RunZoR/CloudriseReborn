@@ -233,6 +233,9 @@ static partial class SelfTest
         Expect(a.SetAdmin("zora", false) == Accounts.AdminChange.LastAdmin && a.SetAdmin("fehlt", true) == Accounts.AdminChange.NotFound
             && a.SetAdmin("Ada", false) == Accounts.AdminChange.Unchanged && All() == before,
             "das letzte Verwalterkonto bleibt bestehen, Fehler und unveränderte Rollen schreiben nichts");
+        Expect(a.SetAdmin("zora", false, by: "Zora") == Accounts.AdminChange.LastAdmin
+            && a.SetAdmin("Ada", true, by: "Ada") == Accounts.AdminChange.NotAuthorized && All() == before,
+            "chat role changes require an administrator and preserve the last administrator");
         var ticket = a.Issue(zora, IPAddress.Loopback);
         Expect(a.SetAdmin("ada", true) == Accounts.AdminChange.Changed && a.SetAdmin("ZORA", false) == Accounts.AdminChange.Changed,
             "Verwalterrolle geben und danach entziehen");

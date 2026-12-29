@@ -40,6 +40,9 @@ static class Items
     /// <summary>The items of a quest that the class can use. The client shows up to six.</summary>
     public static int[] RewardsOf(int quest, int vocation) => [.. Data.Rewards.GetValueOrDefault(quest, []).Where(i => For(i, vocation)).Take(6)];
     public static IEnumerable<int> QuestsWith(int tid) => Data.Rewards.Where(r => r.Value.Contains(tid)).Select(r => r.Key);
+    /// <summary>All that enemies drop and quests give, for the self-test.</summary>
+    public static IEnumerable<int> AllLoot => Data.Drops.Values.SelectMany(m => m.Values).SelectMany(e => e.Values).SelectMany(l => l);
+    public static IEnumerable<int> AllRewards => Data.Rewards.Values.SelectMany(l => l);
     public static int QuestsWithRewards => Data.Rewards.Count;
 
     // These two are our own values, the original ones ran on the server. The loot is in Loot.
@@ -176,7 +179,12 @@ sealed class Bag
     static LuaTable Saved(Equips.Value[] values) => new([.. values.Select(v => (object?)v.Save())]);
 
     /// <summary>The attributes the worn equipment gives. What is completely worn out gives nothing.</summary>
-    public Stats Stats() => new(_vocation, Level, _items.Where(i => i.Key.Place == Worn && !i.Value.Up.Broken).Select(i => (i.Key.Slot, i.Value.Tid, Worth(i.Value))), Stars);
+    public Stats Stats() => new(_vocation, Level, _items.Where(i => i.Key.Place == Worn && !i.Value.Up.Broken).Select(i => (i.Key.Slot, i.Value.Tid, Worth(i.Value).Concat(OfGems(i.Value)))),
+        Meal.Count == 0 ? Stars : Stars.Concat(Meal).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.Sum(p => p.Value)));
+    /// <summary>What the dish eaten last gives, as long as its buff lasts. Not saved: buffs end when the character leaves.</summary>
+    public IReadOnlyDictionary<string, double> Meal { get; set; } = new Dictionary<string, double>();
+
+    IEnumerable<Equips.Value> OfGems(Item i) => i.Up.Gems == "" ? [] : Gems.Parse(i.Up.Gems).Where((gem, socket) => Gems.Fits(gem, i.Tid, socket)).SelectMany(gem => Gems.ValuesOf(gem, i.Tid, _vocation, Level));
     /// <summary>What the stars of the character add to its values, by the name of the property. Nothing of the bag itself, but it counts at the same place.</summary>
     public IReadOnlyDictionary<string, double> Stars { get; set; } = new Dictionary<string, double>();
 
@@ -241,6 +249,12 @@ sealed class Bag
         if (Forge.Wears(i.Tid)) t.Set("durability", Forge.Whole - i.Up.Wear);
         if (Forge.EnchantOf(i.Up.Enchant) is { } e)
             t.Set("enchant_prop", new LuaTable(new LuaTable(e.Prop, e.Amount)).Set("enchant_id", e.Id).Set("enchant_level", e.Level).Set("material_id", i.Up.Enchant));
+        if (Gems.SocketsOf(i.Tid) is { Length: > 0 } sockets)
+        {
+            var gems = Gems.Parse(i.Up.Gems);
+            t.Set("socket_prop", new LuaTable([.. sockets.Select((mask, n) => (object?)(Gems.Of(gems.ElementAtOrDefault(n)) is { } g
+                ? new LuaTable().Set("sock_mask", mask).Set("gem_id", g.Id).Set("gem_lv", g.Level).Set("item_id", gems[n]) : new LuaTable().Set("sock_mask", mask)))]));
+        }
         return t;
     }
 
@@ -277,6 +291,34 @@ sealed class Bag
             || i.Basic.Length == 0 || !Forge.Fits(charm.Tid, i.Tid, _vocation, Level)) { Unlock(place, slot); Unlock(charmPlace, charmSlot); return false; }
         Take(charmPlace, charmSlot, charm, 1);
         i.Up = i.Up with { Enchant = charm.Tid };
+        i.Bound |= Config.Now.Gear.BindOnUpgrade;
+        Changed(place, i);
+        Deliver();
+        return true;
+    }
+
+    /// <summary>
+    /// Puts gems from the bag into sockets (from 0), all of them or none. What was in a socket before is gone, the client asks before.
+    /// </summary>
+    public bool Insert(int place, int slot, IReadOnlyDictionary<int, (int Place, int Slot)> gems)
+    {
+        Item? GemAt((int Place, int Slot) at) => at.Place == Pack && !IsHeld(at.Place, at.Slot) ? _items.GetValueOrDefault(at) : null;
+        if (Workpiece(place, slot) is not { } i || gems.Count == 0 || !gems.All(g => GemAt(g.Value) is { } gem && Gems.Fits(gem.Tid, i.Tid, g.Key))
+            || gems.GroupBy(g => g.Value).Any(g => GemAt(g.Key)!.Count < g.Count()))
+        {
+            Unlock(place, slot);
+            foreach (var at in gems.Values.Distinct()) Unlock(at.Place, at.Slot);
+            return false;
+        }
+        var all = Gems.Parse(i.Up.Gems);
+        Array.Resize(ref all, Gems.SocketsOf(i.Tid).Length);
+        foreach (var (socket, at) in gems)
+        {
+            var gem = GemAt(at)!;
+            all[socket] = gem.Tid;
+            Take(at.Place, at.Slot, gem, 1);
+        }
+        i.Up = i.Up with { Gems = Gems.Text(all) };
         i.Bound |= Config.Now.Gear.BindOnUpgrade;
         Changed(place, i);
         Deliver();
@@ -373,7 +415,29 @@ sealed class Bag
         return missing;
     }
 
-    /// <summary>For testing: the strength, wear and charm of an item.</summary>
+    /// <summary>
+    /// For testing: the best gems for the worn pieces with sockets. If there is none, the best piece with the most sockets comes along.
+    /// Returns what the administrator reads, null if there is nothing for this level.
+    /// </summary>
+    public string? GiveGems()
+    {
+        int[] Best(int tid) => [.. Enumerable.Range(0, Gems.SocketsOf(tid).Length).Select(n => Gems.All.Where(g => Gems.Fits(g, tid, n) && Gems.ValuesOf(g, tid, _vocation, Level).Any(v => Equips.Stats(v.Prop)))
+            .OrderByDescending(g => Gems.Of(g)!.Value.Level).ThenBy(g => g).FirstOrDefault()).Where(g => g != 0)];
+        int[] pieces = [.. _items.Where(i => i.Key.Place == Worn && Best(i.Value.Tid).Length > 0).Select(i => i.Value.Tid)];
+        bool other = pieces.Length == 0;
+        if (other)
+        {
+            pieces = [.. Gems.Pieces.Where(p => !Equips.Of(p)!.Pvp && Items.For(p, _vocation) && Items.Of(p)!.Level <= Level).OrderByDescending(p => Gems.SocketsOf(p).Length).ThenByDescending(p => Equips.Of(p)!.Level).ThenBy(p => p)
+                .Where(p => Best(p).Length > 0).Take(1)];
+            if (pieces.Length == 0) return null;
+            Give(pieces[0], 1);
+        }
+        int[] gems = [.. pieces.SelectMany(Best)];
+        foreach (int gem in gems) Give(gem, 1);
+        return $"{(other ? "New piece with sockets" : "For what is worn")} {string.Join(", ", pieces)}: gems {string.Join(", ", gems)}";
+    }
+
+    /// <summary>For testing: the strength, wear, charm and gems of an item.</summary>
     public Upgrade? UpgradeAt(int place, int slot) => _items.GetValueOrDefault((place, slot))?.Up;
 
     LuaTable Records(int place)

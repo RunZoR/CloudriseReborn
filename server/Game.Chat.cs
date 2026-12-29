@@ -18,6 +18,22 @@ sealed partial class Game
         return true;
     }
 
+    public const long ReceiverOffline = 2418279538352872837; // ERR_CHAT_RECEIVER_OFFLINE in the client's table "errors"
+
+    /// <summary>
+    /// Whom a whisper is meant for: {pid, name} after a click on a player, only {name} when it was typed.
+    /// The client writes the name as "Name@Server", with its own word for a server it does not know. Call under _world.
+    /// </summary>
+    Connection? Receiver(object? target)
+    {
+        if (target is not LuaTable t) return null;
+        if (t["pid"] is long pid) return _online.GetValueOrDefault(pid);
+        if (t["name"] is not string name) return null;
+        if (name.LastIndexOf('@') is >= 0 and var at) name = name[..at];
+        name = NameKey(name);
+        return _online.Values.FirstOrDefault(o => o.Selected?["prop_base_name"] is string n && NameKey(n).Equals(name, StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>Channels: 0 nearby, 1 whisper, 2 group, 3 dungeon, 4 map, 5 world, 6 guild.</summary>
     async Task Chat(Connection c, long channel, string text, object? target, CancellationToken stop)
     {
@@ -35,10 +51,11 @@ sealed partial class Game
                 3 when c.Place.Copy is not null => [.. _online.Values.Where(o => o.Place.Scene == c.Place.Scene)],
                 4 => [.. _online.Values.Where(o => o.Place.Scene == c.Place.Scene)],
                 5 => [.. _online.Values],
-                1 when target is long pid && _online.TryGetValue(pid, out var o) => o == c ? [c] : [c, o],
+                1 when Receiver(target) is { } o => o == c ? [c] : [c, o],
                 2 or 6 => mates,
                 _ => [],
             };
+        if (channel == 1 && to.Count == 0) { await c.Send(stop, Friends.Error, ReceiverOffline); return; }
         long me = Pid(c.Selected!);
         if (channel == 1 && to.Count == 2 && to[1].Ignores(me)) { await c.Send(stop, Friends.Error, Friends.IgnoredByTarget); return; }
         to.RemoveAll(o => o != c && o.Ignores(me)); // the client hides these lines too, but a changed one might not

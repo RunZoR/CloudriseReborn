@@ -3,6 +3,8 @@ namespace CloudriseReborn;
 /// <summary>Guilds: who sends what. The rules are in <see cref="Guilds"/>.</summary>
 sealed partial class Game
 {
+    const long Yes = 0, No = 1; // the client sends 0 for the button that accepts (modules/guild, ResponseInvite and ResponseAsk)
+
     async Task<bool> GuildMessage(Connection c, int msg, object?[] a, CancellationToken stop)
     {
         if (msg is not (554 or 37 or 450 or 534 or 56 or 433 or 470 or 20 or 539 or 55 or 340 or 119 or 36 or 60 or 133 or 288 or 75 or 155 or 351 or 383 or 107 or 33 or 12 or 148 or 398 or 176)) return false;
@@ -19,10 +21,10 @@ sealed partial class Game
                 await ItemNews(c, stop);
                 break;
             case 37 when At(a, 0) is { } guild: _guilds.Apply(c, guild); break;
-            case 450 when At(a, 0) is { } who && At(a, 1) is { } yes and (0 or 1): _guilds.AnswerApplicant(c, who, yes == 1); break;
+            case 450 when At(a, 0) is { } who && At(a, 1) is { } answer and (Yes or No): _guilds.AnswerApplicant(c, who, answer == Yes); break;
             case 534 when At(a, 0) is { } who: _guilds.Ask(c, who); break;
             case 56 when text != "": _guilds.Ask(c, text); break;
-            case 433 when At(a, 0) is { } from && At(a, 1) is { } yes and (0 or 1) && At(a, 2) is { } box: _guilds.Answer(c, from, box, yes == 1); break;
+            case 433 when At(a, 0) is { } from && At(a, 1) is { } answer and (Yes or No) && At(a, 2) is { } box: _guilds.Answer(c, from, box, answer == Yes); break;
             case 470: _guilds.Leave(c); break;
             case 20 when At(a, 0) is { } who: _guilds.Kick(c, who); break;
             case 539 when At(a, 0) is { } who && At(a, 1) is { } rank: _guilds.SetRank(c, who, rank); break;

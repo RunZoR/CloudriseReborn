@@ -92,6 +92,7 @@ sealed partial class Game
             c?.Post(World.ScriptFrame, Pickle.Pack(World.ChatMessage, 60L, "", $"Come back to the flag within {seconds} seconds, or the duel is lost", null));
         };
         _fight.Cooling = _cooldowns;
+        _fight.MealEnded = pid => _ = Task.Run(() => MealOver(pid));
         _fight.PlacesChanged = pid => _ = Task.Run(() => RenewBars(pid));
         _fight.AimOf = pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Target ?? 0; };
         _fight.TeamOf = pid => { lock (_world) return _online.GetValueOrDefault(pid) is { Team: not 0 } c ? [.. _online.Where(o => o.Value.Team == c.Team).Select(o => o.Key)] : [pid]; };

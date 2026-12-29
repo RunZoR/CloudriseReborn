@@ -68,6 +68,7 @@ static partial class SelfTest
         static object?[]? Of(List<object?[]> all, long id) => all.LastOrDefault(m => Equals(m[0], id));
         async Task<List<object?[]>> Do(Peer p, params object?[] m) { await Say(p, m); return await Until(p); }
         async Task Fails(Peer p, long error, string what, params object?[] m) => Expect(Of(await Do(p, m), Friends.Error)?[1] is long e && e == error, what);
+        static LuaTable To(long pid) => new LuaTable().Set("pid", pid).Set("name", "Freundin Anna@Unknown"); // as the client names whom a whisper is for
         static LuaTable BoxIn(object?[]? m) => (LuaTable)((LuaTable)m![1]!).Array[0]!;
         async Task<(Peer P, TcpClient Tcp, long Pid, List<object?[]> Said)> Join(string name, long pid = 0)
         {
@@ -152,7 +153,7 @@ static partial class SelfTest
         said = await Do(a, 396, pidB);
         Expect(Equals(Of(said, Friends.Removed)?[1], pidB) && Of(said, Friends.IgnoredAdded) is [_, long whom, LuaTable entry] && whom == pidB && entry["name"] is "Freund Bert", "Ignorieren beendet die Freundschaft (109)");
         Expect(Equals(Of(await Until(b), Friends.Removed)?[1], pidA), "auch beim Ignorierten");
-        await Fails(b, Friends.IgnoredByTarget, "Ignorierte können nicht flüstern", 115, 1, "Leise", pidA);
+        await Fails(b, Friends.IgnoredByTarget, "Ignorierte können nicht flüstern", 115, 1, "Leise", To(pidA));
         await Fails(b, Friends.IgnoredByTarget, "Ignorierte können keine Freundschaft anfragen", 503, pidA);
         Expect(Equals(Of(await Do(b, 195, pidA), 559)?[2], pidA), "Ignorierte können nicht in die Gruppe einladen");
         Expect(Equals(Of(await Do(b, 415, pidA), 512)?[1], pidA), "Ignorierte können keinen Handel anfragen");
@@ -174,8 +175,17 @@ static partial class SelfTest
         await Do(a, 9);
         Expect(Equals(Of(await Do(a, 375, pidB), Friends.IgnoredRemoved)?[1], pidB), "nicht mehr ignorieren (328)");
         await Fails(a, -9013608145805813273, "wer nicht ignoriert wird", 375, pidB);
-        await Do(b, 115, 1, "Leise", pidA);
+        await Do(b, 115, 1, "Leise", To(pidA));
         Expect(Of(await Until(a), 378)?[3] is "Leise", "danach kommt Flüstern wieder an");
+        // Typed by hand the client knows only the name, and adds a server it calls unknown
+        said = await Do(b, 115, 1, "Getippt", new LuaTable().Set("name", "freundin aNNA@Unknown"));
+        Expect(Of(said, 378) is [_, 1L, string by, "Getippt", string whomTo] && by.Contains($"pid=\"{pidB}\"") && whomTo.Contains($"pid=\"{pidA}\""), "Flüstern nach Namen: der Absender sieht seine Zeile mit dem Empfänger");
+        Expect(Of(await Until(a), 378) is [_, 1L, string heard, "Getippt", ..] && heard.Contains($"pid=\"{pidB}\"") && Of(await Until(c), 378) is null, "und nur der Empfänger bekommt sie");
+        await Do(b, 115, 1, "Ohne Server", new LuaTable().Set("name", "Freundin Anna"));
+        Expect(Of(await Until(a), 378)?[3] is "Ohne Server", "Flüstern nach Namen ohne Server");
+        foreach (var nobody in new object?[] { new LuaTable().Set("name", "Niemand@Unknown"), new LuaTable().Set("name", "@"), To(987654321), new LuaTable(), "Freundin Anna", null })
+            await Fails(b, Game.ReceiverOffline, "Flüstern an jemanden, der nicht da ist, wird gemeldet", 115, 1, "Leise", nobody);
+        Expect(Of(await Until(a), 378) is null, "und kommt bei niemandem an");
         await Do(b, 85, Gestures.GuessId);
         Expect(BoxIn(Of(await Until(a), 656))["tag"] is "finger_guess", "und die Einladung zu Schere, Stein, Papier");
 

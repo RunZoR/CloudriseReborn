@@ -75,13 +75,25 @@ static partial class SelfTest
         Expect(box["tag"] is "finger_guess" && Equals(((LuaTable)box["pinfo"]!).Array[0], pidA) && Equals((await Get(a, 714, m => Calls(m, "OpenFingerGuess")))[3], pidB), "Schere, Stein, Papier: Einladung kommt an, das Fenster öffnet sich");
         await Say(b, 467, Script, Choice, pidA, Gestures.Rock);
         Expect((await Acts(a, pidB, Gestures.Waiting))[3] is LuaTable waits && Equals(waits["EmotionAct.qwTargetUID"], pidA), "Schere, Stein, Papier: der andere hat gewählt und wartet");
+        static bool Result(object?[] m) => m is [378L, 69L, ..];
+        Expect(!(await Until(b)).Any(Result), "rock-paper-scissors: no result before both have chosen");
         await Say(a, 467, Script, Choice, pidB, Gestures.Paper);
+        var results = new List<string>();
         foreach (var p in (Peer[])[a, b])
         {
             var seen = new List<object?[]>();
-            while (!(seen.Any(m => Is(m, pidA, Gestures.Paper)) && seen.Any(m => Is(m, pidB, Gestures.Rock)) && seen.Any(m => Calls(m, "CloseFingerGuess"))))
+            while (!(seen.Any(m => Is(m, pidA, Gestures.Paper)) && seen.Any(m => Is(m, pidB, Gestures.Rock)) && seen.Any(m => Calls(m, "CloseFingerGuess")) && seen.Any(Result)))
                 if (await p.Next() is var f && p.LastType == 0) seen.Add(Pickle.Unpack(f));
+            seen.AddRange(await Until(p));
+            results.AddRange(seen.Where(Result).Select(m => (string)m[3]!));
         }
+        var parts = results[0].Split(" (Paper) - ");
+        Expect(results.Count == 2 && results[0] == results[1] && parts.Length == 2 && parts[0].Length > 0 && parts[1].EndsWith($" (Rock): {parts[0]} wins!"),
+            $"rock-paper-scissors: both read once who has won: {results[0]}");
+        int[] all = [Gestures.Paper, Gestures.Scissors, Gestures.Rock];
+        Expect(all.All(x => all.Count(y => Gestures.Beats(x, y)) == 1 && !Gestures.Beats(x, x) && Gestures.Outcome("A", x, "B", x).EndsWith("It's a draw!"))
+            && Gestures.Outcome("A", Gestures.Paper, "B", Gestures.Scissors) == "A (Paper) - B (Scissors): B wins!" && Gestures.Beats(Gestures.Rock, Gestures.Scissors),
+            "rock-paper-scissors: each choice beats exactly one other, the same twice is a draw");
         Expect(true, "Schere, Stein, Papier: beide zeigen ihre Wahl, die Fenster schließen sich");
 
         await Say(b, 159, 1, pidA);

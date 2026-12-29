@@ -111,7 +111,7 @@ Guilds are set under `guild`: factors for the experience and the tokens they get
 
 Dungeons are set under `dungeons`: how long an empty one stays as it is, when somebody who left the group is brought out, how many there can be
 at the same time and whether the smallest group size of the game counts. Setting `fullGroups` to `false` removes the minimum party size for direct entry. Level and difficulty checks remain. `mostCopies` includes active housing planets.
-`groups` (0 to 6) and `groupSize` (1 to 5) say how many ordinary enemies wait before each boss. `finderPlayers` is how many players the group finder
+`groups` (0 to 6) says how many groups of ordinary enemies wait on each 100 meters of the way to a boss, or before the boss where the way is unknown. `groupSize` (1 to 5) is how many are in one. `finderPlayers` is how many players the group finder
 puts together: 0 means the numbers of the game (10, or 20 for the large dungeons), a small server may want 2 to 5. A positive override can reduce the target but cannot exceed the queue's original size.
 
 The health of a dungeon boss follows the number of players in the dungeon, from one player on.
@@ -120,7 +120,7 @@ those stay away after a defeat. `music` is played in the fights whose file in `d
 `!music` in the game lists more names.
 
 What enemies drop is set in `data\loot.json`, made at the first start: the chance and amount for enemies for which the game lists loot, the same
-for all other enemies (healing potions, none below level 5), and your own lists by enemy number. Bosses of dungeons have their own entry `bosses`:
+for all other enemies (healing potions, none below level 5), and your own lists by enemy number. Bosses of dungeons and their chests have their own entry `bosses`:
 pieces of `equipment` for every five players the difficulty is made for, `stones` for strengthening for each player and the chance of `other` things.
 A file from an older version may lack it, then 1, 3 and 30 count. `rates.drops` in `server.json` multiplies every chance and the amounts of the bosses. In a group whose leader has set "need before greed" or "leader assigns", finds from the chosen quality on wait for that decision;
 `rollSeconds` (60) and `assignSeconds` (120) set how long. Restart the server after a change.

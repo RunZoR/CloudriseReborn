@@ -13,6 +13,8 @@ interface IStorage : IDisposable
 
     /// <summary>The names of all characters, a name can be there more than once.</summary>
     List<string> Names();
+    /// <summary>Accounts of characters with this exact name, including pending additions and deletions.</summary>
+    IEnumerable<string> CharacterAccounts(string name);
     /// <summary>The highest id of a character, 0 if there is none.</summary>
     long LastId();
     bool HasCharacters(string account);

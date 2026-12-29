@@ -187,9 +187,19 @@ sealed partial class Fight
         }
     }
 
-    /// <summary>The player ends a buff by hand. Only possible for a mount and the boost.</summary>
+    /// <summary>The player ends a buff by hand. Only possible for a mount, the boost and a meal.</summary>
     public bool EndByHand(long pid, long uid)
     {
-        lock (_lock) return _riding.TryGetValue(pid, out var mount) && Buffs.TidOf(pid, uid) is var tid && (tid == mount.Buff ? Dismount(pid) : tid == Mounts.Boost && Brake(pid));
+        lock (_lock)
+        {
+            int tid = Buffs.TidOf(pid, uid);
+            if (Cooking.BuffOf(tid) is not null)
+            {
+                Buffs.Remove(pid, tid);
+                Pace(pid);
+                return true;
+            }
+            return _riding.TryGetValue(pid, out var mount) && (tid == mount.Buff ? Dismount(pid) : tid == Mounts.Boost && Brake(pid));
+        }
     }
 }

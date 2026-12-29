@@ -20,6 +20,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     bool _authed;
     public string Account { get; private set; } = "";
     public bool Admin { get; private set; } // may use the commands for testing and is not held to the rules
+    internal void DropAdmin() => Admin = false;
     public readonly Game.Watch Watch = new();
     public LuaTable? Selected;
     // State of the player: one object for each topic, please no more single fields.
@@ -69,6 +70,8 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public Game.SignsTold? SignsTold; // above which NPCs the client shows a sign
     public long ShownAt, LookedAround;
     public (Travel.Lift Lift, long Since)? Lifting; // a cutscene is running, then the player is taken up
+    public (string Scene, long Until)? Watching; // a cutscene of a dungeon, see Game.Scenes
+    public bool InMausoleum, KeepTerrace, TerraceHidden; // see Game.Mausoleum
     public readonly System.Collections.Concurrent.ConcurrentQueue<(int Tid, int Level, double Share)> Defeated = []; // enemies whose defeat the quests do not know yet
     public readonly System.Collections.Concurrent.ConcurrentQueue<(int Tid, int Count, bool Bound)> Looted = []; // loot that is not in the bag yet
     public bool Walking;

@@ -229,9 +229,8 @@ sealed partial class Game
             TellResources(after);
             TellObjects(after, recipe.Object, recipe.Count);
             if (progress) await HomeIntro(c, CancellationToken.None);
-            await c.Send(CancellationToken.None, FurnitureFailed, id, 0); // 0 is no error: the window goes on with the next one
             return true;
-        }, stop);
+        }, stop, (FurnitureCast, (int)id));
     }
 
     void TellObjects(Home h, int id, int gained)

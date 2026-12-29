@@ -52,6 +52,7 @@ static partial class SelfTest
         }
 
         public int Reputations; // how often the list of the factions came
+        public LuaTable? Parts; // which parts of the first map it was last told to show or hide
         public async Task<byte[]> Next()
         {
             while (true)
@@ -65,6 +66,7 @@ static partial class SelfTest
                         var p = _buf.GetRange(4, len).ToArray();
                         _buf.RemoveRange(0, 4 + len);
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.Reputations) { Reputations++; continue; }
+                        if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.InvokeClient && Pickle.Unpack(p) is [_, "DesignFunction", "SetSceneZoneListVisible", LuaTable parts]) { Parts = parts; continue; }
                         if (!WithMall && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 102 or 368 or 713 or 587 or 471) continue;
                         if (!WithTalents && LastType == 0 && p is [_, 3 or 4, ..] or [0xFF, ..] && Id(p) is Talents.All or Astral.All) continue;
                         if (!WithThings && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == Quests.QuestThings) continue;

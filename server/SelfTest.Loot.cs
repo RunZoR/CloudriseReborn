@@ -86,6 +86,18 @@ static partial class SelfTest
         Expect(Of(1, 5) == "1:11 2:12 3:13 7:17" && Of(1, 6) == Of(1, 5) && Of(1, 0) == "1:10 2:20" && Of(2, 50) == "1:51 4:54" && Of(3, 50) == "4:54" && Of(1, 77) == "1:70" && lists.Count == 6
             && together.Count == 1 && together[1] is [[5, 6]], $"Beute: das Buch der Bosse sagt, wem welche Liste gehört ({string.Join(" | ", lists.Keys.Select(k => k + " " + Of(k.Map, k.Npc)))})");
 
+        // And whose the chests are: by the same book, those of the harder half from the other half, and only what is a chest
+        static Dungeons.Stop Bosses(params int[] tids) => new([0, 0, 0, 0], [0, 0, 0, 0], [.. tids.Select(t => new Dungeons.Boss(t, [0, 0, 0, 0], [1], []))]);
+        var stops = new List<Dungeons.Stop> { Bosses(77), Bosses(5, 6, 8) };
+        var pages = T((1L, Page(1, 1, true, [0], [1, 2], [9000, 9000])), (2L, Page(2, 1, false, [5, 6], [1, 2, 3, 7], [9001, 9002, 9003])), (3L, Page(3, 1, false, [77], [1], [77])), (4L, Page(4, 1, false, [8], [4], [9004])),
+            (5L, Page(5, 2, false, [5], [1], [9009])));
+        listed[(3, 9004)] = new() { [4] = [44] };
+        var whole = Content.ChestContent(pages, listed, 1, stops, n => n >= 9000, _ => []);
+        Expect(whole is [{ Tid: 9000, Difficulties: [1, 2], Of: [] }] && stops[0].Chests.Length == 0 && string.Join(" ", stops[1].Chests.Select(c => $"{c.Tid}:{string.Join(',', c.Difficulties)}/{string.Join(',', c.Of)}")) == "9001:1/5,6 9002:2/5,6 9003:3,7/5,6 9004:4/8",
+            $"Kisten: das Buch der Bosse sagt, wem welche gehört ({string.Join(" ", stops[1].Chests.Select(c => $"{c.Tid}:{string.Join(',', c.Difficulties)}/{string.Join(',', c.Of)}"))})");
+        var read = Content.LootLines(T((1L, T(("ID", 31L), ("scene_source", "1009*4:npc_id={1390,2677}#11009*5:npc_id={7}"))), (2L, T(("ID", 32L), ("scene_source", "1009*4:npc_id={1390}")))), T((31L, T(("tid", 31L)))));
+        Expect(read.Count == 3 && read[(1009, 1390)][4].SequenceEqual([31]) && read[(1009, 2677)][4].Count == 1 && read[(11009, 7)][5].Count == 1, "Beute: Karte, Schwierigkeit und Gegner aus der Zeile des Clients, ohne Gegenstände, die es nicht gibt");
+
         // The game's own ones
         var without = Dungeons.All.SelectMany(d => d.Value.Stops.SelectMany(s => s.Bosses).SelectMany(b => b.Difficulties.Where(m => Items.LootOf(d.Key, b.Tid, m).Length == 0).Select(m => $"{d.Key} {b.Tid} {m}"))).ToArray();
         Expect(without.Length == 0, $"Beute: jeder Boss in jedem Dungeon hat auf jeder Schwierigkeit eine Liste ({string.Join(", ", without)})");
@@ -105,11 +117,15 @@ static partial class SelfTest
         Expect(Enumerable.Range(0, 50).All(_ => Fair()), "Beute: ein Boss für zehn gibt zwei verschiedene Teile, jedem Steine und eine Zugabe");
         Expect(rule.OfBoss(Map, Boss, Hard, 10, Bard, 0) is { Each.Count: 0, Shared.Count: 0 } && rule.OfBoss(Map, Boss, Hard, 10, _ => true, 2) is { Each: [(_, 8)] } twice && twice.Shared.Count(f => Items.IsEquip(f.Tid)) == 4
             && rule.OfBoss(Map, Boss, Hard, 10, _ => false, 1) is { Each.Count: 1, Shared.Count: 0 }, "Beute: die Rate des Servers zählt für die Mengen, und niemand bekommt, was keiner braucht");
+        // The easiest difficulty lists nothing but other things. Then there is always one of them, or its chest would be empty most of the time.
+        var usual = new Loot();
+        Expect(Enumerable.Range(0, 50).All(_ => usual.OfBoss(1028, 5663, 1, 1, Bard, 1) is { Each.Count: 0, Shared: [(_, 1)] }) && usual.OfBoss(1028, 5663, 1, 1, Bard, 0) is { Shared.Count: 0 }, "Beute: auch die Kiste der leichtesten Schwierigkeit ist nicht leer");
         Expect(rule.OfBoss(Small, End, 3, 5, Bard, 1) is { } last && last.Shared.Count(f => Items.IsEquip(f.Tid)) == 1 && rule.OfBoss(Map, End, Hard, 10, Bard, 1) is null, "Beute: am Ende gibt ein schwerer Dungeon ein Teil, große geben nur bei ihren Bossen");
         Expect(new Loot { Enemies = new() { [Boss] = [] } }.OfBoss(Map, Boss, Hard, 10, Bard, 1) is null, "Beute: eine eigene Liste geht auch bei Bossen vor");
         static bool Refused(string text) { try { Loot.Parse(text); return false; } catch (InvalidDataException) { return true; } }
         Expect(Loot.Parse("{\"bosses\":{\"equipment\":2,\"stones\":0,\"other\":5}}").Bosses is { Equipment: 2, Stones: 0, Other: 5 } && Loot.Parse("{}").Bosses is { Equipment: 1, Stones: 3, Other: 30 }
-            && Refused("{\"bosses\":{\"equipment\":21}}") && Refused("{\"bosses\":{\"other\":101}}") && Refused("{\"bosses\":null}"), "Beute: die Regel für Bosse steht in loot.json, ohne Eintrag gilt die übliche");
+            && Refused("{\"bosses\":{\"equipment\":21}}") && Refused("{\"bosses\":{\"other\":101}}") && Refused("{\"bosses\":null}")
+            && Loot.Parse("{\"boss\":{\"chance\":100}}").Bosses.Stones == 3 && Refused("{\"boss\":{\"chance\":101}}"), "Beute: die Regel für Bosse steht in loot.json, ohne Eintrag gilt die übliche");
     }
 
     /// <summary>A whole dungeon: every boss leaves something, three who fight together once, and at the end the dungeon as well.</summary>
@@ -143,23 +159,33 @@ static partial class SelfTest
             await Calm();
             int stone = Items.LootOf(Cave, 0, Hard).Single(Forge.IsStone);
             var stand = Dungeons.Arrival(Cave, 0);
-            // What is in the bag after somebody has fallen. The bag takes it with the next step of the player.
+            Game.OpenTime = 0;
+            var boxes = new List<int>(); // the chests that came, in this order
+            // What is in the bag after somebody has fallen and what came for it is open. The bag takes it with the next step of the player.
             async Task<int> After(int tid)
             {
                 if (game.FightForTest.On(scene).FirstOrDefault(e => e.Npc.Tid == tid) is not { } boss) return -1;
-                if (tid == 5663) await Say(115, 0, "!slay"); // the one next to the entrance
-                else game.FightForTest.Slay(boss.Npc.Uid, pid);
-                await Say(97, new LuaTable().Set("x", stand.X).Set("y", stand.Y).Set("z", stand.Z));
+                game.FightForTest.Slay(boss.Npc.Uid, pid);
+                Task Step(double x, double y, double z) => Say(97, new LuaTable().Set("x", x).Set("y", y).Set("z", z));
+                await Step(stand.X, stand.Y, stand.Z);
+                foreach (var chest in game.ChestsForTest(scene).OrderBy(c => c.Uid))
+                {
+                    boxes.Add(chest.Tid);
+                    await Step(chest.X, chest.Y, chest.Z);
+                    await Say(11, chest.Uid);
+                    for (int i = 0; i < 60 && game.ChestsForTest(scene).Any(c => c.Uid == chest.Uid); i++) await Task.Delay(50, all);
+                    await Step(chest.X, chest.Y, chest.Z);
+                }
                 await Calm();
                 return game.BagForTest(pid)!.Count(stone);
             }
             var counts = new List<int>();
             foreach (int tid in new[] { 5663, 5665, 7790, 7792, 7791 }) counts.Add(await After(tid));
-            Expect(counts.SequenceEqual([4, 8, 8, 8, 12]), $"Beute: jeder Boss lässt Steine liegen, drei zusammen erst, wenn der letzte fällt ({string.Join(' ', counts)})");
+            Expect(counts.SequenceEqual([4, 8, 8, 8, 12]) && boxes.SequenceEqual([10000273, 10000274, 10000279]), $"Beute: jeder Boss lässt eine Kiste mit Steinen da, drei zusammen eine, wenn der letzte fällt ({string.Join(' ', counts)}, {string.Join(' ', boxes)})");
             for (int i = 0; i < 80 && game.FightForTest.On(scene).All(e => e.Npc.Tid != 5666); i++) await Task.Delay(100, all);
             await Task.Delay(300, all);
             int hidden = game.FightForTest.On(scene).Count(e => e.Npc.Tid == 5666), most = await After(5666);
-            Expect(hidden == 1 && most == 20, $"Beute: der versteckte Boss kommt noch, einmal, und erst danach gibt auch der Dungeon etwas ({hidden}, {most})");
+            Expect(hidden == 1 && most == 20 && boxes.TakeLast(2).SequenceEqual([10000275, 10000268]), $"Beute: der versteckte Boss kommt noch, einmal, und erst danach gibt auch der Dungeon etwas ({hidden}, {most}, {string.Join(' ', boxes)})");
             // Raid bosses have whole pieces, those of the dungeons only boxes.
             var raid = Dungeons.All.Where(d => d.Value.Modes.TryGetValue(1, out var mode) && mode.Min >= 10).SelectMany(d => Dungeons.Enemies(d.Key, 1, 0, 0).Where(n => n.Boss).Select(n => (Map: d.Key, n.Tid)))
                 .First(b => Items.Together(b.Map, b.Tid).Length == 1 && Items.LootOf(b.Map, b.Tid, 1).Any(i => Items.IsEquip(i) && Items.For(i, 3)));
@@ -171,7 +197,9 @@ static partial class SelfTest
             await p.Send(World.ClientEnter, new byte[21]);
             await Calm();
             stand = Dungeons.Arrival(raid.Map, 0);
+            boxes.Clear();
             await After(raid.Tid);
+            Expect(boxes.Count == 0, "Beute: große Dungeons haben keine Kisten, da liegt sie gleich in der Tasche");
             var bag = game.BagForTest(pid)!;
             int[] slots = [.. Enumerable.Range(1, 24).Where(slot => bag.At(Bag.Pack, slot) is not null)];
             bool Gear(int slot) => Items.IsEquip(bag.At(Bag.Pack, slot)!.Value.Tid);

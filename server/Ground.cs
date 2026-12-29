@@ -67,6 +67,76 @@ sealed class Ground
         return all;
     }
 
+    /// <summary>Places to stand around a spot of the net: its neighbours, and the middles between spots that are connected without a real slope.</summary>
+    public IEnumerable<float[]> Room(float[] from, double farthest)
+    {
+        foreach (var (at, _) in Around(from, farthest))
+        {
+            yield return at;
+            var a = _nodes[Nearest(at)];
+            foreach (int to in _links[Nearest(at)])
+            {
+                var b = _nodes[to];
+                if (Math.Abs(a.Z - b.Z) <= 0.3 * Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y))) yield return [(a.X + b.X) / 2, (a.Y + b.Y) / 2, (a.Z + b.Z) / 2];
+            }
+        }
+    }
+
+    /// <summary>Every way that leads to one place without a slope steeper than allowed. The net itself also runs over cliffs.</summary>
+    public sealed class Ways(Ground ground, float[] origin, double[] far, int[] next)
+    {
+        public float[] Origin => origin;
+        int Spot(float[] at) => ground.Nearest(at) is var n && n >= 0 && Off(ground._nodes[n], at) <= 1000 ? n : -1;
+        /// <summary>How far one walks from there, infinite if no way leads here.</summary>
+        public double Farness(float[] at) => Spot(at) is >= 0 and var n ? far[n] : double.PositiveInfinity;
+        /// <summary>The spots on the way from there to here. Null if there is none.</summary>
+        public float[][]? From(float[] at)
+        {
+            if (Spot(at) is not (>= 0 and var n) || double.IsInfinity(far[n])) return null;
+            var path = new List<float[]>();
+            for (; n >= 0; n = next[n]) path.Add([ground._nodes[n].X, ground._nodes[n].Y, ground._nodes[n].Z]);
+            return [.. path];
+        }
+        public IEnumerable<(float[] At, double Far)> All() => Enumerable.Range(0, far.Length).Where(n => !double.IsInfinity(far[n])).Select(n => (new[] { ground._nodes[n].X, ground._nodes[n].Y, ground._nodes[n].Z }, far[n]));
+    }
+
+    static double Off((float X, float Y, float Z) n, float[] at) => Math.Abs(n.X - at[0]) + Math.Abs(n.Y - at[1]) + Math.Abs(n.Z - at[2]);
+    int Nearest(float[] at)
+    {
+        int best = -1;
+        double least = double.MaxValue;
+        for (int i = 0; i < _nodes.Length; i++) if (Off(_nodes[i], at) is var off && off < least) (best, least) = (i, off);
+        return best;
+    }
+
+    /// <summary>All ways to a place, see <see cref="Ways"/>. Null if the place is not on the net.</summary>
+    public Ways? WaysFrom(float[] origin, double steepest)
+    {
+        int start = Nearest(origin);
+        if (start < 0 || Off(_nodes[start], origin) > 1000) return null;
+        var far = new double[_nodes.Length];
+        var next = new int[_nodes.Length];
+        Array.Fill(far, double.PositiveInfinity);
+        Array.Fill(next, -1);
+        far[start] = 0;
+        var open = new PriorityQueue<int, double>();
+        open.Enqueue(start, 0);
+        while (open.TryDequeue(out int at, out double way))
+        {
+            if (way > far[at]) continue;
+            var a = _nodes[at];
+            foreach (int to in _links[at])
+            {
+                var b = _nodes[to];
+                double flat = Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y)), up = Math.Abs(a.Z - b.Z);
+                if (up > flat * steepest || way + Math.Sqrt(flat * flat + up * up) is var sum && sum >= far[to]) continue;
+                (far[to], next[to]) = (sum, at);
+                open.Enqueue(to, sum);
+            }
+        }
+        return new(this, origin, far, next);
+    }
+
     /// <summary>A point whose height is not known, with the height of the closest spot. The direction is 0. Null if there is none nearby.</summary>
     public float[]? At(float x, float y)
     {

@@ -14,4 +14,6 @@
 | 55 | Server | Assigned item and recipient |
 | 753, 352, 170 | Server | Owner notice, empty and ground drops (not sent) |
 
+A reward chest is an ordinary NPC (frames 7 and 8). A click sends 11 with its uid like any talk, frame 9 takes it away.
+
 For 160 use 0 pass, 1 need, 2 greed. 37 provides uid, tid, num, bind, state, roll_time, disp_time, operate_time and server deadlines roll_end/disp_end in ms. In 55 a zero pid closes assignment without a recipient. 489 uid zero indicates no ground object.

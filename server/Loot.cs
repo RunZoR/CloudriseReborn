@@ -43,6 +43,8 @@ sealed class Loot
     /// <summary>Enemies for which the client lists loot: one item of the list.</summary>
     public Rule Listed { get; init; } = new() { Chance = 30 };
     public BossRule Bosses { get; init; } = new();
+    /// <summary>From the first version of the reward chests, which held one item of the list. Read so that such a file still works, Bosses takes its place.</summary>
+    public Rule? Boss { get; init; }
     /// <summary>All other enemies: a healing potion that fits their level.</summary>
     public Rule Common { get; init; } = new() { Chance = 10 };
     /// <summary>Own lists by enemy number. They replace the rules above, every line is rolled by itself.</summary>
@@ -95,7 +97,8 @@ sealed class Loot
         Random.Shared.Shuffle(gear);
         shared.AddRange(gear.Take(Whole(Bosses.Equipment * Math.Max(1, players / 5) * rate)).Select(i => (i, 1)));
         int[] other = [.. listed.Where(i => !Forge.IsStone(i) && !Items.IsEquip(i) && usable(i))];
-        if (other.Length > 0 && Happens(Bosses.Other, rate)) shared.Add((other[Random.Shared.Next(other.Length)], 1));
+        // The easiest difficulties list nothing else, and nobody likes to open an empty chest.
+        if (other.Length > 0 && Happens(listed.Any(i => Forge.IsStone(i) || Items.IsEquip(i)) ? Bosses.Other : 100, rate)) shared.Add((other[Random.Shared.Next(other.Length)], 1));
         return (each, shared);
     }
 
@@ -108,7 +111,7 @@ sealed class Loot
         try { loot = JsonSerializer.Deserialize<Loot>(Regex.Replace(text, @"(?m)^\s*//.*$", ""), Format) ?? throw new JsonException("empty"); }
         catch (JsonException e) { throw new InvalidDataException($"{FileName} cannot be read{(e.LineNumber is { } line ? $", line {line + 1}" : "")}: {e.Message}"); }
         static bool Fine(double chance, int min, int max) => chance is >= 0 and <= 100 && min >= 1 && max >= min && max <= 1000;
-        if (loot.Listed is not { } a || loot.Common is not { } b || loot.Enemies is null || !Fine(a.Chance, a.Min, a.Max) || !Fine(b.Chance, b.Min, b.Max)
+        if (loot.Listed is not { } a || loot.Common is not { } b || loot.Boss is { } c && !Fine(c.Chance, c.Min, c.Max) || loot.Enemies is null || !Fine(a.Chance, a.Min, a.Max) || !Fine(b.Chance, b.Min, b.Max)
             || loot.Enemies.Values.Any(l => l is null || l.Any(e => e is null || !Fine(e.Chance, e.Min, e.Max))))
             throw new InvalidDataException($"{FileName}: chance must be between 0 and 100, min at least 1 and max between min and 1000");
         if (loot.Bosses is not { Equipment: >= 0 and <= 20, Stones: >= 0 and <= 1000, Other: >= 0 and <= 100 })
@@ -131,9 +134,11 @@ sealed class Loot
         // Loot of the enemies. Change it and restart the server. "drops" under rates in server.json multiplies every chance, and the amounts of the bosses.
         // These amounts and chances are our own rules: the client of the game does not contain them.
         {
-            // Bosses of dungeons, from the list the client has for each of them and each difficulty. The dungeon gives as much again when its last boss has fallen.
+            // Bosses of dungeons and their reward chests, from the list the client has for each of them and each difficulty. The dungeon gives as much again when its last
+            // boss has fallen.
             //   equipment: so many different pieces for every five players the difficulty is made for. Only the lists of the large and the hardest dungeons hold any.
             //   stones: for strengthening, so many for each player. other: chance in percent for one of the other things, such as recipes, songs and mounts.
+            //   If a list holds nothing but other things, there is always one of them.
             "bosses": { "equipment": 1, "stones": 3, "other": 30 },
 
             // Other enemies for which the client lists loot: one item of that list.

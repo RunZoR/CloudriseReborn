@@ -77,7 +77,12 @@ sealed partial class Game
 
     public Task OnLogin(Connection c, CancellationToken stop)
     {
-        lock (_world) _signedIn.Add(c);
+        lock (_world)
+        {
+            // A revocation may have landed between ticket redemption and this connection becoming visible.
+            if (c.Admin && accounts is not null && accounts.Find(c.Account) is not { Admin: true, Banned: false }) c.DropAdmin();
+            _signedIn.Add(c);
+        }
         // 414 = PROTOG2C_SET_NET_CONNECTED
         return c.Send(stop, 414, (int)TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow).TotalSeconds,
             new LuaTable().Set("times_remain", 0).Set("coins_remain", 0).Set("bind_coins_remain", 0).Set("cards_endtime", 0), Uid);

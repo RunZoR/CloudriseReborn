@@ -3,14 +3,14 @@ id: SYS-MOVEMENT
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: b439c1c898715dca45d5e4e6a3144219ce64f5ac69a58963c1bd9d308c7108f8
+source_digest: 711a133e82b93230d680ec62ad312935d7ecfd395a6a0b642e8748ec9c8d246c
 review_interval_days: 30
 sources: [server/World.cs, server/Game.World.cs, server/Game.Sight.cs, server/Fight.Sprint.cs, server/Game.Rules.cs, server/Travel.cs, server/Areas.cs, server/Game.Fight.cs]
 tests: [K01, K08, W02]
 ---
 # Movement
 
-Use 100 as normal running speed. Up to 60 walks. Sight enters at 100 m and leaves beyond 120 m in 3D. NPCs remain map-wide. Map 5 blocks flight. Submaps use the smallest containing rectangle ignoring elevation. Compare stationary turns, late arrival, landing, target updates and healing on two clients. Between maps the client keeps its own character (92) and the server confirms every arrival with frame 8. Test the wall cutscene after LiftTo for music and input. A 50-peer split and reunite is a short self-test only.
+Use 100 as normal running speed. Up to 60 walks. Sight enters at 100 m and leaves beyond 120 m in 3D. NPCs remain map-wide. Map 5 blocks flight. Submaps use the smallest containing rectangle ignoring elevation. Compare stationary turns, late arrival, landing, target updates and healing on two clients. Between maps the client keeps its own character (92) and the server confirms every arrival with frame 8. Test the wall cutscene after LiftTo for music and input. LiftTo also sets the player down at the door of the mausoleum on map 5, see [Quests](Quests.md). A 50-peer split and reunite is a short self-test only.
 
 ## Sprint and glide
 

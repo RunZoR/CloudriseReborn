@@ -181,10 +181,10 @@ static partial class SelfTest
         long number = (long)box["msg_id"]!;
         Expect(box["tag"] is "guild" && Row(box["pinfo"]) is [long from, "Leiter", "Wolken", 0L] && from == pidA, "Gilden: Einladung über den Namen (656)");
         await Fails(a, -2674947858234891256, "nicht zweimal einladen", 534, pidB);
-        await Fails(x, -3474562716046588840, "eine fremde Einladung annehmen", 433, pidA, 1, number);
-        await Fails(b, -3474562716046588840, "eine erfundene Einladung annehmen", 433, pidA, 1, number + 1);
-        await Say(b, 433, pidA, 1, number);
-        await Say(b, 433, pidA, 1, number);
+        await Fails(x, -3474562716046588840, "eine fremde Einladung annehmen", 433, pidA, 0, number);
+        await Fails(b, -3474562716046588840, "eine erfundene Einladung annehmen", 433, pidA, 0, number + 1);
+        await Say(b, 433, pidA, 0, number);
+        await Say(b, 433, pidA, 0, number);
         await Say(b, 104, number); // the client closes the box itself
         said = await Until(b);
         Expect(Of(said, Guilds.Welcome) is [_, "Wolken"] && said.Count(m => m is [683L, ..]) == 1 && T(said.Last(m => m is [161L, ..])[1]).Hash.Count == 2, "Gilden: angenommen, doppelt zählt einmal");
@@ -195,10 +195,13 @@ static partial class SelfTest
         await Do(c, 104, number);
         Expect(Of(await Until(a), Guilds.InviteDeclined) is [_, _, "Mitglied"], "Gilden: Nein zu einer Einladung (104, 26)");
         await Fails(a, -2674947858234891256, "nach einem Nein nicht gleich noch einmal", 534, pidC);
+        await Do(a, 534, pidX);
+        await Do(x, 433, pidA, 1, await Invited(x));
+        Expect(Of(await Until(a), Guilds.InviteDeclined) is [_, _, "Fremd"], "guilds: 1 declines an invitation, 0 accepts it (433)");
 
         // Ranks: a new member may only speak
         foreach (var (what, m) in new (string, object?[])[] { ("einladen", [534, pidC]), ("entfernen", [20, pidA]), ("Ankündigung", [60, "x"]), ("Werbetext", [36, "x"]), ("Spielweise", [133, 1]), ("Rang vergeben", [539, pidA, 5]),
-            ("Rechte", [340, 5, new LuaTable().Set(3, true)]), ("Leitung", [155, pidB]), ("Notiz", [55, pidA, "x"]), ("Bewerber", [450, pidC, 1]) }) await Fails(b, -8607542151222925755, "ohne Recht: " + what, m);
+            ("Rechte", [340, 5, new LuaTable().Set(3, true)]), ("Leitung", [155, pidB]), ("Notiz", [55, pidA, "x"]), ("Bewerber", [450, pidC, 0]) }) await Fails(b, -8607542151222925755, "ohne Recht: " + what, m);
         await Fails(a, -4599206097067492220, "unbenutzter Rang", 539, pidB, 7);
         await Fails(a, -8607542151222925755, "einen zweiten Leiter gibt es nicht", 539, pidB, 1);
         await Fails(a, -8607542151222925755, "der Leiter bleibt Leiter", 539, pidA, 2);
@@ -213,8 +216,8 @@ static partial class SelfTest
         await Fails(c, 8295498490870706125, "bei einer unbekannten Gilde bewerben", 37, id + 5);
         Expect(Why(await Do(c, 37, id)) == -2964246886667824565 && Of(await Until(b), Guilds.Applied) is [_, _, LuaTable card] && Row(card) is [long asks, "Mitglied", 51L, 1L, ..] && asks == pidC, "Gilden: Bewerbung kommt an (390)");
         await Fails(c, -4394502503231612153, "zweimal bewerben", 37, id);
-        await Say(a, 450, pidC, 1);
-        await Say(b, 450, pidC, 1); // both say yes at the same time
+        await Say(a, 450, pidC, 0);
+        await Say(b, 450, pidC, 0); // both say yes at the same time
         await Until(a);
         await Until(b);
         said = await Until(c);
@@ -222,15 +225,15 @@ static partial class SelfTest
         await Do(x, 37, id);
         tcpX.Dispose();
         await Task.Delay(200, stop);
-        await Do(b, 450, pidX, 0);
+        await Do(b, 450, pidX, 1);
         Expect(await Saved("SELECT count(*) FROM guild_applications", 0) && Ask(dir, $"SELECT count(*) FROM guild_members WHERE character_id = {pidX}") == 0, "Gilden: Bewerber abgelehnt, der abgemeldet ist");
-        await Fails(b, 7550829887659513449, "wer sich nicht beworben hat", 450, pidX, 1);
+        await Fails(b, 7550829887659513449, "wer sich nicht beworben hat", 450, pidX, 0);
         (x, tcpX, _, _) = await Join("Fremd", pidX);
         await Do(x, 37, id);
         tcpX.Dispose();
         await Until(b);
         await Task.Delay(200, stop);
-        await Do(b, 450, pidX, 1);
+        await Do(b, 450, pidX, 0);
         said = await Until(a);
         Expect(Of(said, Guilds.Joined) is [_, _, LuaTable away] && away["online"] is false && (long)away["offline_time"]! > DateTimeOffset.UtcNow.AddMinutes(-5).ToUnixTimeMilliseconds(), "Gilden: aufgenommen, während er abgemeldet ist");
         (x, tcpX, _, said) = await Join("Fremd", pidX);
@@ -316,7 +319,7 @@ static partial class SelfTest
         await Do(b, 534, pidC);
         number = await Invited(c);
         await Do(a, 539, pidB, 5);
-        await Fails(c, -3474562716046588840, "die Einladung eines Herabgestuften gilt nicht", 433, pidB, 1, number);
+        await Fails(c, -3474562716046588840, "die Einladung eines Herabgestuften gilt nicht", 433, pidB, 0, number);
         await Do(a, 539, pidB, 3);
 
         // Handing over
@@ -348,8 +351,8 @@ static partial class SelfTest
         Outside(dir, $"INSERT INTO guild_members (guild_id, character_id, rank) SELECT {id}, id, 5 FROM characters WHERE account = 'voll'");
         await Do(x, 37, id);
         await Do(c, 37, id);
-        await Say(a, 450, pidX, 1);
-        await Say(b, 450, pidC, 1);
+        await Say(a, 450, pidX, 0);
+        await Say(b, 450, pidC, 0);
         var (one, two) = (await Until(a), await Until(b));
         Expect(await Saved("SELECT count(*) FROM guild_members", 50) && (Why(one) == 8457769490467261685) != (Why(two) == 8457769490467261685), "Gilden: den letzten Platz bekommt nur einer");
         Outside(dir, "DELETE FROM characters WHERE account = 'voll'");
@@ -412,7 +415,7 @@ static partial class SelfTest
             var abilities = T(Of(said, Guilds.AllAbilities)![1]);
             Expect(T(abilities[2L])["activate_time"] is > 0L && T(abilities[4L])["activate_time"] is 0L && T(abilities[7L])["buy_time"] is 0L && T(Of(said, Guilds.AllVotes)![1])[101L] is LuaTable && Of(said, Guilds.AllTasks) is [_, long, 0L, 0L, LuaTable, LuaTable], "Gilden: Fähigkeiten, Stimmen und Aufgaben (210, 530, 188)");
             await Do(l, 534, pidM);
-            await Say(m, 433, pidL, 1, await Invited(m));
+            await Say(m, 433, pidL, 0, await Invited(m));
             await Until(m);
             await Until(l);
 

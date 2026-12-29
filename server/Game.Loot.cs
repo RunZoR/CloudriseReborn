@@ -12,53 +12,66 @@ sealed partial class Game
     readonly Drops _drops = new();
 
     /// <summary>
-    /// A group gets one roll of the dice for all of it, who is alone one of their own. Each find goes to one member who can use it,
-    /// or the group decides. Nothing is rolled or given twice for one defeat. Bosses who fight together leave theirs when the last of them has fallen.
+    /// A group gets one roll of the dice for all of it, who is alone one of their own. Each find goes to one member who can use it, or the group decides.
+    /// Nothing is rolled or given twice for one defeat. The loot of a dungeon's boss lies in its reward chest if the client has one, and bosses who fight
+    /// together leave theirs when the last of them has fallen. At its end the dungeon gives something too.
     /// </summary>
     void Spoils(Enemy enemy, IReadOnlyDictionary<long, double> shares)
     {
-        // The groups first: their lock must not be taken while holding the list of players.
-        var groups = shares.ToDictionary(s => s.Key, s => _teams!.LootRules(s.Key));
         int difficulty = _instances.DifficultyOf(enemy.Scene); // 0 outside of dungeons
-        bool boss = difficulty > 0 && enemy is { Npc.Boss: true, CalledBy: 0 };
-        int[] left = boss ? BossesLeft(enemy.Scene) : [], together = Items.Together(enemy.Map, enemy.Npc.Tid);
-        if (boss && (together.Any(left.Contains) || !Once(enemy.Scene, together[0]))) return;
-        bool done = boss && Dungeons.IsDone(enemy.Map, difficulty, enemy.Npc.Tid, left) && Once(enemy.Scene, 0);
-        // What a raid boss of the original dropped was bound to whoever got it, as a recording shows. Its stones and materials can be passed on.
-        bool Binds(int tid) => boss && Config.Now.Gear.BindBossLoot && Equips.Of(tid) is not null;
-        int made = boss && Dungeons.All.TryGetValue(enemy.Map, out var dungeon) && dungeon.Modes.TryGetValue(difficulty, out var mode) ? mode.Min : 1;
-        lock (_world)
+        if (difficulty > 0 && enemy is { Npc.Boss: true, CalledBy: 0 })
         {
+            int[] left = BossesLeft(enemy.Scene), together = Items.Together(enemy.Map, enemy.Npc.Tid);
+            if (together.Any(left.Contains) || !Once(enemy.Scene, together[0])) return;
+            Leave(enemy.Npc.Tid);
+            if (Dungeons.IsDone(enemy.Map, difficulty, enemy.Npc.Tid, left) && Once(enemy.Scene, 0)) Leave(0);
+            return;
+        }
+        lock (_world)
             // A boss of the open world has something for everybody.
             foreach (var gift in WorldBosses.GiftsOf(enemy.Npc.Uid))
                 foreach (long pid in shares.Keys)
                     if (_online.TryGetValue(pid, out var lucky) && lucky.Items is { } bag && Items.For(gift.Item, bag.Vocation)) lucky.Looted.Enqueue((gift.Item, gift.Count, false));
+        ShareLoot(enemy.Map, enemy.Npc.Tid, enemy.Npc.Level, shares, difficulty, false);
+
+        void Leave(int whose) { if (!PutChest(enemy, whose, shares, difficulty)) ShareLoot(enemy.Map, whose, enemy.Npc.Level, shares, difficulty, true); }
+    }
+
+    /// <summary>Rolls what an enemy leaves and shares it. Boss: of a dungeon, where 0 is what the dungeon itself gives, see <see cref="Loot.OfBoss"/>.</summary>
+    void ShareLoot(int map, int tid, int level, IReadOnlyDictionary<long, double> shares, int difficulty, bool boss)
+    {
+        // The groups first: their lock must not be taken while holding the list of players.
+        var groups = shares.ToDictionary(s => s.Key, s => _teams!.LootRules(s.Key));
+        // What a raid boss of the original dropped was bound to whoever got it, as a recording shows. Its stones and materials can be passed on.
+        bool Binds(int item) => boss && Config.Now.Gear.BindBossLoot && Equips.Of(item) is not null;
+        int made = boss && Dungeons.All.TryGetValue(map, out var dungeon) && dungeon.Modes.TryGetValue(difficulty, out var mode) ? mode.Min : 1;
+        lock (_world)
+        {
             foreach (var party in shares.Where(s => _online.GetValueOrDefault(s.Key)?.Items is not null)
                 .GroupBy(s => groups[s.Key]?.Team ?? -s.Key, s => (Pid: s.Key, Conn: _online[s.Key], Share: s.Value)))
             {
                 var members = party.ToList();
                 var rules = groups[members[0].Pid];
-                bool Usable(int tid) => members.Any(m => Items.For(tid, m.Conn.Items!.Vocation));
-                var finds = new List<(int Tid, int Count)>();
-                void Take((List<(int Tid, int Count)> Each, List<(int Tid, int Count)> Shared) of)
+                bool Usable(int item) => members.Any(m => Items.For(item, m.Conn.Items!.Vocation));
+                List<(int Tid, int Count)> finds;
+                if (boss && Loot.Now.OfBoss(map, tid, difficulty, made, Usable, Config.Now.Rates.Drops) is { } his)
                 {
-                    foreach (var m in members) foreach (var (tid, count) in of.Each) m.Conn.Looted.Enqueue((tid, count, Binds(tid)));
-                    finds.AddRange(of.Shared);
+                    foreach (var m in members) foreach (var (item, count) in his.Each) m.Conn.Looted.Enqueue((item, count, Binds(item)));
+                    finds = his.Shared;
                 }
-                if (boss && Loot.Now.OfBoss(enemy.Map, enemy.Npc.Tid, difficulty, made, Usable, Config.Now.Rates.Drops) is { } his) Take(his);
-                else finds = Loot.Now.Roll(enemy.Map, enemy.Npc.Tid, enemy.Npc.Level, Usable, members.Sum(m => m.Share) * Config.Now.Rates.Drops, difficulty);
-                if (done && Loot.Now.OfBoss(enemy.Map, 0, difficulty, made, Usable, Config.Now.Rates.Drops) is { } atTheEnd) Take(atTheEnd);
-                foreach (var (tid, count) in finds)
+                else if (tid == 0) return; // the client lists nothing for the whole dungeon
+                else finds = Loot.Now.Roll(map, tid, level, Usable, members.Sum(m => m.Share) * Config.Now.Rates.Drops, difficulty);
+                foreach (var (item, count) in finds)
                 {
-                    var can = members.Where(m => Items.For(tid, m.Conn.Items!.Vocation)).ToList();
-                    if (rules is { Way: Teams.NeedFirst or Teams.LeaderAssigns } g && members.Count > 1 && Goods.QualityOf(tid) >= g.Grade)
+                    var can = members.Where(m => Items.For(item, m.Conn.Items!.Vocation)).ToList();
+                    if (rules is { Way: Teams.NeedFirst or Teams.LeaderAssigns } g && members.Count > 1 && Goods.QualityOf(item) >= g.Grade)
                     {
-                        Decide(g, tid, count, Binds(tid), members.ConvertAll(m => (m.Pid, m.Conn)), [.. can.Select(m => m.Pid)]);
+                        Decide(g, item, count, Binds(item), members.ConvertAll(m => (m.Pid, m.Conn)), [.. can.Select(m => m.Pid)]);
                         continue;
                     }
                     var winner = can[Random.Shared.Next(can.Count)];
-                    winner.Conn.Looted.Enqueue((tid, count, Binds(tid)));
-                    var notice = Pickle.Pack(LootNotice, winner.Pid, new LuaTable().Set("uid", 0L).Set("tid", tid).Set("num", count));
+                    winner.Conn.Looted.Enqueue((item, count, Binds(item)));
+                    var notice = Pickle.Pack(LootNotice, winner.Pid, new LuaTable().Set("uid", 0L).Set("tid", item).Set("num", count));
                     foreach (var m in members)
                         if (m.Pid != winner.Pid && m.Conn.InWorld) m.Conn.Post(World.ScriptFrame, notice);
                 }

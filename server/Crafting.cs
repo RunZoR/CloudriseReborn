@@ -27,7 +27,7 @@ static class Crafting
     public sealed record Stand(int Tid, float[] Place, Dictionary<string, JsonElement> Template);
 
     sealed record File(Dictionary<int, Recipe> Recipes, Dictionary<int, Material> Materials, Dictionary<int, Need[]> Ores, Dictionary<int, int> Scrolls,
-        Dictionary<int, Dictionary<int, int[]>> Yields, Dictionary<int, Stand[]> Stands, int[] Levels);
+        Dictionary<int, Dictionary<int, int[]>> Yields, Dictionary<int, Stand[]> Stands, int[] Levels, Dictionary<int, int[]> Gifts);
 
     static readonly File Data = Content.Load<File>("crafting.json");
 
@@ -37,6 +37,9 @@ static class Crafting
     public const long FirstUid = 3_000_000;
 
     public static int Count => Data.Recipes.Count;
+    /// <summary>The scrolls a character gets on reaching this profession level.</summary>
+    public static int[] GiftsOf(int level) => Data.Gifts.GetValueOrDefault(level, []);
+    public static IEnumerable<int> GiftLevels => Data.Gifts.Keys;
     /// <summary>The highest profession level.</summary>
     public static int TopLevel => Math.Max(1, Data.Levels.Length);
     /// <summary>Experience from this level to the next, 0 at the highest one.</summary>
@@ -84,13 +87,25 @@ static class Crafting
         {
             if (exp <= 0 || Level >= TopLevel) return false;
             long total = (long)Exp + exp;
-            while (Level < TopLevel && total >= Needed(Level)) total -= Needed(Level++);
+            while (Level < TopLevel && total >= Needed(Level))
+            {
+                total -= Needed(Level++);
+                Reached.Add(Level);
+            }
             Exp = Level < TopLevel ? (int)total : 0;
             return true;
         }
 
         /// <summary>For the administrator command.</summary>
-        public void SetLevel(int level) => (Level, Exp) = (Math.Clamp(level, 1, TopLevel), 0);
+        public void SetLevel(int level)
+        {
+            level = Math.Clamp(level, 1, TopLevel);
+            for (int l = Level + 1; l <= level; l++) Reached.Add(l);
+            (Level, Exp) = (level, 0);
+        }
+
+        /// <summary>Levels reached whose rewards have not been sent yet.</summary>
+        public readonly List<int> Reached = [];
 
         public static State From(LuaTable? t)
         {

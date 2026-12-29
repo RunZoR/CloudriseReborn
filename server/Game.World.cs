@@ -41,6 +41,8 @@ sealed partial class Game
                         }
                         if (await Quests.Arrive(c, active, stop)) await SaveQuests(c, stop);
                         await LookAround(c, stop);
+                        await WatchMausoleum(c, stop);
+                        await WatchScenes(c, stop);
                     }
                     while (c.Quests is { } mine && c.Defeated.TryDequeue(out var won))
                     {
@@ -61,6 +63,9 @@ sealed partial class Game
                 break;
             case World.CutsceneEnded when c.InWorld && c.Lifting is var (up, _): // watched or skipped
                 await LiftTo(c, up.To, stop);
+                break;
+            case World.CutsceneEnded when c.InWorld && c.Watching is not null:
+                await EndScene(c, stop);
                 break;
             case 262 when c.InWorld && a.FirstOrDefault() is long id: // travel point clicked on the map
                 if (Travel.Stations.TryGetValue((int)id, out var station)) await GoTo(c, station.Place, stop);
@@ -86,6 +91,7 @@ sealed partial class Game
             case World.ClientEnter when c.InWorld: // the player was only set down elsewhere (LiftTo), its actor is still there
                 c.Log("← Second entry");
                 await c.SendFrame(World.SyncEnterFinish, World.EnterFinish(Pid(c.Selected!)), stop); // the client holds back all its messages until it gets this
+                await ShowMausoleum(c, stop);
                 break;
             case World.ClientEnter when c.Selected is { } actor && Holds(c):
                 long pid = Pid(actor);
@@ -111,8 +117,12 @@ sealed partial class Game
                 foreach (var m in c.Items.All()) await c.Send(stop, (int)m[0]!, m[1..]);
                 foreach (var e in _fight.On(c.Place.Scene)) Present(c, e);
                 foreach (var flag in _fight.FlagsOn(c.Place.Scene)) PutUp(c, flag);
+                PresentChests(c);
                 await Quests.Enter(c, c.Quests, stop);
                 await SaveQuests(c, stop, offer: false); // some begin and end on arrival
+                await EnterMausoleumMap(c, stop);
+                c.Watching = null;
+                await ShowZones(c, stop);
                 await c.Send(stop, ExteriorAll, c.Mall!.Wardrobe());
                 await SendCoins(c, stop);
                 await SendMounts(c, stop);

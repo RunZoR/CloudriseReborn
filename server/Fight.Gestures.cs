@@ -99,8 +99,10 @@ sealed partial class Fight
     }
 
     /// <summary>One of the two has chosen. Only counts for those who play with each other, and once both have chosen they show it.</summary>
-    public bool Choose(long pid, long rival, int choice)
+    /// <param name="answer">What the rival has chosen once the round is over, 0 before.</param>
+    public bool Choose(long pid, long rival, int choice, out int answer)
     {
+        answer = 0;
         lock (_lock)
         {
             if (choice is not (Gestures.Paper or Gestures.Scissors or Gestures.Rock) || rival == pid || _fallen.ContainsKey(pid) || !InGuessRange(pid, rival)) return false;
@@ -117,9 +119,9 @@ sealed partial class Fight
                 Act(pid, Gestures.Guess[Gestures.Waiting], rival).Choice = choice;
             }
             if (theirs is not { Choice: > 0 }) return true;
-            int other = theirs.Choice;
+            answer = theirs.Choice;
             Act(pid, Gestures.Guess[choice]);
-            Act(rival, Gestures.Guess[other]);
+            Act(rival, Gestures.Guess[answer]);
             return true;
         }
     }

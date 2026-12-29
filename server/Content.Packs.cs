@@ -35,7 +35,10 @@ static partial class Content
                 if (!names.TryGetValue(title, out var other) || other.Contains(map))
                     (found.TryGetValue(map, out var list) ? list : found[map] = []).Add((tid, off));
         }
-        return found.ToDictionary(f => f.Key, f => f.Value.OrderBy(k => k.Off).ThenBy(k => k.Tid).Select(k => k.Tid).ToArray());
+        var all = found.ToDictionary(f => f.Key, f => f.Value.OrderBy(k => k.Off).ThenBy(k => k.Tid).Select(k => k.Tid).ToArray());
+        // In Yemo City the numbers next to the bosses belong to others, pirates and terracotta warriors
+        foreach (var (map, route) in Routes) all[map] = [.. route.Kinds.SelectMany(k => k).Distinct().Where(k => Sub(npcs, (long)k) is not null)];
+        return all;
     }
 
     /// <summary>

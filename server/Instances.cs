@@ -13,6 +13,13 @@ sealed class Instance(int uid, int map, int difficulty, string owner, Place entr
     public readonly Place Entry = entry;
     public long UsedAt = Environment.TickCount64;
     public bool Closed;
+
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _seen = [];
+    /// <summary>The cutscenes that have played here, see Game.Scenes. See says whether this is the first time.</summary>
+    public bool See(string scene) => _seen.TryAdd(scene, true);
+    public bool HasSeen(string scene) => _seen.ContainsKey(scene);
+    /// <summary>Since when the bosses before a cutscene have been defeated.</summary>
+    public readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> Ready = [];
 }
 
 /// <summary>All copies of maps. It knows nothing about dungeons: what stands on a copy and who may enter is up to the caller.</summary>

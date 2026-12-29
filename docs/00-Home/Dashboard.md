@@ -3,7 +3,7 @@
 
 [Current work](../STATUS.md) · [Roadmap](../ROADMAP.md) · [Task board](../05-Development/Task-Board.md) · [Workflow](../01-Project/Workflow.md)
 
-Content export **75** · SQLite schema **16** · No active handover
+Content export **84** · SQLite schema **17** · No active handover
 
 ## Knowledge
 
@@ -15,8 +15,8 @@ Content export **75** · SQLite schema **16** · No active handover
 
 [Procedures and evidence](../CLIENT-TESTS.md) · [Test strategy](../06-Testing/Strategy.md)
 
-- open (44) H04, H05, H06, H07, H08, K04, K11, K12, K13, K15, K16, K17, K18, K19, K08, D01, D02, D04, D05, D06, D07, D11, D09, D12, D13, D14, D15, D16, D17, B01, B03, B05, S01, S04, S05, S08, S09, W09, W11, W12, N02, N03, N04, N05
-- partial (32) H01, H02, H03, H09, K01, K02, K03, K05, K06, K07, K09, K10, K14, D03, D08, D10, B02, B04, B06, S02, S06, S07, W01, W02, W03, W04, W05, W06, W07, W08, W10, N01
+- open (47) H04, H06, H07, H08, K04, K11, K12, K13, K15, K16, K17, K18, K19, K08, D01, D02, D04, D05, D06, D07, D09, D11, D12, D13, D14, D15, D16, D17, D18, D19, B01, B03, B08, B05, B07, S01, S05, S08, S09, W09, W11, W12, W13, N02, N03, N04, N05
+- partial (35) H01, H02, H03, H05, H09, K01, K02, K03, K05, K06, K07, K09, K10, K14, D03, D08, D10, B02, B04, B06, S02, S04, S06, S07, S10, W01, W02, W03, W04, W05, W06, W07, W08, W10, N01
 - failed (1) S03
 - client-verified (0)
 
@@ -28,15 +28,15 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 |---|---|---|
 | [Astral](../03-Systems/Astral.md) | partial | K14 |
 | [Auction](../03-Systems/Auction.md) | partial | S03 |
-| [Bosses](../03-Systems/Bosses.md) | partial | D03, D08, D09, D10, D12, D13, D15, D17 |
+| [Bosses](../03-Systems/Bosses.md) | partial | D03, D08, D09, D10, D13, D14, D16, D18 |
 | [Combat](../03-Systems/Combat.md) | partial | K03, K04, K05, K08, K19 |
 | [Companions](../03-Systems/Companions.md) | partial | W07 |
 | [Control](../03-Systems/Control.md) | partial | K15, K16, K17 |
 | [Cooking](../03-Systems/Cooking.md) | partial | B02 |
 | [Crafting](../03-Systems/Crafting.md) | partial | B01, B02, B03 |
-| [Dungeons](../03-Systems/Dungeons.md) | partial | D01, D02, D04 |
+| [Dungeons](../03-Systems/Dungeons.md) | partial | D01, D02, D04, D12 |
 | [Enemies](../03-Systems/Enemies.md) | partial | K03, K11, K12, K13 |
-| [Equipment](../03-Systems/Equipment.md) | partial | B04, B05 |
+| [Equipment](../03-Systems/Equipment.md) | partial | B04, B05, B07 |
 | [Finder](../03-Systems/Finder.md) | partial | D05, D07 |
 | [Friends](../03-Systems/Friends.md) | partial | S01 |
 | [GameMaster](../03-Systems/GameMaster.md) | partial | W12 |
@@ -44,20 +44,20 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 | [Housing](../03-Systems/Housing.md) | partial | H01, H02, H03, H04, H05, H06, H07, H08, H09 |
 | [Inventory](../03-Systems/Inventory.md) | partial | B06, W05 |
 | [Login](../03-Systems/Login.md) | partial | N01, N02, N03, N04, W06 |
-| [Loot](../03-Systems/Loot.md) | partial | D06, D14, D16 |
+| [Loot](../03-Systems/Loot.md) | partial | D06, D11, D15, D17 |
 | [Mail](../03-Systems/Mail.md) | partial | S02 |
 | [Mounts](../03-Systems/Mounts.md) | partial | K02, W03 |
 | [Movement](../03-Systems/Movement.md) | partial | K01, K08, W02 |
 | [Parties](../03-Systems/Parties.md) | partial | S06, S07, K08 |
 | [Practice](../03-Systems/Practice.md) | implemented | K10, W08, W09 |
 | [Preferences](../03-Systems/Preferences.md) | partial | K05, K06, W05 |
-| [Programs](../03-Systems/Programs.md) | partial | K05, K09, K10, D08, D11 |
+| [Programs](../03-Systems/Programs.md) | partial | K05, K09, K10, D08, D19 |
 | [PvP](../03-Systems/PvP.md) | partial | K08, S08 |
-| [Quests](../03-Systems/Quests.md) | partial | W01, W02, W10, W11 |
+| [Quests](../03-Systems/Quests.md) | partial | W01, W02, W10, W11, W13 |
 | [Shop](../03-Systems/Shop.md) | partial | W03, W04, W05 |
 | [Trading](../03-Systems/Trading.md) | partial | S06 |
 | [Vendors](../03-Systems/Vendors.md) | partial | B05, W02 |
-| [Windows](../03-Systems/Windows.md) | partial | K07 |
+| [Windows](../03-Systems/Windows.md) | partial | K07, S10 |
 
 ## Documentation health
 

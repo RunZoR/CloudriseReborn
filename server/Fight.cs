@@ -78,7 +78,10 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     readonly Dictionary<long, long> _fallen = []; // the death awaiting revival, cleared on arrival
     long _lastDeath;
     Buffs? _buffs;
-    Buffs Buffs => _buffs ??= new((owner, message) => { if (SceneOf(owner) is { } scene) messageToViewers(scene, owner, message); }) { Holds = Hold };
+    Buffs Buffs => _buffs ??= new((owner, message) => { if (SceneOf(owner) is { } scene) messageToViewers(scene, owner, message); })
+        { Holds = Hold, Gone = (owner, tid) => { if (Cooking.BuffOf(tid) is not null) MealEnded?.Invoke(owner); } };
+    /// <summary>The buff of a meal has ended. Called under the lock of the fight.</summary>
+    public Action<long>? MealEnded;
     int? SceneOf(long id) => _enemies.TryGetValue(id, out var e) ? e.Scene : where(id)?.Scene;
 
     readonly Dictionary<long, Perks> _perks = []; // of the players in the world
@@ -184,6 +187,9 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         foreach (var enemy in _enemies.Values) { enemy.Attackers.Remove(pid); enemy.Threat.Remove(pid); }
         return death;
     }
+
+    /// <summary>For so many milliseconds no enemy notices the player. Who is after it already stays so.</summary>
+    public void Spare(long pid, int time) { lock (_lock) _spared[pid] = Environment.TickCount64 + time; }
 
     public long? DeathOf(long pid) { lock (_lock) return _fallen.TryGetValue(pid, out long death) ? death : null; }
 
@@ -471,6 +477,18 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         }
     }
 
+    /// <summary>The buff of a dish. It replaces the one of the meal before.</summary>
+    public void Meal(long pid, int buff)
+    {
+        lock (_lock)
+        {
+            foreach (int other in Cooking.MealBuffs) Buffs.Remove(pid, other);
+            Buffs.Give(pid, buff, 1, 0, pid);
+            Pace(pid);
+        }
+    }
+    public bool Eaten(long pid) { lock (_lock) return Cooking.MealBuffs.Any(b => Buffs.Has(pid, b)); }
+
     /// <summary>The player gives itself a buff, for testing.</summary>
     public void Give(long pid, int buff) { lock (_lock) { Buffs.Give(pid, buff, 1, 0, pid); Pace(pid); } }
 
@@ -575,13 +593,13 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         lock (_lock)
         {
             if (_fallen.ContainsKey(pid) || where(pid)?.Scene != at.Scene) return;
-            double mean = hit.Amount + stats.Attack * Buffs.AttackOf(pid) * stats.Power * hit.Ratio;
+            double mean = hit.Amount + stats.Attack * Buffs.AttackOf(pid) * stats.Power * hit.Ratio, onPlayers = hit.Amount + stats.AttackOnPlayers * Buffs.AttackOf(pid) * stats.Power * hit.Ratio;
             foreach (var e in Reached(at, cast, skill.Range, hit))
             {
                 Engage(e, pid);
                 Wound(e, pid, stats, mean, hit.Pure, cast.Skill, hit.Id, false, died, hit.Dent ?? UsualDent, hit.Jolt);
             }
-            if (ReachedFoe(pid, at, cast, skill.Range, hit) is { } foe) Hurt(foe, pid, mean, hit.Pure, cast.Skill, hit.Id, false, fell, hit.Jolt);
+            if (ReachedFoe(pid, at, cast, skill.Range, hit) is { } foe) Hurt(foe, pid, onPlayers, hit.Pure, cast.Skill, hit.Id, false, fell, hit.Jolt);
         }
         Bury(died);
         foreach (var (who, death) in fell) playerDied(who, death, true);

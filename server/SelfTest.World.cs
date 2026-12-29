@@ -241,7 +241,7 @@ static partial class SelfTest
         await b.Send(0xFF, Pickle.Pack(115, 4, "Auf der Karte"));
         Expect(Pickle.Unpack(await FromA())[3] is "Auf der Karte" && Pickle.Unpack(await FromB())[3] is "Nur hier"
             && Pickle.Unpack(await FromB())[3] is "Auf der Karte", "außerhalb der Sichtweite kein Umgebungschat, Kartenchat bleibt");
-        await b.Send(0xFF, Pickle.Pack(115, 1, "Leise", pidA));
+        await b.Send(0xFF, Pickle.Pack(115, 1, "Leise", new LuaTable().Set("pid", pidA).Set("name", "Erste@Unknown")));
         Expect(Id(await FromA()) == 378 && Id(await FromB()) == 378, "Flüstern");
         await Step(10000);
         Expect(Who(await FromA()) == pidB && a.LastType == 7 && Who(await FromA()) == pidB && a.LastType == 8

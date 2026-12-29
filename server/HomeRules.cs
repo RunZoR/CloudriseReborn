@@ -88,9 +88,10 @@ static class HomeRules
     /// </summary>
     public static readonly (int Tid, double X, double Y, double Z, double Turn)[] Spots =
     [
-        (Board, -300, 900, 80, 0), (Bench, -3914, 470, -498, 160), (Storehouse, -4552, 5678, -197, 270), (Portal, -300, -600, 50, 0),
-        // Island 1: !where (-9263, 33594, 96070), relative to the arrival so all islands share the spot.
-        (WorldPortal, -2797.166, -568.353, -538, 0),
+        (Board, -300, 900, 80, 0), (Bench, -3914, 470, -498, 160), (Storehouse, -4552, 5678, -197, 270),
+        // Island 1 measurements relative to arrival: island travel (-8719, 33955, 96055), Cloudrise (-9263, 33594, 96070).
+        (Portal, -3376.640, -267.577, -553, 29),
+        (WorldPortal, -2797.166, -568.353, -538, 90),
         (Carpenter, -2400, 1800, -550, 0), (Smith, -2400, 600, -540, 0), (Tailor, -3600, 1200, -540, 0), (Stone, -5175, 1665, -524, 38),
         (Soil, -2523, 5572, -205, 0), (Soil, -2523, 6372, -205, 0), (Lode, -1800, 7800, 100, 0), (Lode, -2400, 7800, 110, 0),
     ];

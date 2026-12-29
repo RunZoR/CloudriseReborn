@@ -31,6 +31,14 @@ static class Gestures
     public const int GuessId = 1454, Waiting = 23, Paper = 30, Scissors = 31, Rock = 32;
     public static readonly int[] GuessActs = [Waiting, Paper, Scissors, Rock];
 
+    /// <summary>Scissors beat paper, rock beats scissors, paper beats rock.</summary>
+    public static bool Beats(int choice, int other) => (choice, other) is (Scissors, Paper) or (Rock, Scissors) or (Paper, Rock);
+
+    /// <summary>The line that tells everybody nearby how a round has ended.</summary>
+    public static string Outcome(string name, int choice, string rival, int answer) =>
+        $"{name} ({Word(choice)}) - {rival} ({Word(answer)}): " + (Beats(choice, answer) ? $"{name} wins!" : Beats(answer, choice) ? $"{rival} wins!" : "It's a draw!");
+    static string Word(int choice) => choice switch { Paper => "Paper", Scissors => "Scissors", _ => "Rock" };
+
     /// <summary>The buff every gesture is. Its script in the client starts the movement and reads which one from the values sent along.</summary>
     public const int Buff = 30000;
     static readonly Combat.Buff _buff = new(0, 1, 0, true, [], true);

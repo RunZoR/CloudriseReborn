@@ -5,13 +5,13 @@
 
 | Priority | Task | Status | Cases |
 |---|---|---|---|
-| 1 | [CMB-001 · Run boss skills with their own programs](Tasks/CMB-001.md) | review | D08, D12, D13, D17 |
-| 1 | [HOU-002 · Place furniture on the building plot](Tasks/HOU-002.md) | ready | H03, H06 |
-| 1 | [HOU-003 · Restore a blueprint](Tasks/HOU-003.md) | backlog | H04 |
-| 1 | [HOU-004 · Verify workshops and daily rewards](Tasks/HOU-004.md) | backlog | H05, H09 |
+| 1 | [CMB-001 · Run boss skills with their own programs](Tasks/CMB-001.md) | review | D08, D13, D14, D18, D19 |
+| 1 | [HOU-002 · Place furniture on the building plot](Tasks/HOU-002.md) | done | H03, H06 |
+| 1 | [HOU-003 · Restore a blueprint](Tasks/HOU-003.md) | done | H04 |
+| 1 | [HOU-004 · Verify workshops and daily rewards](Tasks/HOU-004.md) | done | H05, H09 |
 | 2 | [AST-001 · Switch between saved star maps](Tasks/AST-001.md) | review | K14 |
-| 2 | [EQP-001 · Review gem and socket recovery](Tasks/EQP-001.md) | backlog | B04, B05 |
-| 2 | [EQP-002 · Restore the ladder of equipment](Tasks/EQP-002.md) | backlog | D14 |
+| 2 | [EQP-001 · Review gem and socket recovery](Tasks/EQP-001.md) | review | B07 |
+| 2 | [EQP-002 · Restore the ladder of equipment](Tasks/EQP-002.md) | backlog | D15 |
 | 2 | [MOV-001 · Investigate missing boost](Tasks/MOV-001.md) | review | K02 |
 | 2 | [QST-001 · Verify quest offers on both maps](Tasks/QST-001.md) | backlog | W02 |
 | 2 | [QST-002 · Show every quest giver close by its sign](Tasks/QST-002.md) | review | W10 |

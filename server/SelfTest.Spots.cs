@@ -8,7 +8,7 @@ static partial class SelfTest
         var npcs = Quests.All.Values.SelectMany(q => new[] { (q.Map, Tid: q.AcceptNpc), (Map: q.SubmitMap, Tid: q.SubmitNpc) }).Where(x => x.Tid != 0).Distinct()
             .Select(x => Quests.On(x.Map).First(n => n.Tid == x.Tid)).ToArray();
         var enemies = Quests.Enemies.Values.SelectMany(e => e).ToArray();
-        string[] sources = ["scene", "talk", "camera", "area", "guess"];
+        string[] sources = ["scene", "talk", "camera", "area", "guess", "hand"];
         Expect(Quests.On(0).Length == 0 && npcs.Concat(enemies).All(n => sources.Contains(n.From) && float.IsFinite(n.X + n.Y + n.Z) && float.IsFinite(n.Face)), "jeder Ort hat eine Herkunft");
         Expect(npcs.All(n => n.From != "guess"), "wer Quests gibt oder annimmt, steht nach Daten des Clients");
         // Tried out in the game: these must not move by guessing

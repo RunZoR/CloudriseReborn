@@ -177,7 +177,76 @@ static partial class SelfTest
         // Everything still under way, up to the answer to a time request
         await c.Send(2, new byte[13]);
         do { await c.Next(); if (c.LastType == 10) paid++; } while (c.LastType != 2);
+        Expect(c.Parts is { } parts && parts["huangling"] is false && parts["danmutai"] is null, "das Mausoleum ist am Anfang nicht zu sehen");
         Expect(paid >= 3, "Geld und Erfahrung für die Quests");
+    }
+
+    /// <summary>The quests of the vision from first to last: they show the mausoleum in place of the terrace, falling leads back to its door, and at the end the terrace is there again.</summary>
+    static async Task Mausoleum(Peer c)
+    {
+        async Task<object?[]> Get(long id) { while (true) if (await c.Next() is var p && c.LastType == 0 && Pickle.Unpack(p) is var m && Equals(m[0], id)) return m; }
+        async Task Begins(int quest) { while (!Equals(((LuaTable)(await Get(636))[1]!)["ID"], (long)quest)) { } }
+        Task Stand(double x, double y, double z) => c.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", x).Set("y", y).Set("z", z)));
+        var door = Game.MausoleumDoor;
+        async Task<LuaTable> Told()
+        {
+            Expect(Convert.ToDouble(((LuaTable)(await Get(772))[3]!).Array[0]) == door.X, "am Eingang des Mausoleums abgesetzt");
+            c.Parts = null;
+            await c.Send(3, new byte[21]);
+            await c.Send(2, new byte[13]);
+            do await c.Next(); while (c.LastType != World.TimeSync);
+            return c.Parts!;
+        }
+        c.Parts = null;
+        await c.Send(0xFF, Pickle.Pack(115, 0, "!npc 5612")); await Get(772); await c.Send(3, new byte[21]); await Get(546); await Task.Delay(600);
+        await c.Send(0xFF, Pickle.Pack(307, 2938, 105612)); await Begins(2938);
+        Expect(c.Parts!["huangling"] is false && c.Parts["danmutai"] is null, "vor den Quests ist das Mausoleum verborgen");
+        await c.Send(0xFF, Pickle.Pack(11, 105629)); await Begins(2939);
+        await c.Send(0xFF, Pickle.Pack(11, 105625)); await Begins(2941);
+        await Task.Delay(600);
+        await Stand(door.X + 100, door.Y, door.Z);
+        var parts = await Told();
+        Expect(parts["huangling"] is true && parts["danmutai"] is false, "das Mausoleum steht anstelle der Terrasse");
+        await Task.Delay(600);
+        await Stand(door.X + 100, door.Y, door.Z - 3000);
+        parts = await Told();
+        Expect(parts["huangling"] is true && parts["danmutai"] is true, "nach einem Sturz bleibt die Terrasse stehen");
+        var cast = new byte[233];
+        BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), 1032011);
+        async Task Defeat(int tid, int quest)
+        {
+            var enemy = Quests.Enemies[5].Single(n => n.Tid == tid);
+            Expect(Math.Abs(enemy.Z - door.Z) < 50, $"Gegner {tid} steht auf dem Boden des Mausoleums");
+            await Task.Delay(600);
+            while (true)
+            {
+                await Stand(enemy.X - 200, enemy.Y, enemy.Z);
+                await c.Send(9, cast);
+                await Task.Delay(300);
+                await Stand(enemy.X - 200, enemy.Y, enemy.Z);
+                await c.Send(2, new byte[13]);
+                bool done = false;
+                do if (await c.Next() is var f && c.LastType == 0 && Pickle.Unpack(f) is [480L, long id, ..] && id == quest) done = true; while (c.LastType != World.TimeSync);
+                if (done) return;
+            }
+        }
+        await Defeat(5630, 2941); await Defeat(5631, 2942); await Defeat(5632, 2943);
+        var shade = Quests.On(5).Single(n => n.Tid == 5637);
+        await Task.Delay(600);
+        await Stand(shade.X - 200, shade.Y, shade.Z);
+        await c.Send(0xFF, Pickle.Pack(11, shade.Uid)); await Begins(2946);
+        foreach (var (tid, quest) in new[] { (5651, 2946), (5652, 2947) })
+        {
+            await Task.Delay(600);
+            await Stand(door.X, door.Y, door.Z); // the place the quest wants to be reached
+            await Defeat(tid, quest);
+        }
+        await Defeat(5633, 2948);
+        await Task.Delay(600);
+        await Stand(door.X + 100, door.Y, door.Z);
+        parts = await Told();
+        Expect(parts["huangling"] is false && parts["danmutai"] is null, "nach den Quests ist das Mausoleum wieder verborgen");
+        await c.Send(0xFF, Pickle.Pack(115, 0, "!karte 3")); await Get(772); await c.Send(3, new byte[21]); await Get(546);
     }
 
     /// <summary>One quest that leads to a place, from the NPC that gives it to the one that takes it.</summary>

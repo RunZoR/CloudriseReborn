@@ -32,7 +32,9 @@
 | 133 | Server | Seated pid, piece and slot or nil |
 | 357, 136, 502 | Server | Blueprint saved, loaded or named |
 | 104, 343, 771 | Server | Template saved, cleared or shared |
-| 600 | Server | Recipe ID and code. Zero also occurs on refusal |
+| 519 | Server | Timed furniture start, type 8, recipe ID, duration in ms, text and three false flags |
+| 544 | Server | Furniture result boolean, type 8, recipe ID, false |
+| 600 | Server | Furniture refusal, recipe ID and code 0 |
 | 116, 52, 403, 679 | Server | Shared name, music, builders and log |
 
 Travel via 11/714, 94/425 and 467 PlayerTransport leads to 772, frame 3 and island 392. OwnView and IslandView use account owner IDs. 392 creates a temporary plate, 586 refreshes the current island after 379 without recreating that plate. Fall recovery reuses normal arrival. Frame 7 sets property 242 true for self on map 4001. Grid size is 32 × 32 cells of 250 units. Request 475 takes version, zero-based cell and integer 0 or 1. Broadcast 162 only for a changed bit.
@@ -47,5 +49,5 @@ On plot entry send local frame 10 property 421 (shortcut style 134, default 0 on
 
 - 15 starts with the version and object template. 116 uses the piece UID instead of the template. Both read position (x, y, z, optional w), orientation (x, y, z), scale, wall flag and parent UID. Successful edits emit 444 or 89. Rejected changes can trigger a rate-limited 586 refresh. A failed decode can hide 15 from the script log. A real request prefix contains a Float4 position. The second vector and outbound transforms use the same encoding pending client verification. Legacy keyed and array inputs remain supported.
 - 194 sends version, root transform, wall flag, parent and ordered piece list. Response 174 sends children then root. Blueprint save/load use slots 1–5. After 379 on the owner’s island and after saving, 21 refreshes plans_info including timestamps and names. A successful load broadcasts 586 and sends 136 to the owner. Template sizes 1–4 have separate limits.
-- 220 can return 600 with code 0 on both failure and success. Confirm 164 and the actual stock change, including 738 for observers. Inspect server feedback and ingredient balances. A progress bar alone cannot prove production.
+- For 220 the client filters progress by type 8 and matches the recipe on completion. Older builds sent 600 even on success. Confirm 164 and the actual stock change, including 738 for observers. Inspect server feedback and ingredient balances. A progress bar alone cannot prove production.
 - In 744 the three parallel arrays use task IDs 1, 10 and 13 in order. CheckSendReward takes the **slot** 1, 2 or 3. QuestFinished represents claimed rewards, so reaching a target alone does not set it.

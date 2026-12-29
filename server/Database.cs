@@ -23,7 +23,10 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets];
+
+    // The gems in the sockets of a piece, the item of each one: "67110865,0".
+    static string Sockets => string.Concat(new[] { "character_items", "letter_items", "auctions", "guild_bank_items" }.Select(table => $"ALTER TABLE {table} ADD COLUMN gems TEXT NOT NULL DEFAULT '';\n"));
 
     // The profession level and the experience within it.
     const string Fourteenth = """
@@ -477,8 +480,8 @@ sealed class Database : IStorage
     static readonly string[] OfHomes = ["home_stock", "home_soils", "home_guests", "home_furniture", "home_plans"];
 
     static readonly string[] OfGuilds = ["guild_ranks", "guild_members", "guild_applications", "guild_abilities", "guild_ability_votes", "guild_tasks", "guild_bank_rights", "guild_bank_items"];
-    static object?[] Columns(CloudriseReborn.Upgrade? u) => [(long)(u?.Strength ?? 0), (long)(u?.Wear ?? 0), (long)(u?.Enchant ?? 0)];
-    static CloudriseReborn.Upgrade Upgraded(object?[] row, int from) => CloudriseReborn.Upgrade.From(new LuaTable(row[from], row[from + 1], row[from + 2]));
+    static object?[] Columns(CloudriseReborn.Upgrade? u) => [(long)(u?.Strength ?? 0), (long)(u?.Wear ?? 0), (long)(u?.Enchant ?? 0), u?.Gems ?? ""];
+    static CloudriseReborn.Upgrade Upgraded(object?[] row, int from) => CloudriseReborn.Upgrade.From(new LuaTable(row[from], row[from + 1], row[from + 2], row[from + 3]));
 
     static readonly string[] Children = ["home_guests", "guild_members", "guild_applications", "guild_ability_votes", "character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_outfits", "character_favourite_mounts", "character_contacts",
         "character_recipes", "character_materials", "character_residence_tasks"];
@@ -955,7 +958,7 @@ sealed class Database : IStorage
         Do(_write, "UPDATE characters SET money = @1, level = @2, experience = @3, equipment_set = @4 WHERE id = @0", pid, Math.Max(0, N(b["money"])), Math.Max(1, N(b["level"]) - Uncounted), Math.Max(0, N(b["exp"])), N(b["set"]));
         Sync("character_equipment_sets", pid, ["number"], ["name", "short_name"], List(b["sets"]).OfType<LuaTable>().Select((s, i) => new[] { i + 1L, s.Array[0], s.Array[1] }));
         Sync("character_waiting_items", pid, ["position"], ["item_id", "count"], List(b["waiting"]).OfType<LuaTable>().Where(s => N(s.Array[1]) > 0).Select((s, i) => new object?[] { i + 1L, N(s.Array[0]), N(s.Array[1]) }));
-        Sync("character_items", pid, ["place", "slot"], ["uid", "item_id", "count", "bound", "basic_values", "random_values", "strength_level", "wear", "enchant_item"], List(b["items"]).OfType<LuaTable>().Where(i => N(i.Array[4]) > 0).Select(i =>
+        Sync("character_items", pid, ["place", "slot"], ["uid", "item_id", "count", "bound", "basic_values", "random_values", "strength_level", "wear", "enchant_item", "gems"], List(b["items"]).OfType<LuaTable>().Where(i => N(i.Array[4]) > 0).Select(i =>
         {
             var (basic, random) = i.Array.Count > 7 ? (ToJson(i.Array[6]), ToJson(i.Array[7])) : (null, null);
             return (object?[])[N(i.Array[0]), N(i.Array[1]), N(i.Array[2]), N(i.Array[3]), N(i.Array[4]), N(i.Array[5]), basic, random, .. Columns(CloudriseReborn.Upgrade.From(i.Array.ElementAtOrDefault(8)))];
@@ -979,8 +982,8 @@ sealed class Database : IStorage
     void Write(long id, Lot? w)
     {
         if (w is null) { Do(_write, "DELETE FROM auctions WHERE id = @0", id); return; }
-        Do(_write, "INSERT INTO auctions (id, seller_id, seller_name, item_id, count, uid, basic_values, random_values, start_price, buyout_price, deposit, bidder_id, bidder_name, bid, anonymous, created_at, ends_at, strength_level, wear, enchant_item) "
-            + "VALUES (@0, @1, @2, @3, @4, @5, @6, @7, @8, @9, @10, @11, @12, @13, @14, @15, @16, @17, @18, @19) "
+        Do(_write, "INSERT INTO auctions (id, seller_id, seller_name, item_id, count, uid, basic_values, random_values, start_price, buyout_price, deposit, bidder_id, bidder_name, bid, anonymous, created_at, ends_at, strength_level, wear, enchant_item, gems) "
+            + "VALUES (@0, @1, @2, @3, @4, @5, @6, @7, @8, @9, @10, @11, @12, @13, @14, @15, @16, @17, @18, @19, @20) "
             + "ON CONFLICT (id) DO UPDATE SET bidder_id = @11, bidder_name = @12, bid = @13, ends_at = @16",
             [id, w.Seller, w.SellerName, (long)w.Item.Tid, (long)w.Item.Count, w.Item.Uid, ToJson(w.Item.Basic), ToJson(w.Item.Random), w.Start, w.Buyout, w.Deposit, w.Bidder, w.BidderName, w.Bid, w.Anonymous ? 1L : 0L, Stamp(w.Created), Stamp(w.Ends), .. Columns(w.Item.Up)]);
     }
@@ -996,7 +999,7 @@ sealed class Database : IStorage
             Program.Log($"WARNING: letter {id} is not saved, character {w.To} does not exist any more");
             return;
         }
-        Sync("letter_items", id, ["slot"], ["uid", "item_id", "count", "bound", "basic_values", "random_values", "strength_level", "wear", "enchant_item"],
+        Sync("letter_items", id, ["slot"], ["uid", "item_id", "count", "bound", "basic_values", "random_values", "strength_level", "wear", "enchant_item", "gems"],
             w.Items.Select(i => (object?[])[(long)i.Key, i.Value.Uid, (long)i.Value.Tid, (long)i.Value.Count, i.Value.Bound ? 1L : 0L, ToJson(i.Value.Basic), ToJson(i.Value.Random), .. Columns(i.Value.Up)]), "letter_id");
     }
     void Leave(long id, Guild? g)
@@ -1023,7 +1026,7 @@ sealed class Database : IStorage
     }
     static readonly string[] Grown = ["level", "exp", "tokens", "day", "day_exp", "week", "activity", "activity_kind", "next_activity_kind"];
 
-    static readonly string[] BankFields = ["uid", "item_id", "count", "bound", "basic_values", "random_values", "strength_level", "wear", "enchant_item"];
+    static readonly string[] BankFields = ["uid", "item_id", "count", "bound", "basic_values", "random_values", "strength_level", "wear", "enchant_item", "gems"];
     void WriteBank(long id, Dictionary<(int Page, int Slot), Bag.Parcel> items)
     {
         if (Rows(_write, "SELECT 1 FROM guilds WHERE id = @0", id).Count == 0) return; // disbanded
@@ -1134,6 +1137,27 @@ sealed class Database : IStorage
     readonly HashSet<string> _unreadable = [];
 
     public List<string> Names() { lock (_reading) return [.. Rows(_read, "SELECT name FROM characters").Select(r => (string)r[0]!)]; }
+
+    public IEnumerable<string> CharacterAccounts(string name)
+    {
+        KeyValuePair<long, Change>[] open;
+        lock (_gate) open = [.. _writing, .. _pending];
+        Dictionary<long, (string Name, string Account)> characters;
+        lock (_reading)
+            characters = Rows(_read, "SELECT id, name, account FROM characters")
+                .ToDictionary(r => (long)r[0]!, r => ((string)r[1]!, (string)r[2]!));
+        foreach (var (pid, change) in open)
+        {
+            if (change.Gone) characters.Remove(pid);
+            else if (change.Account is { } account)
+            {
+                if (change.Whole?["prop_base_name"] is string added) characters[pid] = (added, account);
+                else if (characters.TryGetValue(pid, out var saved)) characters[pid] = (saved.Name, account);
+            }
+        }
+        return characters.Values.Where(c => string.Equals(c.Name.Trim().Normalize(), name, StringComparison.OrdinalIgnoreCase)).Select(c => c.Account);
+    }
+
     public long LastId() { lock (_reading) return Number(_read, "SELECT coalesce(max(id), 0) FROM characters"); }
 
     /// <summary>Small and upper case count as the same name, as for the accounts. For files whose owner is not known yet only the usual ways to write it can be tried.</summary>
@@ -1220,7 +1244,7 @@ sealed class Database : IStorage
         lock (_reading)
         {
             using var t = _read.BeginTransaction(deferred: true);
-            var items = Rows(_read, $"SELECT letter_id, slot, uid, item_id, count, bound, basic_values, random_values, strength_level, wear, enchant_item FROM letter_items WHERE letter_id IN (SELECT id FROM letters WHERE {column} = @0)", value).ToLookup(r => (long)r[0]!);
+            var items = Rows(_read, $"SELECT letter_id, slot, uid, item_id, count, bound, basic_values, random_values, strength_level, wear, enchant_item, gems FROM letter_items WHERE letter_id IN (SELECT id FROM letters WHERE {column} = @0)", value).ToLookup(r => (long)r[0]!);
             all = Rows(_read, $"SELECT id, recipient_id, sender_id, sender_name, kind, title, content, money, price, paid, read, sent_at, expires_at FROM letters WHERE {column} = @0", value).Select(r => new Letter(
                 (long)r[0]!, (long)r[1]!, N(r[2]), (string)r[3]!, r[4] is "system", (string)r[5]!, (string)r[6]!, (long)r[7]!, (long)r[8]!, r[9] is 1L, r[10] is 1L, Time(r[11]) ?? DateTime.UtcNow, Time(r[12]) ?? DateTime.UtcNow.AddDays(30),
                 items[(long)r[0]!].Where(i => Items.Of((int)(long)i[3]!) is not null).ToDictionary(i => (int)(long)i[1]!, i => new Bag.Parcel(N(i[2]), (int)(long)i[3]!, (int)(long)i[4]!, i[5] is 1L, FromJson(i[6]), FromJson(i[7]), Upgraded(i, 8)))))
@@ -1249,7 +1273,7 @@ sealed class Database : IStorage
         lock (_gate) open = [.. _writingLots, .. _pendingLots];
         Dictionary<long, Lot> all;
         lock (_reading)
-            all = Rows(_read, "SELECT id, seller_id, seller_name, item_id, count, uid, basic_values, random_values, start_price, buyout_price, deposit, bidder_id, bidder_name, bid, anonymous, created_at, ends_at, strength_level, wear, enchant_item FROM auctions"
+            all = Rows(_read, "SELECT id, seller_id, seller_name, item_id, count, uid, basic_values, random_values, start_price, buyout_price, deposit, bidder_id, bidder_name, bid, anonymous, created_at, ends_at, strength_level, wear, enchant_item, gems FROM auctions"
                     + (only is null ? "" : " WHERE id = @0"), only is null ? [] : [only])
                 .Where(r => Items.Of((int)(long)r[3]!) is not null) // an item the client does not know stays in the file
                 .Select(r => new Lot((long)r[0]!, (long)r[1]!, (string)r[2]!, new Bag.Parcel(N(r[5]), (int)(long)r[3]!, (int)(long)r[4]!, false, FromJson(r[6]), FromJson(r[7]), Upgraded(r, 17)),
@@ -1387,7 +1411,7 @@ sealed class Database : IStorage
         long level = (long)r[5]! + Uncounted;
         ShowLevel(actor, level);
         var quests = Of("quest_id, status, goals_reached", "character_quests");
-        var items = Of("place, slot, uid, item_id, count, bound, basic_values, random_values, strength_level, wear, enchant_item", "character_items").Select(i =>
+        var items = Of("place, slot, uid, item_id, count, bound, basic_values, random_values, strength_level, wear, enchant_item, gems", "character_items").Select(i =>
         {
             var item = new LuaTable(i[..6]);
             if (i[6] is not null || i[7] is not null || !Items.IsEquip((int)(long)i[3]!)) item.Array.AddRange([FromJson(i[6]), FromJson(i[7])]);

@@ -2,15 +2,16 @@ namespace CloudriseReborn;
 
 /// <summary>
 /// What has been done to a piece of equipment since it was made. Strength: how often it was strengthened. Wear: how much of <see cref="Forge.Whole"/> is worn off.
-/// Enchant: the item it was enchanted with, 0 for none. Travels with the piece through trade, letters and auctions.
+/// Enchant: the item it was enchanted with, 0 for none. Gems: the items in its sockets, see <see cref="Gems.Parse"/>. Travels with the piece through trade, letters and auctions.
 /// </summary>
-sealed record Upgrade(int Strength = 0, int Wear = 0, int Enchant = 0)
+sealed record Upgrade(int Strength = 0, int Wear = 0, int Enchant = 0, string Gems = "")
 {
     public static readonly Upgrade None = new();
     public bool Broken => Wear >= Forge.Whole;
-    public LuaTable Save() => new((long)Strength, (long)Wear, (long)Enchant);
-    public static Upgrade From(object? o) => o is LuaTable { Array: [long strength, long wear, long enchant, ..] }
-        ? new((int)Math.Clamp(strength, 0, 100), (int)Math.Clamp(wear, 0, Forge.Whole), Forge.EnchantOf((int)Math.Clamp(enchant, 0, int.MaxValue)) is null ? 0 : (int)enchant) : None;
+    public LuaTable Save() => new((long)Strength, (long)Wear, (long)Enchant, Gems);
+    public static Upgrade From(object? o) => o is LuaTable { Array: [long strength, long wear, long enchant, .. var more] }
+        ? new((int)Math.Clamp(strength, 0, 100), (int)Math.Clamp(wear, 0, Forge.Whole), Forge.EnchantOf((int)Math.Clamp(enchant, 0, int.MaxValue)) is null ? 0 : (int)enchant,
+            more is [string gems, ..] ? CloudriseReborn.Gems.Text(CloudriseReborn.Gems.Parse(gems)) : "") : None;
 }
 
 /// <summary>

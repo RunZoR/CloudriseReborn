@@ -9,10 +9,18 @@ static class Shops
     /// <summary>Type is the client's number for the icon: 1 weapons, 2 armour, 3 food, 4 groceries. Repair: the factor for the price of repairs, 0 for none.</summary>
     public sealed record Shop(string Name, int Type, int[] Goods, double Repair = 0);
 
-    sealed record File(Dictionary<int, Shop> Shops, Dictionary<int, Dictionary<int, int>> Merchants);
+    sealed record File(Dictionary<int, Shop> Shops, Dictionary<int, Dictionary<int, int>> Merchants, int[] Reputation, int[] Supplies);
     static readonly File Data = Content.Load<File>("shops.json");
     public static int Count => Data.Shops.Count;
-    public static int[] GoodsOf(int shop) => Data.Shops.GetValueOrDefault(shop, NoShop).Goods;
+    public static int[] GoodsOf(int shop) => Find(shop).Goods;
+    /// <summary>The scrolls the original sold for reputation.</summary>
+    public static int[] ReputationScrolls => Data.Reputation;
+    static Shop Selling(Shop shop) => Config.Now.Crafting.ReputationRecipes ? shop : shop with { Goods = [.. shop.Goods.Except(Data.Reputation)] };
+
+    /// <summary>The shop that also has <see cref="Supplies"/>: the groceries.</summary>
+    public const int SupplyShop = 3;
+    /// <summary>Simple gems and stones for strengthening for which the client knows no other source. That merchants sell them is our own rule, the prices are the client's.</summary>
+    public static int[] Supplies => Data.Supplies;
 
     /// <summary>Stands for the bank in the list of merchants.</summary>
     public const int Bank = 0;
@@ -31,7 +39,8 @@ static class Shops
     const double Reach = 1500; // how far away the merchant may be
 
     static readonly Shop NoShop = new("", BankType, []), PostOffice = new("", PostType, []), Hall = new("", 4, []), GuildOffice = new("", GuildType, []);
-    static Shop Find(int id) => id == Post ? PostOffice : id == Auction ? Hall : id == Guild ? GuildOffice : id == GuildBank ? NoShop : Data.Shops.GetValueOrDefault(id, NoShop);
+    static Shop Find(int id) => id == Post ? PostOffice : id == Auction ? Hall : id == Guild ? GuildOffice : id == GuildBank ? NoShop
+        : id == SupplyShop && Config.Now.Gear.SellSupplies && Data.Shops.TryGetValue(id, out var s) ? s with { Goods = [.. s.Goods, .. Data.Supplies.Except(s.Goods)] } : Selling(Data.Shops.GetValueOrDefault(id, NoShop));
     static (Quests.Npc Npc, int Id, Shop Shop)? Of(Place at, long uid) =>
         Quests.On(at.Map).FirstOrDefault(n => n.Uid == uid) is { } npc && Data.Merchants.GetValueOrDefault(at.Map)?.TryGetValue(npc.Tid, out int id) == true
             ? (npc, id, Find(id)) : null;

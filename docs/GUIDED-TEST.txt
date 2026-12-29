@@ -50,14 +50,32 @@ Look for the workbench near the travel point and make something.
 Talk to the smith and strengthen a piece of your equipment.
 ? Is there enough material, and does the level of the piece go up?
 
+# Gems
+!level 73
+!gems
+Hold Shift and left-click the new piece with sockets in your bag, choose a gem in the window that opens and insert it.
+? Does the window open, does the gem stay in the socket, and does the piece show its value?
+
+# Grocer
+!money 100000
+!npc 5536
+Talk to the grocer and look at the end of the list.
+? Are there gems and stones for strengthening, and can you buy one?
+
 # Large warning
 !announce This is only a test
 ? Is the line large enough, and does it stay long enough?
 
+# Yemo City
+!level 73
+!dungeon 1028 1
+Walk to Wu Yeyu, defeat her, wait a moment for the cutscene and take the portal. Then walk past the next boss to the last fight.
+? Do you start far from the boss, are there enemies on the way, do the cutscenes play, and is there ground under you everywhere? Add what looks wrong.
+
 # Wu Yeyu
 !level 73
 !dungeon 1028 1
-Go to the first boss and fight for a while. Also hit until her golden bar is empty.
+Walk to the first boss and fight for a while. Also hit until her golden bar is empty.
 ? Does she stay close to you, and does she fall when the bar is empty? Does she get up again after about eight seconds?
 
 # Bubbles, arrows and helpers of bosses
@@ -91,6 +109,12 @@ Use the skill of your class that strengthens the group in the first way of fight
 !dungeon 1001 1
 Fight Huang Chenshui, Gui Langjun and Gua Dazhuang.
 ? Does Huang Chenshui keep his distance, does Gui Langjun attack often, and does Gua Dazhuang glide evenly? Add what looks wrong.
+
+# Reward chest
+!level 73
+!dungeon 1001 1
+Defeat a boss, then click the chest beside the place where it stood.
+? Did a chest appear, did it open with one click, and was something in your bag afterwards?
 
 # Bosses of Chou Prison
 !dungeon 1003 2

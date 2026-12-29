@@ -113,7 +113,8 @@ sealed partial class Fight
             frameToViewers(d.Scene, pid, World.SyncUpdate, World.Health(pid, Fighting(pid, now).Part, true));
             frameToViewers(d.Scene, pid, World.SyncUpdate, World.Duels(pid, d.Other(pid).Pid));
         }
-        foreach (var (pid, _) in d.Both) TellDuelist(pid, DuelBegun, d.Flag.Uid, d.Other(pid).Pid);
+        // The other one comes first: the client makes that actor an enemy and takes away the ghost it has shown of it
+        foreach (var (pid, _) in d.Both) TellDuelist(pid, DuelBegun, d.Other(pid).Pid, d.Flag.Uid);
     }
 
     /// <summary>It is over. Without a winner it does not count, for example if somebody goes before it has begun.</summary>
@@ -127,7 +128,7 @@ sealed partial class Fight
             if (where(pid) is not { } at) continue;
             Pace(pid);
             if (d.Runs) frameToViewers(at.Scene, pid, World.SyncUpdate, World.Duels(pid, 0));
-            if (winner != 0) TellDuelist(pid, DuelDone, d.Flag.Uid, pid == winner ? 1 : 0); else TellDuelist(pid, DuelOff, other, d.Other(pid).Name);
+            if (winner != 0) TellDuelist(pid, DuelDone, other, pid == winner ? 1 : 0); else TellDuelist(pid, DuelOff, other, d.Other(pid).Name);
         }
         Flagged?.Invoke(d.Scene, d.Flag, false);
         Program.Log($"Duel of {d.Both[0].Pid} and {d.Both[1].Pid}: {(winner == 0 ? "nobody has won" : $"{winner} has won")}");

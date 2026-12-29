@@ -83,7 +83,15 @@ sealed partial class Game
         }
         copy ??= OpenCopy(owner, map, difficulty);
         if (copy is null) { await Tell(c, "Too many dungeons are open right now, please try again later", stop); return; }
-        await GoTo(c, copy.Entry with { Copy = copy }, stop);
+        await GoTo(c, BackTo(copy), stop);
+    }
+
+    /// <summary>Where one comes in again: the way behind the bosses that are defeated need not be walked twice.</summary>
+    Place BackTo(Instance copy)
+    {
+        if (!Dungeons.All.ContainsKey(copy.Map)) return copy.Entry with { Copy = copy };
+        var alive = _fight.On(copy.Uid).Select(e => e.Npc.Tid).ToHashSet();
+        return Dungeons.Return(copy.Map, copy.Difficulty, alive.Contains) with { Copy = copy };
     }
 
     /// <summary>"Reset" in the same window: dungeon and its name.</summary>
@@ -167,6 +175,7 @@ sealed partial class Game
     void Empty(int scene)
     {
         _fight.Clear(scene);
+        ClearChests(scene);
         lock (_happened) _happened.RemoveWhere(h => h.Scene == scene);
     }
 

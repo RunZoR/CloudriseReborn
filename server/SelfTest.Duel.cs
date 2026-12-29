@@ -107,7 +107,7 @@ static partial class SelfTest
         Expect(Stands(framesA) && Stands(agreed.Concat(framesB)), "Duell: die Fahne ist da");
         await Hit(a, hit, pidB);
         (saidB, framesB) = await Wait(b, s => The(s, 483) is not null);
-        Expect(The(saidB, 483) is [_, long f1, long o1] && (f1, o1) == (pole, pidA) && The((await Wait(a, s => The(s, 483) is not null)).Said, 483) is [_, long f2, long o2] && (f2, o2) == (pole, pidB), "Duell: es geht los (483)");
+        Expect(The(saidB, 483) is [_, long o1, long f1] && (o1, f1) == (pidA, pole) && The((await Wait(a, s => The(s, 483) is not null)).Said, 483) is [_, long o2, long f2] && (o2, f2) == (pidB, pole), "Duell: es geht los, der Gegner steht vorn (483)");
         Expect(Has(framesB, World.Duels(pidA, pidB)) && Has(framesB, World.Duels(pidB, pidA)), "Duell: beide sind für den anderen ein Gegner (Eigenschaft 188)");
         Expect(saidB.All(m => m[0] is not (long)World.CombatResult), "Duell: vorher trifft niemand");
 
@@ -123,7 +123,7 @@ static partial class SelfTest
         }
         double[] damage = [.. saidB.Where(m => Equals(m[0], (long)World.CombatResult) && Equals(m[1], pidA) && Equals(m[2], pidB)).Select(m => -Convert.ToDouble(m[7], System.Globalization.CultureInfo.InvariantCulture))];
         Expect(damage.Length >= 8 && damage.All(d => d > 0) && damage.Max() <= Math.Round(damage.Sum() * 0.125), $"Duell: {damage.Length} Treffer, und keiner nimmt zu viel");
-        Expect(The(saidB, 347) is [_, long f3, 0L] && f3 == pole && The((await Wait(a, s => The(s, 347) is not null)).Said, 347) is [_, long f4, 1L] && f4 == pole, "Duell: einer hat gewonnen, der andere verloren (347)");
+        Expect(The(saidB, 347) is [_, long o3, 0L] && o3 == pidA && The((await Wait(a, s => The(s, 347) is not null)).Said, 347) is [_, long o4, 1L] && o4 == pidB, "Duell: einer hat gewonnen, der andere verloren (347)");
         Expect(framesB.All(f => !f.AsSpan().SequenceEqual(World.Health(pidB, 0, true)) && !f.AsSpan().SequenceEqual(World.Health(pidB, 0, false))) && Has(framesB, World.Duels(pidA, 0)) && Has(framesB, World.Duels(pidB, 0)),
             "Duell: niemand fällt dabei, danach sind beide wieder friedlich");
         await Hit(a, hit, pidB);
@@ -143,6 +143,6 @@ static partial class SelfTest
         await Wait(a, s => The(s, 483) is not null);
         await rules;
         leave();
-        Expect(The((await Wait(a, s => The(s, 347) is not null)).Said, 347) is [_, long, 1L], "Duell: wer geht, hat verloren");
+        Expect(The((await Wait(a, s => The(s, 347) is not null)).Said, 347) is [_, long o5, 1L] && o5 == pidB, "Duell: wer geht, hat verloren");
     }
 }

@@ -23,7 +23,7 @@ sealed class Accounts(string dataDir)
     /// <summary>Rounds is kept with the hash, so that it can be raised later.</summary>
     public sealed record Entry(string Name, string Salt, string Hash, int Rounds, bool Admin, DateTime Created, bool Banned = false);
     public sealed record Summary(string Name, bool Admin, DateTime Created, bool Banned = false);
-    public enum AdminChange { Changed, Unchanged, NotFound, LastAdmin }
+    public enum AdminChange { Changed, Unchanged, NotFound, LastAdmin, NotAuthorized, Banned }
     public enum BanChange { Changed, Unchanged, NotFound, IsAdmin }
     sealed record Ticket(string Account, string PasswordSalt, IPAddress From, DateTime Until);
 
@@ -98,11 +98,15 @@ sealed class Accounts(string dataDir)
     public Summary[] List() => Use([], c => Database.Rows(c, $"SELECT {Columns} FROM accounts").Select(From).OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
         .Select(e => new Summary(e.Name, e.Admin, e.Created, e.Banned)).ToArray());
 
-    public AdminChange SetAdmin(string name, bool admin) => Change(AdminChange.NotFound, c =>
+    public AdminChange SetAdmin(string name, bool admin, string? by = null) => Change(AdminChange.NotFound, c =>
     {
+        if (by is not null && Get(c, by) is not { Admin: true, Banned: false }) return AdminChange.NotAuthorized;
         if (Get(c, name) is not { } entry) return AdminChange.NotFound;
+        if (by is not null && admin && entry.Banned) return AdminChange.Banned;
         if (entry.Admin == admin) return AdminChange.Unchanged;
-        if (!admin && Database.Number(c, "SELECT count(*) FROM accounts WHERE role = 'admin'") == 1) return AdminChange.LastAdmin;
+        if (!admin && (by is null || !entry.Banned)
+            && Database.Number(c, "SELECT count(*) FROM accounts WHERE role = 'admin' AND (@0 IS NULL OR banned = 0)", by) == 1)
+            return AdminChange.LastAdmin;
         Put(c, entry with { Admin = admin });
         return AdminChange.Changed;
     });

@@ -101,6 +101,17 @@ static partial class SelfTest
             await Ask(88, LearnedDish);
             await Get(290);
 
+            // A dish is eaten: its buff begins and its properties count.
+            const int Stew = 16837316;
+            var meal = Cooking.MealOf(Stew)!;
+            await Ask(115, 0, $"!item {Stew} 1");
+            var pot = (LuaTable)((LuaTable)(await Get(12))[1]!).Array[0]!;
+            await Ask(502, ((LuaTable)pot["crt"]!)["uid"], 2, pot["slot"]);
+            var buff = await Get(Buffs.Begin);
+            Expect((long)buff[10]! == meal.Buff && (long)buff[4]! == meal.Time, "gegessen: der Buff des Gerichts beginnt");
+            await Ask(96, (long)buff[11]!);
+            Expect((long)(await Get(Buffs.End))[2]! == (long)buff[11]!, "der Buff lässt sich von Hand beenden");
+
             // Back to where Trading left the player, the steps after this one count from there
             await Go($"!npc {Shops.On(3).First(m => m.Shop == 3).Npc.Tid}");
             await c.Send(2, new byte[13]);
@@ -170,6 +181,45 @@ static partial class SelfTest
         foreach (var n in teaches.Materials) maker.Materials[n.Id] = n.Count * 2;
         stock.Pay(teaches.Money * 2);
         Expect(maker.Make(worthy, stock, 0) && maker.Exp == teaches.CraftExp + teaches.FirstExp, "das erste Stück bringt mehr Erfahrung");
+
+        // Dishes: a buff and properties of the client, so many at random and each in its range.
+        var (dishItem, eaten) = Cooking.Meals.First(m => m.Value.Bonuses.Any(b => b.Prop == "prop_num_add_hp_max") && m.Value.Bonuses.Length > m.Value.Count);
+        var rolled = Cooking.Roll(eaten, new Random(1));
+        Expect(Cooking.Meals.Count >= 3 && eaten.Time > 0 && Cooking.BuffOf(eaten.Buff) is { Shown: true } && rolled.Count <= eaten.Count && rolled.Count > 0
+            && rolled.All(r => eaten.Bonuses.Any(b => b.Prop == r.Key && r.Value >= b.Min && r.Value <= b.Max * eaten.Count)), "Gerichte haben Buff und Werte aus dem Client");
+        var hungry = Bag.From(null, 1);
+        double before = hungry.Stats().Health;
+        hungry.Meal = new Dictionary<string, double> { ["prop_num_add_hp_max"] = 500 };
+        Expect(hungry.Stats().Health == before + 500, "die Werte des Essens zählen");
+
+        // Pigments are recipes of the kitchen like any other; only fishing would bring their ingredients.
+        Expect(Cooking.Dishes.Where(d => d.Id > 90000).Any(d =>
+        {
+            var put = new Dictionary<int, int>();
+            foreach (int kind in d.Ingredients)
+            {
+                int item = Cooking.Categories.First(c => c.Value.Contains(kind)).Key;
+                put[item] = put.GetValueOrDefault(item) + 1;
+            }
+            return Cooking.Match(put) is { Id: > 90000 };
+        }), "Farbstoffe lassen sich am Herd kochen");
+
+        // Scrolls of the reputation shops are sold for silver unless the owner says otherwise.
+        var scrolls = Shops.ReputationScrolls;
+        var was = Config.Now;
+        Expect(scrolls.Length > 20 && scrolls.All(i => Crafting.ScrollOf(i) != 0) && scrolls.All(Shops.GoodsOf(57).Contains), "Rufrezepte beim Lebensmittelhändler");
+        try
+        {
+            Config.Now = was with { Crafting = was.Crafting with { ReputationRecipes = false } };
+            Expect(!scrolls.Any(Shops.GoodsOf(57).Contains) && Shops.GoodsOf(57).Length > 0, "abschaltbar");
+        }
+        finally { Config.Now = was; }
+
+        // Some scrolls come with a level of the profession.
+        var climber = new Crafting.State();
+        climber.SetLevel(Crafting.TopLevel);
+        Expect(Crafting.GiftLevels.Order().SequenceEqual([4, 7, 10]) && climber.Reached.Count == Crafting.TopLevel - 1
+            && Crafting.GiftLevels.SelectMany(Crafting.GiftsOf).All(i => Crafting.ScrollOf(i) != 0 && Items.Of(i) is not null), "Rezepte als Belohnung der Stufen");
 
         t.SetLevel(5);
         t.Learned[id] = (4, 99);

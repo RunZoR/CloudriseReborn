@@ -70,12 +70,14 @@
     // Gathering for the professions, our own rules.
     //   regrowSeconds: until the same player can use the same spot again. rarePercent: how often something else than the usual raw item comes.
     //   nodesPerKind: spots of each kind on a map, 1 to 6.
+    //   reputationRecipes: the food merchants also sell the recipe scrolls the game gave for reputation, which this server lacks.
     "crafting": {
         "gatherSeconds": 3,
         "gatherAmount": 1,
         "regrowSeconds": 60,
         "rarePercent": 5,
-        "nodesPerKind": 3
+        "nodesPerKind": 3,
+        "reputationRecipes": true
     },
 
     // How fast guilds grow. experience and tokens: factors, 1 is as the game shows it. dailyExperience: the most a guild gets in a day, the client shows 5000.
@@ -88,19 +90,21 @@
     // Equipment. The client knows the prices and materials for strengthening. The chance and the wear are rules of this server.
     //   strengthenChance: in percent. If it fails, silver and material are used up and the piece stays as it was.
     //   wearOnDeath: how much durability everything worn loses when an enemy defeats the player, in percent. 0: nothing wears out.
-    //   bindOnUpgrade: strengthened and enchanted pieces are bound to the character, as the client tells the players.
+    //   bindOnUpgrade: strengthened and enchanted pieces and those with a gem are bound to the character, as the client tells the players.
     //   bindBossLoot: equipment from the bosses of dungeons is bound to whoever gets it. Stones and materials can always be passed on.
+    //   sellSupplies: grocers also sell simple gems and stones for strengthening that have no other source, for the prices of the client.
     "gear": {
         "strengthenChance": 100,
         "wearOnDeath": 5,
         "bindOnUpgrade": true,
-        "bindBossLoot": true
+        "bindBossLoot": true,
+        "sellSupplies": true
     },
 
     // Dungeons. Every group has a copy of its own. These are rules of this server, the group sizes and levels come from the game.
     //   keepMinutes: how long a copy with nobody in it stays as it is. leaveSeconds: until somebody who left the group is brought out.
     //   mostCopies: at the same time on the whole server. fullGroups: ask for the smallest group size the game names.
-    //   groups, groupSize: ordinary enemies before each boss, 0 to 6 groups of 1 to 5.
+    //   groups, groupSize: ordinary enemies, 0 to 6 groups of 1 to 5 on each 100 meters of the way to a boss.
     //   finderPlayers: how many players the group finder brings together, 0 takes the numbers of the game (10 or 20).
     "dungeons": {
         "keepMinutes": 10,

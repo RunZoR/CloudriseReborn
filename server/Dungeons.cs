@@ -21,12 +21,46 @@ static class Dungeons
     public sealed record Stand(int Map, float[] Place, Dictionary<string, JsonElement> Template);
     /// <summary>After: it only comes when the others of its stop are defeated, because the client does not say where it stood.</summary>
     public sealed record Boss(int Tid, float[] Place, int[] Difficulties, Dictionary<string, JsonElement> Template, bool After = false);
+    /// <summary>A reward chest and the difficulties for which the client lists loot in it.</summary>
+    public sealed record Chest(int Tid, int[] Difficulties, Dictionary<string, JsonElement> Template)
+    {
+        /// <summary>The bosses whose loot lies in it, nobody for the one of the whole dungeon.</summary>
+        public int[] Of { get; init; } = [];
+    }
     /// <summary>One or more bosses who stand together, where one arrives, the portal that leads on and the spots for groups of ordinary enemies.</summary>
     public sealed record Stop(float[] Arrive, float[] Gate, Boss[] Bosses)
     {
+        /// <summary>Where one comes in: the start of the dungeon, or where the portal of the bosses before leads.</summary>
+        public float[] Enter { get; init; } = Arrive;
+        /// <summary>Reached on foot from the bosses before, there is no portal.</summary>
+        public bool OnFoot { get; init; }
         public float[][][] Packs { get; init; } = [];
+        /// <summary>The chests of these bosses, where one of them stands, where that of the hidden ones, and where the one for the whole dungeon if these were the last bosses.</summary>
+        public Chest[] Chests { get; init; } = [];
+        public float[] ChestAt { get; init; } = [];
+        public float[] HiddenAt { get; init; } = [];
+        public float[] RewardAt { get; init; } = [];
+        /// <summary>So many of the groups, the first ones, stand where the client has a patrol.</summary>
+        public int Known { get; init; }
+        /// <summary>How long the way to these bosses is. 0 if it is not known, then the groups stand around the arrival.</summary>
+        public double Way { get; init; }
+        /// <summary>The enemies on this way, if they are not the same everywhere in the dungeon.</summary>
+        public Dictionary<string, JsonElement>[] Ordinary { get; init; } = [];
+
+        /// <summary>The groups that stand there: so many for each 100 meters of the way, spread evenly.</summary>
+        public IEnumerable<float[][]> Groups(int most)
+        {
+            if (most <= 0) return [];
+            if (Way <= 0) return Packs.Take(most);
+            int others = Packs.Length - Known, wanted = Math.Clamp((int)Math.Ceiling(most * Way / 10000) - Known, 0, others);
+            return Packs.Take(Known).Concat(Enumerable.Range(0, wanted).Select(i => Packs[Known + (int)((i + 0.5) * others / wanted)]));
+        }
     }
-    public sealed record Dungeon(string Name, SortedDictionary<int, Mode> Modes, Stand? Door, float[] Exit, Stop[] Stops, Dictionary<string, JsonElement>[] Ordinary, bool Raid = false);
+    public sealed record Dungeon(string Name, SortedDictionary<int, Mode> Modes, Stand? Door, float[] Exit, Stop[] Stops, Dictionary<string, JsonElement>[] Ordinary, bool Raid = false)
+    {
+        /// <summary>The chests for a cleared dungeon.</summary>
+        public Chest[] Rewards { get; init; } = [];
+    }
     public sealed record File(SortedDictionary<int, Dungeon> Dungeons, Dictionary<string, JsonElement> Gate, Dictionary<string, JsonElement> Exit);
 
     static readonly File Data = Content.Load<File>("dungeons.json");
@@ -38,6 +72,10 @@ static class Dungeons
         .Select(m => new Queue(m.Value.Search!.Id, d.Key, m.Key, m.Value.Level, m.Value.Search.Players, m.Value.Search.Patience))).ToDictionary(q => (long)q.Id);
     public static IReadOnlyCollection<Queue> Searches => Queues.Values;
     public static Queue? QueueOf(long id) => Queues.GetValueOrDefault(id);
+
+    /// <summary>The chest for a difficulty, of one boss (0: any). As with all loot the nearest easier one counts if there is none.</summary>
+    public static Chest? ChestAt(Chest[] chests, int difficulty, int boss = 0) =>
+        chests.Where(c => (boss == 0 || c.Of.Contains(boss)) && c.Difficulties.Any(d => d <= difficulty)).MaxBy(c => c.Difficulties.Where(d => d <= difficulty).Max());
 
     const long FirstDoor = 4_000_000, FirstGate = 4_100_000;
     /// <summary>The number of the way out in the list of the gates of a dungeon, the others are the stops.</summary>
@@ -53,7 +91,7 @@ static class Dungeons
             foreach (var (id, d) in All)
             {
                 if (d.Door is { } door) yield return (door.Map, At(FirstDoor + id, door.Place, door.Template));
-                foreach (var (i, stop) in d.Stops.Index()) yield return (id, At(GateUid(id, i), stop.Gate, Data.Gate));
+                foreach (var (i, stop) in d.Stops.Index().Where(s => s.Index + 1 == d.Stops.Length || !d.Stops[s.Index + 1].OnFoot)) yield return (id, At(GateUid(id, i), stop.Gate, Data.Gate));
                 yield return (id, At(GateUid(id, Out), d.Exit, Data.Exit));
             }
         }
@@ -68,7 +106,19 @@ static class Dungeons
     /// <summary>Which stop a gate belongs to, -1 if it is none.</summary>
     public static int StopOf(int map, long uid) => All.TryGetValue(map, out var d) && uid - GateUid(map, 0) is >= 0 and var i && i < d.Stops.Length ? (int)i : -1;
 
-    public static Place Arrival(int map, int stop) => All[map].Stops[stop].Arrive is var p ? new(map, p[0], p[1], p[2], p[3]) : throw new InvalidOperationException();
+    static Place At(int map, float[] p) => new(map, p[0], p[1], p[2], p[3]);
+    /// <summary>Where the way to these bosses begins.</summary>
+    public static Place Arrival(int map, int stop) => At(map, All[map].Stops[stop].Enter);
+    /// <summary>Where one comes back to, after a defeat or from outside: the start, later next to the last bosses that are defeated without a gap.</summary>
+    public static Place Return(int map, int difficulty, Func<int, bool> alive)
+    {
+        var stops = All[map].Stops;
+        int done = 0;
+        while (done < stops.Length && !stops[done].Bosses.Any(b => b.Difficulties.Contains(difficulty) && alive(b.Tid))) done++;
+        return done == 0 ? Arrival(map, 0) : At(map, stops[done - 1].Arrive);
+    }
+
+    static Dictionary<string, JsonElement>[] KindsOf(Dungeon d, Stop stop) => stop.Ordinary.Length > 0 ? stop.Ordinary : d.Ordinary;
 
     // For each player there, see Fight.Fit. In a recording of the original (Wu Yeyu, 1028 hard) the ten of a group had 61 times what the client's table gives one fighter of
     // that strength against them, and needed three and a half minutes. How much a boss for a single player had is not known.
@@ -109,8 +159,8 @@ static class Dungeons
             if (bosses.All(b => b.Tid != n.Tid)) yield return n with { Uid = Interlocked.Increment(ref _nextUid), Mode = difficulty };
         int kind = 0;
         foreach (var stop in d.Stops.Where(s => s.Bosses.Any(bosses.Contains)))
-            foreach (var pack in stop.Packs.Take(packs))
+            foreach (var pack in stop.Groups(packs))
                 foreach (var spot in pack.Take(members))
-                    yield return At(Interlocked.Increment(ref _nextUid), spot, d.Ordinary[kind++ % d.Ordinary.Length]) with { Level = level, Mode = difficulty };
+                    yield return At(Interlocked.Increment(ref _nextUid), spot, KindsOf(d, stop) is var kinds ? kinds[kind++ % kinds.Length] : []) with { Level = level, Mode = difficulty };
     }
 }

@@ -63,10 +63,12 @@ static partial class SelfTest
 
         Task Type(Peer p, string line) => p.Send(0xFF, Pickle.Pack(115, 0, line));
         async Task<string> Answer(string line) { await Type(boss, line); return (string)(await Get(boss, 378))[3]!; }
+        bool IsWhoHelp(object?[] m) => Equals(m[0], 378L) && m.ElementAtOrDefault(3) is string text && text.Contains("!who: players online");
 
         foreach (var line in new[] { "!help", "!who", "!level 50", "!money 1000", "!coins 5", "!item 17077317", "!heal", "!summon Spielleiter", "!tp Spielleiter", "!announce Hallo",
-            "!kick Spielleiter", "!ban Spielleiter", "!unban Opfer", "!map 3", "!TP Cloudrise", "!enemy", "!buff 1034052" }) await Type(guest, line);
-        Expect((await Until(guest)).Count == 0 && (await Until(boss)).Count == 0 && accounts.Find("Meister") is { Banned: false }, "ein gewöhnlicher Spieler darf keinen Befehl");
+            "!kick Spielleiter", "!ban Spielleiter", "!unban Opfer", "!grantadmin Opfer", "!revokeadmin Meister", "!map 3", "!TP Cloudrise", "!enemy", "!buff 1034052" }) await Type(guest, line);
+        Expect((await Until(guest)).Count == 0 && (await Until(boss)).Count == 0 && accounts.Find("Meister") is { Admin: true, Banned: false }
+            && accounts.Find("Opfer") is { Admin: false }, "an ordinary player cannot use administrator commands");
 
         await Type(boss, "!help");
         var lines = (await Until(boss)).Where(m => Equals(m[0], 378L)).Select(m => (string)m[3]!).ToArray();
@@ -113,19 +115,40 @@ static partial class SelfTest
         Expect((long)said[1]! == 5 && (string)said[3]! == "Server: Neustart in 5 Minuten", "Servernachricht an alle");
         await Until(boss);
 
-        // The role is looked up for every command, also while the administrator stays online.
-        accounts.SetPassword("Ersatz", "ein gutes Wort", true);
-        accounts.SetAdmin("Meister", false);
-        await Type(boss, "!who");
-        Expect((await Until(boss)).Count == 0, "wem die Rolle entzogen wurde, der darf sofort nichts mehr");
-        accounts.SetAdmin("Meister", true);
+        accounts.SetPassword("Spielleiter", "ein gutes Wort", false);
+        Expect((await Answer("!grantadmin Spielleiter")).Contains("several accounts")
+            && accounts.Find("Spielleiter") is { Admin: false }, "a name shared by a character and another account is ambiguous");
+        Expect((await Answer("!grantadmin account:Spielleiter")).Contains("now an administrator")
+            && (await Answer("!revokeadmin account:Spielleiter")).Contains("no longer an administrator"), "an explicit account resolves the ambiguity");
+        Expect((await Answer("!grantadmin mit leerzeichen")).Contains("Sign in again")
+            && accounts.Find("Opfer") is { Admin: true }, "grant administrator rights by character name");
+        await Type(guest, "!help who");
+        Expect(!(await Until(guest)).Any(IsWhoHelp), "a newly promoted player must sign in again");
+
+        var (promoted, tcpPromoted, _) = await Enter(game, accounts.Issue(accounts.Find("Opfer")!, IPAddress.Loopback), "Opfer", stop);
+        using var closingPromoted = tcpPromoted;
+        await promoted.Send(0xFF, Pickle.Pack(10, guestPid));
+        await Get(promoted, 772);
+        await promoted.Send(3, new byte[21]);
+        await Get(promoted, 546);
+        guest = promoted;
+        await Type(guest, "!help who");
+        Expect((await Until(guest)).Any(IsWhoHelp), "the new administrator can use commands after signing in");
+        Expect((await Answer("!revokeadmin character:Mit Leerzeichen")).Contains("no longer an administrator")
+            && accounts.Find("Opfer") is { Admin: false }, "revoke administrator rights by character name");
+        await Type(guest, "!help who");
+        Expect(!(await Until(guest)).Any(IsWhoHelp), "revocation takes effect on the existing connection");
 
         Expect((await Answer("!ban Spielleiter")).Contains("administrator"), "Verwalter lassen sich nicht sperren");
         var ticket = accounts.Issue(accounts.Find("Opfer")!, IPAddress.Loopback);
         Expect((await Answer("!ban Mit Leerzeichen")).Contains("banned") && await IsClosed(guest) && accounts.Find("Opfer") is { Banned: true }, "!ban sperrt das Konto und trennt den Spieler");
         var (refused, tcpRefused, answer) = await Enter(game, ticket, "Opfer", stop);
         using (tcpRefused) Expect(answer == "error auth-failed" && await IsClosed(refused), "gesperrt kommt niemand mehr hinein");
+        Expect((await Answer("!grantadmin Opfer")).Contains("is banned")
+            && accounts.Find("Opfer") is { Admin: false }, "a banned account cannot be promoted in chat");
         Expect((await Answer("!unban Opfer")).Contains("unlocked") && accounts.Find("Opfer") is { Banned: false }, "!unban hebt die Sperre auf");
+        Expect((await Answer("!grantadmin character:Mit Leerzeichen")).Contains("now an administrator")
+            && (await Answer("!revokeadmin Opfer")).Contains("no longer an administrator"), "an offline character can also identify an account");
 
         var (again, tcpAgain, _) = await Enter(game, accounts.Issue(accounts.Find("Opfer")!, IPAddress.Loopback), "Opfer", stop);
         using var closingAgain = tcpAgain;

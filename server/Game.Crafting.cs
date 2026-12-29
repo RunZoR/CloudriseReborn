@@ -9,7 +9,7 @@ sealed partial class Game
     // To the client. 519 means something else in this direction.
     const int Recipes = 150, RecipeLearned = 447, RecipeMade = 565, CraftFailed = 290, OpenStudy = 159, OpenCraft = 468,
         MaterialList = 673, MaterialChanged = 554, CastStart = 519, CastStop = 544, OpenCooking = 400, DishCooked = 88, CookRecipeMade = 717;
-    const int CookingCast = 7;
+    const int CookingCast = 7, FurnitureCast = 8;
 
     const double StationReach = 800, CastDrift = 150; // the client looks for the table within 5 metres
     /// <summary>The self-test does not want to wait for the cast bars.</summary>
@@ -114,7 +114,7 @@ sealed partial class Game
             await c.Send(CancellationToken.None, cooking ? CookRecipeMade : RecipeMade, id, known.Crafted, known.Next);
             await LifeNews(c, craft, CancellationToken.None);
             return true;
-        }, stop, cooking ? id : 0);
+        }, stop, cooking ? (CookingCast, id) : default);
     }
 
     async Task Extract(Connection c, Crafting.State craft, int item, int count, (int, int)? stack, CancellationToken stop)
@@ -137,9 +137,16 @@ sealed partial class Game
         await Materials(c, Crafting.OreOf(item)?.Select(g => g.Id) ?? [], stop);
     }
 
-    /// <summary>The profession level and its experience, which the client shows in its window for professions.</summary>
-    Task LifeNews(Connection c, Crafting.State craft, CancellationToken stop) =>
-        c.InWorld ? c.SendFrame(World.SyncUpdate, World.Life(Pid(c.Selected!), craft.Level, craft.Exp), stop) : Task.CompletedTask;
+    /// <summary>The profession level and its experience, which the client shows in its window for professions, and the rewards of new levels.</summary>
+    Task LifeNews(Connection c, Crafting.State craft, CancellationToken stop)
+    {
+        long pid = Pid(c.Selected!);
+        foreach (int level in craft.Reached)
+            foreach (int scroll in Crafting.GiftsOf(level))
+                _mail.FromServer(pid, Config.Now.ServerName, $"Profession level {level}", "A recipe for your new profession level.", 0, [Bag.Parcel.New(scroll, 1)]);
+        craft.Reached.Clear();
+        return c.InWorld ? c.SendFrame(World.SyncUpdate, World.Life(pid, craft.Level, craft.Exp), stop) : Task.CompletedTask;
+    }
 
     static LuaTable Pocket(int material, int count) => new LuaTable().Set("tid", material).Set("num", count).Set("waiting_num", 0).Set("capacity_add", 0);
 
@@ -184,14 +191,14 @@ sealed partial class Game
     /// Something that takes a while, with the cast bar of the client. One at a time. It is called off if the player walks away,
     /// falls or leaves the map, then nothing is taken and nothing is given.
     /// </summary>
-    async Task Cast(Connection c, int time, string text, Func<Task<bool>> then, CancellationToken stop, int cookingRecipe = 0)
+    async Task Cast(Connection c, int time, string text, Func<Task<bool>> then, CancellationToken stop, (int Type, int Recipe) progress = default)
     {
         if (c.Casting is not null) { c.Log("Something else is still being done"); return; }
         var token = c.Casting = new object();
         var from = c.Place;
         var character = c.Selected;
         time = (int)(Math.Clamp(time, 0, 600_000) * CastScale);
-        if (time > 0) await c.Send(stop, CastStart, cookingRecipe > 0 ? CookingCast : 0, cookingRecipe, time, text, false, false, false);
+        if (time > 0) await c.Send(stop, CastStart, progress.Type, progress.Recipe, time, text, false, false, false);
         async Task Finish()
         {
             if (time > 0) await Task.Delay(time);
@@ -200,12 +207,12 @@ sealed partial class Game
             {
                 if (c.Casting != token) return;
                 c.Casting = null;
-                if (time > 0 && cookingRecipe == 0) await c.Send(CancellationToken.None, CastStop, 0);
+                if (time > 0 && progress.Type == 0) await c.Send(CancellationToken.None, CastStop, 0);
                 bool made = false;
                 if (c.InWorld && c.Selected == character && c.Place.Scene == from.Scene && _fight.DeathOf(Pid(character!)) is null
                     && Math.Pow(c.Place.X - from.X, 2) + Math.Pow(c.Place.Y - from.Y, 2) <= CastDrift * CastDrift) made = await then();
                 else c.Log($"{text} was called off");
-                if (cookingRecipe > 0) await c.Send(CancellationToken.None, CastStop, made, CookingCast, cookingRecipe, false);
+                if (progress.Type != 0) await c.Send(CancellationToken.None, CastStop, made, progress.Type, progress.Recipe, false);
             }
             catch (Exception e) { c.Log($"{text} failed: {e.Message}"); }
             finally { c.Gate.Release(); }

@@ -15,6 +15,9 @@ static partial class SelfTest
         {
             Directory.CreateDirectory(dir);
             ForgeRules();
+            GemRules();
+            Sources();
+            GemDatabase(Path.Combine(dir, "gem-database"));
             ForgeDatabase(Path.Combine(dir, "schmiede-datenbank"));
             var accounts = new Accounts(dir);
             var game = new Game(dir, accounts);
@@ -119,6 +122,138 @@ static partial class SelfTest
         Expect(bag.BuyBack(1, null) && bag.UpgradeAt(2, SlotOf(bag, weapon)) == new Upgrade(1, 0, charm), "Schmiede: beim Zurückkaufen unverändert");
     }
 
+    /// <summary>A character at the highest level with a piece that has sockets (slot 1 of the bag) and the best gem for each of them, in order from slot 2.</summary>
+    static (Bag Bag, int Piece, int[] Gems) Socketed()
+    {
+        var bag = Bag.From(null, 1);
+        bag.SetLevel(Levels.Last);
+        foreach (int s in Enumerable.Range(1, 32)) if (bag.At(2, s) is { } i) bag.Remove(i.Tid, i.Count);
+        // Two sockets that take different gems, so that a gem in the wrong one can be tried
+        int piece = Gems.Pieces.Where(p => Gems.SocketsOf(p) is { Length: 2 } m && m[0] != m[1] && Items.For(p, 1) && Items.Of(p)!.Sell > 0 && !Equips.Of(p)!.Pvp).OrderByDescending(p => Equips.Of(p)!.Level)
+            .First(p => Usable(p, 0).Any(g => !Gems.Fits(g, p, 1)) && Usable(p, 1).Any());
+        int[] gems = [Usable(piece, 0).First(g => !Gems.Fits(g, piece, 1)), Usable(piece, 1).First()];
+        bag.Give(piece, 1);
+        foreach (int gem in gems) bag.Give(gem, 1);
+        return (bag, piece, gems);
+
+        IEnumerable<int> Usable(int p, int socket) => Gems.All.Order().Where(g => Gems.Fits(g, p, socket) && Gems.ValuesOf(g, p, 1, Levels.Last).Any(v => Equips.Stats(v.Prop)));
+    }
+    static Dictionary<int, (int, int)> Into(params (int Socket, int Slot)[] gems) => gems.ToDictionary(g => g.Socket, g => (2, g.Slot));
+
+    static void GemRules()
+    {
+        Expect(Gems.All.Count > 100 && Gems.Pieces.Count > 12000, "Gems: gems and sockets loaded from the client");
+        // A few of the highest levels are above what the client allows for any piece
+        int never = Gems.All.Count(g => Gems.Of(g)!.Value.Level <= 5 && !Gems.Pieces.Any(p => Enumerable.Range(0, Gems.SocketsOf(p).Length).Any(n => Gems.Fits(g, p, n))));
+        Expect(never == 0, $"Gems: each gem up to level 5 fits somewhere ({never} do not)");
+        Expect(Gems.Pieces.Where(p => Gems.MostOf(p) > 0).Take(200).All(p => Gems.All.All(g => !Gems.Fits(g, p, 0) || Gems.Of(g)!.Value.Level <= Gems.MostOf(p))), "Gems: not above the highest level of a piece");
+        Expect(Gems.Parse("x,-5,99999999999,1") is [0, 0, 0, 0] && Gems.Text([0, 0]) == "" && Gems.Of(0) is null && !Gems.Fits(0, 0, 0) && !Gems.Fits(Gems.All.First(), Weapon, -1), "Gems: nonsense is no gem");
+
+        var (bag, piece, gems) = Socketed();
+        int[] at = [SlotOf(bag, piece), SlotOf(bag, gems[0]), SlotOf(bag, gems[1])];
+        LuaTable Shown(Bag b, int place, int slot) => (LuaTable)((LuaTable)b.RecordAt(place, slot)!["equip_prop"]!)["socket_prop"]!;
+        Expect(Shown(bag, 2, at[0]).Array is [LuaTable first, LuaTable second] && Equals(first["sock_mask"], Gems.SocketsOf(piece)[0]) && second["gem_id"] is null, "Gems: empty sockets are shown");
+        bool Same() => bag.UpgradeAt(2, at[0]) == Upgrade.None && bag.Count(gems[0]) >= 1 && bag.Count(gems[1]) >= 1 && bag.Offerable(at[0]) is not null;
+        Expect(!bag.Insert(2, at[0], Into((1, at[1]))) && !bag.Insert(2, at[0], Into((0, at[1]), (1, 30))) && !bag.Insert(2, at[0], Into((2, at[1]))) && !bag.Insert(2, at[0], Into((-1, at[1])))
+            && !bag.Insert(2, at[0], Into()) && !bag.Insert(2, at[0], Into((0, at[0]))) && !bag.Insert(2, at[1], Into((0, at[1]))) && !bag.Insert(2, 30, Into((0, at[1])))
+            && !bag.Insert(2, at[0], new Dictionary<int, (int, int)> { [0] = (9, 11) }) && Same(), "Gems: all or nothing, only what fits");
+        foreach (int held in at[..2])
+        {
+            bag.Held = [bag.Offerable(held)!.Uid];
+            bool refused = !bag.Insert(2, at[0], Into((0, at[1])));
+            bag.Held = [];
+            Expect(refused && Same(), "Gems: nothing out of a running trade");
+        }
+        bag.Held = [];
+        Expect(bag.Insert(2, at[0], Into((0, at[1]), (1, at[2]))) && bag.Count(gems[0]) == 0 && bag.Count(gems[1]) == 0 && bag.UpgradeAt(2, at[0]) == new Upgrade(Gems: $"{gems[0]},{gems[1]}") && bag.Offerable(at[0]) is null, "Gems: both inserted at once, used up and bound");
+        Expect(Shown(bag, 2, at[0]).Array[1] is LuaTable inside && Equals(inside["item_id"], gems[1]) && Equals(inside["gem_id"], Gems.Of(gems[1])!.Value.Id) && Equals(inside["gem_lv"], Gems.Of(gems[1])!.Value.Level), "Gems: the client sees them");
+
+        // One gem does not fill two sockets, a new one replaces the old one
+        int twin = Gems.Pieces.First(p => Gems.SocketsOf(p) is { Length: 2 } m && m[0] == m[1] && Gems.All.Any(g => Gems.Fits(g, p, 0)));
+        int gem = Gems.All.First(g => Gems.Fits(g, twin, 0)), other = Gems.All.First(g => g != gem && Gems.Fits(g, twin, 0));
+        var chest = Bag.From(null, 1);
+        chest.Give(twin, 1);
+        chest.Give(gem, 1);
+        int where = SlotOf(chest, twin), stone = SlotOf(chest, gem);
+        Expect(!chest.Insert(2, where, Into((0, stone), (1, stone))) && chest.Count(gem) == 1, "Gems: one gem is not enough for two sockets");
+        chest.Give(gem, 1);
+        chest.Give(other, 1);
+        Expect(chest.Insert(2, where, Into((1, SlotOf(chest, gem)))) && chest.UpgradeAt(2, where)!.Gems == $"0,{gem}" && chest.Insert(2, where, Into((1, SlotOf(chest, other))))
+            && chest.UpgradeAt(2, where)!.Gems == $"0,{other}" && chest.Count(gem) == 1 && chest.Count(other) == 0, "Gems: a new gem replaces the old one, the rest of a stack stays");
+
+        // Worn they give their values, in a duel not those against monsters
+        var values = gems.SelectMany(g => Gems.ValuesOf(g, piece, 1, Levels.Last)).ToArray();
+        Expect(values.Length > 0 && Gems.All.Where(g => Gems.Of(g) is { } o && o.Gem.Levels[o.Level - 1].LastLevel < Levels.Last).ToArray() is { Length: > 0 } early && early.All(g => Gems.Pieces.Take(500).All(p => !Gems.ValuesOf(g, p, 1, Levels.Last).Any())), "Gems: values only at the right level");
+        var bare = new Stats(1, 100, []);
+        var (strong, main) = (new Stats(1, 100, [(1, piece, [new(Stats.PveAttack, 50, 1, "", "", "", 0, 0)])]), new Stats(1, 100, [(1, piece, [new("prop_num_add_vit", 5, 1, "", "", "", 0, 0)])]));
+        Expect(strong.Attack == bare.Attack + 50 && strong.AttackOnPlayers == bare.Attack && main.Health == bare.Health + 50, "Gems: attack against monsters does not count in a duel");
+        int wearAt = Enumerable.Range(1, 32).First(s => bag.Move(2, at[0], 9, s));
+        var with = bag.Stats();
+        var again = Bag.From((LuaTable)Pickle.Unpack(Pickle.Pack(bag.Save()))[0]!, 1);
+        Expect(Pickle.Dump(again.RecordAt(9, wearAt)) == Pickle.Dump(bag.RecordAt(9, wearAt)) && again.UpgradeAt(9, wearAt)!.Gems == $"{gems[0]},{gems[1]}", "Gems: saved with the piece");
+        var empty = Bag.From(null, 1);
+        empty.SetLevel(Levels.Last);
+        empty.Give(piece, 1);
+        empty.Move(2, SlotOf(empty, piece), 9, wearAt);
+        var without = empty.Stats();
+        Expect(with.Attack > without.Attack || with.Health > without.Health || with.Critical > without.Critical || with.Power > without.Power || with.Reduction > without.Reduction, "Gems: the character gets stronger");
+        Expect(Bag.From(null, 1) is var low && low.GiveGems() is var none && Bag.From(null, 1) is var high && Raised(high).GiveGems() is { Length: > 0 }, "Gems: !gems gives something at the highest level");
+        static Bag Raised(Bag b) { b.SetLevel(Levels.Last); return b; }
+    }
+
+    /// <summary>Where the stones for strengthening and the gems come from.</summary>
+    static void Sources()
+    {
+        var stones = Equips.All.SelectMany(t => Enumerable.Range(0, Math.Max(0, Forge.MostOf(t))).Select(n => Forge.NextOf(t, n)?.Material ?? 0)).Where(m => m != 0).ToHashSet();
+        var made = Crafting.Recipes.Where(r => r.Value.Trainers.Length > 0 && !r.Value.Reputation).SelectMany(r => r.Value.Products).Select(n => n.Id).ToHashSet();
+        var dropped = Items.AllLoot.ToHashSet();
+        var given = Items.AllRewards.ToHashSet();
+        Program.Log($"{stones.Count} stones: {stones.Count(made.Contains)} from recipes, {stones.Count(dropped.Contains)} from enemies, {stones.Count(given.Contains)} from quests, {stones.Count(Shops.Supplies.Contains)} at the grocer. Without a source: {string.Join(", ", stones.Where(s => !made.Contains(s) && !dropped.Contains(s) && !given.Contains(s) && !Shops.Supplies.Contains(s)))}");
+        Expect(stones.All(s => made.Contains(s) || dropped.Contains(s) || given.Contains(s) || Shops.Supplies.Contains(s)), "Sources: each stone for strengthening can be had somewhere");
+        Expect(Equips.All.Where(t => Forge.NextOf(t, 0) is not null).GroupBy(t => (t >> 24, Equips.Of(t)!.Pvp)).All(g => Shops.Supplies.Contains(Forge.NextOf(g.MinBy(t => Equips.Of(t)!.Level), 0)!.Material)), "Sources: the first stone of each kind is sold");
+        Expect(Shops.Supplies.All(t => Items.PriceOf(t) > 0) && Shops.GoodsOf(Shops.SupplyShop).Distinct().Count() == Shops.GoodsOf(Shops.SupplyShop).Length && Shops.Supplies.All(Shops.GoodsOf(Shops.SupplyShop).Contains), "Sources: sold for the price of the client");
+        Gear = new() { SellSupplies = false };
+        Expect(!Shops.Supplies.Any(Shops.GoodsOf(Shops.SupplyShop).Contains) && Shops.GoodsOf(Shops.SupplyShop).Length > 0, "Sources: can be switched off");
+        Gear = new();
+    }
+
+    /// <summary>A piece with gems on every way out of the bag and back.</summary>
+    static void GemDatabase(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        using (var c = Database.Open(Path.Combine(dir, Database.FileName))) Database.Upgrade(c, dir, Database.Steps[..^1]);
+        Outside(dir, $"INSERT INTO characters (id, account, slot, name, class, level, money, saved_at) VALUES (1, 'a', 1, 'Anna', 1, 5, 700, '2026-01-01 00:00:00'); INSERT INTO character_items (character_id, place, slot, item_id, basic_values, random_values, strength_level) VALUES (1, 2, 3, {Weapon}, '[]', '[]', 2);"
+            + "INSERT INTO guilds (id, name) VALUES (7, 'Gilde'); INSERT INTO guild_ranks (guild_id, rank, name, position) VALUES (7, 1, 'Rang', 10); INSERT INTO guild_members (guild_id, character_id, rank) VALUES (7, 1, 1)");
+        Gear = new() { BindOnUpgrade = false };
+        var (bag, piece, gems) = Socketed();
+        Expect(bag.Insert(2, 1, Into((0, SlotOf(bag, gems[0])), (1, SlotOf(bag, gems[1])))), "Gems: inserted");
+        Gear = new();
+        string wanted = Pickle.Dump(bag.RecordAt(2, 1));
+        var other = Bag.From(null, 2);
+        Expect(Bag.Trade(bag, [bag.Offerable(1)!], 0, other, [], 0) && other.At(2, 1)?.Tid == piece && Pickle.Dump(other.RecordAt(2, 1)) == wanted && Bag.Trade(other, [other.Offerable(1)!], 0, bag, [], 0), "Gems: stay in the piece in a trade");
+        Expect(bag.Sell((long)bag.RecordAt(2, 1)!["uid"]!, 1) && bag.BuyBack(1, 1) && Pickle.Dump(bag.RecordAt(2, 1)) == wanted, "Gems: stay when it is bought back");
+        var parcel = bag.Send([bag.Offerable(1)!], 0)!.Single();
+        var now = DateTime.UtcNow;
+        using (var db = new Database(dir))
+        {
+            var mine = Bag.From((LuaTable)db.Load("a").Single()[IStorage.ItemKey]!, 1);
+            Expect(mine.At(2, 3)?.Tid == Weapon && mine.UpgradeAt(2, 3) == new Upgrade(2), "Gems: older database extended, everything is still there");
+            db.SaveLetter(new(5, 1, 0, "Bert", false, "Neu", "", 0, 0, false, false, now, now.AddDays(30), new Dictionary<int, Bag.Parcel> { [1] = parcel }));
+            db.SaveLot(new(9, 1, "Anna", parcel, 100, 0, 0, 0, "", 0, false, now, now.AddHours(24)));
+            db.SaveGuildBank(7, new() { [(1, 1)] = parcel });
+            mine.Receive(parcel);
+            db.Save(1, IStorage.ItemKey, mine.Save());
+        }
+        using (var db = new Database(dir))
+        {
+            var mine = Bag.From((LuaTable)db.Load("a").Single()[IStorage.ItemKey]!, 1);
+            Expect(Pickle.Dump(mine.RecordAt(2, 1)) == wanted, "Gems: the same in the bag after a restart");
+            Expect(Pickle.Dump(db.Letter(5)!.Items[1].Shown()) == wanted && Pickle.Dump(db.Lot(9)!.Item.Shown()) == wanted && Pickle.Dump(db.GuildBank(7)[(1, 1)].Shown()) == wanted, "Gems: and in a letter, the auction house and the guild bank");
+            Outside(dir, $"UPDATE character_items SET gems = '5,{gems[1]},x' WHERE item_id = {piece}");
+            Expect(Bag.From((LuaTable)db.Load("a").Single()[IStorage.ItemKey]!, 1).UpgradeAt(2, 1)!.Gems == $"0,{gems[1]},0", "Gems: changed by hand counts, an unknown gem does not");
+        }
+    }
+
     /// <summary>A database from before, then letters, auctions and trade with an upgraded weapon.</summary>
     static void ForgeDatabase(string dir)
     {
@@ -216,6 +351,22 @@ static partial class SelfTest
         await Do(434, 2, weapon["slot"], 11);
         done = await Do(Forge.Enchanting, 1, 11, 2, charm["slot"]); // 1 stands for what is worn
         Expect(Prop(done)?["enchant_prop"] is LuaTable && done.Any(m => m is [12L, LuaTable { Array: [LuaTable gone] }] && Equals(gone["ins"], 2L) && Equals(gone["slot"], charm["slot"])), "Schmiede: Verzaubern kommt an");
+
+        // Gems: put in with the message of the client, which names more about each gem than we need
+        await Type("!level 73");
+        var got = (await Type("!gems")).Where(m => m is [12L, LuaTable]).Select(m => (LuaTable)((LuaTable)m[1]!).Array[0]!).Where(t => t["crt"] is LuaTable).ToArray();
+        object? Tid(LuaTable t) => ((LuaTable)t["crt"]!)["tid"];
+        var piece = got.First(t => Gems.SocketsOf((int)(long)Tid(t)!).Length > 0);
+        var gem = got.First(t => Gems.Of((int)(long)Tid(t)!) is not null);
+        int socket = Enumerable.Range(0, 8).First(n => Gems.Fits((int)(long)Tid(gem)!, (int)(long)Tid(piece)!, n)) + 1;
+        LuaTable Gem(object? slot) => new LuaTable().Set("loc", 2).Set("slot", slot).Set("uid", 1).Set("idx", socket).Set("gem_id", 1).Set("gem_lv", 99);
+        foreach (var bad in new object?[][] { [Gems.Insert], [Gems.Insert, 2, piece["slot"], null], [Gems.Insert, 2, piece["slot"], new LuaTable()], [Gems.Insert, 2, piece["slot"], new LuaTable().Set(socket, "x")], [Gems.Insert, 2, piece["slot"], new LuaTable().Set("a", Gem(gem["slot"]))],
+            [Gems.Insert, 2, piece["slot"], new LuaTable().Set(9, Gem(gem["slot"]))], [Gems.Insert, 2, piece["slot"], new LuaTable().Set(socket, Gem(long.MaxValue))], [Gems.Insert, 2, gem["slot"], new LuaTable().Set(socket, Gem(gem["slot"]))], [Gems.InsertSenior], [Gems.InsertSenior, 2, piece["slot"], socket, 1] })
+            Expect(await Do(bad) is var no && !Has(no, Gems.Inserted) && !no.Any(m => m is [(long)Forge.Update, ..] && Prop([m])?["socket_prop"] is LuaTable s && s.Array.Any(x => ((LuaTable)x!)["gem_id"] is not null)), "Gems: invalid request changes nothing");
+        done = await Do(Gems.Insert, 2, piece["slot"], new LuaTable().Set(socket, Gem(gem["slot"])));
+        Expect(Has(done, Gems.Inserted) && Prop(done)?["socket_prop"] is LuaTable sockets && ((LuaTable)sockets.Array[socket - 1]!)["item_id"] is long set && Equals(set, Tid(gem)), "Gems: inserting arrives (618, 351)");
+        Expect(await Saved($"SELECT count(*) FROM character_items WHERE character_id = {pid} AND item_id = {Tid(piece)} AND gems LIKE '%{Tid(gem)}%'", 1), "Gems: saved");
+        await Type("!level 60");
 
         // Wear and repair at a merchant
         done = await Type("!wear 40");
