@@ -99,6 +99,7 @@ at the same time and whether the smallest group size of the game counts. Setting
 `groups` (0 to 6) and `groupSize` (1 to 5) say how many ordinary enemies wait before each boss. `finderPlayers` is how many players the group finder
 puts together: 0 means the numbers of the game (10, or 20 for the large dungeons), a small server may want 2 to 5. A positive override can reduce the target but cannot exceed the queue's original size.
 
+The health of a dungeon boss follows the number of players in the dungeon, from one player on.
 Bosses are set under `bosses`: `health` is a factor for all of them, `world` turns the bosses of the open world on or off and `returnMinutes` is how long
 those stay away after a defeat. `music` is played in the fights whose file in `data\bosses` names none, for example `event:/bgm/2_2/bgm_temp_swhx_judabosszhandou`.
 `!music` in the game lists more names.

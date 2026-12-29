@@ -195,7 +195,7 @@ static class World
     const int MayWalk = 974;
 
     /// <summary>An NPC: same frame as for the player, with actor type 2 and the template id as last number.</summary>
-    public static byte[] EnterNpc(Quests.Npc n, double? enemyHealth = null)
+    public static byte[] EnterNpc(Quests.Npc n, double? enemyHealth = null, double? most = null)
     {
         var p = new Props();
         p.Add(1098, 2);                                    // prop_base_type: NPC
@@ -219,7 +219,7 @@ static class World
         p.Add(MayWalk, 1);
         p.Add(1325, 80);                                   // prop_move_speed, see Pace
         p.Add(9, n.Level);
-        p.Add(304, enemyHealth is null ? 10000 : (long)(Stats.EnemyHealth(n.Level) * n.Size)); p.Add(300, enemyHealth ?? 1.0);
+        p.Add(304, enemyHealth is null ? 10000 : (long)(most ?? Stats.EnemyHealth(n.Level) * n.Size)); p.Add(300, enemyHealth ?? 1.0);
         p.Add(1099, n.Tid);                                // prop_base_templ_id
         // Name and title last: if the client refused this notation, only the texts would be missing.
         p.Add(1, new LText(n.Text("prop_base_name")));
@@ -555,6 +555,9 @@ static class World
         if (part <= 0) p.Add(15, 1);                       // prop_base_dead
         return Update(id, p);
     }
+
+    /// <summary>How much health an enemy has when it is whole (prop_num_result_hp_max), and which part of that is left.</summary>
+    public static byte[] Vigour(long id, double most, double part) { var p = new Props(); p.Add(304, (long)most); p.Add(300, part); return Update(id, p); }
 
     /// <summary>Standing up on the spot: full health and no longer dead. The client's figure leaves its state "dead" when property 15 changes.</summary>
     public static byte[] Risen(long id)

@@ -2,8 +2,8 @@
 id: SYS-DUNGEONS
 type: system
 implementation: partial
-reviewed_at: 2026-12-28
-source_digest: 55ccc817ed4d5b164fb2c99fdafc39dc08e1e4a8b4c53ecf6b551715edb47d5b
+reviewed_at: 2026-12-29
+source_digest: fc8a1f8fa72fc5188b04be82b92cf9b46a0682386e18948f718a550a8c74ae8e
 review_interval_days: 30
 sources: [server/Instances.cs, server/Dungeons.cs, server/Game.Dungeons.cs, server/Content.Packs.cs]
 tests: [D01, D02, D04]

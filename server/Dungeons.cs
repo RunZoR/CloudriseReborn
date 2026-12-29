@@ -70,15 +70,17 @@ static class Dungeons
 
     public static Place Arrival(int map, int stop) => All[map].Stops[stop].Arrive is var p ? new(map, p[0], p[1], p[2], p[3]) : throw new InvalidOperationException();
 
-    const double BossHealth = 12;
+    // For each player there, see Fight.Fit. In a recording of the original (Wu Yeyu, 1028 hard) the ten of a group had 61 times what the client's table gives one fighter of
+    // that strength against them, and needed three and a half minutes. How much a boss for a single player had is not known.
+    const double GroupHealth = 60, AloneHealth = 12;
     static long _nextUid = 6_000_000;
 
     static Quests.Npc Fighter(Boss b, Mode mode, int difficulty)
     {
-        // Our own rule: as much health as fits the smallest group the game names, and harder blows for a group.
-        int group = Math.Max(1, mode.Min);
+        // Harder blows where the game asks for a group are our own rule.
+        bool group = mode.Min > 1;
         return new(b.Tid, Interlocked.Increment(ref _nextUid), b.Place[0], b.Place[1], b.Place[2], b.Place[3], b.Template, mode.Level)
-            { Boss = true, Size = BossHealth * group * Config.Now.Bosses.Health, Power = group > 1 ? 1.5 : 1, Mode = difficulty };
+            { Boss = true, Size = (group ? GroupHealth : AloneHealth) * Config.Now.Bosses.Health, Power = group ? 1.5 : 1, Mode = difficulty };
     }
 
     /// <summary>Who comes now that this boss is defeated and all those of <paramref name="left"/> still stand: the hidden ones of its stop, once the others there are gone.</summary>

@@ -11,7 +11,7 @@ sealed partial class Fight
         {
             if (Choreography.Of(e.Npc.Tid, e.Npc.Mode) is not { } plan) return null;
             e.Run = new(plan, now);
-            Note(e, now, $"phase \"{e.Run.Phase.Name}\"");
+            Note(e, now, $"phase \"{e.Run.Phase.Name}\", {e.MaxHp:0} health for {e.For}");
         }
         if (e.Run.Advance(e.Hp / e.MaxHp, _enemies.Values.Any(o => o.CalledBy == e.Npc.Uid && !o.Dead), now)) Note(e, now, $"phase \"{e.Run.Phase.Name}\" at {e.Hp / e.MaxHp:P0}");
         return e.Run;
@@ -137,7 +137,7 @@ sealed partial class Fight
             double angle = 2 * Math.PI * i / step.Count + Random.Shared.NextDouble() * 0.5;
             var at = new Place(boss.Map, boss.Home.X, boss.Home.Y, boss.Home.Z, 0);
             if (Combat.Create(step.Spawn, at) is not { } npc) { Program.Log($"Boss {boss.Npc.Tid}: there is no NPC {step.Spawn} to call"); return; }
-            if (step.Health > 0) npc = npc with { Size = boss.Npc.Size * step.Health / 100, Power = boss.Npc.Power * 0.6 };
+            if (step.Health > 0) npc = npc with { Size = boss.Npc.Size * boss.For * step.Health / 100, Power = boss.Npc.Power * 0.6 };
             var helper = new Enemy(npc with { X = (float)(at.X + Math.Cos(angle) * step.Distance), Y = (float)(at.Y + Math.Sin(angle) * step.Distance), Level = boss.Npc.Level, Mode = boss.Npc.Mode }, boss.Map, boss.Scene) { CalledBy = boss.Npc.Uid, NextAct = Environment.TickCount64 + 2000 };
             helper.Attackers.UnionWith(boss.Attackers);
             _enemies[helper.Npc.Uid] = helper;

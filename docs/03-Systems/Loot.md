@@ -2,7 +2,7 @@
 id: SYS-LOOT
 type: system
 implementation: partial
-reviewed_at: 2026-12-28
+reviewed_at: 2026-12-29
 source_digest: aa09790c356bca6454091b81ddeb2897f607d8a6ce76f5c8b9fa6e63bfb76254
 review_interval_days: 30
 sources: [server/Loot.cs, server/Drops.cs, server/Game.Loot.cs, server/Teams.cs, server/Content.Loot.cs]

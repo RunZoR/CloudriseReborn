@@ -2,7 +2,7 @@
 id: SYS-FRIENDS
 type: system
 implementation: partial
-reviewed_at: 2026-12-28
+reviewed_at: 2026-12-29
 source_digest: 2630d8e454ae1510c50f5521eb83b0036cf5c62676c9c2a09e824cd4afdd8987
 review_interval_days: 30
 sources: [server/Friends.cs, server/Game.Friends.cs]

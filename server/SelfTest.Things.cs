@@ -54,6 +54,7 @@ static partial class SelfTest
             await Hearts(stop.Token);
             await Things(stop.Token);
             await GoldenShell(stop.Token);
+            await Grown(stop.Token);
             await EnemyPrograms(stop.Token);
             await ControlPart(stop.Token);
             return true;
@@ -151,6 +152,40 @@ static partial class SelfTest
         bool Told(Func<object?[], bool> what) { lock (sent) return sent.Any(what); }
         var post = fight.Add(new(615, 5_000_998, 0, 0, 0, 0, []) { Dummy = true, Size = 1 }, 5);
         Expect(post.MostShell > 0 && fight.Add(new(615, 990021, 0, 0, 0, 0, []), 5).MostShell == 0, "Goldkörper: ein Übungspfosten hat auch einen, ein gewöhnlicher Gegner nicht");
+    }
+
+    /// <summary>A boss on a copy has health for as many players as are there. While it is whole it follows their number both ways, once it is hurt only upwards.</summary>
+    static async Task Grown(CancellationToken stop)
+    {
+        const int scene = 900;
+        var at = new Place(5, 150, 0, 0, 180);
+        at = at with { Copy = new(scene, 5, 2, "player:81", at) };
+        long[] there = [81];
+        var frames = new List<(long Uid, int Type, byte[] Frame)>();
+        var fight = new Fight((_, who, type, frame) => { lock (frames) frames.Add((who, type, frame)); }, (_, _, _) => { }, (_, _) => { }, id => there.Contains(id) ? at : null, (_, _, _) => { },
+            _ => Stats.Bare, _ => null, (_, _, _) => { }, (_, _, _) => { }, _ => there);
+        var boss = fight.Add(new(990030, 990030, 0, 0, 0, 0, []) { Boss = true, Size = 60, Power = 0.01, Level = Levels.Last }, 5, scene);
+        var outside = fight.Add(new(990031, 990031, 0, 0, 0, 0, []) { Boss = true, Size = 60, Level = Levels.Last }, 5);
+        double one = boss.MaxHp;
+        async Task<bool> Until(Func<bool> done, int ms = 3000) { for (int i = 0; i < ms / 10 && !done(); i++) await Task.Delay(10, stop); return done(); }
+        bool Told(double most, double part) { lock (frames) return frames.Any(f => f.Uid == boss.Npc.Uid && f.Type == World.SyncUpdate && f.Frame.SequenceEqual(World.Vigour(boss.Npc.Uid, most, part))); }
+        using var end = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        var running = fight.Run(end.Token);
+        there = [81, 82, 83, 84, 85];
+        Expect(await Until(() => boss.For == 5) && boss.MaxHp == one * 5 && boss.Hp == boss.MaxHp && Told(one * 5, 1), $"Bossleben: für fünf Spieler fünfmal so viel ({one:0} → {boss.MaxHp:0})");
+        there = [81, 82];
+        Expect(await Until(() => boss.For == 2) && boss.Hp == one * 2 && Told(one * 2, 1), "Bossleben: gehen vor dem Kampf welche, ist es wieder weniger");
+        boss.Hp = one; // half
+        there = [81];
+        fight.Taunt(boss.Npc.Uid, 81, 3000);
+        await Task.Delay(700, stop);
+        Expect(boss.For == 2 && boss.Hp == one, "Bossleben: im Kampf wird es nicht weniger");
+        there = [81, 82, 83, 84];
+        fight.Taunt(boss.Npc.Uid, 83, 3000);
+        Expect(boss.For == 4 && Math.Abs(boss.Hp - one * 2) < 1 && Told(one * 4, 0.5), "Bossleben: kommt im Kampf jemand dazu, wächst es, und die Hälfte bleibt die Hälfte");
+        Expect(outside.For == 1, "Bossleben: in der offenen Welt bleibt es gleich");
+        end.Cancel();
+        await running;
     }
 
     /// <summary>Ways around a wall, made up: a field of 2000 x 2000 with a wall that has one gap, and a platform nobody gets up to.</summary>

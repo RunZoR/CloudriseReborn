@@ -79,7 +79,7 @@ static partial class SelfTest
         int own = bosses.Count(b => Combat.AttacksOf(b.Tid).Any(a => a.Modes is not null && a.Modes.Contains(b.Mode)));
         Expect(own > bosses.Length * 3 / 4, $"{own} von {bosses.Length} Bossen haben Fähigkeiten aus dem Buch der Dungeons");
         var solo = Dungeons.All.SelectMany(d => d.Value.Modes.Select(m => (d.Key, Mode: m.Key, m.Value.Min))).ToArray();
-        Expect(solo.All(s => Dungeons.Enemies(s.Key, s.Mode, 0, 0).Where(n => n.Boss).All(n => Math.Abs(n.Size - 12 * Math.Max(1, s.Min) * Config.Now.Bosses.Health) < 1e-9 && n.Mode == s.Mode)), "Bosse haben mehr Lebenspunkte, je größer die Gruppe sein muss");
+        Expect(solo.All(s => Dungeons.Enemies(s.Key, s.Mode, 0, 0).Where(n => n.Boss).All(n => Math.Abs(n.Size - (s.Min > 1 ? 60 : 12) * Config.Now.Bosses.Health) < 1e-9 && n.Mode == s.Mode)), "Bosse für eine Gruppe haben je Spieler mehr Lebenspunkte als die für einen allein");
 
         // A whole fight without a server: every quarter of a second the boss may choose
         HashSet<int> Fought(Quests.Npc npc, double part, double way)

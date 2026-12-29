@@ -57,7 +57,7 @@ sealed partial class Game
     static void Present(Connection to, Enemy e)
     {
         to.Show(e.Npc.Uid);
-        to.Post(World.SyncEnter, World.EnterNpc(e.Npc, e.Hp / e.MaxHp));
+        to.Post(World.SyncEnter, World.EnterNpc(e.Npc, e.Hp / e.MaxHp, e.MaxHp));
         to.Post(World.SyncEnterFinish, World.EnterFinish(e.Npc.Uid));
         if (e.MostShell > 0) to.Post(World.SyncUpdate, World.Shell(e.Npc.Uid, e.Shell, e.MostShell, !e.ShellBroken));
         if (e.Aim != 0)

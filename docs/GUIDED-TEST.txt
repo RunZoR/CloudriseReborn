@@ -162,6 +162,13 @@ The other player shows an item from his bag in the chat, you click it.
 Hit enemies together and open the damage meter.
 ? Are both in it, and do the numbers roughly fit?
 
+# Boss health for two
++
+!level 73
+!dungeon 1028 2
+Form a group first. Select Wu Yeyu while only one of you is in the dungeon and remember his health. Then the other one comes in with !dungeon 1028 2.
+? Does his health double when the second player arrives, and does it stay like that during the fight?
+
 # A tank holds the boss
 +
 !dungeon 1028 1

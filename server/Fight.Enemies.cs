@@ -215,8 +215,9 @@ sealed partial class Fight
         if (players.Count == 0) return;
         foreach (var e in _enemies.Values)
         {
-            // A dummy to practise on has no skills of its own. Who goes home does not turn round.
-            if (e.Dead || e.Attackers.Count > 0 || !players.Contains(e.Scene) || Combat.AttacksOf(e.Npc.Tid).Length == 0) continue;
+            if (e.Dead || e.Attackers.Count > 0 || !players.Contains(e.Scene)) continue;
+            Fit(e);
+            if (Combat.AttacksOf(e.Npc.Tid).Length == 0) continue; // a dummy to practise on has no skills of its own. Who goes home does not turn round
             if (rules.Attack && e.Aim == 0 && !(e.Npc.Boss && e.Returns) && (e.Goal is not { } way || way.Speed == StrollSpeed))
             {
                 // Without a sight of its own it only fights back, the client shows its name in yellow then.

@@ -12,11 +12,29 @@ sealed partial class Fight
     internal int ShellReturns { get; init; } = 8000; // shorter in the self-test
     const int GetsUp = 1000;
 
+    const int MostPlayers = 25;
+
+    /// <summary>
+    /// The original had dungeons for 5 to 10 players and raids for 10 to 20, and a boss had as much health as their number needed. Here it counts from one player on: everybody on
+    /// the copy, the fallen too. Once a boss has lost health its strength only grows, and what it has lost stays lost.
+    /// </summary>
+    void Fit(Enemy e)
+    {
+        if (!e.Npc.Boss || e.Npc.Dummy || e.Returns || e.CalledBy != 0 || e.Dead) return;
+        int players = Math.Clamp(playersOn(e.Scene).Length, 1, MostPlayers);
+        if (players == e.For || players < e.For && e.Hp < e.MaxHp) return;
+        double part = e.Hp / e.MaxHp;
+        e.For = players;
+        e.Hp = e.MaxHp * part;
+        frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Vigour(e.Npc.Uid, e.MaxHp, part));
+        if (e.Run is not null) Note(e, Environment.TickCount64, $"health for {players} players from here on");
+    }
+
     /// <summary>With more players the shell is stronger. What is broken already stays broken.</summary>
     void Harden(Enemy e)
     {
         if (e.MostShell <= 0 || e.Npc.Dummy || e.ShellBroken) return;
-        double most = ShellEach * Math.Clamp(e.Scene != e.Map ? playersOn(e.Scene).Length : e.Attackers.Count, 1, 25);
+        double most = ShellEach * Math.Clamp(e.Scene != e.Map ? playersOn(e.Scene).Length : e.Attackers.Count, 1, MostPlayers);
         if (most <= e.MostShell) return;
         (e.Shell, e.MostShell) = (e.Shell * most / e.MostShell, most);
         TellShell(e);

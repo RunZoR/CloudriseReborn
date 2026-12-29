@@ -2,11 +2,11 @@
 id: SYS-BOSSES
 type: system
 implementation: partial
-reviewed_at: 2026-12-28
-source_digest: 493136ec78ca441e19f58906048979831a703dd99d694e6732e3252a8f959d42
+reviewed_at: 2026-12-29
+source_digest: 8c1f4194fdd355d815227d93b9fe763d58f8e17e4758a18fd7f68bcd473e063b
 review_interval_days: 30
 sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
-tests: [D03, D08, D09, D10, D12, D13]
+tests: [D03, D08, D09, D10, D12, D13, D15]
 ---
 # Bosses
 
@@ -45,7 +45,15 @@ Bosses and practice posts carry a shell of 3000 per player in the instance (cust
 
 ## Generic behavior
 
-80 of 96 dungeon bosses have matched skills. New actions appear below half health, the cadence rises below 30%. Bosses run at 620, 1.4 times faster beyond 12 m (custom rule). The client scales the warning time of many skills by difficulty (1.5 on the first, 0.7 on 3 and 7), `Combat.SingAt` does the same so hits and markings stay together. Dungeon boss health scales by 12 times the difficulty's minimum party size. Power is 1.5 for a minimum above one. Reducing the finder target does not rescale the encounter. World bosses use a health factor of 40 and the highest quest enemy level on the map, falling back to the starting level. `bosses.health` multiplies both.
+80 of 96 dungeon bosses have matched skills. New actions appear below half health, the cadence rises below 30%. Bosses run at 620, 1.4 times faster beyond 12 m (custom rule). The client scales the warning time of many skills by difficulty (1.5 on the first, 0.7 on 3 and 7), `Combat.SingAt` does the same so hits and markings stay together. Power is 1.5 for a minimum party above one. World bosses use a health factor of 40 and the highest quest enemy level on the map, falling back to the starting level. `bosses.health` multiplies both.
+
+## Health by the number of players
+
+The dungeons of the original are made for 5 to 10 players and its raids for 10 to 20, both numbers are in the client's table. The health of a boss followed the group. In a recording of the western version ten players fight Wu Yeyu (1028, second difficulty, strength 50 on his name plate): 2.66 million, 61 times `fight_npc_prop.hp_max_0` of level 50 for each of them, gone after three and a half minutes.
+
+Here a boss has 60 times that value of its level for each player on the copy (custom rule, counted from one player on, the fallen too). Dungeons that also admit a single player use 12. While the boss is whole its health follows the number both ways, once it is hurt only upwards, and the share it has lost stays (`Fight.Fit`). Properties 304 and 300 tell the clients. Helpers get their share of the boss as it is when he calls them. `bosses.health` multiplies everything. The strength of a boss is still that of its level on every difficulty, see [EQP-002](../05-Development/Tasks/EQP-002.md).
+
+Ten simulated players without equipment went through all dungeons in the network test of 2026-12-29: 107 fights without an error or a lost connection, answers within 60 ms, 5 to 10 kB a second for each client.
 
 ## Limits
 

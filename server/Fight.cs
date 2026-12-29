@@ -3,7 +3,8 @@ namespace CloudriseReborn;
 /// <summary>An enemy standing on a map or on a copy of it. All players there see the same one.</summary>
 sealed class Enemy(Quests.Npc npc, int map, int scene)
 {
-    public readonly double MaxHp = Stats.EnemyHealth(npc.Level) * npc.Size;
+    public double MaxHp => Stats.EnemyHealth(Npc.Level) * Npc.Size * For;
+    public int For = 1; // a boss on a copy: for how many players its health is, see Fight.Fit
     public Quests.Npc Npc = npc; // with its current position
     public readonly Quests.Npc Home = npc;
     public readonly int Map = map, Scene = scene; // see Place.Scene
@@ -580,7 +581,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     void Engage(Enemy e, long pid)
     {
         if (e.Attackers.Count == 0) e.NextAct = Environment.TickCount64 + 500;
-        if (e.Attackers.Add(pid)) Harden(e);
+        if (e.Attackers.Add(pid)) { Fit(e); Harden(e); }
         var p = Fighting(pid, Environment.TickCount64);
         frameToViewers(e.Scene, pid, World.SyncUpdate, World.Health(pid, p.Part, true));
     }

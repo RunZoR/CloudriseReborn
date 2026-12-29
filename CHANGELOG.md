@@ -2,6 +2,11 @@
 
 Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
+## 2026-12-29
+
+- Improved: **Boss health follows your group.** The more of you enter a dungeon, the more health its bosses have, as in the original.
+  60 times the health the client's table gives a fighter of that level for each player on the copy, counted from one (`Fight.Fit`). Before, it was fixed for the smallest group the game names. A recording of the original shows 61 for each of ten players. During a fight it only grows. Helpers grow along. Client verification pending.
+
 ## 2026-12-28
 
 - Fixed: **Loot of dungeon bosses.** Every boss now leaves what the game lists for it, with equipment in raids and stones for strengthening in most dungeons.
