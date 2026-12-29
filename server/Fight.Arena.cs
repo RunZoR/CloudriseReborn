@@ -30,6 +30,11 @@ sealed partial class Fight
             foreach (long pid in playersOn(boss.Scene))
                 if (!_fallen.ContainsKey(pid) && !boss.Attackers.Contains(pid) && now >= _spared.GetValueOrDefault(pid) && where(pid) is { } at && at.Scene == boss.Scene
                     && Way(boss.Home, at.X, at.Y) <= Arena && Math.Abs(at.Z - boss.Home.Z) < Storey) Engage(boss, pid);
+        // What everybody carries in this fight, such as a button to struggle free, only reached whoever had struck first
+        foreach (var e in _enemies.Values.Where(e => !e.Dead && e.Run is { Handed.Count: > 0 }).ToArray())
+            foreach (int buff in e.Run!.Handed.ToArray())
+                foreach (long pid in Fighters(e).ToArray())
+                    if (Buffs.Find(pid, buff) is null) Hand(e, pid, buff, 0);
     }
 
     /// <summary>Whoever runs out of the fight is set back to where he was inside. Called with the lock held.</summary>

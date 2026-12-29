@@ -78,15 +78,6 @@ static class Combat
     /// still wears the buff that says it is used up.
     /// </summary>
     public static bool Resonates(int skill) => Data.Resonance?.Contains(skill) == true;
-    /// <summary>
-    /// What a class does for everybody in its group: six signs over the group window, bright as long as somebody of the class is there (addons/RaidGrid/RaidGrid_LimitBreakSkill of the
-    /// client, which says who gives what and how much). 6 and 9 are one class in two versions. The changes only count where the row of the buff has none of its own.
-    /// </summary>
-    public static readonly (int Buff, int[] From, Change[] Changes)[] GroupBuffs =
-    [
-        (1557, [1, 6, 9], [new("prop_num_erat_pd", 0.01, [])]), (1558, [3, 7], [new("prop_num_erat_md", 0.01, []), new(Buffs.Healing, 0.01, [])]), (1556, [0, 6, 9], [new(Buffs.MoreHealth, 0.03, [])]),
-        (1559, [2, 4], [new(Buffs.CriticalChance, 0.01, [])]), (1560, [5], [new(Buffs.CriticalBonus, 0.03, [])]), (1561, [7, 8], [new(Buffs.MoreHealing, 0.03, [])]),
-    ];
     internal static int? AnyResonance => Data.Resonance?.Order().Cast<int?>().FirstOrDefault(); // for the self-test
     public const int Heartened = 1090044, HeartSpent = 1090045, HeartSings = 2450; // the last one is sing_time of these skills
     /// <summary>How long it takes until a skill has raised somebody, in milliseconds. Null if it does not do that.</summary>

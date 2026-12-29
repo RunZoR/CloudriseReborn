@@ -284,6 +284,8 @@ static class Choreography
     {
         public readonly Plan Plan = plan;
         public readonly long Began = now;
+        /// <summary>Buffs without an end that every player of this fight carries, also whoever joins it later or has been raised.</summary>
+        public readonly HashSet<int> Handed = [];
         public Phase Phase => Plan.Phases[_phase];
         int _blows;
         /// <summary>The usual attack that is next, 0 if the file names none.</summary>

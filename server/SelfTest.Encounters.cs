@@ -131,8 +131,45 @@ static partial class SelfTest
         }
 
         await Waiting();
+        await Closed();
         await Chased();
         await Guards();
+    }
+
+    /// <summary>Whoever is near a boss that fights belongs to the fight, gets what everybody carries in it, and stays inside.</summary>
+    static async Task Closed()
+    {
+        const string Hall = """{ "boss": 990064, "name": "Halle", "modes": [4], "phases": [{ "name": "Kampf", "waits": true, "steps": [{ "at": 0.2, "gives": 4109449 }] }] }""";
+        var root = Path.Combine(Path.GetTempPath(), "encounters-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(root, "data", "bosses"));
+        File.WriteAllText(Path.Combine(root, "data", "bosses", "halle.json"), Hall);
+        Choreography.Open(Path.Combine(root, "data"));
+        try
+        {
+            const int Copy = Instances.FirstUid + 7;
+            var copy = new Instance(Copy, 5, 4, "group:1", new(5, 0, 0, 0, 0));
+            Place At(double x) => new(5, x, 0, 0, 180) { Copy = copy };
+            var places = new ConcurrentDictionary<long, Place>(new Dictionary<long, Place> { [1] = At(150), [2] = At(3000), [3] = At(9000) });
+            var lifted = new ConcurrentQueue<long>();
+            var fight = new Fight((_, _, _, _) => { }, (_, _, _) => { }, (_, _) => { }, places.GetValueOrDefault, (_, _, _) => { }, _ => Stats.Bare, _ => null,
+                (who, type, _) => { if (type == World.MoveToPosition) lifted.Enqueue(who); }, (_, _, _) => { }, _ => [1, 2, 3]);
+            var boss = fight.Add(new(990064, 990064, 0, 0, 0, 0, []) { Boss = true, Size = 1000, Power = 0.01, Mode = 4 }, 5, Copy);
+            using var end = new CancellationTokenSource();
+            var running = fight.Run(end.Token);
+            async Task<bool> Until(Func<bool> done, int ms) { for (int i = 0; i < ms / 20 && !done(); i++) await Task.Delay(20); return done(); }
+            await Task.Delay(300);
+            Expect(!fight.IsBattle(Copy) && boss.Attackers.Count == 0, "Kampfplatz: ohne Angriff gibt es keinen Kampf");
+            boss.Attackers.Add(1); boss.Threat[1] = 1e9;
+            Expect(await Until(() => boss.Attackers.Contains(2), 3000) && fight.IsBattle(Copy) && !boss.Attackers.Contains(3), "Kampfplatz: wer in der Nähe steht, ist mit im Kampf, wer weit weg ist, nicht");
+            Expect(await Until(() => fight.Carries(1, 4109449) && fight.Carries(2, 4109449), 4000), "Kampfplatz: was alle in diesem Kampf tragen, bekommt auch, wer später dazukommt");
+            fight.Stepped(2, places[2]);
+            lifted.Clear();
+            fight.Stepped(2, places[2] = At(6000));
+            Expect(await Until(() => lifted.Contains(2), 1000), "Kampfplatz: hinaus kommt niemand");
+            end.Cancel();
+            await running;
+        }
+        finally { Directory.Delete(root, true); }
     }
 
     /// <summary>A boss that lets somebody else fight first, and that person has a file of his own.</summary>

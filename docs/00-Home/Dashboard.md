@@ -15,8 +15,8 @@ Content export **85** · SQLite schema **17** · No active handover
 
 [Procedures and evidence](../CLIENT-TESTS.md) · [Test strategy](../06-Testing/Strategy.md)
 
-- open (37) H04, H06, H07, H08, K04, K11, K13, K15, K16, K17, K19, K08, D01, D04, D05, D06, D07, D09, D13, D14, D15, D17, D18, D19, D20, D21, B03, B08, B05, B07, S01, S05, S11, W11, N02, N03, N04
-- partial (48) H01, H02, H03, H05, H09, K01, K02, K03, K05, K06, K07, K09, K10, K12, K14, K18, D02, D03, D08, D10, D11, D12, D16, B01, B02, B04, B06, S02, S04, S06, S08, S09, S07, S10, W01, W02, W03, W04, W05, W06, W07, W08, W09, W10, W12, W13, N01, N05
+- open (35) H04, H06, H07, H08, K04, K11, K13, K15, K16, K17, K19, K08, D01, D04, D05, D06, D07, D09, D15, D17, D18, D19, D20, D21, B03, B08, B05, B07, S01, S05, S11, W11, N02, N03, N04
+- partial (50) H01, H02, H03, H05, H09, K01, K02, K03, K05, K06, K07, K09, K10, K12, K14, K18, D02, D03, D08, D10, D11, D12, D13, D14, D16, B01, B02, B04, B06, S02, S04, S06, S08, S09, S07, S10, W01, W02, W03, W04, W05, W06, W07, W08, W09, W10, W12, W13, N01, N05
 - failed (1) S03
 - client-verified (0)
 

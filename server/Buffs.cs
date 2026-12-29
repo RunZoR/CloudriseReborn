@@ -16,6 +16,16 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     // Kinds of control as bits, from the client's combat_crowd_control
     const int Slowed = 1 | 32, Helpless = 2 | 64 | 4 | 512 | 1024 | 2048 | 4096, Rooted = 8 | 128;
 
+    /// <summary>
+    /// What a class does for everybody in its group: six signs over the group window, bright as long as somebody of the class is there (addons/RaidGrid/RaidGrid_LimitBreakSkill of the
+    /// client, which says who gives what and how much). 6 and 9 are one class in two versions. The changes only count where the row of the buff has none of its own.
+    /// </summary>
+    public static readonly (int Buff, int[] From, Combat.Change[] Changes)[] OfCompany =
+    [
+        (1557, [1, 6, 9], [new("prop_num_erat_pd", 0.01, [])]), (1558, [3, 7], [new("prop_num_erat_md", 0.01, []), new(Healing, 0.01, [])]), (1556, [0, 6, 9], [new(MoreHealth, 0.03, [])]),
+        (1559, [2, 4], [new(CriticalChance, 0.01, [])]), (1560, [5], [new(CriticalBonus, 0.03, [])]), (1561, [7, 8], [new(MoreHealing, 0.03, [])]),
+    ];
+
     /// <summary>A golden shell for a while, nothing can stop him, nothing hurts him, no blow makes him flinch, nothing breaks his shell: levels, the highest one counts.</summary>
     public const string Golden = "prop_combat_endure_force_buff", Unstoppable = "prop_combat_state_unstoppable_lv", Invincible = "prop_base_invincible_buff", Steady = "prop_combat_immune_heavy_hit_buff", Locked = "prop_combat_endure_lock";
     /// <summary>Immune to a kind of control, up to a level (immune_prop__crowd_control_map in combat/module/buff).</summary>

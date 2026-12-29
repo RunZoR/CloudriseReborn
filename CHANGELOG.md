@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Fixed: **The button to struggle free reaches everybody.** What all players of a boss fight carry now also reaches those who join later or have been raised.
+  - Only whoever had struck the Spiny Spider first got it. Buffs of a boss file (`gives`) without an end are handed out once a second to whoever lacks them.
+
 - Fixed: **As large as they were.** Bosses, monsters and things that skills call are drawn in the size the game gives them, no longer all in that of their model.
   - The client only knows the model, the size came from the server (`prop_base_scale_range` of the NPC table, property 216). Export 85, `Npc.Scale`. The bodies that blows hit grow along. Suspected by two players who knew the original, the numbers have not been seen yet.
 

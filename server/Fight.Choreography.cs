@@ -57,9 +57,8 @@ sealed partial class Fight
         foreach (int buff in step.Ends) Buffs.Remove(e.Npc.Uid, buff);
         if (step.Gives != 0)
         {
-            foreach (long pid in Fighters(e).ToArray())
-                if (_stage is { ForEnemies: true } stage) stage.Give(pid, step.Gives, e.Npc.Uid, (int)(step.Lasts * 1000));
-                else if (Buffs.KindOf(step.Gives) is not null) Bless(pid, e.Npc.Uid, [new(step.Gives, 1, (int)(step.Lasts * 1000))]);
+            if (step.Lasts == 0) e.Run!.Handed.Add(step.Gives);
+            foreach (long pid in Fighters(e).ToArray()) Hand(e, pid, step.Gives, (int)(step.Lasts * 1000));
             Note(e, now, $"gives everybody {step.Gives}");
         }
         if (step.Say != "" || step.Voice != "")
@@ -77,6 +76,12 @@ sealed partial class Fight
         }
         if (step.Spawn != 0 && !(step.By != 0 && _stage?.Knows(step.By) == true) && (step.IfAtMost is not { } most || (e.CalledBy == 0 ? _enemies.Values.Count(o => o.CalledBy == e.Npc.Uid && !o.Dead && !o.Airy)
             : _enemies.Values.Count(o => o.CalledBy == e.CalledBy && !o.Dead && o.Npc.Tid == step.Spawn)) <= most)) Call(e, step);
+    }
+
+    void Hand(Enemy e, long pid, int buff, int ms)
+    {
+        if (_stage is { ForEnemies: true } stage) stage.Give(pid, buff, e.Npc.Uid, ms);
+        else if (Buffs.KindOf(buff) is not null) Bless(pid, e.Npc.Uid, [new(buff, 1, ms)]);
     }
 
     /// <summary>Who gets the line of a step to read (map or copy, boss, color, text). Without it everybody who is there.</summary>

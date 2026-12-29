@@ -260,14 +260,14 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         }
     }
 
-    /// <summary>The classes in the group of a player make him stronger, see <see cref="Combat.GroupBuffs"/>. Asked for again and again, so it does not matter what takes a buff away.</summary>
+    /// <summary>The classes in the group of a player make him stronger, see <see cref="Buffs.OfCompany"/>. Asked for again and again, so it does not matter what takes a buff away.</summary>
     /// <returns>How much more health he has now because of all of his buffs.</returns>
     public double Band(long pid, IReadOnlySet<int> classes)
     {
         lock (_lock)
         {
             if (!_fallen.ContainsKey(pid) && where(pid) is not null)
-                foreach (var (buff, from, _) in Combat.GroupBuffs)
+                foreach (var (buff, from, _) in Buffs.OfCompany)
                     if (Combat.BuffOf(buff) is { } kind && from.Any(classes.Contains) is var gives && gives != Buffs.Has(pid, buff))
                         if (gives) Buffs.Give(pid, buff, 1, kind.Time > 0 ? 86_400_000 : 0, pid); else Buffs.Remove(pid, buff);
             return Buffs.Sum(pid, Buffs.MoreHealth);

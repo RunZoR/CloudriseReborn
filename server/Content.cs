@@ -1272,7 +1272,7 @@ static partial class Content
         foreach (int b in ScriptContent(from, ids, groups, passives.Keys, times.Keys)) Keep(b);
         // Its program adds a tenth to several properties. Two of them count here: critical hits as they are, and the damage in place of the others (custom rule).
         if (Keep(Combat.Heartened) && Keep(Combat.HeartSpent) && buffs[Combat.Heartened] is { Changes.Length: 0 } heart) buffs[Combat.Heartened] = heart with { Changes = [new(Buffs.CriticalChance, 0.1, []), new("prop_num_rat_pd", 0.1, [])] };
-        foreach (var (b, _, changes) in Combat.GroupBuffs) if (Keep(b) && buffs[b] is { Changes.Length: 0 } band) buffs[b] = band with { Changes = changes };
+        foreach (var (b, _, changes) in Buffs.OfCompany) if (Keep(b) && buffs[b] is { Changes.Length: 0 } band) buffs[b] = band with { Changes = changes };
         // Whom the programs of the skills call: many of them have no name, some are only there to be seen or to mark a place
         foreach (int n in from.Helpers.Concat(Fight.Pills.Keys)) if (Sub(t["new_npcs"], (long)n) is { } helper && Str(helper, "prop_base_model_id") != "") monsters.TryAdd(n, helper);
         Program.Log($"{hits.Count} skills with hits, {gives.Count} with {buffs.Count} buffs");
