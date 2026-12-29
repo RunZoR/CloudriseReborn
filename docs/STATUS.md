@@ -14,7 +14,7 @@ Open from there, most wanted first: the day and night of Cloudrise is too bright
 
 Still open from the same evening: the two halves of the ground and the great magics of the Plaguebringer (1026, 5693), the window that counts defeated enemies for additional loot, the harmful water in Yemo City, the difficulties of Horror of Huaixiu (1007, 1008), declining a guild invitation, inviting with the right mouse button, pictures of the player card, the merchant who comes with Heaven's Fortune (8493, called by 1014014), the move of the figure while gathering (row of `sing_actions` for property 1223) the list of star sets that stays empty (K14), one crash of a client while it loaded a home, and the armour that should fall in the fight against the Blackstone Destroyer. data/questions.txt of the owner asks for the tables these need.
 
-Large warnings of bosses are off until a player types `!warnings on`. Skill programs of players stay off by default, a server needs `skillPrograms` in server.json for passives.
+Large warnings of bosses are off until a player types `!warnings on`. [Skill programs](03-Systems/Programs.md) of players run by default like those of enemies, an explicit false in server.json keeps the tables. All bosses run theirs, so the separate way the main line took for Gua Dazhuang (9009) is not needed here, its comparison is in [Bosses](03-Systems/Bosses.md). Check K09, K10 and D08.
 
 **2026-12-29 dungeon access.** [DNG-001](05-Development/Tasks/DNG-001.md) requires the original route for every map. Nine routes need research and 22 existing entrances need comparison. No substitute access.
 

@@ -96,8 +96,8 @@ Parts in parentheses are optional.
 | `!music TEXT` or `!music event:/…`, `!music off` | Play music of your client, only for you, and list the others with this text in their name |
 | `!cast SKILL` | The nearest enemy uses this skill at once, against you. For testing |
 | `!slay` | The boss nearby, or else the nearest enemy, falls at once and leaves its loot. For testing |
-| `!scripts enemies` | Only the enemies follow the programs of the game, as in the default |
-| `!scripts on`, `!scripts quiet`, `!scripts off` | Let skills, buffs and passives follow the programs of the game, for everybody and until the server stops. `on` also writes to `server.log` what they do. See [skill programs](03-Systems/Programs.md) |
+| `!scripts enemies` | Only the enemies follow the programs of the game |
+| `!scripts on`, `!scripts quiet`, `!scripts off` | Let skills, buffs and passives follow the programs of the game, for everybody and until the server stops. The startup default is `quiet`. `on` also writes to `server.log` what they do. See [skill programs](03-Systems/Programs.md) |
 | `!pet all (player)`, `!pet NUMBER (player)`, `!pet off (player)` | Unlock every look for the companion, unlock and show one, or hide it. Without a word it lists the bodies |
 | `!astral points N (player)` | Set the Astral Points that otherwise come from bosses, for testing |
 | `!kick player` | Disconnect a player |

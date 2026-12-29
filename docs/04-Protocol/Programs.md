@@ -24,6 +24,8 @@ Frame 7 with actor kind 4 and the row of the table `dummy` as template. Properti
 
 `addition_result1` to `4` with `addition_params1` to `4` say what an effect leaves: 1 push back, 2 buff, 3 blink, 4 charge, 6 thing, 7 NPC, 10 remove buff, 11 free, 13 buff with a time, 14 reset the stance. For 6 and 7 the parameters are 1 template, 2 ahead, 3 sideways, 6 up, 4 seen from whom, 5 facing, 7 turn, 11 set on the ground.
 
+For boss 9009, the three Bubble actors use the same enter and movement frames. Frame 9 removes each on impact or cleanup. Sweep uses 630 on interruption. See [boss messages](Bosses.md).
+
 ## Properties programs rely on
 
 287 names the skill chosen for each place (`skill_group_set`). Row changes use 1387 to 1393 (skill, passive, buff, thing, effect, charge, projectile) followed by number and field.

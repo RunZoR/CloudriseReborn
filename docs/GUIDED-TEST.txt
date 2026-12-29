@@ -4,7 +4,6 @@
 
 # Things on the ground
 !level 73
-!scripts on
 !dummy
 With the Bard: put down the Five Spirits Formation and the Cauldron of Life, click the cauldron and hit the post with Note Melody.
 ? Do you see the formation, the cauldron and the notes at the target, and do the formation and the cauldron give you a buff?

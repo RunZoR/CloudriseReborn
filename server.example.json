@@ -146,9 +146,9 @@
     "skillsByLevel": false,
     // true: what the rules against cheating find wrong with a player is only written into the log and allowed all the same. For a test evening with people you know.
     "trustPlayers": false,
-    // true: skills, buffs and passives follow the programs the game carries inside its exe, as on the original server. Still being tested, so it is off.
-    //   !scripts on does the same until the server stops.
-    "skillPrograms": false,
+    // Skills, buffs and passives follow the programs the game carries inside its exe, as on the original server. false: only what is in its tables.
+    //   !scripts off and !scripts quiet do the same until the server stops, !scripts on also writes down what they do.
+    "skillPrograms": true,
     // The clients hear when a passive or buff makes a skill faster, cheaper or ready at once, and show it. false: they show and check only what is in their tables.
     "shareRows": true,
     // Only if the game hangs when the map changes: true takes your own character away and builds it again, as before. Icons of skills may then stand still until the next login.

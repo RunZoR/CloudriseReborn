@@ -441,8 +441,8 @@ sealed partial class Fight
             return kind with { Time = Lua.Number(row["duration"]) is { } time ? (int)Lua.Real(time) : kind.Time, Stacks = Lua.Number(row["max_stack"]) is { } most ? (int)Lua.Real(most) : kind.Stacks };
         }
 
-        /// <summary>Riding, flying, the boost and the glide are built in Fight.Mounts.cs and Fight.Sprint.cs. The programs of these buffs would do the same once more and get in the way.</summary>
-        static readonly HashSet<int> OwnRules = [Mounts.Riding, Mounts.Flying, Mounts.Boost, Mounts.Navigation, Combat.GlideBuff, Combat.LandingBuff];
+        /// <summary>Riding, flying, the boost, the glide and gestures are built in Fight.Mounts.cs, Fight.Sprint.cs and Game.Windows.cs. The programs of these buffs would do the same once more and get in the way.</summary>
+        static readonly HashSet<int> OwnRules = [Mounts.Riding, Mounts.Flying, Mounts.Boost, Mounts.Navigation, Combat.GlideBuff, Combat.LandingBuff, Gestures.Buff];
 
         void OnBuff(long owner, Buffs.Active b, Buffs.Active? was) => Safely($"buff {b.Tid}", () =>
         {

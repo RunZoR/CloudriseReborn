@@ -179,10 +179,10 @@ static partial class SelfTest
             await c.Send(9, cast);
         }
 
-        // A shield on the player itself, 6 % of its health
-        await Cast(1013069);
+        // Use the class shield with a timed effect. The old fixture needs both a passive and a buff.
+        await Cast(1023050);
         var shield = await Get(Buffs.Begin);
-        Expect(Equals(shield[1], pid) && Equals(shield[10], 1011098L), "ein Schild kommt mit seinem Buff");
+        Expect(Equals(shield[1], pid) && Equals(shield[10], 1025061L), "ein Schild kommt mit seinem Buff");
         while (true) if ((await c.Next()) is { Length: > 10 } f && c.LastType == World.SyncUpdate && BinaryPrimitives.ReadInt64LittleEndian(f) == pid && (BinaryPrimitives.ReadUInt16LittleEndian(f.AsSpan(8)) & 0xFFF) == 299) break;
         Expect(true, "und mit seiner Größe (299)");
 

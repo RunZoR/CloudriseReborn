@@ -3,16 +3,18 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: c650a6adffb270ee6f60fc61f5e9450747c7b1c0c91e3fe0a9b7959ec74b0872
+source_digest: 0b350b6634cccc4bd7bb695f20829bbacf447c9e0cb5843b34afdb7f55f4446a
 review_interval_days: 30
 sources: [server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/TinyMt.cs, server/LuaPatterns.cs]
 tests: [K05, K09, K10, K56, K57, K58, K59, K60, D08, D57]
 ---
 # Skill programs
 
-Much of what a skill, buff or passive does is in no table but in small Lua 5.3 programs that the client carries inside its own executable. The client runs its half (pictures, sounds, moves), the original server ran the other half. This server can do the same. For enemies it is on (`enemies.programs` in `data/server.json`), for players `skillPrograms` or `!scripts on` turns it on. Without them, or if one fails, the tables apply as before.
+Much of what a skill, buff or passive does is in no table but in small Lua 5.3 programs that the client carries inside its own executable. The client runs its half (pictures, sounds, moves), the original server ran the other half. This server can do the same. For enemies `enemies.programs` in `data/server.json` stands for it, for players `skillPrograms`, both are on by default. An explicit `false` selects the tables, and so does a program that is missing or fails. `!scripts on` also writes down what they do, `!scripts quiet` goes back to the normal mode.
 
 `ClientScripts` reads the programs from the installed `gujianol.exe` into `scripts.bin`, `Content.Scripts` collects the table rows that the classes can reach into `rows.bin`. Neither file nor any program is part of the project. The interpreter only offers what `Fight.Figures` lists, stops after three million steps per call and an error ends that call only.
+
+Sprint, glide, landing, mount boost and gestures keep their dedicated handlers to avoid applying changes twice.
 
 ## Order of events
 

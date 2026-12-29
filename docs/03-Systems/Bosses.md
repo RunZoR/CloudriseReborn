@@ -88,6 +88,14 @@ Here a boss has 60 times that value of its level for each player on the copy (cu
 
 Ten simulated players without equipment went through all dungeons in the network test of 2026-12-29: 107 fights without an error or a lost connection, answers within 60 ms, 5 to 10 kB a second for each client.
 
+## Gua Dazhuang (9009)
+
+A comparison of two of his steps from the main line. Both run their programs here like those of every boss.
+
+- Bubble (4105014) used to hit one 3.2 m circle 200 ms after the warning. Effect 890066 now creates three moving actors (4105001) after the same warning. The installed program steers the outer two. Each can trigger 890211 once at its own position with the same radius and damage ratio (3.482). A stationary target 12 m away can take all three hits. No extra table hit. The effect timing follows the flight at 20 m/s. Overlap damage needs a client comparison.
+- Sweep (4105011) still has eight hits 167–800 ms after the warning within 5 m. Its server program responds to interruption with a voiced line. No helpers. The existing recording places Sweep at 12 s and Bubble at 26.2 s. A local server trace also shows Sweep at 12 s but contains no per-hit damage.
+- The [2018 Chinese hard mode guide](https://gjol.17173.com/content/09112018/111708651.shtml) describes a spin, poison and ranged targeting. The mechanics differ across versions. The [EU beta run](https://www.youtube.com/watch?v=vo3FgkdFNNA) is a comparison lead only. No public Western 2.1 combat log was found to verify the damage or cadence. Keep the existing encounter schedule and check D08.
+
 ## Limits
 
 Bosses run the [programs of their skills](Programs.md), which bring bubbles, projectiles, lasting areas and most helpers. `!cast SKILL` lets the nearest enemy use one at once, `!boss NUMBER` inside a dungeon leads to one of its bosses. Effects that only the original AI started are still missing, for example those of Li Xiaotang, see [CMB-001](../05-Development/Tasks/CMB-001.md). Which music belonged to which boss is not in the client.

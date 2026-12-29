@@ -165,6 +165,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - Fixed: **Gems stay after a restart.** Some pieces lost their gems and their strength when the server started again, now they keep both.
   - Pieces for which the tables have no values of their own were loaded without the columns behind them. The check for it failed with the content of export 84.
+- Improved: **Skill programs on by default** Skills and boss attacks now use their installed programs automatically when available.
+
+- Improved: **Gua Dazhuang’s bubbles** With skill programs enabled, three bubbles fly toward you and the boss speaks when you interrupt his sweep.
 
 - Improved: **Plan along the way of a player** The roadmap now leads from combat and leveling to dungeons, weekly goals, PvP and a living world.
   - Six phases and an operations track, at most three tasks and one play session under Now. 14 new tasks: BOS-001, BOS-002, LNT-001, TRM-001, TWR-001, CMP-001, GRP-004, PVP-006, EQP-005, SKL-001, MNT-001, OPS-001 to OPS-003. EXP-003 is about expeditions, not rooms. Dungeon routes and bosses are ticked off one by one. The documentation check compares the play sessions with the matrix.
