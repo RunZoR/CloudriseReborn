@@ -92,6 +92,19 @@ sealed partial class Fight
             Place Here(Spot at) => S.F.PlaceOf(Owner.Real.Uid) is { } p && p.Scene == _scene ? p with { X = at.X, Y = at.Y, Z = at.Z, Face = at.W } : new(_map, at.X, at.Y, at.Z, at.W);
             void Tell(int type, byte[] frame) { if (Shown) S.F.Show(_scene, Owner.Real.Uid, type, frame); }
 
+            public void Move(object?[] args)
+            {
+                if (Owner.Enemy is null || args is not [_, _, _, Spot to, ..]) return;
+                var from = Spot;
+                double speed = Number("speed"), way = from.Way(to);
+                if (speed <= 0 || way < 1) return;
+                (_at.X, _at.Y, _at.Z) = (from.X, from.Y, from.Z);
+                _at.W = Math.Atan2(to.Y - from.Y, to.X - from.X) * 180 / Math.PI;
+                _moves = Clock;
+                _until = _moves + (long)Math.Ceiling(way * 1000 / speed);
+                Tell(Wire.MoveToPosition, Wire.MoveTo(Body.Uid, Here(from), Here(to), speed));
+            }
+
             public void Put(Spot to)
             {
                 (_at.X, _at.Y, _at.Z, _at.W, _moves) = (to.X, to.Y, to.Z, to.W, 0);
@@ -191,6 +204,7 @@ sealed partial class Fight
             public override void End()
             {
                 if (Over) return;
+                S._bubbles.Remove(this);
                 Body.Using?.End();
                 Owner.Real.Things.Remove(this);
                 S._figures.Remove(Body.Uid);
@@ -205,7 +219,8 @@ sealed partial class Fight
 
         public DummyAct? Put(Figure master, int tid, Spot at, Lua.Table? custom, long aim = 0, Act? source = null)
         {
-            if (Row(master.Real.Uid, "dummy", tid) is not { } row) { Tell($"thing {tid} has no row"); return null; }
+            if (master.Real.Enemy is not null && (source is not EffectAct { Source: SkillAct } || tid != 4105001)) return null;
+            if ((master.Real.Enemy is null ? Row(master.Real.Uid, "dummy", tid) : Library.Bosses?.Row("dummy", tid)) is not { } row) { Tell($"thing {tid} has no row"); return null; }
             if (master.Real.Things.Count >= MostThings) return null;
             var act = new DummyAct(this, master, tid, row.Copy(true), at, custom, aim, source);
             act.Begin();

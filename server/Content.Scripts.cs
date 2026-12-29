@@ -41,7 +41,7 @@ static partial class Content
             var rows = ScriptRows(programs, kinds, all, skills, groups, passives.Concat(from.StarPassives.Values.SelectMany(p => p)));
             File.WriteAllBytes(Path.Combine(_dir, ScriptFile), PackScripts(programs));
             File.WriteAllBytes(Path.Combine(_dir, RowFile), PackRows(rows));
-            // Those of the enemies are not used yet, only written down.
+            // Keep enemy rows separate from skills available to players.
             try
             {
                 var theirs = ScriptRows(programs, kinds, all, ofEnemies, new HashSet<int>(), []);

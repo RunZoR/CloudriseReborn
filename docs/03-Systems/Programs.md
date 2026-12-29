@@ -3,9 +3,9 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 1c93953c4df874d1df3eba212611b3d2fc570c105eec8704f1324cc9f2bee4f6
+source_digest: f03e9554c66497113e2e57dc6849d7b6bb25386612d94ecd4086fe33bd52e08c
 review_interval_days: 30
-sources: [server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs]
+sources: [server/Fight.BossPrograms.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs]
 tests: [K05, K09, K10]
 ---
 # Skill programs
@@ -27,6 +27,6 @@ Effects can leave a thing (formation, bursting notes, fan) or call a helper (cau
 
 ## Limits
 
-Missing: pushing and pulling players, projectiles with a flight path, haste, stealth, invulnerability, programs of enemies. The pill's 6% health is displayed but not counted. Lines beginning with `Programs:` in the log name functions that are not built.
+Missing: pushing and pulling players, projectiles with a flight path, haste, stealth, invulnerability, programs of enemies beyond [Gua Dazhuang](Bosses.md). His two supported steps load rows-bosses.bin on demand without exposing enemy rows to player skills. The pill's 6% health is displayed but not counted. Lines beginning with `Programs:` in the log name functions that are not built.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Programs.md)

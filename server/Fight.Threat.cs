@@ -99,5 +99,5 @@ sealed partial class Fight
     }
 
     /// <summary>The fight is over for this enemy, and the clients hear it at once.</summary>
-    void Calmed(Enemy e) { if (!e.Dead) Restore(e); e.Calm(); TellThreat(e, Environment.TickCount64); }
+    void Calmed(Enemy e) { _stage?.Abandon(e.Npc.Uid); if (!e.Dead) Restore(e); e.Calm(); TellThreat(e, Environment.TickCount64); }
 }

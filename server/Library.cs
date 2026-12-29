@@ -2,7 +2,7 @@ namespace CloudriseReborn;
 
 /// <summary>
 /// The programs of the client's skills and the rows of the tables they work with, see Content.Scripts.cs. The programs run in <see cref="Fight"/>.
-/// Both files come from the player's own client. Without them everything works as it does without the programs.
+/// The files come from the player's own client. Without them everything works as it does without the programs.
 /// </summary>
 sealed class Library(Func<string, byte[]?> programOf, Func<string, int, Lua.Table?> rowOf)
 {
@@ -11,9 +11,22 @@ sealed class Library(Func<string, byte[]?> programOf, Func<string, int, Lua.Tabl
     {
         if (Content.Bytes(Content.ScriptFile) is not { } code || Content.Bytes(Content.RowFile) is not { } packed) return null;
         var programs = Content.UnpackScripts(code);
-        var (texts, rows) = Content.UnpackRows(packed);
-        return new(name => programs.GetValueOrDefault(name + ".luac"), (kind, id) => rows.GetValueOrDefault(kind)?.GetValueOrDefault(id) is { } row ? Content.UnpackRow(texts, row) : null);
+        Library Rows(byte[] file)
+        {
+            var (texts, rows) = Content.UnpackRows(file);
+            return new(name => programs.GetValueOrDefault(name + ".luac"), (kind, id) => rows.GetValueOrDefault(kind)?.GetValueOrDefault(id) is { } row ? Content.UnpackRow(texts, row) : null);
+        }
+        var players = Rows(packed);
+        players._bosses = new(() =>
+        {
+            try { return Content.Bytes(Content.BossRowFile) is { } file ? Rows(file) : null; }
+            catch (Exception e) when (e is not OutOfMemoryException) { CloudriseReborn.Program.Log("Boss programs unavailable: " + e.Message); return null; }
+        });
+        return players;
     }
+
+    Lazy<Library?>? _bosses;
+    public Library? Bosses => _bosses?.Value;
 
     // The tables leave out what is 0, the programs calculate with it.
     static readonly Dictionary<string, string[]> Zeros = new()

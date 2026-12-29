@@ -7,7 +7,7 @@
 
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
-| 1 | 1 | [CMB-001](Tasks/CMB-001.md) · Run boss skills with their own programs | backlog | — | D08 |
+| 1 | 1 | [CMB-001](Tasks/CMB-001.md) · Run boss skills with their own programs | in-progress | — | D08 |
 | 1 | 1 | [CMB-002](Tasks/CMB-002.md) · Give out Blade Heart points | backlog | — | K09 |
 | 1 | 1 | [CMB-003](Tasks/CMB-003.md) · Verify both masteries across all ten classes | backlog | — | T01, K09, K04, K05, K06, K10 |
 | 1 | 1 | [CMB-004](Tasks/CMB-004.md) · Align projectile travel and cast timing with haste | backlog | — | T02, K17, K18, K15 |

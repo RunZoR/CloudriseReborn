@@ -121,6 +121,7 @@ sealed partial class Fight
         /// <summary>Nothing of the programs is left.</summary>
         public void Close()
         {
+            foreach (var d in _figures.Values.Select(f => f.Dummy).OfType<DummyAct>().ToArray()) d.End();
             Closed = true;
             (F.Buffs.Changed, F.Buffs.Ended, F.Buffs.Adjust) = (null, null, null);
             foreach (var act in _passives.Values.SelectMany(p => p.Values).Cast<Act>().Concat(_buffs.Values).Concat(_figures.Values.Select(g => g.Using).OfType<Act>()).ToArray()) act.Over = true;
@@ -487,6 +488,11 @@ sealed partial class Fight
         /// <summary>An effect starts. Values given along replace those of its row.</summary>
         public EffectAct? Launch(Figure by, int id, Figure? target, Spot? at, Lua.Table? custom, Lua.Table? values, Act? source, Figure? spared = null, bool seen = false)
         {
+            if (source is DummyAct { Owner.Enemy: not null } bubble)
+            {
+                Impact(bubble, id, at);
+                return null;
+            }
             if (Row(by.Real.Uid, "effect", id) is not { } row) { Tell($"effect {id} has no row"); return null; }
             if (_second != Clock / 1000) (_second, _effects) = (Clock / 1000, 0);
             if (_running >= Deepest || ++_effects > MostEffects) { Tell($"effect {id}: too many effects at once"); return null; }

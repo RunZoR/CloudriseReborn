@@ -2,10 +2,10 @@
 id: SYS-BOSSES
 type: system
 implementation: partial
-reviewed_at: 2026-12-28
-source_digest: 4d58d188752cad4bc5043f9bdc1a3291d704c1a487c2727c941782b280233ccf
+reviewed_at: 2026-12-29
+source_digest: f0896541d3697faea3ecf7fa9551c7a4aa25f3d327385cd331f22841d5648298
 review_interval_days: 30
-sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs]
+sources: [server/Fight.BossPrograms.cs, server/Library.cs, server/Fight.Things.cs, server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs]
 tests: [D03, D08, D09, D10]
 ---
 # Bosses
@@ -36,8 +36,16 @@ Bosses and practice posts carry a shell of 3000 per player in the instance (cust
 
 80 of 96 dungeon bosses have matched skills. New actions appear below half health, the cadence rises below 30%. Bosses run at 620, 1.4 times faster beyond 12 m (custom rule). The client scales the warning time of many skills by difficulty (1.5 on the first, 0.7 on 3 and 7), `Combat.SingAt` does the same so hits and markings stay together. Dungeon boss health scales by 12 times the difficulty's minimum party size. Power is 1.5 for a minimum above one. Reducing the finder target does not rescale the encounter. World bosses use a health factor of 40 and the highest quest enemy level on the map, falling back to the starting level. `bosses.health` multiplies both.
 
+## Gua Dazhuang (9009)
+
+With skill programs enabled, only the two encounter steps below use the separate boss rows. Missing files or unsupported steps keep table behavior.
+
+- Bubble (4105014) used to hit one 3.2 m circle 200 ms after the warning. Effect 890066 now creates three moving actors (4105001) after the same warning. The installed program steers the outer two. Each can trigger 890211 once at its own position with the same radius and damage ratio (3.482). A stationary target 12 m away can take all three hits. No extra table hit. The effect timing follows the flight at 20 m/s. Overlap damage needs a client comparison.
+- Sweep (4105011) still has eight hits 167–800 ms after the warning within 5 m. Its server program responds to interruption with a voiced line. No helpers. The existing recording places Sweep at 12 s and Bubble at 26.2 s. A local server trace also shows Sweep at 12 s but contains no per-hit damage.
+- The [2018 Chinese hard mode guide](https://gjol.17173.com/content/09112018/111708651.shtml) describes a spin, poison and ranged targeting. The mechanics differ across versions. The [EU beta run](https://www.youtube.com/watch?v=vo3FgkdFNNA) is a comparison lead only. No public Western 2.1 combat log was found to verify the damage or cadence. Keep the existing encounter schedule and check D08.
+
 ## Limits
 
-Bosses do not run their own client programs yet, so lasting areas, projectiles and split bodies are missing, see [CMB-001](../05-Development/Tasks/CMB-001.md). Which music belonged to which boss is not in the client.
+The mode 7 follow-up ground effect, other boss programs and split bodies are still open, see [CMB-001](../05-Development/Tasks/CMB-001.md). Which music belonged to which boss is not in the client.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Bosses.md)

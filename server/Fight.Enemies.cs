@@ -89,6 +89,7 @@ sealed partial class Fight
         e.SingsUntil = doing is { Breakable: true } ? now + attack.Sing : 0;
         var rush = doing?.Rush is { } times ? Rush(e, at, target.At, [times[0] + late / 1000.0, times[1] + late / 1000.0], doing.Away) : null;
         long life = e.Life;
+        if (doing is { Damage: > 0 } && BossSkill(e, attack, target.Pid, target.At)) return;
         var gives = Combat.GivesOf(attack.Skill).ToList();
         foreach (var hit in doing is { Damage: 0 } ? [] : attack == Plain ? PlainHits : Combat.HitsOf(attack.Skill)?.Hits ?? (attack.Strength > 0 ? PlainHits : []))
         {
@@ -220,9 +221,9 @@ sealed partial class Fight
     }
 
     /// <summary>One hit of an attack lands, or its buffs come. Areas hit everybody who fights, attacks from afar around the place the target had at the start.</summary>
-    void Land(Enemy e, long life, long target, Place at, Place aim, Combat.Attack attack, Combat.Hit? hit, Combat.Give? give)
+    void Land(Enemy e, long life, long target, Place at, Place aim, Combat.Attack attack, Combat.Hit? hit, Combat.Give? give, List<(long, long)>? pending = null)
     {
-        var fell = new List<(long, long)>();
+        var fell = pending ?? new List<(long, long)>();
         lock (_lock)
         {
             if (e.Dead || e.Life != life || Buffs.IsHelpless(e.Npc.Uid)) return;
@@ -237,7 +238,7 @@ sealed partial class Fight
                 if (give is { Enemies: true } && !_fallen.ContainsKey(pid) && Buffs.Allows(pid, give.Unless)) Bless(pid, e.Npc.Uid, give.Buffs);
             }
         }
-        foreach (var (pid, death) in fell) playerDied(pid, death, true);
+        if (pending is null) foreach (var (pid, death) in fell) playerDied(pid, death, true);
     }
 
     long[] Struck(Enemy e, long target, Place at, double reach, int shape, double a, double b, int most)

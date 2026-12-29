@@ -379,6 +379,7 @@ sealed partial class Fight
                 ["GetBuffTempl"] = (f, a) => f.S.Row(f.Real.Uid, "buff", (int)N(a, 1)), ["GetDummyTempl"] = (f, a) => f.S.Row(f.Real.Uid, "dummy", (int)N(a, 1)), ["GetActiveSkillLevel"] = (f, a) => f.S.Library.Row("skill", (int)N(a, 1)) is null ? 0L : 1L,
                 ["StudySkill"] = (_, _) => null, ["ForgetSkill"] = (_, _) => null, ["GetSkillChoiceSelection"] = (f, a) => f.Real.Person?.Picks.GetValueOrDefault(N(a, 1)) is > 0 and var pick ? (long)pick : null,
                 ["ChooseSkillGroupInSet"] = (f, a) => { if (f.IsPlayer) f.S.Place(f.Uid, N(a, 1), N(a, 2)); return null; },
+                ["Say"] = (f, a) => { f.S.BossLine(f, a); return null; },
                 ["GetUsingSkill"] = (f, _) => f.Using?.It, ["CancelUsingSkill"] = (f, _) => { f.Using?.Finish(3); return null; }, ["StopCasting"] = (f, _) => { f.Using?.Finish(3); return null; },
                 ["CastSkillByTID"] = (f, a) => { f.S.Start(f, (int)N(a, 1), (V(a, 2) as Figure)?.Uid ?? (V(a, 2) is long whom ? whom : f.S.F.AimOf(f.Real.Uid)), V(a, 3) as Spot); return null; }, ["StartKeepCombo"] = (_, _) => null,
                 ["AddCDs"] = (f, a) => { f.S.Shift(f.Real, (int)N(a, 1), N(a, 2), Lua.True(V(a, 4))); return null; }, ["GetSkillCDRemainMS"] = (f, a) => f.S.F.Cooling.Left(f.Real.Uid, (int)N(a, 1)),
@@ -395,7 +396,7 @@ sealed partial class Fight
                 ["GetChargeLayers"] = (f, a) => f.S.Charges(f.Real, (int)N(a, 1))?["curr_layer"] ?? 0L, ["GetPassiveSkillLevel"] = (f, a) => f.S.PassiveOf(f.Real.Uid, (int)N(a, 1)) is null ? 0L : 1L, ["IsOnWater"] = (_, _) => false, ["GetItemAmountInBag"] = (_, _) => 0L,
                 ["TryStop"] = (_, _) => null, ["SetBindMaster"] = (_, _) => null, ["UnSetBindMaster"] = (_, _) => null, ["AddBuffExtendTime"] = (_, _) => null, ["SetReviveHelpInfo"] = (_, _) => null, ["RotateToActor"] = (_, _) => null,
                 // The client moves its own figure, and nothing here is moved by others yet.
-                ["MoveToPos"] = (_, _) => null, ["BlinkToPositionWithDelayTimeMs"] = (_, _) => null, ["SetUncontrolable"] = (_, _) => null, ["PassiveMoveToActor"] = (_, _) => null, ["PassiveMoveWithDirection"] = (_, _) => null, ["PlayerStopMove"] = (_, _) => null, ["JumpDir"] = (_, _) => null,
+                ["MoveToPos"] = (f, a) => { f.Dummy?.Move(a); return null; }, ["BlinkToPositionWithDelayTimeMs"] = (_, _) => null, ["SetUncontrolable"] = (_, _) => null, ["PassiveMoveToActor"] = (_, _) => null, ["PassiveMoveWithDirection"] = (_, _) => null, ["PlayerStopMove"] = (_, _) => null, ["JumpDir"] = (_, _) => null,
                 ["AddJumpParams"] = (_, _) => null, ["RemoveJumpParams"] = (_, _) => null, ["ModifyBuffUIShow"] = (_, _) => null, ["SetPlaneMasterUID"] = (_, _) => null, ["SyncRandom"] = (f, _) => f.S.Dice.NextDouble(),
             });
 

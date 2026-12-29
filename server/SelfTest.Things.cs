@@ -48,6 +48,7 @@ static partial class SelfTest
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         try
         {
+            await BossPrograms();
             Ways();
             RoomForAll();
             await AroundTheWall(stop.Token);
@@ -56,6 +57,40 @@ static partial class SelfTest
             return true;
         }
         catch (Exception e) { Console.WriteLine("Teil Dinge FEHLGESCHLAGEN: " + e); return false; }
+    }
+
+    static async Task BossPrograms()
+    {
+        if (Library.Open() is not { Bosses: not null } library) return;
+        var at = new Place(5, 1200, 0, 0, 0);
+        int entered = 0, left = 0, moves = 0, hits = 0, voices = 0;
+        var fight = new Fight((_, _, type, frame) =>
+        {
+            if (type == World.SyncEnter) Interlocked.Increment(ref entered);
+            if (type == World.SyncLeave) Interlocked.Increment(ref left);
+            if (type == World.MoveToPosition) Interlocked.Increment(ref moves);
+        }, (_, _, m) => { if (Convert.ToInt32(m[0]) == 348) Interlocked.Increment(ref hits); if (Convert.ToInt32(m[0]) == 630) Interlocked.Increment(ref voices); }, (_, _) => { }, id => id == 1 ? at : null, (_, _, _) => { },
+            _ => Stats.Bare, _ => null, (_, _, _) => { }, (_, _, _) => { }, _ => [1]);
+        var boss = fight.Add(new(9009, 9009, 0, 0, 0, 0, []) { Boss = true }, 5);
+        boss.Run = new(Choreography.Read("""{"boss":9009,"name":"Test","phases":[{"name":"A","steps":[{"at":0,"skill":4105014}]}]}"""), 0);
+        boss.Attackers.Add(1);
+        var bubble = Combat.AttacksOf(9009).First(a => a.Skill == 4105014) with { Sing = 10 };
+        Expect(!fight.BossSkill(boss, bubble, 1, at), "Boss programs off");
+        fight.UsePrograms(true, new Library(_ => null, (_, _) => null));
+        Expect(!fight.BossSkill(boss, bubble, 1, at), "Missing boss rows keep table behavior");
+        fight.UsePrograms(true, library);
+        var sweep = bubble with { Skill = 4105011, Lasts = 5000 };
+        Expect(!fight.BossSkill(boss, sweep, 1, at), "Sweep keeps the table hits");
+        boss.SingsUntil = Environment.TickCount64 + 5000;
+        fight.Break(boss);
+        Expect(voices == 1, "Sweep plays the interruption line");
+        Expect(fight.BossSkill(boss, bubble with { Sing = 100 }, 1, at), "Bubble begins casting");
+        boss.Life++;
+        Expect(fight.BossSkill(boss, bubble, 1, at), "Bubble uses the installed program");
+        for (int i = 0; i < 300 && Volatile.Read(ref left) < 3; i++) await Task.Delay(10);
+        Expect(entered == 3 && moves > 3 && left == 3, "Three moving bubbles disappear on impact");
+        Expect(hits == 3 && fight.LifeOf(1) < 1, "Each bubble can hit once without the fallback hit");
+        fight.UsePrograms(false);
     }
 
     static async Task Things(CancellationToken stop)
