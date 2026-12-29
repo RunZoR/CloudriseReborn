@@ -12,7 +12,7 @@ static partial class SelfTest
     static void Dressing()
     {
         var ways = Enumerable.Range(0, 10).SelectMany(v => Enumerable.Range(0, Outfits.WaysOf(v)).Select(w => (Vocation: v, Way: w))).ToArray();
-        Expect(ways.Length == 19 && Outfits.Tiers.Count >= 5 && Outfits.Tiers[0] == 180 && Outfits.Tiers[^1] == 285, $"Ausrüstung: Stufen {string.Join(' ', Outfits.Tiers)}");
+        Expect(ways.Length == 19 && Outfits.Tiers.Count >= 20 && Outfits.Tiers[0] == 10 && Outfits.Tiers[^1] == 285, $"Ausrüstung: Stufen {string.Join(' ', Outfits.Tiers)}");
         Expect(ways.All(x => Outfits.Tiers.All(t => Outfits.Of(x.Vocation, x.Way, t) is { Count: 15 } o && o.All(p => Items.For(p.Value, x.Vocation) && (Items.Of(p.Value)!.Slots & 1 << p.Key) != 0
             && Items.Of(p.Value)!.Level <= Levels.Last && Equips.Of(p.Value) is { Pvp: false } k && k.Level <= t))), "Ausrüstung: jede Klasse bekommt auf jeder Stufe 15 Teile, die sie tragen kann");
         Expect(Enumerable.Range(0, 10).Where(v => Outfits.WaysOf(v) == 2).All(v => Outfits.Of(v, 0, 285) is var one && Outfits.Of(v, 1, 285) is var two && one.All(p => two[p.Key] != p.Value)

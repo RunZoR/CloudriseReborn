@@ -90,6 +90,7 @@ static partial class SelfTest
             FieldLooting();
             Professions(dir);
             CombatRules();
+            Attributes();
             await Programs(stop.Token);
             await Forms(stop.Token);
             // No loot by chance in the steps below, they do not expect new items. The group step sets its own.

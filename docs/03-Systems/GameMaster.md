@@ -3,7 +3,7 @@ id: SYS-GAMEMASTER
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: df2f48a1e11997214abd884f913f4ac975126c2860a43c78c6ea4e97dde77828
+source_digest: 393dc0d2994490739ee453eddd7a62e829bdd941f123ab0cabf3368440454778
 review_interval_days: 30
 sources: [server/Game.Master.cs, server/Game.Window.cs, server/Outfits.cs, server/ShopAdmin.cs, server/Travel.cs, server/BuffNames.cs, server/Sizes.cs]
 tests: [W51, W57]
@@ -24,7 +24,7 @@ Two buttons beside each boss and in the last tab make it larger or smaller by a 
 
 ## Outfits
 
-`Outfits` picks 15 pieces of one level of equipment for a class and its way of fighting: weapon, three pieces that belong to it, armour, necklace, rings and amulets. Pieces for several classes exist in rows of five kinds of fighters. The first key of jewelry and weapons and the classes that may wear a piece say which kind it is. Levels are those at which every class has a complete set, from 180 to 285. Where a level has nothing for a place, the best below it is taken. `Bag.PutOn` brings each piece into the bag first and then swaps it, as the client does itself.
+`Outfits` picks 15 pieces of one level of equipment for a class and its way of fighting: weapon, three pieces that belong to it, armour, necklace, rings and amulets. Pieces for several classes exist in rows of five kinds of fighters. The first key of jewelry and weapons and the classes that may wear a piece say which kind it is. Levels are those at which every class has a set, from 10 to 285. Where a level has nothing for a place, the best below it is taken. `Bag.PutOn` brings each piece into the bag first and then swaps it, as the client does itself.
 
 ## Together
 
@@ -35,6 +35,8 @@ Two buttons beside each boss and in the last tab make it larger or smaller by a 
 The button for warnings of bosses counts for the character of the administrator alone, like `!warnings` in the chat. Everybody else chooses in the same way.
 
 Rules refuse what the server does not believe an ordinary player (`Allowed`). The page counts that for each player and names the last reason. `trustPlayers` treats everybody like an administrator there: the log says `Rule:`, and it is allowed. In 99,000 lines of real play by an administrator only the auction house, small groups and four skills without enough qi met a rule.
+
+The tab with the dungeons shows the level of equipment each difficulty is made for and chooses whether equipment counts in full there or only up to that level (`dungeons.fitEquipment`, see [Dungeons](Dungeons.md)). It counts at once, also for those who are inside.
 
 The tab with the rules also switches the limits per day and week for loot off and on (`dungeons.lootLimits`, see [Loot](Loot.md)), like the others until the server stops.
 

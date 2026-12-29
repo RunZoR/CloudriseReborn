@@ -194,7 +194,8 @@ static class Dungeons
 
     // For each player there, see Fight.Fit. In a recording of the original (Wu Yeyu, 1028 hard) the ten of a group had 61 times what the client's table gives one fighter of
     // that strength against them, and needed three and a half minutes. How much a boss for a single player had is not known.
-    const double GroupHealth = 60, AloneHealth = 12;
+    internal const double GroupHealth = 60;
+    const double AloneHealth = 12;
     static long _nextUid = 6_000_000;
 
     public static Quests.Npc Spawn(Mode mode, int difficulty, Boss boss)
@@ -209,11 +210,22 @@ static class Dungeons
     /// <summary>
     /// How strong a boss is in the original: how much more health than its level of character would give, and how much health those are expected to have who fight it. The client has the
     /// level of equipment each boss is made for, by difficulty (lv_templates), and the health of every level (fight_npc_prop). In a recording of the original a boss has 61 times that of
-    /// its level for each player. Story has a level of character of its own and is meant for one player, it stays our own rule.
+    /// its level for each player, in story 27 times for one player with three helpers.
     /// </summary>
     public static (double Health, double Foe) Against(Mode mode, int difficulty, Boss boss) =>
-        !Config.Now.Bosses.ByDifficulty || mode.Name is not (Normal or Hard or Extreme or Practice) || !boss.Levels.TryGetValue(difficulty, out int level) ? (1, 0)
-        : (Combat.Fighter(level)[1] / Combat.Fighter(mode.Level)[1], Stats.Fitting(mode.Level, level));
+        !Config.Now.Bosses.ByDifficulty || mode.Name is not (Story or Normal or Hard or Extreme or Practice) || !boss.Levels.TryGetValue(difficulty, out int level) ? (1, 0)
+        : (Combat.Fighter(level)[1] / Stats.EnemyHealth(mode.Level), Stats.Fitting(mode.Level, level));
+
+    /// <summary>The level of equipment a dungeon is made for on this difficulty, the highest of its bosses.</summary>
+    public static int GearFor(int map, int difficulty) => !All.TryGetValue(map, out var d) || !d.Modes.TryGetValue(difficulty, out var mode) ? 0
+        : d.Stops.SelectMany(s => s.Bosses).Where(b => b.Difficulties.Contains(difficulty)).Select(b => b.Levels.GetValueOrDefault(difficulty)).DefaultIfEmpty().Max() is > 0 and var gear ? gear : Stats.Gear(mode.Level);
+
+    /// <summary>
+    /// The highest level of equipment that counts there, 0 for no limit. The original had this for dungeons and battlefields (prop_real_max_equip_lv). In a recording story does it, for the
+    /// other difficulties it is not known, so there it goes by the settings.
+    /// </summary>
+    public static int MostGear(int map, int difficulty) =>
+        All.TryGetValue(map, out var d) && d.Modes.TryGetValue(difficulty, out var mode) && (mode.Name == Story || Config.Now.Dungeons.FitEquipment) ? GearFor(map, difficulty) : 0;
 
     /// <summary>An enemy only a quest asks for, on a copy. Its rank counts in the open world only.</summary>
     public static Quests.Npc Wanted(Quests.Npc n, int difficulty) => n with { Uid = Interlocked.Increment(ref _nextUid), Mode = difficulty, Size = 1 };

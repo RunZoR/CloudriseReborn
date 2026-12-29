@@ -493,6 +493,7 @@ static partial class SelfTest
             await Say(hero, 97, new LuaTable().Set("x", (double)big.Place[0] - 150).Set("y", (double)big.Place[1]).Set("z", (double)big.Place[2]));
             await hero.Send(8, new byte[27]);
             if (i == 0 || struck) await hero.Send(9, cast);
+            if (struck && i % 10 == 9) await Say(hero, 115, 0, "!slay"); // alone it would take minutes
             await Task.Delay(120, all);
             struck |= (await Until(hero)).Said.Any(m => m is [348L, long from, long to, ..] && from == 7_000_000L + big.Number && to == pidHero);
             got = got || i % 5 == 4 && Ask(dir, $"SELECT count(*) FROM character_items WHERE character_id = {pidHero} AND item_id = {gift!.Item}") > 0;
@@ -506,6 +507,7 @@ static partial class SelfTest
         const int Wanted = 4792, Coins = 33554449;
         var wolf = Quests.Enemies[2].First(n => n.Tid == Wanted);
         await Say(hero, 115, 0, "!level 73");
+        await Say(hero, 115, 0, "!gear 285");
         await Say(hero, 115, 0, "!map 2");
         Expect((await Arrive(hero)).Map == 2, "Kopfgeld: Reise zum Boss");
         bool paid = false;
@@ -535,6 +537,7 @@ static partial class SelfTest
             await Say(hero, 97, new LuaTable().Set("x", (double)last[0] - 150).Set("y", (double)last[1]).Set("z", (double)last[2]));
             await hero.Send(8, new byte[27]);
             await hero.Send(9, cast);
+            if (i % 10 == 9) await Say(hero, 115, 0, "!slay");
             await Task.Delay(120, all);
             ways.UnionWith((await Until(hero)).Frames.Where(Leads).Select(f => f.Id));
         }

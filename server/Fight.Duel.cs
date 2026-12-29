@@ -15,7 +15,7 @@ sealed partial class Fight
     const int MayStray = 5_000;              // outside of the circle, before it counts as lost
     const double DuelRange = 3500, AskRange = 3000;
     /// <summary>Skills are made for enemies, who have little health. This much of damage, healing and shields is left between two players, so a duel takes about half a minute.</summary>
-    const double DuelStrength = 0.15, MostAtOnce = 0.12; // and one hit takes at most this share of the health
+    const double DuelStrength = 0.4, MostAtOnce = 0.12; // and one hit takes at most this share of the health
     static readonly int[] Flags = [13120, 13121, 13122, 13123]; // banners of the client. Which one the original had is not known
 
     sealed class Duel((long Pid, string Name) a, (long Pid, string Name) b, Quests.Npc flag, int scene, long starts)

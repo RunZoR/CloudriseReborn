@@ -8,7 +8,7 @@ Everything that is built but not confirmed in the client, bundled into evenings.
 
 | Session | Cases |
 |---|---|
-| Fighting | K15, K18, K09, K05, K04, K10, D09, K14, K03, K51, K52, K53, K56, K58, K60, K61, T01 |
+| Fighting | K15, K18, K09, K05, K04, K10, D09, K14, K03, K51, K52, K53, K56, K58, K60, K61, K62, T01 |
 | Open world | K19, K20, K11, K12, B09, D03 |
 | Story from a new character | W12, W01, W11, W13, W02, W10, T05 |
 | Moving, windows and biographies | K01, K02, K06, K07, K55, W08, W14, W52, W53, W55, W56 |
@@ -20,7 +20,7 @@ Everything that is built but not confirmed in the client, bundled into evenings.
 
 | Session | Cases |
 |---|---|
-| Start here: one dungeon together | T08, K08, K17, K13, S09, D11, D04, D01, D51, D54, D58, D61, D62, D63, D64 |
+| Start here: one dungeon together | T08, K08, K17, K13, S09, D11, D04, D01, D51, D54, D58, D61, D62, D63, D64, D65 |
 | Fighting together | S08, K16, D10, K54, K57, K59, D56, D59, S51, S52, S53, T02, T03 |
 | Trade, mail before auctions | S02, S03, T09, S06 |
 | Contacts and the window of the game master | S01, S04, S07, S10, W07, W09, W06, W51, W54 |

@@ -66,7 +66,7 @@ static partial class SelfTest
         var at = new Place(5, 1000, 0, 0, 180);
         var (sent, frames) = (new List<object?[]>(), new List<(long Uid, int Type, byte[] Frame)>());
         var fight = new Fight((_, who, type, frame) => { lock (sent) frames.Add((who, type, frame)); }, (_, _, m) => { lock (sent) sent.Add(m); }, (_, _) => { }, id => id == pid ? at : null, (_, _, _) => { },
-            _ => Stats.Bare, _ => null, (_, _, _) => { }, (_, _, _) => { }, _ => [pid]);
+            _ => Sturdy, _ => null, (_, _, _) => { }, (_, _, _) => { }, _ => [pid]);
         var came = new List<Enemy>();
         fight.Returned += e => { lock (sent) came.Add(e); };
         var boss = fight.Add(new(990040, 990040, 0, 0, 0, 0, []) { Boss = true, Size = 1000, Level = Levels.Last }, 5);
@@ -117,7 +117,7 @@ static partial class SelfTest
         fight.Let(pid, 900421);
         Expect(await Until(() => Told(m => m is [469L, _, "there", 10L, Float4 { X: > 299 and < 301, Y: > 299 and < 301 }])), "Gegner: ein Ding geht, wohin sein Programm es schickt, und sagt, wenn es da ist");
         await Until(() => fight.Let(pid, 900431).StartsWith("NPC", StringComparison.Ordinal));
-        Expect(await Until(() => Told(m => m is [World.CombatResult, long by, long who, ..] && by == boss.Npc.Uid && who == pid && Convert.ToInt32(m[18]) == 900432 && Convert.ToDouble(m[7]) == -Math.Round(Stats.Bare.Health * 0.25))),
+        Expect(await Until(() => Told(m => m is [World.CombatResult, long by, long who, ..] && by == boss.Npc.Uid && who == pid && Convert.ToInt32(m[18]) == 900432 && Convert.ToDouble(m[7]) == -Math.Round(Sturdy.Health * 0.25))),
             "Gegner: ein Treffer, der einen Teil des ganzen Lebens nimmt, hängt nicht davon ab, wie stark der Gegner ist");
         await Until(() => fight.Let(pid, 900441).StartsWith("NPC", StringComparison.Ordinal));
         long[] Blades() { lock (sent) return [.. frames.Where(f => f.Type == World.SyncEnter && BinaryPrimitives.ReadInt32LittleEndian(f.Frame.AsSpan(10)) == 900513).Select(f => BinaryPrimitives.ReadInt64LittleEndian(f.Frame))]; }

@@ -449,7 +449,7 @@ sealed partial class Fight
             if (Closed || Of(owner) is not { } who) return;
             if (was is null)
             {
-                if (!(F._enemies.ContainsKey(b.From) || _speaks?.Hostile == true ? ForEnemies : ForPlayers) || OwnRules.Contains(b.Tid) || Library.Row("buff", b.Tid) is null) return;
+                if (!(F._enemies.ContainsKey(b.From) || _speaks?.Hostile == true ? ForEnemies : ForPlayers) || OwnRules.Contains(b.Tid) || b.Tid == Combat.SprintBuff && F._sprinting.ContainsKey(owner) || Library.Row("buff", b.Tid) is null) return;
                 Note(() => $"  buff {b.Tid} x{b.Stack} on {who}, {b.Time} ms");
                 var act = _buffs[b.Uid] = new BuffAct(this, who, b);
                 Ends(owner, b);
@@ -510,6 +510,8 @@ sealed partial class Fight
         /// <summary>A player uses a skill. False if the programs know nothing of it, then it goes the usual way.</summary>
         public bool Cast(long pid, Place at, World.Cast cast, long seen)
         {
+            // Fight.Sprint and Fight.Mounts handle these transitions once, even with programs enabled.
+            if (cast.Skill is Combat.SprintSkill or 1000061 or Mounts.BoostSkill or Mounts.BrakeSkill or Mounts.LandSkill or Mounts.TouchSkill) return false;
             if (Closed) return false;
             if (!ForPlayers && !Lends(pid, cast.Skill))
             {

@@ -102,6 +102,8 @@ sealed partial class Game
             case World.ClientEnter when c.Selected is { } actor && Holds(c):
                 long pid = Pid(actor);
                 c.Items ??= Bag.From(actor[ItemKey] as LuaTable, actor["prop_base_vocation"] is long job ? (int)job : 0);
+                c.Items.Way = (int)Combat.MasteryOf(actor[IStorage.PreferenceKey] as LuaTable);
+                c.Items.Most = MostGear(c);
                 c.Quests ??= Quests.State.From(actor[QuestKey] as LuaTable, actor["prop_base_vocation"] is long v ? (int)v : 0);
                 c.Items.CatchUp(c.Quests.Done.Where(Quests.All.ContainsKey).Select(id => Quests.All[id].Level));
                 c.Quests.Level = c.Items.Level;

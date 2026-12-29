@@ -3,7 +3,7 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: b92ed360d8d24e9a9360f2caa359fd177bc713a42157f20ad5cab4faee4eceb5
+source_digest: 97e5b23f14c47a62fffbec91be8e3237c8850ee4251b29c75b51d72026f6c4a5
 review_interval_days: 30
 sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Fight.Blows.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
 tests: [D03, D08, D09, D10, D51, D52, D54, D56, D62, D63, D64]
@@ -95,14 +95,14 @@ Here a boss has 60 times that value of the level of equipment it is made for, fo
 | What | Recorded | Rule here |
 |---|---|---|
 | Health of a boss | 2.66 million for ten at level 50 | 60 times `fight_npc_prop.hp_max_0` of its level for each player |
-| Health of a player | Healer 10254 with equipment of about 52 | Health of the level plus 10 for each point of constitution (`Stats.Fitting`) |
+| Health of a player | Healer 10254 with equipment of about 52, in the story 1660 at level 14 | What full equipment of that level gives (`Stats.Fitting`), 6433 and 1571. The version of the first recording gave more health for the same level |
 | Blow for anybody, `property1` 17, 20 or 303 | 48 percent lost to a share of 4.8, 66 to 74 percent where stripes of 1.3 overlap | A share of 1 takes 10 percent of that health |
 | Blow for the tank, 300 or 302 | 1350 of 16925 with a share of 1.141, after armour | 20 percent, of all blows 35 percent reach a tank |
 | Helpers | 543 and 564 of 10254 with a share of 1.8 | 0.3 times as hard as the boss, those who fight in its place 0.6 times |
 
 The names of these properties are in combat/server/combat_system of the client. 4000 to 4003 count in whole healths, for tanks and for the others. From more than `shared_damage_min` on those who are hit share what so many would get, also for the skills of players. In a fight for ten the missing ones are thought to stand there, so a blow that ten should share is no worse for three.
 
-Healers here give several times what those of the recording gave (250 to 370 at a time of 10000 health), which is why fewer players can do it. Story keeps our own rule, its characters are far weaker in the original. `bosses.byDifficulty` switches all of this off, the window of the game master lowers the blows for an evening.
+So shares are compared, not points. Story counts like the others: a boss there has twelve times the health of its level and equipment counts only up to it, the recording shows 27 times for one player with three helpers. World bosses of the last maps are made for equipment of 195 (`activity_world_boss` in `level_define`) and follow the same rules. `bosses.byDifficulty` switches all of this off, the window of the game master lowers the blows for an evening.
 
 Ten simulated players without equipment went through all dungeons in the network test of 2026-12-29: 107 fights without an error or a lost connection, answers within 60 ms, 5 to 10 kB a second for each client.
 

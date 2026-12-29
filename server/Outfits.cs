@@ -33,7 +33,7 @@ static class Outfits
     /// <summary>The levels of equipment for which every class has a weapon, armour and jewelry.</summary>
     public static IReadOnlyList<int> Tiers => _tiers.Value;
     static readonly Lazy<int[]> _tiers = new(() => [.. BySlot.Value[Hand].Select(p => p.Is.Level).Distinct().Order()
-        .Where(level => level >= 180 && Enumerable.Range(0, Kinds.Length).All(v => Of(v, 0, level).Count(p => Equips.Of(p.Value)!.Level == level) >= Shared.Length))]);
+        .Where(level => level >= 10 && Enumerable.Range(0, Kinds.Length).All(v => Of(v, 0, level).Count(p => Equips.Of(p.Value)!.Level == level) >= Shared.Length))]);
 
     static bool Beside(Piece a, int step, out Equips.Kind next) =>
         (next = Equips.Of(a.Tid + step)!) is { } n && n.Level == a.Is.Level && n.Class == a.Is.Class && n.Pvp == a.Is.Pvp;

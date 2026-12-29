@@ -74,7 +74,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     // How the enemies fight back: one blow of this strength when the player is near enough, otherwise after it, but not too far.
     const double Reach = 250, Speed = 400, Leash = 3000, Slow = 0.5; // how much slower is not in the tables
     const double Normal = 500; // units per second at a pace of 1
-    const double EnemyCritical = 0.1, Critical = 1.5;
+    const double EnemyCritical = 0.1, Critical = 1.6; // of the players of the original, measured by them
     const double HelpReach = 5000; // how far away the player may be whom a skill helps, guessed
     const int ActEvery = 1500, Calm = 8000;
     const int WalkEvery = 250, TellAgain = 3000; // how often an enemy on its way looks where its target is, and the clients hear where it is

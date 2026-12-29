@@ -103,6 +103,8 @@ sealed partial class Game
                 lock (_world) foreach (var o in Viewers(Pid(actor))) if (o != c) o.Post(World.SyncUpdate, fights); // the symbol in the group goes by it
                 _teams.WayChanged(c);
                 await c.SendFrame(World.SyncUpdate, World.Resource(Pid(actor), c.Resources), stop);
+                bag.Way = (int)way - 1;
+                ShowOutfit(c, bag); // the same equipment gives something else now
                 foreach (int id in gained) await c.Send(stop, Talents.Add, Pid(actor), id, 1);
                 await c.SendFrame(World.SyncUpdate, World.Learned(Pid(actor), bag.Vocation, saved, GrowthOf(c)), stop);
                 await c.SendFrame(World.SyncUpdate, World.Bars(Pid(actor), bag.Vocation, saved, GrowthOf(c)), stop); // once more, now that everything has changed

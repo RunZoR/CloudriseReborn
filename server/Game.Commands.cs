@@ -32,7 +32,7 @@ sealed partial class Game
         ("revive", "!revive (player or all): get up again on the spot, also in a dungeon, without the wait. all: you and your group"),
         ("master", "!master: open the window of the game master in the browser, with buttons for most of these commands"),
         ("ready", "!ready (player): level 73, a complete outfit, potions, silver and flying, everything a new character needs to come along"),
-        ("gear", "!gear (LEVEL) (player): a complete outfit for the class and the chosen way of fighting, put on at once. LEVEL is that of the equipment, 180 to 285"),
+        ("gear", "!gear (LEVEL) (player): a complete outfit for the class and the chosen way of fighting, put on at once. LEVEL is that of the equipment, 10 to 285"),
         ("together", "!together ID DIFFICULTY: one group for everybody online and all of you into this dungeon"),
         ("again", "!again: the dungeon you are in begins again for everybody in it, in front of the same boss"),
         ("safe", "!safe (on or off) (player): whoever would fall gets the whole health back instead, for testing"),

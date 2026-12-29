@@ -127,13 +127,14 @@ static partial class SelfTest
         // What the client calls easy is easier, hard and extreme are harder, by its own levels
         var forms = Dungeons.All.SelectMany(d => d.Value.Modes.SelectMany(m => d.Value.Stops.SelectMany(x => x.Bosses).Where(b => b.Difficulties.Contains(m.Key) && b.Levels.ContainsKey(m.Key))
             .Select(b => (b.Tid, m.Value.Name, m.Value.Level, Is: Dungeons.Against(m.Value, m.Key, b))))).Where(f => f.Is.Foe > 0).ToArray();
-        static int Rank(int name) => name switch { Dungeons.Practice => 0, Dungeons.Normal => 1, Dungeons.Hard => 2, _ => 3 };
+        static int Rank(int name) => name switch { Dungeons.Story => 0, Dungeons.Practice => 1, Dungeons.Normal => 2, Dungeons.Hard => 3, _ => 4 };
         Expect(forms.Length > 150 && forms.GroupBy(f => f.Tid).All(g => g.OrderBy(f => Rank(f.Name)).ToArray() is var all && all.Zip(all.Skip(1)).All(p => p.First.Is.Foe <= p.Second.Is.Foe
             && Stats.EnemyHealth(p.First.Level) * p.First.Is.Health <= Stats.EnemyHealth(p.Second.Level) * p.Second.Is.Health + 1)), $"Schwierigkeiten: leicht ist leichter, schwer und extrem sind schwerer ({forms.Length} Bosse)");
-        // The recording of the original: ten players against Wu Yeyu on hard, 2.66 million, a healer with 10254 health
-        var recorded = Dungeons.Enemies(1028, 3, 0, 0).First(n => n.Tid == 5663);
-        Expect(Math.Abs(recorded.Size / Config.Now.Bosses.Health * Stats.EnemyHealth(recorded.Level) * 10 / 2_660_000 - 1) < 0.03 && Math.Abs(recorded.Foe / 10254 - 1) < 0.03,
-            $"Schwierigkeiten: Wu Yeyu ist so stark wie im Original ({recorded.Size / Config.Now.Bosses.Health * Stats.EnemyHealth(recorded.Level) * 10:0}, {recorded.Foe:0})");
+        // The recording of the original: ten players against Wu Yeyu on hard, 2.66 million. In story 29984 for one player with three helpers, who had 1660 himself
+        Quests.Npc recorded = Dungeons.Enemies(1028, 3, 0, 0).First(n => n.Tid == 5663), alone = Dungeons.Enemies(1028, 1, 0, 0).First(n => n.Tid == 5663);
+        Expect(Math.Abs(recorded.Size / Config.Now.Bosses.Health * Stats.EnemyHealth(recorded.Level) * 10 / 2_660_000 - 1) < 0.03 && Math.Abs(recorded.Foe / Stats.Fitting(73, 50) - 1) < 0.01
+            && alone.Size / Config.Now.Bosses.Health * Stats.EnemyHealth(alone.Level) is > 11_000 and < 16_000 && Math.Abs(alone.Foe / 1660 - 1) < 0.1,
+            $"Schwierigkeiten: Wu Yeyu ist so stark wie im Original ({recorded.Size / Config.Now.Bosses.Health * Stats.EnemyHealth(recorded.Level) * 10:0}, {recorded.Foe:0}, Story {alone.Size * Stats.EnemyHealth(alone.Level):0}, {alone.Foe:0})");
         var before = Config.Now;
         Config.Now = before with { Bosses = before.Bosses with { ByDifficulty = false } };
         bool same = Dungeons.All.All(d => d.Value.Modes.All(m => d.Value.Stops.SelectMany(x => x.Bosses).All(b => Dungeons.Against(m.Value, m.Key, b) == (1, 0))));

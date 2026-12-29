@@ -180,6 +180,8 @@ sealed partial class Game
         if (c.Items is { } bag && c.InWorld) ShowOutfit(c, bag);
     }
 
+    static int MostGear(Connection c) => c.Place.Copy is { } copy ? Dungeons.MostGear(copy.Map, copy.Difficulty) : 0;
+
     void ShowOutfit(Connection c, Bag bag)
     {
         long pid = Pid(c.Selected!);

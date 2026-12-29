@@ -114,6 +114,7 @@
     //   groups, groupSize: ordinary enemies, 0 to 6 groups of 1 to 5 on each 100 meters of the way to a boss.
     //   finderPlayers: how many players the group finder brings together, 0 takes the numbers of the game (10 or 20).
     //   lootLimits: everybody gets the loot of each boss once a day or a week, as the game names it for the difficulty, and of each world boss once a week. false: every time.
+    //   fitEquipment: equipment counts only up to the level the dungeon is made for, so that old bosses last as long as they did. In story it is always like that.
     "dungeons": {
         "keepMinutes": 10,
         "leaveSeconds": 60,
@@ -122,7 +123,8 @@
         "groups": 3,
         "groupSize": 3,
         "finderPlayers": 0,
-        "lootLimits": true
+        "lootLimits": true,
+        "fitEquipment": false
     },
 
     // Ordinary enemies. attack: they attack players who come near, except for those with a yellow name. sight: how far they notice them, 1 is as in the original, 0.1 to 5.

@@ -112,6 +112,8 @@ sealed record Config
         public int FinderPlayers { get; init; }
         /// <summary>Everybody gets the loot of a dungeon boss once in the time the client names for it: a day or a week. Off: every time.</summary>
         public bool LootLimits { get; init; } = true;
+        /// <summary>Whether equipment counts only up to the level the dungeon is made for. In story it always does.</summary>
+        public bool FitEquipment { get; init; }
     }
 
     /// <summary>Gathering. These are our own rules, the original ones ran on the server of the game.</summary>

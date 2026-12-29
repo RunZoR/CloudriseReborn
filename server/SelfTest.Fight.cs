@@ -93,7 +93,8 @@ static partial class SelfTest
         var landing = await Own(Buffs.Begin);
         Expect(updates.Any(f => f.SequenceEqual(World.GlideGravity(self, true))) && updates.Any(f => f.SequenceEqual(World.GlideGravity(self, false))), "Schwerkraft beim Gleiten und nach der Landung");
         Expect(landing[10] is (long)Combat.LandingBuff && landing[4] is 1000L && landing[6] is true, "Landung aktiviert den Folgesprung");
-        Expect(Equals((await Own(Buffs.End))[2], landing[11]), "Folgesprung endet nach einer Sekunde");
+        var landed = await Own(Buffs.End);
+        Expect(Equals(landed[2], landing[11]), $"Folgesprung endet nach einer Sekunde ({string.Join(' ', landed)}, Sprint {sprint[11]}, Landung {landing[11]})");
         await Task.Delay(1200);
         await Stand();
         Expect(Equals((await Own(Buffs.End))[2], sprint[11]), "im Stehen endet der Sprint");

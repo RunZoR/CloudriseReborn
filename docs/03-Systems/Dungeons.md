@@ -3,10 +3,10 @@ id: SYS-DUNGEONS
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 84bd3323dc24a460a8711131255ffc077dbdf9786badbf0c8b3af393397282d4
+source_digest: b17841f949ac041dd6e73085f478b46a609e51080c5a0c490c959c5ffb931206
 review_interval_days: 30
 sources: [server/Instances.cs, server/Dungeons.cs, server/Game.Dungeons.cs, server/Game.Scenes.cs, server/Story.cs, server/Content.Scenes.cs, server/Progress.cs, server/Game.Progress.cs, server/Ground.Heights.cs, server/Content.Packs.cs, server/Content.Routes.cs, server/Content.Chests.cs]
-tests: [D01, D02, D04, D12, D13, D62]
+tests: [D01, D02, D04, D12, D13, D62, D65]
 ---
 # Dungeons
 
@@ -29,6 +29,10 @@ The two portals out, at the start and next to the last bosses, appear when every
 The numbers say nothing by themselves: 7 is extreme (豪侠) in a small dungeon and the form for practice (体验) in a raid, which the western version called easy. `dungeon_process.szDifficultyText` has the names, they are exported as `Mode.Name` and shown by `!dungeon` and the window of the game master. Until export 95 the practice of the raids was called extreme there.
 
 The book of bosses leaves out the extreme form of the raids 1007, 1016, 1017, 1029 (5), 1033, 1034, 1048, 1050, 1056, 1057 (6) and of 1047 and 1064 (7), although other tables name it. Where the list of the dungeons has it open, it is played with the bosses and fights of the closest form (`Mode.Like`). Its strength is guessed if `lv_templates` has none: 10 levels above hard in a raid, 25 in a small dungeon.
+
+## Equipment that counts
+
+Each difficulty is made for a level of equipment (`Dungeons.GearFor`, the highest of its bosses in `lv_templates`). In story equipment counts only up to that level. A recording shows it, 1660 health for a character of level 14 whose own equipment gives more, and the client has the property for it (1084). For the other difficulties the original rule is unknown. `dungeons.fitEquipment` in server.json or the switch in the window of the game master does the same there: then an old boss lasts as long as it did when it was new. Equipment below that level is not raised.
 
 ## Progress
 

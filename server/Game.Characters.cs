@@ -102,8 +102,12 @@ sealed partial class Game
     }
 
     /// <summary>What a character wears that is not in the game right now.</summary>
-    static World.Outfit SavedOutfit(LuaTable actor, Wallet wallet) =>
-        World.Outfit.From(Bag.From(actor[ItemKey] as LuaTable, actor["prop_base_vocation"] is long v ? (int)v : 0), MallOf(wallet, actor));
+    static World.Outfit SavedOutfit(LuaTable actor, Wallet wallet)
+    {
+        var bag = Bag.From(actor[ItemKey] as LuaTable, actor["prop_base_vocation"] is long v ? (int)v : 0);
+        bag.Way = (int)Combat.MasteryOf(actor[IStorage.PreferenceKey] as LuaTable);
+        return World.Outfit.From(bag, MallOf(wallet, actor));
+    }
 
     async Task Create(Connection c, LuaTable? wish, CancellationToken stop)
     {

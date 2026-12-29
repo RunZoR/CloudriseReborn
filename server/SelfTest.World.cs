@@ -143,7 +143,9 @@ static partial class SelfTest
         await b.Send(0xFF, Pickle.Pack(115, 0, "!karte 3"));
         await b.Next(); await b.Next();
         await b.Send(3, new byte[21]);
-        Expect(Who(await b.Next()) == pidB && (await b.Next()).Length == 8, "zweiter Spieler tritt ein");
+        byte[] first; do first = await b.Next(); while (b.LastType == World.SyncUpdate); // what happens once a second may come before it
+        int kind = b.LastType; byte[] second = await b.Next();
+        Expect(Who(first) == pidB && second.Length == 8, $"zweiter Spieler tritt ein ({kind} {first.Length}, {b.LastType} {second.Length}, {(kind == 0 ? Id(first) : Who(first))})");
         Expect(Who(await b.Next()) == pidA && b.LastType == 7 && Who(await b.Next()) == pidA, "er sieht den ersten");
         Expect(Who(await FromA()) == pidB && a.LastType == 7 && Who(await FromA()) == pidB, "der erste sieht ihn");
         while (true) if (await b.Next() is var f && b.LastType == 0 && Id(f) == 546) break;

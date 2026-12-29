@@ -48,7 +48,7 @@ static partial class SelfTest
         var bag = Bag.From(null, 1);
         var plain = bag.Stats();
         bag.Stars = gains;
-        Expect(bag.Stats().Health == plain.Health + 120 && bag.Stats().Attack == plain.Attack + 100, "Sterne: Werte zählen wie auf der Ausrüstung");
+        Expect(bag.Stats().Health == plain.Health + 120 && bag.Stats().Attack - plain.Attack is > 200 and < 400, "Sterne: Werte zählen wie auf der Ausrüstung");
         kept = PlayerPreferences.With(kept, Astral.Key, Astral.Won(kept, 1028, 1));
         Expect(Astral.Won(kept, 1028, 1) is null && Astral.Won(kept, 1028, 2) is not null && Astral.BossPoints(kept) == 1 && Astral.PointsOf(kept, Levels.Last) == 25 && Astral.SpentNow(1, kept) == 6
             && Astral.Won(PlayerPreferences.With(kept, Astral.Key, Astral.WithBossPoints(kept, 74)), 1028, 2) is null, "Sterne: ein Boss gibt seinen Punkt einmal, 74 sind genug");

@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 95; // raise it when the exported files change, then they are created again
+    public const int Version = 96; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -84,7 +84,7 @@ static partial class Content
     {
         ["scene"] = 3, ["traffic"] = 6, ["biography"] = 5,
         ["quest_name"] = 5, ["quest"] = 6, ["quest_target"] = 5, ["new_npcs"] = 5, ["quest_camera"] = 10, ["quest_level"] = 3, ["cutscene"] = 2, ["cutscene_replay"] = 3,
-        ["skill_book_by_vocation"] = 4, ["skill_choice"] = 4, ["skill_upgrade"] = 5, ["skill_group_set"] = 3, ["remnant_page"] = 3, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
+        ["skill_book_by_vocation"] = 4, ["prop_mastery"] = 3, ["skill_choice"] = 4, ["skill_upgrade"] = 5, ["skill_group_set"] = 3, ["remnant_page"] = 3, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
         ["model_avatar_configs"] = 2, ["weapon_avatar_configs"] = 2, ["passive_skill"] = 3,
         ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6, ["cook_recipe"] = 5, ["pocket_upgrade"] = 3, ["cook_pool"] = 9,
         ["equip_pool"] = 8, ["equip_rand_mother"] = 12, ["gems"] = 10,
@@ -1502,12 +1502,22 @@ static partial class Content
         var fighters = new SortedDictionary<int, double[]>();
         foreach (var (level, v) in t["fight_npc_prop"])
             if (int.TryParse(level.ToString(), out int l) && v is Table f) fighters[l] = [Num(f, "prop_num_fight_npc_damage_0"), Num(f, "prop_num_fight_npc_hp_max_0"), Num(f, "prop_num_fight_npc_hp_max_1"), Num(f, "prop_num_fight_npc_def_0")];
+        // Of each class and way of fighting the main attribute and the kind of fighter: 1 physical, 2 magical, 3 tank, 4 healer. Some values of equipment mean something else for each kind.
+        var ways = new SortedDictionary<int, object[]>();
+        foreach (var (voc, v) in t["mastery_templ"])
+            if (int.TryParse(voc.ToString(), out int job) && Sub(v as Table, 0L) is not null)
+                ways[job] = [.. new[] { 0L, 1L }.Select(w => Sub(v as Table, w)).OfType<Table>().Select(w => (object)new { main = Str(w, "MainProps"), kind = Int(w, "PropType") })];
+        const string For = "prop_num_mastery_";
+        var meanings = new SortedDictionary<string, object>(StringComparer.Ordinal);
+        foreach (var (prop, v) in t["prop_mastery"])
+            if (v is Table kinds) meanings[prop.ToString()!] = kinds.Where(k => k.Value is Table && int.TryParse(k.Key.ToString(), out _)).ToDictionary(k => k.Key.ToString()!,
+                k => ((Table)k.Value!).Where(p => p.Key.ToString()!.StartsWith(For, StringComparison.Ordinal)).ToDictionary(p => "prop_num_add_" + p.Key.ToString()![For.Length..], p => Num((Table)k.Value!, p.Key.ToString()!)));
         // The main attribute of each class, for its first way of fighting
         var mains = new SortedDictionary<int, string>();
         var points = new SortedDictionary<int, int[]>();
         foreach (var (voc, v) in t["mastery_templ"])
             if (int.TryParse(voc.ToString(), out int m) && Sub(v as Table, 0L) is { } first) { mains[m] = Str(first, "MainProps"); points[m] = [Int(first, "KpExchange"), Int(Sub(v as Table, 1L), "KpExchange")]; }
-        return new { attacks, passives, fighters, mains, skills, choices, glyphs, hits, threats, cooldowns, charges, costs, gains, points, gives, buffs, equips, weapons, times, paced, minds, resonance, still = from.Steps.Still, stances = from.Steps.Stances, upgrades = upgrades.Active, passiveUpgrades = upgrades.Passive, sets = places, monsters = monsters.ToDictionary(m => m.Key, m => LookOf(m.Value, called: true)) };
+        return new { attacks, passives, fighters, mains, ways, meanings, skills, choices, glyphs, hits, threats, cooldowns, charges, costs, gains, points, gives, buffs, equips, weapons, times, paced, minds, resonance, still = from.Steps.Still, stances = from.Steps.Stances, upgrades = upgrades.Active, passiveUpgrades = upgrades.Passive, sets = places, monsters = monsters.ToDictionary(m => m.Key, m => LookOf(m.Value, called: true)) };
     }
 
     /// <summary>The developers have left some quests in the tables that say so in their name: "deprecated", "out of use for now", "placeholder", or that have none.</summary>

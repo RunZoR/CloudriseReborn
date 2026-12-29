@@ -224,7 +224,11 @@ sealed class Bag
 
     /// <summary>The attributes the worn equipment gives. What is completely worn out gives nothing.</summary>
     public Stats Stats() => new(_vocation, Level, _items.Where(i => i.Key.Place == Worn && !i.Value.Up.Broken).Select(i => (i.Key.Slot, i.Value.Tid, Worth(i.Value).Concat(OfGems(i.Value)))),
-        Meal.Count == 0 ? Stars : Stars.Concat(Meal).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.Sum(p => p.Value)), Vigour);
+        Meal.Count == 0 ? Stars : Stars.Concat(Meal).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.Sum(p => p.Value)), Vigour, Way, Most);
+    /// <summary>The highest level of equipment that counts where the character is, 0 for no limit.</summary>
+    public int Most { get; set; }
+    /// <summary>The way of fighting of the character, 0 or 1. Some values of the equipment go by it.</summary>
+    public int Way { get; set; }
     /// <summary>How much health buffs leave or add, 1 is normal.</summary>
     public double Vigour { get; set; } = 1;
     /// <summary>What the dish eaten last gives, as long as its buff lasts. Not saved: buffs end when the character leaves.</summary>

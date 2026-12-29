@@ -14,7 +14,7 @@ const Words = {
     readyAll: 'Get everybody ready', readyTwo: 'Get both ready', readyOne: 'Get {0} ready', readyHint: 'Level 73, a complete outfit, 50 potions, silver, flying and full health. What you wear goes into the bag.',
     tier: 'Equipment of level', strong: 'fully strengthened', fights: 'Fights as', damage: 'Damage', ranged: 'Ranged', melee: 'Melee', tank: 'Tank', healer: 'Healer',
     single: 'Only one of these', onlyLevel: 'Level 73', onlyGear: 'Equipment', onlySupplies: 'Potions and silver', onlyFly: 'Flying',
-    party: 'Dungeons, 5 to 10', raid: 'Raids, 10 to 20', dungeonHint: 'One click forms a group of everybody you have chosen and takes all of you inside. The number is the level of the enemies: up to 73 they get harder.', door: 'to the entrance', from: 'from level {0}',
+    party: 'Dungeons, 5 to 10', raid: 'Raids, 10 to 20', dungeonHint: 'One click forms a group of everybody you have chosen and takes all of you inside. The number is the level of equipment it is made for.', door: 'to the entrance', from: 'from level {0}',
     m1: 'Story', m2: 'Normal', m3: 'Hard', m4: 'Extreme', m5: 'Easy', m6: 'Challenge', m7: 'Adventure', searchPlace: 'Search for a place', wild: 'Bosses of the open world', wildBoss: 'Boss {0}, level {1}',
     searchItem: 'Search by name, also a part of it', give: 'Give', count: 'Count', results: '{0} found, the first {1} are shown', nothing: 'Nothing found.',
     searchBuff: 'Search by name or number', buffFor: 'For', onPlayers: 'the players chosen above', onTarget: 'your target in the game', lasts: 'Lasts', usual: 'as in the game', seconds: '{0} s', minutes: '{0} min', stays: 'stays',
@@ -26,6 +26,7 @@ const Words = {
     refused: 'The server has refused something from {0} {1} times ({2}).', relax: 'Only write it down',
     walk: 'Travel points on the same map', walks: 'walk there', leaps: 'be there at once', walkHint: 'As in the original you walk or ride there by yourself, any key for walking stops it. Until the server stops.',
     limits: 'Loot of bosses', limited: 'as in the original', unlimited: 'every time', limitsHint: 'In the original everybody got something from each boss once a day or once a week, depending on the difficulty. Until the server stops. For good it is lootLimits under dungeons in data/server.json.',
+    fit: 'Equipment in dungeons', inFull: 'counts in full', fitting: 'as the dungeon asks for', fitHint: 'With equipment of level 285 the older bosses fall before they have shown everything. If it counts only up to the level the dungeon is made for, the fights last as long as they did back then. In story it is always like that. Counts at once, until the server stops. For good it is fitEquipment under dungeons in data/server.json.',
     health: 'Health of the bosses', healthHint: 'Counts for every dungeon that begins after this.', kick: 'Disconnect', kickSure: 'Really disconnect {0}?', shop: 'Manage the shop',
     times: 'Health', sized: 'Size', less: 'less health', moreLife: 'more health',
     size: 'Size of your target', sizeOf: '{0}: {1} times its model', noAim: 'Choose a boss or an NPC as your target in the game.', smaller: 'smaller', larger: 'larger', sizeHint: 'The files of the game do not say how large something was. Set it by eye, everybody sees it at once. The server remembers it for all of this kind.',
@@ -42,7 +43,7 @@ const Words = {
     readyAll: 'Alle startklar machen', readyTwo: 'Beide startklar machen', readyOne: '{0} startklar machen', readyHint: 'Stufe 73, komplette Ausrüstung, 50 Tränke, Silber, Fliegen und volles Leben. Was ihr tragt, kommt in den Beutel.',
     tier: 'Ausrüstung der Stufe', strong: 'voll verstärkt', fights: 'Kämpft als', damage: 'Schaden', ranged: 'Fernkampf', melee: 'Nahkampf', tank: 'Tank', healer: 'Heilung',
     single: 'Nur eines davon', onlyLevel: 'Stufe 73', onlyGear: 'Ausrüstung', onlySupplies: 'Tränke und Silber', onlyFly: 'Fliegen',
-    party: 'Dungeons, 5 bis 10', raid: 'Raids, 10 bis 20', dungeonHint: 'Ein Klick bildet aus allen Ausgewählten eine Gruppe und bringt euch zusammen hinein. Die Zahl ist die Stufe der Gegner, mit 73 wird es am schwersten.', door: 'zum Eingang', from: 'ab Stufe {0}',
+    party: 'Dungeons, 5 bis 10', raid: 'Raids, 10 bis 20', dungeonHint: 'Ein Klick bildet aus allen Ausgewählten eine Gruppe und bringt euch zusammen hinein. Die Zahl ist die Stufe der Ausrüstung, für die er gemacht ist.', door: 'zum Eingang', from: 'ab Stufe {0}',
     m1: 'Story', m2: 'Normal', m3: 'Schwer', m4: 'Extrem', m5: 'Easy (Training)', m6: 'Herausforderung', m7: 'Abenteuer', searchPlace: 'Ort suchen', wild: 'Bosse der offenen Welt', wildBoss: 'Boss {0}, Stufe {1}',
     searchItem: 'Nach Namen suchen, ein Teil davon genügt', give: 'Geben', count: 'Anzahl', results: '{0} gefunden, die ersten {1} sind zu sehen', nothing: 'Nichts gefunden.',
     searchBuff: 'Nach Namen oder Nummer suchen', buffFor: 'Für', onPlayers: 'die ausgewählten Spieler', onTarget: 'dein Ziel im Spiel', lasts: 'Dauer', usual: 'wie im Spiel', seconds: '{0} s', minutes: '{0} Min.', stays: 'bleibt',
@@ -54,6 +55,7 @@ const Words = {
     refused: 'Der Server hat bei {0} schon {1}× etwas abgelehnt ({2}).', relax: 'Nur mitschreiben',
     walk: 'Reisepunkte auf derselben Karte', walks: 'hinlaufen', leaps: 'sofort dort', walkHint: 'Wie im Original läuft oder reitet man von selbst hin, jede Lauftaste bricht ab. Gilt, bis der Server beendet wird.',
     limits: 'Beute von Bossen', limited: 'wie im Original', unlimited: 'jedes Mal', limitsHint: 'Im Original bekam jeder von jedem Boss einmal am Tag oder einmal in der Woche etwas, je nach Schwierigkeit. Gilt, bis der Server beendet wird. Für immer: lootLimits unter dungeons in data/server.json.',
+    fit: 'Ausrüstung im Dungeon', inFull: 'zählt voll', fitting: 'passend zum Dungeon', fitHint: 'Mit Ausrüstung der Stufe 285 fallen ältere Bosse, bevor sie alles gezeigt haben. Zählt sie nur bis zu der Stufe, für die der Dungeon gemacht ist, dauern die Kämpfe so lange wie damals. In Story ist das immer so. Gilt sofort, bis der Server beendet wird. Für immer: fitEquipment unter dungeons in data/server.json.',
     health: 'Leben der Bosse', healthHint: 'Gilt für jeden Dungeon, der danach beginnt.', kick: 'Verbindung trennen', kickSure: '{0} wirklich vom Server trennen?', shop: 'Shop verwalten',
     times: 'Leben', sized: 'Größe', less: 'weniger Leben', moreLife: 'mehr Leben',
     size: 'Größe deines Ziels', sizeOf: '{0}: {1}-mal so groß wie das Modell', noAim: 'Wähle im Spiel einen Boss oder NPC als Ziel.', smaller: 'kleiner', larger: 'größer', sizeHint: 'Wie groß etwas war, steht nicht in den Spieldateien. Stell es nach Augenmaß ein, alle sehen es sofort. Der Server merkt es sich für alle dieser Art.',
@@ -267,6 +269,7 @@ function showStrength() {
   for (const e of $('panes').querySelectorAll('[data-health]')) e.classList.toggle('on', Number(e.dataset.health) === state.rules.health);
   for (const e of $('panes').querySelectorAll('[data-trust]')) e.classList.toggle('on', (e.dataset.trust === 'yes') === state.rules.trust);
   for (const e of $('panes').querySelectorAll('[data-walk]')) e.classList.toggle('on', (e.dataset.walk === 'yes') === state.rules.walk);
+  for (const e of $('panes').querySelectorAll('[data-fit]')) e.classList.toggle('on', (e.dataset.fit === 'yes') === state.rules.fit);
   for (const e of $('panes').querySelectorAll('[data-limits]')) e.classList.toggle('on', (e.dataset.limits === 'yes') === state.rules.limits);
 }
 
@@ -331,7 +334,7 @@ const Panes = {
     const list = make('div');
     const fill = () => list.replaceChildren(...entries(kind === 'raid').map(e => make('div', { className: 'entry' },
       make('div', {}, named(e.name), ' ', e.door && button(t('door'), () => wish('door', { id: e.door }, named(e.name)), { className: 'link', 'data-needs': '' }), make('small', { textContent: e.bosses.join(', ') })),
-      make('div', { className: 'buttons' }, ...e.modes.map(m => make('button', { type: 'button', onclick: () => wish('dungeon', { id: m.map, mode: m.id }, named(e.name)), 'data-needs': '', title: `${t('from', m.level)}, !together ${m.map} ${m.id}` }, modeName(m.map, m.id), ' ', make('small', { textContent: m.level })))))));
+      make('div', { className: 'buttons' }, ...e.modes.map(m => make('button', { type: 'button', onclick: () => wish('dungeon', { id: m.map, mode: m.id }, named(e.name)), 'data-needs': '', title: `${t('from', m.level)}, !together ${m.map} ${m.id}` }, modeName(m.map, m.id), ' ', make('small', { textContent: m.gear })))))));
     const choice = make('div', { className: 'switch', role: 'group' }, ...['party', 'raid'].map(k => button(t(k), e => {
       keep('kind', kind = k);
       for (const b of e.target.parentNode.children) b.classList.toggle('on', b === e.target);
@@ -339,6 +342,8 @@ const Panes = {
     }, { className: k === kind ? 'on' : '' })));
     fill();
     return [make('p', { className: 'hint', textContent: t('dungeonHint') }), choice, list,
+      make('h3', { textContent: t('fit') }), make('div', { className: 'switch', role: 'group' }, button(t('inFull'), () => wish('fit', { on: false }, t('fit')), { 'data-fit': 'no' }), button(t('fitting'), () => wish('fit', { on: true }, t('fit')), { 'data-fit': 'yes' })),
+      make('p', { className: 'hint', textContent: t('fitHint') }),
       make('h3', { textContent: t('strength') }), make('div', { className: 'switch', role: 'group' }, ...strengths()), make('p', { className: 'hint', textContent: t('strengthHint') })];
   },
   travel() {

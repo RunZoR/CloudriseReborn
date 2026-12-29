@@ -3,7 +3,7 @@ id: SYS-ENEMIES
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 886ec4cfd7b4c0798e98b330070d1f4f3ce38a8632a6a10b721c57952020ee28
+source_digest: 4de5a5bbdba563babfcd8042be8de68b241b8d1736d2c4aed7dff34b1be05903
 review_interval_days: 30
 sources: [server/Fight.cs, server/Fight.Enemies.cs, server/Fight.Threat.cs, server/Content.Enemies.cs, server/Content.Attacks.cs, server/Crowd.cs, server/Walkways.cs, server/Floor.cs, server/HeightMap.cs]
 tests: [K03, K11, K12, K13]
@@ -15,6 +15,8 @@ tests: [K03, K11, K12, K13]
 An enemy notices players from as far as its `ai_data` row says. Without a row its faction decides: 15 attacks on its own, 16 and all others only fight back. Property 323 carries the same number, the client colors the name by it (red above 0, yellow at 0). Enemies standing among people never start a fight. `enemies` in `data/server.json` turns attacking and strolling off or scales the sight.
 
 ## Strength
+
+Health and blows of an enemy outside of dungeons go by the level of equipment its level stands for (`Stats.Gear`), not by the level of character: 1 for level 1, 36 for level 36, 40 for 37, 60 for 73. `lv_templates` has these pairs up to 40 (level 38 in the files is 2, 64 is 28, 72 is 36, 73 is 40). Behind that it climbs to 150 in the original, but our enemies outside of dungeons leave no such equipment. Until 2026-12-30 the row of the character level was taken, so the first enemies had 3788 health instead of 119 and players seven times their attack.
 
 The client ranks each enemy (`prop_npc_intensity`): ordinary, elite or boss, not by how much. Outside of dungeons 135 kinds are elite and 67 are bosses. Elite ones have three times the health, bosses ten times, `elite` and `boss` under `enemies` in `data/server.json` change that. Both numbers are estimates chosen with the owner on 2026-12-29, a search of public sources gave none. Damage is that of ordinary enemies. Experience and money are three and ten times as much, what they leave is described in [Loot](Loot.md). Inside dungeons the rules of the [bosses](Bosses.md) count.
 

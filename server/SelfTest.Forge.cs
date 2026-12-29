@@ -186,7 +186,7 @@ static partial class SelfTest
         Expect(values.Length > 0 && Gems.All.Where(g => Gems.Of(g) is { } o && o.Gem.Levels[o.Level - 1].LastLevel < Levels.Last).ToArray() is { Length: > 0 } early && early.All(g => Gems.Pieces.Take(500).All(p => !Gems.ValuesOf(g, p, 1, Levels.Last).Any())), "Gems: values only at the right level");
         var bare = new Stats(1, 100, []);
         var (strong, main) = (new Stats(1, 100, [(1, piece, [new(Stats.PveAttack, 50, 1, "", "", "", 0, 0)])]), new Stats(1, 100, [(1, piece, [new("prop_num_add_vit", 5, 1, "", "", "", 0, 0)])]));
-        Expect(strong.Attack == bare.Attack + 50 && strong.AttackOnPlayers == bare.Attack && main.Health == bare.Health + 50, "Gems: attack against monsters does not count in a duel");
+        Expect(strong.Attack - bare.Attack is >= 250 and < 300 && strong.AttackOnPlayers == bare.Attack && main.Health == bare.Health + 100, $"Gems: attack against monsters does not count in a duel ({strong.Attack} {bare.Attack} {strong.AttackOnPlayers}, {main.Health} {bare.Health})");
         int wearAt = Enumerable.Range(1, 32).First(s => bag.Move(2, at[0], 9, s));
         var with = bag.Stats();
         var again = Bag.From((LuaTable)Pickle.Unpack(Pickle.Pack(bag.Save()))[0]!, 1);

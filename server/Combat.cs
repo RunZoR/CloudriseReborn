@@ -60,7 +60,10 @@ static class Combat
     public sealed record Mod(bool Effect, int Id, string Prop, string How, double Value);
     sealed record File(Dictionary<int, Passive> Passives, Dictionary<int, Attack[]> Attacks, Dictionary<int, Skill[]> Skills, Dictionary<int, SkillHits> Hits, Dictionary<int, int> Cooldowns, Dictionary<int, Charge> Charges, Dictionary<int, Cost[]> Costs, Dictionary<int, Gain[]> Gains, Dictionary<int, int[]> Points, Dictionary<int, Give[]> Gives, Dictionary<int, Buff> Buffs, Dictionary<int, Dictionary<string, JsonElement>> Monsters,
         Dictionary<int, Dictionary<int, long>> Equips, Dictionary<int, int> Weapons, Dictionary<int, double[]> Fighters, Dictionary<int, string> Mains, Dictionary<int, Choice[]>? Choices = null, Glyph[]? Glyphs = null, Dictionary<int, int[]>? Times = null, Dictionary<int, Upgrade>? Upgrades = null, Dictionary<int, Upgrade>? PassiveUpgrades = null, Dictionary<int, int[]>? Sets = null, HashSet<int>? Paced = null,
-        Dictionary<long, Mind>? Minds = null, HashSet<int>? Still = null, Dictionary<int, int>? Stances = null, Dictionary<int, double[]>? Threats = null, HashSet<int>? Resonance = null);
+        Dictionary<long, Mind>? Minds = null, HashSet<int>? Still = null, Dictionary<int, int>? Stances = null, Dictionary<int, double[]>? Threats = null, HashSet<int>? Resonance = null,
+        Dictionary<int, Way[]>? Ways = null, Dictionary<string, Dictionary<int, Dictionary<string, double>>>? Meanings = null);
+    /// <summary>One of the ways of fighting of a class: its main attribute, and what kind of fighter it is. 1 physical, 2 magical, 3 tank, 4 healer.</summary>
+    public sealed record Way(string Main, int Kind);
 
     static readonly File Data = Content.Load<File>("combat.json");
     public static SkillHits? HitsOf(int skill) => Data.Hits.GetValueOrDefault(skill);
@@ -400,6 +403,11 @@ static class Combat
     public static double[] Fighter(int level) => Data.Fighters[level];
     /// <summary>The attribute that makes the class strong, such as prop_num_add_str.</summary>
     public static string MainOf(int vocation) => Data.Mains.GetValueOrDefault(vocation, "prop_num_add_str");
+    /// <summary>The same for one of its ways of fighting, by the number of the mastery.</summary>
+    public static Way WayOf(int vocation, int mastery) => Data.Ways?.GetValueOrDefault(vocation) is { Length: > 0 } all ? all[Math.Clamp(mastery, 0, all.Length - 1)] : new(MainOf(vocation), 0);
+    public static bool HasMeaning(string prop) => Data.Meanings?.ContainsKey(prop) == true;
+    /// <summary>What a value of equipment gives a kind of fighter: usually itself, but some are critical hits for one and health for another (prop_mastery). The hints of the client say so too.</summary>
+    public static IEnumerable<(string Prop, double Share)> MeaningOf(string prop, int kind) => Data.Meanings?.GetValueOrDefault(prop) is { } all ? all.GetValueOrDefault(kind, []).Select(p => (p.Key, p.Value)) : [(prop, 1)];
 
     public static int WeaponType(int vocation) => Data.Weapons.GetValueOrDefault(vocation);
 

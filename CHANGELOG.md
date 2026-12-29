@@ -2,6 +2,20 @@
 
 Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
+## 2026-12-30
+
+- Improved: **Real numbers.** Health, attack and healing come from your equipment the way they did in the original, so fights take as long as you remember.
+  - 20 health for a point of constitution, 5 attack for one of attack, 2 for one of the main attribute, ratings by percent (`Stats` in Equips.cs). Measured by Chinese players, confirmed by `fight_npc_prop` and a recording. Enemies outside of dungeons follow the level of equipment their level stands for, world bosses of the last maps that of 195. Duels at 40 percent, critical hits at 160. Export 96.
+
+- Fixed: **One armour, two meanings.** Many pieces give a tank or a healer something else than a damage dealer. That counts now, and changes with your way of fighting.
+  - `prop_num_multi_*` and `prop_num_enchant_*` by `prop_mastery` and `mastery_templ.PropType`, up to now they gave nothing at all. Neither did enchantments for the main attribute.
+
+- New: **An old raid, new again.** In the window of the game master equipment can count only as much as the dungeon asks for. Old bosses then show everything they can.
+  - `dungeons.fitEquipment`, always so in story. The original had the property for it (1084, 331). Outfits begin at level 10 instead of 180 (`!gear`).
+
+- Fixed: **Out of breath.** Boosting in flight needs its rest again before the next time.
+  - A part of the merge of 2026-12-29 was lost: skills for sprint and mounts keep their own handling although programs run (`Stage.Cast`).
+
 ## 2026-12-29
 
 - Improved: **As strong as they were.** Bosses in dungeons and raids last and hit as in the original, each difficulty made for its own level of equipment.
