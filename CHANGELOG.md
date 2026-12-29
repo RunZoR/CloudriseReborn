@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **A clean first start.** Setting up a new server reads the dungeons again.
+  - The export asked `Dungeons.Names`, and the class loads dungeons.json at the first touch, which is not written yet at that moment. The words stand in `Dungeons.Mode` now. Existing servers would have kept their old dungeons until the second start.
+
 - Improved: **Real numbers.** Health, attack and healing come from your equipment the way they did in the original, so fights take as long as you remember.
   - 20 health for a point of constitution, 5 attack for one of attack, 2 for one of the main attribute, ratings by percent (`Stats` in Equips.cs). Measured by Chinese players, confirmed by `fight_npc_prop` and a recording. Enemies outside of dungeons follow the level of equipment their level stands for, world bosses of the last maps that of 195. Duels at 40 percent, critical hits at 160. Export 96.
 

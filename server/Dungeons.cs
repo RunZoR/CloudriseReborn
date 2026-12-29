@@ -27,12 +27,13 @@ static class Dungeons
         public string? Secret { get; init; }
         /// <summary>The client has no lines of its own for this difficulty, those of <see cref="Like"/> count.</summary>
         public bool Borrows { get; init; }
+        /// <summary>The client's words for the difficulties, by the number of <see cref="Name"/>. They stand here because the export asks for them, when there are no dungeons to load yet.</summary>
+        public static readonly string[] Names = ["", "历程", "普通", "困难", "豪侠", "体验", "挑战", "冒险"];
         /// <summary>The numbers of these two lists in the client.</summary>
         public static long List(int map, int difficulty) => map * 10L + difficulty;
         public static long SecretList(int map, int difficulty) => map * 100L + difficulty * 10 + 1;
     }
-    /// <summary>The client's words for the difficulties, by the number of <see cref="Mode.Name"/>.</summary>
-    public static readonly string[] Names = ["", "历程", "普通", "困难", "豪侠", "体验", "挑战", "冒险"];
+    /// <summary>The numbers of <see cref="Mode.Names"/>.</summary>
     public const int Story = 1, Normal = 2, Hard = 3, Extreme = 4, Practice = 5;
     static readonly string[] English = ["", "story", "normal", "hard", "extreme", "easy", "challenge", "adventure"]; // the western version called practice easy
     /// <summary>"4 easy", for the chat.</summary>

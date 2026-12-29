@@ -3,7 +3,7 @@ id: SYS-EQUIPMENT
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: ed35b3553486a96b65a4b9246c014e111d6c9da1b79d952a304f115be7179124
+source_digest: 1e756c487ae38a3786ecbbb6d3d042549cd00c7d624360b5137cea15f0a77539
 review_interval_days: 30
 sources: [server/Forge.cs, server/Gems.cs, server/Game.Forge.cs, server/Equips.cs, server/Shops.cs, server/SelfTest.Forge.cs]
 tests: [B04, B05, B07, K62, D65]
