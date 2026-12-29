@@ -85,6 +85,20 @@ sealed partial class Fight
         if (SceneOf(who) is { } scene) messageToViewers(scene, who, [694L, who, (long)why]);
     }
 
+    /// <summary>
+    /// The player has broken off a skill (message 461), his client has ended it already and the others see it. What has left his hands stays: from the launch on the client
+    /// only cuts the end of the movement short, and then nothing may be lost here.
+    /// </summary>
+    public void BreakOff(long pid, int why)
+    {
+        lock (_lock)
+        {
+            if (_stage?.BreakOff(pid, why) != true || SceneOf(pid) is not { } scene) return;
+            (int, byte[])[] told = [(World.ScriptFrame, Pickle.Pack(694, pid, (long)why))];
+            foreach (long other in playersOn(scene)) if (other != pid) showState(other, pid, told);
+        }
+    }
+
     readonly Dictionary<long, long> _stopped = []; // when a player was last stopped in the middle of a skill
     /// <summary>Whether something has stopped him since then. What hits by the tables alone asks for it.</summary>
     bool IsStopped(long pid, long since) => _stopped.TryGetValue(pid, out long at) && at >= since;

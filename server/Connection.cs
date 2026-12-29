@@ -72,6 +72,8 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public Game.Trip? Trip; // on the way to a travel point, see Game.Traffic.cs
     public (Travel.Lift Lift, long Since)? Lifting; // a cutscene is running, then the player is taken up
     public (string Scene, long Until)? Watching; // a cutscene of a dungeon, see Game.Scenes
+    public (Story.Scene Scene, int Quest)? Telling; // the one that is playing belongs to a quest, see Game.Story
+    public (int Quest, int Map)? Brought; // the last hidden place of a biography the player was taken to, see Game.Biographies
     public bool InMausoleum, KeepTerrace, TerraceHidden; // see Game.Mausoleum
     public volatile int[] Foes = []; // whom the quests want to fight on this map, see Game.Rivals.cs
     public readonly System.Collections.Concurrent.ConcurrentQueue<(int Tid, int Level, double Share)> Defeated = []; // enemies whose defeat the quests do not know yet
@@ -79,6 +81,10 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public bool Walking;
     public readonly Game.Motion Motion = new();
     public DateTime PlaceSaved;
+
+    public readonly System.Collections.Concurrent.ConcurrentQueue<(long Player, int Map, int Mode, int Source, double Crowd)> DungeonDrops = [];
+    public readonly System.Collections.Concurrent.ConcurrentQueue<(long Player, Quests.Npc Enemy, int Map)> FieldDrops = []; // personal rewards of bosses outside of dungeons
+    public long Traced; // the list in the progress window of the client, 0 if it is closed
 
     public bool Show(long id) { lock (_visible) return _visible.Add(id); }
     public bool Hide(long id) { lock (_visible) return _visible.Remove(id); }

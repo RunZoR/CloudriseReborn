@@ -7,6 +7,7 @@
 | 726 | Server | State: actor, 1 lifted, 2 afloat, 3 falls, 5 lies, 6 gets up, 7 thrown away, 0 stands, then the place. For 1 to 3 the place is the one in the air, 250 above the ground |
 | 637 | Server | A blow keeps somebody up: actor and place |
 | 694 | Server | Breaks off a skill: actor, how |
+| 461 | Client | The player has broken off the skill, how (3 for something else in between). Before the launch it ends here too, afterwards only the movement was cut short |
 | 622 | Server | Mouse buttons in turn: 1, text (unused), presses, ms, false. With 4 it shows that nothing helps |
 | 364, 377 | Server | More presses and time. End, with the same first number |
 | 416 | Client | Did it, with that number. The original then used skill 1000045 in the air and 1000046 on the ground |

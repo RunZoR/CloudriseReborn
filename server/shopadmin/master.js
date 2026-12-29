@@ -15,7 +15,7 @@ const Words = {
     tier: 'Equipment of level', strong: 'fully strengthened', fights: 'Fights as', damage: 'Damage', ranged: 'Ranged', melee: 'Melee', tank: 'Tank', healer: 'Healer',
     single: 'Only one of these', onlyLevel: 'Level 73', onlyGear: 'Equipment', onlySupplies: 'Potions and silver', onlyFly: 'Flying',
     party: 'Dungeons, 5 to 10', raid: 'Raids, 10 to 20', dungeonHint: 'One click forms a group of everybody you have chosen and takes all of you inside. The number is the level of the enemies: up to 73 they get harder.', door: 'to the entrance', from: 'from level {0}',
-    m1: 'Story', m2: 'Normal', m3: 'Hard', m4: 'Extreme', m5: 'Extreme +', searchPlace: 'Search for a place', wild: 'Bosses of the open world', wildBoss: 'Boss {0}, level {1}',
+    m1: 'Story', m2: 'Normal', m3: 'Hard', m4: 'Extreme', m5: 'Easy', m6: 'Challenge', m7: 'Adventure', searchPlace: 'Search for a place', wild: 'Bosses of the open world', wildBoss: 'Boss {0}, level {1}',
     searchItem: 'Search by name, also a part of it', give: 'Give', count: 'Count', results: '{0} found, the first {1} are shown', nothing: 'Nothing found.',
     searchBuff: 'Search by name or number', buffFor: 'For', onPlayers: 'the players chosen above', onTarget: 'your target in the game', lasts: 'Lasts', usual: 'as in the game', seconds: '{0} s', minutes: '{0} min', stays: 'stays',
     stacks: 'Stacks', upTo: 'up to {0} stacks', worn: 'On you right now', wornTarget: 'On your target right now', noBuffs: 'Nothing.', takeAway: 'Take away', noAimBuff: 'You have no target in the game.',
@@ -25,6 +25,7 @@ const Words = {
     trust: 'Rules for players', strict: 'strict', lax: 'only write them down', trustHint: 'The server refuses what looks like cheating. If that hits a friend by mistake, let it only be written into the log. Until the server stops.',
     refused: 'The server has refused something from {0} {1} times ({2}).', relax: 'Only write it down',
     walk: 'Travel points on the same map', walks: 'walk there', leaps: 'be there at once', walkHint: 'As in the original you walk or ride there by yourself, any key for walking stops it. Until the server stops.',
+    limits: 'Loot of bosses', limited: 'as in the original', unlimited: 'every time', limitsHint: 'In the original everybody got something from each boss once a day or once a week, depending on the difficulty. Until the server stops. For good it is lootLimits under dungeons in data/server.json.',
     health: 'Health of the bosses', healthHint: 'Counts for every dungeon that begins after this.', kick: 'Disconnect', kickSure: 'Really disconnect {0}?', shop: 'Manage the shop',
     times: 'Health', sized: 'Size', less: 'less health', moreLife: 'more health',
     size: 'Size of your target', sizeOf: '{0}: {1} times its model', noAim: 'Choose a boss or an NPC as your target in the game.', smaller: 'smaller', larger: 'larger', sizeHint: 'The files of the game do not say how large something was. Set it by eye, everybody sees it at once. The server remembers it for all of this kind.',
@@ -42,7 +43,7 @@ const Words = {
     tier: 'Ausrüstung der Stufe', strong: 'voll verstärkt', fights: 'Kämpft als', damage: 'Schaden', ranged: 'Fernkampf', melee: 'Nahkampf', tank: 'Tank', healer: 'Heilung',
     single: 'Nur eines davon', onlyLevel: 'Stufe 73', onlyGear: 'Ausrüstung', onlySupplies: 'Tränke und Silber', onlyFly: 'Fliegen',
     party: 'Dungeons, 5 bis 10', raid: 'Raids, 10 bis 20', dungeonHint: 'Ein Klick bildet aus allen Ausgewählten eine Gruppe und bringt euch zusammen hinein. Die Zahl ist die Stufe der Gegner, mit 73 wird es am schwersten.', door: 'zum Eingang', from: 'ab Stufe {0}',
-    m1: 'Story', m2: 'Normal', m3: 'Schwer', m4: 'Extrem', m5: 'Extrem +', searchPlace: 'Ort suchen', wild: 'Bosse der offenen Welt', wildBoss: 'Boss {0}, Stufe {1}',
+    m1: 'Story', m2: 'Normal', m3: 'Schwer', m4: 'Extrem', m5: 'Easy (Training)', m6: 'Herausforderung', m7: 'Abenteuer', searchPlace: 'Ort suchen', wild: 'Bosse der offenen Welt', wildBoss: 'Boss {0}, Stufe {1}',
     searchItem: 'Nach Namen suchen, ein Teil davon genügt', give: 'Geben', count: 'Anzahl', results: '{0} gefunden, die ersten {1} sind zu sehen', nothing: 'Nichts gefunden.',
     searchBuff: 'Nach Namen oder Nummer suchen', buffFor: 'Für', onPlayers: 'die ausgewählten Spieler', onTarget: 'dein Ziel im Spiel', lasts: 'Dauer', usual: 'wie im Spiel', seconds: '{0} s', minutes: '{0} Min.', stays: 'bleibt',
     stacks: 'Stapel', upTo: 'bis {0} Stapel', worn: 'Gerade auf dir', wornTarget: 'Gerade auf deinem Ziel', noBuffs: 'Nichts.', takeAway: 'Wegnehmen', noAimBuff: 'Du hast im Spiel kein Ziel gewählt.',
@@ -52,6 +53,7 @@ const Words = {
     trust: 'Regeln für Mitspieler', strict: 'streng', lax: 'nur mitschreiben', trustHint: 'Der Server lehnt ab, was nach Schummeln aussieht. Trifft das einen Freund zu Unrecht, lass es ihn nur ins Protokoll schreiben. Gilt, bis der Server beendet wird.',
     refused: 'Der Server hat bei {0} schon {1}× etwas abgelehnt ({2}).', relax: 'Nur mitschreiben',
     walk: 'Reisepunkte auf derselben Karte', walks: 'hinlaufen', leaps: 'sofort dort', walkHint: 'Wie im Original läuft oder reitet man von selbst hin, jede Lauftaste bricht ab. Gilt, bis der Server beendet wird.',
+    limits: 'Beute von Bossen', limited: 'wie im Original', unlimited: 'jedes Mal', limitsHint: 'Im Original bekam jeder von jedem Boss einmal am Tag oder einmal in der Woche etwas, je nach Schwierigkeit. Gilt, bis der Server beendet wird. Für immer: lootLimits unter dungeons in data/server.json.',
     health: 'Leben der Bosse', healthHint: 'Gilt für jeden Dungeon, der danach beginnt.', kick: 'Verbindung trennen', kickSure: '{0} wirklich vom Server trennen?', shop: 'Shop verwalten',
     times: 'Leben', sized: 'Größe', less: 'weniger Leben', moreLife: 'mehr Leben',
     size: 'Größe deines Ziels', sizeOf: '{0}: {1}-mal so groß wie das Modell', noAim: 'Wähle im Spiel einen Boss oder NPC als Ziel.', smaller: 'kleiner', larger: 'größer', sizeHint: 'Wie groß etwas war, steht nicht in den Spieldateien. Stell es nach Augenmaß ein, alle sehen es sofort. Der Server merkt es sich für alle dieser Art.',
@@ -265,6 +267,7 @@ function showStrength() {
   for (const e of $('panes').querySelectorAll('[data-health]')) e.classList.toggle('on', Number(e.dataset.health) === state.rules.health);
   for (const e of $('panes').querySelectorAll('[data-trust]')) e.classList.toggle('on', (e.dataset.trust === 'yes') === state.rules.trust);
   for (const e of $('panes').querySelectorAll('[data-walk]')) e.classList.toggle('on', (e.dataset.walk === 'yes') === state.rules.walk);
+  for (const e of $('panes').querySelectorAll('[data-limits]')) e.classList.toggle('on', (e.dataset.limits === 'yes') === state.rules.limits);
 }
 
 // ---- the tabs ----
@@ -278,17 +281,16 @@ const entries = raid => {
     if (d.door) e.door = d.id;
     e.modes.push(...d.modes.map(m => ({ ...m, map: d.id })));
     e.bosses = [...new Set([...e.bosses, ...d.bosses])];
-    e.modes.sort((a, b) => a.id - b.id);
+    // Practice is the easiest, whatever its number is
+    e.modes.sort((a, b) => (a.name === 5 ? 1.5 : a.name) - (b.name === 5 ? 1.5 : b.name) || a.id - b.id);
     all.set(d.name[0], e);
   }
   return [...all.values()];
 };
 function modeName(map, mode) {
   const d = lists.dungeons.find(x => x.id === map);
-  if (!d) return '';
-  if (!d.raid) return t({ 1: 'm1', 2: 'm2', 3: 'm3', 7: 'm4' }[mode] ?? 'm2');
-  const own = entries(true).find(e => e.ids.includes(map)).modes.map(m => m.id);
-  return own[0] === 1 || own.length === 1 ? t({ 1: 'm2', 2: 'm3', 4: 'm4' }[mode] ?? 'm4') : t(['m2', 'm3', 'm4', 'm5'][own.indexOf(mode)] ?? 'm5');
+  const name = d?.modes.find(m => m.id === mode)?.name;
+  return name ? t('m' + name) : '';
 }
 
 function showWork() {
@@ -416,6 +418,8 @@ const Panes = {
       make('p', { className: 'hint', textContent: t('trustHint') }),
       make('h3', { textContent: t('walk') }), make('div', { className: 'switch', role: 'group' }, button(t('walks'), () => wish('walk', { on: true }, t('walk')), { 'data-walk': 'yes' }), button(t('leaps'), () => wish('walk', { on: false }, t('walk')), { 'data-walk': 'no' })),
       make('p', { className: 'hint', textContent: t('walkHint') }),
+      make('h3', { textContent: t('limits') }), make('div', { className: 'switch', role: 'group' }, button(t('limited'), () => wish('limits', { on: true }, t('limits')), { 'data-limits': 'yes' }), button(t('unlimited'), () => wish('limits', { on: false }, t('limits')), { 'data-limits': 'no' })),
+      make('p', { className: 'hint', textContent: t('limitsHint') }),
       make('h3', { textContent: t('health') }), make('div', { className: 'switch', role: 'group' }, ...[0.1, 0.25, 0.5, 1, 2].map(x => button(percent(x), () => wish('health', { value: x }, t('health')), { 'data-health': x }))),
       make('p', { className: 'hint', textContent: t('healthHint') }),
       make('div', { className: 'buttons' }, button(t('dummy'), () => wish('dummy', { on: true })), button(t('noDummy'), () => wish('dummy', { on: false }, t('noDummy'))),

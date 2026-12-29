@@ -18,7 +18,7 @@ static partial class SelfTest
         var (id, quest) = Quests.All.First(q => q.Value is { AcceptNpc: not 0, Goals: [{ Kind: "TargetRegion" } goal] } o && (o.Vocations & 1 << Bard) != 0 && Secluded.Is(goal.Map) && o.SubmitMap == goal.Map && Travel.Stations.Values.Any(s => s.Map == o.Map));
         int hidden = quest.Goals[0].Map;
         var state = new Quests.State(Bard);
-        Expect(!state.CanAccept(id) && state.Open(id) && state.CanAccept(id) && state.Level >= quest.Level, "Geschichte: für einen Versuch gilt alles vor einem Auftrag als erledigt");
+        Expect(!state.CanAccept(id) && state.Renew(id) && state.CanAccept(id) && state.Level >= quest.Level, "Geschichte: für einen Versuch gilt alles vor einem Auftrag als erledigt");
         state.Active[id] = Quests.Accepted;
         var from = Travel.Stations.Values.First(s => s.Map == quest.Map).Place;
         Expect(Secluded.WayOf(state, id, quest.Map, null) is { } there && there.Map == hidden && Secluded.WayOf(state, id, hidden, from) is null && !Secluded.IsOver(state, hidden), "Geschichte: zum nächsten Schritt führt ein Weg, und wer schon da ist, braucht keinen");

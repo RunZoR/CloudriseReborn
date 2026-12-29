@@ -7,6 +7,7 @@ Build a complete independent server including housing for Swords of Legends Onli
 ## Before editing
 
 - Run `git status --short --branch`. Stop and ask about foreign changes. Never overwrite or discard them. On main run `git fetch origin main` and fast-forward a clean, strictly behind branch with `git merge --ff-only origin/main`. Investigate divergence.
+- Before building a new game mechanic, first check public sources: changelogs, official and player guides, wikis, Reddit, Steam. Compare them with the client data. Note links and open questions in the system note, mark what stays an estimate.
 - One worker per directory. Up to three concurrent tasks, each in a separate branch and worktree. Only one session uses the game. Follow the workflow for isolation, merges and recovery.
 - Never change the game directory without asking and backing up first. Never bypass client protections. Announce a server restart before disconnecting a client. Stop only processes you started.
 - Never delete data/. Back up before storage changes, retain old saves (Place.From, Quests.State.From, OldSaves), append migrations to Database.Steps only. Keep world data out of players.db. Use IStorage for player state and SafeFile for new server files.

@@ -3,10 +3,10 @@ id: SYS-GAMEMASTER
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 98fd30d06164e5aa6e0ff934221e84ecd666fb603f3a1cd4a733dcc2f86d46e8
+source_digest: df2f48a1e11997214abd884f913f4ac975126c2860a43c78c6ea4e97dde77828
 review_interval_days: 30
 sources: [server/Game.Master.cs, server/Game.Window.cs, server/Outfits.cs, server/ShopAdmin.cs, server/Travel.cs, server/BuffNames.cs, server/Sizes.cs]
-tests: [W12, W18]
+tests: [W51, W57]
 ---
 # Game master
 
@@ -35,5 +35,7 @@ Two buttons beside each boss and in the last tab make it larger or smaller by a 
 The button for warnings of bosses counts for the character of the administrator alone, like `!warnings` in the chat. Everybody else chooses in the same way.
 
 Rules refuse what the server does not believe an ordinary player (`Allowed`). The page counts that for each player and names the last reason. `trustPlayers` treats everybody like an administrator there: the log says `Rule:`, and it is allowed. In 99,000 lines of real play by an administrator only the auction house, small groups and four skills without enough qi met a rule.
+
+The tab with the rules also switches the limits per day and week for loot off and on (`dungeons.lootLimits`, see [Loot](Loot.md)), like the others until the server stops.
 
 [Client checks](../CLIENT-TESTS.md)

@@ -14,6 +14,11 @@ With the Bard: put down the Five Spirits Formation and the Cauldron of Life, cli
 With the Bard: Autumn Water twice, then Black River Dragon Song at once. Do that ten times in a row.
 ? Does Black River come without its long cast every time?
 
+# Stand up by command
+!dungeon 1028 1
+Open the game menu, choose the option for being stuck and confirm. Press "Revive here". Do it once more at once and type !revive this time.
+? Can you type while you are down, does the window close, and do you stand in the same place and can fight again?
+
 # Golden shell
 !dummy
 Hit the post until the golden bar below its health is empty, then wait a little.

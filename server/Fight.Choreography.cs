@@ -9,7 +9,7 @@ sealed partial class Fight
         if (!e.Npc.Boss && e.CalledBy == 0) return null; // a helper can have a file of its own
         if (e.Run is null)
         {
-            if (Choreography.Of(e.Npc.Tid, e.Npc.Mode) is not { } plan) return null;
+            if (Choreography.Of(e.Npc.Tid, e.Npc.Fights) is not { } plan) return null;
             e.Run = new(plan, now);
             Note(e, now, $"phase \"{e.Run.Phase.Name}\", {e.MaxHp:0} health for {e.For}");
         }
@@ -95,7 +95,7 @@ sealed partial class Fight
     void Prepare(Enemy e)
     {
         if (!e.Npc.Boss) return;
-        var form = Choreography.Of(e.Npc.Tid, e.Npc.Mode) is { Start: not "" } plan ? plan.Forms[plan.Start] : null;
+        var form = Choreography.Of(e.Npc.Tid, e.Npc.Fights) is { Start: not "" } plan ? plan.Forms[plan.Start] : null;
         if (form == e.Form) { if (form is { Buff: not 0 }) Buffs.Give(e.Npc.Uid, form.Buff, 1, 0, e.Npc.Uid); return; }
         Wear(e, form ?? new(e.Home.Text("prop_base_model_id")));
         if (_enemies.ContainsKey(e.Npc.Uid)) Dressed?.Invoke(e); // otherwise nobody has seen it yet
@@ -107,7 +107,7 @@ sealed partial class Fight
         e.Form = form;
         e.RiderBefore = e.Rider?.Uid ?? 0;
         e.Rider = form.Rider is { } r && Combat.Create(r.Npc, new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face)) is { } sits
-            ? sits with { Uid = Interlocked.Increment(ref _nextRider), X = e.Npc.X, Y = e.Npc.Y, Z = e.Npc.Z, Face = e.Npc.Face, Level = e.Npc.Level, Mode = e.Npc.Mode } : null;
+            ? sits with { Uid = Interlocked.Increment(ref _nextRider), X = e.Npc.X, Y = e.Npc.Y, Z = e.Npc.Z, Face = e.Npc.Face, Level = e.Npc.Level, Mode = e.Npc.Mode, Like = e.Npc.Like } : null;
         if (form.Buff != 0) Buffs.Give(e.Npc.Uid, form.Buff, 1, 0, e.Npc.Uid);
     }
 
@@ -170,8 +170,8 @@ sealed partial class Fight
     {
         if (Combat.Create(tid, new(boss.Map, x, y, z, face)) is not { } npc) { Program.Log($"Boss {boss.Npc.Tid}: there is no NPC {tid} to call"); return null; }
         npc = health > 0 ? npc with { Size = boss.Npc.Size * boss.For * health / 100, Power = boss.Npc.Power * 0.6 } : npc with { Size = npc.Size * boss.For };
-        var helper = new Enemy(npc with { X = (float)x, Y = (float)y, Z = (float)z, Face = (float)face, Level = boss.Npc.Level, Mode = boss.Npc.Mode }, boss.Map, boss.Scene) { CalledBy = boss.Npc.Uid, NextAct = Environment.TickCount64 + 2000 };
-        if ((helper.Role = Choreography.Of(tid, boss.Npc.Mode)) is { Airy: true })
+        var helper = new Enemy(npc with { X = (float)x, Y = (float)y, Z = (float)z, Face = (float)face, Level = boss.Npc.Level, Mode = boss.Npc.Mode, Like = boss.Npc.Like }, boss.Map, boss.Scene) { CalledBy = boss.Npc.Uid, NextAct = Environment.TickCount64 + 2000 };
+        if ((helper.Role = Choreography.Of(tid, boss.Npc.Fights)) is { Airy: true })
         {
             helper.Airy = helper.Puppet = true;
             helper.Seen[58] = false; // nobody can select it

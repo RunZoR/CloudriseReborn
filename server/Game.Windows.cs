@@ -124,6 +124,16 @@ sealed partial class Game
 
     static Task CloseRevivePanel(Connection c, CancellationToken stop) => c.Send(stop, World.InvokeClient, "RevivePanel", "Close");
 
+    /// <summary>An administrator raises somebody on the spot. The wait of the button neither counts nor begins again. The gate of the player is held.</summary>
+    async Task<bool> ReviveByCommand(Connection t, CancellationToken stop)
+    {
+        if (!t.InWorld || t.Selected is not { } actor || !_fight.Rise(Pid(actor))) return false;
+        _offers.TryRemove(Pid(actor), out _);
+        t.Log("The character stands up on the spot by command");
+        await CloseRevivePanel(t, stop);
+        return true;
+    }
+
     async Task<bool> ReviveButton(Connection c, object?[] values, CancellationToken stop)
     {
         if (values is not [LuaTable choice] || choice["nReviveType"] is not long kind) return false;

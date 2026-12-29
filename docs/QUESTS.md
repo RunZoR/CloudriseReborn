@@ -2,6 +2,10 @@
 
 [Quest rules](03-Systems/Quests.md) · [Client checks](CLIENT-TESTS.md)
 
+Export 91 contains 3931 quests. The 22 new ones belong to biographies: first quests nobody gives, and quests that lost only a part of what they asked for. Nothing else changed.
+
+Export 90 contains 3909 loaded quests, 1590 of them main story. All 1526 + 2269 of export 89 are still there. Every giver and taker stands on evidence. What is still a guess is mostly the exact place of objects (next to the taker, on average a few metres off where it can be compared) and of enemies (595 of 701). On maps with a net of ways every goal can be reached on foot from an NPC of its quest. The start log prints these numbers for every export. The lists below are older and still name the 114 quests added since.
+
 Export 67 contains 3814 loaded quests and 346 entries in replaced after intersection with loaded IDs (Content.cs). An omitted objective does not imply every other goal vanished. The earlier traversal reached 3803. Branch selection can miss alternatives. Treat exclusion reasons below as research categories from the 2026-12-26 inventory of 6712 candidates. Recount against the next export before comparing totals.
 
 ## Omitted objectives
@@ -34,4 +38,4 @@ Export 67 contains 3814 loaded quests and 346 entries in replaced after intersec
 
 ## Unreached in the earlier automated traversal
 
-1811, 2298, 3308, 3977, 3978, 4623, 4732, 4882, 4887, 4890, 4959
+1811, 3308, 3977, 3978, 4623, 4732, 4882, 4887, 4890, 4959

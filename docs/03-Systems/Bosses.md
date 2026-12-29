@@ -3,10 +3,10 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: f01cad3ef03775832f2b60c8127f0b71d02b4f5101c05a426719cb39e44a1aa4
+source_digest: 7b8170f07091dcd03c62c6b3adfae664c9e3c5bc78b921d762a349b8b6f11152
 review_interval_days: 30
 sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
-tests: [D03, D08, D09, D10, D13, D14, D16, D18]
+tests: [D03, D08, D09, D10, D51, D52, D54, D56, D62]
 ---
 # Bosses
 
@@ -80,7 +80,11 @@ Bosses and practice posts carry a shell of 3000 per player in the instance (cust
 
 The dungeons of the original are made for 5 to 10 players and its raids for 10 to 20, both numbers are in the client's table. The health of a boss followed the group. In a recording of the western version ten players fight Wu Yeyu (1028, second difficulty, strength 50 on his name plate): 2.66 million, 61 times `fight_npc_prop.hp_max_0` of level 50 for each of them, gone after three and a half minutes.
 
-Here a boss has 60 times that value of its level for each player on the copy (custom rule, counted from one player on, the fallen too). Dungeons that also admit a single player use 12. While the boss is whole its health follows the number both ways, once it is hurt only upwards, and the share it has lost stays (`Fight.Fit`). Properties 304 and 300 tell the clients. Helpers get their share of the boss as it is when he calls them. `bosses.health` multiplies everything. The strength of a boss is still that of its level on every difficulty, see [EQP-002](../05-Development/Tasks/EQP-002.md).
+Here a boss has 60 times that value of its level for each player on the copy (custom rule, counted from one player on, the fallen too). Dungeons that also admit a single player use 12. While the boss is whole its health follows the number both ways, once it is hurt only upwards, and the share it has lost stays (`Fight.Fit`). Properties 304 and 300 tell the clients. Helpers get their share of the boss as it is when he calls them. `bosses.health` multiplies everything. How strong the normal form is against players of today is still open, see [EQP-051](../05-Development/Tasks/EQP-051.md).
+
+## Strength by difficulty
+
+`lv_templates` has a level for each boss and difficulty, the equipment level the client recommends: Wu Yeyu 10, 45, 50 and 70, the Blight Beast of 1034 easy 160, normal 170, hard 195. `fight_npc_prop` has health and damage for each of these levels. The server takes the ratio to the normal form of the same boss: the easy form of the Blight Beast has 92 percent of the health and hits 91 percent as hard, the hard one 126 and 125 percent. Small dungeons differ more in the blows, extreme hits two and a half times as hard as normal. The groups on the way follow their boss. What normal itself is like stays our own rule, and so does the story form, which has a level of character of its own. `bosses.byDifficulty` switches it off.
 
 Ten simulated players without equipment went through all dungeons in the network test of 2026-12-29: 107 fights without an error or a lost connection, answers within 60 ms, 5 to 10 kB a second for each client.
 

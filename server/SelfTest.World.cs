@@ -180,6 +180,11 @@ static partial class SelfTest
         await b.Send(8, turn);
         await Step(500);
         Expect(BinaryPrimitives.ReadInt64LittleEndian((await FromA()).AsSpan(55)) == -45 && a.LastType == 14, "Drehen im Stand");
+        await Step(530);
+        var walks = await FromA();
+        Expect(a.LastType == 14 && BinaryPrimitives.ReadInt64LittleEndian(walks.AsSpan(31)) - BinaryPrimitives.ReadInt32LittleEndian(walks.AsSpan(17)) is >= 44 and <= 46, "ein Läufer bleibt nicht stehen, wenn die nächste Meldung etwas später kommt");
+        await Step(530);
+        Expect(BinaryPrimitives.ReadInt64LittleEndian((await FromA()).AsSpan(31)) == (long)(origin.X + 530) && a.LastType == 14, "und hält dort, wo er wirklich steht");
         var newcomer = Bag.From(null, 3);
         const string Look = "v:5;1:-1371,0;2:65543,255,16777215|196656,51,12618100,0;3:9;6:7";
         var styled = World.Enter(1, new LuaTable().Set("prop_sys_avatar_feature_face", Look), new Place(3, 0, 0, 0, 0), World.Outfit.From(newcomer));

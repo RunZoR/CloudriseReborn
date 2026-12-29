@@ -187,6 +187,11 @@ static partial class SelfTest
             await Want(new { @do = "item", id = 83886282, count = 2, who = new[] { second } });
             Expect(game.BagForTest(second)!.Count(83886282) == 2 && game.BagForTest(first)!.Count(83886282) == 0, "Spielleitung: ein Gegenstand für den Gast");
             Expect((await Ask("/api/game/items?" + Uri.EscapeDataString(Goods.NameOf(83886282)))).Json.GetProperty("items").GetArrayLength() > 0, "Spielleitung: Suche nach Gegenständen");
+            var usualRules = Config.Now;
+            await Want(new { @do = "limits", on = false });
+            bool free = !Config.Now.Dungeons.LootLimits && !(await Look()).GetProperty("rules").GetProperty("limits").GetBoolean();
+            await Want(new { @do = "limits", on = true });
+            Expect(free && Config.Now == usualRules && Config.Now.Dungeons.LootLimits, "Spielleitung: Beute einmal am Tag oder in der Woche, oder jedes Mal");
             Expect((await Want(new { @do = "line", text = "!who" })).Any(s => s.Contains("2 online")) && await Want(new { @do = "line", text = "ohne Ausrufezeichen" }) is ["This cannot be done"] && await Want(new { @do = "unsinn", who = both }) is ["This cannot be done"]
                 && (await Ask("/api/game", new { @do = "place", id = "x" })).Status == 400, "Spielleitung: Befehle gehen, Unsinn nicht");
 

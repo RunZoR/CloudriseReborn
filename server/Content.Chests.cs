@@ -7,29 +7,26 @@ namespace CloudriseReborn;
 /// <summary>Which reward chest belongs to which boss of a dungeon.</summary>
 static partial class Content
 {
-    const string ChestFolder = "PQ奖励箱子"; // the client's folder of the chests
-
-    /// <summary>
-    /// The numbers the client's book of bosses names for the loot of a boss are chests in most dungeons, one for each difficulty, and its page about a dungeon as a
-    /// whole names the chest at the end, see <see cref="BossLoot"/>. The large dungeons have none, there the numbers are the bosses themselves.
-    /// Gives the stops their chests and returns those for the whole dungeon.
-    /// </summary>
-    internal static Dungeons.Chest[] ChestContent(Table book, LootLists listed, int map, List<Dungeons.Stop> stops, Func<int, bool> isChest, Func<long, Dictionary<string, JsonElement>> template)
+    // The drop column is indexed like difficulty. A single ID can cover several modes.
+    static Dungeons.Chest[] ChestContent(Source from, Table[] rows, List<Dungeons.Stop> stops, Func<long, Dictionary<string, JsonElement>> template)
     {
-        var rewards = new List<Dungeons.Chest>();
-        foreach (var page in book.Values.OfType<Table>().Where(p => Int(p, "sceneID") == map).OrderBy(p => Int(p, "ID")))
+        static IEnumerable<(int Mode, int Source)> Sources(Table row)
         {
-            bool whole = page.GetValueOrDefault("isBoss") is true;
-            int[] of = whole ? [] : [.. Ints(Sub(page, "npcID")).Where(n => n != 0).Distinct()];
-            var chests = Ints(Sub(page, "drop")).Distinct().Where(isChest).Select(n => new Dungeons.Chest(n, Open(n), template(n)) { Of = of }).Where(c => c.Difficulties.Length > 0).ToArray();
-            if (whole) rewards.AddRange(chests);
-            else if (chests.Length > 0 && stops.FindIndex(s => s.Bosses.Any(b => of.Contains(b.Tid))) is >= 0 and var i) stops[i] = stops[i] with { Chests = [.. stops[i].Chests, .. chests] };
+            var drops = Ints(Sub(row, "drop"));
+            if (drops.Length == 0) yield break;
+            foreach (var (index, mode) in Ints(Sub(row, "difficulty")).Index())
+                yield return (mode, drops[Math.Min(index, drops.Length - 1)]);
         }
-        return [.. rewards];
-
-        // The harder half of some dungeons has a map of its own, the client lists the loot with the other half.
-        int[] Open(int number) => [.. (listed.GetValueOrDefault((map, number)) ?? listed.Where(l => l.Key.Npc == number).Select(l => l.Value).FirstOrDefault() ?? []).Keys];
+        Dungeons.Chest[] Boxes(IEnumerable<(int Mode, int Source)> links) =>
+            [.. links.Where(l => l.Source > 0 && Sub(from.Tables["new_npcs"], (long)l.Source) is not null)
+                .GroupBy(l => l.Source).Select(g => new Dungeons.Chest(g.Key, [.. g.Select(l => l.Mode).Distinct()], template(g.Key)))];
+        for (int i = 0; i < stops.Count; i++)
+        {
+            var ids = stops[i].Bosses.Select(b => b.Tid).ToHashSet();
+            var links = rows.Where(r => Ints(Sub(r, "npcID")).Any(ids.Contains)).SelectMany(Sources).ToArray();
+            stops[i] = stops[i] with { Direct = links.Select(l => l.Source).FirstOrDefault(ids.Contains),
+                Chests = Boxes(links.Where(l => !ids.Contains(l.Source))) };
+        }
+        return Boxes(rows.Where(r => r.GetValueOrDefault("isBoss") is true).SelectMany(Sources));
     }
-
-    static bool IsChest(Source from, int tid) => Str(Sub(from.Tables["npcs"], (long)tid), "category").Contains(ChestFolder) && Sub(from.Tables["new_npcs"], (long)tid) is not null;
 }

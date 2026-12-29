@@ -12,6 +12,16 @@ static partial class SelfTest
         Expect(own > tids.Length * 9 / 10, $"{own} von {tids.Length} Gegnern haben eigene Angriffe");
         Expect(tids.SelectMany(Combat.AttacksOf).Where(a => a.Strength > 0).All(a => Combat.HitsOf(a.Skill) is { Hits.Length: > 0 } h && a.Reach > 0 && a.Lasts > a.Sing && h.Hits.Sum(x => x.Ratio) * a.Strength is > 0.5 and < 5), "jeder Angriff trifft und bleibt im Rahmen");
 
+        // The blow of a player lands with the swing, not before it
+        Expect(Fight.Underway(0, 5000) == 0 && Fight.Underway(5000, 5040) == 40 && Fight.Underway(5040, 5000) == 0 && Fight.Underway(1, 5000) == 150, "der Weg einer Meldung zählt mit, aber nur einen Augenblick");
+        if (Library.Open() is { } library)
+        {
+            var foes = tids.SelectMany(Combat.AttacksOf).Select(a => a.Skill).ToHashSet();
+            var swung = Enumerable.Range(0, 11).SelectMany(Combat.AllOf).Select(s => s.Id).Distinct().Where(id => !foes.Contains(id) && Combat.HitsOf(id) is { Hits: var all } && all.All(h => h.Ratio != 1 || h.Shape != 1))
+                .Select(id => (Id: id, Row: library.Row("skill", id))).Where(s => s.Row is { } r && Lua.Number(r["charging_time"]) is 0L && Lua.Number(r["sing_time"]) is long and > 0).ToArray();
+            Expect(swung.Length > 50 && swung.All(s => Combat.HitsOf(s.Id)!.Hits.All(h => h.Time >= (long)Lua.Number(s.Row!["sing_time"])!)), $"bei {swung.Length} Fertigkeiten trifft der Schlag erst nach dem Ausholen");
+        }
+
         var at = new Place(1, 0, 0, 0, 0);
         Expect(Fight.Covers(at, 200, 0, 0, 3, 250, 90) && !Fight.Covers(at, -200, 0, 0, 3, 250, 90) && !Fight.Covers(at, 400, 0, 0, 3, 250, 90)
             && Fight.Covers(at, -200, 0, 0, 2, 250, 0) && Fight.Covers(at, 500, 50, 0, 4, 600, 100) && !Fight.Covers(at, 500, 200, 0, 4, 600, 100), "wer aus dem Bereich geht, wird nicht getroffen");
@@ -36,6 +46,13 @@ static partial class SelfTest
         Expect(b.Absorb(8, 5000).Sum(s => s.Amount) == 600 && b.ShieldOf(8) == 0, "mehr als da ist hält ein Schild nicht");
         var hit = World.HitMessage(1, 2, 0, 3, 4, absorbed: [(1011098, 8, 300)]);
         Expect(hit.Length == 20 && hit[14] is LuaTable { Array: [1011098, 8L, 300.0] }, "der Client erfährt, was Schilde halten (348)");
+        // To Lua a 0 is true: every hit of a skill was shown as a special one, critical or not, and added to the one before
+        foreach (bool critical in (bool[])[false, true])
+        {
+            var told = Pickle.Unpack(Pickle.Pack(World.HitMessage(1, 2, 250, 3, 4, critical)));
+            Expect(told is { Length: 20 } && Equals(told[5], critical) && Convert.ToDouble(told[7]) == -250 && Equals(told[9], 3L) && told[17] is null && Equals(told[18], 4L) && Equals(told[19], false),
+                $"Hits: a {(critical ? "critical" : "normal")} one arrives with its damage and as an ordinary number (348)");
+        }
 
         // Fire or ice for class 3: the choice says which skill stands in the place
         var element = Combat.ChoicesOf(3).First(o => o.Options.Any(p => p.Skill.Id == 1040043));
@@ -105,7 +122,22 @@ static partial class SelfTest
         int own = bosses.Count(b => Combat.AttacksOf(b.Tid).Any(a => a.Modes is not null && a.Modes.Contains(b.Mode)));
         Expect(own > bosses.Length * 3 / 4, $"{own} von {bosses.Length} Bossen haben Fähigkeiten aus dem Buch der Dungeons");
         var solo = Dungeons.All.SelectMany(d => d.Value.Modes.Select(m => (d.Key, Mode: m.Key, m.Value.Min))).ToArray();
-        Expect(solo.All(s => Dungeons.Enemies(s.Key, s.Mode, 0, 0).Where(n => n.Boss).All(n => Math.Abs(n.Size - (s.Min > 1 ? 60 : 12) * Config.Now.Bosses.Health) < 1e-9 && n.Mode == s.Mode)), "Bosse für eine Gruppe haben je Spieler mehr Lebenspunkte als die für einen allein");
+        (double Health, double Blow) Form(int map, int mode, int tid) => Dungeons.Against(Dungeons.All[map].Modes[mode], mode, Dungeons.All[map].Stops.SelectMany(x => x.Bosses).First(b => b.Tid == tid));
+        Expect(solo.All(s => Dungeons.Enemies(s.Key, s.Mode, 0, 0).Where(n => n.Boss).All(n => Math.Abs(n.Size - (s.Min > 1 ? 60 : 12) * Config.Now.Bosses.Health * Form(s.Key, s.Mode, n.Tid).Health) < 1e-9 && n.Mode == s.Mode)), "Bosse für eine Gruppe haben je Spieler mehr Lebenspunkte als die für einen allein");
+        // What the client calls easy is easier, hard and extreme are harder, by its own levels
+        var forms = Dungeons.All.SelectMany(d => d.Value.Modes.SelectMany(m => d.Value.Stops.SelectMany(x => x.Bosses).Where(b => b.Difficulties.Contains(m.Key) && b.Usual > 0 && b.Levels.ContainsKey(m.Key))
+            .Select(b => (m.Value.Name, Is: Dungeons.Against(m.Value, m.Key, b))))).ToArray();
+        Expect(forms.Length > 150 && forms.All(f => f.Name switch { Dungeons.Practice => f.Is is { Health: <= 1, Blow: <= 1 }, Dungeons.Hard or Dungeons.Extreme => f.Is is { Health: >= 1, Blow: >= 1 }, _ => f.Is == (1, 1) })
+            && forms.Where(f => f.Name == Dungeons.Extreme).Average(f => f.Is.Blow) > forms.Where(f => f.Name == Dungeons.Hard).Average(f => f.Is.Blow), $"Schwierigkeiten: leicht ist leichter, schwer und extrem sind schwerer ({forms.Length} Bosse)");
+        var before = Config.Now;
+        Config.Now = before with { Bosses = before.Bosses with { ByDifficulty = false } };
+        bool same = Dungeons.All.All(d => d.Value.Modes.All(m => d.Value.Stops.SelectMany(x => x.Bosses).All(b => Dungeons.Against(m.Value, m.Key, b) == (1, 1))));
+        Config.Now = before;
+        Expect(same, "Schwierigkeiten: abschaltbar");
+        // Extreme forms the book of bosses leaves out have the bosses and the fights of the closest one
+        var like = Dungeons.All.SelectMany(d => d.Value.Modes.Where(m => m.Value.Like != 0).Select(m => (Map: d.Key, Mode: m.Key, m.Value))).ToArray();
+        Expect(like.All(l => Dungeons.StopsOf(l.Map, l.Mode).Length == Dungeons.StopsOf(l.Map, l.Value.Like).Length && Dungeons.Enemies(l.Map, l.Mode, 0, 0).Where(n => n.Boss).All(n => n.Mode == l.Mode && n.Fights == l.Value.Like)),
+            $"Schwierigkeiten: {like.Length} stehen nicht im Buch und haben Bosse und Kämpfe der nächsten");
 
         // A whole fight without a server: every quarter of a second the boss may choose
         HashSet<int> Fought(Quests.Npc npc, double part, double way)

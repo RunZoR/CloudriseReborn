@@ -13,10 +13,13 @@ static class Items
         public int[] Save() => [Slots, Storage, Stack, Sell, Vocations, Level, Discard ? 1 : 0, Capacity, Buy];
     }
 
-    /// <summary>What using an item does. Consume is how many are used up.</summary>
-    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0);
+    /// <summary>What using an item does. Consume is how many are used up. Gear: it holds a random piece of equipment of this item level. Any: one of these items. Exterior: clothes for the wardrobe.</summary>
+    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0, int[]? Pool = null, int[]? Any = null, int Exterior = 0);
 
-    sealed record File(Dictionary<int, int[]> Items, Dictionary<int, Use> Uses, Dictionary<int, int[]> Rewards, Dictionary<int, Dictionary<int, SortedDictionary<int, int[]>>> Drops, int[] Common, Dictionary<int, int[][]>? Together = null);
+    sealed record File(Dictionary<int, int[]> Items, Dictionary<int, Use> Uses, Dictionary<int, int[]> Rewards, Dictionary<int, Dictionary<int, SortedDictionary<int, int[]>>> Drops, int[] Common, Find[] Finds, Dictionary<int, int> Most);
+
+    /// <summary>What the client lists for all enemies of a map by their rank there (1 ordinary, 2 elite, 3 boss) and level. To 0: at every level.</summary>
+    public sealed record Find(int Map, int From, int To, int[] Ranks, int[] Items);
 
     static readonly Dictionary<int, Template> All;
     static readonly File Data;
@@ -49,9 +52,16 @@ static class Items
     public static long QuestMoney => Config.Now.Money(500);
     public static long EnemyMoney => Config.Now.Money(20);
 
+    /// <summary>What the client lists for a boss or a chest of a dungeon at exactly this difficulty.</summary>
+    public static int[] ExactLoot(int map, int source, int mode) =>
+        Data.Drops.GetValueOrDefault(LootMap(map, source))?.GetValueOrDefault(source)?.GetValueOrDefault(mode)
+        // A raid in two halves: the list of the extreme form stands under the other one.
+        ?? (Dungeons.All.TryGetValue(map, out var d) && d.Modes.TryGetValue(mode, out var m) && m.Like != 0
+            ? Data.Drops.Where(o => Dungeons.All.ContainsKey(o.Key)).Select(o => o.Value.GetValueOrDefault(source)?.GetValueOrDefault(mode)).FirstOrDefault(l => l is not null) : null) ?? [];
+
     /// <summary>
     /// What the client lists for this enemy on this map at this difficulty of a dungeon. If it has no list for that one, the
-    /// nearest easier one counts, else the easiest. Outside of dungeons (difficulty 0) that is the easiest. Enemy 0: what the dungeon gives at its end.
+    /// nearest easier one counts, else the easiest. Outside of dungeons (difficulty 0) that is the easiest.
     /// </summary>
     public static int[] LootOf(int map, int enemy, int difficulty = 0)
     {
@@ -60,8 +70,21 @@ static class Items
         return lists[best];
     }
 
-    /// <summary>The bosses that fight together with this one, itself among them. They leave one loot for all of them.</summary>
-    public static int[] Together(int map, int enemy) => Data.Together?.GetValueOrDefault(map)?.FirstOrDefault(g => g.Contains(enemy)) ?? [enemy];
+    /// <summary>The packages an enemy of the open world can have. Maps without a rule of the client take the one for the level, that is our own.</summary>
+    public static int[] PackagesOf(int map, int level, int rank)
+    {
+        Find[] fitting = [.. Data.Finds.Where(f => f.To > 0 && f.From <= level && level <= f.To && f.Ranks.Contains(rank))];
+        Find[] here = [.. fitting.Where(f => f.Map == map)];
+        return [.. (here.Length > 0 ? here : fitting).SelectMany(f => f.Items).Distinct()];
+    }
+    /// <summary>What every enemy of this map can have, such as a material that is only found there.</summary>
+    public static int[] SpecialsOf(int map, int rank) => [.. Data.Finds.Where(f => f.To == 0 && f.Map == map && f.Ranks.Contains(rank)).SelectMany(f => f.Items).Distinct()];
+    /// <summary>How many of it a character can have, 0 without a limit.</summary>
+    public static int MostOf(int tid) => Data.Most.GetValueOrDefault(tid);
+
+    /// <summary>The map whose list counts for a boss. Some dungeons are the harder half of another one, the client lists their loot there.</summary>
+    public static int LootMap(int map, int enemy) => Data.Drops.GetValueOrDefault(map)?.ContainsKey(enemy) == true ? map
+        : Data.Drops.Where(m => Dungeons.All.ContainsKey(m.Key) && m.Value.ContainsKey(enemy)).Select(m => m.Key).FirstOrDefault(map);
 
     /// <summary>The healing potions for an enemy of this level: the best ones it reaches.</summary>
     public static int[] CommonLoot(int level)
@@ -109,6 +132,22 @@ sealed class Bag
         Await(tid, count, bound);
         return Waiting == before;
     }
+    // Saved together with the items. One entry per source, replaced at the next reset.
+    // The equipment that a raid has shared is claimed under the negative number of its source.
+    // Map 0 counts the raid bosses of a level of equipment that had none for the character.
+    readonly System.Collections.Concurrent.ConcurrentDictionary<(int Map, int Mode, int Source), long> _claims = []; // a boss may fall while something else is saved
+    public long Misses(int tier) => _claims.GetValueOrDefault((0, tier, 0));
+    public void Miss(int tier, long count) { if (count > 0) _claims[(0, tier, 0)] = count; else _claims.TryRemove((0, tier, 0), out _); }
+    /// <summary>How many claims are at least as new as the given period.</summary>
+    public int ClaimsSince(long period, Func<int, int, int, bool> which) => _claims.Count(c => c.Value >= period && which(c.Key.Map, c.Key.Mode, c.Key.Source));
+    public bool Owns(int tid) => _items.Values.Any(i => i.Tid == tid);
+    public bool Claimed(int map, int mode, int source, long period) =>
+        period > 0 && _claims.GetValueOrDefault((map, mode, source)) >= period;
+    public void Claim(int map, int mode, int source, long period)
+    {
+        if (period > 0) _claims[(map, mode, source)] = period;
+    }
+
     readonly int _vocation;
     public int Vocation => _vocation;
     readonly List<object?[]> _news = [];
@@ -140,6 +179,9 @@ sealed class Bag
             return bag;
         }
         static long N(object? v) => v is long n ? n : 0;
+        foreach (var claim in (t["claims"] as LuaTable)?.Array ?? [])
+            if (claim is LuaTable { Array: [long map, long mode, long source, long period] })
+                bag.Claim((int)map, (int)mode, (int)source, period);
         bag.Money = N(t["money"]);
         bag.Level = (int)Math.Clamp(N(t["level"]), Levels.First, Levels.Last);
         bag.Exp = N(t["exp"]);
@@ -167,6 +209,7 @@ sealed class Bag
     }
 
     public LuaTable Save() => new LuaTable().Set("money", Money).Set("level", (long)Level).Set("exp", Exp).Set("set", (long)Worn).Set("sets", new LuaTable([.. _sets.Select(s => (object?)new LuaTable(s.Name, s.Short))]))
+        .Set("claims", new LuaTable([.. _claims.Select(x => (object?)new LuaTable((long)x.Key.Map, (long)x.Key.Mode, (long)x.Key.Source, x.Value))]))
         .Set("items", new LuaTable([.. _items.Select(i => (object?)Saved(i.Key.Place, i.Key.Slot, i.Value))]))
         .Set("waiting", new LuaTable([.. _waiting.Select(w => (object?)(w.Bound ? new LuaTable((long)w.Tid, (long)w.Count, 1L) : new LuaTable((long)w.Tid, (long)w.Count)))]));
 
@@ -516,7 +559,8 @@ sealed class Bag
     /// <summary>New items. What finds no room waits and comes when there is some.</summary>
     public void Give(int tid, int count) => Await(tid, count, false);
 
-    void Await(int tid, int count, bool bound)
+    /// <summary>The same. What is bound cannot be passed on.</summary>
+    public void Await(int tid, int count, bool bound)
     {
         if (count <= 0 || Items.Of(tid) is null) return;
         _waiting.Enqueue((tid, count, bound));
@@ -634,9 +678,15 @@ sealed class Bag
     public int? UseItem(int place, int slot)
     {
         if (place != Pack || IsHeld(place, slot) || _items.GetValueOrDefault((place, slot)) is not { } i || Items.UseOf(i.Tid) is not { } use || i.Count < use.Consume) { Unlock(place, slot); return null; }
+        int Piece(Func<int, bool> fits) => use.Pool is { } pool ? Equips.FromPool(pool.Where(fits), _vocation, use.Gear) : Equips.Piece(use.Gear, _vocation, Level, true, fits);
+        int piece = use.Gear > 0 && CloudriseReborn.Loot.Now.WantsNew ? Piece(id => !Owns(id)) : 0;
+        if (use.Gear > 0 && piece == 0) piece = Piece(_ => true);
+        if (use.Gear > 0 && piece == 0) { Unlock(place, slot); return null; }
         if (use.Consume > 0) Take(place, slot, i, use.Consume); else Unlock(place, slot);
         Pay(use.Money);
         foreach (var g in use.Gives) Give(g[0], g[1]);
+        if (piece != 0) Await(piece, 1, i.Bound);
+        if (use.Any is { Length: > 0 } any) Await(any[Random.Shared.Next(any.Length)], 1, i.Bound);
         Deliver();
         return use.Heal;
     }
@@ -688,6 +738,9 @@ sealed class Bag
         return slots.All(s => SizeOf(s.Key) - _items.Keys.Count(k => k.Place == s.Key && k.Slot <= SizeOf(s.Key)) >= s.Value);
     }
 
+    /// <summary>Whether the bag has a free slot.</summary>
+    public bool HasRoom => Free(Pack) > 0;
+
     /// <summary>Puts new bound items into the bag. Ask <see cref="CanHold"/> first.</summary>
     public void Give(int tid, int count, bool bound)
     {
@@ -722,6 +775,14 @@ sealed class Bag
     {
         if (count < 1 || price < 0 || Money < price || Room(tid) < count) return false;
         Pay(-price);
+        Give(tid, count);
+        return true;
+    }
+
+    /// <summary>The same for items that serve as money, such as Dew coins. Everything or nothing.</summary>
+    public bool Buy(int tid, int count, int coin, long price)
+    {
+        if (count < 1 || price is < 1 or > int.MaxValue || Room(tid) < count || !Remove(coin, (int)price)) return false;
         Give(tid, count);
         return true;
     }

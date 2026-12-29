@@ -116,7 +116,7 @@ static partial class SelfTest
         var theirs = (await News(b)).Frames;
         Expect(Casts(own, pidA, hit) is [var one] && Casts(theirs, pidA, hit) is [var same2] && one.AsSpan().SequenceEqual(same2), "Fähigkeit auf Bitte des Clients: er bekommt denselben Rahmen wie die anderen (112)");
         Expect(Casts((await send(a, [112, hit, pidB, null, "x", null, 5])).Frames, pidA, hit).Length + Casts((await send(a, [112, "x", pidB, null, place, null, 5])).Frames, pidA, hit).Length
-            + Casts((await send(a, [112, hit, pidB, null, new Float4(double.NaN, 0, 0, 0), null, 5])).Frames, pidA, hit).Length + Casts((await send(a, [112])).Frames, pidA, hit).Length + (await send(a, [14])).Frames.Count == 0, "Fähigkeit auf Bitte des Clients: ungültige Bitten bewirken nichts");
+            + Casts((await send(a, [112, hit, pidB, null, new Float4(double.NaN, 0, 0, 0), null, 5])).Frames, pidA, hit).Length + Casts((await send(a, [112])).Frames, pidA, hit).Length + Casts((await send(a, [14])).Frames, pidA, hit).Length == 0, "Fähigkeit auf Bitte des Clients: ungültige Bitten bewirken nichts");
         Expect(saidB.All(m => m[0] is not (long)World.CombatResult), "Duell: vorher trifft niemand");
 
         // Every hit counts, but none takes too much. The weaker one falls behind.

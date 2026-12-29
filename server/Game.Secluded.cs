@@ -17,7 +17,11 @@ sealed partial class Game
         int[] moved = [.. s.Moved];
         s.Moved.Clear();
         foreach (int id in moved.SelectMany(id => s.Done.Contains(id) ? Secluded.After(s, id, c.Place.Map) : [id]))
-            if (Secluded.WayOf(s, id, c.Place.Map, c.Before) is { } to) { await Offer(c, id, to, stop); return; }
+            if (Secluded.WayOf(s, id, c.Place.Map, c.Before) is { } to && !(s.Biography != 0 && Biographies.Of(id) == s.Biography && Secluded.Is(to.Map))) // there it goes on by itself, see WatchBiography
+            {
+                await Offer(c, id, to, stop);
+                return;
+            }
         if (Secluded.IsOver(s, c.Place.Map)) await Offer(c, 0, Secluded.WayOut(c.Before, null), stop);
     }
 

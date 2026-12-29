@@ -4,6 +4,24 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- New: **A bell on the map.** Click a place on the map, and everybody in your group sees and hears where you mean.
+  - Message 377 was not answered. The answer is 601, which the server had used for the warnings of the fight monitor by mistake.
+
+- Fixed: **Warnings reach the group.** What the fight monitor of one player warns of now appears for the others in the group as well.
+  - `TEAM_ADDON_MESSAGE` is 113 (modules/team, `SetStub`), not 601.
+
+- Fixed: **Second thoughts.** Whoever breaks off a cast does not hit any more, and everybody nearby sees that he has stopped.
+  - The client reports it with message 461, which was not answered. It only counts before the launch, afterwards the client merely cuts the end of the movement short.
+
+- New: **The true extreme.** Raids have their extreme form again, and what our window called extreme there now has its right name: easy, the form for practice.
+  - The names come from `dungeon_process.szDifficultyText` (`Mode.Name`). The book of bosses leaves the extreme form of twelve dungeons out, it gets the bosses and fights of the closest one (`Mode.Like`). Export 95, unseen, see D62.
+
+- Improved: **Harder means harder.** The easy form of a dungeon is weaker than normal, hard and extreme are stronger, each boss by the numbers of the game.
+  - Ratios of `fight_npc_prop` between the levels of `lv_templates`. `bosses.byDifficulty` in server.json switches it off.
+
+- Improved: **Two ways become one.** Progress, chests and stories of the main line now work together with the bosses, forms and helpers of our evenings.
+  - Merge of the main line up to export 94, export 95. Its loot rules count, equipment of bosses is still bound and `dungeons.lootLimits` in server.json switches the limits per day and week off. `progress.gatherMinutes` is 0 now: enemies who come to you by themselves did not exist in the original. A biography takes the way there and back that quests take, so nobody gets stuck. Test cases of this line begin at 51, its task about the ladder of equipment is EQP-051.
+
 - New: **The little fox.** A Fox Mage who turns into the fox looks like one now and has the three skills of that form, one of them to turn back.
   - Any buff that changes the body of a player or gives him a bar of its own does so now, as the common program of all buffs did on the original server (`combat/default/buff_default`, Transform and ActionBarChange): model 2, moves 224, bar 421 with its skills 423. Export 87 adds the bars (`skill_transform`) and their skills. Bosses who hand out such a bar profit too.
 
@@ -147,6 +165,79 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - Fixed: **Gems stay after a restart.** Some pieces lost their gems and their strength when the server started again, now they keep both.
   - Pieces for which the tables have no values of their own were loaded without the columns behind them. The check for it failed with the content of export 84.
+
+- Improved: **Plan along the way of a player** The roadmap now leads from combat and leveling to dungeons, weekly goals, PvP and a living world.
+  - Six phases and an operations track, at most three tasks and one play session under Now. 14 new tasks: BOS-001, BOS-002, LNT-001, TRM-001, TWR-001, CMP-001, GRP-004, PVP-006, EQP-005, SKL-001, MNT-001, OPS-001 to OPS-003. EXP-003 is about expeditions, not rooms. Dungeon routes and bosses are ticked off one by one. The documentation check compares the play sessions with the matrix.
+
+- Improved: **Original dungeon routes** The plan requires the original way into every dungeon and raid.
+  Verify all 31 routes against version-specific sources and keep unknown ones open.
+
+- Improved: **Gameplay roadmap** The plan now starts with class skills, combat timing, flight and playing together.
+  Added 50 tasks with client checks, a focused queue and views by area and work state.
+
+- New: **Merchants for Dew coins.** Five merchants in the hall on Buyunzhou take Dew coins and the currencies of the world bosses for recipes, clothes, enchantments and mounts.
+  - Shops 51, 37, 11, 506 and 540 on map 14. Places, currencies and most goods from the client, a few goods from public notes, all prices are estimates (`merchants` in server.json). Items for clothes now fill the wardrobe. Export 94. Self-test only, see B09.
+  - The merchants that are still missing are planned as task VND-001.
+
+- New: **Loot in the open world.** Enemies outside of dungeons now drop packages with materials and equipment, and elites, bosses and world bosses are worth hunting.
+  - Packages, bounties and world boss gifts from the client, resets and shares from public notes, chances are estimates under `field` in loot.json. World bosses pay once a week, their mounts are rare finds now. Experience and money three and ten times for elites and bosses. Export 93. Self-test only, see K20.
+
+- Improved: **Stronger bosses in the open world.** Elite enemies and bosses outside of dungeons now have much more health, also in the main story.
+  - Three and ten times, by the rank `prop_npc_intensity` of the client. Estimates, `enemies.elite` and `enemies.boss` in server.json. Export 92. Self-test only, see K19.
+
+- Fixed: **Biographies to the end.** Two side stories that could get stuck or begin with their last chapter can now be played through.
+  - Biography 69: a step for another class no longer opens the ones behind it. Biography 40: the secret enemy of 1028 stands there for its quest at difficulties without a secret encounter. New test group geschichten plays all 94. Self-test only, see W14.
+
+- New: **Biographies.** Open the window with Ctrl+L and play dozens of side stories with their own rewards and cutscenes, as often as you like.
+  - Table `biography`, messages 87, 490, 228, 226, 152, 335, 488, 419 and 730. One at a time, reward once, up to three of the day a week. Conditions the server does not have are waived. `!biography` leads back to places without a travel point. Export 91, database step 20. Estimates are in the note on quests. Self-test only, see W14.
+  - Reputation, collections, achievements, friendship and time online are planned as tasks, BIO-001 then applies them here.
+  - New rule for contributors: check public sources before building a new mechanic.
+
+- Fixed: **Journey to the next map.** If you leave the game during the farewell scene of a map, the journey continues when you come back.
+  - Scenes of quests 2956 and 943 count as seen only at their end and come again until a later quest is done. This also helps characters who finished them earlier. Self-test only, see W12.
+
+- New: **Cutscenes of the story.** More than 130 cutscenes now play with their quests, and the bosses of 23 dungeons have their scenes too.
+  - Quests from the client table `cutscene_replay`, places from the scene files, moments by our own rule. Each plays once per character. 2956 and 943 lead on to the next map. Nine scenes introduce the secret enemies. Export 90, database step 19. Self-test only, see W12 and D15.
+
+- Improved: **Quests in the right place.** Places you have to reach now lie where the quest says, and 114 missing quests fill gaps in the story.
+  - Order of evidence: named person, cutscene, named area, NPC, hint. Each is checked to be reachable on foot. Givers or takers without a known place are left out. Characters already past a new quest have it done. Self-test only, see W13.
+
+- Improved: **100 percent is always possible.** If you cannot find the last enemies of a dungeon, they come to you where the last boss stood.
+  - After three minutes without a defeat, up to four at a time, `progress.gatherMinutes` in loot.json. Never more enemies are asked for than still live. Self-test only, see D13.
+
+- New: **Dungeon progress.** A window shows how far you are, and at 100 percent the last reward chest and, if you were fast enough, a secret enemy appear.
+  - Lists of `pubquest_target`, messages 582, 208, 301 and 252. Bosses 18 percent each, 80 percent of the ordinary enemies, clock from the first fight. Leaving and entering again begins at the start if only enemies are missing. Estimates in loot.json. Self-test only, see D13.
+  - Groups, starts and portal landings are checked against the exact heights and placed anew where they could not be reached. Enemies belong to a dungeon by title. Export 89.
+  - Raids 1048, 1050, 1056 and 1057 have certain equipment, older raids after four bosses without any. Need before greed and leader assignment in raids with the piece numbers of the client, limits per class, more tokens, weekly practice, new pieces preferred. Older loot.json files take the defaults. See D14.
+
+- Improved: **Personal dungeon loot.** Each player can open their own chest after the cutscene and face hidden bosses on higher difficulties.
+  - Boss book rewards, class pools, separate completion rewards and personal resets. Export 88, database step 18. Estimates and remaining checks are in Loot, D11 and D12. The sprint test now moves away from enemies before checking the landing buff.
+
+- Fixed: **Skills from a distance.** Ranged area skills now hit your target and the enemies around it from afar, no longer only what stands next to you.
+  - The server put every circle around the attacker. `target_require` of the effect says where it lies: 2 around the target, 1 at a place, 3 at the attacker. Rows of boxes such as 1032011 are one box towards the target. Classes 2, 3, 4 and others were affected as long as skill programs are off. Export 87. Self-test only, see K18.
+
+- Improved: **Smoother fights together.** Damage now lands with the swing of a skill instead of before it, and other players walk without tiny stops.
+  - Skills without an effect time used a fixed 200 ms and ignored `sing_time` and the delay of an effect. The way of the message counts up to 150 ms. Others see a walk 1.5 instead of 1 step ahead. Export 86.
+  - Measured in one session over the internet: round trip 10 to 13 ms, server nearly idle, so neither the line nor the protocol was the cause. Automated tests only, see K17.
+
+- New: **Equipment from dungeons.** Dungeon bosses and their chests now give equipment that fits your class and level, better on harder difficulties.
+  - The item level per difficulty comes from the client, one piece per started five members is our own rule `gear` in loot.json, also for older files. Boxes whose text promises a piece of an item level now open. Finds of bosses are logged. Export 85. Automated tests only, see D11.
+
+- Fixed: **Progress bars close again.** The bar for opening a chest, gathering or crafting now disappears when you are done or walk away.
+  - Message 544 needs a boolean, the type and the ID. The client ignored the 0 sent before. Walking away or falling now ends the action at once. Automated tests only, see D11.
+
+- Improved: **Dungeon exits appear after victory.** The portals out of a dungeon now show up once all its bosses are defeated, until then `!leave` brings you out.
+  - In all dungeons, at the start and next to the last bosses, for each copy. Automated tests only, see D04.
+  - The check for enemies going home read between two steps of the fight and failed now and then, it waits for both now.
+
+- New: **Revive command.** Administrators can now bring fallen players, themselves or their whole group back to their feet on the spot, even inside dungeons.
+  - `!revive`, `!revive NAME` and `!revive all`. The wait of "Revive here" is neither checked nor restarted. `!heal` no longer shows a fallen player as healthy. Self-test only, see K16.
+
+- Fixed: **Minimap in Yemo City.** After the portal behind Wu Yeyu the minimap now shows the palace, so your arrow is on the map again.
+  - The client has a picture for each half and shows the one named in property 227. Pictures whose names end with a number were skipped. Also for 1002 and 2525. Export 84. Automated tests only, see D12.
+
+- Fixed: **Damage numbers.** Normal hits now show their own damage number and can be told apart from critical hits.
+  - Message 348 sent 0 for `super_number` and the process, which Lua reads as true. The damage itself was always taken. Not seen in the real client yet, see K15.
 
 - New: **A real way through the dungeons.** You no longer start in front of the first boss, enemies wait along the way, and Yemo City has its cutscenes and changes with them.
   - Start and groups follow the client's waypoint net and patrol paths, in dungeons that have them. `groups` in server.json now counts for each 100 meters of way.

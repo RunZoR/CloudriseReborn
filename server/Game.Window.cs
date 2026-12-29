@@ -52,13 +52,13 @@ sealed partial class Game
             return new
             {
                 map = copy.Map, mode = copy.Difficulty,
-                bosses = dungeon.Stops.SelectMany(s => s.Bosses).Where(b => b.Difficulties.Contains(copy.Difficulty)).Select(b =>
+                bosses = dungeon.Stops.SelectMany(s => s.Bosses).Concat(dungeon.Finale(copy.Difficulty)?.Bosses ?? []).Where(b => b.Difficulties.Contains(copy.Difficulty)).Select(b =>
                 {
                     var e = alive.FirstOrDefault(a => a.Npc.Tid == b.Tid);
                     var plan = Choreography.Of(b.Tid, copy.Difficulty);
                     return new
                     {
-                        tid = b.Tid, uid = e?.Npc.Uid ?? 0, size = e?.Npc.Scale ?? 1, times = BossHealth.Of(b.Tid), name = plan?.Name ?? "", life = e is null ? 0 : Math.Round(Math.Max(0, e.Hp / e.MaxHp), 4), most = e is null ? 0 : Math.Round(e.MaxHp), hidden = e is null && IsToCome(copy.Uid, copy.Map, b),
+                        tid = b.Tid, uid = e?.Npc.Uid ?? 0, size = e?.Npc.Scale ?? 1, times = BossHealth.Of(b.Tid), name = plan?.Name ?? "", life = e is null ? 0 : Math.Round(Math.Max(0, e.Hp / e.MaxHp), 4), most = e is null ? 0 : Math.Round(e.MaxHp), hidden = e is null && (IsToCome(copy, b) || dungeon.Hidden?.Bosses.Contains(b) == true && !copy.HasSeen("finale-started")),
                         phase = e?.Run?.Phase.Name ?? "", phases = plan?.Phases.Select(p => p.Name) ?? [],
                     };
                 }),
@@ -75,7 +75,7 @@ sealed partial class Game
         {
             me = me is null ? 0 : Pid(me.Selected!), language = me?.Language ?? "", players = SignedIn().Where(o => o.Selected is not null).Select(Player), fight = Fight(), aim = Aim(),
             buffs = new { mine = me is null ? [] : Wears(Pid(me.Selected!)), target = chosen == 0 || me is not null && chosen == Pid(me.Selected!) ? null : Wears(chosen) },
-            rules = new { damage = Config.Now.Enemies.Damage, health = Config.Now.Bosses.Health, trust = Config.Now.TrustPlayers, walk = Config.Now.WalkToTravelPoints },
+            rules = new { damage = Config.Now.Enemies.Damage, health = Config.Now.Bosses.Health, trust = Config.Now.TrustPlayers, walk = Config.Now.WalkToTravelPoints, limits = Config.Now.Dungeons.LootLimits },
             trials = trials.Select((t, i) => new { number = i + 1, title = t.Title, pair = t.Together, answer = results.GetValueOrDefault(t.Title)?.Answer ?? "", note = results.GetValueOrDefault(t.Title)?.Note ?? "" }),
             trial = trial is null ? null : new { number = Array.IndexOf(trials, trial) + 1, title = trial.Title, words = trial.Words, question = trial.Question },
         };
@@ -86,7 +86,7 @@ sealed partial class Game
     {
         dungeons = Dungeons.All.Select(d => new
         {
-            id = d.Key, name = Travel.TitleOf(d.Key), raid = d.Value.Raid, door = d.Value.Door is not null, modes = d.Value.Modes.Select(m => new { id = m.Key, level = m.Value.Level - Levels.First + 1, min = m.Value.Min, most = m.Value.Most }),
+            id = d.Key, name = Travel.TitleOf(d.Key), raid = d.Value.Raid, door = d.Value.Door is not null, modes = d.Value.Modes.Select(m => new { id = m.Key, level = m.Value.Level - Levels.First + 1, min = m.Value.Min, most = m.Value.Most, name = m.Value.Name }),
             bosses = d.Value.Stops.SelectMany(s => s.Bosses).Select(b => b.Difficulties.Select(m => Choreography.Of(b.Tid, m)?.Name).FirstOrDefault(n => n is not null)).OfType<string>().Distinct(),
         }),
         places = Travel.Stations.Where(s => s.Value.Shown && !Travel.IsPlayground(s.Value.Map)).Select(s => new { id = s.Key, map = s.Value.Map, name = Travel.SpotOf(s.Key), mapName = Travel.TitleOf(s.Value.Map) }),
@@ -163,7 +163,7 @@ sealed partial class Game
             await Bring(who, to, stop);
         }
 
-        string[] alone = ["dungeon", "again", "boss", "phase", "slay", "strength", "health", "trust", "walk", "say", "line", "test", "dummy", "size", "times"];
+        string[] alone = ["dungeon", "again", "boss", "phase", "slay", "strength", "health", "trust", "walk", "limits", "say", "line", "test", "dummy", "size", "times"];
         if (who.Length == 0 && !alone.Contains(o.Do) && !(o.Do == "buff" && o.Strong)) return ["Nobody is chosen who is on a map right now"];
         switch (o.Do)
         {
@@ -207,6 +207,7 @@ sealed partial class Game
                 break;
             case "trust": Config.Now = Config.Now with { TrustPlayers = o.On }; break;
             case "walk": Config.Now = Config.Now with { WalkToTravelPoints = o.On }; break;
+            case "limits": Config.Now = Config.Now with { Dungeons = Config.Now.Dungeons with { LootLimits = o.On } }; break;
             case "kick": foreach (var c in who.Where(c => c != me)) c.Kick("by the game master"); break;
             case "say" when o.Text.Trim().Length > 0: await Line("!announce " + o.Text.Trim()); break;
             case "line" when o.Text.TrimStart().StartsWith('!'): await Line(o.Text.Trim()); break;

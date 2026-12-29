@@ -44,7 +44,10 @@ sealed partial class Game
                         CallRivals(c);
                         await LookAround(c, stop);
                         await WatchMausoleum(c, stop);
+                        await WatchStory(c, stop);
                         await WatchScenes(c, stop);
+                        await WatchBiography(c, stop);
+                        if (!c.InWorld) break; // it can lead to another map
                     }
                     while (c.Quests is { } mine && c.Defeated.TryDequeue(out var won))
                     {
@@ -121,12 +124,16 @@ sealed partial class Game
                 foreach (var m in c.Items.All()) await c.Send(stop, (int)m[0]!, m[1..]);
                 foreach (var e in _fight.On(c.Place.Scene)) Present(c, e);
                 foreach (var flag in _fight.FlagsOn(c.Place.Scene)) PutUp(c, flag);
-                PresentChests(c);
+                (c.Watching, c.Telling) = (null, null);
                 await Quests.Enter(c, c.Quests, stop, n => IsNotThereYet(c.Place, n) || IsPicked(pid, n.Uid));
+                await Biographies.Send(c, c.Quests, stop);
+                PresentGates(c); // the last boss may have fallen while the player was still loading
                 await SaveQuests(c, stop, offer: false); // some begin and end on arrival
                 await EnterMausoleumMap(c, stop);
-                c.Watching = null;
                 await ShowZones(c, stop);
+                PresentChests(c);
+                ShowProgress(c);
+                if (c.Place.Copy is { } entered && Dungeons.All.ContainsKey(entered.Map) && !IsCleared(entered) && entered.See($"told/{pid}")) await Tell(c, "The way out appears after the last boss. To leave earlier use the button beside the map or type !leave", stop);
                 await c.Send(stop, ExteriorAll, c.Mall!.Wardrobe());
                 await SendCoins(c, stop);
                 await SendMounts(c, stop);
@@ -164,10 +171,12 @@ sealed partial class Game
     /// <summary>Back to the character list. Nothing of the character stays behind for the next one.</summary>
     void LeaveWorld(Connection c)
     {
+        CloseProgress(c);
         OnDisconnect(c);
         c.HideAll();
         c.Selected = null;
         c.Quests = null;
+        c.Brought = null;
         c.Items = null;
         c.Mall = null;
         c.Mounts = null;
@@ -178,6 +187,7 @@ sealed partial class Game
         c.Visit.Clear();
         c.Defeated.Clear();
         (c.Before, c.Arrived, c.Way, c.LastWay) = (null, null, null, 0);
+        c.FieldDrops.Clear();
     }
 
     /// <summary>Loads a map on the client. It answers with "client enter", then the player appears there.</summary>
@@ -185,6 +195,7 @@ sealed partial class Game
     {
         _fight.StopSprint(Pid(c.Selected!));
         _fight.StopGesture(Pid(c.Selected!));
+        CloseProgress(c);
         Vanish(c);
         if (at.Map == HomeRules.Map && at.Copy is null) at = at with { Copy = PlanetCopy(PlanetFor(c)) };
         c.Visit.Clear();
@@ -255,9 +266,11 @@ sealed partial class Game
     const int LongestCutscene = 90_000; // milliseconds
 
     const int MoveInterval = 100; // milliseconds between two movement messages of a player
+    // How many steps ahead the others see a player walk. With exactly one it is there just when the next message is due, and stops for a moment whenever that comes a little late.
+    const double Ahead = 1.5;
 
     /// <summary>
-    /// Passes a position on. The client reports it on every frame. The others see the player walk one step ahead
+    /// Passes a position on. The client reports it on every frame. The others see the player walk a little more than one step ahead
     /// of the last report, so that it does not stop between two messages, and then to where it really stopped.
     /// </summary>
     void Moved(Connection c)
@@ -275,7 +288,7 @@ sealed partial class Game
         long pid = Pid(c.Selected!);
         // Predict a short horizontal step only. Extending the descent of a jump can put the goal below ground.
         var goal = walking && way <= MostSpeed * Hurry(c, pid) * MoveInterval / 1000
-            ? c.Place with { X = c.Place.X + dx, Y = c.Place.Y + dy } : c.Place;
+            ? c.Place with { X = c.Place.X + dx * Ahead, Y = c.Place.Y + dy * Ahead } : c.Place;
         // With ground under the feet the others see legs. Moved through the air a figure plays the moves for flying.
         bool leaps = c.Motion.Jumped && dz != 0 && now - c.Motion.JumpedAt < 1200;
         var frame = !leaps && Floor.Holds(c.Place.Z) && !_fight.IsSoaring(pid)

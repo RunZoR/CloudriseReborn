@@ -38,6 +38,8 @@ Players who register themselves are never administrators.
 
 `!astral` tells how many Astral Points you have. `!astral reset` puts out all stars of the map in use, and the points are free again. In the original an Astral Essence Master in the towns did that.
 
+`!biography` brings you back to the place of the running biography if no travel point leads there. It works for every player.
+
 `!hints off` ends the hints for beginners, `!hints on` shows all of them again.
 
 ## Commands
@@ -64,6 +66,7 @@ Parts in parentheses are optional.
 | `!safe (on or off) (player)` | Whoever would fall gets the whole health back instead. Without a word it switches. For testing |
 | `!strength PERCENT` | How hard enemies and bosses hit, 100 is the usual. For small groups in large dungeons, until the server stops. For good it is `enemies.damage` in `data/server.json` |
 | `!heal (player)` | Full health, qi and class points. The fallen stand up |
+| `!revive (player)`, `!revive all` | Raise a fallen player on the spot, also in a dungeon and as often as needed. Without a name it raises you, even while you are down yourself. `all` raises you and everybody in your group. The wait for "Revive here" does not matter and stays as it was |
 | `!kit (player)` | Silver, material to strengthen everything that is worn by three steps, and an enchantment for the weapon. If it cannot be strengthened, a better one for the class comes along: put it on. Best tried at level 73 |
 | `!gems (player)` | Gems for the worn equipment with sockets. If nothing worn has sockets, a piece with sockets comes along. Shift and left click on the piece in the bag opens the window. Best tried at level 73 |
 | `!wear PERCENT (player)` | Adds 1–100 percent wear to equipped gear for repair tests |
@@ -109,7 +112,7 @@ Parts in parentheses are optional.
 | `!material ID COUNT (player)` | Put materials into the pocket, limited by capacity and a change of at most 1000 per command. Use a negative count to remove materials |
 | `!life LEVEL (player)` | Set the profession level (1 to 12), for testing |
 
-The German forms `!karte`, `!stufe`, `!gegner` and `!hilfe` work too, `!goto` is the same as `!tp`.
+The German forms `!karte`, `!stufe`, `!gegner`, `!wiederbeleben` and `!hilfe` work too, `!goto` is the same as `!tp`.
 
 Use the full English or German map name. Case, spaces and punctuation do not matter.
 If several maps share a name, choose one of the numbers shown with `!map`.
@@ -117,6 +120,6 @@ If several maps share a name, choose one of the numbers shown with `!map`.
 ## Good to know
 
 - Item, NPC and enemy IDs are the numbers of the client's own tables. Items can be found with `!find`, the others have no search by name yet.
-- There is no revive command: a fallen character chooses in a window where to stand up, and returns to the travel point by itself after one minute, or after five with a party in a dungeon. A healer can raise it there with a skill.
+- Without `!revive` a fallen character chooses in a window where to stand up, and returns to the travel point by itself after one minute, or after five with a party in a dungeon. A healer can raise it there with a skill.
 - Administrators cannot be banned. Take the role away first.
 - A ban locks the account, not the person: with open registration they can create a new account.

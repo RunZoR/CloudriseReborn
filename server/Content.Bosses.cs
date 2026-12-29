@@ -108,12 +108,19 @@ static partial class Content
             // Two at one place took turns, only the first stands there.
             if (all.Exists(o => o.Map == map && Math.Abs(o.Place[0] - at[0]) + Math.Abs(o.Place[1] - at[1]) < 1500)) continue;
             var template = LookOf(npc).ToDictionary(f => f.Key, f => JsonSerializer.SerializeToElement(f.Value));
-            // "class_item;count;..." separated by #. Class 2 are points nobody takes on this server yet.
-            var gifts = new[] { "tRewardItem1", "tRewardItem2" }.SelectMany(f => Str(b, f).Split('#', StringSplitOptions.RemoveEmptyEntries)).Select(g => g.Split('_', ';'))
-                .Where(g => g.Length >= 3 && g[0] == "1").Select(g => new WorldBosses.Gift(1 << 24 | int.Parse(g[1]), int.Parse(g[2]))).ToArray();
-            all.Add(new(Int(b, "dwIndexTID"), tid, map, [at[0], at[1], at[2], 0], template, gifts));
+            all.Add(new(Int(b, "dwIndexTID"), tid, map, [at[0], at[1], at[2], 0], template, [.. GiftsIn(b).Where(g => !g.Rare).Select(g => g.Gift)],
+                [.. GiftsIn(b).Where(g => g.Rare).Select(g => g.Gift)], Int(b, "dwMoney")));
         }
-        Program.Log($"{all.Count} bosses in the open world");
-        return new([.. all]);
+        var wanted = new SortedDictionary<int, WorldBosses.Bounty>();
+        foreach (var (map, list) in from.Tables["chiyujinling_bosses"])
+            foreach (var b in ((list as Table) ?? []).Values.OfType<Table>())
+                wanted[Int(b, "dwBossTID")] = new(int.Parse(map.ToString()!), Int(b, "dwBossTID"), Int(b, "nBossType"),
+                    [.. (Sub(Sub(b, "tCoreRewardItems"), 1L) ?? []).Values.OfType<Table>().Select(i => new WorldBosses.Gift(Int(i, "nItemType") << 24 | Int(i, "dwItemPID"), Int(i, "nItemNum")))]);
+        Program.Log($"{all.Count} bosses in the open world, {wanted.Count} with a bounty");
+        return new([.. all], [.. wanted.Values]);
     }
+
+    /// <summary>"class_item;count;..." separated by #. The first list is for everybody, the second one the client shows apart: the rare finds.</summary>
+    static IEnumerable<(WorldBosses.Gift Gift, bool Rare)> GiftsIn(Table boss) => new[] { "tRewardItem1", "tRewardItem2" }.SelectMany(f => Str(boss, f).Split('#', StringSplitOptions.RemoveEmptyEntries)
+        .Select(g => g.Split('_', ';')).Where(g => g.Length >= 3).Select(g => (new WorldBosses.Gift(int.Parse(g[0]) << 24 | int.Parse(g[1]), int.Parse(g[2])), f == "tRewardItem2")));
 }

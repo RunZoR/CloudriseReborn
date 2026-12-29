@@ -46,7 +46,7 @@ sealed partial class Game
     /// </summary>
     async Task WatchMausoleum(Connection c, CancellationToken stop)
     {
-        if (c.Place.Map != MausoleumDoor.Map || c.Lifting is not null || _fight.DeathOf(Pid(c.Selected!)) is not null) return;
+        if (c.Place.Map != MausoleumDoor.Map || c.Lifting is not null || c.Watching is not null || _fight.DeathOf(Pid(c.Selected!)) is not null) return;
         bool sees = SeesMausoleum(c);
         if (c.InMausoleum && sees)
         {

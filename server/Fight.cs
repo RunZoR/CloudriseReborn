@@ -453,6 +453,20 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         return e;
     }
 
+    /// <summary>Puts an enemy that nobody fights elsewhere on its map, where it lives from now on. Null if it is gone or busy.</summary>
+    public Enemy? Move(long uid, float[] to)
+    {
+        lock (_lock)
+        {
+            if (_enemies.GetValueOrDefault(uid) is not { Dead: false, Aim: 0, Attackers.Count: 0 } e) return null;
+            _stage?.Leave(uid);
+            Buffs.Clear(uid);
+            var moved = new Enemy(e.Home with { X = to[0], Y = to[1], Z = to[2], Face = to[3] }, e.Map, e.Scene);
+            Prepare(moved);
+            return _enemies[uid] = moved;
+        }
+    }
+
     /// <summary>A player uses a skill. The hits follow at the times the client's table gives.</summary>
     /// <param name="seen">When it began for the others, the time in their message.</param>
     public void Cast(long pid, Place at, World.Cast cast, long seen = 0)
@@ -473,11 +487,13 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
                 frameToPlayer(pid, World.SyncUpdate, World.Resource(pid, r));
             }
         }
-        foreach (var gain in Combat.GainsOf(cast.Skill).Select(perks.Gain)) _ = Later(Math.Clamp(gain.Time, 0, 10000), () => Help(pid, at, cast, gain));
+        int gone = Underway(cast.Time, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        int Left(int time) => Math.Clamp(time - gone, 1, 10000);
+        foreach (var gain in Combat.GainsOf(cast.Skill).Select(perks.Gain)) _ = Later(Left(gain.Time), () => Help(pid, at, cast, gain));
         // An effect that hits and gives a buff does it in this order. Whoever is stopped meanwhile does not get to it.
         var gives = Combat.GivesOf(cast.Skill).ToList();
         long since = Environment.TickCount64;
-        void Then(int ms, Action does) => _ = Later(Math.Clamp(ms, 0, 10000), () => { lock (_lock) if (IsStopped(pid, since)) return; does(); });
+        void Then(int ms, Action does) => _ = Later(Left(ms), () => { lock (_lock) if (IsStopped(pid, since)) return; does(); });
         foreach (var hit in Combat.HitsOf(cast.Skill)?.Hits ?? [])
         {
             var after = gives.Find(g => g.Id == hit.Id && g.Time == hit.Time);
@@ -500,6 +516,13 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             }
         }
     }
+
+    const int MostUnderway = 150;
+    /// <summary>
+    /// How long the message of a skill was on its way, in milliseconds. The player has seen its figure begin that much earlier, so the blow is due that much sooner.
+    /// The client takes its clock from the server (frame 2). Nobody gains more than a moment with a wrong one.
+    /// </summary>
+    internal static int Underway(long began, long now) => began <= 0 ? 0 : (int)Math.Clamp(now - began, 0, MostUnderway);
 
     /// <summary>A skill helps the player itself, the chosen player or those around.</summary>
     void Help(long pid, Place at, World.Cast cast, Combat.Gain gain)
@@ -567,7 +590,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             if (_fallen.ContainsKey(pid) || where(pid) is not { } now || now.Scene != at.Scene) return;
             if (give.Enemies)
             {
-                var area = new Combat.Hit(0, 0, give.Shape, give.A, give.B, 0, give.Max, Unless: give.Unless);
+                var area = new Combat.Hit(0, 0, give.Shape, give.A, give.B, 0, give.Max, Unless: give.Unless, Where: give.Where);
                 double range = Combat.HitsOf(cast.Skill)?.Range ?? 400;
                 foreach (var e in Reached(at, cast, range, area)) Bless(e.Npc.Uid, pid, give.Buffs);
                 if (ReachedFoe(pid, at, cast, range, area) is { } foe) Bless(foe, pid, give.Buffs);
@@ -687,9 +710,32 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
 
     public event Action<Enemy>? Returned;
 
+    /// <summary>
+    /// Where the area of a hit lies. Many skills from afar strike around their target and not around the player. Some send a row of boxes to the target, here that is one long box.
+    /// Null if the target is too far away.
+    /// </summary>
+    (Place At, Combat.Hit Hit)? Aimed(Place at, World.Cast cast, double range, Combat.Hit hit)
+    {
+        if (hit.Where is not (1 or 2) || hit.Shape is not (2 or 4)) return (at, hit);
+        var target = _enemies.TryGetValue(cast.Target, out var e) ? e.Scene == at.Scene ? (e.Npc.X, e.Npc.Y, e.Npc.Z) : null
+            : where(cast.Target) is { } p && p.Scene == at.Scene ? (p.X, p.Y, p.Z) : ((double X, double Y, double Z)?)null;
+        if (target is null && hit is { Where: 1, Shape: 2 } && cast.Aim() is { } aim) target = Math.Sqrt((aim.X - at.X) * (aim.X - at.X) + (aim.Y - at.Y) * (aim.Y - at.Y)) <= range + Body ? (aim.X, aim.Y, aim.Z) : null;
+        if (hit.Shape == 4)
+        {
+            if (hit.Where != 1) return (at, hit);
+            if (target is { } to) at = at with { Face = Math.Atan2(to.Y - at.Y, to.X - at.X) * 180 / Math.PI };
+            return (at, hit with { A = Math.Max(hit.A, range) });
+        }
+        if (target is not { } there) return (at, hit);
+        if (Math.Sqrt((there.X - at.X) * (there.X - at.X) + (there.Y - at.Y) * (there.Y - at.Y)) > range + Body || Math.Abs(there.Z - at.Z) > 500) return null;
+        return (at with { X = there.X, Y = there.Y, Z = there.Z }, hit);
+    }
+
     /// <summary>The enemies in the area of a hit, see <see cref="Covers"/>. Those that are none have a single target.</summary>
     List<Enemy> Reached(Place at, World.Cast cast, double range, Combat.Hit hit)
     {
+        if (Aimed(at, cast, range, hit) is not { } area) return [];
+        (at, hit) = area;
         var near = new List<(double Way, Enemy Enemy)>();
         foreach (var e in _enemies.Values)
         {

@@ -72,6 +72,7 @@ static partial class SelfTest
             Directory.CreateDirectory(dir);
             AstralRules();
             var practice = PracticeRules();
+            var reach = ReachRules();
             var music = MusicRules();
             var accounts = new Accounts(dir);
             var game = new Game(dir, accounts);
@@ -80,6 +81,7 @@ static partial class SelfTest
             await StarsAndCompanions((IPEndPoint)listener.LocalEndpoint, accounts, dir, stop.Token);
             await Rescued((IPEndPoint)listener.LocalEndpoint, accounts, stop.Token);
             await practice;
+            await reach;
             await music;
             Expect(!serve.IsCompleted, "Sterne: der Server läuft nach allem noch");
             stop.Cancel();

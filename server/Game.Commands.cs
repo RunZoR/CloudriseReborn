@@ -13,6 +13,7 @@ sealed partial class Game
         ("guild", "!guild disband NAME: end your own guild for good. Every player may use this one"),
         ("leave", "!leave: leave the dungeon or the planet with the homes. Every player may use this one"),
         ("story", "!story: asks whether to go to the next part of a quest no road leads to, or out of there again. Every player may use this one"),
+        ("biography", "!biography: back to the place of the running biography if no travel point leads there. Every player may use this one"),
         ("hints", "!hints off: no more hints for beginners. !hints on: all of them again. Every player may use these"),
         ("warnings", "!warnings on: large lines say what to do against the skills of a boss. !warnings off: none of them. Every player may use these"),
         ("astral", "!astral: your Astral Points. !astral reset puts out all stars of the map in use. Every player may use these. For testing: !astral points N (player)"),
@@ -28,6 +29,7 @@ sealed partial class Game
         ("money", "!money AMOUNT (player): give silver, a negative amount takes it away"),
         ("coins", "!coins AMOUNT (player): give shop coins, a negative amount takes them away"),
         ("heal", "!heal (player): full health, qi and class points, also for somebody who has fallen"),
+        ("revive", "!revive (player or all): get up again on the spot, also in a dungeon, without the wait. all: you and your group"),
         ("master", "!master: open the window of the game master in the browser, with buttons for most of these commands"),
         ("ready", "!ready (player): level 73, a complete outfit, potions, silver and flying, everything a new character needs to come along"),
         ("gear", "!gear (LEVEL) (player): a complete outfit for the class and the chosen way of fighting, put on at once. LEVEL is that of the equipment, 180 to 285"),
@@ -83,7 +85,7 @@ sealed partial class Game
 
     async Task Command(Connection c, string line, CancellationToken stop)
     {
-        if (await GuildCommand(c, line, stop) || await LeaveCommand(c, line, stop) || await StoryCommand(c, line, stop) || await AstralCommand(c, line, stop) || await HintCommand(c, line, stop) || await WarningCommand(c, line, stop) || await TrialCommand(c, line, stop) || await ResidenceCommand(c, line, stop)) return;
+        if (await GuildCommand(c, line, stop) || await LeaveCommand(c, line, stop) || await StoryCommand(c, line, stop) || await BiographyCommand(c, line, stop) || await AstralCommand(c, line, stop) || await HintCommand(c, line, stop) || await WarningCommand(c, line, stop) || await TrialCommand(c, line, stop) || await ResidenceCommand(c, line, stop)) return;
         if (!MayCommand(c)) { c.Log("Command refused, the account is not an administrator"); return; }
         if (!c.InWorld || c.Selected is null || line.Length > 500) return;
         var w = line[1..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -164,7 +166,7 @@ sealed partial class Game
                 if (!Number(1, out int wantedQuest) || !Quests.All.TryGetValue(wantedQuest, out var opened)) { await (w.Length < 2 ? Usage("quest") : Say("There is no quest with this ID")); break; }
                 await OnTarget(c, From(2), stop, async t =>
                 {
-                    if (t.Quests is not { } s || !s.Open(wantedQuest)) { await Say("This quest belongs to another class"); return; }
+                    if (t.Quests is not { } s || !s.Renew(wantedQuest)) { await Say("This quest belongs to another class"); return; }
                     if (t.Items!.Level < s.Level) t.Items.SetLevel(s.Level);
                     await SaveQuests(t, stop, offer: false);
                     // One without a giver begins by itself on arrival, where the one before it ends.
@@ -268,6 +270,23 @@ sealed partial class Game
                     await Say($"{NameOf(t)} is healed");
                 });
                 break;
+            case "revive" or "wiederbeleben":
+            {
+                if (From(1).Equals("all", StringComparison.OrdinalIgnoreCase))
+                {
+                    var raised = new List<string>();
+                    foreach (var t in _teams.Mates(Pid(c.Selected!)).Append(c).Distinct())
+                        await With(t, stop, async () => { if (await ReviveByCommand(t, stop)) raised.Add(NameOf(t)); });
+                    await Say(raised.Count > 0 ? $"Back on their feet: {string.Join(", ", raised)}" : "Nobody in your group has fallen");
+                    break;
+                }
+                await OnTarget(c, From(1), stop, async t =>
+                {
+                    if (!await ReviveByCommand(t, stop)) await Say($"{NameOf(t)} has not fallen");
+                    else if (t != c) await Say($"{NameOf(t)} is back on their feet");
+                });
+                break;
+            }
             case "kit":
                 await OnTarget(c, From(1), stop, async t =>
                 {
@@ -352,7 +371,7 @@ sealed partial class Game
                 if (w.Length < 2)
                 {
                     foreach (var some in Dungeons.All.Chunk(4))
-                        await Say(string.Join(", ", some.Select(d => $"{d.Key} (level {d.Value.Modes.Values.Min(m => m.Level) - Levels.First + 1}, difficulty {string.Join("/", d.Value.Modes.Keys)})")));
+                        await Say(string.Join(", ", some.Select(d => $"{d.Key} (level {d.Value.Modes.Values.Min(m => m.Level) - Levels.First + 1}, difficulty {string.Join("/", d.Value.Modes.Select(m => Dungeons.Called(m.Key, m.Value)))})")));
                 }
                 else if (!Number(1, out int dungeon) || !Dungeons.All.TryGetValue(dungeon, out var wantedDungeon)) await Say("There is no dungeon with this ID. !dungeon lists all");
                 else if (Number(2, out int difficulty)) await With(c, stop, () => EnterDungeon(c, dungeon, difficulty, stop, change: true)); // from one straight to the next
@@ -364,7 +383,7 @@ sealed partial class Game
                 var bosses = _fight.On(c.Place.Scene).Where(e => e.Npc.Boss && e.CalledBy == 0).OrderBy(e => e.Npc.Uid).ToArray();
                 if (bosses.Length == 0) await Say("No boss is left here");
                 else if (!Number(1, out int chosen) || chosen < 1 || chosen > bosses.Length)
-                    await Say(string.Join(", ", bosses.Select((e, i) => $"{i + 1}: {Choreography.Of(e.Npc.Tid, e.Npc.Mode)?.Name ?? $"NPC {e.Npc.Tid}"}")));
+                    await Say(string.Join(", ", bosses.Select((e, i) => $"{i + 1}: {Choreography.Of(e.Npc.Tid, e.Npc.Fights)?.Name ?? $"NPC {e.Npc.Tid}"}")));
                 else await With(c, stop, () => LiftTo(c, BeforeIt(c.Place, bosses[chosen - 1].Npc), stop));
                 break;
             }

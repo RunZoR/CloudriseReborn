@@ -3,35 +3,90 @@ using System.Collections.Concurrent;
 namespace CloudriseReborn;
 
 /// <summary>
-/// The reward chests of the dungeons. The client has one for each boss and difficulty and one for the whole dungeon, and it lists the loot
-/// with the chests, not with the bosses. Where they stood, when they appeared and how many finds they held ran on the server of the original game,
-/// here they stand next to the place of the boss as soon as it is defeated. Opening one shares what <see cref="Loot.OfBoss"/> rolls by the rules of the group, once.
+/// The reward chests of the dungeons. The client has one for each boss and difficulty and one for the whole dungeon, and it lists the loot with the chests, not with the
+/// bosses. Everybody who took part has an opening of their own, even when they skip the cutscene at different times. Remaining says for whom it is still there, and what a
+/// crowd of the same class leaves of the chance of equipment.
 /// </summary>
 sealed partial class Game
 {
     /// <summary>How long opening one takes, our own rule. The self-test does not want to wait.</summary>
     public static int OpenTime = 2000;
+    sealed record Chest(Quests.Npc Npc, Instance Copy, string? After, ConcurrentDictionary<long, double> Remaining);
 
-    /// <summary>Whose: the boss whose loot lies in it, 0 for that of the whole dungeon.</summary>
-    sealed record Chest(Quests.Npc Npc, int Map, int Scene, int Difficulty, int Whose, IReadOnlyDictionary<long, double> Shares);
-
-    long _lastChest = 4_500_000; // above the portals, below everything that is created while the server runs
+    long _lastChest = 4_500_000;
     readonly ConcurrentDictionary<long, Chest> _chests = [];
+    readonly ConcurrentDictionary<(int Scene, int Tid), byte> _chestsPut = [];
 
-    /// <summary>Puts up the chest with the loot of a defeated boss, or with 0 that of the whole dungeon, whose last boss it was. False if the client has none.</summary>
-    bool PutChest(Enemy boss, int whose, IReadOnlyDictionary<long, double> shares, int difficulty)
+    void RewardEncounter(Instance copy, Enemy enemy, IReadOnlyDictionary<long, double> shares)
     {
-        if (!Dungeons.All.TryGetValue(boss.Map, out var dungeon) || dungeon.Stops.FirstOrDefault(s => s.Bosses.Any(b => b.Tid == boss.Npc.Tid)) is not { } stop) return false;
-        if (Dungeons.ChestAt(whose == 0 ? dungeon.Rewards : stop.Chests, difficulty, whose) is not { } chest) return false;
-        // A hidden boss stands where the one before it has fallen, whose chest may still be there
-        var at = whose == 0 ? stop.RewardAt : stop.Bosses.First(b => b.Tid == whose).After ? stop.HiddenAt : stop.ChestAt;
-        var npc = new Quests.Npc(chest.Tid, Interlocked.Increment(ref _lastChest), at[0], at[1], at[2], at[3], chest.Template, boss.Npc.Level) { Mode = difficulty };
-        _chests[npc.Uid] = new(npc, boss.Map, boss.Scene, difficulty, whose, shares);
-        foreach (var o in OnScene(boss.Scene)) if (o.InWorld) Present(o, npc);
-        Program.Log($"Chest {chest.Tid} on copy {boss.Scene}");
-        return true;
+        if (!Dungeons.All.TryGetValue(copy.Map, out var dungeon)) return;
+        int mode = copy.Difficulty;
+        var hidden = dungeon.Finale(mode);
+        bool Includes(Dungeons.Stop s) => s.Bosses.Any(b => b.Tid == enemy.Npc.Tid);
+        var stop = hidden is not null && Includes(hidden) ? hidden : dungeon.Stops.FirstOrDefault(Includes);
+        if (stop is null) return;
+        var standing = Standing(copy);
+        if (stop.Bosses.Any(b => b.Difficulties.Contains(mode) && standing.Contains(b.Tid))) return; // they fight together, or one after the other
+        var after = DefeatScene(copy.Map, Array.IndexOf(dungeon.Stops, stop));
+        if (after is not null) copy.Ready.TryAdd(after, Environment.TickCount64);
+        var crowd = CrowdOf(copy, shares.Keys);
+        void Direct(int source)
+        {
+            if (!_chestsPut.TryAdd((copy.Uid, source), 0)) return;
+            lock (_world) foreach (long pid in shares.Keys)
+                if (_online.TryGetValue(pid, out var player) && player.Place.Copy == copy)
+                    player.DungeonDrops.Enqueue((pid, copy.Map, mode, source, crowd[pid]));
+        }
+        var own = Dungeons.ChestAt(stop.Chests, mode, copy.Map);
+        if ((own?.Tid ?? stop.Direct) is > 0 and var from && copy.See($"sharing/{from}")) ShareGear(copy, from, shares);
+        if (own is not null) PutChest(copy, own, stop.ChestAt, after, enemy.Npc.Level, crowd);
+        else if (stop.Direct > 0) Direct(stop.Direct);
+        if (Loot.Now.Enemies.ContainsKey(enemy.Npc.Tid)) Direct(enemy.Npc.Tid);
     }
 
+    void PutChest(Instance copy, Dungeons.Chest box, float[] at, string? after, int level, IEnumerable<KeyValuePair<long, double>> owners)
+    {
+        if (!_chestsPut.TryAdd((copy.Uid, box.Tid), 0)) return;
+        var npc = new Quests.Npc(box.Tid, Interlocked.Increment(ref _lastChest), at[0], at[1], at[2], at[3], box.Template, level) { Mode = copy.Difficulty };
+        var chest = _chests[npc.Uid] = new(npc, copy, after, new(owners));
+        foreach (var o in OnScene(copy.Uid)) PresentChest(o, chest);
+    }
+
+    /// <summary>The dungeon is at 100 percent: the chest for all of it, next to the last bosses or where the last ordinary enemy fell.</summary>
+    void RewardCompletion(Instance copy, Progress progress, Enemy? last)
+    {
+        var dungeon = Dungeons.All[copy.Map];
+        if (Dungeons.ChestAt(dungeon.Rewards, copy.Difficulty, copy.Map) is not { } reward
+            || Items.ExactLoot(copy.Map, reward.Tid, copy.Difficulty).Length == 0 && !Loot.Now.Enemies.ContainsKey(reward.Tid)) return;
+        float[] at = last is null or { Npc.Boss: true } ? progress.Stops[^1].RewardAt : [(float)last.Npc.X, (float)last.Npc.Y, (float)last.Npc.Z, (float)last.Npc.Face];
+        PutChest(copy, reward, at, DefeatScene(copy.Map, dungeon.Stops.Length - 1), dungeon.Modes[copy.Difficulty].Level, CrowdOf(copy, progress.Fighters));
+    }
+
+    void StartFinale(Instance copy)
+    {
+        if (!copy.HasSeen("finale-ready") || copy.Closed || !Dungeons.All.TryGetValue(copy.Map, out var dungeon)
+            || dungeon.Finale(copy.Difficulty) is not { } hidden || !Released(copy, DefeatScene(copy.Map, dungeon.Stops.Length - 1))
+            || Inside(copy).Any(o => o.InWorld && o.Watching is not null) || !copy.See("finale-starting")) return;
+        foreach (var boss in hidden.Bosses.Where(b => b.Difficulties.Contains(copy.Difficulty)))
+        {
+            var enemy = _fight.Add(Dungeons.Spawn(dungeon.Modes[copy.Difficulty], copy.Difficulty, boss), copy.Map, copy.Uid);
+            foreach (var player in OnScene(copy.Uid)) if (player.InWorld) Present(player, enemy);
+        }
+        copy.See("finale-started");
+        if (Scenes.GetValueOrDefault(copy.Map)?.Any(s => s.Secret) == true) foreach (var player in Inside(copy).Where(o => o.InWorld)) _fight.Spare(Pid(player.Selected!), SceneGrace); // its scene comes first
+        foreach (var player in OnScene(copy.Uid)) ShowProgress(player);
+        OpenGates(copy);
+    }
+
+    static bool Available(Connection c, Chest chest) => c.InWorld && c.Place.Copy == chest.Copy && c.Selected is { } actor
+        && chest.Remaining.ContainsKey(Pid(actor)) && c.Watching is null && Released(chest.Copy, chest.After);
+
+    static void PresentChest(Connection c, Chest chest)
+    {
+        if (Available(c, chest)) Present(c, chest.Npc);
+    }
+
+    /// <summary>A chest or a portal that was not there before.</summary>
     static void Present(Connection to, Quests.Npc chest)
     {
         if (!to.Show(chest.Uid)) return;
@@ -39,30 +94,34 @@ sealed partial class Game
         to.Post(World.SyncEnterFinish, World.EnterFinish(chest.Uid));
     }
 
-    /// <summary>The unopened chests, for a player who arrives on the copy.</summary>
-    void PresentChests(Connection c) { foreach (var chest in _chests.Values.Where(x => x.Scene == c.Place.Scene)) Present(c, chest.Npc); }
+    internal Quests.Npc[] ChestsForTest(int scene) => [.. _chests.Values.Where(x => x.Copy.Uid == scene).Select(x => x.Npc)];
 
-    internal Quests.Npc[] ChestsForTest(int scene) => [.. _chests.Values.Where(x => x.Scene == scene).Select(x => x.Npc)];
+    void PresentChests(Connection c)
+    {
+        foreach (var chest in _chests.Values) PresentChest(c, chest);
+    }
 
     void ClearChests(int scene)
     {
-        foreach (var (uid, chest) in _chests) if (chest.Scene == scene) _chests.TryRemove(uid, out _);
+        foreach (var (uid, chest) in _chests) if (chest.Copy.Uid == scene) _chests.TryRemove(uid, out _);
+        foreach (var key in _chestsPut.Keys) if (key.Scene == scene) _chestsPut.TryRemove(key, out _);
     }
 
     /// <summary>The player clicks a chest. False if it is none.</summary>
     async Task<bool> ChestTalk(Connection c, long uid, CancellationToken stop)
     {
         if (!_chests.TryGetValue(uid, out var chest)) return false;
-        if (chest.Scene != c.Place.Scene || !Allowed(c, IsNear(c.Place, chest.Npc), "chest too far away")) return true;
-        if (!chest.Shares.ContainsKey(Pid(c.Selected!))) { await Tell(c, "This chest belongs to those who defeated the boss.", stop); return true; }
-        await Cast(c, OpenTime, "Opening", () =>
+        if (!Available(c, chest) || !Allowed(c, IsNear(c.Place, chest.Npc), "chest too far away")) return true;
+        await Cast(c, OpenTime, "Opening", async () =>
         {
-            if (!Holds(c) || !_chests.TryRemove(uid, out _)) return Task.FromResult(false); // somebody was faster
-            foreach (var o in OnScene(chest.Scene)) if (o.Hide(uid)) o.Post(World.SyncLeave, World.Leave([uid]));
-            Program.Log($"Chest {chest.Npc.Tid} on copy {chest.Scene} opened by {Pid(c.Selected!)}");
-            // An own list of the owner may name the chest or the boss
-            ShareLoot(chest.Map, Loot.Now.Enemies.ContainsKey(chest.Npc.Tid) ? chest.Npc.Tid : chest.Whose, chest.Npc.Level, chest.Shares, chest.Difficulty, true);
-            return Task.FromResult(true);
+            if (!Available(c, chest) || !Holds(c) || !Allowed(c, IsNear(c.Place, chest.Npc), "chest too far away")) return false;
+            long pid = Pid(c.Selected!);
+            if (!await PersonalLoot(c, chest.Copy.Map, chest.Copy.Difficulty, chest.Npc.Tid, chest.Remaining.GetValueOrDefault(pid, 1), CancellationToken.None)) return false;
+            chest.Remaining.TryRemove(pid, out _);
+            if (chest.Remaining.IsEmpty) _chests.TryRemove(uid, out _);
+            if (c.Hide(uid)) c.Post(World.SyncLeave, World.Leave([uid]));
+            Program.Log($"Chest {chest.Npc.Tid} on copy {chest.Copy.Uid} opened by {pid}");
+            return true;
         }, stop);
         return true;
     }

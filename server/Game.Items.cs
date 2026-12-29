@@ -63,7 +63,23 @@ sealed partial class Game
                         await ItemNews(c, stop);
                         break;
                     }
+                    if (used is { } holds && Items.UseOf(holds) is { Gear: > 0 } && !bag.HasRoom) // nothing is used up
+                    {
+                        await Tell(c, "Your bag is full.", stop);
+                        bag.Refuse((int)place, (int)slot);
+                        await ItemNews(c, stop);
+                        break;
+                    }
+                    int clothes = used is { } worn && Items.UseOf(worn) is { } piece ? piece.Exterior : 0;
+                    if (clothes != 0 && (c.Mall is not { } wardrobe || wardrobe.Has(clothes) || !wardrobe.Fits(clothes))) // nothing is used up
+                    {
+                        await Tell(c, "You already have this or your character cannot wear it.", stop);
+                        bag.Refuse((int)place, (int)slot);
+                        await ItemNews(c, stop);
+                        break;
+                    }
                     int? heal = bag.UseItem((int)place, (int)slot);
+                    if (heal is not null && clothes != 0) await UnlockClothes(c, clothes, stop);
                     if (heal is not null && mount != 0) await UnlockMount(c, mount, stop);
                     if (heal is not null && pet != 0) await UnlockLook(c, pet, stop);
                     if (heal is null) c.Log($"Item {used} has no effect yet");

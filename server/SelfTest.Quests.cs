@@ -25,9 +25,13 @@ static partial class SelfTest
                 // No quest left at this level: the player fights until the next one
                 if (!more && s.Level < Levels.Last) { bag.SetLevel(s.Level + 1); s.Level = bag.Level; alone[vocation]++; more = true; }
             }
+            // The biographies come from their window, see SelfTest.Biographies.cs
+            foreach (var (id, b) in Biographies.List) if ((b.Vocations & 1 << vocation) != 0) { Biographies.Begin(s, id); Tell(s); }
+            foreach (var (id, q) in Quests.All) if (s.CanAccept(id) && q.Pre.Any(s.Done.Contains)) s.Done.Add(id); // two quests follow one of a biography without being part of it
             reached.UnionWith(s.Done);
         }
         Console.WriteLine($"     {Quests.All.Count} Quests geladen, {reached.Count} davon spielbar, {first} zu Beginn offen");
+        Tales();
         var never = Quests.All.Keys.Except(reached).Order().ToArray();
         if (never.Length > 0) Console.WriteLine($"     nie erreichbar: {string.Join(", ", never)}");
         Console.WriteLine($"     Von {Levels.Last - Levels.First} Aufstiegen brauchen die Klassen für {string.Join(", ", alone)} auch Kämpfe");
@@ -181,6 +185,42 @@ static partial class SelfTest
         Expect(paid >= 3, "Geld und Erfahrung für die Quests");
     }
 
+    /// <summary>When the cutscenes of the quests are due, in memory.</summary>
+    static void Tales()
+    {
+        Expect(Story.All.Length > 100 && Story.All.Count(s => s.Quests.Any(Quests.All.ContainsKey)) > 100 && Story.All.All(s => s.Male != "" && s.Female != "" && s.Small != "" && s.Length > 0 && s.Maps.Length > 0), "Geschichte: die Szenen haben Namen, Länge und Karte");
+        static Place At(int map, float[] p) => new(map, p[0], p[1], p[2], 0);
+        var (scene, quest) = Story.All.Where(s => s.Place is not null && s.Lands is null).SelectMany(s => s.Quests.Select(q => (s, q))).First(x => Quests.All.TryGetValue(x.q, out var q) && q.Goals.Length > 0 && !Story.Journeys.ContainsKey(x.q)
+            && x.s.Maps.Contains(q.Map) && Story.All.Count(s => s.Quests.Contains(x.q)) == 1 && q.Goals.All(g => g.Tids.Length > 0));
+        int way = Enumerable.Range(0, 11).First(v => (Quests.All[quest].Vocations & scene.Vocations & 1 << v) != 0);
+        var s = new Quests.State(way) { Level = Levels.Last };
+        var there = At(Quests.All[quest].Map, scene.Place!);
+        s.Active[quest] = Quests.Accepted;
+        bool early = Story.Due(s, there) is null;
+        s.Active[quest] = Quests.Ready;
+        bool near = Story.Due(s, there) is var (played, forIt) && played == scene && forIt == quest, far = Story.Due(s, there with { X = there.X + 9000 }) is null, elsewhere = Story.Due(s, there with { Map = 3005 }) is null;
+        s.Active.Remove(quest);
+        s.Finished.Add(quest);
+        bool last = Story.Due(s, there with { X = there.X + 9000 }) is not null;
+        s.Seen.Add(scene.Id);
+        Expect(early && near && far && elsewhere && last && Story.Due(s, there) is null && Quests.State.From(s.Save(), way).Seen.Contains(scene.Id),
+            "Geschichte: eine Szene kommt am Ort, wenn alles getan ist, spätestens bei der Abgabe und nur einmal");
+        Expect(Story.All.Single(x => x.Quests.Contains(791)).Lands is not null && Story.Journeys.All(j => Story.All.Any(x => x.Quests.Contains(j.Key)) && Story.JourneyOf(j.Key)?.Map == j.Value), "Geschichte: die Reise von der ersten Karte führt nach Baicao");
+        // Left in the middle of the departure
+        var left = new Quests.State(1) { Level = Levels.Last };
+        left.Done.Add(2956);
+        var home = new Place(5, 0, 0, 0, 0);
+        bool again = Story.Due(Quests.State.From(left.Save(), 1), home) is var (_, journey) && journey == 2956, abroad = Story.Due(left, home with { Map = 1 }) is null;
+        left.Done.Add(791);
+        Expect(again && abroad && Story.Due(left, home) is null, "Geschichte: eine verpasste Reise kommt wieder, bis es drüben weitergeht");
+        // A quest that a newer server puts in front of one that is done already
+        var (after, before) = Quests.All.Where(q => q.Value.Pre.Length > 0 && !q.Value.AnyPre && (q.Value.Vocations & 2) != 0 && q.Value.Pre.All(p => (Quests.All[p].Vocations & 2) != 0)).Select(q => (q.Key, q.Value.Pre)).First();
+        var old = new Quests.State(1);
+        old.Done.Add(after);
+        var now = Quests.State.From(old.Save(), 1);
+        Expect(before.All(now.Done.Contains) && now.JustDone == 0, "eine neue Quest vor einer erledigten gilt als erledigt");
+    }
+
     /// <summary>The quests of the vision from first to last: they show the mausoleum in place of the terrace, falling leads back to its door, and at the end the terrace is there again.</summary>
     static async Task Mausoleum(Peer c)
     {
@@ -202,6 +242,12 @@ static partial class SelfTest
         await c.Send(0xFF, Pickle.Pack(307, 2938, 105612)); await Begins(2938);
         Expect(c.Parts!["huangling"] is false && c.Parts["danmutai"] is null, "vor den Quests ist das Mausoleum verborgen");
         await c.Send(0xFF, Pickle.Pack(11, 105629)); await Begins(2939);
+        for (int round = 0; round < 2; round++) // the first answer can come before the end of the scene
+        {
+            await c.Send(2, new byte[13]);
+            do await c.Next(); while (c.LastType != World.TimeSync);
+        }
+        Expect(c.Films.Any(f => f.StartsWith("cg_g10_02")) && c.Parts["huangling"] is false && c.Parts["danmutai"] is true, "nach der Szene an der Tür steht die Terrasse wieder");
         await c.Send(0xFF, Pickle.Pack(11, 105625)); await Begins(2941);
         await Task.Delay(600);
         await Stand(door.X + 100, door.Y, door.Z);
@@ -246,6 +292,49 @@ static partial class SelfTest
         await Stand(door.X + 100, door.Y, door.Z);
         parts = await Told();
         Expect(parts["huangling"] is false && parts["danmutai"] is null, "nach den Quests ist das Mausoleum wieder verborgen");
+
+        // On from there: a sword wakes, monsters attack, and the journey to the next map
+        async Task Visit(int tid) { await c.Send(0xFF, Pickle.Pack(115, 0, "!npc " + tid)); await Get(772); await c.Send(3, new byte[21]); await Get(546); await Task.Delay(600); }
+        async Task Give(int quest) { await c.Send(0xFF, Pickle.Pack(172, quest, 0, 0)); while (!Equals((await Get(480))[1], (long)quest)) { } }
+        var sword = Quests.All[2952].Goals[0].Tids[0];
+        await Visit(sword);
+        await c.Send(0xFF, Pickle.Pack(11, 100000 + sword)); await Begins(2955);
+        await Visit(5613);
+        await Give(2955);
+        await Visit(5615);
+        await c.Send(0xFF, Pickle.Pack(307, 2956, 105615)); await Begins(2956);
+        foreach (int tid in Quests.All[2956].Goals.Select(g => g.Tids[0]))
+        {
+            var enemy = Quests.Enemies[5].Single(n => n.Tid == tid);
+            for (bool won = false; !won;)
+            {
+                await Stand(enemy.X - 200, enemy.Y, enemy.Z);
+                await c.Send(9, cast);
+                await Task.Delay(300);
+                await Stand(enemy.X - 200, enemy.Y, enemy.Z);
+                await c.Send(2, new byte[13]);
+                do if (await c.Next() is var f && c.LastType == 0 && Pickle.Unpack(f) is [100L, LuaTable about] && Equals(about["ID"], 2956L)) won = true; while (c.LastType != World.TimeSync);
+            }
+            await Task.Delay(600);
+        }
+        await Visit(5615);
+        await Give(2956);
+        var host = Quests.On(5).Single(n => n.Tid == 5615);
+        while (!c.Films.Any(f => f.StartsWith("cg_g10_05"))) // it waits until the fight is over
+        {
+            await Task.Delay(600);
+            await Stand(host.X + 100, host.Y, host.Z);
+            await c.Send(2, new byte[13]);
+            do await c.Next(); while (c.LastType != World.TimeSync);
+        }
+        bool there = ((LuaTable)(await Get(772))[2]!)["scene_tid"] is 1L;
+        await c.Send(3, new byte[21]);
+        var landed = await Get(772);
+        await c.Send(3, new byte[21]);
+        var lands = Story.All.Single(s => s.Quests.Contains(791)).Lands!;
+        string films = string.Join(", ", c.Films);
+        Expect(there && Convert.ToSingle(((LuaTable)landed[3]!).Array[0]) == lands[0] && new[] { "cg_g10_03", "cg_g10_04", "cg_g10_05", "cg_m13_01" }.All(films.Contains) && c.Films.Distinct().Count() == c.Films.Count,
+            $"die Szenen der ersten Karte laufen je einmal und führen auf die nächste: {films}");
         await c.Send(0xFF, Pickle.Pack(115, 0, "!karte 3")); await Get(772); await c.Send(3, new byte[21]); await Get(546);
     }
 

@@ -205,7 +205,7 @@ sealed partial class Fight
     internal Config.EnemyRules? OtherRules;
     const double AlertHeight = 400;
     /// <summary>How far from where it stands an enemy fights. The arena of a boss in a dungeon is large, and there he does not give up because somebody runs to its edge.</summary>
-    static double LeashOf(Enemy e) => Math.Max(e.Npc.Boss && e.Scene != e.Map ? ArenaLeash : 0, Combat.MindOf(e.Npc.Tid, e.Npc.Mode) is { Range: >= 500 } mind ? Math.Clamp(mind.Range, 1500, 8000) : Leash);
+    static double LeashOf(Enemy e) => Math.Max(e.Npc.Boss && e.Scene != e.Map ? ArenaLeash : 0, Combat.MindOf(e.Npc.Tid, e.Npc.Fights) is { Range: >= 500 } mind ? Math.Clamp(mind.Range, 1500, 8000) : Leash);
     const double ArenaLeash = 6000;
     const double StrollWay = 250, StrollSpeed = 120, StrollSeen = 6000;
     readonly Dictionary<long, long> _spared = []; // who has just arrived or got up again is left alone until then
@@ -274,7 +274,7 @@ sealed partial class Fight
             long since = long.MaxValue;
             foreach (var a in attacks[1..])
             {
-                if (part > a.Below || e.Npc.Mode != 0 && a.Modes is { Length: > 0 } && !a.Modes.Contains(e.Npc.Mode)) continue;
+                if (part > a.Below || e.Npc.Mode != 0 && a.Modes is { Length: > 0 } && !a.Modes.Contains(e.Npc.Fights)) continue;
                 // In the order of the book. What a new phase brings comes soon.
                 if (!e.Rested.TryGetValue(a.Skill, out long ready)) e.Rested[a.Skill] = ready = a.Below < 1 ? now - 1 : now + Pause + e.Rested.Count * 500;
                 if (ready <= now && ready < since && way <= a.Reach) (next, since) = (a, ready);

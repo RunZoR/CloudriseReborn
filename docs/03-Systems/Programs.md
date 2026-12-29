@@ -3,10 +3,10 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: dee39736cc429d8a901dd7e31904ca730cb0a46a86083a63dcf42a916cc8df22
+source_digest: c650a6adffb270ee6f60fc61f5e9450747c7b1c0c91e3fe0a9b7959ec74b0872
 review_interval_days: 30
 sources: [server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/TinyMt.cs, server/LuaPatterns.cs]
-tests: [K05, K09, K10, K20, K21, K22, K23, K24, D08, D19]
+tests: [K05, K09, K10, K56, K57, K58, K59, K60, D08, D57]
 ---
 # Skill programs
 

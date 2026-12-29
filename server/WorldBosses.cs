@@ -9,11 +9,18 @@ namespace CloudriseReborn;
 static class WorldBosses
 {
     public sealed record Gift(int Item, int Count);
-    public sealed record Boss(int Number, int Tid, int Map, float[] Place, Dictionary<string, JsonElement> Template, Gift[] Gifts);
-    public sealed record File(Boss[] Bosses);
+    public sealed record Boss(int Number, int Tid, int Map, float[] Place, Dictionary<string, JsonElement> Template, Gift[] Gifts, Gift[] Rare, long Money);
+    /// <summary>A boss with a bounty (赤羽金令). Kind: 0 for one player, 1 for a group, 2 for a raid.</summary>
+    public sealed record Bounty(int Map, int Tid, int Kind, Gift[] Gifts);
+    public sealed record File(Boss[] Bosses, Bounty[] Bounties);
 
     static readonly File Data = Content.Load<File>("bosses.json");
     public static IReadOnlyList<Boss> All => Data.Bosses;
+
+    static readonly Dictionary<int, Bounty> Wanted = Data.Bounties.ToDictionary(b => b.Tid);
+    public static IReadOnlyCollection<Bounty> Bounties => Wanted.Values;
+    public static Bounty? BountyOf(int map, int tid) => Wanted.GetValueOrDefault(tid) is { } b && b.Map == map ? b : null;
+    public static Boss? ByUid(long uid) => uid > FirstUid ? All.FirstOrDefault(b => FirstUid + b.Number == uid) : null;
 
     const long FirstUid = 7_000_000;
     // Our own rule: made for about five players.
@@ -26,5 +33,5 @@ static class WorldBosses
         new Quests.Npc(b.Tid, FirstUid + b.Number, b.Place[0], b.Place[1], b.Place[2], b.Place[3], b.Template, LevelOf(b), "table") { Boss = true, Size = Health * Config.Now.Bosses.Health }));
 
     /// <summary>What everybody who fought it gets.</summary>
-    public static Gift[] GiftsOf(long uid) => All.FirstOrDefault(b => FirstUid + b.Number == uid)?.Gifts.Where(g => Items.Of(g.Item) is not null).ToArray() ?? [];
+    public static Gift[] GiftsOf(long uid) => ByUid(uid)?.Gifts.Where(g => Items.Of(g.Item) is not null).ToArray() ?? [];
 }

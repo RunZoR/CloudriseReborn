@@ -30,6 +30,9 @@ sealed partial class Game
             case 506 when At(a, 0) is { } role and >= 0 and <= 1: _teams.SetRole(c, role); break;
             case 186: _teams.AskReady(c); break;
             case 393 when a.FirstOrDefault() is null or string: _teams.SayReady(c, a.FirstOrDefault() as string); break;
+            case 377 when a is [LuaTable at, ..]:
+                if (c.Watch.Addons.Take()) _teams.Ring(c, at);
+                break;
             case 473 when a is [string { Length: > 0 and <= 64 } addon, LuaTable what, ..] && PlayerPreferences.IsSettings(what, 2048):
                 if (c.Watch.Addons.Take()) _teams.Relay(c, addon, what);
                 break;

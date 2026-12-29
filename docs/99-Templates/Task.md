@@ -2,6 +2,9 @@
 id: ABC-001
 type: task
 system: Housing
+area: Housing
+phase: 2
+after: []
 status: backlog
 priority: 2
 tests: [H01]

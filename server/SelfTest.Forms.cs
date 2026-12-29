@@ -44,6 +44,7 @@ static partial class SelfTest
         {
             ("skill", 900321) => Row(("cast_target_relation", 2L), ("cast_distance", 2500L), ("launch_time", 20L), ("ie_id", Lua.Table.Of(900121L)), ("ie_time", Lua.Table.Of(0L))),
             ("skill", 900322) => Row(("launch_time", 20L)),
+            ("skill", 900325) => Row(("cast_target_relation", 1L), ("cast_distance", 2500L), ("sing_time", 400L), ("launch_time", 400L), ("ie_id", Lua.Table.Of(900122L)), ("ie_time", Lua.Table.Of(200L))),
             ("skill", 900324) => Row(("cast_target_relation", 1L), ("cast_distance", 2500L), ("launch_time", 20L), ("ie_id", Lua.Table.Of(900122L)), ("ie_time", Lua.Table.Of(0L))),
             ("effect", 900121) => Row(("IFF", 2L), ("target_require", 2L), ("target_relation", 2L), ("range_type", 1L), ("addition_result1", 9L)),
             ("effect", 900122) => Row(("effect_type", 4L), ("IFF", 1L), ("target_relation", 1L), ("range_type", 1L), ("ratio1", 1.0), ("resource", 1L)),
@@ -89,5 +90,18 @@ static partial class SelfTest
         Clear();
         fight.GiveKnown(pid, 900602);
         Expect(!fight.EndByHand(pid, fight.UidOf(pid, 900604)) && fight.EndByHand(pid, fight.UidOf(pid, 900602)) && Got(his, usual) && Stacks(900604) == 1, "Gestalt: ein Klick auf den Buff auch, wenn seine Tabelle es erlaubt (96)");
+
+        // A skill the player breaks off himself (461) does nothing, but what has left his hands arrives
+        await Task.Delay(300, stop);
+        double whole = enemy.Hp;
+        fight.Cast(pid, at, Using(900325, enemy.Npc.Uid));
+        await Task.Delay(150, stop);
+        fight.BreakOff(pid, 3);
+        await Task.Delay(900, stop);
+        bool spared = enemy.Hp == whole;
+        fight.Cast(pid, at, Using(900325, enemy.Npc.Uid));
+        await Task.Delay(500, stop); // it is on its way now
+        fight.BreakOff(pid, 3);
+        Expect(spared && await Until(() => enemy.Hp < whole), "Abbrechen: beim Zaubern trifft es nicht, nach dem Loslassen schon (461)");
     }
 }

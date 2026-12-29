@@ -100,7 +100,7 @@ sealed partial class Game
         if (c.Place.Copy is not { } old || !Dungeons.All.TryGetValue(old.Map, out var dungeon)) return "You are not in a dungeon";
         var there = Inside(old).Where(o => o.InWorld).OrderBy(o => o == c ? 0 : 1).ToArray();
         double Far(Place p, float[] b) => Math.Abs(p.X - b[0]) + Math.Abs(p.Y - b[1]) + Math.Abs(p.Z - b[2]);
-        var near = dungeon.Stops.SelectMany(s => s.Bosses).Where(b => b.Difficulties.Contains(old.Difficulty) && !Dungeons.Waits(old.Map, b)).MinBy(b => Far(c.Place, b.Place));
+        var near = dungeon.Stops.SelectMany(s => s.Bosses).Where(b => b.Difficulties.Contains(old.Difficulty) && !Dungeons.Waits(old.Map, b.Tid)).MinBy(b => Far(c.Place, b.Place));
         CloseCopy(old);
         if (OpenCopy(old.Owner, old.Map, old.Difficulty) is not { } copy) return "Too many dungeons are open right now, please try again later";
         var boss = near is null ? null : _fight.On(copy.Uid).FirstOrDefault(e => e.Npc.Boss && e.Npc.Tid == near.Tid);
@@ -131,7 +131,9 @@ sealed partial class Game
         var rules = Config.Now.Dungeons;
         return _instances.Open(owner, Dungeons.Arrival(map, 0), difficulty, rules.MostCopies, i =>
         {
-            foreach (var npc in Dungeons.Enemies(map, difficulty, rules.Groups, rules.GroupSize)) _fight.Add(npc, map, i.Uid);
+            var all = Dungeons.Enemies(map, difficulty, rules.Groups, rules.GroupSize).ToArray();
+            i.Progress = new(map, difficulty, all.Where(n => !n.Boss).Select(n => n.Uid), Dungeons.Crowd(map, difficulty, rules.Groups, rules.GroupSize));
+            foreach (var npc in all) _fight.Add(npc, map, i.Uid);
             Program.Log($"Copy {i.Uid} of map {map}, difficulty {difficulty}, for {i.Owner}");
         });
     }

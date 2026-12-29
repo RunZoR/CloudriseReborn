@@ -34,11 +34,12 @@ sealed partial class Game
             },
             (enemy, by) =>
             {
+                double worth = enemy.Npc.Boss ? 10 : _instances.DifficultyOf(enemy.Scene) == 0 ? Loot.Now.Field.WorthOf(enemy.Npc.Rank) : 1; // our own rule
                 Program.Log($"Enemy {enemy.Npc.Tid} defeated by {string.Join(", ", by)}");
                 var shares = _teams!.Share(by);
-                lock (_world) foreach (var (pid, share) in shares) if (_online.TryGetValue(pid, out var o)) o.Defeated.Enqueue((enemy.Npc.Tid, enemy.Npc.Level, share * (enemy.Npc.Boss ? 10 : 1))); // our own rule
+                lock (_world) foreach (var (pid, share) in shares) if (_online.TryGetValue(pid, out var o)) o.Defeated.Enqueue((enemy.Npc.Tid, enemy.Npc.Level, share * worth));
                 Spoils(enemy, shares);
-                if (enemy.Npc.Boss && enemy.Scene != enemy.Map) { _ = Unveil(enemy); OpenGate(enemy); }
+                if (enemy.Npc.Boss && _instances.ByUid(enemy.Scene) is { } copy) { _ = Unveil(copy, enemy); OpenGates(copy); }
             },
             pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Place; },
             (pid, death, defeated) =>
@@ -109,8 +110,10 @@ sealed partial class Game
 
     readonly Homes _homes;
     internal Homes HomesForTest => _homes;
-    readonly Fight _fight;
     internal Fight FightForTest => _fight;
+    internal Connection? PlayerForTest(long pid) { lock (_world) return _online.GetValueOrDefault(pid); }
+    internal Task GoForTest(Connection c, Place to, CancellationToken stop) => With(c, stop, () => GoTo(c, to, stop));
+    readonly Fight _fight;
     internal Bag? BagForTest(long pid) { lock (_world) return _online.GetValueOrDefault(pid)?.Items; }
     internal bool KnowsForTest(long pid, int skill) { Connection? c; lock (_world) c = _online.GetValueOrDefault(pid); return c is not null && KnowsSkill(c, skill); }
     internal Place? PlaceForTest(long pid) { lock (_world) return _online.GetValueOrDefault(pid)?.Place; }
@@ -158,7 +161,7 @@ sealed partial class Game
 
     /// <summary>Messages that read or write files. One player asking for them without end would hold up everybody.</summary>
     static bool IsHeavy(int msg) => msg is 292 or 304 or 166 or 10 or 262 or World.Unstuck // characters, travelling
-        or 11 or 307 or 172 // quests
+        or 11 or 307 or 172 or Biographies.Start or Biographies.Stop // quests
         or 258 or 198 or 434 or 395 or 127 or 298 or 222 or 140 or 502 // items
         or 29 or 158 or 287 or 243 // shops, trading
         or Forge.Strengthen or Forge.Enchanting or Forge.Repair
@@ -185,6 +188,7 @@ sealed partial class Game
             await PreferenceMessage(c, msg, a, stop) ||
             await TalentMessage(c, msg, a, stop) ||
             await QuestMessage(c, msg, a, stop) ||
+            await BiographyMessage(c, msg, a, stop) ||
             await ItemMessage(c, msg, a, stop) ||
             await ShopMessage(c, msg, a, stop) ||
             await ForgeMessage(c, msg, a, stop) ||

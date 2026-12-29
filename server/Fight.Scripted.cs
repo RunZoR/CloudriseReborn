@@ -200,6 +200,14 @@ sealed partial class Fight
         /// <summary>The skill an enemy uses ends early: 2 somebody has broken it off, 3 something else comes in between.</summary>
         public void Interrupt(long uid, int how) { if (_figures.GetValueOrDefault(uid)?.Using is { } act) Safely(act.Program, () => act.Finish(how)); }
 
+        /// <summary>The player breaks off what he was about to cast. False if there is nothing, or if it has left his hands already.</summary>
+        public bool BreakOff(long uid, int how)
+        {
+            if (_figures.GetValueOrDefault(uid)?.Using is not { State: < 3 } act) return false;
+            Safely(act.Program, () => act.Finish(how));
+            return true;
+        }
+
         /// <summary>The fight of an enemy is over, or its life: nothing of what it has begun goes on.</summary>
         public void Quiet(long uid)
         {
@@ -321,12 +329,12 @@ sealed partial class Fight
             var boss = from.CalledBy != 0 && F._enemies.GetValueOrDefault(from.CalledBy) is { } first ? first : from;
             if (boss.Run?.Plan.Forms.Values.Any(f => f.Rider?.Npc == tid) == true || F._enemies.Values.Count(o => o.CalledBy == boss.Npc.Uid) >= MostCalled) return null;
             if (Combat.Create(tid, new Place(boss.Map, at.X, at.Y, at.Z, face)) is not { } npc) { Tell($"there is no NPC {tid} to call"); return null; }
-            var helper = new Enemy(npc with { X = (float)at.X, Y = (float)at.Y, Z = (float)Floor.At(boss.Map, at.X, at.Y, at.Z), Face = (float)face, Level = boss.Npc.Level, Mode = boss.Npc.Mode, Size = npc.Size * boss.For }, boss.Map, boss.Scene)
+            var helper = new Enemy(npc with { X = (float)at.X, Y = (float)at.Y, Z = (float)Floor.At(boss.Map, at.X, at.Y, at.Z), Face = (float)face, Level = boss.Npc.Level, Mode = boss.Npc.Mode, Like = boss.Npc.Like, Size = npc.Size * boss.For }, boss.Map, boss.Scene)
                 { CalledBy = boss.Npc.Uid, NextAct = Environment.TickCount64 + 1000 };
             bool No(string what) => npc.Template.TryGetValue(what, out var set) && set.ValueKind is System.Text.Json.JsonValueKind.Number or System.Text.Json.JsonValueKind.False;
             foreach (var (what, property) in new[] { ("prop_npc_selectable", 58), ("prop_npc_hover", 59), ("prop_npc_show_bar", 67), ("prop_npc_show_name", 68) }) if (No(what)) helper.Seen[property] = false;
             helper.Airy = No("prop_npc_selectable");
-            helper.Role = Choreography.Of(tid, boss.Npc.Mode);
+            helper.Role = Choreography.Of(tid, boss.Npc.Fights);
             if (helper.Role is { Airy: true }) (helper.Airy, helper.Seen[58]) = (true, false);
             helper.Puppet = helper.Airy || Combat.AttacksOf(tid).Length == 0;
             helper.Attackers.UnionWith(boss.Attackers);
@@ -452,7 +460,7 @@ sealed partial class Fight
         {
             if (_names.TryGetValue((who.Scene, name), out long uid) && F._enemies.ContainsKey(uid)) return Of(uid);
             if (name != "" && F._enemies.Values.FirstOrDefault(e => e.Scene == who.Scene && !e.Dead && e.Npc.Text("prop_base_name") == $"L(\"{name}\")") is { } called) return Of(called.Npc.Uid);
-            if (name.Length > 1 && F._enemies.Values.FirstOrDefault(e => e.Scene == who.Scene && !e.Dead && (e.Run?.Plan ?? Choreography.Of(e.Npc.Tid, e.Npc.Mode))?.Names.Contains(name) == true) is { } known) return Of(known.Npc.Uid);
+            if (name.Length > 1 && F._enemies.Values.FirstOrDefault(e => e.Scene == who.Scene && !e.Dead && (e.Run?.Plan ?? Choreography.Of(e.Npc.Tid, e.Npc.Fights))?.Names.Contains(name) == true) is { } known) return Of(known.Npc.Uid);
             // The original server gave its bosses names of their own, often with a title in front: "Prince Yunqing" is Yunqing.
             if (name.Length > 1 && F._enemies.Values.FirstOrDefault(e => e.Scene == who.Scene && !e.Dead && e.Npc.Boss && e.Npc.Text("prop_base_name") is ['L', '(', '"', .. var own, '"', ')'] && own.Split('·', '：')[0] is { Length: > 1 } part && (name.Contains(part) || part.Contains(name))) is { } titled) return Of(titled.Npc.Uid);
             if (!name.StartsWith("boss", StringComparison.Ordinal)) return null;

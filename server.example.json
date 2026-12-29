@@ -101,11 +101,19 @@
         "sellSupplies": true
     },
 
+    // The merchants on map 14 who take Dew coins and the currencies of the world bosses. Goods and places come from the game, the prices are estimates.
+    //   enabled: whether they sell. prices: factor for all their prices, 0.01 to 100.
+    "merchants": {
+        "enabled": true,
+        "prices": 1
+    },
+
     // Dungeons. Every group has a copy of its own. These are rules of this server, the group sizes and levels come from the game.
     //   keepMinutes: how long a copy with nobody in it stays as it is. leaveSeconds: until somebody who left the group is brought out.
     //   mostCopies: at the same time on the whole server. fullGroups: ask for the smallest group size the game names.
     //   groups, groupSize: ordinary enemies, 0 to 6 groups of 1 to 5 on each 100 meters of the way to a boss.
     //   finderPlayers: how many players the group finder brings together, 0 takes the numbers of the game (10 or 20).
+    //   lootLimits: everybody gets the loot of each boss once a day or a week, as the game names it for the difficulty, and of each world boss once a week. false: every time.
     "dungeons": {
         "keepMinutes": 10,
         "leaveSeconds": 60,
@@ -113,17 +121,21 @@
         "fullGroups": true,
         "groups": 3,
         "groupSize": 3,
-        "finderPlayers": 0
+        "finderPlayers": 0,
+        "lootLimits": true
     },
 
     // Ordinary enemies. attack: they attack players who come near, except for those with a yellow name. sight: how far they notice them, 1 is as in the original, 0.1 to 5.
     //   stroll: they walk about a little while nothing happens. programs: they and the bosses use their skills the way the game describes it, with bubbles, arrows and helpers.
     //   damage: how hard they and the bosses hit, 1 is the usual. Less makes large dungeons possible for a few players.
     //   warnings: large lines say what to do against the skills of a boss, for everybody who has not chosen with !warnings on or !warnings off.
+    //   elite, boss: how many times the health of an ordinary enemy those have outside of dungeons, 0.1 to 100. Estimates.
     "enemies": {
         "attack": true,
         "sight": 1,
         "damage": 1,
+        "elite": 3,
+        "boss": 10,
         "stroll": true,
         "programs": true,
         "warnings": false
@@ -142,9 +154,11 @@
     // Only if the game hangs when the map changes: true takes your own character away and builds it again, as before. Icons of skills may then stand still until the next login.
     "rebuildFigure": false,
     // Bosses, rules of this server. health: a factor for all of them. world: bosses in the open world.
+    //   byDifficulty: in dungeons the easy form for practice is weaker, hard and extreme are stronger than normal, by the levels in the tables of the game. false: all the same.
     //   returnMinutes: how long those stay away after a defeat. music: for the fights whose file names none, such as "event:/bgm/2_2/bgm_temp_swhx_judabosszhandou". !music lists more.
     "bosses": {
         "health": 1,
+        "byDifficulty": true,
         "world": true,
         "returnMinutes": 30,
         "music": ""

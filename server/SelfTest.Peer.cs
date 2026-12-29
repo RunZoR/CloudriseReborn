@@ -19,6 +19,7 @@ static partial class SelfTest
         public bool WithFriends; // the same for the lists of friends and ignored players
         public bool WithTalents; // the list of passives at each entry
         public bool WithThings; // and that of the things for quests
+        public bool WithBiographies; // and which of the biographies are open
 
         public async Task Start()
         {
@@ -52,6 +53,7 @@ static partial class SelfTest
         }
 
         public int Reputations; // how often the list of the factions came
+        public readonly List<string> Films = []; // the cutscenes of quests it was shown. It watches none of them to the end
         public LuaTable? Parts; // which parts of the first map it was last told to show or hide
         public async Task<byte[]> Next()
         {
@@ -67,9 +69,16 @@ static partial class SelfTest
                         _buf.RemoveRange(0, 4 + len);
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.Reputations) { Reputations++; continue; }
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.InvokeClient && Pickle.Unpack(p) is [_, "DesignFunction", "SetSceneZoneListVisible", LuaTable parts]) { Parts = parts; continue; }
+                        if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.CutsceneStart && Pickle.Unpack(p) is [_, string film, ..] && Story.All.Any(s => film == s.Male || film == s.Female || film == s.Small))
+                        {
+                            Films.Add(film);
+                            await Send(0xFF, Pickle.Pack(World.CutsceneEnded, true));
+                            continue;
+                        }
                         if (!WithMall && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 102 or 368 or 713 or 587 or 471) continue;
                         if (!WithTalents && LastType == 0 && p is [_, 3 or 4, ..] or [0xFF, ..] && Id(p) is Talents.All or Astral.All) continue;
                         if (!WithThings && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == Quests.QuestThings) continue;
+                        if (!WithBiographies && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Biographies.All or Biographies.Unlocked or Biographies.Changed or Biographies.Daily) continue;
                         if (!WithFriends && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Friends.About or Friends.FriendList or Friends.IgnoredList or Friends.Change) continue;
                         return p;
                     }

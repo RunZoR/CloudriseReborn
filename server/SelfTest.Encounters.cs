@@ -108,28 +108,23 @@ static partial class SelfTest
         run.Take(300);
         Expect(blows.SequenceEqual([4100001, 4100002, 4100003, 4100001, 4100002]) && run.Advance(1, false, 1000) && run.Basic == 4100003, $"Bossdatei: die Grundangriffe kommen der Reihe nach, eine Phase kann eigene haben ({string.Join(' ', blows)})");
 
-        // The hidden last bosses of the dungeons, if this client's data has some
-        foreach (var (map, d) in Dungeons.All)
-            foreach (var stop in d.Stops.Where(s => s.Bosses.Any(b => b.After) && !s.Bosses.Any(b => !b.After && Dungeons.Waits(map, b))))
-                foreach (int difficulty in d.Modes.Keys)
-                {
-                    int[] first = [.. stop.Bosses.Where(b => !b.After && b.Difficulties.Contains(difficulty)).Select(b => b.Tid)], last = [.. stop.Bosses.Where(b => b.After && b.Difficulties.Contains(difficulty)).Select(b => b.Tid)];
-                    if (first.Length == 0 || last.Length == 0) continue;
-                    var there = Dungeons.Enemies(map, difficulty, 0, 0).Where(n => n.Boss).Select(n => n.Tid).ToArray();
-                    Expect(!there.Intersect(last).Any() && Dungeons.Following(map, difficulty, first[0], first.Length > 1 ? first[1..] : []).Length == (first.Length > 1 ? 0 : last.Length)
-                        && Dungeons.Following(map, difficulty, first[^1], []) is var next && next.Select(n => n.Tid).Order().SequenceEqual(last.Order()) && next.All(n => n.Boss && n.Mode == difficulty)
-                        && Dungeons.Following(map, difficulty, first[^1], last).Length == 0 && Dungeons.Following(map, difficulty, last[0], []).Length == 0, $"der versteckte letzte Boss {string.Join(' ', last)} kommt, wenn die anderen gefallen sind ({map})");
-                }
+        // The secret encounters: not there at the beginning, on the harder difficulties only, and never one of the others
+        foreach (var (map, d) in Dungeons.All.Where(d => d.Value.Hidden is not null))
+            foreach (int difficulty in d.Modes.Keys)
+            {
+                int[] secret = [.. d.Hidden!.Bosses.Select(b => b.Tid)];
+                Expect(!Dungeons.Enemies(map, difficulty, 0, 0).Any(n => secret.Contains(n.Tid)) && d.Finale(difficulty) is not null == difficulty is 3 or 7 && !d.Stops.SelectMany(s => s.Bosses).Any(b => secret.Contains(b.Tid)),
+                    $"der geheime Boss {string.Join(' ', secret)} steht nicht von Anfang an da ({map}, {difficulty})");
+            }
+        Expect(Dungeons.All[1003] is { Stops: [_, { Bosses: [{ Tid: 199 }] } before], Hidden: { Bosses: [{ Tid: 205 }] } after } && !Dungeons.IsApart(after, before), "Chou Prison: Tongpi kommt erst nach Li Xiaotang, und am selben Ort");
+        Expect(Dungeons.All.Where(d => d.Value.Hidden is { } hidden && Dungeons.IsApart(hidden, d.Value.Stops[^1])).All(d => d.Key is 1022 or 1049), "geheime Bosse: nur zwei haben einen eigenen Ort, dorthin führt ein Portal");
 
-        Expect(Dungeons.All[1003].Stops is [_, { Bosses: [{ Tid: 199, After: false }, { Tid: 205, After: true }] } both] && both.Chests.Any(c => c.Of.Contains(205)), "Chou Prison: Tongpi kommt erst, wenn Li Xiaotang besiegt ist");
-
-        // Three who take turns, and the hidden one after the last of them
+        // Three who take turns
         foreach (int difficulty in Dungeons.All[1028].Modes.Keys)
         {
-            int[] Next(int tid, params int[] left) => [.. Dungeons.Following(1028, difficulty, tid, left).Select(n => n.Tid)];
+            int Next(int tid) => Dungeons.Following(1028, difficulty, tid)?.Tid ?? 0;
             int[] there = [.. Dungeons.Enemies(1028, difficulty, 0, 0).Where(n => n.Boss).Select(n => n.Tid)];
-            Expect(there.Contains(7790) && !there.Contains(7791) && !there.Contains(7792) && Next(7790) is [7791] && Next(7790, 7791) is [] && Next(7791) is [7792] && !Dungeons.IsDone(1028, difficulty, 7791, [])
-                && (difficulty is 3 or 7 ? Next(7792) is [5666] : Next(7792) is []) && Dungeons.IsDone(1028, difficulty, 7792, []) == difficulty is not (3 or 7), $"Yemo: die drei letzten Bosse kommen nacheinander ({difficulty})");
+            Expect(there.Contains(7790) && !there.Contains(7791) && !there.Contains(7792) && Next(7790) == 7791 && Next(7791) == 7792 && Next(7792) == 0 && Next(5663) == 0, $"Yemo: die drei letzten Bosse kommen nacheinander ({difficulty})");
         }
 
         await Waiting();

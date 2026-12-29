@@ -216,7 +216,7 @@ static partial class SelfTest
                 Expect(updates.Any(u => u.SequenceEqual(World.Health(990010, 1, true))), "wer jemanden bemerkt, gilt als kämpfend");
                 Expect(casts.Any(x => x.Pid == 1 && Combat.AttacksOf(npc.Tid).Any(a => a.Skill == x.Skill)) && strolls.Npc.X < 690, "und greift mit eigenen Fähigkeiten an");
                 places[1] = At(77, 90000);
-                for (int i = 0; i < 60 && strolls.Attackers.Count > 0; i++) await Task.Delay(100); // after its move
+                for (int i = 0; i < 60 && (strolls.Attackers.Count > 0 || strolls.Goal is null); i++) await Task.Delay(100); // after its move. It lets go first and sets off a moment later
                 Expect(strolls.Attackers.Count == 0 && strolls.Goal is not null, "läuft der Spieler weg, geht er zu Fuß zurück");
                 // Its own table says from how far it attacks, some only fight back. And who has no steps for the fight gets other moves for it.
                 Combat.OtherMinds = new() { [npc.Tid] = new(0, 360, 2000, 0, 0) };

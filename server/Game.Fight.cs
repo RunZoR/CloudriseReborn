@@ -66,13 +66,17 @@ sealed partial class Game
         _fight.Soar(me, cast.Skill);
     }
 
-    /// <summary>112: skill, target, the chosen place or nothing, where the player stands, what the program gets along, when. 14: the button that ends another body.</summary>
+    /// <summary>
+    /// 112: skill, target, the chosen place or nothing, where the player stands, what the program gets along, when. 14: the button that ends another body. 461: the player has
+    /// broken off his skill, and how.
+    /// </summary>
     async Task<bool> FormMessage(Connection c, int msg, object?[] a, CancellationToken stop)
     {
-        if (!c.InWorld || msg is not (112 or 14)) return false;
+        if (!c.InWorld || msg is not (112 or 14 or 461)) return false;
         long me = Pid(c.Selected!);
         if (_fight.DeathOf(me) is not null) return true;
         if (msg == 14) return _fight.LeaveForm(me);
+        if (msg == 461) { if (a.FirstOrDefault() is long and >= 0 and <= 20 and var how) _fight.BreakOff(me, (int)how); return true; }
         static Place? At(object? v) => (v is Float4 f ? [f.X, f.Y, f.Z, f.W] : v is LuaTable { Array: { Count: >= 3 } t } ? [.. t.Take(4).Select(Lua.Number).Select(n => n is null ? double.NaN : Lua.Real(n))] : (double[]?)null) is { } p
             && p.All(double.IsFinite) && p.All(x => Math.Abs(x) < 1e7) ? new(0, p[0], p[1], p[2], p.Length > 3 ? p[3] : 0) : null;
         if (a.ElementAtOrDefault(0) is long and > 0 and < 10_000_000 and var id && At(a.ElementAtOrDefault(3)) is { } from)

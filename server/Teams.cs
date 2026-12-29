@@ -56,7 +56,7 @@ sealed class Team(int id)
 sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Action<long, long> moved)
 {
     const int Created = 572, Refused = 559, Dissolved = 759, Kicked = 288, Exited = 739, Sync = 241, Detail = 580, Joined = 183, Asked = 557,
-        LeaderChanged = 702, AskerGone = 424, ReadyAsk = 93, ReadyAnswer = 189, Marked = 25, Position = 747, Box = 656, BoxGone = 569, AddonNews = 601;
+        LeaderChanged = 702, AskerGone = 424, ReadyAsk = 93, ReadyAnswer = 189, Marked = 25, Position = 747, Box = 656, BoxGone = 569, AddonNews = 113, Bell = 601;
     const int Patience = 60_000, KeepEmpty = 600_000, MostBoxes = 5;
     const double ShareRange = 8000, ShareBonus = 0.1; // 80 meters, and 10 % more for every companion: our own rule
 
@@ -313,6 +313,14 @@ sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Ac
     public void Relay(Connection c, string addon, LuaTable what)
     {
         lock (_lock) if (_of.GetValueOrDefault(PidOf(c)) is { } t) TellAll(t, AddonNews, t.Id, PidOf(c), addon, what);
+    }
+
+    /// <summary>A click on the map shows everybody in the group a bell at that place for five seconds. The scale is that of the client, only its own window reads it.</summary>
+    public void Ring(Connection c, LuaTable at)
+    {
+        if (at["mapID"] is not long map || at["subMapID"] is not (null or long) || Lua.Number(at["sceneX"]) is not { } x || Lua.Number(at["sceneY"]) is not { } y || !double.IsFinite(Lua.Real(x)) || !double.IsFinite(Lua.Real(y))) return;
+        var place = new LuaTable().Set("mapID", map).Set("subMapID", at["subMapID"] ?? 0L).Set("sceneX", x).Set("sceneY", y);
+        lock (_lock) if (_of.GetValueOrDefault(PidOf(c)) is { } t) TellAll(t, Bell, place);
     }
 
     /// <summary>A sign over an actor or on the ground, null takes it away.</summary>

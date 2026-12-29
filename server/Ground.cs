@@ -6,7 +6,7 @@ namespace CloudriseReborn;
 /// Spots of a map one can stand on: the nodes of the client's waypoint net, asset/hmaps/&lt;map&gt;/waypoints.graph.
 /// Checked against the known places of NPCs: the heights fit within about ten units.
 /// </summary>
-sealed class Ground
+sealed partial class Ground
 {
     readonly (float X, float Y, float Z)[] _nodes;
     public (float X, float Y, float Z)[] Spots => _nodes;
@@ -45,10 +45,8 @@ sealed class Ground
     public List<(float[] At, double Far)> Around(float[] from, double farthest)
     {
         var all = new List<(float[], double)>();
-        double Off((float X, float Y, float Z) n) => Math.Abs(n.X - from[0]) + Math.Abs(n.Y - from[1]) + Math.Abs(n.Z - from[2]);
-        if (_nodes.Length == 0) return all;
-        int start = Enumerable.Range(0, _nodes.Length).MinBy(i => Off(_nodes[i]));
-        if (Off(_nodes[start]) > 1000) return all;
+        int start = Nearest(from);
+        if (start < 0 || Off(_nodes[start], from) > 1000) return all;
         var next = new PriorityQueue<int, double>();
         var done = new HashSet<int>();
         next.Enqueue(start, 0);
@@ -100,12 +98,57 @@ sealed class Ground
         public IEnumerable<(float[] At, double Far)> All() => Enumerable.Range(0, far.Length).Where(n => !double.IsInfinity(far[n])).Select(n => (new[] { ground._nodes[n].X, ground._nodes[n].Y, ground._nodes[n].Z }, far[n]));
     }
 
+    int[]? _islands;
+
+    /// <summary>Whether one can walk from one place to the other. Null if one of them is not on the net.</summary>
+    public bool? Joins(float[] a, float[] b)
+    {
+        if (!Has(a) || !Has(b)) return null;
+        if (_islands is null)
+        {
+            _islands = new int[_nodes.Length];
+            int count = 0;
+            var open = new Stack<int>();
+            for (int i = 0; i < _nodes.Length; i++)
+            {
+                if (_islands[i] != 0) continue;
+                _islands[i] = ++count;
+                open.Push(i);
+                while (open.TryPop(out int at)) foreach (int to in _links[at]) if (_islands[to] == 0) { _islands[to] = count; open.Push(to); }
+            }
+        }
+        return _islands[Nearest(a)] == _islands[Nearest(b)];
+    }
+
+    /// <summary>Whether a place stands on the net itself, not only somewhere near it.</summary>
+    public bool Has(float[] at) => Nearest(at) is >= 0 and var n && Off(_nodes[n], at) <= 350;
+
     static double Off((float X, float Y, float Z) n, float[] at) => Math.Abs(n.X - at[0]) + Math.Abs(n.Y - at[1]) + Math.Abs(n.Z - at[2]);
+    const int Square = 800;
+    Dictionary<(int, int), List<int>>? _squares; // the nodes by place, made when first asked for
+    (int X, int Y) _low, _high;
+
     int Nearest(float[] at)
     {
-        int best = -1;
+        if (_nodes.Length == 0) return -1;
+        static int In(float v) => (int)MathF.Floor(v / Square);
+        if (_squares is null)
+        {
+            _squares = [];
+            for (int i = 0; i < _nodes.Length; i++)
+                (_squares.TryGetValue((In(_nodes[i].X), In(_nodes[i].Y)), out var here) ? here : _squares[(In(_nodes[i].X), In(_nodes[i].Y))] = []).Add(i);
+            (_low, _high) = ((_squares.Keys.Min(k => k.Item1), _squares.Keys.Min(k => k.Item2)), (_squares.Keys.Max(k => k.Item1), _squares.Keys.Max(k => k.Item2)));
+        }
+        var (cx, cy) = (In(at[0]), In(at[1]));
+        int best = -1, farthest = new[] { cx - _low.X, _high.X - cx, cy - _low.Y, _high.Y - cy }.Max();
         double least = double.MaxValue;
-        for (int i = 0; i < _nodes.Length; i++) if (Off(_nodes[i], at) is var off && off < least) (best, least) = (i, off);
+        // Outwards in rings, until the next one cannot hold anything closer
+        for (int ring = 0; ring <= farthest && (ring - 1) * (double)Square < least; ring++)
+            for (int x = cx - ring; x <= cx + ring; x++)
+                for (int y = cy - ring; y <= cy + ring; y += x == cx - ring || x == cx + ring || ring == 0 ? 1 : 2 * ring)
+                    if (_squares.TryGetValue((x, y), out var here))
+                        foreach (int i in here)
+                            if (Off(_nodes[i], at) is var off && (off < least || off == least && i < best)) (best, least) = (i, off);
         return best;
     }
 

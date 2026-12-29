@@ -22,6 +22,12 @@ static class Quests
         public double Size { get; init; } = 1;
         public double Power { get; init; } = 1;
         public int Mode { get; init; }
+        /// <summary>The difficulty whose fight it has, if the client does not list its own, see <see cref="Dungeons.Mode.Like"/>.</summary>
+        public int Like { get; init; }
+        public int Fights => Like != 0 ? Like : Mode;
+        /// <summary>What the client calls it: 0 ordinary, 1 elite, 2 boss. Kind is its rank for the loot lists, from 1 for ordinary ones, 0 has none.</summary>
+        public int Rank { get; init; }
+        public int Kind { get; init; }
         /// <summary>An enemy that stands among people. It leaves players alone until they attack it.</summary>
         public bool Meek { get; init; }
         /// <summary>
@@ -42,10 +48,10 @@ static class Quests
     }
 
     sealed record File(Dictionary<int, Quest> Quests, Dictionary<int, Dictionary<int, NpcEntry>> Npcs, Dictionary<int, Dictionary<int, NpcEntry>> Enemies);
-    sealed record NpcEntry(float[] Place, Dictionary<string, JsonElement> Template, int Level = Levels.First, string From = "");
+    sealed record NpcEntry(float[] Place, Dictionary<string, JsonElement> Template, int Level = Levels.First, string From = "", int Rank = 0, int Kind = 0);
 
     // Status values of the client: 0 unknown, 1 not acceptable, 2 acceptable, 3 accepted, 4 ready to submit, 5 submitted
-    internal const int Accepted = 3, Ready = 4;
+    public const int Accepted = 3, Ready = 4;
 
     const int FinishWords = 8434 / 64 + 1; // highest quest id in the client
 
@@ -63,7 +69,7 @@ static class Quests
         var c = Content.Load<File>("quests.json");
         All = c.Quests;
         Dictionary<int, Npc[]> Stand(Dictionary<int, Dictionary<int, NpcEntry>> maps, long uid) =>
-            maps.ToDictionary(m => m.Key, m => m.Value.Select(n => new Npc(n.Key, uid + n.Key, n.Value.Place[0], n.Value.Place[1], n.Value.Place[2], n.Value.Place[3], n.Value.Template, n.Value.Level, n.Value.From)).ToArray());
+            maps.ToDictionary(m => m.Key, m => m.Value.Select(n => new Npc(n.Key, uid + n.Key, n.Value.Place[0], n.Value.Place[1], n.Value.Place[2], n.Value.Place[3], n.Value.Template, n.Value.Level, n.Value.From) { Size = Config.Now.Enemies.HealthOf(n.Value.Rank), Rank = n.Value.Rank, Kind = n.Value.Kind }).ToArray());
         Npcs = Stand(c.Npcs, 100_000);
         // Gathering nodes, crafting tables and trainers. An NPC a map has already is not put there a second time.
         long craft = Crafting.FirstUid;
@@ -120,12 +126,21 @@ static class Quests
         public readonly Dictionary<int, int> Active = [];
         public readonly Dictionary<int, int> Got = []; // reached goals of the active quests, one bit each
         public readonly HashSet<int> Moved = []; // those that have gone on since the last look, see Game.OfferWay
+        public readonly HashSet<int> Seen = [];     // cutscenes of quests that have played, by their number
+        public readonly HashSet<int> Finished = []; // quests handed in whose cutscenes may still have to play, see Game.Story
+        public int Biography;                        // the one that is running, see Biographies
+        public readonly HashSet<int> Round = [];     // its quests done in this run. Done keeps what was done ever
+        public readonly Dictionary<int, int> Told = []; // how many times each biography was played to the end
+        public (int Week, int Count, int Day) Weekly; // biographies of the day in this week, and when the last one was
+        public HashSet<int>? Open;                   // the biographies the client knows to be open. Null before it was told, not saved
+        public int Day, DayQuest;                    // for which day it was told those of the day
         public bool Has(int id, int goal) => Active.GetValueOrDefault(id) == Ready || (Got.GetValueOrDefault(id) & 1 << goal) != 0;
 
         public static State From(LuaTable? t, int vocation)
         {
             var s = new State(vocation);
             foreach (var x in (t?["done"] as LuaTable)?.Array ?? []) s.Done.Add((int)(long)x!);
+            foreach (var x in (t?["seen"] as LuaTable)?.Array ?? []) s.Seen.Add((int)(long)x!);
             foreach (var row in (t?["residence"] as LuaTable)?.Array ?? [])
                 if (row is LuaTable { Array: [long id, long day, long count, long claimed] })
                     s.Residence[(int)id] = ((int)day, (int)count, claimed == 1);
@@ -137,25 +152,58 @@ static class Quests
                 if (a.Count > 2) s.Got[id] = (int)(long)a[2]!;
                 s.Moved.Add(id);
             }
+            foreach (var row in (t?["biographies"] as LuaTable)?.Array ?? [])
+                if (row is LuaTable { Array: [long id, long times, long running] })
+                {
+                    if (times > 0) s.Told[(int)id] = (int)times;
+                    if (running == 1 && Biographies.List.ContainsKey((int)id)) s.Biography = (int)id;
+                }
+            foreach (var x in (t?["round"] as LuaTable)?.Array ?? []) if (Biographies.Of((int)(long)x!) is var of && of == s.Biography && of != 0) s.Round.Add((int)(long)x!);
+            if ((t?["weekly"] as LuaTable)?.Array is [LuaTable { Array: [long week, long played, long last] }]) s.Weekly = ((int)week, (int)played, (int)last);
+            s.CatchUp();
             return s;
         }
 
+        /// <summary>
+        /// A newer server can have a quest in the middle of a chain that was missing before. Whoever is already past it has it done, without a reward:
+        /// otherwise it would begin late, or hold up what comes after it.
+        /// </summary>
+        void CatchUp()
+        {
+            var open = new Queue<int>(Done.Concat(Active.Keys));
+            while (open.TryDequeue(out int id))
+                if (All.TryGetValue(id, out var q) && !q.AnyPre)
+                    foreach (int p in q.Pre)
+                        if (ForMe(All[p]) && !Active.ContainsKey(p) && Done.Add(p)) open.Enqueue(p);
+            if (Biography == 0) return;
+            open = new(Round.Concat(Active.Keys.Where(id => Biographies.Of(id) == Biography)));
+            while (open.TryDequeue(out int id))
+                if (All.TryGetValue(id, out var q) && !q.AnyPre)
+                    foreach (int p in q.Pre)
+                        if (ForMe(All[p]) && !Active.ContainsKey(p) && Round.Add(p)) open.Enqueue(p);
+        }
+
         public LuaTable Save() => new LuaTable()
+            .Set("seen", new LuaTable([.. Seen.Order().Select(x => (object?)(long)x)]))
             .Set("residence", new LuaTable([.. Residence.Select(r => (object?)new LuaTable((long)r.Key, (long)r.Value.Day, (long)r.Value.Count, r.Value.Claimed ? 1L : 0L))]))
+            .Set("biographies", new LuaTable([.. Told.Keys.Append(Biography).Where(b => b != 0).Distinct().Order().Select(b => (object?)new LuaTable((long)b, (long)Told.GetValueOrDefault(b), b == Biography ? 1L : 0L))]))
+            .Set("round", new LuaTable([.. Round.Order().Select(x => (object?)(long)x)]))
+            .Set("weekly", Weekly.Week == 0 ? new LuaTable() : new LuaTable(new LuaTable((long)Weekly.Week, (long)Weekly.Count, (long)Weekly.Day)))
             .Set("done", new LuaTable([.. Done.Order().Select(x => (object?)(long)x)]))
             .Set("active", new LuaTable([.. Active.Select(a => (object?)new LuaTable((long)a.Key, (long)a.Value, (long)Got.GetValueOrDefault(a.Key)))]));
 
-        bool ForMe(Quest q) => (q.Vocations & 1 << vocation) != 0;
+        public bool ForMe(Quest q) => (q.Vocations & 1 << vocation) != 0;
 
         public bool CanAccept(int id)
         {
+            if (Biographies.Of(id) is not 0 and var biography) return biography == Biography && InRound(id);
             if (!All.TryGetValue(id, out var q) || Done.Contains(id) || Active.ContainsKey(id) || !ForMe(q) || q.Level > Level || q.Mutex.Any(Done.Contains)) return false;
             var pre = q.Pre.Where(p => ForMe(All[p])).ToArray(); // quests of other classes do not count
             return pre.Length == 0 || (q.AnyPre ? pre.Any(Done.Contains) : pre.All(Done.Contains));
         }
 
         /// <summary>For testing: everything before a quest counts as done, and the quest itself is new again. False if it belongs to another class.</summary>
-        public bool Open(int id)
+        public bool Renew(int id)
         {
             if (!All.TryGetValue(id, out var q) || !ForMe(q)) return false;
             var before = new Stack<int>(q.Pre);
@@ -164,6 +212,26 @@ static class Quests
             foreach (int gone in q.Mutex.Append(id)) { Done.Remove(gone); Active.Remove(gone); Got.Remove(gone); }
             Level = Math.Max(Level, q.Level);
             return true;
+        }
+
+        /// <summary>The quests of a biography follow each other within one run. Their level does not count, the biography has one of its own.</summary>
+        bool InRound(int id)
+        {
+            var q = All[id];
+            if (Round.Contains(id) || Active.ContainsKey(id) || !ForMe(q) || q.Mutex.Any(Round.Contains)) return false;
+            var pre = Before(q);
+            return pre.Length == 0 || (q.AnyPre ? pre.Any(Round.Contains) : pre.All(Round.Contains));
+        }
+
+        /// <summary>What has to be done first. In place of a step for other classes the ones in front of it count, or the end of the story would be offered at its beginning.</summary>
+        int[] Before(Quest q)
+        {
+            var (found, seen, open) = (new List<int>(), new HashSet<int>(), new Queue<int>(q.Pre));
+            while (open.TryDequeue(out int p))
+                if (!seen.Add(p)) continue;
+                else if (ForMe(All[p])) found.Add(p);
+                else foreach (int earlier in All[p].Pre) open.Enqueue(earlier);
+            return [.. found];
         }
     }
 
@@ -174,7 +242,7 @@ static class Quests
         var t = new LuaTable()
             .Set("Name", new LText(q.Name)).Set("Description", new LText(q.Description)).Set("Summary", "")
             .Set("FinishTraceHint", q.Hint.Length > 0 ? new LText(q.Hint) : "")
-            .Set("Type", 1).Set("IconType", 1).Set("Lv", Math.Max(q.Level, Levels.First)).Set("LimitLvMin", Math.Max(q.Level, 1)).Set("LimitCamp", 0)
+            .Set("Type", 1).Set("IconType", IconOf(id)).Set("Lv", Math.Max(q.Level, Levels.First)).Set("LimitLvMin", Math.Max(q.Level, 1)).Set("LimitCamp", 0)
             .Set("SubmitID", q.SubmitNpc).Set("SceneID", q.Map << 4).Set("SubmitSceneID", q.SubmitMap << 4)
             .Set("AutoAcceptID", All.FirstOrDefault(n => n.Value.AcceptNpc == 0 && n.Value.Pre.Contains(id)).Key)
             .Set("AutoSubmit", q.SubmitNpc == 0 ? 1 : 0).Set("Repeat", 0).Set("NpcDifficulty", 0xFFFF).Set("CanGiveup", 0) // at any difficulty of a dungeon, one bit each: with 0 the client marks nobody for the quest
@@ -192,6 +260,9 @@ static class Quests
             }
         return new LuaTable().Set("ID", id).Set("status", status).Set("blacklist_npc", new LuaTable()).Set("templ", t).Set("progress", Progress(s, id));
     }
+
+    /// <summary>The kind of a quest for the client's pictures: 1 is a quest of the story, 3 one of a biography.</summary>
+    static int IconOf(int id) => Biographies.Of(id) != 0 ? 3 : 1;
 
     /// <summary>The line of a goal. The hint of the scripted quests is about the time after them, so their steps show the name of the NPC.</summary>
     static string Wanted(Quest q, Goal g) => g.Step > 0 && On(g.Map).FirstOrDefault(n => g.Tids.Contains(n.Tid))?.Text("prop_base_name") is { Length: > 0 } name ? name
@@ -267,10 +338,10 @@ static class Quests
         }
         c.Log($"→ {here.Length} NPCs appear");
         var bits = new long[FinishWords];
-        foreach (int id in s.Done) bits[(id - 1) / 64] |= 1L << ((id - 1) % 64);
+        foreach (int id in Biographies.Done(s)) bits[(id - 1) / 64] |= 1L << ((id - 1) % 64);
         await c.Send(stop, 154, new LuaTable([.. s.Active.Select(a => (object?)Record(s, a.Key))]), new LuaTable([.. bits.Select(b => (object?)b)]));
         // A character saved before these quests existed has finished the quest in front of them already.
-        foreach (var (id, q) in All) if (q.AcceptNpc == 0 && q.Pre.Length > 0 && s.CanAccept(id)) await Accept(c, s, id, stop);
+        foreach (var (id, q) in All) if (q.AcceptNpc == 0 && (q.Pre.Length > 0 || Biographies.Of(id) != 0) && s.CanAccept(id)) await Accept(c, s, id, stop);
         await SendAcceptable(c, s, stop);
         if (here.Where(n => Things.Contains(n.Tid)).Select(n => (object?)(long)n.Tid).Distinct().ToArray() is { Length: > 0 } things) await c.Send(stop, QuestThings, new LuaTable(things));
     }
@@ -290,16 +361,17 @@ static class Quests
     /// </summary>
     public static int SignOf(State s, int map, int tid)
     {
+        const int Biography = 48; // the client has such signs for one of a biography that is new or finished
         int sign = 0;
         foreach (var (id, status) in s.Active)
         {
             var q = All[id];
             bool takes = q.SubmitMap == map && q.SubmitNpc == tid;
-            if (takes && status == Ready) return 4;
+            if (takes && status == Ready) return Biographies.Of(id) != 0 ? 4 + Biography : 4;
             if (status == Accepted && q.Goals.Index().Any(g => Spoken(g.Item) && g.Item.Map == map && g.Item.Tids.Contains(tid) && !s.Has(id, g.Index))) sign = 5;
             else if (takes && sign == 0) sign = 2;
         }
-        return sign != 5 && Givers[(map, tid)].Any(s.CanAccept) ? 3 : sign;
+        return sign == 5 || Givers[(map, tid)].Where(s.CanAccept).OrderBy(id => Biographies.Of(id) != 0).Cast<int?>().FirstOrDefault() is not { } offered ? sign : Biographies.Of(offered) != 0 ? 3 + Biography : 3;
     }
 
     /// <summary>Everybody on a map who has a sign.</summary>
@@ -326,7 +398,7 @@ static class Quests
             // Both maps skip entries without a position in array slot 1.
             var point = new LuaTable().Set("fX", (double)npc.X).Set("fY", (double)npc.Y).Set("fZ", (double)npc.Z)
                 .Set("area", Areas.At(q.Map, npc.X, npc.Y)).Set("uid", npc.Uid).Set("tid", npc.Tid);
-            t.Set(id, new LuaTable(point).Set("npc", npc.Tid).Set("name", new LText(q.Name)).Set("icon_type", 1).Set("acceptable", true));
+            t.Set(id, new LuaTable(point).Set("npc", npc.Tid).Set("name", new LText(q.Name)).Set("icon_type", IconOf(id)).Set("acceptable", true));
         }
         return c.Send(stop, 546, scene, t);
     }
@@ -381,6 +453,7 @@ static class Quests
         s.Active.Remove(id);
         s.Got.Remove(id);
         s.Moved.Add(id);
+        s.Finished.Add(id);
         if (s.Done.Add(id) && c.Items is { } bag)
         {
             s.JustDone++;
@@ -390,9 +463,17 @@ static class Quests
             foreach (int tid in Items.RewardsOf(id, s.Vocation)) bag.Give(tid, 1);
         }
         await c.Send(stop, 480, id);
-        await c.Send(stop, 231, id, true);
+        if (Biographies.Of(id) is not 0 and var story && story == s.Biography) await Biographies.StepDone(c, s, id, stop);
+        else await c.Send(stop, 231, id, true);
         foreach (var (next, q) in All) // quests without a giver begin on their own
             if (q.AcceptNpc == 0 && q.Pre.Contains(id) && s.CanAccept(next)) await Accept(c, s, next, stop);
+        await SendAcceptable(c, s, stop);
+    }
+
+    /// <summary>The first quest of a biography, which nobody gives.</summary>
+    public static async Task Begin(Connection c, State s, CancellationToken stop)
+    {
+        foreach (var (id, q) in All) if (q.AcceptNpc == 0 && Biographies.Of(id) is not 0 and var story && story == s.Biography && s.CanAccept(id)) await Accept(c, s, id, stop);
         await SendAcceptable(c, s, stop);
     }
 
@@ -400,7 +481,7 @@ static class Quests
     public static async Task Grown(Connection c, State s, int level, CancellationToken stop)
     {
         s.Level = level;
-        foreach (var (id, q) in All) if (q.AcceptNpc == 0 && q.Pre.Length > 0 && s.CanAccept(id)) await Accept(c, s, id, stop);
+        foreach (var (id, q) in All) if (q.AcceptNpc == 0 && (q.Pre.Length > 0 || Biographies.Of(id) != 0) && s.CanAccept(id)) await Accept(c, s, id, stop);
         await SendAcceptable(c, s, stop);
     }
 
@@ -416,6 +497,6 @@ static class Quests
         LuaTable Points() => new([.. goals.Select(n => Point(n.X, n.Y, n.Z, n.Uid, n.Tid)),
             .. open.Where(g => g.Tids.Length == 0 && g.Place is not null).Select(g => Point(g.Place![0], g.Place[1], g.Place[2], 0, 0))]);
         return c.Send(stop, 528, id, scene, new LuaTable().Set("npc_uids", new LuaTable([.. goals.Select(n => (object?)n.Uid)]))
-            .Set("points", ready ? new LuaTable() : Points()).Set("regions", new LuaTable()).Set("regions_type", new LuaTable()).Set("icon_type", 1).Set("submit", ready ? Points() : new LuaTable()));
+            .Set("points", ready ? new LuaTable() : Points()).Set("regions", new LuaTable()).Set("regions_type", new LuaTable()).Set("icon_type", IconOf(id)).Set("submit", ready ? Points() : new LuaTable()));
     }
 }

@@ -21,6 +21,7 @@ static partial class Content
     };
 
     const double Steepest = 0.8, LongestLeg = 70000;
+    const double Steep = 5; // on the net made from the heights every connection can be walked
 
     /// <summary>First places of the patrols on a map.</summary>
     static float[][] PatrolsOf(Source from, int map) => [.. (Sub(from.Tables["path_infos"], (long)map)?.Values.OfType<Table>() ?? [])
@@ -49,7 +50,7 @@ static partial class Content
     /// Fills in where one arrives and who stands on the way to each boss. A dungeon without a usable net keeps what it has: the arrival close to the
     /// first boss and groups around it.
     /// </summary>
-    static (List<Dungeons.Stop> Stops, float[] Start) RouteContent(Source from, int map, List<Dungeons.Stop> stops, bool crowded)
+    static (List<Dungeons.Stop> Stops, float[] Start) NetRoutes(Source from, int map, List<Dungeons.Stop> stops, bool crowded)
     {
         var ground = from.GroundOf(map);
         var hand = Routes.GetValueOrDefault(map);
@@ -81,28 +82,111 @@ static partial class Content
             // On foot from the boss before, also where a portal offers a short cut
             var origin = i == 0 || hand?.Enters.ContainsKey(i) == true ? enter : bosses[i - 1];
             var path = ways[i]?.From(origin);
-            if (ground is not null && path is { Length: > 1 } && ways[i]!.Farness(origin) is > 2500 and <= LongestLeg and var length)
-            {
-                // Patrols that belong to this leg: they stand on it, or a little off it
-                var sure = patrols.Where(p => path.Min(n => Far(n, p)) < 2500 && taken.All(t => Far(t, p) >= 1800)).ToArray();
-                var known = new List<float[][]>();
-                foreach (var p in sure)
-                    if (known.All(k => Far(k[0], p) >= 1200) && PackAt(ground, p, path) is { } pack) { known.Add(pack); taken.Add(pack[0]); }
-                var others = new List<float[][]>();
-                double since = 0;
-                for (int n = 1; n < path.Length; n++)
-                    if ((since += Far(path[n - 1], path[n])) >= 1700 && taken.All(t => Far(t, path[n]) >= 1800) && PackAt(ground, path[n], path) is { } pack)
-                    {
-                        others.Add(pack);
-                        taken.Add(pack[0]);
-                        since = 0;
-                    }
-                if (known.Count + others.Count > 0) { stops[i] = stops[i] with { Packs = [.. known, .. others], Known = known.Count, Way = length }; continue; }
-            }
+            if (ground is not null && path is { Length: > 1 } && ways[i]!.Farness(origin) is > 2500 and <= LongestLeg and var length
+                && LegContent(ground, path, patrols, taken) is var (packs, sure) && packs.Length > 0) { stops[i] = stops[i] with { Packs = packs, Known = sure, Way = length }; continue; }
             stops[i] = stops[i] with { Packs = PackContent(ground, enter, taken) };
             taken.AddRange(stops[i].Packs.Select(p => p[0]));
         }
         return (stops, start);
+    }
+
+    /// <summary>The groups on the way to a boss, and how many of them stand where the client has a patrol. Their places are added to the taken ones.</summary>
+    static (float[][][] Packs, int Known) LegContent(Ground ground, float[][] path, float[][] patrols, List<float[]> taken)
+    {
+        // Patrols that belong to this leg: they stand on it, or a little off it
+        var sure = patrols.Where(p => path.Min(n => Far(n, p)) < 2500 && taken.All(t => Far(t, p) >= 1800)).ToArray();
+        var known = new List<float[][]>();
+        foreach (var p in sure)
+            if (known.All(k => Far(k[0], p) >= 1200) && PackAt(ground, p, path) is { } pack) { known.Add(pack); taken.Add(pack[0]); }
+        var others = new List<float[][]>();
+        double since = 0;
+        for (int n = 1; n < path.Length; n++)
+            if ((since += Far(path[n - 1], path[n])) >= 1700 && taken.All(t => Far(t, path[n]) >= 1800) && PackAt(ground, path[n], path) is { } pack)
+            {
+                others.Add(pack);
+                taken.Add(pack[0]);
+                since = 0;
+            }
+        return ([.. known, .. others], known.Count);
+    }
+
+    /// <summary>
+    /// The ways again, now checked against the exact heights. The net runs over cliffs and gaps, so some groups stood where nobody gets to, and some dungeons had none at
+    /// all because they lack a net there. A stop where everything can be reached keeps what it has. Otherwise its groups are placed anew on ground that leads to the boss.
+    /// Where the way on foot is cut off, the portal leads to where it goes on.
+    /// </summary>
+    static (List<Dungeons.Stop> Stops, float[] Start) RouteContent(Source from, int map, List<Dungeons.Stop> stops, bool crowded)
+    {
+        (stops, var start) = NetRoutes(from, map, stops, crowded);
+        if (!crowded || Optional($"The heights of dungeon {map}", null, () => from.HeightsOf(map)) is not { } heights) return (stops, start);
+        var patrols = PatrolsOf(from, map);
+        var bosses = stops.Select(s => s.Bosses[0].Place).ToArray();
+        var made = new List<Ground>();
+        Ground? MeshOf(float[] boss)
+        {
+            if (made.Find(g => g.Has(boss)) is { } there) return there;
+            var mesh = Optional($"The ground of dungeon {map}", null, () => Ground.FromHeights(heights, [boss], 30000));
+            if (mesh is not null) made.Add(mesh);
+            return mesh;
+        }
+        for (int i = 0; i < stops.Count; i++)
+        {
+            if (MeshOf(bosses[i]) is not { } mesh || mesh.WaysFrom(bosses[i], Steep) is not { } ways) continue;
+            bool Reached(float[] p) => mesh.Has(p) && !double.IsInfinity(ways.Farness(p));
+            var stop = stops[i];
+            var good = stop.Packs.Select((pack, n) => (Spots: pack.Where(Reached).ToArray(), Known: n < stop.Known)).Where(p => p.Spots.Length >= 3).ToArray();
+            // A portal that ends next to the boss would leave the whole way behind the players.
+            bool cut = i > 0 && stop.Way > 0 && !Reached(bosses[i - 1]);
+            if (Routes.ContainsKey(map) || !cut && Reached(stop.Enter) && good.Length > 0 && good.Length >= stop.Packs.Length - 1)
+            {
+                stops[i] = stop with { Packs = [.. good.Select(p => p.Spots)], Known = good.Count(p => p.Known) };
+                continue;
+            }
+            var enter = stop.Enter;
+            float[]? origin = null;
+            if (i == 0)
+            {
+                if (!Reached(enter) || stop.Packs.Length == 0) enter = StartOf(mesh, ways, stops.Count > 1 ? mesh.WaysFrom(bosses[1], Steep) : null, patrols) ?? stop.Arrive;
+                start = enter;
+                origin = enter;
+            }
+            else if (Reached(bosses[i - 1])) origin = bosses[i - 1];
+            else
+            {
+                // As far back on the way as one can still walk, else from the last boss before it that is on the same ground.
+                var net = from.GroundOf(map)?.WaysFrom(bosses[i], Steepest)?.From(bosses[i - 1]);
+                int last = net is null ? -1 : Array.FindLastIndex(net, n => !Reached(n));
+                if (net is not null && last + 1 < net.Length && ways.Farness(net[last + 1]) > 2500) origin = net[last + 1];
+                else if (i > 1 && Enumerable.Range(0, i - 1).Reverse().FirstOrDefault(n => Reached(bosses[n]), -1) is >= 0 and var before && ways.From(bosses[before]) is { Length: > 6 } back) origin = back[4];
+                if (origin is not null) enter = [origin[0], origin[1], origin[2], Toward(origin, ways.From(origin) is { Length: > 1 } on ? on[Math.Min(3, on.Length - 1)] : bosses[i])];
+            }
+            var taken = new List<float[]>(bosses) { start, enter };
+            foreach (var s in stops) taken.AddRange([s.Arrive, s.Gate, .. s == stop ? [] : s.Packs.Select(p => p[0])]);
+            stops[i] = stop = stop with { Enter = enter, Packs = [], Known = 0, Way = 0 };
+            if (origin is not null && ways.From(origin) is { Length: > 1 } path && ways.Farness(origin) is > 2500 and <= LongestLeg and var length
+                && LegContent(mesh, path, patrols, taken) is var (packs, sure) && packs.Length > 0) stops[i] = stop with { Packs = packs, Known = sure, Way = length };
+            else stops[i] = stop with { Packs = [.. PackContent(mesh, enter, taken).Where(p => p.All(Reached))] };
+        }
+        return (stops, start);
+    }
+
+    /// <summary>Whom the title or the area assigns to one boss, for each stop. Everybody else stands where nobody is assigned.</summary>
+    static int[][] KindsByStop(Source from, int map, IReadOnlyList<Dungeons.Stop> stops, int[] kinds)
+    {
+        static string Plain(string text) => text.StartsWith("L(\"") && text.EndsWith("\")") ? text[3..^2] : text;
+        string Title(int tid) => Str(Sub(from.Tables["new_npcs"], (long)tid), "prop_npc_title");
+        var areas = AreasOf(from).Where(a => a.Map == map && a.Middle is not null).GroupBy(a => a.Name).ToDictionary(g => g.Key, g => g.First().Middle!);
+        var titled = kinds.Where(k => areas.ContainsKey(Title(k))).Select(Title).Distinct().ToArray();
+        var mine = new List<int>[stops.Count];
+        for (int i = 0; i < stops.Count; i++)
+        {
+            string[] bosses = [.. stops[i].Bosses.Select(b => Plain(b.Template["prop_base_name"].GetString() ?? "")).Where(n => n.Length > 1)];
+            string[] near = titled.Length == 0 ? [] : [.. stops[i].Packs.Select(p => titled.MinBy(t => Math.Pow(areas[t][0] - p[0][0], 2) + Math.Pow(areas[t][1] - p[0][1], 2))!).Distinct()];
+            mine[i] = [.. kinds.Where(k => near.Contains(Title(k)) || Plain(Title(k)) is { Length: > 1 } title && bosses.Any(b => title.Contains(b) || b.Contains(title)))];
+        }
+        var assigned = mine.SelectMany(m => m).ToHashSet();
+        int[] rest = [.. kinds.Where(k => !assigned.Contains(k))];
+        return [.. mine.Select(m => m.Count >= 3 ? [.. m] : m.Count + rest.Length > 0 ? [.. m, .. rest] : kinds)];
     }
 
     /// <summary>

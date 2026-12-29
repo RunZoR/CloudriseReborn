@@ -20,6 +20,7 @@ Numbers overlap across directions, frames, properties and script messages. Read 
 - [Housing](04-Protocol/Housing.md)
 - [Inventory](04-Protocol/Inventory.md)
 - [Login](04-Protocol/Login.md)
+- [Dungeon progress](04-Protocol/Progress.md)
 - [Loot](04-Protocol/Loot.md)
 - [Mail](04-Protocol/Mail.md)
 - [Mounts](04-Protocol/Mounts.md)

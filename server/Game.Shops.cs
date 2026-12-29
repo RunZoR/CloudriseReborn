@@ -8,7 +8,7 @@ sealed partial class Game
         switch (msg)
         {
             case 29 when c.InWorld && c.Items is not null: // buy: merchant, shop, goods, how many, where to, price as the client shows it
-                Shops.Buy(c, At(a, 0), At(a, 1), At(a, 2), At(a, 3));
+                if (Shops.Buy(c, At(a, 0), At(a, 1), At(a, 2), At(a, 3)) is { } why) await Tell(c, why, stop);
                 await ItemNews(c, stop);
                 break;
             case 158 when c.InWorld && c.Items is not null: // sell: merchant, shop, item, its slot

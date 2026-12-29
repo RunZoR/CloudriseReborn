@@ -24,9 +24,9 @@ static partial class SelfTest
                 if (p.LastType is 0 or World.ScriptFrame) said.Add(Pickle.Unpack(f)); else if (p.LastType is World.SyncUpdate or World.SyncEnter) frames.Add(f);
             }
         }
-        async Task<(Peer, TcpClient, long, List<byte[]>)> Player(string name)
+        async Task<(Peer, TcpClient, long, List<byte[]>)> Player(string name, bool admin = false)
         {
-            accounts.SetPassword(name, "ein gutes Wort", false);
+            accounts.SetPassword(name, "ein gutes Wort", admin);
             var (p, tcp, _) = await Enter(server, accounts.Issue(accounts.Find(name)!, IPAddress.Loopback), name, stop);
             async Task<object?[]> Get(long id) { while (true) if (await p.Next() is var f && p.LastType == 0 && Pickle.Unpack(f) is var m && Equals(m[0], id)) return m; }
             await Say(p, 304, new LuaTable().Set("prop_base_name", name).Set("prop_base_vocation", Class).Set("prop_base_skeleton", 1));
@@ -41,7 +41,7 @@ static partial class SelfTest
         Game.OfferAfter = 100; // nobody else uses it in the self-test
         try
         {
-            var (a, tcpA, pidA, entered) = await Player(Healer);
+            var (a, tcpA, pidA, entered) = await Player(Healer, true);
             using var closeA = tcpA;
             var (b, tcpB, pidB, _) = await Player(Patient);
             using var closeB = tcpB;
@@ -123,6 +123,39 @@ static partial class SelfTest
             await Say(a, 97, new LuaTable().Set("x", at.X + 1500).Set("y", at.Y).Set("z", at.Z));
             await Task.Delay(wait + 500, stop);
             Expect(Window((await Until(b)).Said, "ActiveHelpRevive") is null, "Aufhelfen: wer dabei weggeht, hat es abgebrochen");
+
+            // By command. The button on the spot has been used above, so its wait is running
+            static bool Told(List<object?[]> said, string part) => said.Any(m => m[0] is 378L && m[3] is string s && s.Contains(part, StringComparison.Ordinal));
+            async Task<List<object?[]>> Command(Peer p, string line) { await Say(p, 115, 0, line); return (await Until(p)).Said; }
+            await Until(a);
+            await Click(1);
+            Expect(!Has((await Until(b)).Frames, World.Risen(pidB)), "!revive: der Knopf am Ort ist noch gesperrt");
+            await Command(b, "!revive");
+            await Command(b, $"!revive {Patient}");
+            Expect(!Has((await Until(b)).Frames, World.Risen(pidB)), "!revive: nur für Verwalter");
+            Expect(Told(await Command(a, $"!revive {Patient.ToLowerInvariant()}"), "back on their feet"), "!revive: der Verwalter bekommt eine Antwort");
+            (heard, frames) = await Wait(b, (s, _) => Window(s, "Close") is not null);
+            Expect(Has(frames, World.Risen(pidB)) && Window(heard, "Close") is not null && heard.All(m => m[0] is not 772L), "!revive: er steht trotz der Sperre am Ort auf, und das Fenster geht zu");
+            Expect(Told(await Command(a, $"!revive {Patient}"), "has not fallen") && Told(await Command(a, "!revive"), "has not fallen") && Told(await Command(a, "!revive all"), "Nobody"), "!revive: wer steht, bleibt stehen");
+            for (int i = 0; i < 2; i++) // twice in a row, by the fallen administrator
+            {
+                await a.Send(World.ClientScript, Pickle.Pack(World.Unstuck));
+                await Wait(a, (s, _) => Window(s, "Open") is not null);
+                await Say(a, 115, 0, "!revive");
+                (heard, frames) = await Wait(a, (s, _) => Window(s, "Close") is not null);
+                Expect(Has(frames, World.Risen(pidA)) && Window(heard, "Close") is not null, "!revive: ein gefallener Verwalter steht selbst auf, auch mehrmals");
+            }
+            await Fall();
+            await Command(a, $"!heal {Patient}");
+            (heard, frames) = await Wait(b, (s, _) => Window(s, "Close") is not null);
+            Expect(Has(frames, World.Risen(pidB)), "!heal: wer gefallen ist, steht auch damit wieder auf");
+            await Fall();
+            await a.Send(World.ClientScript, Pickle.Pack(World.Unstuck));
+            await Wait(a, (s, _) => Window(s, "Open") is not null);
+            await Until(b);
+            await Say(a, 115, 0, "!revive all");
+            (heard, frames) = await Wait(a, (s, _) => Told(s, "back on") || Told(s, "Back on"));
+            Expect(Has(frames, World.Risen(pidA)) && Told(heard, Healer) && Told(heard, Patient) && Has((await Wait(b, (s, _) => Window(s, "Close") is not null)).Frames, World.Risen(pidB)), "!revive all: die ganze Gruppe steht auf");
         }
         finally { Game.OfferAfter = after; }
     }

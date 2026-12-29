@@ -3,14 +3,14 @@ id: SYS-MOVEMENT
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 09c7f9c36d98357bafb7d29a4939a00e82e85308687b7d00e90fd038475684b0
+source_digest: 72a11a333fa35d54e05fd9af7e663e684a4a728eaf1f04a31c62701c3c12fe62
 review_interval_days: 30
 sources: [server/World.cs, server/Game.World.cs, server/Game.Sight.cs, server/Fight.Sprint.cs, server/Game.Rules.cs, server/Travel.cs, server/Areas.cs, server/Game.Fight.cs]
-tests: [K01, K08, W02]
+tests: [K01, K08, K17, W02]
 ---
 # Movement
 
-Use 100 as normal running speed. Up to 60 walks. Sight enters at 100 m and leaves beyond 120 m in 3D. NPCs remain map-wide. Map 5 blocks flight. Submaps use the smallest containing rectangle ignoring elevation. Compare stationary turns, late arrival, landing, target updates and healing on two clients. Between maps the client keeps its own character (92) and the server confirms every arrival with frame 8. Test the wall cutscene after LiftTo for music and input. LiftTo also sets the player down at the door of the mausoleum on map 5, see [Quests](Quests.md). A 50-peer split and reunite is a short self-test only.
+Use 100 as normal running speed. Up to 60 walks. Sight enters at 100 m and leaves beyond 120 m in 3D. NPCs remain map-wide. Map 5 blocks flight. Submaps use the smallest containing rectangle ignoring elevation. Compare stationary turns, late arrival, landing, target updates and healing on two clients. Between maps the client keeps its own character (92) and the server confirms every arrival with frame 8. Test the wall cutscene after LiftTo for music and input. LiftTo also sets the player down at the door of the mausoleum on map 5, see [Quests](Quests.md). A 50-peer split and reunite is a short self-test only. Others hear of a walk about every 110 to 125 ms and get a goal 1.5 steps ahead, because with one step the figure stops whenever the next message is a little late.
 
 ## Sprint and glide
 
@@ -22,7 +22,7 @@ The program of a sprint ends it as soon as the player stands still. So the serve
 
 ## Walking to a travel point
 
-A click on a travel point (262) gave the buff "Navigation" (10201) on the original server, and its program there looked for the way, moved the player along it and ended at the point or with the first key for walking. The client carries that program too, but it only runs on a server. `Game.Traffic` does the same on one map: buff, one frame 14 to the player's own client with way 1, which lets the client find the way as it does for any other walk (`find_new_path`, 140171810), and a look twice a second. The buff ends within 3 m of the point, with message 96, in a fight that stops him, or on another map. Whoever has not moved for a second and a half is sent again, after four seconds he is set down at the point. Nobody has seen in the game yet whether the client obeys, see W17.
+A click on a travel point (262) gave the buff "Navigation" (10201) on the original server, and its program there looked for the way, moved the player along it and ended at the point or with the first key for walking. The client carries that program too, but it only runs on a server. `Game.Traffic` does the same on one map: buff, one frame 14 to the player's own client with way 1, which lets the client find the way as it does for any other walk (`find_new_path`, 140171810), and a look twice a second. The buff ends within 3 m of the point, with message 96, in a fight that stops him, or on another map. Whoever has not moved for a second and a half is sent again, after four seconds he is set down at the point. Nobody has seen in the game yet whether the client obeys, see W56.
 
 Travel points on other maps are reached at once. Which one leads to which map stood in functions of the original server only (`GetTrafficNextStations`). While flying, on copies and for the leap of a Summoner (262 with true) one is there at once as well.
 

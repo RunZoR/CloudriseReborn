@@ -29,6 +29,7 @@ sealed record Config
     public Mall Shop { get; init; } = new();
     public AuctionRules Auction { get; init; } = new();
     public GearRules Gear { get; init; } = new();
+    public CoinMerchants Merchants { get; init; } = new();
     public Professions Crafting { get; init; } = new();
     public GuildRates Guild { get; init; } = new();
 
@@ -56,6 +57,7 @@ sealed record Config
     public sealed record BossRules
     {
         public double Health { get; init; } = 1; // factor
+        public bool ByDifficulty { get; init; } = true; // practice is easier, hard and extreme are harder, by the levels of the client
         public bool World { get; init; } = true; // whether there are bosses in the open world
         public int ReturnMinutes { get; init; } = 30; // only those come back by themselves
         public string Music { get; init; } = ""; // for the fights whose file names none, such as "event:/bgm/2_2/bgm_temp_swhx_judabosszhandou". Without it the music of the area plays
@@ -91,6 +93,9 @@ sealed record Config
         public bool Programs { get; init; } = true;
         /// <summary>Whether players who have not chosen themselves see the lines of the encounter files that say what to do, see Game.Warnings.cs.</summary>
         public bool Warnings { get; init; }
+        public double Elite { get; init; } = 3; // health of those the client calls elite or boss, compared with ordinary ones. Our own numbers, and only outside of dungeons
+        public double Boss { get; init; } = 10;
+        public double HealthOf(int rank) => rank switch { 2 => Boss, 1 => Elite, _ => 1 };
     }
 
     /// <summary>The copies of the dungeons. Our own rules, except that the client names the group sizes that fullGroups asks for.</summary>
@@ -105,6 +110,8 @@ sealed record Config
         public int GroupSize { get; init; } = 3;
         /// <summary>How many players the group finder puts together. 0 takes the numbers of the client (10, or 20 for the large dungeons), a small server may want fewer.</summary>
         public int FinderPlayers { get; init; }
+        /// <summary>Everybody gets the loot of a dungeon boss once in the time the client names for it: a day or a week. Off: every time.</summary>
+        public bool LootLimits { get; init; } = true;
     }
 
     /// <summary>Gathering. These are our own rules, the original ones ran on the server of the game.</summary>
@@ -116,6 +123,14 @@ sealed record Config
         public double RarePercent { get; init; } = 5;
         public int NodesPerKind { get; init; } = 3;
         public bool ReputationRecipes { get; init; } = true; // merchants sell the scrolls the original gave for reputation
+    }
+
+    /// <summary>The merchants for Dew coins and what world bosses give. The client names merchant, place and currency, but no price: those are our own.</summary>
+    public sealed record CoinMerchants
+    {
+        public bool Enabled { get; init; } = true;
+        /// <summary>Factor for all their prices.</summary>
+        public double Prices { get; init; } = 1;
     }
 
     public sealed record Rate
@@ -224,7 +239,8 @@ sealed record Config
             "crafting needs gatherSeconds 0 to 60, gatherAmount 1 to 99, regrowSeconds 0 to 86400, rarePercent 0 to 100 and nodesPerKind 1 to 6");
         Need(Housing is { FirstPrice: >= 0 and <= 1_000_000_000, NextPrice: >= 0 and <= 1_000_000_000 }, "housing needs firstPrice and nextPrice between 0 and 1000000000");
         Need(Dungeons is { KeepMinutes: >= 1 and <= 1440, LeaveSeconds: >= 0 and <= 3600, MostCopies: >= 1 and <= 5000, Groups: >= 0 and <= 6, GroupSize: >= 1 and <= 5, FinderPlayers: >= 0 and <= 20 }, "dungeons needs keepMinutes 1 to 1440, leaveSeconds 0 to 3600, mostCopies 1 to 5000, groups 0 to 6, groupSize 1 to 5 and finderPlayers 0 to 20");
-        Need(Enemies is { Sight: >= 0.1 and <= 5, Damage: >= 0 and <= 100 }, "enemies needs sight 0.1 to 5 and damage 0 to 100");
+        Need(Enemies is { Sight: >= 0.1 and <= 5, Damage: >= 0 and <= 100, Elite: >= 0.1 and <= 100, Boss: >= 0.1 and <= 100 }, "enemies needs sight 0.1 to 5, damage 0 to 100, elite and boss 0.1 to 100");
+        Need(Merchants is { Prices: >= 0.01 and <= 100 }, "merchants needs prices between 0.01 and 100");
         Need(Bosses is { Health: >= 0.01 and <= 100, ReturnMinutes: >= 1 and <= 1440 }, "bosses needs health 0.01 to 100 and returnMinutes 1 to 1440");
         Need(Bosses.Music == "" || Choreography.IsMusic(Bosses.Music), "the music of the bosses is the name of a sound, such as event:/bgm/...");
         return this;

@@ -3,13 +3,33 @@ id: SYS-VENDORS
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 8b40a4946b5dc18ee58447163f65a81851368e21e18e100a33f6917d9e398114
+source_digest: 609d4d4bfbe7232c769e91f9fb51da718947e1ec09e61a8ea11c0084170d4e51
 review_interval_days: 30
-sources: [server/Shops.cs, server/Game.Shops.cs]
-tests: [B05, W02]
+sources: [server/Shops.cs, server/Game.Shops.cs, server/SelfTest.Coins.cs]
+tests: [B05, B09, W02]
 ---
 # Vendors
 
-Map 14 trading, selling and repurchasing were observed. Buyback is session-only. NPC to shop assignments are inferred. Grocers also sell simple gems and stones for strengthening, see [Equipment](Equipment.md). Reputation, event and arena currencies need further work. Only the recipe scrolls of the reputation shops are offered, by the food merchants.
+Map 14 trading, selling and repurchasing were observed. Buyback is session-only. NPC to shop assignments are inferred. Grocers also sell simple gems and stones for strengthening, see [Equipment](Equipment.md). Event, arena and most reputation shops need further work. The food merchants still offer the recipe scrolls of the reputation shops for money (`crafting.reputationRecipes`).
+
+## Merchants for coins
+
+The client table `helper_guide` names merchant, place and currency. All five stand on map 14, and their heights match the floor of the map within 5 cm.
+
+| Shop | NPC | Place (x, y) | Currency | Goods |
+|---|---|---|---|---|
+| 51 血露薇 | 2836 林小天 | 187, 6928 | 朝露钱 (Dew coins), bounties | client |
+| 37 青灯行者 | 7589 郦思茵 | 187, 9209 | 檀金钞, three world bosses | client |
+| 11 秦陵之盟 | 2072 邹旗 | 3296, 6983 | 步云令, 14 world bosses | client |
+| 506 琅泉之路 | 2074 晋楚寿 | 2988, 6990 | 步云令 | recipes, bag and mount from public notes, two stones for strengthening chosen by us because the client names such material without details |
+| 540 古三研发团 | 21055 庚天宇 | 8851, 9735 | 梦之砂, 11 world bosses | one mount, which the wiki lists at the successor shop 510 of the same merchant |
+
+- Estimates: every price, and where they look. No source with the original prices was found. In Dew coins a stone costs 10, an enchantment 20, a recipe 60, a piece of clothing 100, a weapon look 250, a bag 300 and a mount 700. The factor is 1.3 for 檀金钞, 2 for 步云令 and 20 for 梦之砂, after what one boss gives. `merchants.prices` multiplies all, `merchants.enabled` closes the shops.
+- The original also asked for reputation. That is waived until [REP-001](../05-Development/Tasks/REP-001.md).
+- Left out, because the server lacks the effect: titles, portraits, name cards, music, collection books, the vials that last a week, 玉蕊璎珞, 五石指环 and 秘文残片·动态. Shops 513, 510 and 17 are not built. The other missing merchants are listed in [VND-001](../05-Development/Tasks/VND-001.md).
+- Clothes and mounts are sold once and only to a character who can use them. Clothes go to the wardrobe of the account.
+- 7589 moved from the place a cutscene shows to this one, and quests 3387 and 5682 lead there.
+
+Public sources: [赤羽金令](https://wiki.biligame.com/gjqtwiki/赤羽金令), [青灯行者](https://wiki.biligame.com/gjqtwiki/青灯行者), [currencies](https://wiki.biligame.com/gjqtwiki/游戏货币), [bags](https://wiki.biligame.com/gjqtwiki/背包扩容), [player notes on reputation shops, May 2020](https://forum.gamer.com.tw/C.php?bsn=19552&snA=2805).
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Vendors.md)

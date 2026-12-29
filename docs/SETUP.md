@@ -107,6 +107,9 @@ the original. With `false`, the default, all of them are there from the start.
 Equipment is set under `gear`: the chance when strengthening, how much durability a defeat costs, whether upgraded pieces are bound to the
 character and whether what the bosses of dungeons leave is bound to whoever gets it (`bindBossLoot`). These are rules of this server. Prices, materials and limits come from the game.
 
+The merchants who take Dew coins and the currencies of the world bosses are set under `merchants`: `enabled` and `prices`, a factor for all their
+prices. Goods and places come from the game, the prices are estimates.
+
 Guilds are set under `guild`: factors for the experience and the tokens they get, and the most experience of a day (the game itself shows 5000).
 
 Dungeons are set under `dungeons`: how long an empty one stays as it is, when somebody who left the group is brought out, how many there can be
@@ -114,16 +117,16 @@ at the same time and whether the smallest group size of the game counts. Setting
 `groups` (0 to 6) says how many groups of ordinary enemies wait on each 100 meters of the way to a boss, or before the boss where the way is unknown. `groupSize` (1 to 5) is how many are in one. `finderPlayers` is how many players the group finder
 puts together: 0 means the numbers of the game (10, or 20 for the large dungeons), a small server may want 2 to 5. A positive override can reduce the target but cannot exceed the queue's original size.
 
+Enemies are set under `enemies`: `attack` and `stroll` say whether they attack on their own and walk about, `sight` is a factor for how far they see. `elite` (3) and `boss` (10) say how many times the health of an ordinary enemy those have outside of dungeons.
+
 The health of a dungeon boss follows the number of players in the dungeon, from one player on.
-Bosses are set under `bosses`: `health` is a factor for all of them, `world` turns the bosses of the open world on or off and `returnMinutes` is how long
+Bosses are set under `bosses`: `health` is a factor for all of them, `byDifficulty` (on by default) makes the easy form of a dungeon weaker and the hard and extreme ones stronger than the normal one, as the tables of the game have it, `world` turns the bosses of the open world on or off and `returnMinutes` is how long
 those stay away after a defeat. `music` is played in the fights whose file in `data\bosses` names none, for example `event:/bgm/2_2/bgm_temp_swhx_judabosszhandou`.
 `!music` in the game lists more names.
 
-What enemies drop is set in `data\loot.json`, made at the first start: the chance and amount for enemies for which the game lists loot, the same
-for all other enemies (healing potions, none below level 5), and your own lists by enemy number. Bosses of dungeons and their chests have their own entry `bosses`:
-pieces of `equipment` for every five players the difficulty is made for, `stones` for strengthening for each player and the chance of `other` things.
-A file from an older version may lack it, then 1, 3 and 30 count. `rates.drops` in `server.json` multiplies every chance and the amounts of the bosses. In a group whose leader has set "need before greed" or "leader assigns", finds from the chosen quality on wait for that decision;
-`rollSeconds` (60) and `assignSeconds` (120) set how long. Restart the server after a change.
+The server creates `data\loot.json` on first start. Dungeon rewards are personal. Every eligible player opens their own chest. A boss can drop a material or token (`boss`, 100%), listed gear or a box (`gear`, 50%) and another item (`extra`, 5%). The completion chest uses `completion` (100%) instead of the gear roll. Under `progress` stands what counts for 100 percent of a dungeon and how long the secret enemy can be reached and after how many minutes missing enemies come to the last boss's place (`gatherMinutes`, 0 switches that off), under `fairness` the raids with certain equipment, the guarantee after bad luck, the class limits and the preference for new pieces, under `tokens` the number of tokens. Defaults are estimates, one item per successful roll where listed. Existing settings override them. Claims reset at 06:00 server time daily, Thursday or Sunday depending on the difficulty. Resetting a dungeon leaves the claims in place. `lootLimits` under `dungeons` in `server.json` switches these limits off, then every chest and every world boss gives something each time.
+
+Other enemies use `listed` or `common` (healing potions from level 5). For shared loot, `rollSeconds` (60) and `assignSeconds` (120) control need before greed and leader assignment. Under `field` stands what enemies outside of dungeons leave: the chances of `packages` and `gear` for ordinary enemies, elites and bosses, `specials`, `mostItemLevel`, the factors `worthElite` and `worthBoss` for experience and money, `lateBounty` for bounties and `worldRare`, `worldGear` and `worldItemLevel` for world bosses. Custom lists override the rules for their source. `rates.drops` in `server.json` multiplies all chances. Restart after a change.
 
 ## What happens to your game
 

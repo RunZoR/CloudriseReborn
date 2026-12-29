@@ -3,7 +3,7 @@
 
 [Current work](../STATUS.md) · [Roadmap](../ROADMAP.md) · [Task board](../05-Development/Task-Board.md) · [Workflow](../01-Project/Workflow.md)
 
-Content export **87** · SQLite schema **17** · No active handover
+Content export **95** · SQLite schema **20** · No active handover
 
 ## Knowledge
 
@@ -15,8 +15,8 @@ Content export **87** · SQLite schema **17** · No active handover
 
 [Procedures and evidence](../CLIENT-TESTS.md) · [Test strategy](../06-Testing/Strategy.md)
 
-- open (46) H04, H06, H07, H08, K04, K11, K13, K15, K16, K17, K19, K20, K21, K22, K23, K24, K08, D01, D04, D05, D06, D07, D09, D15, D17, D18, D19, D20, D22, D23, B03, B08, B05, B07, S01, S05, S12, W11, W14, W15, W16, W17, W18, N02, N03, N04
-- partial (52) H01, H02, H03, H05, H09, K01, K02, K03, K05, K06, K07, K09, K10, K12, K14, K18, D02, D03, D08, D10, D11, D12, D13, D14, D16, D21, B01, B02, B04, B06, S02, S04, S06, S08, S09, S07, S10, S11, W01, W02, W03, W04, W05, W06, W07, W08, W09, W10, W12, W13, N01, N05
+- open (124) H04, H06, H07, H08, K15, K16, K17, K18, K19, K20, K04, K11, K13, K51, K52, K53, K55, K56, K57, K58, K59, K60, K61, K08, D01, D04, D05, D06, D07, D09, D13, D14, D15, D55, D56, D57, D58, D60, D61, D62, B03, B08, B09, B05, B07, S01, S05, S52, S53, W11, W12, W13, W14, W53, W54, W55, W56, W57, N02, N03, N04, T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27, T28, T29, T30, T31, T32, T33, T34, T35, T36, T37, T38, T39, T40, T41, T42, T43, T44, T45, T46, T47, T48, T49, T50, T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63
+- partial (52) H01, H02, H03, H05, H09, K01, K02, K03, K05, K06, K07, K09, K10, K12, K14, K54, D02, D03, D08, D10, D11, D12, D51, D52, D54, D59, B01, B02, B04, B06, S02, S04, S06, S08, S09, S07, S10, S51, W01, W02, W03, W04, W05, W06, W07, W08, W09, W10, W51, W52, N01, N51
 - failed (1) S03
 - client-verified (0)
 
@@ -28,35 +28,35 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 |---|---|---|
 | [Astral](../03-Systems/Astral.md) | partial | K14 |
 | [Auction](../03-Systems/Auction.md) | partial | S03 |
-| [Bosses](../03-Systems/Bosses.md) | partial | D03, D08, D09, D10, D13, D14, D16, D18 |
-| [Combat](../03-Systems/Combat.md) | partial | K03, K04, K05, K08, K19 |
+| [Bosses](../03-Systems/Bosses.md) | partial | D03, D08, D09, D10, D51, D52, D54, D56, D62 |
+| [Combat](../03-Systems/Combat.md) | partial | K03, K04, K05, K08, K15, K17, K18, K55 |
 | [Companions](../03-Systems/Companions.md) | partial | W07 |
-| [Control](../03-Systems/Control.md) | partial | K15, K16, K17 |
+| [Control](../03-Systems/Control.md) | partial | K51, K52, K53, K61 |
 | [Cooking](../03-Systems/Cooking.md) | partial | B02 |
 | [Crafting](../03-Systems/Crafting.md) | partial | B01, B02, B03 |
-| [Dungeons](../03-Systems/Dungeons.md) | partial | D01, D02, D04, D12 |
+| [Dungeons](../03-Systems/Dungeons.md) | partial | D01, D02, D04, D12, D13, D62 |
 | [Enemies](../03-Systems/Enemies.md) | partial | K03, K11, K12, K13 |
 | [Equipment](../03-Systems/Equipment.md) | partial | B04, B05, B07 |
 | [Finder](../03-Systems/Finder.md) | partial | D05, D07 |
 | [Friends](../03-Systems/Friends.md) | partial | S01 |
-| [GameMaster](../03-Systems/GameMaster.md) | partial | W12, W18 |
+| [GameMaster](../03-Systems/GameMaster.md) | partial | W51, W57 |
 | [Guilds](../03-Systems/Guilds.md) | partial | S04, S05 |
 | [Housing](../03-Systems/Housing.md) | partial | H01, H02, H03, H04, H05, H06, H07, H08, H09 |
 | [Inventory](../03-Systems/Inventory.md) | partial | B06, W05 |
 | [Login](../03-Systems/Login.md) | partial | N01, N02, N03, N04, W06 |
-| [Loot](../03-Systems/Loot.md) | partial | D06, D11, D15, D17 |
+| [Loot](../03-Systems/Loot.md) | partial | D06, D11, D13, D14, D55, K20 |
 | [Mail](../03-Systems/Mail.md) | partial | S02 |
 | [Mounts](../03-Systems/Mounts.md) | partial | K02, W03 |
-| [Movement](../03-Systems/Movement.md) | partial | K01, K08, W02 |
-| [Parties](../03-Systems/Parties.md) | partial | S06, S07, S12, K08 |
+| [Movement](../03-Systems/Movement.md) | partial | K01, K08, K17, W02 |
+| [Parties](../03-Systems/Parties.md) | partial | S06, S07, S52, K08, S53 |
 | [Practice](../03-Systems/Practice.md) | implemented | K10, W08, W09 |
 | [Preferences](../03-Systems/Preferences.md) | partial | K05, K06, W05 |
-| [Programs](../03-Systems/Programs.md) | partial | K05, K09, K10, K20, K21, K22, K23, K24, D08, D19 |
+| [Programs](../03-Systems/Programs.md) | partial | K05, K09, K10, K56, K57, K58, K59, K60, D08, D57 |
 | [PvP](../03-Systems/PvP.md) | partial | K08, S08 |
-| [Quests](../03-Systems/Quests.md) | partial | W01, W02, W10, W11, W13 |
+| [Quests](../03-Systems/Quests.md) | partial | W01, W02, W10, W11, W12, W13, W14, W52, W53 |
 | [Shop](../03-Systems/Shop.md) | partial | W03, W04, W05 |
 | [Trading](../03-Systems/Trading.md) | partial | S06 |
-| [Vendors](../03-Systems/Vendors.md) | partial | B05, W02 |
+| [Vendors](../03-Systems/Vendors.md) | partial | B05, B09, W02 |
 | [Windows](../03-Systems/Windows.md) | partial | K07, S10 |
 
 ## Documentation health

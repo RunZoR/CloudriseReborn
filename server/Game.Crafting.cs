@@ -207,15 +207,21 @@ sealed partial class Game
             && Math.Pow(c.Place.X - from.X, 2) + Math.Pow(c.Place.Y - from.Y, 2) <= CastDrift * CastDrift;
         async Task Finish()
         {
+            // Whoever walks away or falls does not have to wait for the end.
             for (long until = Environment.TickCount64 + time; until - Environment.TickCount64 is > 0 and var left && Stays();) await Task.Delay((int)Math.Min(left, 100));
             await c.Gate.WaitAsync();
             try
             {
                 if (c.Casting != work) return; // on another map, or back in the character list
-                bool made = false;
-                if (Stays()) { c.Casting = null; made = await then(); }
-                else { c.Casting = null; c.Log($"{text} was called off"); }
-                if (time > 0 || progress.Type != 0) await c.Send(CancellationToken.None, CastStop, made, progress.Type, progress.Recipe, false);
+                bool made = false, stayed = Stays();
+                c.Casting = null;
+                try
+                {
+                    if (stayed) made = await then();
+                    else c.Log($"{text} was called off");
+                }
+                // The client only closes its bar for true (done) or false (interrupted), and only for the kind it was opened with.
+                finally { if (time > 0 || progress.Type != 0) await c.Send(CancellationToken.None, CastStop, made, progress.Type, progress.Recipe, false); }
             }
             catch (Exception e) { c.Log($"{text} failed: {e.Message}"); }
             finally { c.Gate.Release(); }

@@ -10,7 +10,7 @@ static partial class SelfTest
         int people = steps.Count(q => q.Goals.All(g => g.Step == 0 || g.Tids.Length > 0));
         Console.WriteLine($"     {people} Quests mit eigenem Ablauf führen zu NPCs, {steps.Length - people} zu einem Ort");
         Expect(people > 300 && steps.Length - people > 50 && steps.All(q => q.Goals.All(g => g.Place is not null && g.Tids.All(tid => g.Kind == "TargetMonster" || Quests.On(g.Map).Any(n => n.Tid == tid)))), "jeder Schritt hat einen Ort oder NPC");
-        Expect(steps.All(q => q.AcceptNpc != 0 || q.Pre.Length > 0), "jede davon kann beginnen");
+        Expect(Quests.All.All(q => q.Value.Goals.All(g => g.Step == 0) || q.Value.AcceptNpc != 0 || q.Value.Pre.Length > 0 || Biographies.Of(q.Key) != 0), "jede davon kann beginnen");
 
         async Task<object?[]> Get(long id) { while (true) if (await c.Next() is var p && c.LastType == 0 && Pickle.Unpack(p) is var m && Equals(m[0], id)) return m; }
         static long Progress(object? m) => (long)((LuaTable)((LuaTable)((LuaTable)m!)["progress"]!)["TargetCustom"]!).Array[0]!;

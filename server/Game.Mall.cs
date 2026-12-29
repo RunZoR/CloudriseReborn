@@ -89,6 +89,23 @@ sealed partial class Game
         await c.Send(stop, MallOrderResult, Mall.Fine);
     }
 
+    /// <summary>Clothes from an item. They belong to the account like those of the shop window.</summary>
+    async Task UnlockClothes(Connection c, int id, CancellationToken stop)
+    {
+        if (c.Mall is not { } s) return;
+        lock (s.Wallet.Gate)
+        {
+            if (s.Has(id)) return;
+            s.Wallet.Buy(id, 0);
+            SaveWallet(c);
+        }
+        c.Log($"Clothes {id} unlocked");
+        await c.Send(stop, ExteriorActive, id, Mall.State.Record());
+        await c.Send(stop, ExteriorReady, id, Mall.State.Record());
+        TellSiblings(c, [id], []);
+        await c.Send(stop, MallCounts, s.Counts());
+    }
+
     async Task SendGoods(Connection c, Mall.State s, CancellationToken stop)
     {
         var goods = ShopRules.Enabled ? _mall.Now.List(s.Body, DateTime.UtcNow) : new LuaTable();

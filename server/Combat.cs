@@ -11,17 +11,18 @@ static class Combat
     /// <summary>A glyph of the skill book (remnant_page). Mastery is 0 if both ways of fighting can use it.</summary>
     public sealed record Glyph(int Id, int Mastery, int Cost, int[] Classes, int Passive = 0);
     public sealed record Option(Skill Skill, int Level, Skill[] Adds);
-    /// <summary>Range is the distance to the target. Shape, A and B: see <see cref="Fight"/>. Ratio is the share of the attack value, Amount comes on top. Pure damage ignores the defence. Unless: who has this buff is not hit again.</summary>
+    /// <summary>Range is the distance to the target. Shape, A and B: see <see cref="Fight"/>. Ratio is the share of the attack value, Amount comes on top. Pure damage ignores the defence. Unless: who has this buff is not hit again.
+    /// Where the area lies (target_require): 1 at a chosen place, 2 around the target, everything else at the attacker.</summary>
     public sealed record SkillHits(int Range, Hit[] Hits);
-    public sealed record Hit(int Id, int Time, int Shape, double A, double B, double Ratio, int Max, double Amount = 0, bool Pure = false, int Unless = 0, double? Dent = null, Jolt? Jolt = null);
+    public sealed record Hit(int Id, int Time, int Shape, double A, double B, double Ratio, int Max, double Amount = 0, bool Pure = false, int Unless = 0, double? Dent = null, Jolt? Jolt = null, int Where = 0);
     /// <summary>A hard blow: how long whoever it hits flinches, and to which side, L, M or R.</summary>
     public sealed record Jolt(int Time, string Way)
     {
         /// <summary>To which side a blow from this angle throws somebody (CountHitDirLR in combat/default/heavy_hit_compute). 180 is from the front.</summary>
         public static string From(double angle) => ((angle % 360 + 360) % 360) switch { < 170 => "R", > 190 => "L", _ => "M" };
     }
-    /// <summary>An effect of a skill gives buffs: to the enemies in the area, to the player itself or to other players. Unless: not to those who have this buff, below 0 only to those.</summary>
-    public sealed record Give(int Id, int Time, bool Enemies, bool Self, int Shape, double A, double B, int Max, int Unless, Given[] Buffs);
+    /// <summary>An effect of a skill gives buffs: to the enemies in the area, to the player itself or to other players. Unless: not to those who have this buff, below 0 only to those. Where: as for a hit.</summary>
+    public sealed record Give(int Id, int Time, bool Enemies, bool Self, int Shape, double A, double B, int Max, int Unless, Given[] Buffs, int Where = 0);
     /// <summary>Lasts is 0 if the buff has its usual time.</summary>
     public sealed record Given(int Buff, int Stack, int Lasts)
     {
@@ -117,7 +118,7 @@ static class Combat
     /// From how far an enemy attacks on its own, 0 if it only fights back. Few of the client's rows say it (see <see cref="MindOf"/>). For the rest its faction does, they are
     /// named after that: 15 "in general hostile and active", 16 "hostile and passive". The client colours the name by this number (prop_ai_alert_range): red, or yellow with 0.
     /// </summary>
-    public static int SightOf(Quests.Npc n) => n.Dummy || n.Meek && !n.Boss ? 0 : Math.Min(5000, MindOf(n.Tid, n.Mode)?.Sight ?? (n.Boss || n.Int("prop_npc_org") is 0 or ActiveFaction ? UsualSight : 0));
+    public static int SightOf(Quests.Npc n) => n.Dummy || n.Meek && !n.Boss ? 0 : Math.Min(5000, MindOf(n.Tid, n.Fights)?.Sight ?? (n.Boss || n.Int("prop_npc_org") is 0 or ActiveFaction ? UsualSight : 0));
     const int UsualSight = 800, ActiveFaction = 15;
     internal static Dictionary<int, int>? OtherStances;
     public static bool IsClass(long vocation) => vocation is >= 0 and < 100 && Of((int)vocation).Length > 0;
@@ -171,7 +172,7 @@ static class Combat
     }
     static Skill[] Of(int vocation) => Data.Skills.GetValueOrDefault(vocation, []);
     public static Choice[] ChoicesOf(int vocation) => Data.Choices?.GetValueOrDefault(vocation) ?? [];
-    static IEnumerable<Skill> AllOf(int vocation) => Of(vocation).Concat(ChoicesOf(vocation).SelectMany(c => c.Options).SelectMany(o => o.Adds.Prepend(o.Skill)))
+    internal static IEnumerable<Skill> AllOf(int vocation) => Of(vocation).Concat(ChoicesOf(vocation).SelectMany(c => c.Options).SelectMany(o => o.Adds.Prepend(o.Skill)))
         .Concat(Of(vocation).SelectMany(s => UpgradeOf(s.Id, s.Passive)?.Steps ?? []).SelectMany(s => s.Adds));
 
     // prop_combat_skill_choice: [mastery][configuration] = {[choice] = 1 to 3}. Message 35 chooses, 326 is the answer.
