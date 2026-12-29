@@ -356,16 +356,19 @@ static partial class SelfTest
         await Type("!level 73");
         var got = (await Type("!gems")).Where(m => m is [12L, LuaTable]).Select(m => (LuaTable)((LuaTable)m[1]!).Array[0]!).Where(t => t["crt"] is LuaTable).ToArray();
         object? Tid(LuaTable t) => ((LuaTable)t["crt"]!)["tid"];
-        var piece = got.First(t => Gems.SocketsOf((int)(long)Tid(t)!).Length > 0);
-        var gem = got.First(t => Gems.Of((int)(long)Tid(t)!) is not null);
-        int socket = Enumerable.Range(0, 8).First(n => Gems.Fits((int)(long)Tid(gem)!, (int)(long)Tid(piece)!, n)) + 1;
+        // Whoever wears something with sockets gets gems for that and no new piece
+        var fresh = got.FirstOrDefault(t => Gems.SocketsOf((int)(long)Tid(t)!).Length > 0);
+        var (place, slot, piece) = fresh is null ? (1, 11L, tid) : (2, fresh["slot"], (int)(long)Tid(fresh)!);
+        bool Goes(LuaTable t, int n) => Gems.Fits((int)(long)Tid(t)!, piece, n);
+        var gem = got.First(t => Gems.Of((int)(long)Tid(t)!) is not null && Enumerable.Range(0, 8).Any(n => Goes(t, n)));
+        int socket = Enumerable.Range(0, 8).First(n => Goes(gem, n)) + 1;
         LuaTable Gem(object? slot) => new LuaTable().Set("loc", 2).Set("slot", slot).Set("uid", 1).Set("idx", socket).Set("gem_id", 1).Set("gem_lv", 99);
-        foreach (var bad in new object?[][] { [Gems.Insert], [Gems.Insert, 2, piece["slot"], null], [Gems.Insert, 2, piece["slot"], new LuaTable()], [Gems.Insert, 2, piece["slot"], new LuaTable().Set(socket, "x")], [Gems.Insert, 2, piece["slot"], new LuaTable().Set("a", Gem(gem["slot"]))],
-            [Gems.Insert, 2, piece["slot"], new LuaTable().Set(9, Gem(gem["slot"]))], [Gems.Insert, 2, piece["slot"], new LuaTable().Set(socket, Gem(long.MaxValue))], [Gems.Insert, 2, gem["slot"], new LuaTable().Set(socket, Gem(gem["slot"]))], [Gems.InsertSenior], [Gems.InsertSenior, 2, piece["slot"], socket, 1] })
+        foreach (var bad in new object?[][] { [Gems.Insert], [Gems.Insert, place, slot, null], [Gems.Insert, place, slot, new LuaTable()], [Gems.Insert, place, slot, new LuaTable().Set(socket, "x")], [Gems.Insert, place, slot, new LuaTable().Set("a", Gem(gem["slot"]))],
+            [Gems.Insert, place, slot, new LuaTable().Set(9, Gem(gem["slot"]))], [Gems.Insert, place, slot, new LuaTable().Set(socket, Gem(long.MaxValue))], [Gems.Insert, 2, gem["slot"], new LuaTable().Set(socket, Gem(gem["slot"]))], [Gems.InsertSenior], [Gems.InsertSenior, place, slot, socket, 1] })
             Expect(await Do(bad) is var no && !Has(no, Gems.Inserted) && !no.Any(m => m is [(long)Forge.Update, ..] && Prop([m])?["socket_prop"] is LuaTable s && s.Array.Any(x => ((LuaTable)x!)["gem_id"] is not null)), "Gems: invalid request changes nothing");
-        done = await Do(Gems.Insert, 2, piece["slot"], new LuaTable().Set(socket, Gem(gem["slot"])));
+        done = await Do(Gems.Insert, place, slot, new LuaTable().Set(socket, Gem(gem["slot"])));
         Expect(Has(done, Gems.Inserted) && Prop(done)?["socket_prop"] is LuaTable sockets && ((LuaTable)sockets.Array[socket - 1]!)["item_id"] is long set && Equals(set, Tid(gem)), "Gems: inserting arrives (618, 351)");
-        Expect(await Saved($"SELECT count(*) FROM character_items WHERE character_id = {pid} AND item_id = {Tid(piece)} AND gems LIKE '%{Tid(gem)}%'", 1), "Gems: saved");
+        Expect(await Saved($"SELECT count(*) FROM character_items WHERE character_id = {pid} AND item_id = {piece} AND gems LIKE '%{Tid(gem)}%'", 1), "Gems: saved");
         await Type("!level 60");
 
         // Wear and repair at a merchant

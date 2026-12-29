@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Fixed: **Gems stay after a restart.** Some pieces lost their gems and their strength when the server started again, now they keep both.
+  - Pieces for which the tables have no values of their own were loaded without the columns behind them. The check for it failed with the content of export 84.
+
 - New: **A real way through the dungeons.** You no longer start in front of the first boss, enemies wait along the way, and Yemo City has its cutscenes and changes with them.
   - Start and groups follow the client's waypoint net and patrol paths, in dungeons that have them. `groups` in server.json now counts for each 100 meters of way.
   - Yemo City: soldiers of Hezhao instead of pirates, on foot from Mengdu to the last fight, four cutscenes, zones for banners and dragon. Start place and moments of the cutscenes are inferred. After a defeat one returns to the last defeated boss. Export 83. Not seen in the real client yet, see D02 and D12.

@@ -157,6 +157,7 @@ sealed class Bag
                 {
                     (i.Basic, i.Random) = (Values(basic), Values(random));
                     if (more is [var up, ..] && Items.IsEquip(i.Tid)) i.Up = Upgrade.From(up);
+                    if (basic is null && random is null) i.Drawn();
                 }
                 else i.Drawn(); // from before equipment had values
             }

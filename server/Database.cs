@@ -1414,8 +1414,10 @@ sealed class Database : IStorage
         var items = Of("place, slot, uid, item_id, count, bound, basic_values, random_values, strength_level, wear, enchant_item, gems", "character_items").Select(i =>
         {
             var item = new LuaTable(i[..6]);
-            if (i[6] is not null || i[7] is not null || !Items.IsEquip((int)(long)i[3]!)) item.Array.AddRange([FromJson(i[6]), FromJson(i[7])]);
-            if (item.Array.Count > 6 && Upgraded(i, 8) is var up && up != CloudriseReborn.Upgrade.None) item.Array.Add(up.Save());
+            var up = Upgraded(i, 8);
+            bool better = up != CloudriseReborn.Upgrade.None;
+            if (better || i[6] is not null || i[7] is not null || !Items.IsEquip((int)(long)i[3]!)) item.Array.AddRange([FromJson(i[6]), FromJson(i[7])]);
+            if (better) item.Array.Add(up.Save()); // also of a piece that has no values of its own
             return (object?)item; // without values the bag draws new ones
         });
         if (Of("slot, exterior_id", "character_outfits") is { Count: > 0 } worn) actor.Set(IStorage.MallKey, new LuaTable([.. worn.Select(o => (object?)new LuaTable(o))]));
