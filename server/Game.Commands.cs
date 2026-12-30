@@ -61,6 +61,7 @@ sealed partial class Game
         ("revokeadmin", "!revokeadmin account or character: remove administrator rights. You can specify account:NAME or character:NAME"),
         ("test", "!test: a guided test of what is new. It prepares everything, says what to do and asks. Answer with !yes, !no WHAT HAPPENED or !skip. !test list shows all, !test NUMBER a certain one"),
         ("enemy", "!enemy ID: put an enemy here, for testing"),
+        ("partner", "!partner: a friend with little health to practise healing, shields and driving out on. !partner fall: he has to be raised. !partner off: he goes"),
         ("tryout", "!tryout: posts to press every skill of your class at once, the server writes down what each one does. Again: what is left. !tryout off ends it"),
         ("portal", "!portal: inside a dungeon, the portal after the closest boss opens where you stand from now on. !portal begin: the way to this boss begins here. !portal off: both as before"),
         ("dummy", "!dummy (LEVEL): put a post here to practise on, it tells the damage per second. !dummy off takes away everything you put on this map"),
@@ -484,6 +485,9 @@ sealed partial class Game
                 break;
             case "portal":
                 await Say(PlacePortal(c, w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? ""));
+                break;
+            case "partner":
+                await CallPartner(c, w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "", stop);
                 break;
             case "tryout":
                 await Tryout(c, w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "", stop);

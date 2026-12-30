@@ -3,7 +3,7 @@ id: SYS-PARTIES
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 868e2d21fd9da96b718e37eb2b3cd89bf6857a0933cb973f4c05d01135d42db4
+source_digest: 39689c1c79aca3d7eb38c91f62189b75c1d9ab1d9f1abe0e28b358a1ffeff842
 review_interval_days: 30
 sources: [server/Teams.cs, server/Teams.Listings.cs, server/Game.Teams.cs, server/Game.Chat.cs, server/Game.World.cs]
 tests: [S06, S07, S52, K08, S53, T35]

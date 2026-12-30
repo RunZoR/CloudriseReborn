@@ -157,6 +157,17 @@ static partial class SelfTest
         Expect(await Until(() => boss.Shell > boss.MostShell * 0.4) && boss.ShellBroken, "Goldkörper: im Liegen füllt er sich wieder");
         Expect(await Until(() => !boss.ShellBroken) && boss.Shell == boss.MostShell && Lies(6) && await Until(() => Lies(0)), "Goldkörper: ist er voll, steht der Boss wieder auf");
         bool Told(Func<object?[], bool> what) { lock (sent) return sent.Any(what); }
+
+        // As long as it is broken the great skill of whoever fights the boss lights up (buff 4190), and only of those
+        const int Opening = 4190;
+        var row = new Lua.Table { ["ID"] = (long)Opening, ["max_stack"] = 1L, ["sync_type"] = 1L };
+        fight.UsePrograms(true, new Library(_ => null, (kind, id) => (kind, id) == ("buff", Opening) ? row : null));
+        fight.Provoke(boss, pid);
+        fight.DentForTest(boss, 1);
+        Expect(fight.StacksOf(pid, Opening) == 0, "Goldkörper: solange er hält, leuchtet nichts");
+        fight.DentForTest(boss, boss.MostShell);
+        Expect(boss.ShellBroken && fight.StacksOf(pid, Opening) > 0 && fight.StacksOf(pid + 1, Opening) == 0, "Goldkörper: ist er zerbrochen, leuchtet die große Fähigkeit auf");
+        Expect(await Until(() => !boss.ShellBroken) && fight.StacksOf(pid, Opening) == 0, "Goldkörper: und mit dem neuen erlischt sie");
         var post = fight.Add(new(615, 5_000_998, 0, 0, 0, 0, []) { Dummy = true, Size = 1 }, 5);
         Expect(post.MostShell > 0 && fight.Add(new(615, 990021, 0, 0, 0, 0, []), 5).MostShell == 0, "Goldkörper: ein Übungspfosten hat auch einen, ein gewöhnlicher Gegner nicht");
     }

@@ -147,6 +147,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
                     group => _people.GetValueOrDefault(pid)?.Picks.GetValueOrDefault(group) ?? 0, 1 + Buffs.Sum(pid, SlowerPoints))) || news) frameToPlayer(pid, World.SyncUpdate, World.Resource(pid, r));
                 foreach (var (n, of) in Resources.Kinds.Index()) _stage?.Changes(pid, of, had[n], r.Has(of));
             }
+            lock (_lock) WatchPatients(now);
             _rested = now;
         }
         lock (_lock)

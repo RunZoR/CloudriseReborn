@@ -16,7 +16,7 @@ Property 455 of the own character names the music of a fight and wins over the a
 
 ## Golden shell
 
-Properties 285 highest and 284 current value, 282 whole (true), 283 has one. A hit removes `extra_endure_compute_time` × 0.1 + `endure_cost` × 10, field 15 of the values in 348 shows it. The client itself checks 282 for skills that need a broken shell. The highest value of a boss is not in the client. While it lies, property 1379 is 5.
+Properties 285 highest and 284 current value, 282 whole (true), 283 has one. A hit removes `extra_endure_compute_time` × 0.1 + `endure_cost` × 10, field 15 of the values in 348 shows it. The client itself checks 282 for skills that need a broken shell. The highest value of a boss is not in the client. While it lies, property 1379 is 5. Buff 4190 on a player lights up the skill of his class that becomes stronger then, its program on the client knows which one.
 
 ## Moving and changing the body
 

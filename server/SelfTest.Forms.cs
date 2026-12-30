@@ -21,6 +21,13 @@ static partial class SelfTest
         "QIABwwAAAOYAAAEmAIAAAgAAAAQQUmVtb3ZlQnVmZkJ5VElEE/q9DQAAAAAAAAAAAAAAAAAGAAAAAgAAAAIAAAACAAAAAwAAAAMAAAAEAAAAAwAAAAhwcm9jZXNzAAAAAAYAAAAGc2tpbGwAAAAABgAAAAZvd25lcgAAAAAGAAAAAAAAAAMA" +
         "AAAEAAAAAQAAAAQAAAAAAAAAAQAAAAVfRU5W";
 
+    // buff 1129901, with a number the classes have
+    //   function OnBuffStart(process, buff, owner) owner:SetPropertyValue(27, 1025) end
+    //   function OnBuffEnd(process, buff, owner) owner:SetPropertyValue(27, 1023) end
+    const string StandsOtherwise = "G0x1YVMAGZMNChoKBAgECAh4VgAAAAAAAAAAAAAAKHdAFUBjb21iYXQvYnVmZi8xMTI5OTAxAAAAAAAAAAAAAQIFAAAALAAAAAgAAIAsQAAACACAgCYAgAACAAAABAxPbkJ1ZmZTdGFydAQKT25CdWZmRW5kAQAAAAEAAgAAAAABAAAAAQAAAAMABwUAAADMAEABQUEAAIGBAADkQAACJgCAAAMA" +
+        "AAAEEVNldFByb3BlcnR5VmFsdWUTGwAAAAAAAAATAQQAAAAAAAAAAAAAAAAAAAUAAAABAAAAAQAAAAEAAAABAAAAAQAAAAMAAAAIcHJvY2VzcwAAAAAFAAAABWJ1ZmYAAAAABQAAAAZvd25lcgAAAAAFAAAAAAAAAAACAAAAAgAAAAMABwUAAADMAEABQUEAAIGBAADkQAACJgCAAAMAAAAEEVNl" +
+        "dFByb3BlcnR5VmFsdWUTGwAAAAAAAAAT/wMAAAAAAAAAAAAAAAAAAAUAAAACAAAAAgAAAAIAAAACAAAAAgAAAAMAAAAIcHJvY2VzcwAAAAAFAAAABWJ1ZmYAAAAABQAAAAZvd25lcgAAAAAFAAAAAAAAAAUAAAABAAAAAQAAAAIAAAACAAAAAgAAAAAAAAABAAAABV9FTlY=";
+
     static async Task Forms(CancellationToken stop)
     {
         // A skill the client asks for (112) reads like one it has begun: with a chosen place that one counts, otherwise where the player stands
@@ -39,7 +46,7 @@ static partial class SelfTest
         enemy.Hp = 1e9;
         static Lua.Table Row(params (string Name, object? Value)[] all) { var t = new Lua.Table(); foreach (var (name, value) in all) t[name] = value; return t; }
         static Lua.Table By(params (long At, object? Value)[] all) { var t = new Lua.Table(); foreach (var (n, value) in all) t[n] = value; return t; }
-        var mine = new Dictionary<string, byte[]> { ["combat/buff/900601"] = Convert.FromBase64String(HearsWhy), ["combat/skill/900322"] = Convert.FromBase64String(TurnsBack) };
+        var mine = new Dictionary<string, byte[]> { ["combat/buff/900601"] = Convert.FromBase64String(HearsWhy), ["combat/skill/900322"] = Convert.FromBase64String(TurnsBack), ["combat/buff/1129901"] = Convert.FromBase64String(StandsOtherwise) };
         Expect(fight.UsePrograms(true, new Library(mine.GetValueOrDefault, (kind, id) => (kind, id) switch
         {
             ("skill", 900321) => Row(("cast_target_relation", 2L), ("cast_distance", 2500L), ("launch_time", 20L), ("ie_id", Lua.Table.Of(900121L)), ("ie_time", Lua.Table.Of(0L))),
@@ -52,6 +59,7 @@ static partial class SelfTest
             ("buff", 900602) => Row(("max_stack", 1L), ("type", 10L), ("allow_manully_remove", true), ("transform_params", By((1, "fuchs"), (2, 1042L), (12, 1043L))), ("action_bar_params", By((1, 154L)))),
             ("buff", 900603) => Row(("max_stack", 5L), ("stack_lose_on_driven_out", 1L)),
             ("buff", 900604) => Row(("max_stack", 1L)),
+            ("buff", 1129901) => Row(("max_stack", 1L), ("allow_manully_remove", true)),
             ("buff", 1082001) => Row(("max_stack", 1L)),
             ("bar", 154) => Row(("exit_enabled", true), ("skill_list", By((1, 900323L), (2, 900322L), (900323, 1L), (900322, 2L)))),
             _ => null,
@@ -90,6 +98,15 @@ static partial class SelfTest
         Clear();
         fight.GiveKnown(pid, 900602);
         Expect(!fight.EndByHand(pid, fight.UidOf(pid, 900604)) && fight.EndByHand(pid, fight.UidOf(pid, 900602)) && Got(his, usual) && Stacks(900604) == 1, "Gestalt: ein Klick auf den Buff auch, wenn seine Tabelle es erlaubt (96)");
+
+        // The Fox Mage keeps her body when she takes the nature of a fox, but she stands another way in a fight, for everybody and for who comes later
+        byte[] asFox = World.Look(pid, 27, 1025L), usually = World.Look(pid, 27, 1023L);
+        fight.GiveKnown(pid, 1129901);
+        bool stands = await Until(() => Got(seen, asFox)) && !Got(seen, usually);
+        lock (shown) shown.Clear();
+        fight.Show(pid + 1, pid);
+        Expect(stands && Got(shown, asFox), "Haltung: ein Zustand der Klasse gibt ihr im Kampf eine andere, auch wer später kommt, sieht sie");
+        Expect(fight.EndByHand(pid, fight.UidOf(pid, 1129901)) && await Until(() => Got(seen, usually)), "Haltung: danach steht sie wieder wie immer");
 
         // A skill the player breaks off himself (461) does nothing, but what has left his hands arrives
         await Task.Delay(300, stop);

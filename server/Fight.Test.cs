@@ -18,6 +18,9 @@ sealed partial class Fight
     /// <summary>As if this player had scratched the enemy.</summary>
     internal void Provoke(Enemy e, long pid) { lock (_lock) if (!e.Dead) { e.Attackers.Add(pid); Fighting(pid, Environment.TickCount64); } }
 
+    /// <summary>Wears the golden shell of an enemy down.</summary>
+    internal void DentForTest(Enemy e, double by) { lock (_lock) Dent(e, by); }
+
     /// <summary>Nobody fights this player any more, and it is calm at once.</summary>
     internal void Appease(long pid) { lock (_lock) { foreach (var e in _enemies.Values) if (e.Attackers.Remove(pid)) e.Threat.Remove(pid); _players.Remove(pid); } }
 

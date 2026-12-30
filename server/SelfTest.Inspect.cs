@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+
 namespace CloudriseReborn;
 
 static partial class SelfTest
@@ -45,9 +47,25 @@ static partial class SelfTest
         Expect(Lines(put.Said).Any(l => l.Contains("level 5", StringComparison.Ordinal)) && put.Frames.Count > 0, "Übungspfosten: er steht da");
         Expect(Lines(await Do(a, 115, 0, "!dummy off")).Any(l => l.Contains("1 taken away", StringComparison.Ordinal)) && Lines(await Do(a, 115, 0, "!dummy off")).Any(l => l.Contains("0 taken away", StringComparison.Ordinal)), "Übungspfosten: und ist wieder weg");
 
-        // Portraits and titles: those of the class are there from the beginning, all others need their item
+        // A friend to practise healing on: he has little health, can be healed, falls and is gone again
+        var called = await send(a, [115, 0, "!partner"]);
+        static long Whose(byte[] f) => f.Length >= 8 ? BinaryPrimitives.ReadInt64LittleEndian(f) : 0;
+        long friend = called.Frames.Select(Whose).FirstOrDefault(id => id is > 940_000_000 and < 941_000_000);
+        Expect(friend != 0 && called.Frames.Any(f => f.AsSpan().SequenceEqual(World.Health(friend, 0.35, true))) && Lines(called.Said).Any(l => l.Contains("little health", StringComparison.Ordinal)), "Übungsfreund: er steht mit wenig Leben da");
+        Expect(called.Said.Any(m => Equals(m[0], (long)Buffs.Begin) && Equals(m[1], friend)), "Übungsfreund: er trägt etwas, das man vertreiben kann");
+        var heal = new byte[233];
+        BinaryPrimitives.WriteInt32LittleEndian(heal.AsSpan(165), Combat.AnyHeal);
+        BinaryPrimitives.WriteInt64LittleEndian(heal.AsSpan(169), friend);
+        await a.Send(9, heal);
+        await Task.Delay(3500); // the skill takes its time
+        var fallen = await send(a, [115, 0, "!partner fall"]);
+        Expect(fallen.Said.Any(m => Equals(m[0], 348L) && Equals(m[1], pidA) && Equals(m[2], friend) && Convert.ToDouble(m[7], System.Globalization.CultureInfo.InvariantCulture) >= 1), "Übungsfreund: er lässt sich heilen");
+        Expect(fallen.Frames.Any(f => Whose(f) == friend) && Lines(fallen.Said).Any(l => l.Contains("has fallen", StringComparison.Ordinal)), "Übungsfreund: er fällt, wenn man ihn darum bittet");
+        Expect(Lines(await Do(a, 115, 0, "!partner off")).Any(l => l.Contains("has gone", StringComparison.Ordinal)) && Lines(await Do(a, 115, 0, "!partner off")).Any(l => l.Contains("Nobody", StringComparison.Ordinal)), "Übungsfreund: und er geht wieder");
+
+        // Portraits and titles: those of the class are there from the beginning, all others need their item. With the real tables every picture of a class comes from an item
         var pictures = Honors.Data.Portraits;
-        int own = pictures.First(p => !p.Value.Frame && p.Value is { Free: true, Classes: 1 << 1 }).Key, foreign = pictures.First(p => !p.Value.Frame && p.Value is { Free: true, Classes: 1 << 3 }).Key;
+        int own = pictures.FirstOrDefault(p => !p.Value.Frame && p.Value is { Free: true, Classes: 1 << 1 }).Key, foreign = pictures.First(p => !p.Value.Frame && p.Value is { Classes: 1 << 3 }).Key;
         int plain = pictures.First(p => p.Value is { Frame: true, Free: true } && p.Key != 0).Key, special = pictures.First(p => p.Value is { Frame: false, Free: false }).Key, title = Honors.Data.Titles.First(t => t.Value == 1).Key;
         static bool Shows(List<byte[]> frames, byte[] what) => frames.Any(f => f.AsSpan().SequenceEqual(what));
         Expect(Shows((await send(a, [Honors.UsePortrait, own, plain])).Frames, World.Portrait(pidA, (long)own << 16 | (long)plain)), "Porträt: eines der eigenen Klasse mit einem Rahmen");

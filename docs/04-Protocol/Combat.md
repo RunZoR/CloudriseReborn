@@ -28,7 +28,7 @@ Resource checks tolerate a shortfall of 10% of maximum Qi or one class point. So
 
 ## Another body
 
-Frame 10 with property 2 (model) and 224 (row of `monster_action`) changes the body of a player, an empty text and 0 give him his own back. Property 423 is the list of the skills of the other bar by their places, 421 its row of `skill_transform`, 0 brings the usual bars back. The client then refuses every skill outside of 423 (error 3024236693918687399), except those whose row says `ignore_action_bar`.
+Frame 10 with property 2 (model) and 224 (row of `monster_action`) changes the body of a player, an empty text and 0 give him his own back. Property 423 is the list of the skills of the other bar by their places, 421 its row of `skill_transform`, 0 brings the usual bars back. The client then refuses every skill outside of 423 (error 3024236693918687399), except those whose row says `ignore_action_bar`. Properties 26 and 27 are the sets of moves of the usual body in peace and in a fight. The client knows those of a class by itself, some states of the Fox Mage and the Phalanx put others in their place.
 
 A frame 9 with the switch set carries two places: the chosen one first, then where the player stands. The time in its head is the next multiple of 16 ms after the press, and message 523 with that time counts at once.
 

@@ -336,6 +336,7 @@ sealed partial class Game
             foreach (long id in Nearby(cell)) if (_online[id].Hide(pid)) _online[id].Post(World.SyncLeave, World.Leave([pid, .. _fight.BeastsOf(pid)]));
         }
         _fight.Abandon(Pid(c.Selected!));
+        SendPartnerOff(Pid(c.Selected!));
     }
 
     const int LongestCutscene = 90_000; // milliseconds

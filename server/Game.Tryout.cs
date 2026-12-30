@@ -10,7 +10,7 @@ namespace CloudriseReborn;
 sealed partial class Game
 {
     /// <summary>Buttons whose skill the client itself carries out, so that nothing can be seen on the server.</summary>
-    static readonly HashSet<int> OwnMoves = [1000060, 1000061];
+    static readonly HashSet<int> OwnMoves = [1000060, 1000061, Combat.SprintSkill];
     const int MostNames = 12;
 
     static int WayNow(Connection c) => (int)Combat.MasteryOf(c.Selected![IStorage.PreferenceKey] as LuaTable) + 1;
@@ -34,6 +34,7 @@ sealed partial class Game
             if (Report(c) is not { } file) { await Say("Nothing is being tried out. !tryout begins"); return; }
             _fight.TryOut(pid, false);
             _fight.TakeAway(c.Place.Scene);
+            SendPartnerOff(pid);
             await Say($"Done, the result is in {file}");
             return;
         }
@@ -48,8 +49,10 @@ sealed partial class Game
                     var standing = _fight.Add(post, c.Place.Map, c.Place.Scene);
                     foreach (var o in OnScene(standing.Scene)) Present(o, standing);
                 }
+            BringPartner(c);
             c.Log("Tryout begins");
             await Say("Press every skill on your bars once, also those on the mouse, and hold the ones that can be held. Your energy fills up by itself and you stay wounded, so that healing shows.");
+            await Say("The friend beside you has little health and carries something bad: heal him, shield him, drive it out. !partner fall: he has to be raised.");
             await Say("!tryout tells what is left, !tryout off ends it. The server writes down what each skill has done.");
             return;
         }

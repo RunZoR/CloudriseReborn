@@ -69,6 +69,7 @@ sealed partial class Fight
         e.ShellBroken = true;
         TellShell(e);
         _stage?.Changes(e.Npc.Uid, 282, true, false);
+        LightUp(e, ShellReturns);
         Stand(e, now);
         e.Life++; // what it has begun does not land any more
         _stage?.Interrupt(e.Npc.Uid, 3);
@@ -88,6 +89,20 @@ sealed partial class Fight
         Then(ShellReturns, () => Restore(e));
     }
 
+    /// <summary>
+    /// Each class has a skill that calls its sword when it meets an enemy whose shell is broken ("Yin and Yang" of the Bard, combat/effect/6630093). As long as one lies there that skill lights up on the bars of those
+    /// who fight it: the program of this buff tells the client which skill it is. When the original server gave it is not in the client.
+    /// </summary>
+    const int Opening = 4190;
+    public static readonly (string Kind, int Id)[] OfShells = [("buff", Opening)];
+    void LightUp(Enemy e, int time)
+    {
+        if (_stage?.Library.Row("buff", Opening) is null) return;
+        foreach (long pid in e.Attackers)
+            if (time == 0) Buffs.Lose(pid, Opening, 0, e.Npc.Uid);
+            else if (!_fallen.ContainsKey(pid) && !_enemies.ContainsKey(pid)) _stage.Give(pid, Opening, e.Npc.Uid, time);
+    }
+
     /// <summary>The shell is whole again, and a boss gets up.</summary>
     void Restore(Enemy e)
     {
@@ -96,6 +111,7 @@ sealed partial class Fight
         (e.Shell, e.ShellBroken) = (e.MostShell, false);
         TellShell(e);
         _stage?.Changes(e.Npc.Uid, 282, false, true);
+        LightUp(e, 0);
         if (!lay) return;
         Pose(e, 6);
         long turn = ++e.ShellTurn;

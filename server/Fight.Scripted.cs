@@ -625,12 +625,19 @@ sealed partial class Fight
                     return value;
                 }
                 if (IsPlayer && n == 30) S.F.Show(Uid, Wire.SyncUpdate, Wire.Look(Uid, 30, Lua.Number(value) is long pet ? pet : 0L));
+                if (IsPlayer && n is InPeace or InFight && IsOfClass(S._program) && Lua.Number(value) is { } moves && Lua.Real(moves) > 0) S.F.Show(Uid, Wire.SyncUpdate, Wire.Look(Uid, n, Shown('i', value)));
                 if (Dummy is not null || Stands is not null || !Seen.TryGetValue(n, out char kind) || IsPlayer && n != 456) return value;
                 object now = Shown(kind, value);
                 if (Enemy is { } e) { e.Seen[n] = now; S.F.Show(e.Scene, Uid, Wire.SyncUpdate, Wire.Look(Uid, n, now)); }
                 else S.F.Send(Uid, Wire.SyncUpdate, Wire.Look(Uid, n, now));
                 return now;
             }
+
+            // How a player stands and runs in peace and in a fight, rows of monster_action. The client knows those of a class by itself. Some programs of the Fox Mage and the Phalanx put others
+            // in their place, such as another pose while she has the nature of a fox (1025) or steps through the air while she floats (1035), and put the usual ones back themselves.
+            const int InPeace = 26, InFight = 27;
+            /// <summary>For somebody who meets a player, or for himself on another map.</summary>
+            public IEnumerable<byte[]> Pose() { foreach (int n in new[] { InPeace, InFight }) if (IsPlayer && _set.TryGetValue(n, out var moves) && Lua.Number(moves) is { } row && Lua.Real(row) > 0) yield return Wire.Look(Uid, n, Shown('i', moves)); }
 
             static object Shown(char kind, object? value) => kind switch { 'b' => Lua.True(value) && value is not 0L, 's' => value as string ?? "", 'n' => Lua.Number(value) is { } size ? Lua.Real(size) : 1.0, _ => value is true ? 1L : Lua.Number(value) is { } v ? (long)Lua.Real(v) : 0L };
 

@@ -57,6 +57,7 @@ sealed partial class Fight
         public void Introduce(long owner, bool himself, List<(int, byte[])> frames)
         {
             Reveal(owner, himself, frames);
+            foreach (byte[] pose in _figures.GetValueOrDefault(owner)?.Pose() ?? []) frames.Add((Wire.SyncUpdate, pose));
             foreach (var beast in _figures.GetValueOrDefault(owner)?.Things.Where(d => d.Beast is not null) ?? []) beast.Introduce(frames);
         }
 

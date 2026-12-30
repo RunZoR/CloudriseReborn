@@ -41,7 +41,7 @@ sealed partial class Game
                 Spoils(enemy, shares);
                 if (enemy.Npc.Boss && _instances.ByUid(enemy.Scene) is { } copy) { _ = Unveil(copy, enemy); OpenGates(copy); }
             },
-            pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Place; },
+            pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Place ?? PartnerOf(pid)?.At; },
             (pid, death, defeated) =>
             {
                 Connection? c;
@@ -51,7 +51,7 @@ sealed partial class Game
                 _ = Fallen(c, pid, death);
                 if (defeated) _ = WearOut(c);
             },
-            pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Stats ?? Stats.Bare; },
+            pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Stats ?? PartnerOf(pid)?.Outfit.Stats ?? Stats.Bare; },
             pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Resources; },
             (pid, type, frame) => { Connection? c; lock (_world) c = _online.GetValueOrDefault(pid); c?.Post(type, frame); },
             (pid, owner, frames) =>
@@ -62,7 +62,7 @@ sealed partial class Game
                     foreach (var (type, frame) in frames) c.Post(type, frame);
                 }
             },
-            scene => { lock (_world) return [.. _online.Where(o => scene is null || o.Value.Place.Scene == scene).Select(o => o.Key)]; });
+            scene => { lock (_world) return [.. _online.Where(o => scene is null || o.Value.Place.Scene == scene).Select(o => o.Key), .. PartnersOn(scene)]; });
         _teams = new(
             pid => { lock (_world) return _online.GetValueOrDefault(pid); },
             _fight.LifeOf,
@@ -79,7 +79,7 @@ sealed partial class Game
         foreach (var (map, boss) in WorldBosses.Standing) _fight.Add(boss, map);
         foreach (var (map, spirit) in Spirits.Standing) _fight.Add(spirit, map);
         _fight.Returned += e => { foreach (var o in OnScene(e.Scene)) Present(o, e); };
-        _fight.Raised += (pid, by, death) => _ = Offer(pid, by, death);
+        _fight.Raised += (pid, by, death) => { if (!PartnerRises(pid)) _ = Offer(pid, by, death); };
         _fight.Interrupted += Stopped;
         _fight.DidNothing += NothingHappened;
         _fight.Practised += (pid, done) =>
@@ -106,8 +106,8 @@ sealed partial class Game
         _fight.Taught = Teach;
         _fight.Victor = pid => { lock (_world) _online.GetValueOrDefault(pid)?.Happened.Enqueue(Achievements.DuelWon); };
         _fight.AimOf = pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Target ?? 0; };
-        _fight.SquadOf = pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Squad ?? 1; };
-        _fight.TeamOf = pid => { lock (_world) return _online.GetValueOrDefault(pid) is { Team: not 0 } c ? [.. _online.Where(o => o.Value.Team == c.Team).Select(o => o.Key)] : [pid]; };
+        _fight.SquadOf = pid => { lock (_world) return _online.GetValueOrDefault(PartnerOf(pid)?.Owner ?? pid)?.Squad ?? 1; };
+        _fight.TeamOf = pid => { lock (_world) return MatesOf(pid); };
         if (Config.Now is var set && (set.SkillPrograms || set.Enemies.Programs))
             Program.Log(_fight.UsePrograms(set.SkillPrograms, enemies: set.Enemies.Programs) ? $"The skills of {(!set.SkillPrograms ? "the enemies" : set.Enemies.Programs ? "players and enemies" : "the players")} follow the programs of the client"
                 : "The programs of the client are not there, the skills go by the tables");
