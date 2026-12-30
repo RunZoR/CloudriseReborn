@@ -34,6 +34,9 @@ sealed partial class Fight
     /// <summary>As if this player had scratched the enemy.</summary>
     internal void Provoke(Enemy e, long pid) { lock (_lock) if (!e.Dead) { e.Attackers.Add(pid); Fighting(pid, Environment.TickCount64); } }
 
+    /// <summary>An enemy strikes a player this hard.</summary>
+    internal void HurtForTest(long pid, long from, double damage) { lock (_lock) Hurt(pid, from, damage, true, 0, 0, false, _fell); }
+
     /// <summary>A buff from somebody else, as its effect would give it.</summary>
     internal bool Bestow(long owner, long from, int buff) { lock (_lock) { Bless(owner, from, [new(buff, 1, 0)]); return Buffs.Has(owner, buff); } }
     internal void Strip(long owner, int buff) { lock (_lock) { Buffs.Remove(owner, buff); if (!_enemies.ContainsKey(owner)) Pace(owner); } }

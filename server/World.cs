@@ -494,7 +494,7 @@ static class World
     }
 
     /// <summary>Somebody a skill has called, like the cauldron of the bards. Model and name are in the client's own table.</summary>
-    public static byte[] EnterHelper(long id, int tid, Place at, long master, int level)
+    public static byte[] EnterHelper(long id, int tid, Place at, long master, int level, bool chosen = true)
     {
         var p = new Props();
         p.Add(1098, 2);
@@ -502,7 +502,7 @@ static class World
         p.Add(19, 0);
         p.Add(28, master);
         p.Add(42, NeutralFaction);
-        p.Add(51, true); p.Add(58, true); p.Add(59, true); p.Add(68, true);
+        p.Add(51, chosen); p.Add(58, chosen); p.Add(59, chosen); p.Add(68, chosen);
         p.Add(MayWalk, 1);
         p.Add(9, level); p.Add(304, 10000); p.Add(300, 1.0); p.Add(1099, tid);
         return Frame(id, 2, tid, p, 0);
@@ -551,6 +551,9 @@ static class World
     public static object?[] HitMessage(long from, long to, double damage, int source, int effect, bool critical = false, bool buff = false, (int Tid, long From, double Amount)[]? absorbed = null, double dent = 0, bool immune = false) =>
         [CombatResult, from, to, immune, false, critical, false, -damage, buff ? 2 : 1, source, 0, 0, 0, 0,
             absorbed is { Length: > 0 } ? new LuaTable([.. absorbed.SelectMany(a => new object?[] { a.Tid, a.From, a.Amount })]) : null, dent > 0 ? -Math.Round(dent) : 0, 0, null, effect, false];
+
+    /// <summary>What a program notes on a buff for the clients (156): the actor, then for each buff its keys and values.</summary>
+    public static object?[] BuffNote(long owner, long buff, string key, object? value) => [156, owner, new LuaTable().Set(buff, new LuaTable().Set(key, value))];
 
     /// <summary>The golden shell of a boss: prop_combat_endure_max, _cur, and whether it is whole (_bar_state).</summary>
     public static byte[] Shell(long id, double now, double most, bool whole) { var p = new Props(); p.Add(285, (long)Math.Round(most)); p.Add(284, Math.Round(now)); p.Add(282, whole); return Update(id, p); }

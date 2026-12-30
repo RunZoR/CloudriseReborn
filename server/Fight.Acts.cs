@@ -465,6 +465,8 @@ sealed partial class Fight
                     double amount = basic * factor + (share ? ratio * (resource == 5 ? S.F.PurseOf(target.Uid)?.MaxPoints ?? 0 : Resources.MaxQi) : S.F.Of(property, by.IsPlayer ? S.F.StatsOf(by.Uid) : null, target.Uid) * ratio) * factor;
                     r[resource switch { 4 => "mp", 5 => "kp", 12 => "add_shield", _ => "hp" }] = resource is 4 or 5 ? amount : Math.Round(amount);
                 }
+                // A puppet takes over what would have hit its master.
+                else if (type is >= 1 and <= 4 && resource is 0 or 1 && target.Dummy is { Puppet: true }) r["hp"] = -Math.Round(basic * factor);
                 // What a skill takes from the player itself
                 else if (type == 4 && enemy is null && resource is 4 or 5) r[resource == 4 ? "mp" : "kp"] = -(basic + (property is 13 or 14 or 305 or 1011 ? ratio * (resource == 5 ? S.F.PurseOf(target.Uid)?.MaxPoints ?? 0 : Resources.MaxQi) : 0)) * factor;
                 Ask("BeforeEffectBeforeCount", It, Owner, target, r);

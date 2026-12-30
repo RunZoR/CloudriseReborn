@@ -65,6 +65,22 @@ sealed partial class Fight
             Figure? _follows;                       // whom it goes after
             HashSet<long> _inside = [];             // who was in its range the last time
 
+            /// <summary>Somebody a program has called, for the clients an NPC. It has health of its own and does only what its buffs say: the puppets of class 5.</summary>
+            public bool Puppet { get; init; }
+            double _harmed;
+            public double Most => Lua.Number(Body.Property(MostHealth)) is { } own && Lua.Real(own) >= 1 ? Lua.Real(own) : Owner.Real.Most;
+            public double Health => Math.Max(0, Most - _harmed);
+
+            /// <summary>Something hurts a puppet.</summary>
+            public void Suffer(long from, double damage, int source, int effect, bool critical, bool buff)
+            {
+                if (Over || !Puppet) return;
+                _harmed += damage;
+                S.F.Say(_scene, Owner.Real.Uid, Wire.HitMessage(from, Body.Uid, damage, source, effect, critical, buff));
+                Tell(Wire.SyncUpdate, Wire.Health(Body.Uid, Health / Most, true));
+                if (Health <= 0) Last(10);
+            }
+
             public DummyAct(Stage s, Figure master, int tid, Lua.Table row, Spot at, Lua.Table? custom, long aim, Act? source) : base(s, master, 3, tid, row, source, master.Real.Uid)
             {
                 _at = at.Copy();
@@ -118,10 +134,12 @@ sealed partial class Fight
                 if (Number("max_num") is > 0 and var most)
                     foreach (var old in Owner.Real.Things.Where(d => d.Tid == Tid).SkipLast((int)most).ToArray()) old.Finish();
                 S.Note(() => $"  thing {Tid} of {Owner.Real.Uid} at {_at.X:0} {_at.Y:0} {_at.Z:0}{(Shown ? "" : ", not shown")}");
-                Tell(Wire.SyncEnter, Wire.EnterDummy(Body.Uid, Tid, Here(_at), Owner.Real.Uid, _aim, Number("collision_param1"), Lua.True(Row["ignore_gravity"]),
+                if (Puppet) Tell(Wire.SyncEnter, Wire.EnterHelper(Body.Uid, Tid, Here(_at), Owner.Real.Uid, Owner.Real.Person?.Level ?? 1, false));
+                else Tell(Wire.SyncEnter, Wire.EnterDummy(Body.Uid, Tid, Here(_at), Owner.Real.Uid, _aim, Number("collision_param1"), Lua.True(Row["ignore_gravity"]),
                     Lua.Show(Row["AvatarID"]) is { Length: > 3 } model ? model : ""));
                 Tell(Wire.SyncEnterFinish, Wire.EnterFinish(Body.Uid));
                 Last(Number("life_time") is > 0 and var life ? Math.Min(life, 600_000) : 60_000);
+                if (Puppet) return; // its buffs come next
                 bool plain = Says("OnDummyStart", this, It, Owner);
                 if (Over) return;
                 if (plain) Wait(Math.Max(1, Number("delay")), (Action)Usual, null, "usual");
@@ -197,7 +215,7 @@ sealed partial class Fight
             public void Finish()
             {
                 if (Over) return;
-                Says("OnDummyEnd", this, It, Owner);
+                if (!Puppet) Says("OnDummyEnd", this, It, Owner);
                 End();
             }
 
@@ -207,13 +225,28 @@ sealed partial class Fight
                 S._bubbles.Remove(this);
                 Body.Using?.End();
                 Owner.Real.Things.Remove(this);
+                S.F.Buffs.Clear(Body.Uid);
                 S._figures.Remove(Body.Uid);
+                S._listeners.Remove(Body.Uid);
                 Tell(Wire.SyncLeave, Wire.Leave([Body.Uid]));
                 base.End();
             }
         }
 
         const int MostThings = 50; // of one player
+        const int MostHealth = 2171; // prop_num_prior_hp_max, what a program gives a puppet instead of the health of its master
+
+        /// <summary>A program calls an NPC. It stays until a buff of it ends, a minute at most.</summary>
+        Figure? CallPuppet(Figure master, int tid, Spot at)
+        {
+            if (master.Real is not { IsPlayer: true } player || player.Things.Count >= MostThings) return null;
+            var act = new DummyAct(this, player, tid, new Lua.Table { ["ID"] = (long)tid, ["run_script_on_client"] = true }, at, null, 0, null) { Puppet = true };
+            act.Begin();
+            return act.Body;
+        }
+
+        /// <summary>The map on which a thing lies that a program has put there.</summary>
+        public int? SceneOf(long uid) => _figures.GetValueOrDefault(uid) is { Dummy: not null } thing ? thing.Scene : null;
 
         public void Abandon(long pid) { if (_figures.TryGetValue(pid, out var who)) foreach (var thing in who.Things.ToArray()) Safely(thing.Program, thing.Finish); }
 

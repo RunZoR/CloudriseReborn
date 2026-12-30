@@ -4,6 +4,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **Puppets fight at your side** Two skills now call a puppet that strikes your enemy or takes the blows meant for you.
+  - Skills 1063024 and 1063013 of class 5. Helpers called by programs have health and buffs of their own, message 156 carries notes on a buff.
+  - Self-test covers both puppets and the follow-up 1063038. Not seen in the client. Handover to Codex in docs/STATUS.md.
+
 - Fixed: **Weapons without attack** Many weapons and other pieces now give the attack, healing or vitality they always promised.
   - The client has values that are another one for each kind of fighter (table prop_mastery). They did nothing on 892 of 3208 weapons and on many other pieces, most enchantments included. Changing the mastery changes them. Healing uses the healing value now. Export 116, no database step. Self-test only.
 

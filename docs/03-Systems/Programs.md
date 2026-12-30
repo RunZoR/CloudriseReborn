@@ -101,8 +101,12 @@ Use a practice post or a friendly target as appropriate. Start with the gain can
 
 Automated coverage includes bar groups, mouse assignments, a glyph and passive after serialization, inactive glyph pages, fixed costs from full resources and nonnegative cooldowns. Actual gains, combo order, tooltip values, timing and relog behavior need [T01](../CLIENT-TESTS.md). Confirm the class 8 selection in the Western client. Do not assign the separate book 10 to it without evidence.
 
+## Puppets
+
+Class 5 calls NPC 10000115 with two skills. 1063024 sends one after an enemy, which it strikes every two seconds. 1063013, available with passive 1627, sets one up that takes the blows meant for its master until its health is used up. The puppet has no program of its own, its buffs 1060035 and 1060081 do everything. The server gives it health, shows it as a helper and sends notes of a program on a buff as message 156. A puppet stays a minute at most, which is an estimate. Enemies do not attack puppets themselves. Self-test only.
+
 ## Limits
 
-Missing: blinking to a place, pushes by enemies, puppets of class 5, haste during channels and cooldowns, programs of enemies beyond [Gua Dazhuang](Bosses.md). His two supported steps load rows-bosses.bin on demand without exposing enemy rows to player skills. The pill's 6% health is displayed but not counted. Lines beginning with `Programs:` in the log name functions that are not built.
+Missing: blinking to a place, pushes by enemies, haste during channels and cooldowns, programs of enemies beyond [Gua Dazhuang](Bosses.md). His two supported steps load rows-bosses.bin on demand without exposing enemy rows to player skills. The pill's 6% health is displayed but not counted. Lines beginning with `Programs:` in the log name functions that are not built.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Programs.md)

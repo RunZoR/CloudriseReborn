@@ -17,9 +17,12 @@ static partial class SelfTest
         1012009, 1012013, 1012019, 1013063, // a target that was thrown up, knocked down or pulled close
         1023014, 1023032, 1023048, 1023051, // phantoms or a shield
         1033014, 1033056, 1033063, 1033066, // swords in the field, a mark, a cast to interrupt
-        1053048, 1063038, 1083024,          // a mark or a state
-        1063013, 1063024,                   // puppets, which are not built
+        1053048, 1083024,                   // a mark or a state
+        1063013,                            // its puppet protects, see Puppets
     ];
+
+    // Skills that need another one first, which leaves something in the field or on the target.
+    static readonly Dictionary<int, int> After = new() { [1063038] = 1063037 };
 
     /// <summary>Every attack of every class hurts what it is aimed at, from close up and from as far as it reaches, with the programs of the client.</summary>
     static async Task<bool> Spells()
@@ -44,6 +47,15 @@ static partial class SelfTest
             var body = new byte[60];
             BinaryPrimitives.WriteInt32LittleEndian(body, skill);
             BinaryPrimitives.WriteInt64LittleEndian(body.AsSpan(4), enemy.Npc.Uid);
+            if (After.TryGetValue(skill, out int before))
+            {
+                var first = body.ToArray();
+                BinaryPrimitives.WriteInt32LittleEndian(first, before);
+                fight.Cast(pid, at, new(before, enemy.Npc.Uid, first));
+                await Task.Delay(1500);
+                purse.Fill();
+                enemy.Practised.Clear();
+            }
             // Like the real client, which sends its own place as long as nobody chose one: 4014 of 4014 casts in the log of 2026-12-30.
             arrives = Environment.TickCount64 + 50;
             fight.Cast(pid, at, new(skill, enemy.Npc.Uid, body));
@@ -70,6 +82,69 @@ static partial class SelfTest
             .GroupBy(g => (g.Vocation, g.Skill)).OrderBy(g => g.Key).Select(g => $"class {g.Key.Vocation} {g.Key.Skill} from {string.Join(", ", g.Select(x => $"{x.Way:0}"))}").ToArray();
         bool ok = got.Length > 700 && missed.Length == 0;
         Console.WriteLine($"{(ok ? "ok  " : "FEHL")} {got.Length} attacks of all classes hurt their target up to their full distance{(ok ? "" : ", but not " + string.Join("; ", missed))}");
-        return ok;
+        return ok & await Puppets(library);
+    }
+
+    /// <summary>The two puppets of class 5: one strikes the enemy it was called for, the other takes the blows meant for its master.</summary>
+    static async Task<bool> Puppets(Library library)
+    {
+        const long pid = 1;
+        const int called = 10000115;
+        bool all = true;
+        void Check(bool ok, string what) { all &= ok; Console.WriteLine($"{(ok ? "ok  " : "FEHL")} Puppets: {what}"); }
+        async Task Play(int skill, bool chosen, Func<Fight, Enemy, List<object?[]>, List<(int Type, byte[] Frame)>, Task> then)
+        {
+            Place at = new(5, 0, 0, 0, 0);
+            var purse = new Resources(5, false);
+            purse.Fill();
+            var (said, frames) = (new List<object?[]>(), new List<(int Type, byte[] Frame)>());
+            var fight = new Fight((_, _, type, frame) => { lock (said) frames.Add((type, frame)); }, (_, _, m) => { lock (said) said.Add(m); }, (_, _) => { }, id => id == pid ? at : null, (_, _, _) => { }, _ => Stats.Bare, _ => purse, (_, _, _) => { }, (_, _, _) => { }, _ => [pid]) { AimOf = _ => 5_000_951, OtherRules = new() { Attack = false, Stroll = false } };
+            fight.UsePrograms(true, library);
+            fight.Know(pid, new("T", 5, 0, 100, 0, new Dictionary<long, int>(), new LuaTable(), new Dictionary<(int, bool), int>()));
+            fight.Learn(pid, new Perks([.. Combat.PassivesOf(5, new LuaTable().Set((long)Combat.Mastery, 0L)).Where(p => p != 1627), .. chosen ? new[] { 1627 } : []]));
+            var enemy = fight.Add(new(615, 5_000_951, 800, 0, 0, 180, []) { Size = 1e9 }, 5);
+            enemy.Hp = 1e9;
+            using var stop = new CancellationTokenSource();
+            var running = fight.Run(stop.Token);
+            var body = new byte[60];
+            BinaryPrimitives.WriteInt32LittleEndian(body, skill);
+            BinaryPrimitives.WriteInt64LittleEndian(body.AsSpan(4), enemy.Npc.Uid);
+            fight.Cast(pid, at, new(skill, enemy.Npc.Uid, body));
+            await then(fight, enemy, said, frames);
+            stop.Cancel();
+            await running;
+            fight.UsePrograms(false);
+        }
+        static async Task<bool> Until(Func<bool> done, int ms) { for (int i = 0; i < ms / 20 && !done(); i++) await Task.Delay(20); return done(); }
+        static long[] Came(List<object?[]> said, List<(int Type, byte[] Frame)> frames) { lock (said) return [.. frames.Where(f => f.Type == World.SyncEnter && BinaryPrimitives.ReadInt32LittleEndian(f.Frame.AsSpan(10)) == called).Select(f => BinaryPrimitives.ReadInt64LittleEndian(f.Frame))]; }
+        static bool Gone(List<object?[]> said, List<(int Type, byte[] Frame)> frames, long uid) { lock (said) return frames.Any(f => f.Type == World.SyncLeave && f.Frame.SequenceEqual(World.Leave([uid]))); }
+        // Who was hit how hard by which effect
+        static (long To, double Lost, long Effect)[] Hits(List<object?[]> said) { lock (said) return [.. said.Where(m => m[0] is int and World.CombatResult).Select(m => (Convert.ToInt64(m[2]), -Convert.ToDouble(m[7]), Convert.ToInt64(m[18])))]; }
+
+        await Task.WhenAll(Play(1063024, false, async (fight, enemy, said, frames) =>
+        {
+            bool struck = await Until(() => Hits(said).Count(h => h.Effect == 630662 && h.To == enemy.Npc.Uid && h.Lost > 0) >= 2, 6000);
+            var came = Came(said, frames);
+            Check(came.Length == 1, $"exactly one is called for an enemy: {came.Length}");
+            Check(struck, "it strikes the enemy again and again");
+            lock (said) Check(came.Length == 1 && said.Any(m => m[0] is 156 && m[1] is long who && who == came[0]), "the clients hear whom it is after");
+            enemy.Hp = 1;
+            Check(came.Length == 1 && await Until(() => Gone(said, frames, came[0]), 4000), "it goes when its enemy is dead");
+        }), Play(1063013, true, async (fight, enemy, said, frames) =>
+        {
+            Check(await Until(() => Came(said, frames).Length > 0, 2000), "one is called for protection");
+            var came = Came(said, frames);
+            Check(came.Length == 1, $"exactly one: {came.Length}");
+            if (came.Length == 0) return;
+            await Task.Delay(300);
+            fight.HurtForTest(pid, enemy.Npc.Uid, 10);
+            Check(await Until(() => Hits(said).Any(h => h.To == came[0] && h.Lost > 0), 1000) && !Hits(said).Any(h => h.To == pid && h.Lost >= 1), "it takes the blow meant for its master");
+            for (int i = 0; i < 60 && !Gone(said, frames, came[0]); i++) { fight.HurtForTest(pid, enemy.Npc.Uid, Stats.Bare.Health * 0.1); await Task.Delay(50); }
+            Check(Gone(said, frames, came[0]), "it breaks when it has taken too much");
+            await Task.Delay(100);
+            fight.HurtForTest(pid, enemy.Npc.Uid, 10);
+            Check(Hits(said).Any(h => h.To == pid && h.Lost >= 1), "afterwards its master is hurt again");
+        }));
+        return all;
     }
 }

@@ -73,7 +73,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         { Gone = (owner, tid) => { if (Cooking.BuffOf(tid) is not null) MealEnded?.Invoke(owner); } };
     /// <summary>The buff of a meal has ended. Called under the lock of the fight.</summary>
     public Action<long>? MealEnded;
-    int? SceneOf(long id) => _enemies.TryGetValue(id, out var e) ? e.Scene : where(id)?.Scene;
+    int? SceneOf(long id) => _enemies.TryGetValue(id, out var e) ? e.Scene : where(id)?.Scene ?? _stage?.SceneOf(id);
 
     readonly Dictionary<long, Perks> _perks = []; // of the players in the world
     public void Learn(long pid, Perks perks)
