@@ -4,7 +4,7 @@
 
 ## Startup and trust boundaries
 
-launcher.cmd opens the PowerShell/XAML UI. start.cmd and start.ps1 build, locate the game and query server-status.ps1. Program and Config own effective mode. Compare --start-info with --status for an existing process. login.ps1 obtains a ticket from LoginServer and Accounts. start-client.ps1 connects to the local game endpoint. Internet players use tunnel.ps1. See [setup](../SETUP.md) and [hosting](../HOSTING.md).
+launcher.cmd opens the PowerShell/XAML UI. start.cmd and start.ps1 get the server through get-server.ps1 (as delivered, built, or from the newest release), locate the game and query server-status.ps1. Program and Config own effective mode. Compare --start-info with --status for an existing process. login.ps1 obtains a ticket from LoginServer and Accounts. start-client.ps1 connects to the local game endpoint. Internet players use tunnel.ps1. See [setup](../SETUP.md) and [hosting](../HOSTING.md).
 
 Connection, Crypto, Oodle and Pickle handle transport. Game dispatches frames to Game.* partials. Game.Rules, Limits, account permissions and handler-specific checks protect state. Check ordinary users separately. Never infer identity from a proxy source address. Game.Commands maps to [commands](../COMMANDS.md). ShopAdmin and ShopArt serve server/shopadmin through a separate loopback listener. shop.cmd can run it independently.
 

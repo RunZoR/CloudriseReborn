@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **Launcher without .NET** With the source code but without the .NET SDK, the launcher now fetches the finished server by itself.
+  - `get-server.ps1` checks the SHA-256 of the download. With the SDK it still builds, a download from the releases is used as it is. Without internet the server already there is used. No export or storage change.
+
 - New: **World bosses on the map** The map marks the world boss of the week, counts down to its return after a defeat and shows whether you already had its reward.
   - The client picks the boss of the week. Bosses return after 20 minutes instead of 30, spirits count down as well. Export 111, no database step. Self-test only.
 

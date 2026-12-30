@@ -11,7 +11,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $out = [IO.Path]::GetFullPath([IO.Path]::Combine($root, $Output))
 $commit = git -C $root rev-parse HEAD
 $common = 'bosses', 'docs', 'LICENSE', 'README.md', 'README.de.md', 'CHANGELOG.md', 'AGENTS.md', 'server.example.json', 'compose.yaml'
-$windows = 'launcher.cmd', 'launcher.ps1', 'launcher.xaml', 'start.cmd', 'start.ps1', 'start-client.ps1', 'login.ps1', 'server-status.ps1', 'shop.cmd', 'shop.ps1', 'tunnel.ps1'
+$windows = 'launcher.cmd', 'launcher.ps1', 'launcher.xaml', 'start.cmd', 'start.ps1', 'get-server.ps1', 'start-client.ps1', 'login.ps1', 'server-status.ps1', 'shop.cmd', 'shop.ps1', 'tunnel.ps1'
 # The scripts look for the server where a build from source puts it.
 $place = @{ 'win-x64' = 'server/bin/Release/net10.0'; 'linux-x64' = 'app' }
 $never = '(^|/)(data|content|analyse|\.git)/|\.(db|db-wal|db-shm|pfx|log|bin|bak|pdb|env)$|(^|/)(oo2|players|server\.json|client-path)[^/]*$'

@@ -93,7 +93,7 @@ The launcher remembers the server, so next time you only enter your password. If
 | The fingerprint does not match | Ask the host for a new invitation. Your password was not sent |
 | The game folder is not found | Press "Browse …" in the launcher |
 | "The server is missing" | Unpack the whole ZIP, do not open the launcher inside it |
-| "The .NET 10 SDK is missing" | You have the source code. Use the [release](https://github.com/RunZoR/CloudriseReborn/releases/latest) or install the [SDK](https://dotnet.microsoft.com/download/dotnet/10.0) |
+| "The finished server could not be downloaded" | Check your internet connection and start again. This only happens with the source code and without the .NET SDK |
 | Port 8001 is in use | [Use another port](docs/SETUP.md#command-line) |
 | The game starts but does not connect | Start it with the launcher, not through Steam. Look into `data\server.log` |
 
