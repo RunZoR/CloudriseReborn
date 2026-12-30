@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-30 raid entrances.** [DNG-001](05-Development/Tasks/DNG-001.md) found the original way into Horror of Huaixiu, Waves of Tempest, Ice World and Ruins of Nuowu in client data and news of 2021. Their eight portals stand on maps 2521, 6, 2526 and 7, a guide on map 6 leads to the last ones. Exact spots are estimates within a few meters. Only Flight from the Heart Demon II (1064) has no known entrance. Self-test only, export 97, no storage change. Check [T06](CLIENT-TESTS.md), see [Dungeons](03-Systems/Dungeons.md#entrances).
+
 **2026-12-30 pushing, immunity and stealth.** [CMB-005](05-Development/Tasks/CMB-005.md) moves enemies along known ground, stops attacks and control on protected targets and hides players until a step or an attack. Export 96 reads the game data once more, no storage change. Self-test only. Bosses are never pushed and short pushes are left out, both estimates. Blinking and pushes by enemies remain open. Check [T03](CLIENT-TESTS.md) with two clients, see [Programs](03-Systems/Programs.md#pushing-immunity-and-stealth).
 
 **2026-12-30 dungeon progress.** The number of ordinary enemies needed could drop when many fell at once, so the last chest came too early. It also failed the self-test now and then. The shortage must now last for half a second. Self-test only, see [Dungeons](03-Systems/Dungeons.md). No export or storage change.
@@ -22,7 +24,7 @@
 
 **2026-12-29 boss programs.** [CMB-001](05-Development/Tasks/CMB-001.md) now runs Bubble and Sweep for Gua Dazhuang with skill programs enabled. Self-test only. Check [D08](CLIENT-TESTS.md) for movement, overlapping damage and interruption audio before extending this to other bosses. Mode 7 ground effects remain open. No export or storage change.
 
-**2026-12-29 dungeon access.** [DNG-001](05-Development/Tasks/DNG-001.md) requires the original route for every map. Nine routes need research and 22 existing entrances need comparison. No substitute access.
+**2026-12-29 dungeon access.** [DNG-001](05-Development/Tasks/DNG-001.md) requires the original route for every map. The 22 entrances from the boss book still need comparison. No substitute access.
 
 **2026-12-29 planning update.** The [roadmap](ROADMAP.md) now has six phases along the way of a player and an operations track. Start with the three tasks and the play session under [Now](05-Development/Task-Board.md#now). Unconfirmed cases are bundled into [play sessions](06-Testing/Play-Sessions.md). New tasks cover the 81 of 96 bosses without their own fight, the lantern hunt, dungeons with rising difficulty, factions, load, reports and mutes. Whether some of these systems were active in version 2.1 is open and noted in the task. T01–T63 describe planned checks. No new client evidence. Retest mail before auctions on map 3 (S02 partial, S03 failed). Housing remains closed except for reported bugs.
 

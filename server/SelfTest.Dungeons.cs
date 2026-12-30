@@ -57,6 +57,14 @@ static partial class SelfTest
         Expect(Dungeons.All.Where(d => d.Value.Door is not null).All(d => Quests.On(d.Value.Door!.Map).Count(n => Dungeons.Behind(n.Uid) == d.Key) == 1)
             && Dungeons.All.Keys.All(m => Quests.On(m).Any(n => Dungeons.IsExit(m, n.Uid)) && Dungeons.All[m].Stops is var stops && Enumerable.Range(0, stops.Length).All(i => Quests.On(m).Any(n => Dungeons.StopOf(m, n.Uid) == i) != (i + 1 < stops.Length && stops[i + 1].OnFoot))),
             "Dungeons: Eingänge, Portale und Ausgänge stehen auf ihren Karten");
+        // Four raids with two maps each, their portals side by side where the client's travel points and quests say
+        foreach (var (normal, other, map) in new[] { (1008, 1007, 2521), (1013, 1017, 6), (1014, 1016, 2526), (1026, 1029, 7) })
+        {
+            var (one, two) = (Dungeons.All[normal].Door, Dungeons.All[other].Door);
+            Expect(one is not null && two is not null && one.Map == map && two.Map == map && Way(one.Place, two.Place) is > 250 and < 900 && one.Template["tid"].GetInt32() != two.Template["tid"].GetInt32()
+                && new[] { one, two }.All(d => Math.Abs(Floor.At(map, d.Place[0], d.Place[1], d.Place[2]) - d.Place[2]) < 150), $"Dungeons: raid {normal} and {other} have portals on map {map} ({string.Join(", ", new[] { one, two }.Select(d => d is null ? "none" : $"{d.Place[2]:0} on {Floor.At(map, d.Place[0], d.Place[1], d.Place[2]):0}"))})");
+        }
+        Expect(Dungeons.All.Where(d => d.Value.Door is null).Select(d => d.Key).SequenceEqual([1064]), "Dungeons: only one entrance is still unknown");
         // Yemo City: a walk to every boss, soldiers of Hezhao on the first two and the changed ones on the last
         var yemo = Dungeons.All[1028].Stops;
         int[][] who = [.. yemo.Select(s => s.Ordinary.Select(k => k["tid"].GetInt32()).ToArray())];
@@ -502,6 +510,19 @@ static partial class SelfTest
         }
         Expect(paid && Ask(dir, $"SELECT sum(count) FROM character_items WHERE character_id = {pidHero} AND item_id = {Coins}") == 2 * WorldBosses.BountyOf(2, Wanted)!.Gifts.Single().Count
             && Ask(dir, $"SELECT count(*) FROM character_dungeon_loot WHERE character_id = {pidHero} AND map = 2 AND source = {Wanted}") == 3, "Kopfgeld: beim ersten Mal doppelt, mit allen Ansprüchen gespeichert");
+
+        // The guide to the Nuowu ruins leads to the portals of the raid
+        long nuowu = Quests.On(6).Single(n => Dungeons.LedBy(n.Uid) is not null).Uid;
+        await Say(hero, 115, 0, "!map 6");
+        await Arrive(hero);
+        var tutor = Quests.On(6).Single(n => n.Uid == nuowu);
+        await Say(hero, 97, new LuaTable().Set("x", (double)tutor.X + 100).Set("y", (double)tutor.Y).Set("z", (double)tutor.Z));
+        await Say(hero, 11, nuowu);
+        Expect((await Arrive(hero)).Map == 7, "Dungeon: the guide leads into the zone in front of the raid");
+        var raid = Quests.On(7).Single(n => Dungeons.Behind(n.Uid) == 1026);
+        await Say(hero, 97, new LuaTable().Set("x", (double)raid.X + 100).Set("y", (double)raid.Y).Set("z", (double)raid.Z));
+        await Say(hero, 11, raid.Uid);
+        Expect((await Until(hero)).Said.Any(m => m is [714L, "EntranceToDungeonsNew", "CrashDungeonsDoor", 1026L, long gate] && gate == raid.Uid), "Dungeon: the portal of the raid opens its window");
 
         // A dungeon with a single boss: with him the way out appears, also for who comes in later
         const int Small = 1007;

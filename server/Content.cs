@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 96; // raise it when the exported files change, then they are created again
+    public const int Version = 97; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -557,6 +557,7 @@ static partial class Content
             foreach (var r in rows.Where(r => Int(r, "sceneID") == id && r.GetValueOrDefault("isBoss") is true))
                 if (At(r) is { } at && (int)Num(Sub(r, "MapID"), 1L) is var map && from.Maps.ContainsKey(map))
                     door ??= new(map, at, Template(byModel.GetValueOrDefault("portal_dungeons_" + Str(scene, "map"), Entrance), Str(d, "name")));
+            door ??= RaidDoor(from, Str(d, "name"), modes.Keys.Min(), Template);
             var kinds = ordinary.GetValueOrDefault(id, []);
             (stops, var start) = RouteContent(from, id, stops, kinds.Length > 0);
             var before = Routes.GetValueOrDefault(id)?.Kinds ?? KindsByStop(from, id, stops, kinds);
@@ -586,8 +587,40 @@ static partial class Content
             all[id] = new(Str(d, "name"), modes, door, exit, [.. stops], [.. kinds.Select(k => Template(k))], Int(scene, "is_raid") == 1) { Rewards = rewards, Hidden = hidden };
         }
         Program.Log($"{all.Count} dungeons, {all.Values.Count(d => d.Door is not null)} of them with an entrance, {all.Values.Sum(d => d.Stops.Sum(s => s.Bosses.Length))} bosses, ordinary enemies in {all.Values.Count(d => d.Stops.Any(s => s.Packs.Length > 0))} of them");
-        return new(all, Template(Passage), Template(Exit));
+        // "Guide to the Nuowu ruins" near the entrance of the Raging River Ruins (map 6) leads into the special zone with the portals (mmos.com, 2021-08-26).
+        const long NuowuGuide = 20413;
+        const int Grassland = 6;
+        List<Dungeons.Guide> guides = [];
+        if (from.Tables["traffic"].Values.OfType<Table>().SelectMany(g => g.Values).OfType<Table>().FirstOrDefault(s => Int(s, "map_id") == Grassland && Str(s, "name").Contains("江流堙虚")) is { } ruins && Sub(npcs, NuowuGuide) is not null)
+            guides.Add(new(Grassland, Ahead([(float)Num(ruins, "fX"), (float)Num(ruins, "fY"), (float)Num(ruins, "fZ"), (float)Num(ruins, "fYaw")], 300, 60), Template(NuowuGuide), NuowuZone, NuowuArrival));
+        return new(all, Template(Passage), Template(Exit)) { Guides = [.. guides] };
     }
+
+    /// <summary>A place so far away in a direction, seen from another one, facing it. For short ways on level ground.</summary>
+    static float[] Ahead(float[] at, double distance, double toward)
+    {
+        double way = (at[3] + toward) * Math.PI / 180;
+        return [at[0] + (float)(distance * Math.Cos(way)), at[1] + (float)(distance * Math.Sin(way)), at[2], (float)((at[3] + toward + 900) % 360)];
+    }
+
+    const int NuowuZone = 7;
+    static readonly float[] NuowuArrival = [5152, 31017, -10229, 288]; // where quests 1406 and 3791 say "reach the Nuowu ruins"
+    static readonly float[] NuowuRaid = [12397.8f, 29199.2f, -11662.1f, 282]; // where quest 1458 gathers the group for the raid
+
+    /// <summary>
+    /// Four raids have two maps each, one for normal and hard, one for easy and extreme, and a portal for each. The boss book leaves out where they stand, but the client has the portals and
+    /// a travel point in front of them. Those of other dungeons stand 70 to 150 units before the portal and face it, so two portals side by side are an estimate of a few meters.
+    /// </summary>
+    static Dungeons.Stand? RaidDoor(Source from, string name, int difficulty, Func<long, string?, Dictionary<string, JsonElement>> template)
+    {
+        string plain = Unwrapped(name), modes = difficulty is 1 or 2 ? "普通/困难" : "体验/豪侠";
+        if (from.Tables["new_npcs"].Values.OfType<Table>().FirstOrDefault(n => Unwrapped(Str(n, "prop_base_name")) == $"{plain}·{modes}" && Str(n, "prop_base_model_id").StartsWith("portal_", StringComparison.Ordinal)) is not { } portal) return null;
+        double side = difficulty is 1 or 2 ? 40 : -40;
+        var point = from.Tables["traffic"].Values.OfType<Table>().SelectMany(g => g.Values).OfType<Table>().FirstOrDefault(s => Unwrapped(Str(s, "name")).StartsWith(plain, StringComparison.Ordinal));
+        if (point is not null) return new(Int(point, "map_id"), Ahead([(float)Num(point, "fX"), (float)Num(point, "fY"), (float)Num(point, "fZ"), (float)Num(point, "fYaw")], 300, side), template(Int(portal, "ID"), null));
+        return plain == "傩巫遗迹" ? new(NuowuZone, Ahead(NuowuRaid, 400, side * 2), template(Int(portal, "ID"), null)) : null;
+    }
+    static string Unwrapped(string text) => text.StartsWith("L(\"", StringComparison.Ordinal) && text.EndsWith("\")", StringComparison.Ordinal) ? text[3..^2] : text;
 
     /// <summary>What the search of the auction house needs: kind, quality and the names of every item.</summary>
     static void WriteAuction(Source from)

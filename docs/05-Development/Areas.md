@@ -9,7 +9,7 @@
 |---|---|---|---|---|---|
 | 1 | 1 | [CMB-001](Tasks/CMB-001.md) · Run boss skills with their own programs | in-progress | — | D08 |
 | 1 | 1 | [CMB-002](Tasks/CMB-002.md) · Give out Blade Heart points | review | — | K09 |
-| 1 | 1 | [CMB-003](Tasks/CMB-003.md) · Verify both masteries across all ten classes | in-progress | — | T01, K09, K04, K05, K06, K10 |
+| 1 | 1 | [CMB-003](Tasks/CMB-003.md) · Verify both masteries across all ten classes | review | — | T01, K09, K04, K05, K06, K10 |
 | 1 | 1 | [CMB-004](Tasks/CMB-004.md) · Align projectile travel and cast timing with haste | in-progress | — | T02, K17, K18, K15 |
 | 1 | 1 | [CMB-005](Tasks/CMB-005.md) · Resolve displacement, stealth and immunity | review | — | T03 |
 | 1 | 1 | [MOV-001](Tasks/MOV-001.md) · Investigate missing boost | review | — | K02 |
@@ -47,7 +47,7 @@
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
 | 1 | 1 | [GRP-001](Tasks/GRP-001.md) · Verify a complete cooperative dungeon run | review | — | T08, K08, K13, S06, S09, D11, D14, D04 |
-| 2 | 1 | [DNG-001](Tasks/DNG-001.md) · Reach and finish every dungeon by its original route | backlog | — | T06, D01, D02, D04, D12, D13, D15 |
+| 2 | 1 | [DNG-001](Tasks/DNG-001.md) · Reach and finish every dungeon by its original route | in-progress | — | T06, D01, D02, D04, D12, D13, D15 |
 | 3 | 1 | [BOS-001](Tasks/BOS-001.md) · Give the remaining dungeon bosses their own fights | backlog | [CMB-001](Tasks/CMB-001.md) | T51, D08 |
 | 3 | 2 | [BOS-002](Tasks/BOS-002.md) · Give the raid bosses their own fights | backlog | [BOS-001](Tasks/BOS-001.md) | T52, D14 |
 | 3 | 2 | [DNG-002](Tasks/DNG-002.md) · Bring NPC allies into small dungeon parties | backlog | [DNG-001](Tasks/DNG-001.md) | T07 |

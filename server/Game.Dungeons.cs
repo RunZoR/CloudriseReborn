@@ -29,6 +29,7 @@ sealed partial class Game
         int map = c.Place.Map;
         if (Dungeons.Behind(uid) is > 0 and var behind)
             await c.Send(stop, World.InvokeClient, "EntranceToDungeonsNew", "CrashDungeonsDoor", behind, uid);
+        else if (Dungeons.LedBy(uid) is { } zone) await GoTo(c, zone, stop);
         else if (IsAwaited(c.Place, uid)) c.Log("A portal that is not there yet refused");
         else if (Dungeons.IsExit(map, uid)) await LeaveDungeon(c, stop);
         else if (Dungeons.StopOf(map, uid) is >= 0 and var at)

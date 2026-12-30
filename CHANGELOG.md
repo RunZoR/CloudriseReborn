@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **Entrances for four raids** Horror of Huaixiu, Waves of Tempest, Ice World and Ruins of Nuowu now have their portals in the world.
+  - Two portals each, for normal and hard and for easy and extreme. A guide near the Raging River Ruins leads to the Ruins of Nuowu. Places follow client data and news of 2021, exact spots are estimates. Export 97. Self-test only.
+
 - New: **Knockback, immunity and stealth** Skills can now push enemies away, protect you from all damage or hide you until you move or attack.
   - Enemies stop at walls and edges, bosses stay in place. Protection from control works against all or single kinds. Export 96. Self-test only.
 
