@@ -94,7 +94,8 @@ Ausrüstung steht unter `gear`: die Chance beim Verstärken, wie viel Haltbarkei
 gebunden sind. Das sind Regeln dieses Servers. Preise, Material und Grenzen kommen aus dem Spiel.
 
 Die Händler für Taumünzen und die Währungen der Weltbosse stehen unter `merchants`: `enabled` und `prices`, ein Faktor für alle ihre Preise.
-Waren und Plätze kommen aus dem Spiel, die Preise sind Schätzungen.
+Waren und Plätze kommen aus dem Spiel, die Preise sind Schätzungen. Der Faktor gilt auch für die Händler der Fraktionen, aber nie
+unter dem Preis, den das Spiel nennt.
 
 Gilden stehen unter `guild`: Faktoren für ihre Erfahrung und ihre Gildenmarken und die höchste Erfahrung je Tag (das Spiel selbst zeigt 5000).
 

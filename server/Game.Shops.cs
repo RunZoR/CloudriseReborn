@@ -22,6 +22,9 @@ sealed partial class Game
             case 219 when At(a, 0) is { } map: // merchants on the map
                 await Shops.Places(c, (int)map, stop);
                 break;
+            case 141 when c.InWorld && At(a, 0) is { } faction: // the goods of a faction, and its shops
+                await Shops.ShowFaction(c, faction, stop);
+                break;
             case 361 when At(a, 0) is { } map:
                 await Shops.Rest(c, (int)map, stop);
                 break;

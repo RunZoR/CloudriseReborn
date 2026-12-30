@@ -64,7 +64,8 @@ static partial class SelfTest
         await Get(c, 702);
         Expect(await Get(c, 557) is [_, _, LuaTable { Array: [long passed, ..] }] && passed == pidB, "Listings: the new leader gets the applicants");
         Expect(await Listed(b, Dungeon) is [var led] && Equals(led["leader_id"], pidC), "Listings: the list names the new leader");
-        await Say(a, 508, pidB, 0);
+        await Say(a, 508, pidB, 0); // does not lead it now
+        await Own(a); // answered, so this was refused before the leader leaves
         await Say(c, 131);
         await Get(a, 557);
         Expect(Knows(await Own(a), pidA) && await Listed(b, Dungeon) is [var again] && Equals(again["leader_id"], pidA) && again.Hash.Count(kv => kv.Key is long) == 1, "Listings: who stays alone goes on looking");

@@ -19,12 +19,12 @@ static partial class SelfTest
             }
         }
         const int Map = 14;
-        var all = Shops.On(Map).Where(m => Shops.CurrencyOf(m.Shop) != 0).ToDictionary(m => m.Shop, m => m.Npc);
+        var all = Shops.On(Map).Where(m => Shops.CurrencyOf(m.Shop) is not (0 or Shops.Attendance)).ToDictionary(m => m.Shop, m => m.Npc);
         Expect(all.Keys.Order().SequenceEqual([11, 37, 51, 506, 540]) && all[51] is { Tid: 2836, X: 187, Y: 6928 } && all[37] is { Tid: 7589, X: 187, Y: 9209 }, "Münzhändler: alle fünf stehen dort, wo der Client sie nennt");
         Expect(all.Keys.All(s => Shops.GoodsOf(s) is { Length: > 0 } goods && goods.All(g => Items.Of(g) is not null && Shops.CoinPrice(g, Shops.CurrencyOf(s)) > 0)), "Münzhändler: jeder hat Waren mit Preis");
         Expect(all.Values.All(n => Math.Abs(Floor.At(Map, n.X, n.Y, n.Z) - n.Z) < 30), "Münzhändler: sie stehen auf dem Boden");
         // The ordinary merchants stand where the guide of the client says. Only the two it leaves out join those for coins, each with room of his own.
-        var plain = Shops.On(Map).Where(m => Shops.CurrencyOf(m.Shop) == 0).Select(m => m.Npc).ToArray();
+        var plain = Shops.On(Map).Where(m => Shops.CurrencyOf(m.Shop) == 0 && Shops.FactionOf(m.Shop) == 0).Select(m => m.Npc).ToArray();
         var (hallX, hallY) = ((all[11].X + all[506].X) / 2, (all[11].Y + all[506].Y) / 2);
         foreach (var n in plain) Program.Log($"Merchant {n.Tid} at {n.X:0}, {n.Y:0}, {n.Z:0} ({n.From}), {Math.Sqrt(Math.Pow(n.X - hallX, 2) + Math.Pow(n.Y - hallY, 2)):0} from the middle, floor {Floor.At(Map, n.X, n.Y, n.Z):0}");
         Expect(plain.Length == 10 && plain.All(n => Math.Abs(Floor.At(Map, n.X, n.Y, n.Z) - n.Z) < 30) && plain.Where(n => n.From == "guide").Select(n => n.Tid).Order().SequenceEqual([2019, 2036, 2039, 2040, 2041, 2044, 2047, 2048])
@@ -75,6 +75,31 @@ static partial class SelfTest
         var worn = await Do(502, made["uid"], bought["loc"], bought["slot"]);
         Expect(worn.Any(m => Equals(m[1], (long)Clothes)) && Changed(worn), "Münzhändler: benutzte Kleidung kommt in die Garderobe");
         Expect(!Changed(await Buy(Robe)), "Münzhändler: was man hat, kauft man nicht noch einmal");
+
+        // The shop for the days of attendance
+        var (clerk, _) = Shops.On(Map).Single(m => m.Shop == 60);
+        Expect(clerk is { Tid: 2075, X: -7850, Y: -6821 } && Shops.GoodsOf(60).Length == 2 && Shops.GoodsOf(60).All(g => Shops.CoinPrice(g, Shops.Attendance) is > 0 and < 100), "Merchants: the shop for attendance stands at its original place");
+
+        // The merchants of the factions: at their original places, for reputation and money
+        var friends = Enumerable.Range(1, 3100).SelectMany(map => Shops.On(map).Where(m => Shops.FactionOf(m.Shop) != 0 && Shops.CurrencyOf(m.Shop) == 0).Select(m => (Map: map, m.Npc, m.Shop))).ToArray();
+        foreach (var f in friends) Program.Log($"Merchant {f.Npc.Tid} on map {f.Map} at {f.Npc.X:0}, {f.Npc.Y:0}, {f.Npc.Z:0} ({f.Npc.From}), shop {f.Shop}, faction {Shops.FactionOf(f.Shop)}, goods {string.Join(" ", Shops.GoodsOf(f.Shop))}, floor {Floor.At(f.Map, f.Npc.X, f.Npc.Y, f.Npc.Z):0}");
+        Expect(friends.Length == 16 && friends.Select(f => Shops.FactionOf(f.Shop)).Distinct().Count() == 16 && friends.All(f => f.Npc.From == "guide" && Shops.GoodsOf(f.Shop).Length > 0 && Reputations.Factions.ContainsKey(Shops.FactionOf(f.Shop))), "Merchants: sixteen factions sell something where the client says");
+        Expect(friends.All(f => Math.Abs(Floor.At(f.Map, f.Npc.X, f.Npc.Y, f.Npc.Z) - f.Npc.Z) < 100), "Merchants: all of them stand on the ground");
+        Expect(friends.All(f => Shops.GoodsOf(f.Shop).All(g => !Shops.ReputationScrolls.Contains(g))), "Merchants: what they sell the food merchants do not");
+        await Do(115, 0, "!level 73");
+        var (_, mayor, city) = friends.Single(f => Shops.FactionOf(f.Shop) == 52);
+        var listed = (LuaTable)(await Do(141, 52, new LuaTable())).Single(m => Equals(m[0], 550L) && Equals(m[1], 52L))[2]!;
+        Expect(listed.Array.Count == Shops.GoodsOf(city).Length && ((LuaTable)(await Do(141, 999, 0)).Single(m => Equals(m[0], 550L))[2]!).Array.Count == 0, "Merchants: the window of reputation shows the goods of a faction");
+        await c.Send(0xFF, Pickle.Pack(115, 0, $"!npc {mayor.Tid}")); await Get(772); await c.Send(3, new byte[21]); await Get(546);
+        goods = [.. ((LuaTable)((LuaTable)(await Do(11, mayor.Uid)).Single(m => Equals(m[0], 606L))[1]!)["goods"]!).Array.Cast<LuaTable>()];
+        Expect(goods.All(g => g["price"] is long and >= 1000 && g["currency1_tid"] is null && g["rep_restriction"] is LuaTable { Array: [LuaTable one] } && one[52L] is long and > 3), "Merchants: they ask for reputation and money");
+        int coat = Shops.GoodsOf(city).First(g => Items.UseOf(g)?.Exterior > 0 && Items.For(g, 1));
+        await Do(115, 0, "!money 100000");
+        Expect(!Changed(await Buy(coat, 1, city, mayor.Uid)), "Merchants: nothing without reputation");
+        await Do(115, 0, "!reputation 52 1399");
+        Expect(!Changed(await Buy(coat, 1, city, mayor.Uid)), "Merchants: a point below the level is not enough");
+        await Do(115, 0, "!reputation 52 1");
+        Expect(Changed(await Buy(coat, 1, city, mayor.Uid)) && !Changed(await Buy(coat, 1, city, mayor.Uid)), "Merchants: with the level it is sold, once");
 
         // The crystals of the hard dungeons, at the groceries
         var grocer = Shops.On(Map).First(m => m.Shop == Shops.SupplyShop).Npc;

@@ -40,6 +40,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | 3 | 1 | [GRP-002](Tasks/GRP-002.md) · Advertise parties and accept applicants | review | — | T35, D05 |
 | 4 | 1 | [ECO-001](Tasks/ECO-001.md) · Verify mail settlement and auction trading | review | — | T09, S02, S03 |
 | 4 | 1 | [REP-001](Tasks/REP-001.md) · Build reputation with the factions | review | — | W15, W14 |
+| 4 | 2 | [VND-001](Tasks/VND-001.md) · Build the merchants that are still missing | review | — | B09, B11 |
 
 ## Ready
 
@@ -70,7 +71,6 @@ No tasks.
 | 4 | 2 | [EQP-002](Tasks/EQP-002.md) · Recover materials by dismantling gear | backlog | — | T28 |
 | 4 | 2 | [EXP-001](Tasks/EXP-001.md) · Follow treasure maps and recover buried loot | backlog | — | T11 |
 | 4 | 2 | [TWR-001](Tasks/TWR-001.md) · Climb the spirit gate | backlog | [BAL-001](Tasks/BAL-001.md) | T55 |
-| 4 | 2 | [VND-001](Tasks/VND-001.md) · Build the merchants that are still missing | backlog | — | B09 |
 | 4 | 3 | [ACT-003](Tasks/ACT-003.md) · Collect daily sign-in rewards | backlog | — | T27 |
 | 4 | 3 | [EQP-005](Tasks/EQP-005.md) · Save and switch equipment sets | backlog | — | T59 |
 | 5 | 1 | [PVP-003](Tasks/PVP-003.md) · Enter arenas and earn currency | backlog | [PVP-001](Tasks/PVP-001.md) | T44 |

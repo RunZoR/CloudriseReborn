@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **Merchants of the factions** Cities, factions and classes now sell clothes, weapon looks, bags and recipes to those with enough reputation.
+  - Sixteen merchants at their original places, shown in the window of reputation too, and the shop for the currency of the calendar in Cloudrise. Levels and prices of clothes are estimates. Some recipe scrolls moved there from the food merchants. Export 107. Self-test only.
+
 - Improved: **Merchants at their original places** Most merchants of Cloudrise are back where they stood in the original game.
   - Eight of ten there, two more on maps 2 and 13, from a table of the client. Two without a known place stay with the merchants for coins. Export 106. Self-test only.
 

@@ -93,7 +93,8 @@ Equipment is set under `gear`: the chance when strengthening, how much durabilit
 character. These are rules of this server. Prices, materials and limits come from the game.
 
 The merchants who take Dew coins and the currencies of the world bosses are set under `merchants`: `enabled` and `prices`, a factor for all their
-prices. Goods and places come from the game, the prices are estimates.
+prices. Goods and places come from the game, the prices are estimates. The factor also counts for the merchants of the factions, but never below the
+price the game names.
 
 Guilds are set under `guild`: factors for the experience and the tokens they get, and the most experience of a day (the game itself shows 5000).
 

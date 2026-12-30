@@ -31,6 +31,8 @@ static class Reputations
 
     /// <summary>One faction has changed. The first number is the client's list, see <see cref="World.Reputations"/>, the last one the points it writes into the chat.</summary>
     public const int Changed = 186;
+    /// <summary>So many levels, up to the start, the client does not show as a number.</summary>
+    public const int Hidden = 3;
     /// <summary>Who pays for the bounties. The client only says so in the text about this faction.</summary>
     public const int Bounties = 44;
     /// <summary>Added to the difficulty where the character remembers which bosses have counted in this period.</summary>

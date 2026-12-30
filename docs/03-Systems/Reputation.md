@@ -3,7 +3,7 @@ id: SYS-REPUTATION
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 6a8e5504f500016966fcb01083dbae885be6f85d8ec7b8b13a52fd825684524c
+source_digest: 8b7da927da3b7038c8f8b6a8aac455f6341ed04409a0bbf99372ee4569cee10d
 review_interval_days: 30
 sources: [server/Reputations.cs, server/Game.Reputation.cs, server/Content.Reputations.cs, server/SelfTest.Reputations.cs]
 tests: [W15, W14, K20]
@@ -31,7 +31,7 @@ Recipes that ask for a reputation can be learned with enough of it. Among those 
 
 ## Open
 
-- Shops of the factions and their goods: [VND-001](../05-Development/Tasks/VND-001.md)
+- Shop 539 of the last class. The other shops are built, see [Vendors](Vendors.md#merchants-of-the-factions)
 - Reputation as a condition of biographies stays waived, some factions have too few sources: [BIO-001](../05-Development/Tasks/BIO-001.md)
 - Lantern hunt (10 to 60 points for faction 30), fishing, tasks of the guild and items handed in for reputation (treasure maps, catches) need their own systems first
 
