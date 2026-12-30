@@ -22,6 +22,7 @@ static partial class SelfTest
         public bool WithThings; // and that of the things for quests
         public bool WithHints; // and the hints for beginners
         public bool WithActivities; // and the quests of the daily and weekly activities
+        public bool WithCalendar; // and the window of the calendar, which opens by itself
         public bool WithBiographies; // and which of the biographies are open
 
         public async Task Start()
@@ -58,6 +59,8 @@ static partial class SelfTest
         public int Reputations; // how often the list of the factions came
         public readonly List<string> Films = []; // the cutscenes of quests it was shown. It watches none of them to the end
         public LuaTable? Parts; // which parts of the first map it was last told to show or hide
+        public readonly HashSet<long> Around = []; // who is there for this client: players, NPCs and enemies
+        long _own;
         public async Task<byte[]> Next()
         {
             while (true)
@@ -70,6 +73,14 @@ static partial class SelfTest
                         LastType = _buf[1] ^ ((len >> 1) & 0xFF);
                         var p = _buf.GetRange(4, len).ToArray();
                         _buf.RemoveRange(0, 4 + len);
+                        if (LastType == World.SyncEnter)
+                        {
+                            long who = BinaryPrimitives.ReadInt64LittleEndian(p);
+                            if (_own == 0) _own = who;
+                            if (who == _own) Around.Clear(); // a new map
+                            Around.Add(who);
+                        }
+                        if (LastType == World.SyncLeave) for (int i = 0; i + 8 <= p.Length; i += 8) Around.Remove(BinaryPrimitives.ReadInt64LittleEndian(p.AsSpan(i)));
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.Reputations) { Reputations++; continue; }
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.InvokeClient && Pickle.Unpack(p) is [_, "DesignFunction", "SetSceneZoneListVisible", LuaTable parts]) { Parts = parts; continue; }
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.CutsceneStart && Pickle.Unpack(p) is [_, string film, ..] && Story.All.Any(s => film == s.Male || film == s.Female || film == s.Small))
@@ -80,6 +91,7 @@ static partial class SelfTest
                         }
                         if (!WithBounties && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == 490) continue; // values of the map
                         if (!WithBounties && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == 744 && Pickle.Unpack(p) is [_, _, LuaTable, false, LuaTable]) continue;
+                        if (!WithCalendar && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.InvokeClient && Pickle.Unpack(p) is [_, "ActivityRun", ..]) continue;
                         if (!WithMall && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 102 or 368 or 713 or 587 or 471) continue;
                         if (!WithTalents && LastType == 0 && p is [_, 3 or 4, ..] or [0xFF, ..] && Id(p) is Talents.All or Astral.All or Combat.ConfigurationSync or Fight.CastChanged) continue;
                         if (!WithThings && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == Quests.QuestThings) continue;

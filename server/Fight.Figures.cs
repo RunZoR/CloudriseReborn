@@ -448,7 +448,7 @@ sealed partial class Fight
         {
             int scene = by.Scene;
             var all = new List<Figure>();
-            if ((kinds & 2) != 0) all.AddRange(F._enemies.Values.Where(e => e.Scene == scene && !e.Dead).Select(e => Of(e.Npc.Uid)!));
+            if ((kinds & 2) != 0) all.AddRange(F._enemies.Values.Where(e => e.Scene == scene && !e.Dead && (!by.Real.IsPlayer || F.Meets(by.Real.Uid, e))).Select(e => Of(e.Npc.Uid)!));
             // Only a script looking for its own phantoms should see them. They are never automatic attack targets.
             if (shadows && (kinds & 2) != 0) all.AddRange(by.Real.Things.Where(d => d.Puppet && d.Tid == 10000114 && !d.Over).Select(d => d.Body));
             var foe = F.FoeOf(by.Real.Uid);
@@ -486,7 +486,7 @@ sealed partial class Fight
             }
             var (shape, a, b) = range switch { 5 => (4, x, D("range_param2")), 6 => (2, D("range_param1"), 0), 2 or 8 => (2, D("range_param1"), 0), 3 => (3, D("range_param1"), D("range_param2")), 7 => (4, D("range_param1"), 100), _ => (4, D("range_param1"), D("range_param2")) };
             var near = new List<Figure>();
-            if (side != 2 || marks) near.AddRange(F._enemies.Values.Where(o => o.Scene == by.Scene && !o.Dead).Select(o => Of(o.Npc.Uid)!));
+            if (side != 2 || marks) near.AddRange(F._enemies.Values.Where(o => o.Scene == by.Scene && !o.Dead && (!by.Real.IsPlayer || F.Meets(by.Real.Uid, o))).Select(o => Of(o.Npc.Uid)!));
             if (side != 1) near.AddRange(F.PlayersOn(by.Scene).Select(Of).OfType<Figure>()); else if (F.FoeOf(by.Real.Uid) is { } foe && Of(foe) is { } other) near.Add(other);
             // Whoever is aimed at counts a little further away: the client lets a skill begin from 4 metres whose area is 3 metres deep.
             var chosen = e.Root is SkillAct skill ? Of(skill.Target) : target;

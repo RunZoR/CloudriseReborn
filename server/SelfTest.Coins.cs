@@ -19,7 +19,7 @@ static partial class SelfTest
             }
         }
         const int Map = 14;
-        var all = Shops.On(Map).Where(m => Shops.CurrencyOf(m.Shop) is not (0 or Shops.Attendance or Shops.Writ)).ToDictionary(m => m.Shop, m => m.Npc);
+        var all = Shops.On(Map).Where(m => Shops.CurrencyOf(m.Shop) is not (0 or Shops.Attendance or Shops.Writ or Treasures.Coin)).ToDictionary(m => m.Shop, m => m.Npc);
         Expect(all.Keys.Order().SequenceEqual([11, 37, 51, 506, 540]) && all[51] is { Tid: 2836, X: 187, Y: 6928 } && all[37] is { Tid: 7589, X: 187, Y: 9209 }, "Münzhändler: alle fünf stehen dort, wo der Client sie nennt");
         Expect(all.Keys.All(s => Shops.GoodsOf(s) is { Length: > 0 } goods && goods.All(g => Items.Of(g) is not null && Shops.CoinPrice(g, Shops.CurrencyOf(s)) > 0)), "Münzhändler: jeder hat Waren mit Preis");
         Expect(all.Values.All(n => Math.Abs(Floor.At(Map, n.X, n.Y, n.Z) - n.Z) < 30), "Münzhändler: sie stehen auf dem Boden");
@@ -78,7 +78,7 @@ static partial class SelfTest
 
         // The shop for the days of attendance
         var (clerk, _) = Shops.On(Map).Single(m => m.Shop == 60);
-        Expect(clerk is { Tid: 2075, X: -7850, Y: -6821 } && Shops.GoodsOf(60).Length == 2 && Shops.GoodsOf(60).All(g => Shops.CoinPrice(g, Shops.Attendance) is > 0 and < 100), "Merchants: the shop for attendance stands at its original place");
+        Expect(clerk is { Tid: 2075, X: -7850, Y: -6821 } && Shops.GoodsOf(60).Length == 3 && Shops.GoodsOf(60).Contains(SignIn.Bell) && Shops.GoodsOf(60).All(g => Shops.CoinPrice(g, Shops.Attendance) is > 0 and < 100), "Merchants: the shop for attendance stands at its original place");
 
         await ArenaTrading(c, Do, Get);
 

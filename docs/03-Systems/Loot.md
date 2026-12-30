@@ -10,6 +10,8 @@ tests: [D06, D11, D13, D14, K20, T16, T17]
 ---
 # Loot
 
+Buried chests have a note of their own, [Treasure maps](Treasure-Maps.md).
+
 ## Ordinary enemies and party distribution
 
 Operator file data/loot.json supplies probabilities. Default fallback is a healing potion. Use the closest lower difficulty when needed. Up to 20 stacks wait for room. The server rolls once per party using the sum of share weights times rates.drops. Below the quality threshold, one randomly selected eligible member receives the drop. Leader assignment falls back to rolls if the leader did not participate. Need requires usability and beats greed. Highest roll wins, with a random tie break. When nobody answers, an eligible present member can receive the item. Explicit passes with no winning roll leave it unawarded. Pending rolls are volatile. Check max_own and individual loot semantics before promising original behavior.

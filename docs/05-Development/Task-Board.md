@@ -38,6 +38,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | 1 | 2 | [AST-001](Tasks/AST-001.md) · Switch between saved star maps | review | — | K14 |
 | 2 | 1 | [EQP-004](Tasks/EQP-004.md) · Trace equipment progression to endgame | review | — | T30, B04, B05, B07 |
 | 2 | 1 | [QST-002](Tasks/QST-002.md) · Find out why one quest giver shows no sign | review | — | W10 |
+| 2 | 1 | [QST-003](Tasks/QST-003.md) · Fix Blossoming Flowers and the phantom in the water | review | — | W11 |
 | 2 | 2 | [EQP-001](Tasks/EQP-001.md) · Review gem and socket recovery | review | — | B07 |
 | 2 | 2 | [EQP-003](Tasks/EQP-003.md) · Find sources for higher gems and upgrades | review | [EQP-001](Tasks/EQP-001.md) | T29, B07 |
 | 2 | 2 | [SKL-001](Tasks/SKL-001.md) · Teach the classes through lessons | review | — | T60 |
@@ -52,13 +53,13 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | 4 | 1 | [WBO-001](Tasks/WBO-001.md) · Locate and track world bosses | review | — | T16, K20 |
 | 4 | 2 | [BNK-001](Tasks/BNK-001.md) · Share storage between characters on one account | review | — | T33, B06 |
 | 4 | 2 | [EQP-002](Tasks/EQP-002.md) · Recover materials by dismantling gear | review | — | T28 |
+| 4 | 2 | [EXP-001](Tasks/EXP-001.md) · Follow treasure maps and recover buried loot | review | — | T11 |
 | 4 | 2 | [VND-001](Tasks/VND-001.md) · Build the merchants that are still missing | review | — | B09, B11, B12 |
+| 4 | 3 | [ACT-003](Tasks/ACT-003.md) · Collect daily sign-in rewards | review | — | T27 |
 
 ## Ready
 
-| Phase | Priority | Task | Status | Depends on | Client checks |
-|---|---|---|---|---|---|
-| 2 | 1 | [QST-003](Tasks/QST-003.md) · Fix Blossoming Flowers and the phantom in the water | ready | — | W11 |
+No tasks.
 
 ## Blocked
 
@@ -76,9 +77,7 @@ No tasks.
 | 3 | 2 | [DNG-002](Tasks/DNG-002.md) · Bring NPC allies into small dungeon parties | backlog | [DNG-001](Tasks/DNG-001.md) | T07 |
 | 3 | 2 | [GRP-003](Tasks/GRP-003.md) · Replace missing dungeon players | backlog | [GRP-001](Tasks/GRP-001.md) | T36, D05, D07 |
 | 4 | 1 | [TRM-001](Tasks/TRM-001.md) · Challenge bosses through trial memories | backlog | [GRP-001](Tasks/GRP-001.md) | T54 |
-| 4 | 2 | [EXP-001](Tasks/EXP-001.md) · Follow treasure maps and recover buried loot | backlog | — | T11 |
 | 4 | 2 | [TWR-001](Tasks/TWR-001.md) · Climb the spirit gate | backlog | [BAL-001](Tasks/BAL-001.md) | T55 |
-| 4 | 3 | [ACT-003](Tasks/ACT-003.md) · Collect daily sign-in rewards | backlog | — | T27 |
 | 4 | 3 | [EQP-005](Tasks/EQP-005.md) · Save and switch equipment sets | backlog | — | T59 |
 | 5 | 1 | [PVP-003](Tasks/PVP-003.md) · Enter arenas and earn currency | backlog | [PVP-001](Tasks/PVP-001.md) | T44 |
 | 5 | 2 | [CMP-001](Tasks/CMP-001.md) · Join a faction and fight in the open world | backlog | [PVP-001](Tasks/PVP-001.md) | T56 |

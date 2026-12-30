@@ -12,7 +12,7 @@ sealed partial class Game
                 await Quests.SendAcceptable(c, q, stop, a.FirstOrDefault() as long?);
                 break;
             case 11 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long uid: // talk to an NPC
-                if (await ChestTalk(c, uid, stop) || _fight.Take(Pid(c.Selected!), uid) || !CanTalk(c, n => n.Uid == uid)) break;
+                if (await ChestTalk(c, uid, stop) || await TreasureTalk(c, uid, stop) || _fight.Take(Pid(c.Selected!), uid) || !CanTalk(c, n => n.Uid == uid)) break;
                 if (!await DungeonTalk(c, uid, stop) && !await HomeTalk(c, uid, stop) && !await Quests.Interact(c, q, uid, stop) && !await CraftTalk(c, uid, stop) && !GuildChest(c, uid)) c.Log("This NPC has nothing for the player right now");
                 await SaveQuests(c, stop);
                 break;
@@ -76,6 +76,7 @@ sealed partial class Game
         await ItemNews(c, stop); // a finished quest gives something
         if (!arriving) ShowRespawnPoints(c); // a quest may need one, or no longer
         ShowDoubles(c);
+        if (!arriving) ShowFigures(c);
         await WatchStory(c, stop);
     }
 }

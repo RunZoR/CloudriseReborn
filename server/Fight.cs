@@ -72,6 +72,8 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     Buffs? _buffs;
     Buffs Buffs => _buffs ??= new((owner, message) => { if (SceneOf(owner) is { } scene) messageToViewers(scene, owner, message); })
         { Gone = (owner, tid) => { if (Cooking.BuffOf(tid) is not null) MealEnded?.Invoke(owner); } };
+    /// <summary>Whether an enemy is there for a player at all. Some only appear in a vision, and nobody else may hit them or be noticed by them.</summary>
+    public Func<long, Enemy, bool> Meets = (_, _) => true;
     /// <summary>The buff of a meal has ended. Called under the lock of the fight.</summary>
     public Action<long>? MealEnded;
     int? SceneOf(long id) => _enemies.TryGetValue(id, out var e) ? e.Scene : where(id)?.Scene ?? _stage?.SceneOf(id);
@@ -172,7 +174,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         StopActing(pid);
         Dismount(pid);
         frameToViewers(scene, pid, World.SyncUpdate, World.Health(pid, 0, fighting));
-        Buffs.Clear(pid);
+        Buffs.Clear(pid, SignIn.Blessings.Contains); // the blessing of the day outlasts a defeat
         Pace(pid);
         foreach (var enemy in _enemies.Values) { enemy.Attackers.Remove(pid); enemy.Threat.Remove(pid); }
         return death;
@@ -366,6 +368,12 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         if (part >= 1) e.Goal = null;
     }
 
+    /// <summary>An enemy is no longer there for this player, so the fight between the two is over.</summary>
+    public void Part(long pid, long uid)
+    {
+        lock (_lock) if (_enemies.TryGetValue(uid, out var e) && e.Attackers.Remove(pid)) e.Threat.Remove(pid);
+    }
+
     /// <summary>The living enemies on a map or a copy, for a player who arrives there.</summary>
     public Enemy[] On(int scene) { lock (_lock) return [.. _enemies.Values.Where(e => e.Scene == scene && !e.Dead)]; }
 
@@ -472,7 +480,30 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             Pace(pid);
         }
     }
+    /// <summary>The blessing of the calendar for so many milliseconds, instead of another one.</summary>
+    public void Blessed(long pid, int buff, int time)
+    {
+        lock (_lock)
+        {
+            if (Buffs.Has(pid, buff)) return;
+            foreach (int other in SignIn.Blessings) Buffs.Remove(pid, other);
+            Buffs.Give(pid, buff, 1, time, pid);
+        }
+    }
+    /// <summary>How much the buffs of a player add to a property.</summary>
+    public double Bonus(long pid, string property) { lock (_lock) return Buffs.Sum(pid, property); }
     public bool Eaten(long pid) { lock (_lock) return Cooking.MealBuffs.Any(b => Buffs.Has(pid, b)); }
+
+    /// <summary>The compass points at what is near: on, off, or the other way with null. Returns whether it does now.</summary>
+    public bool Sense(long pid, bool? on)
+    {
+        lock (_lock)
+        {
+            bool now = Buffs.Has(pid, Treasures.Sensing), then = on ?? !now;
+            if (then && !now) Buffs.Give(pid, Treasures.Sensing, 1, 0, pid); else if (!then && now) Buffs.Remove(pid, Treasures.Sensing);
+            return then;
+        }
+    }
 
     /// <summary>The player gives itself a buff, for testing.</summary>
     public void Give(long pid, int buff) { lock (_lock) { Buffs.Give(pid, buff, 1, 0, pid); Pace(pid); } }
@@ -487,7 +518,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             {
                 var area = new Combat.Hit(0, 0, give.Shape, give.A, give.B, 0, give.Max, Unless: give.Unless, Where: give.Where);
                 double range = Combat.HitsOf(cast.Skill)?.Range ?? 400;
-                foreach (var e in Reached(at, cast, range, area)) Bless(e.Npc.Uid, pid, give.Buffs);
+                foreach (var e in Reached(pid, at, cast, range, area)) Bless(e.Npc.Uid, pid, give.Buffs);
                 if (ReachedFoe(pid, at, cast, range, area) is { } foe) Bless(foe, pid, give.Buffs);
                 return;
             }
@@ -582,7 +613,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             if (_fallen.ContainsKey(pid) || where(pid)?.Scene != at.Scene) return;
             Reveal(pid, Vanished, Faded);
             double mean = hit.Amount + stats.Attack * Buffs.AttackOf(pid) * stats.Power * hit.Ratio, onPlayers = hit.Amount + stats.AttackOnPlayers * Buffs.AttackOf(pid) * stats.Power * hit.Ratio;
-            foreach (var e in Reached(at, cast, skill.Range, hit))
+            foreach (var e in Reached(pid, at, cast, skill.Range, hit))
             {
                 Engage(e, pid);
                 Wound(e, pid, stats, mean, hit.Pure, cast.Skill, hit.Id, false, died, hit.Dent ?? UsualDent, hit.Through);
@@ -626,14 +657,14 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     }
 
     /// <summary>The enemies in the area of a hit: 1 a single target, 2 a circle, 3 a sector (radius, angle), 4 a box in front (length, width).</summary>
-    List<Enemy> Reached(Place at, World.Cast cast, double range, Combat.Hit hit)
+    List<Enemy> Reached(long pid, Place at, World.Cast cast, double range, Combat.Hit hit)
     {
         if (Aimed(at, cast, range, hit) is not { } area) return [];
         (at, hit) = area;
         var near = new List<(double Way, Enemy Enemy)>();
         foreach (var e in _enemies.Values)
         {
-            if (e.Scene != at.Scene || e.Dead || !Buffs.Allows(e.Npc.Uid, hit.Unless)) continue;
+            if (e.Scene != at.Scene || e.Dead || !Buffs.Allows(e.Npc.Uid, hit.Unless) || !Meets(pid, e)) continue;
             double dx = e.Npc.X - at.X, dy = e.Npc.Y - at.Y, way = Math.Sqrt(dx * dx + dy * dy);
             if (Math.Abs(e.Npc.Z - at.Z) > 500) continue;
             // Without a target it is the one in front.

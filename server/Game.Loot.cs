@@ -55,7 +55,7 @@ sealed partial class Game
         bool shared = bag.Claimed(map, mode, -source, period) || c.Place.Copy?.HasSeen(SharedKey(source, Pid(c.Selected!))) == true;
         int tier = Dungeons.All[map].Modes[mode].Gear;
         bool counts = !shared && Loot.Now.CountsMisses(map, mode, source);
-        var finds = Loot.Now.Personal(map, mode, source, bag.Vocation, Config.Now.Rates.Drops, crowd, !shared, counts && bag.Misses(tier) >= Loot.Now.Fairness.SureAfter, bag.Owns);
+        var finds = Loot.Now.Personal(map, mode, source, bag.Vocation, DropsFor(c), crowd, !shared, counts && bag.Misses(tier) >= Loot.Now.Fairness.SureAfter, bag.Owns);
         if (counts) bag.Miss(tier, finds.Any(f => Loot.IsGear(f.Tid)) ? 0 : bag.Misses(tier) + 1);
         foreach (var (item, count) in finds) bag.Give(item, count);
         bag.Claim(map, mode, source, period);
@@ -71,7 +71,7 @@ sealed partial class Game
     {
         if (c.Items is not { } bag || !Holds(c)) return;
         const int Piece = 1; // instead of the difficulty of a dungeon
-        double factor = Config.Now.Rates.Drops;
+        double factor = DropsFor(c);
         var now = DateTime.Now;
         List<(int Tid, int Count)> finds = [];
         int reputation = 0;

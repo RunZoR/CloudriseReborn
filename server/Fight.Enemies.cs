@@ -144,7 +144,7 @@ sealed partial class Fight
                 double sight = Combat.SightOf(e.Npc) * rules.Sight, nearest = sight;
                 long who = 0;
                 foreach (var (pid, at) in players[e.Scene])
-                    if (Math.Abs(at.Z - e.Npc.Z) < AlertHeight && Way(e.Npc, at.X, at.Y) is var far && far < nearest && now >= _spared.GetValueOrDefault(pid) && !_riding.ContainsKey(pid) && !_hidden.ContainsKey(pid)) (who, nearest) = (pid, far);
+                    if (Math.Abs(at.Z - e.Npc.Z) < AlertHeight && Way(e.Npc, at.X, at.Y) is var far && far < nearest && now >= _spared.GetValueOrDefault(pid) && !_riding.ContainsKey(pid) && !_hidden.ContainsKey(pid) && Meets(pid, e)) (who, nearest) = (pid, far);
                 if (who != 0)
                 {
                     e.Attackers.Add(who);

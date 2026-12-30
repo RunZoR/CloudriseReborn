@@ -11,11 +11,12 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 117; // raise it when the exported files change, then they are created again
+    const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
+    public const int Version = 119; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
-    static readonly Dictionary<(int Map, int Tid), float[]> InMausoleum = new()
+    internal static readonly Dictionary<(int Map, int Tid), float[]> InMausoleum = new()
     {
         [(5, 5630)] = [23200, -65300, 77660, 143], [(5, 5631)] = [23800, -66000, 77660, 139], [(5, 5632)] = [22900, -66800, 77650, 116], [(5, 5637)] = [22600, -68400, 77650, 103],
         [(5, 5651)] = [23600, -68600, 77650, 114], [(5, 5652)] = [29200, -66400, 77660, 163], [(5, 5633)] = [29000, -63400, 77660, 185],
@@ -92,7 +93,7 @@ static partial class Content
         ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 12,
         ["player_course_lv"] = 3, ["tutorials"] = 2, ["recruitment"] = 3, ["reputation"] = 3, ["npcorg"] = 2, ["repute_levelup"] = 2, ["quest_chapter"] = 5,
         ["exteriors"] = 4,
-        ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
+        ["collection"] = 5, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
         ["submaps"] = 3, ["areas"] = 3, ["path_infos"] = 5,
         ["dungeons"] = 3, ["dungeon_process"] = 2, ["pubquest_target"] = 2, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2, ["daily_practice"] = 3, ["chiyujinling_bosses"] = 7, ["jambu_bosses"] = 7,
@@ -167,6 +168,7 @@ static partial class Content
         WriteActivities(from); // after the bosses
         WriteLessons(from);
         WriteSpirits(from);
+        WriteTreasures(from);
         WriteChoreography(from);
         WriteVoices(from);
         WriteMusic(from); // after the fight, which reads the programs
@@ -853,6 +855,12 @@ static partial class Content
                 if (!from.Merchants.TryGetValue(one.Map, out var here)) from.Merchants[one.Map] = here = [];
                 here[one.Npc] = one.Shop;
             }
+            foreach (var (map, npc, place) in AcademyMerchants(from))
+            {
+                put(map, npc, place);
+                if (!from.Merchants.TryGetValue(map, out var here)) from.Merchants[map] = here = [];
+                here[npc] = Treasures.Shop;
+            }
         }, from.Lives, out var quests));
         WriteBiographies(from, quests);
         WriteReputations(from, quests.Keys.ToHashSet());
@@ -1039,7 +1047,7 @@ static partial class Content
             int heal = int.TryParse(Str(effects, "Effect_recovery").Split('#')[^1], out int h) ? h : 0;
             // "1_816;10#2_101;1": kind_number;count, sometimes followed by how it is bound
             var gives = Str(effects, "Effect_additem").Split('#').Select(g => g.Split(';', '_')).Where(g => g.Length >= 3 && g.Take(3).All(x => int.TryParse(x, out _)))
-                .Select(g => new[] { int.Parse(g[0]) << 24 | int.Parse(g[1]), int.Parse(g[2]) }).ToArray();
+                .Select(g => new[] { int.Parse(g[0]) << 24 | int.Parse(g[1]), int.Parse(g[2]) }).Where(g => g[0] != UnknownGift).ToArray();
             int mount = Sub(t["collection"], (long)(int.TryParse(Str(effects, "Effect_mount"), out int c) ? c : 0)) is { } x && Int(x, "klass") == Mounts.Kind ? c : 0;
             int pet = PetLook(effects) is > 0 and var look && Sub(Sub(t.GetValueOrDefault("pets"), "pet_show_sheet"), (long)look) is not null ? look : 0;
             int gear = tid >> 24 == 1 && Int(i, "usable") != 0 && GearBox.Match(Str(i, "tips_desc")) is { Success: true } box ? int.Parse(box.Groups[1].Value) : 0;
@@ -1194,6 +1202,8 @@ static partial class Content
             shops[one.Shop] = new(Str(row, "name"), Int(row, "type"), [.. own.Where(i => IsOfUse(t, i)).Order()], Num(row, "repair_coef"), one.Currency, one.Currency == 0 ? FactionOf(t, one.Shop) : 0);
             Program.Log($"Shop {one.Shop}: {shops[one.Shop].Goods.Length} goods, faction {shops[one.Shop].Faction}, by {one.Npc} on map {one.Map}");
         }
+        var academy = Sub(t["shops"], (long)Treasures.Shop);
+        shops[Treasures.Shop] = new(Str(academy, "name"), Int(academy, "type"), Treasures.Goods, 0, Treasures.Coin, Treasures.Faction);
         foreach (int id in ArenaShops.All)
         {
             var row = Sub(t["shops"], (long)id);
@@ -1281,7 +1291,7 @@ static partial class Content
         var effects = Sub(item, "effects");
         return IsScroll(t["items"], t["recipe"], tid) || Sub(item, "enchant") is not null || Int(item, "capacity") > 0
             || Int(item, "klass") == 6 && tid >> 24 == 4
-            || PetLook(effects) != 0
+            || PetLook(effects) != 0 || tid == SignIn.Bell
             || int.TryParse(Str(effects, "Effect_home_recipe"), out int plan) && Sub(t["home_recipe_learn_templates"], (long)plan) is { } lesson && Int(lesson, "learn_type") != 1
             || int.TryParse(Str(effects, "Effect_mount"), out int mount) && Int(Sub(t["collection"], (long)mount), "klass") == Mounts.Kind
             || int.TryParse(Str(effects, "Effect_exterior"), out int clothes) && t["exteriors"].Values.OfType<Table>().Any(x => Int(x, "tid") == clothes && IsClothing(x));
@@ -1560,6 +1570,8 @@ static partial class Content
             Changed(b, "duration_effects_type", "duration_effects_params", 8), b.GetValueOrDefault("run_script_on_client") is true, Level: Math.Max(1, Int(b, "crowd_control_level")));
         // The scripts of the dungeon skills give and look for buffs no table connects with them.
         foreach (var b in t["buff"].Keys.OfType<long>().Where(b => Choreographed((int)b)).ToArray()) Keep((int)b);
+        // The blessings of the calendar, the original server gave them on its own.
+        foreach (int b in SignIn.Blessings) Keep(b);
         // Sprinting: a script gives this buff, no skill table does. The client has to know it for the slow fall.
         if (Sub(t["buff"], (long)Combat.SprintBuff) is { } sprint) buffs[Combat.SprintBuff] = Kept(sprint, true);
         if (Sub(t["buff"], (long)Combat.LandingBuff) is { } landing) buffs[Combat.LandingBuff] = Kept(landing, true);

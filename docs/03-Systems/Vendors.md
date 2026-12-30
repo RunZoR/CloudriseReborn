@@ -10,7 +10,7 @@ tests: [B05, B09, B10, B11, B12, W02]
 ---
 # Vendors
 
-Map 14 trading, selling and repurchasing were observed. Buyback is session-only. NPC to shop assignments are inferred. Grocers also sell simple gems and stones for strengthening, see [Equipment](Equipment.md), and take the crystals of the hard dungeons for a box with equipment. Event and arena shops need further work. The food merchants still offer the recipe scrolls of the shops 37, 39, 51 and 1267 for money (`crafting.reputationRecipes`). Those of the shops 47, 48 and 61 are sold by their own merchants again.
+Map 14 trading, selling and repurchasing were observed. Buyback is session-only. NPC to shop assignments are inferred. Grocers also sell simple gems and stones for strengthening, see [Equipment](Equipment.md), and take the crystals of the hard dungeons for a box with equipment. Event and arena shops need further work. The merchants of the academy are described under [Treasure maps](Treasure-Maps.md). The food merchants still offer the recipe scrolls of the shops 37, 39, 51 and 1267 for money (`crafting.reputationRecipes`). Those of the shops 47, 48 and 61 are sold by their own merchants again.
 
 Merchants stand at their original place wherever the client tells it, the owner's rule since 2026-12-30. Its table `helper_guide` names map and coordinates of about 160 people, and many of them match the cutscenes to the point. On map 14 that gives eight of the ten ordinary merchants: guild 2019, groceries 2036, auction 2039, mail 2040, weapons 2041, smith 2044, food 2047 and bank 2048, on maps 2 and 13 the armour merchants 3507 and 4566. The groceries of map 14 are far out, about 375 meters from the merchants for coins. No place is known for the armour merchant 2046 and the chest of the guild bank 7753, so they stand next to the guild manager 2019 at the owner's wish. On other maps the rest stays around the travel point. Where somebody looks is not in the table, unless a cutscene shows it. The same table also corrected five other people whose place had been a guess.
 
@@ -59,7 +59,7 @@ Sixteen merchants sell for money to those with enough [reputation](Reputation.md
 - Estimates: the level needed (1 for recipes and companions, 2 for clothes, 3 for bags, 4 for weapon looks) and the price of clothes (20,000) and weapon looks (50,000), for which the client only has a placeholder. `merchants.prices` multiplies these prices, but never below what the client names.
 - The window of reputation shows the goods of a faction from anywhere. Buying needs the merchant.
 - Clothes, weapon looks and companions are sold once and only to a character who can use them.
-- Shop 60 with NPC 2075 on map 14 takes 应卯签, which boxes give. It sells a home recipe and one piece of clothing, prices are estimates.
+- Shop 60 with NPC 2075 on map 14 takes 应卯签, which boxes give. It sells a home recipe, one piece of clothing and the bell of the [calendar](Windows.md#dragonstar-calendar), prices are estimates.
 - Not built: 78 sells only things for friendship, which waits for [FRI-001](../05-Development/Tasks/FRI-001.md). 539 stands on map 3007, which nobody can travel to. Titles, portraits, music and collection books are left out as below.
 
 ## Equipment against players

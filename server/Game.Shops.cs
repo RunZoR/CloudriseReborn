@@ -10,10 +10,15 @@ sealed partial class Game
             case 29 when c.InWorld && c.Items is not null: // buy: merchant, shop, goods, how many, where to, price as the client shows it
                 if (Shops.Buy(c, At(a, 0), At(a, 1), At(a, 2), At(a, 3)) is { } why) await Tell(c, why, stop);
                 await ItemNews(c, stop);
+                await NewTreasures(c, stop);
                 break;
             case 158 when c.InWorld && c.Items is not null: // sell: merchant, shop, item, its slot
-                Shops.Sell(c, At(a, 0), At(a, 1), At(a, 2), At(a, 3));
-                await ItemNews(c, stop);
+                var (friend, points) = Shops.Sell(c, At(a, 0), At(a, 1), At(a, 2), At(a, 3));
+                using (_store.Together())
+                {
+                    await ItemNews(c, stop);
+                    await GainReputation(c, friend, points, 0, stop);
+                }
                 break;
             case 287 when c.InWorld && c.Items is not null: // buy back: merchant, shop, number in the list, where to
                 Shops.BuyBack(c, At(a, 0), At(a, 1), At(a, 2), At(a, 3));

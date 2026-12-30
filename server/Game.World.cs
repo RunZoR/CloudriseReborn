@@ -60,7 +60,7 @@ sealed partial class Game
                     while (c.Achieved.TryDequeue(out var done)) await CountActivity(c, done.Kind, done.What, stop);
                     await CountBosses(c, stop);
                     await TakeLoot(c, stop);
-                    if (c.BountyDay != Loot.Period(1, DateTime.Now)) { await SendBounties(c, stop); await SendSpirits(c, stop); await SendWorldBosses(c, stop); await SendActivities(c, stop); } // some can be hunted again
+                    if (c.BountyDay != Loot.Period(1, DateTime.Now)) { await SendBounties(c, stop); await SendSpirits(c, stop); await SendWorldBosses(c, stop); await SendActivities(c, stop); await SendCalendar(c, stop); await SendTreasures(c, stop); } // some can be hunted again
                     await ItemNews(c, stop);
                     if (DateTime.UtcNow - c.PlaceSaved > TimeSpan.FromSeconds(30)) SavePlace(c);
                 }
@@ -120,19 +120,20 @@ sealed partial class Game
                 _friends.Open(c); // from here on others can reach the player
                 var met = Appear(c, pid);
                 foreach (var m in c.Items.All()) await c.Send(stop, (int)m[0]!, m[1..]);
-                foreach (var e in _fight.On(c.Place.Scene)) Present(c, e);
+                foreach (var e in _fight.On(c.Place.Scene)) if (!IsOfMausoleum(c.Place.Map, e.Npc.Tid)) Present(c, e); // those come with the vision
                 foreach (var flag in _fight.FlagsOn(c.Place.Scene)) PutUp(c, flag);
                 (c.Watching, c.Telling) = (null, null);
                 c.Quests.Standing.Told = false;
                 var (daily, over) = ArrivingActivities(c);
                 var absent = Quests.DoublesFor(c.Quests, c.Place.Map, _ => false).Where(d => !d.Shown).Select(d => d.Npc.Uid).ToHashSet();
-                await Quests.Enter(c, c.Quests, stop, n => !IsAwaited(c.Place, n.Uid) && !absent.Contains(n.Uid) && (n.Tid != RespawnPoint || UsesRespawnPoints(c)), daily, over);
+                await Quests.Enter(c, c.Quests, stop, n => !IsAwaited(c.Place, n.Uid) && !IsOfMausoleum(c.Place.Map, n.Tid) && !absent.Contains(n.Uid) && (n.Tid != RespawnPoint || UsesRespawnPoints(c)), daily, over);
                 await Biographies.Send(c, c.Quests, stop);
                 PresentExits(c);
                 await SaveQuests(c, stop, arriving: true); // some begin and end on arrival
                 await EnterMausoleumMap(c, stop);
                 await ShowZones(c, stop);
                 PresentChests(c);
+                PresentTreasures(c);
                 ShowProgress(c);
                 if (c.Place.Copy is { } entered && Dungeons.All.ContainsKey(entered.Map) && !IsCleared(entered.Map, entered.Uid)) await Tell(c, "The way out appears after the last boss. To leave earlier type !leave", stop);
                 await c.Send(stop, ExteriorAll, c.Mall!.Wardrobe());
@@ -140,7 +141,10 @@ sealed partial class Game
                 await SendMounts(c, stop);
                 await SendBounties(c, stop);
                 await SendSpirits(c, stop);
+                await SendTreasures(c, stop);
+                TellCompass(c);
                 await SendWorldBosses(c, stop, arriving: true);
+                await ArriveAtCalendar(c, stop);
                 await c.Send(stop, Talents.All, pid, Talents.List(Learn(c)));
                 var pages = c.Selected![IStorage.PreferenceKey] as LuaTable;
                 await c.Send(stop, Astral.All, Astral.Whole(c.Items.Vocation, pages));

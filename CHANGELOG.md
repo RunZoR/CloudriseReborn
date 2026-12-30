@@ -7,6 +7,16 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - Fixed: **Class symbol, Sword Intent and sword teleport** The symbol explaining your class is back, Cloud Dragon Strike uses up your swords until they return, and the second press takes you to your thrown sword.
   - prop_switch_kp (973) for the own figure, points of classes 1, 2 and 7 by combat/recovery with 2024 and choice 354, KP2 (769) of class 7, movement started only by the server for 1033019, 1083018, 1063022 and 1083514. Self-test with all of them. No export or storage change. Not seen in the client.
 
+- New: **Treasure maps** Buy a treasure map, survey it with your compass at a Dragonstar and dig up the chest only you can see.
+  - Shop 36 of the academy on 15 maps, collection 1508, script mysterious_treasure_map_event. Limits, compass levels and sale prices from the client, other prices, places and part of the contents are estimates. Maps are kept with the claims of the bag, export 119, no database step. Self-test only.
+
+- New: **Daily sign-in at the Dragonstar Calendar** From level 15 you can sign in once a day for a box, a blessing and extra rewards.
+  - The window's own messages now have answers: the list of rewards, the sign-in, the extra rewards after 3, 5, 7, 10 and 14 days and the bell for another blessing, which the merchant for attendance slips now sells. The blessings raise healing, cooking or personal loot. Export 118, no database step. Self-test only.
+
+- Fixed: **Blossoming Flowers** The Eternal Army Phantom no longer stands in the water, it appears with its quest and vanishes once you touch it.
+  - Quest 2944, NPC 5637. All seven figures of the mausoleum are sent only during the vision and cannot be hit or attack outside of it. The vision also begins within 15 m of a figure, not only at the door.
+  - Self-test only, not seen in the client. No export or storage change.
+
 - Improved: **More people can work side by side** Every contributor can now reserve three tasks at once.
   - The limit of the task locks counts per Git name instead of over all workers. Claims without a name are assigned by the author of their commit. Covered by the lock test.
 

@@ -57,6 +57,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public Place? Outside;          // where a player on a copy of a map came from, and gets back to
     public Place? Body;             // where the lantern was used, while the player is in the spirit realm
     public Game.LessonRun? Lesson;   // the lesson of the class it takes, see Game.Lessons.cs
+    public bool CompassOff;         // the player switched the treasure compass off
     public bool LanternTold;        // the client knows that the character has the lantern
     public Instance? Guest;         // the copy an administrator visits without belonging to it
     public readonly Game.HomeVisit Visit = new();
@@ -82,6 +83,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public DateTime PlaceSaved;
 
     /// <summary>Bosses of dungeons that have fallen, for the reputation.</summary>
+    public bool CalendarShown; // the calendar opens by itself once per login
     public long BountyDay; // for which day the client knows the bounties
     public readonly System.Collections.Concurrent.ConcurrentQueue<(long Player, int Map, int Mode, int Boss)> Beaten = [];
     public readonly System.Collections.Concurrent.ConcurrentQueue<(long Player, int Map, int Mode, int Source, double Crowd)> DungeonDrops = [];
