@@ -154,13 +154,16 @@ function section(title,rows){
   ])]
 }
 const nav='[Play sessions](../06-Testing/Play-Sessions.md) · [Roadmap](../ROADMAP.md) · [Client checks](../CLIENT-TESTS.md) · [By area](Areas.md) · [Archive](Archive.md) · [Task template](../99-Templates/Task.md)'
-generate(board,['# Task board',notice,'',nav,'',
+const locks=['','[![Active task locks](https://raw.githubusercontent.com/RunZoR/CloudriseReborn/task-locks/locks.svg)](https://github.com/RunZoR/CloudriseReborn/tree/task-locks)','',
+  'The image may be cached. Run `node tools/docs/task-lock.mjs board` for current 🔒 and 🔓 markers. [Claim the task](../01-Project/Workflow.md#task-locks) before starting.']
+generate(board,['# Task board',notice,'',nav,...locks,'',
   'Now holds at most three tasks to build and one [play session](../06-Testing/Play-Sessions.md). Below, each open task appears once by status, phase before priority. Operations run alongside the phases.',
   ...section('Now',queue),
   ...Object.entries({'in-progress':'In progress',review:'Review and client retests',ready:'Ready',blocked:'Blocked',backlog:'Backlog'})
     .flatMap(([state,title])=>section(title,active.filter(t=>t.status===state&&t.area!=='Infrastructure'))),
   ...section('Operations',active.filter(t=>t.area==='Infrastructure'))])
 generate('docs/05-Development/Areas.md',['# Gameplay areas',notice,'','[Task board](Task-Board.md) · [Roadmap](../ROADMAP.md) · [Archive](Archive.md)',
+  ...locks,
   ...Object.entries(areas).flatMap(([area,title])=>section(title,active.filter(t=>t.area===area)))])
 generate('docs/05-Development/Archive.md',['# Completed tasks',notice,'','[Task board](Task-Board.md) · [By area](Areas.md)',
   ...section('Done',tasks.filter(t=>t.status==='done'))])

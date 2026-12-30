@@ -8,6 +8,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
   - Quest 2944, NPC 5637. All seven figures of the mausoleum are sent only during the vision and cannot be hit or attack outside of it. The vision also begins within 15 m of a figure, not only at the door.
   - Self-test only, not seen in the client. No export or storage change.
 
+- Improved: **Task board shows who is working on what** Contributors can reserve a task to avoid duplicate work.
+  - Shared Git locks track active work across clones independently of task progress. The documentation checks exercise concurrent claims and recovery.
+
 - Improved: **Cloudrise Token plans updated** A separate administrator command for Cloudrise Tokens is no longer planned.
   - Retired OPS-004 at the owner's request. No server, export or storage change.
 
