@@ -519,10 +519,12 @@ sealed partial class Fight
                     var strong = foe ? might! with { Attack = might.OnPlayers } : might!;
                     double Share(int n) => foe && Number("pvpratio" + n) is > 0 and var special ? special : Number("ratio" + n);
                     foreach (var (of, share) in new[] { (property, Share(1)), ((int)Number("property2"), Number("property2") > 0 ? Share(2) : 0) })
-                        mean += (of is 11 or 117 or 120 or 506 or 510 ? S.F.Of(of, strong, by.Uid, target.Uid) : strong.Attack) * Math.Max(0, share);
+                        mean += (of is 11 or 117 or 120 or 506 or 510 ? S.F.Of(of, strong, by.Uid, target.Uid) : of == HealthOfTarget ? enemy?.MaxHp ?? S.F.StatsOf(target.Uid).Health : strong.Attack) * Math.Max(0, share);
                     mean *= factor * _each;
                     if (mean > 0)
                     {
+                        // A share of the health of whom it hits is meant as it is said: the whole of it is the end of an ordinary enemy.
+                        if (property == HealthOfTarget && type == 1) how = how with { Kind = 4 };
                         var (damage, critical) = enemy is not null ? S.F.Blow(enemy, might!, mean, how, focused) : S.F.BlowOn(target.Uid, might!, mean, how, focused);
                         (r["hp"], r["is_cri"]) = (-damage, critical);
                     }

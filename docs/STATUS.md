@@ -8,7 +8,8 @@
 - What a blow takes follows the reckoning in the client ([K65](CLIENT-TESTS.md), [Combat](03-Systems/Combat.md)): focus, buffs, passives, conditions. The client was told that every ordinary hit had been seen through, now it learns the truth. Compare the numbers with a parse.
 - Skills that break off what an enemy prepares do so ([K66](CLIENT-TESTS.md)).
 - The display of the class in the middle was switched off all the time: property 973 was never sent ([W58](CLIENT-TESTS.md)).
-- Open: the companion in the spirit form of the Fox Mage (1083011), catching an enemy (1083012, 1083037), property 838, additional jumps by a passive. In the original only skills made for it break off what a boss prepares. Here a stun still does so where an encounter file says `breakable`.
+- The Fox Mage catches a creature and calls its spirit ([K68](CLIENT-TESTS.md)), about a third of what her healing can do. Skills use up the effects they need, which nothing did before ([K69](CLIENT-TESTS.md)): watch for skills that end too early or cannot be used any more.
+- Open: borrowing the shape of a Summoner's tiger (1083037), riding along on the fox (1083522), property 838, additional jumps by a passive. In the original only skills made for it break off what a boss prepares. Here a stun still does so where an encounter file says `breakable`.
 
 **Functions of the windows** were compared with the scripts of the client on 2026-12-30: which messages it can send and nobody answers ([Windows](03-Systems/Windows.md#what-nobody-answers-yet)). Built since, export 97, unseen: the card of a player ([W59](CLIENT-TESTS.md)), day and night ([W60](CLIENT-TESTS.md)), giving up a quest, hiding parts of the outfit, a lock on items, dice ([W61](CLIENT-TESTS.md)).
 

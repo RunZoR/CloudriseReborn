@@ -349,9 +349,18 @@ sealed partial class Fight
             return figure;
         }
 
-        /// <summary>Somebody says a line. The program names the channel and the words of the original with the sound, the client's own files know the words in the player's language.</summary>
+        /// <summary>
+        /// Somebody says a line. The program names the channel and the words of the original with the sound, the client's own files know the words in the player's language.
+        /// What a program tells a player is for him alone: why his skill does not begin, for one. The client translates those words itself.
+        /// </summary>
         void Speak(Figure who, object?[] a)
         {
+            if (who.IsPlayer)
+            {
+                if (N(a, 1) is >= 59 and <= 69 and var line && T(a, 2) is { Length: > 0 and < 400 } words)
+                    F.Send(who.Uid, Wire.ScriptFrame, Pickle.Pack(Wire.ChatMessage, line, "", new LText($"L(\"{words.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n")}\")"), null));
+                return;
+            }
             if (who.Enemy is not { } e || Sound().Match(T(a, 2)) is not { Success: true } sound) return;
             var (text, voice) = Voices.Of(sound.Groups[1].Value);
             if (text != "") F.Say(e.Scene, e.Npc.Uid, Wire.Speech(e.Npc.Uid, e.Run?.Plan.Name ?? "", text));
@@ -533,7 +542,7 @@ sealed partial class Fight
                 ["MoveToAngle"] = (f, a) => { double turn = D(a, 3) * Math.PI / 180, far = D(a, 4, 300); var here = f.Spot; f.Go(new(here.X + Math.Cos(turn) * far, here.Y + Math.Sin(turn) * far, here.Z, D(a, 3)), f._set.GetValueOrDefault(1638) is { } fast && Lua.Number(fast) is { } n && Lua.Real(n) > 0 ? Lua.Real(n) : 500, null); return null; },
                 ["MoveToPosByTime"] = (f, a) => { if (SpotOf(V(a, 3)) is { } to) f.Go(to, f.Spot.Way(to) / Math.Max(0.02, D(a, 4, 1000) / 1000), V(a, 5)); return null; },
                 ["JumpToPos"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to) f.Go(to, f.Spot.Way(to) / Math.Max(0.05, D(a, 2, 1000) / 1000), null); return null; },
-                ["BlinkToPositionWithDelayTimeMs"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to && f.Enemy is { } e) f.S.F.Slide(e, to.At(e.Map), 1); return null; },
+                ["BlinkToPositionWithDelayTimeMs"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to) if (f.Dummy is { Beast: not null } beast) beast.Put(to); else if (f.Enemy is { } e) f.S.F.Slide(e, to.At(e.Map), 1); return null; },
                 // to somebody: with so many degrees in a second, or in so many ms. To an angle: in so many ms, and whether to where the angles get smaller
                 ["RotateToActorBySpeed"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to && f.Enemy is { } e) f.S.F.SwingTo(e, to.X, to.Y, far => far / Math.Max(1, D(a, 2, 360)) * 1000); return null; },
                 ["SetAngleToActor"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to && f.Enemy is { } e) f.S.F.SwingTo(e, to.X, to.Y, _ => D(a, 2)); return null; },
@@ -605,14 +614,21 @@ sealed partial class Fight
             /// <summary>If the clients see this property, they are told. Returns the value as this property has it.</summary>
             object? Looks(int n, object? value)
             {
-                if (Dummy is { Beast: not null } beast) { if (n is 58 or 67 or 68) S.F.Show(Uid, Wire.SyncUpdate, Wire.Look(Uid, n, Lua.True(value) && value is not 0L)); return value; }
+                if (Dummy is { Beast: not null } beast)
+                {
+                    char how = Seen.TryGetValue(n, out char usual) ? usual : n is 26 or 27 ? 'i' : n == 45 ? 's' : ' '; // these three are how it stands in peace and in a fight, and what is written under its name
+                    if (how != ' ') S.F.Show(Uid, Wire.SyncUpdate, Wire.Look(Uid, n, beast.Seen[n] = Shown(how, value)));
+                    return value;
+                }
                 if (IsPlayer && n == 30) S.F.Show(Uid, Wire.SyncUpdate, Wire.Look(Uid, 30, Lua.Number(value) is long pet ? pet : 0L));
                 if (Dummy is not null || Stands is not null || !Seen.TryGetValue(n, out char kind) || IsPlayer && n != 456) return value;
-                object now = kind switch { 'b' => Lua.True(value) && value is not 0L, 's' => value as string ?? "", 'n' => Lua.Number(value) is { } size ? Lua.Real(size) : 1.0, _ => value is true ? 1L : Lua.Number(value) is { } v ? (long)Lua.Real(v) : 0L };
+                object now = Shown(kind, value);
                 if (Enemy is { } e) { e.Seen[n] = now; S.F.Show(e.Scene, Uid, Wire.SyncUpdate, Wire.Look(Uid, n, now)); }
                 else S.F.Send(Uid, Wire.SyncUpdate, Wire.Look(Uid, n, now));
                 return now;
             }
+
+            static object Shown(char kind, object? value) => kind switch { 'b' => Lua.True(value) && value is not 0L, 's' => value as string ?? "", 'n' => Lua.Number(value) is { } size ? Lua.Real(size) : 1.0, _ => value is true ? 1L : Lua.Number(value) is { } v ? (long)Lua.Real(v) : 0L };
 
             /// <summary>It looks as it did before the programs have changed it.</summary>
             void Plain()

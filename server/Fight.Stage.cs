@@ -13,7 +13,11 @@ sealed partial class Fight
     readonly List<(long, long)> _fell = [];
 
     /// <summary>What the programs want to know of a player. Picks: what is chosen in the skill book. Places: see <see cref="Combat.Variants"/>. Special: properties only the stars set, see <see cref="Astral.Specials"/>.</summary>
-    public sealed record Person(string Name, int Vocation, int Mastery, int Level, int Gender, IReadOnlyDictionary<long, int> Picks, LuaTable Places, IReadOnlyDictionary<(int Id, bool Passive), int> Levels, IReadOnlyDictionary<int, double>? Special = null);
+    public sealed record Person(string Name, int Vocation, int Mastery, int Level, int Gender, IReadOnlyDictionary<long, int> Picks, LuaTable Places, IReadOnlyDictionary<(int Id, bool Passive), int> Levels, IReadOnlyDictionary<int, double>? Special = null)
+    {
+        /// <summary>The creature a Fox Mage has caught last, see Fight.Beasts.cs.</summary>
+        public int Caught { get; init; }
+    }
     readonly Dictionary<long, Person> _people = [];
     public void Know(long pid, Person person)
     {
@@ -336,7 +340,13 @@ sealed partial class Fight
                 if (l.Event == what && !l.By.Over && all.Contains(l)) Safely($"event {what}", () => l.By.Call(l.Does, [l.By, l.With, l.Also, Of(uid), .. a]));
         }
 
-        public void Changes(long uid, int property, object? was, object? now) { if (!Lua.Same(was, now)) Emit(uid, 90 + property, was, now); }
+        public void Changes(long uid, int property, object? was, object? now)
+        {
+            if (Lua.Same(was, now)) return;
+            Emit(uid, 90 + property, was, now);
+            // The beast of a player fights when he does. Then nobody can choose it, and the spirit of a Fox Mage stands ready.
+            if (property == 253) foreach (var beast in _figures.GetValueOrDefault(uid)?.Things.Where(d => d.Beast is not null).ToArray() ?? []) Emit(beast.Body.Uid, 90 + property, was, now);
+        }
 
         /// <summary>A program can give two values along, its function gets them first.</summary>
         public void Listen(Act by, long to, int what, object does, object? with, string? key, object? also = null)

@@ -296,7 +296,8 @@ sealed partial class Fight
             void Breaks() { if (IsPlayer && Using?.Program != S._program) S.F.Stop(Uid); else Using?.Finish(3); }
 
             public object? Note(string key) => _notes.TryGetValue(key, out var n) ? n.Ends == 0 || n.Ends > Clock ? n.Value : null
-                : Enemy?.Run?.Plan.Values.TryGetValue(key, out double told) == true ? told == Math.Floor(told) ? (long)told : told : null;
+                : Enemy?.Run?.Plan.Values.TryGetValue(key, out double told) == true ? told == Math.Floor(told) ? (long)told : told
+                : key == CaughtLast && Person?.Caught is > 0 and var caught ? (long)caught : null;
             void Wait(double ms, object does, object? with, string? key)
             {
                 string program = S._program;
@@ -308,10 +309,14 @@ sealed partial class Fight
                     if ((does is string name ? S.World(program)?[name] : does) is { } function) S.Call(function, program, [this, with]);
                 });
             }
-            void Remember(string key, object? value, double ms = 0) { if (value is null) _notes.Remove(key); else _notes[key] = (value, ms > 0 ? Clock + (long)ms : 0); }
+            void Remember(string key, object? value, double ms = 0)
+            {
+                if (value is null) _notes.Remove(key); else _notes[key] = (value, ms > 0 ? Clock + (long)ms : 0);
+                if (key == CaughtLast && IsPlayer && value is long tid) S.F.Caught?.Invoke(Uid, (int)tid);
+            }
 
             // Yes or no, and those that are no number: with 0 a program would take the first for yes and calculate with the others.
-            static readonly HashSet<int> Truths = [51, 58, 67, 68, 239, 253, 276, 282, 475, 1301, 1333, 1380], Others = [2, 16, 26, 27, 73, 74, 194, 215, 223, 1116];
+            static readonly HashSet<int> Truths = [23, 51, 58, 67, 68, 179, 180, 239, 242, 253, 276, 277, 281, 282, 288, 376, 475, 1100, 1301, 1333, 1357, 1380, 1412], Others = [2, 16, 26, 27, 73, 74, 194, 215, 223, 1116];
 
             public object? Property(int n)
             {
@@ -456,8 +461,9 @@ sealed partial class Fight
                 // only the picture of its own client
                 ["DoGlide"] = (_, _) => null, ["AdjustCamera"] = (_, _) => null,
                 ["CanBindToMaster"] = (f, _) => f.Enemy is { Npc.Boss: false },
-                // The double of a Fox Mage only looks like somebody, it has no mind.
-                ["AI_ResetNpcAITemplate"] = (_, _) => null, ["AI_SetTemplateValue"] = (_, _) => null,
+                // The spirit of a Fox Mage behaves as in Fight.Beasts.cs. Of the creature whose shape it has it only keeps the blow.
+                ["AI_ResetNpcAITemplate"] = (f, a) => { if (f.Dummy is { Beast: not null } beast) beast.Like = (int)N(a, 1); return null; }, ["AI_SetTemplateValue"] = (_, _) => null, ["AI_GetTemplateValue"] = (_, _) => null,
+                ["SetNewName"] = (_, _) => null, ["SetSelectable"] = (f, a) => { f.Set(58, Lua.True(V(a, 1))); return null; },
                 ["ChooseSkillGroupInSet"] = (f, a) => { if (f.IsPlayer) f.S.Place(f.Uid, N(a, 1), N(a, 2)); return null; },
                 ["GetUsingSkill"] = (f, _) => f.Using?.It, ["CancelUsingSkill"] = (f, _) => { f.Breaks(); return null; }, ["StopCasting"] = (f, _) => { f.Breaks(); return null; },
                 ["CastSkillByTID"] = (f, a) => f.S.Order(f, (int)N(a, 1), V(a, 2) ?? f.S.F.AimOf(f.Real.Uid), V(a, 3), V(a, 6) as Lua.Table), ["StartKeepCombo"] = (_, _) => null,
@@ -770,6 +776,7 @@ sealed partial class Fight
 
         void Pay(Figure who, Lua.Table row)
         {
+            PayInBuffs(who, row);
             if (F.PurseOf(who.Uid) is not { } r) return;
             var costs = new List<Combat.Cost>();
             foreach (var (n, kind) in (row["cost_property"] as Lua.Table)?.Pairs() ?? [])
@@ -780,6 +787,18 @@ sealed partial class Fight
             r.Pay([.. costs]);
             foreach (var (of, was) in before) if (was != r.Has(of)) Told(who, r, of, was);
             foreach (var c in costs) if (c.Of == Resources.OfHealth) F.Bleed(who.Uid, c.Kind switch { 1 => c.Value, 2 => who.Most * c.Value / 100, 3 => who.Health * c.Value / 100, _ => 0 });
+        }
+
+        /// <summary>
+        /// Some skills use up what others have left behind: five petals for one, a blessing for the next (cost_buff_id, in the client's combat_require). A number of 0 means that
+        /// the buff only has to be there. The client looks whether it is and takes it away on its own side, so without this the server would keep it and give it back with the next one.
+        /// </summary>
+        void PayInBuffs(Figure who, Lua.Table row)
+        {
+            if (row["cost_buff_id"] is not Lua.Table buffs) return;
+            foreach (var (n, buff) in buffs.Pairs().ToArray())
+                if (Lua.Number(buff) is { } id && Lua.Real(id) > 0 && Lua.Number((row["cost_buff_number"] as Lua.Table)?[n]) is { } count && Lua.Real(count) > 0)
+                    F.Buffs.Lose(who.Uid, (int)Lua.Real(id), (int)Lua.Real(count));
         }
 
         void Told(Figure who, Resources r, int property, double was)

@@ -3,10 +3,10 @@ id: SYS-COMBAT
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 91a1546dbcc4bb85dd5390958a873389fd7050e09eb1bb8aaad8341dca88b460
+source_digest: 0a21e234e3d28a094484a2f9e3569e796d8e9508a33610cc09c7483ede83d69f
 review_interval_days: 30
-sources: [server/Combat.cs, server/Fight.cs, server/Fight.Enemies.cs, server/Game.Rescue.cs, server/Game.Inspect.cs, server/Game.Fight.cs, server/Resources.cs, server/Might.cs, server/Fight.Might.cs, server/Fight.Counter.cs, server/Fight.Haste.cs, server/Fight.Dress.cs, server/Groundwork.cs, server/Buffs.cs, server/Cooldowns.cs, server/Talents.cs, server/Game.Talents.cs, server/Content.Attacks.cs]
-tests: [K03, K04, K05, K08, K15, K17, K18, K55, K63, K64, K65, K66]
+sources: [server/Combat.cs, server/Fight.cs, server/Fight.Enemies.cs, server/Game.Rescue.cs, server/Game.Inspect.cs, server/Game.Fight.cs, server/Resources.cs, server/Might.cs, server/Fight.Might.cs, server/Fight.Counter.cs, server/Fight.Haste.cs, server/Fight.Dress.cs, server/Fight.Beasts.cs, server/Groundwork.cs, server/Buffs.cs, server/Cooldowns.cs, server/Talents.cs, server/Game.Talents.cs, server/Content.Attacks.cs]
+tests: [K03, K04, K05, K08, K15, K17, K18, K55, K63, K64, K65, K66, K68, K69]
 ---
 # Combat
 
@@ -17,6 +17,10 @@ Known casts must pass Resources.Affords after talent cost adjustments. Allowed l
 Who recovers when, how often and under which conditions follows the client script `combat/recovery` (`Resources.Rhythm`): classes 0 and 8 only outside of a fight, class 6 only by its attacks, the healers of class 7 every three seconds. How much comes at a time is in the passives of the way of fighting (`prop_num_add_mp_reg`), 5% for most. Bard, Summoner and the healers of class 5 have no such passive. For them 1% is assumed, and one point in five seconds for everybody who gets points by waiting. The Bard has 1000 of energy, the healers of classes 3, 4 and 5 have 10,000 and pay in units of a percent (cost kind 5), everybody else has 100. These sizes are inferred from costs and gains.
 
 The Fox Mage has two kinds of points. In a fight the damage dealer saves up the one in her own body and the other as a fox, the healer gains 10% of hers every five seconds, 20% outside of a fight. The Bard has a third kind.
+
+## What a skill uses up
+
+Besides energy and points a skill can need effects its owner carries (`cost_buff_id`), and `cost_buff_number` says how many stacks it takes: five petals for 1081003, one blessing for 1051007. A number of 0 only asks whether the effect is there. The client checks that and takes the stacks away on its own side when the skill begins, the server does the same (`Stage.PayInBuffs`), for enemies as well.
 
 ## What comes with a way of fighting
 
@@ -38,6 +42,16 @@ The client carries the reckoning of the original (`combat/compute_result_system`
 - **Healing**: critical heals are 1.6 times as much. The number shows all of a heal, also on somebody healthy, message 348 tells how much was too much.
 
 The character window shows the values of the moment (`TellMight`). The part of a critical hit for healing and the 80% are assumed.
+
+## Spirit beasts
+
+`Fight.Beasts` has the companions of players: tiger and healer of the Summoner, and the spirit of the Fox Mage. The buff that calls one looks every second whether it is still there. Where a companion stands and when it strikes by itself was only on the original server and is estimated.
+
+- 1083012 catches an ordinary enemy that is not much stronger, has no golden shell and belongs to nobody. Its effect takes the whole health of the target. The caught creature is kept with the settings of the character (`spirit`).
+- 1083011 calls NPC 13265 in the shape of that creature for 15 minutes, 1083036 sends it away. It comes along to the next map, there its buff begins anew for the rest of the time.
+- With passive 1082003 its buff 1080007 starts a wave every 1.5 seconds, shortened by haste, while its master fights: 12340168 harms, 12340169 heals up to ten within five metres. That is everything it does. Its blows are only seen, the original program takes the effects out of them as well.
+- 1083013 sends it to an enemy, or to a friend if its master is a healer. Otherwise it goes for the target of its master or stays beside him.
+- Open: 1083037 asks a Summoner of the group for the shape of his tiger, 1083522 invites somebody to ride on the fox. Their programs `combat/yf_pet_smsumpet` and `combat/yf_ride` are not in the export, and boxes that ask another player are not built for programs.
 
 ## Breaking off what an enemy prepares
 

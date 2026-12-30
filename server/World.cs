@@ -554,9 +554,9 @@ static class World
     public static byte[] Body(long id, string model, string weapon, int moves) { var p = new Props(); p.Add(2, model); p.Add(72, weapon); p.Add(224, (long)moves); return Update(id, p); }
 
     /// <summary>One property of somebody, whichever it is. The value has to be of the kind the client keeps there.</summary>
-    public static byte[] Look(long id, int property, object value)
+    public static byte[] Look(long id, int property, object value) { var p = new Props(); Put(p, property, value); return Update(id, p); }
+    static void Put(Props p, int property, object value)
     {
-        var p = new Props();
         switch (value)
         {
             case bool yes: p.Add(property, yes); break;
@@ -564,7 +564,6 @@ static class World
             case double size: p.Add(property, size); break;
             default: p.Add(property, Convert.ToInt64(value, System.Globalization.CultureInfo.InvariantCulture)); break;
         }
-        return Update(id, p);
     }
     /// <summary>Another set of moves (prop_sys_action, a row of monster_action) for somebody who keeps his body, 0 for his own ones.</summary>
     public static byte[] Stance(long id, int moves) { var p = new Props(); p.Add(224, (long)moves); return Update(id, p); }
@@ -625,18 +624,19 @@ static class World
     }
 
     /// <summary>The spirit beast of a summoner: somebody with a master, whom nobody can fight or talk to. See Fight.Beasts.cs.</summary>
-    public static byte[] EnterBeast(long id, Quests.Npc n, Place at, long master, int level, double most)
+    /// <param name="seen">What the programs have changed in how it looks, by property.</param>
+    public static byte[] EnterBeast(long id, Quests.Npc n, Place at, long master, int level, double most, IReadOnlyDictionary<int, object> seen)
     {
         var p = new Props();
         p.Add(1098, 2);
-        if (n.Text("prop_base_model_id") is { Length: > 0 } model && model != "nil") p.Add(2, model);
-        AddSize(p, n);
+        if (!seen.ContainsKey(2) && n.Text("prop_base_model_id") is { Length: > 0 } model && model != "nil") p.Add(2, model);
+        if (!seen.ContainsKey(Size)) AddSize(p, n);
         p.AddVector(16, (float)at.X, (float)at.Y, (float)at.Z, (float)at.Face);
         p.Add(28, master);                                 // prop_base_master
         p.Add(38, n.Int("prop_npc_race"));
         p.Add(42, NeutralFaction);
-        p.Add(51, false);
-        p.Add(58, true); p.Add(59, true); p.Add(67, true); p.Add(68, true);
+        foreach (var (property, usual) in new[] { (51, false), (58, true), (59, true), (67, true), (68, true) }) if (!seen.ContainsKey(property)) p.Add(property, usual);
+        foreach (var (property, value) in seen) Put(p, property, value);
         p.Add(MayWalk, 1);
         p.Add(1325, 100);
         p.Add(9, level); p.Add(304, (long)most); p.Add(300, 1.0); p.Add(1099, n.Tid);

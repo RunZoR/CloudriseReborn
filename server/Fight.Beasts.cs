@@ -6,6 +6,8 @@ namespace CloudriseReborn;
 /// The spirit beasts of the summoners: a tiger that fights and a being that heals. A buff of the player calls one and looks every second whether it is still there
 /// (combat/buff/1050041 and 1050042), and his skills tell it what to do. The clients see somebody with a master (property 28), and the master knows its number (30). How it
 /// walks and what it does by itself was only on the original server: it stays beside its master, bites whom it has been set on and heals whom it has been sent to.
+/// The Fox Mages have one as well: the spirit of a creature they have caught, in its shape (combat/buff/1082001). Whatever it does comes from a buff it carries (1080007): waves
+/// around itself that hurt enemies or heal friends, as long as its master fights. So all it has to do is to be in the right place.
 /// </summary>
 sealed partial class Fight
 {
@@ -13,9 +15,13 @@ sealed partial class Fight
     readonly System.Collections.Concurrent.ConcurrentDictionary<long, long> _beasts = [];
     public IEnumerable<long> BeastsOf(long pid) => _beasts.IsEmpty ? [] : _beasts.Where(b => b.Value == pid).Select(b => b.Key);
     /// <summary>The buffs that mark its prey and a master it only follows. The program that gives them is not one of a skill, so the export would not find them.</summary>
-    public static readonly (string Kind, int Id)[] MarksOfBeasts = [("buff", MarkOfPrey), ("buff", MarkOfFollowing)];
-    const int MarkOfPrey = 1050006, MarkOfFollowing = 1050008;
+    public static readonly (string Kind, int Id)[] MarksOfBeasts = [("buff", MarkOfPrey), ("buff", MarkOfFollowing), ("buff", MarkOfSpirit)];
+    const int MarkOfPrey = 1050006, MarkOfFollowing = 1050008, MarkOfSpirit = 1082002;
     static readonly int[] CallsBeast = [1050041, 1050042];
+    const int CallsSpirit = 1082001;
+    const string CaughtLast = "Combat.Vocation.dwSpecialTargetTID"; // as combat/skill/1083012 writes it down
+    /// <summary>A Fox Mage has caught a creature. He keeps it until he catches another one.</summary>
+    public Action<long, int>? Caught { get; set; }
 
     /// <summary>Whoever sees the master sees the beast.</summary>
     long SeenWith(long who) => _beasts.TryGetValue(who, out long master) ? master : who;
@@ -31,8 +37,8 @@ sealed partial class Fight
 
     sealed partial class Stage
     {
-        const int Tiger = 10000086, Healer = 10000087;
-        static bool IsBeast(long tid) => tid is Tiger or Healer;
+        const int Tiger = 10000086, Healer = 10000087, Spirit = 13265;
+        static bool IsBeast(long tid) => tid is Tiger or Healer or Spirit;
 
         /// <summary>The beast a player calls is there from now on, one for each player.</summary>
         Figure? CallBeast(Figure master, int tid, Spot at, double face)
@@ -55,6 +61,7 @@ sealed partial class Fight
         public sealed partial class DummyAct
         {
             const int Often = 200, Beside = 200, Late = 800, Lost = 5000, Bite = 250, FromAfar = 1500, HealsUpTo = 3000, Rest = 300;
+            const int Wave = 490, InWave = 350; // the spirit of a Fox Mage stays 3 to 4.9 metres from its enemy, its waves reach 5 (combat/buff/1082001, effect 12340168)
             const int Selected = 1, Marked = 4, Followed = 6; // kinds of targets: for the next skill, the enemy it has been set on, whom it stays with
             const int Red = 1050053; // the tiger fights from afar
 
@@ -65,7 +72,12 @@ sealed partial class Fight
             Spot? _walksTo;
             long _toldAt, _rests;
 
-            byte[] Entrance => Wire.EnterBeast(Body.Uid, Beast!, Here(Spot), Owner.Uid, Owner.Person?.Level ?? 1, Owner.Most);
+            byte[] Entrance => Wire.EnterBeast(Body.Uid, Beast!, Here(Spot), Owner.Uid, Owner.Person?.Level ?? 1, Owner.Most, Seen);
+            /// <summary>What the programs have changed in how it looks, by property.</summary>
+            public readonly SortedDictionary<int, object> Seen = [];
+            /// <summary>The creature whose shape it has.</summary>
+            public int Like { get; set; }
+            long _strikes;
 
             void Appear()
             {
@@ -96,6 +108,7 @@ sealed partial class Fight
             /// </summary>
             void Depart()
             {
+                if (Tid == Spirit && !_another && S.F.PlaceOf(Owner.Uid) is null) S.ComeAlong(Owner.Uid, 60);
                 if (_another || S.F.PlaceOf(Owner.Uid) is null)
                     foreach (var b in S.F.Buffs.AllOf(Body.Uid).ToArray()) if (S._buffs.Remove(b.Uid, out var act)) act.End();
                 S.F.Buffs.Clear(Body.Uid);
@@ -124,7 +137,8 @@ sealed partial class Fight
                 if (kind is Selected or Marked) Tell(Wire.SyncUpdate, Wire.Aim(Body.Uid, AimOf(Selected)?.Uid ?? 0));
             }
 
-            Figure? Quarry => Tid == Tiger && AimOf(Selected) is { } prey && Body.Relation(prey) < 0 ? prey : null;
+            bool Heals => Tid == Healer || Tid == Spirit && Owner.Person is { } who && Combat.RoleOf(who.Vocation, who.Mastery) == Combat.Healer;
+            Figure? Quarry => !Heals && (AimOf(Selected) ?? (Tid == Spirit && Owner.Fights ? Owner.Target : null)) is { IsGone: false } prey && prey.Scene == _scene && Body.Relation(prey) < 0 ? prey : null;
             Figure Friend => Alive(Followed) is { } friend && Body.Relation(friend) > 0 ? friend : Owner;
             bool IsRed => S.F.Buffs.Find(Body.Uid, Red) is not null;
 
@@ -132,6 +146,7 @@ sealed partial class Fight
             bool Habit()
             {
                 if (Clock < _rests) return false;
+                if (Tid == Spirit) return Quarry is { } foe && _at.Way(foe.Spot) <= foe.Wide + Wave && Strike(foe);
                 if (Tid == Healer)
                 {
                     if (Friend is not { IsGone: false } friend || !(friend.Fights || friend.Health < friend.Most) || _at.Way(friend.Spot) > HealsUpTo) return false;
@@ -139,6 +154,22 @@ sealed partial class Fight
                     return Use(1054026, false);
                 }
                 return Quarry is { } prey && _at.Way(prey.Spot) <= prey.Wide + (IsRed ? FromAfar + 300 : Bite + 100) && Use(IsRed ? 1054033 : 1054011, false);
+            }
+
+            /// <summary>
+            /// The spirit of a creature strikes as the creature does. That is only to be seen: its program takes every effect out of that blow (combat/buff/1080007, SetAlert).
+            /// How long it waits between two of them is our own estimate.
+            /// </summary>
+            bool Strike(Figure foe)
+            {
+                if (Clock < _strikes || Combat.AttacksOf(Like).FirstOrDefault(a => a.Kind == "basic") is not { } blow) return false;
+                var aim = foe.Spot;
+                if (_at.Way(aim) > 1) _at.W = Math.Atan2(aim.Y - _at.Y, aim.X - _at.X) * 180 / Math.PI;
+                _walksTo = null;
+                Tell(Wire.MoveCombat, Wire.Casting(Body.Uid, Here(_at), blow.Skill, foe.Uid, Here(aim), Wire.Moment, (ushort)S.Dice.Next(1, 65536), null));
+                _rests = Clock + blow.Sing + blow.Lasts;
+                _strikes = _rests + 1500;
+                return true;
             }
 
             /// <summary>A skill of its master wants something of it. At once: whatever it does by itself ends.</summary>
@@ -169,8 +200,8 @@ sealed partial class Fight
             void Walk()
             {
                 var prey = Quarry;
-                var by = (prey ?? (Tid == Healer ? Friend : Owner)).Spot;
-                double away = prey is null ? Beside : prey.Wide + (IsRed ? FromAfar : Bite - 50);
+                var by = (prey ?? (Heals ? Friend : Owner)).Spot;
+                double away = prey is null ? Beside : prey.Wide + (Tid == Spirit ? InWave : IsRed ? FromAfar : Bite - 50);
                 // To its prey on the shortest way, otherwise to the left of whom it stays with, as its program does when it comes.
                 double turn = prey is null ? (by.W + 90) * Math.PI / 180 : Math.Atan2(_at.Y - by.Y, _at.X - by.X);
                 var to = new Spot(by.X + Math.Cos(turn) * away, by.Y + Math.Sin(turn) * away, by.Z);
@@ -222,8 +253,64 @@ sealed partial class Fight
                 Give(master, MarkOfFollowing, beast.Body.Uid, 1, 0, null);
                 return null;
             });
+            // The same three for the spirit of a Fox Mage: it goes for an enemy, or stays beside a friend and heals there.
+            void FreeSpirit(DummyAct beast) { if (beast.AimOf(4) is { } prey) F.Buffs.Lose(prey.Uid, MarkOfSpirit, 0); }
+            add("PetCommandAttackYF", a =>
+            {
+                if (V(a, 0) is not Figure master || V(a, 1) is not Figure { Dummy: { Beast: not null } beast } || V(a, 2) is not Figure prey || master.Relation(prey) >= 0) return null;
+                FreeSpirit(beast);
+                beast.Aim(4, prey.Uid);
+                Give(prey, MarkOfSpirit, beast.Body.Uid, 1, 0, null);
+                return null;
+            });
+            add("PetCommandAssistYF", a =>
+            {
+                if (V(a, 1) is not Figure { Dummy: { Beast: not null } beast }) return null;
+                FreeSpirit(beast);
+                beast.Aim(4, 0);
+                beast.Aim(6, 0);
+                return null;
+            });
+            add("PetCommandFollowYF", a =>
+            {
+                if (V(a, 0) is not Figure friend || V(a, 1) is not Figure { Dummy: { Beast: not null } beast }) return null;
+                beast.Aim(6, friend.Uid);
+                Note(() => $"  beast {beast.Tid} stays with {friend.Uid}");
+                return null;
+            });
+            // A creature of the maps is not among those the programs call themselves.
+            add("GetNpcTemplate", a => (int)N(a, 0) is var tid && (Combat.Create(tid, new Place(0, 0, 0, 0, 0)) ?? Quests.Enemies.Values.SelectMany(n => n).FirstOrDefault(n => n.Tid == tid)) is { } npc ? new Kind(this, npc) : null);
             add("PetCommandCastSkill", a => { Order(a, true); return null; });
             add("PetCommandAddSkill", a => { Order(a, false); return null; });
         }
+
+        /// <summary>What the tables say of an NPC, for the programs that give somebody its shape.</summary>
+        sealed class Kind(Stage s, Quests.Npc npc) : Thing(s)
+        {
+            protected override Dictionary<string, Lua.Native> All => Own;
+            static readonly Dictionary<string, Lua.Native> Own = Methods<Kind>(new() { ["GetPropertyValue"] = (k, a) => k.Of((int)N(a, 1)) });
+            object? Of(int property)
+            {
+                string? Text(string name) => npc.Text(name) is { Length: > 0 } text && text != "nil" ? text : null;
+                return property switch
+                {
+                    2 => Text("prop_base_model_id"),
+                    72 => Text("prop_npc_weapon_right"),
+                    73 => Text("prop_npc_weapon_left"),
+                    1116 => npc.Scale.ToString(System.Globalization.CultureInfo.InvariantCulture), // between which sizes it is drawn. The program makes nobody larger than usual
+                    _ => null,
+                };
+            }
+        }
+
+        /// <summary>The spirit of a Fox Mage comes along to the next map. Its program calls it only once, so its buff begins there anew for the rest of its time.</summary>
+        void ComeAlong(long pid, int patience) => Later(500, () =>
+        {
+            if (F.Buffs.Find(pid, CallsSpirit) is not { } buff || F.BeastsOf(pid).Any()) return;
+            if (F.PlaceOf(pid) is null) { if (patience > 0) ComeAlong(pid, patience - 1); return; }
+            long left = buff.Ends - Buffs.Now;
+            F.Buffs.Lose(pid, CallsSpirit, 0);
+            if (left > 1000) F.Bless(pid, pid, [new(CallsSpirit, 1, (int)left)]);
+        });
     }
 }

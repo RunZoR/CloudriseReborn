@@ -4,6 +4,18 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **A friend of your own making.** Fox Mages catch a creature and call its spirit, which heals friends or harms enemies around it.
+  - NPC 13265 in the shape of the caught one (`Fight.Beasts`): 1083012 catches, 1083011 calls, 1083036 dismisses, 1083013 sends it. Its waves come from buff 1080007 once passive 1082003 is there. Before, the call put a helper on the side of the boss.
+
+- Fixed: **Nothing comes for free.** Skills use up the petals, blessings and other effects they need, so strong ones can no longer be pressed again and again.
+  - `cost_buff_id` and `cost_buff_number` were never read (`Stage.PayInBuffs`). The client took them away on its side only.
+
+- Improved: **Why not?** When a skill cannot begin because of its target, the game tells you the reason.
+  - `Say` of a player's own program goes to him as message 378 on lines 59 to 69, in the language of his client.
+
+- Fixed: **Measured by its health.** Skills that take a share of an enemy's health take the right amount.
+  - `property1` 1001 counted as attack for enemies (1033006, 1083012).
+
 - Fixed: **The heart of your class.** The display between health and energy shows again what your class has gathered: stars, notes, blades or the dragon.
   - `prop_switch_kp` (973) was never sent, so the client only showed the sign of the class there (addons/KpHUD, OnDefaultKPSwitch).
 
