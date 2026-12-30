@@ -62,6 +62,7 @@ static partial class SelfTest
     static async Task ReachRules()
     {
         await FlightRules();
+        await ControlRules();
         const long pid = 1;
         var at = new Place(5, 0, 0, 0, 0);
         var stats = new Stats(4, Levels.First, []);

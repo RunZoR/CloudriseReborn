@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-30 pushing, immunity and stealth.** [CMB-005](05-Development/Tasks/CMB-005.md) moves enemies along known ground, stops attacks and control on protected targets and hides players until a step or an attack. Export 96 reads the game data once more, no storage change. Self-test only. Bosses are never pushed and short pushes are left out, both estimates. Blinking and pushes by enemies remain open. Check [T03](CLIENT-TESTS.md) with two clients, see [Programs](03-Systems/Programs.md#pushing-immunity-and-stealth).
+
 **2026-12-30 dungeon progress.** The number of ordinary enemies needed could drop when many fell at once, so the last chest came too early. It also failed the self-test now and then. The shortage must now last for half a second. Self-test only, see [Dungeons](03-Systems/Dungeons.md). No export or storage change.
 
 **2026-12-30 travelling effects.** [CMB-004](05-Development/Tasks/CMB-004.md) uses the launch offset for travel time and checks scene and enemy identity at impact. Self-test only. Elevation is estimated. Standalone projectiles and collision along a path remain open. Check [T02](CLIENT-TESTS.md). No export or storage change.

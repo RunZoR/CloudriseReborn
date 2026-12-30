@@ -144,7 +144,7 @@ sealed partial class Fight
                 double sight = Combat.SightOf(e.Npc) * rules.Sight, nearest = sight;
                 long who = 0;
                 foreach (var (pid, at) in players[e.Scene])
-                    if (Math.Abs(at.Z - e.Npc.Z) < AlertHeight && Way(e.Npc, at.X, at.Y) is var far && far < nearest && now >= _spared.GetValueOrDefault(pid) && !_riding.ContainsKey(pid)) (who, nearest) = (pid, far);
+                    if (Math.Abs(at.Z - e.Npc.Z) < AlertHeight && Way(e.Npc, at.X, at.Y) is var far && far < nearest && now >= _spared.GetValueOrDefault(pid) && !_riding.ContainsKey(pid) && !_hidden.ContainsKey(pid)) (who, nearest) = (pid, far);
                 if (who != 0)
                 {
                     e.Attackers.Add(who);
@@ -234,7 +234,7 @@ sealed partial class Fight
             double each = attack.Shared ? 1.0 / Math.Max(1, struck.Length) : 1;
             foreach (long pid in struck)
             {
-                if (hit is not null && Buffs.Allows(pid, hit.Unless)) Hurt(pid, e.Npc.Uid, Stats.EnemyBlow(e.Npc.Level) * e.Npc.Power * each * Buffs.AttackOf(e.Npc.Uid) * attack.Strength * hit.Ratio, hit.Pure, attack.Skill, hit.Id, false, fell);
+                if (hit is not null && Buffs.Allows(pid, hit.Unless)) Hurt(pid, e.Npc.Uid, Stats.EnemyBlow(e.Npc.Level) * e.Npc.Power * each * Buffs.AttackOf(e.Npc.Uid) * attack.Strength * hit.Ratio, hit.Pure, attack.Skill, hit.Id, false, fell, hit.Through);
                 if (give is { Enemies: true } && !_fallen.ContainsKey(pid) && Buffs.Allows(pid, give.Unless)) Bless(pid, e.Npc.Uid, give.Buffs);
             }
         }
@@ -260,9 +260,10 @@ sealed partial class Fight
     }
 
     /// <summary>A player loses health: first the armour, then the shields take their part. Called with the lock held, the caller reports the fallen after it.</summary>
-    void Hurt(long pid, long from, double mean, bool pure, int source, int effect, bool buff, List<(long Pid, long Death)> fell)
+    void Hurt(long pid, long from, double mean, bool pure, int source, int effect, bool buff, List<(long Pid, long Death)> fell, int through = 0)
     {
         if (_fallen.ContainsKey(pid) || where(pid) is null || from != pid && !_enemies.ContainsKey(from) && !Foes(pid, from)) return;
+        if (from != pid && Shielded(pid, through)) { TellImmune(from, pid, source, effect, buff); return; }
         var (damage, critical) = Foes(pid, from) ? BlowOn(pid, from, statsOf(from), mean, pure)
             : Damage(mean * (pure ? 1 : 1 - statsOf(pid).Reduction) * Buffs.Through(pid), EnemyCritical);
         var told = Struck(pid, from, ref damage, critical, effect);
@@ -319,7 +320,7 @@ sealed partial class Fight
             // With its shell it cannot be held, but that costs the shell as much as an attack of that length.
             if (dents) Dent(e!, holds.Sum(b => Math.Clamp(b.Lasts > 0 ? b.Lasts : Combat.BuffOf(b.Buff)!.Time, 0, 6000)) / 10.0);
         }
-        foreach (var b in buffs) if (b.Buff != Combat.Rescue && (!firm || Combat.BuffOf(b.Buff) is not { Control: not 0 })) Buffs.Give(owner, b.Buff, b.Stack, b.Lasts, from, b.Values); // see Raise
+        foreach (var b in buffs) if (!Withstands(owner, from, b.Buff) && b.Buff != Combat.Rescue && (!firm || Combat.BuffOf(b.Buff) is not { Control: not 0 })) Buffs.Give(owner, b.Buff, b.Stack, b.Lasts, from, b.Values); // see Raise
         if (!_enemies.ContainsKey(owner)) Pace(owner);
     }
 
@@ -356,8 +357,9 @@ sealed partial class Fight
     double Of(int property, Stats? from, long whom) => property switch { 11 => from?.Health ?? 0, 1001 => statsOf(whom).Health, 95 => from?.Attack ?? 0, _ => 0 };
 
     /// <summary>An enemy loses health. Called with the lock held, the caller passes the dead to <see cref="Bury"/> after it.</summary>
-    void Wound(Enemy e, long pid, Stats stats, double mean, bool pure, int source, int effect, bool buff, List<(Enemy, long[])> died, double dent = 0)
+    void Wound(Enemy e, long pid, Stats stats, double mean, bool pure, int source, int effect, bool buff, List<(Enemy, long[])> died, double dent = 0, int through = 0)
     {
+        if (Shielded(e.Npc.Uid, through)) { TellImmune(pid, e.Npc.Uid, source, effect, buff); return; }
         var (damage, critical) = Blow(e, pid, stats, mean, pure);
         Lose(e, pid, damage, critical, source, effect, buff, died, dent: dent);
     }

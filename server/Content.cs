@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 95; // raise it when the exported files change, then they are created again
+    public const int Version = 96; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -1364,11 +1364,35 @@ static partial class Content
             }
             return [.. beats];
         }
-        // Effect 11 changes a property, by its name
-        static Combat.Change[] Changed(Table b, string type, string values, int most) => [.. Enumerable.Range(1, most).Where(k => Int(b, type + k) == 11).Select(k => Sub(b, values + k)).OfType<Table>()
-            .Where(p => p.GetValueOrDefault(1L) is string).Select(p => new Combat.Change((string)p[1L]!, Num(p, 2L), [.. (Sub(p, 3L) ?? []).OrderBy(x => x.Key is long at ? at : 0).Select(x => Num(Sub(p, 3L), x.Key))]))];
+        // Effect 11 changes a property, by its name. The others stand for one property each (default/duration_effect.share): 1 to 6 and 18 protect from one kind of control up to a level,
+        // 8 from being pushed, 9 from all control, 10 from everything, 12 hides, 16 takes all the damage away.
+        static Combat.Change[] Changed(Table b, string type, string values, int most)
+        {
+            var changes = new List<Combat.Change>();
+            // Without an end or for many minutes such protection is meant for helpers and scenes. Nobody could be hurt any more if it stayed on somebody.
+            bool brief = Int(b, "duration") is > 0 and <= 60_000;
+            for (int k = 1; k <= most; k++)
+            {
+                var p = Sub(b, values + k);
+                double level = p?.GetValueOrDefault(1L) is string or null ? 0 : Num(p, 1L);
+                void Level(string prop, double usual) => changes.Add(new(prop, level > 0 ? level : usual, [1]));
+                switch (Int(b, type + k))
+                {
+                    case 11 when p?.GetValueOrDefault(1L) is string prop:
+                        changes.Add(new(prop, Num(p, 2L), [.. (Sub(p, 3L) ?? []).OrderBy(x => x.Key is long at ? at : 0).Select(x => Num(Sub(p, 3L), x.Key))])); break;
+                    case >= 1 and <= 6 and var kind: Level(Buffs.Immunities[kind - 1].Prop, 1); break;
+                    case 18: Level(Buffs.Immunities[6].Prop, 1); break;
+                    case 8: Level(Buffs.Enduring, 1); break;
+                    case 9: Level(Buffs.Unstoppable, 1); break;
+                    case 10 when brief: Level(Buffs.Invincible, 9); break;
+                    case 12: Level(Buffs.Hidden, 1); break;
+                    case 16 when brief: changes.Add(new(Buffs.Guard, 1, [1])); break;
+                }
+            }
+            return [.. changes];
+        }
         static Combat.Buff Kept(Table b, bool shown) => new(Int(b, "duration"), Int(b, "max_stack"), Int(b, "crowd_controls"), shown,
-            Changed(b, "duration_effects_type", "duration_effects_params", 8), b.GetValueOrDefault("run_script_on_client") is true);
+            Changed(b, "duration_effects_type", "duration_effects_params", 8), b.GetValueOrDefault("run_script_on_client") is true, Level: Math.Max(1, Int(b, "crowd_control_level")));
         // The scripts of the dungeon skills give and look for buffs no table connects with them.
         foreach (var b in t["buff"].Keys.OfType<long>().Where(b => Choreographed((int)b)).ToArray()) Keep((int)b);
         // Sprinting: a script gives this buff, no skill table does. The client has to know it for the slow fall.
@@ -1423,7 +1447,7 @@ static partial class Content
             var list = new List<Combat.Hit>();
             foreach (var (n, v) in Sub(s, "ie_id") ?? [])
                 if (v is long effect && Sub(t["instant_effect"], effect) is { } e && Int(e, "effect_type") is >= 1 and <= 4 && Int(e, "IFF") == 1 && Num(e, "ratio1") > 0)
-                    list.Add(new((int)effect, When(n, e), Int(e, "range_type"), Num(e, "range_param1"), Num(e, "range_param2"), Num(e, "ratio1"), Int(e, "max_effected"), Num(e, "basic_value"), Int(e, "effect_type") == 4, Unless(e), DentOf(e), Int(e, "target_require")));
+                    list.Add(new((int)effect, When(n, e), Int(e, "range_type"), Num(e, "range_param1"), Num(e, "range_param2"), Num(e, "ratio1"), Int(e, "max_effected"), Num(e, "basic_value"), Int(e, "effect_type") == 4, Unless(e), DentOf(e), Int(e, "target_require"), Int(e, "ignore_invincible")));
             // Projectiles and scripts are not evaluated yet: such a skill hits its target once.
             if (list.Count == 0 && Int(s, "cast_target_relation") == 1 && Ints(Sub(s, "ie_id")) is { Length: > 0 } any) list.Add(new(any[0], 300, 1, 0, 0, 1, 1));
             if (list.Count > 0) hits[id] = new(Int(s, "cast_distance"), [.. list]);

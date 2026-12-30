@@ -24,4 +24,14 @@ For boss 9009, the three Bubble actors use the same enter and movement frames. F
 
 ## Properties programs rely on
 
+| Property | Meaning |
+|---|---|
+| 20 | Stealth. The client hides the actor or draws a shade for friends, 21 lets somebody see it |
+| 279 | Standing firm up to this level |
+| 1119 | Immune to attacks up to this level |
+| 1405 to 1411 | Immune to slowing, stun, freezing, rooting, silence, sleep and charm up to this level |
+| 1416 | Protected from being pushed |
+
+The third value after the ID of 348 is true for an immune target. A push is frame 14 with flag 0x20.
+
 287 names the skill chosen for each place (`skill_group_set`). Row changes use 1387 to 1393 (skill, passive, buff, thing, effect, charge, projectile) followed by number and field.

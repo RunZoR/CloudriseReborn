@@ -70,6 +70,7 @@ sealed partial class Fight
         {
             WalkedWhileActing(pid, at);
             Hover(pid, at);
+            Sneak(pid, at);
             if (!_sprinting.TryGetValue(pid, out var last)) return;
             long now = Environment.TickCount64;
             if (Math.Abs(at.X - last.X) + Math.Abs(at.Y - last.Y) + Math.Abs(at.Z - last.Z) > 30) _sprinting[pid] = (at.X, at.Y, at.Z, now);

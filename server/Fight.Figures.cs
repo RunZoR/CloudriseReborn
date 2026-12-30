@@ -218,8 +218,9 @@ sealed partial class Fight
                 ["CastSkillByTID"] = (p, a) => { p.S.Start(p.Owner, (int)N(a, 1), (V(a, 2) as Figure)?.Uid ?? 0, V(a, 3) as Spot); return null; },
                 ["AddPassiveSkill"] = (p, a) => { p.S.Teach(p.Owner.Real, (int)N(a, 1)); return null; }, ["DelPassiveSkill"] = (p, a) => { p.S.Unteach(p.Owner.Real, (int)N(a, 1)); return null; },
                 ["GetPassiveSkillTempl"] = (p, a) => p.S.Row(p.Owner.Real.Uid, "passive", (int)N(a, 1)), ["GetSkillTempl"] = (p, a) => p.S.Row(p.Owner.Real.Uid, "skill", (int)N(a, 1)),
-                // What this server has nothing for yet: standing firm, the threat of a single effect, the least value of a property
-                ["ProvideUnstoppableLevel"] = (_, _) => null, ["SetAddThreat"] = (_, _) => null, ["AddPropertyMinimum"] = (_, _) => null,
+                ["ProvideUnstoppableLevel"] = (p, a) => { p.S.Change(p, p.Owner.Uid, "firm", 0, 279, [], Math.Max(1, D(a, 1, 1))); return null; },
+                ["AddPropertyMinimum"] = (p, a) => { p.S.Change(p, p.Owner.Uid, "least", 0, (int)N(a, 1), [], D(a, 2, 1)); return null; },
+                ["SetAddThreat"] = (_, _) => null, // the threat of a single effect, nothing for it yet
             });
         }
 
@@ -285,6 +286,7 @@ sealed partial class Fight
             public object? Property(int n)
             {
                 if (_set.TryGetValue(n, out var set)) return set;
+                if (n is 20 or 279 or 1119 or 1416) return (long)S.F.Buffs.Most(Real.Uid, Known[n]);
                 if (RowKinds.TryGetValue(n, out var kind)) return new Lua.Table { Meta = new Lua.Table().With("__index", (Lua.Native)(a => [S.Row(Real.Uid, kind, (int)N(a, 1))])) };
                 if (Enemy is { } e)
                     return n switch { 282 => e.MostShell > 0 && !e.ShellBroken, 283 => e.MostShell > 0, 284 => Math.Round(e.Shell), 285 => Math.Round(e.MostShell), 1379 => e.ShellBroken && !e.Npc.Dummy ? 5L : 0L, 304 => Math.Round(e.MaxHp), 1458 => Math.Round(e.Hp), 9 => (long)e.Npc.Level, 63 => e.Npc.Boss ? 3L : 0L, 15 => e.Dead ? 1L : 0L, 253 => Fights, 185 => e.Aim, 218 => 60.0, 216 => 1.0, 1098 => 2L, _ => Other(n) };
@@ -363,7 +365,7 @@ sealed partial class Fight
                 ["SetPosition"] = (f, a) => { if (f.Dummy is { } d && SpotOf(V(a, 1)) is { } to) d.Put(to); return null; }, ["IsTargetInSyncRange"] = (_, _) => true, ["CanSeeTarget"] = (_, _) => true,
                 // friend and enemy
                 ["IsEnemy"] = (f, a) => f.Relation(V(a, 1) as Figure) < 0, ["IsFriendly"] = (f, a) => f.Relation(V(a, 1) as Figure) > 0, ["IsTeammate"] = (f, a) => V(a, 1) is Figure o && f.S.F.TeamOf(f.Real.Uid).Contains(o.Real.Uid), ["GetActorFightRelation"] = (f, a) => f.Relation(V(a, 1) as Figure),
-                ["IsInPvpState"] = (_, _) => false, ["IsInvincible"] = (_, _) => false, ["IsTransforming"] = (_, _) => false, ["IsRiding"] = (f, _) => f.S.F._riding.ContainsKey(f.Uid), ["IsBindingState"] = (_, _) => false, ["IsElevatorState"] = (_, _) => false, ["HasEndureBar"] = (f, _) => f.Enemy is { MostShell: > 0 },
+                ["IsInPvpState"] = (_, _) => false, ["IsInvincible"] = (f, a) => f.S.F.Shielded(f.Uid, (int)N(a, 1)), ["ClearThreatList"] = (f, _) => { if (f.IsPlayer) f.S.F.Forget(f.Uid); return null; }, ["IsTransforming"] = (_, _) => false, ["IsRiding"] = (f, _) => f.S.F._riding.ContainsKey(f.Uid), ["IsBindingState"] = (_, _) => false, ["IsElevatorState"] = (_, _) => false, ["HasEndureBar"] = (f, _) => f.Enemy is { MostShell: > 0 },
                 ["GetTarget"] = (f, _) => f.Target, ["SetTarget"] = (f, a) => { if (f.Enemy is { Dead: false } e && Whom(a) is var pid && e.Attackers.Contains(pid)) { e.Provoked = (pid, Math.Max(e.Provoked.Until, Environment.TickCount64 + 2000)); f.S.F.TurnTo(e, pid); } return null; }, ["GetTeamMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]),
                 ["GetRangeActors"] = (f, a) => Lua.Table.Of([.. f.S.Near(f, (int)N(a, 1, 3), SpotOf(V(a, 2)) ?? f.Spot, D(a, 3), D(a, 4))]), ["GetScene"] = (f, _) => new Stadium(f.S, f),
                 ["GetActorInThreatList"] = (f, a) => f.Threats.ElementAtOrDefault((int)N(a, 1, 1) - 1) is > 0 and var one ? f.S.Of(one) : null, ["GetActorThreatOrder"] = (f, a) => Array.IndexOf(f.Threats, Whom(a)) + 1,
@@ -398,7 +400,7 @@ sealed partial class Fight
                 ["GetRemainingRemoveTimeMS"] = (f, _) => f.Dummy is { } d ? Math.Max(0, d.Ends - Clock) : 1000L, ["GetDummyTrackingTarget"] = (f, _) => f.Dummy?.Prey ?? f.Real.Target, ["SetDummyCollisionInterval"] = (f, a) => { if (f.Dummy is { } d) d.Row["collision_interval"] = V(a, 1); return null; }, ["SetTimer"] = (f, a) => { if (V(a, 2) is { } does) f.Wait(D(a, 1), does, V(a, 3), V(a, 4) as string); return null; }, ["KillTimer"] = (f, a) => { f._timers.Remove(T(a, 1)); return null; },
                 ["GetChargeLayers"] = (f, a) => f.S.Charges(f.Real, (int)N(a, 1))?["curr_layer"] ?? 0L, ["GetPassiveSkillLevel"] = (f, a) => f.S.PassiveOf(f.Real.Uid, (int)N(a, 1)) is null ? 0L : 1L, ["IsOnWater"] = (_, _) => false, ["GetItemAmountInBag"] = (_, _) => 0L,
                 ["TryStop"] = (_, _) => null, ["SetBindMaster"] = (_, _) => null, ["UnSetBindMaster"] = (_, _) => null, ["AddBuffExtendTime"] = (_, _) => null, ["SetReviveHelpInfo"] = (_, _) => null, ["RotateToActor"] = (_, _) => null,
-                // The client moves its own figure, and nothing here is moved by others yet.
+                // The client moves its own figure. Effects push others, see Fight.Control.cs, the programs cannot yet.
                 ["MoveToPos"] = (f, a) => { f.Dummy?.Move(a); return null; }, ["BlinkToPositionWithDelayTimeMs"] = (_, _) => null, ["SetUncontrolable"] = (_, _) => null, ["PassiveMoveToActor"] = (_, _) => null, ["PassiveMoveWithDirection"] = (_, _) => null, ["PlayerStopMove"] = (_, _) => null, ["JumpDir"] = (_, _) => null,
                 ["AddJumpParams"] = (_, _) => null, ["RemoveJumpParams"] = (_, _) => null, ["ModifyBuffUIShow"] = (_, _) => null, ["SetPlaneMasterUID"] = (_, _) => null, ["SyncRandom"] = (f, _) => f.S.Dice.NextDouble(),
             });
@@ -521,7 +523,7 @@ sealed partial class Fight
 
         static (double, double) ThreatOf(Lua.Table row) => (Lua.Number(row["threat_rate"]) is { } rate ? Lua.Real(rate) : 1, Lua.Number(row["threat_rate_main"]) is { } own ? Lua.Real(own) : 0);
 
-        /// <summary>What an effect adds: 2 gives a buff, 6 leaves a thing on the ground, 7 calls a helper, 10 takes a buff, 11 frees, 13 gives one with a time first.</summary>
+        /// <summary>What an effect adds: 1 pushes or pulls, 2 gives a buff, 6 leaves a thing on the ground, 7 calls a helper, 10 takes a buff, 11 frees, 13 gives one with a time first.</summary>
         void Add(EffectAct e, Figure by, Figure target)
         {
             if (target.IsGone) return;
@@ -535,6 +537,11 @@ sealed partial class Fight
                     case 13L when At(1) > 0: Give(target, At(1), e.Belonger, Math.Max(1, At(3)), At(2)); break;
                     case 10L when At(1) > 0: F.Buffs.Lose(target.Uid, At(1), Math.Max(0, At(2))); break;
                     case 11L: Free(target); break;
+                    case 1L when p is not null:
+                        double In(long n) => Lua.Number(p[n]) is { } v ? Lua.Real(v) : 0;
+                        var spot = e.Owner.Spot;
+                        F.Shove(spot.At(e.Owner.Map), target.Uid, new(In(1), In(2), p[3L] is "相对", At(5), At(6) == 1, At(7) == 1, At(4) == 1));
+                        break;
                     case 6L or 7L when p is not null: Leaves(e, by, target, p, Lua.Number(e.Row["addition_result" + i]) is 7L); break;
                 }
             }

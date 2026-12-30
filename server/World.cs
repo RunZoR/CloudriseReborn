@@ -541,12 +541,15 @@ static class World
     /// The four and the last must be real booleans: for the client a 0 means "yes", and it shows no damage or only huge numbers. No process is nil for the same reason.
     /// A negative damage is a heal.
     /// </summary>
-    public static object?[] HitMessage(long from, long to, double damage, int source, int effect, bool critical = false, bool buff = false, (int Tid, long From, double Amount)[]? absorbed = null, double dent = 0) =>
-        [CombatResult, from, to, false, false, critical, false, -damage, buff ? 2 : 1, source, 0, 0, 0, 0,
+    public static object?[] HitMessage(long from, long to, double damage, int source, int effect, bool critical = false, bool buff = false, (int Tid, long From, double Amount)[]? absorbed = null, double dent = 0, bool immune = false) =>
+        [CombatResult, from, to, immune, false, critical, false, -damage, buff ? 2 : 1, source, 0, 0, 0, 0,
             absorbed is { Length: > 0 } ? new LuaTable([.. absorbed.SelectMany(a => new object?[] { a.Tid, a.From, a.Amount })]) : null, dent > 0 ? -Math.Round(dent) : 0, 0, null, effect, false];
 
     /// <summary>The golden shell of a boss: prop_combat_endure_max, _cur, and whether it is whole (_bar_state).</summary>
     public static byte[] Shell(long id, double now, double most, bool whole) { var p = new Props(); p.Add(285, (long)Math.Round(most)); p.Add(284, Math.Round(now)); p.Add(282, whole); return Update(id, p); }
+
+    /// <summary>Whether somebody hides: prop_base_stealth. The client shows friends as a shade and others not at all.</summary>
+    public static byte[] Stealth(long id, bool on) { var p = new Props(); p.Add(20, on ? 1 : 0); return Update(id, p); }
 
     /// <summary>What the shields of a player still take: prop_num_cur_shield.</summary>
     public static byte[] Shield(long id, double left) { var p = new Props(); p.Add(299, (long)Math.Ceiling(left)); return Update(id, p); }

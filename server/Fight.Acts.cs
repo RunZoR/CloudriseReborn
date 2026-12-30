@@ -417,6 +417,12 @@ sealed partial class Fight
                     ["target"] = target, ["effect"] = It, ["attacker"] = Owner, ["uid"] = target.Uid, ["hp"] = 0L, ["mp"] = 0L, ["kp"] = 0L, ["shield"] = 0L, ["extra_hp"] = 0L, ["hp_over"] = 0L, ["endure_bar"] = 0L, ["add_shield"] = 0L, ["counter_tid"] = 0L,
                     ["is_cri"] = false, ["is_con"] = false, ["is_miss"] = false, ["is_immune"] = false, ["shield_absorb"] = new Lua.Table(),
                 };
+                // An attack on somebody who cannot be hurt: nothing else happens, not even its buffs.
+                if (Number("IFF") == 1 && by.Uid != target.Uid && S.F.Shielded(target.Uid, (int)Number("ignore_invincible")))
+                {
+                    S.F.TellImmune(by.Uid, target.Uid, Root.Tid, Tid, Root.Kind == 2);
+                    return null;
+                }
                 S.Emit(by.Uid, 10, r);
                 S.Emit(target.Uid, 11, r);
                 int type = (int)Number("effect_type"), resource = (int)Number("resource"), property = (int)Number("property1");

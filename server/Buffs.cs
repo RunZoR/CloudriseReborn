@@ -10,10 +10,14 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     public const int Begin = 567, End = 612;
     // Properties a buff can change, the ones the server calculates with
     public const string Haste = "prop_combat_cd_add_accelerate", Guard = "prop_num_result_skill_def", Armor = "prop_num_result_npc_def_reduce", LessHealing = "prop_num_result_be_heal_reduce",
-        MoreHealing = "prop_num_eadd_be_heal", CriticalChance = "prop_num_eadd_cri", CriticalRate = "prop_num_rat_cri", CriticalBonus = "prop_num_eadd_cri_mul", CriticalLevel = "prop_num_erat_pcri_lv";
+        MoreHealing = "prop_num_eadd_be_heal", CriticalChance = "prop_num_eadd_cri", CriticalRate = "prop_num_rat_cri", CriticalBonus = "prop_num_eadd_cri_mul", CriticalLevel = "prop_num_erat_pcri_lv",
+        Invincible = "prop_base_invincible_buff", Unstoppable = "prop_combat_state_unstoppable_lv", Enduring = "prop_combat_endure_force_buff", Hidden = "prop_base_stealth";
+    /// <summary>Properties that protect from one kind of control up to a level, and its bits (module/buff, immune_prop__crowd_control_map).</summary>
+    public static readonly (string Prop, int Control)[] Immunities = [("prop_combat_slow_down_immune_lv", 33), ("prop_combat_stun_immune_lv", 66), ("prop_combat_freeze_immune_lv", 4), ("prop_combat_immobilize_immune_lv", 136),
+        ("prop_combat_silence_immune_lv", 272), ("prop_combat_sleep_immune_lv", 1536), ("prop_combat_charm_immune_lv", 6144)];
     static readonly string[] Speed = ["prop_num_erat_speed", "prop_num_eadd_speed"], Slower = ["prop_num_erat_speed_slow", "prop_num_eadd_speed_slow"], Attack = ["prop_num_rat_pd", "prop_num_erat_pd", "prop_num_erat_md", "prop_num_erat_main"];
     // Kinds of control as bits, from the client's combat_crowd_control
-    const int Slowed = 1 | 32, Helpless = 2 | 64 | 4 | 512 | 1024 | 2048 | 4096, Rooted = 8 | 128;
+    const int Slowed = 1 | 32, Stunned = 2 | 64, Helpless = 2 | 64 | 4 | 512 | 1024 | 2048 | 4096, Rooted = 8 | 128;
 
     // Values are what the client's script of the buff wants to know.
     public sealed record Active(long Uid, int Tid, int Stack, long From, long Ends, int Time, LuaTable? Values)
@@ -174,6 +178,11 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
         .Concat(Scoped.GetValueOrDefault(owner, []).Where(c => c.Prop == prop).Select(c => c.Value)).Concat(Lasting(owner, prop));
     IEnumerable<double> Lasting(long owner, string prop) => _all.GetValueOrDefault(owner, []).SelectMany(b => KindOf(b.Tid)!.Changes.Where(c => c.Prop == prop)
         .Select(c => c.Value * (c.Steps.Length == 0 ? b.Stack : c.Steps[Math.Min(b.Stack, c.Steps.Length) - 1])));
+    /// <summary>For levels, of which only the highest counts.</summary>
+    public double Most(long owner, string prop) => Values(owner, prop).DefaultIfEmpty(0).Max();
+    /// <summary>Whether a control does not take hold: standing firm helps against all kinds, some buffs only against one, each up to a level.</summary>
+    public bool Resists(long owner, int tid) => KindOf(tid) is { Control: not 0 } kind
+        && (kind.Level <= Most(owner, Unstoppable) || Immunities.Any(i => (kind.Control & i.Control) != 0 && kind.Level <= Most(owner, i.Prop)));
     public double Sum(long owner, string prop) => Values(owner, prop).Sum();
     /// <summary>What is left of a damage: several guards each take their share of the rest.</summary>
     public double Through(long owner) => Values(owner, Guard).Aggregate(1.0, (left, v) => left * (1 - Math.Clamp(v, 0, 1)));
@@ -181,6 +190,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     public double AttackOf(long owner) => Math.Max(0.1, 1 + Attack.Sum(p => Sum(owner, p)));
 
     bool Under(long owner, int control) => _all.TryGetValue(owner, out var list) && list.Any(b => (KindOf(b.Tid)!.Control & control) != 0);
+    public bool IsStunned(long owner) => Under(owner, Stunned);
     public bool IsHelpless(long owner) => Under(owner, Helpless);
     public bool IsRooted(long owner) => Under(owner, Rooted);
     public bool IsSlowed(long owner) => Under(owner, Slowed);

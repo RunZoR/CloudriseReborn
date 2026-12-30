@@ -236,7 +236,7 @@ sealed partial class Fight
         /// <summary>The properties of a character that this server calculates with.</summary>
         static readonly Dictionary<int, string> Known = new()
         {
-            [303] = Buffs.Guard, [767] = QiCost, [1377] = CastTime, [1636] = Buffs.MoreHealing, [1709] = Buffs.CriticalRate, [1857] = Buffs.CriticalChance, [1860] = Buffs.CriticalBonus, [1876] = "prop_num_eadd_speed", [2038] = "prop_num_erat_pd", [2065] = "prop_num_erat_speed", [2066] = "prop_num_erat_speed_slow",
+            [20] = Buffs.Hidden, [279] = Buffs.Unstoppable, [1119] = Buffs.Invincible, [1416] = Buffs.Enduring, [303] = Buffs.Guard, [767] = QiCost, [1377] = CastTime, [1636] = Buffs.MoreHealing, [1709] = Buffs.CriticalRate, [1857] = Buffs.CriticalChance, [1860] = Buffs.CriticalBonus, [1876] = "prop_num_eadd_speed", [2038] = "prop_num_erat_pd", [2065] = "prop_num_erat_speed", [2066] = "prop_num_erat_speed_slow",
         };
 
         const string QiCost = "prop_num_combat_cost_mp_ratio", CastTime = "prop_combat_cast_ratio";
@@ -459,6 +459,7 @@ sealed partial class Fight
 
         void OnBuffEnd(long owner, Buffs.Active b, int why)
         {
+            if (!F._enemies.ContainsKey(owner)) F.Conceal(owner);
             if (!_buffs.Remove(b.Uid, out var act)) return;
             Note(() => $"  buff {b.Tid} on {owner} ends{(why == Buffs.OverInTime ? "" : " early")}");
             Safely($"buff {b.Tid}", () => act.Finish(why));

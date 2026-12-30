@@ -506,6 +506,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     void Pace(long pid)
     {
         Cover(pid);
+        Conceal(pid);
         _stage?.UpdateRate(pid);
         double speed = Buffs.SpeedOf(pid) + (Buffs.Has(pid, Mounts.Boost) ? BoostSpeed : 0);
         if (speed == _pace.GetValueOrDefault(pid, 1)) return;
@@ -530,6 +531,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             if (_stage?.RateOf(owner) is { } rate) frames.Add((World.ScriptFrame, Pickle.Pack(rate)));
             if (_pace.TryGetValue(owner, out double speed)) frames.Add((World.SyncUpdate, World.Pace(owner, speed)));
             if (_shields.TryGetValue(owner, out double shield)) frames.Add((World.SyncUpdate, World.Shield(owner, shield)));
+            if (_hidden.ContainsKey(owner)) frames.Add((World.SyncUpdate, World.Stealth(owner, true)));
             if (FoeOf(owner) is { } foe) frames.Add((World.SyncUpdate, World.Duels(owner, foe)));
             if (_fallen.ContainsKey(owner)) frames.Add((World.SyncUpdate, World.Health(owner, 0, false)));
             else if (_players.TryGetValue(owner, out var p)) frames.Add((World.SyncUpdate, World.Health(owner, p.Part, true)));
@@ -559,7 +561,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     }
 
     /// <summary>The player has left the world.</summary>
-    public void Left(long pid) { lock (_lock) { _shownHearts.Remove(pid); _stage?.Leave(pid); StopActing(pid); _gestured.Remove(pid); Dismount(pid); Buffs.Clear(pid); _pace.Remove(pid); _shields.Remove(pid); _perks.Remove(pid); Buffs.Always.Remove(pid); _fallen.Remove(pid); _breath.Remove(pid); _boostRests.Remove(pid); _sprinting.Remove(pid); _descending.Remove(pid); _pilots.Remove(pid); _spared.Remove(pid); _leapt.Remove(pid); _soaring.Remove(pid); _foes.Remove(pid); } }
+    public void Left(long pid) { lock (_lock) { _shownHearts.Remove(pid); _stage?.Leave(pid); StopActing(pid); _gestured.Remove(pid); Dismount(pid); Buffs.Clear(pid); _pace.Remove(pid); _shields.Remove(pid); _hidden.Remove(pid); _perks.Remove(pid); Buffs.Always.Remove(pid); _fallen.Remove(pid); _breath.Remove(pid); _boostRests.Remove(pid); _sprinting.Remove(pid); _descending.Remove(pid); _pilots.Remove(pid); _spared.Remove(pid); _leapt.Remove(pid); _soaring.Remove(pid); _foes.Remove(pid); } }
 
     static async Task Later(int ms, Action what)
     {
@@ -575,13 +577,14 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         lock (_lock)
         {
             if (_fallen.ContainsKey(pid) || where(pid)?.Scene != at.Scene) return;
+            Reveal(pid, Vanished, Faded);
             double mean = hit.Amount + stats.Attack * Buffs.AttackOf(pid) * stats.Power * hit.Ratio, onPlayers = hit.Amount + stats.AttackOnPlayers * Buffs.AttackOf(pid) * stats.Power * hit.Ratio;
             foreach (var e in Reached(at, cast, skill.Range, hit))
             {
                 Engage(e, pid);
-                Wound(e, pid, stats, mean, hit.Pure, cast.Skill, hit.Id, false, died, hit.Dent ?? UsualDent);
+                Wound(e, pid, stats, mean, hit.Pure, cast.Skill, hit.Id, false, died, hit.Dent ?? UsualDent, hit.Through);
             }
-            if (ReachedFoe(pid, at, cast, skill.Range, hit) is { } foe) Hurt(foe, pid, onPlayers, hit.Pure, cast.Skill, hit.Id, false, fell);
+            if (ReachedFoe(pid, at, cast, skill.Range, hit) is { } foe) Hurt(foe, pid, onPlayers, hit.Pure, cast.Skill, hit.Id, false, fell, hit.Through);
         }
         Bury(died);
         foreach (var (who, death) in fell) playerDied(who, death, true);

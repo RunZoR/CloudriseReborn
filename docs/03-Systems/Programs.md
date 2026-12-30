@@ -3,10 +3,10 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 15e77f2335a1b4defc24d77ac299ee0782ac9a67f6be57573d1e09b359ca6473
+source_digest: ea2939a9189c340a5e129252644d8bb161d01ecbefe5dfea47dc3b7c8279ed5d
 review_interval_days: 30
-sources: [server/Fight.Hearts.cs, server/Fight.Music.cs, server/Fight.BossPrograms.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs]
-tests: [K05, K09, K10]
+sources: [server/Fight.Hearts.cs, server/Fight.Music.cs, server/Fight.BossPrograms.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Control.cs, server/Buffs.cs]
+tests: [K05, K09, K10, T03]
 ---
 # Skill programs
 
@@ -34,6 +34,17 @@ The server snapshots the rate when casting and sends changes between casts. The 
 The [Summoner gameplay overview](https://www.youtube.com/watch?v=Pu9hgtosmDc) describes attacking while moving. For timing, the installed combat/default/instant_effect_default handler distinguishes positive speed, zero and negative fixed delay. Positive speed uses the distance at launch divided by speed and rounds up to milliseconds. The offset pairs 10, 11 and 12 in fly_gfx_params shift the origin with the caster's facing. Counting elevation in the distance is an estimate. Zero resolves immediately. A negative value gives the wait in milliseconds.
 
 Targeted effects use the target position at launch for travel time. Ground areas check occupants at impact. Changing scene visits or replacing an enemy invalidates an outstanding hit. This isolation rule is local. The automated test uses synthetic rows at 5 and 15 m. Compare a moving caster and target on level and sloping ground in [T02](../CLIENT-TESTS.md). Separate projectile actors with their own collision paths are still open.
+
+## Pushing, immunity and stealth
+
+Searches for guides, patch notes and forum posts on 2026-12-30 found no rules for these effects in this game. The rules below come from the installed scripts, tables and skill descriptions. Skill descriptions match the table values where compared: Foxtrot pushes 5 m, Sitting on Waves up to 12 m, Shade Strike leaves a fight.
+
+- **Pushing and pulling** (`addition_result` 1, combat/default/instant_effect_result_addition): distance (negative pulls), units per second or up to 10 the seconds it takes, counted from the target or from the caster, and one of four directions. It fails against a whole golden shell, standing firm and protection from pushing unless the effect ignores them, and against stunned targets unless the effect allows it. The server moves enemies along known ground and stops before a wall, a gap or a step above 60 units. Pushes under 50 units, which the tables attach to many blows, are left out. Opponents in a duel get the same move, their client reports the new place.
+- **Immunity**: buff effect 10 protects from every attack up to a level (default 9), `ignore_invincible` of an effect gets through. The clients see the immune sign and neither damage nor buffs follow. Effect 16 takes all damage away. Both are only used for buffs of at most a minute, because a few helper and scene buffs would otherwise protect without an end. Effect 9 stands firm against every control up to its level, 1 to 6 and 18 against one kind each, 8 against pushing. Programs reach the same values with `ProvideUnstoppableLevel` and `AddPropertyMinimum`.
+- **Stealth**: buff effect 12 sets property 20. The client draws friends as a shade and hides others. Enemies do not notice a hidden player. The program of buff 1060001 makes those who fight the player let go and ends with an attack or a step, more than 300 ms after hiding. Area hits still reach a hidden player.
+- **Bosses**: they cannot be held or pushed, control breaks their shell or cast instead. A boss that others still fight keeps a hidden player on its list. A boss alone with the player goes home and heals. Never pushing a boss, even with a broken shell, is an estimate.
+
+Refused buffs show no sign yet. Open are blinking to a place, pushes by enemies, pushes started by programs, the shorter control on players after repeated use and whether the client of a pushed player follows the move. Check [T03](../CLIENT-TESTS.md).
 
 ## Things on the ground and helpers
 
@@ -83,6 +94,6 @@ Automated coverage includes bar groups, mouse assignments, a glyph and passive a
 
 ## Limits
 
-Missing: pushing and pulling players, standalone projectile actors, haste during channels and cooldowns, stealth, invulnerability, programs of enemies beyond [Gua Dazhuang](Bosses.md). His two supported steps load rows-bosses.bin on demand without exposing enemy rows to player skills. The pill's 6% health is displayed but not counted. Lines beginning with `Programs:` in the log name functions that are not built.
+Missing: blinking to a place, pushes by enemies, standalone projectile actors, haste during channels and cooldowns, programs of enemies beyond [Gua Dazhuang](Bosses.md). His two supported steps load rows-bosses.bin on demand without exposing enemy rows to player skills. The pill's 6% health is displayed but not counted. Lines beginning with `Programs:` in the log name functions that are not built.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Programs.md)

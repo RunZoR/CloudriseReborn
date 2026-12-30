@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **Knockback, immunity and stealth** Skills can now push enemies away, protect you from all damage or hide you until you move or attack.
+  - Enemies stop at walls and edges, bosses stay in place. Protection from control works against all or single kinds. Export 96. Self-test only.
+
 - Fixed: **Dungeon progress in big pulls** Defeating many enemies at once no longer lowers the number needed for the last chest.
   - The once-a-second check could run between the deaths and their counting. It now gives way only if the shortage lasts for half a second. Self-test only.
 
