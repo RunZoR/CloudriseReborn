@@ -492,6 +492,9 @@ sealed partial class Game
             case "tryout":
                 await Tryout(c, w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "", stop);
                 break;
+            case "tryoff": // what people type for !tryout off
+                await Tryout(c, "off", stop);
+                break;
             case "phase":
                 await Say(_fight.Skip(c.Place.Scene, From(1)) ?? "No boss with a file in data/bosses is fighting here");
                 break;

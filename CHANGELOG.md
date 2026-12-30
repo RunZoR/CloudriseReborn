@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **Ending a try-out.** The short word many people type for it works as well now.
+  - `!tryoff` is `!tryout off`. The owner typed it and was told that there is no such command.
+
 - New: **A friend to practise on.** Somebody with little health stands beside you while you try out your class, so that you can heal, shield and raise him.
   - `!tryout` brings him, `!partner` calls him alone, `!partner fall` lets him fall and `!partner off` sends him away (`server/Game.Partner.cs`). For the clients he is a player in the looks of whoever called him, for the fight a member of that group. Nothing of him is saved.
   - He stays in the fight, has 35 percent health again 12 seconds after a heal, and carries state 1034110, which does nothing and can be driven out (`server/Fight.Patients.cs`). A sprint is no longer reported as refused by `!tryout`.
@@ -12,7 +15,7 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
   - Buff 4190 tells the client which skill of a class that is, such as Yin and Yang of the Bard. It was in no export, so nobody ever got it. Export 114. When the original server gave it is not in the client, the time between breaking and rising again is taken.
 
 - Fixed: **How a Fox Mage stands as a fox.** In a fight she takes another pose while she has the nature of a fox, and she walks through the air when she floats.
-  - The programs of these states change properties 26 and 27, the sets of moves in peace and in a fight. For players the server kept that to itself. Set 1025 has the same steps as 1023 and another pose for standing, set 1035 is for floating (1080001), set 1162 for a leap of the Phalanx (1090201). Her body stays the same, the row of the state has no other model.
+  - The programs of these states change properties 26 and 27, the sets of moves in peace and in a fight. For players the server kept that to itself. Set 1025 has the same steps as 1023 and another pose for standing, set 1035 is for floating (1080001), set 1162 for a leap of the archers (class 8, 1090201). Her body stays the same, the row of the state has no other model.
 
 - Fixed: **Two talents of the Spearmaster.** They did nothing, because the server did not know a calculation they need.
   - `math.modf` was missing in the library for the programs (`server/Lua.cs`). It stopped `combat/passive/1011002` and `combat/buff/1011040`, and four programs of enemies use it as well. Found by a run in which every class has all its talents at once.

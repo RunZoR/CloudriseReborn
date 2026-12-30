@@ -93,7 +93,7 @@ Parts in parentheses are optional.
 | `!test`, `!test list`, `!test NUMBER` | A guided test of what is new. It prepares everything, says what to do and asks one question. Answer with `!yes`, `!no WHAT HAPPENED` or `!skip`. The answers are kept in `data/test-results.txt` |
 | `!dummy (LEVEL)`, `!dummy off` | Put up a post to practise on. It never falls and tells your damage per second 8 seconds after the last hit. `off` takes away every enemy put on this map by command |
 | `!portal`, `!portal begin`, `!portal off` | Inside a dungeon, for the bosses closest to you: the portal after them opens where you stand from now on, the way to them begins here, or both as before. `data/portals.json` keeps it |
-| `!tryout`, `!tryout off` | Try out your class: three posts and a friend with little health appear, your energy fills up by itself and you stay wounded. Press every skill once. `!tryout` again tells what is left, `off` writes down in `data/tryout` what each one has done |
+| `!tryout`, `!tryout off` or `!tryoff` | Try out your class: three posts and a friend with little health appear, your energy fills up by itself and you stay wounded. Press every skill once. `!tryout` again tells what is left, `off` writes down in `data/tryout` what each one has done |
 | `!partner`, `!partner fall`, `!partner off` | A friend to practise healing, shields and driving out on. `fall`: he has to be raised. `off`: he goes |
 | `!phase NUMBER` or `!phase NAME` | Let the boss you fight jump to a phase of its file, for testing |
 | `!voice TEXT` or `!voice event:/…` | Play a spoken line of an enemy and list the others that fit, for testing |

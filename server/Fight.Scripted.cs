@@ -633,7 +633,7 @@ sealed partial class Fight
                 return now;
             }
 
-            // How a player stands and runs in peace and in a fight, rows of monster_action. The client knows those of a class by itself. Some programs of the Fox Mage and the Phalanx put others
+            // How a player stands and runs in peace and in a fight, rows of monster_action. The client knows those of a class by itself. Some programs of the Fox Mage and the archers put others
             // in their place, such as another pose while she has the nature of a fox (1025) or steps through the air while she floats (1035), and put the usual ones back themselves.
             const int InPeace = 26, InFight = 27;
             /// <summary>For somebody who meets a player, or for himself on another map.</summary>
