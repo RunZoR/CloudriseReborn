@@ -14,6 +14,16 @@ It is the server's ID card: 64 characters that belong to this one server. With i
 - **What if it is missing or wrong?** Then nothing is sent and you see why. If your PC already knows the server, you do not need it again.
 - **Does it change?** Only if the host loses the `data` folder or starts a new one. Then the host sends a new invitation.
 
+## From source
+
+The [releases](https://github.com/RunZoR/CloudriseReborn/releases/latest) bring the finished server. To build it yourself, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (not just the runtime) and get the source:
+
+```powershell
+git clone https://github.com/RunZoR/CloudriseReborn.git
+```
+
+Then open `launcher.cmd` as usual. It builds the server before the start. Everything below works the same in both.
+
 ## Command line
 
 Everything also works without the window, with `start.cmd` in the project folder:

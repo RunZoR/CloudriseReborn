@@ -21,6 +21,12 @@ Commit and push the task branch, fetch and merge origin/main there. Preserve bot
 
 After each main push run `git fetch origin main`, `git status --short --branch` and `git rev-list --left-right --count HEAD...origin/main`. Require a clean tree and 0/0. For a direct GitHub commit reconcile locally in the same task. Inspect differences before any adjustment. Only when `git diff --quiet origin/main --` and `git diff --cached --quiet` both succeed and HEAD is an ancestor of origin/main may you run `git reset --mixed origin/main` to align the index and branch while preserving files.
 
+## Releases
+
+`.github/workflows/release.yml` builds every push to main, starts both downloads on clean Windows and Linux machines and only then publishes them as a release. Tags are `v<Berlin date>-<run number>`. Several pushes in a row are combined into the newest. The newest 20 releases stay, older ones are deleted with their tag. `tools/release/package.ps1` decides what goes in: committed files and the fresh build, and it stops on anything that looks like game or player data. `tools/release/notes.sh` takes the news from the changelog. `tools/release/try.ps1` is the start check. GitHub has no game, so the self-test still runs locally before a push.
+
+To check the package without publishing: `powershell -ExecutionPolicy Bypass -File tools/release/package.ps1`, result in `publish/release`.
+
 ## Knowledge lifecycle
 
 For a fresh clone with default hooks, copy tools/docs/pre-commit to .git/hooks/pre-commit and enable execution on Unix. Check for an existing hook or custom hooks path first and integrate without replacing it. The hook runs Node directly. It checks companion changes in the index and reads the working tree for page content. It stops on unstaged tracked edits under docs, tools/docs, server or Markdown files. Review untracked links before staging because CI sees committed files only. Git does not distribute active hooks through a clone.

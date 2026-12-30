@@ -14,6 +14,16 @@ Der Ausweis des Servers: 64 Zeichen, die nur zu diesem einen Server gehören. Da
 - **Und wenn er fehlt oder nicht passt?** Dann wird nichts gesendet und du siehst, warum. Kennt dein PC den Server schon, brauchst du ihn nicht noch einmal.
 - **Ändert er sich?** Nur wenn der Betreiber seinen Ordner `data` verliert oder neu anlegt. Dann schickt er eine neue Einladung.
 
+## Aus dem Quelltext
+
+Die [Releases](https://github.com/RunZoR/CloudriseReborn/releases/latest) bringen den fertigen Server mit. Willst du ihn selbst bauen, installiere das [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (nicht nur die Runtime) und hole den Quelltext:
+
+```powershell
+git clone https://github.com/RunZoR/CloudriseReborn.git
+```
+
+Danach wie gewohnt `launcher.cmd` öffnen. Es baut den Server vor dem Start. Alles Weitere gilt für beide Wege.
+
 ## Kommandozeile
 
 Alles geht auch ohne Fenster, mit `start.cmd` im Projektordner:

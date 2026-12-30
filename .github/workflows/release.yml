@@ -1,0 +1,99 @@
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+# One at a time. Of several waiting pushes only the newest is built, it contains the others.
+concurrency:
+  group: release-${{ github.ref }}
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - id: version
+        run: echo "version=$(TZ=Europe/Berlin date +%Y.%m.%d)-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+      - run: ./tools/release/package.ps1 -Version '${{ steps.version.outputs.version }}'
+        shell: pwsh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: downloads
+          path: publish/release/CloudriseReborn-*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  try-windows:
+    needs: build
+    runs-on: windows-latest
+    env:
+      DOTNET_ROOT: C:\none
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: downloads
+          path: downloads
+      - shell: powershell
+        run: |
+          Expand-Archive downloads\CloudriseReborn-windows-x64.zip "$env:RUNNER_TEMP\try"
+          .\tools\release\try.ps1 "$env:RUNNER_TEMP\try\CloudriseReborn"
+
+  try-linux:
+    needs: build
+    runs-on: ubuntu-24.04
+    env:
+      DOTNET_ROOT: /none
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: downloads
+          path: downloads
+      - shell: pwsh
+        run: |
+          tar -xzf downloads/CloudriseReborn-linux-x64.tar.gz -C $env:RUNNER_TEMP
+          ./tools/release/try.ps1 "$env:RUNNER_TEMP/CloudriseReborn" -Server app/CloudriseReborn
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: [build, try-windows, try-linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: downloads
+          path: downloads
+      - name: Publish the release
+        run: |
+          before=$(gh release list --limit 1 --exclude-drafts --json tagName --jq '.[0].tagName // ""')
+          bash tools/release/notes.sh "$before" > notes.md
+          gh release create "$TAG" downloads/* --target "$GITHUB_SHA" --title "CloudriseReborn ${TAG#v}" --notes-file notes.md --latest
+      - name: Keep the newest 20 releases
+        run: |
+          gh release list --limit 200 --exclude-drafts --json tagName,createdAt \
+            --jq '[.[] | select(.tagName | test("^v[0-9]{4}\\.[0-9]{2}\\.[0-9]{2}-[0-9]+$"))] | sort_by(.createdAt) | reverse | .[20:] | .[].tagName' |
+            while read -r old; do gh release delete "$old" --yes --cleanup-tag; done
