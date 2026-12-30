@@ -34,6 +34,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | 1 | 2 | [AST-001](Tasks/AST-001.md) · Switch between saved star maps | review | — | K14 |
 | 2 | 1 | [EQP-004](Tasks/EQP-004.md) · Trace equipment progression to endgame | review | — | T30, B04, B05, B07 |
 | 2 | 1 | [QST-002](Tasks/QST-002.md) · Find out why one quest giver shows no sign | review | — | W10 |
+| 2 | 1 | [QST-003](Tasks/QST-003.md) · Fix Blossoming Flowers and the phantom in the water | review | — | W11 |
 | 2 | 2 | [EQP-001](Tasks/EQP-001.md) · Review gem and socket recovery | review | — | B07 |
 | 2 | 2 | [EQP-003](Tasks/EQP-003.md) · Find sources for higher gems and upgrades | review | [EQP-001](Tasks/EQP-001.md) | T29, B07 |
 | 2 | 2 | [TUT-001](Tasks/TUT-001.md) · Remember tutorial progress | review | — | T34, W01, W08 |
@@ -51,9 +52,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 
 ## Ready
 
-| Phase | Priority | Task | Status | Depends on | Client checks |
-|---|---|---|---|---|---|
-| 2 | 1 | [QST-003](Tasks/QST-003.md) · Fix Blossoming Flowers and the phantom in the water | ready | — | W11 |
+No tasks.
 
 ## Blocked
 

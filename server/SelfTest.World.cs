@@ -7,7 +7,8 @@ namespace CloudriseReborn;
 /// <summary>Travelling, and two players on one map.</summary>
 static partial class SelfTest
 {
-    static int There(int map) => Quests.On(map).Length + Quests.Enemies.GetValueOrDefault(map, []).Length + WorldBosses.Standing.Count(b => b.Map == map);
+    static int There(int map) => Quests.On(map).Length + Quests.Enemies.GetValueOrDefault(map, []).Length + WorldBosses.Standing.Count(b => b.Map == map)
+        - Content.InMausoleum.Keys.Count(k => k.Map == map); // those only come with their vision
 
     /// <summary>Those with a golden shell: the posts to practise on and the bosses.</summary>
     static int Shells(int map) => Quests.On(map).Count(n => n.Dummy) + WorldBosses.Standing.Count(b => b.Map == map);

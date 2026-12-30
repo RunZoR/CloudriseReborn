@@ -15,7 +15,7 @@ static partial class Content
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
-    static readonly Dictionary<(int Map, int Tid), float[]> InMausoleum = new()
+    internal static readonly Dictionary<(int Map, int Tid), float[]> InMausoleum = new()
     {
         [(5, 5630)] = [23200, -65300, 77660, 143], [(5, 5631)] = [23800, -66000, 77660, 139], [(5, 5632)] = [22900, -66800, 77650, 116], [(5, 5637)] = [22600, -68400, 77650, 103],
         [(5, 5651)] = [23600, -68600, 77650, 114], [(5, 5652)] = [29200, -66400, 77660, 163], [(5, 5633)] = [29000, -63400, 77660, 185],

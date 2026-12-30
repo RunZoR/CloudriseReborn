@@ -4,6 +4,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Blossoming Flowers** The Eternal Army Phantom no longer stands in the water, it appears with its quest and vanishes once you touch it.
+  - Quest 2944, NPC 5637. All seven figures of the mausoleum are sent only during the vision and cannot be hit or attack outside of it. The vision also begins within 15 m of a figure, not only at the door.
+  - Self-test only, not seen in the client. No export or storage change.
+
 - Improved: **Combat checks for marked targets** Follow-up attacks are now tested when the target carries the mark.
   - The first integration run missed 1013063 at 150 units. Wait up to three seconds for buff 1011084 instead of assuming it is present after 550 ms.
 

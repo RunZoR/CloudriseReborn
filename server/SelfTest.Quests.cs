@@ -83,7 +83,7 @@ static partial class SelfTest
     {
         Expect(Id(await c.Next()) == 399 && Id(await c.Next()) == 494, "Tasche und Bank");
         var later = Quests.DoublesFor(new Quests.State(1), 5, _ => false).Where(d => !d.Shown).Select(d => d.Npc.Uid).ToHashSet(); // the same people in a later chapter
-        foreach (var n in Quests.Enemies.GetValueOrDefault(5, []).Concat(Quests.On(5).Where(n => !later.Contains(n.Uid))))
+        foreach (var n in Quests.Enemies.GetValueOrDefault(5, []).Concat(Quests.On(5).Where(n => !later.Contains(n.Uid))).Where(n => !Content.InMausoleum.ContainsKey((5, n.Tid)))) // those of the vision only come with it
         {
             var f = await c.Next();
             Expect(c.LastType == 7 && BinaryPrimitives.ReadInt64LittleEndian(f) == n.Uid && f[8] == 2, $"NPC {n.Tid} erscheint");
@@ -242,6 +242,9 @@ static partial class SelfTest
         await c.Send(0xFF, Pickle.Pack(115, 0, "!npc 5612")); await Get(772); await c.Send(3, new byte[21]); await Get(546); await Task.Delay(600);
         await c.Send(0xFF, Pickle.Pack(307, 2938, 105612)); await Begins(2938);
         Expect(c.Parts!["huangling"] is false && c.Parts["danmutai"] is null, "vor den Quests ist das Mausoleum verborgen");
+        var shade = Quests.On(5).Single(n => n.Tid == 5637);
+        var hall = Quests.Enemies[5].Where(n => Content.InMausoleum.ContainsKey((5, n.Tid))).Select(n => n.Uid).ToArray();
+        Expect(!c.Around.Contains(shade.Uid) && !hall.Any(c.Around.Contains), "vor den Quests ist niemand aus der Vision zu sehen");
         await c.Send(0xFF, Pickle.Pack(11, 105629)); await Begins(2939);
         for (int round = 0; round < 2; round++) // the first answer can come before the end of the scene
         {
@@ -277,11 +280,16 @@ static partial class SelfTest
                 if (done) return;
             }
         }
+        Expect(Game.AtMausoleum(new(5, shade.X, shade.Y, shade.Z, 0)) && !Game.AtMausoleum(new(5, 2366, -71735, 64854, 0)), "die Vision beginnt auch beim Phantom, aber nicht am Anfang der Karte");
+        Expect(hall.Length == 6 && hall.All(c.Around.Contains) && !c.Around.Contains(shade.Uid), "die Gegner der Vision sind da, das Phantom noch nicht");
         await Defeat(5630, 2941); await Defeat(5631, 2942); await Defeat(5632, 2943);
-        var shade = Quests.On(5).Single(n => n.Tid == 5637);
+        Expect(c.Around.Contains(shade.Uid), "das Phantom erscheint mit seiner Quest");
         await Task.Delay(600);
         await Stand(shade.X - 200, shade.Y, shade.Z);
         await c.Send(0xFF, Pickle.Pack(11, shade.Uid)); await Begins(2946);
+        await c.Send(2, new byte[13]);
+        do await c.Next(); while (c.LastType != World.TimeSync);
+        Expect(!c.Around.Contains(shade.Uid), "nach der Berührung verschwindet das Phantom");
         foreach (var (tid, quest) in new[] { (5651, 2946), (5652, 2947) })
         {
             await Task.Delay(600);
@@ -293,6 +301,7 @@ static partial class SelfTest
         await Stand(door.X + 100, door.Y, door.Z);
         parts = await Told();
         Expect(parts["huangling"] is false && parts["danmutai"] is null, "nach den Quests ist das Mausoleum wieder verborgen");
+        Expect(!hall.Any(c.Around.Contains) && !c.Around.Contains(shade.Uid), "auf der Terrasse steht niemand aus der Vision");
 
         // On from there: a sword wakes, monsters attack, and the journey to the next map
         async Task Visit(int tid) { await c.Send(0xFF, Pickle.Pack(115, 0, "!npc " + tid)); await Get(772); await c.Send(3, new byte[21]); await Get(546); await Task.Delay(600); }

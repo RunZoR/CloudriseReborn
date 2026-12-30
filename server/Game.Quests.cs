@@ -76,6 +76,7 @@ sealed partial class Game
         await ItemNews(c, stop); // a finished quest gives something
         if (!arriving) ShowRespawnPoints(c); // a quest may need one, or no longer
         ShowDoubles(c);
+        if (!arriving) ShowFigures(c);
         await WatchStory(c, stop);
     }
 }

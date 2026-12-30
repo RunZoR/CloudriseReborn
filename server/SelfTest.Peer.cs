@@ -58,6 +58,8 @@ static partial class SelfTest
         public int Reputations; // how often the list of the factions came
         public readonly List<string> Films = []; // the cutscenes of quests it was shown. It watches none of them to the end
         public LuaTable? Parts; // which parts of the first map it was last told to show or hide
+        public readonly HashSet<long> Around = []; // who is there for this client: players, NPCs and enemies
+        long _own;
         public async Task<byte[]> Next()
         {
             while (true)
@@ -70,6 +72,14 @@ static partial class SelfTest
                         LastType = _buf[1] ^ ((len >> 1) & 0xFF);
                         var p = _buf.GetRange(4, len).ToArray();
                         _buf.RemoveRange(0, 4 + len);
+                        if (LastType == World.SyncEnter)
+                        {
+                            long who = BinaryPrimitives.ReadInt64LittleEndian(p);
+                            if (_own == 0) _own = who;
+                            if (who == _own) Around.Clear(); // a new map
+                            Around.Add(who);
+                        }
+                        if (LastType == World.SyncLeave) for (int i = 0; i + 8 <= p.Length; i += 8) Around.Remove(BinaryPrimitives.ReadInt64LittleEndian(p.AsSpan(i)));
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.Reputations) { Reputations++; continue; }
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.InvokeClient && Pickle.Unpack(p) is [_, "DesignFunction", "SetSceneZoneListVisible", LuaTable parts]) { Parts = parts; continue; }
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.CutsceneStart && Pickle.Unpack(p) is [_, string film, ..] && Story.All.Any(s => film == s.Male || film == s.Female || film == s.Small))
