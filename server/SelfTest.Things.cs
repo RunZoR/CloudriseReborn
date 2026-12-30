@@ -131,7 +131,9 @@ static partial class SelfTest
         lock (sent) frames.Clear();
         BinaryPrimitives.WriteInt32LittleEndian(body, 900313);
         for (int i = 0; i < 3 && Came(900503).Length == 0; i++) { fight.Cast(pid, at, new World.Cast(900313, enemy.Npc.Uid, body)); await Until(() => Came(900503).Length > 0, 1000); } // the skill before may still be going on
-        Expect(Came(900503).Length > 0 && await Until(() => Moves(BinaryPrimitives.ReadInt64LittleEndian(Came(900503)[0]))) && !Moves(pid), "Dinge: ein gerufenes Tier springt zum Gegner, und sein Herr bleibt, wo er ist");
+        // Any of them: a second try can end the skill of the first one
+        bool leaps = await Until(() => Came(900503).Any(f => Moves(BinaryPrimitives.ReadInt64LittleEndian(f))));
+        Expect(leaps && !Moves(pid), $"Dinge: ein gerufenes Tier springt zum Gegner, und sein Herr bleibt, wo er ist ({Came(900503).Length} gerufen, gesprungen: {leaps}, der Herr: {Moves(pid)})");
         fight.Abandon(pid);
         Expect(Left(stands) && !fight.Take(pid, stands), "Dinge: verlässt der Spieler die Karte, geht der Kessel mit");
         fight.UsePrograms(false);

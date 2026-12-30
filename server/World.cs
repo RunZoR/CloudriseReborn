@@ -207,6 +207,8 @@ static class World
 
     /// <summary>prop_switch_move. As long as it is 0 the client takes over where somebody is, but does not let him walk (140211250). The same is true while he is stunned, held or uses a skill (1379).</summary>
     const int MayWalk = 974;
+    /// <summary>prop_combat_immune_hitback: nothing pushes it. The programs of 33 skills and effects ask for it on both sides, a Spearmaster for example runs up to a boss then instead of taking it along.</summary>
+    public const int PushProof = 1380;
     /// <summary>prop_move_gravity_ignore: it stays in the air instead of falling to the ground.</summary>
     public const int Weightless = 1334;
     /// <summary>prop_sys_action_borning: somebody rises from the ground or falls from the sky (asm_common_addi_non_player, npc_born).</summary>
@@ -232,6 +234,7 @@ static class World
         p.Add(42, Faction(n.Int("prop_npc_org"), enemy));
         if (enemy) p.Add(323, Combat.SightOf(n));          // prop_ai_alert_range, for the colour of the name
         if (enemy) { p.Add(67, true); p.Add(1221, -1); }   // health bar, prop_sys_relation: hostile. The client works it out again from the faction, see Factions
+        if (enemy && (n.Boss || n.Dummy)) p.Add(PushProof, true);
         if (enemy) p.Add(86, 1);                           // prop_npc_valid_type: everybody has something of it. Without this the big plate is grey, as if somebody else had been faster (GetKillRewardType)
         // Its rank (3 a boss): from 1 on the client warns of a charge with a line on the ground (combat/client/skill_range_alert), and a boss can be heard from further away.
         if (n.Int("prop_npc_rank") is var rank && (rank > 0 || n.Boss)) p.Add(63, rank > 0 ? rank : 3);
@@ -492,6 +495,8 @@ static class World
     /// <summary>The part of the map a player is in, see <see cref="Areas"/>.</summary>
     public static byte[] Area(long id, int area) { var p = new Props(); p.Add(227, area); return Update(id, p); }
 
+    /// <summary>What a program notes on a buff for the clients (156): the actor, then for each buff its keys and values.</summary>
+    public static object?[] BuffNote(long owner, long buff, string key, object? value) => [156, owner, new LuaTable().Set(buff, new LuaTable().Set(key, value))];
     /// <summary>Whom an actor has chosen (prop_sys_target_select), 0 for nobody. The client shows the target of the target with it, and players look at theirs.</summary>
     public static byte[] Aim(long id, long target) { var p = new Props(); p.Add(185, target); return Update(id, p); }
     /// <summary>prop_sys_target_duel: with whom somebody duels, 0 for nobody.</summary>

@@ -605,6 +605,8 @@ sealed partial class Fight
                     if (type != 9 && resource == 12) amount *= S.F.Buffs.HealingOf(by.Uid) * S.F.Buffs.HealedOf(target.Uid);
                     r[what] = Resources.Given(resource) != 0 ? amount : Math.Round(amount);
                 }
+                // A puppet takes over what would have hit its master
+                else if (type is >= 1 and <= 4 && resource is 0 or 1 && target.Dummy is { Stands: true }) r["hp"] = -Math.Round(basic * factor);
                 // What a skill takes from the player itself
                 else if (type == 4 && enemy is null && Resources.Given(resource) != 0) r[what] = -(basic + limit) * factor;
                 Ask("BeforeEffectBeforeCount", It, Owner, target, r);

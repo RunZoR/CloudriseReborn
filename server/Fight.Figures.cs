@@ -166,7 +166,7 @@ sealed partial class Fight
                 ["SelectRandomPosInSector"] = (it, a) => SpotOf(V(a, 1)) is { } at ? it.S.Scattered(it.Act, at, D(a, 2), D(a, 3), (int)N(a, 4, 1), D(a, 5, 1), D(a, 6, 90), D(a, 7)) : null,
                 ["GetSkillStartTime"] = (it, _) => (it.Act as SkillAct)?.Seen ?? Now, ["StartAimAttack"] = (_, _) => null, ["StopTracking"] = (_, _) => null, ["SetDodgePermission"] = (_, _) => null, ["SetJumpPermission"] = (_, _) => null,
                 // buffs
-                ["SetBuffCustomValue"] = (it, a) => { it.Act.Custom["value " + T(a, 1)] = V(a, 2); return null; }, ["GetBuffCustomValue"] = (it, a) => it.Act.Custom["value " + T(a, 1)],
+                ["SetBuffCustomValue"] = (it, a) => { it.Act.Custom["value " + T(a, 1)] = V(a, 2); it.S.Noted(it.Act, T(a, 1), V(a, 2)); return null; }, ["GetBuffCustomValue"] = (it, a) => it.Act.Custom["value " + T(a, 1)],
                 ["GetMaster"] = (it, _) => (it.Act as BuffAct)?.Giver ?? it.Act.Owner.Real, ["GetMasterUID"] = (it, _) => (it.Act as BuffAct)?.Buff.From ?? it.Act.Owner.Real.Uid, ["GetStackNumber"] = (it, _) => (it.Act as BuffAct)?.Buff.Stack ?? 1,
                 ["GetMaxStackNumber"] = (it, _) => it.Act.Row["max_stack"] ?? 1L, ["GetTotalTimeMS"] = (it, _) => (it.Act as BuffAct)?.Buff.Time ?? 0, ["GetRemainingTimeMS"] = (it, _) => it.Act is BuffAct { Buff.Ends: > 0 and var ends } ? Math.Max(1, ends - Now) : -1L,
                 ["SetStackNumber"] = (it, a) => { if (it.Act is BuffAct b && N(a, 1) > 0) it.S.F.Buffs.Alter(b.Owner.Uid, b.Buff.Uid, stack: (int)Math.Min(N(a, 1), Math.Max(1, Buffs.KindOf(b.Tid)?.Stacks ?? 1))); return null; },
@@ -279,8 +279,8 @@ sealed partial class Fight
             public int Map => Real.Enemy?.Map ?? S.F.PlaceOf(Real.Uid)?.Map ?? 0;
             public Spot Spot => Stands?.Copy() ?? Dummy?.Spot ?? (Enemy is { } e ? new(e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face) : S.F.PlaceOf(Uid) is { } p ? new(p.X, p.Y, p.Z, p.Face) : new(0, 0, 0));
             public Figure? Target => S.Of(Enemy?.Aim ?? S.F.AimOf(Real.Uid)) is { IsGone: false } t ? t : null;
-            public double Most => Enemy?.MaxHp ?? (Dummy is { OwnHealth: > 0 and var own } ? own : S.F.StatsOf(Uid).Health);
-            public double Health => Enemy?.Hp ?? (Dummy is { OwnHealth: > 0 and var own } ? own : Math.Round(S.F.LifeOf(Uid) * S.F.StatsOf(Uid).Health));
+            public double Most => Enemy?.MaxHp ?? (Dummy is { Stands: true } d ? d.Most : S.F.StatsOf(Uid).Health);
+            public double Health => Enemy?.Hp ?? (Dummy is { Stands: true } d ? d.Health : Math.Round(S.F.LifeOf(Uid) * S.F.StatsOf(Uid).Health));
             public bool Fights => Enemy is { } e ? e.Attackers.Count > 0 || e.Aim != 0 : S.F._players.ContainsKey(Real.Uid);
             /// <summary>Whom an enemy likes least comes first. For a player it is the other way round: the enemies who are after him, the angriest one first.</summary>
             public long[] Threats => Enemy is { } e ? [.. e.Attackers.OrderByDescending(p => e.Threat.GetValueOrDefault(p))]
@@ -317,7 +317,7 @@ sealed partial class Fight
                     if ((does is string name ? S.World(program)?[name] : does) is { } function) S.Call(function, program, [this, with]);
                 });
             }
-            void Remember(string key, object? value, double ms = 0)
+            public void Remember(string key, object? value, double ms = 0)
             {
                 if (value is null) _notes.Remove(key); else _notes[key] = (value, ms > 0 ? Clock + (long)ms : 0);
                 if (key == CaughtLast && IsPlayer && value is long tid) S.F.Caught?.Invoke(Uid, (int)tid);
@@ -344,7 +344,8 @@ sealed partial class Fight
                     return n switch { 282 => e.MostShell > 0 && !e.ShellBroken, 283 => e.MostShell > 0, 284 => Math.Round(e.Shell), 285 => Math.Round(e.MostShell), 1379 => e.ShellBroken ? 5L : 0L, 304 => Math.Round(e.MaxHp), 1458 => Math.Round(e.Hp), 300 => e.Hp / e.MaxHp, 88 => (long)e.Npc.Mode, 1099 => (long)e.Npc.Tid, 322 => Math.Max(1L, S.F.PlayersOn(e.Scene).Count()), 9 => (long)e.Npc.Level, 63 => e.Npc.Boss ? 3L : 0L, 15 => e.Dead ? 1L : 0L, 253 => Fights, 185 => e.Aim, 308 or 309 or 1463 => S.F.Worth(e, 303) * S.F.Buffs.AttackOf(Uid), 1461 or 1462 => S.F.Worth(e, Tanks) * S.F.Buffs.AttackOf(Uid), 2148 or 2150 => S.F.Worth(e, 4000), 2149 or 2151 => S.F.Worth(e, 4001), 218 => Girth, 216 => 1.0, 1098 => 2L, _ => Other(n) };
                 var me = Real;
                 if (Dummy is not null && n is 28) return me.Uid;
-                if (Dummy is { OwnHealth: > 0 and var own } && n is 304 or 1458) return Math.Round(own);
+                if (Dummy is { Stands: true } doll && n is 304 or 1458) return Math.Round(n == 304 ? doll.Most : doll.Health);
+                if (Dummy is { Stands: true } made && n == 2171) return Math.Round(made.OwnHealth);
                 var r = S.F.PurseOf(me.Uid);
                 switch (n)
                 {
@@ -457,8 +458,8 @@ sealed partial class Fight
                 ["IsInPvpState"] = (f, _) => f.S.F.IsRival(f.Real.Uid), ["IsInvincible"] = (f, a) => f.S.F.Buffs.LevelOf(f.Real.Uid, Buffs.Invincible) > Math.Max(0, D(a, 1)), ["IsTransforming"] = (f, _) => f.S.IsTransformed(f.Real.Uid), ["IsRiding"] = (f, _) => f.S.F._riding.ContainsKey(f.Uid), ["IsBindingState"] = (f, _) => f.S.F.CarrierOf(f.Uid) != 0, ["IsElevatorState"] = (_, _) => false, ["HasEndureBar"] = (f, _) => f.Enemy is { MostShell: > 0 },
                 ["GetTarget"] = (f, a) => f.Dummy is { Beast: not null } beast ? beast.AimOf(N(a, 1, 1)) : f.Target,
                 ["SetTarget"] = (f, a) => { if (f.Dummy is { Beast: not null } beast) beast.Aim(N(a, 2, 1), (V(a, 1) as Figure)?.Uid ?? N(a, 1)); else if (f.Enemy is { Dead: false } e && Whom(a) is var pid && e.Attackers.Contains(pid)) { e.Provoked = (pid, Math.Max(e.Provoked.Until, Environment.TickCount64 + 2000)); f.S.F.TurnTo(e, pid); } return null; }, ["GetTeamOnlineMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]), ["GetTeamMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]),
-                // shape (2 a circle, 3 a part of it, 4 a box in front), place, length, width or angle. Everybody there, the programs sort them out. Its own phantoms as well,
-                // one is called back that way (1023048).
+                // shape (2 a circle, 3 a part of it, 4 a box in front), place, length, width or angle. Everybody there, the programs sort them out. What it has put there as well:
+                // a phantom is called back that way (1023048), and a spear that stands for a boss who cannot be taken along (1013063).
                 ["GetRangeActors"] = (f, a) => (SpotOf(V(a, 2)) ?? f.Spot) is var at && N(a, 1, 2) is >= 3 and <= 4 and var shape
                     ? Into(V(a, 10), f.S.Near(f, 3 | Creations, at, D(a, 3) + D(a, 4), 0).Where(o => o.Spot is var p && Covers(at.At(f.Map), p.X, p.Y, p.Z, (int)shape, D(a, 3), D(a, 4), body: o.Wide, tall: o.High)))
                     : Into(V(a, 10), f.S.Near(f, 3 | Creations, at, D(a, 3), 0)),
@@ -575,7 +576,7 @@ sealed partial class Fight
             var foe = F.FoeOf(by.Real.Uid);
             all.AddRange(F.PlayersOn(scene).Where(p => !F._fallen.ContainsKey(p) && (kinds & (p == foe ? 2 : 1)) != 0).Select(Of).OfType<Figure>());
             if ((kinds & 4) != 0) all.AddRange(_figures.Values.Where(f => f.Dummy is { Over: false } && f != by && f.Scene == scene));
-            else if ((kinds & Creations) != 0) all.AddRange(by.Real.Things.Where(d => d is { Stands: true, Over: false }).Select(d => d.Body));
+            else if ((kinds & Creations) != 0) all.AddRange(by.Real.Things.Where(d => !d.Over && d.Body != by).Select(d => d.Body));
             var place = at.At(by.Map);
             return all.Where(o => o.Spot is var p && Covers(place, p.X, p.Y, p.Z, angle is > 0 and < 360 ? 3 : 2, radius, angle, body: o.Wide, tall: o.High)).OrderBy(o => o.Spot.Way(at)).ToArray();
         }
@@ -607,7 +608,7 @@ sealed partial class Fight
             // A help for one meant for the enemy that is chosen goes to the player itself.
             bool help = whom is 2 or 4 or 5 or 6 or 7;
             var target = e.Target is { } chosen && help && by.Relation(chosen) < 0 ? by.Real : e.Target;
-            bool Works(Figure t) => t != e.Spared && !t.IsGone && t.Scene == by.Scene && Suits(by, t, whom) && (whom != 7 || InSquad(target ?? by.Real, t)) && Fits(e, t);
+            bool Works(Figure t) => t != e.Spared && !t.IsGone && t.Scene == by.Scene && (Suits(by, t, whom) || t == target && t.Dummy is { Stands: true } own && own.Owner == by.Real) && (whom != 7 || InSquad(target ?? by.Real, t)) && Fits(e, t);
             if (range <= 1) return target is not null && Works(target) ? [target] : help && target is null && Works(by.Real) ? [by.Real] : [];
             if (whom == 5) return Works(by.Real) ? [by.Real] : [];
             // As in combat/module/effect, get_effect_center_pos: around where the target is now. Only an effect that is meant for a place (1) counts from there. The client of a
@@ -679,6 +680,7 @@ sealed partial class Fight
             bool buff = root.Kind == 2;
             int kind = root == e ? 1 : (int)SourceKind(root); // the client looks the number up in the table of this kind
             double hp = Of("hp");
+            if (target.Dummy is { Stands: true } doll) { if (hp <= -1) doll.Suffer(by.Uid, -hp, root.Tid, e.Tid, Lua.True(r["is_cri"]), buff); return; }
             long broken = (long)Of("counter_tid"); // the skill it has broken off
             if (enemy is not null)
             {
@@ -837,6 +839,13 @@ sealed partial class Fight
             if (F.Buffs.Find(who.Uid, tid) is not { Ends: > 0 } there || Buffs.KindOf(tid) is not { } kind) { Give(who, tid, from, stack, time, custom); return; }
             long left = Math.Max(0, there.Ends - Buffs.Now) + (time > 0 ? time : kind.Time);
             F.Buffs.Alter(who.Uid, there.Uid, Math.Clamp(there.Stack + stack, 1, Math.Max(1, kind.Stacks)), (int)Math.Min(left, int.MaxValue));
+        }
+
+        /// <summary>A program notes something on a buff. The clients run its program as well and need numbers, texts and actors from it.</summary>
+        void Noted(Act act, string key, object? value)
+        {
+            if (act is BuffAct { Over: false } b && value is long or double or bool or string or null && F.SceneOf(b.Owner.Uid) is { } scene && Buffs.KindOf(b.Tid) is { Shown: true, Script: true })
+                F.Say(scene, b.Owner.Real.Uid, CloudriseReborn.World.BuffNote(b.Owner.Uid, b.Buff.Uid, key, value));
         }
 
         bool HasBuff(long who, object?[] a) => F.Buffs.AllOf(who).Any(b => b.Tid == N(a, 1) && b.Stack >= N(a, 2, 1) && (N(a, 3) == 0 || b.From == N(a, 3)));

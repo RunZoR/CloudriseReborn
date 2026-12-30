@@ -3,6 +3,10 @@
 
 [Task board](Task-Board.md) · [Roadmap](../ROADMAP.md) · [Archive](Archive.md)
 
+[![Active task locks](https://raw.githubusercontent.com/RunZoR/CloudriseReborn/task-locks/locks.svg)](https://github.com/RunZoR/CloudriseReborn/tree/task-locks)
+
+The image may be cached. Run `node tools/docs/task-lock.mjs board` for current 🔒 and 🔓 markers. [Claim the task](../01-Project/Workflow.md#task-locks) before starting.
+
 ## Core gameplay
 
 | Phase | Priority | Task | Status | Depends on | Client checks |
@@ -144,4 +148,3 @@ No tasks.
 | 3 | 1 | [OPS-001](Tasks/OPS-001.md) · Carry many players at once | backlog | — | T62 |
 | 3 | 1 | [OPS-003](Tasks/OPS-003.md) · Report and mute players | backlog | — | T63, W06 |
 | 3 | 2 | [OPS-002](Tasks/OPS-002.md) · Install and join from other computers | backlog | — | N04, N02, N03 |
-| 3 | 2 | [OPS-004](Tasks/OPS-004.md) · Give Cloudrise Tokens with an administrator command | backlog | — | W06 |

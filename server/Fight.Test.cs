@@ -39,6 +39,14 @@ sealed partial class Fight
 
     internal int HeartsForTest(int scene) { lock (_lock) return HeartsOn(scene); }
 
+    /// <summary>Posts to practise on cannot be thrown. This supplies just the target the opening effect would have noted.</summary>
+    internal void SetThrownTargetForTest(long pid, long target) { lock (_lock) _stage!.Of(pid)!.Remember("Combat.Vocation.qwTgUpTargetUID", target); }
+    /// <summary>Whether an enemy, or a thing a player has put in its place, has this buff.</summary>
+    internal bool HasMarkForTest(long pid, long uid, int tid) { lock (_lock) return Buffs.Has(uid, tid) || _stage!.Of(pid)!.Things.Any(d => Buffs.Has(d.Body.Uid, tid)); }
+    internal bool HasMarkerForTest(long pid) { lock (_lock) return _stage!.Of(pid)!.Things.Any(d => d.Tid == 1030011 && d.Spot.X == 2000 && d.Spot.Y == 0); }
+    /// <summary>An enemy strikes a player this hard.</summary>
+    internal void HurtForTest(long pid, long from, double damage) { lock (_lock) Hurt(pid, from, damage, true, 0, 0, false, _fell); }
+
     /// <summary>Somebody gets an effect, from whomever. False if he is protected from it.</summary>
     internal bool Bestow(long owner, long from, int buff) { lock (_lock) { Bless(owner, from, [new(buff, 1, 0)]); return Buffs.Has(owner, buff); } }
 

@@ -3,10 +3,10 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 08fbdcf108b1177878878e1e8cff1cf773377ac6af1257778401690f4b04fd50
+source_digest: 6672998fb1b3d62d21def5971ab9614bf5b3886be547930fdb2e40fcdb63df85
 review_interval_days: 30
 sources: [server/Fight.Hearts.cs, server/Fight.Rescue.cs, server/Fight.Stealth.cs, server/Fight.Ties.cs, server/Fight.Together.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/Fight.Creatures.cs, server/TinyMt.cs, server/LuaPatterns.cs]
-tests: [K05, K09, K10, K54, K56, K57, K58, K59, K60, K70, K72, K73, K74, K77, K78, K79, K80, T03, D08, D57, K81]
+tests: [K05, K09, K10, K54, K56, K57, K58, K59, K60, K70, K72, K73, K74, K77, K78, K79, K80, T03, D08, D57, K81, K18, T02, K88]
 ---
 # Skill programs
 
@@ -95,6 +95,11 @@ Effects with the addition 9 take from their target what `stack_lose_on_driven_ou
 ## What the original server did itself
 
 The client carries most of the engine of the original server as well: `combat/combat_interface` has every function the programs can call, `combat/module/buff` how buffs meet, `combat/combat_require` what a skill needs, `combat/server/mastery` what a change of the way of fighting takes along. Compare with these before writing a function of `Fight.Figures` anew. `combat/server/simulation/player_profiles` has rotations the developers wrote to measure six of the classes. All of them run through here.
+## Follow-up skills
+
+The [class changes](https://gameforge.com/sl-SI/play/swords_of_legends_online/news/893349e0-6ec4-410e-8618-6f12b15f7c5d) describe multiple Berserker phantoms. The installed skill programs distinguish two kinds. Skill 1023024 creates two ground actors (1020001) for 1023032. Skill 1023045 calls NPC 10000114 for 1023048. `GetRangeActors` tells a program of its own creatures as well (`Creations` in `Near`), areas that look for targets by themselves leave them out. A phantom stays 25 seconds at most, an estimate. Check expiry, repeated summons and two players side by side in K18.
+
+The spell test checks the specific damaging effect after each opener. It uses 1013063 during the mark from 1013058 and 1023051 after an incoming hit during 1023050. For 1012009 and 1012013 a practice post cannot be thrown, so the test supplies the target ID that the opening effect would record. Actual binding and knock-up remain open. The installed control_skill script writes __dir. With direction 1, skill 1033018 creates marker 1030011 20 m ahead and gives buff 1034014. The test checks placement. No direct damage was seen in this test. Check movement, other directions and any later damage in T02.
 
 ## Blade Heart
 
@@ -142,6 +147,10 @@ Use a practice post or a friendly target as appropriate. Start with the gain can
 | 9 | 2 | 100 | — | — | 1103054 | 1001 → 2053 |
 
 Automated coverage includes bar groups, mouse assignments, a glyph and passive after serialization, inactive glyph pages, fixed costs from full resources and nonnegative cooldowns. Actual gains, combo order, tooltip values, timing and relog behavior need [T01](../CLIENT-TESTS.md). Confirm the class 8 selection in the Western client. Do not assign the separate book 10 to it without evidence.
+
+## Puppets
+
+Class 5 calls NPC 10000115 with two skills. 1063024 sends one after an enemy, which it strikes every two seconds. 1063013, available with passive 1627, sets one up that takes the blows meant for its master until its health is used up. The puppet has no program of its own, its buffs 1060035 and 1060081 do everything. The server gives it health, shows it as a helper and sends notes of a program on a buff as message 156. `Fight.Creatures` keeps what it has lost (`Suffer`). A puppet stays 30 seconds unless its buff says otherwise. Enemies do not attack puppets themselves. Self-test only.
 
 ## Limits
 

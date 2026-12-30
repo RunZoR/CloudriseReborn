@@ -474,6 +474,7 @@ sealed partial class Fight
         20 => (long)Buffs.LevelOf(who, Buffs.Stealth), 24 => IsRival(who) ? 1L : 0L, 279 => (long)Buffs.LevelOf(who, Buffs.Unstoppable), 1119 => (long)Buffs.LevelOf(who, Buffs.Invincible), 281 => Buffs.Any(who, Buffs.Golden),
         1379 when TumbleOf(who) is > 0 and var how => (long)how,
         CannotBeStopped => Buffs.Any(who, "prop_combat_state_uninterruptable") ? 1L : 0L,
+        World.PushProof => IsFirm(who),
         _ => null,
     };
 

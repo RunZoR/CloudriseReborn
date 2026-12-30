@@ -4,6 +4,13 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Bosses stay where they are.** The charge of a Spearmaster and a few other skills no longer push a boss across the arena, you run up to him instead.
+  - The programs of 33 skills and effects ask for property 1380 (`prop_combat_immune_hitback`), and neither the client nor the server had it from bosses and posts to practise on. The original gives those skills another way for whoever cannot be moved: the charge 1013042 ends at the boss, and 1013058 leaves a spear in his place that 1013063 needs.
+  - The test of all skills now has every passive of the last level, and sees to it that nothing moves a post. `GetRangeActors` tells a program of the things it has put there.
+
+- Improved: **Files nobody has a description for.** Whoever repairs the server can look at a few bytes of one of the game's files to find out how it is built.
+  - `bytes FROM COUNT TEXT` in `data/questions.txt`, at most 2048.
+
 - New: **See what was in the chest.** When you open a chest of a dungeon, everything you found appears on the screen, one line after the other.
   - The client has a display of its own for this (message 170, `modules/drop/item_assort`, `addons/DropItemShow`): "Loot of ...", followed by the lines. The chests of its tables carry the names of their bosses. World bosses and bounties outside use it as well. Asked for by a player on export 113.
 
@@ -122,6 +129,21 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - Fixed: **The tiger keeps watch.** The tiger of a Summoner saves the friend it guards from one deadly blow, as long as the group has a green heart.
   - Skill 1001205, buff 1050056. It reads and changes the hearts itself (property 247) and only comes to help in a dungeon (`GetSceneType`).
+- Improved: **Task board shows who is working on what** Contributors can reserve a task to avoid duplicate work.
+  - Shared Git locks track active work across clones independently of task progress. The documentation checks exercise concurrent claims and recovery.
+
+- Improved: **Cloudrise Token plans updated** A separate administrator command for Cloudrise Tokens is no longer planned.
+  - Retired OPS-004 at the owner's request. No server, export or storage change.
+
+- Improved: **Combat checks for marked targets** Follow-up attacks are now tested when the target carries the mark.
+  - The first integration run missed 1013063 at 150 units. Wait up to three seconds for buff 1011084 instead of assuming it is present after 550 ms.
+
+- Fixed: **Phantoms and ranged hits** Berserkers can strike with their phantom again and three skills now hit distant targets.
+  - Skill 1023048 finds the phantom from 1023045. Valid cast bodies exposed missed hits for 1023046, 1033025 and 1083023. Only an explicit point overrides target selection. The spell test also checks other follow-ups and directional placement.
+
+- New: **Puppets fight at your side** Two skills now call a puppet that strikes your enemy or takes the blows meant for you.
+  - Skills 1063024 and 1063013 of class 5. Helpers called by programs have health and buffs of their own, message 156 carries notes on a buff.
+  - Self-test covers both puppets and the follow-up 1063038. Not seen in the client. Handover to Codex in docs/STATUS.md.
 
 - Fixed: **Weapons without attack** Many weapons and other pieces now give the attack, healing or vitality they always promised.
   - The client has values that are another one for each kind of fighter (table prop_mastery). They did nothing on 892 of 3208 weapons and on many other pieces, most enchantments included. Changing the mastery changes them. Healing uses the healing value now. Export 116, no database step. Self-test only.

@@ -7,7 +7,7 @@ namespace CloudriseReborn;
 /// One question per line: the name of a table and the keys of the rows, nothing behind it for a small table as a whole, or * for the names of all tables.
 /// "npcs ~TEXT" looks for the rows of a table that have this text anywhere, "npcs *" gives a table as a whole however large it is.
 /// "files TEXT" lists the names of the files in the client's archive with this text, "text TEXT" what is in them, "lines 2-20 WORD TEXT" only the lines with a word and those around them.
-/// "ground MAP X Y FAR" gives all that the height map holds there. See docs/TOOLS.md.
+/// "bytes FROM COUNT TEXT" gives some bytes of a file nobody has a description for. "ground MAP X Y FAR" gives all that the height map holds there. See docs/TOOLS.md.
 /// </summary>
 static partial class Content
 {
@@ -17,6 +17,7 @@ static partial class Content
     const int MostFound = 200; // of the rows with a text
     const int MostFiles = 200, MostText = 300_000; // files with their content, and how long each may be
     const int MostLines = 3000, MostAround = 200, MostGround = 4000; // lines of one file, lines around a hit, and how far the ground is told
+    const int MostBytes = 2048; // enough to find out how a file is built
 
     /// <summary>
     /// While the server runs the questions may change as well, and nobody has to wait for the next start: the answers are in data/content/answers-live.json a little later. Reading
@@ -105,6 +106,14 @@ static partial class Content
                     int[] around = [.. words[1].Split('-').Select(n => int.TryParse(n, out int some) ? Math.Clamp(some, 0, MostAround) : 0)];
                     foreach (var name in (files ?? []).Where(f => words[3..].All(w => f.Contains(w, StringComparison.OrdinalIgnoreCase))).Order(StringComparer.Ordinal).Take(MostFiles))
                         some[name] = read?.Invoke(name) is { } whole ? LinesWith(System.Text.Encoding.UTF8.GetString(whole), words[2], around[0], around[^1]) : "missing";
+                    answer = some;
+                }
+                else if (words[0] == "bytes" && words.Length > 3)
+                {
+                    int from = int.TryParse(words[1], out int first) ? Math.Max(0, first) : 0, count = int.TryParse(words[2], out int many) ? Math.Clamp(many, 0, MostBytes) : 0;
+                    var some = new JsonObject();
+                    foreach (var name in (files ?? []).Where(f => words[3..].All(w => f.Contains(w, StringComparison.OrdinalIgnoreCase))).Order(StringComparer.Ordinal).Take(5))
+                        some[name] = read?.Invoke(name) is { } whole ? $"{whole.Length} bytes: {Convert.ToHexString(whole.AsSpan(Math.Min(from, whole.Length), Math.Min(count, Math.Max(0, whole.Length - from))))}" : "missing";
                     answer = some;
                 }
                 else if (words[0] == "ground" && words.Length > 4)

@@ -45,8 +45,22 @@ sealed partial class Fight
         {
             /// <summary>It does not walk and does nothing by itself.</summary>
             public bool Stands { get; init; }
-            /// <summary>Its own health, 0 if no program has given it any.</summary>
+            /// <summary>Its own health, 0 if no program has given it any. Then it has that of its master.</summary>
             public double OwnHealth { get; private set; }
+            double _harmed;
+            public double Most => OwnHealth > 0 ? OwnHealth : Owner.Real.Most;
+            public double Health => Math.Max(0, Most - _harmed);
+
+            /// <summary>Something hurts it. The puppet that stands for its master takes the blows meant for him (buff 1060082) until it breaks.</summary>
+            public void Suffer(long from, double damage, int source, int effect, bool critical, bool buff)
+            {
+                if (Over || !Stands) return;
+                _harmed += damage;
+                S.F.Say(_scene, Owner.Real.Uid, Wire.HitMessage(from, Body.Uid, damage, source, effect, critical, buff));
+                Tell(Wire.SyncUpdate, Wire.Health(Body.Uid, Health / Most, true));
+                if (Health <= 0) Last(10);
+            }
+
             public void Live(double health)
             {
                 OwnHealth = Math.Max(1, health);
