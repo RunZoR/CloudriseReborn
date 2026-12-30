@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **Plan for Cloudrise Tokens** A command for administrators to give Cloudrise Tokens is now on the list of planned work.
+  - Task OPS-004, nothing built yet. No server, export or storage change.
+
 - Fixed: **Progress in dungeons** The window with the progress of a dungeon now lists its bosses and enemies with the percentage.
   - The lines of message 582 need numbered keys (TargetMonster1 to 8). The client dropped them and failed at every 301. Self-test only, no export or storage change.
 
