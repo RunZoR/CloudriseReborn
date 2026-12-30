@@ -223,8 +223,8 @@ static partial class SelfTest
         long price = (long)wanted["price"]!, bought = (long)wanted["customID"]!;
         object?[] order = [34, 1, price, 0, new LuaTable(new LuaTable().Set("id", wanted["id"]).Set("num", 1).Set("price", price)), null, null];
         said = (await Ask(order)).Said;
-        Expect(Of(said, 306)?[1] is 0L && Of(said, 277)?[1] is long now && now == bought && Of(said, 368)?[2] is long rest && rest == Config.Now.Shop.StartCoins - price && ((LuaTable)Of(said, 745)![1]!)[wanted["id"]!] is 1L, "Mounts: im Shop gekauft");
-        Expect(Of((await Ask(order)).Said, 306)?[1] is 308L, "Mounts: nicht zweimal");
+        Expect(Of(said, 667)?[1] is 0L && Of(said, 277)?[1] is long now && now == bought && Of(said, 368)?[2] is long rest && rest == Config.Now.Shop.StartCoins - price && ((LuaTable)Of(said, 745)![1]!)[wanted["id"]!] is 1L, "Mounts: im Shop gekauft");
+        Expect(Of((await Ask(order)).Said, 667)?[1] is 308L, "Mounts: nicht zweimal");
         await viewer.Send(0xFF, Pickle.Pack(115, 0, "!tp Reiterin")); // to see it leave
         await Get(viewer, 772);
         await viewer.Send(3, new byte[21]);

@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Several purchases in the coin shop** You can buy again right after a purchase without logging in anew.
+  - Order 34 is answered with 667 instead of 306, which ends an exchange in the client and left the purchase window locked and the cart filled. The self-test buys twice in one login. No export or storage change. Not seen in the client.
+
 - Fixed: **Remembered server is visible** Join now shows the invitation of your last server instead of an empty field.
   - Rebuilt from the saved address, ports and fingerprint. Files of the previous launcher take the fingerprint from the known servers and open on Join. Launcher self-test. No server, export or storage change.
 
