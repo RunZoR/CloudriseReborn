@@ -15,6 +15,34 @@ dotnet run -c Release --project server -- --selftest
 
 Each worktree owns its data, builds and docs. Never point it at the main data directory. Keep the existing port allocation (main 8001, lanes A/B/C 8011/8012/8013 only in an explicitly authorized test environment). Self-tests allocate free ports. Read extracted analysis inputs from the primary checkout only. Never copy or symlink them into disposable worktrees. Reserve the game window for one tester. Others use bots or self-tests. Never reuse pre-history-cleanup clones. Preserve local work and saves independently before a fresh clone.
 
+## Task locks
+
+Before starting work on a [board task](../05-Development/Task-Board.md), create a separate worktree as above. Use Node.js 22+ and Git with read and push access to the shared repository as `origin`. Run these commands from that worktree, replacing the example ID and public alias. Use a distinct alias for each worker, up to 32 letters, digits, dots, underscores or hyphens, starting with a letter or digit.
+
+```powershell
+node tools/docs/task-lock.mjs board
+node tools/docs/task-lock.mjs claim CMB-001 Codex-A
+```
+
+The board shows 🔒 with the worker and UTC start time or 🔓 beside each task. The image in the Markdown views can lag. Click it for [active locks](https://github.com/RunZoR/CloudriseReborn/tree/task-locks). Task status and dependencies still apply. A free task can be blocked or waiting for a client test. Changes spanning several tasks need coordination with their owners.
+
+Start only when the claim succeeds. The update must match the previous tip of the shared `task-locks` branch. If another worker gets there first, refresh and choose a different task or retry if yours is still free. Never work offline on an unconfirmed claim. Up to three open tasks can be locked. Keep the lock through integration. On resume, before integrating or after an uncertain push, verify ownership in the original worktree.
+
+```powershell
+node tools/docs/task-lock.mjs list
+node tools/docs/task-lock.mjs check CMB-001
+```
+
+Stop if the check fails. After verifying the main push, or when stopping work and handing it back, release from that same worktree before removing it.
+
+```powershell
+node tools/docs/task-lock.mjs release CMB-001
+```
+
+Locks never expire automatically. For a lost worktree, first confirm with the worker and project owner that work has stopped. Use `node tools/docs/task-lock.mjs recover ID ClaimId` with the exact ID and claim identifier from `list`. This cannot remove a newer claim. Recovery is a coordination rule for trusted contributors with push access. Never merge, delete or manually edit the coordination branch. Its generated records contain public aliases and timestamps. They have separate history and leave the main changelog and working files alone.
+
+Run `node --test tools/docs/task-lock.test.mjs` to test contention and recovery against a temporary local remote with network transports disabled.
+
 ## Integrate one branch at a time
 
 Commit and push the task branch, fetch and merge origin/main there. Preserve both contributors' findings, reconcile overlapping claims and regenerate indexes. If two exports diverged, increment beyond both versions. Run the full self-test. From clean updated main merge the task, repeat tests and documentation checks, push. Remove the worktree only after verifying integration and separately preserving all local data.

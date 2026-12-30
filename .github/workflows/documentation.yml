@@ -18,4 +18,5 @@ jobs:
         with:
           node-version: 22
       - run: pwsh -File tools/docs/check-docs.ps1
+      - run: node --test tools/docs/task-lock.test.mjs
       - run: pwsh -File tools/docs/audit-docs.ps1
