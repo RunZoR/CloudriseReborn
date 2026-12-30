@@ -17,6 +17,7 @@
 | 448, 72 | Server | Add or remove passive |
 | 294 | Client | Toggle glyph |
 | 492 | Client | Change mastery |
+| 187 | Server | Initialize both [star map selectors](Astral.md) after the distributions arrive |
 | 378 → 479 | Client | Activate configuration |
 | 413 | Client | Own keys: first (true) or second set, `{[function] = {{key, …}, …}}`, version. Property 419 or 420 |
 | 59 | Client | Which set is in use, property 418 |

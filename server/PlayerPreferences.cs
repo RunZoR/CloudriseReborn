@@ -18,8 +18,8 @@ static class PlayerPreferences
     /// <summary>The name of one skill configuration.</summary>
     public static LuaTable WithName(LuaTable? names, int mastery, int configuration, string name)
     {
-        names ??= Combat.ConfigNames();
-        return AtSlot(names, mastery, AtSlot(names.Array.ElementAtOrDefault(mastery - 1) as LuaTable, configuration, name));
+        names = Combat.ConfigNames(names);
+        return AtSlot(names, mastery, AtSlot(names.Array.ElementAtOrDefault(mastery - 1) as LuaTable, configuration, name.Length == 0 ? null : name));
     }
 
     /// <summary>A choice for one group of skills. Groups that take each other's place share it, as in the client.</summary>

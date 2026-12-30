@@ -76,7 +76,7 @@ static partial class SelfTest
                             continue;
                         }
                         if (!WithMall && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 102 or 368 or 713 or 587 or 471) continue;
-                        if (!WithTalents && LastType == 0 && p is [_, 3 or 4, ..] or [0xFF, ..] && Id(p) is Talents.All or Astral.All) continue;
+                        if (!WithTalents && LastType == 0 && p is [_, 3 or 4, ..] or [0xFF, ..] && Id(p) is Talents.All or Astral.All or Combat.ConfigurationSync) continue;
                         if (!WithThings && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == Quests.QuestThings) continue;
                         if (!WithBiographies && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Biographies.All or Biographies.Unlocked or Biographies.Changed or Biographies.Daily) continue;
                         if (!WithFriends && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Friends.About or Friends.FriendList or Friends.IgnoredList or Friends.Change) continue;

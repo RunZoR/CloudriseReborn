@@ -174,7 +174,7 @@ static class Combat
     // prop_base_skill_mastery (0 or 1), prop_combat_config_index, prop_combat_remnant_pages and _point, prop_switch_mastery
     public const int Mastery = 7, Configuration = 1386, GlyphPages = 491, GlyphPoints = 492, MayChangeMastery = 1015;
     // Client to server: other way of fighting (1 or 2), other configuration (answer 479), glyph on or off
-    public const int ChangeMastery = 492, ChangeConfiguration = 378, ConfigurationChanged = 479, SwitchGlyph = 294;
+    public const int ChangeMastery = 492, ChangeConfiguration = 378, ConfigurationChanged = 479, ConfigurationSync = 187, SwitchGlyph = 294;
     /// <summary>Our own rule: the skill book has room for seven glyphs. How many points there were at which level is not in the client.</summary>
     public const int MostGlyphPoints = 7;
 
@@ -367,7 +367,19 @@ static class Combat
     public static int WeaponType(int vocation) => Data.Weapons.GetValueOrDefault(vocation);
 
     /// <summary>The names of the skill configurations: [mastery + 1][configuration].</summary>
-    public static LuaTable ConfigNames() => new(new LuaTable(""), new LuaTable(""));
+    public static LuaTable ConfigNames(LuaTable? names = null)
+    {
+        // Only nil lets the selector use its localized label. Older saves have a blank first label.
+        LuaTable PageNames(int index)
+        {
+            var page = new LuaTable();
+            if (names?.Array.ElementAtOrDefault(index) is LuaTable saved)
+                foreach (var name in saved.Array.Take(Configurations))
+                    page.Array.Add(name is string { Length: > 0 } ? name : null);
+            return page;
+        }
+        return new(PageNames(0), PageNames(1));
+    }
 
     /// <summary>The action bars: [mastery][configuration][bar][slot] = { type, id }, type 1 is a skill. The skills fill the first bar.</summary>
     public static LuaTable Bars(int vocation)

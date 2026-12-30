@@ -111,7 +111,7 @@ static class World
                     if (key is long id && PlayerPreferences.IsKept(id) && value is not null) PlayerPreferences.Write(p, (int)id, value);
             p.Add(PlayerPreferences.MouseSkills, PlayerPreferences.MouseLayout(preferences, vocation));
             p.Add(Combat.GlyphPages, Combat.Pages(vocation, preferences));
-            p.Add(PlayerPreferences.ConfigurationNames, preferences?[(long)PlayerPreferences.ConfigurationNames] as LuaTable ?? Combat.ConfigNames()); // prop_combat_config_name
+            p.Add(PlayerPreferences.ConfigurationNames, Combat.ConfigNames(preferences?[(long)PlayerPreferences.ConfigurationNames] as LuaTable)); // prop_combat_config_name
             p.Add(427, new LuaTable().Set("maxCount", 0).Set("currentIndex", 1)); // prop_sys_feature_face_list
             p.Add(428, new LuaTable().Set("maxCount", 0).Set("currentIndex", 1)); // prop_sys_feature_list
         }

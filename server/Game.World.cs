@@ -131,7 +131,10 @@ sealed partial class Game
                 await SendCoins(c, stop);
                 await SendMounts(c, stop);
                 await c.Send(stop, Talents.All, pid, Talents.List(Learn(c)));
-                await c.Send(stop, Astral.All, Astral.Whole(c.Items.Vocation, actor[IStorage.PreferenceKey] as LuaTable));
+                var pages = c.Selected![IStorage.PreferenceKey] as LuaTable;
+                await c.Send(stop, Astral.All, Astral.Whole(c.Items.Vocation, pages));
+                // Property 1386 alone does not fire the event that fills the star map selectors.
+                await c.Send(stop, Combat.ConfigurationSync, Combat.ConfigurationsOf(pages));
                 c.Skills = SkillLevels(c);
                 c.Log($"Skills: {c.Skills}");
                 if (_cooldowns.Of(Pid(c.Selected!)) is { Hash.Count: > 0 } resting) await c.Send(stop, Cooldowns.All, resting);

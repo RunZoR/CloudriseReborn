@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-30 Astral Essence.** [AST-001](05-Development/Tasks/AST-001.md) moved to phase one. Map entry now initializes both selectors after sending the star maps. Empty names allow localized labels. Server tests cover separate distributions, points, health, names, reset and reconnect. Retest [K14](CLIENT-TESTS.md) in the client. No export or storage change.
+
 **2026-12-30 mastery checks.** [CMB-003](05-Development/Tasks/CMB-003.md) covers 19 available pages across ten classes. Class 8 now includes shared skills in its default layout. Inactive choices no longer grant casts. New passives see the new resource pool. Self-test only. Check rotations, saved layouts and the missing second page of class 8 in [T01](CLIENT-TESTS.md). No export or storage change.
 
 **2026-12-30 revival review.** The server checks the current death before showing the marker and window under the same connection gate as revival. Test rapid revival after enemy damage in [K07](CLIENT-TESTS.md). No new client evidence.

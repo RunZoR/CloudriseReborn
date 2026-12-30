@@ -8,13 +8,13 @@ Phases follow the way of a player. Work through them in order. Within a phase, p
 
 ## Phase one — Combat
 
-Start with boss 9009 and Blade Heart. Compare rotations for all ten classes, projectile travel, haste, interruption, control effects and immunities. Retest flight boost and one complete dungeon with two players.
+Start with boss 9009 and Blade Heart. Check [saved Astral Essence maps](05-Development/Tasks/AST-001.md) alongside mastery changes. Compare rotations for all ten classes, projectile travel, haste, interruption, control effects and immunities. Retest flight boost and one complete dungeon with two players.
 
 **Exit check** — Both masteries of each class have a documented rotation. Two ordinary players can see and avoid attacks, manage threat, heal, revive and collect their own rewards. Recheck K17 and K18 under the conditions that exposed the original issues.
 
 ## Phase two — Leveling
 
-Follow [PRG-001](05-Development/Tasks/PRG-001.md) without commands. Cover distinct class starts, tutorials, class lessons, quest offers on both maps, NPC signs, location triggers, cutscenes, respawn, star maps, gear sources and balance.
+Follow [PRG-001](05-Development/Tasks/PRG-001.md) without commands. Cover distinct class starts, tutorials, class lessons, quest offers on both maps, NPC signs, location triggers, cutscenes, respawn, gear sources and balance.
 
 **Original access only.** [DNG-001](05-Development/Tasks/DNG-001.md) covers every dungeon and raid, one map at a time. Document the original route and unlock conditions for each map. Check guides and websites against client data. Leave unresolved routes open without substitute entrances.
 
