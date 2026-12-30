@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **World bosses on the map** The map marks the world boss of the week, counts down to its return after a defeat and shows whether you already had its reward.
+  - The client picks the boss of the week. Bosses return after 20 minutes instead of 30, spirits count down as well. Export 111, no database step. Self-test only.
+
 - New: **Spirit realm of the Underworld Lantern** The lantern now takes you into the spirit realm of ten maps, where you can hunt marked spirits for sandalwood notes, reputation and a mission twice a week.
   - 89 spirits with three difficulties. Levels and rewards from the client, places, health and the weekly reset are estimates. A quest in Huaixiu gives the lantern. Export 110, no database step. Self-test only.
 - Fixed: **Enemies walk around obstacles again** On 26 maps enemies had lost their way around rocks and walls.

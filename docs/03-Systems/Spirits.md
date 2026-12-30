@@ -32,7 +32,7 @@ Levels, chances of the difficulties and rewards come from the client table `jamb
 
 - The table has no places. 37 spirits stand in or next to the area their hint names, the others at the beginning of a patrol, in a named area or, on map 2543, where enemies of the open map stand. All are estimates.
 - Health is an estimate: that of an elite enemy, a boss and twice a boss outside of dungeons, for raids that of a world boss and more. Each difficulty hits a quarter harder. Those of a raid count as bosses.
-- They return after 15 minutes, as players wrote. That one flees six minutes after the fight began is not built, nor is the countdown on the map.
+- They return after 15 minutes, as players wrote. The map counts down to it. That one flees six minutes after the fight began is not built.
 
 ## Rewards
 

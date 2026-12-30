@@ -3,10 +3,10 @@ id: SYS-LOOT
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: fc88cbe65087d21b1f8986d29d23126198b236b89bf6bff586ed588b916fd1b1
+source_digest: 830cfd80c5fbce047b57cbad6fd1c0c4359ab38375ea616eff421c9b63b7bcff
 review_interval_days: 30
-sources: [server/Loot.cs, server/Drops.cs, server/Game.Loot.cs, server/Game.Chests.cs, server/Content.Chests.cs, server/Teams.cs, server/Items.cs, server/Equips.cs, server/Content.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Game.Bounties.cs, server/Database.cs, server/SelfTest.FieldLoot.cs]
-tests: [D06, D11, D13, D14, K20, T17]
+sources: [server/Loot.cs, server/Drops.cs, server/Game.Loot.cs, server/Game.Chests.cs, server/Content.Chests.cs, server/Teams.cs, server/Items.cs, server/Equips.cs, server/Content.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Game.WorldBosses.cs, server/Game.Bounties.cs, server/Database.cs, server/SelfTest.FieldLoot.cs]
+tests: [D06, D11, D13, D14, K20, T16, T17]
 ---
 # Loot
 
@@ -82,6 +82,13 @@ Differences from the original: the seal moved a player into a separate copy of t
 ### World bosses
 
 World bosses pay each participant once a week for each boss, from Sunday: 14 gold and the guaranteed gifts of `world_boss`. The rare find such as a mount (2%) and equipment up to item level 230 (10%) are documented as chances without numbers.
+
+The map shows them since 2026-12-30:
+
+- The client marks one boss, a new one each Thursday at 6:00, in a fixed order of 15. Four of those stand on maps nobody can reach or outside of the ground, then no mark appears. The boss of the factions on map 21 has its own mark. The others stand as well, `!boss` lists all and names the one of the week.
+- After a defeat the map counts down to the return, and so does a text at the place of the boss. The map greys out a boss whose reward was already taken this week.
+- They return after 20 minutes, as players wrote (`returnMinutes`, before it was 30). In the original they appeared from 11:00 to 1:00 and two each week. Here all always stand.
+- Those three with the same name stand in the [spirit realm](Spirits.md), the client has no mark for them.
 
 Claims share `character_dungeon_loot`, with the enemy as source. Queued drops are volatile until the next position update.
 

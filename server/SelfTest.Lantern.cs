@@ -166,6 +166,7 @@ static partial class SelfTest
         var told = heard.Where(m => m is [744L, ..]).Select(m => (LuaTable)m[2]!).ToArray();
         string record = $"\0\0JambuSystem.tRewardRecord.{prey.Tid}.";
         Expect(told.Length == 3 && told[0][record + "nCoreCount"] is 1L && told[2][record + "nCoreCount"] is 1L && told[2][record + "nRepeatCount"] is 2L, "Spirits: once in full with a new lantern, then the small reward");
+        Expect(heard.Any(m => m is [490L, (long)Realm, LuaTable v] && v[$"JambuBossReviveInfo.{prey.Tid}.qwReviveTimeStamp"] is long && Equals(v[$"JambuBossReviveInfo.{prey.Tid}.fX"], (double)prey.Place[0])), "Spirits: the map counts down to the return");
         Expect(seen.Count(f => f.Type == World.SyncEnter && f.Id == uid) >= 2, "Spirits: it comes back");
         Expect(heard.Any(m => m is [558L, long lantern, 1L, long grown] && lantern == Spirits.Lantern && grown == prey.Core.Lantern[0]), "Lantern: it gathers experience");
         Expect(Hears(heard, "1 of 3") && Hears(heard, "three spirits led away"), "Lantern: the mission of the half week");

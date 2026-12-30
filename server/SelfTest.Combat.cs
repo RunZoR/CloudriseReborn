@@ -169,6 +169,14 @@ static partial class SelfTest
         Expect(Fought(some, 1, 100).SetEquals(In(1)) && In(0.2).Length > In(1).Length && Fought(some, 0.2, 100).SetEquals(In(0.2)), "ein Boss nutzt alle Fähigkeiten seiner Schwierigkeit, die der späten Phase erst mit wenig Lebenspunkten");
         Expect(Fought(some, 1, 5000).Count == 0, "und nichts, was nicht so weit reicht");
 
+        var thursday = new DateTime(2022, 6, 23, 6, 0, 0);
+        Expect(WorldBosses.OfTheWeek(thursday.AddDays(35)) is { Number: 1 } && WorldBosses.OfTheWeek(thursday.AddDays(42).AddSeconds(-1)) is { Number: 1 } && WorldBosses.OfTheWeek(thursday.AddDays(42)) is { Number: 23 }
+            && WorldBosses.OfTheWeek(thursday.AddDays(15 * 7 + 35)) is { Number: 1 } && WorldBosses.OfTheWeek(thursday) is null && WorldBosses.All.All(b => b.Progress is > 0 and < 32 && b.Name.Length > 0),
+            "World bosses: the one of the week changes on Thursday at 6:00");
+        var beaten = Bag.From(null, 1);
+        var sunday = new DateTime(2026, 12, 27, 6, 0, 0);
+        foreach (int tid in new[] { 12047, 17491 }) beaten.Claim(15, 2, tid, Loot.Period(3, sunday));
+        Expect(Game.BeatenBosses(beaten, sunday.AddDays(1)) is { Hash.Count: 1 } bits && bits[15L] is 0x1010L && Game.BeatenBosses(beaten, sunday.AddDays(7)).Hash.Count == 0, "World bosses: the map marks those defeated this week");
         var standing = WorldBosses.Standing.ToArray();
         Expect(standing.Length > 10 && standing.All(s => s.Npc.Boss && s.Npc.Uid > 7_000_000 && Travel.Maps.ContainsKey(s.Map) && WorldBosses.GiftsOf(s.Npc.Uid).Length > 0)
             && standing.Select(s => s.Npc.Uid).Distinct().Count() == standing.Length && WorldBosses.GiftsOf(5).Length == 0, $"{standing.Length} Bosse in der offenen Welt, jeder mit Belohnung");

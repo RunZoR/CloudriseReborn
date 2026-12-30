@@ -106,7 +106,7 @@ puts together: 0 means the numbers of the game (10, or 20 for the large dungeons
 Enemies are set under `enemies`: `attack` and `stroll` say whether they attack on their own and walk about, `sight` is a factor for how far they see. `elite` (3) and `boss` (10) say how many times the health of an ordinary enemy those have outside of dungeons.
 
 Bosses are set under `bosses`: `health` is a factor for all of them, `world` turns the bosses of the open world on or off and `returnMinutes` is how long
-those stay away after a defeat. `music` is played in the fights whose file in `data\bosses` names none, for example `event:/bgm/2_2/bgm_temp_swhx_judabosszhandou`.
+those stay away after a defeat (20). `music` is played in the fights whose file in `data\bosses` names none, for example `event:/bgm/2_2/bgm_temp_swhx_judabosszhandou`.
 `!music` in the game lists more names.
 
 The server creates `data\loot.json` on first start. Dungeon rewards are personal. Every eligible player opens their own chest. A boss can drop a material or token (`boss`, 100%), listed gear or a box (`gear`, 50%) and another item (`extra`, 5%). The completion chest uses `completion` (100%) instead of the gear roll. Under `progress` stands what counts for 100 percent of a dungeon and how long the secret enemy can be reached and when missing enemies come to the last boss's place, under `fairness` the raids with certain equipment, the guarantee after bad luck, the class limits and the preference for new pieces, under `tokens` the number of tokens. Defaults are estimates, one item per successful roll where listed. Existing settings override them. Claims reset at 06:00 server time daily, Thursday or Sunday depending on the difficulty. Resetting a dungeon leaves the claims in place.

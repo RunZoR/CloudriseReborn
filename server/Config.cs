@@ -58,7 +58,7 @@ sealed record Config
     {
         public double Health { get; init; } = 1; // factor
         public bool World { get; init; } = true; // whether there are bosses in the open world
-        public int ReturnMinutes { get; init; } = 30; // only those come back by themselves
+        public int ReturnMinutes { get; init; } = 20; // as players of the original wrote. Only those come back by themselves
         public string Music { get; init; } = ""; // for the fights whose file names none, such as "event:/bgm/2_2/bgm_temp_swhx_judabosszhandou". Without it the music of the area plays
     }
 

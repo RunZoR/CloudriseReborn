@@ -77,6 +77,7 @@ static partial class SelfTest
                             await Send(0xFF, Pickle.Pack(World.CutsceneEnded, true));
                             continue;
                         }
+                        if (!WithBounties && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == 490) continue; // values of the map
                         if (!WithBounties && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == 744 && Pickle.Unpack(p) is [_, _, LuaTable, false, LuaTable]) continue;
                         if (!WithMall && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 102 or 368 or 713 or 587 or 471) continue;
                         if (!WithTalents && LastType == 0 && p is [_, 3 or 4, ..] or [0xFF, ..] && Id(p) is Talents.All or Astral.All or Combat.ConfigurationSync or Fight.CastChanged) continue;

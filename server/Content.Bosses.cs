@@ -109,8 +109,11 @@ static partial class Content
             if (all.Exists(o => o.Map == map && Math.Abs(o.Place[0] - at[0]) + Math.Abs(o.Place[1] - at[1]) < 1500)) continue;
             var template = NpcFields.Where(npc.ContainsKey).ToDictionary(f => f, f => JsonSerializer.SerializeToElement(npc[f]));
             all.Add(new(Int(b, "dwIndexTID"), tid, map, [at[0], at[1], at[2], 0], template, [.. GiftsIn(b).Where(g => !g.Rare).Select(g => g.Gift)],
-                [.. GiftsIn(b).Where(g => g.Rare).Select(g => g.Gift)], Int(b, "dwMoney")));
+                [.. GiftsIn(b).Where(g => g.Rare).Select(g => g.Gift)], Int(b, "dwMoney"),
+                Int(b, "dwSchemeTID"), Int(npc, "prop_npc_progress"), Str(npc, "prop_base_name").Replace("L(\"", "").Replace("\")", "")));
         }
+        var names = LocalNames(from, all.ToDictionary(b => b.Number, b => b.Name));
+        all = [.. all.Select(b => b with { Name = names[b.Number] is [_, { Length: > 0 } english, ..] ? english : b.Name })];
         var wanted = Bounties(from.Tables).ToArray();
         Program.Log($"{all.Count} bosses in the open world, {wanted.Length} with a bounty");
         return new([.. all], wanted, [.. (Sub(Sub(from.Tables["collection"], (long)WorldBosses.Seal), "hierarchy") ?? []).OrderBy(l => Convert.ToInt32(l.Key)).Select(l => Int((Table)l.Value!, "exp_demand"))]);

@@ -476,8 +476,11 @@ static partial class SelfTest
         await Arrive(hero);
         var (big, gift) = WorldBosses.All.Select(w => (w, WorldBosses.GiftsOf(7_000_000 + w.Number).FirstOrDefault(g => Items.For(g.Item, 1)))).First(w => w.Item2 is not null);
         await Say(hero, 115, 0, $"!level {WorldBosses.LevelOf(big) - Levels.First + 1}"); // it should live long enough to strike back
+        hero.WithBounties = true;
         await Say(hero, 115, 0, $"!boss {big.Number}");
         var met = await Arrive(hero);
+        Expect(met.Said.Any(m => m is [744L, _, LuaTable v, false, _] && v["\0\0SchemeInfo.28.bInDuration"] is true) && !met.Said.Any(m => m[0] is 490L), "World boss: the activity runs, nobody is on the way back");
+        var after = new List<object?[]>();
         Expect(met.Map == big.Map && met.Frames.Contains((World.SyncEnter, 7_000_000L + big.Number)), "Boss: der Befehl führt zu ihm, und er steht da");
         await Do(hero, 115, 0, "!boss");
         bool got = false, struck = false;
@@ -487,13 +490,23 @@ static partial class SelfTest
             await hero.Send(8, new byte[27]);
             if (i == 0 || struck) await hero.Send(9, cast);
             await Task.Delay(120, all);
-            struck |= (await Until(hero)).Said.Any(m => m is [348L, long from, long to, ..] && from == 7_000_000L + big.Number && to == pidHero);
+            var round = (await Until(hero)).Said;
+            after.AddRange(round);
+            struck |= round.Any(m => m is [348L, long from, long to, ..] && from == 7_000_000L + big.Number && to == pidHero);
             got = got || i % 5 == 4 && Ask(dir, $"SELECT count(*) FROM character_items WHERE character_id = {pidHero} AND item_id = {gift!.Item}") > 0;
         }
         Expect(struck, "Boss: er schlägt zurück");
         Expect(got, "Boss: nach dem Sieg liegt die Belohnung in der Tasche");
         Expect(Ask(dir, $"SELECT count(*) FROM character_dungeon_loot WHERE character_id = {pidHero} AND map = {big.Map} AND difficulty = 2 AND source = {big.Tid}") == 1
             && Ask(dir, $"SELECT money FROM characters WHERE id = {pidHero}") >= big.Money && big.Money > 0, "Boss: Geld und Anspruch der Woche sind gespeichert");
+
+        string back = $"WorldBossReviveInfo.{big.Number}.";
+        bool Counts(IEnumerable<object?[]> said) => said.Any(m => m is [490L, long scene, LuaTable v] && scene == big.Map && v[back + "dwReviveTimeStamp"] is long due
+            && due - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() is > 1_000_000 and <= 1_200_000 && v[back + "szDisplayText"] is string { Length: > 0 } && Equals(v[back + "fX"], (double)big.Place[0]));
+        Expect(Counts(after), "World boss: the map counts down to its return");
+        await Say(hero, 115, 0, $"!boss {big.Number}");
+        Expect(Counts((await Arrive(hero)).Said), "World boss: who arrives later sees the countdown as well");
+        hero.WithBounties = false;
 
         // A boss with a bounty, on its map since the quests ask for it. Twice the coins for the first time
         const int Wanted = 4792, Coins = 33554449;

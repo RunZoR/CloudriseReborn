@@ -58,7 +58,7 @@ sealed partial class Game
                     }
                     await CountBosses(c, stop);
                     await TakeLoot(c, stop);
-                    if (c.BountyDay != Loot.Period(1, DateTime.Now)) { await SendBounties(c, stop); await SendSpirits(c, stop); } // some can be hunted again
+                    if (c.BountyDay != Loot.Period(1, DateTime.Now)) { await SendBounties(c, stop); await SendSpirits(c, stop); await SendWorldBosses(c, stop); } // some can be hunted again
                     await ItemNews(c, stop);
                     if (DateTime.UtcNow - c.PlaceSaved > TimeSpan.FromSeconds(30)) SavePlace(c);
                 }
@@ -136,6 +136,7 @@ sealed partial class Game
                 await SendMounts(c, stop);
                 await SendBounties(c, stop);
                 await SendSpirits(c, stop);
+                await SendWorldBosses(c, stop, arriving: true);
                 await c.Send(stop, Talents.All, pid, Talents.List(Learn(c)));
                 var pages = c.Selected![IStorage.PreferenceKey] as LuaTable;
                 await c.Send(stop, Astral.All, Astral.Whole(c.Items.Vocation, pages));

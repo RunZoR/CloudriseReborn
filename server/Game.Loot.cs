@@ -18,6 +18,7 @@ sealed partial class Game
     void Spoils(Enemy enemy, IReadOnlyDictionary<long, double> shares)
     {
         int difficulty = _instances.DifficultyOf(enemy.Scene); // 0 outside of dungeons
+        TellReturn(enemy);
         if (Spirits.Of(enemy.Npc.Uid) is not null)
         {
             lock (_world) foreach (long pid in shares.Keys) if (_online.TryGetValue(pid, out var c)) c.FieldDrops.Enqueue((pid, enemy.Npc, enemy.Map));
@@ -69,7 +70,7 @@ sealed partial class Game
     async Task FieldReward(Connection c, Quests.Npc enemy, int map, CancellationToken stop)
     {
         if (c.Items is not { } bag || !Holds(c)) return;
-        const int Piece = 1, World = 2; // instead of the difficulty of a dungeon
+        const int Piece = 1; // instead of the difficulty of a dungeon
         double factor = Config.Now.Rates.Drops;
         var now = DateTime.Now;
         List<(int Tid, int Count)> finds = [];
@@ -78,12 +79,13 @@ sealed partial class Game
         if (WorldBosses.ByUid(enemy.Uid) is { } boss)
         {
             long week = Loot.Period(3, now);
-            if (bag.Claimed(map, World, enemy.Tid, week)) await Tell(c, "You have already had the reward of this world boss this week. It resets on Sunday.", stop);
+            if (bag.Claimed(map, WorldClaim, enemy.Tid, week)) await Tell(c, "You have already had the reward of this world boss this week. It resets on Sunday.", stop);
             else
             {
                 finds.AddRange(Loot.Now.WorldGifts(boss, bag.Vocation, bag.Level, factor));
                 bag.Pay(Config.Now.Money(boss.Money));
-                bag.Claim(map, World, enemy.Tid, week);
+                bag.Claim(map, WorldClaim, enemy.Tid, week);
+                MarkWorldBosses(c);
             }
         }
         else

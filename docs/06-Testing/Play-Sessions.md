@@ -9,7 +9,7 @@ Everything that is built but not confirmed in the client, bundled into evenings.
 | Session | Cases |
 |---|---|
 | Fighting | K15, K18, K09, K05, K04, K10, D09, K14, K03, T01 |
-| Open world | K19, K20, K11, K12, B09, B10, B11, D03, T53 |
+| Open world | K19, K20, K11, K12, B09, B10, B11, D03, T16, T53 |
 | Story from a new character | W12, W01, W11, W13, W02, W10, T05 |
 | Moving, windows and biographies | K01, K02, K06, K07, W08, W14, W15 |
 | Dungeons | D12, D02, D13, D15, D08 |
