@@ -3,10 +3,10 @@ id: SYS-WINDOWS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 08e14a7fe8f61353b0c021e131dfb8f49d4d0b62d0b422ed629db1602878429d
+source_digest: 16f6f57b6004888e1ac5a18bbaee87dbb01ef83bef18a28fc5ea621c6a3246a3
 review_interval_days: 30
-sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Cards.cs, server/Visible.cs, server/Daylight.cs, server/Game.Daylight.cs]
-tests: [K07, S10, W58, W59, W60, W61]
+sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Cards.cs, server/Visible.cs, server/Daylight.cs, server/Game.Daylight.cs, server/Agenda.cs, server/Game.Agenda.cs]
+tests: [K07, S10, W58, W59, W60, W61, W62]
 ---
 # Windows
 
@@ -23,6 +23,15 @@ The small eyes in the character window hide a piece, the wardrobe has one switch
 ## Day and night
 
 A map holds several sets of lights (table `areagroups`), message 402 says which one shines. A day of the client lasts twelve hours: six parts of 100 minutes with light and six of 20 minutes without, the tenth part begins at six in the morning (share/design_env, GetDayNightLoopPhaseInfo). Maps with a set for the night follow it, among them 4, 14, 15, 17, 26, 31, 33 and 100. Copies of dungeons keep the usual light. Weather is left out: only two maps have chances for it in the table.
+
+## Bosses of the week and goals of the season
+
+The window `addons/PracticeRouteNew` of the client belongs to the characters of the highest level (`Agenda`). Its icon beside the small map is switched on by the server, and a click on it comes to the server as well, which opens the window. All of its contents come from tables of the client, written to `agenda.json`.
+
+- **Progress:** 45 dungeons with their lines for each difficulty (`equipment_route_process`). Property 458 has one number for each dungeon and difficulty, a bit for each line that is done. A line is done with its boss, the one without a boss with the ordinary enemies at 100 percent. It ends with the same reset as the loot of that dungeon and is kept beside it.
+- **Goals:** 59 of them ask for one line of a dungeon each (`first_completion`), in three tiers. Whoever does it for the first time gets a gift, and with enough points of a tier a prize for his class (`seasongoal_reward`). The dungeons alone give 23 to 26 of the 40 points. Which other goals counted in the original is not known, they are hidden in the table.
+- **Lessons:** they unlocked the rest of the window step by step. Here everybody has them behind him.
+- Open: the list of activities (467 `SendTableToClient`, answered by 714 `SetActivitiesTables`) and the tasks of the day. Those are quests that no export has yet.
 
 ## What nobody answers yet
 

@@ -72,6 +72,7 @@ static partial class SelfTest
             Directory.CreateDirectory(dir);
             AstralRules();
             DaylightRules();
+            AgendaRules();
             var practice = PracticeRules();
             var reach = ReachRules();
             var music = MusicRules();
@@ -106,7 +107,7 @@ static partial class SelfTest
             {
                 var f = await p.Next();
                 if (p.LastType == World.TimeSync) return (said, frames);
-                if (p.LastType == 0) said.Add(Pickle.Unpack(f)); else if (p.LastType is World.SyncUpdate or World.SyncEnter or World.MoveCombat) frames.Add(f);
+                if (p.LastType == 0) said.Add(Pickle.Unpack(f)); else if (p.LastType is World.SyncUpdate or World.SyncEnter or World.MoveCombat or World.MoveToPosition or World.MoveStop) frames.Add(f);
             }
         }
         static async Task<(List<object?[]> Said, List<byte[]> Frames)> Do(Peer p, params object?[] m) { await p.Send(0xFF, Pickle.Pack(m)); return await Until(p); }
@@ -180,6 +181,7 @@ static partial class SelfTest
         Expect(said.Single(m => Equals(m[0], (long)Astral.Theirs)) is [_, long, LuaTable maps] && ((LuaTable)((LuaTable)((LuaTable)maps[1L]!)[1L]!)["distribution"]!).Hash.Count == 3, "Sterne: die eines anderen ansehen (505)");
         await Inspected(a, pidA, b, Do);
         await Everyday(a, pidA, b, Do);
+        await Followed(a, pidA, b, pidB, Do);
         await Guided(a, b, dir, Do);
         (_, frames) = await Do(a, 115, 0, "!astral points 3");
         Expect(Within(frames, p => p.Add(Astral.Total, 27L)), "Sterne: Punkte zum Testen");

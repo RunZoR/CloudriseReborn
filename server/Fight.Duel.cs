@@ -38,6 +38,7 @@ sealed partial class Fight
 
     long? FoeOf(long pid) => _duels.TryGetValue(pid, out var d) && d.Runs ? d.Other(pid).Pid : null;
     bool Foes(long a, long b) => FoeOf(a) == b;
+    public bool IsFoe(long a, long b) { lock (_lock) return Foes(a, b); }
     double StrengthOn(long pid) => FoeOf(pid) is null ? 1 : DuelStrength;
     /// <summary>Whether a player has nothing to do with another one, because that one duels: neither helps it nor hits it.</summary>
     bool Apart(long pid, long other) => pid != other && FoeOf(other) is not null;

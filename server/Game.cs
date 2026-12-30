@@ -197,6 +197,7 @@ sealed partial class Game
             await ForgeMessage(c, msg, a, stop) ||
             await MallMessage(c, msg, a, stop) ||
             await WindowMessage(c, msg, a, stop) ||
+            await AgendaMessage(c, msg, a, stop) ||
             await HintMessage(c, msg, a, stop) ||
             await GestureMessage(c, msg, a, stop) || // before the mounts, both use 85
             await ExitMessage(c, msg, stop) ||

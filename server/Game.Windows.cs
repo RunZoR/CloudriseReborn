@@ -7,7 +7,8 @@ namespace CloudriseReborn;
 /// </summary>
 sealed partial class Game
 {
-    const int InvokeServer = 467, TargetChosen = 159;
+    internal const int InvokeServer = 467;
+    const int TargetChosen = 159;
     const string DungeonScript = "scripts/system_modules/system_utilities/dungeon_enter.lua";
 
     /// <summary>False if the values are not what the button sends.</summary>
@@ -18,6 +19,11 @@ sealed partial class Game
     {
         [("scripts/common/player.lua", "OnPlayerClickReviveButton")] = ReviveButton,
         [("scripts/emotionaction/finger_guess.lua", "EmotionChooseResponse")] = GuessButton,
+        [("scripts/combat/buff/2015.lua", "OnFollowPlayer")] = FollowButton,
+        [(Agenda.Script, "SendSeosonGoalReward")] = GoalButton,
+        [(Agenda.Script, "SendSeasonGoalProgress")] = PrizeButton,
+        [(Agenda.Script, "SendSeasonGoalRewardTotal")] = PrizeButton,
+        [(Agenda.Script, "SetExtendRedPoint")] = (_, _, _) => Task.FromResult(true),
         [(DungeonScript, "PlayerEnterDungens")] = EnterDungeonButton,
         [(DungeonScript, "PlayerResetDungens")] = ResetDungeonButton,
         [(HomeScript, "PlayerTransport")] = HomeTravelButton,

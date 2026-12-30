@@ -143,9 +143,9 @@ static class World
         if (self) p.Add(1022, 1); // FurnitureCraft and Life/Craft both check this before sending a request
         if (self) p.Add(227, Areas.At(at.Map, at.X, at.Y));  // which part of the map the minimap shows
         if (self) p.Add(Combat.Chosen, Combat.Choices(preferences?[(long)Combat.Chosen] as LuaTable)); // prop_combat_skill_choice
-        // prop_sys_scene_markinfo and prop_sys_markinfos, the bosses this player has already beaten here: none. The client looks into the first one
+        // prop_sys_scene_markinfo and prop_sys_markinfos, the bosses this player has already beaten in this week. The client looks into the first one
         // for every boss it shows a bar for (GetKillRewardType) and has no list of its own: without it the bars of bosses and targets stand still.
-        if (self) { p.Add(458, new LuaTable()); p.Add(459, new LuaTable()); }
+        if (self) { p.Add(Agenda.Beaten, bag is null ? new LuaTable() : Agenda.BeatenBy(bag)); p.Add(459, new LuaTable()); }
         Visible.AddRest(p, preferences);
         // prop_sys_security_lock_status: known, and no lock is set. Without it the shop asks for a verification that does not exist here.
         if (self) p.Add(377, 2147483648.0);
@@ -552,6 +552,9 @@ static class World
     /// peace and once for the fight. The original did the same (SetNewModel, SetActionStateTID and SetCombatActionStateTID in combat/buff/4210046).
     /// </summary>
     public static byte[] Body(long id, string model, string weapon, int moves) { var p = new Props(); p.Add(2, model); p.Add(72, weapon); p.Add(224, (long)moves); return Update(id, p); }
+
+    /// <summary>The bosses somebody has beaten in this week, see <see cref="Agenda"/>.</summary>
+    public static byte[] BeatenNow(long id, LuaTable marks) { var p = new Props(); p.Add(Agenda.Beaten, marks); return Update(id, p); }
 
     /// <summary>One property of somebody, whichever it is. The value has to be of the kind the client keeps there.</summary>
     public static byte[] Look(long id, int property, object value) { var p = new Props(); Put(p, property, value); return Update(id, p); }

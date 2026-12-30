@@ -54,10 +54,12 @@ sealed partial class Game
                         var (kind, level, share) = won;
                         if (await Quests.Defeated(c, mine, kind, stop)) await SaveQuests(c, stop);
                         await AstralVictory(c, kind, stop);
+                        await AgendaVictory(c, kind, stop);
                         c.Items?.Pay((long)Math.Ceiling(Items.EnemyMoney * share));
                         if (c.Mall?.Rules() is { Enabled: true } shop) c.Mall.Pay((long)Math.Ceiling(shop.EnemyCoins * share));
                         if (c.Items is { } own) own.Gain((long)Math.Ceiling(Levels.OfEnemy(level, own.Level) * share * _guilds.KillFactor(Pid(c.Selected!))));
                     }
+                    if (Interlocked.Exchange(ref c.Cleared, null) is { } cleared) await AgendaCleared(c, cleared, stop);
                     await TakeLoot(c, stop);
                     await ItemNews(c, stop);
                     if (DateTime.UtcNow - c.PlaceSaved > TimeSpan.FromSeconds(30)) SavePlace(c);
@@ -120,6 +122,7 @@ sealed partial class Game
                 await c.SendFrame(World.SyncEnter, World.Enter(pid, actor, c.Place, c.Outfit, c.Items, c.Resources, c.Team, c.Mounts, c.Guild.Entered, GrowthOf(c)), stop);
                 await c.SendFrame(World.SyncEnterFinish, World.EnterFinish(pid), stop);
                 await ShowDaylight(c, stop);
+                await ShowAgenda(c, stop);
                 c.Show(pid);
                 _friends.Open(c); // from here on others can reach the player
                 CallRivals(c, arrives: true);

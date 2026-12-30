@@ -81,6 +81,7 @@ static partial class SelfTest
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), Combat.AnyHeal);
         await c.Send(9, cast);
         var healed = await Get(348);
+        while (Equals(healed[2], self) && !Equals(healed[1], self)) { hurt = BinaryPrimitives.ReadDoubleLittleEndian((await c.Next()).AsSpan(10)); healed = await Get(348); } // others the box has reached still fight back
         Expect(Equals(healed[1], self) && Equals(healed[2], self) && Convert.ToDouble(healed[7]) >= 1 && Equals(healed[9], (long)Combat.AnyHeal), "Heilung als Zahl (348, positiv)");
         var life = await Life();
         Expect(life.Fighting && life.Part > hurt, $"Heilung wirkt ({hurt:0.00} auf {life.Part:0.00})");

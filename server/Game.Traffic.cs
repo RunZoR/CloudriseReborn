@@ -78,4 +78,89 @@ sealed partial class Game
         c.Trip = null;
         if (c.Selected is { } me) _fight.Strip(Pid(me), Mounts.Navigation);
     }
+
+    // ---- After another player ----
+
+    // From how near somebody can begin, when he has lost the other one, from where on he goes and how near he comes (combat/buff/2015)
+    const double FollowsFrom = 1000, LosesAt = 3000, SetsOut = 150, Behind = 100;
+    const int FollowEvery = 500;
+
+    /// <summary>Somebody who goes after another player by himself.</summary>
+    public sealed class Heels(long whom, string name)
+    {
+        public readonly long Whom = whom;
+        public readonly string Name = name;
+        public Place? Told; // where he has been sent last
+    }
+
+    /// <summary>
+    /// "Follow" in the menu of a player. He gets a buff and is led after the other one, a little behind him. Any key for walking ends it: the client gives the buff back
+    /// (modules/control/logic_move). It leaves the way to the client like every other walk.
+    /// </summary>
+    async Task<bool> FollowButton(Connection c, object?[] values, CancellationToken stop)
+    {
+        if (values is not [long whom, ..]) return false;
+        long me = Pid(c.Selected!);
+        Connection? other;
+        lock (_world) other = _online.GetValueOrDefault(whom);
+        if (other is not { InWorld: true, Selected: { } they } || whom == me) { await Hint(c, "只能跟随玩家", stop); return true; }
+        if (_fight.IsFoe(me, whom)) { await Hint(c, "不能跟随敌对玩家", stop); return true; }
+        if (other.Place.Scene != c.Place.Scene || Flat(c.Place, other.Place) > FollowsFrom) { await Hint(c, "需要靠近目标", stop); return true; }
+        if (_fight.DeathOf(me) is not null || !_fight.Endow(me, Mounts.Following)) return true;
+        EndTrip(c);
+        var heels = c.Heels = new(whom, NameOf(other));
+        c.Log($"Follows {heels.Name}");
+        _ = KeepUp(c, heels, stop);
+        return true;
+    }
+
+    /// <summary>A line of the original in the middle of the screen, in the language of the client.</summary>
+    static Task Hint(Connection c, string text, CancellationToken stop, params string[] names)
+    {
+        static string Quoted(string t) => "\"" + t.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+        string line = $"L({Quoted(text)})";
+        return c.Send(stop, World.ChatMessage, 62, "", new LText(names.Length == 0 ? line : $"B({line},{string.Join(',', names.Select(Quoted))})"), null);
+    }
+
+    async Task KeepUp(Connection c, Heels heels, CancellationToken stop)
+    {
+        try
+        {
+            while (c.Heels == heels)
+            {
+                await With(c, stop, () => c.Heels == heels ? StepAfter(c, heels, stop) : Task.CompletedTask);
+                await Task.Delay(FollowEvery, stop);
+            }
+        }
+        catch (Exception e) when (e is OperationCanceledException or IOException or ObjectDisposedException) { }
+    }
+
+    async Task StepAfter(Connection c, Heels heels, CancellationToken stop)
+    {
+        Connection? other;
+        lock (_world) other = _online.GetValueOrDefault(heels.Whom);
+        long me = c.Selected is { } actor ? Pid(actor) : 0;
+        async Task End(string text, params string[] names)
+        {
+            c.Heels = null;
+            if (me == 0) return;
+            _fight.Strip(me, Mounts.Following);
+            if (!c.InWorld) return;
+            if (_fight.DeathOf(me) is null) c.Post(World.MoveStop, World.Halt(me, c.Place));
+            await Hint(c, text, stop, names);
+        }
+        if (me == 0 || !c.InWorld || c.Trip is not null || _fight.DeathOf(me) is not null || !_fight.Carries(me, Mounts.Following)) await End("你停止了对{1}的跟随", heels.Name);
+        else if (other is not { InWorld: true } || other.Place.Scene != c.Place.Scene) await End("找不到目标");
+        else if (_fight.IsFoe(me, heels.Whom)) await End("不能跟随敌对玩家");
+        else if (Flat(c.Place, other.Place) is var way && way > LosesAt) await End("与跟随目标距离过远");
+        else if (way > SetsOut)
+        {
+            double turn = Math.Atan2(c.Place.Y - other.Place.Y, c.Place.X - other.Place.X);
+            var to = other.Place with { X = other.Place.X + Math.Cos(turn) * Behind, Y = other.Place.Y + Math.Sin(turn) * Behind };
+            if (heels.Told is { } told && Flat(told, to) < 50) return;
+            heels.Told = to;
+            c.Post(World.MoveToPosition, World.Lead(me, c.Place, to, Running * Math.Max(1, _fight.PaceOf(me))));
+        }
+        else heels.Told = null;
+    }
 }

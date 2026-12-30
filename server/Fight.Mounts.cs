@@ -194,7 +194,7 @@ sealed partial class Fight
         lock (_lock)
         {
             int tid = Buffs.TidOf(pid, uid);
-            if (tid == Mounts.Navigation) { Buffs.Remove(pid, tid); return true; }
+            if (tid is Mounts.Navigation or Mounts.Following) { Buffs.Remove(pid, tid); return true; }
             if (_riding.TryGetValue(pid, out var mount) && (tid == mount.Buff || tid == Mounts.Boost)) return tid == mount.Buff ? Dismount(pid) : Brake(pid);
             if (Cooking.BuffOf(tid) is null && _stage?.MayEnd(tid) != true) return false;
             Buffs.Remove(pid, tid);

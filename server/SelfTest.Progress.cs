@@ -153,6 +153,15 @@ static partial class SelfTest
         }
         int Beat(long copy, Func<Enemy, bool> which) => game.FightForTest.Finish((int)copy, which, pidA, pidB);
 
+        // The window with the bosses of the week: an icon for it at the highest level, its values, and it opens by a click
+        await Say(a, 115, 0, "!karte 14");
+        var home = await Arrive(a);
+        bool agenda = Agenda.All.Lines.Count > 0;
+        Expect(!agenda || home.Said.Any(m => m is [(long)World.InvokeClient, Agenda.Icons, "SetIconVisible", Agenda.Window, true]) && home.Said.Any(m => m is [(long)Agenda.Values, long who, LuaTable v, ..] && who == pidA && v["\0\0PracticeRouteNew.GuideActivity.22.Finish"] is 1L),
+            "Ziele: das Zeichen neben der kleinen Karte und was das Fenster wissen muss (714, 744)");
+        await Say(a, Agenda.Icon, Agenda.Window);
+        Expect(!agenda || (await Until(a)).Said.Any(m => m is [(long)World.InvokeClient, Agenda.Window, "Open"]), "Ziele: ein Klick öffnet das Fenster (118)");
+
         // The window opens with the lines of the client
         await Before(Small);
         await Say(a, Go(Small, 3));
@@ -199,6 +208,15 @@ static partial class SelfTest
         Expect(Opened(step.Said) is { } last && Equals(last["ID"], 100131L) && game.FightForTest.On((int)ia.Copy).Any(e => e.Npc.Tid == secret.Bosses[0].Tid), "Progress: in time the secret encounter appears with its own line");
         Beat(ia.Copy, e => e.Npc.Boss);
         Expect(News((await Until(a)).Said, 100131) is [1], "Progress: the secret encounter is done");
+        await Until(a);
+        if (agenda && Agenda.All.Lines.GetValueOrDefault(Small)?.GetValueOrDefault(3) is { Length: 5 })
+        {
+            LuaTable? marks = null;
+            var stands = game.PlaceForTest(pidA)!; // victories arrive with the next step
+            await Say(a, 97, new LuaTable().Set("x", stands.X).Set("y", stands.Y).Set("z", stands.Z));
+            for (int i = 0; i < 40 && marks?[3L << 32 | Small] is not 31L; i++) { await Task.Delay(50, all); marks = game.BagForTest(pidA) is { } bag ? Agenda.BeatenBy(bag) : null; }
+            Expect(marks?[3L << 32 | Small] is 31L, $"Ziele: alle fünf Zeilen der Instanz sind für diese Woche abgehakt ({(marks is null ? "-" : Pickle.Dump(marks))})");
+        }
 
         // Nobody finds the missing ones: they come to the last arena, until it is done
         foreach (var p in new[] { a, b }) { await Say(p, 115, 0, "!leave"); await Arrive(p); }

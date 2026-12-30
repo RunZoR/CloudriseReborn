@@ -20,6 +20,11 @@
 | 105 | Client | Dice: lowest and highest number. The answer is a line on channel 64 |
 | 402 | Server | Name of the set of lights that shines, time to go over |
 | 490, 733 | Server | Scene, `{[name]=value}`: values of the map, such as `Scene.AreaGroup.nDayNightPhase`, `szCurDayNight`, `szNextDayNight`, `qwDayNightChangeTimestamp` |
+| 714 | Server | `ActivityIcons.SetIconVisible(name, true)`: an icon beside the small map. `PracticeRouteNew.Open()` opens or closes the window of that name |
+| 118 | Client | Name of an icon beside the small map that has been clicked |
+| 744 | Server | Player, `{["\0\0" + path]=value}`, null, `{[event + "\|\0\0" + path]=value}`: values of a player that the client keeps by their path, such as `PracticeRouteNew.SeasonGoal.89.nFinish`. The event makes an open window look again. 361, 213 and 385 have the same form |
+| 467 → 744 | Client | `activity_recommend.lua`: `SendSeosonGoalReward(goal)` (spelled like that) takes the gift of a goal, `SendSeasonGoalProgress(tier)` and `SendSeasonGoalRewardTotal(tier)` the prize of a tier |
+| 467 → 14 | Client | `combat/buff/2015.lua`: `OnFollowPlayer(player)`. Walks like the way to a travel point, a line on channel 62 says when it ends |
 
 RevivePanel.Open uses szNotice and button tables with bIsEnable, szText, dwCD and dwCostMoney. OnPlayerClickReviveButton types 1 here, 3 travel point, 5 leave instance. Reset 300, 253 and 15. Gestures require collection 587 then 85 and scripted buff 30000 (EmotionAct.dwEmotionActTID and qwStartTimeMS). Finger guess uses collection 1454, prompt 656 tag finger_guess, EmotionChooseResponse values 30 paper, 31 scissors, 32 rock. The result is a 378 line on channel 69, which the client lists as a system line (derived from finger_guess and chat_setting). The original also showed a win, loss or draw hint and counted achievement 1375, neither is built.
 

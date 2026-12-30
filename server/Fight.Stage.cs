@@ -464,7 +464,7 @@ sealed partial class Fight
         }
 
         /// <summary>Riding, flying, the boost, the glide and gestures are built in Fight.Mounts.cs, Fight.Sprint.cs and Game.Windows.cs. The programs of these buffs would do the same once more and get in the way.</summary>
-        static readonly HashSet<int> OwnRules = [Mounts.Riding, Mounts.Flying, Mounts.Boost, Mounts.Navigation, Combat.GlideBuff, Combat.LandingBuff, Gestures.Buff];
+        static readonly HashSet<int> OwnRules = [Mounts.Riding, Mounts.Flying, Mounts.Boost, Mounts.Navigation, Mounts.Following, Combat.GlideBuff, Combat.LandingBuff, Gestures.Buff];
 
         void OnBuff(long owner, Buffs.Active b, Buffs.Active? was) => Safely($"buff {b.Tid}", () =>
         {

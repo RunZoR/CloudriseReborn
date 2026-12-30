@@ -69,7 +69,10 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public int Area; // the part of the map the client was last told
     public Game.SignsTold? SignsTold; // above which NPCs the client shows a sign
     public long ShownAt, LookedAround;
+    public Instance? Cleared; // a dungeon has just reached 100 percent, see Game.Agenda.cs
+    public bool AgendaTold; // the client knows how far the player is with the goals of the season
     public Game.Trip? Trip; // on the way to a travel point, see Game.Traffic.cs
+    public Game.Heels? Heels; // going after another player, see Game.Traffic.cs
     public (Travel.Lift Lift, long Since)? Lifting; // a cutscene is running, then the player is taken up
     public (string Scene, long Until)? Watching; // a cutscene of a dungeon, see Game.Scenes
     public (Story.Scene Scene, int Quest)? Telling; // the one that is playing belongs to a quest, see Game.Story

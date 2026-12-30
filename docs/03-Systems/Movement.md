@@ -3,10 +3,10 @@ id: SYS-MOVEMENT
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 3a40818e9b74817aac365d04dce493718fc3a5e0af11162d3ccf453c6872dee0
+source_digest: 0933b37c0a6267ae6619ebf8853c6ad9eee20bc2c17c3b2bf7f011d07f7951bb
 review_interval_days: 30
-sources: [server/World.cs, server/Game.World.cs, server/Game.Sight.cs, server/Fight.Sprint.cs, server/Game.Rules.cs, server/Travel.cs, server/Areas.cs, server/Game.Fight.cs]
-tests: [K01, K08, K17, W02]
+sources: [server/World.cs, server/Game.World.cs, server/Game.Sight.cs, server/Fight.Sprint.cs, server/Game.Rules.cs, server/Travel.cs, server/Areas.cs, server/Game.Fight.cs, server/Game.Traffic.cs, server/Mounts.cs]
+tests: [K01, K08, K17, W02, W63]
 ---
 # Movement
 
@@ -25,6 +25,10 @@ The program of a sprint ends it as soon as the player stands still. So the serve
 A click on a travel point (262) gave the buff "Navigation" (10201) on the original server, and its program there looked for the way, moved the player along it and ended at the point or with the first key for walking. The client carries that program too, but it only runs on a server. `Game.Traffic` does the same on one map: buff, one frame 14 to the player's own client with way 1, which lets the client find the way as it does for any other walk (`find_new_path`, 140171810), and a look twice a second. The buff ends within 3 m of the point, with message 96, in a fight that stops him, or on another map. Whoever has not moved for a second and a half is sent again, after four seconds he is set down at the point. Nobody has seen in the game yet whether the client obeys, see W56.
 
 Travel points on other maps are reached at once. Which one leads to which map stood in functions of the original server only (`GetTrafficNextStations`). While flying, on copies and for the leap of a Summoner (262 with true) one is there at once as well.
+
+## After another player
+
+"Follow" in the menu of a player gives buff 2015 and leads the character after the other one, to one metre behind him, with the same message as every other walk. It begins within 10 metres and ends beyond 30, on another map, with a duel or a fall. A key for walking ends it as well: the client gives the buff back itself (message 96). How often the original led somebody anew is not known, here it is twice a second.
 
 ## On the ground and below it
 

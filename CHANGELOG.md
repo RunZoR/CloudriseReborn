@@ -4,6 +4,12 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **What is left this week.** An icon beside the small map opens a window with the bosses you have beaten this week, and with goals of the season that have rewards.
+  - Addon PracticeRouteNew. Icon by 714 ActivityIcons.SetIconVisible, click 118, beaten lines in property 458, goals by 744, rewards by 467 (`Agenda`). `agenda.json` in export 97. The tasks of the day in the same window are not there yet.
+
+- New: **Right behind you.** "Follow" in the menu of a player lets you walk after a friend until you press a key.
+  - 467 `OnFollowPlayer` of buff 2015. Begins within 10 m, ends beyond 30 m. The walking key ends it on the side of the client with message 96.
+
 - New: **A friend of your own making.** Fox Mages catch a creature and call its spirit, which heals friends or harms enemies around it.
   - NPC 13265 in the shape of the caught one (`Fight.Beasts`): 1083012 catches, 1083011 calls, 1083036 dismisses, 1083013 sends it. Its waves come from buff 1080007 once passive 1082003 is there. Before, the call put a helper on the side of the boss.
 

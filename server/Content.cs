@@ -180,7 +180,35 @@ static partial class Content
         WritePets(from);
         WriteCards(from);
         WriteLights(from);
+        WriteAgenda(from);
     }
+
+    /// <summary>What there is to do in each dungeon, the goals of the season and their rewards, see <see cref="Agenda"/>.</summary>
+    static void WriteAgenda(Source from) => Write("agenda.json", Optional<Agenda.File>("The goals of the season", new([], [], [], []), () =>
+    {
+        const string Lines = "equipment_route_process", Goals = "first_completion", Guides = "practiceroute_guide", Prizes = "seasongoal_reward";
+        var all = from.Raw!.Rows(Lines, Goals, Guides, Prizes);
+        // A thing is named by its group and number: 1_22100
+        static int Thing(string? name) => name?.Split('_') is [var g, var n] && int.TryParse(g, out int group) && int.TryParse(n, out int number) ? group << 24 | number : 0;
+        static SortedDictionary<int, object?> Numbered(Table? t) => new((t ?? []).Where(x => x.Key is long and >= 0 and < int.MaxValue).ToDictionary(x => (int)(long)x.Key, x => (object?)x.Value));
+        static SortedDictionary<int, T> Each<T>(IEnumerable<(int Key, T? Value)> list) where T : class => new(list.Where(x => x.Value is not null).ToDictionary(x => x.Key, x => x.Value!));
+        string[]? LinesOf(Table? mode)
+        {
+            var list = Numbered(mode).Where(l => l.Value is string).ToDictionary(l => l.Key, l => (string)l.Value!);
+            return list.Count == 0 ? null : [.. Enumerable.Range(1, Math.Min(62, list.Keys.Max())).Select(i => list.GetValueOrDefault(i, ""))];
+        }
+        var lines = Each(all[Lines].Keys.Select(map => ((int)map, Each(Numbered(all[Lines].Row(map)).Select(m => (m.Key, LinesOf(m.Value as Table)))) is { Count: > 0 } modes ? modes : null)));
+        Agenda.Goal? GoalOf(Table? g)
+        {
+            var mark = Sub(g, "tSceneMark");
+            int At(long i) => mark?.GetValueOrDefault(i) switch { string s when int.TryParse(s, out int n) => n, long n => (int)n, double n => (int)n, _ => 0 };
+            int[][] gifts = [.. (Sub(g, "tReward") ?? []).Select(x => (Tid: Thing(x.Key as string), Count: x.Value is long n ? (int)n : 0)).Where(x => x is { Tid: > 0, Count: > 0 }).Select(x => (int[])[x.Tid, x.Count])];
+            return g?.GetValueOrDefault("bShow") is true && At(1) > 0 && At(2) > 0 && At(3) > 0 ? new(At(2), At(3), At(1), Int(g, "dwDifficulty"), Int(g, "dwScore"), gifts) : null;
+        }
+        Agenda.Prize PrizeOf(Table? p) => new(Int(p ?? [], "dwNeedScore"), [.. Numbered(p).Values.OfType<Table>().Select(x => (int[])[Thing(Str(x, "szItemTID")), Math.Max(1, Int(x, "dwCount"))]).Where(x => x[0] > 0)]);
+        return new(lines, Each(all[Goals].Keys.Select(id => ((int)id, GoalOf(all[Goals].Row(id))))), [.. all[Guides].Keys.Where(id => all[Guides].Row(id)?.GetValueOrDefault("bShow") is true).Select(id => (int)id).Order()],
+            Each(all[Prizes].Keys.Select(v => ((int)v, Enumerable.Range(1, 3).Select(tier => Numbered(all[Prizes].Row(v)).GetValueOrDefault(tier) as Table).ToArray() is var tiers && tiers.All(x => x is not null) ? tiers.Select(PrizeOf).ToArray() : null))));
+    }));
 
     /// <summary>The names of the light by day and at night on each map, see <see cref="Daylight"/>.</summary>
     static void WriteLights(Source from) => Write("lights.json", Optional<SortedDictionary<int, Daylight.Lights>>("The lights of the maps", [], () =>

@@ -15,6 +15,35 @@ static partial class SelfTest
             && Daylight.Tell(place, At(12, 0), 0).First() is [Daylight.Shines, "main", 0L] && Daylight.Tell(place with { Map = -1 }, At(8, 0), 0).Any() == false, "Tageszeit: die Nachrichten dafür (402, 490)");
     }
 
+    static void AgendaRules()
+    {
+        Expect(Pickle.Dump(Agenda.Marks([(1001, 3, 1), (1001, 3, 5), (1002, 1, 2)])) == Pickle.Dump(new LuaTable().Set(3L << 32 | 1001, 17L).Set(1L << 32 | 1002, 2L)), "Ziele: wer in dieser Woche besiegt ist, ein Bit für jede Zeile (458)");
+        if (Agenda.All.Goals.Count == 0) { Console.WriteLine("     ohne Ziele: der Inhalt kennt sie nicht"); return; }
+        var (id, goal) = Agenda.All.Goals.First(g => g.Value.Gifts.Length > 0);
+        var (one, news) = Agenda.Reached(null, goal.Map, goal.Mode, goal.Line) ?? (new(), []);
+        Expect(news.Contains(id) && Agenda.StateOf(one, id) == 1 && Agenda.Reached(one, goal.Map, goal.Mode, goal.Line) is null && Agenda.Points(one, goal.Tier) == news.Sum(n => Agenda.All.Goals[n].Score),
+            $"Ziele: der erste Sieg erreicht ein Ziel, der zweite nicht ({id})");
+        var (two, gifts) = Agenda.Claim(one, id) ?? (new(), []);
+        Expect(gifts.SequenceEqual(goal.Gifts) && Agenda.StateOf(two, id) == 2 && Agenda.Claim(two, id) is null && Agenda.Claim(null, id) is null && Agenda.Claim(one, 999_999) is null, "Ziele: die Belohnung gibt es einmal");
+        Expect(Agenda.News(5, two, [id]) is [744, 5L, LuaTable said, null, LuaTable] && said[$"\0\0PracticeRouteNew.SeasonGoal.{id}.nGetReward"] is 1L && said[$"\0\0PracticeRouteNew.SeasonGoal.{id}.nFinish"] is 1L, "Ziele: der Client erfährt es (744)");
+        var all = Agenda.All.Goals.Aggregate((LuaTable?)null, (p, g) => Agenda.Reached(p, g.Value.Map, g.Value.Mode, g.Value.Line)?.Next ?? p);
+        var prize = Agenda.All.Prizes[0][0];
+        Expect(Agenda.ClaimPrize(null, 0, 1) is null && Agenda.ClaimPrize(all, 0, 4) is null && Agenda.ClaimPrize(all, 0, 1) is null == Agenda.Points(all, 1) < prize.Score, $"Ziele: der Preis verlangt {prize.Score} Punkte, die Instanzen allein geben {Agenda.Points(all, 1)}");
+        // Every fight of a dungeon that the window knows has a line of its own there, and at most one is left over: the ordinary enemies
+        int fights = 0, rests = 0;
+        List<string> wrong = [];
+        foreach (var (map, modes) in Agenda.All.Lines.Where(l => Dungeons.All.ContainsKey(l.Key)))
+            foreach (var (mode, lines) in modes.Where(m => Dungeons.All[map].Modes.ContainsKey(m.Key)))
+            {
+                var stops = Dungeons.StopsOf(map, mode);
+                int[] at = [.. stops.Concat(Dungeons.All[map].Finale(mode) is { } secret ? [secret] : []).Select(s => Agenda.LineOf(map, mode, s))];
+                fights += at.Length;
+                if (Agenda.RestOf(map, mode) > 0) rests++;
+                if (at.Contains(0) || at.Distinct().Count() < at.Length) wrong.Add($"{map}/{mode} [{string.Join(' ', at)}] of {lines.Length}");
+            }
+        Expect(fights > 200 && rests > 20 && wrong.Count == 0, $"Ziele: jeder der {fights} Kämpfe hat seine Zeile im Fenster, {rests} Mal bleibt eine für die übrigen Gegner{string.Concat(wrong.Take(30).Select(w => "\n       " + w))}");
+    }
+
     /// <summary>Small things of every day that the windows of the client ask for: the own card, a line about oneself, what is to be seen of the outfit, a lock on an item, dice, giving a quest up.</summary>
     static async Task Everyday(Peer a, long pidA, Peer b, Func<Peer, object?[], Task<(List<object?[]> Said, List<byte[]> Frames)>> send)
     {
@@ -83,5 +112,36 @@ static partial class SelfTest
         Expect(The(gone, 372) is [_, long which2] && which2 == quest && The(gone, 546) is not null, $"Aufgabe: sie lässt sich aufgeben, und jemand bietet sie wieder an (372, {quest})");
         Expect(The(await Do(397, (long)quest), 372) is null && The(await Do(397, 999_999L), 372) is null && The(await Do(397), 372) is null, "Aufgabe: was man nicht hat, kann man nicht aufgeben");
         Expect(The(await Do(343, 5L), 307) is [_, 5L, null], "Aufgabe: wer nicht da ist, hat keinen Ort (307)");
+    }
+
+    /// <summary>"Follow" in the menu of a player: he is led after the other one until a key ends it or the other one is too far away.</summary>
+    static async Task Followed(Peer a, long pidA, Peer b, long pidB, Func<Peer, object?[], Task<(List<object?[]> Said, List<byte[]> Frames)>> send)
+    {
+        const string Script = "scripts/combat/buff/2015.lua", Button = "OnFollowPlayer";
+        // Both to the same place: where the first one stands is only known to the server, so they go to one everybody can reach
+        async Task Stand(Peer p, double x) => await send(p, [97, new LuaTable().Set("x", 1000.0 + x).Set("y", 1000.0).Set("z", 100.0)]);
+        await Stand(a, 0); await Stand(b, 2000);
+        static bool Hint(List<object?[]> said, string words) => said.Any(m => m is [(long)World.ChatMessage, 62L, "", LText line, ..] && line.Code.Contains(words, StringComparison.Ordinal));
+        Expect(Hint((await send(a, [Game.InvokeServer, Script, Button, 5L])).Said, "只能跟随玩家") && Hint((await send(a, [Game.InvokeServer, Script, Button, pidB])).Said, "需要靠近目标"), "Folgen: nur einem Spieler in der Nähe");
+        await Stand(b, 500);
+        var (said, frames) = await send(a, [Game.InvokeServer, Script, Button, pidB]);
+        for (int i = 0; i < 60 && !frames.Any(Led); i++) { await Task.Delay(50); var more = await send(a, [Game.AskConfiguration, 1L]); said.AddRange(more.Said); frames.AddRange(more.Frames); }
+        bool Led(byte[] f) => f.Length > 69 && f[69] == 1 && System.Buffers.Binary.BinaryPrimitives.ReadInt64LittleEndian(f) == pidA && System.Buffers.Binary.BinaryPrimitives.ReadInt64LittleEndian(f.AsSpan(31)) == 1400;
+        var buff = said.FirstOrDefault(m => m is [(long)Buffs.Begin, long who, ..] && who == pidA && m[10] is (long)Mounts.Following);
+        Expect(buff is not null && frames.Any(Led), "Folgen: er wird bis kurz hinter den anderen geführt und hat den Buff dafür");
+        frames.Clear();
+        await Stand(b, 900);
+        for (int i = 0; i < 60 && !frames.Any(Again); i++) { await Task.Delay(50); frames.AddRange((await send(a, [Game.AskConfiguration, 1L])).Frames); }
+        bool Again(byte[] f) => f.Length > 69 && f[69] == 1 && System.Buffers.Binary.BinaryPrimitives.ReadInt64LittleEndian(f.AsSpan(31)) == 1800;
+        Expect(frames.Any(Again), "Folgen: geht der andere weiter, geht er nach");
+        said = (await send(a, [96, buff![11]])).Said;
+        for (int i = 0; i < 60 && !Hint(said, "你停止了对{1}的跟随"); i++) { await Task.Delay(50); said.AddRange((await send(a, [Game.AskConfiguration, 1L])).Said); }
+        Expect(said.Any(m => m is [(long)World.ChatMessage, 62L, "", LText { Code: "B(L(\"你停止了对{1}的跟随\"),\"Zuschauer\")" }, ..]), "Folgen: eine Lauftaste beendet es, und eine Zeile sagt es");
+        await send(a, [Game.InvokeServer, Script, Button, pidB]);
+        await Stand(b, 9000);
+        var lost = new List<object?[]>();
+        for (int i = 0; i < 60 && !Hint(lost, "与跟随目标距离过远"); i++) { await Task.Delay(50); lost.AddRange((await send(a, [Game.AskConfiguration, 1L])).Said); }
+        Expect(Hint(lost, "与跟随目标距离过远"), "Folgen: ist der andere zu weit weg, hört es auf");
+        await Stand(b, 100);
     }
 }
