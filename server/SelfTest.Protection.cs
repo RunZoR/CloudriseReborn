@@ -63,6 +63,7 @@ static partial class SelfTest
             await serve;
             await login;
             await game.Closed(TimeSpan.FromSeconds(3));
+            Packs(dir);
             Console.WriteLine("Teil Schutz bestanden");
             return true;
         }

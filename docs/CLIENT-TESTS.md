@@ -90,6 +90,7 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | N02 | open | Authorized LAN session on two PCs with passwords. Check names, movement, chat and return to local default. |  |
 | N03 | open | Authorized separate networks only. Check TLS tunnel, fingerprint, relog, Linux long packets and real multiplayer. | Loopback bot to WSL tested separately. |
 | N04 | open | Fresh clone on another PC. Build, run self-tests, locate installed client and log in. |  |
+| N05 | open | OPS-005 — Run pack.cmd, copy game.pack and compose.yaml to a Linux computer with Docker, check the pack, start and log in with the client. Then update to an image with a newer export and log in again with the same character. | Self-test on Windows only: export 121 from the pack equals the one from the game in every byte. |
 
 ## Planned gameplay checks
 

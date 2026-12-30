@@ -8,6 +8,10 @@ analyse/arbeitsdaten/
 analyse/quests-uebersicht.json
 # Falls Spieldaten doch einmal im Quellordner landen: nie hochladen
 server/content/
+# Das Spielpaket für Server ohne Spiel, siehe docs/HOSTING.de.md
+/game/
+*.pack
+*.pack.part
 # Gebaute Linux-Fassung, siehe docs/HOSTING.de.md
 publish/
 # Alter Verlauf mit Originaldaten, darf nie in dieses Repository

@@ -84,7 +84,7 @@ static partial class Content
     /// <summary>Where the player stands at the beginning and at the end (x, y, z, direction). Without the player: the first place of the camera, x, y and z only.</summary>
     static (float[]? Start, float[]? End) Stage(Source from, string name)
     {
-        if (FilmOf(from, name) is not { } path || !from.Archive.Has(path)) return default;
+        if (FilmOf(from, name) is not { } path || Path.GetExtension(path) is ".bk2" or ".bik" || !from.Archive.Has(path)) return default; // a video has no figures
         return Optional<(float[]?, float[]?)>($"Cutscene {name}", default, () =>
         {
             float[]? camera = null;

@@ -46,7 +46,7 @@ Follow a catch from fishing to the fish book, cooking and dyeing. Add collection
 
 ## Operations
 
-These tasks run alongside the phases and have their own section on the board: load with many players ([OPS-001](05-Development/Tasks/OPS-001.md)), other computers ([OPS-002](05-Development/Tasks/OPS-002.md)), and player reports and mutes ([OPS-003](05-Development/Tasks/OPS-003.md)). Finish them before inviting many players.
+These tasks run alongside the phases and have their own section on the board: load with many players ([OPS-001](05-Development/Tasks/OPS-001.md)), other computers ([OPS-002](05-Development/Tasks/OPS-002.md)), game data for servers without the game ([OPS-005](05-Development/Tasks/OPS-005.md)), and player reports and mutes ([OPS-003](05-Development/Tasks/OPS-003.md)). Finish them before inviting many players.
 
 ## Evidence and scope
 
