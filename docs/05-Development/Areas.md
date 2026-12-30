@@ -41,7 +41,7 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 | 4 | 1 | [BNT-001](Tasks/BNT-001.md) · Follow bounties through the client window | review | — | T17, K20 |
 | 4 | 1 | [LNT-001](Tasks/LNT-001.md) · Hunt spirits with the Underworld Lantern | review | — | T53 |
 | 4 | 1 | [WBO-001](Tasks/WBO-001.md) · Locate and track world bosses | review | — | T16, K20 |
-| 4 | 2 | [EXP-001](Tasks/EXP-001.md) · Follow treasure maps and recover buried loot | backlog | — | T11 |
+| 4 | 2 | [EXP-001](Tasks/EXP-001.md) · Follow treasure maps and recover buried loot | review | — | T11 |
 | 6 | 2 | [EXP-002](Tasks/EXP-002.md) · Show exploration progress and area rewards | backlog | — | T12 |
 | 6 | 2 | [EXP-004](Tasks/EXP-004.md) · Join public area quests | backlog | — | T14 |
 | 6 | 2 | [EXP-005](Tasks/EXP-005.md) · Discover encounters while exploring | backlog | — | T15 |
@@ -94,7 +94,7 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 | 6 | 1 | [ACH-001](Tasks/ACH-001.md) · Build achievements | backlog | — | W14 |
 | 6 | 1 | [COL-001](Tasks/COL-001.md) · Build collections | backlog | — | W14 |
 | 6 | 2 | [FRI-001](Tasks/FRI-001.md) · Build friendship with the masters | backlog | — | W14 |
-| 6 | 2 | [TTL-001](Tasks/TTL-001.md) · Unlock and display titles | backlog | — | T31 |
+| 6 | 2 | [TTL-001](Tasks/TTL-001.md) · Unlock and display titles | review | — | T31 |
 | 6 | 3 | [ACT-002](Tasks/ACT-002.md) · Show upcoming activities and reset times | backlog | [ACT-001](Tasks/ACT-001.md) | T26 |
 | 6 | 3 | [BOOK-001](Tasks/BOOK-001.md) · Collect and read books | backlog | [COL-001](Tasks/COL-001.md) | T24 |
 | 6 | 3 | [ONL-001](Tasks/ONL-001.md) · Count the time online | backlog | — | W14 |

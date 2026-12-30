@@ -5,7 +5,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 ## 2026-12-30
 
 - New: **Titles** Earn titles from quests and merchants and wear one over your head and one beside your name.
-  - Items with Effect_title can be used, messages 461, 242, 661, 751, 500 and 184, properties 175 and 436. 17 merchants sell one title each, quest 42 gives the one of its achievement. Titles that end are taken off by themselves. Kept with the claims of the bag, export 119, no database step. Self-test only, not seen in the client.
+  - Items with Effect_title can be used, messages 461, 242, 661, 751, 500 and 184, properties 175 and 436. 17 merchants sell one title each, quest 42 gives the one of its achievement. Titles that end are taken off by themselves. Kept with the claims of the bag, export 120, no database step. Self-test only, not seen in the client.
+
+- New: **Treasure maps** Buy a treasure map, survey it with your compass at a Dragonstar and dig up the chest only you can see.
+  - Shop 36 of the academy on 15 maps, collection 1508, script mysterious_treasure_map_event. Limits, compass levels and sale prices from the client, other prices, places and part of the contents are estimates. Maps are kept with the claims of the bag, export 119, no database step. Self-test only.
 
 - New: **Daily sign-in at the Dragonstar Calendar** From level 15 you can sign in once a day for a box, a blessing and extra rewards.
   - The window's own messages now have answers: the list of rewards, the sign-in, the extra rewards after 3, 5, 7, 10 and 14 days and the bell for another blessing, which the merchant for attendance slips now sells. The blessings raise healing, cooking or personal loot. Export 118, no database step. Self-test only.

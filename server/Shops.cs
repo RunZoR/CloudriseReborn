@@ -32,7 +32,7 @@ static class Shops
     /// a window this server does not have yet. Until then the groceries take them. The place and one for one are our own rule.
     /// </summary>
     public static readonly IReadOnlyDictionary<int, int> Exchanges = new Dictionary<int, int> { [16789248] = 16789551, [16789249] = 16789552 };
-    static (int Currency, int Count) CoinsFor(Shop shop, int tid) => Exchanges.TryGetValue(tid, out int crystal) ? (crystal, 1) : shop.Currency == 0 ? (0, 0) : (shop.Currency, CoinPrice(tid, shop.Currency));
+    static (int Currency, int Count) CoinsFor(Shop shop, int tid) => Exchanges.TryGetValue(tid, out int crystal) ? (crystal, 1) : Treasures.Boxes.TryGetValue(tid, out var box) ? (box.Price, 1) : shop.Currency == 0 ? (0, 0) : (shop.Currency, CoinPrice(tid, shop.Currency));
 
     /// <summary>Stands for the bank in the list of merchants.</summary>
     public const int Bank = 0;
@@ -154,6 +154,7 @@ static class Shops
 
     static LuaTable Rows(int id, Shop shop) => new([.. shop.Goods.Select((tid, i) =>
     {
+        if (Treasures.Kinds.FirstOrDefault(k => k.Item == tid) is { } map) return MapRow(id, i + 1, map);
         var (currency, count) = CoinsFor(shop, tid);
         var row = new LuaTable().Set("id", i + 1).Set("tid", tid).Set("price", currency == 0 ? MoneyPrice(shop, tid) : 0).Set("shop_id", id).Set("bundle", 1);
         if (currency != 0) row.Set("currency1_tid", currency).Set("currency1_count", count);
@@ -161,6 +162,14 @@ static class Shops
         if (NeedOf(shop, tid) is { } need) row.Set("rep_restriction", new LuaTable(new LuaTable().Set((long)need.Faction, (long)need.Level)));
         return (object?)row;
     })]);
+
+    /// <summary>Treasure maps cost money, or a token and coins.</summary>
+    static LuaTable MapRow(int shop, int number, Treasures.Kind map)
+    {
+        var (money, coins, token) = Treasures.CostOf(map);
+        var row = new LuaTable().Set("id", number).Set("tid", map.Item).Set("price", money).Set("shop_id", shop).Set("bundle", 1);
+        return token == 0 ? row : row.Set("currency1_tid", token).Set("currency1_count", 1).Set("currency2_tid", Treasures.Coin).Set("currency2_count", coins);
+    }
 
     /// <summary>The window of reputation shows what a faction sells, without going there.</summary>
     public static Task ShowFaction(Connection c, long faction, CancellationToken stop) =>
@@ -194,6 +203,12 @@ static class Shops
     {
         if (Visited(c, uid, shop) is not { } s || id is not { } n || n < 1 || n > s.Goods.Length || count is not (> 0 and <= 999)) { c.Log("Purchase refused"); return null; }
         int tid = s.Goods[n - 1];
+        if (Treasures.Kinds.Any(k => k.Item == tid))
+        {
+            string? refused = Treasures.Buy(c.Items!, tid, (int)count, c.Place.Map);
+            c.Log(refused is null ? $"Bought {count} treasure maps {tid}" : $"Treasure map {tid}: {refused}");
+            return refused;
+        }
         var (currency, each) = CoinsFor(s, tid);
         if (NeedOf(s, tid) is { } need && c.Quests?.Standing.Meets(need) != true) return $"This needs level {need.Level - Reputations.Hidden} of the reputation with this faction.";
         if (currency != 0 || s.ForFriends)
@@ -217,9 +232,11 @@ static class Shops
         return null;
     }
 
-    public static void Sell(Connection c, long? uid, long? shop, long? item, long? slot)
+    /// <summary>Returns the reputation this gives: a faction and its points.</summary>
+    public static (int Faction, int Points) Sell(Connection c, long? uid, long? shop, long? item, long? slot)
     {
-        if (Visited(c, uid, shop) is null || item is null || slot is not (> 0 and < 1000) || !c.Items!.Sell(item.Value, (int)slot)) c.Log("Sale refused");
+        if (Visited(c, uid, shop) is null || item is null || slot is not (> 0 and < 1000) || c.Items!.At(Bag.Pack, (int)slot) is not var (tid, count) || !c.Items.Sell(item.Value, (int)slot)) { c.Log("Sale refused"); return default; }
+        return Treasures.SaleOf(tid) is { } sale ? (sale.Faction, sale.Points * count) : default;
     }
 
     public static void BuyBack(Connection c, long? uid, long? shop, long? number, long? slot)

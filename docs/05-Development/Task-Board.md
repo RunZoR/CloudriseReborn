@@ -53,8 +53,10 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | 4 | 1 | [WBO-001](Tasks/WBO-001.md) · Locate and track world bosses | review | — | T16, K20 |
 | 4 | 2 | [BNK-001](Tasks/BNK-001.md) · Share storage between characters on one account | review | — | T33, B06 |
 | 4 | 2 | [EQP-002](Tasks/EQP-002.md) · Recover materials by dismantling gear | review | — | T28 |
+| 4 | 2 | [EXP-001](Tasks/EXP-001.md) · Follow treasure maps and recover buried loot | review | — | T11 |
 | 4 | 2 | [VND-001](Tasks/VND-001.md) · Build the merchants that are still missing | review | — | B09, B11, B12 |
 | 4 | 3 | [ACT-003](Tasks/ACT-003.md) · Collect daily sign-in rewards | review | — | T27 |
+| 6 | 2 | [TTL-001](Tasks/TTL-001.md) · Unlock and display titles | review | — | T31 |
 
 ## Ready
 
@@ -76,7 +78,6 @@ No tasks.
 | 3 | 2 | [DNG-002](Tasks/DNG-002.md) · Bring NPC allies into small dungeon parties | backlog | [DNG-001](Tasks/DNG-001.md) | T07 |
 | 3 | 2 | [GRP-003](Tasks/GRP-003.md) · Replace missing dungeon players | backlog | [GRP-001](Tasks/GRP-001.md) | T36, D05, D07 |
 | 4 | 1 | [TRM-001](Tasks/TRM-001.md) · Challenge bosses through trial memories | backlog | [GRP-001](Tasks/GRP-001.md) | T54 |
-| 4 | 2 | [EXP-001](Tasks/EXP-001.md) · Follow treasure maps and recover buried loot | backlog | — | T11 |
 | 4 | 2 | [TWR-001](Tasks/TWR-001.md) · Climb the spirit gate | backlog | [BAL-001](Tasks/BAL-001.md) | T55 |
 | 4 | 3 | [EQP-005](Tasks/EQP-005.md) · Save and switch equipment sets | backlog | — | T59 |
 | 5 | 1 | [PVP-003](Tasks/PVP-003.md) · Enter arenas and earn currency | backlog | [PVP-001](Tasks/PVP-001.md) | T44 |
@@ -106,7 +107,6 @@ No tasks.
 | 6 | 2 | [SOC-001](Tasks/SOC-001.md) · Connect player mentors and apprentices | backlog | — | T37 |
 | 6 | 2 | [SOC-002](Tasks/SOC-002.md) · Customize a visiting card | backlog | — | T38, W09 |
 | 6 | 2 | [SOC-003](Tasks/SOC-003.md) · Choose portraits and avatars | backlog | — | T39 |
-| 6 | 2 | [TTL-001](Tasks/TTL-001.md) · Unlock and display titles | backlog | — | T31 |
 | 6 | 3 | [ACT-002](Tasks/ACT-002.md) · Show upcoming activities and reset times | backlog | [ACT-001](Tasks/ACT-001.md) | T26 |
 | 6 | 3 | [BOOK-001](Tasks/BOOK-001.md) · Collect and read books | backlog | [COL-001](Tasks/COL-001.md) | T24 |
 | 6 | 3 | [EVT-003](Tasks/EVT-003.md) · Race boats | backlog | — | T49 |

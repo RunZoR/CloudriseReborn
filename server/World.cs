@@ -216,6 +216,7 @@ static class World
         p.Add(304, enemyHealth is null ? 10000 : (long)(Stats.EnemyHealth(n.Level) * n.Size)); p.Add(300, enemyHealth ?? 1.0);
         p.Add(1099, n.Tid);                                // prop_base_templ_id
         if (n.Spirit) p.Add(229, 3);                       // the maps mark it as a spirit (modules/map/mapsync), for those who have the lantern
+        if (n.Mark != "") p.Add(89, n.Mark);               // prop_npc_custom_value1
         // Name and title last: if the client refused this notation, only the texts would be missing.
         p.Add(1, new LText(n.Text("prop_base_name")));
         if (n.Text("prop_npc_title") is { Length: > 0 } title) p.Add(45, new LText(title));
@@ -392,6 +393,8 @@ static class World
     public static byte[] Bars(long id, int vocation, LuaTable? preferences) { var p = new Props(); p.Add(PlayerPreferences.Bars, PlayerPreferences.BarLayout(preferences, vocation)); p.Add(PlayerPreferences.MouseSkills, PlayerPreferences.MouseLayout(preferences, vocation)); return Update(id, p); }
     /// <summary>The way of fighting, 0 or 1.</summary>
     public static byte[] Fights(long id, long mastery) { var p = new Props(); p.Add(Combat.Mastery, mastery); return Update(id, p); }
+    /// <summary>What the compass adds to the resets of treasure maps a day and to the maps of one place.</summary>
+    public static byte[] Compass(long id, int resets, int limit) { var p = new Props(); p.Add(866, resets); p.Add(868, limit); return Update(id, p); }
     public static byte[] Purse(long id, long money) { var p = new Props(); p.Add(369, money); return Update(id, p); }
     public static byte[] Life(long id, int level, int exp) { var p = new Props(); p.Add(405, level); p.Add(406, exp); return Update(id, p); } // prop_sys_life_lv, _exp
 

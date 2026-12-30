@@ -29,7 +29,7 @@ The window ActivityRun with its page DailySign. The server decides, the window r
 One title over the head and one beside the name can be worn at the same time, chosen in the client's own window.
 
 - From the client: 578 titles with their place, how long they last and for which body, 360 items that give one, and which sources these items have. No useful public source was found, only results of two searches were looked at. A [question on Steam](https://steamcommunity.com/app/1418100/discussions/0/3056239973531788506) about them appeared there without an answer.
-- Sources that work: 84 items from 28 quests and one each at 17 [merchants](Vendors.md). Such items were given before as well, but could not be used. They can be used now.
+- Sources that work: 84 items from 28 quests and one each at 17 [merchants](Vendors.md). Shop 36 of the [academy](Treasure-Maps.md) also had one, which is not sold yet. Such items were given before as well, but could not be used. They can be used now.
 - Quest 42 also gives the title of its achievement, for those who finished it earlier on the next arrival. The other titles of achievements wait for [ACH-001](../05-Development/Tasks/ACH-001.md).
 - Whoever has a title for good, or has another body, keeps the item. A second item makes a title that ends last longer, that is an estimate.
 - Six titles (201, 202, 303 to 306) say seven days in the name of their item, but the client's table gives them no end. The table counts.

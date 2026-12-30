@@ -494,6 +494,17 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     public double Bonus(long pid, string property) { lock (_lock) return Buffs.Sum(pid, property); }
     public bool Eaten(long pid) { lock (_lock) return Cooking.MealBuffs.Any(b => Buffs.Has(pid, b)); }
 
+    /// <summary>The compass points at what is near: on, off, or the other way with null. Returns whether it does now.</summary>
+    public bool Sense(long pid, bool? on)
+    {
+        lock (_lock)
+        {
+            bool now = Buffs.Has(pid, Treasures.Sensing), then = on ?? !now;
+            if (then && !now) Buffs.Give(pid, Treasures.Sensing, 1, 0, pid); else if (!then && now) Buffs.Remove(pid, Treasures.Sensing);
+            return then;
+        }
+    }
+
     /// <summary>The player gives itself a buff, for testing.</summary>
     public void Give(long pid, int buff) { lock (_lock) { Buffs.Give(pid, buff, 1, 0, pid); Pace(pid); } }
 

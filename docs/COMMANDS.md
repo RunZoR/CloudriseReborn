@@ -36,6 +36,8 @@ Players who register themselves are never administrators.
 
 `!biography` brings you back to the place of the running biography if no travel point leads there. It works for every player.
 
+`!compass` uses the treasure compass. At a Dragonstar it surveys your treasure maps of that place, elsewhere it switches its pointing on and off.
+
 `!hints off` ends the hints for beginners, `!hints on` shows all of them again.
 
 ## Commands
@@ -61,6 +63,7 @@ Parts in parentheses are optional.
 | `!wear PERCENT (player)` | Adds 1–100 percent wear to equipped gear for repair tests |
 | `!fly (on or off) (player)` | Allow flying without the quest for it, for good. `off` takes that back, whoever has done the quest still flies |
 | `!lantern (on, off or a spirit's ID) (player)` | Give the Underworld Lantern without its quest, take that back, or travel to a spirit. An unknown number lists them |
+| `!treasure N (player)`, `!treasure go` | Give a treasure map of this place, N from 1 (green) to 5 (red). `go` travels next to a surveyed one of this place |
 | `!unlock (player)` | Everything a quest unlocks counts as unlocked: flying and levels of skills. `!fly off` takes flying back |
 | `!tp player` or `!tp city` | Travel to an online player or a map by name. An online player with the same name takes priority. |
 | `!summon player` | Bring a player to you |

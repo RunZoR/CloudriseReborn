@@ -16,6 +16,9 @@ static partial class SelfTest
         int[] sold = [.. new[] { 21, 22, 23, 24, 25, 26, 33, 35, 38, 42, 43, 47, 48, 61, 11, 37, 51 }.SelectMany(Shops.GoodsOf).Where(g => Titles.Of(g) != 0)];
         Expect(sold.Length == 17 && sold.Distinct().Count() == 17, $"Titles: {sold.Length} merchants sell one");
 
+        // Every kind of claim needs a number of its own. Two features written side by side have taken the same one before.
+        int[] kinds = [.. typeof(Bag).GetFields(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static).Where(f => f.IsLiteral && f.FieldType == typeof(int)).Select(f => (int)f.GetRawConstantValue()!).Where(n => n <= -10)];
+        Expect(kinds.Length > 15 && kinds.Distinct().Count() == kinds.Length, "Claims: no two features share a number");
         var bag = Bag.From(null, 1);
         bag.AddTitle(24, Bag.ForGood); bag.AddTitle(201, 1_900_000_000_000); bag.WearTitle(1, 24); bag.SetLesson(24, 2); bag.Sign(739_250);
         bag = Bag.From(bag.Save(), 1);

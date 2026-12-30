@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 119; // raise it when the exported files change, then they are created again
+    public const int Version = 120; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -93,7 +93,7 @@ static partial class Content
         ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 12,
         ["player_course_lv"] = 3, ["tutorials"] = 2, ["recruitment"] = 3, ["reputation"] = 3, ["npcorg"] = 2, ["repute_levelup"] = 2, ["quest_chapter"] = 5,
         ["exteriors"] = 4, ["title"] = 4, ["achieve_list"] = 3,
-        ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
+        ["collection"] = 5, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
         ["submaps"] = 3, ["areas"] = 3, ["path_infos"] = 5,
         ["dungeons"] = 3, ["dungeon_process"] = 2, ["pubquest_target"] = 2, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2, ["daily_practice"] = 3, ["chiyujinling_bosses"] = 7, ["jambu_bosses"] = 7,
@@ -168,6 +168,7 @@ static partial class Content
         WriteActivities(from); // after the bosses
         WriteLessons(from);
         WriteSpirits(from);
+        WriteTreasures(from);
         WriteChoreography(from);
         WriteVoices(from);
         WriteMusic(from); // after the fight, which reads the programs
@@ -855,6 +856,12 @@ static partial class Content
                 if (!from.Merchants.TryGetValue(one.Map, out var here)) from.Merchants[one.Map] = here = [];
                 here[one.Npc] = one.Shop;
             }
+            foreach (var (map, npc, place) in AcademyMerchants(from))
+            {
+                put(map, npc, place);
+                if (!from.Merchants.TryGetValue(map, out var here)) from.Merchants[map] = here = [];
+                here[npc] = Treasures.Shop;
+            }
         }, from.Lives, out var quests));
         WriteBiographies(from, quests);
         WriteReputations(from, quests.Keys.ToHashSet());
@@ -1197,6 +1204,8 @@ static partial class Content
             shops[one.Shop] = new(Str(row, "name"), Int(row, "type"), [.. own.Where(i => IsOfUse(t, i)).Order()], Num(row, "repair_coef"), one.Currency, one.Currency == 0 ? FactionOf(t, one.Shop) : 0);
             Program.Log($"Shop {one.Shop}: {shops[one.Shop].Goods.Length} goods, faction {shops[one.Shop].Faction}, by {one.Npc} on map {one.Map}");
         }
+        var academy = Sub(t["shops"], (long)Treasures.Shop);
+        shops[Treasures.Shop] = new(Str(academy, "name"), Int(academy, "type"), Treasures.Goods, 0, Treasures.Coin, Treasures.Faction);
         foreach (int id in ArenaShops.All)
         {
             var row = Sub(t["shops"], (long)id);

@@ -13,6 +13,7 @@ sealed partial class Game
             {
                 long pid = Pid(c.Selected!);
                 if (id == Spirits.Lantern) { await UseLantern(c, stop); break; }
+                if (id == Treasures.Compass) { await UseCompass(c, stop); break; }
                 if (id == WorldBosses.Seal) { await Tell(c, "The bosses with a bounty stand in the open here. The seal shows them on the map.", stop); break; }
                 if (!Allowed(c, c.Watch.Casts.Take(), "too many skills at once")) break;
                 // The mount key sends one of the favourites at random, also to get off.
@@ -69,7 +70,7 @@ sealed partial class Game
     {
         await c.Send(stop, CollectionClear);
         c.LanternTold = HasLantern(c);
-        await c.Send(stop, CollectionAll, new LuaTable([.. c.Mounts!.List().Array, .. Gestures.List(), SealOf(c.Items!), .. c.LanternTold ? (object?[])[LanternOf(c.Items!)] : []]));
+        await c.Send(stop, CollectionAll, new LuaTable([.. c.Mounts!.List().Array, .. Gestures.List(), SealOf(c.Items!), CompassOf(c.Items!), .. c.LanternTold ? (object?[])[LanternOf(c.Items!)] : []]));
         await c.Send(stop, CollectionReady);
     }
 
