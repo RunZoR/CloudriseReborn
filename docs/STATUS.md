@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-31 checks on a busy computer.** The first complete run with export 123 on Windows passed 3781 of 3788 checks. One of the seven others showed a fault: a Reaper who heals could not raise himself in the first second of a boss fight. It is fixed, the rest depended on the time or on chance and does not any more. Every part has passed since, one after the other. Repeat the complete run on Windows. For the join of both lines read the [handover](09-Handover/ACTIVE.md) first.
+
 **2026-12-30 main line joined up to 86e897d.** Titles, treasure maps, the fights of both Flights from the Heart Demon, reasons for a disconnect, the game pack and the checks of the classes are in, export 123. Where the server has the program of a skill, the program does what zones, cover and mark of a step stand for, see [Bosses](03-Systems/Bosses.md). Titles of the versions 118 and 119 move from the settings to the bag. Self-test only. Retest [T31 and T11](CLIENT-TESTS.md).
 
 **2026-12-30 test channel.** Every push to main now also publishes the container image as `test`, once it starts on GitHub. `latest` stays the release of the day. `CLOUDRISE_TAG=test` in a file `.env` beside `compose.yaml` chooses it and keeps accounts and characters. Going back needs a release with the same database, because older servers refuse a newer one. The owner runs it on a home server without faults. No server, export or storage change. See [Docker](HOSTING.md#docker) and [Releases](01-Project/Workflow.md#releases).

@@ -3,7 +3,7 @@
 
 [Current work](../STATUS.md) · [Roadmap](../ROADMAP.md) · [Task board](../05-Development/Task-Board.md) · [Workflow](../01-Project/Workflow.md)
 
-Content export **123** · SQLite schema **22** · No active handover
+Content export **123** · SQLite schema **22** · [Active handover](../09-Handover/ACTIVE.md)
 
 ## Knowledge
 

@@ -91,12 +91,12 @@ static partial class SelfTest
     {
         var at = new Place(5, 0, 0, 0, 0);
         Expect(Fight.Covers(at, 700, 0, 0, 6, 1000, 500) && Fight.Covers(at, -700, 0, 0, 6, 1000, 500) && !Fight.Covers(at, 300, 0, 0, 6, 1000, 500) && !Fight.Covers(at, 1200, 0, 0, 6, 1000, 500), "Zones: a ring hits all around, not inside and not outside");
-        string Plan(string step) => "{\"boss\":9009,\"name\":\"x\",\"phases\":[{\"name\":\"A\",\"steps\":[" + step + "]}]}";
+        string Plan(string step) => "{\"boss\":9009,\"name\":\"x\",\"phases\":[{\"name\":\"A\",\"waits\":true,\"steps\":[" + step + "]}]}"; // no blows of his own in between
         string Wrong(string step) { try { Choreography.Read(Plan(step)); return ""; } catch (InvalidDataException e) { return e.Message; } }
         Expect(Wrong("{\"at\":1,\"skill\":5,\"zones\":[{\"on\":\"moon\",\"radius\":5}]}").Contains("moon") && Wrong("{\"at\":1,\"skill\":5,\"zones\":[{}]}").Contains("radius") && Wrong("{\"at\":1,\"skill\":5,\"zones\":[{\"on\":\"boss\",\"follow\":true,\"radius\":5}]}").Contains("follow")
             && Wrong("{\"at\":1,\"skill\":5,\"cover\":7}").Contains("7") && Wrong("{\"at\":1,\"say\":\"x\",\"zones\":[{\"radius\":5}]}").Contains("zones") && Wrong("{\"at\":1,\"skill\":5,\"cover\":7,\"zones\":[{\"radius\":5,\"leaves\":7}]}") == "", "Zones: mistakes in a file are named");
 
-        async Task<(Dictionary<long, double> Life, Fight Fight, Enemy Boss, ConcurrentQueue<int> Frames, ConcurrentQueue<Enemy> Came)> Play(string step, Dictionary<long, Place> places, int ms, Action<Fight, Enemy, ConcurrentQueue<Enemy>>? meanwhile = null, int who = 9009, bool broken = false)
+        async Task<(Dictionary<long, double> Life, Fight Fight, Enemy Boss, ConcurrentQueue<int> Frames, ConcurrentQueue<Enemy> Came)> Play(string step, Dictionary<long, Place> places, int ms, Action<ConcurrentQueue<Enemy>>? meanwhile = null, int who = 9009, bool broken = false)
         {
             var frames = new ConcurrentQueue<int>();
             var came = new ConcurrentQueue<Enemy>();
@@ -109,22 +109,23 @@ static partial class SelfTest
             boss.Threat[1] = 100;
             using var end = CancellationTokenSource.CreateLinkedTokenSource(stop);
             _ = fight.Run(end.Token);
+            // Counted from the moment it begins, or somebody comes. That is after about two seconds, and later on a busy computer.
+            for (int i = 0; i < 1500 && came.IsEmpty && !frames.Contains(World.MoveCombat); i++) await Task.Delay(10, stop);
+            if (who != 9009) meanwhile?.Invoke(came);
             await Task.Delay(ms / 2, stop);
-            meanwhile?.Invoke(fight, boss, came);
+            if (who == 9009) meanwhile?.Invoke(came);
             await Task.Delay(ms - ms / 2, stop);
             end.Cancel();
             return (places.Keys.ToDictionary(p => p, fight.LifeOf), fight, boss, frames, came);
         }
         Place P(double x, double y = 0) => new(5, x, y, 0, 0);
         const string Only = "\"at\":0,\"skill\":3007228,\"damage\":0,\"zones\":[{";
-        // 1 is the tank and stands still, 2 far from him. The boss takes about two seconds until it begins.
+        // 1 is the tank and stands still, 2 far from him.
         var still = Play("{" + Only + "\"at\":0.2,\"after\":1.2,\"shows\":100024,\"thing\":100039,\"radius\":300,\"ratio\":10}]}", new() { [1] = P(300), [2] = P(1500) }, 5000);
         var leaves = new Dictionary<long, Place> { [1] = P(300), [2] = P(1500) };
-        var walked = Play("{" + Only + "\"at\":0.2,\"after\":2.5,\"radius\":300,\"ratio\":10}]}", leaves, 7000);
-        _ = Task.Run(async () => { await Task.Delay(3500, stop); leaves[1] = P(-900); }, stop);
+        var walked = Play("{" + Only + "\"at\":0.2,\"after\":4,\"radius\":300,\"ratio\":10}]}", leaves, 8000, _ => leaves[1] = P(-900));
         var hunted = new Dictionary<long, Place> { [1] = P(300), [2] = P(1500) };
-        var follows = Play("{" + Only + "\"at\":0.2,\"after\":2.5,\"follow\":true,\"radius\":300,\"ratio\":10}]}", hunted, 7000);
-        _ = Task.Run(async () => { await Task.Delay(3500, stop); hunted[1] = P(1400); }, stop);
+        var follows = Play("{" + Only + "\"at\":0.2,\"after\":4,\"follow\":true,\"radius\":300,\"ratio\":10}]}", hunted, 8000, _ => hunted[1] = P(1400));
         var alone = Play("{" + Only + "\"at\":0.2,\"radius\":300,\"ratio\":10,\"share\":true}]}", new() { [1] = P(300), [2] = P(1500) }, 4400);
         var shared = Play("{" + Only + "\"at\":0.2,\"radius\":300,\"ratio\":10,\"share\":true}]}", Enumerable.Range(1, 5).ToDictionary(i => (long)i, i => P(300 + i)), 4400);
         var sword = "{" + Only + "\"on\":\"around\",\"within\":[500,500],\"at\":0.1,\"after\":2.5,\"stands\":14621,\"radius\":2000,\"ratio\":10}]}";
@@ -132,9 +133,9 @@ static partial class SelfTest
         var broken = Play(sword, new() { [1] = P(300) }, 7000, broken: true);
         // The pillar stands at 600, whoever is behind it is safe, in front of it or beside it not
         var hides = Play("{\"at\":0,\"spawn\":14623,\"count\":1,\"distance\":0,\"idle\":true},{\"at\":6,\"skill\":3007250,\"cover\":14623}", new() { [1] = P(300), [2] = P(1000), [3] = P(0, 1000) }, 11800,
-            (_, _, came) => { foreach (var o in came) o.Npc = o.Npc with { X = 600, Y = 0 }; }, 14620);
+            came => { foreach (var o in came) o.Npc = o.Npc with { X = 600, Y = 0 }; }, 14620);
         await Task.Delay(700, stop);
-        var joins = Play("{\"at\":0,\"spawn\":15040,\"count\":2,\"distance\":900,\"idle\":true},{\"at\":0.5,\"skill\":3007299,\"by\":15040,\"target\":\"random\"}", new() { [1] = P(100) }, 5500);
+        var joins = Play("{\"at\":0,\"spawn\":15040,\"count\":2,\"distance\":900,\"idle\":true},{\"at\":0.5,\"skill\":3007299,\"by\":15040,\"target\":\"random\"}", new() { [1] = P(100) }, 8000);
         await Task.WhenAll(still, walked, follows, alone, shared, falls, broken, hides, joins);
         Expect(still.Result.Life[1] < 1 && still.Result.Life[2] == 1, $"Zones: who stays where the sign was is hit, the others not ({string.Join(' ', still.Result.Life)}, boss {still.Result.Boss.Npc.X:0} {string.Join(',', still.Result.Frames.Distinct())})");
         Expect(still.Result.Frames.Contains(World.SyncEnter) && still.Result.Frames.Contains(World.SyncLeave), "Zones: the signs come and go");

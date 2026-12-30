@@ -66,7 +66,7 @@ sealed partial class Fight
     /// <summary>A program raises somebody: a healer of class 5 who was a spirit takes a green heart of the group for himself (passive 1060214). Called with the lock held.</summary>
     void RaisedByProgram(long whom, long by)
     {
-        if (!_fallen.TryGetValue(whom, out long death) || where(whom) is not { } at || Buffs.Has(whom, Combat.Rescue) || _hearts.GetValueOrDefault(at.Scene)?.Spend(1) != true) return;
+        if (!_fallen.TryGetValue(whom, out long death) || where(whom) is not { } at || Buffs.Has(whom, Combat.Rescue) || PoolOf(at.Scene)?.Spend(1) != true) return;
         ShowHearts(at.Scene);
         Buffs.Give(whom, Combat.Rescue, 1, 0, by);
         _lent.Remove(whom);

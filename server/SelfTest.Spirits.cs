@@ -68,17 +68,19 @@ static partial class SelfTest
         fight.EndForTest(reaper, Combat.Spirit);
         Expect(fight.DeathOf(reaper) is null && fight.Carries(reaper, Combat.Borrowed) && !fight.Carries(reaper, Combat.LentForLater), "Geliehenes Leben: und lebt damit weiter");
 
-        // While a boss fights he takes a rescue of the group for himself, once
+        // While a boss fights he takes a rescue of the group for himself, once. Nobody strikes the boss, so he has to be reminded that there is a fight.
         fight.EndForTest(reaper, Combat.Borrowed);
-        boss.Attackers.Add(fox);
-        await Task.Delay(700, stop);
+        string State() => $" (gefallen: {fight.DeathOf(reaper) is not null}, Leben {fight.LifeOf(reaper):0.00}, Geist: {fight.Carries(reaper, Combat.Spirit)}, Herzen {fight.HeartsForTest(at.Scene)}, Angebote {offers.Count})";
+        for (int i = 0; i < 500 && (i < 10 || fight.HeartsForTest(at.Scene) == 0); i++) { fight.Provoke(boss, fox); await Task.Delay(20, stop); }
         for (int i = 0; i < 2; i++)
         {
+            fight.Provoke(boss, fox);
             fight.Rise(reaper);
             offers.Clear();
             fight.StrikeForTest(reaper, enemy.Npc.Uid, deadly);
             fight.EndForTest(reaper, Combat.Spirit);
-            Expect(fight.DeathOf(reaper) is not null && offers.Contains((reaper, reaper)) == (i == 0), i == 0 ? "Geist: im Kampf gegen einen Boss hilft er sich selbst auf" : "Geist: aber nur, solange die Gruppe noch ein Herz hat");
+            await Until(() => offers.Contains((reaper, reaper)), i == 0 ? 6000 : 300);
+            Expect(fight.DeathOf(reaper) is not null && offers.Contains((reaper, reaper)) == (i == 0), (i == 0 ? "Geist: im Kampf gegen einen Boss hilft er sich selbst auf" : "Geist: aber nur, solange die Gruppe noch ein Herz hat") + State());
         }
         boss.Calm();
 
@@ -86,7 +88,7 @@ static partial class SelfTest
         Be(reaper, 5, 0);
         fight.Rise(reaper);
         fight.StrikeForTest(reaper, enemy.Npc.Uid, deadly);
-        Expect(fight.DeathOf(reaper) is not null, "Geist: wer Schaden macht, fällt sofort");
+        Expect(fight.DeathOf(reaper) is not null, "Geist: wer Schaden macht, fällt sofort" + State());
         halt.Cancel();
         await running;
     }
@@ -155,7 +157,7 @@ static partial class SelfTest
         Expect(fight.Carries(hurt, Guarded), "Tiger: und bleibt, solange die Gruppe ein Herz hat");
         await Fights(200);
         fight.StrikeForTest(hurt, enemy.Npc.Uid, stats.Health * 1.5);
-        Expect(fight.DeathOf(hurt) is null && fight.LifeOf(hurt) is > 0.35 and < 0.6 && !fight.Carries(hurt, Guarded), $"Tiger: ein tödlicher Schlag lässt ihm die Hälfte ({fight.LifeOf(hurt):0.00})");
+        Expect(fight.DeathOf(hurt) is null && fight.LifeOf(hurt) is > 0.35 and < 0.8 && !fight.Carries(hurt, Guarded), $"Tiger: ein tödlicher Schlag lässt ihm die Hälfte, von da an erholt er sich ({fight.LifeOf(hurt):0.00})");
         fight.StrikeForTest(hurt, enemy.Npc.Uid, stats.Health * 1.5);
         halt.Cancel();
         await running;

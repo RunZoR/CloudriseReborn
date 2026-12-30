@@ -38,13 +38,20 @@ sealed partial class Fight
             if (!_hearts.ContainsKey(scene)) { _hearts[scene] = new(playersOn(scene).Length); ShowHearts(scene); }
     }
 
+    /// <summary>The green hearts of a fight against a boss, null without one. Somebody can fall before the fight is a second old, so they are counted out as soon as anybody asks. Called with the lock held.</summary>
+    Hearts? PoolOf(int scene)
+    {
+        if (!_hearts.TryGetValue(scene, out var pool) && BossesFighting(scene).Any()) _hearts[scene] = pool = new(playersOn(scene).Length);
+        return pool;
+    }
+
     /// <summary>How many green hearts a program sees on a map: those of the fight, or in a dungeon all of them before it. Called with the lock held.</summary>
     int HeartsOn(int scene) => _hearts.TryGetValue(scene, out var pool) ? pool.Left : _enemies.Values.Any(e => e.Scene == scene && e.Scene != e.Map && Dungeons.All.ContainsKey(e.Map)) ? Hearts.For(playersOn(scene).Length) : 0;
 
     /// <summary>A program has used up hearts: the tiger with which a Summoner guards somebody (buff 1050056). It says how many are left, once for each of the group. Called with the lock held.</summary>
     void LeaveHearts(int scene, int left)
     {
-        if (!_hearts.TryGetValue(scene, out var pool) || left < 0 || left >= pool.Left) return;
+        if (PoolOf(scene) is not { } pool || left < 0 || left >= pool.Left) return;
         pool.Spend(pool.Left - left);
         ShowHearts(scene);
     }
@@ -66,7 +73,7 @@ sealed partial class Fight
                 refusal = rest();
                 return refusal is null;
             }
-            if (!_hearts.TryGetValue(at.Scene, out var pool) && BossesFighting(at.Scene).Any()) _hearts[at.Scene] = pool = new(playersOn(at.Scene).Length);
+            var pool = PoolOf(at.Scene);
             bool ready = pool is null || pool.Left >= cost.Points && (Combat.RescueOf(cast.Skill) is null || _fallen.ContainsKey(cast.Target) && !Buffs.Has(cast.Target, Combat.Rescue)
                 && where(cast.Target) is { } there && there.Scene == at.Scene && Math.Abs(there.X - at.X) <= HelpReach && Math.Abs(there.Y - at.Y) <= HelpReach);
             if (ready) refusal = rest();

@@ -98,9 +98,10 @@ static partial class SelfTest
             // Calls an animal beside the player that leaps at the target, such as the golden bird of the Summoner (dummy with skill 1054005)
             ("skill", 900313) => Row(("launch_time", 20L), ("cast_distance", 2000L), ("ie_id", Lua.Table.Of(900113L)), ("ie_time", Lua.Table.Of(0L))),
             ("effect", 900113) => Row(("IFF", 1L), ("range_type", 1L), ("addition_result1", 6L), ("addition_params1", Set((1, 900503L), (3, 100L), (4, "相对自己"), (5, "面对目标")))),
+            // A blow that is seen through moves nobody, so this one is certain (forced_state 1)
             ("dummy", 900503) => Row(("life_time", 900L), ("run_script_on_client", true), ("invoke_skill", 900314L)),
             ("skill", 900314) => Row(("launch_time", 20L), ("cast_distance", 3000L), ("ie_id", Lua.Table.Of(900114L)), ("ie_time", Lua.Table.Of(0L))),
-            ("effect", 900114) => Row(("IFF", 1L), ("target_require", 2L), ("target_relation", 1L), ("range_type", 1L), ("addition_result1", 4L), ("addition_params1", Set((1, 50L), (3, "目标到自己"), (4, "面对目标"), (5, 0.08), (7, 1L)))),
+            ("effect", 900114) => Row(("IFF", 1L), ("forced_state", 1L), ("target_require", 2L), ("target_relation", 1L), ("range_type", 1L), ("addition_result1", 4L), ("addition_params1", Set((1, 50L), (3, "目标到自己"), (4, "面对目标"), (5, 0.08), (7, 1L)))),
             _ => null,
         };
         var mine = new Dictionary<string, string> { ["combat/skill/900311"] = PutsThing, ["combat/dummy/900501"] = AThing, ["combat/buff/1090001"] = ThingBuff };

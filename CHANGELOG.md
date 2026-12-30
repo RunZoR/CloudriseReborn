@@ -2,6 +2,13 @@
 
 Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
+## 2026-12-31
+
+- Fixed: **Self-rescue from the first second.** A Reaper who heals can raise themselves with a heart of the group even right after a boss fight has begun.
+  - The hearts of a fight were only counted out at the next tick, up to a second later (`PoolOf`). A check failed on a busy computer because of it.
+  - Six more checks no longer depend on the speed of the computer or on chance: zones on the ground count from the moment the boss begins and he does not strike in between, the blow with which a summoned animal leaps is a certain one (`forced_state` 1), because one in five is seen through and moves nobody, as in the original (`effect_do_result` in the client's `combat/server/combat_system`).
+  - A handover for the join is in [docs/09-Handover/ACTIVE.md](docs/09-Handover/ACTIVE.md). No export or storage change. Self-test only.
+
 ## 2026-12-30
 
 - Improved: **Pace of the original for the Heart Demon.** The bosses of both Flights from the Heart Demon attack at the times of the main line, with everything their skills do in the game.
