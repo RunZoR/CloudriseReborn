@@ -78,7 +78,16 @@ sealed partial class Game
                         await ItemNews(c, stop);
                         break;
                     }
+                    int title = used is { } deed && Items.UseOf(deed) is { } honour ? honour.Title : 0;
+                    if (title != 0 && !MayGetTitle(c, title)) // nothing is used up
+                    {
+                        await Tell(c, "You already have this title or your character cannot wear it.", stop);
+                        bag.Refuse((int)place, (int)slot);
+                        await ItemNews(c, stop);
+                        break;
+                    }
                     int? heal = bag.UseItem((int)place, (int)slot);
+                    if (heal is not null && title != 0) await GiveTitle(c, title, stop); // saved together with the item that is gone
                     if (heal is not null && clothes != 0) await UnlockClothes(c, clothes, stop);
                     if (heal is not null && mount != 0) await UnlockMount(c, mount, stop);
                     if (heal is not null && pet != 0) await UnlockLook(c, pet, stop);

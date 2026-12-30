@@ -30,6 +30,7 @@ Each u16 combines ID with type shifted left 12 bits. Types 1 false, 2 true, 3–
 | IDs | Meaning |
 |---|---|
 | 1, 45, 16, 15 | Name, title, position and facing, dead |
+| 175, 436 | Titles worn {[id] = text}, for everybody. Titles owned {[id] = true}, only for oneself |
 | 9, 353 | Internal level 37–109, XP within level |
 | 36, 222, 67, 70, 253 | Weapon kind, equipment, health bar flags and combat |
 | 227 | Up to five area keys packed in 12-bit parts, zero for whole map |

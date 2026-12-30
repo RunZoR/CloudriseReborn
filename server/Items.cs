@@ -14,7 +14,7 @@ static class Items
     }
 
     /// <summary>What using an item does. Consume is how many are used up. Gear: it holds a random piece of equipment of this item level. Any: one of these items. Exterior: clothes for the wardrobe.</summary>
-    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0, int[]? Pool = null, int[]? Any = null, int Exterior = 0);
+    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0, int[]? Pool = null, int[]? Any = null, int Exterior = 0, int Title = 0);
 
     sealed record File(Dictionary<int, int[]> Items, Dictionary<int, Use> Uses, Dictionary<int, int[]> Rewards, Dictionary<int, Dictionary<int, SortedDictionary<int, int[]>>> Drops, int[] Common, Find[] Finds, Dictionary<int, int> Most);
 
@@ -176,6 +176,20 @@ sealed class Bag
     public void Bless(int buff, long at) { _claims[(0, SignPlace, 3)] = buff; _claims[(0, SignPlace, 4)] = at; }
     public bool HasSignExtra(int day) => SignRound > 0 && _claims.GetValueOrDefault((0, SignExtra, day)) == SignRound;
     public void TakeSignExtra(int day) => _claims[(0, SignExtra, day)] = SignRound;
+    // The titles: until when each lasts, in milliseconds, and which one is worn at each place.
+    const int TitlePlace = -70, TitleWorn = -71;
+    public const long ForGood = 1;
+    public IEnumerable<(int Title, long Ends)> Titles() => _claims.Where(c => c.Key is { Map: 0, Mode: TitlePlace }).Select(c => (c.Key.Source, c.Value));
+    /// <summary>Until when the character has this title, 0 if it has none.</summary>
+    public long TitleEnds(int title) => _claims.GetValueOrDefault((0, TitlePlace, title));
+    public void AddTitle(int title, long ends) => _claims[(0, TitlePlace, title)] = ends;
+    public void LoseTitle(int title)
+    {
+        _claims.TryRemove((0, TitlePlace, title), out _);
+        foreach (var worn in _claims.Where(c => c.Key is { Map: 0, Mode: TitleWorn } && c.Value == title)) _claims.TryRemove(worn);
+    }
+    public int TitleAt(int place) => (int)_claims.GetValueOrDefault((0, TitleWorn, place));
+    public void WearTitle(int place, int title) { if (title != 0) _claims[(0, TitleWorn, place)] = title; else _claims.TryRemove((0, TitleWorn, place), out _); }
     public void Miss(int tier, long count) { if (count > 0) _claims[(0, tier, 0)] = count; else _claims.TryRemove((0, tier, 0), out _); }
     /// <summary>How many claims are at least as new as the given period.</summary>
     public int ClaimsSince(long period, Func<int, int, int, bool> which) => _claims.Count(c => c.Value >= period && which(c.Key.Map, c.Key.Mode, c.Key.Source));

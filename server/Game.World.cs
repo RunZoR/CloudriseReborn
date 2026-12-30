@@ -41,6 +41,7 @@ sealed partial class Game
                         }
                         if (await Quests.Arrive(c, active, stop)) await SaveQuests(c, stop);
                         await LookAround(c, stop);
+                        await WatchTitles(c, stop);
                         await WatchMausoleum(c, stop);
                         await WatchStory(c, stop);
                         await WatchScenes(c, stop);
@@ -109,17 +110,20 @@ sealed partial class Game
                 UseStars(c);
                 c.AstralTold = AstralNow(c);
                 c.Outfit = World.Outfit.From(c.Items, c.Mall);
+                EndTitles(c.Items);
+                c.Titles = Titles.WornBy(c.Items);
                 c.Log($"← Map loaded, character {pid} enters the world");
                 c.Resources ??= new(actor["prop_base_vocation"] is long way ? (int)way : 0, Combat.MasteryOf(actor[IStorage.PreferenceKey] as LuaTable) == 1);
                 c.Team = _teams.IdOf(pid);
                 _guilds.Prepare(c);
                 c.Area = Areas.At(c.Place.Map, c.Place.X, c.Place.Y);
-                await c.SendFrame(World.SyncEnter, World.Enter(pid, actor, c.Place, c.Outfit, c.Items, c.Resources, c.Team, c.Mounts, c.Guild.Entered, GrowthOf(c)), stop);
+                await c.SendFrame(World.SyncEnter, World.Enter(pid, actor, c.Place, c.Outfit, c.Items, c.Resources, c.Team, c.Mounts, c.Guild.Entered, GrowthOf(c), c.Titles), stop);
                 await c.SendFrame(World.SyncEnterFinish, World.EnterFinish(pid), stop);
                 c.Show(pid);
                 _friends.Open(c); // from here on others can reach the player
                 var met = Appear(c, pid);
                 foreach (var m in c.Items.All()) await c.Send(stop, (int)m[0]!, m[1..]);
+                await c.Send(stop, Titles.Whole, Titles.ListOf(c.Items)); // before the quests, which can add one
                 foreach (var e in _fight.On(c.Place.Scene)) if (!IsOfMausoleum(c.Place.Map, e.Npc.Tid)) Present(c, e); // those come with the vision
                 foreach (var flag in _fight.FlagsOn(c.Place.Scene)) PutUp(c, flag);
                 (c.Watching, c.Telling) = (null, null);

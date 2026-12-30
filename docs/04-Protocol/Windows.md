@@ -16,6 +16,9 @@
 | 230 → 496 | Client | Equipment worn by another player |
 | 354 → 155, 386 → 534 | Client | Glyph pages, configurations |
 | 516 → 404 | Client | Item from a line in the chat |
+| 461 | Server | All titles: {[id] = {content?, start_time?, exist_time?}}, times in ms, both added are the end. Empty for one that lasts |
+| 242, 661, 751 | Server | Title gained (id, info), lasts longer (id, info), gone (id) |
+| 500, 184 | Client | Wear a title (id), take off the one at a place (1 over the head, 2 beside the name). Answered by property 175 |
 
 RevivePanel.Open uses szNotice and button tables with bIsEnable, szText, dwCD and dwCostMoney. OnPlayerClickReviveButton types 1 here, 3 travel point, 5 leave instance. Reset 300, 253 and 15. Gestures require collection 587 then 85 and scripted buff 30000 (EmotionAct.dwEmotionActTID and qwStartTimeMS). Finger guess uses collection 1454, prompt 656 tag finger_guess, EmotionChooseResponse values 30 paper, 31 scissors, 32 rock. The result is a 378 line on channel 69, which the client lists as a system line (derived from finger_guess and chat_setting). The original also showed a win, loss or draw hint and counted achievement 1375, neither is built.
 

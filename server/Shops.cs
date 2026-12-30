@@ -65,11 +65,11 @@ static class Shops
 
     /// <summary>Which level of reputation something needs. The client names none, only that it needs some: our own estimate, as the client counts it.</summary>
     static Reputations.Need? NeedOf(Shop shop, int tid) => !shop.ForFriends ? null : new(shop.Faction, Reputations.Hidden
-        + (Items.UseOf(tid) is { Exterior: > 0 and var look } ? Mall.All.GetValueOrDefault(look)?.Tab == 3 ? 4 : 2 : Items.Of(tid)?.Capacity > 0 ? 3 : 1));
+        + (Items.UseOf(tid) is { Exterior: > 0 and var look } ? Mall.All.GetValueOrDefault(look)?.Tab == 3 ? 4 : 2 : Titles.Of(tid) != 0 ? 4 : Items.Of(tid)?.Capacity > 0 ? 3 : 1));
 
     /// <summary>The price in money. For clothes the client only has a number that stands for none, so theirs is our own.</summary>
     static long MoneyPrice(Shop shop, int tid) => ForDuels(tid) ? EquipmentMoney(tid) : !shop.ForFriends ? Items.PriceOf(tid)
-        : Math.Max(Items.PriceOf(tid), (long)((Items.UseOf(tid) is { Exterior: > 0 and var look } ? Mall.All.GetValueOrDefault(look)?.Tab == 3 ? 50_000 : 20_000 : Items.PriceOf(tid)) * Config.Now.Merchants.Prices));
+        : Math.Max(Items.PriceOf(tid), (long)((Items.UseOf(tid) is { Exterior: > 0 and var look } ? Mall.All.GetValueOrDefault(look)?.Tab == 3 ? 50_000 : 20_000 : Titles.Of(tid) != 0 ? 20_000 : Items.PriceOf(tid)) * Config.Now.Merchants.Prices));
 
     /// <summary>What this costs at a merchant who takes this currency.</summary>
     public static int CoinPrice(int tid, int currency)
@@ -77,6 +77,7 @@ static class Shops
         if (ForDuels(tid)) return Math.Max(1, (int)Math.Round(EquipmentWrits(tid) * Config.Now.Merchants.Prices));
         double price = Items.UseOf(tid) is { Mount: > 0 } ? 700
             : Items.UseOf(tid) is { Exterior: > 0 and var look } ? Mall.All.GetValueOrDefault(look)?.Tab == 3 ? 250 : 100
+            : Titles.Of(tid) != 0 ? 150
             : Items.Of(tid)?.Capacity > 0 ? 300
             : Crafting.ScrollOf(tid) != 0 ? 60
             : Forge.EnchantOf(tid) is not null ? 20 : 10;
@@ -198,10 +199,11 @@ static class Shops
         if (currency != 0 || s.ForFriends)
         {
             // These are for good, a second one would be lost
-            if (Items.UseOf(tid) is { } use && (use.Mount != 0 || use.Exterior != 0 || use.Pet != 0))
+            if (Items.UseOf(tid) is { } use && (use.Mount != 0 || use.Exterior != 0 || use.Pet != 0 || use.Title != 0))
             {
+                if (use.Title != 0 && !Game.MayGetTitle(c, use.Title)) return "You already have this title or your character cannot wear it.";
                 if (use.Pet != 0 && Pets.Of(c.Selected?[IStorage.PreferenceKey] as LuaTable).Contains(use.Pet)) return "You already have this or your character cannot use it.";
-                if (use.Pet == 0 && (use.Mount != 0 ? c.Mounts?.CanUnlock(use.Mount) is not true : c.Mall is not { } own || own.Has(use.Exterior) || !own.Fits(use.Exterior))) return "You already have this or your character cannot use it.";
+                if (use.Pet == 0 && use.Title == 0 && (use.Mount != 0 ? c.Mounts?.CanUnlock(use.Mount) is not true : c.Mall is not { } own || own.Has(use.Exterior) || !own.Fits(use.Exterior))) return "You already have this or your character cannot use it.";
                 if (count != 1 || c.Items!.Count(tid) > 0) return "One of these is enough.";
             }
         }
