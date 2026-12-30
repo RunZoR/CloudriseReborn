@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Progress in dungeons** The window with the progress of a dungeon now lists its bosses and enemies with the percentage.
+  - The lines of message 582 need numbered keys (TargetMonster1 to 8). The client dropped them and failed at every 301. Self-test only, no export or storage change.
+
 - New: **Shared storage** All characters of an account now share a storage with 16 slots, just ask the warehouse keeper.
   - The client's own window, only for items that are not bound. The keeper asks which storage to open. Database step 22, no export change. Self-test only.
 
