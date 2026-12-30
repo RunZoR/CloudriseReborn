@@ -139,6 +139,7 @@ sealed partial class Fight
             {
                 if (Beast is not null) { Appear(); return; }
                 S._figures[Body.Uid] = Body;
+                S.F._things[Body.Uid] = Owner.Real.Uid;
                 Owner.Real.Things.Add(this);
                 if (S.Watched(Owner.Real.Uid)?.Now is { } tried) tried.Things = true;
                 if (Number("max_num") is > 0 and var most)
@@ -182,7 +183,7 @@ sealed partial class Fight
                     var target = S.Of(_aim) ?? (Meant is null ? Owner.Real.Target : null);
                     long uid = target?.Uid ?? 0;
                     var aim = target?.Spot ?? Meant ?? Spot;
-                    Tell(Wire.MoveCombat, Wire.Casting(Body.Uid, Here(Spot), (int)skill, uid, Here(aim)));
+                    Casts((int)skill, uid, aim, null);
                     S.Start(Body, (int)skill, uid, aim);
                 }
             }
@@ -197,6 +198,10 @@ sealed partial class Fight
                 Go(new(m.X + Math.Cos(angle) * radius, m.Y + Math.Sin(angle) * radius, _at.Z), speed, null);
                 Wait(Every, () => Circle(middle, begins, turn, radius, speed, since), null, "circle");
             }
+
+            /// <summary>The clients do not begin its skills by themselves, so they hear of each. Without that a summoned beast never moves.</summary>
+            public void Casts(int skill, long target, Spot aim, Lua.Table? with) =>
+                Tell(Wire.MoveCombat, Wire.Casting(Body.Uid, Here(Spot), skill, target, Here(aim), with: with is null ? null : Wired(with, 0)));
 
             /// <summary>It goes after somebody until its time is over.</summary>
             void Chase(double speed, Spot? told)
@@ -253,6 +258,7 @@ sealed partial class Fight
                 Owner.Real.Things.Remove(this);
                 if (Beast is not null) Depart();
                 S._figures.Remove(Body.Uid);
+                S.F._things.TryRemove(Body.Uid, out _);
                 Tell(Wire.SyncLeave, Wire.Leave([Body.Uid]));
                 base.End();
             }

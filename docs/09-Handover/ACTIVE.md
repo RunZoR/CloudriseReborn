@@ -9,7 +9,7 @@ For whoever reviews or merges [pull request 7](https://github.com/RunZoR/Cloudri
 
 ## State
 
-- Branch `classes-and-dungeons` of Titanciv/CloudriseReborn: `main` at 86e897d and everything built here since 28 December. Commits are only added, never rewritten. Nothing is uncommitted.
+- Branch `classes-and-dungeons` of Titanciv/CloudriseReborn: `main` at b576877 and everything built here since 28 December. Commits are only added, never rewritten. Nothing is uncommitted.
 - Both lines had used export 122 for different content, so this is 123. The game data is read again on the first start. No database step. Titles saved by exports 118 and 119 of this line move from the settings to the bag on entering (`Honors`, `MoveTitles`).
 - A complete self-test on Windows with the installed game and export 123 passed 3781 of 3788 checks on 30 December. Of the seven others one failed by chance, the rest on a busy computer. One of those showed a fault of the server, the hearts of a group in the first second of a fight against a boss. All are changed since, and every part has passed on the same tables, one after the other. The complete run on Windows has not been repeated yet.
 - The joined version has not been played. What was seen before it is in the [test evidence](../CLIENT-TESTS.md) and nowhere else.
@@ -22,6 +22,7 @@ For whoever reviews or merges [pull request 7](https://github.com/RunZoR/Cloudri
 | `Fight.BossPrograms.cs`, `Fight.Projectiles.cs` | Gone. The programs do for every enemy what they did for some. |
 | Encounter files | All fields of both lines work. With the program of a skill `zones`, `cover`, `mark` and `rush` leave the work to it. `by` means the skill that calls the helpers beside `spawn`, and the helper who uses it beside `skill`. The files for 1047 and 1064 are those of main, with the button to struggle free for 14811. See [Bosses](../03-Systems/Bosses.md). |
 | Titles, treasure maps, calendar, lessons, reasons for a disconnect, game pack, test channel | From main, unchanged. |
+| Animals of the Summoners, movement of others | Both lines had found the same fault on their own. `SeenWith` tells what is said about a thing to those who see its master, `DummyAct.Casts` announces its skills. The way ahead of main counts on the ground, and whether somebody stands on the ground comes from the layers of height the client names (`Floor.Holds`). |
 | Phantoms, puppets, interrupts, reach of skills | Solved in both lines, the way of this one stayed. The checks of main for them run and pass (`SelfTest.Classes.cs` and part `zauber`). |
 | Merchants | Grocers sell food only. `gear.sellSupplies` brings the gems, stones and crystals of main back. |
 | Loot | The rules of main. `dungeons.lootLimits` switches the limits per day and week off. |

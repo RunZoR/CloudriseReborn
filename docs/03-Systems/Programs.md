@@ -3,7 +3,7 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 758895eb02bc2d5bc12bcf82c70ee16ec6f465913f78a333feacadb1ad9451d1
+source_digest: 519705baadfd3d3213ce4be8b9c3b13463dc94ff717531a53ce127d4026d08b8
 review_interval_days: 30
 sources: [server/Fight.Hearts.cs, server/Fight.Rescue.cs, server/Fight.Stealth.cs, server/Fight.Ties.cs, server/Fight.Together.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/Fight.Creatures.cs, server/TinyMt.cs, server/LuaPatterns.cs]
 tests: [K05, K09, K10, K54, K56, K57, K58, K59, K60, K70, K72, K73, K74, K77, K78, K79, K80, T03, D08, D57, K81, K18, T02, K88]
@@ -183,6 +183,10 @@ Most movement is done by the client itself. The server moves the player only whe
 ## Puppets
 
 Class 5 calls NPC 10000115 with two skills. 1063024 sends one after an enemy, which it strikes every two seconds. 1063013, available with passive 1627, sets one up that takes the blows meant for its master until its health is used up. The puppet has no program of its own, its buffs 1060035 and 1060081 do everything. The server gives it health, shows it as a helper and sends notes of a program on a buff as message 156. `Fight.Creatures` keeps what it has lost (`Suffer`). A puppet stays 30 seconds unless its buff says otherwise. Enemies do not attack puppets themselves. Self-test only.
+
+## Animals of the summoners
+
+Class 4 calls Golden Feather (1053003, 6 seconds), Stone Pylon (1053001, 18) and Spirit Beaver (1053002, 10). Each is a thing of the table `dummy` without a model of its own. A buff on it brings the model on the client and makes it use a skill at intervals. Everything said about a thing has to go to those who see its master, because clients got to know it that way. The program on the client does not start these skills, so the server announces each as frame 15 with the values it was given. The bird marks its target with a seal and slows it. Its description in 2.1 names no damage, an older one did. Pylon and beaver need a free place that comes back after some seconds. Self-test only.
 
 ## Limits
 

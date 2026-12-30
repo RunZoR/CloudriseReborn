@@ -67,7 +67,7 @@ sealed partial class Game
         if (asked) cast = cast with { Time = began }; // his own client knows the skill by the same moment as all others
         var casting = World.Casting(me, c.Place, cast, began);
         lock (_world) foreach (var o in Viewers(me)) if (o != c || asked) o.Post(World.MoveCombat, casting);
-        (c.Motion.Held, c.Motion.Jumped, c.Motion.SettleAt) = (true, Jumps.Contains(cast.Skill), 0);
+        (c.Motion.Held, c.Motion.Jumped, c.Motion.Landed, c.Motion.SettleAt) = (true, Jumps.Contains(cast.Skill), false, 0);
         if (c.Motion.Jumped) c.Motion.JumpedAt = Environment.TickCount64;
         _fight.StopGesture(me);
         _fight.Sprint(me, cast.Skill);

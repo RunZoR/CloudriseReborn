@@ -386,7 +386,9 @@ static class World
     /// <param name="began">When it begins. By this number the clients find what belongs to it, such as the place a shot starts from (message 77).</param>
     public static byte[] Casting(long id, Place at, int skill, long target, Place aim, long began = 0, ushort seed = 0, LuaTable? with = null)
     {
-        byte[] table = Along(with ?? new LuaTable().Set("__dir", 0L));
+        with ??= new LuaTable();
+        if (with["__dir"] is null) with.Set("__dir", 0L); // without it the program on the client may stop with an error
+        byte[] table = Along(with);
         var f = new byte[31 + 33 + table.Length + 16];
         MoveHead(f, id, at, began);
         var b = f.AsSpan(31);
@@ -782,7 +784,8 @@ static class World
     /// `from` is where it is now, speed is in units per second.
     /// </summary>
     /// <param name="ground">It walks on the ground and straight on, forward (switch 2, without it the client moves the actor but has no direction, 1322, to show a move for). Without it the client moves the actor through everything and takes it for one in the air, which has no moves for walking (140173155).</param>
-    public static byte[] MoveTo(long id, Place from, Place to, double speed, bool ground = false)
+    /// <param name="sideways">The client works out from where it looks whether it walks forward, back or to a side (switch 8, 1401720AA). Players do, enemies look where they go.</param>
+    public static byte[] MoveTo(long id, Place from, Place to, double speed, bool ground = false, bool sideways = false)
     {
         static short Yaw(double v) => (short)Math.Clamp(v, -360, 360);
         var f = new byte[75];
@@ -794,7 +797,7 @@ static class World
         BinaryPrimitives.WriteInt64LittleEndian(s[55..], Yaw(to.Face));
         BinaryPrimitives.WriteInt16LittleEndian(s[63..], (short)Math.Clamp(speed, 1, short.MaxValue));
         // i16 0, then u16 switches: 0x20 skips the "may move" check, no path finding
-        BinaryPrimitives.WriteUInt16LittleEndian(s[67..], (ushort)(!ground ? 0x20 : Math.Abs(to.X - from.X) + Math.Abs(to.Y - from.Y) < 1 ? 4 : 4 | 2));
+        BinaryPrimitives.WriteUInt16LittleEndian(s[67..], (ushort)(!ground ? 0x20 : Math.Abs(to.X - from.X) + Math.Abs(to.Y - from.Y) < 1 ? 4 : 4 | 2 | (sideways ? 8 : 0)));
         // u8 way (1 always looks for a path, 2 never, 0 if something is in between), path index -1 = none, u8 0
         s[69] = (byte)(ground ? 2 : 0);
         BinaryPrimitives.WriteInt32LittleEndian(s[70..], -1);

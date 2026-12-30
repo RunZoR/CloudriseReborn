@@ -15,6 +15,9 @@ sealed partial class Game
         public Place? Put;      // where a fall out of the world has ended, until the client is there
         public long FellAt = -1_000_000;
         public long SettleAt;   // when to tell the place after a jump once more, 0 for not at all
+        public bool Landed;     // the client has reported the end of that jump
+        public (double X, double Y, double Vx, double Vy, double Face, long At, int For)? Course; // the walk the others see at the moment
+        public (double X, double Y, double Z, long At) Last; // the last place reported, and since when
         public long Aim, AimAt; // the target the others know, and since when. Aim belongs to _world
     }
 
@@ -29,6 +32,7 @@ sealed partial class Game
     {
         if (!c.Motion.Held) return; // once for each skill
         c.Motion.Held = false;
+        if (c.Motion.Jumped) (c.Motion.Landed, c.Motion.SettleAt) = (true, Environment.TickCount64 + SettleAfter);
         var frame = World.ChargeEnd(pid, c.Place);
         lock (_world) foreach (var o in Viewers(pid)) if (o != c) o.Post(World.MoveChargeEnd, frame);
     }

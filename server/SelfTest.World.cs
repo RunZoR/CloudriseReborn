@@ -164,7 +164,7 @@ static partial class SelfTest
         Expect(b.LastType == World.SyncUpdate, "und dass er ihn schneller macht");
         var (merchant, _) = Shops.On(3).First(m => m.Shop == 3);
         var origin = Travel.Command($"!npc {merchant.Tid}", 3)!; // where Trading left the first player
-        async Task Step(int offset, int height = 0)
+        async Task Step(int offset, double height = 0)
         {
             await Task.Delay(130, stop);
             await b.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", origin.X + offset).Set("y", origin.Y).Set("z", origin.Z + height)));
@@ -181,7 +181,7 @@ static partial class SelfTest
             var f = await FromA();
             return (BinaryPrimitives.ReadUInt16LittleEndian(f.AsSpan(67)), BinaryPrimitives.ReadInt64LittleEndian(f.AsSpan(47)));
         }
-        Expect(await Walks(460, tens) is (6, var low) && low == (long)Math.Round(origin.Z / 10) * 10 - 5, "auf dem Boden sehen die anderen ihn laufen, in der Mitte der obersten Schicht");
+        Expect(await Walks(460, tens) is (2 | 4 | 8, var low) && low == (long)Math.Round(origin.Z / 10) * 10 - 5, "auf dem Boden sehen die anderen ihn laufen, in der Mitte der obersten Schicht");
         Expect(await Walks(500, tens + 3.5) is (0x20, _), "in der Luft nicht");
         var turn = new byte[200];
         BinaryPrimitives.WriteInt16LittleEndian(turn.AsSpan(25), 75);
@@ -193,11 +193,46 @@ static partial class SelfTest
         await b.Send(8, turn);
         await Step(500);
         Expect(BinaryPrimitives.ReadInt64LittleEndian((await FromA()).AsSpan(55)) == -45 && a.LastType == 14, "Drehen im Stand");
-        await Step(530);
-        var walks = await FromA();
-        Expect(a.LastType == 14 && BinaryPrimitives.ReadInt64LittleEndian(walks.AsSpan(31)) - BinaryPrimitives.ReadInt32LittleEndian(walks.AsSpan(17)) is >= 44 and <= 46, "ein Läufer bleibt nicht stehen, wenn die nächste Meldung etwas später kommt");
-        await Step(530);
-        Expect(BinaryPrimitives.ReadInt64LittleEndian((await FromA()).AsSpan(31)) == (long)(origin.X + 530) && a.LastType == 14, "und hält dort, wo er wirklich steht");
+        // Back on the ground, only there does anybody walk ahead, and at rest again
+        async Task<byte[]> Seen() { while (true) if (await FromA() is var f && a.LastType == 14) return f; }
+        await Step(490, tens); await Seen();
+        await Step(490, tens); await Seen();
+        await Step(530, tens);
+        var walks = await Seen();
+        Expect(BinaryPrimitives.ReadUInt16LittleEndian(walks.AsSpan(67)) == (2 | 4 | 8), "on the ground and with a direction, without them the client shows no steps");
+        var legs = await a.Next();
+        while (a.LastType != World.SyncUpdate || Who(legs) != pidB) legs = await a.Next();
+        // What a class has learned can make somebody a little faster
+        double pace = legs[^1] / 100.0, stretch = BinaryPrimitives.ReadInt64LittleEndian(walks.AsSpan(31)) - BinaryPrimitives.ReadInt32LittleEndian(walks.AsSpan(17));
+        Expect(pace is >= 1 and <= 1.27 && legs.AsSpan().SequenceEqual(World.Pace(pidB, pace)), $"its pace comes with the walk: {pace}");
+        Expect(Math.Abs(stretch - 150 * pace) <= 1, $"a runner sets off at the usual speed and does not stop before the next report: {stretch}");
+        // Out and back at a steady speed: hardly anything to tell.
+        int told = 0;
+        var began = System.Diagnostics.Stopwatch.StartNew();
+        async Task Stand(double x) => await b.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", origin.X + x).Set("y", origin.Y).Set("z", origin.Z + tens)));
+        while (began.ElapsedMilliseconds is var passed && passed < 1600)
+        {
+            await Stand(530 + (passed < 800 ? passed : 1600 - passed) * 0.5);
+            await Task.Delay(20, stop);
+        }
+        for (int i = 0; i < 10; i++) { await Stand(530); await Task.Delay(20, stop); }
+        using (var enough = CancellationTokenSource.CreateLinkedTokenSource(stop))
+        {
+            enough.CancelAfter(5000);
+            for (bool halt = false; !halt;)
+            {
+                var next = await FromA().WaitAsync(enough.Token);
+                if (a.LastType != 14) continue;
+                told++;
+                halt = BinaryPrimitives.ReadInt64LittleEndian(next.AsSpan(31)) == BinaryPrimitives.ReadInt32LittleEndian(next.AsSpan(17));
+            }
+        }
+        Console.WriteLine($"     {told} messages for 1.6 s of running");
+        Expect(told is >= 3 and <= 10, $"a steady run needs few messages: {told}");
+        await Step(560);
+        while (BinaryPrimitives.ReadInt32LittleEndian((await FromA()).AsSpan(17)) != (int)(origin.X + 560)) { }
+        await Step(560);
+        while (true) if (await FromA() is var stands && a.LastType == 14) { Expect(BinaryPrimitives.ReadInt64LittleEndian(stands.AsSpan(31)) == (long)(origin.X + 560) && BinaryPrimitives.ReadUInt16LittleEndian(stands.AsSpan(67)) == 4, "und hält dort, wo er wirklich steht"); break; }
         var newcomer = Bag.From(null, 3);
         const string Look = "v:5;1:-1371,0;2:65543,255,16777215|196656,51,12618100,0;3:9;6:7";
         var styled = World.Enter(1, new LuaTable().Set("prop_sys_avatar_feature_face", Look), new Place(3, 0, 0, 0, 0), World.Outfit.From(newcomer));

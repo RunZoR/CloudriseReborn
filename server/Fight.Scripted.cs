@@ -180,7 +180,12 @@ sealed partial class Fight
         {
             long whom = (target as Figure)?.Uid ?? (Lua.Number(target) is long n ? n : 0);
             if (who.Dummy is { Beast: not null } beast) return beast.Use(skill, true, whom, with) ? 0 : 1;
-            if (who.Real.Enemy is not { } boss) return Start(who, skill, whom, at as Spot, with) is null ? 1 : 0; // of a player: its client does the same by itself
+            if (who.Real.Enemy is not { } boss)
+            {
+                // The client of a player does the same by itself, but none does for a thing.
+                who.Dummy?.Casts(skill, whom, SpotOf(at) ?? Of(whom)?.Spot ?? who.Spot, with);
+                return Start(who, skill, whom, at as Spot, with) is null ? 1 : 0;
+            }
             if (boss.Dead) return 1;
             var attack = Scripted(Combat.AttacksOf(boss.Npc.Tid), skill);
             int late = Combat.SingAt(skill, attack.Sing, boss.Npc.Mode, Dungeons.IsRaid(boss.Map)) - attack.Sing;

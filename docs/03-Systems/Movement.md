@@ -3,14 +3,23 @@ id: SYS-MOVEMENT
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: c7a89a82ff8d50eca4bd9dcdaea08f8a3261cacf0528f115767340d3c0066690
+source_digest: 429effe75a8b3de896bd62d81c998ac69c031a1636c81a13c92a8325a1de814c
 review_interval_days: 30
 sources: [server/World.cs, server/Game.World.cs, server/Game.Sight.cs, server/Fight.Sprint.cs, server/Game.Rules.cs, server/Travel.cs, server/Areas.cs, server/Game.Fight.cs, server/Game.Traffic.cs, server/Mounts.cs]
 tests: [K01, K08, K17, W02, W63]
 ---
 # Movement
 
-Use 100 as normal running speed. Up to 60 walks. Sight enters at 100 m and leaves beyond 120 m in 3D. NPCs remain map-wide. Map 5 blocks flight. Submaps use the smallest containing rectangle ignoring elevation. Compare stationary turns, late arrival, landing, target updates and healing on two clients. Between maps the client keeps its own character (92) and the server confirms every arrival with frame 8. Test the wall cutscene after LiftTo for music and input. LiftTo also sets the player down at the door of the mausoleum on map 5, see [Quests](Quests.md). A 50-peer split and reunite is a short self-test only. Others hear of a walk about every 110 to 125 ms and get a goal 1.5 steps ahead, because with one step the figure stops whenever the next message is a little late.
+Use 100 as normal running speed. Up to 60 walks. Sight enters at 100 m and leaves beyond 120 m in 3D. NPCs remain map-wide. Map 5 blocks flight. Submaps use the smallest containing rectangle ignoring elevation. Compare stationary turns, late arrival, landing, target updates and healing on two clients. Between maps the client keeps its own character (92) and the server confirms every arrival with frame 8. Test the wall cutscene after LiftTo for music and input. LiftTo also sets the player down at the door of the mausoleum on map 5, see [Quests](Quests.md). A 50-peer split and reunite is a short self-test only.
+
+## How others see a walk
+
+- On the ground others get a goal 0.9 seconds ahead, 0.3 for the first step, with the switches 2, 4 and 8 of [frame 14](../04-Protocol/Combat.md#walking). The next message comes when the player is more than 30 units or 8 degrees off that way, after 0.6 seconds at the latest, or once it has stood still for 50 ms. Every message sets the figure down anew, so few of them look smoother.
+- The pace (1325) follows each of them at once and again 80 ms later, because the client looks for the steps when it changes.
+- Jumps, flights, glides, falls and leaps of skills keep the switch 0x20 for the air, with a goal 1.5 steps ahead about every 110 ms. It shows no steps.
+- The client does not say outright whether a player is on the ground. But there it names whole layers of height, 10 units each, and in the air any height (`Floor.Holds`). A speed of more than 1.4 times the usual counts as air as well, an estimate. Swimming is not recognized.
+
+An enemy that runs after somebody aims 0.8 seconds ahead if that player moves away, an estimate. All of this is self-test only.
 
 ## Sprint and glide
 

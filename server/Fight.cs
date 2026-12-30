@@ -45,6 +45,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public (double X, double Y, double Z, double Speed)? Goal;
     public long WalkedAt, ToldAt;
     public Queue<(double X, double Y, double Z)>? Then; // the corners after that
+    public (long Pid, double X, double Y, long At) Chased; // whom it runs after, and where that player was when it looked last
     public (long At, double X, double Y) Planned; // when it looked for a way around something, and where to
     public double LastSpeed;
     public int Pace = 80; // prop_move_speed as the clients know it
@@ -386,8 +387,8 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         (e.Goal, e.WalkedAt, e.ToldAt) = ((x, y, z, speed), now, now);
         var here = Feet(e);
         int pace = (int)Math.Round(speed / Normal * 100);
-        if (e.Pace != pace) PaceOf(e, pace);
         frameToViewers(e.Scene, e.Npc.Uid, World.MoveToPosition, World.MoveTo(e.Npc.Uid, here, OnFeet(here with { X = x, Y = y, Z = z }), speed, true));
+        PaceOf(e, pace); // after the move, and with every one: the client sets the figure down anew each time
         // The client sets the speed to 0 as a move begins (140171FE3) and picks the animation at once. With 0 it plays none (get_anim_speed), and it only
         // tries again when 1325 changes. So it changes a little as soon as the figure is on its way.
         long told = now;

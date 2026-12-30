@@ -92,10 +92,11 @@ sealed partial class Fight
         if (Buffs.Under(e.Npc.Uid, 16 | 256)) chosen = null; // silenced
         if (chosen is not { } attack)
         {
-            e.NextAct = Math.Min(e.NextAct, now + WalkEvery);
+            e.NextAct = Math.Min(e.NextAct, now + WalkEvery - 50); // the clock is never exact, and a beat left out lets it stop on its way
             if (Buffs.IsRooted(e.Npc.Uid) || run?.Plan.Stays == true) { Stand(e, now); return; }
             double part = Math.Max(0, (target.Way - attacks[0].Reach * 0.6) / Math.Max(1, target.Way));
-            Walk(e, e.Npc.X + (target.At.X - e.Npc.X) * part, e.Npc.Y + (target.At.Y - e.Npc.Y) * part, target.At.Z, PaceTo(e, target.Way) * (Buffs.IsSlowed(e.Npc.Uid) ? Slow : 1), now);
+            var (leadX, leadY) = Lead(e, target.Pid, target.At, now);
+            Walk(e, e.Npc.X + (target.At.X - e.Npc.X) * part + leadX, e.Npc.Y + (target.At.Y - e.Npc.Y) * part + leadY, target.At.Z, PaceTo(e, target.Way) * (Buffs.IsSlowed(e.Npc.Uid) ? Slow : 1), now);
             return;
         }
         if (doing is null) run?.Struck();
@@ -195,6 +196,21 @@ sealed partial class Fight
         }
         Bury(died);
     }
+
+    /// <summary>
+    /// How far ahead of somebody who runs away an enemy has to aim. With the place where its target is now it would get there and stop again and again.
+    /// </summary>
+    static (double X, double Y) Lead(Enemy e, long pid, Place at, long now)
+    {
+        var (who, x, y, since) = e.Chased;
+        e.Chased = (pid, at.X, at.Y, now);
+        double passed = (now - since) / 1000.0;
+        if (who != pid || passed is < 0.1 or > 1) return (0, 0);
+        double vx = (at.X - x) / passed, vy = (at.Y - y) / passed, speed = Math.Sqrt(vx * vx + vy * vy);
+        if (speed is < 50 or > 1500 || vx * (at.X - e.Npc.X) + vy * (at.Y - e.Npc.Y) <= 0) return (0, 0);
+        return (vx * LeadFor, vy * LeadFor);
+    }
+    const double LeadFor = 0.8; // seconds
 
     /// <summary>How close an enemy has to be for a usual attack: as far as its hits reach, but not further than an arm.</summary>
     static double MeleeOf(int skill) => Math.Clamp(Combat.HitsOf(skill)?.Hits.Where(h => h.Shape is 2 or 3 or 4 or 6).Select(h => h.A * 0.8).DefaultIfEmpty(300).Max() ?? 300, 250, 450);

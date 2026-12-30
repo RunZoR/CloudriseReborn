@@ -25,8 +25,10 @@ sealed partial class Fight
     /// <summary>A passive teaches somebody a skill, or takes it away again.</summary>
     public Action<long, int, bool>? Taught { get; set; }
 
-    /// <summary>Whoever sees the master sees the beast.</summary>
-    long SeenWith(long who) => _beasts.TryGetValue(who, out long master) ? master : who;
+    /// <summary>What the programs have put somewhere, and whose it is.</summary>
+    readonly System.Collections.Concurrent.ConcurrentDictionary<long, long> _things = [];
+    /// <summary>Whoever sees the master sees the beast, and whatever a program of his has put somewhere: an animal of a Summoner gets its body from a buff on such a thing.</summary>
+    long SeenWith(long who) => _beasts.TryGetValue(who, out long master) || _things.TryGetValue(who, out master) ? master : who;
 
     readonly Dictionary<long, int> _waits = []; // the buff of a beast that stays behind
     /// <summary>While its master may fly a beast stays behind, afterwards it comes again (combat/buff/1090064).</summary>

@@ -4,6 +4,11 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Improved: **Others run with fewer jerks.** Other players run evenly, forward, sideways and backward, and bosses keep up with somebody who runs away.
+  - The main line up to b576877 is joined. Its way ahead on the ground (`Moved`, flag 8, the pace after each move) works together with ours: whether somebody stands on the ground still comes from the height, because the client names whole layers there (`Floor.Holds`), and heights stay five units below the layer. What is 1.4 times faster than running goes through the air.
+  - What is said about a thing on the ground, such as the buff that gives an animal of a Summoner its body, goes to whoever sees its master (`_things`, `SeenWith`). Every skill of such a thing is told to the clients (`DummyAct.Casts`), also when a program orders it, and its table always has a direction.
+  - No export or storage change. Self-test only.
+
 - Fixed: **Self-rescue from the first second.** A Reaper who heals can raise themselves with a heart of the group even right after a boss fight has begun.
   - The hearts of a fight were only counted out at the next tick, up to a second later (`PoolOf`). A check failed on a busy computer because of it.
   - Six more checks no longer depend on the speed of the computer or on chance: zones on the ground count from the moment the boss begins and he does not strike in between, the blow with which a summoned animal leaps is a certain one (`forced_state` 1), because one in five is seen through and moves nobody, as in the original (`effect_do_result` in the client's `combat/server/combat_system`).
@@ -21,6 +26,12 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
   - The main line up to c04712f is joined. Its titles replace ours: they can end, belong to a kind of body and also come from quests, and those of achievements go the same way (`GiveTitle`). What two versions of ours had saved with the settings moves to the bag on entering (`MoveTitles`). Portraits stay as they were.
   - Its new steps `mark`, `markLasts`, `idle` and `while` work in every encounter file. The four bosses of 1047 keep our files, which leave the webs on the ground and give the button to struggle free. Our own way of taking a player along (`Leap`) stays, with its list of what only the server starts, and passes its checks: the thrown sword (1033019), 1083018, the phantom (1063022) and 1083514.
   - Export 122.
+
+- Fixed: **Animals of the summoners** Golden Feather, Stone Pylon and Spirit Beaver now send their animal and its attacks to the players.
+  - The buff that carries the model went out under the number of the animal, which no client was registered to see, so it was dropped. The skills an animal uses are announced now, with the values their program needs. A test with the same rule of sight covers all three and fails without the fix. CMB-006, self-test only, retest K18. No export or storage change.
+
+- Improved: **Smoother movement** Other players now run with real steps, and bosses follow someone who runs away more steadily.
+  - Players on the ground were sent as figures in the air about ten times a second, which has no steps and starts the move anew each time. They now walk on the ground with a direction, and a new message only comes when they leave their way. In the test 1.6 seconds of running took 5 or 6 messages. Enemies aim ahead of a running target and no longer miss a beat, so a boss reached a player running in circles 6 times in 7 seconds instead of 2 at most. Self-test only, retest K17. No export or storage change.
 
 - Improved: **Memory for Docker servers** The guide now says how much memory and time a server needs to prepare its game data.
   - Measured by the owner in a container: about 2 minutes, peak 5.63 GB. Guides, `compose.yaml` and the message for too little memory say 6 GB free instead of 5. Part of OPS-005. No export or storage change.

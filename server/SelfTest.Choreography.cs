@@ -194,6 +194,28 @@ static partial class SelfTest
             Expect(casts.Any(x => x is { Pid: 1, Skill: 4100001 }) && shooter.Npc.X < stood - 300, $"und springt von seinem Ziel weg ({stood:0} → {shooter.Npc.X:0})");
             shooter.Hp = 0; shooter.Attackers.Clear();
 
+            // Somebody runs in circles, as in most fights. The boss may only stand to attack.
+            var hunter = fight.Add(new(615, 990_020, 0, 0, 0, 0, []) { Boss = true }, 5, scene);
+            var flight = System.Diagnostics.Stopwatch.StartNew();
+            Place Round(double ms) { double turn = ms * 0.5 / 900; return At(77, 900 * Math.Cos(turn)) with { Y = 900 * Math.Sin(turn) }; }
+            places[1] = Round(0);
+            lock (hunter) hunter.Attackers.Add(1);
+            hunter.NextAct = 1;
+            steps.Clear(); casts.Clear();
+            int halts = 0, looks = 0, struck = 0;
+            long busy = 0;
+            while (flight.ElapsedMilliseconds < 7000)
+            {
+                places[1] = Round(flight.ElapsedMilliseconds);
+                double apart = Math.Sqrt(Math.Pow(places[1].X - hunter.Npc.X, 2) + Math.Pow(places[1].Y - hunter.Npc.Y, 2));
+                if (casts.Count != struck) (struck, busy) = (casts.Count, flight.ElapsedMilliseconds + 1500 + 300); // it stands while it attacks
+                if (flight.ElapsedMilliseconds > Math.Max(500, busy) && apart > 320) { looks++; if (hunter.Goal is null) halts++; }
+                await Task.Delay(15);
+            }
+            Console.WriteLine($"     chase: stood in {halts} of {looks} looks, {steps.Count(p => p.Uid == 990_020)} messages, {casts.Count} casts");
+            Expect(struck >= 3 && halts * 5 <= looks, $"a boss catches somebody who runs in circles and does not stop on its way: {struck} attacks, stood in {halts} of {looks} looks");
+            hunter.Hp = 0; hunter.Attackers.Clear();
+
             // An ordinary enemy notices who comes near, walks there and hits. Far away it only strolls.
             fight.OtherRules = new();
             try
