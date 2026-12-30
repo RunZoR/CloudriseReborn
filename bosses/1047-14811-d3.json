@@ -3,17 +3,17 @@
   "name": "Spiny Spider",
   "basic": 3007221,
   "modes": [3],
-  "note": "First casts and repeats follow a player's warning files of 2022, how often comes back what they saw only once is guessed. Skills, targets and difficulties follow the dungeon journal, movement and buffs the installed scripts. Webs do not stay on the ground, so the spider does not grow stronger on them and Struggle is missing.",
+  "note": "First casts and repeats follow a player's warning files of 2022, the other repeats are guessed. Skills, targets and difficulties follow the dungeon journal, movement and buffs the installed scripts. Webs do not stay on the ground, so the spider does not grow stronger on them and Struggle is missing.",
   "phases": [
     {
       "name": "Fight",
       "steps": [
-        { "at": 10.5, "every": 88, "skill": 3007220, "target": "tank", "note": "seen once. stand beside it, not in front" },
+        { "at": 10.5, "every": 88, "skill": 3007220, "target": "tank", "note": "repeat guessed. stand beside it, not in front" },
         { "at": 36.8, "every": 45.9, "skill": 3007219, "target": "random", "mark": 2407, "note": "the web of this difficulty holds for ten seconds. Original: poisonous or sticky by chance" },
         { "at": 26, "every": 88, "skill": 3007216, "target": "near", "warn": "Away from the spider!", "color": "yellow", "note": "bites around itself, up to 4 m. Seen at 26 and 59 seconds and then not for a while" },
         { "at": 59.1, "every": 88, "skill": 3007216, "target": "near", "warn": "Away from the spider!", "color": "yellow", "note": "bites around itself, up to 4 m. Seen at 26 and 59 seconds and then not for a while" },
         { "at": 46.2, "every": 50.1, "skill": 3007218, "target": "random", "rush": [1.5, 2.5], "note": "leaps, 10 m around the landing" },
-        { "at": 77.1, "every": 88, "skill": 3007217, "target": "random", "damage": 0, "note": "seen once. balls of silk everywhere. Only seen, the webs they leave are missing" }
+        { "at": 77.1, "every": 88, "skill": 3007217, "target": "random", "damage": 0, "note": "repeat guessed. balls of silk everywhere. Only seen, the webs they leave are missing" }
       ]
     }
   ]

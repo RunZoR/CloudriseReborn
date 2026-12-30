@@ -3,7 +3,7 @@
   "name": "Demon Poison King",
   "basic": 3007232,
   "modes": [2],
-  "note": "First casts and repeats follow a player's warning files of 2022, how often comes back what they saw only once is guessed. Skills, targets and difficulties follow the dungeon journal, movement and buffs the installed scripts. Cocoons stay where they fall, do not explode at each other and their larvae do not heal him.",
+  "note": "First casts and repeats follow a player's warning files of 2022, the other repeats are guessed. Skills, targets and difficulties follow the dungeon journal, movement and buffs the installed scripts. Cocoons stay where they fall, do not explode at each other and their larvae do not heal him.",
   "phases": [
     {
       "name": "Fight",
@@ -15,7 +15,7 @@
         { "at": 61.1, "every": 54.9, "spawn": 14906, "count": 2, "distance": 250, "ifAtMost": 7, "while": 14907, "note": "larvae, about 25 seconds after a cocoon. Number guessed" },
         { "at": 69.3, "every": 54.9, "spawn": 14906, "count": 2, "distance": 250, "ifAtMost": 7, "while": 14907, "note": "larvae, about 33 seconds after a cocoon. Number guessed" },
         { "at": 81.5, "every": 55, "spawn": 15218, "count": 1, "distance": 250, "ifAtMost": 7, "while": 14907, "note": "a moth, about 45 seconds after a cocoon" },
-        { "at": 75.6, "every": 83, "skill": 3007236, "target": "tank", "warn": "Damage for everybody: heal!", "note": "seen once. leaps up and hits the whole group" }
+        { "at": 75.6, "every": 83, "skill": 3007236, "target": "tank", "warn": "Damage for everybody: heal!", "note": "repeat guessed. leaps up and hits the whole group" }
       ]
     }
   ]

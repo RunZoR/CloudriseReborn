@@ -57,6 +57,7 @@ sealed partial class Fight
                 doing = step;
                 chosen = Scripted(attacks, step.Skill) is var usual ? usual with { Strength = usual.Strength * step.Damage } : null;
                 target = Aimed(e, step.Target, target);
+                if (step.By != 0) { Join(e, step.By, chosen!, step, target.Pid); e.NextAct = now; return; }
             }
             else
             {
@@ -92,14 +93,18 @@ sealed partial class Fight
         var rush = doing?.Rush is { } times ? Rush(e, at, target.At, [times[0] + late / 1000.0, times[1] + late / 1000.0], doing.Away) : null;
         long life = e.Life;
         if (doing is { Mark: > 0 }) _ = Later(attack.Sing, () => Mark(e, life, target.Pid, doing));
+        if (doing is { Zones.Length: > 0 }) Lay(e, life, target.Pid, doing, late);
+        if (doing is { With: > 0 }) Join(e, doing.With, attack, doing, target.Pid);
+        if (doing is { Cover: > 0 }) _ = Later(attack.Lasts, () => { lock (_lock) foreach (var o in Kind(e, doing.Cover)) Dismiss(o); });
         if (doing is { Damage: > 0 } && BossSkill(e, attack, target.Pid, target.At)) return;
         var gives = Combat.GivesOf(attack.Skill).ToList();
         foreach (var hit in doing is { Damage: 0 } ? [] : attack == Plain ? PlainHits : Combat.HitsOf(attack.Skill)?.Hits ?? (attack.Strength > 0 ? PlainHits : []))
         {
             var with = gives.Find(g => g.Id == hit.Id && g.Time == hit.Time);
             if (with is not null) gives.Remove(with);
-            _ = Later(attack.Sing + Math.Clamp(hit.Time, 0, 10000), () => Land(e, life, target.Pid, rush?.Invoke(attack.Sing + hit.Time) ?? at, target.At, attack, hit, with));
+            _ = Later(attack.Sing + Math.Clamp(hit.Time, 0, 10000), () => Land(e, life, target.Pid, rush?.Invoke(attack.Sing + hit.Time) ?? at, target.At, attack, hit, with, cover: doing?.Cover ?? 0));
         }
+        if (doing is { Damage: 0 }) return; // only seen, so its buffs do not come either
         foreach (var give in gives) _ = Later(attack.Sing + Math.Clamp(give.Time, 0, 10000), () => Land(e, life, target.Pid, at, target.At, attack, null, give));
     }
 
@@ -224,7 +229,7 @@ sealed partial class Fight
     }
 
     /// <summary>One hit of an attack lands, or its buffs come. Areas hit everybody who fights, attacks from afar around the place the target had at the start.</summary>
-    void Land(Enemy e, long life, long target, Place at, Place aim, Combat.Attack attack, Combat.Hit? hit, Combat.Give? give, List<(long, long)>? pending = null)
+    void Land(Enemy e, long life, long target, Place at, Place aim, Combat.Attack attack, Combat.Hit? hit, Combat.Give? give, List<(long, long)>? pending = null, int cover = 0)
     {
         var fell = pending ?? new List<(long, long)>();
         lock (_lock)
@@ -237,6 +242,7 @@ sealed partial class Fight
             double each = attack.Shared ? 1.0 / Math.Max(1, struck.Length) : 1;
             foreach (long pid in struck)
             {
+                if (cover != 0 && Sheltered(e, cover, pid)) continue;
                 if (hit is not null && Buffs.Allows(pid, hit.Unless)) Hurt(pid, e.Npc.Uid, Stats.EnemyBlow(e.Npc.Level) * e.Npc.Power * each * Buffs.AttackOf(e.Npc.Uid) * attack.Strength * hit.Ratio, hit.Pure, attack.Skill, hit.Id, false, fell, hit.Through);
                 if (give is { Enemies: true } && !_fallen.ContainsKey(pid) && Buffs.Allows(pid, give.Unless)) Bless(pid, e.Npc.Uid, give.Buffs);
             }
@@ -252,12 +258,13 @@ sealed partial class Fight
             .OrderByDescending(pid => pid == target).Take(Math.Clamp(most, 1, 100))];
     }
 
-    /// <summary>Whether someone stands in the area of a hit: 2 a circle, 3 a sector (radius, angle), 4 or 6 a box in front (length, width).</summary>
+    /// <summary>Whether someone stands in the area of a hit: 2 a circle, 3 a sector (radius, angle), 4 a box in front (length, width), 6 a ring (outer and inner radius).</summary>
     public static bool Covers(Place at, double x, double y, double z, int shape, double a, double b)
     {
         double face = at.Face * Math.PI / 180, dx = x - at.X, dy = y - at.Y, way = Math.Sqrt(dx * dx + dy * dy);
         if (Math.Abs(z - at.Z) > 500) return false;
         double front = dx * Math.Cos(face) + dy * Math.Sin(face), side = Math.Abs(-dx * Math.Sin(face) + dy * Math.Cos(face));
+        if (shape == 6 && b < a) return way <= a + Body && way >= b - Body;
         return shape is 4 or 6 ? front >= -Body && front <= a + Body && side <= b / 2 + Body
             : way <= a + Body && (shape == 2 || way < Body || b >= 360 || Math.Acos(Math.Clamp(front / way, -1, 1)) * 180 / Math.PI <= b / 2 + 10);
     }

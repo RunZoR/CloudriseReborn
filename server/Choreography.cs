@@ -57,6 +57,47 @@ static class Choreography
     }
 
     /// <summary>At: seconds after the phase began. Every: again after so many seconds. A skill, helpers, another body, a buff for the boss or a line it says.</summary>
+    /// <summary>
+    /// A place on the ground where something happens a moment later. In the original only the scripts of the skills knew them. All times are in seconds, At counts from the start of the skill,
+    /// distances are in hundredths of a metre.
+    /// </summary>
+    public sealed record Zone
+    {
+        /// <summary>Where: under all players, the target, some at random (Count), the boss itself, or Count places spread around the place of the fight, as far away as Within says.</summary>
+        public string On { get; init; } = "target";
+        public int Count { get; init; } = 1;
+        public double[] Within { get; init; } = [0, 1500];
+        public double At { get; init; }
+        /// <summary>How often this comes, and the time between.</summary>
+        public int Times { get; init; } = 1;
+        public double Pause { get; init; } = 1;
+        /// <summary>The time from the sign to the hit. Follow: the sign is on a player, and it hits where the player is by then.</summary>
+        public double After { get; init; }
+        public bool Follow { get; init; }
+        /// <summary>What the client shows: an effect with its size, one of its ground objects as a warning, and another one from the hit on.</summary>
+        public string Sign { get; init; } = "";
+        public double Size { get; init; } = 1;
+        public int Shows { get; init; }
+        public int Thing { get; init; }
+        public double Radius { get; init; }
+        /// <summary>Safe inside of this: a ring.</summary>
+        public double Inner { get; init; }
+        /// <summary>It stays for so long and hits again after Every.</summary>
+        public double Lasts { get; init; }
+        public double Every { get; init; } = 1;
+        /// <summary>How hard it hits, in blows of an enemy of this level. Share: those who stand in it divide it among them.</summary>
+        public double Ratio { get; init; }
+        public bool Share { get; init; }
+        /// <summary>The number of the effect in the client's table, for its message of the hit.</summary>
+        public int Effect { get; init; }
+        public int Buff { get; init; }
+        public double BuffLasts { get; init; }
+        /// <summary>An NPC that stands there from the sign on: destroyed in time, nothing happens. Leaves: one that appears with the hit and stays.</summary>
+        public int Stands { get; init; }
+        public int Leaves { get; init; }
+        public string Note { get; init; } = "";
+    }
+
     public sealed record Step(double At)
     {
         public double Every { get; init; }
@@ -91,6 +132,12 @@ static class Choreography
         public bool Idle { get; init; }
         /// <summary>Only while a helper of this kind is left. Others who are called come out of it.</summary>
         public int While { get; init; }
+        public Zone[] Zones { get; init; } = [];
+        /// <summary>Helpers of this kind use the skill together with the boss, or (By) only they do.</summary>
+        public int With { get; init; }
+        public int By { get; init; }
+        /// <summary>Whoever stands behind a helper of this kind, seen from the boss, is not hit. They break with it.</summary>
+        public int Cover { get; init; }
         /// <summary>The sound for a line whose words the client does not connect with one.</summary>
         public string Voice { get; init; } = "";
         /// <summary>A large line in the middle of the screen for everybody there, in words of your own. Color: red, yellow or green.</summary>
@@ -104,6 +151,7 @@ static class Choreography
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow, RespectRequiredConstructorParameters = true, RespectNullableAnnotations = true,
         ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
+    static readonly string[] Places = ["all", "target", "random", "boss", "around"];
     static readonly string[] Targets = ["tank", "random", "far", "near"], Colors = ["red", "yellow", "green"];
 
     /// <summary>Reads a file. What is wrong with it is said in the exception.</summary>
@@ -131,7 +179,19 @@ static class Choreography
                 Check(s is { Skill: >= 0, Spawn: >= 0, Buff: >= 0 } && !(s.Skill > 0 && s.Spawn > 0) && (s.Skill > 0 || s.Spawn > 0 || s.Buff > 0 || s.Form != "" || s.Say != "" || s.Voice != "" || s.Warn != "") && (s.Voice == "" || s.Voice.StartsWith("event:/")), at + $"the step at {s.At} needs a skill, a spawn, a form, a buff or something to say, and not a skill and a spawn at once");
                 Check(s is { Mark: 0, MarkLasts: 0 } || s is { Mark: > 0, Skill: > 0, MarkLasts: >= 0 and <= 600 }, at + "mark is a buff for the target of a skill, markLasts at most 600 seconds");
                 Check(!s.Idle || s.Spawn > 0, at + "only helpers can be idle");
-                Check(s.While == 0 || plan.Phases.Any(o => o.Steps.Any(h => h.Spawn == s.While)), at + $"it waits for helper {s.While}, which nobody calls");
+                foreach (int kind in new[] { s.While, s.With, s.By, s.Cover })
+                    Check(kind == 0 || plan.Phases.Any(o => o.Steps.Any(h => h.Spawn == kind || h.Zones.Any(z => z.Stands == kind || z.Leaves == kind))), at + $"it waits for helper {kind}, which nobody calls");
+                Check(s is { With: 0, By: 0, Cover: 0, Zones: [] } || s.Skill > 0 && (s.By == 0 || s is { With: 0, Zones: [], Rush: null, Mark: 0 }), at + "with, by, cover and zones belong to a skill, and by goes with none of the others");
+                foreach (var z in s.Zones)
+                {
+                    string zone = at + $"a zone of the step at {s.At}: ";
+                    Check(Places.Contains(z.On), zone + $"\"{z.On}\" is no place, there are {string.Join(", ", Places)}");
+                    Check(z.Count is >= 1 and <= 40 && z.Within is [>= 0, <= 4000] && z.Within[0] <= z.Within[1], zone + "at most 40 places, within such as [500, 2500]");
+                    Check(z.At is >= 0 and <= 30 && z.Times is >= 1 and <= 40 && z.Pause is >= 0.05 and <= 10 && z.After is >= 0 and <= 30 && z.Lasts is >= 0 and <= 60 && z.Every is >= 0.25 and <= 10, zone + "a time is out of range");
+                    Check(z.Radius is > 0 and <= 5000 && z.Inner >= 0 && z.Inner < z.Radius && z.Ratio is >= 0 and <= 20 && z.Size is > 0 and <= 20, zone + "it needs a radius, ratio is at most 20, size at most 20");
+                    Check(z.Sign.Length <= 100 && z is { Shows: >= 0, Thing: >= 0, Effect: >= 0, Buff: >= 0, BuffLasts: >= 0 and <= 600, Stands: >= 0, Leaves: >= 0 }, zone + "a number is out of range");
+                    Check(!z.Follow || z.On is "all" or "target" or "random", zone + "only a place under a player can follow");
+                }
                 Check(s.Form == "" || plan.Forms.ContainsKey(s.Form), at + $"there is no form \"{s.Form}\"");
                 Check(s.Rush is null || s.Skill > 0 && s.Rush is [>= 0, <= 12] && s.Rush[0] < s.Rush[1], at + "rush needs a skill and two times, such as [1.5, 2.8]");
                 Check(s.Damage is >= 0 and <= 100 && s.Lasts is >= 0 and <= 3600 && s.Say.Length <= 300 && s.IfAtMost is null or >= 0, at + "damage is between 0 and 100, lasts is at most 3600 seconds, a line at most 300 characters long");

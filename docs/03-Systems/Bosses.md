@@ -5,7 +5,7 @@ implementation: partial
 reviewed_at: 2026-12-29
 source_digest: f0896541d3697faea3ecf7fa9551c7a4aa25f3d327385cd331f22841d5648298
 review_interval_days: 30
-sources: [server/Fight.BossPrograms.cs, server/Library.cs, server/Fight.Things.cs, server/Choreography.cs, server/Fight.Choreography.cs, server/SelfTest.HeartDemon.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs]
+sources: [server/Fight.BossPrograms.cs, server/Library.cs, server/Fight.Things.cs, server/Choreography.cs, server/Fight.Choreography.cs, server/Fight.Zones.cs, server/SelfTest.HeartDemon.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs]
 tests: [D03, D08, D09, D10, T51]
 ---
 # Bosses
@@ -34,13 +34,41 @@ Files since 2026-12-30 for Spiny Spider, Demon Poison King, Taotie and Green Und
 
 - From the client: the dungeon journal with skills, targets and differences between the difficulties, the skill table with areas and damage, and the scripts of the skills. The helpers 14906, 14907, 15218 and 14928 were found by the names in the journal.
 - First casts and repeats come from two warning files of a player for the Captain's Assistant of the client, dated August 2022, one per difficulty. They share all times they have in common, so both probably rest on the same recordings. Whether a time means the start or the end of a cast is not known, the server uses it as the start.
-- Skills those files saw only once have a guessed repeat of 72 to 88 seconds, chosen so that the second cast falls after the last thing recorded of that boss. Bite and Tongue Flick came twice and then paused, so both casts repeat together.
+- Skills without a measured repeat in those files get a guessed one of 72 to 88 seconds. That the files name none does not mean the skill came only once: in part II two of three skills that belong together have none either. Bite and Tongue Flick came twice and then paused, so both casts repeat together.
 - Larvae came about 25 and 33 seconds after a cocoon, a moth about 45. How many cocoons, larvae, moths and scorpions come is guessed, for the scorpions also when. The journal names no phases, so there is one.
 - On difficulty 3 the web of the spider holds its target for ten seconds. By chance the original also shot a poisonous one.
 - Swallowed (2439) and held by claws (2450) come through `mark`. The claws let go after three seconds, the original held until the player was freed.
 - The messages in the files say more that is not built: a cocoon first sits on a player for five seconds (2481), who carries it to the edge, Gu Shockwave asks for 20 m of distance, Thunderbolt is shared by standing together, and Prey should be interrupted.
 - Missing: webs and spittle on the ground, Struggle, Spittle Cover (so Thunderbolt does 60 percent of its damage), cocoons that explode at each other, larvae that heal the king, needles that reflect damage, scorpions that burrow and grow, and the number of players Taotie wants.
 - Sources: a [guide of 2021 for the hard mode](https://gjol.17173.com/content/08182021/164605860.shtml) could not be opened, a search result says that the sticky web cannot be struggled off. A [news page of 2020](https://www.sgamer.com/news/202003/33450.html) only describes the looks. [Sarumonin](https://www.sarumonin.com/solo/) offers the warning files for both difficulties, read on 2026-12-30 with the consent of the owner. Only their times are used, the files are not in the repository.
+
+## Zones on the ground
+
+Many skills only hit through a script of the original: circles under the players, whirls, falling swords. `zones` in a step describes such places since 2026-12-30.
+
+| Field | Meaning |
+|---|---|
+| `on`, `count`, `within` | `all`, `target`, `random` (count players), `boss` or `around` (count places between two distances from the place of the fight) |
+| `at`, `times`, `pause` | From the start of the skill, how often and how far apart, in seconds |
+| `after`, `follow` | Time from the sign to the hit. With `follow` it hits where the player is by then |
+| `sign` with `size`, `shows`, `thing` | What the client draws: an effect, a ground object as a warning, another one from the hit on |
+| `radius`, `inner`, `lasts`, `every` | The area, safe inside of `inner`, how long it stays and how often it hits |
+| `ratio`, `share`, `effect` | Strength in blows of an enemy, divided among those inside with `share`, number of the effect for the message |
+| `buff` with `buffLasts`, `stands`, `leaves` | A buff for those hit, an NPC to destroy in time, an NPC that stays |
+
+A step also knows `with` and `by` (helpers use the skill together with the boss or in its place) and `cover` (who stands behind such a helper is safe, 12 m long and 6 m wide as in the client, and the helpers break).
+
+Area 6 of the client's tables is a ring, outer and inner radius. The server took it for a box until 2026-12-30. This also changes skills of nine other enemies, among them the three rings of Green Underworld Xie.
+
+## Flight from the Heart Demon II (1064)
+
+Files since 2026-12-30 for Yunqing, Zombie General, Que Gui and Yunqing - Desolate Cold on both difficulties. Self-test only. No entrance is known, administrators use `!dungeon 1064 2`.
+
+- From the client: journal, skill table, scripts with the places, warning times and ground objects, and the helpers 14621, 14623, 15008, 15009 and 15040.
+- First casts and measured repeats come from the two warning files of the same player as for part I. Yunqing's flute and his three-part attack came back after about 91 seconds, so his other skills do as well. For the other three bosses 72 to 75 seconds are guessed.
+- Guessed: how hard zones hit, how long the ice holds, the sign of the falling swords and where the spikes of the general rise.
+- Missing: Yunqing's flute does not count steps and hits, the general does not pass on damage or poison, Que Gui's doubles do not change places or blow up, frost does not add up and nobody has to break a block of ice. Pushing and holding by Five Poisons Wave and the vines is missing too.
+- Source: the warning files at [Sarumonin](https://www.sarumonin.com/solo/), read with the consent of the owner and not in the repository.
 
 ## Golden shell
 
