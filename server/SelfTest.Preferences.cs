@@ -59,7 +59,9 @@ static partial class SelfTest
         var aimed = PlayerPreferences.WithGroup(null, group, 1);
         await Prop(PlayerPreferences.HoldSkill, PlayerPreferences.Held, held, group, 2);
         await Prop(PlayerPreferences.AimSkill, PlayerPreferences.Aimed, aimed, group, 1);
-        var names = new LuaTable(new LuaTable(""), new LuaTable("", null, "Boss"));
+        var names = new LuaTable(new LuaTable(), new LuaTable(null, null, "Boss"));
+        var oldNames = Combat.ConfigNames(new LuaTable(new LuaTable(""), new LuaTable("", null, "Boss")));
+        Expect(oldNames.Array is [LuaTable { Array: [null] }, LuaTable { Array: [null, null, "Boss"] }], "Keep custom names and allow localized defaults");
         await Prop(PlayerPreferences.NameConfiguration, PlayerPreferences.ConfigurationNames, names, "Boss", 2, 3);
         var hints = await HintsForBeginners(c, pid);
         // All of these are ignored, and the old values are still there after the next login.

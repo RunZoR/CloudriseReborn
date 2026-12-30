@@ -48,6 +48,7 @@ static partial class SelfTest
         using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(5));
         try
         {
+            await GreenHearts(stop.Token);
             Ways();
             RoomForAll();
             await AroundTheWall(stop.Token);
@@ -218,7 +219,7 @@ static partial class SelfTest
     /// <summary>Blade Heart: one of a group makes everybody on its map stronger, and only once in eight minutes.</summary>
     static async Task Hearts(CancellationToken stop)
     {
-        if (Combat.AnyResonance is not { } skill) return; // exported by an older version
+        if (Combat.AnyHeart(true) is not { } skill) return; // exported by an older version
         var places = new Dictionary<long, Place> { [1] = new(5, 0, 0, 0, 0), [2] = new(5, 9000, 0, 0, 0), [3] = new(2, 0, 0, 0, 0) };
         var fight = new Fight((_, _, _, _) => { }, (_, _, _) => { }, (_, _) => { }, places.GetValueOrDefault, (_, _, _) => { }, _ => Stats.Bare, _ => null, (_, _, _) => { }, (_, _, _) => { }, scene => [.. places.Where(p => p.Value.Scene == scene).Select(p => p.Key)]);
         fight.Cast(1, places[1], new World.Cast(skill, 0, new byte[233]));

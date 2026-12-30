@@ -399,6 +399,8 @@ static class Quests
 
     static bool Spoken(Goal g) => g.Kind is "TargetDialog" or "TargetCustom"; // see Goal: here the scripted ones are done by talking too
 
+    public const int Asked = 5;
+
     /// <summary>
     /// The sign above an NPC (prop_sys_quest_status): 4 takes a finished quest, 5 is asked for in one, 3 has a new one, 2 waits for one to be finished, 0 has none.
     /// The client also knows 1, a quest that cannot be accepted yet, and other colours: the kind of the quest times 16 on top.
@@ -412,10 +414,10 @@ static class Quests
             var q = All[id];
             bool takes = q.SubmitMap == map && q.SubmitNpc == tid;
             if (takes && status == Ready) return Biographies.Of(id) != 0 ? 4 + Biography : 4;
-            if (status == Accepted && q.Goals.Index().Any(g => Spoken(g.Item) && g.Item.Map == map && g.Item.Tids.Contains(tid) && !s.Has(id, g.Index))) sign = 5;
+            if (status == Accepted && q.Goals.Index().Any(g => Spoken(g.Item) && g.Item.Map == map && g.Item.Tids.Contains(tid) && !s.Has(id, g.Index))) sign = Asked;
             else if (takes && sign == 0) sign = 2;
         }
-        return sign == 5 || Givers[(map, tid)].Where(s.CanAccept).OrderBy(id => Biographies.Of(id) != 0).Cast<int?>().FirstOrDefault() is not { } offered ? sign : Biographies.Of(offered) != 0 ? 3 + Biography : 3;
+        return sign == Asked || Givers[(map, tid)].Where(s.CanAccept).OrderBy(id => Biographies.Of(id) != 0).Cast<int?>().FirstOrDefault() is not { } offered ? sign : Biographies.Of(offered) != 0 ? 3 + Biography : 3;
     }
 
     /// <summary>Everybody on a map who has a sign.</summary>

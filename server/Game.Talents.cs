@@ -126,5 +126,5 @@ sealed partial class Game
 
     /// <summary>A skill from a choice has to be chosen.</summary>
     static bool HasTalentFor(Connection c, int skill) =>
-        !Combat.IsChoice(c.Items!.Vocation, skill) || Combat.Learned(c.Items.Vocation, false, c.Selected![IStorage.PreferenceKey] as LuaTable)[skill] is not null;
+        Combat.HasTalentFor(c.Items!.Vocation, skill, c.Selected![IStorage.PreferenceKey] as LuaTable);
 }

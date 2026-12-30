@@ -22,6 +22,7 @@ sealed partial class Fight
             if (music == "") continue;
             foreach (long pid in e.Returns ? Fighters(e) : playersOn(e.Scene)) wanted[pid] = music;
         }
+        RefillHearts([.. _enemies.Values.Where(Fences).Select(e => e.Scene)]);
         foreach (long pid in _music.Keys.Where(pid => !wanted.ContainsKey(pid)).ToArray())
         {
             _music.Remove(pid);

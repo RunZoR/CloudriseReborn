@@ -3,10 +3,10 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 9dc308f2d3cc3a0a0fc5a3866662376e298ed88b4463c7c8a356516c54d04335
+source_digest: 877ee8ef9510b1b49c583a3348626636930ddc1c4543e99f4396c3db63da50e3
 review_interval_days: 30
-sources: [server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/Fight.Creatures.cs, server/TinyMt.cs, server/LuaPatterns.cs]
-tests: [K05, K09, K10, K56, K57, K58, K59, K60, K70, K72, K73, K74, D08, D57]
+sources: [server/Fight.Hearts.cs, server/Fight.Rescue.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/Fight.Creatures.cs, server/TinyMt.cs, server/LuaPatterns.cs]
+tests: [K05, K09, K10, K54, K56, K57, K58, K59, K60, K70, K72, K73, K74, K77, D08, D57]
 ---
 # Skill programs
 
@@ -42,7 +42,7 @@ Some skills put up somebody who stays there (`Fight.Creatures`): the phantoms of
 - **Projectiles** (`Fight.Shots`): speed, gravity, tracking, chains and barrages. They end at the first victim, a wall, the ground or their life span. Both sides count them the same way.
 - **Things** move in lines, circles and spirals, follow somebody and can touch each other.
 - **Chase**: skills with `tracking` let the caster run after its target until it is near. Then `OnTrackingReach` follows, whoever stands in the way is hit.
-- **Somebody falls**: programs can wait for it (events 16 and 17). A cage or a block of ice ends that way as soon as others have broken it.
+- **Somebody falls**: programs can wait for it (events 16 and 17) and let somebody fall (`Kill`). For players only the programs of the classes do that so far, because those of bosses have not been checked for whom they mean. A cage or a block of ice ends that way as soon as others have broken it.
 - **Buttons**: a program can lend a player a skill for a while. The client shows it beside the bars, and it works without `skillPrograms` and without having learned it.
 - **Windows of the client**: other calls of that kind (guiding lines, icons that light up, scenery that moves) go through to the player.
 
@@ -72,7 +72,46 @@ The client carries most of the engine of the original server as well: `combat/co
 
 ## Blade Heart
 
-Skills that cost `LB_DPS_POINT` strengthen everybody on the map of a dungeon for 30 seconds and lock all of them for eight minutes (buffs 1090044 and 1090045). It works with and without the programs. What programs write into the lasting effects of their own buff counts, as do the values from its table row.
+The skills of Blade Heart belong to the group. A [Chinese wiki on dungeons](https://wiki.biligame.com/gjqtwiki/%E7%A7%98%E5%A2%83%E5%89%AF%E6%9C%AC) counts one gold heart (战) and one green heart (愈) for five to seven players, two green ones for eight to fifteen and three for sixteen to twenty. An [older guide](http://gjol.17173.com/content/08222018/134841187.shtml) says that they are full again with every boss and do not come back during a fight. The text of the rescue skills says that they are won in fights against bosses and shared by the group.
+
+- **Gold**, `LB_DPS_POINT`, eleven skills: everybody on the map of a dungeon is stronger for 30 seconds, and nobody there can do it again for eight minutes (buffs 1090044 and 1090045). The second buff survives a fall and a change of the map, so it also counts across attempts. The client asks for it by itself. It works with and without the programs. What programs write into the lasting effects of their own buff counts, as do the values from its table row.
+- **Green**, `LB_POINT`, five skills of healers: one rescue each, for the whole group and only for somebody who lies there (`Fight.Hearts`). Every attempt at a boss begins with all of them, bosses who fight together count as one attempt. A rescue that is broken off is lost, as in the reckoning of the client. A spirit of class 5 takes one for himself (passive 1060214).
+
+Our own rules: fewer than five players have one green heart as well, the number of players at the start of the attempt counts, and outside of such a fight raising costs nothing. The training form of a raid gave more in the original.
+
+## Mastery checks
+
+The [class overview in this review](https://zapzockt.de/en/swords-of-legends-online-review-test/) describes separate passive choices per path. It predates the full roster. The installed tables have two mastery pages for nine of the ten character creation classes. Class 8 has no second page and keeps most attacks under shared skills. The server uses those for its first default bar and mouse buttons in book order. The exact starting layout is an estimate. Existing saved layouts take precedence.
+
+The skill book shows choices for both paths. Only the current mastery and configuration grant casts from choices, including their additional skills. The new resource pool is installed before initializing the new passives. No change to stored preferences or protocol.
+
+### T01 rotation candidates
+
+Use a practice post or a friendly target as appropriate. Start with the gain candidate, follow any combo prompt, try the spender and repeat the cooldown skill. If the same skill appears twice, compare both sides of one cast. Toggle the glyph, compare its passive, change configuration and mastery, switch back and reconnect. Record observed changes separately. These IDs identify checks from the installed tables, not verified rotations. A dash means no direct row among default skills. Scripts, target rules and choices may change the result.
+
+| Class | Page | KP cap | Gain | Spend | Cooldown | Glyph → passive |
+|---|---|---|---|---|---|---|
+| 0 | 1 | 100 | 1013004 | — | 1013004 | 101 → 1101 |
+| 0 | 2 | 100 | 1013031 | 1013069 | 1013032 | 101 → 1101 |
+| 1 | 1 | 100 | 1023011 | 1023011 | 1023011 | 201 → 1201 |
+| 1 | 2 | 5 | 1023049 | 1023049 | 1023044 | 201 → 1201 |
+| 2 | 1 | 5 | 1033013 | 1032011 | 1033011 | 301 → 1300 |
+| 2 | 2 | 5 | 1031021 | 1032015 | 1033063 | 301 → 1300 |
+| 3 | 1 | 100 | 1043101 | 1043105 | 1043111 | 401 → 1401 |
+| 3 | 2 | 100 | 1043052 | 1043051 | 1043055 | 401 → 1401 |
+| 4 | 1 | 100 | 1051005 | 1052007 | 1053015 | 502 → 1504 |
+| 4 | 2 | 100 | 1053025 | 1053019 | 1053025 | 502 → 1504 |
+| 5 | 1 | 10 | 1061001 | 1062011 | 1063023 | 601 → 1603 |
+| 5 | 2 | 100 | 1063053 | 1063051 | 1063051 | 601 → 1603 |
+| 6 | 1 | 5 | 1073016 | 1073001 | 1073001 | 701 → 1700 |
+| 6 | 2 | 5 | 1073052 | 1073051 | 1073051 | 701 → 1700 |
+| 7 | 1 | 200 | 1081001 | 1082001 | 1083014 | 801 → 1800 |
+| 7 | 2 | 200 | 1081050 | 1081050 | 1081050 | 801 → 1800 |
+| 8 | 1 | 2 | 1093005 | 1092000 | 1093006 | 921 → 1901 |
+| 9 | 1 | 100 | 1103024 | — | 1103024 | 1001 → 2053 |
+| 9 | 2 | 100 | — | — | 1103054 | 1001 → 2053 |
+
+Automated coverage includes bar groups, mouse assignments, a glyph and passive after serialization, inactive glyph pages, fixed costs from full resources and nonnegative cooldowns. Actual gains, combo order, tooltip values, timing and relog behavior need [T01](../CLIENT-TESTS.md). Confirm the class 8 selection in the Western client. Do not assign the separate book 10 to it without evidence.
 
 ## Limits
 

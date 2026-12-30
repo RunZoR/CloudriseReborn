@@ -103,8 +103,8 @@ sealed partial class Game
                 if (Combat.MasteryOf(saved) == way - 1) break;
                 await Save(Combat.Mastery, way - 1);
                 // The client builds the bars anew as soon as it hears of the change. The passives of the old way have to be gone by then, they change which skill stands for a group.
+                c.Resources = new(bag.Vocation, way == 2); // new passives read the new pool during initialization
                 var gained = await Unlearn(c, stop);
-                c.Resources = new(bag.Vocation, way == 2);
                 var fights = World.Fights(Pid(actor), way - 1);
                 await c.SendFrame(World.SyncUpdate, fights, stop);
                 lock (_world) foreach (var o in Viewers(Pid(actor))) if (o != c) o.Post(World.SyncUpdate, fights); // the symbol in the group goes by it

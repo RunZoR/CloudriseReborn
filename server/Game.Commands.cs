@@ -170,7 +170,7 @@ sealed partial class Game
                 {
                     if (t.Quests is not { } s || !s.Renew(wantedQuest)) { await Say("This quest belongs to another class"); return; }
                     if (t.Items!.Level < s.Level) t.Items.SetLevel(s.Level);
-                    await SaveQuests(t, stop, offer: false);
+                    await SaveQuests(t, stop, arriving: true);
                     // One without a giver begins by itself on arrival, where the one before it ends.
                     var last = opened.Pre.Select(Quests.All.GetValueOrDefault).FirstOrDefault(q => q is { SubmitNpc: not 0 });
                     var giver = opened.AcceptNpc != 0 || last is null ? (opened.Map, Tid: opened.AcceptNpc) : (last.SubmitMap, Tid: last.SubmitNpc);

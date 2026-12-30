@@ -46,6 +46,8 @@ static class Combat
         /// <summary>Whether a charge comes back by itself. If not (Time -1), only other skills give them: the runes of a Summoner, the shadows of an archer.</summary>
         public bool Returns => Time > 0;
     }
+    /// <summary>What a skill of Blade Heart costs: the gold one of the group, which strengthens everybody, or green ones, which raise the fallen (cost LB_DPS_POINT and LB_POINT).</summary>
+    public sealed record HeartCost(bool Damage, int Points);
     /// <summary>What a skill costs. Of: the property it is taken from, qi, points or health. Kind: an amount or a share, see <see cref="Resources"/>.</summary>
     public sealed record Cost(int Of, int Kind, double Value);
     /// <summary>What a skill gives. Resource 1 is health, 4 qi, 5, 6 and 8 the kinds of points, 12 a shield that the buff Shield carries. Property says of what the ratio is taken.</summary>
@@ -67,7 +69,7 @@ static class Combat
     public sealed record Mod(bool Effect, int Id, string Prop, string How, double Value);
     sealed record File(Dictionary<int, Passive> Passives, Dictionary<int, Attack[]> Attacks, Dictionary<int, Skill[]> Skills, Dictionary<int, SkillHits> Hits, Dictionary<int, int> Cooldowns, Dictionary<int, Charge> Charges, Dictionary<int, Cost[]> Costs, Dictionary<int, Gain[]> Gains, Dictionary<int, int[]> Points, Dictionary<int, Give[]> Gives, Dictionary<int, Buff> Buffs, Dictionary<int, Dictionary<string, JsonElement>> Monsters,
         Dictionary<int, Dictionary<int, long>> Equips, Dictionary<int, int> Weapons, Dictionary<int, double[]> Fighters, Dictionary<int, string> Mains, Dictionary<int, Choice[]>? Choices = null, Glyph[]? Glyphs = null, Dictionary<int, int[]>? Times = null, Dictionary<int, Upgrade>? Upgrades = null, Dictionary<int, Upgrade>? PassiveUpgrades = null, Dictionary<int, int[]>? Sets = null, HashSet<int>? Paced = null,
-        Dictionary<long, Mind>? Minds = null, HashSet<int>? Still = null, Dictionary<int, int>? Stances = null, Dictionary<int, double[]>? Threats = null, HashSet<int>? Resonance = null,
+        Dictionary<long, Mind>? Minds = null, HashSet<int>? Still = null, Dictionary<int, int>? Stances = null, Dictionary<int, double[]>? Threats = null, Dictionary<int, HeartCost>? Hearts = null,
         Dictionary<int, Way[]>? Ways = null, Dictionary<string, Dictionary<int, Dictionary<string, double>>>? Meanings = null, Dictionary<int, CommonRest>? Shared = null);
     /// <summary>One of the ways of fighting of a class: its main attribute, and what kind of fighter it is. 1 physical, 2 magical, 3 tank, 4 healer.</summary>
     public sealed record Way(string Main, int Kind);
@@ -84,6 +86,7 @@ static class Combat
     public static IEnumerable<(int Id, int Time)> SharedBy(int skill) => _sharedBy[skill];
     public static IEnumerable<int> SharingWith(int skill) => _sharing[skill];
     public static Charge? ChargeOf(int skill) => Data.Charges.GetValueOrDefault(skill);
+    public static HeartCost? HeartOf(int skill) => Data.Hearts?.GetValueOrDefault(skill);
     public static Cost[] CostsOf(int skill) => Data.Costs.GetValueOrDefault(skill, []);
     public static Gain[] GainsOf(int skill) => Data.Gains.GetValueOrDefault(skill, []);
     public static Give[] GivesOf(int skill) => Data.Gives.GetValueOrDefault(skill, []);
@@ -95,12 +98,16 @@ static class Combat
     public const int Taunt = 18;
     /// <summary>The buff that raises a fallen player. The five classes who heal have a skill that gives it.</summary>
     public const int Rescue = 1090004;
+    /// <summary>The Fox Mage lends a life for half a minute (1083506, buff 1081026). For ten minutes nobody can do that again for the same player (1081028).</summary>
+    public const int LendsLife = 1083506, Borrowed = 1081026, Overdrawn = 1081028;
+    /// <summary>A healer of class 5 after a deadly blow, and what gives him a lent life as soon as that is over.</summary>
+    public const int Spirit = 1060052, LentForLater = 1081006;
     /// <summary>
     /// Blade Heart: a skill that heartens the whole group in a dungeon (cost LB_DPS_POINT), such as Power of Melody. There are no points for it, the client only asks whether somebody
     /// still wears the buff that says it is used up.
     /// </summary>
-    public static bool Resonates(int skill) => Data.Resonance?.Contains(skill) == true;
-    internal static int? AnyResonance => Data.Resonance?.Order().Cast<int?>().FirstOrDefault(); // for the self-test
+    public static bool Resonates(int skill) => HeartOf(skill)?.Damage == true;
+    internal static int? AnyHeart(bool damage) => Data.Hearts?.Where(h => h.Value.Damage == damage && (damage || RescueOf(h.Key) is not null)).Select(h => (int?)h.Key).Order().FirstOrDefault(); // for the self-test
     public const int Heartened = 1090044, HeartSpent = 1090045, HeartSings = 2450; // the last one is sing_time of these skills
     /// <summary>How long it takes until a skill has raised somebody, in milliseconds. Null if it does not do that.</summary>
     public static int? RescueOf(int skill) => GivesOf(skill).FirstOrDefault(g => g.Buffs.Any(b => b.Buff == Rescue))?.Time;
@@ -177,7 +184,7 @@ static class Combat
         return t;
     }
     /// <summary>Skills of every class, such as 1000011, which the client sends with each jump. Only as long as they do nothing on the server.</summary>
-    public static bool IsShared(int skill) => skill == PlacesMark || skill / 10000 == 100 && HitsOf(skill) is null && GainsOf(skill).Length == 0 && GivesOf(skill).Length == 0;
+    public static bool IsShared(int skill) => skill == PlacesMark || skill / 10000 == 100 && HeartOf(skill) is null && HitsOf(skill) is null && GainsOf(skill).Length == 0 && GivesOf(skill).Length == 0;
     public static Passive? PassiveOf(int id) => Data.Passives.GetValueOrDefault(id);
     /// <summary>Whether the skill is one of a choice in the skill book and not in the book itself.</summary>
     public static bool IsChoice(int vocation, int skill) => Of(vocation).All(s => s.Id != skill) && ChoicesOf(vocation).Any(c => c.Options.Any(o => o.Adds.Prepend(o.Skill).Any(s => !s.Passive && s.Id == skill)));
@@ -193,6 +200,18 @@ static class Combat
         return GlyphsOf(vocation).Where(g => page?[(long)g.Id] is true);
     }
     static Skill[] Of(int vocation) => Data.Skills.GetValueOrDefault(vocation, []);
+    // The skill book lists both pages. Casts use only the current page, including skills granted by a choice.
+    public static bool HasTalentFor(int vocation, int skill, LuaTable? preferences) =>
+        !IsChoice(vocation, skill) || Picked(vocation, preferences, (int)MasteryOf(preferences) + 1)
+            .Any(o => o.Adds.Prepend(o.Skill).Any(s => !s.Passive && s.Id == skill));
+
+    // A single-mastery book puts most attacks in the shared section. Keep the order of the book.
+    static IEnumerable<Skill> Defaults(int vocation, int mastery)
+    {
+        bool shared = mastery == 1 && !HasMastery(vocation, 2);
+        return Of(vocation).Where(s => !s.Passive && !s.Extra && s.Group != 0 && (s.Mastery == mastery || shared && s.Mastery == 0));
+    }
+
     public static Choice[] ChoicesOf(int vocation) => Data.Choices?.GetValueOrDefault(vocation) ?? [];
     internal static IEnumerable<Skill> AllOf(int vocation) => Of(vocation).Concat(ChoicesOf(vocation).SelectMany(c => c.Options).SelectMany(o => o.Adds.Prepend(o.Skill)))
         .Concat(Of(vocation).SelectMany(s => UpgradeOf(s.Id, s.Passive)?.Steps ?? []).SelectMany(s => s.Adds));
@@ -202,7 +221,7 @@ static class Combat
     // prop_base_skill_mastery (0 or 1), prop_combat_config_index, prop_combat_remnant_pages and _point, prop_switch_mastery
     public const int Mastery = 7, Configuration = 1386, GlyphPages = 491, GlyphPoints = 492, MayChangeMastery = 1015;
     // Client to server: other way of fighting (1 or 2), other configuration (answer 479), glyph on or off
-    public const int ChangeMastery = 492, ChangeConfiguration = 378, ConfigurationChanged = 479, SwitchGlyph = 294;
+    public const int ChangeMastery = 492, ChangeConfiguration = 378, ConfigurationChanged = 479, ConfigurationSync = 187, SwitchGlyph = 294;
     /// <summary>Our own rule: the skill book has room for seven glyphs. How many points there were at which level is not in the client.</summary>
     public const int MostGlyphPoints = 7;
 
@@ -429,7 +448,19 @@ static class Combat
     public static int WeaponType(int vocation) => Data.Weapons.GetValueOrDefault(vocation);
 
     /// <summary>The names of the skill configurations: [mastery + 1][configuration].</summary>
-    public static LuaTable ConfigNames() => new(new LuaTable(""), new LuaTable(""));
+    public static LuaTable ConfigNames(LuaTable? names = null)
+    {
+        // Only nil lets the selector use its localized label. Older saves have a blank first label.
+        LuaTable PageNames(int index)
+        {
+            var page = new LuaTable();
+            if (names?.Array.ElementAtOrDefault(index) is LuaTable saved)
+                foreach (var name in saved.Array.Take(Configurations))
+                    page.Array.Add(name is string { Length: > 0 } ? name : null);
+            return page;
+        }
+        return new(PageNames(0), PageNames(1));
+    }
 
     /// <summary>
     /// The action bars: [mastery][configuration][bar][slot] = { type, id }, type 1 is a skill. The skills fill the eight places of the first bar that are to be seen, then those of

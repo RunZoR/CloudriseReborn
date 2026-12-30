@@ -94,7 +94,7 @@ sealed partial class Fight
     {
         lock (_lock)
         {
-            if (_stage?.BreakOff(pid, why) != true || SceneOf(pid) is not { } scene) return;
+            if (!StopRaising(pid) && _stage?.BreakOff(pid, why) != true || SceneOf(pid) is not { } scene) return;
             (int, byte[])[] told = [(World.ScriptFrame, Pickle.Pack(694, pid, (long)why))];
             foreach (long other in playersOn(scene)) if (other != pid) showState(other, pid, told);
         }

@@ -355,6 +355,7 @@ sealed partial class Fight
                     case 185 or 448: return S.F.AimOf(me.Uid);
                     case 216: return 1.0;
                     case 218: return Girth;
+                    case 247: return (long)(S.F._hearts.GetValueOrDefault(Scene)?.Left ?? 0); // the group only has them while a boss fights
                     case 253: return Fights;
                     case 287: return me.Person is { } p ? From(p.Places) : new Lua.Table();
                     case 299: return Math.Round(S.F.Buffs.ShieldOf(me.Uid));
@@ -427,6 +428,8 @@ sealed partial class Fight
 
             static readonly Dictionary<string, Lua.Native> Own = Methods<Figure>(new(OfEnemies)
             {
+                // Many programs of bosses do this too. As long as nobody has checked that they mean the right ones, only those of the classes let a player fall.
+                ["Kill"] = (f, a) => { if (!f.IsPlayer) { if (f.Dummy is null) f.Perish(); } else if (IsOfClass(f.S._program)) f.S.F.LetFall(f.Uid, (int)N(a, 1), N(a, 2)); return null; },
                 ["GetUID"] = (f, _) => f.Uid, ["IsValid"] = (f, _) => f.Dummy is { } d ? !d.Over : f.Enemy is not null || !f.IsGone || f.S.F.PlaceOf(f.Uid) is not null, ["IsPlayer"] = (f, _) => f.IsPlayer, ["IsNpc"] = (f, _) => f.Enemy is not null || f.Dummy is { Beast: not null }, ["IsFightNpc"] = (_, _) => false /* a companion that fights in the place of a player, not built */,
                 ["IsDummy"] = (f, _) => f.Dummy is { Beast: null }, ["IsLocal"] = (_, _) => false, ["IsClientActor"] = (_, _) => false, ["IsDead"] = (f, _) => f.IsGone, ["IsFighting"] = (f, _) => f.Fights, ["GetTID"] = (f, _) => f.Enemy?.Npc.Tid ?? f.Dummy?.Tid ?? 0,
                 ["GetMaster"] = (f, _) => f.Dummy is null ? null : f.Real, ["GetMasterActor"] = (f, _) => f.Real, ["GetDummyMaster"] = (f, _) => f.Dummy is null ? null : f.Real, ["GetMasterPlayer"] = (f, _) => f.Real is { IsPlayer: true } p ? p : null, ["GetMasterUID"] = (f, _) => f.Dummy is null ? f.Enemy?.CalledBy ?? 0L : f.Real.Uid,
@@ -755,6 +758,7 @@ sealed partial class Fight
         {
             // Some of what belongs to a player for ever may come to one who has fallen, and some only to those who fight in one of the two ways of their class.
             if (who.IsGone && (who.Enemy is not null || Library.Row("buff", tid) is not { } gone || gone["die_clean"] is not (0L or null))) return null;
+            if (tid == Combat.Rescue) { if (who.IsPlayer) F.RaisedByProgram(who.Uid, from); return null; }
             if (who.Real.Person is { } person && Lua.Number(Library.Row("buff", tid)?["owner_mastery"]) is { } way && Lua.Real(way) is not 0 and var only && only != person.Mastery + 1) return null;
             // These three are not buffs of the usual kind: he is lifted, thrown down or away.
             if (tid is 20 or 21 or 22)

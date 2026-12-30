@@ -5,8 +5,55 @@ namespace CloudriseReborn;
 /// <summary>Attacks of the enemies, damage over time, shields and talents.</summary>
 static partial class SelfTest
 {
+    static void MasteryMatrix()
+    {
+        int tested = 0;
+        for (int v = 0; v < 10; v++)
+        {
+            var bars = Combat.Bars(v);
+            var mouse = Combat.MouseSkills(v);
+            for (int m = 1; m <= 2; m++)
+            {
+                var bar = ((LuaTable)((LuaTable)bars[(long)m - 1]!).Array[0]!).Array.Cast<LuaTable>().SelectMany(b => b.Array).Cast<LuaTable>().Select(slot => (long)(int)slot["id"]!).ToArray();
+                var keys = (LuaTable)((LuaTable)mouse.Array[m - 1]!).Array[0]!;
+                if (!Combat.HasMastery(v, m)) { Expect(v == 8 && m == 2, "Only class 8 has a single way of fighting"); continue; }
+                tested++;
+                var book = Combat.AllOf(v).Where(s => !s.Passive && !s.Extra && s.Group != 0 && (s.Mastery == m || s.Mastery == 0)).ToArray();
+                Expect(bar.Length > 0 && bar.All(id => book.Any(s => s.Group == id)) && keys.Array.Count == 2 && keys.Array.All(key => book.Any(s => s.Group == (long)key!) && !bar.Contains((long)key!)),
+                    $"Class {v}/{m}: bar and mouse groups");
+                var glyph = Combat.GlyphsOf(v).First(g => g.Passive != 0 && (g.Mastery == 0 || g.Mastery == m));
+                var saved = new LuaTable().Set((long)Combat.Mastery, (long)m - 1)
+                    .Set((long)Combat.GlyphPages, Combat.WithGlyph(null, v, glyph.Id, true, m, 1));
+                var restored = (LuaTable)Pickle.Unpack(Pickle.Pack(saved))[0]!;
+                var passives = Combat.PassivesOf(v, restored);
+                Expect(Combat.MasteryOf(restored) == m - 1 && passives.Contains(glyph.Passive) && Combat.GlyphsOn(v, restored).Single().Id == glyph.Id,
+                    $"Class {v}/{m}: glyph and passive after serialization");
+                var perks = new Perks(passives);
+                var pool = new Resources(v, m == 2);
+                bool valid = true;
+                foreach (var s in book)
+                {
+                    pool.Fill();
+                    var costs = perks.Costs(s.Id);
+                    pool.Pay(costs);
+                    if (costs is [{ Kind: 1 } cost])
+                    {
+                        double before = pool.Most(cost.Of);
+                        valid &= cost.Of == Resources.OfHealth || pool.Has(cost.Of) == Math.Clamp(before - cost.Value, 0, before);
+                    }
+                    valid &= perks.Cooldown(s.Id) >= 0;
+                }
+                Expect(valid, $"Class {v}/{m}: fixed costs and cooldowns");
+                restored = PlayerPreferences.With(restored, (long)Combat.Mastery, 2L - m);
+                Expect(!Combat.GlyphsOn(v, restored).Any(), $"Class {v}/{m}: glyph stays on its page");
+            }
+        }
+        Expect(tested == 19, "All available mastery pages checked");
+    }
+
     static void CombatRules()
     {
+        MasteryMatrix();
         var tids = Quests.Enemies.Values.SelectMany(e => e).Select(e => e.Tid).Distinct().ToArray();
         int own = tids.Count(t => Combat.AttacksOf(t).Length > 0);
         Expect(own > tids.Length * 9 / 10, $"{own} von {tids.Length} Gegnern haben eigene Angriffe");
@@ -105,6 +152,9 @@ static partial class SelfTest
         int option = Array.FindIndex(choice.Options, o => !o.Skill.Passive) + 1, skill = choice.Options[option - 1].Skill.Id;
         Expect(Combat.IsChoice(0, skill) && !Combat.IsChoice(0, Combat.Learned(0, false).Hash.Select(p => Convert.ToInt32(p.Key)).First()), "eine Fähigkeit aus einer Auswahl gibt es erst mit ihr");
         LuaTable Chosen(int way, int configuration, long which, long pick) => new LuaTable().Set((long)Combat.Chosen, Combat.Choices(null, way, configuration, which, pick));
+        var selected = Chosen(1, 1, choice.Id, option);
+        Expect(Combat.HasTalentFor(0, skill, selected) && !Combat.HasTalentFor(0, skill, Chosen(1, 2, choice.Id, option))
+            && !Combat.HasTalentFor(0, skill, Chosen(2, 1, choice.Id, option)), "Inactive talent pages cannot grant a cast");
         var first = Combat.ChoicesOf(1).First(o => o.Id == 201);
         int passive = first.Options[0].Skill.Id;
         Expect(Combat.PassivesOf(1, Chosen(1, 1, 201, 1)).Contains(passive) && !Combat.PassivesOf(1, Chosen(1, 2, 201, 1)).Contains(passive)

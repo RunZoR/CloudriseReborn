@@ -78,14 +78,17 @@ static partial class SelfTest
             var reach = ReachRules();
             var music = MusicRules();
             var accounts = new Accounts(dir);
+            using (var db = new Database(dir)) AddLearner(db);
             var game = new Game(dir, accounts);
             var listener = new TcpListener(IPAddress.Loopback, 0);
             var serve = Program.Serve(listener, game, stop.Token);
             await StarsAndCompanions((IPEndPoint)listener.LocalEndpoint, accounts, dir, stop.Token);
             await Rescued((IPEndPoint)listener.LocalEndpoint, accounts, stop.Token);
+            await LearningRespawn((IPEndPoint)listener.LocalEndpoint, accounts, stop.Token);
             await practice;
             await reach;
             await music;
+            await SpiritsAndLentLives(stop.Token);
             Expect(!serve.IsCompleted, "Sterne: der Server läuft nach allem noch");
             stop.Cancel();
             await serve;
@@ -153,6 +156,10 @@ static partial class SelfTest
         using var closeA = tcpA;
         static LuaTable? Stars(List<object?[]> said, int mastery, int configuration) => said.LastOrDefault(m => Equals(m[0], (long)Astral.All)) is [_, LuaTable all] ? (LuaTable?)((LuaTable?)((LuaTable?)all[(long)mastery])?[(long)configuration])?["distribution"] : null;
         Expect(Content.Bytes("lights.json") is null || said.Any(m => m is [(long)Daylight.Shines, string, 0L]), "Tageszeit: beim Betreten der Welt erfährt der Client, welches Licht scheint (402)");
+        static bool Synced(List<object?[]> messages, long first, long second) =>
+            messages.FindIndex(m => m is [(long)Astral.All, _]) is >= 0 and var maps
+            && messages.FindIndex(m => m is [(long)Combat.ConfigurationSync, LuaTable { Array: [long x, long y] }] && x == first && y == second) > maps;
+        Expect(Synced(said, 1, 1), "Star selectors receive both indices after the maps (187)");
         Expect(Stars(said, 1, 5) is { Hash.Count: 0 } && Stars(said, 2, 1) is not null && said.First(m => Equals(m[0], (long)Astral.All)) is [_, LuaTable first] && ((LuaTable)first["level_points"]!)[(long)Levels.Last] is 24L
             && ((LuaTable)((LuaTable)first["unlocks"]!)[1L]!)[2L] is 3L, "Sterne: beim Betreten der Welt kommen alle Karten (369)");
         Expect(Within(frames, p => { p.Add(1022, 1); p.Add(Astral.Switch, 1); p.Add(Pets.Switch, 1); }) && Within(frames, p => p.Add(Pets.Shows, new LuaTable())), "Sterne und Begleiter: die Fenster gehen auf, noch ist kein Begleiter zu sehen");
@@ -203,6 +210,12 @@ static partial class SelfTest
 
         // After logging in again
         await Do(a, Astral.Light, 1);
+        await Do(a, PlayerPreferences.NameConfiguration, "Raid", 1, 5);
+        await Do(a, Combat.ChangeConfiguration, 2, 3);
+        (said, frames) = await Do(a, Combat.ChangeConfiguration, 1, 5);
+        Expect(said.Any(m => m is [(long)Combat.ConfigurationChanged, 1L, 5L]) && Within(frames, p => p.Add(Astral.Used, 0L)), "Fifth star map starts empty");
+        (said, frames) = await Do(a, Astral.Light, 2);
+        Expect(said.Any(m => m is [(long)Astral.Lit, _, 5L]) && Health(frames) == strong && Within(frames, p => p.Add(Astral.Used, 2L)), "Fifth map gains health and spends its own points");
         for (int i = 0; i < 100 && Ask(dir, $"SELECT count(*) FROM characters WHERE id = {pidA} AND length(preferences) > 20") != 1; i++) await Task.Delay(50, stop);
         closeA.Close();
         await Task.Delay(300, stop);
@@ -213,7 +226,14 @@ static partial class SelfTest
         while (true) if (await again.Next() is var f && again.LastType == 0 && Id(f) == 772) break;
         await again.Send(3, new byte[21]);
         (said, frames) = await Until(again);
-        Expect(Stars(said, 1, 1) is { Hash: [{ Key: 1L, Value: 1L }] } && Within(frames, p => p.Add(Astral.Used, 1L)) && Within(frames, p => p.Add(Pets.Shows, Pets.Table([12, 0, 0, 0]))), "Sterne und Begleiter: nach neuem Anmelden noch da");
+        Expect(Stars(said, 1, 1) is { Hash: [{ Key: 1L, Value: 1L }] } && Within(frames, p => p.Add(Astral.Used, 2L)) && Within(frames, p => p.Add(Pets.Shows, Pets.Table([12, 0, 0, 0]))), "Sterne und Begleiter: nach neuem Anmelden noch da");
+        Expect(Synced(said, 5, 3) && Stars(said, 1, 5)?[2L] is 1L
+            && Within(frames, p => p.Add(PlayerPreferences.ConfigurationNames, PlayerPreferences.WithName(null, 1, 5, "Raid"))),
+            "Login restores both selectors, the custom label and the fifth map");
+        (_, frames) = await Do(again, Combat.ChangeConfiguration, 1, 1);
+        Expect(Health(frames) == strong - 50 && Within(frames, p => p.Add(Astral.Used, 1L)), "Switching back removes only the fifth map bonus");
+        (said, _) = await Do(again, 115, 0, "!astral reset");
+        Expect(Stars(said, 1, 1) is { Hash.Count: 0 } && Stars(said, 1, 5)?[2L] is 1L, "Reset leaves the other map intact");
         await Duelled(again, pidA, b, pidB, Do, closeB.Close);
         await GivenUp(again, Do);
     }

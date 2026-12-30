@@ -4,6 +4,15 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Even healers fall.** A healing Reaper goes on as a spirit for twelve seconds after a deadly blow and then falls. Before, every deadly blow gave him his whole health back.
+  - Passive 14 asks before a death (event 16) with what kind of end it is, who does it, the damage and that it is meant. The last one was missing, so it filled the health and gave no buff 1060052. `Kill` lets a player fall now, for programs of the classes only (`Fight.LetFall`).
+
+- Improved: **A borrowed life.** When a Fox Mage calls somebody back from death with her long cast, it lasts for half a minute and heals the friends around him.
+  - Skill 1083506, buffs 1081026, 1081028 and 1081006. It raised people for good, and at once instead of after its bar.
+
+- Improved: **Hearts for the whole group.** The green hearts beside the group show how many of you can still be raised in this fight, and a spirit can take one for himself.
+  - The rule of the main line, one to three by the size of the group for each attempt. The panel stays while the gold heart rests: 245 and 246 only show the two halves of it (addons/RaidGrid, RaidGrid_LimitBreakSkill), the client counts the eight minutes by buff 1090045.
+
 - Fixed: **The whole card.** The card of a player opens completely, also when nobody has chosen a colour for it.
   - `VisitingCard` of the client stops while it opens when `frame_color` is missing. Every card has the first colour from the start now.
 
@@ -154,7 +163,15 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - Fixed: **Out of breath.** Boosting in flight needs its rest again before the next time.
   - A part of the merge of 2026-12-29 was lost: skills for sprint and mounts keep their own handling although programs run (`Stage.Cast`).
 
+- Fixed: **Astral Essence selections** Your saved star map selections and names now load when you enter the world.
+
+- Fixed: **Mastery changes** Switching paths now uses the new resource pool and keeps selected abilities on their own page.
+
+- Fixed: **Quick revivals** A delayed defeat message can no longer reopen the revival window after you stand up.
+
 ## 2026-12-29
+
+- New: **Blade Heart in boss fights** Your group can boost its critical chance without spending a revival.
 
 - Improved: **As strong as they were.** Bosses in dungeons and raids last and hit as in the original, each difficulty made for its own level of equipment.
   - Health 60 times and blows a tenth per share of what `fight_npc_prop` and the pools of the equipment give for the level in `lv_templates`, measured in two recordings of the western version (`Fight.Blows.cs`). Tanks take 35 percent. The window of the game master still lowers the blows, `bosses.byDifficulty` false brings back the old way.
@@ -335,6 +352,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - Improved: **Plan along the way of a player** The roadmap now leads from combat and leveling to dungeons, weekly goals, PvP and a living world.
   - Six phases and an operations track, at most three tasks and one play session under Now. 14 new tasks: BOS-001, BOS-002, LNT-001, TRM-001, TWR-001, CMP-001, GRP-004, PVP-006, EQP-005, SKL-001, MNT-001, OPS-001 to OPS-003. EXP-003 is about expeditions, not rooms. Dungeon routes and bosses are ticked off one by one. The documentation check compares the play sessions with the matrix.
+
+- Improved: **Rock-paper-scissors check.** Win, draw and loss were confirmed in the game chat.
+
+- Fixed: **Respawn marker.** The green respawn marker now appears only when you have fallen or a quest asks you to use it.
 
 - Improved: **Original dungeon routes** The plan requires the original way into every dungeon and raid.
   Verify all 31 routes against version-specific sources and keep unknown ones open.

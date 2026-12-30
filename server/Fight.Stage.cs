@@ -393,9 +393,10 @@ sealed partial class Fight
         public void Changes(long uid, int property, object? was, object? now)
         {
             if (Lua.Same(was, now)) return;
-            Emit(uid, 90 + property, was, now);
+            // Their functions get the number of the property and what it is now. What it was comes last, for our own.
+            Emit(uid, 90 + property, (long)property, now, was);
             // The beast of a player fights when he does. Then nobody can choose it, and the spirit of a Fox Mage stands ready.
-            if (property == 253) foreach (var beast in _figures.GetValueOrDefault(uid)?.Things.Where(d => d is { Beast: not null, Stands: false }).ToArray() ?? []) Emit(beast.Body.Uid, 90 + property, was, now);
+            if (property == 253) foreach (var beast in _figures.GetValueOrDefault(uid)?.Things.Where(d => d is { Beast: not null, Stands: false }).ToArray() ?? []) Emit(beast.Body.Uid, 90 + property, (long)property, now, was);
         }
 
         /// <summary>A program can give two values along, its function gets them first.</summary>
@@ -570,10 +571,12 @@ sealed partial class Fight
         }
 
         /// <summary>Somebody would fall (event 16). Returns how much health something leaves him, 0 if nothing does.</summary>
-        public double Saves(long pid, long from, Lua.Table? told, double damage)
+        /// <param name="kind">What does it: 1 an enemy, 2 another player, 3 he himself.</param>
+        /// <param name="damage">Null if no blow does it but a program. Then nothing saves him.</param>
+        public double Saves(long pid, long kind, long from, double? damage)
         {
             var left = new Lua.Table { ["hp"] = 0L };
-            Emit(pid, 16, from, told?["effect"], left, damage);
+            Emit(pid, 16, kind, from, left, damage, true); // the last one: it is meant, without it a program only says what it would leave
             return Lua.True(left["force_prevent"]) ? 1 : Lua.Number(left["hp"]) is { } hp ? Lua.Real(hp) : 0;
         }
 

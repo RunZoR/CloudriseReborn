@@ -597,6 +597,9 @@ sealed partial class Fight
                 S.Later(ms, () => { if (!e.Dead && S.F._enemies.GetValueOrDefault(Uid) == e) S.F.Dismiss(e); });
             }
 
+            /// <summary>Whether a program belongs to a class of players: their skills, passives and buffs have numbers from 1010000 on.</summary>
+            static bool IsOfClass(string program) => int.TryParse(program[(program.LastIndexOf('/') + 1)..], out int id) && id is >= 1_010_000 and < 1_130_000;
+
             /// <summary>A program makes an end of somebody an enemy has called. If the file of the encounter gives him a last skill, he uses that first.</summary>
             void Perish()
             {

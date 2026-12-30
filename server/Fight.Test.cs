@@ -11,6 +11,20 @@ sealed partial class Fight
     /// <summary>Nobody fights this player any more, and it is calm at once.</summary>
     internal void Appease(long pid) { lock (_lock) { foreach (var e in _enemies.Values) if (e.Attackers.Remove(pid)) e.Threat.Remove(pid); _players.Remove(pid); } }
 
+    /// <summary>A blow that takes so much of a player, by an enemy.</summary>
+    internal void StrikeForTest(long pid, long from, double damage)
+    {
+        lock (_lock) Hurt(pid, from, damage * 3, false, 0, 0, false, _fell); // three times as much, armour takes its part
+        Settle();
+    }
+
+    /// <summary>A buff ends as if its time were over.</summary>
+    internal void EndForTest(long who, int buff)
+    {
+        lock (_lock) foreach (var b in Buffs.AllOf(who).Where(b => b.Tid == buff).ToArray()) Buffs.Alter(who, b.Uid, stack: 0);
+        Settle();
+    }
+
     /// <summary>Ends enemies of a map at once, as if these players had fought them. Only for the self-test.</summary>
     internal int Finish(int scene, Func<Enemy, bool> which, params long[] by)
     {

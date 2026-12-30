@@ -21,7 +21,7 @@ static partial class SelfTest
             {
                 var f = await p.Next();
                 if (p.LastType == World.TimeSync) return (said, frames);
-                if (p.LastType is 0 or World.ScriptFrame) said.Add(Pickle.Unpack(f)); else if (p.LastType is World.SyncUpdate or World.SyncEnter) frames.Add(f);
+                if (p.LastType is 0 or World.ScriptFrame) said.Add(Pickle.Unpack(f)); else if (p.LastType is World.SyncUpdate or World.SyncEnter or World.SyncLeave) frames.Add(f);
             }
         }
         async Task<(Peer, TcpClient, long, List<byte[]>)> Player(string name, bool admin = false)
@@ -156,7 +156,80 @@ static partial class SelfTest
             await Say(a, 115, 0, "!revive all");
             (heard, frames) = await Wait(a, (s, _) => Told(s, "back on") || Told(s, "Back on"));
             Expect(Has(frames, World.Risen(pidA)) && Told(heard, Healer) && Told(heard, Patient) && Has((await Wait(b, (s, _) => Window(s, "Close") is not null)).Frames, World.Risen(pidB)), "!revive all: die ganze Gruppe steht auf");
+
+            // Respawn points: only for the fallen and for a quest
+            foreach (int map in new[] { 2, 14 })
+            {
+                var point = Quests.On(map).Single(n => n.Tid == Game.RespawnPoint);
+                var (comes, goes) = (World.EnterNpc(point), World.Leave([point.Uid]));
+                async Task<List<byte[]>> Load(Func<Task> leave)
+                {
+                    await leave();
+                    while (true) if (await a.Next() is var f && a.LastType == 0 && Id(f) == World.LoadSceneMessage) break;
+                    await a.Send(World.ClientEnter, new byte[21]);
+                    return (await Until(a)).Frames;
+                }
+                async Task<List<byte[]>> FallThere()
+                {
+                    await a.Send(World.ClientScript, Pickle.Pack(World.Unstuck));
+                    return (await Wait(a, (s, _) => Window(s, "Open") is not null)).Frames;
+                }
+                frames = await Load(() => Say(a, 115, 0, $"!map {map}"));
+                Expect(frames.Count > 2 && !Has(frames, comes), $"Wiederbelebungspunkt: auf Karte {map} unsichtbar, solange man lebt");
+                Expect(Has(await FallThere(), comes), "Wiederbelebungspunkt: erscheint nach dem Fall");
+                await Say(a, 115, 0, "!revive");
+                Expect(Has((await Wait(a, (s, _) => Window(s, "Close") is not null)).Frames, goes), "Wiederbelebungspunkt: verschwindet nach dem Aufstehen am Ort");
+                Expect(Has(await FallThere(), comes), "Wiederbelebungspunkt: erscheint beim nächsten Fall wieder");
+                frames = await Load(() => Say(a, 467, "scripts/common/player.lua", "OnPlayerClickReviveButton", new LuaTable().Set("nReviveType", 3)));
+                Expect(frames.Count > 2 && !Has(frames, comes), "Wiederbelebungspunkt: nach der Rückkehr zum Reisepunkt nicht mehr da");
+            }
         }
         finally { Game.OfferAfter = after; }
+    }
+
+    const int RespawnLesson = 4258; // begins by itself and asks the player to use the respawn point in Cloudrise
+    const string Learner = "Lernende";
+
+    /// <summary>A character that stands next to the respawn point and has the quest to use it.</summary>
+    static void AddLearner(Database db)
+    {
+        var point = Quests.On(14).Single(n => n.Tid == Game.RespawnPoint);
+        db.Add(Learner, new LuaTable().Set("prop_base_name", Learner).Set("prop_base_vocation", 6L).Set("prop_base_skeleton", 1L).Set("pid", 990010L).Set("slot", 1L)
+            .Set(IStorage.PlaceKey, new LuaTable(14L, (double)point.X, (double)point.Y, (double)point.Z, 0.0))
+            .Set(IStorage.QuestKey, new LuaTable().Set("done", new LuaTable()).Set("active", new LuaTable(new LuaTable((long)RespawnLesson, (long)Quests.Accepted, 0L)))));
+        Expect(db.Flush(TimeSpan.FromSeconds(5)), "Wiederbelebungspunkt: Charakter mit der Quest gespeichert");
+    }
+
+    /// <summary>The living see a respawn point as long as a quest asks them to use it.</summary>
+    static async Task LearningRespawn(IPEndPoint server, Accounts accounts, CancellationToken stop)
+    {
+        var point = Quests.On(14).Single(n => n.Tid == Game.RespawnPoint);
+        foreach (var (quest, map) in new[] { (847, 2), (RespawnLesson, 14) })
+        {
+            var s = new Quests.State(0);
+            s.Active[quest] = Quests.Accepted;
+            bool asked = Quests.SignOf(s, map, Game.RespawnPoint) == Quests.Asked;
+            s.Active[quest] = Quests.Ready;
+            s.Got[quest] = 1;
+            Expect(asked && Quests.SignOf(s, map, Game.RespawnPoint) != Quests.Asked, $"Wiederbelebungspunkt: Quest {quest} braucht ihn, bis er benutzt ist");
+        }
+        accounts.SetPassword(Learner, "ein gutes Wort", false);
+        var (p, tcp, _) = await Enter(server, accounts.Issue(accounts.Find(Learner)!, IPAddress.Loopback), Learner, stop);
+        using var close = tcp;
+        async Task<List<(int Type, byte[] Frame)>> Until()
+        {
+            var all = new List<(int, byte[])>();
+            await p.Send(World.ClientTimeSync, new byte[13]);
+            while (true) { var f = await p.Next(); if (p.LastType == World.TimeSync) return all; all.Add((p.LastType, f)); }
+        }
+        await p.Send(0xFF, Pickle.Pack(10, 990010L));
+        while (true) if (await p.Next() is var f && p.LastType == 0 && Id(f) == World.LoadSceneMessage) break;
+        await p.Send(World.ClientEnter, new byte[21]);
+        static bool Has(List<(int Type, byte[] Frame)> all, int type, byte[] wanted) => all.Any(m => m.Type == type && m.Frame.AsSpan().SequenceEqual(wanted));
+        Expect(Has(await Until(), World.SyncEnter, World.EnterNpc(point)), "Wiederbelebungspunkt: mit der Quest auch lebend sichtbar");
+        await p.Send(0xFF, Pickle.Pack(11, point.Uid));
+        var after = await Until();
+        Expect(after.Any(m => m.Type == 0 && Pickle.Unpack(m.Frame) is [100L, LuaTable t] && Equals(t["ID"], (long)RespawnLesson) && Equals(t["status"], (long)Quests.Ready)), "Wiederbelebungspunkt: die Quest lässt sich erfüllen");
+        Expect(Has(after, World.SyncLeave, World.Leave([point.Uid])), "Wiederbelebungspunkt: danach verschwindet er");
     }
 }

@@ -21,6 +21,7 @@ static partial class SelfTest
             double[] had = [near.Hp, far.Hp, beside.Hp, away.Hp];
             fight.Cast(pid, at, new(skill, target, body));
             await Task.Delay(1100); // longer than the hit takes
+            for (int i = 0; i < 30 && near.Hp == had[0] && far.Hp == had[1] && beside.Hp == had[2] && away.Hp == had[3]; i++) await Task.Delay(100); // on a computer that is busy
             return [near.Hp < had[0], far.Hp < had[1], beside.Hp < had[2], away.Hp < had[3]];
         }
         const int Orb = 1051005, Blades = 1032011; // a circle around the target, and boxes in a row towards it

@@ -1444,10 +1444,10 @@ static partial class Content
         var sharedBy = new SortedDictionary<int, List<int>>();
         var charges = new SortedDictionary<int, Combat.Charge>();
         var costs = new SortedDictionary<int, Combat.Cost[]>();
+        var hearts = new SortedDictionary<int, Combat.HeartCost>();
         var gains = new SortedDictionary<int, Combat.Gain[]>();
         var gives = new SortedDictionary<int, Combat.Give[]>();
         var buffs = new SortedDictionary<int, Combat.Buff>();
-        var resonance = new SortedSet<int>(); // skills that hearten a whole group
         // In the parameters numbers are sometimes written as text.
         static int Whole(Table? p, long n) => p?.GetValueOrDefault(n) switch { string s => int.TryParse(s, out int i) ? i : 0, _ => (int)Num(p, n) };
         // Condition 6: only those who do not have the buff yet. 2: only those who have it, written as a negative number. The others are not evaluated.
@@ -1523,10 +1523,12 @@ static partial class Content
                 if (plain || !known && swing == 0) return Num(whens, n) is var at and > 0 ? (int)at : 200;
                 return swing + (known ? (int)Num(whens, n) : 0) + (int)Math.Clamp(-Num(effect, "fly_speed"), 0, 2000);
             }
+            foreach (var (slot, kind) in Sub(s, "cost_property") ?? [])
+                if (kind is "LB_POINT" or "LB_DPS_POINT" && Num(Sub(s, "cost_point_type"), slot) == 1 && Num(Sub(s, "cost_point_value"), slot) is > 0 and var price)
+                    hearts[id] = new(kind is "LB_DPS_POINT", (int)Math.Ceiling(price));
             var cost = (Sub(s, "cost_property") ?? []).Where(c => Resources.Named(c.Value as string) != 0)
                 .Select(c => new Combat.Cost(Resources.Named(c.Value as string), (int)Num(Sub(s, "cost_point_type"), c.Key), Num(Sub(s, "cost_point_value"), c.Key))).Where(c => c.Value > 0).ToArray();
             if (cost.Length > 0) costs[id] = cost;
-            if (Sub(s, "cost_property")?.Values.Contains("LB_DPS_POINT") == true) resonance.Add(id);
             // What helps: healing (5) and getting qi or points (9). Resource 1 is health, 4 qi, 5, 6 and 8 the kinds of points, 12 a shield.
             var gain = new List<Combat.Gain>();
             foreach (var (n, v) in Sub(s, "ie_id") ?? [])
@@ -1595,7 +1597,7 @@ static partial class Content
         // Skills that rest together. The table says which ones wait, the skills themselves which of them start it.
         var shared = sharedBy.Where(s => Num(t["public_cd"], (long)s.Key) > 0)
             .ToDictionary(s => s.Key, s => new Combat.CommonRest((int)Num(t["public_cd"], (long)s.Key), [.. Numbers(Sub(t["skill_pub_cd_info"], (long)s.Key)).Select(n => (int)n).Union(s.Value).Order()], [.. s.Value.Order()]));
-        return new { attacks, passives, fighters, mains, ways, meanings, skills, choices, glyphs, hits, threats, cooldowns, shared, charges, costs, gains, points, gives, buffs, equips, weapons, times, paced, minds, resonance, still = from.Steps.Still, stances = from.Steps.Stances, upgrades = upgrades.Active, passiveUpgrades = upgrades.Passive, sets = places, monsters = monsters.ToDictionary(m => m.Key, m => LookOf(m.Value, called: true)) };
+        return new { attacks, passives, fighters, mains, ways, meanings, skills, choices, glyphs, hits, threats, cooldowns, shared, charges, costs, gains, points, gives, buffs, equips, weapons, times, paced, minds, hearts, still = from.Steps.Still, stances = from.Steps.Stances, upgrades = upgrades.Active, passiveUpgrades = upgrades.Passive, sets = places, monsters = monsters.ToDictionary(m => m.Key, m => LookOf(m.Value, called: true)) };
     }
 
     /// <summary>The developers have left some quests in the tables that say so in their name: "deprecated", "out of use for now", "placeholder", or that have none.</summary>

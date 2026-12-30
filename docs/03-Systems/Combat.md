@@ -3,10 +3,10 @@ id: SYS-COMBAT
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 199c61cb8eee32dbf8f5f3dbf86b3aedb56f394c0552e2596a5eb272559dc048
+source_digest: ecd6eff15dd5bd89b16f5ec4f6e3c4b37df604483fe01b8dd573ec19b0524af2
 review_interval_days: 30
-sources: [server/Combat.cs, server/Fight.cs, server/Fight.Enemies.cs, server/Game.Rescue.cs, server/Game.Inspect.cs, server/Game.Fight.cs, server/Resources.cs, server/Might.cs, server/Fight.Might.cs, server/Fight.Counter.cs, server/Fight.Haste.cs, server/Fight.Dress.cs, server/Fight.Beasts.cs, server/Groundwork.cs, server/Buffs.cs, server/Cooldowns.cs, server/Talents.cs, server/Game.Talents.cs, server/Content.Attacks.cs]
-tests: [K03, K04, K05, K08, K15, K17, K18, K55, K63, K64, K65, K66, K68, K69, K70, K71, K72, K75, K76]
+sources: [server/Fight.Hearts.cs, server/Fight.Rescue.cs, server/Combat.cs, server/Fight.cs, server/Fight.Enemies.cs, server/Game.Rescue.cs, server/Game.Inspect.cs, server/Game.Fight.cs, server/Resources.cs, server/Might.cs, server/Fight.Might.cs, server/Fight.Counter.cs, server/Fight.Haste.cs, server/Fight.Dress.cs, server/Fight.Beasts.cs, server/Groundwork.cs, server/Buffs.cs, server/Cooldowns.cs, server/Talents.cs, server/Game.Talents.cs, server/Content.Attacks.cs]
+tests: [K03, K04, K05, K08, K09, K15, K17, K18, K55, K63, K64, K65, K66, K68, K69, K70, K71, K72, K75, K76, K77]
 ---
 # Combat
 
@@ -83,6 +83,6 @@ The two mouse buttons begin with the attacks of the class (skills 10V1xxx and 10
 
 Buffs change health (`prop_num_erat_hp_max`), healing given and healing received. `Bag.Vigour` carries the share of additional health and is told once a second when it has changed. Others get properties 295, 296 and 331, the last one is the gear score over the name.
 
-Healers of classes 3, 4, 5, 7 and 10 raise the fallen with their second mastery. The fallen sees a button for 30 seconds and stands up on the spot with 35% health. Raids of the original had a limit, here there is none.
+Healers of classes 3, 4, 5, 7 and 10 raise the fallen with their second mastery. The fallen sees a button for 30 seconds and stands up on the spot with 35% health. Fights against bosses in dungeons and raids use the shared [green hearts](Programs.md#blade-heart), elsewhere raising costs nothing. Two healers bend the rule: a healer of class 5 goes on as a spirit for twelve seconds after a deadly blow and then falls (passive 14, buff 1060052), and the Fox Mage lends a life for half a minute with a second skill (1083506). Whoever got one falls again and cannot get another for ten minutes.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Combat.md)

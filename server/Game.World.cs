@@ -132,10 +132,10 @@ sealed partial class Game
                 foreach (var e in _fight.On(c.Place.Scene)) Present(c, e);
                 foreach (var flag in _fight.FlagsOn(c.Place.Scene)) PutUp(c, flag);
                 (c.Watching, c.Telling) = (null, null);
-                await Quests.Enter(c, c.Quests, stop, n => IsNotThereYet(c.Place, n) || IsPicked(pid, n.Uid));
+                await Quests.Enter(c, c.Quests, stop, n => IsNotThereYet(c.Place, n) || IsPicked(pid, n.Uid) || n.Tid == RespawnPoint && !UsesRespawnPoints(c));
                 await Biographies.Send(c, c.Quests, stop);
                 PresentGates(c); // the last boss may have fallen while the player was still loading
-                await SaveQuests(c, stop, offer: false); // some begin and end on arrival
+                await SaveQuests(c, stop, arriving: true); // some begin and end on arrival
                 await EnterMausoleumMap(c, stop);
                 await ShowZones(c, stop);
                 PresentChests(c);
@@ -145,7 +145,10 @@ sealed partial class Game
                 await SendCoins(c, stop);
                 await SendMounts(c, stop);
                 await c.Send(stop, Talents.All, pid, Talents.List(Learn(c)));
-                await c.Send(stop, Astral.All, Astral.Whole(c.Items.Vocation, actor[IStorage.PreferenceKey] as LuaTable));
+                var pages = c.Selected![IStorage.PreferenceKey] as LuaTable;
+                await c.Send(stop, Astral.All, Astral.Whole(c.Items.Vocation, pages));
+                // Property 1386 alone does not fire the event that fills the star map selectors.
+                await c.Send(stop, Combat.ConfigurationSync, Combat.ConfigurationsOf(pages));
                 c.Skills = SkillLevels(c);
                 c.SkillLevels = Combat.LevelsOf(c.Items.Vocation, GrowthOf(c));
                 c.Log($"Skills: {c.Skills}");
@@ -156,6 +159,7 @@ sealed partial class Game
                 if (_cooldowns.ItemsOf(pid) is { } rests) await c.Send(stop, (int)rests[0]!, rests[1..]);
                 await c.Send(stop, World.Reputations, World.Factions()); // the client goes through all NPCs again when it gets this
                 _fight.Arrived(pid);
+                ShowRespawnPoints(c); // only now a character that had fallen is alive again
                 ShareEffects(pid, met);
                 _teams.Entered(c);
                 _friends.Entered(c);

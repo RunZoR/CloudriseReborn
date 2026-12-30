@@ -390,7 +390,7 @@ sealed partial class Fight
         damage = Math.Min(damage - absorbed.Sum(s => s.Amount), Math.Ceiling(p.Part * stats.Health));
         double was = p.Part;
         p.Part = Math.Max(0, p.Part - damage / stats.Health);
-        if (p.Part <= 0 && _stage?.Saves(pid, from, told, damage) is > 0 and var left) p.Part = Math.Min(1, left / stats.Health);
+        if (p.Part <= 0 && _stage?.Saves(pid, from == pid ? 3 : _enemies.ContainsKey(from) ? 1 : 2, from, damage) is > 0 and var left) p.Part = Math.Min(1, left / stats.Health);
         var lost = p.Part <= 0 && Foes(pid, from) ? _duels[pid] : null;
         if (lost is not null) p.Part = 1 / stats.Health; // nobody falls in a duel
         if (p.Part <= 0 && _kept.TryGetValue(pid, out int times)) (p.Part, _kept[pid]) = (1, times + 1);
@@ -494,7 +494,7 @@ sealed partial class Fight
             Finish(e, parting);
             return;
         }
-        if (damage >= e.Hp) _stage?.Saves(e.Npc.Uid, pid, null, damage); // the programs hear of it, but no enemy is saved: only the original server would know when to let it die
+        if (damage >= e.Hp) _stage?.Saves(e.Npc.Uid, 2, pid, damage); // the programs hear of it, but no enemy is saved: only the original server would know when to let it die
         e.Hp -= damage;
         Menace(e, pid, damage, threat ?? Combat.ThreatOf(effect));
         messageToViewers(e.Scene, pid, World.HitMessage(pid, e.Npc.Uid, damage, source, effect, critical, buff, dent: e.ShellBroken || e.MostShell <= 0 ? 0 : dent, kind: kind, jolt: jolt, focused: focused, broken: broken));

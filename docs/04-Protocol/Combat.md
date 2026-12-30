@@ -51,4 +51,4 @@ The ground is a field of cells 25 units wide in layers 10 units high. The layer 
 
 ## Raising the fallen
 
-Buff 1090004 on the fallen character, then 714 `RevivePanel.ActiveHelpRevive` with `{dwCD, szText}` shows the button for type 4. The skills spend `LB_POINT`, property 247 of at most 248, and the client subtracts it itself.
+Buff 1090004 on the fallen character, then 714 `RevivePanel.ActiveHelpRevive` with `{dwCD, szText}` shows the button for type 4. The skills spend `LB_POINT`, property 247 of at most 248, and the client subtracts it itself. Frame 10 sends the true values to each character. The RaidGrid panel shows itself with 245 and lets the green hearts fly in with 246, both only while the character is in a dungeon. 247 is what is left of 248, fewer than before sounds like one used up. How long the gold heart rests comes from buff 1090045. See [Blade Heart](../03-Systems/Programs.md#blade-heart).

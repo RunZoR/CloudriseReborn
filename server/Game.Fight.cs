@@ -42,7 +42,15 @@ sealed partial class Game
             return;
         }
         if (look is { } face) c.Place = c.Place with { Face = face };
-        if (_cooldowns.Use(me, cast.Skill, c.Perks, c.Perks.HasBar(cast.Skill)) is { } refusal)
+        object?[]? Rest() => _cooldowns.Use(me, cast.Skill, c.Perks, c.Perks.HasBar(cast.Skill));
+        object?[]? refusal;
+        if (Combat.HeartOf(cast.Skill) is { } heart)
+        {
+            if (!Allowed(c, Combat.RoleOf(c.Items!.Vocation, WayOf(c)) == (heart.Damage ? Combat.Damager : Combat.Healer), "Blade Heart of another way of fighting")) return;
+            if (!_fight.SpendHeart(me, cast, heart, Rest, out refusal) && refusal is null) return;
+        }
+        else refusal = Rest();
+        if (refusal is not null)
         {
             c.Log($"Skill {cast.Skill} is not ready yet");
             await c.Send(stop, (int)refusal[0]!, refusal[1..]);

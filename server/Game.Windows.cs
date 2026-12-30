@@ -103,23 +103,33 @@ sealed partial class Game
     {
         int patience = LongestFall;
         bool copy = c.Place.Copy is { Map: not HomeRules.Map };
-        Task Offer(bool free)
+        // Holds the gate, so that a late message does not open the window again after the player has risen.
+        async Task<bool> Offer(bool free, bool again = false)
         {
-            double rest = Math.Max(0, _hereAgain.GetValueOrDefault(pid) - Environment.TickCount64);
-            var choice = new LuaTable().Set("szNotice", free ? "You are badly hurt." : "You are badly hurt. Your group can raise you.")
-                .Set("tSelfRevive", new LuaTable().Set("bIsEnable", free).Set("szText", "Revive here").Set("dwCD", (long)Math.Ceiling(rest / 1000)))
-                .Set("tCampRevive", new LuaTable().Set("bIsEnable", free).Set("szText", copy ? "Return to the beginning" : "Return to the travel point"));
-            if (copy) choice.Set("tExitRevive", new LuaTable().Set("bIsEnable", true).Set("szText", "Leave the dungeon"));
-            return c.Send(CancellationToken.None, World.InvokeClient, "RevivePanel", "Open", choice);
+            await c.Gate.WaitAsync();
+            try
+            {
+                if (!StillFallen(c, pid, death)) return false;
+                if (!again) ShowRespawnPoints(c);
+                else if (_offers.TryGetValue(pid, out var raised) && raised.Death == death && raised.Until > Environment.TickCount64) return true; // somebody helps already
+                else await CloseRevivePanel(c, CancellationToken.None);
+                double rest = Math.Max(0, _hereAgain.GetValueOrDefault(pid) - Environment.TickCount64);
+                var choice = new LuaTable().Set("szNotice", free ? "You are badly hurt." : "You are badly hurt. Your group can raise you.")
+                    .Set("tSelfRevive", new LuaTable().Set("bIsEnable", free).Set("szText", "Revive here").Set("dwCD", (long)Math.Ceiling(rest / 1000)))
+                    .Set("tCampRevive", new LuaTable().Set("bIsEnable", free).Set("szText", copy ? "Return to the beginning" : "Return to the travel point"));
+                if (copy) choice.Set("tExitRevive", new LuaTable().Set("bIsEnable", true).Set("szText", "Leave the dungeon"));
+                await c.Send(CancellationToken.None, World.InvokeClient, "RevivePanel", "Open", choice);
+                return true;
+            }
+            finally { c.Gate.Release(); }
         }
         // While the others fight a boss, only they can help. When that is over, everything is offered.
         bool battle = copy && _fight.IsBattle(c.Place.Scene);
-        await Offer(!battle);
+        if (!await Offer(!battle)) return;
         if (battle)
         {
             while (StillFallen(c, pid, death) && _fight.IsBattle(c.Place.Scene)) await Task.Delay(500);
-            if (!StillFallen(c, pid, death)) return;
-            if (!(_offers.TryGetValue(pid, out var raised) && raised.Death == death && raised.Until > Environment.TickCount64)) { await CloseRevivePanel(c, CancellationToken.None); await Offer(true); }
+            if (!await Offer(true, again: true)) return;
         }
         await Task.Delay(copy && _teams.SizeOf(pid) > 1 ? patience * 5 : patience); // the others may still win, or raise it
         while (_offers.TryGetValue(pid, out var offer) && offer.Death == death && offer.Until - Environment.TickCount64 is > 0 and var left) await Task.Delay((int)left);
@@ -139,12 +149,30 @@ sealed partial class Game
 
     static Task CloseRevivePanel(Connection c, CancellationToken stop) => c.Send(stop, World.InvokeClient, "RevivePanel", "Close");
 
+    /// <summary>The template of the "Open World Respawn Point". As soon as it appears, the client puts a green marker on it (addons/ScreenFocusTracker/SpecialTIDsTracker).</summary>
+    internal const int RespawnPoint = 88;
+
+    /// <summary>Only the fallen see respawn points, and whoever has a quest to use one.</summary>
+    bool SeesRespawnPoints(Connection c) => c.Selected is { } actor && _fight.DeathOf(Pid(actor)) is not null || UsesRespawnPoints(c);
+
+    static bool UsesRespawnPoints(Connection c) => c.Quests is { } s && Quests.SignOf(s, c.Place.Map, RespawnPoint) == Quests.Asked;
+
+    /// <summary>Called whenever that may have changed: after a fall, a revival and a change of the quests.</summary>
+    void ShowRespawnPoints(Connection c)
+    {
+        if (!c.InWorld) return;
+        foreach (var point in Quests.On(c.Place.Map).Where(n => n.Tid == RespawnPoint))
+            if (SeesRespawnPoints(c)) Present(c, point);
+            else if (c.Hide(point.Uid)) c.Post(World.SyncLeave, World.Leave([point.Uid]));
+    }
+
     /// <summary>An administrator raises somebody on the spot. The wait of the button neither counts nor begins again. The gate of the player is held.</summary>
     async Task<bool> ReviveByCommand(Connection t, CancellationToken stop)
     {
         if (!t.InWorld || t.Selected is not { } actor || !_fight.Rise(Pid(actor))) return false;
         _offers.TryRemove(Pid(actor), out _);
         t.Log("The character stands up on the spot by command");
+        ShowRespawnPoints(t);
         await CloseRevivePanel(t, stop);
         return true;
     }
@@ -166,11 +194,13 @@ sealed partial class Game
                 if (!_fight.Rise(pid)) break;
                 _hereAgain[pid] = now + (_guilds.Has(pid, GuildRules.FasterRevival) ? HereRest / 2 : HereRest);
                 c.Log("The character stands up on the spot");
+                ShowRespawnPoints(c);
                 await CloseRevivePanel(c, stop);
                 break;
             case ReviveByFriend:
                 if (!_offers.TryRemove(pid, out var offer) || offer.Death != _fight.DeathOf(pid) || now > offer.Until + 1000 || !_fight.Rise(pid, RescuedHealth)) break;
                 c.Log($"The character stands up with the help of {offer.By}");
+                ShowRespawnPoints(c);
                 await CloseRevivePanel(c, stop);
                 break;
             case ReviveAtStation:

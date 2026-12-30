@@ -238,24 +238,8 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
                 Fighting(pid, Environment.TickCount64).Part = part;
                 frameToViewers(at.Scene, pid, World.SyncUpdate, World.Health(pid, part, true));
             }
+            if (_lent.Remove(pid, out long lender) && part < 1) Bless(pid, lender, [new(Combat.Borrowed, 1, 0)]); // its program lets him fall again
             return true;
-        }
-    }
-
-    /// <summary>A fallen player may be raised: who, by whom, and which death it is.</summary>
-    public event Action<long, long, long>? Raised;
-    const double RescueStep = 200; // whoever goes further than this while raising somebody has broken it off
-
-    /// <summary>The skill of a healer has raised somebody. It is only an offer, the fallen player decides.</summary>
-    void Raise(long by, Place from, long whom)
-    {
-        lock (_lock)
-        {
-            if (_fallen.ContainsKey(by) || where(by) is not { } at || at.Scene != from.Scene || Math.Abs(at.X - from.X) + Math.Abs(at.Y - from.Y) > RescueStep) return;
-            if (!_fallen.TryGetValue(whom, out long death) || where(whom) is not { } there || there.Scene != at.Scene || Buffs.Has(whom, Combat.Rescue)) return;
-            if (Math.Abs(there.X - at.X) > HelpReach || Math.Abs(there.Y - at.Y) > HelpReach) return;
-            Buffs.Give(whom, Combat.Rescue, 1, 0, by);
-            Raised?.Invoke(whom, by, death);
         }
     }
 
@@ -505,7 +489,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     public void Cast(long pid, Place at, World.Cast cast, long seen = 0)
     {
         // With and without the programs. One of these skills helps the living in another way.
-        if (Combat.RescueOf(cast.Skill) is { } raising && DeathOf(cast.Target) is not null) { _ = Later(Math.Clamp(raising, 0, 15_000), () => Raise(pid, at, cast.Target)); return; }
+        if (Combat.RescueOf(cast.Skill) is { } raising && RaisesNow(cast.Skill, cast.Target)) { BeginRaising(pid, at, cast, raising); return; }
         Perks perks;
         bool taken;
         lock (_lock) taken = _stage?.Cast(pid, at, cast, seen) == true;
@@ -706,6 +690,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         lock (_lock)
         {
             if (_fallen.Remove(pid)) Buffs.Lose(pid, Combat.Rescue, 0);
+            _lent.Remove(pid);
             _spared[pid] = Environment.TickCount64 + SpareFor;
             if (where(pid) is not { } at) return;
             _trained.Remove(pid);
@@ -719,12 +704,13 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             if (_foes.Remove(pid)) frameToPlayer(pid, World.ScriptFrame, Pickle.Pack(ThreatAll, pid, new LuaTable()));
             Show(pid, pid);
             foreach (var e in _enemies.Values) if (e.Scene == at.Scene && !e.Dead) Show(pid, e.Npc.Uid);
+            if (at.Copy is not null && Dungeons.All.ContainsKey(at.Map)) ShowHearts(at.Scene); // with one player more there may be another one
         }
         Settle();
     }
 
     /// <summary>The player has left the world.</summary>
-    public void Left(long pid) { lock (_lock) { _stage?.Leave(pid); StopActing(pid); Unhand(pid, told: false); _gestured.Remove(pid); Dismount(pid); Buffs.Clear(pid); _legs.Remove(pid); _waits.Remove(pid); _pace.Remove(pid); _shields.Remove(pid); _perks.Remove(pid); Buffs.Always.Remove(pid); _fallen.Remove(pid); _breath.Remove(pid); _boostRests.Remove(pid); _sprinting.Remove(pid); _descending.Remove(pid); _pilots.Remove(pid); _spared.Remove(pid); _leapt.Remove(pid); _soaring.Remove(pid); _foes.Remove(pid); } }
+    public void Left(long pid) { lock (_lock) { _lent.Remove(pid); _raising.Remove(pid); _stage?.Leave(pid); StopActing(pid); Unhand(pid, told: false); _gestured.Remove(pid); Dismount(pid); Buffs.Clear(pid); _legs.Remove(pid); _waits.Remove(pid); _pace.Remove(pid); _shields.Remove(pid); _perks.Remove(pid); Buffs.Always.Remove(pid); _fallen.Remove(pid); _breath.Remove(pid); _boostRests.Remove(pid); _sprinting.Remove(pid); _descending.Remove(pid); _pilots.Remove(pid); _spared.Remove(pid); _leapt.Remove(pid); _soaring.Remove(pid); _foes.Remove(pid); } }
 
     static async Task Later(int ms, Action what)
     {

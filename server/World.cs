@@ -114,7 +114,7 @@ static class World
                     if (key is long id && PlayerPreferences.IsKept(id) && value is not null) PlayerPreferences.Write(p, (int)id, value);
             p.Add(PlayerPreferences.MouseSkills, PlayerPreferences.MouseLayout(preferences, vocation));
             p.Add(Combat.GlyphPages, Combat.Pages(vocation, preferences));
-            p.Add(PlayerPreferences.ConfigurationNames, preferences?[(long)PlayerPreferences.ConfigurationNames] as LuaTable ?? Combat.ConfigNames()); // prop_combat_config_name
+            p.Add(PlayerPreferences.ConfigurationNames, Combat.ConfigNames(preferences?[(long)PlayerPreferences.ConfigurationNames] as LuaTable)); // prop_combat_config_name
             p.Add(427, new LuaTable().Set("maxCount", 0).Set("currentIndex", 1)); // prop_sys_feature_face_list
             p.Add(428, new LuaTable().Set("maxCount", 0).Set("currentIndex", 1)); // prop_sys_feature_list
         }
@@ -149,9 +149,12 @@ static class World
         Visible.AddRest(p, preferences);
         // prop_sys_security_lock_status: known, and no lock is set. Without it the shop asks for a verification that does not exist here.
         if (self) p.Add(377, 2147483648.0);
-        if (self) { p.Add(Rescues, MostRescues); p.Add(248, MostRescues); }
-        // prop_combat_lb_dps_switch and _lb_switch: beside the group it shows what is left of Blade Heart, in dungeons only
-        if (self) { bool deep = at.Copy is not null && Dungeons.All.ContainsKey(at.Map); p.Add(245, deep); p.Add(246, deep); }
+        // prop_combat_lb_dps_switch and _lb_switch: beside the group it shows what is left of Blade Heart, in dungeons only. The first number is the smallest, fewer would sound like one used up.
+        if (self)
+        {
+            bool deep = at.Copy is not null && Dungeons.All.ContainsKey(at.Map);
+            p.Add(245, deep); p.Add(246, deep); p.Add(Rescues, deep ? 1 : MostRescues); p.Add(248, deep ? 1 : MostRescues);
+        }
         if (mounts is not null)
         {
             p.Add(984, mounts.MayFly ? 1 : 0);             // prop_switch_fly
@@ -441,14 +444,14 @@ static class World
     public static byte[] SetNames(long id, Bag bag) { var p = new Props(); p.Add(416, bag.SetNames()); return Update(id, p); }
     /// <summary>
     /// prop_combat_lb_point and _max: how often a healer may still raise somebody. The skill can cost one, then the client refuses it without any, and it counts by itself.
-    /// The original gave a raid a few for each boss. Here they never run out, the time the skill takes has to do.
+    /// While a boss fights the group shares a few (Fight.Hearts), elsewhere the client always has enough.
     /// </summary>
     public const int Rescues = 247, MostRescues = 3;
     /// <summary>prop_sys_bgm_combat_bgm of the own character: the music of a fight, over that of the area. Empty stops it.</summary>
     public static byte[] Music(long id, string name) { var p = new Props(); p.Add(455, name); return Update(id, p); }
     /// <summary>An item in a line of the chat. The client shows its name and, after a click, its hint.</summary>
     public static string ItemLink(int tid) => $" [link type=\"item\" pid=\"0\" tid=\"{tid}\"] ";
-    public static byte[] AllRescues(long id) { var p = new Props(); p.Add(Rescues, MostRescues); return Update(id, p); }
+    public static byte[] BladeHearts(long id, int left, int most) { var p = new Props(); p.Add(Rescues, left); p.Add(248, most); return Update(id, p); }
     public static byte[] ShortcutStyle(long id, int style) { var p = new Props(); p.Add(421, style); return Update(id, p); }
     public static byte[] Preference(long id, int property, object value) { var p = new Props(); PlayerPreferences.Write(p, property, value); return Update(id, p); }
     /// <summary>What the player has learned, after a choice in the skill book. The client takes a choice as done when 494 has it, so that comes last.</summary>

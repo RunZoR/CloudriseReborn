@@ -42,7 +42,7 @@ sealed partial class Game
                 break;
             case 397 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long id: // give a quest up
                 await Quests.GiveUp(c, q, (int)id, stop);
-                await SaveQuests(c, stop, false);
+                await SaveQuests(c, stop, arriving: true);
                 break;
             case 244 when c.Quests is { } q && a.FirstOrDefault() is long id: // the name of a quest in the chat
                 await Quests.Tell(c, q, (int)id, stop);
@@ -56,7 +56,7 @@ sealed partial class Game
         return true;
     }
 
-    async Task SaveQuests(Connection c, CancellationToken stop, bool offer = true)
+    async Task SaveQuests(Connection c, CancellationToken stop, bool arriving = false)
     {
         if (c.Quests is not null)
         {
@@ -68,7 +68,7 @@ sealed partial class Game
         if (LearnToFly(c)) await c.SendFrame(World.SyncUpdate, World.MayFly(Pid(c.Selected!), c.Mounts!.MayFly), stop);
         await LearnFromQuests(c, stop);
         await ItemNews(c, stop); // a finished quest gives something
-        if (offer) await OfferWay(c, stop);
+        if (!arriving) { await OfferWay(c, stop); ShowRespawnPoints(c); } // a quest may need a respawn point, or no longer
         await WatchStory(c, stop);
     }
 }
