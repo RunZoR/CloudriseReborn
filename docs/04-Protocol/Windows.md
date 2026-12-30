@@ -39,3 +39,15 @@
 RevivePanel.Open uses szNotice and button tables with bIsEnable, szText, dwCD and dwCostMoney. OnPlayerClickReviveButton types 1 here, 3 travel point, 5 leave instance. Reset 300, 253 and 15. Gestures require collection 587 then 85 and scripted buff 30000 (EmotionAct.dwEmotionActTID and qwStartTimeMS). Finger guess uses collection 1454, prompt 656 tag finger_guess, EmotionChooseResponse values 30 paper, 31 scissors, 32 rock. The result is a 378 line on channel 69, which the client lists as a system line (derived from finger_guess and chat_setting). The original also showed a win, loss or draw hint and counted achievement 1375, neither is built.
 
 The 467 registry in Game.Windows accepts only registered script/function pairs. ModifyQuest, OnHomeOperationGuide, OnHomeOpenCraftFrame and OnHomeOpenHotkeyFrame are accepted without changing state. AcceptGuideQuest requires 4875 and exactly the two successors 4876 and 4877. Eligibility is checked separately. See [housing](Housing.md) and [dungeon entry](Finder.md).
+
+## Lessons
+
+Read from the client scripts, not seen in the real client yet. Script `scripts/common/skilltrain/lesson.lua`, module SkillTrain.
+
+| ID | Sender | Content |
+|---|---|---|
+| 467 | Client | StartLesson(lesson), OnClientClickStart(lesson, step), OnExitScene(nil, nil), GetLessonReward(lesson, or below 0 the group) |
+| 714 | Server | StartTrainTrace(lesson), StartStep(lesson, step), UpdateTrace(lesson, step, count), CompleteLesson(), UpdateLessonState(lesson) |
+| 744 | Server | SkillTrain.CurrentLesson, SkillTrain.CurrentStep, SkillTrain.Complete with the lesson, SkillTrain.Reward with the lesson or the group below 0 |
+
+The client sends OnClientClickStart only if both values match its window, so they go before StartStep.

@@ -117,7 +117,7 @@ sealed partial class Fight
         if (stage is null) frameToViewers(e.Scene, target.Pid, World.MoveCombat, World.Casting(e.Npc.Uid, Feet(e), attack.Skill, target.Pid, target.At));
         e.NextAct = now + Math.Max(ActEvery, attack.Lasts + 200); // it stands still until the move is over
         if (e.Run is not null && special) Note(e, now, $"skill {attack.Skill}");
-        e.SingsUntil = doing is { Breakable: true } ? now + attack.Sing : 0;
+        (e.SingsUntil, e.Sings) = (doing is { Breakable: true } ? now + attack.Sing : 0, attack.Skill);
         if (stage is not null)
         {
             // The table knows best when and where it leaps. Only leaping away is our own.
@@ -363,6 +363,7 @@ sealed partial class Fight
     void Hurt(long pid, long from, double mean, bool pure, int source, int effect, bool buff, List<(long Pid, long Death)> fell, Combat.Jolt? jolt = null)
     {
         if (_fallen.ContainsKey(pid) || where(pid) is null || from != pid && !_enemies.ContainsKey(from) && !Foes(pid, from)) return;
+        if (Learnt is not null && _enemies.GetValueOrDefault(from) is { } striker) Learnt(striker, Lessons.Guard);
         if (from != pid && Shrugs(pid, from, source, effect, buff)) return;
         var (damage, critical) = Foes(pid, from) ? BlowOn(pid, MightOf(from), mean, new(pure ? 4 : 0)) : BlowBy(from, pid, mean * Share(from, source, effect), new(pure ? 1 : 0));
         var told = Struck(pid, from, ref damage, critical, effect);

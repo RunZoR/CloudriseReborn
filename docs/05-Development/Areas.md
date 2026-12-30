@@ -16,7 +16,7 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 | 1 | 1 | [CMB-003](Tasks/CMB-003.md) · Verify both masteries across all ten classes | review | — | T01, K09, K04, K05, K06, K10 |
 | 1 | 1 | [CMB-004](Tasks/CMB-004.md) · Align projectile travel and cast timing with haste | in-progress | — | T02, K17, K18, K15 |
 | 1 | 1 | [CMB-005](Tasks/CMB-005.md) · Resolve displacement, stealth and immunity | review | — | T03 |
-| 1 | 1 | [CMB-006](Tasks/CMB-006.md) · Check the attack of weapons and the last skills without damage | in-progress | — | T02, K18, B04 |
+| 1 | 1 | [CMB-006](Tasks/CMB-006.md) · Check the attack of weapons and the last skills without damage | review | — | T02, K18, B04 |
 | 1 | 1 | [MOV-001](Tasks/MOV-001.md) · Investigate missing boost | review | — | K02 |
 | 1 | 2 | [AST-001](Tasks/AST-001.md) · Switch between saved star maps | review | — | K14 |
 | 2 | 1 | [BAL-001](Tasks/BAL-001.md) · Balance damage, healing and enemy difficulty | backlog | [CMB-003](Tasks/CMB-003.md) | T04, K19, K13, D09 |
@@ -30,7 +30,7 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 | 2 | 1 | [QST-001](Tasks/QST-001.md) · Verify quest offers on both maps | backlog | — | W02 |
 | 2 | 1 | [QST-002](Tasks/QST-002.md) · Show every quest giver close by its sign | review | — | W10 |
 | 2 | 1 | [QST-003](Tasks/QST-003.md) · Fix Blossoming Flowers and the phantom in the water | ready | — | W11 |
-| 2 | 2 | [SKL-001](Tasks/SKL-001.md) · Teach the classes through lessons | backlog | — | T60 |
+| 2 | 2 | [SKL-001](Tasks/SKL-001.md) · Teach the classes through lessons | review | — | T60 |
 | 2 | 2 | [TUT-001](Tasks/TUT-001.md) · Remember tutorial progress | review | — | T34, W01, W08 |
 | 6 | 2 | [BIO-001](Tasks/BIO-001.md) · Apply the missing conditions to biographies | backlog | [REP-001](Tasks/REP-001.md), [COL-001](Tasks/COL-001.md), [ACH-001](Tasks/ACH-001.md), [FRI-001](Tasks/FRI-001.md), [ONL-001](Tasks/ONL-001.md) | W14 |
 

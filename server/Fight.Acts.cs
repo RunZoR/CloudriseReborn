@@ -551,6 +551,8 @@ sealed partial class Fight
                 };
                 S.Emit(by.Uid, 10, r);
                 S.Emit(target.Uid, 11, r);
+                // In a lesson a blow counts even if he is protected from it, that is what he learns there
+                if (by.Enemy is { } striker && target.IsPlayer && Row["IFF"] is 1L && Number("effect_type") is >= 1 and <= 4) S.F.Learnt?.Invoke(striker, Lessons.Guard);
                 if (Row["IFF"] is 1L && by.Uid != target.Uid && S.F.Shrugs(target.Uid, by.Uid, Root.Tid, Tid, Root.Kind == 2, Root == this ? 1 : (int)SourceKind(Root))) { r["is_immune"] = true; return r; }
                 int type = (int)Number("effect_type"), resource = (int)Number("resource"), property = (int)Number("property1");
                 double basic = Number("basic_value"), ratio = Number("ratio1"), factor = Factor();

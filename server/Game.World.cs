@@ -197,6 +197,7 @@ sealed partial class Game
                 _guilds.Entered(c);
                 await HomeEntered(c, stop);
                 await OfferWay(c, stop);
+                await EnterLesson(c, stop);
                 break;
             case World.ClientLeave:
                 c.Log("← Client leaves the game world");

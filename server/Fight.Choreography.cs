@@ -144,6 +144,7 @@ sealed partial class Fight
         e.SingsUntil = 0;
         e.Life++; // its hits do not land any more
         e.NextAct = now + 1000;
+        Learnt?.Invoke(e, Lessons.Interrupt);
         if (_stage is { ForEnemies: true } stage) { stage.Interrupt(e.Npc.Uid, 2); messageToViewers(e.Scene, e.Npc.Uid, [694L, e.Npc.Uid, 2L]); }
         else frameToViewers(e.Scene, e.Npc.Uid, World.MoveCombat, World.Casting(e.Npc.Uid, Feet(e), Plain.Skill, e.Aim, Feet(e)));
         if (e.Run is not null) Note(e, now, "interrupted");

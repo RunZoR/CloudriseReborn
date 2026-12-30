@@ -92,6 +92,7 @@ sealed partial class Game
         _fight.Dressed += e => { foreach (var o in OnScene(e.Scene)) Dress(o, e); };
         _fight.Warns = Warn;
         _fight.Flagged += Flag;
+        _fight.Learnt += LessonNews;
         _fight.Strays += (pid, seconds) =>
         {
             Connection? c;
@@ -135,7 +136,7 @@ sealed partial class Game
     readonly SharedBank _shared;
     readonly AuctionHouse _auction;
     readonly Cooldowns _cooldowns = new();
-    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop), RunMail(stop), RunGuilds(stop), RunDaylight(stop), RunAuction(stop), RunDungeons(stop));
+    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop), RunLessons(stop), RunMail(stop), RunGuilds(stop), RunDaylight(stop), RunAuction(stop), RunDungeons(stop));
 
     readonly HashSet<Task> _playing = [];
 
@@ -262,6 +263,7 @@ sealed partial class Game
     /// <summary>Also called when the player leaves the world.</summary>
     public void OnDisconnect(Connection c)
     {
+        ClearLesson(c);
         if (c.InWorld) { SavePlace(c); KeepEffects(c); _fight.Left(Pid(c.Selected!)); }
         Vanish(c);
         LetGo(c);

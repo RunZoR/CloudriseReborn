@@ -27,7 +27,10 @@ sealed partial class Fight
         /// <summary>An effect that breaks off skills has hit somebody. True if his skill is over with that. The result says what the clients are to show, and how much of a golden shell it takes.</summary>
         bool Counters(EffectAct e, Figure target, Lua.Table r)
         {
-            if (e.Row["is_counter"] is not (true or 1L) || target.Using is not { CanBeCountered: true } act) return false;
+            if (e.Row["is_counter"] is not (true or 1L)) return false;
+            // One that only stands there and sings, in a lesson
+            if (target is { Using: null, Enemy: { } singer } && Environment.TickCount64 < singer.SingsUntil) { r["counter_tid"] = (long)Math.Max(1, singer.Sings); return true; }
+            if (target.Using is not { CanBeCountered: true } act) return false;
             if (target.Property(CannotBeStopped) is true or > 0L or > 0.0) return false;
             r["counter_tid"] = (long)act.Tid;
             double dent = Math.Ceiling(1000 / act.Bears) / 10; // as much as an attack of a second
@@ -42,6 +45,7 @@ sealed partial class Fight
             F.Reel(target.Uid, Flinches, Startled);
             if (target.Enemy is not { } e) { Give(target, Silence, by.Uid, 1, 0); return; }
             e.NextAct = Math.Max(e.NextAct, Environment.TickCount64 + 1000);
+            F.Learnt?.Invoke(e, Lessons.Interrupt);
             if (by.IsPlayer) F.Interrupted?.Invoke(by.Uid, e);
         }
     }

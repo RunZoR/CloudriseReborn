@@ -73,6 +73,7 @@ sealed partial class Game
         _fight.Sprint(me, cast.Skill);
         _fight.Cast(me, c.Place, cast, began);
         _fight.Soar(me, cast.Skill);
+        await LessonCast(c, cast, stop);
     }
 
     /// <summary>

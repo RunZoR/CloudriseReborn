@@ -66,6 +66,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public Game.Way? Way;           // the window that asks whether to go to one
     public int LastWay;             // the map it is about if the player has asked for it: the next time comes the one after that
     public Place? Body;             // where the lantern was used, while the player is in the spirit realm
+    public Game.LessonRun? Lesson;   // the lesson of the class it takes, see Game.Lessons.cs
     public bool LanternTold;        // the client knows that the character has the lantern
     public Instance? Guest;         // the copy an administrator visits without belonging to it
     public readonly Game.HomeVisit Visit = new();

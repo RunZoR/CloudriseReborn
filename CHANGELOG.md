@@ -129,6 +129,13 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - Fixed: **The tiger keeps watch.** The tiger of a Summoner saves the friend it guards from one deadly blow, as long as the group has a green heart.
   - Skill 1001205, buff 1050056. It reads and changes the hearts itself (property 247) and only comes to help in a dungeon (`GetSceneType`).
+- New: **Class lessons** The lessons in the skill book teach damage, protection and healing at a place of your own and give their rewards.
+  - 100 lessons of ten classes from the client's table lesson, export 117. Finished lessons and rewards are kept with the claims of the bag, no database step. How a goal is counted, the place and shorter rests of skills are estimates. Self-test only.
+
+- Fixed: **Interrupts and marks** Interrupting skills stop a boss again, and skills that need a mark or swords in the field do their damage.
+  - Effects with is_counter break a cast and report it, areas with IFF 2 and relation 1 reach enemies, programs hand figures to buffs unchanged, a boss with a broken shell can be thrown up.
+  - Practice posts keep a mark until it runs out. Self-test casts seven more follow-ups. No export or storage change. Not seen in the client.
+
 - Improved: **Task board shows who is working on what** Contributors can reserve a task to avoid duplicate work.
   - Shared Git locks track active work across clones independently of task progress. The documentation checks exercise concurrent claims and recovery.
 
