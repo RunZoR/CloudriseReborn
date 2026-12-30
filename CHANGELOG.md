@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Remembered server is visible** Join now shows the invitation of your last server instead of an empty field.
+  - Rebuilt from the saved address, ports and fingerprint. Files of the previous launcher take the fingerprint from the known servers and open on Join. Launcher self-test. No server, export or storage change.
+
 - Improved: **The launcher remembers your entries** What you entered for hosting and joining is filled in again after a successful start or login.
   - Kept in data/launcher.json, with an account each for this PC, hosting and joining. Passwords are encrypted with the Windows data protection of the user, unticking deletes them. A saved password is only filled in for its own account and server. Launcher self-test and two launches with a replaced start script. No server, export or storage change.
 

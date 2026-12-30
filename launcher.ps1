@@ -12,6 +12,7 @@ foreach ($name in 'Local','Hosting','Public','Joining','Inputs','Hint','Remote',
 $settings = Join-Path $PSScriptRoot 'data\server.json'
 $known = Join-Path $PSScriptRoot 'data\client-path.txt'
 $last = Join-Path $PSScriptRoot 'data\launcher.json'     # last values that worked, passwords encrypted for this Windows user
+$servers = Join-Path $PSScriptRoot 'data\known-servers.json'     # fingerprints, written by login.ps1
 $exe = Join-Path $PSScriptRoot 'server\bin\Release\net10.0\CloudriseReborn.exe'
 $placeholder = '<address>'
 # Active: der Server, der auf diesem PC läuft. Mandatory: Die Einstellungen verlangen auch lokal ein Passwort.
@@ -36,11 +37,26 @@ function Write-LauncherValues {
     } catch { return $false }
 }
 
+# The fingerprint login.ps1 accepted for this server, for entries saved without one.
+function Get-KnownFingerprint($Entry) {
+    try { [string](([IO.File]::ReadAllText($servers) | ConvertFrom-Json)."$($Entry.Server):$($Entry.LoginPort)".ToUpperInvariant()) } catch { '' }
+}
+
+# Shows the saved server in the window, not only in the fields for manual entry.
+function Show-SavedServer {
+    $entry = $state.Saved.Join
+    if (-not $entry.Server) { return }
+    foreach ($field in 'Server','Port','LoginPort','Fingerprint') { $ui[$field].Text = [string]$entry.$field }
+    if ($entry.Fingerprint) { $ui.Invitation.Text = "cloudrise:$($entry.Server):$($entry.Port):$($entry.LoginPort):$($entry.Fingerprint)" }
+    else { $ui.Invitation.Text = ''; $ui.Manual.IsChecked = $true }
+}
+
 # Called after a successful start or login only.
 function Save-LauncherValues($Options) {
     $group = Get-LauncherGroup
     $entry = @{ Account = $Options.Account }
     if ($group -eq 'Join') { foreach ($field in 'Server','Port','LoginPort','Fingerprint') { $entry[$field] = [string]$Options[$field] } }
+    if ($group -eq 'Join' -and -not $entry.Fingerprint) { $entry.Fingerprint = Get-KnownFingerprint $entry }
     # Without a key this uses the Windows data protection of the current user.
     if ($ui.Keep.IsChecked -and $Options.Password) { $entry.Secret = ConvertFrom-SecureString $Options.Password }
     $state.Saved[$group] = $entry
@@ -59,10 +75,10 @@ function Restore-LauncherValues {
         catch { $saved = @{} }      # only a convenience
     }
     # Older versions only kept the server joined last, without groups.
-    if ($saved.Server) { $saved = @{ Join = [pscustomobject]@{ Server = $saved.Server; Port = $saved.Port; LoginPort = $saved.LoginPort; Account = $saved.Account } } }
+    if ($saved.Server) { $saved = @{ Mode = 'Joining'; Join = [pscustomobject]@{ Server = $saved.Server; Port = $saved.Port; LoginPort = $saved.LoginPort; Account = $saved.Account; Fingerprint = Get-KnownFingerprint $saved } } }
     $state.Saved = $saved
     foreach ($group in 'Local','Host','Join') { if ($saved.$group.Account) { $state.Names[$group] = [string]$saved.$group.Account } }
-    foreach ($field in 'Server','Port','LoginPort','Fingerprint') { if ($saved.Join.$field) { $ui[$field].Text = [string]$saved.Join.$field } }
+    Show-SavedServer
     $ui.Reach.Text = [string]$saved.Reach
     $ui.OnlyServer.IsChecked = [bool]$saved.OnlyServer
     $ui.Keep.IsChecked = $saved.Keep -ne $false
@@ -182,7 +198,8 @@ function Update-Launcher {
     $ui.Credentials.Visibility = if ($login) { 'Visible' } else { 'Collapsed' }
     $ui.Confirmation.Visibility = if ($ui.Create.IsChecked) { 'Visible' } else { 'Collapsed' }
     $ui.Create.Content = if ($join) { 'Register a new player account' } else { 'Create a new admin account on this PC' }
-    $ui.Hint.Text = if ($join) { 'Paste the invitation you got from the host into the first field. The first time, register a new player account below.' }
+    $ui.Hint.Text = if ($join -and $state.Saved.Join) { 'Your last server is filled in. For another one, paste its invitation into the first field.' }
+        elseif ($join) { 'Paste the invitation you got from the host into the first field. The first time, register a new player account below.' }
         elseif ($ui.Public.IsChecked) { 'Anyone on the internet may connect, and everyone needs a password. You set up router and firewall yourself, as described in docs\HOSTING.md. Use the account "local" to keep your existing characters.' }
         elseif ($ui.Hosting.IsChecked) { 'Other computers in your home network may join. Everyone needs a password. After the start you get an invitation here to send to them. Use the account "local" to keep your existing characters.' }
         elseif ($state.Mandatory) { 'This PC only. The server settings require a password.' }
@@ -353,6 +370,7 @@ $timer.Add_Tick({
         $ui.Create.IsChecked = $false
         $kept = Save-LauncherValues $job.Options
         if ($job.Options.Server) {
+            Show-SavedServer
             # When hosting, the server remembers the game folder itself.
             if ($job.Options.Client) { try { [IO.File]::WriteAllText($known, $job.Options.Client) } catch { $kept = $false } }
         } else { Set-LocalServer (& (Join-Path $PSScriptRoot 'server-status.ps1')) }
@@ -478,7 +496,8 @@ if ($Selbsttest) {
     $last = Join-Path ([IO.Path]::GetTempPath()) "cloudrise-launcher-$([guid]::NewGuid().ToString('N')).json"
     function Reset-LauncherFields {
         $ui.Local.IsChecked = $true
-        foreach ($field in 'Server','Port','LoginPort','Fingerprint','Reach') { $ui[$field].Text = '' }
+        foreach ($field in 'Invitation','Server','Port','LoginPort','Fingerprint','Reach') { $ui[$field].Text = '' }
+        $ui.Manual.IsChecked = $false
         $ui.OnlyServer.IsChecked = $false
         $ui.Secret.Clear()
         $state.Names = @{ Local = 'local'; Host = 'local'; Join = '' }
@@ -512,6 +531,7 @@ if ($Selbsttest) {
         Reset-LauncherFields
         Test-LauncherResult ($ui.Joining.IsChecked -and $ui.Account.Text -eq 'Anna' -and $ui.Server.Text -eq 'spiel.example.org' -and $ui.Port.Text -eq '9001' -and
             $ui.LoginPort.Text -eq '9101' -and $ui.Fingerprint.Text -eq 'AB' * 32 -and $ui.Secret.Password -ceq 'Geheim für Anna') 'Join values come back'
+        Test-LauncherResult ($ui.Invitation.Text -eq $code -and $ui.Hint.Text -like 'Your last server*') 'The saved server is visible as an invitation'
         $text = [IO.File]::ReadAllText($last)
         Test-LauncherResult ($text -notlike '*Geheim*') 'No password in plain text'
         $ui.Hosting.IsChecked = $true
@@ -532,14 +552,17 @@ if ($Selbsttest) {
         Reset-LauncherFields
         Test-LauncherResult ($ui.Account.Text -eq 'Anna' -and -not $ui.Keep.IsChecked -and $ui.Secret.SecurePassword.Length -eq 0) 'Everything else stays without the password'
         [IO.File]::WriteAllText($last, '{"Server":"alt.example.org","Port":8001,"LoginPort":8101,"Account":"Alt"}')
+        $servers = "$last.servers"
         Reset-LauncherFields
-        $ui.Joining.IsChecked = $true
-        Test-LauncherResult ($ui.Server.Text -eq 'alt.example.org' -and $ui.Account.Text -eq 'Alt') 'File of an older version is read'
+        Test-LauncherResult ($ui.Joining.IsChecked -and $ui.Server.Text -eq 'alt.example.org' -and $ui.Account.Text -eq 'Alt' -and $ui.Manual.IsChecked) 'File of an older version is read'
+        [IO.File]::WriteAllText($servers, '{"alt.example.org:8101":"' + 'CD' * 32 + '"}')
+        Reset-LauncherFields
+        Test-LauncherResult ($ui.Invitation.Text -eq ('cloudrise:alt.example.org:8001:8101:' + 'CD' * 32) -and -not $ui.Manual.IsChecked) 'A known fingerprint completes the invitation'
         [IO.File]::WriteAllText($last, '{broken')
         Reset-LauncherFields
         Test-LauncherResult ($ui.Local.IsChecked -and $ui.Account.Text -eq 'local') 'Damaged file is ignored'
     }
-    finally { Remove-Item -LiteralPath $last -ErrorAction SilentlyContinue }
+    finally { Remove-Item -LiteralPath $last, "$last.servers" -ErrorAction SilentlyContinue }
     $window.Close()
     return
 }
