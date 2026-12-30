@@ -83,7 +83,7 @@ Fragt Windows nach der Firewall, im LAN nur private Netzwerke erlauben. Für das
 2. Beim ersten Mal „Register a new player account“ (neues Spielerkonto) ankreuzen und dir Kontonamen und Passwort ausdenken. Jeder braucht einen eigenen Namen.
 3. **Log in and play** (anmelden und spielen) drücken.
 
-Beim nächsten Mal merkt sich das Fenster den Server. Du gibst nur noch dein Passwort ein. Öffnet sich ein kleines minimiertes Fenster, lass es offen: Es gehört zur sicheren Verbindung.
+Nach einem erfolgreichen Start oder einer Anmeldung merkt sich das Fenster deine Eingaben, für Hosten und Beitreten getrennt, und trägt sie beim nächsten Mal ein. Das Passwort liegt verschlüsselt für dein Windows-Konto auf dem PC. Nimm den Haken bei „Remember the password on this PC“ weg, um es zu löschen. Öffnet sich ein kleines minimiertes Fenster, lass es offen: Es gehört zur sicheren Verbindung.
 
 ## Wenn etwas nicht klappt
 

@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **The launcher remembers your entries** What you entered for hosting and joining is filled in again after a successful start or login.
+  - Kept in data/launcher.json, with an account each for this PC, hosting and joining. Passwords are encrypted with the Windows data protection of the user, unticking deletes them. A saved password is only filled in for its own account and server. Launcher self-test and two launches with a replaced start script. No server, export or storage change.
+
 - New: **Class lessons** The lessons in the skill book teach damage, protection and healing at a place of your own and give their rewards.
   - 100 lessons of ten classes from the client's table lesson, export 117. Finished lessons and rewards are kept with the claims of the bag, no database step. How a goal is counted, the place and shorter rests of skills are estimates. Self-test only.
 
