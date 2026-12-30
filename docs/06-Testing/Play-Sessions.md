@@ -8,7 +8,7 @@ Everything that is built but not confirmed in the client, bundled into evenings.
 
 | Session | Cases |
 |---|---|
-| Fighting | K15, K18, K09, K05, K04, K10, D09, K14, K03, K51, K52, K53, K56, K58, K60, K61, K62, K63, K64, K65, K66, K67, K68, K69, K70, K71, K72, K73, K74, K75, K76, K77, K78, K79, K80, W58, T01 |
+| Fighting | K15, K18, K09, K05, K04, K10, D09, K14, K03, K51, K52, K53, K56, K58, K60, K61, K62, K63, K64, K65, K66, K67, K68, K69, K70, K71, K72, K73, K74, K75, K76, K77, K78, K79, K80, K81, W58, T01 |
 | Open world | K19, K20, K11, K12, B09, D03 |
 | Story from a new character | W12, W01, W11, W13, W02, W10, T05 |
 | Moving, windows and biographies | K01, K02, K06, K07, K55, W08, W14, W52, W53, W55, W56, W59, W60, W61, W62, W63, W64, W65, W66 |

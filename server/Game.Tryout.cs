@@ -113,6 +113,9 @@ sealed partial class Game
         Add(t.Buffs.Count > 0, $"buffs {string.Join(' ', t.Buffs.Order())}");
         Add(t.Things, $"something appears");
         Add(t.Moves, $"moves");
+        Add(t.Holds, $"holds or knocks down");
+        Add(t.Ends, $"ends a state");
+        Add(t.Beast, $"commands the animal");
         return string.Join(", ", parts);
     }
 }

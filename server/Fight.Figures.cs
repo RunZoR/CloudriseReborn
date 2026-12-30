@@ -585,10 +585,14 @@ sealed partial class Fight
             1 => by.Relation(t) < 0,
             2 or 7 => by.Relation(t) > 0,
             3 => by.Relation(t) == 0,
-            4 or 6 => t.Real == by.Real || (by.Real.IsPlayer ? F.TeamOf(by.Real.Uid).Contains(t.Real.Uid) : by.Relation(t) > 0),
+            4 => t.Real == by.Real || (by.Real.IsPlayer ? F.TeamOf(by.Real.Uid).Contains(t.Real.Uid) : by.Relation(t) > 0),
+            6 => InSquad(by, t),
             5 => t == by || t == by.Real,
             _ => true,
         };
+
+        /// <summary>Whether somebody is one of the five of a raid another one belongs to, or that one himself (TARGET_RELATION_SQUADMATE).</summary>
+        bool InSquad(Figure of, Figure t) => t.Real == of.Real || of.Real.IsPlayer && F.TeamOf(of.Real.Uid).Contains(t.Real.Uid) && F.SquadOf(of.Real.Uid) == F.SquadOf(t.Real.Uid);
 
         List<Figure> Reach(EffectAct e)
         {
@@ -596,10 +600,10 @@ sealed partial class Fight
             int range = (int)D("range_type"), whom = (int)D("target_relation");
             var by = e.Owner;
             if (by.Real.Enemy is { } from) return ReachOf(from, e, D);
-            bool Works(Figure t) => t != e.Spared && !t.IsGone && t.Scene == by.Scene && Suits(by, t, whom) && Fits(e, t);
             // A help for one meant for the enemy that is chosen goes to the player itself.
             bool help = whom is 2 or 4 or 5 or 6 or 7;
             var target = e.Target is { } chosen && help && by.Relation(chosen) < 0 ? by.Real : e.Target;
+            bool Works(Figure t) => t != e.Spared && !t.IsGone && t.Scene == by.Scene && Suits(by, t, whom) && (whom != 7 || InSquad(target ?? by.Real, t)) && Fits(e, t);
             if (range <= 1) return target is not null && Works(target) ? [target] : help && target is null && Works(by.Real) ? [by.Real] : [];
             if (whom == 5) return Works(by.Real) ? [by.Real] : [];
             // As in combat/module/effect, get_effect_center_pos: around where the target is now. Only an effect that is meant for a place (1) counts from there. The client of a

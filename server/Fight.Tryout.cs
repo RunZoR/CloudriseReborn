@@ -14,9 +14,10 @@ sealed partial class Fight
             public int Pressed, Begun, Hits, Heals;
             public double Damage, Healing, Shield, Energy, Points;
             public readonly HashSet<int> Buffs = [];
-            public bool Things, Moves, Told;
+            /// <summary>Holds: it knocks down or holds an enemy. Ends: it only ends a state of the player. Beast: it tells his animal something.</summary>
+            public bool Things, Moves, Holds, Ends, Beast, Told;
             public long Since;
-            public bool Works => Hits > 0 || Heals > 0 || Shield > 0 || Energy > 0 || Points > 0 || Buffs.Count > 0 || Things || Moves;
+            public bool Works => Hits > 0 || Heals > 0 || Shield > 0 || Energy > 0 || Points > 0 || Buffs.Count > 0 || Things || Moves || Holds || Ends || Beast;
         }
         public readonly Dictionary<int, Tried> Skills = [];
         public int Last;
@@ -61,6 +62,8 @@ sealed partial class Fight
             var tried = t.Of(t.Last = act.Tid);
             tried.Begun++;
             tried.Since = Environment.TickCount64;
+            // The client carries the way of a roll out by itself.
+            if ((act.Row["anim_move_path1"] as Lua.Table)?[1L] is not null) tried.Moves = true;
         }
 
         void Achieves(EffectAct e, Lua.Table results)
@@ -69,6 +72,7 @@ sealed partial class Fight
             foreach (var (_, one) in results.Pairs())
             {
                 if (one is not Lua.Table r) continue;
+                if (Lua.Number(e.Row["action_state"]) is { } state && Lua.Real(state) > 0) tried.Holds = true;
                 double Of(string name) => Lua.Number(r[name]) is { } n ? Lua.Real(n) : 0;
                 double hp = Of("hp");
                 if (hp < 0) { tried.Hits++; tried.Damage -= hp; } else if (hp > 0) { tried.Heals++; tried.Healing += hp; }

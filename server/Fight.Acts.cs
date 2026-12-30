@@ -327,6 +327,12 @@ sealed partial class Fight
                 Wait(150, () => Track(aimed), null, "track");
             }
 
+            /// <summary>
+            /// Skills whose only effect waits for somebody to start it (ie_time below 0) although no program of the client does. The original server must have done it. Without it the great heal of the
+            /// Bard for everybody would do nothing at all.
+            /// </summary>
+            static readonly HashSet<int> StartedByServer = [1043062];
+
             /// <summary>What the table says: which effects start when, and which of them again and again. Below 0 or without a time only the program starts it.</summary>
             void Usual()
             {
@@ -334,7 +340,7 @@ sealed partial class Fight
                 {
                     if (Lua.Number(id) is not long effect || effect <= 0 || Lua.Number((Row["ie_time"] as Lua.Table)?[i]) is not { } when) continue;
                     double ms = Lua.Real(when) * (Flag("ie_first_launch_time_acc", i) ? Quick : 1);
-                    if (ms < 0) continue;
+                    if (ms < 0 && !StartedByServer.Contains(Tid)) continue;
                     long at = i;
                     if (ms > 0) Wait(ms, () => Fire(at, (int)effect), null, "usual" + i); else Fire(i, (int)effect);
                     if (Over) return;

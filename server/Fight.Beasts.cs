@@ -282,7 +282,7 @@ sealed partial class Fight
             });
             // A creature of the maps is not among those the programs call themselves.
             add("GetNpcTemplate", a => (int)N(a, 0) is var tid && (Combat.Create(tid, new Place(0, 0, 0, 0, 0)) ?? Quests.Enemies.Values.SelectMany(n => n).FirstOrDefault(n => n.Tid == tid)) is { } npc ? new Kind(this, npc) : null);
-            add("PetCommandCastSkill", a => { Order(a, true); return null; });
+            add("PetCommandCastSkill", a => { if (V(a, 0) is Figure beast && Watched(beast.Real.Uid)?.Now is { } tried) tried.Beast = true; Order(a, true); return null; });
             add("PetCommandAddSkill", a => { Order(a, false); return null; });
         }
 

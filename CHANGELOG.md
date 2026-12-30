@@ -4,6 +4,15 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **The song that heals all.** The long healing song of the Bard did nothing. It heals the whole group again and keeps healing for a while.
+  - Skill 1043062, effect 6630029 with buff 1041062. Its time in the table is -1, which means that somebody else starts it, and no program of the client does. The server starts it now.
+
+- Fixed: **Heals for one party.** In a raid some heals and helps reach only the five of the one they are meant for, as their descriptions say.
+  - Effects with `target_relation` 6 and 7 (own five, five of the target) went to the whole raid or to every friend: 1063072, 1063075, 1053024, 1053025 and 1083512 among others.
+
+- Improved: **A fairer test ground.** `!tryout` no longer complains about rolls, knockdowns, orders to animals and skills that only end a state.
+  - All 420 skills of the eight classes were pressed once in both ways of fighting without a client. Except for those that need something first, such as a corpse or a phantom, each of them does something.
+
 - Improved: **Other numbers in a duel.** Skills and passives the original made different between players are different in a duel now.
   - About 180 programs ask for it with `IsInPvpState` or property 24, change number 114 tells passives when it begins and ends.
 

@@ -135,7 +135,7 @@ sealed partial class Fight
             (F, Library) = (f, library);
             _basics = Basics();
             f.Buffs.Changed = (owner, b, was) => { if (Watched(b.From)?.Now is { } tried) tried.Buffs.Add(b.Tid); OnBuff(owner, b, was); if (was is null) Forms(owner, b, true); };
-            f.Buffs.Ended = (owner, b, why) => { OnBuffEnd(owner, b, why); Forms(owner, b, false); };
+            f.Buffs.Ended = (owner, b, why) => { if (why is Buffs.Taken or Buffs.ForGood && Watched(owner)?.Now is { } tried) tried.Ends = true; OnBuffEnd(owner, b, why); Forms(owner, b, false); };
             f.Buffs.Adjust = Adjust;
             f.Buffs.Refused = (owner, tid, from, why) =>
             {

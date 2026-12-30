@@ -3,10 +3,10 @@ id: SYS-COMBAT
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 7997a2bb09eba531d1dbba940c3fb18fa79f562cc74bb57389480bc06cc12a0a
+source_digest: bb3cd328af13ac91711ca87513493138b150e83066706714076b13d173001731
 review_interval_days: 30
 sources: [server/Fight.Hearts.cs, server/Fight.Rescue.cs, server/Combat.cs, server/Fight.cs, server/Fight.Enemies.cs, server/Game.Rescue.cs, server/Game.Inspect.cs, server/Game.Fight.cs, server/Resources.cs, server/Might.cs, server/Fight.Might.cs, server/Fight.Counter.cs, server/Fight.Haste.cs, server/Fight.Dress.cs, server/Fight.Beasts.cs, server/Groundwork.cs, server/Buffs.cs, server/Cooldowns.cs, server/Talents.cs, server/Game.Talents.cs, server/Content.Attacks.cs]
-tests: [K03, K04, K05, K08, K09, K15, K17, K18, K55, K63, K64, K65, K66, K68, K69, K70, K71, K72, K75, K76, K77, K78]
+tests: [K03, K04, K05, K08, K09, K15, K17, K18, K55, K63, K64, K65, K66, K68, K69, K70, K71, K72, K75, K76, K77, K78, K81]
 ---
 # Combat
 
@@ -53,7 +53,7 @@ The client carries the reckoning of the original (`combat/compute_result_system`
 - **For one blow only**: `temp_prop1` and `temp_prop2` change a value, `change_value_on_target_buff` adds a share if the target has a buff of one's own.
 - **Who is meant**: `target_type` (1 players, 2 enemies, 16 things, 32 and 4 the fallen), `condition_type1` and 2 (1 compares a property, 2 and 6 ask for a buff or that there is none, 3 leaves out the target itself).
 - **Energy back**: `resource_recover_type` and `_value` give it to whoever hits.
-- **Healing**: critical heals are 1.6 times as much. The number shows all of a heal, also on somebody healthy, message 348 tells how much was too much.
+- **Healing**: `target_relation` 4 is the whole group, 6 the own party of five in a raid, 7 the party of whoever is chosen. Critical heals are 1.6 times as much. The number shows all of a heal, also on somebody healthy, message 348 tells how much was too much.
 
 The character window shows the values of the moment (`TellMight`). The part of a critical hit for healing and the 80% are assumed.
 

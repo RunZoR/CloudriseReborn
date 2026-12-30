@@ -94,7 +94,7 @@ static partial class SelfTest
     /// <summary>What healers do for several at once, and the tiger with which a Summoner guards somebody from death. With the programs of the client as well.</summary>
     static async Task HealersForMany(CancellationToken stop)
     {
-        const int Spring = 1043052, Tiger = 1001205, Guarded = 1050056, OwnFive = 1473;
+        const int Spring = 1043052, Tiger = 1001205, Guarded = 1050056, OwnFive = 1473, Pines = 1043062, Rain = 1041062, Past = 1063072;
         if (Library.Open() is not { } library || library.Row("skill", Spring) is null || library.Row("skill", Tiger) is null || library.Row("buff", Guarded) is null) return;
         const long bard = 91, hurt = 92, near = 93, other = 94, summoner = 95;
         long[] all = [bard, hurt, near, other, summoner];
@@ -127,6 +127,20 @@ static partial class SelfTest
         fight.Cast(bard, at, On(Spring, hurt));
         Expect(await Until(() => new[] { hurt, near }.All(pid => fight.LifeOf(pid) > was[pid])) && fight.LifeOf(other) <= was[other],
             $"Heilung: mit einer Glyphe nur die eigenen fünf eines Raids ({string.Join(" ", all.Select(pid => $"{was[pid]:0.00}→{fight.LifeOf(pid):0.00}"))})");
+
+        // The great heal of the Bard for everybody is one no program of the client starts. Then one for the five of whoever is chosen: the healer himself is not among them.
+        Be(bard, 3);
+        await Task.Delay(1500, stop);
+        was = Wound(0.04);
+        fight.Cast(bard, at, On(Pines, bard));
+        Expect(await Until(() => all.All(pid => fight.LifeOf(pid) > was[pid] && fight.Carries(pid, Rain))), $"Heilung: die große Heilung der Bardin erreicht alle und wirkt nach ({string.Join(" ", all.Select(pid => $"{was[pid]:0.00}→{fight.LifeOf(pid):0.00}"))})");
+        Be(near, 5);
+        foreach (long pid in all) fight.Strip(pid, Rain);
+        was = Wound(0.04);
+        fight.Cast(near, at, On(Past, other));
+        Expect(await Until(() => fight.LifeOf(other) > was[other]) && all.Where(pid => pid != other).All(pid => fight.LifeOf(pid) <= was[pid]),
+            $"Heilung: die für die fünf des Ziels erreicht nur diese ({string.Join(" ", all.Select(pid => $"{was[pid]:0.00}→{fight.LifeOf(pid):0.00}"))})");
+        Be(near, 3);
 
         // A tiger watches over somebody. It only comes to help while the group still has a green heart.
         boss.Attackers.Add(bard);
