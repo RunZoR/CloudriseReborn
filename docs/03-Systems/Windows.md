@@ -47,7 +47,6 @@ The window opens by itself once after a login if the character has not signed in
 
 A comparison of all messages the scripts of the client can send with those this server handles, 2026-12-30. The log names such a message with "is not answered yet".
 
-- Finding a group: `team/recruitment` (425, 269, 139), only for characters above internal level 73
 - Master and pupil, bonds between two players, calling friends: `social` (83, 153, 161, 207, 216, 233, 365, 372, 380, 384, 424, 453)
 - Small circles and war bands: `party` (101, 169, 192, 209, 250, 254, 371, 545), `commando` (70, 180, 476)
 - Titles (500, 184), portraits (4, needs property 1049 and the owned ones in 394), collections that can be raised (53)

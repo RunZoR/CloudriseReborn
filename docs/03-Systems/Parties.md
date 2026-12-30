@@ -3,7 +3,7 @@ id: SYS-PARTIES
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: ca1401e6d9fc3b47639c17114eb641a6837d16bf95ee9f2656e3724cba18a979
+source_digest: 2982afc2f3ccc5f49cdafdeb2dfabe77b40ce57293eb05aedba3a5e35e5af866
 review_interval_days: 30
 sources: [server/Teams.cs, server/Game.Teams.cs, server/Game.Chat.cs, server/Game.World.cs]
 tests: [S06, S07, S52, K08, S53]
@@ -15,6 +15,8 @@ Local rules cap parties at 40 and invitations at 60 seconds. For enemy rewards, 
 Each class present in the group gives everybody in it a buff of its own (1556 to 1561, `Buffs.OfCompany`): 1 % physical attack, 1 % magic attack and healing, 3 % health, 1 % critical chance, 3 % critical damage or 3 % received healing. Who gives what and how much stands in the group window of the client (RaidGrid), which lights up the six signs while the buffs are there. The leader sets a mark on the ground with skill 8, the mark itself comes with 331.
 
 The symbol of a role in the group window is what the member chose for the group (`team_mastery`, 506), otherwise the way of fighting of the character it sees (property 7), otherwise `skill_mastery` of the member. A change of the way of fighting changes all three (`Teams.WayChanged`).
+
+Groups that look for more players stand in a list by activity (`Teams.Search`, the windows of `addons/Recruitment`). Whoever has no group begins one alone, it ends when the search ends. The leader is asked by everybody who applies, or lets everybody join. The search ends when as many are there as he wanted. How long it lasts is a matter of the client, which takes it back after the time in its table. The client begins a search only for characters above its internal level 73. The difference in strength of equipment is shown and not checked, as far as known.
 
 A click on the open map reaches the whole group as a bell (377 to 601), the client shows it for five seconds with a sound.
 

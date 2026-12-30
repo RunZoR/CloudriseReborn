@@ -38,6 +38,10 @@ sealed partial class Game
                 break;
             case 331 when At(a, 0) is { } sign: _teams.Mark(c, sign, a.ElementAtOrDefault(1) as LuaTable); break;
             case 283: _teams.Again(c); break;
+            // Looking for others: activity (null ends it), how many, text, marks, whether everybody may join, least strength of equipment
+            case 425 or 269: _teams.Seek(c, At(a, 0), At(a, 1) ?? 5, a.ElementAtOrDefault(2) as string, a.ElementAtOrDefault(3), a.ElementAtOrDefault(4) is true, At(a, 5) ?? 0); break;
+            case 405 when At(a, 0) is { } activity: _teams.Searches(c, activity); break;
+            case 139 when At(a, 0) is { } wanted: _teams.Apply(c, wanted, a.ElementAtOrDefault(1) as string); break;
             case 356 when At(a, 0) == 300 && At(a, 2) is { } mate: _teams.Where(c, mate); break; // meant for another game server: message 300, own id, member
             default: return false;
         }

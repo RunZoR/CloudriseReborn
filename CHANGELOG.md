@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **Looking for a group.** The window for finding a group works. Write what you want to do, others find you in the list and ask to join.
+  - Messages 425, 269, 405 and 139, answered with 349, 654 and 557. Whoever has no group begins one alone, which ends with the search. The client itself asks for a grown character. `Teams.Search.cs`, GRP-002.
+
 - Fixed: **The song that heals all.** The long healing song of the Bard did nothing. It heals the whole group again and keeps healing for a while.
   - Skill 1043062, effect 6630029 with buff 1041062. Its time in the table is -1, which means that somebody else starts it, and no program of the client does. The server starts it now.
 

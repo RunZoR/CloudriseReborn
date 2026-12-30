@@ -28,6 +28,8 @@ sealed class Team(int id)
     /// <summary>How loot is shared, see <see cref="LootRules"/>.</summary>
     public readonly Dictionary<string, object> Settings = new() { ["disp"] = 2L, ["drop_type"] = 1L, ["roll"] = 2L, ["is_locked"] = false, ["ban_ob"] = false };
     public long EmptySince;
+    /// <summary>What it looks for in the list of groups, null if it does not look for anybody.</summary>
+    public Teams.Search? Seeks;
 
     public Member? Find(long pid) => Members.Find(m => m.Pid == pid);
     public bool Full => Members.Count >= Most;
@@ -43,6 +45,7 @@ sealed class Team(int id)
         var t = new LuaTable().Set("team_id", Id).Set("leader_id", Leader).Set("type", 0).Set("members", members).Set("slots", Slots())
             .Set("targets", marks).Set("custom", new LuaTable());
         foreach (var (k, v) in Settings) t.Set(k, v);
+        Seeks?.Tell(t);
         return t;
     }
 
@@ -59,7 +62,7 @@ sealed class Team(int id)
 /// `online` finds a player in the world, `lifeOf` says how healthy a player is (0 to 1), `moved` is called when a player has got another group (0 for none).
 /// Groups are not saved: they end with the server.
 /// </summary>
-sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Action<long, long> moved)
+sealed partial class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Action<long, long> moved)
 {
     const int Created = 572, Refused = 559, Dissolved = 759, Kicked = 288, Exited = 739, Sync = 241, Detail = 580, Joined = 183, Asked = 557,
         LeaderChanged = 702, AskerGone = 424, ReadyAsk = 93, ReadyAnswer = 189, Marked = 25, Position = 747, Box = 656, BoxGone = 569, AddonNews = 113, Bell = 601;
@@ -393,6 +396,7 @@ sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Ac
         Seat(t, c);
         foreach (var m in before) Tell(m.Conn, Joined, t.Id, t.Members[^1].About);
         Tell(c, Detail, t.Detail()); // not 572, only this one shows the marks
+        if (t.Seeks is { } search && t.Members.Count >= search.Most) EndSearch(t);
     }
 
     void Promote(Team t, long pid)
@@ -410,7 +414,7 @@ sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Ac
         if (by is { } leader) TellAll(t, Kicked, t.Id, pid, leader); else TellAll(t, Exited, t.Id, pid);
         t.Members.Remove(m);
         Loose(m);
-        if (t.Members.Count < 2) Dissolve(t);
+        if (t.Members.Count == 0 || t.Members.Count < 2 && t.Seeks is null) Dissolve(t);
     }
 
     void Dissolve(Team t)

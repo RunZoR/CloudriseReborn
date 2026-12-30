@@ -15,11 +15,16 @@
 | 283 | Client | Resend party |
 | 356 | Client | Member position |
 | 506 | Client | Party role |
+| 425, 269 | Client | Look for others or change it: activity (nil ends it), how many, text, marks, whether everybody may join, least strength of equipment |
+| 405 | Client | The groups that look for others for an activity |
+| 139 | Client | Apply to a group of that list, with a text |
+| 349 | Server | The list: true, activity, tables with `team_id`, `leader_id`, `leader_name`, `max_num`, `desc`, `tag_check`, `auto_team`, `equip_limit`, `timestamp` and for each member its id with class * 2^32 + way of fighting |
+| 654 | Server | What the own group looks for has changed, in the order of 425 behind its id, last the time |
 | 656 / 569 | Server | Show or close invitation, func must be true |
 | 572 / 580 | Server | Created or snapshot |
 | 183, 739, 288 | Server | Joined, left or removed |
 | 702, 759 | Server | Leader changed or dissolved |
-| 557, 424 | Server | Join request and response |
+| 557, 424 | Server | Join request and response. `is_asker` for the menu of a player, `is_recruit` and `msg` for the list |
 | 559 | Server | Rejected |
 | 241 | Server | Incremental member update |
 | 747 | Server | Position |

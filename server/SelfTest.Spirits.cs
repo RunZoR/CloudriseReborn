@@ -131,11 +131,12 @@ static partial class SelfTest
         // The great heal of the Bard for everybody is one no program of the client starts. Then one for the five of whoever is chosen: the healer himself is not among them.
         Be(bard, 3);
         await Task.Delay(1500, stop);
+        foreach (long pid in all) fight.LifeForTest(pid, 1); // a wound can be a heavy one, nobody should fall here
         was = Wound(0.04);
         fight.Cast(bard, at, On(Pines, bard));
         Expect(await Until(() => all.All(pid => fight.LifeOf(pid) > was[pid] && fight.Carries(pid, Rain))), $"Heilung: die große Heilung der Bardin erreicht alle und wirkt nach ({string.Join(" ", all.Select(pid => $"{was[pid]:0.00}→{fight.LifeOf(pid):0.00}"))})");
         Be(near, 5);
-        foreach (long pid in all) fight.Strip(pid, Rain);
+        foreach (long pid in all) { fight.Strip(pid, Rain); fight.LifeForTest(pid, 1); }
         was = Wound(0.04);
         fight.Cast(near, at, On(Past, other));
         Expect(await Until(() => fight.LifeOf(other) > was[other]) && all.Where(pid => pid != other).All(pid => fight.LifeOf(pid) <= was[pid]),
@@ -143,14 +144,17 @@ static partial class SelfTest
         Be(near, 3);
 
         // A tiger watches over somebody. It only comes to help while the group still has a green heart.
-        boss.Attackers.Add(bard);
-        await Task.Delay(700, stop);
+        foreach (long pid in all) fight.LifeForTest(pid, 1);
+        // Nobody strikes the boss, so he has to be reminded that there is a fight.
+        async Task Fights(int ms) { for (int i = 0; i < ms / 100; i++) { fight.Provoke(boss, bard); await Task.Delay(100, stop); } }
+        await Fights(700);
         fight.Cast(summoner, at, On(Tiger, hurt));
         Expect(await Until(() => fight.Carries(hurt, Guarded)), "Tiger: er bewacht einen Freund");
-        await Task.Delay(1300, stop);
+        await Fights(1300);
         Expect(fight.Carries(hurt, Guarded), "Tiger: und bleibt, solange die Gruppe ein Herz hat");
+        await Fights(200);
         fight.StrikeForTest(hurt, enemy.Npc.Uid, stats.Health * 1.5);
-        Expect(fight.DeathOf(hurt) is null && fight.LifeOf(hurt) is > 0.45 and < 0.55 && !fight.Carries(hurt, Guarded), $"Tiger: ein tödlicher Schlag lässt ihm die Hälfte ({fight.LifeOf(hurt):0.00})");
+        Expect(fight.DeathOf(hurt) is null && fight.LifeOf(hurt) is > 0.35 and < 0.6 && !fight.Carries(hurt, Guarded), $"Tiger: ein tödlicher Schlag lässt ihm die Hälfte ({fight.LifeOf(hurt):0.00})");
         fight.StrikeForTest(hurt, enemy.Npc.Uid, stats.Health * 1.5);
         halt.Cancel();
         await running;

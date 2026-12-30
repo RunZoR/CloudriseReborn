@@ -563,7 +563,7 @@ sealed partial class Guilds(IStorage store, Func<long, Connection?> playing, Fun
     static int Letters(string s) => s.EnumerateRunes().Count(); // the client counts like this
 
     /// <summary>A text other clients show: nothing they could read as markup or a link, and no control characters.</summary>
-    static string Clean(string s, bool lines)
+    internal static string Clean(string s, bool lines)
     {
         var t = new StringBuilder();
         foreach (var r in s.EnumerateRunes())
