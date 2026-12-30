@@ -8,6 +8,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
   - Quest 2944, NPC 5637. All seven figures of the mausoleum are sent only during the vision and cannot be hit or attack outside of it. The vision also begins within 15 m of a figure, not only at the door.
   - Self-test only, not seen in the client. No export or storage change.
 
+- Improved: **More people can work side by side** Every contributor can now reserve three tasks at once.
+  - The limit of the task locks counts per Git name instead of over all workers. Claims without a name are assigned by the author of their commit. Covered by the lock test.
+
 - Fixed: **Several purchases in the coin shop** You can buy again right after a purchase without logging in anew.
   - Order 34 is answered with 667 instead of 306, which ends an exchange in the client and left the purchase window locked and the cart filled. The self-test buys twice in one login. No export or storage change. Not seen in the client.
 
