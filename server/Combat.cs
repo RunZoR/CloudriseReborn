@@ -153,6 +153,18 @@ static class Combat
         return GlyphsOf(vocation).Where(g => page?[(long)g.Id] is true);
     }
     static Skill[] Of(int vocation) => Data.Skills.GetValueOrDefault(vocation, []);
+    // The skill book lists both pages. Casts use only the current page, including skills granted by a choice.
+    public static bool HasTalentFor(int vocation, int skill, LuaTable? preferences) =>
+        !IsChoice(vocation, skill) || Picked(vocation, preferences, (int)MasteryOf(preferences) + 1)
+            .Any(o => o.Adds.Prepend(o.Skill).Any(s => !s.Passive && s.Id == skill));
+
+    // A single-mastery book puts most attacks in the shared section. Keep the order of the book.
+    static IEnumerable<Skill> Defaults(int vocation, int mastery)
+    {
+        bool shared = mastery == 1 && !HasMastery(vocation, 2);
+        return Of(vocation).Where(s => !s.Passive && !s.Extra && s.Group != 0 && (s.Mastery == mastery || shared && s.Mastery == 0));
+    }
+
     public static Choice[] ChoicesOf(int vocation) => Data.Choices?.GetValueOrDefault(vocation) ?? [];
     internal static IEnumerable<Skill> AllOf(int vocation) => Of(vocation).Concat(ChoicesOf(vocation).SelectMany(c => c.Options).SelectMany(o => o.Adds.Prepend(o.Skill)))
         .Concat(Of(vocation).SelectMany(s => UpgradeOf(s.Id, s.Passive)?.Steps ?? []).SelectMany(s => s.Adds));
@@ -225,7 +237,7 @@ static class Combat
         var all = new LuaTable();
         for (int m = 1; m <= 2; m++)
         {
-            long[] two = [.. Of(vocation).Where(s => !s.Passive && !s.Extra && s.Mastery == m && s.Group != 0).OrderBy(s => s.Cooldown > 0).Take(2).Select(s => (long)s.Group)];
+            long[] two = [.. Defaults(vocation, m).OrderBy(s => s.Cooldown > 0).Take(2).Select(s => (long)s.Group)];
             all.Array.Add(new LuaTable([.. Enumerable.Range(0, Configurations).Select(_ => (object?)new LuaTable([.. two.Select(g => (object?)g)]))]));
         }
         return all;
@@ -362,7 +374,7 @@ static class Combat
     {
         var bars = new LuaTable().Set("singleBars", new LuaTable());
         for (int mastery = 0; mastery < 2; mastery++)
-            bars.Set((long)mastery, new LuaTable(new LuaTable(new LuaTable([.. Of(vocation).Where(s => !s.Passive && !s.Extra && s.Mastery == mastery + 1).Take(12)
+            bars.Set((long)mastery, new LuaTable(new LuaTable(new LuaTable([.. Defaults(vocation, mastery + 1).Take(12)
                 .Select(s => (object?)new LuaTable().Set("type", 1).Set("id", s.Group))]))));
         return bars;
     }

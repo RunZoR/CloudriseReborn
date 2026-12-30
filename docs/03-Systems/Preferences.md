@@ -2,8 +2,8 @@
 id: SYS-PREFERENCES
 type: system
 implementation: partial
-reviewed_at: 2026-12-28
-source_digest: 2c47a2ea7b27502683162c4d4f3ea79fd7463fff1d9687bd3564da3d6199c721
+reviewed_at: 2026-12-30
+source_digest: 408121185a7a44eddc9273e5bb926c2e8106277fe34f047904aaafdae7e6a10f
 review_interval_days: 30
 sources: [server/PlayerPreferences.cs, server/Game.Preferences.cs, server/Combat.cs]
 tests: [K05, K06, W05]

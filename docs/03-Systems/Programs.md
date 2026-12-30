@@ -35,6 +35,40 @@ A private dungeon or raid copy shares one gold heart and a fixed rescue allowanc
 
 With skill programs, effect 6630171 gives the living players in the same copy buffs 1090044 and 1090045. The first increases critical chance for 30 seconds from the installed program (normally ten percentage points). Haste, mastery and penetration are not yet calculated. Selecting the physical or magical branch from the class main stat is an estimate. Without the programs, the damage cast is refused. See [wire fields](../04-Protocol/Combat.md#raising-the-fallen) and [CMB-002](../05-Development/Tasks/CMB-002.md).
 
+## Mastery checks
+
+The [class overview in this review](https://zapzockt.de/en/swords-of-legends-online-review-test/) describes separate passive choices per path. It predates the full roster. Export 95 has two mastery pages for nine of the ten character creation classes. Class 8 has no second page and keeps most attacks under shared skills. The server uses those for its first default bar and mouse buttons in book order. The exact starting layout is an estimate. Existing saved layouts take precedence.
+
+The skill book shows choices for both paths. Only the current mastery and configuration grant casts from choices, including their additional skills. The new resource pool is installed before initializing the new passives. No change to stored preferences or protocol.
+
+### T01 rotation candidates
+
+Use a practice post or a friendly target as appropriate. Start with the gain candidate, follow any combo prompt, try the spender and repeat the cooldown skill. If the same skill appears twice, compare both sides of one cast. Toggle the glyph, compare its passive, change configuration and mastery, switch back and reconnect. Record observed changes separately. These IDs identify checks from the installed tables, not verified rotations. A dash means no direct row among default skills. Scripts, target rules and choices may change the result.
+
+| Class | Page | KP cap | Gain | Spend | Cooldown | Glyph → passive |
+|---|---|---|---|---|---|---|
+| 0 | 1 | 100 | 1013004 | — | 1013004 | 101 → 1101 |
+| 0 | 2 | 100 | 1013031 | 1013069 | 1013032 | 101 → 1101 |
+| 1 | 1 | 100 | 1023011 | 1023011 | 1023011 | 201 → 1201 |
+| 1 | 2 | 5 | 1023049 | 1023049 | 1023044 | 201 → 1201 |
+| 2 | 1 | 5 | 1033013 | 1032011 | 1033011 | 301 → 1300 |
+| 2 | 2 | 5 | 1031021 | 1032015 | 1033063 | 301 → 1300 |
+| 3 | 1 | 100 | 1043101 | 1043105 | 1043111 | 401 → 1401 |
+| 3 | 2 | 100 | 1043052 | 1043051 | 1043055 | 401 → 1401 |
+| 4 | 1 | 100 | 1051005 | 1052007 | 1053015 | 502 → 1504 |
+| 4 | 2 | 100 | 1053025 | 1053019 | 1053025 | 502 → 1504 |
+| 5 | 1 | 10 | 1061001 | 1062011 | 1063023 | 601 → 1603 |
+| 5 | 2 | 100 | 1063053 | 1063051 | 1063051 | 601 → 1603 |
+| 6 | 1 | 5 | 1073016 | 1073001 | 1073001 | 701 → 1700 |
+| 6 | 2 | 5 | 1073052 | 1073051 | 1073051 | 701 → 1700 |
+| 7 | 1 | 200 | 1081001 | 1082001 | 1083014 | 801 → 1800 |
+| 7 | 2 | 200 | 1081050 | 1081050 | 1081050 | 801 → 1800 |
+| 8 | 1 | 2 | 1093005 | 1092000 | 1093006 | 921 → 1901 |
+| 9 | 1 | 100 | 1103024 | — | 1103024 | 1001 → 2053 |
+| 9 | 2 | 100 | — | — | 1103054 | 1001 → 2053 |
+
+Automated coverage includes bar groups, mouse assignments, a glyph and passive after serialization, inactive glyph pages, fixed costs from full resources and nonnegative cooldowns. Actual gains, combo order, tooltip values, timing and relog behavior need [T01](../CLIENT-TESTS.md). Confirm the class 8 selection in the Western client. Do not assign the separate book 10 to it without evidence.
+
 ## Limits
 
 Missing: pushing and pulling players, projectiles with a flight path, haste, stealth, invulnerability, programs of enemies beyond [Gua Dazhuang](Bosses.md). His two supported steps load rows-bosses.bin on demand without exposing enemy rows to player skills. The pill's 6% health is displayed but not counted. Lines beginning with `Programs:` in the log name functions that are not built.

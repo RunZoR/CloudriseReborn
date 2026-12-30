@@ -10,7 +10,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
 | 1 | 1 | [CMB-001](Tasks/CMB-001.md) · Run boss skills with their own programs | in-progress | — | D08 |
-| 1 | 1 | [CMB-003](Tasks/CMB-003.md) · Verify both masteries across all ten classes | backlog | — | T01, K09, K04, K05, K06, K10 |
+| 1 | 1 | [CMB-003](Tasks/CMB-003.md) · Verify both masteries across all ten classes | in-progress | — | T01, K09, K04, K05, K06, K10 |
 | 1 | 1 | [GRP-001](Tasks/GRP-001.md) · Verify a complete cooperative dungeon run | review | — | T08, K08, K13, S06, S09, D11, D14, D04 |
 
 ## In progress
@@ -18,6 +18,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
 | 1 | 1 | [CMB-001](Tasks/CMB-001.md) · Run boss skills with their own programs | in-progress | — | D08 |
+| 1 | 1 | [CMB-003](Tasks/CMB-003.md) · Verify both masteries across all ten classes | in-progress | — | T01, K09, K04, K05, K06, K10 |
 | 5 | 1 | [PVP-001](Tasks/PVP-001.md) · Verify duel boundaries | in-progress | — | K08, S08 |
 
 ## Review and client retests
@@ -44,7 +45,6 @@ No tasks.
 
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
-| 1 | 1 | [CMB-003](Tasks/CMB-003.md) · Verify both masteries across all ten classes | backlog | — | T01, K09, K04, K05, K06, K10 |
 | 1 | 1 | [CMB-004](Tasks/CMB-004.md) · Align projectile travel and cast timing with haste | backlog | — | T02, K17, K18, K15 |
 | 1 | 1 | [CMB-005](Tasks/CMB-005.md) · Resolve displacement, stealth and immunity | backlog | — | T03 |
 | 2 | 1 | [BAL-001](Tasks/BAL-001.md) · Balance damage, healing and enemy difficulty | backlog | [CMB-003](Tasks/CMB-003.md) | T04, K19, K13, D09 |

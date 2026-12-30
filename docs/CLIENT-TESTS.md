@@ -92,7 +92,7 @@ These scenarios describe acceptance goals. Confirm version support and rules bef
 
 | ID | Result | Procedure | Evidence and limits |
 |---|---|---|---|
-| T01 | open | CMB-003 — Play a rotation in each mastery, switch back and relog. Check bars, cooldowns and resource costs against tooltips. |  |
+| T01 | open | CMB-003 — Follow the [rotation matrix](03-Systems/Programs.md#t01-rotation-candidates), switch back and relog. Compare gains, combos, costs, glyphs and cooldowns with tooltips. Check class 8 default bars and whether a second mastery is offered. | Server checks only. No rotation confirmed in the client. |
 | T02 | open | CMB-004 — On two clients compare release and impact, interrupt before release and move out of an area. Check for early or duplicate damage. |  |
 | T03 | open | CMB-005 — Use each effect against a valid and immune target near terrain. Verify position, visibility and damage on both clients after expiry. |  |
 | T04 | open | BAL-001 — Repeat comparable ordinary, elite and boss fights solo and in a party. Compare roles and document tuning ranges and outliers. |  |

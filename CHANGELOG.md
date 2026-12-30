@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Mastery changes** Switching paths now uses the new resource pool and keeps selected abilities on their own page.
+
 - Fixed: **Quick revivals** A delayed defeat message can no longer reopen the revival window after you stand up.
 
 ## 2026-12-29
