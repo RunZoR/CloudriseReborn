@@ -87,13 +87,19 @@ sealed class Progress
     public bool Counts(long uid) { lock (_lock) return _ordinary.Contains(uid); }
     public void Wait() => ChangedAt = Environment.TickCount64;
 
-    /// <summary>Never asks for more enemies than there are left. True if it had to give way.</summary>
-    public bool Settle(int living)
+    const int Lasting = 500; // milliseconds, enemies that fall together are dead at once but counted one after the other
+    (int Left, long Since)? _short;
+
+    /// <summary>Never asks for more enemies than there are left, once the shortage lasts. True if it had to give way.</summary>
+    public bool Settle(int living, long now)
     {
         lock (_lock)
         {
-            if (_fallen + living >= Needed) return false;
-            Needed = _fallen + living;
+            int left = _fallen + living;
+            if (left >= Needed) { _short = null; return false; }
+            if (_short is not { } known || known.Left != left) { _short = (left, now); return false; }
+            if (now - known.Since < Lasting) return false;
+            (Needed, _short) = (left, null);
             return true;
         }
     }

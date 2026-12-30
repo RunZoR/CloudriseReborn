@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Dungeon progress in big pulls** Defeating many enemies at once no longer lowers the number needed for the last chest.
+  - The once-a-second check could run between the deaths and their counting. It now gives way only if the shortage lasts for half a second. Self-test only.
+
 - Fixed: **Delayed spell hits** Spells in flight now account for their launch position and cannot follow you into another instance.
 
 - Improved: **Spell timing** Haste shortens eligible casts and repeating a spell no longer makes the first hit land early.

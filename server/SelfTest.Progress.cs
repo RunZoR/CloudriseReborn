@@ -42,7 +42,10 @@ static partial class SelfTest
                 }
             }
         var gone = new Progress(1001, 1, [1, 2, 3, 4, 5], 5);
-        Expect(gone.Needed == 4 && !gone.Settle(4) && gone.Settle(2) && gone.Needed == 2 && gone.Defeated(1, false, new HashSet<int>(), []) && gone.Settle(0) && gone.Needed == 1, "Progress: never asks for more enemies than there are");
+        Expect(gone.Needed == 4 && !gone.Settle(4, 0) && !gone.Settle(2, 0) && gone.Settle(2, 500) && gone.Needed == 2 && gone.Defeated(1, false, new HashSet<int>(), []) && !gone.Settle(0, 1000) && gone.Settle(0, 1500) && gone.Needed == 1, "Progress: never asks for more enemies than there are");
+        var burst = new Progress(1001, 1, [1, 2, 3, 4, 5], 5); // three fall in one blow and are counted while somebody looks
+        bool Falls(long uid) => burst.Defeated(uid, false, new HashSet<int>(), []);
+        Expect(!burst.Settle(2, 0) && Falls(1) && !burst.Settle(2, 600) && Falls(2) && Falls(3) && !burst.Settle(2, 1200) && burst.Needed == 4 && !burst.Complete, "Progress: enemies that fall together do not lower the number needed");
         Expect(true, "Progress: 100 percent can be reached in every dungeon, with many, few and no ordinary enemies");
         var yemo = new Progress(1028, 3, [1, 2, 3], 3);
         Expect(yemo.Needed == 3 && yemo.Percent == 0 && yemo.Defeated(2, false, new HashSet<int>(), []) && !yemo.Defeated(2, false, new HashSet<int>(), []) && !yemo.Defeated(9, false, new HashSet<int>(), []) && yemo.Percent == 15,

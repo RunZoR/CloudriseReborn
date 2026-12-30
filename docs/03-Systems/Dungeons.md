@@ -2,8 +2,8 @@
 id: SYS-DUNGEONS
 type: system
 implementation: partial
-reviewed_at: 2026-12-29
-source_digest: db447b2c88a73c972145205d3fc94a06d503a6242791b6c6a4d194b2c6920186
+reviewed_at: 2026-12-30
+source_digest: 56a714c3757b668f8ecefe024eea50310e0d09b93a92ad1a1c7ce8a16c1aa588
 review_interval_days: 30
 sources: [server/Instances.cs, server/Dungeons.cs, server/Game.Dungeons.cs, server/Game.Scenes.cs, server/Story.cs, server/Content.Scenes.cs, server/Progress.cs, server/Game.Progress.cs, server/Ground.Heights.cs, server/Content.Packs.cs, server/Content.Routes.cs, server/Content.Chests.cs]
 tests: [D01, D02, D04, D12, D13]
@@ -32,7 +32,7 @@ The client has a window for it and the lines of every dungeon and difficulty (`p
 - 80 percent of the ordinary enemies of the copy are needed (`progress.enemyShare`). Quest enemies count too but are not needed. Without ordinary enemies, as in 1064 or with `dungeons.groups` 0, the bosses alone are 100 percent.
 - At 100 percent the completion chest appears next to the last boss, or where the last ordinary enemy fell. It belongs to everybody who helped against at least one boss.
 - If the bosses are done first, whoever leaves and enters again, or falls, begins at the start. The portals stay open.
-- 100 percent must always be possible. If all bosses are defeated and no enemy has fallen for three minutes (`progress.gatherMinutes`), up to four of the missing ones come to the place of the last boss, again and again until it is done. Never more are asked for than still live.
+- 100 percent must always be possible. If all bosses are defeated and no enemy has fallen for three minutes (`progress.gatherMinutes`), up to four of the missing ones come to the place of the last boss, again and again until it is done. Never more are asked for than still live, once that shortage has lasted for half a second, because enemies that fall together are counted one after the other.
 - On difficulties with a secret encounter the clock starts with the first fight: 30 minutes, 45 in 1001 and 1011 (`progress.secretMinutes`). Only 100 percent in time brings it, the completion chest can still be reached later.
 
 Weights, share and the exact moment are estimates in loot.json. All of it is self-test only, see D13.
