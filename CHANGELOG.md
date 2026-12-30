@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Clear reasons for a disconnect** The game now tells you why you were disconnected, quits at once and lets you try again after a refused character name.
+  - Frame 1 with a reason for a second sign-in, !kick, !ban and 392, 270 for every refused 304. The connection is read until the client closes it, so that the reason is not lost. No export or storage change. Self-test only, not seen in the client.
+
 - Improved: **Pace of the Heart Demon bosses** The four bosses now use their skills at times recorded by a player of the original game.
   - First casts and repeats of 14811 to 14814 from two public warning files of 2022. Repeats of skills seen once and the scorpions stay guessed. No export or storage change. Self-test only.
 

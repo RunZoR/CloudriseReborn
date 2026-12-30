@@ -117,7 +117,7 @@ static partial class SelfTest
 
         Expect((await Answer("!ban Spielleiter")).Contains("administrator"), "Verwalter lassen sich nicht sperren");
         var ticket = accounts.Issue(accounts.Find("Opfer")!, IPAddress.Loopback);
-        Expect((await Answer("!ban Mit Leerzeichen")).Contains("banned") && await IsClosed(guest) && accounts.Find("Opfer") is { Banned: true }, "!ban sperrt das Konto und trennt den Spieler");
+        Expect((await Answer("!ban Mit Leerzeichen")).Contains("banned") && await Farewell(guest) == "error account-banned-by-gameforge" && accounts.Find("Opfer") is { Banned: true }, "!ban sperrt das Konto und trennt den Spieler");
         var (refused, tcpRefused, answer) = await Enter(game, ticket, "Opfer", stop);
         using (tcpRefused) Expect(answer == "error auth-failed" && await IsClosed(refused), "gesperrt kommt niemand mehr hinein");
         Expect((await Answer("!grantadmin Opfer")).Contains("is banned")
@@ -130,6 +130,6 @@ static partial class SelfTest
         using var closingAgain = tcpAgain;
         await again.Send(0xFF, Pickle.Pack(10, guestPid));
         await Get(again, 772);
-        Expect((await Answer("!kick Mit Leerzeichen")).Contains("disconnected") && await IsClosed(again), "!kick trennt, auch beim Kartenladen");
+        Expect((await Answer("!kick Mit Leerzeichen")).Contains("disconnected") && await Farewell(again) == "error kick-by-user", "!kick trennt, auch beim Kartenladen");
     }
 }

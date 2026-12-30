@@ -275,8 +275,6 @@ static partial class SelfTest
         var again = await Login(tcpC, "tester");
         await again.Send(0xFF, Pickle.Pack(10, pidA));
         Expect(Id(await again.Next()) == 772, "zweite Anmeldung desselben Charakters");
-        bool closed = false;
-        try { await FromA(); } catch (EndOfStreamException) { closed = true; } catch (IOException) { closed = true; }
-        Expect(closed, "die erste Verbindung wird getrennt");
+        Expect(await Farewell(a) == "error duplicate-login", "die erste Verbindung wird mit dem Grund getrennt");
     }
 }

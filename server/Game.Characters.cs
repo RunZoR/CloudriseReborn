@@ -50,7 +50,7 @@ sealed partial class Game
                     Connection? same;
                     lock (_lock) if ((same = _holders.GetValueOrDefault(Pid(actor))) is null) { _holders[Pid(actor)] = c; break; }
                     OnDisconnect(same); // saves and lets go
-                    same.Kick("the character signed in a second time");
+                    same.Dismiss("the character signed in a second time", Connection.Elsewhere);
                 }
                 lock (_lock)
                 {
@@ -62,10 +62,28 @@ sealed partial class Game
                 await GoTo(c, StartingPlace(actor), stop);
                 break;
             }
+            case ClientExit: // it waits for the server to close, and takes a close without the reason for a lost connection
+                c.Dismiss("the player quits the game", Connection.Quit);
+                break;
             default:
                 return false;
         }
         return true;
+    }
+
+    const int ClientExit = 392; // PROTOC2S_CLIENT_EXIT
+
+    // Texts the client has in its own language, from its table "errors". The creation window keeps its button locked until one of them or the new character comes.
+    public const int CreationRefused = 270;
+    public const long NameTaken = 5391046069930669593, NameLength = -2076552961395212067, NameLetters = -2789480703151742396, NameForbidden = -2195789287712819046,
+        ClassAndBody = -7591047980372978664, TooManyCharacters = 8663116806817837223;
+
+    /// <summary>What is wrong with a wish for a new character, as one of the texts above. 0 if nothing is.</summary>
+    static long WrongWith(LuaTable? wish)
+    {
+        if (wish?["prop_base_name"] is not string name || string.IsNullOrWhiteSpace(name) || name.Length > 40) return NameLength;
+        if (name.Any(ch => char.IsControl(ch) || ch is '<' or '>')) return NameLetters;
+        return wish["prop_base_vocation"] is long way && Combat.IsClass(way) ? 0 : ClassAndBody;
     }
 
     /// <summary>Who logs in with this ticket. Null if nobody may.</summary>
@@ -107,31 +125,38 @@ sealed partial class Game
 
     async Task Create(Connection c, LuaTable? wish, CancellationToken stop)
     {
-        if (wish?["prop_base_name"] is not string { Length: > 0 and <= 40 } name || name.Any(ch => char.IsControl(ch) || ch is '<' or '>') || string.IsNullOrWhiteSpace(name) || wish["prop_base_vocation"] is not long way || !Combat.IsClass(way))
+        Task Refuse(string why, long text)
         {
-            c.Log("Creation without a valid name or class refused");
-            return;
+            c.Log("Creation refused: " + why);
+            return c.Send(stop, CreationRefused, text);
         }
+        if (WrongWith(wish) is not 0 and var wrong) { await Refuse("no valid name or class", wrong); return; }
+        var name = (string)wish!["prop_base_name"]!;
         var actor = new LuaTable();
         actor.Set("prop_base_name", name.Trim());
         foreach (var (k, v) in wish.Hash) if (k is string and not ("pid" or "slot" or "prop_base_name") && !IStorage.Parts.Contains(k)) actor.Set(k, v);
         try { Pickle.PackUpTo(MostActorData, actor); }
-        catch (InvalidDataException) { c.Log("Creation with too much data refused"); return; }
+        catch (InvalidDataException) { await Refuse("too much data", NameForbidden); return; } // there is no text for this, and the real client never sends that much
+        bool full = false;
         lock (_lock)
         {
             if (!_names.ContainsKey(NameKey(name)))
             {
                 var list = Load(c.Account);
-                if (list.Count >= MostActors) { c.Log("Creation refused: too many characters"); return; }
-                actor.Set("pid", NextPid()).Set("slot", (long)list.Count + 1);
-                var saved = new LuaTable();
-                saved.Hash.AddRange(actor.Hash);
-                _store.Add(c.Account, Complete(saved));
-                SavedOutfit(saved, Wallet.From(_store.LoadAccount(c.Account))).Show(actor);
-                CountName(name, 1);
+                full = list.Count >= MostActors;
+                if (!full)
+                {
+                    actor.Set("pid", NextPid()).Set("slot", (long)list.Count + 1);
+                    var saved = new LuaTable();
+                    saved.Hash.AddRange(actor.Hash);
+                    _store.Add(c.Account, Complete(saved));
+                    SavedOutfit(saved, Wallet.From(_store.LoadAccount(c.Account))).Show(actor);
+                    CountName(name, 1);
+                }
             }
         }
-        if (actor["pid"] is null) await c.Send(stop, 270, 5391046069930669593L); // ActorCreate/CreatePanel: name already taken
+        if (full) await Refuse("too many characters", TooManyCharacters);
+        else if (actor["pid"] is null) await Refuse("the name is taken", NameTaken);
         else await c.Send(stop, 628, actor);
     }
 

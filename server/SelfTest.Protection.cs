@@ -366,8 +366,13 @@ static partial class SelfTest
         Task Walk(double x, double y, double z) => Ask(97, new LuaTable().Set("x", x).Set("y", y).Set("z", z));
         async Task<LuaTable[]> Actors() { await Ask(292); return [.. ((LuaTable)(await Get(228))[2]!).Array.Cast<LuaTable>()]; }
         await Get(414);
-        foreach (var bad in new LuaTable[] { new(), new LuaTable().Set("prop_base_name", 5).Set("prop_base_vocation", 1), new LuaTable().Set("prop_base_name", "A").Set("prop_base_vocation", 99),
-            new LuaTable().Set("prop_base_name", "A").Set("prop_base_vocation", 1).Set("x", new string('x', 70000)) }) await Ask(304, bad);
+        LuaTable Wish(object name, long way = 1) => new LuaTable().Set("prop_base_name", name).Set("prop_base_vocation", way);
+        foreach (var (bad, text) in new (LuaTable, long)[] { (new(), Game.NameLength), (Wish(5), Game.NameLength), (Wish("  "), Game.NameLength), (Wish(new string('n', 41)), Game.NameLength),
+            (Wish("<b>"), Game.NameLetters), (Wish("A", 99), Game.ClassAndBody), (Wish("A").Set("x", new string('x', 70000)), Game.NameForbidden) })
+        {
+            await Ask(304, bad);
+            Expect((await c.Next()) is var f && c.LastType == 0 && Pickle.Unpack(f) is [270L, long said] && said == text, "a refused creation is answered, so the button comes back");
+        }
         Expect((await Actors()).Length == 0, "unbrauchbare Charaktere werden nicht angelegt");
         foreach (var name in new[] { "Eins", "Zwei" }) { await Ask(304, new LuaTable().Set("prop_base_name", name).Set("prop_base_vocation", 1).Set("server_items", new LuaTable().Set("money", 999999L))); await Get(628); }
         long one = (long)(await Actors())[0]["pid"]!, two = (long)(await Actors())[1]["pid"]!;
@@ -416,7 +421,34 @@ static partial class SelfTest
         var (d, tcpD, _) = await Enter(game, accounts.Issue(accounts.Find("Gast")!, IPAddress.Loopback), "Gast", stop);
         using var closingD = tcpD;
         await d.Send(0xFF, Pickle.Pack(10, two));
-        Expect(await IsClosed(c), "derselbe Charakter spielt nur einmal, auch vor dem Eintritt");
+        Expect(await Farewell(c) == "error duplicate-login", "derselbe Charakter spielt nur einmal, auch vor dem Eintritt, und die erste Verbindung erfährt den Grund");
+
+        // Quitting: the server closes with the reason on which the client ends, and what comes after it does not count
+        await d.Send(3, new byte[21]);
+        while (!(await d.Next() is var f && d.LastType == 0 && Id(f) == 546)) { }
+        await d.Send(0xFF, Pickle.Pack(392));
+        try { await d.Send(0xFF, Pickle.Pack(304, Wish("Danach"))); } catch (IOException) { }
+        Expect(await Farewell(d) == "client-exit", "quitting the game is answered with client-exit");
+        var (e, tcpE, _) = await Enter(game, accounts.Issue(accounts.Find("Gast")!, IPAddress.Loopback), "Gast", stop);
+        using var closingE = tcpE;
+        async Task<object?[]> Answer(params object?[] m)
+        {
+            await e.Send(0xFF, Pickle.Pack(m));
+            while (true) if (await e.Next() is var f && e.LastType == 0 && Pickle.Unpack(f) is var got && got[0] is 228L or 628L or 270L or 772L) return got;
+        }
+        Expect(((LuaTable)(await Answer(292))[2]!).Array.Count == 1, "the character is still there and nothing sent after quitting was done");
+        for (int i = 1; i < 20; i++) Expect((await Answer(304, Wish("Voll" + i)))[0] is 628L, "room for another character");
+        Expect(await Answer(304, Wish("Zuviel")) is [270L, Game.TooManyCharacters], "more than 20 characters are refused with an answer");
+        Expect(await Answer(304, Wish("Voll1")) is [270L, Game.NameTaken], "a taken name is refused with an answer");
+        Expect(await Answer(10, two) is [772L, ..], "after quitting the character can be played again");
+    }
+
+    /// <summary>The reason in the last frame before the server closes, null if it gives none.</summary>
+    static async Task<string?> Farewell(Peer p)
+    {
+        string? why = null;
+        try { while (true) { var f = await p.Next(); why = p.LastType == 1 ? Encoding.UTF8.GetString(f) : null; } }
+        catch (Exception e) when (e is IOException or EndOfStreamException) { return why; }
     }
 
     /// <summary>Random bytes, before and after logging in, and too much of everything.</summary>
@@ -484,7 +516,7 @@ static partial class SelfTest
         using var closingF = tcpF;
         var ended = IsClosed(flood);
         try { for (int i = 0; i < 40000 && !ended.IsCompleted; i++) await flood.Send(8, new byte[1]); } catch (IOException) { }
-        Expect(await ended, "wer den Server überschwemmt, wird getrennt");
+        Expect(await ended && flood.LastType != 1, "wer den Server überschwemmt, wird getrennt");
         var (still, tcpS, fine) = await Enter(game, accounts.Issue(accounts.Find("Chef")!, IPAddress.Loopback), "Chef", stop);
         Expect(fine == "ok", "danach kommen andere noch hinein");
         tcpS.Dispose();
