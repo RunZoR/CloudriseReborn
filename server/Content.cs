@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 105; // raise it when the exported files change, then they are created again
+    public const int Version = 106; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -1138,7 +1138,7 @@ static partial class Content
 
     // Merchants by the word in their title, the shops of all their levels, and one from the city of Jiangdu for maps without an own one
     static readonly (string[] Titles, int[] Shops, int Anyone)[] Trades =
-        [(["武器商"], [1, 53, 52], 5534), (["防具商"], [2, 55, 54], 5527), (["食材商", "食品商"], [57, 349, 531], 5535 /* 349 sells recipes, 531 goods for quests */), (["杂货商", "道具商"], [3, 4], 5536), (["仓库"], [CloudriseReborn.Shops.Bank], 5531), (["信使"], [CloudriseReborn.Shops.Post], 5532),
+        [(["武器商", "武器师"], [1, 53, 52], 5534), (["防具商"], [2, 55, 54], 5527), (["食材商", "食品商"], [57, 349, 531], 5535 /* 349 sells recipes, 531 goods for quests */), (["杂货商", "道具商"], [3, 4], 5536), (["仓库"], [CloudriseReborn.Shops.Bank], 5531), (["信使"], [CloudriseReborn.Shops.Post], 5532),
             (["龙星商会"], [CloudriseReborn.Shops.Auction], 5523), (["盟会管理员", "盟会管事"], [CloudriseReborn.Shops.Guild], 5522), ([], [CloudriseReborn.Shops.GuildBank], 7753),
             (["炼铸师", "铸造师"], [CloudriseReborn.Shops.Smith], 2044)];
 
@@ -1209,6 +1209,19 @@ static partial class Content
         return [.. found];
     }
 
+    /// <summary>Where the guide of the client says that somebody stands: about 160 people, most of them merchants. The last number, where they look, is not in there.</summary>
+    static Dictionary<(int Map, int Tid), float[]> GuidePlaces(Dictionary<string, Table> t)
+    {
+        var places = new Dictionary<(int Map, int Tid), float[]>();
+        foreach (var person in t["helper_guide"].Values.OfType<Table>().Where(g => Int(g, "npc_id") > 0))
+            // Somebody with two places has them one after the other: "14#33"
+            foreach (var (map, at) in Unwrapped(Str(person, "npc_scene")).Split('#').Zip(Unwrapped(Str(person, "npc_location")).Split('#')))
+                if (int.TryParse(map, out int scene) && t["scene"].ContainsKey((long)scene)
+                    && at.Split(';').Select(n => float.TryParse(n, System.Globalization.CultureInfo.InvariantCulture, out float v) ? v : float.NaN).ToArray() is [var x, var y, var z] && !float.IsNaN(x + y + z))
+                    places.TryAdd((scene, Int(person, "npc_id")), [x, y, z, 0]);
+        return places;
+    }
+
     /// <summary>Whether this server knows what the item does. Titles, portraits, name cards, music and effects of a week are missing.</summary>
     static bool IsOfUse(Dictionary<string, Table> t, int tid)
     {
@@ -1231,7 +1244,7 @@ static partial class Content
     }
 
     /// <summary>
-    /// One merchant of each kind around the travel point, or with the merchants for coins where these have a hall. Taken are those the client files under a place of the same name.
+    /// One merchant of each kind where the guide of the client says, otherwise around the travel point, or with the merchants for coins where these have a hall. Taken are those the client files under a place of the same name.
     /// </summary>
     static List<(int Tid, int Shop, float[] Place)> PlaceMerchants(Dictionary<string, Table> t, int map, string mapName, float[] station, Ground? ground)
     {
@@ -1246,10 +1259,12 @@ static partial class Content
         string name = Plain(mapName);
         var here = npcs.Values.OfType<Table>().Where(n => name.Length >= 3 && Str(n, "category").Split('\\').Skip(1).FirstOrDefault()?.StartsWith(name[..3]) == true).OrderBy(n => Int(n, "ID")).ToArray();
         var result = new List<(int Tid, int Shop, float[] Place)>();
+        var known = GuidePlaces(t);
         var taken = CoinPlaces(t).Where(c => c.Map == map).Select(c => c.Place).ToList();
         foreach (var (i, trade) in Trades.Index())
         {
             int tid = here.FirstOrDefault(n => trade.Titles.Any(w => Plain(Str(n, "npc_title")).StartsWith(w))) is { } own ? Int(own, "ID") : trade.Anyone;
+            if (known.TryGetValue((map, tid), out var original)) { result.Add((tid, trade.Shops[0], original)); continue; }
             float[]? spot = open.Where(o => taken.All(p => Away(o.Spot.X, o.Spot.Y, p) >= Room)).Select(o => new[] { o.Spot.X, o.Spot.Y, o.Spot.Z }).FirstOrDefault();
             for (int turn = 0; turn < 12 && spot is null; turn++)
                 if (ground?.Near(station, 500, (45 + 72 * i + 30 * turn) * Math.PI / 180) is { } p && taken.All(o => Math.Pow(o[0] - p[0], 2) + Math.Pow(o[1] - p[1], 2) > 150 * 150)) spot = p;
@@ -1670,7 +1685,15 @@ static partial class Content
         }
 
         // Where the guide of the client puts somebody counts more than a cutscene
+        // for merchants, which do not move with the story. Of all others it only tells what no cutscene shows.
         var guided = CoinPlaces(t).ToDictionary(c => (c.Map, Tid: c.Npc), c => c.Place);
+        foreach (var (who, at) in GuidePlaces(t))
+        {
+            bool trades = Trades.Any(k => k.Titles.Any(w => Unwrapped(Str(Sub(t["npcs"], (long)who.Tid), "npc_title")).StartsWith(w)));
+            if (guided.ContainsKey(who) || actors.TryGetValue(who, out var shown) && !trades) continue;
+            var toward = stationOf(who.Map) ?? at;
+            guided[who] = [at[0], at[1], groundOf(who.Map)?.At(at[0], at[1]) is { } floor && Math.Abs(floor[2] - at[2]) < 100 ? floor[2] : at[2], shown?.First().Value[3] ?? (float)((Math.Atan2(toward[1] - at[1], toward[0] - at[0]) * 180 / Math.PI + 360) % 360)];
+        }
         foreach (var (who, at) in guided) { actors[who] = new() { [0] = at }; from[who] = "guide"; }
 
         var npcs = new SortedDictionary<int, SortedDictionary<int, object>>();
@@ -1801,11 +1824,12 @@ static partial class Content
             return groundOf(map)?.Near([x, y, quest[2]], 300, side) is { } p ? [.. p, Towards(p, quest)] : null;
         }
         static float Towards(float[] at, float[] target) => (float)((Math.Atan2(target[1] - at[1], target[0] - at[0]) * 180 / Math.PI + 360) % 360);
-        // Our own rule: where the merchants for coins have a hall, the ordinary ones join them, also those a cutscene shows elsewhere. What belongs to a quest around their old place stays there.
+        // Our own rule: where the merchants for coins have a hall, the ordinary ones join them if nothing tells their own place.
         foreach (int map in guided.Keys.Select(g => g.Map).Distinct())
             if (HallOf(t, map) is not null && stationOf(map) is { } station)
                 foreach (var (tid, _, at) in PlaceMerchants(t, map, Str(Sub(t["scene"], (long)map), "name"), station, groundOf(map)))
                 {
+                    if (actors.ContainsKey((map, tid))) continue;
                     npcs.GetValueOrDefault(map)?.Remove(tid);
                     Put(map, tid, at, "hand");
                     foreach (var (id, q) in quests.ToArray())

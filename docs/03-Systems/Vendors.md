@@ -3,7 +3,7 @@ id: SYS-VENDORS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: f6f63e7e7a56034d491467130e31eafb6e6dce0d06cb3725b9e7a5d84abff2b6
+source_digest: 66864bf7ebaf5be32fc62bb09d536d2165fa7af40888d8b122b0792fbab7a63c
 review_interval_days: 30
 sources: [server/Shops.cs, server/Game.Shops.cs, server/SelfTest.Coins.cs]
 tests: [B05, B09, B10, W02]
@@ -12,7 +12,7 @@ tests: [B05, B09, B10, W02]
 
 Map 14 trading, selling and repurchasing were observed. Buyback is session-only. NPC to shop assignments are inferred. Grocers also sell simple gems and stones for strengthening, see [Equipment](Equipment.md), and take the crystals of the hard dungeons for a box with equipment. Event, arena and most reputation shops need further work. The food merchants still offer the recipe scrolls of the reputation shops for money (`crafting.reputationRecipes`).
 
-Ordinary merchants stand around the travel point of a map, or where a cutscene shows them. Map 14 is the exception since 2026-12-30, at the owner's wish: its ten, with bank, mail, auction, guild and smith, stand within 11 meters of the middle between 2072 and 2074. The spots are walkable points of the waypoint net at least 2.6 meters apart. Cutscenes and quest objects of five of them stay at the old places, so in a scene such a merchant can be seen elsewhere.
+Merchants stand at their original place wherever the client tells it, the owner's rule since 2026-12-30. Its table `helper_guide` names map and coordinates of about 160 people, and many of them match the cutscenes to the point. On map 14 that gives eight of the ten ordinary merchants: guild 2019, groceries 2036, auction 2039, mail 2040, weapons 2041, smith 2044, food 2047 and bank 2048, on maps 2 and 13 the armour merchants 3507 and 4566. The groceries of map 14 are far out, about 330 meters from the travel point. No place is known for the armour merchant 2046 and the chest of the guild bank 7753, so they stand with the merchants for coins. On other maps the rest stays around the travel point. Where somebody looks is not in the table, unless a cutscene shows it. The same table also corrected five other people whose place had been a guess.
 
 ## Merchants for coins
 

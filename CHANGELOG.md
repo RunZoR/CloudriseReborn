@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **Merchants at their original places** Most merchants of Cloudrise are back where they stood in the original game.
+  - Eight of ten there, two more on maps 2 and 13, from a table of the client. Two without a known place stay with the merchants for coins. Export 106. Self-test only.
+
 - New: **Reputation with the factions** Chapters, biographies, bounties and dungeon bosses now earn you reputation, and what you have already finished counts too.
   - 34 factions in the client's own window. Three gem recipes of level 5 can be learned with enough of it. Points per dungeon boss are estimates, shops of the factions follow. Export 105, database step 21. Self-test only.
 
