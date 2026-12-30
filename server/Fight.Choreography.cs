@@ -156,6 +156,7 @@ sealed partial class Fight
     void Dismiss(Enemy helper)
     {
         helper.Life++; // nothing of it lands any more
+        helper.Deaths++;
         Calmed(helper);
         Buffs.Clear(helper.Npc.Uid);
         _enemies.Remove(helper.Npc.Uid);

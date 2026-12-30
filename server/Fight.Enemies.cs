@@ -389,6 +389,7 @@ sealed partial class Fight
         if (!e.Dead) { Dent(e, dent); return; }
         died.Add((e, [.. e.Attackers.Where(e.Threat.ContainsKey)])); // not those it has only noticed
         e.Life++;
+        e.Deaths++;
         SendAway(e);
         Calmed(e);
         TurnTo(e, 0);

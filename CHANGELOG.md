@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Shots at interrupted bosses** Shots that were already on their way no longer vanish when somebody interrupts the boss or breaks its shell.
+  - Travelling effects now watch the defeats of an enemy instead of the counter that also rises with interruptions. New steps in the self-test for interruption, protection and pushes during the flight. No export or storage change.
+
 - New: **Daily and weekly activities** A dungeon of the day, bounties, spirits and biographies now give an extra reward after each reset, which you take from the window for practice.
   - Nine activities of the client with its levels, resets and rewards, forgotten rewards are paid at the next reset. Which one is up is an estimate. Export 112, no database step. Self-test only.
 

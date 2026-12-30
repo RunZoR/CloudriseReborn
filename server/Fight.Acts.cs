@@ -341,12 +341,12 @@ sealed partial class Fight
                 var target = Target;
                 long? targetVisit = target?.Real.Visit;
                 var enemy = target?.Enemy;
-                long? life = enemy?.Life;
+                long? deaths = enemy?.Deaths;
                 Wait(ms, () =>
                 {
                     if (Owner.Scene != scene || Owner.Real.Visit != visit || Owner.Real.Enemy != source || source?.Life != sourceLife
                         || target?.Real.Visit != targetVisit
-                        || target is not null && target.Scene != scene || target?.Enemy != enemy || enemy?.Life != life) return;
+                        || target is not null && target.Scene != scene || target?.Enemy != enemy || enemy?.Deaths != deaths) return;
                     Strike();
                 }, null, null);
             }

@@ -20,7 +20,8 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public long NextAct; // when it does something again, in ticks
     public long Aim; // the player it goes for, as the clients know it
     public readonly HashSet<long> Attackers = []; // players who hit it in this life
-    public long Life; // counts its deaths, so that nothing of the last life lands in the next
+    public long Life; // counts its deaths and interruptions, so that nothing it had begun lands any more
+    public long Deaths; // only those: what is on its way to it still hits after an interruption
     public readonly Dictionary<int, long> Rested = []; // when it may use a special attack again, by skill
     public readonly Dictionary<long, double> Threat = []; // by player, see Fight.Menace. It goes for the most
     public (long By, long Until) Provoked; // who has taunted it, and until when nobody else counts

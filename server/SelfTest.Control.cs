@@ -32,6 +32,11 @@ static partial class SelfTest
             Lua.Table? Row(string kind, int id) => (kind, id) switch
             {
                 ("skill", 900501) => new() { ["ie_id"] = Lua.Table.Of(900501L), ["ie_time"] = Lua.Table.Of(0L) },
+                ("skill", 900502) => new() { ["ie_id"] = Lua.Table.Of(900502L), ["ie_time"] = Lua.Table.Of(0L) },
+                ("effect", 900502) => new()
+                {
+                    ["effect_type"] = 4L, ["IFF"] = 1L, ["resource"] = 1L, ["basic_value"] = 5000L, ["range_type"] = 1L, ["max_effected"] = 1L, ["fly_speed"] = 1000L,
+                },
                 ("effect", 900501) => new()
                 {
                     ["effect_type"] = 4L, ["IFF"] = 1L, ["resource"] = 1L, ["basic_value"] = 5000L, ["range_type"] = 1L, ["max_effected"] = 1L,
@@ -56,6 +61,14 @@ static partial class SelfTest
             Expect(!Moves(boss.Npc.Uid) && boss.Goal is null && boss.Hp < boss.MaxHp, "Control: a boss is hit and stays");
             Expect(!fight.Bestow(boss.Npc.Uid, pid, Stun) && fight.Bestow(Put(5_000_924, -300, 0).Npc.Uid, pid, Stun), "Control: a boss cannot be stunned, others can");
             Expect(fight.Shove(at, pid, new(300, 0.3, false, 1)) && Moves(pid), "Control: a player is moved as well");
+
+            // A shot that is on its way follows whoever is pushed
+            var chased = Put(5_000_929, -300, 300);
+            said.Clear();
+            fight.Cast(pid, at, new(900502, chased.Npc.Uid, new byte[49]));
+            Expect(chased.Hp == chased.MaxHp && fight.Shove(at, chased.Npc.Uid, new(300, 2000, false, 1)), "Control: a target is pushed while a shot is on its way");
+            await Task.Delay(800);
+            Expect(chased.Hp < chased.MaxHp && said.Count(m => m[0] is World.CombatResult && Equals(m[2], chased.Npc.Uid)) == 1, "Control: the shot still hits it, once");
 
             // Protection of an enemy
             var iced = Put(5_000_925, 200, 200);
