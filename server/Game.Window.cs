@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 namespace CloudriseReborn;
 
 /// <summary>
@@ -51,14 +52,14 @@ sealed partial class Game
             var alive = _fight.On(copy.Uid).Where(e => e is { Npc.Boss: true, CalledBy: 0 }).ToArray();
             return new
             {
-                map = copy.Map, mode = copy.Difficulty,
+                map = copy.Map, mode = copy.Difficulty, look = Arenas.Look, looks = Arenas.Looks.Length, lookNumber = Array.IndexOf(Arenas.Looks, Arenas.Look) + 1,
                 bosses = dungeon.Stops.SelectMany(s => s.Bosses).Concat(dungeon.Finale(copy.Difficulty)?.Bosses ?? []).Where(b => b.Difficulties.Contains(copy.Difficulty)).Select(b =>
                 {
                     var e = alive.FirstOrDefault(a => a.Npc.Tid == b.Tid);
                     var plan = Choreography.Of(b.Tid, copy.Difficulty);
                     return new
                     {
-                        tid = b.Tid, uid = e?.Npc.Uid ?? 0, size = e?.Npc.Scale ?? 1, times = BossHealth.Of(b.Tid), arena = e is null ? 0 : Math.Round(_fight.ArenaOf(e.Npc.Uid)), name = plan?.Name ?? "", life = e is null ? 0 : Math.Round(Math.Max(0, e.Hp / e.MaxHp), 4), most = e is null ? 0 : Math.Round(e.MaxHp), hidden = e is null && (IsToCome(copy, b) || dungeon.Hidden?.Bosses.Contains(b) == true && !copy.HasSeen("finale-started")),
+                        tid = b.Tid, uid = e?.Npc.Uid ?? 0, size = e?.Npc.Scale ?? 1, times = BossHealth.Of(b.Tid), arena = e is null ? 0 : Math.Round(_fight.ArenaOf(e.Npc.Uid)), shape = Arenas.ShapeOf(copy.Map, b.Tid) is { } own ? own.IsBox ? "box" : "round" : "", marks = e is null ? 0 : _marks.GetValueOrDefault(e.Npc.Uid)?.Length ?? 0, name = plan?.Name ?? "", life = e is null ? 0 : Math.Round(Math.Max(0, e.Hp / e.MaxHp), 4), most = e is null ? 0 : Math.Round(e.MaxHp), hidden = e is null && (IsToCome(copy, b) || dungeon.Hidden?.Bosses.Contains(b) == true && !copy.HasSeen("finale-started")),
                         phase = e?.Run?.Phase.Name ?? "", phases = plan?.Phases.Select(p => p.Name) ?? [],
                     };
                 }),
@@ -140,10 +141,54 @@ sealed partial class Game
         return "";
     }
 
+    readonly ConcurrentDictionary<long, (double X, double Y)[]> _marks = []; // by the boss: the corners of his place somebody has marked so far
+
+    /// <summary>
+    /// Somebody who remembers the place of a fight walks it off and marks where he stands: its middle and then its edge, or both corners of one side and then the side opposite.
+    /// </summary>
+    string Mark(Connection me, long uid, string what)
+    {
+        if (_fight.On(me.Place.Scene).FirstOrDefault(e => e.Npc.Uid == uid) is not { Npc: { Boss: true, Tid: not 0 and var tid } npc } boss || me.Place.Copy is null) return "Choose a boss of a dungeon as your target first";
+        var (x, y, map) = (me.Place.X, me.Place.Y, me.Place.Map);
+        var now = Arenas.ShapeOf(map, tid);
+        Arenas.Shape? next;
+        switch (what)
+        {
+            case "middle": next = new(x, y, now is { IsBox: false } ? now.Far : Math.Clamp(_fight.ArenaOf(uid), 10, 55) * 100); break;
+            case "edge":
+                var (mx, my) = now is { IsBox: false } ? (now.X, now.Y) : (boss.Home.X, boss.Home.Y);
+                next = new(mx, my, Math.Sqrt((x - mx) * (x - mx) + (y - my) * (y - my)));
+                break;
+            case "corner":
+                _marks[uid] = _marks.GetValueOrDefault(uid) is [var first] ? [first, (x, y)] : [(x, y)];
+                return _marks[uid].Length == 1 ? "First corner. Now the other corner of the same side" : "Both corners. Now anywhere on the side opposite";
+            case "across" when _marks.GetValueOrDefault(uid) is [var one, var two]: next = Arenas.Shape.Box(one, two, (x, y)); break;
+            case "across": return "Both corners of one side come first";
+            case "measured": next = null; break;
+            default: return "This cannot be done";
+        }
+        if (next is { Fits: false }) return "That is too small or too large for the place of a fight";
+        _marks.TryRemove(uid, out _);
+        Arenas.Set(map, tid, next);
+        Program.Log(FormattableString.Invariant($"Place of boss {tid} ({npc.Text("prop_base_name")}) on map {map}: {(next is null ? "as measured" : next.IsBox ? $"box around {next.X:0} {next.Y:0}, {next.Along / 50:0.#} x {next.Across / 50:0.#} m, turned by {next.Turn:0}" : $"circle around {next.X:0} {next.Y:0}, {next.Far / 100:0.#} m")}"));
+        return "";
+    }
+
+    /// <summary>The next or an earlier look of the walls. Everybody sees it where a boss fights right now.</summary>
+    static string ChooseLook(int by)
+    {
+        int count = Arenas.Looks.Length, next = ((Array.IndexOf(Arenas.Looks, Arenas.Look) + by) % count + count) % count;
+        Arenas.SetLook(Arenas.Looks[next]);
+        Program.Log($"Walls around a fight look like number {next + 1} of {count}: {(Arenas.Look == "" ? "nothing" : Arenas.Look)}");
+        return "";
+    }
+
     /// <summary>The place of a boss fight reaches so many metres from the boss from now on.</summary>
     string Enclose(Connection me, long uid, double metres)
     {
         if (_fight.On(me.Place.Scene).FirstOrDefault(e => e.Npc.Uid == uid) is not { Npc: { Boss: true, Tid: not 0 and var tid } npc }) return "Choose a boss as your target first";
+        // A number is always about a circle. One that has been walked off keeps its middle
+        if (Arenas.ShapeOf(me.Place.Map, tid) is { } shape) Arenas.Set(me.Place.Map, tid, shape.IsBox ? null : shape with { Far = metres * 100 });
         Arenas.Set(tid, metres);
         _fight.SetArena(tid, metres);
         Program.Log(FormattableString.Invariant($"Place of boss {tid} ({npc.Text("prop_base_name")}): {metres} metres around him"));
@@ -173,7 +218,7 @@ sealed partial class Game
             await Bring(who, to, stop);
         }
 
-        string[] alone = ["dungeon", "again", "boss", "phase", "slay", "strength", "health", "trust", "walk", "limits", "fit", "say", "line", "test", "dummy", "size", "times", "arena", "portal", "queue"];
+        string[] alone = ["dungeon", "again", "boss", "phase", "slay", "strength", "health", "trust", "walk", "limits", "fit", "say", "line", "test", "dummy", "size", "times", "arena", "wall", "look", "portal", "queue"];
         if (who.Length == 0 && !alone.Contains(o.Do) && !(o.Do == "buff" && o.Strong)) return ["Nobody is chosen who is on a map right now"];
         switch (o.Do)
         {
@@ -207,6 +252,8 @@ sealed partial class Game
             case "strength" when o.Value is >= 0 and <= 10: Config.Now = Config.Now with { Enemies = Config.Now.Enemies with { Damage = o.Value } }; break;
             case "health" when o.Value is > 0 and <= 100: Config.Now = Config.Now with { Bosses = Config.Now.Bosses with { Health = o.Value } }; break;
             case "size" when Sizes.Fits(o.Value): said.Add(Resize(me, o.Target != 0 ? o.Target : me.Target, Math.Round(o.Value, 2))); break;
+            case "wall": said.Add(Mark(me, o.Target != 0 ? o.Target : me.Target, o.Text)); break;
+            case "look": said.Add(ChooseLook((int)Math.Clamp(o.Value, -1000, 1000))); break;
             case "arena" when Arenas.Fits(o.Value): said.Add(Enclose(me, o.Target != 0 ? o.Target : me.Target, Math.Round(o.Value))); break;
             case "portal": said.Add(PlacePortal(me, o.Text)); break;
             case "times" when BossHealth.Fits(o.Value): said.Add(Toughen(me, o.Target != 0 ? o.Target : me.Target, Math.Round(o.Value, 2))); break;

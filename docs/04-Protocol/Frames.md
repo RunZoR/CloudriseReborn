@@ -32,7 +32,7 @@ Each u16 combines ID with type shifted left 12 bits. Types 1 false, 2 true, 3–
 |---|---|
 | 1, 45, 16, 15 | Name, title, position and facing, dead |
 | 46, 47 | What stands before and behind the name of an NPC, the big plate of an enemy joins them with a dot |
-| 1380 | Nothing pushes it: bosses and posts to practise on. The programs of skills ask for it on both sides and then take another way |
+| 1380 | Nothing pushes it: bosses and posts to practise on. The programs of skills ask for it on both sides and then take another way. Never in the message with which it enters: the client loses whatever follows there (seen 2026-12-30), an update of its own is fine |
 | 317, 44 | Of an enemy: the equipment it is made for (beside the sword over it), into how many bars its health is divided |
 | 86, 87 | Who has something of its defeat: 86 is 1 for everybody, otherwise 87 the player who was first. The big plate is grey for all others |
 | 9, 353 | Internal level 37–109, XP within level |

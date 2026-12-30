@@ -59,8 +59,11 @@ static partial class SelfTest
         static bool Within(byte[] frame, Action<Props> what) { var p = new Props(); what(p); return frame.AsSpan().IndexOf(p.ToArray()) >= 0; }
         var palace = Dungeons.Enemies(1028, 3, 1, 1).ToArray();
         var (rider, guard) = (palace.First(n => n.Tid == 5663), palace.First(n => !n.Boss && n.MadeFor > 0));
-        Expect(Within(World.EnterNpc(rider, 1), p => p.Add(86, 1)) && Within(World.EnterNpc(rider, 1), p => p.Add(World.PushProof, true)) && !Within(World.EnterNpc(guard, 1), p => p.Add(World.PushProof, true)) && Within(World.EnterNpc(rider, 1), p => p.Add(317, 50)) && Within(World.EnterNpc(rider, 1), p => p.Add(44, 3)) && Within(World.EnterNpc(rider, 1), p => p.Add(47, new LText(rider.Text("prop_npc_post_title")))) && rider.Text("prop_npc_post_title") != ""
-            && Within(World.EnterNpc(guard, 1), p => p.Add(317, 50)) && !Within(World.EnterNpc(guard, 1), p => p.Add(44, 3)) && Dungeons.Enemies(1034, 5, 0, 0).First(n => n.Boss) is { Bars: 6, MadeFor: 195 }, "Dungeons: über einem Boss stehen Ausrüstungsstufe, Beiname und Lebensbalken wie auf Aufnahmen des Originals");
+        bool Tells(Quests.Npc n, Action<Props> what) => World.Plate(n, 5000, 1).Any(f => Within(f, what));
+        Expect(new[] { rider, guard }.All(n => Tells(n, p => p.Add(86, 1)) && Tells(n, p => p.Add(317, 50)) && Tells(n, p => { p.Add(304, 5000); p.Add(300, 1.0); }) && Tells(n, p => p.Add(9, n.Level)))
+            && Tells(rider, p => p.Add(World.PushProof, true)) && !Tells(guard, p => p.Add(World.PushProof, true)) && Tells(rider, p => p.Add(44, 3)) && !Tells(guard, p => p.Add(44, 3))
+            && !Within(World.EnterNpc(rider, 1), p => p.Add(World.PushProof, true)) && !Within(World.EnterNpc(rider, 1), p => p.Add(317, 50)) && Within(World.EnterNpc(rider, 1), p => p.Add(47, new LText(rider.Text("prop_npc_post_title"))))
+            && Dungeons.Enemies(1034, 5, 0, 0).First(n => n.Boss) is { Bars: 6, MadeFor: 195 }, "Dungeons: über einem Boss stehen Ausrüstungsstufe, Beiname und Lebensbalken wie auf Aufnahmen des Originals");
         Expect(Dungeons.All.Values.All(d => d.Stops.All(s => s.Packs.All(p => p.Length is >= 3 and <= 5 && p.All(spot => d.Stops.All(o => Way(spot, o.Arrive) > 700 && Way(spot, o.Enter) > 700 && o.Bosses.All(b => Way(spot, b.Place) > 1000)))))),
             "Dungeons: kein gewöhnlicher Gegner steht am Ankunftsort oder beim Boss");
         static double Way(float[] a, float[] b) => Math.Sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
@@ -173,6 +176,7 @@ static partial class SelfTest
         static HashSet<long> Enemies(List<(int Type, long Id)> frames) => [.. frames.Where(f => f.Type == World.SyncEnter && f.Id > 6_000_000).Select(f => f.Id)];
 
         var (a, tcpA, pidA) = await Join("Erste", at, true);
+        a.WithPlates = true;
         var (b, tcpB, pidB) = await Join("Zweiter", at);
         var (c, tcpC, pidC) = await Join("Dritte", at);
         var (d, tcpD, pidD) = await Join("Vierter", at);
@@ -215,6 +219,7 @@ static partial class SelfTest
         Expect(new[] { "hier drüben", "ganze Karte", "im Dungeon" }.All(t => Hears(heardD.Said, t) && !Hears(later.Said, t)) && later.Frames.All(f => f.Id != pidC), "Dungeon: Bewegung und Chat bleiben in der eigenen Kopie");
 
         bool Out(List<(int Type, long Id)> frames) => frames.Any(f => f.Type == World.SyncEnter && Dungeons.LeadsOut(Cave, f.Id, 1));
+        Expect(Enemies(ia.Frames) is { Count: > 0 } facing && facing.All(u => ia.Frames.SkipWhile(f => f != (World.SyncEnter, u)).Count(f => f == (World.SyncUpdate, u)) >= 2), "Dungeon: sobald ein Gegner da ist, kommt erst die Zahl über ihm und dann noch einmal sein Leben");
         Expect(!Out(ia.Frames) && !Out(ic.Frames) && !ia.Frames.Any(f => f.Type == World.SyncEnter && Dungeons.StopOf(Cave, f.Id) >= 0), "Dungeon: solange der Boss davor lebt, fehlen die Portale, auch die hinaus");
         Expect(!Loads((await Do(c, 11, Quests.On(Cave).First(n => Dungeons.IsExit(Cave, n.Uid)).Uid)).Said), "Dungeon: ein Ausgang, der noch nicht da ist, führt nicht hinaus");
 

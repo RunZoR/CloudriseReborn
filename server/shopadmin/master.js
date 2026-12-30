@@ -29,7 +29,7 @@ const Words = {
     queue: 'Players for the dungeon finder', asBefore: 'as in the original', queueHint: 'The dungeon finder (main menu) begins when so many have signed up. In the original it was a full group of 10 or 20. Until the server stops. For good it is finderPlayers under dungeons in data/server.json.',
     fit: 'Equipment in dungeons', inFull: 'counts in full', fitting: 'as the dungeon asks for', fitHint: 'With equipment of level 285 the older bosses fall before they have shown everything. If it counts only up to the level the dungeon is made for, the fights last as long as they did back then. In story it is always like that. Counts at once, until the server stops. For good it is fitEquipment under dungeons in data/server.json.',
     health: 'Health of the bosses', healthHint: 'Counts for every dungeon that begins after this.', kick: 'Disconnect', kickSure: 'Really disconnect {0}?', shop: 'Manage the shop',
-    times: 'Health', sized: 'Size', less: 'less health', moreLife: 'more health', arena: 'Arena', narrower: 'smaller arena', wider: 'larger arena', portals: 'Portals', portalHere: 'Portal here', portalBegin: 'Arrival here', portalOff: 'As before',
+    times: 'Health', sized: 'Size', less: 'less health', moreLife: 'more health', arena: 'Arena', narrower: 'smaller arena', wider: 'larger arena', wall: 'Wall', middleHere: 'round: middle here', edgeHere: 'edge here', cornerHere: 'box: corner here', acrossHere: 'side opposite here', measured: 'as measured', look: 'Look of the wall', lookOf: '{0} of {1}', noLook: 'invisible', wallHint: 'Walk to the place and press. Round: stand in the middle, then at the edge. With corners: both corners of one side, then anywhere on the side opposite. Everybody sees the wall while the boss fights, and the server remembers it.', portals: 'Portals', portalHere: 'Portal here', portalBegin: 'Arrival here', portalOff: 'As before',
     portalHint: 'You remember where a portal was after a boss? Stand there and press the first button. Where one arrived on the way to a boss: the second. It is always about the boss closest to you.',
     size: 'Size of your target', sizeOf: '{0}: {1} times its model', noAim: 'Choose a boss or an NPC as your target in the game.', smaller: 'smaller', larger: 'larger', sizeHint: 'The files of the game do not say how large something was. Set it by eye, everybody sees it at once. The server remembers it for all of this kind.',
     pin: 'Keep above the game', pinned: 'This window lies above the game now.', back: 'Bring it back',
@@ -60,7 +60,7 @@ const Words = {
     queue: 'Spieler für die Dungeon-Suche', asBefore: 'wie im Original', queueHint: 'Die Dungeon-Suche (Hauptmenü) beginnt, sobald so viele angemeldet sind. Im Original war es eine volle Gruppe mit 10 oder 20. Gilt, bis der Server beendet wird. Für immer: finderPlayers unter dungeons in data/server.json.',
     fit: 'Ausrüstung im Dungeon', inFull: 'zählt voll', fitting: 'passend zum Dungeon', fitHint: 'Mit Ausrüstung der Stufe 285 fallen ältere Bosse, bevor sie alles gezeigt haben. Zählt sie nur bis zu der Stufe, für die der Dungeon gemacht ist, dauern die Kämpfe so lange wie damals. In Story ist das immer so. Gilt sofort, bis der Server beendet wird. Für immer: fitEquipment unter dungeons in data/server.json.',
     health: 'Leben der Bosse', healthHint: 'Gilt für jeden Dungeon, der danach beginnt.', kick: 'Verbindung trennen', kickSure: '{0} wirklich vom Server trennen?', shop: 'Shop verwalten',
-    times: 'Leben', sized: 'Größe', less: 'weniger Leben', moreLife: 'mehr Leben', arena: 'Kampfplatz', narrower: 'kleinerer Kampfplatz', wider: 'größerer Kampfplatz', portals: 'Portale', portalHere: 'Portal hierher', portalBegin: 'Ankunft hierher', portalOff: 'Wie vorher',
+    times: 'Leben', sized: 'Größe', less: 'weniger Leben', moreLife: 'mehr Leben', arena: 'Kampfplatz', narrower: 'kleinerer Kampfplatz', wider: 'größerer Kampfplatz', wall: 'Wand', middleHere: 'rund: Mitte hier', edgeHere: 'Rand hier', cornerHere: 'eckig: Ecke hier', acrossHere: 'Gegenseite hier', measured: 'wie gemessen', look: 'Aussehen der Wand', lookOf: '{0} von {1}', noLook: 'unsichtbar', wallHint: 'Lauf an die Stelle und klick. Rund: erst in die Mitte stellen, dann an den Rand. Eckig: beide Ecken einer Seite, dann irgendwo an der Seite gegenüber. Zu sehen ist die Wand, solange der Boss kämpft, und der Server merkt sie sich.', portals: 'Portale', portalHere: 'Portal hierher', portalBegin: 'Ankunft hierher', portalOff: 'Wie vorher',
     portalHint: 'Du weißt noch, wo nach einem Boss das Portal war? Stell dich dorthin und drück den ersten Knopf. Wo man auf dem Weg zu einem Boss ankam: der zweite. Gemeint ist immer der Boss, der dir am nächsten steht.',
     size: 'Größe deines Ziels', sizeOf: '{0}: {1}-mal so groß wie das Modell', noAim: 'Wähle im Spiel einen Boss oder NPC als Ziel.', smaller: 'kleiner', larger: 'größer', sizeHint: 'Wie groß etwas war, steht nicht in den Spieldateien. Stell es nach Augenmaß ein, alle sehen es sofort. Der Server merkt es sich für alle dieser Art.',
     pin: 'Über dem Spiel halten', pinned: 'Das Fenster liegt jetzt über dem Spiel.', back: 'Zurückholen',
@@ -207,11 +207,19 @@ function showFight() {
   $('fight').hidden = !f;
   if (!f) return;
   $('fightTitle').textContent = `${dungeonName(f.map)}, ${modeName(f.map, f.mode)}`;
+  if ($('walls').lang !== language) {
+    $('walls').lang = language;
+    $('walls').replaceChildren(make('span', { textContent: t('look') }), button('◀', () => wish('look', { value: -1 }, t('look'))), make('b', { id: 'look' }), button('▶', () => wish('look', { value: 1 }, t('look'))), make('p', { className: 'hint', textContent: t('wallHint') }));
+  }
+  $('look').textContent = f.look ? `${t('lookOf', f.lookNumber, f.looks)} (${f.look.split('/').pop()})` : t('noLook');
   rows($('bosses'), f.bosses, b => b.tid + ':' + language, b => make('li', { className: 'boss' }, make('span', { className: 'name' }), make('span', { className: 'share' }),
     button(t('here'), () => wish('boss', { target: Number(b.uid) }, b.name)), make('span', { className: 'bar' }, make('i')), make('div', { className: 'phases' }),
     make('div', { className: 'size' },
       ...[['times', tougheners, 'times'], ['sized', sizers, 'scale'], ['arena', fencers, 'arena']].map(([word, dials, shown]) => make('span', { className: 'dial' },
-        make('span', { textContent: t(word) }), ...dials(() => state.fight?.bosses.find(o => o.tid === b.tid)), make('span', { className: shown }))))), (row, b) => {
+        make('span', { textContent: t(word) }), ...dials(() => state.fight?.bosses.find(o => o.tid === b.tid)), typed(shown, word, () => state.fight?.bosses.find(o => o.tid === b.tid))))),
+    make('div', { className: 'size walls' }, make('span', { textContent: t('wall') }),
+      ...[['middleHere', 'middle'], ['edgeHere', 'edge'], ['cornerHere', 'corner'], ['acrossHere', 'across'], ['measured', 'measured']].map(([word, text]) =>
+        button(t(word), () => wish('wall', { target: Number(state.fight?.bosses.find(o => o.tid === b.tid)?.uid || 0), text }, t(word)), { className: text, title: t('wallHint') })))), (row, b) => {
     const live = b.uid !== 0, started = live && (b.life < 1 || b.phase);
     row.className = 'boss' + (live ? '' : ' gone');
     row.querySelector('.name').textContent = b.name || `NPC ${b.tid}`;
@@ -220,10 +228,15 @@ function showFight() {
     go.hidden = !live;
     go.onclick = null;
     row.querySelector('.bar').hidden = !live;
-    row.querySelector('.size').hidden = !live;
-    row.querySelector('.scale').textContent = `${number(b.size)}×`;
-    row.querySelector('.times').textContent = `${number(b.times)}×`;
-    row.querySelector('.arena').textContent = `${number(b.arena)} m`;
+    for (const e of row.querySelectorAll('.size')) e.hidden = !live;
+    for (const [shown, value] of [['scale', b.size], ['times', b.times], ['arena', b.arena]]) {
+      const field = row.querySelector('.' + shown);
+      if (field !== field.ownerDocument.activeElement) field.value = number(value);
+    }
+    row.querySelector('.middle').classList.toggle('on', b.shape === 'round');
+    row.querySelector('.corner').classList.toggle('on', b.marks > 0 || b.shape === 'box');
+    row.querySelector('.corner').textContent = `${t('cornerHere')} ${b.marks ? `(${b.marks}/2)` : ''}`.trim();
+    row.querySelector('.across').disabled = b.marks !== 2;
     row.querySelector('.bar i').style.width = percent(b.life);
     const phases = row.querySelector('.phases'), shown = b.phase && b.phases.length > 1 ? b.phases : [];
     if (phases.children.length !== shown.length) phases.replaceChildren(...shown.map((p, i) => button(p, () => wish('phase', { text: String(i + 1) }, p), { title: t('phase') })));
@@ -232,6 +245,13 @@ function showFight() {
 }
 
 const number = x => x.toLocaleString(language, { maximumFractionDigits: 2 });
+/** What can be typed in for a boss: its size, its health and the place of its fight. A comma is as good as a point. */
+const limits = { scale: ['size', 0.2, 20], times: ['times', 0.05, 100], arena: ['arena', 10, 55] };
+const typed = (shown, word, of) => make('input', { className: shown, type: 'text', inputMode: 'decimal', size: 5, 'aria-label': t(word), onchange: e => {
+  const [act, least, most] = limits[shown], o = of(), wanted = Number(e.target.value.replace(',', '.').replace(/[^0-9.]/g, ''));
+  if (o?.uid && wanted > 0) wish(act, { target: Number(o.uid), value: Math.min(most, Math.max(least, wanted)) }, t(word));
+  e.target.blur();
+}, onkeydown: e => { if (e.key === 'Enter') e.target.blur(); } });
 /** Two buttons that make something larger or smaller, a tenth at a time. What it is about is asked for with each click. */
 const sizers = of => [['smaller', '−', 1 / 1.1], ['larger', '+', 1.1]].map(([word, sign, by]) => button(sign, () => {
   const o = of();

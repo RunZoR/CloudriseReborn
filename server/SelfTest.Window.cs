@@ -130,12 +130,13 @@ static partial class SelfTest
             // How much health one boss has, also in the middle of a fight
             BossHealth.Open(root);
             var tough = game.FightForTest.On(copy).Single(e => e.Npc.Tid == 9008);
-            var (whole, healthOfOther) = (tough.MaxHp, game.FightForTest.On(copy).Single(e => e.Npc.Tid == 9007).MaxHp);
-            tough.Hp = whole / 2;
+            // For how many players the health of a boss is may change at any moment here, both have just arrived
+            static double Usual(Enemy e) => Stats.EnemyHealth(e.Npc.Level) * e.Npc.Size * e.For;
+            tough.Hp = tough.MaxHp / 2;
             await Want(new { @do = "times", target = middle.Uid, value = 3 });
             double told = (await Look()).GetProperty("fight").GetProperty("bosses").EnumerateArray().Single(b => b.GetProperty("tid").GetInt32() == 9008).GetProperty("times").GetDouble();
             BossHealth.Open(root);
-            Expect(told == 3 && Math.Abs(tough.MaxHp - 3 * whole) < 1 && Math.Abs(tough.Hp - 1.5 * whole) < 1 && game.FightForTest.On(copy).Single(e => e.Npc.Tid == 9007).MaxHp == healthOfOther
+            Expect(told == 3 && Math.Abs(tough.MaxHp / Usual(tough) - 3) < 0.001 && Math.Abs(tough.Hp / tough.MaxHp - 0.5) < 0.001 && game.FightForTest.On(copy).Single(e => e.Npc.Tid == 9007) is var beside && Math.Abs(beside.MaxHp / Usual(beside) - 1) < 0.001
                 && BossHealth.Of(9008) == 3 && BossHealth.Of(9007) == 1 && Math.Abs(new Enemy(middle, 1001, copy).Hp - 3 * Stats.EnemyHealth(middle.Level) * middle.Size) < 1, "Spielleitung: ein einzelner Boss bekommt mehr Leben, sofort und beim nächsten Mal");
             Expect((await Want(new { @do = "times", target = 1, value = 2 })) is [var nobody] && nobody.Contains("boss") && (await Want(new { @do = "times", target = middle.Uid, value = 500 })) is ["This cannot be done"], "Spielleitung: nur ein Boss, und nicht beliebig viel");
             // How far the place of a fight reaches
@@ -147,6 +148,34 @@ static partial class SelfTest
             Arenas.Open(root);
             Expect(measured is >= 10 and <= 55 && wanted == 31 && Arenas.Of(9008, 1001, middle.X, middle.Y, middle.Z) == 3100 && (await Want(new { @do = "arena", target = middle.Uid, value = 500 })) is ["This cannot be done"],
                 $"Spielleitung: der Kampfplatz eines Bosses lässt sich ändern, und der Server merkt es sich (gemessen {measured} m)");
+            // Somebody walks the place off: round, then with four corners, and both are still known after a new start
+            var around = new Arenas.Shape(100, 200, 1500);
+            var box = Arenas.Shape.Box((0, 0), (4000, 0), (700, 2000));
+            var turned = Arenas.Shape.Box((0, 0), (3000, 3000), (-1000, 1000));
+            Expect(around.Holds(100, 1690) && !around.Holds(100, 1710) && box is { IsBox: true, Along: 2000, Across: 1000, X: 2000, Y: 1000 } && box.Holds(3990, 10) && !box.Holds(4010, 10) && !box.Holds(2000, 2010) && box.Holds(2000, 1990)
+                && turned.Holds(0, 2000) && !turned.Holds(0, 2900) && !turned.Holds(2900, 0) && Math.Abs(turned.Across - Math.Sqrt(2) * 500) < 1 && !new Arenas.Shape(0, 0, 100).Fits && !Arenas.Shape.Box((0, 0), (100, 0), (0, 100)).Fits, "Kampfplatz: rund und eckig, auch schräg");
+            var admin = game.PlaceForTest(first)!;
+            async Task<string> Marks(string what, double x, double y) { game.PlayerForTest(first)!.Place = game.PlaceForTest(first)! with { X = x, Y = y }; return (await Want(new { @do = "wall", target = middle.Uid, text = what })) is [var word, ..] ? word : ""; }
+            JsonElement Row(JsonElement all) => all.GetProperty("fight").GetProperty("bosses").EnumerateArray().Single(b => b.GetProperty("tid").GetInt32() == 9008);
+            string far = await Marks("middle", middle.X + 300, middle.Y);
+            await Marks("edge", middle.X + 300, middle.Y + 2500);
+            Arenas.Open(root);
+            Expect(far == "" && Arenas.ShapeOf(1001, 9008) is { IsBox: false, Far: 2500 } round && Math.Abs(round.X - middle.X - 300) < 0.1 && Row(await Look()).GetProperty("shape").GetString() == "round" && Row(await Look()).GetProperty("arena").GetDouble() == 25, "Kampfplatz: rund abgelaufen");
+            string early = await Marks("across", middle.X, middle.Y);
+            await Marks("corner", middle.X - 2000, middle.Y - 1500);
+            await Marks("corner", middle.X + 2000, middle.Y - 1500);
+            int marked = Row(await Look()).GetProperty("marks").GetInt32();
+            await Marks("across", middle.X + 700, middle.Y + 1500);
+            Arenas.Open(root);
+            Expect(early.Contains("come first") && marked == 2 && Arenas.ShapeOf(1001, 9008) is { IsBox: true, Along: 2000, Across: 1500 } && Row(await Look()).GetProperty("shape").GetString() == "box", "Kampfplatz: eckig abgelaufen");
+            await Want(new { @do = "look", value = 1 });
+            string otherLook = Arenas.Look;
+            await Want(new { @do = "look", value = -2 });
+            string noLook = Arenas.Look;
+            await Want(new { @do = "look", value = 1 });
+            Expect(otherLook == Arenas.Looks[1] && noLook == "" && Arenas.Look == Fight.Wall && Arenas.Looks.Distinct().Count() == Arenas.Looks.Length, "Kampfplatz: das Aussehen der Wand lässt sich wechseln");
+            await Marks("measured", admin.X, admin.Y);
+            Expect(Arenas.ShapeOf(1001, 9008) is null && (await Marks("sideways", admin.X, admin.Y)) == "This cannot be done", "Kampfplatz: und wieder wie gemessen");
             // How many the dungeon finder waits for
             var usually = Config.Now;
             await Want(new { @do = "queue", value = 2 });

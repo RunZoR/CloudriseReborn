@@ -4,6 +4,20 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Bosses show their real level.** A boss has his level, his full health and a red bar again.
+  - Since export 119 a boss carried property 1380 in the message with which it enters. The client reads nothing behind it there, so level, health and the number of bars were missing: "Mortal 1", an empty or grey bar. The message is again as in export 113, and what came later follows in up to three updates as soon as the enemy stands there (`World.Plate`), the doubtful one last but one, then level and health once more.
+  - The check compares both parts with what the client of the test reads.
+
+- New: **Walls drawn by hand.** The game master walks to the middle and the edge of a boss place, or to two corners and the side opposite, and the wall goes there.
+  - `Arenas.Shape`, a circle or a rectangle that may stand at an angle, kept in `data/arena-shapes.json` by map and boss. Everything that asks for the place of a fight uses it: who is in, who is set back, how far a boss follows, where the wall stands.
+  - 31 looks of the client to choose from for the wall, and none (`data/arena-look.txt`).
+
+- Improved: **Numbers to type in.** Size, health and place of a boss can be typed into the window of the game master, with a comma as well.
+  - Zi Sanqian and Mengdu begin at 1.5 times their size, Tongpi at 3. Places of 35 m (Zi Sanqian), 20 m (Tongpi, Li Xiaotang) and 40 m (Mengdu), all as the owner remembers them.
+
+- Improved: **Guided tests wait longer.** After a loading screen the next step begins eight seconds later, not three.
+  - A journey right after an arrival left the client in its loading screen for good.
+
 - Fixed: **Bosses stay where they are.** The charge of a Spearmaster and a few other skills no longer push a boss across the arena, you run up to him instead.
   - The programs of 33 skills and effects ask for property 1380 (`prop_combat_immune_hitback`), and neither the client nor the server had it from bosses and posts to practise on. The original gives those skills another way for whoever cannot be moved: the charge 1013042 ends at the boss, and 1013058 leaves a spear in his place that 1013063 needs.
   - The test of all skills now has every passive of the last level, and sees to it that nothing moves a post. `GetRangeActors` tells a program of the things it has put there.

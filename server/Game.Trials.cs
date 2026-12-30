@@ -59,7 +59,7 @@ sealed partial class Game
             await Task.Delay(300);
             bool away = !c.InWorld;
             for (int i = 0; i < 240 && !c.InWorld; i++) await Task.Delay(500);
-            if (away) await Task.Delay(3000); // the windows of the client come a moment later
+            if (away) await Task.Delay(8000); // the windows of the client come a moment later, and a journey right after the loading screen never ended (30 December)
             return c.InWorld && c.Selected is not null && c.Trial == trial.Title;
         }
         try

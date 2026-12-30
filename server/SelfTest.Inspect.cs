@@ -79,7 +79,7 @@ static partial class SelfTest
         // Portraits and titles: those of the class are there from the beginning, all others need their item. With the real tables every picture of a class comes from an item
         var pictures = Honors.Data.Portraits;
         int own = pictures.FirstOrDefault(p => !p.Value.Frame && p.Value is { Free: true, Classes: 1 << 1 }).Key, foreign = pictures.First(p => !p.Value.Frame && p.Value is { Classes: 1 << 3 }).Key;
-        int plain = pictures.First(p => p.Value is { Frame: true, Free: true } && p.Key != 0).Key, special = pictures.First(p => p.Value is { Frame: false, Free: false }).Key, title = Honors.Data.Titles.First(t => t.Value == 1).Key;
+        int plain = pictures.FirstOrDefault(p => p.Value is { Frame: true, Free: true } && p.Key != 0).Key, special = pictures.First(p => p.Value is { Frame: false, Free: false } && (p.Value.Classes >> 1 & 1) != 0 && p.Key != foreign).Key, title = Honors.Data.Titles.First(t => t.Value == 1).Key;
         static bool Shows(List<byte[]> frames, byte[] what) => frames.Any(f => f.AsSpan().SequenceEqual(what));
         Expect(Shows((await send(a, [Honors.UsePortrait, own, plain])).Frames, World.Portrait(pidA, (long)own << 16 | (long)plain)), "Porträt: eines der eigenen Klasse mit einem Rahmen");
         foreach (int bad in new[] { foreign, special, 60_000 }) Expect(!(await send(a, [Honors.UsePortrait, bad, plain])).Frames.Any(f => Shows([f], World.Portrait(pidA, (long)bad << 16 | (long)plain))), $"Porträt: {bad} gehört nicht dazu");

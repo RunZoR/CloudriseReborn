@@ -234,8 +234,6 @@ static class World
         p.Add(42, Faction(n.Int("prop_npc_org"), enemy));
         if (enemy) p.Add(323, Combat.SightOf(n));          // prop_ai_alert_range, for the colour of the name
         if (enemy) { p.Add(67, true); p.Add(1221, -1); }   // health bar, prop_sys_relation: hostile. The client works it out again from the faction, see Factions
-        if (enemy && (n.Boss || n.Dummy)) p.Add(PushProof, true);
-        if (enemy) p.Add(86, 1);                           // prop_npc_valid_type: everybody has something of it. Without this the big plate is grey, as if somebody else had been faster (GetKillRewardType)
         // Its rank (3 a boss): from 1 on the client warns of a charge with a line on the ground (combat/client/skill_range_alert), and a boss can be heard from further away.
         if (n.Int("prop_npc_rank") is var rank && (rank > 0 || n.Boss)) p.Add(63, rank > 0 ? rank : 3);
         if (n.Text("prop_npc_intensity") is { Length: > 0 } kind) p.Add(64, kind); // "BOSS", for the sign on the map
@@ -258,9 +256,22 @@ static class World
         if (n.Text("prop_npc_title") is { Length: > 0 } title) p.Add(45, new LText(title));
         if (n.Text("prop_npc_pre_title") is { Length: > 0 } before) p.Add(46, new LText(before));   // "Wu Yeyu · Demonsword Emissary": what stands before the name and behind it
         if (n.Text("prop_npc_post_title") is { Length: > 0 } behind) p.Add(47, new LText(behind));
-        if (enemy && n.MadeFor > 0) p.Add(317, n.MadeFor);  // prop_num_result_tpl_lv, the number beside the sword over it (addons/ImportantNpcBars)
-        if (enemy && n.Bars > 1) p.Add(44, n.Bars);         // prop_npc_hp_bar_num, "x3" beside its health
         return Frame(n.Uid, 2, n.Tid, p, n.Mode);
+    }
+
+    /// <summary>
+    /// What an enemy enters with has to be what the client expects there. With more among it the owner saw bosses of level 1 with an empty bar (export 119): whatever followed was lost. So what
+    /// has been added since comes by itself as soon as the enemy stands there, the doubtful one last, and then once more its level and health.
+    /// </summary>
+    public static byte[][] Plate(Quests.Npc n, double most, double part)
+    {
+        var (plate, firm, usual) = (new Props(), new Props(), new Props());
+        plate.Add(86, 1);                                  // prop_npc_valid_type: everybody has something of it. Without this the big plate is grey, as if somebody else had been faster (GetKillRewardType)
+        if (n.MadeFor > 0) plate.Add(317, n.MadeFor);      // prop_num_result_tpl_lv, the number beside the sword over it (addons/ImportantNpcBars)
+        if (n.Bars > 1) plate.Add(44, n.Bars);             // prop_npc_hp_bar_num, "x3" beside its health
+        firm.Add(PushProof, true);
+        usual.Add(9, n.Level); usual.Add(304, (long)most); usual.Add(300, part);
+        return n.Boss || n.Dummy ? [Update(n.Uid, plate), Update(n.Uid, firm), Update(n.Uid, usual)] : [Update(n.Uid, plate), Update(n.Uid, usual)];
     }
 
     /// <summary>A skill as the client reports it (CTS_PROTOCOL_MOVE_COMBAT, read from its encoder at 140175140).</summary>

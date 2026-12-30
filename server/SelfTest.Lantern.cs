@@ -106,7 +106,7 @@ static partial class SelfTest
         var (a, tcpA, pidA) = await Join("Sucherin", true);
         var (b, tcpB, pidB) = await Join("Zuschauer");
         using var closingB = tcpB;
-        a.WithBounties = a.WithMall = a.WithActivities = true;
+        a.WithBounties = a.WithMall = a.WithActivities = a.WithLight = true; // the countdown is told with the message of the light
         var first = await Arrive(a);
         await Arrive(b);
         static bool Lists(List<object?[]> said) => said.Any(m => m is [587L, LuaTable all, ..] && all.Array.Any(x => x is LuaTable t && t.Array is [long id, ..] && id == Spirits.Lantern));
