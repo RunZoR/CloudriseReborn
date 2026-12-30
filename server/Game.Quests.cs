@@ -22,12 +22,18 @@ sealed partial class Game
                 if (q.Active.Count > 0) await QuestListHint(c, stop);
                 await SaveQuests(c, stop);
                 break;
+            case 172 when c.InWorld && a.FirstOrDefault() is long activity && Activities.Knows(activity): // from the window for practice, there is nobody to go to
+                await HandInActivity(c, (int)activity, stop);
+                break;
             case 172 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long id: // hand in a quest
                 if (Quests.All.TryGetValue((int)id, out var done) && !CanTalk(c, n => n.Tid == done.SubmitNpc)) break;
                 bool intro = id == 4877 && !q.Done.Contains(4877);
                 await Quests.Submit(c, q, (int)id, stop);
                 if (intro && q.Done.Contains(4877)) await HomeIntro(c, stop);
                 await SaveQuests(c, stop);
+                break;
+            case 382 when a.Length > 1 && a[0] is long activity && a[1] is long place && Activities.Knows(activity):
+                await TraceActivity(c, (int)activity, place, stop);
                 break;
             case 382 when c.Quests is { } q && a.Length > 1 && a[0] is long id && a[1] is long scene: // where to go
                 await Quests.Trace(c, q, (int)id, scene, stop);

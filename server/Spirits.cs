@@ -74,9 +74,5 @@ static class Spirits
 
     public static T? Step<T>(T[] list, int before) => list.Length == 0 ? default : list[Math.Min(before, list.Length - 1)];
 
-    /// <summary>The mission of the half week: so many spirits, for those from this level on. What it gives is a text of the client (daily_practice, qingdeng_week).</summary>
-    public const int Wanted = 3, MissionLevel = 63;
-    public static readonly Gift[] MissionGifts = [new(Shops.SandalNote, 185), new(Shops.Token, 70), new(33554491, 45)]; // the client also names two 秘文残片·动态, which do nothing here
-    public const long MissionMoney = 12_540; // 12.54 gold, a thousand silver each
     public static long HalfWeek(DateTime now) => Math.Max(Loot.Period(2, now), Loot.Period(3, now));
 }

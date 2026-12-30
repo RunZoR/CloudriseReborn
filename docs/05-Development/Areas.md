@@ -82,7 +82,7 @@
 
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
-| 4 | 1 | [ACT-001](Tasks/ACT-001.md) · Track daily and weekly activities | backlog | — | T10 |
+| 4 | 1 | [ACT-001](Tasks/ACT-001.md) · Track daily and weekly activities | review | — | T10 |
 | 4 | 1 | [REP-001](Tasks/REP-001.md) · Build reputation with the factions | review | — | W15, W14 |
 | 4 | 3 | [ACT-003](Tasks/ACT-003.md) · Collect daily sign-in rewards | backlog | — | T27 |
 | 6 | 1 | [ACH-001](Tasks/ACH-001.md) · Build achievements | backlog | — | W14 |

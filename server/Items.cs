@@ -141,7 +141,7 @@ sealed class Bag
     public int BountiesOf(int kind, long week) => ClaimsSince(week, (map, mode, _) => map == 0 && mode == BountyWeek - kind);
     public void CountBounty(int kind, long week) { if (BountiesOf(kind, week) is var n && n < CloudriseReborn.Loot.MostBounties(kind)) _claims[(0, BountyWeek - kind, n)] = week; }
     public long SealExperience { get => _claims.GetValueOrDefault((0, SealPlace, 0)); set => Claim(0, SealPlace, 0, Math.Min(value, WorldBosses.MostExperience)); }
-    // The lantern: how often a spirit gave its full and its small reward in a week, the spirits of the half week, the experience and whether it was given without the quest.
+    // The lantern: how often a spirit gave its full and its small reward in a week, the spirits of the half week (until the activities counted them), the experience and whether it was given without the quest.
     const int SpiritCore = -30, SpiritAgain = -31, SpiritsLed = -32, LanternPlace = -33, LanternGiven = -34;
     const long PerPeriod = 1000; // the period and the count in one number
     int Counted((int, int, int) key, long period) => _claims.GetValueOrDefault(key) is var v && v / PerPeriod == period ? (int)(v % PerPeriod) : 0;
@@ -149,7 +149,10 @@ sealed class Bag
     public int SpiritsOf(int map, int tid, bool full, long week) => Counted((map, full ? SpiritCore : SpiritAgain, tid), week);
     public int CountSpirit(int map, int tid, bool full, long week) => CountOne((map, full ? SpiritCore : SpiritAgain, tid), week);
     public int LedAway(long half) => Counted((0, SpiritsLed, 0), half);
-    public int LeadAway(long half) => CountOne((0, SpiritsLed, 0), half);
+    /// <summary>The daily and weekly activities by the number of the client: the period, the choice and what is done in one number.</summary>
+    const int ActivityPlace = -40;
+    public Activities.State ActivityOf(int scheme) => _claims.GetValueOrDefault((0, ActivityPlace, scheme)) is var v ? new(v / PerPeriod, (int)(v % PerPeriod) / 16, (int)(v % PerPeriod) % 16) : default;
+    public void SetActivity(int scheme, Activities.State s) => _claims[(0, ActivityPlace, scheme)] = s.Period * PerPeriod + s.Choice * 16 + s.Bits;
     public long LanternExperience { get => _claims.GetValueOrDefault((0, LanternPlace, 0)); set => Claim(0, LanternPlace, 0, Math.Min(value, Spirits.MostExperience)); }
     public bool LanternGift { get => _claims.ContainsKey((0, LanternGiven, 0)); set { if (value) _claims[(0, LanternGiven, 0)] = 1; else _claims.TryRemove((0, LanternGiven, 0), out _); } }
     public void Miss(int tier, long count) { if (count > 0) _claims[(0, tier, 0)] = count; else _claims.TryRemove((0, tier, 0), out _); }

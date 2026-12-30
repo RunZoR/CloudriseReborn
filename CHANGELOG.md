@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **Daily and weekly activities** A dungeon of the day, bounties, spirits and biographies now give an extra reward after each reset, which you take from the window for practice.
+  - Nine activities of the client with its levels, resets and rewards, forgotten rewards are paid at the next reset. Which one is up is an estimate. Export 112, no database step. Self-test only.
+
 - New: **World bosses on the map** The map marks the world boss of the week, counts down to its return after a defeat and shows whether you already had its reward.
   - The client picks the boss of the week. Bosses return after 20 minutes instead of 30, spirits count down as well. Export 111, no database step. Self-test only.
 

@@ -52,4 +52,27 @@ Estimates: finished quests stay done when a first run is given up, a repeated ru
 
 Public sources, read 2026-12-29: [official guide](https://gjol.wangyuan.com/2022/12/14/019202.shtml) (what unlocks one, Ctrl+L, the button accepts the first quest), [player wiki](https://wiki.biligame.com/gjqtwiki/列传) (one at a time, reward once, three of the day, three a week), [Steam discussion](https://steamcommunity.com/app/1418100/discussions/0/5197701062324764889/) (requirements in the hint of a locked one). None says what happens to progress on giving up.
 
+## Daily and weekly activities
+
+The window for practice (问道修行) lists activities with a reset. Those the server has something for begin on their own with the level, stand in the list of quests, and their reward is taken from the window:
+
+| Activity | Reset at 6:00 | What to do |
+|---|---|---|
+| 秘境讨伐 | daily | Bring the dungeon of the day to 100 percent |
+| 血露薇悬赏 | Thursday and Sunday | Defeat the three bounty bosses named |
+| 血露薇悬赏·周常 | Sunday | Defeat one bounty boss for a raid |
+| 青灯渡魂 | Thursday and Sunday | Lead three [spirits](Spirits.md) away |
+| 以文入道 | Thursday | Play a biography to its end |
+| 妖魔试炼 | Sunday | Defeat a world boss, without a quest |
+
+Levels, resets and rewards come from the client's table `daily_practice`, goals of the bounties from `quest_target`. From level 74 of the client's count on (38 on the display) each has its usual form, below that one for the journey (历程), except the raid bounty. The reward comes once per reset. One that was forgotten is paid with the next reset. Two 秘文残片·动态 are left out, they have no use here.
+
+The quest texts name the dungeons: 天荒魔渚 and 鼎湖 for grown characters, 乌诏夜摩城, 梦魇慈恩寺 and 清凉道 on the journey. The first two need the highest level, so until then one of five other small ones comes up. Which one is up depends on day and level, so that a group gets the same.
+
+Estimates: the order of dungeons and bounties, one biography and three spirits as the number needed, that any difficulty and any biography counts, that the whole sum of the text is paid at the end (part of it came from events within the dungeon), paying forgotten rewards. The client resets world bosses twice a week, here they pay once.
+
+Left out: arenas, battlefields, small games, seasonal events, 步云任侠, whose enemies the client does not name, and bounties on map 33, which has no travel point.
+
+Public sources, read 2026-12-30: [player wiki on 秘境讨伐](https://wiki.biligame.com/gjqtwiki/秘境讨伐) (daily, one random small dungeon to 100 percent, new at 6:00), [on 问道修行](https://wiki.biligame.com/gjqtwiki/问道修行) (general). Nothing was found on the weekly ones.
+
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Quests.md)

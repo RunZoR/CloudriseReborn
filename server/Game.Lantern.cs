@@ -69,10 +69,10 @@ sealed partial class Game
         if (c.Items is not { } bag || !Holds(c)) return;
         if (!HasLantern(c)) return; // brought here by a quest, only the lantern leads spirits away
         var now = DateTime.Now;
-        long week = Loot.Period(3, now), half = Spirits.HalfWeek(now);
+        long week = Loot.Period(3, now);
         int on = CountedOn(s), full = bag.SpiritsOf(on, s.Tid, true, week), again = bag.SpiritsOf(on, s.Tid, false, week), reputation = 0;
         List<Spirits.Gift> finds = [];
-        bool rewarded = false, mission = false;
+        bool rewarded = false;
         if (Spirits.RewardOf(s, difficulty, Spirits.LanternLevel(bag.LanternExperience), full, again) is var (reward, core))
         {
             int before = core ? full : again;
@@ -82,12 +82,6 @@ sealed partial class Game
             reputation = Spirits.Step(reward.Reputation, before);
             bag.CountSpirit(on, s.Tid, core, week);
             rewarded = true;
-        }
-        if (bag.Level >= Spirits.MissionLevel && bag.LedAway(half) < Spirits.Wanted && bag.LeadAway(half) == Spirits.Wanted)
-        {
-            finds.AddRange(Spirits.MissionGifts);
-            bag.Pay(Config.Now.Money(Spirits.MissionMoney));
-            mission = true;
         }
         if (Config.Now.Rates.Drops > 0)
             foreach (var (item, count) in finds) if (Items.Of(item) is not null && Fitting(bag, item, count) is > 0 and var fits) bag.Give(item, fits);
@@ -99,8 +93,7 @@ sealed partial class Game
         await c.Send(stop, CollectionGrown, Spirits.Lantern, Spirits.LanternLevel(bag.LanternExperience), bag.LanternExperience);
         await c.Send(stop, CustomValues, Pid(c.Selected!), SpiritValues(new(), bag, on, s.Tid, week), false, new LuaTable());
         if (!rewarded) await Tell(c, "This spirit has nothing left for you this week. It resets on Sunday.", stop);
-        if (mission) await Tell(c, "Mission of the lantern complete: three spirits led away. The next one begins on Thursday or Sunday.", stop);
-        else if (bag.Level >= Spirits.MissionLevel && bag.LedAway(half) < Spirits.Wanted) await Tell(c, $"Mission of the lantern: {bag.LedAway(half)} of {Spirits.Wanted} spirits led away.", stop);
+        await CountActivity(c, Activities.Spirit, s.Tid, stop);
         if (bag.Waiting > 0) await Tell(c, "Your bag is full. The loot waits until there is room.", stop);
         await ItemNews(c, stop);
     }

@@ -191,7 +191,10 @@ static partial class SelfTest
             "Progress: whoever comes back for the missing enemies begins at the start");
         await Until(b);
 
-        // The missing ones: chest and secret encounter
+        // The missing ones: chest, secret encounter and the activity of the day
+        var daily = Activities.All.Single(x => x.Kind == Activities.Dungeon && x.IsFor(Levels.Last));
+        var hero = game.PlayerForTest(pidA)!;
+        hero.Items!.SetActivity(daily.Scheme, new(daily.Period(DateTime.Now), Enumerable.Range(0, 60).First(i => Activities.MapOf(new(0, i, 0)) == Small), 0));
         int left = (int)needed - 1;
         Beat(ia.Copy, e => !e.Npc.Boss && left-- > 0);
         step = await Until(a);
@@ -201,6 +204,9 @@ static partial class SelfTest
         step = await Until(a);
         var secret = Dungeons.All[Small].Finale(3)!;
         Expect(step.Said.Any(m => m is [252L, 10013L, ..]) && Box(step.Frames) && Box((await Until(b)).Frames), "Progress: at 100 percent the last chest stands there for both");
+        await Say(a, 97, new LuaTable().Set("x", hero.Place.X).Set("y", hero.Place.Y).Set("z", hero.Place.Z));
+        await Until(a);
+        Expect(Activities.IsReady(daily, hero.Items.ActivityOf(daily.Scheme)), "Progress: 100 percent counts for the activity of the day");
         Expect(Opened(step.Said) is { } last && Equals(last["ID"], 100131L) && game.FightForTest.On((int)ia.Copy).Any(e => e.Npc.Tid == secret.Bosses[0].Tid), "Progress: in time the secret encounter appears with its own line");
         Beat(ia.Copy, e => e.Npc.Boss);
         Expect(News((await Until(a)).Said, 100131) is [1], "Progress: the secret encounter is done");

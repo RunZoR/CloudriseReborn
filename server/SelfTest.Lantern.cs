@@ -41,13 +41,13 @@ static partial class SelfTest
             && Spirits.RewardOf(raid, 2, 9, 2, 0) is (_, false) && Spirits.RewardOf(raid, 2, 9, 2, 99) is null, "Spirits: the full reward and the small one as the client reckons");
         var everywhere = Spirits.All.First(s => s.Kind == 4);
         Expect(Spirits.RewardOf(everywhere, 3, 9, 0, 0) is (_, false) && Spirits.Step(raid.Again.Items, 50)!.Single() == new Spirits.Gift(Shops.SandalNote, 1) && Spirits.Step(raid.Core.Items, 1)!.Single().Count == 15, "Spirits: the last entry of a list counts from there on");
-        Expect(Spirits.LanternLevel(0) == 1 && Spirits.LanternLevel(3000) == 2 && Spirits.LanternLevel(Spirits.MostExperience) == 10 && Spirits.MissionGifts.All(g => Items.Of(g.Item) is not null), "Lantern: ten levels, and the gifts of the mission exist");
+        Expect(Spirits.LanternLevel(0) == 1 && Spirits.LanternLevel(3000) == 2 && Spirits.LanternLevel(Spirits.MostExperience) == 10, "Lantern: ten levels, and the gifts of the mission exist");
 
         var bag = Bag.From(null, 1);
         bag.CountSpirit(2538, 5226, true, 700); bag.CountSpirit(2538, 5226, false, 700); bag.CountSpirit(2538, 5226, false, 700);
-        bag.LeadAway(1400); bag.LanternExperience = 3100; bag.LanternGift = true;
+        bag.LanternExperience = 3100; bag.LanternGift = true;
         bag = Bag.From(bag.Save(), 1);
-        Expect(bag.SpiritsOf(2538, 5226, true, 700) == 1 && bag.SpiritsOf(2538, 5226, false, 700) == 2 && bag.SpiritsOf(2538, 5226, true, 707) == 0 && bag.LedAway(1400) == 1 && bag.LedAway(1403) == 0 && bag.LanternExperience == 3100 && bag.LanternGift,
+        Expect(bag.SpiritsOf(2538, 5226, true, 700) == 1 && bag.SpiritsOf(2538, 5226, false, 700) == 2 && bag.SpiritsOf(2538, 5226, true, 707) == 0 && bag.LanternExperience == 3100 && bag.LanternGift,
             "Lantern: counts, experience and the gift are saved, a new week begins at nothing");
         bag.LanternGift = false;
         Expect(!Bag.From(bag.Save(), 1).LanternGift, "Lantern: the gift can be taken back");
@@ -106,7 +106,7 @@ static partial class SelfTest
         var (a, tcpA, pidA) = await Join("Sucherin", true);
         var (b, tcpB, pidB) = await Join("Zuschauer");
         using var closingB = tcpB;
-        a.WithBounties = a.WithMall = true;
+        a.WithBounties = a.WithMall = a.WithActivities = true;
         var first = await Arrive(a);
         await Arrive(b);
         static bool Lists(List<object?[]> said) => said.Any(m => m is [587L, LuaTable all, ..] && all.Array.Any(x => x is LuaTable t && t.Array is [long id, ..] && id == Spirits.Lantern));
@@ -169,10 +169,14 @@ static partial class SelfTest
         Expect(heard.Any(m => m is [490L, (long)Realm, LuaTable v] && v[$"JambuBossReviveInfo.{prey.Tid}.qwReviveTimeStamp"] is long && Equals(v[$"JambuBossReviveInfo.{prey.Tid}.fX"], (double)prey.Place[0])), "Spirits: the map counts down to the return");
         Expect(seen.Count(f => f.Type == World.SyncEnter && f.Id == uid) >= 2, "Spirits: it comes back");
         Expect(heard.Any(m => m is [558L, long lantern, 1L, long grown] && lantern == Spirits.Lantern && grown == prey.Core.Lantern[0]), "Lantern: it gathers experience");
-        Expect(Hears(heard, "1 of 3") && Hears(heard, "three spirits led away"), "Lantern: the mission of the half week");
+        var mission = Activities.All.Single(x => x.Kind == Activities.Spirit && x.IsFor(Levels.Last));
+        long task = mission.Quests[0].Id;
+        for (int i = 0; i < 40 && heard.Count(m => m is [100L, LuaTable t] && Equals(t["ID"], task)) < 3; i++) { await Task.Delay(50, all); heard.AddRange((await Until(a)).Said); }
+        Expect(heard.Where(m => m is [100L, LuaTable t] && Equals(t["ID"], task)).Select(m => (long)((LuaTable)m[1]!)["status"]!).SequenceEqual([3, 3, 4]), "Lantern: three spirits fulfil the activity of the half week");
+        Expect((await Do(a, 172, task)).Any(m => m is [480L, long id] && id == task), "Lantern: its reward is taken from the window");
         int expected = prey.Core.Items[0][0].Count + prey.Again.Items[0][0].Count + prey.Again.Items[1][0].Count + 185;
         for (int i = 0; i < 60 && Notes() != expected; i++) await Task.Delay(50, all);
-        Expect(Notes() == expected && Wallet() >= before + Spirits.MissionMoney, $"Spirits: the notes of all three and of the mission are saved ({Notes()} of {expected})");
+        Expect(Notes() == expected && Wallet() >= before + mission.Money, $"Spirits: the notes of all three and of the mission are saved ({Notes()} of {expected})");
         Expect(Ask(dir, $"SELECT points FROM character_reputations WHERE character_id = {pidA} AND faction_id = {Spirits.Faction}") >= prey.Core.Reputation[0], "Spirits: reputation with those who carry the lantern");
 
         // Falling there means standing up there, at the travel point. After a new login the player is with its body

@@ -182,6 +182,7 @@ static class Biographies
             bag.Gain((long)Math.Ceiling(DailyExp * Config.Now.Rates.Experience));
             bag.Give(DailyItem.Id, DailyItem.Count, true);
         }, stop);
+        c.Achieved.Enqueue((Activities.Biography, id));
         await c.Send(stop, Ended, id, StateOf(s, id, []));
         c.Log($"→ Biography {id} is over{(daily ? ", one of the day" : "")}");
         await Refresh(c, s, stop);

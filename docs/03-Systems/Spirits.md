@@ -41,7 +41,7 @@ Everybody who fought and has the lantern gets their own reward. The client recko
 - In full as often in a week as the lantern has levels, at most three times and not more often than the difficulty. It gives 檀金钞, experience, reputation with faction 30 and experience for the lantern.
 - After that the small one up to 99 times, 5, 2 and then 1 檀金钞. Spirit 5962 only gives this one.
 - The table does not say when the counts end. A week from Sunday 6:00 is an estimate.
-- Three spirits from Sunday or Thursday 6:00 on complete a mission for those from level 63 of the client's count. It gives 12.54 gold, 185 檀金钞, 70 步云令 and 45 飞钱珮·乾, as the client's text says. Two 秘文残片·动态 are left out, they have no effect here. The chat tells the progress, the page of the guide does not show it yet.
+- Three spirits from Sunday or Thursday 6:00 on complete a mission for those from level 63 of the client's count. It gives 12.54 gold, 185 檀金钞, 70 步云令 and 45 飞钱珮·乾, as the client's text says. Two 秘文残片·动态 are left out, they have no effect here. It is one of the [activities](Quests.md#daily-and-weekly-activities), the reward is taken from their window.
 - The merchant for 檀金钞 stands on map 14, see [Vendors](Vendors.md#merchants-for-coins).
 
 Not built: the mission of one strong spirit a week, the soul value of a map and its bar, treasure and the small games along the paths of the realm.

@@ -290,7 +290,7 @@ static class Quests
     }
 
     /// <summary>After the player: the NPCs, then all quests and the bit field of the finished ones.</summary>
-    public static async Task Enter(Connection c, State s, CancellationToken stop, Func<Npc, bool>? shown = null)
+    public static async Task Enter(Connection c, State s, CancellationToken stop, Func<Npc, bool>? shown = null, LuaTable[]? activities = null, int[]? finished = null)
     {
         var here = On(c.Place.Map);
         if (shown is not null) here = [.. here.Where(shown)];
@@ -302,8 +302,8 @@ static class Quests
         }
         c.Log($"→ {here.Length} NPCs appear");
         var bits = new long[FinishWords];
-        foreach (int id in Biographies.Done(s)) bits[(id - 1) / 64] |= 1L << ((id - 1) % 64);
-        await c.Send(stop, 154, new LuaTable([.. s.Active.Select(a => (object?)Record(s, a.Key))]), new LuaTable([.. bits.Select(b => (object?)b)]));
+        foreach (int id in Biographies.Done(s).Concat(finished ?? [])) bits[(id - 1) / 64] |= 1L << ((id - 1) % 64);
+        await c.Send(stop, 154, new LuaTable([.. s.Active.Select(a => (object?)Record(s, a.Key)), .. activities ?? []]), new LuaTable([.. bits.Select(b => (object?)b)]));
         // A character saved before these quests existed has finished the quest in front of them already.
         foreach (var (id, q) in All) if (q.AcceptNpc == 0 && (q.Pre.Length > 0 || Biographies.Of(id) != 0) && s.CanAccept(id)) await Accept(c, s, id, stop);
         await SendAcceptable(c, s, stop);

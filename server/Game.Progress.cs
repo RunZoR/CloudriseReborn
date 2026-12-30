@@ -113,6 +113,7 @@ sealed partial class Game
     {
         var dungeon = Dungeons.All[copy.Map];
         RewardCompletion(copy, progress, last);
+        lock (_world) foreach (long pid in progress.Fighters) if (_online.TryGetValue(pid, out var c)) c.Achieved.Enqueue((Activities.Dungeon, copy.Map));
         if (dungeon.Finale(copy.Difficulty) is null || copy.HasSeen("finale-lost")) return;
         copy.See("finale-ready");
         if (last is not { Npc.Boss: true }) TellCopy(copy, "A secret enemy appears where the last boss stood");

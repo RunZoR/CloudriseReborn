@@ -69,6 +69,8 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public (int Quest, int Map)? Brought; // the last hidden place of a biography the player was taken to, see Game.Biographies
     public bool InMausoleum, KeepTerrace, TerraceHidden; // see Game.Mausoleum
     public readonly System.Collections.Concurrent.ConcurrentQueue<(int Tid, int Level, double Share)> Defeated = []; // enemies whose defeat the quests do not know yet
+    public readonly System.Collections.Concurrent.ConcurrentQueue<(string Kind, int What)> Achieved = []; // what the activities do not know yet
+    public readonly Dictionary<int, (int Quest, int Bits)> ActivitiesTold = []; // the activities as the client knows them
     public readonly System.Collections.Concurrent.ConcurrentQueue<(int Tid, int Count)> Looted = []; // loot that is not in the bag yet
     public bool Walking;
     public readonly Game.Motion Motion = new();

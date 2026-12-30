@@ -18,6 +18,7 @@ sealed partial class Game
     {
         [("scripts/common/player.lua", "OnPlayerClickReviveButton")] = ReviveButton,
         [("scripts/emotionaction/finger_guess.lua", "EmotionChooseResponse")] = GuessButton,
+        [("scripts/common/shedule/activity_recommend.lua", "SendTableToClient")] = PracticeButton,
         [(DungeonScript, "PlayerEnterDungens")] = EnterDungeonButton,
         [(DungeonScript, "PlayerResetDungens")] = ResetDungeonButton,
         [(HomeScript, "PlayerTransport")] = HomeTravelButton,

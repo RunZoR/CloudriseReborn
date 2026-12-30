@@ -51,14 +51,16 @@ sealed partial class Game
                     {
                         var (kind, level, share) = won;
                         if (await Quests.Defeated(c, mine, kind, stop)) await SaveQuests(c, stop);
+                        await CountActivity(c, Activities.Bounty, kind, stop);
                         await AstralVictory(c, kind, stop);
                         c.Items?.Pay((long)Math.Ceiling(Items.EnemyMoney * share));
                         if (c.Mall?.Rules() is { Enabled: true } shop) c.Mall.Pay((long)Math.Ceiling(shop.EnemyCoins * share));
                         if (c.Items is { } own) own.Gain((long)Math.Ceiling(Levels.OfEnemy(level, own.Level) * share * _guilds.KillFactor(Pid(c.Selected!))));
                     }
+                    while (c.Achieved.TryDequeue(out var done)) await CountActivity(c, done.Kind, done.What, stop);
                     await CountBosses(c, stop);
                     await TakeLoot(c, stop);
-                    if (c.BountyDay != Loot.Period(1, DateTime.Now)) { await SendBounties(c, stop); await SendSpirits(c, stop); await SendWorldBosses(c, stop); } // some can be hunted again
+                    if (c.BountyDay != Loot.Period(1, DateTime.Now)) { await SendBounties(c, stop); await SendSpirits(c, stop); await SendWorldBosses(c, stop); await SendActivities(c, stop); } // some can be hunted again
                     await ItemNews(c, stop);
                     if (DateTime.UtcNow - c.PlaceSaved > TimeSpan.FromSeconds(30)) SavePlace(c);
                 }
@@ -122,7 +124,8 @@ sealed partial class Game
                 foreach (var flag in _fight.FlagsOn(c.Place.Scene)) PutUp(c, flag);
                 (c.Watching, c.Telling) = (null, null);
                 c.Quests.Standing.Told = false;
-                await Quests.Enter(c, c.Quests, stop, n => !IsAwaited(c.Place, n.Uid) && (n.Tid != RespawnPoint || UsesRespawnPoints(c)));
+                var (daily, over) = ArrivingActivities(c);
+                await Quests.Enter(c, c.Quests, stop, n => !IsAwaited(c.Place, n.Uid) && (n.Tid != RespawnPoint || UsesRespawnPoints(c)), daily, over);
                 await Biographies.Send(c, c.Quests, stop);
                 PresentExits(c);
                 await SaveQuests(c, stop, arriving: true); // some begin and end on arrival
@@ -191,6 +194,8 @@ sealed partial class Game
         c.Visit.Clear();
         c.Defeated.Clear();
         c.FieldDrops.Clear();
+        c.Achieved.Clear();
+        c.ActivitiesTold.Clear();
         c.Body = null;
     }
 
