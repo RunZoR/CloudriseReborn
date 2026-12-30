@@ -80,7 +80,7 @@ sudo tar -xzf CloudriseReborn-linux-x64.tar.gz -C /opt/cloudrise --strip-compone
 Danach den Ordner `data\content` vom Windows-PC nach `/opt/cloudrise/data/content` kopieren,
 zum Beispiel mit `scp` oder WinSCP. In `data/content` stehen Texte des Spiels: nur auf den eigenen Server kopieren und nicht veröffentlichen.
 
-Stattdessen kannst du einmal mit `.\pack.cmd` ein Spielpaket erzeugen, siehe [Docker](#docker), `game\game.pack` auf den Server kopieren und unten in `ExecStart` `--pack /opt/cloudrise/game.pack` ergänzen. Dann erzeugt der Server `data/content` selbst, auch nach Updates, mit etwa 5 GB Arbeitsspeicher.
+Stattdessen kannst du einmal mit `.\pack.cmd` ein Spielpaket erzeugen, siehe [Docker](#docker), `game\game.pack` auf den Server kopieren und unten in `ExecStart` `--pack /opt/cloudrise/game.pack` ergänzen. Dann erzeugt der Server `data/content` selbst, auch nach Updates, mit etwa 6 GB freiem Arbeitsspeicher.
 
 **3. Auf dem Linux-Server** (hier Ubuntu 24.04). .NET ist dabei, es fehlt nur die ICU-Bibliothek:
 
@@ -157,7 +157,7 @@ docker compose logs -f
 - Einstellungen: `docker compose cp server.json server:/cloudrise/data/server.json`, dann `docker compose restart`. Die Ports in dieser Datei nicht ändern, sondern in `compose.yaml`.
 - Die Seite der Shop-Verwaltung ist im Container nicht erreichbar. Bearbeite den Shop unter Windows mit `shop.cmd` und kopiere `data/shop.json` auf dieselbe Weise.
 - Sicherung: `docker compose stop`, `docker compose cp server:/cloudrise/data backup`, `docker compose start`. Nicht weitergeben.
-- Der erste Start, und der erste nach manchen Updates, liest die Spieldaten aus dem Paket. Das dauert einige Minuten, auf einem kleinen Rechner länger, und braucht etwa 5 GB Arbeitsspeicher. So lange kann sich niemand verbinden. `docker compose logs -f` zeigt es.
+- Der erste Start, und der erste nach manchen Updates, liest die Spieldaten aus dem Paket. Auf einem Homeserver dauerte das etwa 2 Minuten und brauchte bis zu 5,6 GB Arbeitsspeicher, halte also 6 GB frei. Ein kleiner Rechner braucht länger. So lange kann sich niemand verbinden. `docker compose logs -f` zeigt es.
 - Aktualisieren: `docker compose pull`, dann `docker compose up -d`. Braucht die neue Version andere Spieldaten, erzeugt der Server sie selbst. Fehlt ihr einmal eine Datei im Paket, nennt er sie und startet nicht. Dann Schritt 1 mit dem neuen Download wiederholen.
 - Von selbst aktualisieren, unter Linux jede Nacht um 5 Uhr mit `crontab -e`. Der Server startet nur neu, und trennt nur dann die Spieler, wenn es ein neues Release gibt. Bei jedem Start kopiert er seine Datenbank und behält die letzten zehn Kopien, aber auf derselben Platte:
 
@@ -166,7 +166,7 @@ docker compose logs -f
 ```
 
 - Testkanal: `latest` ist das Release des Tages, `test` der neueste Stand von main, nach jedem Push gebaut und nur auf das Starten geprüft. Um ihm zu folgen, `CLOUDRISE_TAG=test` in eine Datei `.env` neben `compose.yaml` schreiben und wie oben aktualisieren. Konten und Charaktere bleiben, weil das Volume dasselbe ist. Vorher eine Sicherung machen und woanders aufbewahren. Eine ältere Version öffnet keine Datenbank, die eine neuere geändert hat. Wechsle deshalb erst zu `latest` zurück, wenn das nächste Release erschienen ist. Der verwendete Commit: `docker image inspect ghcr.io/runzor/cloudrisereborn:test --format '{{index .Config.Labels "org.opencontainers.image.revision"}}'`.
-- Ohne Paket, zum Beispiel mit weniger als 6 GB Arbeitsspeicher: Auf dem Windows-PC `.\start.cmd -NurServer` ausführen, bis „Server ready“ erscheint, `data\content` neben `compose.yaml` kopieren und dessen Zeile in dieser Datei einschalten. Das Image muss dann dieselbe Version haben wie der Windows-Download. Trage sie in `.env` ein, zum Beispiel `CLOUDRISE_TAG=2026.12.30`, und wiederhole das bei jedem Update.
+- Ohne Paket, zum Beispiel mit weniger als 8 GB Arbeitsspeicher: Auf dem Windows-PC `.\start.cmd -NurServer` ausführen, bis „Server ready“ erscheint, `data\content` neben `compose.yaml` kopieren und dessen Zeile in dieser Datei einschalten. Das Image muss dann dieselbe Version haben wie der Windows-Download. Trage sie in `.env` ein, zum Beispiel `CLOUDRISE_TAG=2026.12.30`, und wiederhole das bei jedem Update.
 
 ## So treten Mitspieler bei
 

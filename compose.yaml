@@ -17,7 +17,7 @@ services:
       - players:/cloudrise/data
       # The game pack, made once from your own game on Windows with pack.cmd, see the guide
       - ./game:/cloudrise/game:ro
-      # Without a pack, or with less than 6 GB of memory: data/content of the Windows version, made by the same version as the image
+      # Without a pack, or with less than 8 GB of memory: data/content of the Windows version, made by the same version as the image
       # - ./data/content:/cloudrise/data/content:ro
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

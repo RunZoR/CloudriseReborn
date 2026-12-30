@@ -15,6 +15,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
   - Its new steps `mark`, `markLasts`, `idle` and `while` work in every encounter file. The four bosses of 1047 keep our files, which leave the webs on the ground and give the button to struggle free. Our own way of taking a player along (`Leap`) stays, with its list of what only the server starts, and passes its checks: the thrown sword (1033019), 1083018, the phantom (1063022) and 1083514.
   - Export 122.
 
+- Improved: **Memory for Docker servers** The guide now says how much memory and time a server needs to prepare its game data.
+  - Measured by the owner in a container: about 2 minutes, peak 5.63 GB. Guides, `compose.yaml` and the message for too little memory say 6 GB free instead of 5. Part of OPS-005. No export or storage change.
+
 - Improved: **Docker server confirmed** The Docker version with a game pack now runs without faults on a real home server.
   - Reported by the owner for the image `test`, N05 is partial. An update across an export version, its time and its memory remain open. Records only, no server, export or storage change.
 
