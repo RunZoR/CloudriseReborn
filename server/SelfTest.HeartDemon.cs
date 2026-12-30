@@ -58,7 +58,7 @@ static partial class SelfTest
         string late = string.Join(", ", fights.Where(f => !Done(f)).Select(f => $"{f.Plan.Boss} d{f.Plan.Modes[0]}: {string.Join(' ', casts.Where(c => c.Who == f.Boss.Npc.Uid).Select(c => c.Skill))}"));
         Expect(late == "", $"Heart Demon: all of them use every skill and reach their target {late}");
         Expect(fights.All(f => hurt.GetValueOrDefault(f.Boss.Scene) > 0), "Heart Demon: they hurt");
-        Expect(fights.SkipLast(1).All(f => f.Plan.Phases[0].Steps.Where(s => s.Spawn > 0).All(s => came.Count(h => h.Scene == f.Boss.Scene && h.Npc.Tid == s.Spawn) == s.Count)), "Heart Demon: their helpers come, as many as the file says");
+        Expect(fights.SkipLast(1).All(f => f.Plan.Phases[0].Steps.Where(s => s.Spawn > 0).All(s => came.Count(h => h.Scene == f.Boss.Scene && h.Npc.Tid == s.Spawn) == f.Plan.Phases[0].Steps.Where(o => o.Spawn == s.Spawn).Sum(o => o.Count))), "Heart Demon: their helpers come, as many as the file says");
         var cocoons = came.Where(h => h.Npc.Tid == 14907).ToArray();
         Expect(cocoons.Length == 3 && cocoons.All(k => k.Npc.X == k.Home.X && k.Npc.Y == k.Home.Y && casts.All(c => c.Who != k.Npc.Uid)), "Heart Demon: cocoons only lie there");
         Expect(came.Where(h => h.Npc.Tid is 14906 or 15218).All(h => cocoons.Any(k => k.Scene == h.Scene && Math.Abs(k.Home.X - h.Home.X) + Math.Abs(k.Home.Y - h.Home.Y) < 500)), "Heart Demon: larvae and moths come out of one");

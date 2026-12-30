@@ -3,18 +3,19 @@
   "name": "Demon Poison King",
   "basic": 3007232,
   "modes": [3],
-  "note": "All times are guessed, no recording or guide with times was found. Skills, targets and difficulties follow the dungeon journal, movement and buffs the installed scripts. Cocoons stay where they fall, do not explode at each other and their larvae do not heal him.",
+  "note": "First casts and repeats follow a player's warning files of 2022, how often comes back what they saw only once is guessed. Skills, targets and difficulties follow the dungeon journal, movement and buffs the installed scripts. Cocoons stay where they fall, do not explode at each other and their larvae do not heal him.",
   "phases": [
     {
       "name": "Fight",
       "steps": [
-        { "at": 6, "every": 21, "skill": 3007233, "target": "tank", "note": "three blows, poison" },
-        { "at": 15, "every": 26, "skill": 3007234, "target": "random", "note": "a lane of 25 m" },
-        { "at": 25, "every": 32, "skill": 3007235, "target": "near", "warn": "Away from him!", "color": "yellow", "note": "safe from 6 m" },
-        { "at": 34, "every": 60, "spawn": 14907, "count": 2, "distance": 1200, "ifAtMost": 5, "idle": true, "warn": "Destroy the cocoons!", "color": "yellow", "note": "number guessed" },
-        { "at": 42, "every": 20, "spawn": 14906, "count": 2, "distance": 250, "ifAtMost": 7, "while": 14907, "note": "larvae, as long as a cocoon is there" },
-        { "at": 48, "every": 40, "spawn": 15218, "count": 1, "distance": 250, "ifAtMost": 7, "while": 14907, "note": "a moth, as long as a cocoon is there" },
-        { "at": 56, "every": 62, "skill": 3007236, "target": "tank", "warn": "Damage for everybody: heal!", "note": "leaps up and hits the whole group" }
+        { "at": 12.1, "every": 23.3, "skill": 3007233, "target": "tank", "note": "three blows, poison" },
+        { "at": 41.7, "every": 47.3, "skill": 3007234, "target": "random", "note": "a lane of 25 m" },
+        { "at": 26.2, "every": 37.1, "skill": 3007235, "target": "near", "warn": "Away from him!", "color": "yellow", "note": "safe from 6 m" },
+        { "at": 36, "every": 54.7, "spawn": 14907, "count": 2, "distance": 1200, "ifAtMost": 5, "idle": true, "warn": "Destroy the cocoons!", "color": "yellow", "note": "number guessed" },
+        { "at": 61.1, "every": 54.9, "spawn": 14906, "count": 2, "distance": 250, "ifAtMost": 7, "while": 14907, "note": "larvae, about 25 seconds after a cocoon. Number guessed" },
+        { "at": 69.3, "every": 54.9, "spawn": 14906, "count": 2, "distance": 250, "ifAtMost": 7, "while": 14907, "note": "larvae, about 33 seconds after a cocoon. Number guessed" },
+        { "at": 81.5, "every": 55, "spawn": 15218, "count": 1, "distance": 250, "ifAtMost": 7, "while": 14907, "note": "a moth, about 45 seconds after a cocoon" },
+        { "at": 75.6, "every": 83, "skill": 3007236, "target": "tank", "warn": "Damage for everybody: heal!", "note": "seen once. leaps up and hits the whole group" }
       ]
     }
   ]

@@ -33,11 +33,14 @@ The bosses of the first five western dungeons: 1001 Frostbitten Path, 1002 Night
 Files since 2026-12-30 for Spiny Spider, Demon Poison King, Taotie and Green Underworld Xie on both difficulties. Self-test only.
 
 - From the client: the dungeon journal with skills, targets and differences between the difficulties, the skill table with areas and damage, and the scripts of the skills. The helpers 14906, 14907, 15218 and 14928 were found by the names in the journal.
-- Every time is guessed, also how many cocoons, larvae, moths and scorpions come. The journal names no phases, so there is one.
+- First casts and repeats come from two warning files of a player for the Captain's Assistant of the client, dated August 2022, one per difficulty. They share all times they have in common, so both probably rest on the same recordings. Whether a time means the start or the end of a cast is not known, the server uses it as the start.
+- Skills those files saw only once have a guessed repeat of 72 to 88 seconds, chosen so that the second cast falls after the last thing recorded of that boss. Bite and Tongue Flick came twice and then paused, so both casts repeat together.
+- Larvae came about 25 and 33 seconds after a cocoon, a moth about 45. How many cocoons, larvae, moths and scorpions come is guessed, for the scorpions also when. The journal names no phases, so there is one.
 - On difficulty 3 the web of the spider holds its target for ten seconds. By chance the original also shot a poisonous one.
 - Swallowed (2439) and held by claws (2450) come through `mark`. The claws let go after three seconds, the original held until the player was freed.
+- The messages in the files say more that is not built: a cocoon first sits on a player for five seconds (2481), who carries it to the edge, Gu Shockwave asks for 20 m of distance, Thunderbolt is shared by standing together, and Prey should be interrupted.
 - Missing: webs and spittle on the ground, Struggle, Spittle Cover (so Thunderbolt does 60 percent of its damage), cocoons that explode at each other, larvae that heal the king, needles that reflect damage, scorpions that burrow and grow, and the number of players Taotie wants.
-- Sources: a [guide of 2021 for the hard mode](https://gjol.17173.com/content/08182021/164605860.shtml) could not be opened, a search result says that the sticky web cannot be struggled off. A [news page of 2020](https://www.sgamer.com/news/202003/33450.html) only describes the looks. [Sarumonin](https://www.sarumonin.com/solo/) offers warning files for both difficulties that may hold times. They have not been downloaded.
+- Sources: a [guide of 2021 for the hard mode](https://gjol.17173.com/content/08182021/164605860.shtml) could not be opened, a search result says that the sticky web cannot be struggled off. A [news page of 2020](https://www.sgamer.com/news/202003/33450.html) only describes the looks. [Sarumonin](https://www.sarumonin.com/solo/) offers the warning files for both difficulties, read on 2026-12-30 with the consent of the owner. Only their times are used, the files are not in the repository.
 
 ## Golden shell
 

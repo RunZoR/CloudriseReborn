@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **Pace of the Heart Demon bosses** The four bosses now use their skills at times recorded by a player of the original game.
+  - First casts and repeats of 14811 to 14814 from two public warning files of 2022. Repeats of skills seen once and the scorpions stay guessed. No export or storage change. Self-test only.
+
 - New: **Flight from the Heart Demon I** Its four bosses now fight in their own way, with cocoons to destroy, sticky webs and a beast that swallows the tank.
   - Eight encounter files for 14811 to 14814 on difficulties 2 and 3. New fields mark, markLasts, idle and while. Skills 3007216 to 3007306 are exported with times and hits, export 121, no database step. All times are guessed. Self-test only, not seen in the client.
 

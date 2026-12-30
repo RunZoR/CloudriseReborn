@@ -3,17 +3,18 @@
   "name": "Taotie",
   "basic": 3007251,
   "modes": [3],
-  "note": "All times are guessed, no recording or guide with times was found. Skills, targets and difficulties follow the dungeon journal, movement and buffs the installed scripts. Drops of spittle, their cover and the anger about a wrong number of swallowed players are missing.",
+  "note": "First casts and repeats follow a player's warning files of 2022, how often comes back what they saw only once is guessed. Skills, targets and difficulties follow the dungeon journal, movement and buffs the installed scripts. Drops of spittle, their cover and the anger about a wrong number of swallowed players are missing.",
   "phases": [
     {
       "name": "Fight",
       "steps": [
-        { "at": 8, "every": 23, "skill": 3007252, "target": "tank", "note": "licks the tank, 15 m in front of it" },
-        { "at": 17, "every": 36, "skill": 3007253, "target": "random", "note": "turns and licks" },
-        { "at": 27, "every": 31, "skill": 3007255, "target": "random", "note": "thunder around one player, stuns" },
-        { "at": 38, "every": 64, "skill": 3007256, "target": "tank", "mark": 2439, "note": "swallows the tank, bleeds for seven seconds" },
-        { "at": 50, "every": 64, "skill": 3007254, "target": "tank", "damage": 0.6, "warn": "Thunder for everybody: heal!", "note": "weaker than the table, because the Spittle Cover against it is missing" },
-        { "at": 62, "every": 64, "skill": 3007301, "target": "near", "note": "swallows those close to it. How many it wants is not asked" }
+        { "at": 12.3, "every": 80, "skill": 3007252, "target": "tank", "note": "licks the tank, 15 m in front of it. Seen at 12 and 36 seconds and then not for a while" },
+        { "at": 36.1, "every": 80, "skill": 3007252, "target": "tank", "note": "and again" },
+        { "at": 45.5, "every": 80, "skill": 3007253, "target": "random", "note": "seen once. turns and licks" },
+        { "at": 49.7, "every": 80, "skill": 3007254, "target": "tank", "damage": 0.6, "warn": "Thunder for everybody: heal!", "note": "seen once. Weaker than the table, because the Spittle Cover against it is missing" },
+        { "at": 57.7, "every": 80, "skill": 3007255, "target": "random", "note": "seen once. Thunder around one player, stuns" },
+        { "at": 77.6, "every": 80, "skill": 3007256, "target": "tank", "mark": 2439, "note": "seen once. swallows the tank, bleeds for seven seconds" },
+        { "at": 77.8, "every": 80, "skill": 3007301, "target": "near", "note": "seen once. swallows those close to it. How many it wants is not asked" }
       ]
     }
   ]
