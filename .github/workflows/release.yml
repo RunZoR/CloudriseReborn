@@ -2,7 +2,7 @@ name: Release
 on:
   push:
     branches: [main]
-  # Every push is built and tried. One release a day is published, after 21:00 in Berlin. tools/release/due.sh decides.
+  # Every push is built, tried and offered as the image "test". One release a day is published, after 21:00 in Berlin. tools/release/due.sh decides.
   # The times are UTC and more than needed, because GitHub starts them late or leaves them out. A push after 21:00 publishes too.
   schedule:
     - cron: '3,33 0-9,19-23 * * *'
@@ -100,28 +100,35 @@ jobs:
       packages: write
     env:
       IMAGE: ghcr.io/runzor/cloudrisereborn
-      VERSION: ${{ needs.due.outputs.version }}
+      DUE: ${{ needs.due.outputs.due }}
+      VERSION: ${{ needs.due.outputs.due == 'true' && needs.due.outputs.version || 'test' }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Build the image
         run: |
-          docker build -t "$IMAGE:$VERSION" -t "$IMAGE:latest" \
+          docker build -t "$IMAGE:test" \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.description=Unofficial server for Swords of Legends Online. Contains no game data" \
             --label "org.opencontainers.image.licenses=AGPL-3.0-only" \
             --label "org.opencontainers.image.version=$VERSION" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" .
-      - run: bash tools/release/try-image.sh "$IMAGE:$VERSION"
+      - run: bash tools/release/try-image.sh "$IMAGE:test"
+      # "test" follows every push. The release of the day is the same image under two more names, so "test" is never older than "latest".
       - name: Publish the image
-        if: github.ref == 'refs/heads/main' && needs.due.outputs.due == 'true'
+        if: github.ref == 'refs/heads/main'
         env:
           TOKEN: ${{ github.token }}
         run: |
           docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
-          docker push "$IMAGE:$VERSION"
-          docker push "$IMAGE:latest"
+          docker push "$IMAGE:test"
+          if [ "$DUE" = true ]; then
+            for tag in "$VERSION" latest; do
+              docker tag "$IMAGE:test" "$IMAGE:$tag"
+              docker push "$IMAGE:$tag"
+            done
+          fi
 
   publish:
     if: github.ref == 'refs/heads/main' && needs.due.outputs.due == 'true'

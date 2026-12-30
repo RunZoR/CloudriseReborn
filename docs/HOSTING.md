@@ -165,7 +165,8 @@ docker compose logs -f
 0 5 * * * cd /path/to/the/folder && docker compose pull -q && docker compose up -d
 ```
 
-- Without a pack, for example with less than 6 GB of memory: run `.\start.cmd -ServerOnly` on the Windows PC until it says "Server ready", copy `data\content` beside `compose.yaml` and switch on its line in that file. Then the image has to be of the same version as the Windows download, so write that version instead of `latest` and repeat this for each update.
+- Test channel: `latest` is the release of the day, `test` the newest state of main, built after every push and checked only for starting. To follow it, write `CLOUDRISE_TAG=test` into a file `.env` beside `compose.yaml`, then update as above. Accounts and characters stay, because the volume is the same. Make a backup first and keep it somewhere else. An older version does not open a database that a newer one has changed, so go back to `latest` only once the next release has appeared. The commit in use: `docker image inspect ghcr.io/runzor/cloudrisereborn:test --format '{{index .Config.Labels "org.opencontainers.image.revision"}}'`.
+- Without a pack, for example with less than 6 GB of memory: run `.\start.cmd -ServerOnly` on the Windows PC until it says "Server ready", copy `data\content` beside `compose.yaml` and switch on its line in that file. Then the image has to be of the same version as the Windows download, so write that version into `.env`, for example `CLOUDRISE_TAG=2026.12.30`, and repeat this for each update.
 
 ## How players join
 

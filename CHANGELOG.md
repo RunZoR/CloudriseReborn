@@ -15,6 +15,12 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
   - Its new steps `mark`, `markLasts`, `idle` and `while` work in every encounter file. The four bosses of 1047 keep our files, which leave the webs on the ground and give the button to struggle free. Our own way of taking a player along (`Leap`) stays, with its list of what only the server starts, and passes its checks: the thrown sword (1033019), 1083018, the phantom (1063022) and 1083514.
   - Export 122.
 
+- Improved: **Docker server confirmed** The Docker version with a game pack now runs without faults on a real home server.
+  - Reported by the owner for the image `test`, N05 is partial. An update across an export version, its time and its memory remain open. Records only, no server, export or storage change.
+
+- New: **Test channel for Docker** Hosts can now try the newest changes before the evening release and keep their characters.
+  - `release.yml` pushes the image `test` for every push to main, a release adds `latest` and the version to the same image. `CLOUDRISE_TAG` in `.env` chooses it in `compose.yaml`. No server, export or storage change.
+
 - Fixed: **Clear reasons for a disconnect** The game now tells you why you were disconnected, quits at once and lets you try again after a refused character name.
   - Frame 1 with a reason for a second sign-in, !kick, !ban and 392, 270 for every refused 304. The connection is read until the client closes it, so that the reason is not lost. No export or storage change. Self-test only, not seen in the client.
 

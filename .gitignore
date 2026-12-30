@@ -12,6 +12,8 @@ server/content/
 /game/
 *.pack
 *.pack.part
+# Eigene Einstellungen für compose.yaml
+/.env
 # Gebaute Linux-Fassung, siehe docs/HOSTING.de.md
 publish/
 # Alter Verlauf mit Originaldaten, darf nie in dieses Repository

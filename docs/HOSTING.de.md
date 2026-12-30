@@ -165,7 +165,8 @@ docker compose logs -f
 0 5 * * * cd /pfad/zum/ordner && docker compose pull -q && docker compose up -d
 ```
 
-- Ohne Paket, zum Beispiel mit weniger als 6 GB Arbeitsspeicher: Auf dem Windows-PC `.\start.cmd -NurServer` ausführen, bis „Server ready“ erscheint, `data\content` neben `compose.yaml` kopieren und dessen Zeile in dieser Datei einschalten. Das Image muss dann dieselbe Version haben wie der Windows-Download. Trage sie statt `latest` ein und wiederhole das bei jedem Update.
+- Testkanal: `latest` ist das Release des Tages, `test` der neueste Stand von main, nach jedem Push gebaut und nur auf das Starten geprüft. Um ihm zu folgen, `CLOUDRISE_TAG=test` in eine Datei `.env` neben `compose.yaml` schreiben und wie oben aktualisieren. Konten und Charaktere bleiben, weil das Volume dasselbe ist. Vorher eine Sicherung machen und woanders aufbewahren. Eine ältere Version öffnet keine Datenbank, die eine neuere geändert hat. Wechsle deshalb erst zu `latest` zurück, wenn das nächste Release erschienen ist. Der verwendete Commit: `docker image inspect ghcr.io/runzor/cloudrisereborn:test --format '{{index .Config.Labels "org.opencontainers.image.revision"}}'`.
+- Ohne Paket, zum Beispiel mit weniger als 6 GB Arbeitsspeicher: Auf dem Windows-PC `.\start.cmd -NurServer` ausführen, bis „Server ready“ erscheint, `data\content` neben `compose.yaml` kopieren und dessen Zeile in dieser Datei einschalten. Das Image muss dann dieselbe Version haben wie der Windows-Download. Trage sie in `.env` ein, zum Beispiel `CLOUDRISE_TAG=2026.12.30`, und wiederhole das bei jedem Update.
 
 ## So treten Mitspieler bei
 

@@ -2,7 +2,8 @@
 name: cloudrise
 services:
   server:
-    image: ghcr.io/runzor/cloudrisereborn:latest
+    # The release of the day. CLOUDRISE_TAG=test in a file .env beside this one takes the newest state of main instead, see the guide.
+    image: ghcr.io/runzor/cloudrisereborn:${CLOUDRISE_TAG:-latest}
     # Passwords and encryption are always on. Docker can hide where players come from, so the LAN mode could not keep strangers out.
     command: ["--internet"]
     restart: unless-stopped
