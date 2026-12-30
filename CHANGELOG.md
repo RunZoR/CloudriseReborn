@@ -4,11 +4,20 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Gone in the smoke.** A Reaper can hide now. Whoever fights him alone lets go of him, and in his smoke the enemies are no longer angry with him.
+  - Skill 1063003 with buff 1060001, buffs 1060030, 1060097 and 1060099. Hiding is effect 12 of a buff, taken from the main line. The threat list of a player is the enemies who are after him, it was always empty, so his smoke took no anger away. Export 98.
+
 - Fixed: **Heals for everybody.** The big heal of the Bard also reaches the hurt friends around its target.
   - Skill 1043052 with effect 630586 asks for the five of the group it belongs to (`GetSquadOnlineMembersList`). The server did not know that and stopped the whole program. With passive 1473 only the own five of a raid are healed.
 
 - Fixed: **The tiger keeps watch.** The tiger of a Summoner saves the friend it guards from one deadly blow, as long as the group has a green heart.
   - Skill 1001205, buff 1050056. It reads and changes the hearts itself (property 247) and only comes to help in a dungeon (`GetSceneType`).
+
+- New: **Entrances for four raids** Horror of Huaixiu, Waves of Tempest, Ice World and Ruins of Nuowu now have their portals in the world.
+  - Two portals each, for normal and hard and for easy and extreme. A guide near the Raging River Ruins leads to the Ruins of Nuowu. Places follow client data and news of 2021, exact spots are estimates. Export 97. Self-test only.
+
+- New: **Knockback, immunity and stealth** Skills can now push enemies away, protect you from all damage or hide you until you move or attack.
+  - Enemies stop at walls and edges, bosses stay in place. Protection from control works against all or single kinds. Export 96. Self-test only.
 
 - Fixed: **Dungeon progress in big pulls** Defeating many enemies at once no longer lowers the number needed for the last chest.
   - The once-a-second check could run between the deaths and their counting. It now gives way only if the shortage lasts for half a second. Self-test only.

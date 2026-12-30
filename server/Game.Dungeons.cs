@@ -29,6 +29,7 @@ sealed partial class Game
         int map = c.Place.Map;
         if (Dungeons.Behind(uid) is > 0 and var behind)
             await c.Send(stop, World.InvokeClient, "EntranceToDungeonsNew", "CrashDungeonsDoor", behind, uid);
+        else if (Dungeons.LedBy(uid) is { } zone) await GoTo(c, zone, stop);
         else if (!Dungeons.IsExit(map, uid) && Dungeons.StopOf(map, uid) < 0) return false;
         else if (c.Place.Copy is not { } copy) await LeaveDungeon(c, stop); // an administrator who looks around on the map itself
         else if (IsNotThereYet(c.Place, uid)) await Tell(c, "The portal opens when the boss next to it is defeated. To leave the dungeon type !leave", stop);

@@ -3,14 +3,29 @@ id: SYS-DUNGEONS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 892cae756a45f41c394bbb35a5b0c5c70b74b8e9eb3854cc78bfa5c24ada1267
+source_digest: 9a0a7c244f3515c1fb6d66d5e21cbf04aa39de67c23c9b7fe977f3f31d97a423
 review_interval_days: 30
 sources: [server/Instances.cs, server/Dungeons.cs, server/Game.Dungeons.cs, server/Game.Scenes.cs, server/Story.cs, server/Content.Scenes.cs, server/Progress.cs, server/Game.Progress.cs, server/Ground.Heights.cs, server/Content.Packs.cs, server/Content.Routes.cs, server/Content.Chests.cs]
 tests: [D01, D02, D04, D12, D13, D62, D65]
 ---
 # Dungeons
 
-C4 uses Place.Copy and Scene to isolate parties. Persist the return location so logout, restart or disconnect cannot trap players. Default empty lifetime 10 minutes, membership grace 60 seconds, cap 200. Of 31 dungeons, 22 have entrances. Use !dungeon N D for 1007, 1008, 1013, 1014, 1016, 1017, 1026, 1029 and 1064. An administrator can go straight from one dungeon into another. Packs are absent in 1013–1017 except 1015, 1064, 1033, 1040, 1050 and 1056. In 1009, 1021 and 1057, where the client keeps its ground to itself, three enemies stand at the beginning of each patrol. Check ground near inferred spawns. Companions remain open. Loot resets are independent of copy resets. Reward chests are described in [Loot](Loot.md).
+C4 uses Place.Copy and Scene to isolate parties. Persist the return location so logout, restart or disconnect cannot trap players. Default empty lifetime 10 minutes, membership grace 60 seconds, cap 200. Of 31 dungeons, 30 have entrances. Use !dungeon 1064 D for the last one, see [Entrances](#entrances). An administrator can go straight from one dungeon into another. Packs are absent in 1013–1017 except 1015, 1064, 1033, 1040, 1050 and 1056. In 1009, 1021 and 1057, where the client keeps its ground to itself, three enemies stand at the beginning of each patrol. Check ground near inferred spawns. Companions remain open. Loot resets are independent of copy resets. Reward chests are described in [Loot](Loot.md).
+
+## Entrances
+
+The boss book gives the place of 22 entrances. Four raids are left out there. Each has two maps with a portal of its own, one for normal and hard, one for easy and extreme. The client holds these portals by name (new_npcs), without a place.
+
+| Raid | Maps | Portals stand | Evidence |
+|---|---|---|---|
+| Horror of Huaixiu | 1008, 1007 | Huaixiu Village (2521) | Travel point 244 of the client carries the name of the raid. [A player's list of places](https://casualsolo.blogspot.com/2021/07/characters-and-places-in-swords-of.html) names the village. |
+| Waves of Tempest | 1013, 1017 | Shanghuai Grassland (6), Barracks Ship Port | Travel point 226. [News of 2021-10-20](https://www.mmobomb.com/news/tomorrow-sword-of-legends-online-update-introduces-extreme-raids) names the portal at the port. |
+| Ice World | 1014, 1016 | Baxian Plateau (2526) | Travel point 227, biography 98. [News of 2021-08-26](https://mmos.com/news/swords-of-legends-online-opens-new-ruins-of-nuowu-and-ice-world-raids-today) names the Rain Prayer Platform. |
+| Ruins of Nuowu | 1026, 1029 | Zone in front of the raid (7) | The same news: a guide near the entrance of the Raging River Ruins (NPC 20413 on map 6) leads into a special zone with the portals. Quest 1458 gathers the raid at an NPC in that zone. |
+
+Travel points of other dungeons stand 70 to 150 units in front of the portal and face it. The new ones were placed the same way, two side by side. All eight stand within 60 units of the ground in the height data. Estimates are the exact spot within a few meters, which of the two is on the left, the spot of the guide and that a click on it leads into the zone without a conversation. Nobody has confirmed that these entrances once asked for a finished quest.
+
+**Open: Flight from the Heart Demon II (1064).** The client has its portal (16187) and names map 30, but gives neither a place nor a travel point of its own. Part I (1047) stands on that map. Question: did the portal of part II stand next to the one of part I, inside part I after its last boss, or elsewhere? The [announcement](https://steamcommunity.com/games/1418100/announcements/detail/3371528728082636841) does not say. No substitute portal.
 
 ## Ways and enemies
 

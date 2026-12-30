@@ -94,7 +94,9 @@ static class Dungeons
         public Stop? Finale(int mode) => Hidden?.Bosses.Any(b => b.Difficulties.Contains(mode)) == true ? Hidden : null;
         public Chest[] Rewards { get; init; } = [];
     }
-    public sealed record File(SortedDictionary<int, Dungeon> Dungeons, Dictionary<string, JsonElement> Gate, Dictionary<string, JsonElement> Exit);
+    /// <summary>Somebody who brings players to a map without a travel point.</summary>
+    public sealed record Guide(int Map, float[] Place, Dictionary<string, JsonElement> Template, int To, float[] Arrive);
+    public sealed record File(SortedDictionary<int, Dungeon> Dungeons, Dictionary<string, JsonElement> Gate, Dictionary<string, JsonElement> Exit) { public Guide[] Guides { get; init; } = []; }
 
     static readonly File Data = Content.Load<File>("dungeons.json");
     public static IReadOnlyDictionary<int, Dungeon> All => Data.Dungeons;
@@ -115,7 +117,7 @@ static class Dungeons
         return chests.FirstOrDefault(c => Items.ExactLoot(map, c.Tid, difficulty).Length > 0) ?? named;
     }
 
-    const long FirstDoor = 4_000_000, FirstGate = 4_100_000;
+    const long FirstDoor = 4_000_000, FirstGuide = 4_090_000, FirstGate = 4_100_000;
     /// <summary>The number of the way out in the list of the gates of a dungeon, the others are the stops.</summary>
     const int Out = 99;
 
@@ -127,6 +129,7 @@ static class Dungeons
     {
         get
         {
+            foreach (var (i, guide) in Data.Guides.Index()) yield return (guide.Map, At(FirstGuide + i, guide.Place, guide.Template));
             foreach (var (id, d) in All)
             {
                 if (d.Door is { } door) yield return (door.Map, At(FirstDoor + id, door.Place, door.Template));
@@ -163,6 +166,8 @@ static class Dungeons
 
     /// <summary>The dungeon behind an entrance, 0 if it is none.</summary>
     public static int Behind(long uid) => uid is > FirstDoor and < FirstGate && All.ContainsKey((int)(uid - FirstDoor)) ? (int)(uid - FirstDoor) : 0;
+    /// <summary>Where a guide leads, null if it is none.</summary>
+    public static Place? LedBy(long uid) => uid - FirstGuide is >= 0 and var i && i < Data.Guides.Length ? At(Data.Guides[i].To, Data.Guides[i].Arrive) : null;
     public static bool IsExit(int map, long uid) => uid == GateUid(map, Out);
     /// <summary>Which stop a gate belongs to, -1 if it is none.</summary>
     public static int StopOf(int map, long uid) => All.TryGetValue(map, out var d) && uid - GateUid(map, 0) is >= 0 and var i && i < d.Stops.Length ? (int)i : -1;

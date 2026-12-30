@@ -3,7 +3,7 @@ id: SYS-HOUSING
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 0bd68936f1ce7fe1b9a0e8508d4b15a0a9b45fed9cc5571bf772ba769e0a59fb
+source_digest: bb89c17acece6db175692a49511d8c818222d2e49afea9e1d7524acfd3da0c9b
 review_interval_days: 30
 sources: [server/HomeRules.cs, server/Homes.cs, server/Game.Homes.cs, server/Game.Furniture.cs, server/Game.HomeWork.cs, server/Game.Crafting.cs, server/World.cs, server/SelfTest.Housing.cs, server/Game.Items.cs, server/Game.Windows.cs, server/Config.cs]
 tests: [H01, H02, H03, H04, H05, H06, H07, H08, H09]

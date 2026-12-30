@@ -32,6 +32,8 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
 
     /// <summary>A golden shell for a while, nothing can stop him, nothing hurts him, no blow makes him flinch, nothing breaks his shell: levels, the highest one counts.</summary>
     public const string Golden = "prop_combat_endure_force_buff", Unstoppable = "prop_combat_state_unstoppable_lv", Invincible = "prop_base_invincible_buff", Steady = "prop_combat_immune_heavy_hit_buff", Locked = "prop_combat_endure_lock";
+    /// <summary>Nobody sees him, see <see cref="Fight.IsHidden"/>.</summary>
+    public const string Stealth = "prop_base_stealth";
     /// <summary>A tank uses one of the skills that keep something off. Some blows of bosses do more to a tank without one.</summary>
     public const string Mitigation = "prop_base_mitigation";
     /// <summary>Immune to a kind of control, up to a level (immune_prop__crowd_control_map in combat/module/buff).</summary>
@@ -39,12 +41,12 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
         ("prop_combat_immobilize_immune_lv", 8 | 128), ("prop_combat_silence_immune_lv", 16 | 256), ("prop_combat_sleep_immune_lv", 512 | 1024), ("prop_combat_charm_immune_lv", 2048 | 4096)];
     /// <summary>
     /// What a lasting effect of a buff or passive changes. 11 names its property, the others stand for one (combat/default/duration_effect.share): 1 to 6 and 18 make immune to a kind
-    /// of control, 7 to hard blows, 8 is a golden shell, 9 nothing stops him, 10 nothing hurts him, 14 a tank keeps something off, 16 takes all of the damage, 19 nothing breaks his shell.
+    /// of control, 7 to hard blows, 8 is a golden shell, 9 nothing stops him, 10 nothing hurts him, 12 hides him, 14 a tank keeps something off, 16 takes all of the damage, 19 nothing breaks his shell.
     /// </summary>
     public static string ImmuneTo(int type) => EffectOf(type)!.Value.Prop;
     public static (string Prop, double Usual)? EffectOf(int type) => type switch
     {
-        >= 1 and <= 6 => (Immune[type - 1].Prop, 1), 18 => (Immune[6].Prop, 1), 7 => (Steady, 1), 8 => (Golden, 1), 9 => (Unstoppable, 1), 10 => (Invincible, 9), 14 => (Mitigation, 1), 16 => (Guard, 1), 19 => (Locked, 1), _ => null,
+        >= 1 and <= 6 => (Immune[type - 1].Prop, 1), 18 => (Immune[6].Prop, 1), 7 => (Steady, 1), 8 => (Golden, 1), 9 => (Unstoppable, 1), 10 => (Invincible, 9), 12 => (Stealth, 1), 14 => (Mitigation, 1), 16 => (Guard, 1), 19 => (Locked, 1), _ => null,
     };
 
     // Values are what the client's script of the buff wants to know.

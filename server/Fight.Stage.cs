@@ -236,7 +236,7 @@ sealed partial class Fight
             [1881] = Buffs.MoreArmour, [2024] = SlowerPoints, [1846] = MoreRoom, [1878] = MoreQi, [2067] = MoreQiShare, [1590] = "prop_num_combat_pet_rat_pd", [1591] = "prop_num_combat_pet_rat_md", [1592] = "prop_num_combat_pet_rat_heal_value",
             [1372] = Hastes[0], [1373] = Hastes[1], [1374] = Hastes[2], [1375] = Hastes[3], [1376] = Hastes[4], [1638] = "prop_num_add_speed", [1876] = "prop_num_eadd_speed", [1877] = "prop_num_eadd_speed_slow",
             [2065] = "prop_num_erat_speed", [2066] = "prop_num_erat_speed_slow", [2117] = "prop_num_sys_speed", [2131] = "prop_num_sys_speed_slow",
-            [279] = Buffs.Unstoppable, [CannotBeStopped] = "prop_combat_state_uninterruptable", [286] = Buffs.Locked, [1119] = Buffs.Invincible, [1122] = Buffs.Mitigation, [1416] = Buffs.Golden, [1448] = Buffs.Steady,
+            [20] = Buffs.Stealth, [279] = Buffs.Unstoppable, [CannotBeStopped] = "prop_combat_state_uninterruptable", [286] = Buffs.Locked, [1119] = Buffs.Invincible, [1122] = Buffs.Mitigation, [1416] = Buffs.Golden, [1448] = Buffs.Steady,
             [1405] = Buffs.ImmuneTo(1), [1406] = Buffs.ImmuneTo(2), [1407] = Buffs.ImmuneTo(3), [1408] = Buffs.ImmuneTo(4), [1409] = Buffs.ImmuneTo(5), [1410] = Buffs.ImmuneTo(6), [1411] = Buffs.ImmuneTo(18),
         };
         static readonly Dictionary<string, int> NumberOf = Known.GroupBy(k => k.Value).ToDictionary(g => g.Key, g => g.Min(k => k.Key));
@@ -557,6 +557,7 @@ sealed partial class Fight
 
         void OnBuffEnd(long owner, Buffs.Active b, int why)
         {
+            if (!F._enemies.ContainsKey(owner)) F.Conceal(owner);
             if (!_buffs.Remove(b.Uid, out var act)) return;
             Note(() => $"  buff {b.Tid} on {owner} ends{(why == Buffs.OverInTime ? "" : " early")}");
             Safely($"buff {b.Tid}", () => act.Finish(why));

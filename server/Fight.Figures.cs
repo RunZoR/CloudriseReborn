@@ -282,8 +282,9 @@ sealed partial class Fight
             public double Most => Enemy?.MaxHp ?? (Dummy is { OwnHealth: > 0 and var own } ? own : S.F.StatsOf(Uid).Health);
             public double Health => Enemy?.Hp ?? (Dummy is { OwnHealth: > 0 and var own } ? own : Math.Round(S.F.LifeOf(Uid) * S.F.StatsOf(Uid).Health));
             public bool Fights => Enemy is { } e ? e.Attackers.Count > 0 || e.Aim != 0 : S.F._players.ContainsKey(Real.Uid);
-            /// <summary>Whom an enemy likes least comes first.</summary>
-            public long[] Threats => Enemy is { } e ? [.. e.Attackers.OrderByDescending(p => e.Threat.GetValueOrDefault(p))] : [];
+            /// <summary>Whom an enemy likes least comes first. For a player it is the other way round: the enemies who are after him, the angriest one first.</summary>
+            public long[] Threats => Enemy is { } e ? [.. e.Attackers.OrderByDescending(p => e.Threat.GetValueOrDefault(p))]
+                : IsPlayer ? [.. S.F._enemies.Values.Where(o => !o.Dead && o.Attackers.Contains(Uid)).OrderByDescending(o => o.Threat.GetValueOrDefault(Uid)).Select(o => o.Npc.Uid)] : [];
             public void LookAt(Spot to) { if (Enemy is { } e && Spot.Way(to) > 1) e.Npc = e.Npc with { Face = (float)Angle(Spot, to) }; }
             /// <summary>The programs name others by their number or as a figure.</summary>
             static long Whom(object?[] a) => V(a, 1) is Figure o ? o.Real.Uid : N(a, 1);
@@ -467,7 +468,7 @@ sealed partial class Fight
                 ["RemoteInvokeToClient"] = (f, a) => { if (f.IsPlayer) f.S.Invoke(f, a); return null; },
                 ["CancelQTEMouseLeftRight"] = (f, _) => { if (f.IsPlayer) f.S.F.GiveUp(f.Uid); return null; },
                 ["GetActorThreatOrder"] = (f, a) => Array.IndexOf(f.Threats, Whom(a)) + 1,
-                ["GetThreatListCount"] = (f, _) => f.Enemy?.Attackers.Count ?? 0, ["GetActorsInThreatList"] = (f, a) => Into(V(a, 1), f.Threats.Skip((int)Math.Max(0, N(a, 2, 1) - 1)).Take(N(a, 3, -1) is >= 0 and var most ? (int)most : 100).Select(p => (object?)f.S.Of(p))),
+                ["GetThreatListCount"] = (f, _) => f.Threats.Length, ["GetActorsInThreatList"] = (f, a) => Into(V(a, 1), f.Threats.Skip((int)Math.Max(0, N(a, 2, 1) - 1)).Take(N(a, 3, -1) is >= 0 and var most ? (int)most : 100).Select(p => (object?)f.S.Of(p))),
                 ["GetActorThreatValue"] = (f, a) => f.Enemy?.Threat.GetValueOrDefault(Whom(a)) ?? 0,
                 ["AddThreat"] = (f, a) => { f.Threaten(Whom(a), (f.Enemy?.Threat.GetValueOrDefault(Whom(a)) ?? 0) + D(a, 2)); return null; }, ["AddActorToThreatList"] = (f, a) => { f.Threaten(Whom(a), D(a, 2)); return null; },
                 // buffs

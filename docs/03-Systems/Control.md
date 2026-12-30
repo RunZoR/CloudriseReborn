@@ -3,7 +3,7 @@ id: SYS-CONTROL
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: b01bb460b6fac8c6df187bc9580fdae085cfccaf88870d7849a9959f2c50c67f
+source_digest: 54a485e0839e1d4f596effd1186ee0202cdfa0f86a52870d9736adbb49b1cba1
 review_interval_days: 30
 sources: [server/Fight.Control.cs, server/Buffs.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Content.cs]
 tests: [K51, K52, K53, K61, K74]
@@ -38,6 +38,6 @@ The client writes a word over the head of whoever resists (message 33): the serv
 
 ## Limits
 
-Damage by falling, stealth and the resistance after several of these in a duel are missing. Enemies do not free themselves. None of it has been seen in the client yet.
+Damage by falling and the resistance after several of these in a duel are missing. Enemies do not free themselves. None of it has been seen in the client yet.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Control.md)

@@ -3,10 +3,10 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 5f43640a0a25aedadff953a930102506a7636096fb8e5b6a4c5c616238cad2af
+source_digest: fae56c757c205d361a9be0f898f7ae4646b0fd66ce5721e2a1f05362a7e57e0c
 review_interval_days: 30
-sources: [server/Fight.Hearts.cs, server/Fight.Rescue.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/Fight.Creatures.cs, server/TinyMt.cs, server/LuaPatterns.cs]
-tests: [K05, K09, K10, K54, K56, K57, K58, K59, K60, K70, K72, K73, K74, K77, K78, D08, D57]
+sources: [server/Fight.Hearts.cs, server/Fight.Rescue.cs, server/Fight.Stealth.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/Fight.Creatures.cs, server/TinyMt.cs, server/LuaPatterns.cs]
+tests: [K05, K09, K10, K54, K56, K57, K58, K59, K60, K70, K72, K73, K74, K77, K78, T03, D08, D57]
 ---
 # Skill programs
 
@@ -39,6 +39,10 @@ When the next skill comes, what was due before still happens, by the two times t
 The [Summoner gameplay overview](https://www.youtube.com/watch?v=Pu9hgtosmDc) describes attacking while moving. For timing, the installed combat/default/instant_effect_default handler distinguishes positive speed, zero and negative fixed delay. Positive speed uses the distance at launch divided by speed and rounds up to milliseconds. The offset pairs 10, 11 and 12 in fly_gfx_params shift the origin with the caster's facing. Counting elevation in the distance is an estimate. Zero resolves immediately. A negative value gives the wait in milliseconds.
 
 Targeted effects use the target position at launch for travel time. Ground areas check occupants at impact. Changing scene visits or replacing an enemy invalidates an outstanding hit. This isolation rule is local. The automated test uses synthetic rows at 5 and 15 m. Compare a moving caster and target on level and sloping ground in [T02](../CLIENT-TESTS.md). Projectiles that fly by themselves are described under [Enemies](#enemies).
+
+## Hiding
+
+Effect 12 of a buff hides its owner (property 20, `Fight.Stealth`). The clients do the rest (modules/hide): friends see a shade, for everybody else he is gone and no longer their target. Enemies do not notice somebody hidden, blows on an area still reach him. What ends it stands in the programs of the buffs. Buff 1060001 (skill 1063003 of the Reaper) ends with an attack or a step and makes all enemies let go, unless somebody else on the copy fights a boss. In his smoke (1060030) a Reaper goes on fighting, but his anger with every enemy starts again at one. For that the threat list of a player had to be the enemies who are after him. How somebody is pushed and what he is immune to stands in [Losing control](Control.md).
 
 ## Things on the ground and helpers
 
@@ -131,6 +135,6 @@ Automated coverage includes bar groups, mouse assignments, a glyph and passive a
 
 ## Limits
 
-Missing: stealth. Nicknames that only the original scenes knew stay unknown, such a call does nothing. Files that only the original server had count as empty. Lines beginning with `Programs:` in the log name functions that are not built.
+Nicknames that only the original scenes knew stay unknown, such a call does nothing. Files that only the original server had count as empty. Lines beginning with `Programs:` in the log name functions that are not built.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Programs.md)

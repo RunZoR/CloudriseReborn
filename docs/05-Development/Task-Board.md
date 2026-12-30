@@ -10,15 +10,14 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
 | 1 | 1 | [CMB-001](Tasks/CMB-001.md) · Run boss skills with their own programs | review | — | D08, D51, D52, D56, D57 |
-| 1 | 1 | [CMB-003](Tasks/CMB-003.md) · Verify both masteries across all ten classes | in-progress | — | T01, K09, K04, K05, K06, K10 |
 | 1 | 1 | [GRP-001](Tasks/GRP-001.md) · Verify a complete cooperative dungeon run | review | — | T08, K08, K13, S06, S09, D11, D14, D04 |
 
 ## In progress
 
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
-| 1 | 1 | [CMB-003](Tasks/CMB-003.md) · Verify both masteries across all ten classes | in-progress | — | T01, K09, K04, K05, K06, K10 |
 | 1 | 1 | [CMB-004](Tasks/CMB-004.md) · Align projectile travel and cast timing with haste | in-progress | — | T02, K17, K18, K15 |
+| 2 | 1 | [DNG-001](Tasks/DNG-001.md) · Reach and finish every dungeon by its original route | in-progress | — | T06, D01, D02, D04, D12, D13, D15 |
 | 5 | 1 | [PVP-001](Tasks/PVP-001.md) · Verify duel boundaries | in-progress | — | K08, S08 |
 
 ## Review and client retests
@@ -27,6 +26,8 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 |---|---|---|---|---|---|
 | 1 | 1 | [CMB-001](Tasks/CMB-001.md) · Run boss skills with their own programs | review | — | D08, D51, D52, D56, D57 |
 | 1 | 1 | [CMB-002](Tasks/CMB-002.md) · Let the Blade Heart skills work | review | — | K09, K54 |
+| 1 | 1 | [CMB-003](Tasks/CMB-003.md) · Verify both masteries across all ten classes | review | — | T01, K09, K04, K05, K06, K10 |
+| 1 | 1 | [CMB-005](Tasks/CMB-005.md) · Resolve displacement, stealth and immunity | review | — | T03 |
 | 1 | 1 | [GRP-001](Tasks/GRP-001.md) · Verify a complete cooperative dungeon run | review | — | T08, K08, K13, S06, S09, D11, D14, D04 |
 | 1 | 1 | [MOV-001](Tasks/MOV-001.md) · Investigate missing boost | review | — | K02 |
 | 1 | 2 | [AST-001](Tasks/AST-001.md) · Switch between saved star maps | review | — | K14 |
@@ -47,9 +48,7 @@ No tasks.
 
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
-| 1 | 1 | [CMB-005](Tasks/CMB-005.md) · Resolve displacement, stealth and immunity | backlog | — | T03 |
 | 2 | 1 | [BAL-001](Tasks/BAL-001.md) · Balance damage, healing and enemy difficulty | backlog | [CMB-003](Tasks/CMB-003.md) | T04, K19, K13, D09 |
-| 2 | 1 | [DNG-001](Tasks/DNG-001.md) · Reach and finish every dungeon by its original route | backlog | — | T06, D01, D02, D04, D12, D13, D15 |
 | 2 | 1 | [EQP-004](Tasks/EQP-004.md) · Trace equipment progression to endgame | backlog | — | T30, B04, B05, B07 |
 | 2 | 1 | [PRG-001](Tasks/PRG-001.md) · Play from character creation to endgame without admin help | backlog | — | T05, W01, W11, W12, W13 |
 | 2 | 1 | [QST-001](Tasks/QST-001.md) · Verify quest offers on both maps | backlog | — | W02 |

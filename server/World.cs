@@ -704,6 +704,9 @@ static class World
     /// <summary>The golden shell of a boss: prop_combat_endure_max, _cur, and whether it is whole (_bar_state).</summary>
     public static byte[] Shell(long id, double now, double most, bool whole) { var p = new Props(); p.Add(285, (long)Math.Round(most)); p.Add(284, Math.Round(now)); p.Add(282, whole); return Update(id, p); }
 
+    /// <summary>Whether somebody hides: prop_base_stealth. The client shows friends as a shade and others not at all.</summary>
+    public static byte[] Stealth(long id, bool on) { var p = new Props(); p.Add(20, on ? 1 : 0); return Update(id, p); }
+
     /// <summary>What the shields of a player still take: prop_num_cur_shield.</summary>
     public static byte[] Shield(long id, double left) { var p = new Props(); p.Add(299, (long)Math.Ceiling(left)); return Update(id, p); }
 

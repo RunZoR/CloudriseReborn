@@ -90,6 +90,7 @@ static partial class SelfTest
             await music;
             await SpiritsAndLentLives(stop.Token);
             await HealersForMany(stop.Token);
+            await Hiding(stop.Token);
             Expect(!serve.IsCompleted, "Sterne: der Server läuft nach allem noch");
             stop.Cancel();
             await serve;

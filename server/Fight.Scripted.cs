@@ -554,7 +554,7 @@ sealed partial class Fight
                 ["GetActorsRandomInThreatList"] = (f, a) => Into(V(a, 1), f.Threats.OrderBy(_ => f.S.Dice.Next()).Take((int)Math.Clamp(N(a, 2, 1), 0, 40)).Select(p => (object?)f.S.Of(p))),
                 ["SearchActorsAround"] = (f, a) => Lua.Table.Of([.. f.S.Near(f, 3, f.Spot, D(a, 1, 1000), 0)]), ["GetViewPlayers"] = (f, _) => Lua.Table.Of([.. f.S.F.PlayersOn(f.Scene).Select(p => (object?)f.S.Of(p)).OfType<Figure>()]),
                 ["GetSlaveNpcs"] = (f, _) => Lua.Table.Of([.. f.S.F._enemies.Values.Where(e => e.CalledBy == f.Uid && !e.Dead).Select(e => (object?)f.S.Of(e.Npc.Uid))]),
-                ["IsInTrigger"] = (_, a) => T(a, 1).EndsWith("trigger", StringComparison.Ordinal), ["IsRangedMastery"] = (f, _) => f.Real.Person is { } p && Combat.Shoots(p.Vocation, p.Mastery), ["ClearThreatList"] = (_, _) => null, ["CopyThreat"] = (_, _) => null,
+                ["IsInTrigger"] = (_, a) => T(a, 1).EndsWith("trigger", StringComparison.Ordinal), ["IsRangedMastery"] = (f, _) => f.Real.Person is { } p && Combat.Shoots(p.Vocation, p.Mastery), ["ClearThreatList"] = (f, _) => { if (f.IsPlayer) f.S.F.LoseSightOf(f.Uid); return null; }, ["CopyThreat"] = (_, _) => null,
                 // what a class fights with: 1 strength, 2 magic, 3 it protects, 4 it heals
                 ["CheckProperty"] = (f, _) => f.Real.Person is { } p && Combat.MainOf(p.Vocation) == "prop_num_add_tech" ? 20L : 17L, // which kind of attack the class has
                 ["GetMasteryPropType"] = (f, _) => f.Real.Person is { } p ? Combat.RoleOf(p.Vocation, p.Mastery) switch { Combat.Tank => 3L, Combat.Healer => 4L, _ => Combat.MainOf(p.Vocation) == "prop_num_add_tech" ? 2L : 1L } : 0L,
