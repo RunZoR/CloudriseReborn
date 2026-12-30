@@ -49,7 +49,9 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 
 ## Ready
 
-No tasks.
+| Phase | Priority | Task | Status | Depends on | Client checks |
+|---|---|---|---|---|---|
+| 2 | 1 | [QST-003](Tasks/QST-003.md) · Fix Blossoming Flowers and the phantom in the water | ready | — | W11 |
 
 ## Blocked
 

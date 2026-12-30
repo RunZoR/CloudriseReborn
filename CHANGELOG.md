@@ -7,6 +7,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - New: **Writ of the Continents Trader** Jia Chi in Cloudrise now sells PvP equipment, the first set for money and better pieces for Writs of the Continents.
   - Four shops of version 2.1 at NPC 2073, chosen by a question. Prices are estimates, the PvP tier is not asked for. Nothing gives writs yet, that needs battlegrounds (PVP-004). Export 114, no database step. Self-test only.
 
+- Improved: **Plan for Blossoming Flowers** The quest at the Eternal Army Phantom and the phantom in the water are now on the list of planned work.
+  - Task QST-003, nothing repaired yet. No server, export or storage change.
+
 - Fixed: **Crowds in Cloudrise** People no longer stand inside of each other, and nobody like Lilane or Kunwuzi is there twice.
   - On all maps. The client has several numbers for a person, now only the one a quest needs is shown, otherwise the usual one. People on the same spot of a cutscene step aside. The self-test reports crowds. No export or storage change.
 

@@ -8,6 +8,8 @@
 
 **2026-12-30 progress window.** In Yemo City the owner did not see the progress of the dungeon. The client logged an error at each defeat: the lines of the window were sent under keys it does not read. Fixed, the self-test now reads them as the client does. Self-test only, no export or storage change. Retest [D13](CLIENT-TESTS.md), see [Progress](04-Protocol/Progress.md).
 
+**2026-12-30 open report.** The owner cannot hand in "Blossoming Flowers" (2944) at the Eternal Army Phantom on map 5, and the phantom stands in the water. Causes are narrowed down in [QST-003](05-Development/Tasks/QST-003.md), nothing is repaired yet. Check [W11](CLIENT-TESTS.md).
+
 **2026-12-30 crowds of NPCs.** The owner saw dozens of people on one spot in Cloudrise and some of them twice. The client has several numbers for the same person, and all stood there at once. Now each person is there once, and the number a quest needs takes its place, on all maps. Different people on one spot step a few meters aside. The self-test reports such crowds from now on. Which number is the usual one and the distances are estimates. Self-test only, no export or storage change. Check [W16](CLIENT-TESTS.md), see [Quests](03-Systems/Quests.md#the-same-person-under-several-numbers).
 
 **2026-12-30 shared storage.** [BNK-001](05-Development/Tasks/BNK-001.md): the characters of an account share 16 slots in the client's own window, nothing bound goes in. The warehouse keeper now asks which storage to open, that question is our own choice and has never been seen in the client. A second click without an answer opens the personal bank. Self-test only, no export change, database step 22. Check [T33](CLIENT-TESTS.md), see [Inventory](03-Systems/Inventory.md#shared-storage).
