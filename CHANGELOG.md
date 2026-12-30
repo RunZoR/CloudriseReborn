@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **It was over there.** A game master who remembers where a portal inside a dungeon stood puts it there, and where it leads as well.
+  - `!portal`, `!portal begin`, `!portal off` and three buttons (`OwnPortals`, `data/portals.json`). The client has the shapes of these portals, their places were on the original server only.
+
 - New: **A wall of light.** While a boss fights you see where his place ends, and it is only as large as his hall or platform.
   - The original drew eight pieces of `misc/special_wall509` around one of its bosses (combat/buff/3334324), message 469. How far the place reaches is measured on the ground (`Arenas`): up to the door, the bridge or the edge, 23 to 53 m, 35 m in the open. Before it was 55 m everywhere. Two buttons of the game master change it for one boss (`data/arenas.json`), `bosses.walls` hides the wall.
 

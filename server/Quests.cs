@@ -65,6 +65,9 @@ static class Quests
     static readonly Dictionary<int, Npc[]> Npcs;
     public static readonly Dictionary<int, Npc[]> Enemies; // by map, for the quests that ask to defeat them
     public static Npc[] On(int map) => Npcs.GetValueOrDefault(map, []);
+    /// <summary>One of our own things stands somewhere else from now on, or is new there.</summary>
+    internal static void Put(int map, Npc npc) => Npcs[map] = [.. On(map).Where(n => n.Uid != npc.Uid), npc];
+    internal static void Take(int map, long uid) => Npcs[map] = [.. On(map).Where(n => n.Uid != uid)];
     public static readonly Dictionary<int, Npc[]> Rivals; // those of them who are not always there, by map
     static readonly ILookup<(int Map, int Tid), int> Givers; // the quests somebody has to give
     static readonly HashSet<(int Map, int Tid)> Speakers;    // everybody who gives a quest, takes it or is asked for in one

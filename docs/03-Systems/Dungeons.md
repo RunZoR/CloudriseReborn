@@ -3,7 +3,7 @@ id: SYS-DUNGEONS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 9cdbafadc77bc675089f4456fb2dc9f3f87b4114a76e67ad2d9dbf009ce7d7b6
+source_digest: 32b2d7b84fa8fffa53bca56569623fb304e685104560c7456c6f77e08e5832e2
 review_interval_days: 30
 sources: [server/Instances.cs, server/Dungeons.cs, server/Game.Dungeons.cs, server/Game.Scenes.cs, server/Story.cs, server/Content.Scenes.cs, server/Progress.cs, server/Game.Progress.cs, server/Ground.Heights.cs, server/Content.Packs.cs, server/Content.Routes.cs, server/Content.Chests.cs]
 tests: [D01, D02, D04, D12, D13, D62, D65]
@@ -21,6 +21,8 @@ The export checks every start, portal landing and group against the exact height
 Yemo City (1028) has hand-set data in Routes. The way leads from the entrance area to Wu Yeyu. Her portal leads in front of the palace, where cutscene cg_d55_03 shows the player, because no way on foot connects both halves. From Mengdu (5665) one walks to the last three. Ordinary enemies are 5712 to 5717, then 5718 to 5720. The neighbouring numbers used before were pirates and terracotta warriors of other places.
 
 The minimap needs the picture of the right half in property 227. Areas knows both halves of 1028, and those of 1002 and 2525. In 1009 and 1033 such pictures lie above each other, there the first one stays.
+
+A game master who remembers where a portal stood or led puts it there with `!portal` or a button (`OwnPortals`, `data/portals.json`). That also works where one walks to the next boss here.
 
 The two portals out, at the start and next to the last bosses, appear when every boss of the difficulty is defeated. In 1028 the regular encounters end with Yi Siwen, Mona and Yi Jiatuo. Once a secret encounter has appeared, exits that are not open yet wait for its defeat. Exits that are open stay open. Before that !leave, the third death button and the travel points of the map lead out.
 

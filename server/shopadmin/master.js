@@ -28,7 +28,8 @@ const Words = {
     limits: 'Loot of bosses', limited: 'as in the original', unlimited: 'every time', limitsHint: 'In the original everybody got something from each boss once a day or once a week, depending on the difficulty. Until the server stops. For good it is lootLimits under dungeons in data/server.json.',
     fit: 'Equipment in dungeons', inFull: 'counts in full', fitting: 'as the dungeon asks for', fitHint: 'With equipment of level 285 the older bosses fall before they have shown everything. If it counts only up to the level the dungeon is made for, the fights last as long as they did back then. In story it is always like that. Counts at once, until the server stops. For good it is fitEquipment under dungeons in data/server.json.',
     health: 'Health of the bosses', healthHint: 'Counts for every dungeon that begins after this.', kick: 'Disconnect', kickSure: 'Really disconnect {0}?', shop: 'Manage the shop',
-    times: 'Health', sized: 'Size', less: 'less health', moreLife: 'more health', arena: 'Arena', narrower: 'smaller arena', wider: 'larger arena',
+    times: 'Health', sized: 'Size', less: 'less health', moreLife: 'more health', arena: 'Arena', narrower: 'smaller arena', wider: 'larger arena', portals: 'Portals', portalHere: 'Portal here', portalBegin: 'Arrival here', portalOff: 'As before',
+    portalHint: 'You remember where a portal was after a boss? Stand there and press the first button. Where one arrived on the way to a boss: the second. It is always about the boss closest to you.',
     size: 'Size of your target', sizeOf: '{0}: {1} times its model', noAim: 'Choose a boss or an NPC as your target in the game.', smaller: 'smaller', larger: 'larger', sizeHint: 'The files of the game do not say how large something was. Set it by eye, everybody sees it at once. The server remembers it for all of this kind.',
     pin: 'Keep above the game', pinned: 'This window lies above the game now.', back: 'Bring it back',
     nobody: 'Nobody is in the game. Start it and go into the world with your character, then the buttons appear here.', noMaster: 'Only the character of an administrator can use this. Go into the world with yours.',
@@ -57,7 +58,8 @@ const Words = {
     limits: 'Beute von Bossen', limited: 'wie im Original', unlimited: 'jedes Mal', limitsHint: 'Im Original bekam jeder von jedem Boss einmal am Tag oder einmal in der Woche etwas, je nach Schwierigkeit. Gilt, bis der Server beendet wird. Für immer: lootLimits unter dungeons in data/server.json.',
     fit: 'Ausrüstung im Dungeon', inFull: 'zählt voll', fitting: 'passend zum Dungeon', fitHint: 'Mit Ausrüstung der Stufe 285 fallen ältere Bosse, bevor sie alles gezeigt haben. Zählt sie nur bis zu der Stufe, für die der Dungeon gemacht ist, dauern die Kämpfe so lange wie damals. In Story ist das immer so. Gilt sofort, bis der Server beendet wird. Für immer: fitEquipment unter dungeons in data/server.json.',
     health: 'Leben der Bosse', healthHint: 'Gilt für jeden Dungeon, der danach beginnt.', kick: 'Verbindung trennen', kickSure: '{0} wirklich vom Server trennen?', shop: 'Shop verwalten',
-    times: 'Leben', sized: 'Größe', less: 'weniger Leben', moreLife: 'mehr Leben', arena: 'Kampfplatz', narrower: 'kleinerer Kampfplatz', wider: 'größerer Kampfplatz',
+    times: 'Leben', sized: 'Größe', less: 'weniger Leben', moreLife: 'mehr Leben', arena: 'Kampfplatz', narrower: 'kleinerer Kampfplatz', wider: 'größerer Kampfplatz', portals: 'Portale', portalHere: 'Portal hierher', portalBegin: 'Ankunft hierher', portalOff: 'Wie vorher',
+    portalHint: 'Du weißt noch, wo nach einem Boss das Portal war? Stell dich dorthin und drück den ersten Knopf. Wo man auf dem Weg zu einem Boss ankam: der zweite. Gemeint ist immer der Boss, der dir am nächsten steht.',
     size: 'Größe deines Ziels', sizeOf: '{0}: {1}-mal so groß wie das Modell', noAim: 'Wähle im Spiel einen Boss oder NPC als Ziel.', smaller: 'kleiner', larger: 'größer', sizeHint: 'Wie groß etwas war, steht nicht in den Spieldateien. Stell es nach Augenmaß ein, alle sehen es sofort. Der Server merkt es sich für alle dieser Art.',
     pin: 'Über dem Spiel halten', pinned: 'Das Fenster liegt jetzt über dem Spiel.', back: 'Zurückholen',
     nobody: 'Niemand ist im Spiel. Starte es und geh mit deiner Figur in die Welt, dann erscheinen hier die Knöpfe.', noMaster: 'Das geht nur mit der Figur eines Verwalters. Geh mit deiner in die Welt.',
@@ -206,9 +208,8 @@ function showFight() {
   rows($('bosses'), f.bosses, b => b.tid + ':' + language, b => make('li', { className: 'boss' }, make('span', { className: 'name' }), make('span', { className: 'share' }),
     button(t('here'), () => wish('boss', { target: Number(b.uid) }, b.name)), make('span', { className: 'bar' }, make('i')), make('div', { className: 'phases' }),
     make('div', { className: 'size' },
-      make('span', { textContent: t('times') }), ...tougheners(() => state.fight?.bosses.find(o => o.tid === b.tid)), make('span', { className: 'times' }),
-      make('span', { textContent: t('sized') }), ...sizers(() => state.fight?.bosses.find(o => o.tid === b.tid)), make('span', { className: 'scale' }),
-      make('span', { textContent: t('arena') }), ...fencers(() => state.fight?.bosses.find(o => o.tid === b.tid)), make('span', { className: 'arena' }))), (row, b) => {
+      ...[['times', tougheners, 'times'], ['sized', sizers, 'scale'], ['arena', fencers, 'arena']].map(([word, dials, shown]) => make('span', { className: 'dial' },
+        make('span', { textContent: t(word) }), ...dials(() => state.fight?.bosses.find(o => o.tid === b.tid)), make('span', { className: shown }))))), (row, b) => {
     const live = b.uid !== 0, started = live && (b.life < 1 || b.phase);
     row.className = 'boss' + (live ? '' : ' gone');
     row.querySelector('.name').textContent = b.name || `NPC ${b.tid}`;
@@ -477,6 +478,8 @@ function build() {
   $('pin').textContent = t('pin');
   $('care').replaceChildren(...['bring', 'heal', 'safe', 'warnings', 'group', 'leave'].map(w => button(t(w), () => wish(w), { id: 'care-' + w })));
   $('fightButtons').replaceChildren(button(t('again'), () => wish('again')), button(t('slay'), () => wish('slay')));
+  $('portalButtons').replaceChildren(...[['portalHere', ''], ['portalBegin', 'begin'], ['portalOff', 'off']].map(([word, text]) => button(t(word), () => wish('portal', { text }, t(word)))));
+  $('portalHint').textContent = t('portalHint');
   $('strengths').replaceChildren(...strengths());
   $('tabs').replaceChildren(...Object.keys(Panes).map(name => button(t(name), () => { keep('tab', tab = name); showTab(); }, { role: 'tab', 'data-tab': name })));
   $('players').replaceChildren();

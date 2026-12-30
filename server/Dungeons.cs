@@ -120,6 +120,7 @@ static class Dungeons
     const int Out = 99;
 
     static long GateUid(int map, int stop) => FirstGate + map * 100L + stop;
+    public static long GateNumber(int map, int stop) => GateUid(map, stop);
 
     /// <summary>The portals that stand on the maps: entrances in the open world, then gates and the way out in the dungeons.</summary>
     public static IEnumerable<(int Map, Quests.Npc Npc)> Portals
@@ -129,11 +130,16 @@ static class Dungeons
             foreach (var (id, d) in All)
             {
                 if (d.Door is { } door) yield return (door.Map, At(FirstDoor + id, door.Place, door.Template));
-                foreach (var (i, stop) in d.Stops.Index().Where(s => s.Index + 1 == d.Stops.Length || !d.Stops[s.Index + 1].OnFoot)) yield return (id, At(GateUid(id, i), GateAt(id, stop), Data.Gate));
+                for (int i = 0; i < d.Stops.Length; i++) if (GateOf(id, i) is { } gate) yield return (id, gate);
                 yield return (id, At(GateUid(id, Out), d.Exit, Data.Exit));
             }
         }
     }
+
+    /// <summary>Whether a portal leads on from these bosses. From some one walks to the next, unless somebody has put a portal there.</summary>
+    public static bool ByPortal(int map, int stop) => All[map].Stops is var stops && (stop + 1 == stops.Length || !stops[stop + 1].OnFoot || OwnPortals.Of(map, stop)?.Opens is not null);
+    /// <summary>The portal after these bosses as it stands now, null if there is none.</summary>
+    public static Quests.Npc? GateOf(int map, int stop) => ByPortal(map, stop) ? At(GateUid(map, stop), OwnPortals.Of(map, stop)?.Opens ?? GateAt(map, All[map].Stops[stop]), Data.Gate) : null;
 
     /// <summary>
     /// The portal that leads on opens where the bosses stood, on the side away from their chests, so nobody has to look for it. It is our own choice as all
@@ -170,7 +176,7 @@ static class Dungeons
 
     static Place At(int map, float[] p) => new(map, p[0], p[1], p[2], p[3]);
     /// <summary>Where the way to these bosses begins.</summary>
-    public static Place Arrival(int map, int stop) => At(map, All[map].Stops[stop].Enter);
+    public static Place Arrival(int map, int stop) => At(map, OwnPortals.Of(map, stop)?.Begins ?? All[map].Stops[stop].Enter);
     public static Place SecretArrival(int map) => At(map, All[map].Hidden!.Enter);
     /// <summary>Whether the secret encounter is somewhere else than the last bosses.</summary>
     public static bool IsApart(Stop hidden, Stop last) => hidden.Bosses[0].Place is var a && last.Bosses[0].Place is var b

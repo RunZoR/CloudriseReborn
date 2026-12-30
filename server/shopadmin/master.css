@@ -52,9 +52,9 @@ label.tick { display: inline-flex; align-items: center; gap: 7px; cursor: pointe
 .boss { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 10px; align-items: center; padding: 7px 0; }
 .boss + .boss { border-top: 1px dashed var(--line); }
 .boss .bar, .boss .phases, .boss .size { grid-column: 1 / -1; }
-.boss .size { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; }
+.boss .size { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: 13px; }
 .boss .size button { min-width: 30px; min-height: 27px; padding: 1px 8px; }
-.boss .size .times { margin-right: 14px; }
+.boss .dial { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .boss .size[hidden] { display: none; }
 .boss .share { color: var(--muted); font-variant-numeric: tabular-nums; }
 .boss.gone { color: var(--muted); }

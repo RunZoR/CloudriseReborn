@@ -147,6 +147,20 @@ static partial class SelfTest
             Arenas.Open(root);
             Expect(measured is >= 10 and <= 55 && wanted == 31 && Arenas.Of(9008, 1001, middle.X, middle.Y, middle.Z) == 3100 && (await Want(new { @do = "arena", target = middle.Uid, value = 500 })) is ["This cannot be done"],
                 $"Spielleitung: der Kampfplatz eines Bosses lässt sich ändern, und der Server merkt es sich (gemessen {measured} m)");
+            // Portals where somebody remembers them
+            OwnPortals.Open(root);
+            int near = Dungeons.All[1001].Stops.Index().Single(s => s.Item.Bosses.Any(b => b.Tid == 9008)).Index;
+            long door = Dungeons.GateNumber(1001, near);
+            Quests.Npc Portal() => Quests.On(1001).Single(n => n.Uid == door);
+            var (before, stand, arrives) = (Portal(), game.PlaceForTest(first)!, Dungeons.Arrival(1001, near));
+            var words = await Want(new { @do = "portal", text = "" });
+            await Want(new { @do = "portal", text = "begin" });
+            OwnPortals.Open(root);
+            Expect(words is [var placed] && placed.Contains("opens here") && Math.Abs(Portal().X - stand.X) + Math.Abs(Portal().Y - stand.Y) < 1 && (before.X, before.Y) != (Portal().X, Portal().Y)
+                && Dungeons.Arrival(1001, near) is var begins && Math.Abs(begins.X - stand.X) + Math.Abs(begins.Y - stand.Y) < 1, "Spielleitung: ein Portal lässt sich dorthin stellen, wo es im Original war, und der Server merkt es sich");
+            await Want(new { @do = "portal", text = "off" });
+            OwnPortals.Open(root);
+            Expect((Portal().X, Portal().Y) == (before.X, before.Y) && Dungeons.Arrival(1001, near) == arrives && OwnPortals.Of(1001, near) is null && (await Want(new { @do = "portal", text = "x" })) is [var usage] && usage.Contains("!portal"), "Spielleitung: und wieder zurück");
             // Buffs by name: for a player, for the target, also one no skill gives
             Task<string[]> Buff(int id, bool on, double lasts = 0, bool aim = false, params long[] to) => Want(new { @do = "buff", id, on, value = lasts, strong = aim, target = aim ? middle.Uid : 0, who = to });
             const int Invincible = 7;

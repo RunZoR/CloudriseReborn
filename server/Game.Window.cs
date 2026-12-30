@@ -173,7 +173,7 @@ sealed partial class Game
             await Bring(who, to, stop);
         }
 
-        string[] alone = ["dungeon", "again", "boss", "phase", "slay", "strength", "health", "trust", "walk", "limits", "fit", "say", "line", "test", "dummy", "size", "times", "arena"];
+        string[] alone = ["dungeon", "again", "boss", "phase", "slay", "strength", "health", "trust", "walk", "limits", "fit", "say", "line", "test", "dummy", "size", "times", "arena", "portal"];
         if (who.Length == 0 && !alone.Contains(o.Do) && !(o.Do == "buff" && o.Strong)) return ["Nobody is chosen who is on a map right now"];
         switch (o.Do)
         {
@@ -208,6 +208,7 @@ sealed partial class Game
             case "health" when o.Value is > 0 and <= 100: Config.Now = Config.Now with { Bosses = Config.Now.Bosses with { Health = o.Value } }; break;
             case "size" when Sizes.Fits(o.Value): said.Add(Resize(me, o.Target != 0 ? o.Target : me.Target, Math.Round(o.Value, 2))); break;
             case "arena" when Arenas.Fits(o.Value): said.Add(Enclose(me, o.Target != 0 ? o.Target : me.Target, Math.Round(o.Value))); break;
+            case "portal": said.Add(PlacePortal(me, o.Text)); break;
             case "times" when BossHealth.Fits(o.Value): said.Add(Toughen(me, o.Target != 0 ? o.Target : me.Target, Math.Round(o.Value, 2))); break;
             case "buff" when BuffNames.KindOf(o.Id) is not null: // for the chosen players, or for whatever the administrator has as his target
                 long aim = o.Target != 0 ? o.Target : me.Target;

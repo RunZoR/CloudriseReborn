@@ -81,9 +81,40 @@ sealed partial class Game
         if (IsCleared(copy)) { if (copy.See("way-out")) TellCopy(copy, "The portal that leads out has opened"); }
         else if (LeadsToSecret(copy) && copy.See("way-in")) TellCopy(copy, "A portal to a secret enemy has opened where the last boss stood");
         foreach (var (i, _) in dungeon.Stops.Index())
-            if (Dungeons.After(copy.Map, i, copy.Difficulty) >= 0 && !dungeon.Stops[i + 1].OnFoot && dungeon.Stops[i].Bosses.Any(b => b.Difficulties.Contains(copy.Difficulty)) && IsOver(copy, i) && copy.See($"gate/{i}"))
-                TellCopy(copy, "A portal to the next boss has opened where this one stood");
+            if (Dungeons.After(copy.Map, i, copy.Difficulty) >= 0 && Dungeons.ByPortal(copy.Map, i) && dungeon.Stops[i].Bosses.Any(b => b.Difficulties.Contains(copy.Difficulty)) && IsOver(copy, i) && copy.See($"gate/{i}"))
+                TellCopy(copy, OwnPortals.Of(copy.Map, i)?.Opens is null ? "A portal to the next boss has opened where this one stood" : "The portal to the next part has opened");
         foreach (var o in OnScene(copy.Uid)) if (o.InWorld) PresentGates(o);
+    }
+
+    /// <summary>
+    /// Whoever remembers a dungeon puts its portals in their place. It is always about the bosses who stand closest: with nothing the portal after them opens here, with "begin" the way to
+    /// them begins here, with "off" both are as before. Returns what to say about it.
+    /// </summary>
+    string PlacePortal(Connection me, string what)
+    {
+        if (me.Place.Copy is not { } copy || !Dungeons.All.TryGetValue(copy.Map, out var dungeon)) return "Portals can only be placed inside a dungeon";
+        double Off(Dungeons.Boss b) => Math.Sqrt(Math.Pow(b.Place[0] - me.Place.X, 2) + Math.Pow(b.Place[1] - me.Place.Y, 2) + Math.Pow(b.Place[2] - me.Place.Z, 2));
+        int stop = dungeon.Stops.Index().Where(s => s.Item.Bosses.Any(b => b.Difficulties.Contains(copy.Difficulty))).MinBy(s => s.Item.Bosses.Min(Off)).Index;
+        float[] here = [(float)me.Place.X, (float)me.Place.Y, (float)me.Place.Z, (float)me.Place.Face];
+        var was = OwnPortals.Of(copy.Map, stop) ?? new();
+        string which = $"{stop + 1}";
+        if (what is not ("" or "begin" or "off")) return "Use !portal, !portal begin or !portal off";
+        OwnPortals.Set(copy.Map, stop, what switch { "" => was with { Opens = here }, "begin" => was with { Begins = here }, _ => null });
+        // Everybody in a copy of this dungeon sees it there at once, if it is open
+        long uid = Dungeons.GateNumber(copy.Map, stop);
+        if (Dungeons.GateOf(copy.Map, stop) is { } gate) Quests.Put(copy.Map, gate); else Quests.Take(copy.Map, uid);
+        foreach (var o in SignedIn().Where(o => o.InWorld && o.Place.Copy?.Map == copy.Map))
+        {
+            if (o.Hide(uid)) o.Post(World.SyncLeave, World.Leave([uid]));
+            PresentGates(o);
+        }
+        me.Log($"Portal of stop {stop} on {copy.Map}: {(what == "" ? "opens" : what)} at {me.Place.X:0} {me.Place.Y:0} {me.Place.Z:0}");
+        return what switch
+        {
+            "" => IsOver(copy, stop) ? $"The portal after boss {which} is here from now on" : $"The portal after boss {which} opens here from now on, once he has fallen",
+            "begin" => $"The way to boss {which} begins here from now on",
+            _ => $"The portals of boss {which} are as before",
+        };
     }
 
     /// <summary>What a player on a copy has not been shown yet. Also after an entry, a boss may have fallen while the player was still loading.</summary>
