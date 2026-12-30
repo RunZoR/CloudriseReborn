@@ -7,8 +7,14 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - Fixed: **Clear reasons for a disconnect** The game now tells you why you were disconnected, quits at once and lets you try again after a refused character name.
   - Frame 1 with a reason for a second sign-in, !kick, !ban and 392, 270 for every refused 304. The connection is read until the client closes it, so that the reason is not lost. No export or storage change. Self-test only, not seen in the client.
 
+- New: **Flight from the Heart Demon II** Its four bosses now fight in their own way, with circles to leave, damage to share and ice pillars to hide behind.
+  - Eight encounter files for 14619, 14815, 14816 and 14620 on difficulties 2 and 3. Steps know zones, with, by and cover. Export 122, no database step. The map still has no known entrance. Self-test only, not seen in the client.
+
+- Fixed: **Ring attacks of bosses** Attacks in the shape of a ring now hit all around the enemy and spare those who stand close inside.
+  - Area 6 of the client's tables was taken for a box in front of the enemy. Self-test only.
+
 - New: **Server updates without copying game data** Hosts make one pack from their game, and their Docker or Linux server then prepares the data for each new version by itself.
-  - `pack.cmd` writes `game/game.pack` (about 6 GB), `--pack`, `--check-pack` and `CLOUDRISE_PACK` use it. `compose.yaml` mounts it and follows `latest`. Export from the pack equals that from the game. Videos are no longer searched for figures. Task OPS-005. No export or storage change. Not tried in a container with a real pack.
+  - `pack.cmd` writes `game/game.pack` (about 6 GB), `--pack`, `--check-pack` and `CLOUDRISE_PACK` use it. `compose.yaml` mounts it and follows `latest`. Export from the pack equals that from the game. Videos are no longer searched for figures. Task OPS-005. No export or storage change. Not tried in a container with a real pack. The check of the image refuses an incomplete pack and a missing one.
 
 - Improved: **Pace of the Heart Demon bosses** The four bosses now use their skills at times recorded by a player of the original game.
   - First casts and repeats of 14811 to 14814 from two public warning files of 2022. Repeats of skills seen once and the scorpions stay guessed. No export or storage change. Self-test only.

@@ -1,0 +1,25 @@
+{
+  "boss": 14619,
+  "name": "Yunqing",
+  "basic": 3007222,
+  "modes": [2],
+  "note": "First casts and measured repeats follow a player's warning files of 2022, the other repeats are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard the zones hit is our own choice. The flute counts for nothing: neither walking nor being hit makes Roaring Sound come sooner, it follows the clock.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 2, "every": 91, "skill": 3007223, "target": "tank", "note": "three cuts, the last one a lane of 17 m" },
+        { "at": 9.1, "every": 91, "skill": 3007223, "target": "tank", "note": "three cuts, the last one a lane of 17 m" },
+        { "at": 28.9, "every": 91, "skill": 3007223, "target": "tank", "note": "three cuts, the last one a lane of 17 m" },
+        { "at": 14.6, "every": 91, "skill": 3007226, "target": "tank", "warn": "Out, then in, then move!", "color": "yellow", "note": "first of three: throws everybody out of 10 m" },
+        { "at": 18.2, "every": 91, "skill": 3007227, "target": "tank", "note": "second: a ring from 10 to 20 m that roots" },
+        { "at": 21.9, "every": 91, "skill": 3007228, "target": "tank", "damage": 0, "zones": [{"on": "all", "at": 3.5, "times": 1, "pause": 2.5, "after": 1.2, "shows": 100024, "thing": 100039, "radius": 600, "ratio": 3, "effect": 13860307}], "note": "third: bursts under every player" },
+        { "at": 34.5, "every": 91, "skill": 3007225, "target": "random", "damage": 0, "warn": "Marked: away from the others!", "zones": [{"on": "target", "at": 1.4, "after": 3.1, "follow": true, "sign": "npc/boss_yq_burst001", "radius": 600, "ratio": 2, "effect": 13860275}], "note": "bursts around one player" },
+        { "at": 54, "every": 91, "skill": 3007229, "target": "tank", "damage": 0, "warn": "Stay near him and move little!", "color": "yellow", "zones": [{"on": "around", "count": 2, "within": [200, 800], "at": 1.4, "times": 8, "pause": 1.4, "after": 1.2, "sign": "npc/boss_hzyq_spell003", "size": 0.8, "radius": 200, "ratio": 0.8, "effect": 13860303}, {"on": "around", "count": 9, "within": [800, 2000], "at": 1.4, "times": 8, "pause": 1.4, "after": 1.2, "sign": "npc/boss_hzyq_spell003", "size": 0.8, "radius": 200, "ratio": 0.8, "effect": 13860303}, {"on": "around", "count": 20, "within": [2000, 3600], "at": 1.4, "times": 8, "pause": 1.4, "after": 1.2, "sign": "npc/boss_hzyq_spell003", "size": 0.8, "radius": 200, "ratio": 0.8, "effect": 13860303}], "note": "the further from him, the closer the circles. In the original every 8 m of walking counted too" },
+        { "at": 67.3, "every": 91, "skill": 3007230, "target": "tank", "damage": 0, "warn": "Keep moving!", "color": "yellow", "zones": [{"on": "all", "at": 2, "times": 9, "pause": 1.1, "after": 1.1, "shows": 100026, "thing": 100027, "radius": 300, "lasts": 4, "ratio": 1.2, "effect": 13860003}], "note": "whirls where the players stood" },
+        { "at": 93.8, "every": 91.8, "skill": 3007224, "target": "tank", "warn": "Behind him!", "color": "yellow", "note": "half a circle in front of him, 17 m" },
+        { "at": 171.2, "every": 90.1, "skill": 3007231, "target": "tank", "warn": "Damage for everybody: heal!", "note": "whole arena. In the original stronger each time" }
+      ]
+    }
+  ]
+}

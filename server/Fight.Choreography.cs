@@ -156,13 +156,21 @@ sealed partial class Fight
             double angle = 2 * Math.PI * i / step.Count + Random.Shared.NextDouble() * 0.5;
             var from = (step.While != 0 ? Called(boss, step.While)?.Npc : null) ?? boss.Home;
             var at = new Place(boss.Map, from.X, from.Y, from.Z, 0);
-            if (Combat.Create(step.Spawn, at) is not { } npc) { Program.Log($"Boss {boss.Npc.Tid}: there is no NPC {step.Spawn} to call"); return; }
-            var helper = new Enemy(npc with { X = (float)(at.X + Math.Cos(angle) * step.Distance), Y = (float)(at.Y + Math.Sin(angle) * step.Distance), Level = boss.Npc.Level, Mode = boss.Npc.Mode }, boss.Map, boss.Scene) { CalledBy = boss.Npc.Uid, Idle = step.Idle, NextAct = Environment.TickCount64 + 2000 };
-            helper.Attackers.UnionWith(boss.Attackers);
-            _enemies[helper.Npc.Uid] = helper;
-            Returned?.Invoke(helper);
+            at = at with { X = at.X + Math.Cos(angle) * step.Distance, Y = at.Y + Math.Sin(angle) * step.Distance };
+            if (Appear(boss, step.Spawn, at, step.Idle) is null) return;
         }
         Note(boss, Environment.TickCount64, $"{step.Count} × NPC {step.Spawn}");
+    }
+
+    /// <summary>A helper of the boss comes, exactly there.</summary>
+    Enemy? Appear(Enemy boss, int tid, Place at, bool idle)
+    {
+        if (Combat.Create(tid, at) is not { } npc) { Program.Log($"Boss {boss.Npc.Tid}: there is no NPC {tid} to call"); return null; }
+        var helper = new Enemy(npc with { X = (float)at.X, Y = (float)at.Y, Z = (float)at.Z, Level = boss.Npc.Level, Mode = boss.Npc.Mode }, boss.Map, boss.Scene) { CalledBy = boss.Npc.Uid, Idle = idle, NextAct = Environment.TickCount64 + 2000 };
+        helper.Attackers.UnionWith(boss.Attackers);
+        _enemies[helper.Npc.Uid] = helper;
+        Returned?.Invoke(helper);
+        return helper;
     }
 
     /// <summary>The fight is over, the helpers go.</summary>

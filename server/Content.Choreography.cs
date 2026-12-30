@@ -6,10 +6,10 @@ using Table = Dictionary<object, object?>;
 
 static partial class Content
 {
-    /// <summary>The skills of the dungeons have these numbers, those of Flight from the Heart Demon I the second ones.</summary>
-    static bool Choreographed(int id) => id is >= 4_000_000 and < 5_000_000 or >= 3_007_216 and <= 3_007_306;
-    /// <summary>What only their scripts give: caught in a sticky web, swallowed, a shell of needles, held by claws.</summary>
-    static readonly int[] ScriptedBuffs = [2407, 2439, 2449, 2450];
+    /// <summary>The skills of the dungeons have these numbers, those of Flight from the Heart Demon the second ones.</summary>
+    static bool Choreographed(int id) => id is >= 4_000_000 and < 5_000_000 or >= 3_007_216 and <= 3_007_310;
+    /// <summary>What only their scripts give: caught in a sticky web, swallowed, a shell of needles, held by claws, poison that grows.</summary>
+    static readonly int[] ScriptedBuffs = [2407, 2439, 2449, 2450, 2468];
 
     /// <summary>What the page for building boss fights shows: names in the original, English and German. The server itself does not read it.</summary>
     static void WriteChoreography(Source from)
@@ -42,7 +42,7 @@ static partial class Content
         {
             int id = Int(s, "ID");
             if (!Choreographed(id)) continue;
-            // The first area that hits players: 2 a circle, 3 a sector (radius, angle), 4 or 6 a box (length, width)
+            // The first area that hits players: 2 a circle, 3 a sector (radius, angle), 4 a box (length, width), 6 a ring (outer and inner radius)
             var hit = Ints(Sub(s, "ie_id")).Select(i => Sub(t["instant_effect"], (long)i)).OfType<Table>().Where(e => Int(e, "effect_type") is >= 1 and <= 4 && Int(e, "IFF") == 1)
                 .OrderByDescending(e => Int(e, "range_type") is 2 or 3 or 4 or 6).FirstOrDefault();
             string name = Str(s, "name");

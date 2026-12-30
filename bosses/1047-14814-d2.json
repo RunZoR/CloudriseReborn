@@ -3,7 +3,7 @@
   "name": "Green Underworld Xie",
   "basic": 3007258,
   "modes": [2],
-  "note": "First casts and repeats follow a player's warning files of 2022, how often comes back what they saw only once is guessed. Skills, targets and difficulties follow the dungeon journal, movement and buffs the installed scripts. Needles do not reflect damage. Its poison scorpions do not burrow or grow.",
+  "note": "First casts and repeats follow a player's warning files of 2022, the other repeats are guessed. Skills, targets and difficulties follow the dungeon journal, movement and buffs the installed scripts. Needles do not reflect damage. Its poison scorpions do not burrow or grow.",
   "phases": [
     {
       "name": "Fight",
@@ -13,7 +13,7 @@
         { "at": 36.3, "every": 43.9, "skill": 3007261, "target": "random", "rush": [2, 2.4], "note": "shoves one player" },
         { "at": 28, "every": 60, "spawn": 14928, "count": 1, "distance": 900, "ifAtMost": 3, "note": "poison scorpions, times and number guessed, the files do not have them" },
         { "at": 54.1, "every": 46.4, "skill": 3007265, "target": "random", "rush": [1.5, 1.8], "mark": 2450, "markLasts": 3, "note": "holds one player. The original held until freed" },
-        { "at": 72.8, "every": 72, "skill": 3007262, "target": "near", "buff": 2449, "lasts": 7.4, "warn": "Stay out of the outer ring!", "note": "seen once. three rings, the one from 5 to 7.5 m hurts most. It takes half damage meanwhile" }
+        { "at": 72.8, "every": 72, "skill": 3007262, "target": "near", "buff": 2449, "lasts": 7.4, "warn": "Stay out of the outer ring!", "note": "repeat guessed. three rings, the one from 5 to 7.5 m hurts most. It takes half damage meanwhile" }
       ]
     }
   ]
