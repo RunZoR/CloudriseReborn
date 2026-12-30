@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-30 dismantling.** [EQP-002](05-Development/Tasks/EQP-002.md): equipment comes apart from the bag or the window of the companion and gives back the material used for strengthening, from item level 345 also its gems. The companion gains energy from it and from food, which has no use yet. Clothes and mounts are refused. Self-test only, export 115, no database step. Check [T28](CLIENT-TESTS.md), see [Inventory](03-Systems/Inventory.md#dismantling).
+
 **2026-12-30 damage of skills.** The owner reported skills without damage, or only from close up. Since skill programs are on by default (2026-12-29), areas around a target lay around the player, flying swords were missing, and beams, summoned beasts and fields at the target did not work. Fixed. The self-test now casts 823 attacks of all ten classes at up to three distances. 40 skills are listed there as harmless on their own and are not proven, two of them need puppets that are not built. Self-test only, no export or storage change. Retest [T02 and K18](CLIENT-TESTS.md), see [Programs](03-Systems/Programs.md#where-an-attack-lands). Many weapons may give no attack at all, found in the data but unchecked: [CMB-006](05-Development/Tasks/CMB-006.md).
 
 **2026-12-30 planned.** [OPS-004](05-Development/Tasks/OPS-004.md): an administrator command for Cloudrise Tokens (item 33554490), asked for by the owner. Not built. Until then `!item 33554490 100` gives them.

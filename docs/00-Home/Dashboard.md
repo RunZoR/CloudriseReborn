@@ -3,7 +3,7 @@
 
 [Current work](../STATUS.md) · [Roadmap](../ROADMAP.md) · [Task board](../05-Development/Task-Board.md) · [Workflow](../01-Project/Workflow.md)
 
-Content export **114** · SQLite schema **22** · No active handover
+Content export **115** · SQLite schema **22** · No active handover
 
 ## Knowledge
 
@@ -30,7 +30,7 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 | [Auction](../03-Systems/Auction.md) | partial | S03 |
 | [Bosses](../03-Systems/Bosses.md) | partial | D03, D08, D09, D10 |
 | [Combat](../03-Systems/Combat.md) | partial | K03, K04, K05, K08, K09, K15, K17, K18 |
-| [Companions](../03-Systems/Companions.md) | partial | W07 |
+| [Companions](../03-Systems/Companions.md) | partial | W07, T28 |
 | [Cooking](../03-Systems/Cooking.md) | partial | B02 |
 | [Crafting](../03-Systems/Crafting.md) | partial | B01, B02, B03 |
 | [Dungeons](../03-Systems/Dungeons.md) | partial | D01, D02, D04, D12, D13 |
@@ -40,7 +40,7 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 | [Friends](../03-Systems/Friends.md) | partial | S01 |
 | [Guilds](../03-Systems/Guilds.md) | partial | S04, S05 |
 | [Housing](../03-Systems/Housing.md) | partial | H01, H02, H03, H04, H05, H06, H07, H08, H09 |
-| [Inventory](../03-Systems/Inventory.md) | partial | B06, W05, T33 |
+| [Inventory](../03-Systems/Inventory.md) | partial | B06, W05, T28, T33 |
 | [Login](../03-Systems/Login.md) | partial | N01, N02, N03, N04, W06 |
 | [Loot](../03-Systems/Loot.md) | partial | D06, D11, D13, D14, K20, T16, T17 |
 | [Mail](../03-Systems/Mail.md) | partial | S02 |

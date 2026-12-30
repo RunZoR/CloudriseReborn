@@ -124,7 +124,7 @@ These scenarios describe acceptance goals. Confirm version support and rules bef
 | T25 | open | MIN-001 — For a supported game enter, play a round, cancel a second and check the result and any currency. Document unsupported leads separately. |  |
 | T26 | open | ACT-002 — Compare the displayed day, availability and next reset with a completed activity before and after the boundary. |  |
 | T27 | open | ACT-003 — Claim, reconnect and retry on the same day. Check the next day and a missed day against the recorded rule. |  |
-| T28 | open | EQP-002 — Preview, cancel and confirm dismantling. Check an equipped item, a full bag and a repeated request for loss or duplication. |  |
+| T28 | open | EQP-002 — Strengthen a spare piece, press the button for dismantling in the bag, cancel once, then confirm. The piece is gone, the material is back and the companion has more energy. Feed food in its window. Try a worn piece and a full bag, nothing may be lost. |  |
 | T29 | open | EQP-003 — Earn, socket and recover a higher gem through normal play. Quick look: !level 73, !item 16781636, open the box in the bag, one gem of level 6 comes out, put it into a socket. |  |
 | T30 | open | EQP-004 — Equip quest rewards, repair, enhance and replace them with dungeon and endgame drops without commands. Check stats and binding after relog. For the exchange: `!item 16789551`, open a grocer, take the box for one crystal and open it. | Self-test only: every class finds every slot at 17 item levels, crystals are exchanged over the connection. |
 | T31 | open | TTL-001 — Earn a title, select it, clear it and relog. Compare another player's view and reject a locked title. |  |

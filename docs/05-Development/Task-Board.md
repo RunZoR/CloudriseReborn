@@ -45,6 +45,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | 4 | 1 | [REP-001](Tasks/REP-001.md) · Build reputation with the factions | review | — | W15, W14 |
 | 4 | 1 | [WBO-001](Tasks/WBO-001.md) · Locate and track world bosses | review | — | T16, K20 |
 | 4 | 2 | [BNK-001](Tasks/BNK-001.md) · Share storage between characters on one account | review | — | T33, B06 |
+| 4 | 2 | [EQP-002](Tasks/EQP-002.md) · Recover materials by dismantling gear | review | — | T28 |
 | 4 | 2 | [VND-001](Tasks/VND-001.md) · Build the merchants that are still missing | review | — | B09, B11, B12 |
 
 ## Ready
@@ -71,7 +72,6 @@ No tasks.
 | 3 | 2 | [DNG-002](Tasks/DNG-002.md) · Bring NPC allies into small dungeon parties | backlog | [DNG-001](Tasks/DNG-001.md) | T07 |
 | 3 | 2 | [GRP-003](Tasks/GRP-003.md) · Replace missing dungeon players | backlog | [GRP-001](Tasks/GRP-001.md) | T36, D05, D07 |
 | 4 | 1 | [TRM-001](Tasks/TRM-001.md) · Challenge bosses through trial memories | backlog | [GRP-001](Tasks/GRP-001.md) | T54 |
-| 4 | 2 | [EQP-002](Tasks/EQP-002.md) · Recover materials by dismantling gear | backlog | — | T28 |
 | 4 | 2 | [EXP-001](Tasks/EXP-001.md) · Follow treasure maps and recover buried loot | backlog | — | T11 |
 | 4 | 2 | [TWR-001](Tasks/TWR-001.md) · Climb the spirit gate | backlog | [BAL-001](Tasks/BAL-001.md) | T55 |
 | 4 | 3 | [ACT-003](Tasks/ACT-003.md) · Collect daily sign-in rewards | backlog | — | T27 |

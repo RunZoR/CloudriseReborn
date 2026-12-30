@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **Dismantling equipment** Equipment you no longer need can be taken apart and returns the material used to strengthen it.
+  - From the bag or the window of the companion, which gains energy from it and from food. Nothing worn or offered, all or nothing with a full bag. Export 115, no database step. Self-test only.
+
 - Fixed: **Damage from a distance** Skills of all classes hurt their target again from afar, flying swords included.
   - With skill programs, areas follow the client's rule for their centre, projectiles fly and hit, beams and rings have their shape, things appear at the target and called beasts stay. New self-test group with 823 casts. No export or storage change. Self-test only.
 

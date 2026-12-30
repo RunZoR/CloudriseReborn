@@ -166,6 +166,8 @@ static class World
         p.Add(Pets.Visible, true);
         if (self)
         {
+            if (Pets.Level > 0) { p.Add(Pets.Tier, (long)Pets.Level); p.Add(Pets.Debris, new LuaTable()); }
+            p.Add(Pets.Energy, (long)Pets.EnergyIn(preferences));
             AddAstral(p, vocation, growth?.Level ?? outfit.Level, preferences);
             // prop_switch_dungeon_match, _transform (the button of the bag that makes materials), _produce (crafting), _paragon (the star map) and _pet:
             // the client hides what belongs to them or refuses it while they are not above 0.
@@ -372,6 +374,8 @@ static class World
     public static byte[] Learned(long id, int vocation, LuaTable? preferences, Combat.Growth? growth = null) { var p = new Props(); p.Add(Combat.Variant, Combat.Variants(vocation, preferences, growth)); p.Add(490, Combat.Learned(vocation, false, preferences, growth)); p.Add(493, Combat.Learned(vocation, true, preferences, growth)); p.Add(Combat.Chosen, Combat.Choices(preferences?[(long)Combat.Chosen] as LuaTable)); return Update(id, p); }
     /// <summary>How the companion of a player looks.</summary>
     public static byte[] PetLook(long id, int[] looks) { var p = new Props(); p.Add(Pets.Shows, Pets.Table(looks)); return Update(id, p); }
+    /// <summary>The energy of the own companion. The client tells the difference in the chat.</summary>
+    public static byte[] PetEnergy(long id, int energy) { var p = new Props(); p.Add(Pets.Energy, (long)energy); return Update(id, p); }
     /// <summary>The Astral Points in all, those in use, and the level of the Astral Essence, one for each point from a boss.</summary>
     public static byte[] AstralPoints(long id, int vocation, int level, LuaTable? preferences) { var p = new Props(); AddAstral(p, vocation, level, preferences); return Update(id, p); }
     static void AddAstral(Props p, int vocation, int level, LuaTable? preferences)
