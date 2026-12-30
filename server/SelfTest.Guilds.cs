@@ -199,6 +199,12 @@ static partial class SelfTest
         await Do(x, 433, pidA, 1, await Invited(x));
         Expect(Of(await Until(a), Guilds.InviteDeclined) is [_, _, "Fremd"], "guilds: 1 declines an invitation, 0 accepts it (433)");
 
+        // The menu of a name in the chat offers an invitation only with guildID 0 in the link
+        await Do(x, 115, 5, "Hallo", null);
+        Expect(Of(await Until(a), World.ChatMessage) is [_, 5L, string free, "Hallo", ..] && free.Contains($"pid=\"{pidX}\"") && free.Contains(" guildID=\"0\" guildName=\"\"]"), "guilds: the chat link of a player without a guild says so (378)");
+        await Do(b, 115, 5, "Hallo", null);
+        Expect(Of(await Until(a), World.ChatMessage) is [_, 5L, string taken, "Hallo", ..] && taken.Contains($" guildID=\"{id}\" guildName=\"Wolken\"]"), "guilds: the chat link of a member names the guild (378)");
+
         // Ranks: a new member may only speak
         foreach (var (what, m) in new (string, object?[])[] { ("einladen", [534, pidC]), ("entfernen", [20, pidA]), ("Ankündigung", [60, "x"]), ("Werbetext", [36, "x"]), ("Spielweise", [133, 1]), ("Rang vergeben", [539, pidA, 5]),
             ("Rechte", [340, 5, new LuaTable().Set(3, true)]), ("Leitung", [155, pidB]), ("Notiz", [55, pidA, "x"]), ("Bewerber", [450, pidC, 0]) }) await Fails(b, -8607542151222925755, "ohne Recht: " + what, m);

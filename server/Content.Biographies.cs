@@ -29,7 +29,8 @@ static partial class Content
             var items = Enumerable.Range(1, 4).Select(i => Str(b, "RewardItemIDs" + i).Split('_') is [var g, var n] && int.TryParse(g, out int group) && int.TryParse(n, out int number)
                 ? new Crafting.Need(group << 24 | number, Math.Max(1, Int(b, "RewardItemNum" + i)), Int(b, "RewardItemBind" + i) != 0) : null).OfType<Crafting.Need>().ToArray();
             all[id] = new(Str(b, "Title"), Int(b, "LimitLvMin"), Int(b, "LimitVocation"), [.. Ints(Sub(b, "LimitQuestIDs")).Where(quests.ContainsKey)], [.. Ints(Sub(b, "LimitBiographyIDs")).Where(x => x > 0)],
-                steps, Int(b, "RewardExp"), Int(b, "RewardMoney"), items);
+                steps, Int(b, "RewardExp"), Int(b, "RewardMoney"), items,
+                [.. Enumerable.Range(1, 2).SelectMany(i => GainsOf(from.Tables, b.GetValueOrDefault("RewardRepuID" + i), Int(b, "RewardRepuXP" + i)))]);
         }
         Write("biographies.json", all, true);
         Program.Log($"{all.Count} biographies, {all.Values.Sum(b => b.Steps.Count(quests.ContainsKey))} of their {all.Values.Sum(b => b.Steps.Length)} quests");

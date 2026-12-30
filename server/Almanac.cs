@@ -20,6 +20,7 @@ static class Almanac
 
     static readonly SortedDictionary<int, (int Item, int Count)> Gifts = new() { [3] = (Token, 2), [5] = (Bell, 1), [7] = (Token, 3), [10] = (Bell, 1), [14] = (Token, 5) };
     /// <summary>All of the group DailySignInBuff: more healing taken, more from cooking, luck, fishing, friendship and so on. The server knows what the first one does, the others only show.</summary>
+    public const int Lucky = 6_000_010; // the best of them
     static readonly int[] Fortunes = [.. Enumerable.Range(6_000_001, 12)];
 
     /// <summary>When it began, how often within the fourteen days, on which day last, the fortune and until when.</summary>

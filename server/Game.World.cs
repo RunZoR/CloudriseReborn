@@ -25,6 +25,7 @@ sealed partial class Game
                     _fight.Stepped(Pid(c.Selected!), c.Place);
                     if (Areas.At(c.Place.Map, c.Place.X, c.Place.Y) is var area && area != c.Area)
                         await c.SendFrame(World.SyncUpdate, World.Area(Pid(c.Selected!), c.Area = area), stop);
+                    await Achieve(c, d => d.Walk(c.Place.Map, c.Place.X, c.Place.Y), stop);
                     if (c.Quests is { } active && Environment.TickCount64 - c.LookedAround > 500)
                     {
                         c.LookedAround = Environment.TickCount64;
@@ -56,12 +57,25 @@ sealed partial class Game
                         if (await Quests.Defeated(c, mine, kind, stop)) await SaveQuests(c, stop);
                         await AstralVictory(c, kind, stop);
                         await AgendaVictory(c, kind, stop);
+                        await Achieve(c, d => d.Count(Achievements.Enemy(kind)), stop);
+                        if (c.Place.Copy is { } fought && Dungeons.All.ContainsKey(fought.Map)) 
+                        {
+                            await Achieve(c, d => d.Reach(Achievements.Boss(fought.Map, fought.Difficulty, kind), 1), stop);
+                            if (fought.Progress is null && IsCleared(fought)) await Achieve(c, d => d.Reach(Achievements.Dungeon(fought.Map, fought.Difficulty), 1), stop); // raids do not count in percent
+                        }
                         c.Items?.Pay((long)Math.Ceiling(Items.EnemyMoney * share));
                         if (c.Mall?.Rules() is { Enabled: true } shop) c.Mall.Pay((long)Math.Ceiling(shop.EnemyCoins * share));
                         if (c.Items is { } own) own.Gain((long)Math.Ceiling(Levels.OfEnemy(level, own.Level) * share * _guilds.KillFactor(Pid(c.Selected!))));
                     }
-                    if (Interlocked.Exchange(ref c.Cleared, null) is { } cleared) await AgendaCleared(c, cleared, stop);
+                    while (c.Happened.TryDequeue(out string? happened)) await Achieve(c, d => d.Count(happened), stop);
+                    if (Interlocked.Exchange(ref c.Cleared, null) is { } cleared)
+                    {
+                        await AgendaCleared(c, cleared, stop);
+                        await Achieve(c, d => d.Reach(Achievements.Dungeon(cleared.Map, cleared.Difficulty), 1), stop);
+                    }
+                    await CountBosses(c, stop);
                     await TakeLoot(c, stop);
+                    if (c.BountyDay != Loot.Period(1, DateTime.Now)) await SendBounties(c, stop); // some can be hunted again
                     await ItemNews(c, stop);
                     if (DateTime.UtcNow - c.PlaceSaved > TimeSpan.FromSeconds(30)) SavePlace(c);
                 }
@@ -134,6 +148,7 @@ sealed partial class Game
                 foreach (var e in _fight.On(c.Place.Scene)) Present(c, e);
                 foreach (var flag in _fight.FlagsOn(c.Place.Scene)) PutUp(c, flag);
                 (c.Watching, c.Telling) = (null, null);
+                c.Quests.Standing.Told = false;
                 await Quests.Enter(c, c.Quests, stop, n => IsNotThereYet(c.Place, n) || IsPicked(pid, n.Uid) || n.Tid == RespawnPoint && !UsesRespawnPoints(c));
                 await Biographies.Send(c, c.Quests, stop);
                 PresentGates(c); // the last boss may have fallen while the player was still loading
@@ -146,6 +161,7 @@ sealed partial class Game
                 await c.Send(stop, ExteriorAll, c.Mall!.Wardrobe());
                 await SendCoins(c, stop);
                 await SendMounts(c, stop);
+                await SendBounties(c, stop);
                 await c.Send(stop, Talents.All, pid, Talents.List(Learn(c)));
                 var pages = c.Selected![IStorage.PreferenceKey] as LuaTable;
                 await c.Send(stop, Astral.All, Astral.Whole(c.Items.Vocation, pages));
@@ -157,10 +173,12 @@ sealed partial class Game
                 UnpackEffects(c);
                 await ShowAlmanac(c, stop);
                 await TellTitles(c, stop);
+                await TellGear(c, true, stop);
+                await ShowDeeds(c, stop);
                 if (_cooldowns.Of(Pid(c.Selected!)) is { Hash.Count: > 0 } resting) await c.Send(stop, Cooldowns.All, resting);
                 if (_cooldowns.ChargesOf(pid) is { Hash.Count: > 0 } used) await c.Send(stop, Cooldowns.AllCharges, used);
                 if (_cooldowns.ItemsOf(pid) is { } rests) await c.Send(stop, (int)rests[0]!, rests[1..]);
-                await c.Send(stop, World.Reputations, World.Factions()); // the client goes through all NPCs again when it gets this
+                await SendReputations(c, stop); // the client goes through all NPCs again when it gets this
                 _fight.Arrived(pid);
                 await EnterHints(c, stop);
                 ShowRespawnPoints(c); // only now a character that had fallen is alive again
@@ -208,6 +226,7 @@ sealed partial class Game
         (c.Before, c.Arrived, c.Way, c.LastWay) = (null, null, null, 0);
         c.FieldDrops.Clear();
         (c.Unpacked, c.AlmanacTold, c.AgendaTold) = (false, false, false);
+        c.Deeds = null;
     }
 
     const string EffectKey = "effects"; // among the settings of the character: the long effects it had when the player left

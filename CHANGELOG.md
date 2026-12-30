@@ -4,6 +4,12 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **Achievements.** The window for achievements is there. Quests, places, bosses, crafting and much more count, also what you did before.
+  - Message 339, properties 439, 440 and 1061, export 111. About 430 of the 1,640 listed ones count by themselves and 360 more add up others: quests, enemies, named places, whole dungeons, bosses named in a plain sentence, mounts, levels, homes, strengthening, crafting, gathering, duels and bounties. The others waited for scripts of the original server ("without being hit once") and stay open. Points, things and titles come from the table of the client. ACH-001.
+
+- New: **Your best equipment.** The game says when your best item level rises and shows it on your card and in the dungeon queue. Leaders can ask for a least level.
+  - The client asks for `Equip.PVEHistoryMaxEval` and `Equip.PVPHistoryMaxEval` in 28 and 16 places and never works them out itself. The server keeps the highest of both in the settings of the character and sends them with 744, a rise with the events `MaxEvalChange` and `MaxPVPEvalChange`. With them the sixth value of 425 and 269 counts, the least equipment of a listing. No export or storage change.
+
 - Fixed: **Dead is dead.** After a deadly blow a player sometimes stood there without any health. Now he falls, or whoever guards him saves him.
   - The health of players is a share, and share minus damage missed 0 by a hair in about one of ten cases. Neither the fall nor the programs that prevent it (event 16, such as the tiger of the Summoner) noticed.
 
@@ -12,9 +18,6 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - Fixed: **The boost takes its rest.** The boost of a flying mount shares its rest of six seconds again.
   - Export 98 only wrote down the shared cooldowns of skills in the skill book, 29 of the boost (1000115, 1000118) was lost. A trial on the owner's PC found it.
-
-- New: **Looking for a group.** The window for finding a group works. Write what you want to do, others find you in the list and ask to join.
-  - Messages 425, 269, 405 and 139, answered with 349, 654 and 557. Whoever has no group begins one alone, which ends with the search. The client itself asks for a grown character. `Teams.Search.cs`, GRP-002.
 
 - Fixed: **The song that heals all.** The long healing song of the Bard did nothing. It heals the whole group again and keeps healing for a while.
   - Skill 1043062, effect 6630029 with buff 1041062. Its time in the table is -1, which means that somebody else starts it, and no program of the client does. The server starts it now.
@@ -45,6 +48,32 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - Fixed: **The tiger keeps watch.** The tiger of a Summoner saves the friend it guards from one deadly blow, as long as the group has a green heart.
   - Skill 1001205, buff 1050056. It reads and changes the hearts itself (property 247) and only comes to help in a dungeon (`GetSceneType`).
+- New: **Bounties on the map** The world map and the minimap now show every boss with a bounty, its reward and when you can hunt it again.
+  - All 91 bosses stand at the place and level the client gives, 41 of them were missing. Shares within a week follow the client. Everybody has the seal of the bounty hunters. Export 109, no database step. Self-test only.
+
+- Improved: **Guild chest next to the guild manager** In Cloudrise the guild chest and the armour merchant now stand beside the guild manager.
+  - The client names no place for these two. Export 108. Self-test only.
+
+- New: **Merchants of the factions** Cities, factions and classes now sell clothes, weapon looks, bags and recipes to those with enough reputation.
+  - Sixteen merchants at their original places, shown in the window of reputation too, and the shop for the currency of the calendar in Cloudrise. Levels and prices of clothes are estimates. Some recipe scrolls moved there from the food merchants. Export 107. Self-test only.
+
+- Improved: **Merchants at their original places** Most merchants of Cloudrise are back where they stood in the original game.
+  - Eight of ten there, two more on maps 2 and 13, from a table of the client. Two without a known place stay with the merchants for coins. Export 106. Self-test only.
+
+- New: **Reputation with the factions** Chapters, biographies, bounties and dungeon bosses now earn you reputation, and what you have already finished counts too.
+  - 34 factions in the client's own window. Three gem recipes of level 5 can be learned with enough of it. Points per dungeon boss are estimates, shops of the factions follow. Export 105, database step 21. Self-test only.
+
+- Fixed: **Guild invitations from the chat** You can now invite players to your guild by clicking their name in the chat.
+  - The link of a name lacked the guild, so the client left the entry out of its menu. Accepting an invitation was repaired on 2026-12-29. No export or storage change. Self-test only.
+
+- New: **Advertise your group** Group leaders can now post what they are looking for, and other players can find the group, apply or join.
+  - Works with the client's own window: sizes, durations and levels per goal, four filters, open groups, refusals and a change of leader. The minimum equipment is left out for now. Export 104, no storage change. Self-test only.
+
+- Improved: **Merchants of Cloudrise together** All ordinary merchants of Cloudrise now stand next to those for Dew coins and world boss currencies.
+  - Ten of them, with bank, mail, auction, guild and smith. Other maps are unchanged. Export 103. Self-test only.
+
+- Fixed: **Gem boxes can be opened** Boxes with gems from dungeons and raids now give you one of their gems.
+  - 69 kinds of boxes are read from their text in the client. Where the original let players choose, chance decides. Export 100. Self-test only.
 
 - Fixed: **Lucky Soul Crystals have a use** Grocers now exchange the crystals of hard dungeons for a box with equipment.
   - Item levels 180 and 195, one crystal for one box. The client names the exchange, place and number are estimates. The self-test also checks that every class finds every slot at 17 item levels.

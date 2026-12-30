@@ -48,6 +48,7 @@ sealed partial class Game
         await KeepAlmanac(c, next, stop);
         HoldFortune(c);
         c.Log($"Signs in for today, fortune {fortune}");
+        if (fortune == Almanac.Lucky) await Achieve(c, d => d.Reach(Achievements.Fortune, 1), stop);
         return true;
     }
 

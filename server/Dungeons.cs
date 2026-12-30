@@ -22,6 +22,8 @@ static class Dungeons
         public int Name { get; init; }
         /// <summary>The client's book of bosses leaves this difficulty out although its lists of the dungeons have it. The bosses and their fights are those of this other one, 0 if it has its own.</summary>
         public int Like { get; init; }
+        /// <summary>For what the difficulties are worth: 1 practice, 2 normal, 3 hard, 4 extreme, 0 for a story run.</summary>
+        public int Grade => Name switch { Dungeons.Practice => 1, Normal => 2, Hard => 3, Extreme => 4, _ => 0 };
         /// <summary>What the client writes in its progress window: the stops in their order, then the ordinary enemies. And the line of the secret encounter.</summary>
         public string[] Targets { get; init; } = [];
         public string? Secret { get; init; }

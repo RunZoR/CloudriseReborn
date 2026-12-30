@@ -149,6 +149,7 @@ static class World
         Visible.AddRest(p, preferences);
         if (Honors.OnShow(preferences) is { Hash.Count: > 0 } titles) p.Add(Honors.Worn, titles);
         if (self) { p.Add(Honors.Owned, Honors.Portraits(preferences, vocation)); p.Add(Honors.MayChange, 1); }
+        if (self && Achievements.All.Count > 0) { p.Add(Achievements.Points, Achievements.State.From(preferences, vocation).Points); p.Add(Achievements.OtherPoints, 0); p.Add(Achievements.Open, 1); }
         // prop_sys_security_lock_status: known, and no lock is set. Without it the shop asks for a verification that does not exist here.
         if (self) p.Add(377, 2147483648.0);
         // prop_combat_lb_dps_switch and _lb_switch: beside the group it shows what is left of Blade Heart, in dungeons only. The first number is the smallest, fewer would sound like one used up.
@@ -197,8 +198,8 @@ static class World
     static int Faction(int own, bool enemy) => HostileFactions.Contains(own) == enemy ? own : enemy ? HostileFactions[0] : NeutralFaction;
 
     /// <summary>versus_val -1 is hostile. The client looks for the level of repute_val in its table and fails below the first one, so this is more than any level needs.</summary>
-    public static LuaTable Factions() => new([.. HostileFactions.Select(id => (object?)new LuaTable()
-        .Set("orgid", (long)id).Set("repute_val", 1_000_000_000L).Set("versus_val", -1L).Set("show", false).Set("unlock", false))]);
+    public static LuaTable Factions(Reputations.State? standing) => new([.. HostileFactions.Select(id => (object?)new LuaTable()
+        .Set("orgid", (long)id).Set("repute_val", 1_000_000_000L).Set("versus_val", -1L).Set("show", false).Set("unlock", false)), .. standing?.All() ?? []]);
 
     /// <summary>prop_switch_move. As long as it is 0 the client takes over where somebody is, but does not let him walk (140211250). The same is true while he is stunned, held or uses a skill (1379).</summary>
     const int MayWalk = 974;
@@ -548,6 +549,8 @@ static class World
     public static byte[] GlideGravity(long id, bool on) { var p = new Props(); p.Add(1330, on ? 1L : 20); return Update(id, p); }
     /// <summary>What a boost in the air uses up: prop_num_result_sp_max and prop_num_cur_sp.</summary>
     /// <summary>A portrait or the titles somebody wears, see <see cref="Honors"/>.</summary>
+    /// <summary>The points of all achievements somebody has.</summary>
+    public static byte[] Renown(long id, long points) { var p = new Props(); p.Add(Achievements.Points, points); return Update(id, p); }
     public static byte[] Portrait(long id, long value) { var p = new Props(); p.Add(Honors.Portrait, value); return Update(id, p); }
     public static byte[] Titles(long id, LuaTable worn) { var p = new Props(); p.Add(Honors.Worn, worn); return Update(id, p); }
     public static byte[] Breath(long id, double left) { var p = new Props(); p.Add(778, (long)Fight.MaxBreath); p.Add(772, (long)left); return Update(id, p); }
@@ -832,12 +835,20 @@ static class World
     public static object?[] StruggleOver(int kind) => [377, kind];
     public const int LeftRight = 1, Useless = 4, Freed = 416;
 
-    /// <summary>The name of a player as the chat expects it, from the client's GetPlayerLink.</summary>
-    public static string PlayerLink(LuaTable actor)
+    /// <summary>
+    /// The name of a player as the chat expects it, from the client's GetPlayerLink. The menu of the name offers an invitation to a guild
+    /// only if the link says guildID 0 (addons/ChatBox/ChatBoxMsgLine), so a player without a guild needs it as well. Null leaves it out.
+    /// </summary>
+    public static string PlayerLink(LuaTable actor, Guilds.Badge? guild = null)
     {
-        var name = new StringBuilder();
-        foreach (char ch in actor["prop_base_name"] as string ?? "") name.Append(ch is '[' or ' ' or '\'' or '"' or '\\' or ']' ? $"\\{(int)ch:000}" : ch);
-        return $" [link type=\"player\" pid=\"{actor["pid"]}\" name=\"{name}\" vocation=\"{actor["prop_base_vocation"] ?? 0L}\" gid=\"1\"] ";
+        static string Escape(string s)
+        {
+            var t = new StringBuilder();
+            foreach (char ch in s) t.Append(ch is '[' or ' ' or '\'' or '"' or '\\' or ']' ? $"\\{(int)ch:000}" : ch);
+            return t.ToString();
+        }
+        string of = guild is null ? "" : $" guildID=\"{guild.Id}\" guildName=\"{Escape(guild.Name)}\"";
+        return $" [link type=\"player\" pid=\"{actor["pid"]}\" name=\"{Escape(actor["prop_base_name"] as string ?? "")}\" vocation=\"{actor["prop_base_vocation"] ?? 0L}\" gid=\"1\"{of}] ";
     }
 
     /// <summary>Removes actors: a plain list of i64 ids.</summary>

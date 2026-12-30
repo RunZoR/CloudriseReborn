@@ -3,7 +3,7 @@ id: SYS-COOKING
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: bfc1cd46974a84fc014e9e1d08c643501858d0bb3295f8ed637db503feddf5e9
+source_digest: a020e365d0c95da3eaed5f6e2b5d4527ba71a10f22aea2112a8ed22477f224be
 review_interval_days: 30
 sources: [server/Cooking.cs, server/Game.Crafting.cs]
 tests: [B02]

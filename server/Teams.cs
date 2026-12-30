@@ -20,23 +20,34 @@ sealed class Team(int id)
         public LuaTable About = new(); // everything the client wants to know, also when the player is gone
     }
 
+    /// <summary>Somebody who wants to join. Applied: through the listing, then with a card for the client's list and perhaps a chosen role.</summary>
+    public sealed record Asker(long Until, LuaTable Card, long? Role = null)
+    {
+        public bool Applied => Card["is_recruit"] is true;
+    }
+
+    /// <summary>The group looks for members. Tag: for what, see <see cref="Recruitment"/>. Open: whoever wants to can join. Gear: the least item level, 0 for none. Since: server time in milliseconds.</summary>
+    public sealed record Advert(int Tag, int Size, string Text, long Filters, bool Open, int Gear, long Since)
+    {
+        public LuaTable Into(LuaTable t) => t.Set("tag", (long)Tag).Set("max_num", (long)Size).Set("desc", Text).Set("tag_check", Filters).Set("auto_team", Open).Set("equip_limit", (long)Gear).Set("timestamp", Since);
+    }
+
     public readonly int Id = id;
     public long Leader;
     public readonly List<Member> Members = [];
-    public readonly Dictionary<long, long> Askers = []; // who wants to join, and until when that counts
+    public readonly Dictionary<long, Asker> Askers = [];
+    public Advert? Listing;
     public readonly SortedDictionary<int, LuaTable> Marks = [];
     /// <summary>How loot is shared, see <see cref="LootRules"/>.</summary>
     public readonly Dictionary<string, object> Settings = new() { ["disp"] = 2L, ["drop_type"] = 1L, ["roll"] = 2L, ["is_locked"] = false, ["ban_ob"] = false };
     public long EmptySince;
-    /// <summary>What it looks for in the list of groups, null if it does not look for anybody.</summary>
-    public Teams.Search? Seeks;
 
     public Member? Find(long pid) => Members.Find(m => m.Pid == pid);
     public bool Full => Members.Count >= Most;
     public int Free() { int i = 1; while (Members.Exists(m => m.Index == i)) i++; return i; }
 
-    /// <summary>The table the client keeps as its group (messages 572 and 580).</summary>
-    public LuaTable Detail()
+    /// <summary>The table the client keeps as its group (messages 572 and 580). The leader also gets who wants to join.</summary>
+    public LuaTable Detail(bool leading = false)
     {
         var members = new LuaTable();
         foreach (var m in Members) members.Set(m.Pid, m.About);
@@ -45,8 +56,8 @@ sealed class Team(int id)
         var t = new LuaTable().Set("team_id", Id).Set("leader_id", Leader).Set("type", 0).Set("members", members).Set("slots", Slots())
             .Set("targets", marks).Set("custom", new LuaTable());
         foreach (var (k, v) in Settings) t.Set(k, v);
-        Seeks?.Tell(t);
-        return t;
+        if (leading) t.Set("askers", new LuaTable([.. Askers.Values.Select(a => (object?)a.Card)]));
+        return Listing?.Into(t) ?? t;
     }
 
     public LuaTable Slots()
@@ -141,7 +152,7 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
             me.Conn = c;
             Refresh(t, me);
             if (t.Find(t.Leader)?.Conn is null) Promote(t, pid);
-            Tell(c, Detail, t.Detail());
+            Tell(c, Detail, t.Detail(t.Leader == pid));
         }
     }
 
@@ -172,7 +183,8 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
             foreach (var i in _invitations.Where(i => i.Until < Now).ToList()) Refuse(i);
             foreach (var t in _of.Values.Distinct().ToList())
             {
-                foreach (long pid in t.Askers.Where(a => a.Value < Now).Select(a => a.Key).ToList()) DropAsker(t, pid);
+                foreach (var (pid, asker) in t.Askers.Where(a => a.Value.Until < Now).ToList()) if (asker.Applied) TurnDown(t, pid); else DropAsker(t, pid);
+                if (t.Listing is { } l && Expired(l)) { Unlist(t); if (t.Members.Count == 0) continue; }
                 foreach (var m in t.Members) Refresh(t, m);
                 if (t.Members.TrueForAll(m => m.Conn is null) && Now - t.EmptySince > KeepEmpty) Dissolve(t);
             }
@@ -197,8 +209,9 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
             {
                 if (theirs.Find(theirs.Leader)?.Conn?.Ignores(pid) == true || mine is not null || theirs.Full || theirs.Settings["is_locked"] is true || theirs.Find(theirs.Leader)?.Conn is null) { Tell(c, Refused, theirs.Id, whom, NameOf(other)); return; }
                 bool again = theirs.Askers.ContainsKey(pid);
-                theirs.Askers[pid] = Now + Patience;
-                if (!again) Tell(theirs.Find(theirs.Leader)!.Conn, Asked, theirs.Id, Card(c).Set("is_asker", true));
+                if (again && theirs.Askers[pid].Applied) return; // it is in the list of the leader already
+                theirs.Askers[pid] = new(Now + Patience, Card(c).Set("is_asker", true));
+                if (!again) Tell(theirs.Find(theirs.Leader)!.Conn, Asked, theirs.Id, theirs.Askers[pid].Card);
                 return;
             }
             if (_invitations.Exists(i => i.From == pid && i.To == target)) return; // still open
@@ -231,10 +244,10 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
     {
         lock (_lock)
         {
-            if (Led(c) is not { } t || !t.Askers.ContainsKey(pid)) return;
+            if (Led(c) is not { } t || !t.Askers.TryGetValue(pid, out var asker)) return;
             DropAsker(t, pid);
             if (online(pid) is not { InWorld: true } o) return;
-            if (yes && !t.Full && !_of.ContainsKey(pid)) Add(t, o);
+            if (yes && (asker.Applied ? HasRoom(t) : !t.Full) && !_of.ContainsKey(pid)) Add(t, o, asker.Role);
             else Tell(o, Refused, t.Id, PidOf(c), NameOf(c.Selected));
         }
     }
@@ -353,7 +366,7 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
     }
 
     /// <summary>The client has cleared its group and wants to hear about it again.</summary>
-    public void Again(Connection c) { lock (_lock) Tell(c, Detail, _of.GetValueOrDefault(PidOf(c))?.Detail()); }
+    public void Again(Connection c) { lock (_lock) Tell(c, Detail, _of.GetValueOrDefault(PidOf(c)) is { } t ? t.Detail(t.Leader == PidOf(c)) : null); }
 
     /// <summary>Where a member is, asked every 3 seconds while the map is open.</summary>
     public void Where(Connection c, long pid)
@@ -377,10 +390,10 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
 
     void DropAsker(Team t, long pid) { if (t.Askers.Remove(pid)) Tell(t.Find(t.Leader)?.Conn, AskerGone, t.Id, pid); }
 
-    void Seat(Team t, Connection c)
+    void Seat(Team t, Connection c, long? role = null)
     {
         long pid = PidOf(c);
-        var m = new Team.Member(pid, t.Free()) { Conn = c };
+        var m = new Team.Member(pid, t.Free()) { Conn = c, Role = role };
         t.Members.Add(m);
         _of[pid] = t;
         Refresh(t, m, false);
@@ -390,19 +403,19 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
         foreach (var i in _invitations.Where(i => i.To == c).ToList()) Refuse(i);
     }
 
-    void Add(Team t, Connection c)
+    void Add(Team t, Connection c, long? role = null)
     {
         var before = t.Members.ToList();
-        Seat(t, c);
+        Seat(t, c, role);
         foreach (var m in before) Tell(m.Conn, Joined, t.Id, t.Members[^1].About);
         Tell(c, Detail, t.Detail()); // not 572, only this one shows the marks
-        if (t.Seeks is { } search && t.Members.Count >= search.Most) EndSearch(t);
     }
 
     void Promote(Team t, long pid)
     {
         t.Leader = pid;
         TellAll(t, LeaderChanged, t.Id, pid);
+        foreach (var a in t.Askers.Values) Tell(t.Find(pid)?.Conn, Asked, t.Id, a.Card); // now this one decides
     }
 
     /// <summary>Takes a member out, `by` is the leader who wanted it or null if it goes by itself.</summary>
@@ -414,12 +427,14 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
         if (by is { } leader) TellAll(t, Kicked, t.Id, pid, leader); else TellAll(t, Exited, t.Id, pid);
         t.Members.Remove(m);
         Loose(m);
-        if (t.Members.Count == 0 || t.Members.Count < 2 && t.Seeks is null) Dissolve(t);
+        if (t.Members.Count == 0 || t.Members.Count == 1 && t.Listing is null) Dissolve(t); // one alone may go on looking for others
     }
 
-    void Dissolve(Team t)
+    void Dissolve(Team t, bool silent = false)
     {
-        TellAll(t, Dissolved, t.Id, false);
+        t.Listing = null;
+        foreach (long pid in t.Askers.Where(a => a.Value.Applied).Select(a => a.Key).ToList()) TurnDown(t, pid);
+        TellAll(t, Dissolved, t.Id, silent);
         foreach (var m in t.Members) Loose(m);
         t.Members.Clear();
         t.Askers.Clear();

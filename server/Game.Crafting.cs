@@ -36,10 +36,10 @@ sealed partial class Game
                 break;
             case StudyRecipe when c.InWorld && At(a, 0) is { } id && a.ElementAtOrDefault(1) is long uid:
                 if (Crafting.Of((int)id) is not { } wanted || !CanTalk(c, n => n.Uid == uid && wanted.Trainers.Contains(n.Tid))) { c.Log($"Recipe {id}: this trainer does not teach it"); break; }
-                if (craft.CannotLearn((int)id, bag) is { } why) { c.Log($"Recipe {id} cannot be learned: {why}"); break; }
+                if (craft.CannotLearn((int)id, bag, c.Quests?.Standing) is { } why) { c.Log($"Recipe {id} cannot be learned: {why}"); break; }
                 using (_store.Together())
                 {
-                    craft.Study((int)id, bag);
+                    craft.Study((int)id, bag, c.Quests?.Standing);
                     Store(c, IStorage.CraftKey, craft.Save());
                     await ItemNews(c, stop);
                 }
@@ -114,6 +114,8 @@ sealed partial class Game
             var known = craft.Learned[id];
             await c.Send(CancellationToken.None, cooking ? CookRecipeMade : RecipeMade, id, known.Crafted, known.Next);
             await LifeNews(c, craft, CancellationToken.None);
+            await Achieve(c, d => d.Count(Achievements.Made(id)), CancellationToken.None);
+            await Achieve(c, d => d.Count(cooking ? Achievements.Cooked : Achievements.Making), CancellationToken.None);
             return true;
         }, stop, cooking ? (CookingCast, id) : default);
     }
@@ -139,14 +141,17 @@ sealed partial class Game
     }
 
     /// <summary>The profession level and its experience, which the client shows in its window for professions, and the rewards of new levels.</summary>
-    Task LifeNews(Connection c, Crafting.State craft, CancellationToken stop)
+    async Task LifeNews(Connection c, Crafting.State craft, CancellationToken stop)
     {
         long pid = Pid(c.Selected!);
         foreach (int level in craft.Reached)
             foreach (int scroll in Crafting.GiftsOf(level))
                 _mail.FromServer(pid, Config.Now.ServerName, $"Profession level {level}", "A recipe for your new profession level.", 0, [Bag.Parcel.New(scroll, 1)]);
         craft.Reached.Clear();
-        return c.InWorld ? c.SendFrame(World.SyncUpdate, World.Life(pid, craft.Level, craft.Exp), stop) : Task.CompletedTask;
+        if (!c.InWorld) return;
+        await c.SendFrame(World.SyncUpdate, World.Life(pid, craft.Level, craft.Exp), stop);
+        foreach (bool cooking in new[] { false, true })
+            await Achieve(c, d => d.Reach(cooking ? Achievements.Dishes : Achievements.Recipes, craft.Learned.Keys.Count(id => Crafting.Of(id)?.Cooking == cooking)), stop);
     }
 
     static LuaTable Pocket(int material, int count) => new LuaTable().Set("tid", material).Set("num", count).Set("waiting_num", 0).Set("capacity_add", 0);
@@ -272,6 +277,9 @@ sealed partial class Game
             if (c.Hide(uid)) c.Post(World.SyncLeave, World.Leave([uid]));
             now.Give(item, amount);
             await ItemNews(c, CancellationToken.None);
+            await Achieve(c, d => d.Count(Achievements.Gathering), CancellationToken.None);
+            await Achieve(c, d => d.Count(Achievements.Gathered(npc.Called)), CancellationToken.None);
+            if (Goods.NamesOf(item) is [var called, ..]) await Achieve(c, d => d.Count(Achievements.Harvest(called), amount), CancellationToken.None);
             return true;
         }, stop);
         return true;
@@ -285,7 +293,7 @@ sealed partial class Game
         bool learned = false;
         using (_store.Together())
         {
-            if (craft.Learned.ContainsKey(id) || Crafting.Of(id) is { Cooking: true } && craft.CannotLearn(id, bag) is not null || !bag.Consume(place, slot, 1))
+            if (craft.Learned.ContainsKey(id) || Crafting.Of(id) is { Cooking: true } && craft.CannotLearn(id, bag, c.Quests?.Standing) is not null || !bag.Consume(place, slot, 1))
             {
                 c.Log($"Recipe {id} is learned already or the scroll cannot be used");
                 bag.Refuse(place, slot);

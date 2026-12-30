@@ -2,21 +2,25 @@ namespace CloudriseReborn;
 
 /// <summary>
 /// Merchants. Which shop sells what, and the prices, come from the client's tables. Where ordinary merchants stood is not in the client,
-/// so <see cref="Content"/> puts them around the travel point of each map. Those who take Dew coins and the like stand where its guide says.
+/// so <see cref="Content"/> puts them around the travel point of each map. All others stand where its guide says.
 /// </summary>
 static class Shops
 {
-    /// <summary>Type is the client's number for the icon: 1 weapons, 2 armour, 3 food, 4 groceries. Repair: the factor for the price of repairs, 0 for none. Currency: the item it takes instead of money.</summary>
-    public sealed record Shop(string Name, int Type, int[] Goods, double Repair = 0, int Currency = 0);
+    /// <summary>Type is the client's number for the icon: 1 weapons, 2 armour, 3 food, 4 groceries. Repair: the factor for the price of repairs, 0 for none. Currency: the item it takes instead of money. Faction: whose window of reputation lists it. Without a currency it also asks for reputation with it.</summary>
+    public sealed record Shop(string Name, int Type, int[] Goods, double Repair = 0, int Currency = 0, int Faction = 0)
+    {
+        public bool ForFriends => Faction != 0 && Currency == 0;
+    }
 
     sealed record File(Dictionary<int, Shop> Shops, Dictionary<int, Dictionary<int, int>> Merchants, int[] Reputation, int[] Supplies);
     static readonly File Data = Content.Load<File>("shops.json");
     public static int Count => Data.Shops.Count;
     public static int[] GoodsOf(int shop) => Find(shop).Goods;
     public static int CurrencyOf(int shop) => Find(shop).Currency;
+    public static int FactionOf(int shop) => Find(shop).Faction;
     /// <summary>The scrolls the original sold for reputation.</summary>
     public static int[] ReputationScrolls => Data.Reputation;
-    static Shop Selling(Shop shop) => Config.Now.Crafting.ReputationRecipes ? shop : shop with { Goods = [.. shop.Goods.Except(Data.Reputation)] };
+    static Shop Selling(Shop shop) => Config.Now.Crafting.ReputationRecipes || shop.ForFriends ? shop : shop with { Goods = [.. shop.Goods.Except(Data.Reputation)] };
 
     /// <summary>The shop that also has <see cref="Supplies"/>: the groceries.</summary>
     public const int SupplyShop = 3;
@@ -44,8 +48,18 @@ static class Shops
     public const int Smith = -5;
     // The client names no price in these currencies, so they are our own. Worth of one Dew coin, of which the bounties give 5 to 20 each,
     // against 80 to 700 of the others for one world boss.
-    static double Worth(int currency) => currency switch { DreamSand => 20, Token => 2, SandalNote => 1.3, _ => 1 };
+    static double Worth(int currency) => currency switch { DreamSand => 20, Token => 2, SandalNote => 1.3, Attendance => 0.2, _ => 1 };
     public const int DewCoin = 33554449, SandalNote = 33554450, Token = 33554490, DreamSand = 33554511;
+    /// <summary>From the boxes of the calendar.</summary>
+    public const int Attendance = 33554533;
+
+    /// <summary>Which level of reputation something needs. The client names none, only that it needs some: our own estimate, as the client counts it.</summary>
+    static Reputations.Need? NeedOf(Shop shop, int tid) => !shop.ForFriends ? null : new(shop.Faction, Reputations.Hidden
+        + (Items.UseOf(tid) is { Exterior: > 0 and var look } ? Mall.All.GetValueOrDefault(look)?.Tab == 3 ? 4 : 2 : Items.Of(tid)?.Capacity > 0 ? 3 : 1));
+
+    /// <summary>The price in money. For clothes the client only has a number that stands for none, so theirs is our own.</summary>
+    static long MoneyPrice(Shop shop, int tid) => !shop.ForFriends ? Items.PriceOf(tid)
+        : Math.Max(Items.PriceOf(tid), (long)((Items.UseOf(tid) is { Exterior: > 0 and var look } ? Mall.All.GetValueOrDefault(look)?.Tab == 3 ? 50_000 : 20_000 : Items.PriceOf(tid)) * Config.Now.Merchants.Prices));
 
     /// <summary>What this costs at a merchant who takes this currency.</summary>
     public static int CoinPrice(int tid, int currency)
@@ -58,10 +72,10 @@ static class Shops
         return Math.Max(1, (int)Math.Round(price * Worth(currency) * Config.Now.Merchants.Prices));
     }
 
-    static bool Sells(int id) => Config.Now.Merchants.Enabled || Data.Shops.GetValueOrDefault(id) is not { Currency: > 0 };
+    static bool Sells(int id) => Config.Now.Merchants.Enabled || Data.Shops.GetValueOrDefault(id) is not ({ Currency: > 0 } or { Faction: > 0 });
 
     const int BankType = 7, PostType = 8, GuildType = 22, OpenBank = 1;
-    const int Open = 606, MerchantList = 53, OtherPlaces = 82;
+    const int Open = 606, MerchantList = 53, OtherPlaces = 82, FactionGoods = 550;
     const double Reach = 1500; // how far away the merchant may be
 
     static readonly Shop NoShop = new("", BankType, []), PostOffice = new("", PostType, []), Hall = new("", 4, []), GuildOffice = new("", GuildType, []);
@@ -87,17 +101,24 @@ static class Shops
         if (m.Id == Smith) { await c.Send(stop, Forge.Open, uid); return true; }
         if (m.Id == GuildBank) return false; // Game opens it, it needs to know the guild
         if (m.Id == Auction) { if (Config.Now.Auction.Enabled) await c.Send(stop, AuctionHouse.Open, uid); return true; }
-        var goods = new LuaTable([.. m.Shop.Goods.Select((tid, i) => (object?)Row(i + 1, tid))]);
-        LuaTable Row(int id, int tid)
-        {
-            var (currency, count) = CoinsFor(m.Shop, tid);
-            var row = new LuaTable().Set("id", id).Set("tid", tid).Set("price", currency == 0 ? Items.PriceOf(tid) : 0).Set("shop_id", m.Id).Set("bundle", 1);
-            return currency == 0 ? row : row.Set("currency1_tid", currency).Set("currency1_count", count);
-        }
         await c.Send(stop, Open, new LuaTable().Set("name", new LText(m.Shop.Name)).Set("type", m.Shop.Type).Set("repair_coef", m.Shop.Repair)
-            .Set("purchase_restrictions_info", new LuaTable()).Set("repurchase_items", bag.Sold()).Set("is_debris_shop", false).Set("goods", goods), uid, m.Id);
+            .Set("purchase_restrictions_info", new LuaTable()).Set("repurchase_items", bag.Sold()).Set("is_debris_shop", false).Set("goods", Rows(m.Id, m.Shop)), uid, m.Id);
         return true;
     }
+
+    static LuaTable Rows(int id, Shop shop) => new([.. shop.Goods.Select((tid, i) =>
+    {
+        var (currency, count) = CoinsFor(shop, tid);
+        var row = new LuaTable().Set("id", i + 1).Set("tid", tid).Set("price", currency == 0 ? MoneyPrice(shop, tid) : 0).Set("shop_id", id).Set("bundle", 1);
+        if (currency != 0) row.Set("currency1_tid", currency).Set("currency1_count", count);
+        // A list of ways to be allowed, each with a level for every faction in it
+        if (NeedOf(shop, tid) is { } need) row.Set("rep_restriction", new LuaTable(new LuaTable().Set((long)need.Faction, (long)need.Level)));
+        return (object?)row;
+    })]);
+
+    /// <summary>The window of reputation shows what a faction sells, without going there.</summary>
+    public static Task ShowFaction(Connection c, long faction, CancellationToken stop) =>
+        c.Send(stop, FactionGoods, faction, Data.Shops.Where(s => s.Value.Faction == faction && faction != 0 && Sells(s.Key)).Select(s => Rows(s.Key, Find(s.Key))).FirstOrDefault() ?? new LuaTable());
 
     /// <summary>Whether the player stands at a warehouse keeper.</summary>
     public static bool AtBank(Place at) => On(at.Map).Any(m => m.Shop == Bank && Near(at, m.Npc));
@@ -127,19 +148,24 @@ static class Shops
         if (Visited(c, uid, shop) is not { } s || id is not { } n || n < 1 || n > s.Goods.Length || count is not (> 0 and <= 999)) { c.Log("Purchase refused"); return null; }
         int tid = s.Goods[n - 1];
         var (currency, each) = CoinsFor(s, tid);
-        if (currency != 0)
+        if (NeedOf(s, tid) is { } need && c.Quests?.Standing.Meets(need) != true) return $"This needs level {need.Level - Reputations.Hidden} of the reputation with this faction.";
+        if (currency != 0 || s.ForFriends)
         {
             // These are for good, a second one would be lost
-            if (Items.UseOf(tid) is { } use && (use.Mount != 0 || use.Exterior != 0))
+            if (Items.UseOf(tid) is { } use && (use.Mount != 0 || use.Exterior != 0 || use.Pet != 0))
             {
-                if (use.Mount != 0 ? c.Mounts?.CanUnlock(use.Mount) is not true : c.Mall is not { } own || own.Has(use.Exterior) || !own.Fits(use.Exterior)) return "You already have this or your character cannot use it.";
+                if (use.Pet != 0 && Pets.Of(c.Selected?[IStorage.PreferenceKey] as LuaTable).Contains(use.Pet)) return "You already have this or your character cannot use it.";
+                if (use.Pet == 0 && (use.Mount != 0 ? c.Mounts?.CanUnlock(use.Mount) is not true : c.Mall is not { } own || own.Has(use.Exterior) || !own.Fits(use.Exterior))) return "You already have this or your character cannot use it.";
                 if (count != 1 || c.Items!.Count(tid) > 0) return "One of these is enough.";
             }
+        }
+        if (currency != 0)
+        {
             if (c.Items!.Buy(tid, (int)count, currency, each * count.Value)) { c.Log($"Bought {count} of {tid} for {each * count} of {currency}"); return null; }
             c.Log($"Buying {tid} is not possible: not enough of {currency} or no room");
             return "You do not have enough of this currency or your bag is full.";
         }
-        if (!c.Items!.Buy(tid, (int)count, Items.PriceOf(tid) * count.Value)) c.Log($"Buying {tid} is not possible: not enough money or room");
+        if (!c.Items!.Buy(tid, (int)count, MoneyPrice(s, tid) * count.Value)) c.Log($"Buying {tid} is not possible: not enough money or room");
         return null;
     }
 

@@ -62,9 +62,14 @@ sealed partial class Game
         if (c.Quests is not null)
         {
             await Biographies.Refresh(c, c.Quests, stop);
+            await SettleReputation(c, stop);
             Store(c, QuestKey, c.Quests.Save());
         }
-        if (c.Quests is { JustDone: > 0 }) await SkillNews(c, stop);
+        if (c.Quests is { JustDone: > 0 } finished)
+        {
+            await SkillNews(c, stop);
+            foreach (int id in finished.Done.Where(id => Achievements.For(Achievements.Quest(id)).Count > 0)) await Achieve(c, d => d.Reach(Achievements.Quest(id), 1), stop);
+        }
         for (; c.Quests is { JustDone: > 0 }; c.Quests.JustDone--) _guilds.QuestFinished(c);
         if (LearnToFly(c)) await c.SendFrame(World.SyncUpdate, World.MayFly(Pid(c.Selected!), c.Mounts!.MayFly), stop);
         await LearnFromQuests(c, stop);

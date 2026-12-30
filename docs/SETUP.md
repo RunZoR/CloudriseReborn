@@ -108,7 +108,8 @@ Equipment is set under `gear`: the chance when strengthening, how much durabilit
 character and whether what the bosses of dungeons leave is bound to whoever gets it (`bindBossLoot`). These are rules of this server. Prices, materials and limits come from the game.
 
 The merchants who take Dew coins and the currencies of the world bosses are set under `merchants`: `enabled` and `prices`, a factor for all their
-prices. Goods and places come from the game, the prices are estimates.
+prices. Goods and places come from the game, the prices are estimates. The factor also counts for the merchants of the factions, but never below the
+price the game names.
 
 Guilds are set under `guild`: factors for the experience and the tokens they get, and the most experience of a day (the game itself shows 5000).
 
@@ -126,7 +127,7 @@ those stay away after a defeat. `music` is played in the fights whose file in `d
 
 The server creates `data\loot.json` on first start. Dungeon rewards are personal. Every eligible player opens their own chest. A boss can drop a material or token (`boss`, 100%), listed gear or a box (`gear`, 50%) and another item (`extra`, 5%). The completion chest uses `completion` (100%) instead of the gear roll. Under `progress` stands what counts for 100 percent of a dungeon and how long the secret enemy can be reached and after how many minutes missing enemies come to the last boss's place (`gatherMinutes`, 0 switches that off), under `fairness` the raids with certain equipment, the guarantee after bad luck, the class limits and the preference for new pieces, under `tokens` the number of tokens. Defaults are estimates, one item per successful roll where listed. Existing settings override them. Claims reset at 06:00 server time daily, Thursday or Sunday depending on the difficulty. Resetting a dungeon leaves the claims in place. `lootLimits` under `dungeons` in `server.json` switches these limits off, then every chest and every world boss gives something each time.
 
-Other enemies use `listed` or `common` (healing potions from level 5). For shared loot, `rollSeconds` (60) and `assignSeconds` (120) control need before greed and leader assignment. Under `field` stands what enemies outside of dungeons leave: the chances of `packages` and `gear` for ordinary enemies, elites and bosses, `specials`, `mostItemLevel`, the factors `worthElite` and `worthBoss` for experience and money, `lateBounty` for bounties and `worldRare`, `worldGear` and `worldItemLevel` for world bosses. Custom lists override the rules for their source. `rates.drops` in `server.json` multiplies all chances. Restart after a change.
+Other enemies use `listed` or `common` (healing potions from level 5). For shared loot, `rollSeconds` (60) and `assignSeconds` (120) control need before greed and leader assignment. Under `field` stands what enemies outside of dungeons leave: the chances of `packages` and `gear` for ordinary enemies, elites and bosses, `specials`, `mostItemLevel`, the factors `worthElite` and `worthBoss` for experience and money, and `worldRare`, `worldGear` and `worldItemLevel` for world bosses. Custom lists override the rules for their source. `rates.drops` in `server.json` multiplies all chances. Restart after a change.
 
 ## What happens to your game
 

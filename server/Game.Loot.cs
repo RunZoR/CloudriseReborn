@@ -23,7 +23,7 @@ sealed partial class Game
             lock (_world) foreach (long pid in shares.Keys) if (_online.TryGetValue(pid, out var c)) c.FieldDrops.Enqueue((pid, enemy.Npc, enemy.Map));
         if (difficulty != 0 && _instances.ByUid(enemy.Scene) is { } copy)
         {
-            if (enemy is { Npc.Boss: true, CalledBy: 0 }) RewardEncounter(copy, enemy, shares);
+            if (enemy is { Npc.Boss: true, CalledBy: 0 }) { RewardEncounter(copy, enemy, shares); CountBoss(copy, enemy, shares); }
             Advance(copy, enemy, shares);
             if (enemy.Npc.Boss) return;
         }
@@ -67,10 +67,13 @@ sealed partial class Game
     async Task FieldReward(Connection c, Quests.Npc enemy, int map, CancellationToken stop)
     {
         if (c.Items is not { } bag || !Holds(c)) return;
-        const int Bounty = 0, FirstBounty = -1, Piece = 1, World = 2; // instead of the difficulty of a dungeon
+        const int Piece = 1, World = 2; // instead of the difficulty of a dungeon
         double factor = Config.Now.Rates.Drops;
         var now = DateTime.Now;
         List<(int Tid, int Count)> finds = [];
+        int reputation = 0;
+        WorldBosses.Bounty? hunted = null;
+        bool fresh = false;
         if (WorldBosses.ByUid(enemy.Uid) is { } boss)
         {
             long week = Loot.Period(3, now);
@@ -88,11 +91,13 @@ sealed partial class Game
             {
                 bool first = !bag.Claimed(map, FirstBounty, enemy.Tid, 1);
                 long week = Loot.Period(3, now);
-                // The first time does not count for the week, as in the original.
-                int before = bag.ClaimsSince(week, (m, mode, tid) => mode == Bounty && WorldBosses.BountyOf(m, tid)?.Kind == bounty.Kind && !bag.Claimed(m, FirstBounty, tid, week));
-                double share = Loot.Now.BountyShare(bounty.Kind, first, before);
-                if (factor > 0) finds.AddRange(bounty.Gifts.Select(g => (g.Item, (int)Math.Ceiling(g.Count * share))));
-                if (first) bag.Claim(map, FirstBounty, enemy.Tid, period);
+                double share = Loot.BountyShare(bounty.Kind, first, bag.BountiesOf(bounty.Kind, week));
+                if (factor > 0) finds.AddRange(bounty.Gifts.Select(g => (g.Item, (int)Math.Floor(g.Count * share))).Where(g => g.Item2 > 0));
+                reputation = (int)Math.Floor(bounty.Reputation * share);
+                bag.SealExperience += (int)Math.Floor(bounty.Experience * share);
+                (hunted, fresh) = (bounty, first);
+                // The first time does not count for the week, the client says so.
+                if (first) bag.Claim(map, FirstBounty, enemy.Tid, period); else bag.CountBounty(bounty.Kind, week);
                 bag.Claim(map, Bounty, enemy.Tid, period);
             }
             if (enemy.Rank == 2)
@@ -104,7 +109,17 @@ sealed partial class Game
             }
         }
         foreach (var (item, count) in finds) if (Fitting(bag, item, count) is > 0 and var fits) bag.Give(item, fits);
-        Store(c, ItemKey, bag.Save());
+        using (_store.Together())
+        {
+            Store(c, ItemKey, bag.Save());
+            await GainReputation(c, Reputations.Bounties, reputation, 0, stop);
+        }
+        if (hunted is not null)
+        {
+            await TellBounty(c, hunted, stop);
+            if (fresh) await Achieve(c, d => d.Count(Achievements.Bounty(hunted.Kind)), stop);
+            if (hunted.Kind < 2) await Achieve(c, d => d.Count(Achievements.Bounties), stop);
+        }
         if (bag.Waiting > 0) await Tell(c, "Your bag is full. The loot waits until there is room.", stop);
         await ItemNews(c, stop);
     }

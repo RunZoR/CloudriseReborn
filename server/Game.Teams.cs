@@ -37,11 +37,14 @@ sealed partial class Game
                 if (c.Watch.Addons.Take()) _teams.Relay(c, addon, what);
                 break;
             case 331 when At(a, 0) is { } sign: _teams.Mark(c, sign, a.ElementAtOrDefault(1) as LuaTable); break;
+            case 425 or 269 when a.Length >= 3 && a[2] is null or string && (msg == 269 || At(a, 0) is not null): // advertise the group, change that, or without a goal end it
+                if (c.Watch.Contacts.Take()) Hear(c, _teams.List(c, At(a, 0), At(a, 1), a[2] as string, At(a, 3) ?? 0, a.ElementAtOrDefault(4) is true, At(a, 5) ?? 0, OldEnough));
+                break;
+            case 405 when At(a, 0) is { } goal: if (c.Watch.Listings.Take()) _teams.SendListings(c, goal); break;
+            case 139 when At(a, 0) is { } team && a.ElementAtOrDefault(1) is null or string && At(a, 2) is null or 0 or 1:
+                if (c.Watch.Contacts.Take()) Hear(c, _teams.Apply(c, team, a.ElementAtOrDefault(1) as string, At(a, 2), OldEnough));
+                break;
             case 283: _teams.Again(c); break;
-            // Looking for others: activity (null ends it), how many, text, marks, whether everybody may join, least strength of equipment
-            case 425 or 269: _teams.Seek(c, At(a, 0), At(a, 1) ?? 5, a.ElementAtOrDefault(2) as string, a.ElementAtOrDefault(3), a.ElementAtOrDefault(4) is true, At(a, 5) ?? 0); break;
-            case 405 when At(a, 0) is { } activity: _teams.Searches(c, activity); break;
-            case 139 when At(a, 0) is { } wanted: _teams.Apply(c, wanted, a.ElementAtOrDefault(1) as string); break;
             case 356 when At(a, 0) == 300 && At(a, 2) is { } mate: _teams.Where(c, mate); break; // meant for another game server: message 300, own id, member
             default: return false;
         }
@@ -69,6 +72,8 @@ sealed partial class Game
             }
         }
     }
+    static bool OldEnough(Connection c, int level) => Allowed(c, (c.Items?.Level ?? 0) >= level, "level too low for an advertised group");
+    static void Hear(Connection c, string? refused) { if (refused is not null) _ = Tell(c, refused, CancellationToken.None); }
 
     async Task RunTeams(CancellationToken stop)
     {

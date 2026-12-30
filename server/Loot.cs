@@ -105,7 +105,7 @@ sealed class Loot
         public double WorthElite { get; init; } = 3;
         public double WorthBoss { get; init; } = 10;
         public double WorthOf(int rank) => rank switch { 2 => WorthBoss, 1 => WorthElite, _ => 1 };
-        /// <summary>Bounties: percent of the reward when more bosses are defeated in a week than the original paid in full.</summary>
+        /// <summary>Without effect since the server follows the numbers of the client, see <see cref="BountyShare"/>. Older files still have it.</summary>
         public double LateBounty { get; init; } = 50;
         /// <summary>World bosses: percent for the rare find, such as a mount, and for a piece of equipment of up to this item level.</summary>
         public double WorldRare { get; init; } = 2;
@@ -184,13 +184,16 @@ sealed class Loot
     /// <summary>When a bounty can be claimed again, as the original had it since July 2020: one player daily, a group on Thursday and Sunday, a raid on Sunday.</summary>
     public static long BountyPeriod(int kind, DateTime local) => kind switch { 0 => Period(1, local), 1 => Math.Max(Period(2, local), Period(3, local)), _ => Period(3, local) };
 
-    /// <summary>How much of a bounty there is: twice for the first time, one and a half for the first ones of the week, then in full, then less. The numbers are the original's, except for the last.</summary>
-    public double BountyShare(int kind, bool first, int before)
+    /// <summary>How much of a bounty there is: twice for the first time, one and a half for the first ones of the week, then in full, then less and less until nothing is left.
+    /// The map of the client reckons the same way (addons/MapBase/MapChiyuBoss) and shows the result.</summary>
+    public static double BountyShare(int kind, bool first, int before)
     {
         if (first) return 2;
-        int some = kind switch { 0 => 5, 1 => 6, _ => 1 };
-        return before < some ? 1.5 : before < 2 * some ? 1 : Field.LateBounty / 100;
+        var (some, less) = kind switch { 0 => (5, 0.25), 1 => (6, 0.2), _ => (1, 0.5) };
+        return before < some ? 1.5 : before < 2 * some ? 1 : Math.Max(0, 1 - (before - 2 * some + 1) * less);
     }
+    /// <summary>After so many in a week there is nothing more, the client counts up to here.</summary>
+    public static int MostBounties(int kind) => kind switch { 0 => 15, 1 => 18, _ => 3 };
 
     // Server local time, like guild resets. The period is the day on which the current window began.
     internal static long Period(int refresh, DateTime local)
@@ -342,13 +345,13 @@ sealed class Loot
             // packages: food or materials for the crafts, open them in the bag. specials: a material that only the enemies of one map have.
             // gear: green or blue equipment up to mostItemLevel. A boss has a piece for everybody once a day, afterwards the chance of an elite counts.
             // worthElite, worthBoss: experience and money compared with an ordinary enemy.
-            // lateBounty: percent of a bounty after many bosses in one week. World bosses pay once a week: worldRare is the chance of a rare find such as a mount,
+            // World bosses pay once a week: worldRare is the chance of a rare find such as a mount,
             // worldGear of equipment up to worldItemLevel.
             "field": {
                 "packages": { "ordinary": 10, "elite": 30, "boss": 100 },
                 "gear": { "ordinary": 0.5, "elite": 8, "boss": 100 },
                 "specials": 3, "mostItemLevel": 50, "worthElite": 3, "worthBoss": 10,
-                "lateBounty": 50, "worldRare": 2, "worldGear": 10, "worldItemLevel": 230
+                "worldRare": 2, "worldGear": 10, "worldItemLevel": 230
             },
 
             // All other enemies: a healing potion that fits their level (none below level 5). Chance 0 switches it off.

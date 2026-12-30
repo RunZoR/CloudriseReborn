@@ -76,6 +76,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public int[] Taught = []; // skills that his passives have taught him
     public bool Unpacked; // the character has its long effects back, see Game.UnpackEffects
     public bool AlmanacTold; // and with the sign-in of the day
+    public Achievements.State? Deeds; // how far the character is with the achievements
     public bool AgendaTold; // the client knows how far the player is with the goals of the season
     public Game.Trip? Trip; // on the way to a travel point, see Game.Traffic.cs
     public Game.Heels? Heels; // going after another player, see Game.Traffic.cs
@@ -86,11 +87,15 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public bool InMausoleum, KeepTerrace, TerraceHidden; // see Game.Mausoleum
     public volatile int[] Foes = []; // whom the quests want to fight on this map, see Game.Rivals.cs
     public readonly System.Collections.Concurrent.ConcurrentQueue<(int Tid, int Level, double Share)> Defeated = []; // enemies whose defeat the quests do not know yet
+    public readonly System.Collections.Concurrent.ConcurrentQueue<string> Happened = []; // what achievements may wait for, from wherever it was done
     public readonly System.Collections.Concurrent.ConcurrentQueue<(int Tid, int Count, bool Bound)> Looted = []; // loot that is not in the bag yet
     public bool Walking;
     public readonly Game.Motion Motion = new();
     public DateTime PlaceSaved;
 
+    /// <summary>Bosses of dungeons that have fallen, for the reputation.</summary>
+    public long BountyDay; // for which day the client knows the bounties
+    public readonly System.Collections.Concurrent.ConcurrentQueue<(long Player, int Map, int Mode, int Boss)> Beaten = [];
     public readonly System.Collections.Concurrent.ConcurrentQueue<(long Player, int Map, int Mode, int Source, double Crowd)> DungeonDrops = [];
     public readonly System.Collections.Concurrent.ConcurrentQueue<(long Player, Quests.Npc Enemy, int Map)> FieldDrops = []; // personal rewards of bosses outside of dungeons
     public long Traced; // the list in the progress window of the client, 0 if it is closed

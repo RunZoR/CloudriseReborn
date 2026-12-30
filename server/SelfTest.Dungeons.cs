@@ -519,8 +519,17 @@ static partial class SelfTest
         var wolf = Quests.Enemies[2].First(n => n.Tid == Wanted);
         await Say(hero, 115, 0, "!level 73");
         await Say(hero, 115, 0, "!gear 285");
+        hero.WithBounties = true;
         await Say(hero, 115, 0, "!map 2");
-        Expect((await Arrive(hero)).Map == 2, "Kopfgeld: Reise zum Boss");
+        var hunt = await Arrive(hero);
+        Expect(hunt.Map == 2, "Kopfgeld: Reise zum Boss");
+        // The map of the client reads the bounties from values of the character, written "\0\0" and a name
+        static List<object?[]> Values(List<object?[]> said) => [.. said.Where(m => m is [744L, _, LuaTable { Hash: var some }, ..] && some.Any(v => v.Key is string name && name.Contains("ChiyuSystem")))];
+        var target = WorldBosses.BountyOf(2, Wanted)!;
+        string times = "\0\0ChiyuSystem.nKillTimes." + target.Name, paidOut = "\0\0ChiyuSystem.bWeeklyCD." + target.Name, lastHunted = "\0\0ChiyuSystem.szLastBossEnvName";
+        Expect(Values(hunt.Said) is [[_, var whose, LuaTable all91, false, LuaTable redraw]] && Equals(whose, pidHero) && WorldBosses.Bounties.All(b => all91["\0\0ChiyuSystem.nKillTimes." + b.Name] is 0L && all91["\0\0ChiyuSystem.bWeeklyCD." + b.Name] is false)
+            && all91["\0\0ChiyuSystem.nWeeklyTypeCount.0"] is 0L && redraw.Array.Count == 0, "Bounties: the client hears on arrival that none is done");
+        var heard = new List<object?[]>();
         bool paid = false;
         for (int i = 0; i < 150 && !paid; i++)
         {
@@ -528,11 +537,14 @@ static partial class SelfTest
             await hero.Send(8, new byte[27]);
             await hero.Send(9, cast);
             await Task.Delay(120, all);
-            await Until(hero);
+            heard.AddRange((await Until(hero)).Said);
             paid = i % 5 == 4 && Ask(dir, $"SELECT count(*) FROM character_items WHERE character_id = {pidHero} AND item_id = {Coins}") > 0;
         }
         Expect(paid && Ask(dir, $"SELECT sum(count) FROM character_items WHERE character_id = {pidHero} AND item_id = {Coins}") == 2 * WorldBosses.BountyOf(2, Wanted)!.Gifts.Single().Count
             && Ask(dir, $"SELECT count(*) FROM character_dungeon_loot WHERE character_id = {pidHero} AND map = 2 AND source = {Wanted}") == 3, "Kopfgeld: beim ersten Mal doppelt, mit allen Ansprüchen gespeichert");
+        Expect(Values(heard) is [[_, _, LuaTable done, false, LuaTable named], ..] && done[times] is 1L && done[paidOut] is true && Equals(done[lastHunted], target.Name) && done["\0\0ChiyuSystem.nWeeklyTypeCount.0"] is 0L && named["ChiyuBossCVEvent|" + lastHunted] is true
+            && heard.Any(m => m[0] is 558L && m[1] is (long)WorldBosses.Seal && Equals(m[3], 2L * target.Experience)), "Bounties: the client hears of the victory, and the seal grows");
+        Expect((await Do(hero, 85, WorldBosses.Seal)).Said.Any(m => m[0] is 378L), "Bounties: using the seal tells where the bosses are");
 
         // The guide to the Nuowu ruins leads to the portals of the raid
         long nuowu = Quests.On(6).Single(n => Dungeons.LedBy(n.Uid) is not null).Uid;

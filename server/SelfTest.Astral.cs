@@ -202,6 +202,8 @@ static partial class SelfTest
         (said, _) = await Do(b, Astral.Look, pidA);
         Expect(said.Single(m => Equals(m[0], (long)Astral.Theirs)) is [_, long, LuaTable maps] && ((LuaTable)((LuaTable)((LuaTable)maps[1L]!)[1L]!)["distribution"]!).Hash.Count == 3, "Sterne: die eines anderen ansehen (505)");
         await Inspected(a, pidA, b, Do);
+        DeedRules();
+        await Achieved(a, pidA, Do);
         a.WithCalendar = true;
         await Everyday(a, pidA, b, Do);
         a.WithCalendar = false;

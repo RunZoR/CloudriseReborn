@@ -44,8 +44,22 @@ static partial class SelfTest
         Expect(new Loot { Enemies = new() { [4792] = [] } }.FieldRoll(wolf.Map, wolf.Npc, 1, 60, All, 1).Count == 0 && sure.FieldRoll(wolf.Map, wolf.Npc, 1, 60, All, 0).Count == 0
             && new Loot { Field = Loot.FieldRules.Off }.FieldRoll(wolf.Map, wolf.Npc, 1, 60, All, 1).Count == 0, "eigene Listen, Rate 0 und abgeschaltete Regeln geben nichts dazu");
         Expect(WorldBosses.Bounties.Count > 80 && WorldBosses.Bounties.All(b => b.Kind is >= 0 and <= 2 && b.Gifts.Length > 0 && b.Gifts.All(g => Items.Of(g.Item) is not null && g.Count > 0)) && WorldBosses.BountyOf(3, 4792) is null, "Kopfgelder aus dem Client");
-        Expect(sure.BountyShare(0, true, 9) == 2 && sure.BountyShare(0, false, 4) == 1.5 && sure.BountyShare(0, false, 5) == 1 && sure.BountyShare(0, false, 10) == 0.5
-            && sure.BountyShare(2, false, 0) == 1.5 && sure.BountyShare(2, false, 1) == 1 && sure.BountyShare(1, false, 12) == 0.5, "Kopfgelder werden im Lauf der Woche weniger");
+        Expect(Loot.BountyShare(0, true, 9) == 2 && Loot.BountyShare(0, false, 4) == 1.5 && Loot.BountyShare(0, false, 5) == 1 && Loot.BountyShare(0, false, 10) == 0.75 && Loot.BountyShare(0, false, 13) == 0 && Loot.BountyShare(0, false, 99) == 0
+            && Loot.BountyShare(2, false, 0) == 1.5 && Loot.BountyShare(2, false, 1) == 1 && Math.Abs(Loot.BountyShare(1, false, 12) - 0.8) < 1e-9 && Loot.BountyShare(2, false, 2) == 0.5 && Loot.BountyShare(2, false, 3) == 0, "Kopfgelder werden im Lauf der Woche weniger");
+        foreach (var b in WorldBosses.Bounties)
+            if (Quests.Enemies.GetValueOrDefault(b.Map)?.Count(n => n.Tid == b.Tid && Math.Abs(n.X - b.Place[0]) < 1 && Math.Abs(n.Y - b.Place[1]) < 1 && Math.Abs(n.Z - b.Place[2]) <= 100 && n.Level == b.Level) != 1)
+                Expect(false, $"Bounty {b.Tid} does not stand on map {b.Map} where the client marks it");
+        Expect(WorldBosses.Bounties.Select(b => b.Name).Distinct().Count() == WorldBosses.Bounties.Count && WorldBosses.SealLevel(0) == 1 && WorldBosses.SealLevel(2999) == 1 && WorldBosses.SealLevel(3000) == 2
+            && WorldBosses.SealLevel(WorldBosses.MostExperience) == 10, "Bounties: names are unique, the seal has ten levels");
+        // The same boss on two days counts twice, a new week begins at nothing, and all of it is saved
+        var hunter = Bag.From(null, 1);
+        for (int n = 0; n < 20; n++) hunter.CountBounty(0, 700);
+        hunter.CountBounty(1, 700);
+        hunter.SealExperience = long.MaxValue;
+        hunter = Bag.From(hunter.Save(), 1);
+        Expect(hunter.BountiesOf(0, 700) == Loot.MostBounties(0) && hunter.BountiesOf(1, 700) == 1 && hunter.BountiesOf(2, 700) == 0 && hunter.BountiesOf(0, 707) == 0 && hunter.SealExperience == WorldBosses.MostExperience, "Bounties: counted for the week");
+        hunter.CountBounty(0, 707);
+        Expect(hunter.BountiesOf(0, 707) == 1, "Bounties: a new week begins with the first");
         var saturday = new DateTime(2027, 1, 2, 12, 0, 0);
         Expect(Loot.BountyPeriod(0, saturday) > Loot.BountyPeriod(1, saturday) && Loot.BountyPeriod(1, saturday) > Loot.BountyPeriod(2, saturday)
             && Loot.BountyPeriod(1, saturday.AddDays(1)) == Loot.BountyPeriod(2, saturday.AddDays(1)), "Kopfgelder: täglich, donnerstags und sonntags, sonntags");

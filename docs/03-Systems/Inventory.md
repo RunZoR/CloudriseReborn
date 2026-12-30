@@ -3,10 +3,10 @@ id: SYS-INVENTORY
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: ba5e2f6308a6a964ba058b9a64b7e5cf8411d4942c4a86de381268522daf2475
+source_digest: dae11d41f0bc0abedb018313ac1a7b756049ecaaefe59cb173bcd0476f13578e
 review_interval_days: 30
 sources: [server/Items.cs, server/Bag.Sets.cs, server/Bag.Rest.cs, server/Cooldowns.cs, server/Game.Items.cs, server/Equips.cs]
-tests: [B06, B10, B11, W05]
+tests: [B06, B51, B52, W05]
 ---
 # Inventory
 

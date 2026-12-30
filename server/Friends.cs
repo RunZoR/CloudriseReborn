@@ -142,6 +142,7 @@ sealed class Friends(IStorage store, Func<long, Connection?> playing)
                     store.SaveContact(pid, other, Contact.Friend);
                     store.SaveContact(other, pid, Contact.Friend);
                 }
+                foreach (var one in new[] { c, target }) one?.Happened.Enqueue(Achievements.Friend);
                 CloseBox(target, pid);
                 Introduce(c, person, true);
                 if (target is not null) Introduce(target, Self(c), true);

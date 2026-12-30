@@ -146,7 +146,7 @@ static partial class SelfTest
 
     static void Professions(string dir)
     {
-        var (id, recipe) = Crafting.Recipes.First(r => r.Value is { Station: > 0, Money: > 0, Materials.Length: > 0, Items.Length: > 0, Reputation: false, After.Length: 0 });
+        var (id, recipe) = Crafting.Recipes.First(r => r.Value is { Station: > 0, Money: > 0, Materials.Length: > 0, Items.Length: > 0, Reputation.Length: 0, After.Length: 0 });
         Expect(Crafting.Count > 300 && recipe.Materials.All(m => Crafting.MaterialOf(m.Id) is { Capacities.Length: > 0 }) && recipe.Products.All(p => Items.Of(p.Id) is not null),
             "Rezepte und Materialien aus dem Client");
         Expect(Crafting.Recipes.Where(r => r.Value.Station > 0).All(r => Quests.On(5).Any(n => n.Tid == r.Value.Station))

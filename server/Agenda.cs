@@ -52,7 +52,7 @@ static class Agenda
     }
 
     /// <summary>A boss as the lines name him: without the notation of the client.</summary>
-    static string NameOf(Dungeons.Boss boss)
+    public static string NameOf(Dungeons.Boss boss)
     {
         string text = boss.Template.GetValueOrDefault("prop_base_name") is { ValueKind: System.Text.Json.JsonValueKind.String } name ? name.GetString()! : Combat.Create(boss.Tid, new(0, 0, 0, 0, 0))?.Text("prop_base_name") ?? "";
         return text.StartsWith("L(\"", StringComparison.Ordinal) && text.EndsWith("\")", StringComparison.Ordinal) ? text[3..^2] : text;

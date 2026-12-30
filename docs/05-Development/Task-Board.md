@@ -34,10 +34,15 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | 2 | 1 | [EQP-004](Tasks/EQP-004.md) · Trace equipment progression to endgame | review | — | T30, B04, B05, B07 |
 | 2 | 1 | [QST-002](Tasks/QST-002.md) · Show every quest giver close by its sign | review | — | W10 |
 | 2 | 2 | [EQP-001](Tasks/EQP-001.md) · Review gem and socket recovery | review | — | B07 |
+| 2 | 2 | [EQP-003](Tasks/EQP-003.md) · Find sources for higher gems and upgrades | review | [EQP-001](Tasks/EQP-001.md) | T29, B07 |
 | 2 | 2 | [TUT-001](Tasks/TUT-001.md) · Remember tutorial progress | review | — | T34, W01, W08 |
 | 2 | 3 | [WIN-001](Tasks/WIN-001.md) · Trace the green respawn marker | review | — | K07 |
 | 3 | 1 | [GRP-002](Tasks/GRP-002.md) · Advertise parties and accept applicants | review | — | T35, D05 |
+| 4 | 1 | [BNT-001](Tasks/BNT-001.md) · Follow bounties through the client window | review | — | T17, K20 |
 | 4 | 1 | [ECO-001](Tasks/ECO-001.md) · Verify mail settlement and auction trading | review | — | T09, S02, S03 |
+| 4 | 1 | [REP-001](Tasks/REP-001.md) · Build reputation with the factions | review | — | W15, W14 |
+| 4 | 2 | [VND-001](Tasks/VND-001.md) · Build the merchants that are still missing | review | — | B09, B11 |
+| 6 | 1 | [ACH-001](Tasks/ACH-001.md) · Build achievements | review | — | W14, W68 |
 | 6 | 2 | [SOC-003](Tasks/SOC-003.md) · Choose portraits and avatars | review | — | T39 |
 | 6 | 2 | [TTL-001](Tasks/TTL-001.md) · Unlock and display titles | review | — | T31 |
 
@@ -56,16 +61,13 @@ No tasks.
 | 2 | 1 | [BAL-001](Tasks/BAL-001.md) · Balance damage, healing and enemy difficulty | backlog | [CMB-003](Tasks/CMB-003.md) | T04, K19, K13, D09 |
 | 2 | 1 | [PRG-001](Tasks/PRG-001.md) · Play from character creation to endgame without admin help | backlog | — | T05, W01, W11, W12, W13 |
 | 2 | 1 | [QST-001](Tasks/QST-001.md) · Verify quest offers on both maps | backlog | — | W02 |
-| 2 | 2 | [EQP-003](Tasks/EQP-003.md) · Find sources for higher gems and upgrades | backlog | [EQP-001](Tasks/EQP-001.md) | T29, B07 |
 | 2 | 2 | [SKL-001](Tasks/SKL-001.md) · Teach the classes through lessons | backlog | — | T60 |
 | 3 | 1 | [BOS-001](Tasks/BOS-001.md) · Give the remaining dungeon bosses their own fights | backlog | [CMB-001](Tasks/CMB-001.md) | T51, D08 |
 | 3 | 2 | [BOS-002](Tasks/BOS-002.md) · Give the raid bosses their own fights | backlog | [BOS-001](Tasks/BOS-001.md) | T52, D14 |
 | 3 | 2 | [DNG-002](Tasks/DNG-002.md) · Bring NPC allies into small dungeon parties | backlog | [DNG-001](Tasks/DNG-001.md) | T07 |
 | 3 | 2 | [GRP-003](Tasks/GRP-003.md) · Replace missing dungeon players | backlog | [GRP-001](Tasks/GRP-001.md) | T36, D05, D07 |
 | 4 | 1 | [ACT-001](Tasks/ACT-001.md) · Track daily and weekly activities | backlog | — | T10 |
-| 4 | 1 | [BNT-001](Tasks/BNT-001.md) · Follow bounties through the client window | backlog | — | T17, K20 |
 | 4 | 1 | [LNT-001](Tasks/LNT-001.md) · Hunt spirits with the Underworld Lantern | backlog | — | T53 |
-| 4 | 1 | [REP-001](Tasks/REP-001.md) · Build reputation with the factions | backlog | — | W14 |
 | 4 | 1 | [TRM-001](Tasks/TRM-001.md) · Challenge bosses through trial memories | backlog | [GRP-001](Tasks/GRP-001.md) | T54 |
 | 4 | 1 | [WBO-001](Tasks/WBO-001.md) · Locate and track world bosses | backlog | — | T16, K20 |
 | 4 | 2 | [BNK-001](Tasks/BNK-001.md) · Share storage between characters on one account | backlog | — | T33, B06 |
@@ -73,7 +75,6 @@ No tasks.
 | 4 | 2 | [EQP-051](Tasks/EQP-051.md) · Restore the ladder of equipment | backlog | — | D55, K62, K63, K65, D65 |
 | 4 | 2 | [EXP-001](Tasks/EXP-001.md) · Follow treasure maps and recover buried loot | backlog | — | T11 |
 | 4 | 2 | [TWR-001](Tasks/TWR-001.md) · Climb the spirit gate | backlog | [BAL-001](Tasks/BAL-001.md) | T55 |
-| 4 | 2 | [VND-001](Tasks/VND-001.md) · Build the merchants that are still missing | backlog | — | B09 |
 | 4 | 3 | [ACT-003](Tasks/ACT-003.md) · Collect daily sign-in rewards | backlog | — | T27 |
 | 4 | 3 | [EQP-005](Tasks/EQP-005.md) · Save and switch equipment sets | backlog | — | T59 |
 | 5 | 1 | [PVP-003](Tasks/PVP-003.md) · Enter arenas and earn currency | backlog | [PVP-001](Tasks/PVP-001.md) | T44 |
@@ -86,7 +87,6 @@ No tasks.
 | 5 | 3 | [GRP-004](Tasks/GRP-004.md) · Keep a fixed team | backlog | [GRP-002](Tasks/GRP-002.md) | T57 |
 | 5 | 3 | [PVP-005](Tasks/PVP-005.md) · Track PvP records and weekly awards | backlog | [PVP-003](Tasks/PVP-003.md) | T46 |
 | 5 | 3 | [PVP-006](Tasks/PVP-006.md) · Watch matches | backlog | [PVP-003](Tasks/PVP-003.md) | T58 |
-| 6 | 1 | [ACH-001](Tasks/ACH-001.md) · Build achievements | backlog | — | W14 |
 | 6 | 1 | [COL-001](Tasks/COL-001.md) · Build collections | backlog | — | W14 |
 | 6 | 1 | [FSH-001](Tasks/FSH-001.md) · Catch fish through the fishing interaction | backlog | — | T18 |
 | 6 | 2 | [BIO-001](Tasks/BIO-001.md) · Apply the missing conditions to biographies | backlog | [REP-001](Tasks/REP-001.md), [COL-001](Tasks/COL-001.md), [ACH-001](Tasks/ACH-001.md), [FRI-001](Tasks/FRI-001.md), [ONL-001](Tasks/ONL-001.md) | W14 |

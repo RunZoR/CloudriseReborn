@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 101; // raise it when the exported files change, then they are created again
+    public const int Version = 111; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -90,8 +90,8 @@ static partial class Content
         ["equip_pool"] = 8, ["equip_rand_mother"] = 12, ["gems"] = 10,
         ["shops"] = 3, ["helper_guide"] = 2, ["npcs"] = 3, ["npc_function"] = 2,
         ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 12,
-        ["player_course_lv"] = 3, ["tutorials"] = 2,
-        ["exteriors"] = 4, ["portraits"] = 2, ["title"] = 2,
+        ["player_course_lv"] = 3, ["tutorials"] = 2, ["recruitment"] = 3, ["reputation"] = 3, ["npcorg"] = 2, ["repute_levelup"] = 2, ["quest_chapter"] = 5,
+        ["exteriors"] = 4, ["portraits"] = 2, ["title"] = 2, ["achieve_list"] = 5, ["achieve_tree"] = 2,
         ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
         ["submaps"] = 3, ["areas"] = 3, ["path_infos"] = 5,
@@ -158,8 +158,10 @@ static partial class Content
         WriteStory(from); // after the quests, the scenes of the biographies look for theirs
         WriteLevels(from);
         WriteHints(from);
+        WriteRecruitment(from);
         WriteExteriors(from);
         WriteHonors(from);
+        WriteAchievements(from);
         WriteShops(from); // after the quests, which place the merchants
         WriteAreas(from);
         WriteMounts(from);
@@ -388,11 +390,10 @@ static partial class Content
             var products = Needs(Sub(r, "products"), "tid", "count", cooking);
             if (r.GetValueOrDefault("shown") is not true || products.Length == 0) continue;
             var source = Sub(r, "source");
-            // A recipe that asks for a reputation cannot be learned: the server has none yet.
             recipes[Int(r, "id")] = new(Int(r, "money"), Int(r, "chant_time"), Int(r, "cd"), Int(r, "npc_restriction"),
                 Needs(Sub(r, "elements"), "tid", "count"), Needs(Sub(r, "materials"), "mid", "count"), products,
                 Ints(Sub(source, "npc")), Ints(Sub(source, "quest")), Int(r, "study_cost_money"), Needs(Sub(r, "study_cost_item"), "tid", "count"),
-                Int(r, "study_level_restriction"), Ints(Sub(r, "study_recipe_restriction")), Sub(r, "study_repute_restriction") is { Count: > 0 }, cooking,
+                Int(r, "study_level_restriction"), Ints(Sub(r, "study_recipe_restriction")), [.. (Sub(r, "study_repute_restriction") ?? []).Values.OfType<Table>().Select(n => new Reputations.Need(Int(n, "id"), Int(n, "value")))], cooking,
                 Int(r, "craft_exp"), Int(r, "first_craft_exp"), Int(r, "master_exp"));
         }
 
@@ -944,7 +945,11 @@ static partial class Content
         {
             foreach (var (map, m) in from.Maps)
             {
-                if (from.StationOf(map) is { } at) from.Merchants[map] = PlaceMerchants(from.Tables["npcs"], m.Name, at, from.GroundOf(map), (tid, place) => put(map, tid, place));
+                if (from.StationOf(map) is { } at)
+                {
+                    from.Merchants[map] = [];
+                    foreach (var one in PlaceMerchants(from.Tables, map, m.Name, at, from.GroundOf(map))) { put(map, one.Tid, one.Place); from.Merchants[map][one.Tid] = one.Shop; }
+                }
                 // Whoever else stands there with such a title sells it as well.
                 foreach (int tid in here(map))
                     if (TradeOf(Sub(from.Tables["npcs"], (long)tid)) is { } shop) (from.Merchants.TryGetValue(map, out var known) ? known : from.Merchants[map] = []).TryAdd(tid, shop);
@@ -955,14 +960,26 @@ static partial class Content
                 if (!from.Merchants.TryGetValue(coin.Map, out var sells)) from.Merchants[coin.Map] = sells = [];
                 sells[coin.Npc] = coin.Shop;
             }
+            var places = GuidePlaces(from.Tables);
+            foreach (var one in Sellers(from.Tables))
+            {
+                put(one.Map, one.Npc, places[(one.Map, one.Npc)]); // the guide has already put them there
+                if (!from.Merchants.TryGetValue(one.Map, out var goods)) from.Merchants[one.Map] = goods = [];
+                goods[one.Npc] = one.Shop;
+            }
         }, from.Lives, out var quests));
         WriteBiographies(from, quests);
+        WriteReputations(from, quests.Keys.ToHashSet());
         from.Story = [.. from.Story, .. BiographyScenes(from, quests)];
     }
 
     /// <summary>How often each hint for beginners may come and the level from which it no longer does. The client reads only the first, so the second was for its server.</summary>
     static void WriteHints(Source from) => Write("hints.json", new SortedDictionary<int, Hints.Rule>(from.Tables["tutorials"].Values.OfType<Table>()
         .Where(h => Int(h, "ID") > 0).ToDictionary(h => Int(h, "ID"), h => new Hints.Rule(Int(h, "count"), Int(h, "close_lv")))), true);
+
+    /// <summary>What a group can be advertised for, by the tag of the client.</summary>
+    static void WriteRecruitment(Source from) => Write("recruitment.json", new SortedDictionary<int, Recruitment.Goal>(from.Tables["recruitment"].Values.OfType<Table>()
+        .Where(r => Int(r, "ID") > 0 && Int(r, "team_member") > 0).ToDictionary(r => Int(r, "ID"), r => new Recruitment.Goal(Int(r, "team_member"), Int(r, "num_adjust"), Int(r, "duration"), Int(r, "leader_lv"), Int(r, "member_lv")))), true);
 
     static void WriteLevels(Source from) =>
         Write("levels.json", (Sub(from.Tables["player_course_lv"], "ups") ?? []).Where(l => l.Key is long and >= Levels.First and <= Levels.Last && l.Value is long).ToDictionary(l => (int)(long)l.Key, l => l.Value));
@@ -1045,7 +1062,7 @@ static partial class Content
     static void WriteShops(Source from) => Write("shops.json", new { shops = ShopContent(from.Tables), merchants = from.Merchants, reputation = ReputationScrolls(from.Tables), supplies = Supplies(from.Tables) });
 
     /// <summary>The shops for reputation and of the homestead, of which only the recipe scrolls are taken.</summary>
-    static readonly int[] ScrollShops = [37, 39, 47, 48, 51, 61, 1267];
+    static readonly int[] ScrollShops = [37, 39, 51, 1267];
 
     /// <summary>A scroll of a recipe that can be made, the others are of no use.</summary>
     static bool IsScroll(Table items, Table recipes, int tid) => Sub(items, (long)tid) is { } item
@@ -1182,6 +1199,7 @@ static partial class Content
         Program.Log($"Equipment boxes matched to sources: {uses.Values.Count(u => u.Pool is not null)}/{boxNames.Count}");
         var (finds, contents) = FieldFinds(t, items.Keys.ToHashSet());
         foreach (var (box, inside) in contents) uses[box] = new(1, 0, 0, [], Any: inside);
+        foreach (var (box, inside) in GemBoxes(t, items.Keys.ToHashSet())) uses[box] = new(1, 0, 0, [], Any: inside);
         var most = t["items"].Values.OfType<Table>().Where(i => Int(i, "max_own") > 0 && Int(i, "tid") >> 24 is not (5 or 6 or 7)).ToDictionary(i => Int(i, "tid"), i => Int(i, "max_own"));
         var shared = pauses.Values.SelectMany(p => p.Together).Distinct().Order().ToDictionary(id => id, id => (int)Num(t["public_cd"], (long)id));
         Program.Log($"{pauses.Count} items that rest after their use, {shared.Count} cooldowns they share");
@@ -1228,9 +1246,27 @@ static partial class Content
         return ([.. found.Select(f => new Items.Find(f.Key.Map, f.Key.From, f.Key.To, Numbers(f.Key.Ranks), [.. f.Value]))], contents);
     }
 
+    /// <summary>
+    /// The boxes with one gem of a list, which their text names: "choose one of" or "one of by chance". The window for the choice is not known, so chance always decides.
+    /// Boxes with gems that this version does not have are left out.
+    /// </summary>
+    static SortedDictionary<int, int[]> GemBoxes(Dictionary<string, Table> t, HashSet<int> known)
+    {
+        static string Plain(string s) => s.StartsWith("L(\"") ? s[3..^2] : s;
+        // Two gems of the third level share a name and an effect. The recipes use the one with the higher number.
+        var gems = t["items"].Values.OfType<Table>().Where(i => Int(i, "gem_id") > 0 && Int(i, "gem_lv") > 0 && known.Contains(Int(i, "tid")))
+            .GroupBy(i => Plain(Str(i, "name"))).ToDictionary(g => g.Key, g => g.Max(i => Int(i, "tid")));
+        var boxes = new SortedDictionary<int, int[]>();
+        foreach (var i in t["items"].Values.OfType<Table>())
+            if (known.Contains(Int(i, "tid")) && System.Text.RegularExpressions.Regex.Match(Plain(Str(i, "tips_desc")), "从(.+?)(?:任选其一|中获得一颗|随机获得其一)") is { Success: true } text
+                && text.Groups[1].Value.Split('、') is { Length: > 1 } names && names.All(gems.ContainsKey)) boxes[Int(i, "tid")] = [.. names.Select(n => gems[n])];
+        Program.Log($"{boxes.Count} boxes with gems");
+        return boxes;
+    }
+
     // Merchants by the word in their title, the shops of all their levels, and one from the city of Jiangdu for maps without an own one
     static readonly (string[] Titles, int[] Shops, int Anyone)[] Trades =
-        [(["武器商"], [1, 53, 52], 5534), (["防具商"], [2, 55, 54], 5527), (["食材商", "食品商"], [57, 349, 531], 5535 /* 349 sells recipes, 531 goods for quests */), (["杂货商", "道具商"], [3, 4], 5536), (["仓库"], [CloudriseReborn.Shops.Bank], 5531), (["信使"], [CloudriseReborn.Shops.Post], 5532),
+        [(["武器商", "武器师"], [1, 53, 52], 5534), (["防具商"], [2, 55, 54], 5527), (["食材商", "食品商"], [57, 349, 531], 5535 /* 349 sells recipes, 531 goods for quests */), (["杂货商", "道具商"], [3, 4], 5536), (["仓库"], [CloudriseReborn.Shops.Bank], 5531), (["信使"], [CloudriseReborn.Shops.Post], 5532),
             (["龙星商会"], [CloudriseReborn.Shops.Auction], 5523), (["盟会管理员", "盟会管事"], [CloudriseReborn.Shops.Guild], 5522), ([], [CloudriseReborn.Shops.GuildBank], 7753),
             (["炼铸师", "铸造师"], [CloudriseReborn.Shops.Smith], 2044)];
 
@@ -1257,8 +1293,17 @@ static partial class Content
         foreach (var coin in CoinPlaces(t))
         {
             var row = Sub(t["shops"], (long)coin.Shop);
-            shops[coin.Shop] = new(Str(row, "name"), Int(row, "type"), [.. goods.GetValueOrDefault(coin.Shop, []).Select(g => g.Tid).Concat(CoinShops[coin.Shop].More).Distinct().Where(i => IsOfUse(t, i)).Order()], Num(row, "repair_coef"), coin.Currency);
+            shops[coin.Shop] = new(Str(row, "name"), Int(row, "type"), [.. goods.GetValueOrDefault(coin.Shop, []).Select(g => g.Tid).Concat(CoinShops[coin.Shop].More).Distinct().Where(i => IsOfUse(t, i)).Order()], Num(row, "repair_coef"), coin.Currency, FactionOf(t, coin.Shop));
             Program.Log($"Shop {coin.Shop}: {shops[coin.Shop].Goods.Length} goods for {coin.Currency}");
+        }
+        foreach (var one in Sellers(t))
+        {
+            var row = Sub(t["shops"], (long)one.Shop);
+            // For the classes that came later the client lists no goods. They get what all other classes have in common.
+            var own = goods.GetValueOrDefault(one.Shop, []).Select(g => g.Tid).ToArray();
+            if (own.Length == 0) own = [.. ClassShops.Select(s => goods.GetValueOrDefault(s, []).Select(g => g.Tid)).Aggregate((a, b) => a.Intersect(b))];
+            shops[one.Shop] = new(Str(row, "name"), Int(row, "type"), [.. own.Where(i => IsOfUse(t, i)).Order()], Num(row, "repair_coef"), one.Currency, one.Currency == 0 ? FactionOf(t, one.Shop) : 0);
+            Program.Log($"Shop {one.Shop}: {shops[one.Shop].Goods.Length} goods, faction {shops[one.Shop].Faction}, by {one.Npc} on map {one.Map}");
         }
         // The smith sells nothing, here is only what the map calls that kind of service
         long smith = (t.GetValueOrDefault("npc_function") ?? []).Where(f => f.Key is long && f.Value is Table row && new[] { "炼铸", "强化", "铸造" }.Any(Str(row, "name").Contains)).Select(f => (long)f.Key).Order().FirstOrDefault(1);
@@ -1277,6 +1322,22 @@ static partial class Content
         [506] = (0, [134217898, 16783903, 16843245, 16843288, 16843289, 16843291, 67109131, 67109132]), // bag, mount, recipes, stones
         [540] = (0, [16783912]) // a mount
     };
+
+    /// <summary>The shops of six classes. Those of the later ones are 504 and 505. 539 is on a map nobody can travel to yet.</summary>
+    static readonly int[] ClassShops = [21, 22, 23, 24, 25, 26];
+    /// <summary>The shops of cities and factions, of the classes, and 60 for the days one has been there.</summary>
+    static readonly int[] FactionShops = [61, 33, 42, 43, 48, 35, 38, 47, .. ClassShops, 504, 505];
+    const int AttendanceShop = 60;
+
+    static int FactionOf(Dictionary<string, Table> t, int shop) => t["reputation"].Values.OfType<Table>().Where(r => Sub(r, "shop_id")?.ContainsValue((long)shop) == true).Select(r => Int(r, "ID")).FirstOrDefault();
+
+    /// <summary>Who runs these shops, and on which map. Whoever has no place in the guide is left out.</summary>
+    static (int Shop, int Npc, int Map, int Currency)[] Sellers(Dictionary<string, Table> t)
+    {
+        var guide = t["helper_guide"].Values.OfType<Table>().Where(g => Int(g, "shop_id") > 0).ToLookup(g => Int(g, "shop_id"), g => int.TryParse(Unwrapped(Str(g, "shop_npc")), out int npc) ? npc : 0);
+        var places = GuidePlaces(t);
+        return [.. FactionShops.Append(AttendanceShop).SelectMany(shop => places.Keys.Where(p => p.Tid == guide[shop].FirstOrDefault()).Take(1).Select(p => (shop, p.Tid, p.Map, shop == AttendanceShop ? CloudriseReborn.Shops.Attendance : 0)))];
+    }
 
     /// <summary>Their merchants, as the guide in the client knows them: who, where, for which currency.</summary>
     static (int Shop, int Npc, int Map, float[] Place, int Currency)[] CoinPlaces(Dictionary<string, Table> t)
@@ -1324,6 +1385,19 @@ static partial class Content
         Write(Honors.FileName, new Honors.Book { Portraits = portraits, Titles = titles });
     }
 
+    /// <summary>Where the guide of the client says that somebody stands: about 160 people, most of them merchants. The last number, where they look, is not in there.</summary>
+    static Dictionary<(int Map, int Tid), float[]> GuidePlaces(Dictionary<string, Table> t)
+    {
+        var places = new Dictionary<(int Map, int Tid), float[]>();
+        foreach (var person in t["helper_guide"].Values.OfType<Table>().Where(g => Int(g, "npc_id") > 0))
+            // Somebody with two places has them one after the other: "14#33"
+            foreach (var (map, at) in Unwrapped(Str(person, "npc_scene")).Split('#').Zip(Unwrapped(Str(person, "npc_location")).Split('#')))
+                if (int.TryParse(map, out int scene) && t["scene"].ContainsKey((long)scene)
+                    && at.Split(';').Select(n => float.TryParse(n, System.Globalization.CultureInfo.InvariantCulture, out float v) ? v : float.NaN).ToArray() is [var x, var y, var z] && !float.IsNaN(x + y + z))
+                    places.TryAdd((scene, Int(person, "npc_id")), [x, y, z, 0]);
+        return places;
+    }
+
     /// <summary>Whether this server knows what the item does. Name cards, music and effects of a week are missing.</summary>
     static bool IsOfUse(Dictionary<string, Table> t, int tid)
     {
@@ -1331,29 +1405,49 @@ static partial class Content
         var effects = Sub(item, "effects");
         return IsScroll(t["items"], t["recipe"], tid) || Sub(item, "enchant") is not null || Int(item, "capacity") > 0
             || Int(item, "klass") == 6 && tid >> 24 == 4
+            || PetLook(effects) != 0
+            || int.TryParse(Str(effects, "Effect_home_recipe"), out int plan) && Sub(t["home_recipe_learn_templates"], (long)plan) is { } lesson && Int(lesson, "learn_type") != 1
             || int.TryParse(Str(effects, "Effect_mount"), out int mount) && Int(Sub(t["collection"], (long)mount), "klass") == Mounts.Kind
             || HonorOf(t, effects, "Effect_portrait", "portraits") != 0 || HonorOf(t, effects, "Effect_title", "title") != 0
             || int.TryParse(Str(effects, "Effect_exterior"), out int clothes) && t["exteriors"].Values.OfType<Table>().Any(x => Int(x, "tid") == clothes && IsClothing(x));
     }
 
-    /// <summary>One merchant of each kind around the travel point. Taken are those the client files under a place of the same name.</summary>
-    static SortedDictionary<int, int> PlaceMerchants(Table npcs, string mapName, float[] station, Ground? ground, Action<int, float[]> put)
+    /// <summary>Where the guild manager stands, if the guide of the client tells it. At the owner's wish those without a known place join him.</summary>
+    static float[]? GuildPlace(Dictionary<string, Table> t, int map)
     {
+        var titles = Trades.Single(k => k.Shops[0] == CloudriseReborn.Shops.Guild).Titles;
+        return GuidePlaces(t).Where(p => p.Key.Map == map && Sub(t["npcs"], (long)p.Key.Tid) is { } n && titles.Any(w => Unwrapped(Str(n, "npc_title")).StartsWith(w))).Select(p => p.Value).FirstOrDefault();
+    }
+
+    /// <summary>
+    /// One merchant of each kind where the guide of the client says, otherwise next to the guild manager if his place is known, or around the travel point. Taken are those the client files under a place of the same name.
+    /// </summary>
+    static List<(int Tid, int Shop, float[] Place)> PlaceMerchants(Dictionary<string, Table> t, int map, string mapName, float[] station, Ground? ground)
+    {
+        var npcs = t["npcs"];
+        const double Room = 260;
+        var guild = GuildPlace(t, map);
+        if (guild is not null) station = guild;
+        static double Away(float x, float y, float[] from) => Math.Sqrt(Math.Pow(x - from[0], 2) + Math.Pow(y - from[1], 2));
+        static string Plain(string s) => s.StartsWith("L(\"") ? s[3..^2] : s;
         string name = Plain(mapName);
         var here = npcs.Values.OfType<Table>().Where(n => name.Length >= 3 && Str(n, "category").Split('\\').Skip(1).FirstOrDefault()?.StartsWith(name[..3]) == true).OrderBy(n => Int(n, "ID")).ToArray();
-        var result = new SortedDictionary<int, int>();
-        var taken = new List<float[]>();
+        var result = new List<(int Tid, int Shop, float[] Place)>();
+        var known = GuidePlaces(t);
+        var taken = CoinPlaces(t).Where(c => c.Map == map).Select(c => c.Place).Concat(known.Where(k => k.Key.Map == map).Select(k => k.Value)).ToList();
         foreach (var (i, trade) in Trades.Index())
         {
             int tid = here.FirstOrDefault(n => trade.Titles.Any(w => Plain(Str(n, "npc_title")).StartsWith(w))) is { } own ? Int(own, "ID") : trade.Anyone;
+            if (known.TryGetValue((map, tid), out var original)) { result.Add((tid, trade.Shops[0], original)); continue; }
             float[]? spot = null;
+            for (int turn = 0; guild is not null && turn < 24 && spot is null; turn++) // close by and on the same floor
+                if (ground?.Near(guild, turn < 12 ? 300 : 450, (guild[3] + 90 + 30 * turn) * Math.PI / 180) is { } p && Math.Abs(p[2] - guild[2]) < 50 && taken.All(o => Away(p[0], p[1], o) >= Room)) spot = p;
             for (int turn = 0; turn < 12 && spot is null; turn++)
                 if (ground?.Near(station, 500, (45 + 72 * i + 30 * turn) * Math.PI / 180) is { } p && taken.All(o => Math.Pow(o[0] - p[0], 2) + Math.Pow(o[1] - p[1], 2) > 150 * 150)) spot = p;
             double side = (45 + 72 * i + (i > 4 ? 36 : 0)) * Math.PI / 180;
             spot ??= [station[0] + 350 * (float)Math.Cos(side), station[1] + 350 * (float)Math.Sin(side), station[2]];
             taken.Add(spot);
-            put(tid, [spot[0], spot[1], spot[2], (float)((Math.Atan2(station[1] - spot[1], station[0] - spot[0]) * 180 / Math.PI + 360) % 360)]);
-            result[tid] = trade.Shops[0];
+            result.Add((tid, trade.Shops[0], [spot[0], spot[1], spot[2], (float)((Math.Atan2(station[1] - spot[1], station[0] - spot[0]) * 180 / Math.PI + 360) % 360)]));
         }
         return result;
     }
@@ -1481,7 +1575,7 @@ static partial class Content
         Program.Log($"{skills.Values.Sum(s => s.Length)} skills, {choices.Values.Sum(c => c.Length)} skill choices, {glyphs.Length} glyphs and {monsters.Count} enemies");
         // The bosses and the other enemies of the dungeons are not asked for by quests.
         var carriers = t["quest_target"].Values.OfType<Table>().SelectMany(q => Enumerable.Range(1, 3).SelectMany(i => Ints(Sub(q, "TargetInterNpcIDs" + i)))).Where(n => n != 0); // those who have something a quest wants
-        var attacks = AttackContent(from, monsters.Keys.Concat(carriers).Concat(t["catalog_boss_list"].Values.OfType<Table>().SelectMany(b => Ints(Sub(b, "npcID"))).Where(n => n != 0)).Concat(t["world_boss"].Values.OfType<Table>().Select(b => Int(b, "dwNpcTID"))).Concat(OrdinaryContent(from).Values.SelectMany(o => o)));
+        var attacks = AttackContent(from, monsters.Keys.Concat(carriers).Concat(t["catalog_boss_list"].Values.OfType<Table>().SelectMany(b => Ints(Sub(b, "npcID"))).Where(n => n != 0)).Concat(t["world_boss"].Values.OfType<Table>().Select(b => Int(b, "dwNpcTID"))).Concat(Bounties(t).Select(b => b.Tid)).Concat(OrdinaryContent(from).Values.SelectMany(o => o)));
         // What a new character wears, by equipment slot. There are three sets, the first one is taken.
         var equips = new SortedDictionary<int, Dictionary<string, object?>>();
         foreach (var (voc, sets) in Sub(t["vocation_initequip_templ"], "CteateEquips") ?? [])
@@ -1775,7 +1869,19 @@ static partial class Content
         }
 
         // Where the guide of the client puts somebody counts more than a cutscene
+        // for merchants, which do not move with the story. Of all others it only tells what no cutscene shows.
         var guided = CoinPlaces(t).ToDictionary(c => (c.Map, Tid: c.Npc), c => c.Place);
+        var sellers = Sellers(t).Select(s => (s.Map, Tid: s.Npc)).ToHashSet();
+        foreach (var (who, at) in GuidePlaces(t))
+        {
+            bool trades = sellers.Contains(who) || Trades.Any(k => k.Titles.Any(w => Unwrapped(Str(Sub(t["npcs"], (long)who.Tid), "npc_title")).StartsWith(w)));
+            if (guided.ContainsKey(who) || actors.TryGetValue(who, out var shown) && !trades) continue;
+            var toward = stationOf(who.Map) ?? at;
+            guided[who] = [at[0], at[1], groundOf(who.Map)?.At(at[0], at[1]) is { } floor && Math.Abs(floor[2] - at[2]) < 100 ? floor[2] : at[2], shown?.First().Value[3] ?? (float)((Math.Atan2(toward[1] - at[1], toward[0] - at[0]) * 180 / Math.PI + 360) % 360)];
+        }
+        // The bosses with a bounty stand where the map of the client marks them.
+        var wanted = Bounties(t).ToDictionary(b => (b.Map, b.Tid), b => (b.Level, Place: (float[])[b.Place[0], b.Place[1],
+            groundOf(b.Map)?.At(b.Place[0], b.Place[1]) is { } floor && Math.Abs(floor[2] - b.Place[2]) < 100 ? floor[2] : b.Place[2], b.Place[3]]));
         foreach (var (who, at) in guided) { actors[who] = new() { [0] = at }; from[who] = "guide"; }
 
         var npcs = new SortedDictionary<int, SortedDictionary<int, object>>();
@@ -1805,7 +1911,7 @@ static partial class Content
         var camps = new Dictionary<int, List<float[]>>();
         var outside = new List<(int Map, int Tid, float[] At)>(); // those whose place nothing tells
         // The level of the enemies is not in the client. They get the one of the first quest that asks for them.
-        int EnemyLevel(int map, int tid) => Math.Max(Levels.First, quests.Values.Where(q => q.Goals.Any(g => g.Kind == "TargetMonster" && g.Map == map && g.Tids.Contains(tid))).Min(q => q.Level));
+        int EnemyLevel(int map, int tid) => wanted.TryGetValue((map, tid), out var bounty) ? bounty.Level : Math.Max(Levels.First, quests.Values.Where(q => q.Goals.Any(g => g.Kind == "TargetMonster" && g.Map == map && g.Tids.Contains(tid))).Min(q => q.Level));
         void PutEnemy(int map, int tid, float[] at, string source)
         {
             if (!enemies.TryGetValue(map, out var here)) enemies[map] = here = [];
@@ -1814,6 +1920,7 @@ static partial class Content
             (camps.TryGetValue(map, out var others) ? others : camps[map] = []).Add(at);
             here.Add(tid, new { place = at, from = source, level = EnemyLevel(map, tid), rank = RankOf(Sub(t["new_npcs"], (long)tid)!), kind = Int(Sub(t["new_npcs"], (long)tid)!, "prop_npc_rank"), template = LookOf(Sub(t["new_npcs"], (long)tid)!) });
         }
+        foreach (var ((map, tid), bounty) in wanted) PutEnemy(map, tid, bounty.Place, "bounty");
         int staged = 0, named = 0, reached = 0; // goals placed by a cutscene or by a name, and those one can walk to from the NPCs of the quest
         var cut = new SortedSet<int>(); // quests with a goal nobody can walk to
         // Neither does it say where the other objects and the areas are. Guess: around the NPC the quest leads to,
@@ -1840,7 +1947,7 @@ static partial class Content
             // A few steps give the coordinates of their place instead of its name
             float[]? Exact(int map, int step) => Str(Sub(t["quest_target"], (long)id), "TargetCustomProgressesTraceTriggers" + step).Split(',') is [var x, var y]
                 && int.TryParse(x, out int atX) && int.TryParse(y, out int atY) ? groundOf(map)?.At(atX, atY) : null;
-            var goals = q.Goals.Select(g => g with { Place = g.Tids is [var one] && guided.TryGetValue((g.Map, one), out var stand) ? stand : g.Step > 0 && g.Tids.Length == 0 && Exact(g.Map, g.Step) is { } exact ? exact : g.Tids.Length == 0 && Spot(g.Map) is var near && Told(id, q, g, near) is { } told && (near is null || groundOf(g.Map)?.Joins(told, near) != false) ? told : Spot(g.Map, g.Tids.Length > 0) }).ToArray();
+            var goals = q.Goals.Select(g => g with { Place = g.Tids is [var one] && guided.TryGetValue((g.Map, one), out var stand) ? stand : g.Tids is [var prey] && wanted.TryGetValue((g.Map, prey), out var mark) ? mark.Place : g.Step > 0 && g.Tids.Length == 0 && Exact(g.Map, g.Step) is { } exact ? exact : g.Tids.Length == 0 && Spot(g.Map) is var near && Told(id, q, g, near) is { } told && (near is null || groundOf(g.Map)?.Joins(told, near) != false) ? told : Spot(g.Map, g.Tids.Length > 0) }).ToArray();
             if (goals.Any(g => g.Place is null)) { quests.Remove(id); continue; }
             quests[id] = q with { Goals = goals };
             foreach (var g in goals)
@@ -1906,6 +2013,17 @@ static partial class Content
             return groundOf(map)?.Near([x, y, quest[2]], 300, side) is { } p ? [.. p, Towards(p, quest)] : null;
         }
         static float Towards(float[] at, float[] target) => (float)((Math.Atan2(target[1] - at[1], target[0] - at[0]) * 180 / Math.PI + 360) % 360);
+        // The owner's rule: ordinary merchants without a known place stand next to the guild manager, if his is known.
+        foreach (int map in guided.Keys.Select(g => g.Map).Distinct())
+            if (GuildPlace(t, map) is not null && stationOf(map) is { } station)
+                foreach (var (tid, _, at) in PlaceMerchants(t, map, Str(Sub(t["scene"], (long)map), "name"), station, groundOf(map)))
+                {
+                    if (actors.ContainsKey((map, tid))) continue;
+                    npcs.GetValueOrDefault(map)?.Remove(tid);
+                    Put(map, tid, at, "hand");
+                    foreach (var (id, q) in quests.ToArray())
+                        if (q.Goals.Any(g => g.Map == map && g.Tids.Contains(tid))) quests[id] = q with { Goals = [.. q.Goals.Select(g => g.Map == map && g.Tids.Contains(tid) ? g with { Place = at } : g)] };
+                }
         // A merchant a cutscene shows stands there
         merchants((map, tid, at) => Put(map, tid, actors.TryGetValue((map, tid), out var places) ? places.First().Value : at, actors.ContainsKey((map, tid)) ? null : "guess"),
             map => npcs.TryGetValue(map, out var here) ? [.. here.Keys] : []); // last: an NPC with a known place stays there

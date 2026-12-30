@@ -147,6 +147,11 @@ sealed partial class Bag
     // Map 0 counts the raid bosses of a level of equipment that had none for the character.
     readonly System.Collections.Concurrent.ConcurrentDictionary<(int Map, int Mode, int Source), long> _claims = []; // a boss may fall while something else is saved
     public long Misses(int tier) => _claims.GetValueOrDefault((0, tier, 0));
+    // And under numbers below 0 the bounties: which week had how many of each kind, and the experience of the seal.
+    const int BountyWeek = -10, SealPlace = -20;
+    public int BountiesOf(int kind, long week) => ClaimsSince(week, (map, mode, _) => map == 0 && mode == BountyWeek - kind);
+    public void CountBounty(int kind, long week) { if (BountiesOf(kind, week) is var n && n < CloudriseReborn.Loot.MostBounties(kind)) _claims[(0, BountyWeek - kind, n)] = week; }
+    public long SealExperience { get => _claims.GetValueOrDefault((0, SealPlace, 0)); set => Claim(0, SealPlace, 0, Math.Min(value, WorldBosses.MostExperience)); }
     public void Miss(int tier, long count) { if (count > 0) _claims[(0, tier, 0)] = count; else _claims.TryRemove((0, tier, 0), out _); }
     /// <summary>How many claims are at least as new as the given period.</summary>
     public int ClaimsSince(long period, Func<int, int, int, bool> which) => _claims.Count(c => c.Value >= period && which(c.Key.Map, c.Key.Mode, c.Key.Source));
@@ -254,6 +259,23 @@ sealed partial class Bag
     {
         var all = i.Basic.Concat(i.Random).Select(v => v with { Amount = v.Amount * (1 + Forge.BonusOf(v.Prop, i.Up.Strength)) });
         return Forge.EnchantOf(i.Up.Enchant) is { } e ? all.Append(new(e.Prop, e.Amount, 1, "", "", "", 0, 0)) : all;
+    }
+
+    // How much each place counts for the level of the whole equipment, from the client's share/item_logic/equipment_evaluate. Together 16.4.
+    static readonly Dictionary<int, double> Shares = new() { [1] = 1.25, [2] = 1.4, [3] = 1.1, [4] = 1.1, [5] = 1.4, [6] = 1.25, [7] = 1, [8] = 0.8, [9] = 0.8, [11] = 2.1, [17] = 0.9, [18] = 0.8, [19] = 0.8, [20] = 0.8, [21] = 0.9 };
+
+    /// <summary>The average item level of what is worn, for fights against enemies and against players. Equipment for the other one counts 70 percent, as in the client.</summary>
+    public (int Pve, int Pvp) GearLevels()
+    {
+        double pve = 0, pvp = 0;
+        foreach (var ((place, slot), i) in _items)
+        {
+            if (place != Worn || !Shares.TryGetValue(slot, out double share) || Equips.Of(i.Tid) is not { } kind) continue;
+            pve += kind.Level * share * (kind.Pvp ? 0.7 : 1);
+            pvp += kind.Level * share * (kind.Pvp ? 1 : 0.7);
+        }
+        double all = Shares.Values.Sum();
+        return ((int)(pve / all), (int)(pvp / all));
     }
 
     /// <summary>For prop_sys_equips, which shows the equipment to everybody: {[slot]=item template}.</summary>

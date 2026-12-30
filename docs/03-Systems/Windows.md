@@ -3,10 +3,10 @@ id: SYS-WINDOWS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: dc83361c034322d9b5dc7576ca9224b0bd9aff6f731e25ef90f2a68a23183b0a
+source_digest: 53706a39689471d31de9e48efa170fb8f493ec0c8f960a5e512e50baf8fd9cb3
 review_interval_days: 30
-sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Cards.cs, server/Visible.cs, server/Daylight.cs, server/Game.Daylight.cs, server/Agenda.cs, server/Game.Agenda.cs, server/Almanac.cs, server/Game.Almanac.cs]
-tests: [K07, S10, W58, W59, W60, W61, W62, W65, W66]
+sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Cards.cs, server/Visible.cs, server/Daylight.cs, server/Game.Daylight.cs, server/Agenda.cs, server/Game.Agenda.cs, server/Almanac.cs, server/Game.Almanac.cs, server/Game.Gear.cs, server/Achievements.cs, server/Game.Achievements.cs, server/Content.Achievements.cs, server/SelfTest.Achievements.cs]
+tests: [K07, S10, W58, W59, W60, W61, W62, W65, W66, W67, W68]
 ---
 # Windows
 
@@ -42,6 +42,26 @@ The window `addons/PracticeRouteNew` of the client belongs to the characters of 
 - **What is missing:** the merchant who takes the tokens at (-70, -70) on map 14, and the effect of eleven fortunes (luck, cooking, fishing, friendship). They only show. The one with more healing works.
 
 The window opens by itself once after a login if the character has not signed in and is not in a dungeon. The other tabs belong to a battle pass and a theme of the month: the western client hides the first one, the second needs tables.
+
+## The best equipment so far
+
+The client keeps values of a player that only the server can set (message 744). Among the most used ones are the best average item levels somebody has ever worn, against enemies and against players: `Equip.PVEHistoryMaxEval` and `Equip.PVPHistoryMaxEval`. The card, the window of the dungeon queue and the list of groups read them, and `addons/EquipChange` tells the player when one has risen. The original worked them out in `share/item_logic/equipment_evaluate`, `Bag.GearLevels` follows it without the values of strengthening. `Game.TellGear` keeps the highest and looks again whenever something else is worn. What was worn before this existed is unknown, the first login counts what is on.
+
+Still missing among these values: `RandomDungeonInfo.Count` (how many of the four random dungeons of the day are done) and those of the fights between players (`PVPSelf`, `PVPAll`).
+
+## Achievements
+
+The client has the table (`achieve_list`, `achieve_tree`) and asks the server only how far somebody is and since when he has one: message 339 with everything after a login, later with what has changed, which makes it show its picture. Property 1061 opens the page, 439 has the points.
+
+What counts is worked out in `Content.Achievements.cs`:
+
+- The table names a quest, an enemy, a named part of a map, a whole dungeon (`finish_pub_quest_tid` is the number of its list of goals) or other achievements. Of those either the counts are added up or the finished ones are counted.
+- A few plain sentences are understood as well: a boss at one difficulty, the first visit of a map, mounts, the level of a home or of a piece of equipment, crafting by kind, gathering by name, the first word on the world channel, the first friend, the lucky day of the calendar.
+- Hidden counters are told apart by their name in the table (`Achievements.Counters`): levels, gathering, crafting, cooking, recipes, charms, duels, bounties.
+
+Whoever asks for more than that ("without being hit by it") waits for a script of the original server. These stay open, so nobody gets one he has not earned. A named part of a map counts within 30 m of its middle, which is our own rule. What somebody has done before counts at the next login without a word for each: quests, level, mounts, home and recipes. Enemies, bosses and places count from now on.
+
+Things go into the bag, bound, as far as the table says what they are, titles to the others. Still missing: reputation (22 of them ask for the highest level), collections (190), games, travel points and the points for collections (property 440).
 
 ## What nobody answers yet
 

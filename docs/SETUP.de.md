@@ -109,7 +109,8 @@ Ausrüstung steht unter `gear`: die Chance beim Verstärken, wie viel Haltbarkei
 gebunden sind und ob Beute von Dungeonbossen an den gebunden ist, der sie bekommt (`bindBossLoot`). Das sind Regeln dieses Servers. Preise, Material und Grenzen kommen aus dem Spiel.
 
 Die Händler für Taumünzen und die Währungen der Weltbosse stehen unter `merchants`: `enabled` und `prices`, ein Faktor für alle ihre Preise.
-Waren und Plätze kommen aus dem Spiel, die Preise sind Schätzungen.
+Waren und Plätze kommen aus dem Spiel, die Preise sind Schätzungen. Der Faktor gilt auch für die Händler der Fraktionen, aber nie
+unter dem Preis, den das Spiel nennt.
 
 Gilden stehen unter `guild`: Faktoren für ihre Erfahrung und ihre Gildenmarken und die höchste Erfahrung je Tag (das Spiel selbst zeigt 5000).
 
@@ -127,7 +128,7 @@ Beispiel `event:/bgm/2_2/bgm_temp_swhx_judabosszhandou`. Weitere Namen nennt im 
 
 Der Server erstellt beim ersten Start `data\loot.json`. Im Dungeon öffnet jeder berechtigte Spieler seine eigene Truhe. Pro Boss gibt es eine Chance auf Material oder Marken (`boss`, 100 %), auf gelistete Ausrüstung oder eine Kiste (`gear`, 50 %) und auf einen weiteren Gegenstand (`extra`, 5 %). Für die Abschlusstruhe gilt statt der Ausrüstungschance `completion` (100 %). Unter `progress` steht, was für 100 Prozent eines Dungeons zählt und wie lange der versteckte Gegner erreichbar ist und nach wie vielen Minuten fehlende Gegner zum Platz des letzten Bosses kommen (`gatherMinutes`, 0 schaltet das aus), unter `fairness` die Raids mit sicherer Ausrüstung, die Garantie nach Pech, die Klassengrenzen und der Vorzug für neue Teile, unter `tokens` die Zahl der Marken. Die Standardwerte sind Schätzungen. Pro erfolgreichem Wurf gibt es einen Gegenstand, sofern die Liste ihn vorsieht. Vorhandene Einstellungen haben Vorrang. Je nach Schwierigkeit gibt es täglich, donnerstags oder sonntags um 6 Uhr Serverzeit erneut Beute. Ein Zurücksetzen des Dungeons ändert daran nichts. `lootLimits` unter `dungeons` in `server.json` schaltet diese Grenzen ab, dann gibt jede Truhe und jeder Weltboss jedes Mal etwas.
 
-Für andere Gegner gelten `listed` und `common` (Heiltränke ab Stufe 5). Bei gemeinsamer Beute bestimmen `rollSeconds` (60) und `assignSeconds` (120) die Dauer für „Bedarf vor Gier“ und „Leiter verteilt“. Unter `field` steht, was Gegner außerhalb der Dungeons hinterlassen: die Chancen für `packages` und `gear` bei normalen Gegnern, Elite und Bossen, `specials`, `mostItemLevel`, die Faktoren `worthElite` und `worthBoss` für Erfahrung und Geld, `lateBounty` für Kopfgelder und `worldRare`, `worldGear` und `worldItemLevel` für Weltbosse. Eigene Listen ersetzen die Regeln der jeweiligen Quelle. `rates.drops` in `server.json` multipliziert alle Chancen. Nach Änderungen den Server neu starten.
+Für andere Gegner gelten `listed` und `common` (Heiltränke ab Stufe 5). Bei gemeinsamer Beute bestimmen `rollSeconds` (60) und `assignSeconds` (120) die Dauer für „Bedarf vor Gier“ und „Leiter verteilt“. Unter `field` steht, was Gegner außerhalb der Dungeons hinterlassen: die Chancen für `packages` und `gear` bei normalen Gegnern, Elite und Bossen, `specials`, `mostItemLevel`, die Faktoren `worthElite` und `worthBoss` für Erfahrung und Geld sowie `worldRare`, `worldGear` und `worldItemLevel` für Weltbosse. Eigene Listen ersetzen die Regeln der jeweiligen Quelle. `rates.drops` in `server.json` multipliziert alle Chancen. Nach Änderungen den Server neu starten.
 
 ## Was mit deinem Spiel passiert
 

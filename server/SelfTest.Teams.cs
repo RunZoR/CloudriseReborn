@@ -259,37 +259,6 @@ static partial class SelfTest
 
         await Say(a, 9);
         foreach (var member in new[] { a, b, c }) await Get(member, 759);
-
-        // Looking for others (modules/team/recruitment): somebody alone begins, the others find him in the list
-        const long Activity = 3;
-        await Say(a, 425, Activity, 5, "Suche <b>Heiler", 0, false, 285);
-        var alone = (LuaTable)(await Get(a, 572))[1]!;
-        long looks = (long)alone["team_id"]!;
-        Expect(alone["tag"] is Activity && alone["max_num"] is 5L && alone["desc"] is "Suche ‹b›Heiler" && alone["equip_limit"] is 285L && ((LuaTable)alone["members"]!).Hash.Count == 1, "Gruppensuche: wer allein ist, beginnt mit einer Gruppe");
-        await Say(b, 405, Activity + 1);
-        Expect(await Get(b, 349) is [349L, true, Activity + 1, LuaTable { Array.Count: 0 }], "Gruppensuche: für etwas anderes sucht niemand");
-        await Say(b, 405, Activity);
-        Expect(await Get(b, 349) is [349L, true, Activity, LuaTable { Array: [LuaTable entry] }] && Equals(entry["team_id"], looks) && Equals(entry["leader_id"], pidA) && entry["leader_name"] is string { Length: > 0 }
-            && entry[pidA] is long && entry["timestamp"] is long since && Math.Abs(since - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) < 60_000, "Gruppensuche: andere finden sie in der Liste (349)");
-        await Say(b, 139, looks, "Nehmt mich mit");
-        Expect((await Get(a, 557))[2] is LuaTable wants && Equals(wants.Array[0], pidB) && wants["is_recruit"] is true && wants["msg"] is "Nehmt mich mit", "Gruppensuche: der Anführer sieht, wer mitwill");
-        await Say(a, 508, pidB, 0);
-        Expect(Has(await Get(b, 580), pidA), "Gruppensuche: er nimmt ihn auf");
-        await Say(b, 131);
-        await Get(b, 739);
-        await Say(a, 269, Activity, 5, "Wer kommt?", 0, true, 0);
-        Expect(await Get(a, 654) is [654L, long changed, Activity, 5L, "Wer kommt?", _, true, 0L, long] && changed == looks, "Gruppensuche: wieder allein sucht er weiter, jetzt darf jeder dazu");
-        await Say(b, 139, looks);
-        Expect(Has(await Get(b, 580), pidA), "Gruppensuche: ohne zu fragen dabei");
-        await Say(a, 269, null, 5, "", 0, false);
-        foreach (var member in new[] { a, b }) Expect((await Get(member, 654))[2] is null, "Gruppensuche: beendet, die Gruppe bleibt");
-        await Say(b, 405, Activity);
-        Expect(await Get(b, 349) is [349L, true, Activity, LuaTable { Array.Count: 0 }], "Gruppensuche: und steht nicht mehr in der Liste");
-        await Say(b, 131);
-        await Get(a, 759);
-        await Say(a, 425, Activity, 5, "", 0, false);
-        await Get(a, 572);
-        await Say(a, 269, null, 5, "", 0, false);
-        Expect((await Get(a, 759))[1] is long, "Gruppensuche: wer allein war und aufhört, hat keine Gruppe mehr");
+        await Advertised(a, b, c, pidA, pidB, pidC);
     }
 }

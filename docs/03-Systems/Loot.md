@@ -3,10 +3,10 @@ id: SYS-LOOT
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 11d085bf2be0b2301646f60ccd0cff7a6fd133ae6bfa948bcf42c086bef4b566
+source_digest: 326389a15ebbce62a47a2cb13a1c91506775de1738a1a988280fb32d7dfc851e
 review_interval_days: 30
-sources: [server/Loot.cs, server/Drops.cs, server/Game.Loot.cs, server/Game.Chests.cs, server/Content.Chests.cs, server/Teams.cs, server/Items.cs, server/Equips.cs, server/Content.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Database.cs, server/SelfTest.FieldLoot.cs, server/Content.Loot.cs]
-tests: [D06, D11, D13, D14, D55, K20]
+sources: [server/Loot.cs, server/Drops.cs, server/Game.Loot.cs, server/Game.Chests.cs, server/Content.Chests.cs, server/Teams.cs, server/Items.cs, server/Equips.cs, server/Content.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Game.Bounties.cs, server/Database.cs, server/SelfTest.FieldLoot.cs, server/Content.Loot.cs]
+tests: [D06, D11, D13, D14, D55, K20, T17]
 ---
 # Loot
 
@@ -68,13 +68,32 @@ What an enemy leaves comes from the client where it says so. How often it falls 
 | Material of map 2526 | 3% | 3% | 3% | Client list, chance estimated |
 | Experience and money | 1 | 3 | 10 | Factors estimated to match the health |
 
-Bounties: the client lists 91 bosses with 5, 10 or 20 Dew coins (one player, group, raid). They pay again daily, on Thursday and Sunday, or on Sunday. The first defeat ever pays double. In a week the first 5, 6 or 1 pay one and a half times, as many again pay in full, later ones `lateBounty` (50%, an estimate).
+### Bounties
+
+The client lists 91 bosses on 12 maps with 5, 10 or 20 Dew coins (one player, group, raid). They pay again daily, on Thursday and Sunday, or on Sunday, always at 6:00. Rewards follow the rule by which the map of the client reckons:
+
+| Defeat | Share |
+|---|---|
+| The first one ever of a boss, does not count for the week | 200% |
+| The first 5, 6 or 1 of the week for each kind | 150% |
+| As many again | 100% |
+| Each one after that | 25, 20 or 50 points less, until nothing is left |
+
+Every paid defeat counts, also of the same boss on another day. Coins, reputation and experience of the seal are rounded down. `lateBounty` in loot.json is still read but has no effect.
+
+The window of the original is the map itself. The world map and the minimap mark each boss with a feather, its tooltip shows level, reward, reset and what was already paid, see [wire reference](../04-Protocol/Loot.md#bounties-on-the-map). Only characters with the seal (collection 1035) see the marks. A chain of quests on map 33 gave it (2219 to 2098). The server lacks that chain, so everybody has the seal. This is a rule of this server.
+
+Since export 109 all 91 stand at the place and level the client gives. Before, 41 were missing and 50 stood at guessed places. Quests that ask for one of them point there as well.
+
+Differences from the original: the seal moved a player into a separate copy of the area, here the bosses stand in the open and return after 15 seconds. Using the seal only tells that. The seal gains levels, but its bonus to attack and health against these bosses is not applied. The chance of equipment from the first raid boss of the week is left out, because its share is unknown.
+
+### World bosses
 
 World bosses pay each participant once a week for each boss, from Sunday: 14 gold and the guaranteed gifts of `world_boss`. The rare find such as a mount (2%) and equipment up to item level 230 (10%) are documented as chances without numbers.
 
 Claims share `character_dungeon_loot`, with the enemy as source. Queued drops are volatile until the next position update.
 
-Differences from the original: opening a package cost 3 points of fortune there, which the server does not have, so it is free. Box 16779274 gives one random item in place of a choice. Box 16789315 has no effect yet. The currencies are spent at the merchants on map 14, see [Vendors](Vendors.md). 十洲令 (33554600, one world boss) has no shop yet. The reputation of bounties waits for [REP-001](../05-Development/Tasks/REP-001.md).
+Differences from the original: opening a package cost 3 points of fortune there, which the server does not have, so it is free. Box 16779274 gives one random item in place of a choice. Box 16789315 has no effect yet. The currencies are spent at the merchants on map 14, see [Vendors](Vendors.md). 十洲令 (33554600, one world boss) has no shop yet. Bounties also give [reputation](Reputation.md).
 
 ## Coverage
 
@@ -82,6 +101,7 @@ Export 89 has 311 personal reward routes across 31 maps and 83 modes, including 
 
 ## Historical evidence
 
+- Bounties: [guide of 2021](https://mein-mmo.de/en/swords-of-legends-online-heres-how-to-learn-bounty-hunting-and-fight-against-world-bosses,677485) and [Russian guide](https://www.goha.ru/swords-of-legends-online-ohota-za-golovami-ohota-na-duhov-poisk-sokrovishh-i-geroicheskie-iventy-lbYVB3) describe marks on the map, fixed places, the reset at 6:00 and the double first reward. Shares within a week come from the client only.
 - Outside of dungeons: [field drops before and since 2.1](https://wiki.biligame.com/gjqtwiki/野外掉落), [fortune](https://wiki.biligame.com/gjqtwiki/福泽系统), [world bosses](https://wiki.biligame.com/gjqtwiki/妖魔试炼), [bounty resets and shares, July 2020](https://gjol.wangyuan.com/2020/07/15/016266.shtml), [Dew coins of bounties](https://ol.gamersky.com/news/201808/1089287.shtml). Western players of 2021 [found almost nothing on ordinary enemies](https://steamcommunity.com/app/1418100/discussions/0/3056239973536828997/).
 - [Personal chests](https://www.reddit.com/r/SwordsOfLegends/comments/nh3k00), [party sizes and hard completion](https://www.reddit.com/r/SwordsOfLegends/comments/nyms58) and [2022 player account](https://www.reddit.com/r/MMORPG/comments/xuj559) support individual rewards. The early 50% estimate is anecdotal. The extra chance is a project choice.
 - [Extreme dungeons](https://gameforge.com/el-GR/play/swords_of_legends_online/news/2e69c2f1-6608-4bf7-8edd-838caac7864a) describe Sunday resets and tokens. [Sparkwood Garden](https://gameforge.com/en-GB/play/swords_of_legends_online/news/c2237d41-d36c-4327-8cce-40188e449a31) and [Langquan Bridge](https://gameforge.com/cs-CZ/play/swords_of_legends_online/news/1318c718-dafd-4372-aa7a-26d774ba6f58) exclude progression in practice.

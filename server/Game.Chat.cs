@@ -91,7 +91,7 @@ sealed partial class Game
         if (channel is 1 or PrivateChannel && to.Count == 2 && to[1].Ignores(me)) { await c.Send(stop, Friends.Error, Friends.IgnoredByTarget); return; }
         to.RemoveAll(o => o != c && o.Ignores(me)); // the client hides these lines too, but a changed one might not
         if (to.Count == 0) { c.Log($"Chat channel {channel} to {Pickle.Dump(target)} is not passed on yet"); return; }
-        var receiver = channel == 1 && to[^1].Selected is { } r ? World.PlayerLink(r) : null;
+        var receiver = channel == 1 && to[^1].Selected is { } r ? World.PlayerLink(r, to[^1].Guild.Badge) : null;
         KeepLinked(c, text);
         if (channel == PrivateChannel)
         {
@@ -99,6 +99,7 @@ sealed partial class Game
             foreach (var o in to) await o.Send(stop, PrivateLine, null, line); // the client takes the second value, the first one it never looks at
             return;
         }
-        foreach (var o in to) await o.Send(stop, World.ChatMessage, channel, World.PlayerLink(c.Selected!), text, receiver);
+        foreach (var o in to) await o.Send(stop, World.ChatMessage, channel, World.PlayerLink(c.Selected!, c.Guild.Badge), text, receiver);
+        if (channel == 5) await Achieve(c, d => d.Reach(Achievements.WorldChannel, 1), stop);
     }
 }

@@ -123,6 +123,9 @@ sealed partial class Fight
         foreach (var (pid, _) in d.Both) _stage?.Changes(pid, 24, 0L, 1L);
     }
 
+    /// <summary>Whoever has won a duel.</summary>
+    public Action<long>? Victor { get; set; }
+
     /// <summary>It is over. Without a winner it does not count, for example if somebody goes before it has begun.</summary>
     void Decide(Duel d, long winner)
     {
@@ -138,6 +141,7 @@ sealed partial class Fight
             if (winner != 0) TellDuelist(pid, DuelDone, other, pid == winner ? 1 : 0); else TellDuelist(pid, DuelOff, other, d.Other(pid).Name);
         }
         Flagged?.Invoke(d.Scene, d.Flag, false);
+        if (winner != 0) Victor?.Invoke(winner);
         Program.Log($"Duel of {d.Both[0].Pid} and {d.Both[1].Pid}: {(winner == 0 ? "nobody has won" : $"{winner} has won")}");
     }
 }

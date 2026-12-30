@@ -10,7 +10,7 @@ static partial class SelfTest
     {
         var updates = new List<byte[]>();
         // The client takes the hostile factions from message 658 and paints every other NPC as neutral, which skills with a target refuse.
-        var hostile = World.Factions().Array.OfType<LuaTable>().Where(f => f["versus_val"] is -1L).Select(f => (long)f["orgid"]!).ToHashSet();
+        var hostile = World.Factions(null).Array.OfType<LuaTable>().Where(f => f["versus_val"] is -1L).Select(f => (long)f["orgid"]!).ToHashSet();
         bool Hostile(Quests.Npc n, double? health)
         {
             var frame = World.EnterNpc(n, health);

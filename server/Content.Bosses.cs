@@ -111,14 +111,26 @@ static partial class Content
             all.Add(new(Int(b, "dwIndexTID"), tid, map, [at[0], at[1], at[2], 0], template, [.. GiftsIn(b).Where(g => !g.Rare).Select(g => g.Gift)],
                 [.. GiftsIn(b).Where(g => g.Rare).Select(g => g.Gift)], Int(b, "dwMoney")));
         }
-        var wanted = new SortedDictionary<int, WorldBosses.Bounty>();
-        foreach (var (map, list) in from.Tables["chiyujinling_bosses"])
-            foreach (var b in ((list as Table) ?? []).Values.OfType<Table>())
-                wanted[Int(b, "dwBossTID")] = new(int.Parse(map.ToString()!), Int(b, "dwBossTID"), Int(b, "nBossType"),
-                    [.. (Sub(Sub(b, "tCoreRewardItems"), 1L) ?? []).Values.OfType<Table>().Select(i => new WorldBosses.Gift(Int(i, "nItemType") << 24 | Int(i, "dwItemPID"), Int(i, "nItemNum")))]);
-        Program.Log($"{all.Count} bosses in the open world, {wanted.Count} with a bounty");
-        return new([.. all], [.. wanted.Values]);
+        var wanted = Bounties(from.Tables).ToArray();
+        Program.Log($"{all.Count} bosses in the open world, {wanted.Length} with a bounty");
+        return new([.. all], wanted, [.. (Sub(Sub(from.Tables["collection"], (long)WorldBosses.Seal), "hierarchy") ?? []).OrderBy(l => Convert.ToInt32(l.Key)).Select(l => Int((Table)l.Value!, "exp_demand"))]);
     }
+
+    /// <summary>
+    /// The bosses the map of the client marks. It knows them by the name they have in its table. The table also has a list of what they give when defeated again,
+    /// but it is the same for all of them.
+    /// </summary>
+    static IEnumerable<WorldBosses.Bounty> Bounties(Dictionary<string, Table> t) =>
+        from map in t["chiyujinling_bosses"]
+        from boss in (map.Value as Table) ?? []
+        let b = boss.Value as Table
+        where b is not null
+        orderby Int(b, "dwBossTID")
+        let at = Sub(b, "posBoss")
+        select new WorldBosses.Bounty(int.Parse(map.Key.ToString()!), Int(b, "dwBossTID"), Int(b, "nBossType"), boss.Key.ToString()!, (int)Num(Sub(b, "tBossLevel"), 1L),
+            [(float)Num(at, 1L), (float)Num(at, 2L), (float)Num(at, 3L), (float)((Num(at, 4L) + 360) % 360)],
+            [.. (Sub(Sub(b, "tCoreRewardItems"), 1L) ?? []).Values.OfType<Table>().Select(i => new WorldBosses.Gift(Int(i, "nItemType") << 24 | Int(i, "dwItemPID"), Int(i, "nItemNum")))],
+            (int)Num(Sub(b, "tCoreRewardRepuExp"), 1L), (int)Num(Sub(b, "tCoreRewardChiyuExp"), 1L));
 
     /// <summary>"class_item;count;..." separated by #. The first list is for everybody, the second one the client shows apart: the rare finds.</summary>
     static IEnumerable<(WorldBosses.Gift Gift, bool Rare)> GiftsIn(Table boss) => new[] { "tRewardItem1", "tRewardItem2" }.SelectMany(f => Str(boss, f).Split('#', StringSplitOptions.RemoveEmptyEntries)
