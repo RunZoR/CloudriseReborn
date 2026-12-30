@@ -353,8 +353,8 @@ sealed partial class Fight
         }
     }
 
-    /// <summary>What a share is taken of: 11 the health of the one who helps, 1001 of the one who is helped, 95 the healing value, taken as strong as the attack.</summary>
-    double Of(int property, Stats? from, long whom) => property switch { 11 => from?.Health ?? 0, 1001 => statsOf(whom).Health, 95 => from?.Attack ?? 0, _ => 0 };
+    /// <summary>What a share is taken of: 11 the health of the one who helps, 1001 of the one who is helped, 95 the healing value.</summary>
+    double Of(int property, Stats? from, long whom) => property switch { 11 => from?.Health ?? 0, 1001 => statsOf(whom).Health, 95 => from?.Healing ?? 0, _ => 0 };
 
     /// <summary>An enemy loses health. Called with the lock held, the caller passes the dead to <see cref="Bury"/> after it.</summary>
     void Wound(Enemy e, long pid, Stats stats, double mean, bool pure, int source, int effect, bool buff, List<(Enemy, long[])> died, double dent = 0, int through = 0)

@@ -32,13 +32,14 @@ sealed partial class Game
         return true;
     }
 
-    /// <summary>What the stars give belongs to the values of the character from now on. True if something has changed.</summary>
+    /// <summary>What the stars give and the way of fighting belong to the values of the character from now on. True if something has changed.</summary>
     static bool UseStars(Connection c)
     {
         if (c.Items is not { } bag) return false;
         var gains = Astral.Gains(bag.Vocation, c.Selected?[IStorage.PreferenceKey] as LuaTable);
-        bool same = gains.Count == bag.Stars.Count && gains.All(g => bag.Stars.GetValueOrDefault(g.Key) == g.Value);
-        bag.Stars = gains;
+        int mastery = (int)Combat.MasteryOf(c.Selected?[IStorage.PreferenceKey] as LuaTable);
+        bool same = mastery == bag.Mastery && gains.Count == bag.Stars.Count && gains.All(g => bag.Stars.GetValueOrDefault(g.Key) == g.Value);
+        (bag.Stars, bag.Mastery) = (gains, mastery);
         return !same;
     }
 

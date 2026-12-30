@@ -315,7 +315,7 @@ sealed partial class Fight
                     case 785: return r?.MaxPoints ?? 0;
                     case 304: return Math.Round(me.Most);
                     case 1458: return me.Health;
-                    case 312: return S.F.StatsOf(me.Uid).Attack;
+                    case 312: return S.F.StatsOf(me.Uid).Healing;
                     case 803: return S.F.StatsOf(me.Uid).Critical + S.F.Buffs.Sum(me.Uid, Buffs.CriticalChance);
                     case 806: return Critical - 1 + S.F.Buffs.Sum(me.Uid, Buffs.CriticalBonus); // what a critical hit has more
                     case 807: return Critical - 1;

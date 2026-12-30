@@ -18,6 +18,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 |---|---|---|---|---|---|
 | 1 | 1 | [CMB-001](Tasks/CMB-001.md) · Run boss skills with their own programs | in-progress | — | D08 |
 | 1 | 1 | [CMB-004](Tasks/CMB-004.md) · Align projectile travel and cast timing with haste | in-progress | — | T02, K17, K18, K15 |
+| 1 | 1 | [CMB-006](Tasks/CMB-006.md) · Check the attack of weapons and the last skills without damage | in-progress | — | T02, K18, B04 |
 | 2 | 1 | [DNG-001](Tasks/DNG-001.md) · Reach and finish every dungeon by its original route | in-progress | — | T06, D01, D02, D04, D12, D13, D15 |
 | 5 | 1 | [PVP-001](Tasks/PVP-001.md) · Verify duel boundaries | in-progress | — | K08, S08 |
 
@@ -62,7 +63,6 @@ No tasks.
 
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
-| 1 | 1 | [CMB-006](Tasks/CMB-006.md) · Check the attack of weapons and the last skills without damage | backlog | — | T02, K18 |
 | 2 | 1 | [BAL-001](Tasks/BAL-001.md) · Balance damage, healing and enemy difficulty | backlog | [CMB-003](Tasks/CMB-003.md) | T04, K19, K13, D09 |
 | 2 | 1 | [PRG-001](Tasks/PRG-001.md) · Play from character creation to endgame without admin help | backlog | — | T05, W01, W11, W12, W13 |
 | 2 | 1 | [QST-001](Tasks/QST-001.md) · Verify quest offers on both maps | backlog | — | W02 |

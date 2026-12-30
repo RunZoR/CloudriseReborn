@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 115; // raise it when the exported files change, then they are created again
+    public const int Version = 116; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -87,7 +87,7 @@ static partial class Content
         ["skill_book_by_vocation"] = 4, ["skill_choice"] = 4, ["skill_upgrade"] = 5, ["skill_group_set"] = 3, ["remnant_page"] = 3, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
         ["model_avatar_configs"] = 2, ["weapon_avatar_configs"] = 2, ["passive_skill"] = 3,
         ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6, ["cook_recipe"] = 5, ["pocket_upgrade"] = 3, ["cook_pool"] = 9,
-        ["equip_pool"] = 8, ["equip_rand_mother"] = 12, ["gems"] = 10,
+        ["equip_pool"] = 8, ["prop_mastery"] = 4, ["equip_rand_mother"] = 12, ["gems"] = 10,
         ["shops"] = 3, ["helper_guide"] = 2, ["npcs"] = 3, ["npc_function"] = 2,
         ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 12,
         ["player_course_lv"] = 3, ["tutorials"] = 2, ["recruitment"] = 3, ["reputation"] = 3, ["npcorg"] = 2, ["repute_levelup"] = 2, ["quest_chapter"] = 5,
@@ -1326,6 +1326,9 @@ static partial class Content
         return result;
     }
 
+    /// <summary>The rows of a class in mastery_templ, one for each way of fighting. One class has only the first.</summary>
+    static IEnumerable<Table> Masteries(Table? of) => new[] { Sub(of, 0L), Sub(of, 1L) }.OfType<Table>();
+
     /// <summary>What the client's script needs to draw the values of equipment, see <see cref="Equips"/>.</summary>
     static object EquipContent(Dictionary<string, Table> t)
     {
@@ -1369,7 +1372,15 @@ static partial class Content
             pools[pool] = new(Int(p, "mode_priority") == 0, groups);
         }
         Program.Log($"{kinds.Count} pieces of equipment with stats from {pools.Count} lists and {curves.Count} curves");
-        return new { kinds, mothers, pools, curves };
+        // Values that are another one for each kind of fighter. The client calls the real ones prop_num_mastery_*, on a piece they are prop_num_add_*.
+        var mixed = new SortedDictionary<string, SortedDictionary<int, SortedDictionary<string, double>>>(StringComparer.Ordinal);
+        foreach (var (prop, v) in t["prop_mastery"])
+            mixed[prop.ToString()!] = new(((Table)v!).Where(k => k.Value is Table).ToDictionary(k => int.Parse(k.Key.ToString()!),
+                k => new SortedDictionary<string, double>(((Table)k.Value!).ToDictionary(p => p.Key.ToString()!.Replace("prop_num_mastery_", "prop_num_add_"), p => Num((Table)k.Value!, p.Key)), StringComparer.Ordinal)));
+        var fighters = new SortedDictionary<int, int[]>();
+        foreach (var (voc, v) in t["mastery_templ"])
+            if (int.TryParse(voc.ToString(), out int m)) fighters[m] = [.. Masteries(v as Table).Select(w => Int(w, "PropType"))];
+        return new { kinds, mothers, pools, curves, mixed, fighters };
     }
 
     /// <summary>The skills in the skill book of each class, and the monsters quests ask for.</summary>
@@ -1621,11 +1632,11 @@ static partial class Content
         var fighters = new SortedDictionary<int, double[]>();
         foreach (var (level, v) in t["fight_npc_prop"])
             if (int.TryParse(level.ToString(), out int l) && v is Table f) fighters[l] = [Num(f, "prop_num_fight_npc_damage_0"), Num(f, "prop_num_fight_npc_hp_max_0"), Num(f, "prop_num_fight_npc_hp_max_1"), Num(f, "prop_num_fight_npc_def_0")];
-        // The main attribute of each class, for its first way of fighting
-        var mains = new SortedDictionary<int, string>();
+        // The main attribute of each class, for each of its ways of fighting
+        var mains = new SortedDictionary<int, string[]>();
         var points = new SortedDictionary<int, int[]>();
         foreach (var (voc, v) in t["mastery_templ"])
-            if (int.TryParse(voc.ToString(), out int m) && Sub(v as Table, 0L) is { } first) { mains[m] = Str(first, "MainProps"); points[m] = [Int(first, "KpExchange"), Int(Sub(v as Table, 1L), "KpExchange")]; }
+            if (int.TryParse(voc.ToString(), out int m) && Sub(v as Table, 0L) is { } first) { mains[m] = [.. Masteries(v as Table).Select(w => Str(w, "MainProps"))]; points[m] = [Int(first, "KpExchange"), Int(Sub(v as Table, 1L), "KpExchange")]; }
         return new { attacks, passives, fighters, mains, skills, choices, glyphs, hits, threats, cooldowns, charges, costs, hearts, gains, points, gives, buffs, equips, weapons, times, paced, minds, still = from.Steps.Still, stances = from.Steps.Stances, upgrades = upgrades.Active, passiveUpgrades = upgrades.Passive, sets = places, monsters = monsters.ToDictionary(m => m.Key, m => NpcFields.Where(m.Value.ContainsKey).ToDictionary(f => f, f => m.Value[f])) };
     }
 

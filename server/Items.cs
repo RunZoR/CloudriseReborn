@@ -241,7 +241,9 @@ sealed class Bag
 
     /// <summary>The attributes the worn equipment gives. What is completely worn out gives nothing.</summary>
     public Stats Stats() => new(_vocation, Level, _items.Where(i => i.Key.Place == Worn && !i.Value.Up.Broken).Select(i => (i.Key.Slot, i.Value.Tid, Worth(i.Value).Concat(OfGems(i.Value)))),
-        Meal.Count == 0 ? Stars : Stars.Concat(Meal).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.Sum(p => p.Value)));
+        Meal.Count == 0 ? Stars : Stars.Concat(Meal).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.Sum(p => p.Value)), Mastery);
+    /// <summary>The way of fighting in use, from 0. Some values of the equipment depend on it. Nothing of the bag itself, but it counts at the same place.</summary>
+    public int Mastery { get; set; }
     /// <summary>What the dish eaten last gives, as long as its buff lasts. Not saved: buffs end when the character leaves.</summary>
     public IReadOnlyDictionary<string, double> Meal { get; set; } = new Dictionary<string, double>();
 

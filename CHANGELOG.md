@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Weapons without attack** Many weapons and other pieces now give the attack, healing or vitality they always promised.
+  - The client has values that are another one for each kind of fighter (table prop_mastery). They did nothing on 892 of 3208 weapons and on many other pieces, most enchantments included. Changing the mastery changes them. Healing uses the healing value now. Export 116, no database step. Self-test only.
+
 - New: **Dismantling equipment** Equipment you no longer need can be taken apart and returns the material used to strengthen it.
   - From the bag or the window of the companion, which gains energy from it and from food. Nothing worn or offered, all or nothing with a full bag. Export 115, no database step. Self-test only.
 

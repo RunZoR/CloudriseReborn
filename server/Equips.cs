@@ -27,12 +27,31 @@ static class Equips
         static double Number(object? o) => o switch { double d => d, long n => n, _ => 0 };
     }
 
-    sealed record File(Dictionary<int, Kind> Kinds, Dictionary<string, Mother> Mothers, Dictionary<string, Pool> Pools, Dictionary<int, double[]>[] Curves);
+    /// <summary>
+    /// Mixed: values that are another one for each kind of fighter (prop_mastery), as "prop_num_add_*" and the share of the amount. Kinds of fighter:
+    /// 1 physical, 2 magical, 3 tank, 4 healer. Fighters: which one a class is with each of its masteries.
+    /// </summary>
+    sealed record File(Dictionary<int, Kind> Kinds, Dictionary<string, Mother> Mothers, Dictionary<string, Pool> Pools, Dictionary<int, double[]>[] Curves,
+        Dictionary<string, Dictionary<int, Dictionary<string, double>>> Mixed, Dictionary<int, int[]> Fighters);
     static readonly File Data = Content.Load<File>("equips.json");
 
     public static IReadOnlyCollection<int> All => Data.Kinds.Keys;
     /// <summary>Whether a value changes the attributes of a character here. Those against players and demons do not yet.</summary>
-    public static bool Stats(string prop) => prop == CloudriseReborn.Stats.PveAttack || prop.StartsWith("prop_num_add_");
+    public static bool Stats(string prop) => prop is CloudriseReborn.Stats.PveAttack or EnchantMain || prop.StartsWith("prop_num_add_") || Data.Mixed.ContainsKey(prop);
+    /// <summary>An enchantment that raises the main attribute.</summary>
+    const string EnchantMain = "prop_num_enchant_main";
+    /// <summary>1 physical, 2 magical, 3 tank, 4 healer. Mastery from 0.</summary>
+    public static int FighterOf(int vocation, int mastery) => Data.Fighters.GetValueOrDefault(vocation)?.ElementAtOrDefault(mastery) ?? 0;
+    public static IReadOnlyCollection<string> Mixed => Data.Mixed.Keys;
+
+    /// <summary>What a value on a piece means for a class and its mastery, by the rules of the client's ConvertMainPropToRealProp. Nothing if this kind of fighter gets nothing from it.</summary>
+    public static IEnumerable<(string Prop, double Amount)> Real(string prop, double amount, int vocation, int mastery)
+    {
+        // "main" stands for the main attribute of the class. The numbered ones are for a group of classes that have the same.
+        if (prop == EnchantMain || prop.StartsWith("prop_num_add_main", StringComparison.Ordinal)) return [(Combat.MainOf(vocation, mastery), amount)];
+        if (!Data.Mixed.TryGetValue(prop, out var all)) return [(prop, amount)];
+        return all.GetValueOrDefault(FighterOf(vocation, mastery))?.Select(p => (p.Key, amount * p.Value)) ?? [];
+    }
     public static Kind? Of(int tid) => Data.Kinds.GetValueOrDefault(tid);
     public static string MotherKey(int tid, int equipClass, int quality, bool pvp) => $"{(pvp ? "pvp" : "pve")}_{((long)(tid >> 24) << 16 | (uint)equipClass) << 16 | (uint)quality}";
 
@@ -179,7 +198,7 @@ sealed class Stats
         [11] = 2.1, [18] = 0.8, [19] = 0.8, [20] = 0.8, [1] = 1.25, [2] = 1.4, [3] = 1.1, [4] = 1.1, [5] = 1.4, [6] = 1.25, [7] = 1, [17] = 0.9, [21] = 0.9, [8] = 0.8, [9] = 0.8,
     };
 
-    public readonly double Health, Attack, AttackOnPlayers, Critical, Reduction, Power;
+    public readonly double Health, Attack, AttackOnPlayers, Healing, Critical, Reduction, Power;
     readonly List<(int Id, double Value, bool Whole)> _shown = [];
     public const double BaseCritical = 0.1;
     /// <summary>Of gems. The client explains it as attack against monsters, so it does not count in a duel.</summary>
@@ -187,17 +206,19 @@ sealed class Stats
     /// <summary>Without equipment.</summary>
     public static readonly Stats Bare = new(0, Levels.First, []);
 
-    /// <summary>Stars: what the Astral Essence adds, by the same names, see <see cref="Astral.Gains"/>.</summary>
-    public Stats(int vocation, int ownLevel, IEnumerable<(int Slot, int Tid, IEnumerable<Equips.Value> Values)> worn, IReadOnlyDictionary<string, double>? stars = null)
+    /// <summary>Healing value on equipment is a third more than the attack in its place (prop_mastery), so it counts that much less. Our own rule, like the 2 for the attack.</summary>
+    const double HealingShare = 2 / 1.333;
+
+    /// <summary>Stars: what the Astral Essence adds, by the same names, see <see cref="Astral.Gains"/>. Mastery from 0.</summary>
+    public Stats(int vocation, int ownLevel, IEnumerable<(int Slot, int Tid, IEnumerable<Equips.Value> Values)> worn, IReadOnlyDictionary<string, double>? stars = null, int mastery = 0)
     {
         var sum = new Dictionary<string, double>();
         double gear = 0;
         var own = Combat.Fighter(ownLevel);
-        string main = Combat.MainOf(vocation);
+        string main = Combat.MainOf(vocation, mastery);
         void Count(string prop, double amount)
         {
-            if (prop.StartsWith("prop_num_add_main", StringComparison.Ordinal)) prop = main; // "main" stands for the main attribute of the class
-            sum[prop] = sum.GetValueOrDefault(prop) + amount;
+            foreach (var (real, part) in Equips.Real(prop, amount, vocation, mastery)) sum[real] = sum.GetValueOrDefault(real) + part;
         }
         foreach (var (slot, tid, values) in worn)
         {
@@ -210,6 +231,7 @@ sealed class Stats
         double through = Math.Max(Of("pdef_minus_lv"), Of("mdef_minus_lv"));
         Health = Math.Round(own[2] + Of("vit") * 10 + Of("hp_max"));
         Attack = Math.Round(own[0] * 7 + sum.GetValueOrDefault(main) + attack * 2 + sum.GetValueOrDefault(PveAttack));
+        Healing = Math.Round(Attack - attack * 2 + Math.Max(attack * 2, Of("heal_value") * HealingShare));
         AttackOnPlayers = Attack - Math.Round(sum.GetValueOrDefault(PveAttack));
         Critical = Math.Min(0.6, BaseCritical + (critical + Of("luc")) / 5000);
         Reduction = defence / (defence + 2000);
@@ -218,7 +240,7 @@ sealed class Stats
         void Show(int id, double v, bool whole = true) => _shown.Add((id, v, whole));
         Show(295, level); Show(296, level); Show(331, level);                                         // gear level
         Show(779, Of("str")); Show(780, Of("agi")); Show(781, Of("tech")); Show(782, Of("spi")); Show(783, Of("luc")); Show(784, Of("vit"));
-        Show(788, Attack); Show(791, Attack); Show(792, Of("heal_value"));                            // attack, healing
+        Show(788, Attack); Show(791, Attack); Show(792, Healing);                            // attack, healing
         Show(793, Of("pdef_lv")); Show(794, Of("mdef_lv")); Show(797, through); Show(798, through);
         Show(803, Critical, false); Show(313, Of("con_lv") / 5000, false); Show(828, Of("skillful_lv"));
         Show(835, Of("cd_accelerate_lv") / 5000, false);

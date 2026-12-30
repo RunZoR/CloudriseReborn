@@ -48,7 +48,7 @@ static class Combat
     public sealed record Passive(Change[] Changes, Mod[] Mods);
     public sealed record Mod(bool Effect, int Id, string Prop, string How, double Value);
     sealed record File(Dictionary<int, Passive> Passives, Dictionary<int, Attack[]> Attacks, Dictionary<int, Skill[]> Skills, Dictionary<int, SkillHits> Hits, Dictionary<int, int> Cooldowns, Dictionary<int, Charge> Charges, Dictionary<int, Cost[]> Costs, Dictionary<int, Gain[]> Gains, Dictionary<int, int[]> Points, Dictionary<int, Give[]> Gives, Dictionary<int, Buff> Buffs, Dictionary<int, Dictionary<string, JsonElement>> Monsters,
-        Dictionary<int, Dictionary<int, long>> Equips, Dictionary<int, int> Weapons, Dictionary<int, double[]> Fighters, Dictionary<int, string> Mains, Dictionary<int, Choice[]>? Choices = null, Glyph[]? Glyphs = null, Dictionary<int, int[]>? Times = null, Dictionary<int, Upgrade>? Upgrades = null, Dictionary<int, Upgrade>? PassiveUpgrades = null, Dictionary<int, int[]>? Sets = null, HashSet<int>? Paced = null,
+        Dictionary<int, Dictionary<int, long>> Equips, Dictionary<int, int> Weapons, Dictionary<int, double[]> Fighters, Dictionary<int, string[]> Mains, Dictionary<int, Choice[]>? Choices = null, Glyph[]? Glyphs = null, Dictionary<int, int[]>? Times = null, Dictionary<int, Upgrade>? Upgrades = null, Dictionary<int, Upgrade>? PassiveUpgrades = null, Dictionary<int, int[]>? Sets = null, HashSet<int>? Paced = null,
         Dictionary<long, Mind>? Minds = null, HashSet<int>? Still = null, Dictionary<int, int>? Stances = null, Dictionary<int, double[]>? Threats = null, Dictionary<int, HeartCost>? Hearts = null);
 
     static readonly File Data = Content.Load<File>("combat.json");
@@ -361,8 +361,8 @@ static class Combat
 
     /// <summary>By level: damage and health of a simple fighter, health of a tough one, share of the damage a simple one keeps off.</summary>
     public static double[] Fighter(int level) => Data.Fighters[level];
-    /// <summary>The attribute that makes the class strong, such as prop_num_add_str.</summary>
-    public static string MainOf(int vocation) => Data.Mains.GetValueOrDefault(vocation, "prop_num_add_str");
+    /// <summary>The attribute that makes the class strong with this mastery (from 0), such as prop_num_add_str.</summary>
+    public static string MainOf(int vocation, int mastery = 0) => Data.Mains.GetValueOrDefault(vocation) is { Length: > 0 } all ? all[Math.Clamp(mastery, 0, all.Length - 1)] : "prop_num_add_str";
 
     public static int WeaponType(int vocation) => Data.Weapons.GetValueOrDefault(vocation);
 

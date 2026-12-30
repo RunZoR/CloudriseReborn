@@ -18,6 +18,6 @@ Without skill programs a blow of a player lands `sing_time` + `ie_time` + the de
 
 Attack matching uses skeleton, weapon and animation names. Export investigation matched 641/692 world enemies, fallback 2154. Delayed areas check position at impact. Test a fleeing target and enemy reset. Enemies and threat are described under [Enemies](Enemies.md). Talent effects were identified for 42 passives and 19 glyphs. Seven glyph points and full access are local rules.
 
-Healers of classes 3, 4, 5, 7 and 10 raise the fallen with their second mastery. The fallen sees a button for 30 seconds and stands up on the spot with 35% health. Dungeon and raid bosses use the shared [Blade Heart allowance](Programs.md#blade-heart).
+Healing takes the [healing value](Equipment.md#values-by-mastery) of the equipment. Healers of classes 3, 4, 5, 7 and 10 raise the fallen with their second mastery. The fallen sees a button for 30 seconds and stands up on the spot with 35% health. Dungeon and raid bosses use the shared [Blade Heart allowance](Programs.md#blade-heart).
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Combat.md)
