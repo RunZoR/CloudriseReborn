@@ -51,7 +51,12 @@ sealed partial class Game
                 c.Log("Window button without a name");
                 break;
             case TargetChosen: // 1: the chosen target, 2: what is under the mouse
-                if (a is [1L, long target, ..]) c.Target = target;
+                if (a is [1L, long target, ..] && target != c.Target)
+                {
+                    long before = c.Target;
+                    c.Target = target;
+                    if (c.InWorld) _fight.Chose(Pid(c.Selected!), before, target);
+                }
                 break;
             default:
                 return false;

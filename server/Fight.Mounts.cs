@@ -197,7 +197,7 @@ sealed partial class Fight
             if (tid is Mounts.Navigation or Mounts.Following) { Buffs.Remove(pid, tid); return true; }
             if (_riding.TryGetValue(pid, out var mount) && (tid == mount.Buff || tid == Mounts.Boost)) return tid == mount.Buff ? Dismount(pid) : Brake(pid);
             if (Cooking.BuffOf(tid) is null && _stage?.MayEnd(tid) != true) return false;
-            Buffs.Remove(pid, tid);
+            Buffs.Remove(pid, tid, Buffs.ByHand);
             Pace(pid);
             return true;
         }

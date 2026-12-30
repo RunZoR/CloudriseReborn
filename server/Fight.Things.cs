@@ -12,7 +12,10 @@ sealed partial class Fight
 
     /// <summary>What somebody gets who takes something out of a cauldron: 6 % more health for half an hour. The second one is its other look.</summary>
     internal static readonly Dictionary<int, int> Pills = new() { [5810] = 1041023, [18760] = 1041030 };
-    const int HelperStays = 180_000, OtherHelperStays = 10_000; // nothing in the client says how long
+    /// <summary>The table on which the equipment is sharpened. For its master it also fills the points and lets them come back later on.</summary>
+    const int Table = 17088, Sharpened = 1111007, SharpenedByMaster = 1111067;
+    // From combat/server/npc of the client: mf_stove, mf_stove_m1 and ly_forgingtable
+    static int StaysFor(int helper) => Pills.ContainsKey(helper) ? 120_000 : helper == Table ? 90_000 : 10_000;
     sealed record Helper(long Uid, int Tid, long Master, Place At);
     readonly Dictionary<long, Helper> _helpers = [];
 
@@ -24,6 +27,14 @@ sealed partial class Fight
             if (!_helpers.TryGetValue(uid, out var h)) return false;
             if (Pills.TryGetValue(h.Tid, out int pill) && where(pid) is { } at && at.Scene == h.At.Scene && Math.Abs(at.X - h.At.X) + Math.Abs(at.Y - h.At.Y) < 1500
                 && (pid == h.Master || TeamOf(h.Master).Contains(pid))) Bless(pid, h.Master, [new(pill, 1, 0)]);
+            if (h.Tid == Table && where(pid) is { } here && here.Scene == h.At.Scene && Math.Abs(here.X - h.At.X) + Math.Abs(here.Y - h.At.Y) < 1500 && !_players.ContainsKey(pid)
+                && (pid == h.Master || TeamOf(h.Master).Contains(pid)))
+            {
+                Bless(pid, h.Master, [new(Sharpened, 1, 0)]);
+                if (pid != h.Master) return true;
+                if (resourcesOf(pid) is { } r) { r.Put(Resources.OfPoints, r.MaxPoints); frameToPlayer(pid, Wire.SyncUpdate, Wire.Resource(pid, r)); }
+                Bless(pid, pid, [new(SharpenedByMaster, 1, 0)]);
+            }
             return true;
         }
     }
@@ -36,7 +47,7 @@ sealed partial class Fight
         _helpers[uid] = new(uid, tid, master, at);
         frameToViewers(at.Scene, master, Wire.SyncEnter, Wire.EnterHelper(uid, tid, at, master, _people.GetValueOrDefault(master)?.Level ?? 1));
         frameToViewers(at.Scene, master, Wire.SyncEnterFinish, Wire.EnterFinish(uid));
-        _ = Later(Pills.ContainsKey(tid) ? HelperStays : OtherHelperStays, () => { lock (_lock) SendOff(uid); });
+        _ = Later(StaysFor(tid), () => { lock (_lock) SendOff(uid); });
     }
 
     /// <summary>Somebody leaves the map. What he has put there goes with him.</summary>
@@ -284,6 +295,7 @@ sealed partial class Fight
             if (Lua.Number(p[11L]) is 1L || helper) at.Z = Floor.At(by.Map, at.X, at.Y, at.Z);
             if (!helper) Put(by, (int)tid, at, null, target.Uid, e);
             else if (by.Real.Enemy is not null) Summon(by, (int)tid, at, at.W, 0);
+            else if (Creatures.ContainsKey((int)tid)) CallCreature(by.Real, (int)tid, at, at.W);
             else if (F.PlaceOf(by.Real.Uid) is { } here) F.CallHelper(by.Real.Uid, (int)tid, here with { X = at.X, Y = at.Y, Z = at.Z, Face = at.W });
         }
     }

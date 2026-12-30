@@ -70,6 +70,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public Game.SignsTold? SignsTold; // above which NPCs the client shows a sign
     public long ShownAt, LookedAround;
     public Instance? Cleared; // a dungeon has just reached 100 percent, see Game.Agenda.cs
+    public int[] Taught = []; // skills that his passives have taught him
     public bool AgendaTold; // the client knows how far the player is with the goals of the season
     public Game.Trip? Trip; // on the way to a travel point, see Game.Traffic.cs
     public Game.Heels? Heels; // going after another player, see Game.Traffic.cs

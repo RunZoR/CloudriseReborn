@@ -100,6 +100,7 @@ sealed partial class Game
         _fight.ToOthers = (scene, who, type, frame) => { lock (_world) foreach (var o in Viewers(who, scene)) if (o.Selected is not { } a || Pid(a) != who) o.Post(type, frame); };
         _fight.PlacesChanged = pid => _ = Task.Run(() => RenewBars(pid));
         _fight.Caught = (pid, tid) => _ = Task.Run(() => KeepSpirit(pid, tid));
+        _fight.Taught = Teach;
         _fight.AimOf = pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Target ?? 0; };
         _fight.TeamOf = pid => { lock (_world) return _online.GetValueOrDefault(pid) is { Team: not 0 } c ? [.. _online.Where(o => o.Value.Team == c.Team).Select(o => o.Key)] : [pid]; };
         if (Config.Now is var set && (set.SkillPrograms || set.Enemies.Programs))

@@ -450,6 +450,7 @@ sealed partial class Fight
                 // which one, on whose behalf, where, facing where, for how long, and as the eleventh its name
                 ["CreateNpc"] = (t, a) =>
                 {
+                    if (t.Who.IsPlayer && Creatures.ContainsKey((int)N(a, 1))) return t.S.CallCreature(t.Who, (int)N(a, 1), SpotOf(V(a, 3)) ?? t.Who.Spot, D(a, 4), D(a, 5));
                     if (t.Who.IsPlayer && IsBeast(N(a, 1))) return t.S.CallBeast(t.Who, (int)N(a, 1), SpotOf(V(a, 3)) ?? t.Who.Spot, D(a, 4));
                     if (t.S.Summon(t.Who, (int)N(a, 1), SpotOf(V(a, 3)) ?? t.Who.Spot, D(a, 4), D(a, 5)) is not { } called) return null;
                     if (T(a, 11) is { Length: > 0 } nick) t.S._names[(t.Who.Scene, nick)] = called.Uid;

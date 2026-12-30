@@ -57,7 +57,7 @@ sealed partial class Fight
     internal (double Damage, bool Critical) BlowOn(long target, Might might, double mean, Stroke how, bool focused = true)
     {
         var own = MightOf(target, out var sum);
-        mean *= DuelStrength * Buffs.Through(target);
+        mean *= DuelStrength * Buffs.Through(target) * Behind(target);
         if (how.Kind != 4) mean *= might.Dealt * (how.Pure ? 1 : 1 - ArmourOf(own, how)) * (focused ? 1 : 1 - Missing(sum));
         var (damage, critical) = Rolled(mean, 1, might.Critical - Might.Layers(sum, 0, "cri_res"), might.CriticalBonus, how);
         return (Math.Min(damage, Math.Round(statsOf(target).Health * MostAtOnce)), critical);
@@ -67,11 +67,15 @@ sealed partial class Fight
     /// <summary>What a player takes off a blow he has seen through.</summary>
     static double Missing(Func<string, double> sum) => Math.Clamp(Might.Layers(sum, Might.SeenThrough, "con_mul"), 0, 1);
 
+    /// <summary>A talent of the Berserkers: behind a shield they have made themselves they take 6 % less. It has no program in the client, its text is all there is.</summary>
+    const int Sheltered = 1020090;
+    double Behind(long pid) => PerksOf(pid).Passives.Contains(Sheltered) && Buffs.AllOf(pid).Any(b => b.Shield > 0 && b.From == pid) ? 0.94 : 1;
+
     /// <summary>What is left of the blow of an enemy at a player.</summary>
     internal (double Damage, bool Critical) BlowBy(long from, long pid, double mean, Stroke how, bool focused = true)
     {
         var own = MightOf(pid, out var sum);
-        mean *= Buffs.Through(pid);
+        mean *= Buffs.Through(pid) * Behind(pid);
         if (how.Kind == 4) return Rolled(mean, 1, 0, 0, how);
         if (!how.Pure) mean *= (1 - ArmourOf(own, how)) * Guard(from, pid);
         mean *= (1 - Math.Clamp(sum("prop_num_result_npc_reduce") + (how.Wide ? sum("prop_num_result_aoe_def") : 0), -1, 0.95)) * (focused ? 1 : 1 - Missing(sum));

@@ -611,7 +611,7 @@ static class World
     }
 
     /// <summary>Somebody a skill has called, like the cauldron of the bards. Model and name are in the client's own table.</summary>
-    public static byte[] EnterHelper(long id, int tid, Place at, long master, int level)
+    public static byte[] EnterHelper(long id, int tid, Place at, long master, int level, bool useful = true, double most = 0, IReadOnlyDictionary<int, object>? seen = null)
     {
         var p = new Props();
         p.Add(1098, 2);
@@ -620,9 +620,10 @@ static class World
         p.Add(19, 0);
         p.Add(28, master);
         p.Add(42, NeutralFaction);
-        p.Add(51, true); p.Add(58, true); p.Add(59, true); p.Add(68, true);
+        foreach (int property in (int[])[51, 58, 59, 68]) if (seen?.ContainsKey(property) != true) p.Add(property, property == 51 ? useful : true);
+        foreach (var (property, value) in seen ?? new Dictionary<int, object>()) Put(p, property, value);
         p.Add(MayWalk, 1);
-        p.Add(9, level); p.Add(304, 10000); p.Add(300, 1.0); p.Add(1099, tid);
+        p.Add(9, level); p.Add(304, most > 0 ? (long)most : 10000); p.Add(300, 1.0); p.Add(1099, tid);
         return Frame(id, 2, tid, p, 0);
     }
 

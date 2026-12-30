@@ -28,17 +28,23 @@ static class Combat
     {
         /// <summary>What the programs of the buff get along, on the server and at the client.</summary>
         [System.Text.Json.Serialization.JsonIgnore] public LuaTable? Values { get; init; }
+        /// <summary>Nobody can drive it out.</summary>
+        [System.Text.Json.Serialization.JsonIgnore] public bool Stays { get; init; }
     }
     /// <summary>Control: bits, see <see cref="Buffs"/>. Shown: whether the original server told the clients about it. Script: whether the client runs the script of the buff.
     /// Meets is what happens if there is one like it already: 0 those of one giver add up, 1 those of everybody, 2 each stays on its own, 3 the new one replaces it, 4 only if the new one lasts longer.
-    /// Grade is how strong the control is. Keeps: a further one does not renew the time. Of a Group there is one at a time: the one with the higher Rank stays, of equal ones the new one, unless it Holds back. Unless: not on somebody who has one of these.</summary>
-    public sealed record Buff(int Time, int Stacks, int Control, bool Shown, Change[] Changes, bool Script = false, Beat[]? Beats = null, int Meets = 0, bool Keeps = false, string? Group = null, int Rank = 0, bool Holds = false, int[]? Unless = null, int Grade = 1);
+    /// Grade is how strong the control is. Keeps: a further one does not renew the time. Of a Group there is one at a time: the one with the higher Rank stays, of equal ones the new one, unless it Holds back. Unless: not on somebody who has one of these. Outlives: it is still there after its owner has fallen.</summary>
+    public sealed record Buff(int Time, int Stacks, int Control, bool Shown, Change[] Changes, bool Script = false, Beat[]? Beats = null, int Meets = 0, bool Keeps = false, string? Group = null, int Rank = 0, bool Holds = false, int[]? Unless = null, int Grade = 1, bool Outlives = false);
     /// <summary>What a buff does to its owner again and again, in milliseconds. Resource 0 is damage, 1 health, 4 qi, 5 points, -1 only gives buffs.</summary>
     public sealed record Beat(int Id, int First, int Every, int Resource, double Amount, int Property, double Ratio, bool Pure, Given[] Gives);
     /// <summary>What a buff changes. The value counts once per stack, or as often as the step of the stack says.</summary>
     public sealed record Change(string Prop, double Value, double[] Steps);
     /// <summary>A skill that can be used several times in a row. Its group has Most charges and gets one back in Time, a use takes Cost.</summary>
-    public sealed record Charge(int Group, int Most, int Time, int Cost);
+    public sealed record Charge(int Group, int Most, int Time, int Cost)
+    {
+        /// <summary>Whether a charge comes back by itself. If not (Time -1), only other skills give them: the runes of a Summoner, the shadows of an archer.</summary>
+        public bool Returns => Time > 0;
+    }
     /// <summary>What a skill costs. Of: the property it is taken from, qi, points or health. Kind: an amount or a share, see <see cref="Resources"/>.</summary>
     public sealed record Cost(int Of, int Kind, double Value);
     /// <summary>What a skill gives. Resource 1 is health, 4 qi, 5, 6 and 8 the kinds of points, 12 a shield that the buff Shield carries. Property says of what the ratio is taken.</summary>
@@ -61,7 +67,7 @@ static class Combat
     sealed record File(Dictionary<int, Passive> Passives, Dictionary<int, Attack[]> Attacks, Dictionary<int, Skill[]> Skills, Dictionary<int, SkillHits> Hits, Dictionary<int, int> Cooldowns, Dictionary<int, Charge> Charges, Dictionary<int, Cost[]> Costs, Dictionary<int, Gain[]> Gains, Dictionary<int, int[]> Points, Dictionary<int, Give[]> Gives, Dictionary<int, Buff> Buffs, Dictionary<int, Dictionary<string, JsonElement>> Monsters,
         Dictionary<int, Dictionary<int, long>> Equips, Dictionary<int, int> Weapons, Dictionary<int, double[]> Fighters, Dictionary<int, string> Mains, Dictionary<int, Choice[]>? Choices = null, Glyph[]? Glyphs = null, Dictionary<int, int[]>? Times = null, Dictionary<int, Upgrade>? Upgrades = null, Dictionary<int, Upgrade>? PassiveUpgrades = null, Dictionary<int, int[]>? Sets = null, HashSet<int>? Paced = null,
         Dictionary<long, Mind>? Minds = null, HashSet<int>? Still = null, Dictionary<int, int>? Stances = null, Dictionary<int, double[]>? Threats = null, HashSet<int>? Resonance = null,
-        Dictionary<int, Way[]>? Ways = null, Dictionary<string, Dictionary<int, Dictionary<string, double>>>? Meanings = null);
+        Dictionary<int, Way[]>? Ways = null, Dictionary<string, Dictionary<int, Dictionary<string, double>>>? Meanings = null, Dictionary<int, CommonRest>? Shared = null);
     /// <summary>One of the ways of fighting of a class: its main attribute, and what kind of fighter it is. 1 physical, 2 magical, 3 tank, 4 healer.</summary>
     public sealed record Way(string Main, int Kind);
 
@@ -69,6 +75,13 @@ static class Combat
     public static SkillHits? HitsOf(int skill) => Data.Hits.GetValueOrDefault(skill);
     /// <summary>How long a skill rests after its use, in milliseconds. 0 if it does not.</summary>
     public static int CooldownOf(int skill) => Data.Cooldowns.GetValueOrDefault(skill);
+    /// <summary>Skills that rest together: whoever uses one of By has to wait so many milliseconds for all of Skills.</summary>
+    public sealed record CommonRest(int Time, int[] Skills, int[] By);
+    static readonly ILookup<int, (int Id, int Time)> _sharedBy = (Data.Shared ?? []).SelectMany(s => s.Value.By.Select(by => (by, s.Key, s.Value.Time))).ToLookup(s => s.by, s => (s.Key, s.Time));
+    static readonly ILookup<int, int> _sharing = (Data.Shared ?? []).SelectMany(s => s.Value.Skills.Select(with => (with, s.Key))).ToLookup(s => s.with, s => s.Key);
+    /// <summary>The shared cooldowns that using a skill starts, and which of them hold it.</summary>
+    public static IEnumerable<(int Id, int Time)> SharedBy(int skill) => _sharedBy[skill];
+    public static IEnumerable<int> SharingWith(int skill) => _sharing[skill];
     public static Charge? ChargeOf(int skill) => Data.Charges.GetValueOrDefault(skill);
     public static Cost[] CostsOf(int skill) => Data.Costs.GetValueOrDefault(skill, []);
     public static Gain[] GainsOf(int skill) => Data.Gains.GetValueOrDefault(skill, []);
@@ -323,7 +336,8 @@ static class Combat
     /// </summary>
     public sealed record Step(int Level, int Quest, int[]? Before, int Passive, int PassiveMastery, int[] More, Skill[] Adds);
     /// <summary>What decides about the levels of skills. Free: everything a quest unlocks counts as unlocked. Strict: a skill only comes with its first level, as in the original.</summary>
-    public sealed record Growth(int Level, bool Free, IReadOnlySet<int> Done, bool Strict = false);
+    /// <param name="Taught">Skills that a passive in use has taught (StudySkill), such as the second step of a glyph.</param>
+    public sealed record Growth(int Level, bool Free, IReadOnlySet<int> Done, bool Strict = false, IReadOnlyCollection<int>? Taught = null);
 
     static Upgrade? UpgradeOf(int id, bool passive) => (passive ? Data.PassiveUpgrades : Data.Upgrades)?.GetValueOrDefault(id);
 
@@ -394,6 +408,7 @@ static class Combat
         foreach (var s in Picked(vocation, preferences).SelectMany(o => o.Adds.Prepend(o.Skill))) if (s.Passive == passive && t[s.Id] is null) t.Set(s.Id, 1);
         // Movement skills of every class are in no vocation table. The client looks for the sprint among the learned ones.
         if (!passive) foreach (int id in Movement) t.Set(id, 1);
+        if (!passive) foreach (int id in growth?.Taught ?? []) if (t[id] is null) t.Set(id, 1);
         return t;
     }
 

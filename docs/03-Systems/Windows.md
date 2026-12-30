@@ -3,7 +3,7 @@ id: SYS-WINDOWS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 16f6f57b6004888e1ac5a18bbaee87dbb01ef83bef18a28fc5ea621c6a3246a3
+source_digest: 2a10778058d21da35b381ab8c935a380328d8d4f67bb6b1a3a9b152f6dbca2e1
 review_interval_days: 30
 sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Cards.cs, server/Visible.cs, server/Daylight.cs, server/Game.Daylight.cs, server/Agenda.cs, server/Game.Agenda.cs]
 tests: [K07, S10, W58, W59, W60, W61, W62]

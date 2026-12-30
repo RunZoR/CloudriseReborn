@@ -103,6 +103,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             Pace(pid);
             (perks.Rows, perks.Wait) = (RowsOf(pid), () => WaitOf(pid));
             _stage?.Learn(pid, perks.Passives);
+            if (_picked.Remove(pid)) { _stage?.Emit(pid, 80); _stage?.Changes(pid, 494, null, new Lua.Table()); }
             _clothes.TryAdd(pid, statsOf(pid));
         }
         Settle();
@@ -139,8 +140,10 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
                 double room = Buffs.Sum(pid, MoreRoom), share = (Buffs.Sum(pid, MoreQi) + Buffs.Sum(pid, MoreQiToo)) * Math.Max(0, 1 + Buffs.Sum(pid, MoreQiShare));
                 bool news = room != r.Room;
                 r.Room = room;
+                double[] had = [.. Resources.Kinds.Select(r.Has)];
                 if (r.Rest(now - _rested, new(_players.ContainsKey(pid), WaitOf(pid), share, buff => Buffs.Has(pid, buff), PerksOf(pid).Passives.Contains,
                     group => _people.GetValueOrDefault(pid)?.Picks.GetValueOrDefault(group) ?? 0, 1 + Buffs.Sum(pid, SlowerPoints))) || news) frameToPlayer(pid, World.SyncUpdate, World.Resource(pid, r));
+                foreach (var (n, of) in Resources.Kinds.Index()) _stage?.Changes(pid, of, had[n], r.Has(of));
             }
             _rested = now;
         }
@@ -206,9 +209,10 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         Dismount(pid);
         Unhand(pid, told: true);
         frameToViewers(scene, pid, World.SyncUpdate, World.Health(pid, 0, fighting));
-        Buffs.Clear(pid);
+        Buffs.Fall(pid);
         Pace(pid);
         foreach (var enemy in _enemies.Values) { enemy.Attackers.Remove(pid); enemy.Threat.Remove(pid); }
+        _stage?.Changes(pid, 15, 0L, 1L);
         return death;
     }
 
@@ -227,6 +231,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             frameToViewers(at.Scene, pid, World.SyncUpdate, World.Risen(pid));
             Buffs.Lose(pid, Combat.Rescue, 0); // with its end the clients show the light of whoever has raised it
             _stage?.Restart(pid);
+            _stage?.Changes(pid, 15, 1L, 0L);
             if (part < 1)
             {
                 Fighting(pid, Environment.TickCount64).Part = part;
@@ -506,6 +511,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         if (Combat.Resonates(cast.Skill)) _ = Later(Combat.HeartSings, () => Hearten(pid, at));
         lock (_lock)
         {
+            RestTogether(pid, cast.Skill);
             perks = PerksOf(pid);
             if (perks.Costs(cast.Skill) is { Length: > 0 } costs && resourcesOf(pid) is { } r)
             {
@@ -527,6 +533,16 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             Then(hit.Time, () => { Strike(pid, at, cast, Combat.HitsOf(cast.Skill)!, perks.Hit(cast.Skill, hit)); if (after is not null) Give(pid, at, cast, after); });
         }
         foreach (var give in gives) Then(give.Time, () => Give(pid, at, cast, give));
+    }
+
+    /// <summary>
+    /// Whoever uses one of the skills that rest together waits a moment for all of them, from the beginning of its bar on (cost_public_cd in combat/combat_require). Without the
+    /// message the clients only held them for 200 ms, and a player could use them much faster than he should.
+    /// </summary>
+    void RestTogether(long pid, int skill)
+    {
+        foreach (var (id, usual) in Combat.SharedBy(skill))
+            if ((_stage?.SharedRest(pid, id, usual) ?? usual) is >= 1 and var ms) frameToPlayer(pid, World.ScriptFrame, Pickle.Pack(Cooling.Share(pid, id, (int)ms)));
     }
 
     /// <summary>Everybody on the map becomes stronger for half a minute, and none of them can do it again for eight. With the programs of the players the skill's own effect does this.</summary>

@@ -150,8 +150,20 @@ sealed partial class Fight
                 S.Note(() => $"Skill {Tid} of {Owner} on {Target}, times {string.Join('/', new[] { "cast_time", "charging_time", "sing_time", "launch_time", "combo_time", "ending_time" }.Select(Number))}");
                 if (Number("class") == 0) S.Emit(Owner.Uid, 7, (long)Tid, It, Owner, S.Of(Target));
                 S.Emit(Owner.Uid, 8, (long)Tid, It, Owner, S.Of(Target));
-                if (Phase(0, "SkillStart")) Then("cast_time", Pay);
+                // What its check notes of this moment, such as the points it will use up. Whether it may begin at all, the client has decided.
+                if (Owner.IsPlayer) Call("OnSkillRequire", It, Owner);
+                var around = S._starts;
+                S._starts = this;
+                bool goes = Phase(0, "SkillStart", () => S.Lasts(this));
+                S._starts = around;
+                S.Spent(this);
+                if (Owner.IsPlayer && !Aside) S.F.RestTogether(Owner.Uid, Tid);
+                if (goes && !Over) Then("cast_time", Pay);
             }
+
+            bool _counted;
+            /// <summary>Only now does the skill begin to rest, or it was broken off before that and is ready again.</summary>
+            void Counted(bool full) { if (!_counted && (_counted = true) && Owner.IsPlayer && !Aside) S.F.Cooling.Filled(Owner.Uid, Tid, full); }
 
             /// <summary>What is left of a second when somebody casts (closure 1 of the client's process/base_skill).</summary>
             double Quick => (Owner.Real.IsPlayer ? S.F.WaitOf(Owner.Real.Uid) : 1) * Math.Max(0, 1 + S.F.Buffs.Sum(Owner.Real.Uid, CastTime));
@@ -251,6 +263,7 @@ sealed partial class Fight
             {
                 if (Number("cast_time") > 0 && Moved("cast_break_by_move")) { Finish(3); return; }
                 S.Pay(Owner.Real, Row);
+                Counted(true);
                 if (!Phase(1, "ChargeStart")) return;
                 double hold = Number("charging_time");
                 if (hold == 0) { Sing(); return; }
@@ -347,6 +360,7 @@ sealed partial class Fight
             {
                 if (Over || State == 7) return;
                 State = 7;
+                Counted(false);
                 S.Ask(Owner, 1, Tid, "BeforeSkillEnd", this, It, Owner, S.Of(Target), Aim, (long)how);
                 Says("OnSkillEnd", this, It, Owner, (long)how);
                 S.Ask(Owner, 1, Tid, "AfterSkillEnd", this, It, Owner, S.Of(Target), Aim, (long)how);
@@ -614,16 +628,17 @@ sealed partial class Fight
 
             public override void Begin()
             {
-                S.Emit(Owner.Uid, 29, Buff.Uid, (long)Tid, Buff.From, (long)Buff.Stack);
-                S.Emit(Owner.Uid, 33, Buff.Uid, (long)Tid, 0L, Buff.From, (long)Buff.Stack);
+                // Which one, how many, from whom, whether it stays, until when and how long (combat/process/base_buff)
+                S.Emit(Owner.Uid, 29, Buff.Uid, (long)Tid, (long)Buff.Stack, Buff.From, Buff.Fixed, Buff.Ends, (long)Buff.Time);
+                S.Emit(Owner.Uid, 33, Buff.Uid, (long)Tid, 0L, (long)Buff.Stack, Buff.From);
                 Step("BuffStart", Usual, []);
                 Step("StackNumChanged", 0L, (long)Buff.Stack); // the client counts the first ones as well, from none (combat/module/buff, new_buff)
             }
 
             public void Stacked(int was, int now)
             {
-                S.Emit(Owner.Uid, 33, Buff.Uid, (long)Tid, (long)was, Buff.From, (long)now);
                 Step("StackNumChanged", (long)was, (long)now);
+                if (!Over) S.Emit(Owner.Uid, 33, Buff.Uid, (long)Tid, (long)was, (long)now, Buff.From);
             }
 
             public void Timed(Buffs.Active was, Buffs.Active now) => Step("TimeChanged", was.Ends, now.Ends, (long)now.Time);
@@ -631,9 +646,10 @@ sealed partial class Fight
             public void Finish(int why)
             {
                 if (Over) return;
+                Says("OnBuffSaveBeforeEnd", this, It, Owner, (long)why); // some only tidy up here
                 Step("StackNumChanged", (long)Buff.Stack, 0L);
-                S.Emit(Owner.Uid, 31, Buff.Uid, (long)Tid, Buff.From, (long)Buff.Stack);
-                Says("OnBuffSaveBeforeEnd", this, It, Owner); // some only tidy up here
+                S.Emit(Owner.Uid, 33, Buff.Uid, (long)Tid, (long)Buff.Stack, 0L, Buff.From);
+                S.Emit(Owner.Uid, 31, Buff.Uid, (long)Tid, (long)Buff.Stack, Buff.From);
                 Step("BuffEnd", (long)why);
                 S.Emit(Owner.Uid, 32, Buff.Uid, (long)Tid);
                 End();
@@ -643,6 +659,8 @@ sealed partial class Fight
         public sealed class PassiveAct : Act
         {
             readonly HashSet<long> _skills, _buffs;
+            /// <summary>Which other passive has taught it. It is gone with that one.</summary>
+            public PassiveAct? Teacher;
             public PassiveAct(Stage s, Figure owner, int tid) : base(s, owner, 4, tid, s.Row(owner.Uid, "passive", tid)?.Copy(true) ?? new Lua.Table { ["ID"] = (long)tid, ["custom_params"] = new Lua.Table() }, null, owner.Uid)
             {
                 static HashSet<long> Ids(object? list) => [.. (list as Lua.Table)?.Pairs().Select(p => p.Value).Select(Lua.Number).OfType<long>() ?? []];

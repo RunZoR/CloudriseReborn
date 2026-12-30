@@ -41,6 +41,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     /// What a lasting effect of a buff or passive changes. 11 names its property, the others stand for one (combat/default/duration_effect.share): 1 to 6 and 18 make immune to a kind
     /// of control, 7 to hard blows, 8 is a golden shell, 9 nothing stops him, 10 nothing hurts him, 14 a tank keeps something off, 16 takes all of the damage, 19 nothing breaks his shell.
     /// </summary>
+    public static string ImmuneTo(int type) => EffectOf(type)!.Value.Prop;
     public static (string Prop, double Usual)? EffectOf(int type) => type switch
     {
         >= 1 and <= 6 => (Immune[type - 1].Prop, 1), 18 => (Immune[6].Prop, 1), 7 => (Steady, 1), 8 => (Golden, 1), 9 => (Unstoppable, 1), 10 => (Invincible, 9), 14 => (Mitigation, 1), 16 => (Guard, 1), 19 => (Locked, 1), _ => null,
@@ -49,6 +50,8 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     // Values are what the client's script of the buff wants to know.
     public sealed record Active(long Uid, int Tid, int Stack, long From, long Ends, int Time, LuaTable? Values)
     {
+        /// <summary>Only what takes it for good ends it before its time, nobody can drive it out.</summary>
+        public bool Fixed { get; init; }
         public double Shield;
         public long[] Next = []; // when each of its beats comes, 0 for never again
     }
@@ -59,17 +62,26 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     long _lastUid;
     internal static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
-    /// <summary>For the programs of the skills (see <see cref="Fight"/>): a buff has begun or changed, with what it was before. A buff has ended, 3 if its time was over.</summary>
+    /// <summary>For the programs of the skills (see <see cref="Fight"/>): a buff has begun or changed, with what it was before. A buff has ended, and why.</summary>
     public Action<long, Active, Active?>? Changed;
     public Action<long, Active, int>? Ended;
+    /// <summary>A kind of control did not get through: whose, which buff, from whom, and why in the number the client has a word for.</summary>
+    public Action<long, int, long, long>? Refused;
+    /// <summary>What the shields of somebody are worth has changed: whose, before and now.</summary>
+    public Action<long, double, double>? Shielded;
     /// <summary>The buffs that take the control from somebody have changed.</summary>
     public Action<long>? Holds;
     /// <summary>What the passives of whoever gives a buff make of it.</summary>
     public Func<long, int, Combat.Buff, Combat.Buff>? Adjust;
-    public const int DrivenOut = 2, OverInTime = 3, Replaced = 4;
+    /// <summary>
+    /// Why a buff ends, in the numbers its program goes by (OnBuffEnd, combat/module/buff of the client): somebody takes it, or takes it for good, it is driven out or he is freed, its
+    /// time is over, another one comes in its place, he falls, he leaves the map, he puts it away by hand. A rune of a Summoner that is taken comes back after a while, one that
+    /// is taken for good does not.
+    /// </summary>
+    public const int Taken = 0, ForGood = 1, DrivenOut = 2, OverInTime = 3, Replaced = 4, Falls = 5, Leaves = 6, ByHand = 7;
 
     /// <summary>Gives the buff, or renews the one that is there. How one meets another is in combat/module/buff of the client, see <see cref="Combat.Buff"/>.</summary>
-    public Active? Give(long owner, int tid, int stack, int time, long from, LuaTable? values = null)
+    public Active? Give(long owner, int tid, int stack, int time, long from, LuaTable? values = null, bool stays = false)
     {
         if (KindOf(tid) is not { } kind) return null;
         if (Adjust is not null) kind = Adjust(from, tid, kind);
@@ -77,7 +89,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
         long ends = time > 0 ? Now + time : 0;
         var there = AllOf(owner);
         if (kind.Unless is { } never && there.Any(b => never.Contains(b.Tid))) return null;
-        if (kind.Control != 0 && Resists(owner, kind)) return null;
+        if (kind.Control != 0 && Resists(owner, kind) is not 0 and var why) { Refused?.Invoke(owner, tid, from, why); return null; }
         var old = kind.Meets switch { 2 => null, 0 => there.FirstOrDefault(b => b.Tid == tid && b.From == from), _ => there.FirstOrDefault(b => b.Tid == tid) };
         if (old is not null && kind.Meets is 3 or 4)
         {
@@ -92,7 +104,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
         }
         if (!_all.TryGetValue(owner, out var list)) _all[owner] = list = [];
         bool renews = old is null || !kind.Keeps && old.Ends != 0 && (ends == 0 || old.Ends < ends);
-        var now = new Active(old?.Uid ?? ++_lastUid, tid, Math.Clamp((old?.Stack ?? 0) + Math.Max(1, stack), 1, Math.Max(1, kind.Stacks)), old?.From ?? from, renews ? ends : old!.Ends, renews ? Math.Max(0, time) : old!.Time, values ?? old?.Values);
+        var now = new Active(old?.Uid ?? ++_lastUid, tid, Math.Clamp((old?.Stack ?? 0) + Math.Max(1, stack), 1, Math.Max(1, kind.Stacks)), old?.From ?? from, renews ? ends : old!.Ends, renews ? Math.Max(0, time) : old!.Time, old is null ? values : old.Values) { Fixed = old?.Fixed ?? stays };
         now.Shield = old?.Shield ?? 0;
         now.Next = old?.Next ?? [.. (kind.Beats ?? []).Select(b => Now + b.First)];
         if (old is null) list.Add(now); else list[list.FindIndex(b => b.Uid == old.Uid)] = now;
@@ -101,25 +113,32 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
         if (kind.Control != 0) Holds?.Invoke(owner);
         // Whoever cannot be held any more is free at once.
         if (kind.Changes.Any(c => c.Prop is Unstoppable or Invincible || Immune.Any(i => i.Prop == c.Prop)))
-            foreach (var b in AllOf(owner)) if (KindOf(b.Tid) is { Control: not 0 } held && Resists(owner, held)) Alter(owner, b.Uid, 0);
+            foreach (var b in AllOf(owner)) if (KindOf(b.Tid) is { Control: not 0 } held && Resists(owner, held) != 0) Alter(owner, b.Uid, 0, why: DrivenOut);
         return ByUid(owner, now.Uid);
     }
 
-    bool Resists(long owner, Combat.Buff kind)
+    // What the client writes over somebody who cannot be held (combat/module/buff): nothing hurts him, nothing slows him, nothing stops him. The rest belongs to the kinds of control in the order of Immune.
+    public const long Untouchable = 5562495510899039965, NeverSlower = -4858710311099341131, Unstopped = -6616111925580727349;
+    static readonly long[] Reasons = [NeverSlower, 8282198387922246303, -8472979340244804061, 5686638157863015661, 4492621962913769504, -6422477040153190401, 722841870499797382];
+
+    /// <summary>Why a kind of control does not get through to somebody, 0 if it does.</summary>
+    long Resists(long owner, Combat.Buff kind)
     {
         int level = Math.Max(1, kind.Grade);
-        return LevelOf(owner, Unstoppable) >= level && level < 2 || LevelOf(owner, Invincible) >= level || Immune.Any(i => (kind.Control & i.Control) != 0 && LevelOf(owner, i.Prop) >= level);
+        if (LevelOf(owner, Invincible) >= level) return Untouchable;
+        if (LevelOf(owner, Unstoppable) >= level && level < 2) return (kind.Control & ~Slowed) == 0 ? NeverSlower : Unstopped;
+        return Array.FindIndex(Immune, i => (kind.Control & i.Control) != 0 && LevelOf(owner, i.Prop) >= level) is >= 0 and var at ? Reasons[at] : 0;
     }
 
     public Active? Find(long owner, int tid, long from = 0) => _all.GetValueOrDefault(owner, []).Find(b => b.Tid == tid && (from == 0 || b.From == from));
     public Active? ByUid(long owner, long uid) => _all.GetValueOrDefault(owner, []).Find(b => b.Uid == uid);
     public Active[] AllOf(long owner) => [.. _all.GetValueOrDefault(owner, [])];
 
-    /// <summary>Changes the stacks or the time of a buff that is there. Without stacks it ends.</summary>
-    public void Alter(long owner, long uid, int? stack = null, int? time = null, int why = 1)
+    /// <summary>Changes the stacks or the time of a buff that is there, with 0 it lasts for ever. Without stacks it ends.</summary>
+    public void Alter(long owner, long uid, int? stack = null, int? time = null, int why = Taken)
     {
         if (!_all.TryGetValue(owner, out var list) || list.FindIndex(b => b.Uid == uid) is not (>= 0 and var at)) return;
-        if (stack <= 0) { Take(owner, list, b => b.Uid == uid, why); return; }
+        if (stack <= 0) { Take(owner, list, b => b.Uid == uid && !(b.Fixed && why is Taken or DrivenOut or Replaced), why); return; }
         var old = list[at];
         var now = old with { Stack = stack ?? old.Stack, Time = time ?? old.Time, Ends = time is { } ms ? ms > 0 ? Now + ms : 0 : old.Ends };
         (now.Shield, now.Next) = (old.Shield, old.Next);
@@ -130,10 +149,10 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     }
 
     /// <summary>Takes so many stacks away, 0 for all of them.</summary>
-    public void Lose(long owner, int tid, int stacks, long from = 0)
+    public void Lose(long owner, int tid, int stacks, long from = 0, int why = Taken)
     {
         foreach (var b in AllOf(owner))
-            if (b.Tid == tid && (from == 0 || b.From == from)) Alter(owner, b.Uid, stacks <= 0 ? 0 : b.Stack - stacks);
+            if (b.Tid == tid && (from == 0 || b.From == from)) Alter(owner, b.Uid, stacks <= 0 ? 0 : b.Stack - stacks, why: why);
     }
 
     // Without a time a buff stays until it is taken away.
@@ -164,10 +183,20 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     /// <summary>A shield is carried by a buff. All of one owner together are worth at most as much as its health.</summary>
     public void Protect(long owner, int tid, double amount, double most, long from)
     {
-        amount = Math.Min(Math.Round(amount), Math.Floor(most) - ShieldOf(owner));
+        double was = ShieldOf(owner);
+        amount = Math.Min(Math.Round(amount), Math.Floor(most) - was);
         if (amount < 1) return;
         Give(owner, tid, 1, 0, from);
         if (_all.GetValueOrDefault(owner, []).Find(b => b.Tid == tid && b.From == from) is { } b) b.Shield += amount;
+        Shielded?.Invoke(owner, was, ShieldOf(owner));
+    }
+
+    /// <summary>A program makes the shield of a buff thicker or thinner.</summary>
+    public void Reshield(long owner, Active buff, double by)
+    {
+        double was = ShieldOf(owner);
+        buff.Shield = Math.Max(0, buff.Shield + by);
+        Shielded?.Invoke(owner, was, ShieldOf(owner));
     }
 
     public double ShieldOf(long owner) => _all.GetValueOrDefault(owner, []).Sum(b => b.Shield);
@@ -176,6 +205,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     public (int Tid, long From, double Amount)[] Absorb(long owner, double damage)
     {
         if (!_all.TryGetValue(owner, out var list)) return [];
+        double was = ShieldOf(owner);
         var taken = new List<(int, long, double)>();
         foreach (var b in list.Where(b => b.Shield > 0).ToArray())
         {
@@ -186,6 +216,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
             taken.Add((b.Tid, b.From, part));
             if (b.Shield <= 0) Take(owner, list, x => x == b);
         }
+        if (taken.Count > 0) Shielded?.Invoke(owner, was, ShieldOf(owner));
         return [.. taken];
     }
 
@@ -202,20 +233,23 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     /// <summary>Ends one buff if its time is over, for whoever waits for it to the moment.</summary>
     public void Expire(long owner, long uid) { if (ByUid(owner, uid) is { Time: > 0 } b && b.Ends <= Now + 1) Alter(owner, uid, stack: 0, why: OverInTime); }
 
-    public void Clear(long owner) { _sheltered.Remove(owner); if (_all.TryGetValue(owner, out var list)) Take(owner, list, _ => true); }
+    public void Clear(long owner, int why = Leaves) { _sheltered.Remove(owner); if (_all.TryGetValue(owner, out var list)) Take(owner, list, _ => true, why); }
+    /// <summary>He falls. What belongs to him for ever stays: runes, stances, the marks of his passives (die_clean in the tables).</summary>
+    public void Fall(long owner) { _sheltered.Remove(owner); if (_all.TryGetValue(owner, out var list)) Take(owner, list, b => KindOf(b.Tid) is not { Outlives: true }, Falls); }
 
     readonly Dictionary<long, double> _sheltered = [];
 
     /// <summary>A program makes somebody invulnerable without a buff (SetInvincibleLevel), a boss that rises into the air for example. 0 ends it.</summary>
     public void Shelter(long owner, double level) { if (level > 0) _sheltered[owner] = level; else _sheltered.Remove(owner); }
 
-    public void Remove(long owner, int tid) { if (_all.TryGetValue(owner, out var list)) Take(owner, list, b => b.Tid == tid); }
+    public void Remove(long owner, int tid, int why = Taken) { if (_all.TryGetValue(owner, out var list)) Take(owner, list, b => b.Tid == tid, why); }
     /// <summary>Which buff has this uid, 0 for none.</summary>
     public int TidOf(long owner, long uid) => _all.GetValueOrDefault(owner, []).Find(b => b.Uid == uid)?.Tid ?? 0;
 
-    bool Take(long owner, List<Active> list, Func<Active, bool> which, int why = 1)
+    bool Take(long owner, List<Active> list, Func<Active, bool> which, int why = Taken)
     {
         var gone = list.Where(which).ToArray();
+        double shield = gone.Sum(b => b.Shield);
         foreach (var b in gone)
         {
             list.Remove(b);
@@ -224,6 +258,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
         if (list.Count == 0 && _all.GetValueOrDefault(owner) == list) _all.Remove(owner);
         if (Ended is not null) foreach (var b in gone) Ended(owner, b, why);
         if (gone.Any(b => KindOf(b.Tid)!.Control != 0)) Holds?.Invoke(owner);
+        if (shield > 0) Shielded?.Invoke(owner, ShieldOf(owner) + shield, ShieldOf(owner));
         if (Gone is not null) foreach (var b in gone) Gone(owner, b.Tid);
         return gone.Length > 0;
     }

@@ -4,6 +4,42 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **One rune at a time.** Runes, shadows and other stacks are used up one by one and come back after a while, so Summoners no longer run dry after a single skill.
+  - `RemoveBuffByTID`, `RemoveBuffByUID` and `RemoveBuffByType` take one stack unless they are told another number, below 0 all (combat/combat_interface). The reason a buff ends with reached its program as 1, for good, instead of 0, taken: runes and shadows only return after 0. A Summoner in the test does 40 to 100 % more damage with the rotation of the developers.
+
+- Fixed: **Taking turns.** Skills that belong together wait for each other, as they did in the original.
+  - Shared cooldowns (`public_cd`, `skill_pub_cd_info`) and message 780, which was never sent. Passives change them through property 1394.
+
+- Fixed: **No harm done.** A cast you break off no longer costs you its cooldown.
+  - The cooldown and the time of a charge begin with a full bar (`Cooldowns.Filled`).
+
+- Fixed: **Charged by hand.** Some strong skills have to be charged with other skills and no longer fill up by themselves.
+  - A `charge_time` of -1 counted as half a second. Skills with charges keep their own cooldown as well.
+
+- Fixed: **Yours to keep.** Runes, stances and marks of your class stay with you when you fall.
+  - Only buffs with `die_clean` 1 end with their owner.
+
+- New: **Company in a fight.** The phantoms of the Berserker, the flower of the Fox Mage and the doll of the Reaper stand where they are put and do their work.
+  - `Fight.Creatures`: NPCs 10000114, 8186, 10000115 with buffs 1025022 and 1081002. Enemies cannot hurt them.
+
+- New: **Sharp again.** A Warrior can put up a table that sharpens the weapons of the group.
+  - NPC 17088, three seconds, buffs 1111007 and 1111067.
+
+- Improved: **Nothing stops me.** Skills protect you while they run, if their description says so.
+  - `duration_effects_type1` to 4 of a skill (`Stage.Lasts`).
+
+- New: **Immune!** The word appears over the head of whoever cannot be stunned, pushed or slowed.
+  - Message 33 with the reason of combat/module/buff, event 30 for programs.
+
+- Fixed: **Friend or foe.** The skills of healing Summoners change with the target, healing for friends and harm for enemies.
+  - Event 275 when property 185 changes, `AddPassiveSkill` and `RemovePassiveSkill` (59, 60) keep a taught passive as long as its teacher.
+
+- Improved: **Seen on the post.** Stuns and other short effects stay on a practice post, so you can see them work.
+  - `Fight.Practice.Endure` took them away within a second.
+
+- Fixed: **Shield up.** Berserkers who protect take 6 % less damage behind a shield of their own.
+  - Passive 1020090 has no program, its text is all there is.
+
 - New: **What is left this week.** An icon beside the small map opens a window with the bosses you have beaten this week, and with goals of the season that have rewards.
   - Addon PracticeRouteNew. Icon by 714 ActivityIcons.SetIconVisible, click 118, beaten lines in property 458, goals by 744, rewards by 467 (`Agenda`). `agenda.json` in export 97. The tasks of the day in the same window are not there yet.
 

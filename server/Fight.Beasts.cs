@@ -22,6 +22,8 @@ sealed partial class Fight
     const string CaughtLast = "Combat.Vocation.dwSpecialTargetTID"; // as combat/skill/1083012 writes it down
     /// <summary>A Fox Mage has caught a creature. He keeps it until he catches another one.</summary>
     public Action<long, int>? Caught { get; set; }
+    /// <summary>A passive teaches somebody a skill, or takes it away again.</summary>
+    public Action<long, int, bool>? Taught { get; set; }
 
     /// <summary>Whoever sees the master sees the beast.</summary>
     long SeenWith(long who) => _beasts.TryGetValue(who, out long master) ? master : who;
@@ -45,7 +47,7 @@ sealed partial class Fight
         {
             if (F.PlaceOf(master.Uid) is null) throw new Lua.Pause(); // he is on his way to another map, and the program asks again
             if (Combat.Create(tid, at.At(master.Map)) is not { } npc) { Tell($"there is no NPC {tid} to call"); return null; }
-            foreach (var old in master.Things.Where(d => d.Beast is not null).ToArray()) old.GiveWay();
+            foreach (var old in master.Things.Where(d => d is { Beast: not null, Stands: false }).ToArray()) old.GiveWay();
             var act = new DummyAct(this, master, tid, new Lua.Table { ["ID"] = (long)tid, ["run_script_on_client"] = true }, new(at.X, at.Y, Floor.At(master.Map, at.X, at.Y, at.Z), face), null, 0, null) { Beast = npc };
             act.Begin();
             return act.Body;
@@ -72,7 +74,7 @@ sealed partial class Fight
             Spot? _walksTo;
             long _toldAt, _rests;
 
-            byte[] Entrance => Wire.EnterBeast(Body.Uid, Beast!, Here(Spot), Owner.Uid, Owner.Person?.Level ?? 1, Owner.Most, Seen);
+            byte[] Entrance => Stands ? Wire.EnterHelper(Body.Uid, Tid, Here(Spot), Owner.Uid, Owner.Person?.Level ?? 1, false, OwnHealth, Seen) : Wire.EnterBeast(Body.Uid, Beast!, Here(Spot), Owner.Uid, Owner.Person?.Level ?? 1, Owner.Most, Seen);
             /// <summary>What the programs have changed in how it looks, by property.</summary>
             public readonly SortedDictionary<int, object> Seen = [];
             /// <summary>The creature whose shape it has.</summary>
@@ -87,7 +89,7 @@ sealed partial class Fight
                 S.Note(() => $"  beast {Tid} of {Owner.Uid}");
                 Tell(Wire.SyncEnter, Entrance);
                 Tell(Wire.SyncEnterFinish, Wire.EnterFinish(Body.Uid));
-                Live();
+                if (!Stands) Live();
             }
 
             public void Introduce(List<(int, byte[])> frames)
@@ -95,7 +97,7 @@ sealed partial class Fight
                 frames.Add((Wire.SyncLeave, Wire.Leave([Body.Uid]))); // a client may still have it from before
                 frames.Add((Wire.SyncEnter, Entrance));
                 frames.Add((Wire.SyncEnterFinish, Wire.EnterFinish(Body.Uid)));
-                frames.Add((Wire.SyncUpdate, Wire.Look(Owner.Uid, 30, Body.Uid)));
+                if (!Stands) frames.Add((Wire.SyncUpdate, Wire.Look(Owner.Uid, 30, Body.Uid)));
                 foreach (var m in S.F.Buffs.Of(Body.Uid)) frames.Add((Wire.ScriptFrame, Pickle.Pack(m)));
             }
 
@@ -306,7 +308,7 @@ sealed partial class Fight
         /// <summary>The spirit of a Fox Mage comes along to the next map. Its program calls it only once, so its buff begins there anew for the rest of its time.</summary>
         void ComeAlong(long pid, int patience) => Later(500, () =>
         {
-            if (F.Buffs.Find(pid, CallsSpirit) is not { } buff || F.BeastsOf(pid).Any()) return;
+            if (F.Buffs.Find(pid, CallsSpirit) is not { } buff || _figures.GetValueOrDefault(pid)?.Things.Any(d => d is { Beast: not null, Stands: false }) == true) return;
             if (F.PlaceOf(pid) is null) { if (patience > 0) ComeAlong(pid, patience - 1); return; }
             long left = buff.Ends - Buffs.Now;
             F.Buffs.Lose(pid, CallsSpirit, 0);

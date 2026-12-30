@@ -3,10 +3,10 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 138d892449be9893e053bcd0f4735f07d3bb87c381b66e5321d058027d0ea918
+source_digest: 3d9dd13b4c67c61c2669910f56c328d3a922bc9453a9b81f83fd5779852bf41a
 review_interval_days: 30
-sources: [server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/TinyMt.cs, server/LuaPatterns.cs]
-tests: [K05, K09, K10, K56, K57, K58, K59, K60, D08, D57]
+sources: [server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/Fight.Creatures.cs, server/TinyMt.cs, server/LuaPatterns.cs]
+tests: [K05, K09, K10, K56, K57, K58, K59, K60, K70, K72, K73, K74, D08, D57]
 ---
 # Skill programs
 
@@ -21,6 +21,8 @@ Sprint, glide, landing, mount boost and gestures keep their dedicated handlers t
 - **Skill**: start, `cast_time`, cost, charge, `sing_time`, launch, combo, ending. At each point first the watching passives (`Before…`), then the skill's own program (`On…`), then the usual table effects unless it returned false, then the passives again (`After…`). What the previous skill still has due is finished before the next one reads its row, otherwise a buff that makes it instant comes too late.
 - **Effect**: starts when the running program is through, flies, looks for targets, then per target `OnEffectHit`, damage, `OnEffectBeforeCount`, result, and finally `OnEffectAfterHit`.
 - **Buff**: `OnBuffStart`, `OnStackNumChanged` (also for the first stacks, from 0), `OnTimeChanged`, `OnBuffEnd`. Values handed over by the skill reach the program.
+- **Why a buff ends**: `OnBuffEnd` gets 0 if a program takes it, 1 if it takes it for good, 2 driven out or freed, 3 its time is over, 4 another one takes its place, 5 its owner falls, 6 he leaves, 7 he puts it away by hand, 8 the map ends it. Runes of a Summoner and shadows of a Reaper come back after 0 only. Taking a buff means one stack unless the program names another number, a number below 0 means all of them, and a third value of true means for good.
+- **Who is woken**: effects with `dont_trigger_passive` do not wake the buffs and passives that wait for a hit, unless they asked for every hit or their row has `no_event_filter`. Otherwise two of them could wake each other for ever.
 - **Waiting for something**: a program that has asked for an event (`RegEvent`) gets its process, the two values it gave with the request, whom it happened to, and then the values of the event.
 - **Where it came from**: an effect that starts another one passes on its source and the values of the skill (`Origin`, combat/default/source_data).
 - **Row changes**: `AddPropScope` alters table fields for as long as its owner runs (0 add, 1 and 6 share, 2 replace, 3 share of the rest). Costs, charges and cooldowns follow.
@@ -29,6 +31,8 @@ Sprint, glide, landing, mount boost and gestures keep their dedicated handlers t
 ## Things on the ground and helpers
 
 Effects can leave a thing (formation, bursting notes, fan) or call a helper (cauldron). Things are actors of their own kind with a program, a life time, collisions and movement. Leaving the map or the fight removes them. A click on the cauldron gives its master and the party the pill.
+
+Some skills put up somebody who stays there (`Fight.Creatures`): the phantoms of a Berserker, the flower of a Fox Mage, the doll of a Reaper. For the client each is an NPC with a master that runs a buff, and the program of that buff does everything. Enemies cannot hurt them here. In the original only a blow aimed at one of them did.
 
 ## Enemies
 
@@ -61,6 +65,10 @@ The client begins most skills by itself and tells the server. On a mount, with t
 ## Driving out
 
 Effects with the addition 9 take from their target what `stack_lose_on_driven_out` of each buff says: nothing without a value, all stacks below zero, otherwise so many. The program of the buff ends with the reason 2, then whoever carried it, gave it and drove it out hears event 35. Being freed of control has the same reason.
+
+## What the original server did itself
+
+The client carries most of the engine of the original server as well: `combat/combat_interface` has every function the programs can call, `combat/module/buff` how buffs meet, `combat/combat_require` what a skill needs, `combat/server/mastery` what a change of the way of fighting takes along. Compare with these before writing a function of `Fight.Figures` anew. `combat/server/simulation/player_profiles` has rotations the developers wrote to measure six of the classes. All of them run through here.
 
 ## Blade Heart
 

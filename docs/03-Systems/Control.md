@@ -3,10 +3,10 @@ id: SYS-CONTROL
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: a3c7133298e5165fdd3cf6a89f410877b65b096d49ae1ecae8b6d9e050b3b7e8
+source_digest: 7fe20dcd576a00d6eb8f047cf2ec4978f51130485cc3b726ddcb59e966bc3cc0
 review_interval_days: 30
 sources: [server/Fight.Control.cs, server/Buffs.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Content.cs]
-tests: [K51, K52, K53, K61]
+tests: [K51, K52, K53, K61, K74]
 ---
 # Losing control
 
@@ -33,6 +33,8 @@ A cage or block of ice that a buff has put around a player (`Holds`) takes the b
 ## Who is immune
 
 Lasting effects of a buff (`duration_effects_type`) 1 to 6 and 18 protect from one kind of control, 7 from hard blows, 8 like a golden shell, 9 from everything that stops, 10 from all damage and 16 takes all of it. Levels decide, an effect can go through with `ignore_invincible`. Bosses and practice posts are never moved, that is a custom rule for the time after their shell breaks.
+
+The client writes a word over the head of whoever resists (message 33): the server names the reason, the client has the words. Skills protect their owner while they run in the same way (`duration_effects_type` 1 to 4 in the row of the skill).
 
 ## Limits
 

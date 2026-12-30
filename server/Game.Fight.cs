@@ -42,7 +42,7 @@ sealed partial class Game
             return;
         }
         if (look is { } face) c.Place = c.Place with { Face = face };
-        if (_cooldowns.Use(me, cast.Skill, c.Perks) is { } refusal)
+        if (_cooldowns.Use(me, cast.Skill, c.Perks, c.Perks.HasBar(cast.Skill)) is { } refusal)
         {
             c.Log($"Skill {cast.Skill} is not ready yet");
             await c.Send(stop, (int)refusal[0]!, refusal[1..]);

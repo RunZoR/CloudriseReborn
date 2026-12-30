@@ -19,6 +19,7 @@ sealed partial class Fight
         public int Caught { get; init; }
     }
     readonly Dictionary<long, Person> _people = [];
+    readonly HashSet<long> _picked = []; // who has other talents since his passives were learned last
     public void Know(long pid, Person person)
     {
         lock (_lock)
@@ -28,12 +29,15 @@ sealed partial class Fight
             _people[pid] = person;
             if (_stage is null) return;
             _stage.Anew(pid);
+            if (last is not null && !last.Picks.OrderBy(p => p.Key).SequenceEqual(person.Picks.OrderBy(p => p.Key))) _picked.Add(pid);
             // The passives of everybody stay when the way of fighting changes, and one of them looks at it.
             if (last is not null) foreach (var (n, was, now) in new[] { (7, last.Mastery, person.Mastery), (9, last.Level, person.Level) }) _stage.Changes(pid, n, (long)was, (long)now);
             foreach (int n in (before?.Keys ?? []).Union(person.Special?.Keys ?? [])) _stage.Changes(pid, n, before?.GetValueOrDefault(n) ?? 0, person.Special?.GetValueOrDefault(n) ?? 0);
         }
         Settle();
     }
+    /// <summary>A player has chosen somebody else. Healers have two skills in one place, for friends and for enemies (passive/1051002).</summary>
+    public void Chose(long pid, long was, long now) { lock (_lock) _stage?.Changes(pid, 185, was, now); }
     /// <summary>Whom a player has chosen, and who is in its group. Both are asked with the lock held.</summary>
     public Func<long, long> AimOf { get; set; } = _ => 0;
     public Func<long, long[]> TeamOf { get; set; } = pid => [pid];
@@ -120,7 +124,7 @@ sealed partial class Fight
         public bool Trace { get; init; }
         public void Note(Func<string> text) { if (Trace) Program.Log(text()); }
 
-        sealed record Listener(int Event, Act By, object Does, object? With, object? Also, string? Key);
+        sealed record Listener(int Event, Act By, object Does, object? With, object? Also, string? Key, bool Every);
         /// <summary>A change as long as By lasts. How: 0 adds, 1 and 6 take a share more, 2 replaces, 3 a share of what is left. Path: the row and where in it.</summary>
         sealed record Scope(Act By, string? Key, int How, int Prop, object[] Path, object? Value);
 
@@ -131,7 +135,15 @@ sealed partial class Fight
             f.Buffs.Changed = (owner, b, was) => { if (Watched(b.From)?.Now is { } tried) tried.Buffs.Add(b.Tid); OnBuff(owner, b, was); if (was is null) Forms(owner, b, true); };
             f.Buffs.Ended = (owner, b, why) => { OnBuffEnd(owner, b, why); Forms(owner, b, false); };
             f.Buffs.Adjust = Adjust;
+            f.Buffs.Refused = (owner, tid, from, why) =>
+            {
+                // A word over his head, for whoever has tried it and for himself (send_buff_immune)
+                foreach (long who in new[] { from, owner }.Distinct()) if (F.PlaceOf(who) is not null) F.Send(who, CloudriseReborn.World.ScriptFrame, Pickle.Pack(Immune, owner, why));
+                Emit(owner, 30, why, (long)tid, from);
+            };
+            f.Buffs.Shielded = (owner, was, now) => Changes(owner, 299, Math.Round(was), Math.Round(now));
         }
+        const long Immune = 33;
 
         /// <summary>Nothing of the programs is left.</summary>
         public void Close()
@@ -140,7 +152,7 @@ sealed partial class Fight
             _scopes.Clear();
             Share();
             Closed = true;
-            (F.Buffs.Changed, F.Buffs.Ended, F.Buffs.Adjust) = (null, null, null);
+            (F.Buffs.Changed, F.Buffs.Ended, F.Buffs.Adjust, F.Buffs.Refused, F.Buffs.Shielded) = (null, null, null, null, null);
             foreach (var act in _passives.Values.SelectMany(p => p.Values).Cast<Act>().Concat(_buffs.Values).Concat(_figures.Values.Select(g => g.Using).OfType<Act>()).ToArray()) act.Over = true;
             foreach (long owner in F.Buffs.Scoped.Keys.ToArray()) { F.Buffs.Scoped.Remove(owner); if (!F._enemies.ContainsKey(owner)) F.Pace(owner); }
         }
@@ -222,7 +234,26 @@ sealed partial class Fight
             [1881] = Buffs.MoreArmour, [2024] = SlowerPoints, [1846] = MoreRoom, [1878] = MoreQi, [2067] = MoreQiShare, [1590] = "prop_num_combat_pet_rat_pd", [1591] = "prop_num_combat_pet_rat_md", [1592] = "prop_num_combat_pet_rat_heal_value",
             [1372] = Hastes[0], [1373] = Hastes[1], [1374] = Hastes[2], [1375] = Hastes[3], [1376] = Hastes[4], [1638] = "prop_num_add_speed", [1876] = "prop_num_eadd_speed", [1877] = "prop_num_eadd_speed_slow",
             [2065] = "prop_num_erat_speed", [2066] = "prop_num_erat_speed_slow", [2117] = "prop_num_sys_speed", [2131] = "prop_num_sys_speed_slow",
+            [279] = Buffs.Unstoppable, [CannotBeStopped] = "prop_combat_state_uninterruptable", [286] = Buffs.Locked, [1119] = Buffs.Invincible, [1122] = Buffs.Mitigation, [1416] = Buffs.Golden, [1448] = Buffs.Steady,
+            [1405] = Buffs.ImmuneTo(1), [1406] = Buffs.ImmuneTo(2), [1407] = Buffs.ImmuneTo(3), [1408] = Buffs.ImmuneTo(4), [1409] = Buffs.ImmuneTo(5), [1410] = Buffs.ImmuneTo(6), [1411] = Buffs.ImmuneTo(18),
         };
+        static readonly Dictionary<string, int> NumberOf = Known.GroupBy(k => k.Value).ToDictionary(g => g.Key, g => g.Min(k => k.Key));
+
+        /// <summary>
+        /// What holds for as long as a skill runs, from its first moment to its end (DoDurationEffect in combat/default/skill_default): nothing stops him, nothing hurts him, a golden
+        /// shell, less damage. The numbers are those of the buffs, see <see cref="Buffs.EffectOf"/>.
+        /// </summary>
+        public void Lasts(SkillAct skill)
+        {
+            for (int i = 1; i <= 4; i++)
+            {
+                if (Lua.Number(skill.Row["duration_effects_type" + i]) is not (> 0L and long kind)) continue;
+                var with = skill.Row["duration_effects_params" + i] as Lua.Table;
+                if (kind == 11 && with?[1L] is string named && NumberOf.TryGetValue(named, out int own)) Change(skill, skill.Owner.Uid, "lasts" + i, 0, own, [], with[2L] ?? 1L);
+                else if (Buffs.EffectOf((int)kind) is var (name, usual))
+                    Change(skill, skill.Owner.Uid, "lasts" + i, 0, NumberOf[name], [], name != Buffs.Guard && Lua.Number(with?[1L]) is { } level && Lua.Real(level) > 0 ? level : usual);
+            }
+        }
 
         const string QiCost = "prop_num_combat_cost_mp_ratio";
         internal const string CastTime = "prop_combat_cast_ratio";
@@ -263,6 +294,10 @@ sealed partial class Fight
             return _changed[(owner, kind, id)] = row;
         }
 
+        const int SharedCooldowns = 1394;
+        /// <summary>How long skills rest together for this player. Some passives and buffs set another time.</summary>
+        public double SharedRest(long owner, int id, double usual) => Lua.Number(Sum(usual, (_scopes.GetValueOrDefault(owner) ?? []).Where(s => s.Prop == SharedCooldowns && s.Path is [long which] && which == id))) is { } rest ? Lua.Real(rest) : usual;
+
         static object? Sum(object? was, IEnumerable<Scope> changes)
         {
             if (changes.LastOrDefault(c => c.How == 2) is { } last) return last.Value;
@@ -282,11 +317,21 @@ sealed partial class Fight
         public void Change(Act by, long owner, string? key, int how, int prop, object[] path, object? value)
         {
             if (RowKinds.ContainsKey(prop) && path.Length < 2) return;
+            var was = Before(owner, prop);
             if (!_scopes.TryGetValue(owner, out var all)) _scopes[owner] = all = [];
             all.RemoveAll(s => s.By == by && s.Key == key && s.Prop == prop && s.How == how && s.Path.SequenceEqual(path));
             all.Add(new(by, key, how, prop, path, value));
             HasNews(owner, prop, path);
             Renew(owner, prop, path);
+            was?.Invoke();
+        }
+
+        /// <summary>If a program waits for this property of him, what tells it afterwards.</summary>
+        Action? Before(long owner, int prop)
+        {
+            if (RowKinds.ContainsKey(prop) || _listeners.GetValueOrDefault(owner)?.Any(l => l.Event == 90 + prop) != true || Of(owner) is not { } who) return null;
+            var was = who.Property(prop);
+            return () => Changes(owner, prop, was, who.Property(prop));
         }
 
         public void Unchange(Act by, Func<string?, bool> which)
@@ -295,9 +340,11 @@ sealed partial class Fight
             {
                 var gone = all.Where(s => s.By == by && which(s.Key)).ToArray();
                 if (gone.Length == 0) continue;
+                Action?[] was = [.. gone.Select(s => s.Prop).Distinct().Select(p => Before(owner, p))];
                 all.RemoveAll(gone.Contains);
                 foreach (var s in gone) { HasNews(owner, s.Prop, s.Path); Renew(owner, s.Prop, s.Path); }
                 if (all.Count == 0) _scopes.Remove(owner);
+                foreach (var tell in was) tell?.Invoke();
             }
         }
 
@@ -336,8 +383,11 @@ sealed partial class Fight
         public void Emit(long uid, int what, params object?[] a)
         {
             if (Closed || !_listeners.TryGetValue(uid, out var all)) return;
+            // Some effects do not wake the buffs and passives that wait for a hit (combat/combat_interface, RegEvent), or one passive would wake the other for ever.
+            var from = what is >= 10 and <= 15 or 18 or 19 ? (a.ElementAtOrDefault(0) as Lua.Table)?["effect"] : what == 20 ? a.ElementAtOrDefault(1) : null;
+            bool quiet = from is Item { Act.Row: var row } && Lua.True(row["dont_trigger_passive"]) && row["dont_trigger_passive"] is not 0L;
             foreach (var l in all.ToArray())
-                if (l.Event == what && !l.By.Over && all.Contains(l)) Safely($"event {what}", () => l.By.Call(l.Does, [l.By, l.With, l.Also, Of(uid), .. a]));
+                if (l.Event == what && !l.By.Over && all.Contains(l) && !(quiet && !l.Every && (l.By is BuffAct || l.By is PassiveAct && !Lua.True(l.By.Row["no_event_filter"])))) Safely($"event {what}", () => l.By.Call(l.Does, [l.By, l.With, l.Also, Of(uid), .. a]));
         }
 
         public void Changes(long uid, int property, object? was, object? now)
@@ -345,15 +395,15 @@ sealed partial class Fight
             if (Lua.Same(was, now)) return;
             Emit(uid, 90 + property, was, now);
             // The beast of a player fights when he does. Then nobody can choose it, and the spirit of a Fox Mage stands ready.
-            if (property == 253) foreach (var beast in _figures.GetValueOrDefault(uid)?.Things.Where(d => d.Beast is not null).ToArray() ?? []) Emit(beast.Body.Uid, 90 + property, was, now);
+            if (property == 253) foreach (var beast in _figures.GetValueOrDefault(uid)?.Things.Where(d => d is { Beast: not null, Stands: false }).ToArray() ?? []) Emit(beast.Body.Uid, 90 + property, was, now);
         }
 
         /// <summary>A program can give two values along, its function gets them first.</summary>
-        public void Listen(Act by, long to, int what, object does, object? with, string? key, object? also = null)
+        public void Listen(Act by, long to, int what, object does, object? with, string? key, object? also = null, bool every = false)
         {
             if (!_listeners.TryGetValue(to, out var all)) _listeners[to] = all = [];
             if (key is not null) all.RemoveAll(l => l.By == by && l.Event == what && l.Key == key);
-            all.Add(new(what, by, does, with, also, key));
+            all.Add(new(what, by, does, with, also, key, every));
         }
 
         public void Unlisten(Act by, long to, int what, string? key) { if (_listeners.TryGetValue(to, out var all)) all.RemoveAll(l => l.By == by && l.Event == what && (key is null || l.Key == key)); }
@@ -416,8 +466,10 @@ sealed partial class Fight
             if (!ForPlayers) return;
             var who = Player(pid);
             if (!_passives.TryGetValue(pid, out var had)) _passives[pid] = had = [];
-            foreach (var gone in had.Where(p => !passives.Contains(p.Key)).ToArray()) Drop(who, gone.Key);
+            // What another passive has taught him stays as long as that one does.
+            while (had.Where(p => !passives.Contains(p.Key) && p.Value.Teacher is not { Over: false }).Select(p => p.Key).ToArray() is { Length: > 0 } gone) foreach (int id in gone) Drop(who, id);
             foreach (int id in passives) Take(who, id);
+            if (who.Person is { } now) foreach (int buff in Groundwork.LeftBehind(now.Vocation, now.Mastery == 1)) F.Buffs.Lose(pid, buff, 0, why: Buffs.ForGood);
         });
 
         public PassiveAct? Take(Figure who, int id)
@@ -431,7 +483,13 @@ sealed partial class Fight
 
         public void Drop(Figure who, int id) { if (_passives.GetValueOrDefault(who.Uid)?.Remove(id, out var act) == true) act.End(); }
         /// <summary>A program gives a passive or takes it away. The client has to know, because it runs its half of it.</summary>
-        public void Teach(Figure who, int id) { if (who.IsPlayer && PassiveOf(who.Uid, id) is null) { Take(who, id); Post(who, [Talents.Add, who.Uid, id, 1]); } }
+        public void Teach(Figure who, int id)
+        {
+            if (!who.IsPlayer || PassiveOf(who.Uid, id) is not null) return;
+            var teacher = _speaks as PassiveAct;
+            if (Take(who, id) is { } learned) learned.Teacher = teacher;
+            Post(who, [Talents.Add, who.Uid, id, 1]);
+        }
         public void Unteach(Figure who, int id) { if (PassiveOf(who.Uid, id) is not null) { Drop(who, id); Post(who, [Talents.Remove, who.Uid, id]); } }
         public PassiveAct? PassiveOf(long uid, int id) => _passives.GetValueOrDefault(uid)?.GetValueOrDefault(id);
 

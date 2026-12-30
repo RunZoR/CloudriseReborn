@@ -43,7 +43,7 @@ sealed class Library(Func<string, byte[]?> programOf, Func<string, int, Lua.Tabl
                 changes.Add(new(property, Lua.Number(p[2L]) is { } value ? Lua.Real(value) : 0, [.. (p[3L] as Lua.Table)?.Pairs().Select(s => Lua.Number(s.Value) is { } step ? Lua.Real(step) : 0) ?? []]));
         var only = row["mutex_group"] as Lua.Table;
         return new(Whole("duration"), Whole("max_stack"), Whole("crowd_controls"), Whole("sync_type") != 0, [.. changes], row["run_script_on_client"] is true, null, Whole("stack_type"), row["is_resetable"] is 0L,
-            only?[1L] is string { Length: > 0 } group ? group : null, Lua.Number(only?[2L]) is long rank ? (int)rank : 0, only?[3L] is false, (row["buff_restrict_list_black"] as Lua.Table)?.Pairs().Select(p => p.Key).OfType<long>().Select(n => (int)n).ToArray(), Math.Max(1, Whole("crowd_control_level")));
+            only?[1L] is string { Length: > 0 } group ? group : null, Lua.Number(only?[2L]) is long rank ? (int)rank : 0, only?[3L] is false, (row["buff_restrict_list_black"] as Lua.Table)?.Pairs().Select(p => p.Key).OfType<long>().Select(n => (int)n).ToArray(), Math.Max(1, Whole("crowd_control_level")), Whole("die_clean") != 1);
     }
 
     /// <summary>A row as it is in the table. Nobody may change it, <see cref="Lua.Table.Copy"/> it first.</summary>

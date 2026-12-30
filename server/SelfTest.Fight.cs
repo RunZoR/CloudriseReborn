@@ -142,8 +142,10 @@ static partial class SelfTest
         Expect((long)(await Get(Cooldowns.One))[3]! > (long)early[3]!, "Abklingzeit: danach geht es wieder");
         const int Charged = 1033013; // 4 charges, one comes back in 9 seconds
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), Charged);
-        for (int i = 0; i < 5; i++) await c.Send(9, cast);
+        int pause = Combat.SharedBy(Charged).Select(s => s.Time).Append(0).Max() + 60; // between two of them, all skills like this one rest for a moment
+        await Task.Delay(pause);
         long used = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        for (int i = 0; i < 5; i++) { await c.Send(9, cast); await Task.Delay(pause); }
         var none = (LuaTable)((LuaTable)(await Get(Cooldowns.SomeCharges))[1]!)[(long)Charged]!;
         Expect(Equals(none["curr_layer"], 0L) && (long)none["end_time"]! - used is > 8000 and <= 9500 && (long)none["end_time"]! - (long)none["start_time"]! == 9000, "nach 4 Ladungen ist Schluss (460)");
         await c.Send(0xFF, Pickle.Pack(115, 0, "!karte 3")); await Get(772); await c.Send(3, new byte[21]); await Get(546);

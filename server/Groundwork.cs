@@ -30,6 +30,9 @@ static class Groundwork
 
     public static int[] Of(int vocation, bool second) => ByClass.TryGetValue(vocation, out var all) ? [Everybody, .. all[0], .. all[second ? 2 : 1]] : [];
 
+    /// <summary>What does not come along to a way of fighting, taken for good: the runes of a Summoner who heals now, the mark of a Warrior who protected before.</summary>
+    public static IEnumerable<int> LeftBehind(int vocation, bool second) => (vocation, second) switch { (4, true) => Enumerable.Range(1051002, 11).Concat(Enumerable.Range(1051014, 15)), (6, false) => [1071042], _ => [] };
+
     /// <summary>All of them, for the export.</summary>
     public static IEnumerable<int> All => ByClass.Keys.SelectMany(v => Of(v, false).Concat(Of(v, true))).Distinct();
 }

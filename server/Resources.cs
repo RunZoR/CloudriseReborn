@@ -22,6 +22,7 @@ sealed class Resources(int vocation, bool second)
     public double Unit => _most / 100;
     /// <summary>What can be paid with, by the number of its property. The Fox Mage has two kinds of points, the Bard three.</summary>
     public const int OfHealth = 1458, OfQi = 301, OfPoints = 768, OfPoints2 = 769, OfPoints3 = 770;
+    public static readonly int[] Kinds = [OfQi, OfPoints, OfPoints2, OfPoints3];
     /// <summary>The names in the costs of a skill, and the numbers in what an effect gives.</summary>
     public static int Named(string? cost) => cost switch { "HP" => OfHealth, "MP" => OfQi, "KP" => OfPoints, "KP2" => OfPoints2, "KP3" => OfPoints3, _ => 0 };
     public static int Given(int resource) => resource switch { 4 => OfQi, 5 => OfPoints, 6 => OfPoints2, 8 => OfPoints3, _ => 0 };

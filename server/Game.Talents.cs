@@ -15,7 +15,7 @@ sealed partial class Game
 
     static readonly HashSet<int> NoQuests = [];
     /// <summary>What decides about the levels of its skills. `!unlock` stands in for the quests.</summary>
-    static Combat.Growth GrowthOf(Connection c) => new(c.Items?.Level ?? Levels.First, c.Mounts?.Gift ?? false, c.Quests?.Done ?? (IReadOnlySet<int>)NoQuests, Config.Now.SkillsByLevel);
+    static Combat.Growth GrowthOf(Connection c) => new(c.Items?.Level ?? Levels.First, c.Mounts?.Gift ?? false, c.Quests?.Done ?? (IReadOnlySet<int>)NoQuests, Config.Now.SkillsByLevel, c.Taught);
 
     /// <summary>In short how far its skills are, to see whether something has changed and for the log.</summary>
     static string SkillLevels(Connection c)
@@ -53,6 +53,28 @@ sealed partial class Game
         await c.Gate.WaitAsync(); // the settings may be changing
         try { if (c.Selected is { } actor && Pid(actor) == pid) c.Post(World.SyncUpdate, World.Bars(pid, bag.Vocation, actor[IStorage.PreferenceKey] as LuaTable, GrowthOf(c))); }
         catch (Exception e) when (e is InvalidOperationException or ArgumentException) { c.Log("Bars: " + e.Message); }
+        finally { c.Gate.Release(); }
+    }
+
+    /// <summary>A passive teaches a skill for as long as it is there, or takes it away again. The client only lets the player use what is among his skills.</summary>
+    void Teach(long pid, int skill, bool knows)
+    {
+        lock (_world)
+        {
+            if (_online.GetValueOrDefault(pid) is not { } c || c.Taught.Contains(skill) == knows) return;
+            c.Taught = knows ? [.. c.Taught, skill] : [.. c.Taught.Where(s => s != skill)];
+        }
+        _ = Task.Run(() => RenewSkills(pid));
+    }
+
+    async Task RenewSkills(long pid)
+    {
+        Connection? c;
+        lock (_world) c = _online.GetValueOrDefault(pid);
+        if (c is not { InWorld: true, Items: { } bag }) return; // he hears it when he arrives
+        await c.Gate.WaitAsync(); // the settings may be changing
+        try { if (c.Selected is { } actor && Pid(actor) == pid) c.Post(World.SyncUpdate, World.Learned(pid, bag.Vocation, actor[IStorage.PreferenceKey] as LuaTable, GrowthOf(c))); }
+        catch (Exception e) when (e is InvalidOperationException or ArgumentException) { c.Log("Skills: " + e.Message); }
         finally { c.Gate.Release(); }
     }
 

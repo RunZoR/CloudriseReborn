@@ -412,20 +412,24 @@ sealed partial class Fight
         _stage?.Changes(pid, 1458, Math.Round(was * health), Math.Round(p.Part * health));
     }
 
+    /// <summary>What a phantom does counts for the Berserker it belongs to. Everybody else speaks for himself.</summary>
+    long MasterOf(long who) => _stage?.CreatureOf(who) ?? who;
+
     /// <summary>Gives buffs to a player or an enemy. Returns the last of them.</summary>
     Buffs.Active? Bless(long owner, long from, Combat.Given[] buffs, bool dents = true)
     {
         Buffs.Active? given = null;
         // Nobody holds a boss.
         bool firm = _enemies.TryGetValue(owner, out var e) && e.Npc.Boss && from != owner;
-        if (e is not null && buffs.FirstOrDefault(b => b.Buff == Combat.Taunt) is { } taunt && where(from) is not null) Provoke(e, from, taunt.Lasts); // a boss as well
+        if (e is not null && buffs.FirstOrDefault(b => b.Buff == Combat.Taunt) is { } taunt && MasterOf(from) is var by && where(by) is not null) Provoke(e, by, taunt.Lasts); // a boss as well
         if (firm && buffs.Where(b => Combat.BuffOf(b.Buff) is { Control: not 0 }).ToArray() is { Length: > 0 } holds)
         {
             Break(e!);
+            foreach (var b in holds) Buffs.Refused?.Invoke(owner, b.Buff, from, Buffs.Unstopped);
             // With its shell it cannot be held, but that costs the shell as much as an attack of that length.
             if (dents) Dent(e!, holds.Sum(b => Math.Clamp(b.Lasts > 0 ? b.Lasts : Combat.BuffOf(b.Buff)!.Time, 0, 6000)) / 10.0);
         }
-        foreach (var b in buffs) if (b.Buff != Combat.Rescue && (!firm || Combat.BuffOf(b.Buff) is not { Control: not 0 })) given = Buffs.Give(owner, b.Buff, b.Stack, b.Lasts, from, b.Values); // see Raise
+        foreach (var b in buffs) if (b.Buff != Combat.Rescue && (!firm || Combat.BuffOf(b.Buff) is not { Control: not 0 })) given = Buffs.Give(owner, b.Buff, b.Stack, b.Lasts, from, b.Values, b.Stays); // see Raise
         if (!_enemies.ContainsKey(owner)) Pace(owner);
         return given;
     }

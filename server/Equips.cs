@@ -273,6 +273,7 @@ sealed class Stats
         Show(313, Might.UsualFocus + Percent(focus, PerFocus), false); Show(314, Percent(_evasion, PerFocus), false); Show(799, Reduction, false); Show(800, Reduction, false);
         foreach (int n in (int[])[825, 826, 827]) Show(n, Mastery, false);                            // what mastery adds, for the window and for both kinds of skills it strengthens
         Haste = Percent(haste, PerHaste); // told apart from the rest, buffs change it: see Fight.TellHaste
+        _original = [Of("pd"), Of("md"), strength, strength, mastery, critical, critical, Of("cri_res_lv"), focus, _evasion, haste, Of("pdef_lv"), Of("mdef_lv"), Health];
     }
 
     // How much a point of the main attribute gives besides: strength, critical hits, attack
@@ -302,6 +303,13 @@ sealed class Stats
             Math.Max(0, 1 + sum("prop_num_compute_ad")) * Math.Max(0, 1 + sum("prop_num_compute_ad_extra")),
             sum("prop_num_result_levitate_mul"), sum("prop_num_combat_dmg_endure"), sum("prop_num_combat_dmg_endure_f"));
     }
+
+    readonly double[] _original = [];
+    /// <summary>
+    /// The ratings from equipment, stars and level alone, 1914 to 1927: attack, strength, mastery, critical hits, focus, evasion, haste, defence, health. Programs reckon with them, a talent
+    /// turns a part of the haste into strength for example (passive/1080023). The client never asks for them.
+    /// </summary>
+    public double? Original(int id) => id is >= 1914 and <= 1927 && _original.Length > id - 1914 ? _original[id - 1914] : null;
 
     /// <summary>What the character window shows under this number, null if it does not.</summary>
     public double? Shown(int id) => _shown.FindIndex(s => s.Id == id) is >= 0 and var at ? _shown[at].Value : null;

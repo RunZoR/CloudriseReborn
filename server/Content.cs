@@ -84,7 +84,7 @@ static partial class Content
     {
         ["scene"] = 3, ["traffic"] = 6, ["biography"] = 5,
         ["quest_name"] = 5, ["quest"] = 6, ["quest_target"] = 5, ["new_npcs"] = 5, ["quest_camera"] = 10, ["quest_level"] = 3, ["cutscene"] = 2, ["cutscene_replay"] = 3,
-        ["skill_book_by_vocation"] = 4, ["prop_mastery"] = 3, ["skill_choice"] = 4, ["skill_upgrade"] = 5, ["skill_group_set"] = 3, ["remnant_page"] = 3, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
+        ["skill_book_by_vocation"] = 4, ["prop_mastery"] = 3, ["skill_choice"] = 4, ["skill_upgrade"] = 5, ["skill_group_set"] = 3, ["remnant_page"] = 3, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["public_cd"] = 1, ["skill_pub_cd_info"] = 2, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
         ["model_avatar_configs"] = 2, ["weapon_avatar_configs"] = 2, ["passive_skill"] = 3,
         ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6, ["cook_recipe"] = 5, ["pocket_upgrade"] = 3, ["cook_pool"] = 9,
         ["equip_pool"] = 8, ["equip_rand_mother"] = 12, ["gems"] = 10,
@@ -1421,6 +1421,7 @@ static partial class Content
         var minds = Optional("The behaviour of the enemies", [], () => MindContent(t.GetValueOrDefault("ai_data"), attacks.Keys.Concat(monsters.Keys)));
         var hits = new SortedDictionary<int, Combat.SkillHits>();
         var cooldowns = new SortedDictionary<int, int>();
+        var sharedBy = new SortedDictionary<int, List<int>>();
         var charges = new SortedDictionary<int, Combat.Charge>();
         var costs = new SortedDictionary<int, Combat.Cost[]>();
         var gains = new SortedDictionary<int, Combat.Gain[]>();
@@ -1475,7 +1476,7 @@ static partial class Content
         static Combat.Buff Kept(Table b, bool shown) => new(Int(b, "duration"), Int(b, "max_stack"), Int(b, "crowd_controls"), shown,
             Changed(b, "duration_effects_type", "duration_effects_params", 8), b.GetValueOrDefault("run_script_on_client") is true, null, Int(b, "stack_type"), Int(b, "is_resetable") == 0,
             Sub(b, "mutex_group")?.GetValueOrDefault(1L) is string { Length: > 0 } only ? only : null, (int)Num(Sub(b, "mutex_group"), 2L), Sub(b, "mutex_group")?.GetValueOrDefault(3L) is false,
-            Sub(b, "buff_restrict_list_black") is { Count: > 0 } never ? [.. never.Keys.OfType<long>().Select(n => (int)n)] : null, Math.Max(1, Int(b, "crowd_control_level")));
+            Sub(b, "buff_restrict_list_black") is { Count: > 0 } never ? [.. never.Keys.OfType<long>().Select(n => (int)n)] : null, Math.Max(1, Int(b, "crowd_control_level")), Int(b, "die_clean") != 1);
         // The scripts of the dungeon skills give and look for buffs no table connects with them.
         foreach (var b in t["buff"].Keys.OfType<long>().Where(b => Choreographed((int)b)).ToArray()) Keep((int)b);
         // Sprinting: a script gives this buff, no skill table does. The client has to know it for the slow fall.
@@ -1486,10 +1487,11 @@ static partial class Content
         {
             int id = Int(s, "ID");
             if (!ids.Contains(id) && !groups.Contains(Int(s, "group")) && !enemies.Contains(id) && !Choreographed(id) && !booked.Contains(id)) continue;
-            // Skills with charges come back by the rule of their group. Below 0 only other skills give the charges back, that is not built.
-            if (Int(s, "charge_cost") > 0 && Sub(t["skill_combo"], (long)Int(s, "group")) is { } combo && Int(combo, "max_layer_num") > 0 && Int(combo, "layer_charge_time") > 0)
+            // Skills with charges come back by the rule of their group. Below 0 only other skills give the charges back.
+            if (Int(s, "charge_cost") > 0 && Sub(t["skill_combo"], (long)Int(s, "group")) is { } combo && Int(combo, "max_layer_num") > 0 && Int(combo, "layer_charge_time") != 0)
                 charges[id] = new(Int(s, "group"), Int(combo, "max_layer_num"), Int(combo, "layer_charge_time"), Int(s, "charge_cost"));
-            if (Int(s, "cd") > 0 && Int(s, "charge_cost") == 0) cooldowns[id] = Int(s, "cd");
+            if (Int(s, "cd") > 0) cooldowns[id] = Int(s, "cd"); // also with charges: both have to be there
+            if (ids.Contains(id) || groups.Contains(Int(s, "group"))) foreach (int with in Numbers(s.GetValueOrDefault("pub_cd_id")).Select(n => (int)n).Distinct()) (sharedBy.TryGetValue(with, out var by) ? by : sharedBy[with] = []).Add(id);
             var whens = Sub(s, "ie_time");
             // When an effect comes. The times count from the launch, and before that comes the swing (sing_time). An effect can take a moment more (fly_speed below 0).
             // Without a time a program starts it, as far as measured at the launch. The announcing of enemies is counted in Combat.Attack, and a held skill is launched by the player.
@@ -1570,7 +1572,10 @@ static partial class Content
         var points = new SortedDictionary<int, int[]>();
         foreach (var (voc, v) in t["mastery_templ"])
             if (int.TryParse(voc.ToString(), out int m) && Sub(v as Table, 0L) is { } first) { mains[m] = Str(first, "MainProps"); points[m] = [Int(first, "KpExchange"), Int(Sub(v as Table, 1L), "KpExchange")]; }
-        return new { attacks, passives, fighters, mains, ways, meanings, skills, choices, glyphs, hits, threats, cooldowns, charges, costs, gains, points, gives, buffs, equips, weapons, times, paced, minds, resonance, still = from.Steps.Still, stances = from.Steps.Stances, upgrades = upgrades.Active, passiveUpgrades = upgrades.Passive, sets = places, monsters = monsters.ToDictionary(m => m.Key, m => LookOf(m.Value, called: true)) };
+        // Skills that rest together. The table says which ones wait, the skills themselves which of them start it.
+        var shared = sharedBy.Where(s => Num(t["public_cd"], (long)s.Key) > 0)
+            .ToDictionary(s => s.Key, s => new Combat.CommonRest((int)Num(t["public_cd"], (long)s.Key), [.. Numbers(Sub(t["skill_pub_cd_info"], (long)s.Key)).Select(n => (int)n).Union(s.Value).Order()], [.. s.Value.Order()]));
+        return new { attacks, passives, fighters, mains, ways, meanings, skills, choices, glyphs, hits, threats, cooldowns, shared, charges, costs, gains, points, gives, buffs, equips, weapons, times, paced, minds, resonance, still = from.Steps.Still, stances = from.Steps.Stances, upgrades = upgrades.Active, passiveUpgrades = upgrades.Passive, sets = places, monsters = monsters.ToDictionary(m => m.Key, m => LookOf(m.Value, called: true)) };
     }
 
     /// <summary>The developers have left some quests in the tables that say so in their name: "deprecated", "out of use for now", "placeholder", or that have none.</summary>

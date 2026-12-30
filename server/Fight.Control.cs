@@ -33,6 +33,7 @@ sealed partial class Fight
         if (changed.Length == 0) return;
         if (now.Count == 0) _held.Remove(who); else _held[who] = now;
         Show(who, World.SyncUpdate, World.Held(who, changed));
+        foreach (var (property, level) in changed) _stage?.Changes(who, property, was.GetValueOrDefault(property), level);
         bool More(int property) => now.GetValueOrDefault(property) > was.GetValueOrDefault(property);
         if (More(Stunned) || More(Silenced)) Stop(who);
         if (More(Stunned) || More(Bound)) StopSteps(who);
@@ -452,6 +453,7 @@ sealed partial class Fight
     internal double ShareOf(long who) { lock (_lock) return Share(who, 0); }
     internal int StacksOf(long who, int buff) { lock (_lock) return Buffs.Find(who, buff)?.Stack ?? 0; }
     internal long UidOf(long who, int buff) { lock (_lock) return Buffs.Find(who, buff)?.Uid ?? 0; }
+    internal void ShieldForTest(long who, int buff, double worth) { lock (_lock) Buffs.Protect(who, buff, worth, 1e9, who); }
     internal void Calmly(long pid) { lock (_lock) Unhand(pid, told: false); }
     internal void GiveKnown(long pid, int buff) { lock (_lock) _stage!.Give(_stage.Of(pid)!, buff, pid, 1, 0); }
 

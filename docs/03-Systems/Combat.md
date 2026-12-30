@@ -3,10 +3,10 @@ id: SYS-COMBAT
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 0a21e234e3d28a094484a2f9e3569e796d8e9508a33610cc09c7483ede83d69f
+source_digest: 6019d270e398361aa0143ef4930f8c9431c96afed566c76dc1da376866c51660
 review_interval_days: 30
 sources: [server/Combat.cs, server/Fight.cs, server/Fight.Enemies.cs, server/Game.Rescue.cs, server/Game.Inspect.cs, server/Game.Fight.cs, server/Resources.cs, server/Might.cs, server/Fight.Might.cs, server/Fight.Counter.cs, server/Fight.Haste.cs, server/Fight.Dress.cs, server/Fight.Beasts.cs, server/Groundwork.cs, server/Buffs.cs, server/Cooldowns.cs, server/Talents.cs, server/Game.Talents.cs, server/Content.Attacks.cs]
-tests: [K03, K04, K05, K08, K15, K17, K18, K55, K63, K64, K65, K66, K68, K69]
+tests: [K03, K04, K05, K08, K15, K17, K18, K55, K63, K64, K65, K66, K68, K69, K70, K71, K72, K75]
 ---
 # Combat
 
@@ -21,6 +21,16 @@ The Fox Mage has two kinds of points. In a fight the damage dealer saves up the 
 ## What a skill uses up
 
 Besides energy and points a skill can need effects its owner carries (`cost_buff_id`), and `cost_buff_number` says how many stacks it takes: five petals for 1081003, one blessing for 1051007. A number of 0 only asks whether the effect is there. The client checks that and takes the stacks away on its own side when the skill begins, the server does the same (`Stage.PayInBuffs`), for enemies as well.
+
+## Cooldowns and charges
+
+- **Its own cooldown** begins when the skill does, with a bar only when the bar is full. Whoever breaks it off before may try again at once.
+- **Shared cooldowns** (`public_cd`): one skill makes a whole list of them wait, mostly for half a second to two seconds. The client holds them for 200 ms by itself and then waits for message 780. Items share one as well in the original, which is open.
+- **Charges** come back one after another. With a `charge_time` of -1 they never do by themselves, other skills give them (`AddSkillCharge`). A skill with charges can rest between two of them, too.
+
+## What stays with a player
+
+A buff ends with a fall only if its row says so (`die_clean` 1). Runes, stances and the marks of a class stay. A change of the way of fighting takes away what does not belong to the new one, such as the runes of a Summoner who heals from now on (`Groundwork.LeftBehind`). A new session begins without buffs, that is open.
 
 ## What comes with a way of fighting
 

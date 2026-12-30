@@ -7,6 +7,10 @@
 | 336 | Server | Full cooldown ends by skill replaces property 1395 |
 | 406 | Server | Incremental cooldowns identified in client research, no server send |
 | 548 | Server | Rejected cast with player ID, skill ID and cooldown end |
+| 780 | Server | A shared cooldown: its number in `public_cd`, from when, until when. Without it the client only holds the skills of the group for 200 ms |
+| 149, 460 | Server | All charges, some charges: `{[group] = {curr_layer, start_time, end_time}}`. Charges that do not come back by themselves have only `curr_layer` |
+| 33 | Server | Actor and reason: "immune" over his head. The reasons are in combat/module/buff, such as 5562495510899039965 for nothing hurts him |
+| 59, 60 | Server | Player, passive, level: a program has taught him a passive, or taken it away |
 | 567 | Server | Start buff, owner, rays, custom values, duration, end ms, run_script_on_client, source, caster, stacks, template, instance |
 | 612 | Server | End by owner and instance |
 | 262, 602 | Server | Stack or timer delta, server refreshes with 567 |
