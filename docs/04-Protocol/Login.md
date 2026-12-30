@@ -39,7 +39,7 @@ Frame 1 carries the reason as plain ASCII, at most 255 bytes, and is the last fr
 
 The client also knows `error server-not-running`, `error server-inner-error`, `error server-logic-error`, `error kick-by-gm`, `error addiction-limit`, `error kick-by-addiction` and `error billing-login-no-point`. The server sends none of them. Floods, faulty data, clients that read too slowly and a server that stops still end without a reason.
 
-The frame, its limit and what the client does with it were first described by the [Fenji](https://github.com/theintonerzero/fenji) project (AGPL-3.0-or-later). The reasons were compared with the scripts of the installed client. Not yet seen in the client with this server, see [N05](../CLIENT-TESTS.md).
+The frame, its limit and what the client does with it were first described by the [Fenji](https://github.com/theintonerzero/fenji) project (AGPL-3.0-or-later). The reasons were compared with the scripts of the installed client. Not yet seen in the client with this server, see [N06](../CLIENT-TESTS.md).
 
 ## Contents
 

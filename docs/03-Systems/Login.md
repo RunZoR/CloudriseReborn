@@ -6,7 +6,7 @@ reviewed_at: 2026-12-30
 source_digest: fd7750ddd8b0c90e434d9a95597118a751660ca7f20925ba84d44fbb1197ccb3
 review_interval_days: 30
 sources: [server/Connection.cs, server/Accounts.cs, server/LoginServer.cs, server/Limits.cs, server/Game.Characters.cs, server/Game.Commands.cs, server/Game.Rules.cs, server/ServerStatus.cs]
-tests: [N01, N02, N03, N04, N05, W06]
+tests: [N01, N02, N03, N04, N05, N06, W06]
 ---
 # Login
 

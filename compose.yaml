@@ -12,10 +12,12 @@ services:
       - "127.0.0.1:8001:8001"
       - "127.0.0.1:8101:8101"
     volumes:
-      # Accounts, characters and settings
+      # Accounts, characters and settings, and the game data the server makes from the pack
       - players:/cloudrise/data
-      # Made from your own game by the Windows version, see the guide
-      - ./data/content:/cloudrise/data/content:ro
+      # The game pack, made once from your own game on Windows with pack.cmd, see the guide
+      - ./game:/cloudrise/game:ro
+      # Without a pack, or with less than 6 GB of memory: data/content of the Windows version, made by the same version as the image
+      # - ./data/content:/cloudrise/data/content:ro
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 volumes:

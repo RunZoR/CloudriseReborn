@@ -39,11 +39,19 @@ static partial class Content
         return File.Exists(stamp) && File.ReadAllText(stamp).StartsWith($"{Version} ", StringComparison.Ordinal);
     }
 
+    /// <summary>Length and time of the index of the game. They tell whether its files have changed.</summary>
+    public static string IndexOf(string client)
+    {
+        if (File.Exists(client)) { using var pack = new GamePack(client); return pack.Index; }
+        var index = new FileInfo(Path.Combine(client, "data", "_index"));
+        return $"{index.Length} {index.LastWriteTimeUtc.Ticks}";
+    }
+
+    /// <param name="client">The folder of the game, or the file of a <see cref="GamePack"/>.</param>
     public static void Prepare(string client, string dataDir)
     {
         _dir = Path.Combine(dataDir, "content");
-        var index = new FileInfo(Path.Combine(client, "data", "_index"));
-        var source = $"{Version} {index.Length} {index.LastWriteTimeUtc.Ticks}";
+        var source = $"{Version} {IndexOf(client)}";
         var stamp = Path.Combine(_dir, StampFile);
         var last = File.Exists(stamp) ? File.ReadAllText(stamp) : Directory.Exists(_dir) && Directory.GetFiles(_dir, "source*").Length > 0 ? "older" : "";
         if (last == source) return;
@@ -59,7 +67,7 @@ static partial class Content
         var t = new Thread(() => { try { Export(client); } catch (Exception e) { error = e; } }, 256 << 20);
         t.Start();
         t.Join();
-        if (error is not null) throw new InvalidDataException("The game data could not be read: " + error.Message, error);
+        if (error is not null) throw new InvalidDataException("The game data could not be read: " + (error is OutOfMemoryException ? "not enough memory. It takes about 5 GB for some minutes, see docs/HOSTING.md" : error.Message), error);
         File.WriteAllText(stamp, source); // last, so an interrupted export is repeated
         Program.Log("Game data is ready");
     }
@@ -138,7 +146,7 @@ static partial class Content
 
     static void Export(string client)
     {
-        var archive = new ClientArchive(client);
+        using var archive = new ClientArchive(client);
         var raw = new ClientTables(archive.Read("data/caches/all_tables.new_cache"));
         var t = raw.Load(Depths, "skill_group_set", "galaxy", "pets", "ai_data", "npc_function");
         // Some maps are only left in the table (map "test" or a folder that is gone). The client shows nothing but sky there.
@@ -181,6 +189,7 @@ static partial class Content
         WriteAstral(from); // after the fight, which reads the programs
         WritePets(from);
         WriteTitles(from);
+        if (archive.Fault is { } fault) throw new InvalidDataException(fault);
     }
 
     /// <summary>Levels, prices and furniture of the homes. Where things stand on an island is mostly our own choice, see <see cref="HomeRules.Spots"/>. Here they get the height of the ground.</summary>
@@ -424,6 +433,8 @@ static partial class Content
     static void WriteFloor(Source from)
     {
         const double Far = 2000; // from an enemy, most fights end closer than that
+        // The start script waits five minutes for the server. With a pack nobody waits like that, and a small home server may need longer.
+        double most = File.Exists(from.Client) ? double.MaxValue : 150;
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var maps = new SortedDictionary<int, Floor.Spots>();
         var ways = new SortedDictionary<int, Walkways>();
@@ -436,7 +447,7 @@ static partial class Content
         {
             var spots = new Floor.Spots();
             foreach (var (x, y, z) in net) spots.Add((int)MathF.Round(x), (int)MathF.Round(y), (int)MathF.Round(z));
-            if (from.Homes.TryGetValue(map, out var homes) && clock.Elapsed.TotalSeconds < 150 && Try(map, "exact heights", () => from.HeightsOf(map)) is { } heights
+            if (from.Homes.TryGetValue(map, out var homes) && clock.Elapsed.TotalSeconds < most && Try(map, "exact heights", () => from.HeightsOf(map)) is { } heights
                 && Try(map, "exact heights", () => Exact(heights, net, homes, Far, ref proven)) is { Count: > 0 } found)
             {
                 added += Floor.Refine(spots, found, HeightMap.Grid);

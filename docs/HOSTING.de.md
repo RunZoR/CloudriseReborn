@@ -66,6 +66,8 @@ sudo tar -xzf CloudriseReborn-linux-x64.tar.gz -C /opt/cloudrise --strip-compone
 Danach den Ordner `data\content` vom Windows-PC nach `/opt/cloudrise/data/content` kopieren,
 zum Beispiel mit `scp` oder WinSCP. In `data/content` stehen Texte des Spiels: nur auf den eigenen Server kopieren und nicht veröffentlichen.
 
+Stattdessen kannst du einmal mit `.\pack.cmd` ein Spielpaket erzeugen, siehe [Docker](#docker), `game\game.pack` auf den Server kopieren und unten in `ExecStart` `--pack /opt/cloudrise/game.pack` ergänzen. Dann erzeugt der Server `data/content` selbst, auch nach Updates, mit etwa 5 GB Arbeitsspeicher.
+
 **3. Auf dem Linux-Server** (hier Ubuntu 24.04). .NET ist dabei, es fehlt nur die ICU-Bibliothek:
 
 ```bash
@@ -118,10 +120,11 @@ sudo ufw allow 8101/tcp
 
 Das Image `ghcr.io/runzor/cloudrisereborn` erscheint zusammen mit jedem [Release](https://github.com/RunZoR/CloudriseReborn/releases/latest). Es enthält keine Spieldaten, die kommen auch hier aus deinem eigenen Spiel.
 
-**1. Auf einem Windows-PC mit dem Spiel** den Windows-Download entpacken und einmal `.\start.cmd -NurServer` ausführen, bis „Server ready“ erscheint. Mit Strg+C beenden. Jetzt gibt es `data\content`.
+**1. Auf einem Windows-PC mit dem Spiel** den Windows-Download entpacken und einmal `.\pack.cmd` ausführen. Nach ein paar Minuten gibt es `game\game.pack` mit etwa 6 GB: alles aus deinem Spiel, was ein Server brauchen kann. Das Spiel selbst ändert sich nicht mehr, deshalb taugt dieses Paket auch für spätere Versionen.
 
-**2. Den Rechner für den Container wählen.** Mit Docker Desktop auf demselben PC bleibst du in diesem Ordner. Für einen anderen Rechner kopierst du `compose.yaml` und `data\content` in derselben Anordnung dorthin und führst unter Linux `chmod -R a+rX data` aus.
-In `data/content` stehen Texte des Spiels: nur auf den eigenen Server kopieren und nie in ein Image packen, das du veröffentlichst.
+**2. Den Rechner für den Container wählen.** Mit Docker Desktop auf demselben PC bleibst du in diesem Ordner. Für einen anderen Rechner kopierst du `compose.yaml` und `game\game.pack` in derselben Anordnung dorthin und führst unter Linux `chmod -R a+rX game` aus.
+Das Paket enthält Daten des Spiels: nur auf den eigenen Server kopieren, nie weitergeben und nie in ein Image packen, das du veröffentlichst.
+Ob die Kopie vollständig ist, zeigt `docker compose run --rm server --check-pack /cloudrise/game/game.pack`.
 
 **3. Konto anlegen, Fingerabdruck notieren und starten:**
 
@@ -140,7 +143,15 @@ docker compose logs -f
 - Einstellungen: `docker compose cp server.json server:/cloudrise/data/server.json`, dann `docker compose restart`. Die Ports in dieser Datei nicht ändern, sondern in `compose.yaml`.
 - Die Seite der Shop-Verwaltung ist im Container nicht erreichbar. Bearbeite den Shop unter Windows mit `shop.cmd` und kopiere `data/shop.json` auf dieselbe Weise.
 - Sicherung: `docker compose stop`, `docker compose cp server:/cloudrise/data backup`, `docker compose start`. Nicht weitergeben.
-- Aktualisieren: Schritt 1 mit dem neuen Download wiederholen, dessen `compose.yaml` und `data\content` verwenden, dann `docker compose up -d`. Beide gehören zusammen: Die Datei nennt das Image derselben Version.
+- Der erste Start, und der erste nach manchen Updates, liest die Spieldaten aus dem Paket. Das dauert einige Minuten, auf einem kleinen Rechner länger, und braucht etwa 5 GB Arbeitsspeicher. So lange kann sich niemand verbinden. `docker compose logs -f` zeigt es.
+- Aktualisieren: `docker compose pull`, dann `docker compose up -d`. Braucht die neue Version andere Spieldaten, erzeugt der Server sie selbst. Fehlt ihr einmal eine Datei im Paket, nennt er sie und startet nicht. Dann Schritt 1 mit dem neuen Download wiederholen.
+- Von selbst aktualisieren, unter Linux jede Nacht um 5 Uhr mit `crontab -e`. Der Server startet nur neu, und trennt nur dann die Spieler, wenn es ein neues Release gibt. Bei jedem Start kopiert er seine Datenbank und behält die letzten zehn Kopien, aber auf derselben Platte:
+
+```
+0 5 * * * cd /pfad/zum/ordner && docker compose pull -q && docker compose up -d
+```
+
+- Ohne Paket, zum Beispiel mit weniger als 6 GB Arbeitsspeicher: Auf dem Windows-PC `.\start.cmd -NurServer` ausführen, bis „Server ready“ erscheint, `data\content` neben `compose.yaml` kopieren und dessen Zeile in dieser Datei einschalten. Das Image muss dann dieselbe Version haben wie der Windows-Download. Trage sie statt `latest` ein und wiederhole das bei jedem Update.
 
 ## So treten Mitspieler bei
 
@@ -215,7 +226,7 @@ Vorher sichern und [CHANGELOG.md](../CHANGELOG.md) lesen.
 
 - **Windows:** siehe [README](../README.de.md#neue-version-holen).
 - **Linux:** das neue Release wie in Schritt 1 einmal auf dem Windows-PC starten. Den Dienst beenden, `/opt/cloudrise/app` löschen, den neuen
-  Linux-Download entpacken und `data\content` neu kopieren. Die Zeile mit `chown` wiederholen und den Dienst starten. Sind die Spieldaten zu alt, sagt es der Server und startet nicht.
+  Linux-Download entpacken und `data\content` neu kopieren. Mit einem Paket entfallen der Windows-PC und `data\content`. Die Zeile mit `chown` wiederholen und den Dienst starten. Sind die Spieldaten zu alt, sagt es der Server und startet nicht.
 
 Die Mitspieler sollten ebenfalls aktualisieren. Betreibst du eine veränderte Fassung, musst du deinen Mitspielern laut [Lizenz](../LICENSE) den Quelltext anbieten.
 
@@ -225,6 +236,7 @@ Die Mitspieler sollten ebenfalls aktualisieren. Betreibst du eine veränderte Fa
 |---|---|
 | Niemand kommt auf den Server | Läuft er? Sind beide Ports im Router **und** in der Firewall offen? Öffentliche IPv4-Adresse? |
 | „The fingerprint does not match“ | Der Mitspieler hat einen falschen oder alten, oder es ist nicht dein Server. Ein Passwort wurde nicht gesendet |
-| „The game data is missing or does not fit“ | `data\content` von einem PC mit derselben Fassung dieses Projekts neu kopieren |
+| „The game data is missing or does not fit“ | Liegt `game.pack` dort, wo der Server es sucht, und ist es lesbar? Ohne Paket `data\content` von einem PC mit derselben Fassung dieses Projekts neu kopieren |
+| „The game data could not be read“ | Den Grund nennt der Rest der Zeile: ein beschädigtes Paket, eine Datei, die darin fehlt, oder zu wenig Arbeitsspeicher |
 | „Data folder in use“ | Ein anderer Server benutzt diesen Datenordner schon |
 | Etwas anderes | `data/server.log`. Darin stehen Namen und Adressen der Spieler, also nicht öffentlich posten |

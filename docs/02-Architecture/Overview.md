@@ -20,6 +20,12 @@ The server publishes a process-specific status record in the selected data direc
 
 Content.Prepare compares the export version and installed index length and UTC write time against the source marker. Without an installed client, Content.IsReady checks only the version prefix of that marker. A matching marker alone cannot prove every catalog is intact. Transfer the complete generated directory together and keep it outside version control.
 
+## Game pack
+
+`--make-pack FILE` (pack.cmd) writes one ZIP from the installed game for servers without it, `--pack FILE` or the variable CLOUDRISE_PACK uses it, `--check-pack FILE` reads it once and compares every checksum. ClientArchive opens either the folder or the pack, so Content.Export is the same for both and both leave the same files and marker. Only Windows can make a pack, because the archive needs the Oodle DLL of the game. The pack holds unpacked files under Brotli and the program of the game for the skill programs.
+
+GamePack.Large lists the kinds of files left out: pictures, films, sound, models, movements and fonts. All others go in, whether they are read today or not. An export that asks for a file the game has and the pack lacks fails at the end with its name, because many readers would otherwise quietly go on without it. When a new export reads such a kind, remove it from the list and tell owners to make the pack again. The export takes at least 3 to 4 GB of heap. The time limit for exact heights only applies to the installed game, where the start script waits. The pack contains client data and never goes into Git, a download or an image.
+
 ## World and persistence
 
 ClientFolder → ClientTables and Lzma → Content and Ground → local data/content → Travel, Areas, Quests, Combat and feature catalogs. On export changes increment Content.Version. Check the source marker and actual binary separately. See [tools](../TOOLS.md).
