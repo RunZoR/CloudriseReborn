@@ -44,7 +44,7 @@ Accepting a guild invitation declined it, and applications were decided the wron
 
 Only critical hits seemed to do damage. A measurement with all ten classes on practice posts showed that normal hits take health as well, but the hit message made the client show every skill hit as a huge special number and add up earlier ones. Fixed and covered by the self-test. Retest in the client, see [K15](CLIENT-TESTS.md).
 
-Rock-paper-scissors now tells the result in the chat. The self-test covers the line, the real client has not shown it yet, see [S10](CLIENT-TESTS.md).
+Rock-paper-scissors now tells the result in the chat. One real client showed the correct line for a win, a draw and a loss against a scripted opponent on 2026-12-29. A second real client, a bystander and the other chat tabs remain open, see [S10](CLIENT-TESTS.md).
 
 The mausoleum on map 5 stays hidden after the opening scene and replaces the sword terrace while a vision quest (2941 to 2948) is active. Its quest enemies stand on its floor, export 79. The self-test walks through the whole chain. Visibility, floor and lighting in the real client are unverified, see [W11](CLIENT-TESTS.md).
 
