@@ -54,6 +54,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public bool Puppet; // a program says what it does, so it does nothing by itself
     public bool Ends; // its last skill runs, then it goes
     public bool Airy; // only there to be seen or to mark a place: nobody can hit it
+    public double Arena; // how far the place of its fight reaches, 0 before somebody asked, see Fight.Arena.cs
     public bool Floats; // it hangs in the air where it is, see Choreography.Plan.Height
     public readonly HashSet<int> Called = []; // which NPCs the programs of its skills have called
     public long NextStroll;
@@ -481,6 +482,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         var e = new Enemy(npc, map, scene ?? map);
         lock (_lock) Prepare(e);
         lock (_lock) _enemies[npc.Uid] = e;
+        if (npc.Boss && e.Scene != map) _ = Task.Run(() => ArenaOf(e)); // measuring takes a moment, better now than when the fight begins
         return e;
     }
 

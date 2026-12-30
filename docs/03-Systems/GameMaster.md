@@ -3,7 +3,7 @@ id: SYS-GAMEMASTER
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 393dc0d2994490739ee453eddd7a62e829bdd941f123ab0cabf3368440454778
+source_digest: f24b2e0a884f9f5b36c4996b6064350a4eba2f2e0dcfd6ff0f164056dc3d8cdb
 review_interval_days: 30
 sources: [server/Game.Master.cs, server/Game.Window.cs, server/Outfits.cs, server/ShopAdmin.cs, server/Travel.cs, server/BuffNames.cs, server/Sizes.cs]
 tests: [W51, W57]
@@ -20,7 +20,7 @@ Names of dungeons, maps and travel points come from the client (export 75, `titl
 
 The tab for buffs searches `buffs.json` by a part of the name or by the number (`BuffNames`) and gives one to the chosen players or to the target of the administrator, for as long as the game says or for a time of one's own. Below it stands what the administrator and his target wear right now, with a button that takes it away. A buff no skill gives is learned on the spot (`Combat.Learn`): the client draws it and its values count, but nothing on the server knows what else it was for.
 
-Two buttons beside each boss and in the last tab make it larger or smaller by a tenth, see [Bosses](Bosses.md). Two more give one boss more or less health (`BossHealth`, `data/bosshealth.json`, from 0.05 to 100 times), on top of `bosses.health` that counts for all of them. In a fight the share it has lost stays (`Fight.Toughen`). The last tab also chooses whether a click on a travel point of the same map lets a player walk there or sets him down at once.
+Two buttons beside each boss and in the last tab make it larger or smaller by a tenth, see [Bosses](Bosses.md). Two more make the place of its fight smaller or larger by two metres (`Arenas`, `data/arenas.json`). Two more give one boss more or less health (`BossHealth`, `data/bosshealth.json`, from 0.05 to 100 times), on top of `bosses.health` that counts for all of them. In a fight the share it has lost stays (`Fight.Toughen`). The last tab also chooses whether a click on a travel point of the same map lets a player walk there or sets him down at once.
 
 ## Outfits
 

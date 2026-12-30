@@ -28,7 +28,7 @@ const Words = {
     limits: 'Loot of bosses', limited: 'as in the original', unlimited: 'every time', limitsHint: 'In the original everybody got something from each boss once a day or once a week, depending on the difficulty. Until the server stops. For good it is lootLimits under dungeons in data/server.json.',
     fit: 'Equipment in dungeons', inFull: 'counts in full', fitting: 'as the dungeon asks for', fitHint: 'With equipment of level 285 the older bosses fall before they have shown everything. If it counts only up to the level the dungeon is made for, the fights last as long as they did back then. In story it is always like that. Counts at once, until the server stops. For good it is fitEquipment under dungeons in data/server.json.',
     health: 'Health of the bosses', healthHint: 'Counts for every dungeon that begins after this.', kick: 'Disconnect', kickSure: 'Really disconnect {0}?', shop: 'Manage the shop',
-    times: 'Health', sized: 'Size', less: 'less health', moreLife: 'more health',
+    times: 'Health', sized: 'Size', less: 'less health', moreLife: 'more health', arena: 'Arena', narrower: 'smaller arena', wider: 'larger arena',
     size: 'Size of your target', sizeOf: '{0}: {1} times its model', noAim: 'Choose a boss or an NPC as your target in the game.', smaller: 'smaller', larger: 'larger', sizeHint: 'The files of the game do not say how large something was. Set it by eye, everybody sees it at once. The server remembers it for all of this kind.',
     pin: 'Keep above the game', pinned: 'This window lies above the game now.', back: 'Bring it back',
     nobody: 'Nobody is in the game. Start it and go into the world with your character, then the buttons appear here.', noMaster: 'Only the character of an administrator can use this. Go into the world with yours.',
@@ -57,7 +57,7 @@ const Words = {
     limits: 'Beute von Bossen', limited: 'wie im Original', unlimited: 'jedes Mal', limitsHint: 'Im Original bekam jeder von jedem Boss einmal am Tag oder einmal in der Woche etwas, je nach Schwierigkeit. Gilt, bis der Server beendet wird. Für immer: lootLimits unter dungeons in data/server.json.',
     fit: 'Ausrüstung im Dungeon', inFull: 'zählt voll', fitting: 'passend zum Dungeon', fitHint: 'Mit Ausrüstung der Stufe 285 fallen ältere Bosse, bevor sie alles gezeigt haben. Zählt sie nur bis zu der Stufe, für die der Dungeon gemacht ist, dauern die Kämpfe so lange wie damals. In Story ist das immer so. Gilt sofort, bis der Server beendet wird. Für immer: fitEquipment unter dungeons in data/server.json.',
     health: 'Leben der Bosse', healthHint: 'Gilt für jeden Dungeon, der danach beginnt.', kick: 'Verbindung trennen', kickSure: '{0} wirklich vom Server trennen?', shop: 'Shop verwalten',
-    times: 'Leben', sized: 'Größe', less: 'weniger Leben', moreLife: 'mehr Leben',
+    times: 'Leben', sized: 'Größe', less: 'weniger Leben', moreLife: 'mehr Leben', arena: 'Kampfplatz', narrower: 'kleinerer Kampfplatz', wider: 'größerer Kampfplatz',
     size: 'Größe deines Ziels', sizeOf: '{0}: {1}-mal so groß wie das Modell', noAim: 'Wähle im Spiel einen Boss oder NPC als Ziel.', smaller: 'kleiner', larger: 'größer', sizeHint: 'Wie groß etwas war, steht nicht in den Spieldateien. Stell es nach Augenmaß ein, alle sehen es sofort. Der Server merkt es sich für alle dieser Art.',
     pin: 'Über dem Spiel halten', pinned: 'Das Fenster liegt jetzt über dem Spiel.', back: 'Zurückholen',
     nobody: 'Niemand ist im Spiel. Starte es und geh mit deiner Figur in die Welt, dann erscheinen hier die Knöpfe.', noMaster: 'Das geht nur mit der Figur eines Verwalters. Geh mit deiner in die Welt.',
@@ -207,7 +207,8 @@ function showFight() {
     button(t('here'), () => wish('boss', { target: Number(b.uid) }, b.name)), make('span', { className: 'bar' }, make('i')), make('div', { className: 'phases' }),
     make('div', { className: 'size' },
       make('span', { textContent: t('times') }), ...tougheners(() => state.fight?.bosses.find(o => o.tid === b.tid)), make('span', { className: 'times' }),
-      make('span', { textContent: t('sized') }), ...sizers(() => state.fight?.bosses.find(o => o.tid === b.tid)), make('span', { className: 'scale' }))), (row, b) => {
+      make('span', { textContent: t('sized') }), ...sizers(() => state.fight?.bosses.find(o => o.tid === b.tid)), make('span', { className: 'scale' }),
+      make('span', { textContent: t('arena') }), ...fencers(() => state.fight?.bosses.find(o => o.tid === b.tid)), make('span', { className: 'arena' }))), (row, b) => {
     const live = b.uid !== 0, started = live && (b.life < 1 || b.phase);
     row.className = 'boss' + (live ? '' : ' gone');
     row.querySelector('.name').textContent = b.name || `NPC ${b.tid}`;
@@ -219,6 +220,7 @@ function showFight() {
     row.querySelector('.size').hidden = !live;
     row.querySelector('.scale').textContent = `${number(b.size)}×`;
     row.querySelector('.times').textContent = `${number(b.times)}×`;
+    row.querySelector('.arena').textContent = `${number(b.arena)} m`;
     row.querySelector('.bar i').style.width = percent(b.life);
     const phases = row.querySelector('.phases'), shown = b.phase && b.phases.length > 1 ? b.phases : [];
     if (phases.children.length !== shown.length) phases.replaceChildren(...shown.map((p, i) => button(p, () => wish('phase', { text: String(i + 1) }, p), { title: t('phase') })));
@@ -231,6 +233,12 @@ const number = x => x.toLocaleString(language, { maximumFractionDigits: 2 });
 const sizers = of => [['smaller', '−', 1 / 1.1], ['larger', '+', 1.1]].map(([word, sign, by]) => button(sign, () => {
   const o = of();
   if (o?.uid) { o.size = Math.min(20, Math.max(0.2, o.size * by)); wish('size', { target: Number(o.uid), value: o.size }, t('size')); }
+}, { title: t(word), 'aria-label': t(word) }));
+
+/** Two buttons that make the place of a boss fight smaller or larger, two metres at a time. */
+const fencers = of => [['narrower', '−', -2], ['wider', '+', 2]].map(([word, sign, by]) => button(sign, () => {
+  const o = of();
+  if (o?.uid) { o.arena = Math.min(55, Math.max(10, o.arena + by)); wish('arena', { target: Number(o.uid), value: o.arena }, t('arena')); }
 }, { title: t(word), 'aria-label': t(word) }));
 
 const lives = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 7.5, 10, 15, 20, 30, 50, 100];

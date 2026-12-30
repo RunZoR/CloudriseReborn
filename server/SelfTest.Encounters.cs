@@ -148,14 +148,22 @@ static partial class SelfTest
             Place At(double x) => new(5, x, 0, 0, 180) { Copy = copy };
             var places = new ConcurrentDictionary<long, Place>(new Dictionary<long, Place> { [1] = At(150), [2] = At(3000), [3] = At(9000) });
             var lifted = new ConcurrentQueue<long>();
+            var walls = new ConcurrentQueue<(long Who, object?[] What)>();
             var fight = new Fight((_, _, _, _) => { }, (_, _, _) => { }, (_, _) => { }, places.GetValueOrDefault, (_, _, _) => { }, _ => Stats.Bare, _ => null,
-                (who, type, _) => { if (type == World.MoveToPosition) lifted.Enqueue(who); }, (_, _, _) => { }, _ => [1, 2, 3]);
+                (who, type, frame) => { if (type == World.MoveToPosition) lifted.Enqueue(who); else if (type == World.ScriptFrame && Pickle.Unpack(frame) is [469L or 516L, ..] wall) walls.Enqueue((who, wall)); }, (_, _, _) => { }, _ => [1, 2, 3]);
             var boss = fight.Add(new(990064, 990064, 0, 0, 0, 0, []) { Boss = true, Size = 1000, Power = 0.01, Mode = 4 }, 5, Copy);
             using var end = new CancellationTokenSource();
             var running = fight.Run(end.Token);
             async Task<bool> Until(Func<bool> done, int ms) { for (int i = 0; i < ms / 20 && !done(); i++) await Task.Delay(20); return done(); }
             await Task.Delay(300);
-            Expect(!fight.IsBattle(Copy) && boss.Attackers.Count == 0, "Kampfplatz: ohne Angriff gibt es keinen Kampf");
+            Expect(!fight.IsBattle(Copy) && boss.Attackers.Count == 0 && walls.IsEmpty, "Kampfplatz: ohne Angriff gibt es keinen Kampf");
+            // How large the place is: a round hall with one door and a passage behind it, a field without an end, and no ground at all
+            var hall = new List<(int, int, int)>();
+            for (int x = -5600; x <= 5600; x += 200) for (int y = -5600; y <= 5600; y += 200) if (x * x + y * y <= 2600 * 2600 || x > 0 && Math.Abs(y) <= 400) hall.Add((x, y, 0));
+            var field = new List<(int, int, int)>();
+            for (int x = -6000; x <= 6000; x += 200) for (int y = -6000; y <= 6000; y += 200) field.Add((x, y, 0));
+            double inHall = Arenas.Measure([.. hall], 0, 0, 0), inField = Arenas.Measure([.. field], 0, 0, 0), nowhere = Arenas.Measure([], 0, 0, 0);
+            Expect(inHall is >= 2600 and <= 3500 && inField == Arenas.Usual && nowhere == Arenas.Usual, $"Kampfplatz: er endet an der Tür der Halle ({inHall:0}), im Freien nach {inField:0}");
             boss.Attackers.Add(1); boss.Threat[1] = 1e9;
             Expect(await Until(() => boss.Attackers.Contains(2), 3000) && fight.IsBattle(Copy) && !boss.Attackers.Contains(3), "Kampfplatz: wer in der Nähe steht, ist mit im Kampf, wer weit weg ist, nicht");
             Expect(await Until(() => fight.Carries(1, 4109449) && fight.Carries(2, 4109449), 4000), "Kampfplatz: was alle in diesem Kampf tragen, bekommt auch, wer später dazukommt");
@@ -163,6 +171,13 @@ static partial class SelfTest
             lifted.Clear();
             fight.Stepped(2, places[2] = At(6000));
             Expect(await Until(() => lifted.Contains(2), 1000), "Kampfplatz: hinaus kommt niemand");
+            // The wall: eight pieces for everybody there, each as far from the boss as the place reaches
+            object?[][] Drawn(long who) => [.. walls.Where(w => w.Who == who && w.What[0] is 469L).Select(w => w.What)];
+            static double Num(object? v) => v is long n ? n : v is double d ? d : double.NaN;
+            Expect(Drawn(1).Length == 8 && Drawn(2).Length == 8 && Drawn(1).Select(w => w[14]).Distinct().Count() == 8 && Drawn(1).All(w => Math.Abs(Math.Sqrt(Math.Pow(Num(w[4]), 2) + Math.Pow(Num(w[6]), 2)) - Arenas.Usual) < 1),
+                "Kampfplatz: ringsum steht eine Wand aus Licht, die jeder einmal bekommt");
+            boss.Attackers.Clear();
+            Expect(await Until(() => walls.Count(w => w.Who == 1 && w.What[0] is 516L) == 8, 3000), "Kampfplatz: nach dem Kampf ist sie weg");
             end.Cancel();
             await running;
         }

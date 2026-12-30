@@ -138,6 +138,15 @@ static partial class SelfTest
             Expect(told == 3 && Math.Abs(tough.MaxHp - 3 * whole) < 1 && Math.Abs(tough.Hp - 1.5 * whole) < 1 && game.FightForTest.On(copy).Single(e => e.Npc.Tid == 9007).MaxHp == healthOfOther
                 && BossHealth.Of(9008) == 3 && BossHealth.Of(9007) == 1 && Math.Abs(new Enemy(middle, 1001, copy).Hp - 3 * Stats.EnemyHealth(middle.Level) * middle.Size) < 1, "Spielleitung: ein einzelner Boss bekommt mehr Leben, sofort und beim nächsten Mal");
             Expect((await Want(new { @do = "times", target = 1, value = 2 })) is [var nobody] && nobody.Contains("boss") && (await Want(new { @do = "times", target = middle.Uid, value = 500 })) is ["This cannot be done"], "Spielleitung: nur ein Boss, und nicht beliebig viel");
+            // How far the place of a fight reaches
+            Arenas.Open(root);
+            double Room(JsonElement all) => all.GetProperty("fight").GetProperty("bosses").EnumerateArray().Single(b => b.GetProperty("tid").GetInt32() == 9008).GetProperty("arena").GetDouble();
+            double measured = Room(await Look());
+            await Want(new { @do = "arena", target = middle.Uid, value = 31 });
+            double wanted = Room(await Look());
+            Arenas.Open(root);
+            Expect(measured is >= 10 and <= 55 && wanted == 31 && Arenas.Of(9008, 1001, middle.X, middle.Y, middle.Z) == 3100 && (await Want(new { @do = "arena", target = middle.Uid, value = 500 })) is ["This cannot be done"],
+                $"Spielleitung: der Kampfplatz eines Bosses lässt sich ändern, und der Server merkt es sich (gemessen {measured} m)");
             // Buffs by name: for a player, for the target, also one no skill gives
             Task<string[]> Buff(int id, bool on, double lasts = 0, bool aim = false, params long[] to) => Want(new { @do = "buff", id, on, value = lasts, strong = aim, target = aim ? middle.Uid : 0, who = to });
             const int Invincible = 7;

@@ -163,6 +163,7 @@
         "byDifficulty": true,
         "world": true,
         "returnMinutes": 30,
+        "walls": true,
         "music": ""
     },
     // Homes. Silver for the first plot of an account, and for the next one after giving a plot back. The game shows these two prices

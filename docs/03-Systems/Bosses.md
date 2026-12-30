@@ -3,10 +3,10 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 66642d9c6941ec5c725079b413efcf209033a4731d198741fe72113e9cf2a907
+source_digest: 8afcf06e834734becbb85f7c7034ee8c528ad50a16588128b6b7df0b9ca43375
 review_interval_days: 30
-sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Fight.Blows.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
-tests: [D03, D08, D09, D10, D51, D52, D54, D56, D62, D63, D64]
+sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Fight.Blows.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Arena.cs, server/Arenas.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
+tests: [D03, D08, D09, D10, D51, D52, D54, D56, D58, D62, D63, D64, D66]
 ---
 # Bosses
 
@@ -60,7 +60,11 @@ The last three of Yemo City fight one after another (`Dungeons.Turns`): Yi Siwen
 
 ## The closed fight
 
-While a boss fights in a dungeon everybody within 55 m of it and within 12 m of its height is in the fight until it falls or gives up (`Fight.Arena`, custom rule after what players of the original describe). Nobody walks across that border, in or out. The fallen can only be raised by others, the buttons to get up alone come back when the fight is over. Programs that count the players of the fight see all of them.
+While a boss fights in a dungeon everybody in its place and within 12 m of its height is in the fight until it falls or gives up (`Fight.Arena`, custom rule after what players of the original describe). Nobody gets out, whoever tries is set back to where he was inside. Bosses less than 40 m apart share one place. The fallen can only be raised by others, the buttons to get up alone come back when the fight is over. Programs that count the players of the fight see all of them.
+
+The original closed these places with scripts nobody has. Here the server measures them (`Arenas`): starting at the boss it looks how much of a circle around him can be walked through. Where that is about half or less, and less than a little closer or farther out, the place ends: the door of a hall, a bridge, the edge of a platform. The result is 23 to 53 m, in the open and without known ground 35 m. The number for one boss can be set by hand.
+
+A wall of light shows the border. The client has one fight with such a wall (combat/buff/3334324): eight pieces of `misc/special_wall509` in a circle of 65 m, five times their size, 20 m below the ground. The server draws it the same way with message 469, smaller for smaller places, and takes it away with 516. Which other fights had one, and how it looks at another size, is not known.
 
 ## Size
 

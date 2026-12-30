@@ -58,7 +58,7 @@ sealed partial class Game
                     var plan = Choreography.Of(b.Tid, copy.Difficulty);
                     return new
                     {
-                        tid = b.Tid, uid = e?.Npc.Uid ?? 0, size = e?.Npc.Scale ?? 1, times = BossHealth.Of(b.Tid), name = plan?.Name ?? "", life = e is null ? 0 : Math.Round(Math.Max(0, e.Hp / e.MaxHp), 4), most = e is null ? 0 : Math.Round(e.MaxHp), hidden = e is null && (IsToCome(copy, b) || dungeon.Hidden?.Bosses.Contains(b) == true && !copy.HasSeen("finale-started")),
+                        tid = b.Tid, uid = e?.Npc.Uid ?? 0, size = e?.Npc.Scale ?? 1, times = BossHealth.Of(b.Tid), arena = e is null ? 0 : Math.Round(_fight.ArenaOf(e.Npc.Uid)), name = plan?.Name ?? "", life = e is null ? 0 : Math.Round(Math.Max(0, e.Hp / e.MaxHp), 4), most = e is null ? 0 : Math.Round(e.MaxHp), hidden = e is null && (IsToCome(copy, b) || dungeon.Hidden?.Bosses.Contains(b) == true && !copy.HasSeen("finale-started")),
                         phase = e?.Run?.Phase.Name ?? "", phases = plan?.Phases.Select(p => p.Name) ?? [],
                     };
                 }),
@@ -140,6 +140,16 @@ sealed partial class Game
         return "";
     }
 
+    /// <summary>The place of a boss fight reaches so many metres from the boss from now on.</summary>
+    string Enclose(Connection me, long uid, double metres)
+    {
+        if (_fight.On(me.Place.Scene).FirstOrDefault(e => e.Npc.Uid == uid) is not { Npc: { Boss: true, Tid: not 0 and var tid } npc }) return "Choose a boss as your target first";
+        Arenas.Set(tid, metres);
+        _fight.SetArena(tid, metres);
+        Program.Log(FormattableString.Invariant($"Place of boss {tid} ({npc.Text("prop_base_name")}): {metres} metres around him"));
+        return "";
+    }
+
     /// <summary>Does what a button wants. Returns what there is to say about it, in the words of the server.</summary>
     internal async Task<string[]> Obey(Wish o, CancellationToken stop)
     {
@@ -163,7 +173,7 @@ sealed partial class Game
             await Bring(who, to, stop);
         }
 
-        string[] alone = ["dungeon", "again", "boss", "phase", "slay", "strength", "health", "trust", "walk", "limits", "fit", "say", "line", "test", "dummy", "size", "times"];
+        string[] alone = ["dungeon", "again", "boss", "phase", "slay", "strength", "health", "trust", "walk", "limits", "fit", "say", "line", "test", "dummy", "size", "times", "arena"];
         if (who.Length == 0 && !alone.Contains(o.Do) && !(o.Do == "buff" && o.Strong)) return ["Nobody is chosen who is on a map right now"];
         switch (o.Do)
         {
@@ -197,6 +207,7 @@ sealed partial class Game
             case "strength" when o.Value is >= 0 and <= 10: Config.Now = Config.Now with { Enemies = Config.Now.Enemies with { Damage = o.Value } }; break;
             case "health" when o.Value is > 0 and <= 100: Config.Now = Config.Now with { Bosses = Config.Now.Bosses with { Health = o.Value } }; break;
             case "size" when Sizes.Fits(o.Value): said.Add(Resize(me, o.Target != 0 ? o.Target : me.Target, Math.Round(o.Value, 2))); break;
+            case "arena" when Arenas.Fits(o.Value): said.Add(Enclose(me, o.Target != 0 ? o.Target : me.Target, Math.Round(o.Value))); break;
             case "times" when BossHealth.Fits(o.Value): said.Add(Toughen(me, o.Target != 0 ? o.Target : me.Target, Math.Round(o.Value, 2))); break;
             case "buff" when BuffNames.KindOf(o.Id) is not null: // for the chosen players, or for whatever the administrator has as his target
                 long aim = o.Target != 0 ? o.Target : me.Target;
