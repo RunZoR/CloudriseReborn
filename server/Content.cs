@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 112; // raise it when the exported files change, then they are created again
+    public const int Version = 114; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -1193,6 +1193,13 @@ static partial class Content
             shops[one.Shop] = new(Str(row, "name"), Int(row, "type"), [.. own.Where(i => IsOfUse(t, i)).Order()], Num(row, "repair_coef"), one.Currency, one.Currency == 0 ? FactionOf(t, one.Shop) : 0);
             Program.Log($"Shop {one.Shop}: {shops[one.Shop].Goods.Length} goods, faction {shops[one.Shop].Faction}, by {one.Npc} on map {one.Map}");
         }
+        foreach (int id in ArenaShops.All)
+        {
+            var row = Sub(t["shops"], (long)id);
+            shops[id] = new(Str(row, "name"), Int(row, "type"), [.. goods.GetValueOrDefault(id, []).Select(g => g.Tid).Where(i => IsOfUse(t, i) || i >> 24 is 5 or 6 or 7 || i >> 24 == 4 && Int(Sub(t["items"], (long)i), "klass") == 6)], Num(row, "repair_coef"),
+                id == ArenaShops.ForMoney ? 0 : CloudriseReborn.Shops.Writ);
+            Program.Log($"Shop {id}: {shops[id].Goods.Length} goods against players");
+        }
         // The smith sells nothing, here is only what the map calls that kind of service
         long smith = (t.GetValueOrDefault("npc_function") ?? []).Where(f => f.Key is long && f.Value is Table row && new[] { "炼铸", "强化", "铸造" }.Any(Str(row, "name").Contains)).Select(f => (long)f.Key).Order().FirstOrDefault(1);
         shops[CloudriseReborn.Shops.Smith] = new("", (int)smith, [], 0);
@@ -1215,6 +1222,8 @@ static partial class Content
     /// <summary>The shops of cities and factions, of the classes, and 60 for the days one has been there.</summary>
     static readonly int[] FactionShops = [61, 33, 42, 43, 48, 35, 38, 47, .. ClassShops, 504, 505];
     const int AttendanceShop = 60;
+    /// <summary>Of the trader for equipment against players the guide of the client only names this older shop, of whose goods this server knows none, not those of version 2.1.</summary>
+    const int ArenaGuide = 17;
 
     static int FactionOf(Dictionary<string, Table> t, int shop) => t["reputation"].Values.OfType<Table>().Where(r => Sub(r, "shop_id")?.ContainsValue((long)shop) == true).Select(r => Int(r, "ID")).FirstOrDefault();
 
@@ -1223,7 +1232,8 @@ static partial class Content
     {
         var guide = t["helper_guide"].Values.OfType<Table>().Where(g => Int(g, "shop_id") > 0).ToLookup(g => Int(g, "shop_id"), g => int.TryParse(Unwrapped(Str(g, "shop_npc")), out int npc) ? npc : 0);
         var places = GuidePlaces(t);
-        return [.. FactionShops.Append(AttendanceShop).SelectMany(shop => places.Keys.Where(p => p.Tid == guide[shop].FirstOrDefault()).Take(1).Select(p => (shop, p.Tid, p.Map, shop == AttendanceShop ? CloudriseReborn.Shops.Attendance : 0)))];
+        return [.. FactionShops.Append(AttendanceShop).Append(ArenaGuide).SelectMany(shop => places.Keys.Where(p => p.Tid == guide[shop].FirstOrDefault()).Take(1)
+            .Select(p => (shop == ArenaGuide ? ArenaShops.ForWrits : shop, p.Tid, p.Map, shop == AttendanceShop ? CloudriseReborn.Shops.Attendance : shop == ArenaGuide ? CloudriseReborn.Shops.Writ : 0)))];
     }
 
     /// <summary>Their merchants, as the guide in the client knows them: who, where, for which currency.</summary>

@@ -45,7 +45,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | 4 | 1 | [REP-001](Tasks/REP-001.md) · Build reputation with the factions | review | — | W15, W14 |
 | 4 | 1 | [WBO-001](Tasks/WBO-001.md) · Locate and track world bosses | review | — | T16, K20 |
 | 4 | 2 | [BNK-001](Tasks/BNK-001.md) · Share storage between characters on one account | review | — | T33, B06 |
-| 4 | 2 | [VND-001](Tasks/VND-001.md) · Build the merchants that are still missing | review | — | B09, B11 |
+| 4 | 2 | [VND-001](Tasks/VND-001.md) · Build the merchants that are still missing | review | — | B09, B11, B12 |
 
 ## Ready
 
