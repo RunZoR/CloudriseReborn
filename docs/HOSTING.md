@@ -80,6 +80,8 @@ sudo tar -xzf CloudriseReborn-linux-x64.tar.gz -C /opt/cloudrise --strip-compone
 Then copy the folder `data\content` from the Windows PC to `/opt/cloudrise/data/content`,
 for example with `scp` or WinSCP. `data/content` contains texts of the game: copy it only to your own server and do not publish it.
 
+Instead you can make a game pack once with `.\pack.cmd`, see [Docker](#docker), copy `game\game.pack` to the server and add `--pack /opt/cloudrise/game.pack` to `ExecStart` below. Then the server makes `data/content` itself, also after updates, with about 5 GB of memory.
+
 **3. On the Linux server** (Ubuntu 24.04 here). .NET is included, only the ICU library is needed:
 
 ```bash
@@ -132,10 +134,11 @@ sudo ufw allow 8101/tcp
 
 The image `ghcr.io/runzor/cloudrisereborn` appears together with each [release](https://github.com/RunZoR/CloudriseReborn/releases/latest). It contains no game data, so that comes from your own game here too.
 
-**1. On a Windows PC with the game**, unpack the Windows download and run `.\start.cmd -ServerOnly` once until it says "Server ready". Stop it with Ctrl+C. Now `data\content` exists.
+**1. On a Windows PC with the game**, unpack the Windows download and run `.\pack.cmd` once. After a few minutes there is `game\game.pack` with about 6 GB: everything from your game a server may need. The game itself does not change any more, so this pack stays good for later versions too.
 
-**2. Choose the computer for the container.** With Docker Desktop on the same PC, stay in this folder. For another computer copy `compose.yaml` and `data\content` there, in the same arrangement, and on Linux run `chmod -R a+rX data`.
-`data/content` contains texts of the game: copy it only to your own server and never put it into an image you publish.
+**2. Choose the computer for the container.** With Docker Desktop on the same PC, stay in this folder. For another computer copy `compose.yaml` and `game\game.pack` there, in the same arrangement, and on Linux run `chmod -R a+rX game`.
+The pack contains data of the game: copy it only to your own server, never share it and never put it into an image you publish.
+To see whether the copy is complete: `docker compose run --rm server --check-pack /cloudrise/game/game.pack`.
 
 **3. Create your account, note the fingerprint and start:**
 
@@ -154,7 +157,15 @@ docker compose logs -f
 - Settings: `docker compose cp server.json server:/cloudrise/data/server.json`, then `docker compose restart`. Leave the ports in this file as they are and change them in `compose.yaml`.
 - The page of the shop cannot be reached in the container. Edit the shop on Windows with `shop.cmd` and copy `data/shop.json` the same way.
 - Backup: `docker compose stop`, `docker compose cp server:/cloudrise/data backup`, `docker compose start`. Keep it private.
-- Update: repeat step 1 with the new download, use its `compose.yaml` and `data\content`, then `docker compose up -d`. Both belong together: the file names the image of the same version.
+- The first start, and the first one after some updates, reads the game data from the pack. That takes some minutes, longer on a small computer, and about 5 GB of memory. Until then nobody can connect. `docker compose logs -f` shows it.
+- Update: `docker compose pull`, then `docker compose up -d`. The server makes new game data by itself if the new version needs it. If a version ever needs a file the pack does not have, it names the file and does not start. Then repeat step 1 with the new download.
+- Update by itself, on Linux every night at 5:00 with `crontab -e`. It only restarts the server, and disconnects players, if there is a new release. The server copies its database at each start and keeps the last ten copies, but on the same disk:
+
+```
+0 5 * * * cd /path/to/the/folder && docker compose pull -q && docker compose up -d
+```
+
+- Without a pack, for example with less than 6 GB of memory: run `.\start.cmd -ServerOnly` on the Windows PC until it says "Server ready", copy `data\content` beside `compose.yaml` and switch on its line in that file. Then the image has to be of the same version as the Windows download, so write that version instead of `latest` and repeat this for each update.
 
 ## How players join
 
@@ -229,7 +240,7 @@ Make a backup first. Read [CHANGELOG.md](../CHANGELOG.md).
 
 - **Windows:** see the [README](../README.md#updating).
 - **Linux:** start the new release once on the Windows PC as in step 1. Stop the service, delete `/opt/cloudrise/app`, unpack the new Linux download
-  and copy `data\content` again. Repeat the `chown` line and start the service. If the game data is too old, the server says so and does not start.
+  and copy `data\content` again. With a pack leave out the Windows PC and `data\content`. Repeat the `chown` line and start the service. If the game data is too old, the server says so and does not start.
 
 Players should update as well. If you run a modified server, the [license](../LICENSE) asks you to offer your players its source code.
 
@@ -239,6 +250,7 @@ Players should update as well. If you run a modified server, the [license](../LI
 |---|---|
 | Players cannot connect | Is the server running? Both ports open in the router **and** the firewall? Public IPv4 address? |
 | "The fingerprint does not match" | The player has a wrong or old fingerprint, or it is not your server. No password was sent |
-| "The game data is missing or does not fit" | Copy `data\content` again from a PC with the same version of this project |
+| "The game data is missing or does not fit" | Is `game.pack` where the server looks for it, and readable? Without a pack copy `data\content` again from a PC with the same version of this project |
+| "The game data could not be read" | The rest of the line says why: a damaged pack, a file it does not have, or too little memory |
 | "Data folder in use" | Another server already uses this data folder |
 | Anything else | `data/server.log`. It contains player names and addresses, so do not post it in public |

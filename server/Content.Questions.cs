@@ -52,7 +52,7 @@ static partial class Content
             string found = "";
             Exception? error = null;
             // The tables are nested deeply, so this needs more stack than the main thread has.
-            var t = new Thread(() => { try { var archive = new ClientArchive(client); found = Answers(new(archive.Read("data/caches/all_tables.new_cache")), lines, archive.Files, f => archive.Has(f) ? archive.Read(f) : null); } catch (Exception e) { error = e; } }, 256 << 20);
+            var t = new Thread(() => { try { using var archive = new ClientArchive(client); found = Answers(new(archive.Read("data/caches/all_tables.new_cache")), lines, archive.Files, f => archive.Has(f) ? archive.Read(f) : null); } catch (Exception e) { error = e; } }, 256 << 20);
             if (answers == LiveFile) t.Priority = ThreadPriority.BelowNormal;
             t.Start();
             t.Join();

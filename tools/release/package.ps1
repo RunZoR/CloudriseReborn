@@ -11,10 +11,10 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $out = [IO.Path]::GetFullPath([IO.Path]::Combine($root, $Output))
 $commit = git -C $root rev-parse HEAD
 $common = 'bosses', 'docs', 'LICENSE', 'README.md', 'README.de.md', 'CHANGELOG.md', 'AGENTS.md', 'server.example.json', 'compose.yaml'
-$windows = 'launcher.cmd', 'launcher.ps1', 'launcher.xaml', 'start.cmd', 'start.ps1', 'get-server.ps1', 'start-client.ps1', 'login.ps1', 'server-status.ps1', 'shop.cmd', 'shop.ps1', 'tunnel.ps1'
+$windows = 'launcher.cmd', 'launcher.ps1', 'launcher.xaml', 'start.cmd', 'start.ps1', 'get-server.ps1', 'start-client.ps1', 'login.ps1', 'server-status.ps1', 'shop.cmd', 'shop.ps1', 'pack.cmd', 'pack.ps1', 'tunnel.ps1'
 # The scripts look for the server where a build from source puts it.
 $place = @{ 'win-x64' = 'server/bin/Release/net10.0'; 'linux-x64' = 'app' }
-$never = '(^|/)(data|content|analyse|\.git)/|\.(db|db-wal|db-shm|pfx|log|bin|bak|pdb|env)$|(^|/)(oo2|players|server\.json|client-path)[^/]*$'
+$never = '(^|/)(data|content|game|analyse|\.git)/|\.(pack|part|db|db-wal|db-shm|pfx|log|bin|bak|pdb|env)$|(^|/)(oo2|players|server\.json|client-path)[^/]*$'
 
 New-Item -ItemType Directory -Force $out | Out-Null
 foreach ($rid in $Runtime) {
@@ -28,11 +28,6 @@ foreach ($rid in $Runtime) {
         $to = Join-Path $folder $file
         New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null
         Copy-Item (Join-Path $root $file) $to
-    }
-    # The game data of a download only fits the image of the same version.
-    if ($Version -ne 'local') {
-        $compose = Join-Path $folder 'compose.yaml'
-        [IO.File]::WriteAllText($compose, [IO.File]::ReadAllText($compose).Replace('cloudrisereborn:latest', "cloudrisereborn:$Version"))
     }
     dotnet publish (Join-Path $root 'server') -c Release -r $rid --self-contained -p:DebugType=none -o (Join-Path $folder $place[$rid]) --nologo -v q
     if ($LASTEXITCODE -ne 0) { throw "The server for $rid could not be built." }

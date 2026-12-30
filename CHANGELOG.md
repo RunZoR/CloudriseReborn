@@ -4,10 +4,31 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **Pace of the original for the Heart Demon.** The bosses of both Flights from the Heart Demon attack at the times of the main line, with everything their skills do in the game.
+  - The main line up to 621d6e3 is joined. Its sixteen encounter files for 1047 and 1064 replace ours and keep the button to struggle free (2405) with weaker webs for 14811.
+  - Where the server has the program of a skill from the client, the program lays its places on the ground, moves the boss and gives the buffs itself. There `zones`, `cover` and `mark` of a step do nothing, and `damage: 0` beside `zones` does not weaken the skill. Without the program they work as in the main line.
+  - `by` with `spawn` stays the skill that calls the helpers, `by` with `skill` is the kind of helper who uses it. Helpers who join in use the programs too.
+  - Export 123, because both lines had used 122 for different content.
+
 - Improved: **Titles in one place.** The titles your character has already earned are kept when you change to this version.
   - The main line up to c04712f is joined. Its titles replace ours: they can end, belong to a kind of body and also come from quests, and those of achievements go the same way (`GiveTitle`). What two versions of ours had saved with the settings moves to the bag on entering (`MoveTitles`). Portraits stay as they were.
   - Its new steps `mark`, `markLasts`, `idle` and `while` work in every encounter file. The four bosses of 1047 keep our files, which leave the webs on the ground and give the button to struggle free. Our own way of taking a player along (`Leap`) stays, with its list of what only the server starts, and passes its checks: the thrown sword (1033019), 1083018, the phantom (1063022) and 1083514.
   - Export 122.
+
+- Fixed: **Clear reasons for a disconnect** The game now tells you why you were disconnected, quits at once and lets you try again after a refused character name.
+  - Frame 1 with a reason for a second sign-in, !kick, !ban and 392, 270 for every refused 304. The connection is read until the client closes it, so that the reason is not lost. No export or storage change. Self-test only, not seen in the client.
+
+- New: **Flight from the Heart Demon II** Its four bosses now fight in their own way, with circles to leave, damage to share and ice pillars to hide behind.
+  - Eight encounter files for 14619, 14815, 14816 and 14620 on difficulties 2 and 3. Steps know zones, with, by and cover. Export 122, no database step. The map still has no known entrance. Self-test only, not seen in the client.
+
+- Fixed: **Ring attacks of bosses** Attacks in the shape of a ring now hit all around the enemy and spare those who stand close inside.
+  - Area 6 of the client's tables was taken for a box in front of the enemy. Self-test only.
+
+- New: **Server updates without copying game data** Hosts make one pack from their game, and their Docker or Linux server then prepares the data for each new version by itself.
+  - `pack.cmd` writes `game/game.pack` (about 6 GB), `--pack`, `--check-pack` and `CLOUDRISE_PACK` use it. `compose.yaml` mounts it and follows `latest`. Export from the pack equals that from the game. Videos are no longer searched for figures. Task OPS-005. No export or storage change. Not tried in a container with a real pack. The check of the image refuses an incomplete pack and a missing one.
+
+- Improved: **Pace of the Heart Demon bosses** The four bosses now use their skills at times recorded by a player of the original game.
+  - First casts and repeats of 14811 to 14814 from two public warning files of 2022. Repeats of skills seen once and the scorpions stay guessed. No export or storage change. Self-test only.
 
 - New: **Flight from the Heart Demon I** Its four bosses now fight in their own way, with cocoons to destroy, sticky webs and a beast that swallows the tank.
   - Eight encounter files for 14811 to 14814 on difficulties 2 and 3. New fields mark, markLasts, idle and while. Skills 3007216 to 3007306 are exported with times and hits, export 121, no database step. All times are guessed. Self-test only, not seen in the client.

@@ -17,7 +17,7 @@ static partial class SelfTest
         Config.Now = Config.Now with { Bosses = new() { Health = 0.05 }, Enemies = new() { Attack = false, Stroll = false } }; // the fights should not take minutes
         Loot.Now = new() { Field = Loot.FieldRules.Off };
         var parts = new List<Task<bool>>();
-        bool Wanted(string name) => part == name || part is not ("spiel" or "lektionen" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons" or "housing" or "sterne" or "dinge" or "fenster" or "biografien" or "geschichten" or "fortschritt" or "laterne" or "karten" or "taten" or "lager" or "zauber");
+        bool Wanted(string name) => part == name || part is not ("spiel" or "lektionen" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons" or "housing" or "sterne" or "dinge" or "fenster" or "bosse" or "biografien" or "geschichten" or "fortschritt" or "laterne" or "karten" or "taten" or "lager" or "zauber");
         if (Wanted("spiel")) parts.Add(Playing());
         if (Wanted("schutz")) parts.Add(Task.Run(Protection));
         if (Wanted("post")) parts.Add(Task.Run(Post));
@@ -32,6 +32,7 @@ static partial class SelfTest
         if (Wanted("biografien")) parts.Add(Task.Run(BiographyPart));
         if (Wanted("dinge")) parts.Add(Task.Run(ThingPart));
         if (Wanted("fenster")) parts.Add(Task.Run(WindowPart));
+        if (Wanted("bosse")) parts.Add(Task.Run(HeartDemonPart));
         if (Wanted("laterne")) parts.Add(Task.Run(LanternPart));
         if (Wanted("karten")) parts.Add(Task.Run(TreasurePart));
         if (Wanted("lektionen")) parts.Add(Task.Run(LessonPart));

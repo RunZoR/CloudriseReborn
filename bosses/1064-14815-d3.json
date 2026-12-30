@@ -3,19 +3,22 @@
   "name": "Zombie General",
   "basic": 3007270,
   "modes": [3],
-  "note": "Skills and targets follow the dungeon journal, the times are guessed.",
+  "note": "First casts and measured repeats follow a player's warning files of 2022, the other repeats are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard the zones hit is our own choice. The poison is not catching, the two animals leave no puddle.",
   "phases": [
     {
       "name": "Fight",
       "steps": [
-        { "at": 6, "every": 68, "skill": 3007271, "target": "random", "warn": "He blinks to somebody!", "color": "yellow", "note": "time guessed" },
-        { "at": 17.0, "every": 68, "skill": 3007272, "target": "random", "warn": "Stop attacking: somebody else takes the damage!", "note": "time guessed" },
-        { "at": 29.0, "every": 68, "skill": 3007273, "target": "random", "warn": "Out of the line: the virus spreads!", "color": "yellow", "note": "time guessed" },
-        { "at": 30, "every": 70, "spawn": 15008, "count": 1, "distance": 800, "ifAtMost": 2 },
-        { "at": 32, "every": 70, "spawn": 15009, "count": 1, "distance": 800, "ifAtMost": 2 },
-        { "at": 36.9, "every": 68, "skill": 3007274, "target": "random", "warn": "Thorns from the ground: move!", "color": "yellow", "note": "time guessed" },
-        { "at": 46.5, "every": 68, "skill": 3007275, "warn": "Thorns everywhere: keep moving!", "note": "time guessed" },
-        { "at": 61.9, "every": 68, "skill": 3007307, "target": "random", "warn": "Share the landing!", "note": "time guessed" }
+        { "at": 10.5, "every": 75, "skill": 3007271, "target": "random", "note": "flashes to players and back to the tank" },
+        { "at": 29.2, "every": 75, "skill": 3007271, "target": "random", "note": "flashes to players and back to the tank" },
+        { "at": 21.6, "every": 75, "skill": 3007274, "target": "random", "damage": 0, "zones": [{"on": "random", "count": 3, "at": 1, "after": 2, "sign": "npc/boss_yssj_impact002", "radius": 300, "ratio": 3, "effect": 12400458}, {"on": "around", "count": 4, "within": [500, 2500], "at": 1, "after": 2, "sign": "npc/boss_yssj_impact002", "radius": 300, "ratio": 3, "effect": 12400458}], "note": "thorns under some players and elsewhere" },
+        { "at": 35.3, "every": 75, "skill": 3007273, "target": "random", "mark": 2468, "markLasts": 12, "note": "poison that grows. In the original it passed on to others" },
+        { "at": 38.3, "every": 75, "skill": 3007307, "target": "random", "damage": 0, "warn": "Stand together with the marked player!", "color": "green", "zones": [{"on": "target", "at": 5.5, "follow": true, "radius": 400, "ratio": 8, "share": true, "effect": 12400506}], "note": "damage to share. The original threw the target into the air" },
+        { "at": 51.2, "every": 75, "skill": 3007273, "target": "random", "mark": 2468, "markLasts": 12, "note": "poison that grows. In the original it passed on to others" },
+        { "at": 43.7, "every": 75, "skill": 3007272, "target": "random", "note": "in the original its target suffered what the boss was dealt. Not built" },
+        { "at": 64.4, "every": 75, "skill": 3007275, "target": "tank", "damage": 0, "warn": "Keep moving!", "color": "yellow", "zones": [{"on": "around", "count": 14, "within": [200, 2500], "at": 3, "times": 8, "pause": 0.8, "after": 1, "sign": "npc/boss_yssj_impact004", "radius": 150, "ratio": 1.5, "effect": 12400463}], "note": "spikes out of the ground, more of them on the higher difficulty. Places guessed" },
+        { "at": 78.3, "every": 75, "skill": 3007276, "target": "tank", "damage": 0, "note": "calls them" },
+        { "at": 78.7, "every": 75, "spawn": 15008, "count": 1, "distance": 900, "ifAtMost": 3, "warn": "Kill the scorpion and the spider!", "color": "yellow" },
+        { "at": 79.2, "every": 75, "spawn": 15009, "count": 1, "distance": 900, "ifAtMost": 3 }
       ]
     }
   ]

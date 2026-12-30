@@ -30,9 +30,8 @@ static partial class Content
         try
         {
             if (from.Client == "" || from.Raw is null) return [];
-            string exe = Path.Combine(from.Client, "bin64", "gujianol.exe");
-            if (!File.Exists(exe)) { Program.Log("The programs of the skills are not read: bin64/gujianol.exe is not there"); return []; }
-            var programs = ClientScripts.Read(File.ReadAllBytes(exe), n => n.StartsWith("combat/", StringComparison.Ordinal) && (n.Split('/') is [_, "skill" or "effect" or "buff" or "passive" or "dummy" or "projectile" or "utils", _]
+            if (from.Archive.GameProgram() is not { } game) { Program.Log("The programs of the skills are not read: bin64/gujianol.exe is not there"); return []; }
+            var programs = ClientScripts.Read(game, n => n.StartsWith("combat/", StringComparison.Ordinal) && (n.Split('/') is [_, "skill" or "effect" or "buff" or "passive" or "dummy" or "projectile" or "utils", _]
                 || n is "combat/yf_ride.luac" or "combat/zf_ride.luac" or "combat/yf_pet_smsumpet.luac")); // these three ask a second player, see Fight.Together
             from.StarPassives = StarPassivesOf(programs);
             foreach (var program in programs.Values) MusicNames(program, from.Music);

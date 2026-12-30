@@ -3,14 +3,20 @@ using System.Text;
 
 namespace CloudriseReborn;
 
-/// <summary>Reads files from the client's data archive. It never writes there.</summary>
-sealed class ClientArchive
+/// <summary>Reads files from the client's data archive, or from a <see cref="GamePack"/> made of it. It never writes there.</summary>
+sealed class ClientArchive : IDisposable
 {
     readonly Dictionary<string, string> _files = new(StringComparer.OrdinalIgnoreCase); // path to sha1
     readonly Dictionary<string, (string File, uint At, uint Size)> _where = [];
 
+    readonly GamePack? _pack;
+    readonly string _program = "";
+
+    /// <param name="client">The folder of the game, or the file of a pack.</param>
     public ClientArchive(string client)
     {
+        if (File.Exists(client)) { _pack = new(client); return; }
+        _program = Path.Combine(client, "bin64", "gujianol.exe");
         var data = Path.Combine(client, "data");
         foreach (var l in Encoding.UTF8.GetString(Unpack(File.ReadAllBytes(Path.Combine(data, "_index")))).Split('\n'))
             if (l.TrimEnd('\r').Split('\t') is [var sha, var name]) _files[name] = sha.ToUpperInvariant();
@@ -34,16 +40,25 @@ sealed class ClientArchive
     public HashSet<string> Maps()
     {
         const string At = "asset/maps/";
-        return new(_files.Keys.Where(n => n.StartsWith(At) && n.IndexOf('/', At.Length) > 0).Select(n => n[At.Length..n.IndexOf('/', At.Length)]), StringComparer.OrdinalIgnoreCase);
+        return new(Files.Where(n => n.StartsWith(At) && n.IndexOf('/', At.Length) > 0).Select(n => n[At.Length..n.IndexOf('/', At.Length)]), StringComparer.OrdinalIgnoreCase);
     }
 
-    public IEnumerable<string> Files => _files.Keys;
+    public IEnumerable<string> Files => _pack?.Files ?? _files.Keys;
+
+    /// <summary>What was missing or damaged in the pack so far, null if nothing was and always with the game itself.</summary>
+    public string? Fault => _pack?.Fault();
+
+    /// <summary>The program of the game, which has the programs of the skills inside. Null if it is not there.</summary>
+    public byte[]? GameProgram() => _pack is not null ? _pack.GameProgram() : File.Exists(_program) ? File.ReadAllBytes(_program) : null;
+
+    public void Dispose() => _pack?.Dispose();
 
     /// <summary>False for files that are only listed, and for encrypted ones.</summary>
-    public bool Has(string name) => _files.TryGetValue(name, out var sha) && _where.ContainsKey(sha);
+    public bool Has(string name) => _pack?.Has(name) ?? _files.TryGetValue(name, out var sha) && _where.ContainsKey(sha);
 
     public byte[] Read(string name)
     {
+        if (_pack is not null) return _pack.Read(name);
         if (!_files.TryGetValue(name, out var sha)) throw new InvalidDataException($"{name} is not in the index of the client");
         if (!_where.TryGetValue(sha, out var w)) throw new InvalidDataException($"{name} is missing in the data archive of the client");
         using var s = File.OpenRead(w.File);

@@ -1,0 +1,20 @@
+{
+  "boss": 14814,
+  "name": "Green Underworld Xie",
+  "basic": 3007258,
+  "modes": [2],
+  "note": "First casts and repeats follow a player's warning files of 2022, the other repeats are guessed. Skills, targets and difficulties follow the dungeon journal, movement and buffs the installed scripts. Needles do not reflect damage. Its poison scorpions do not burrow or grow.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 11, "every": 19.1, "skill": 3007259, "target": "tank", "note": "stings the tank" },
+        { "at": 25.5, "every": 38.8, "skill": 3007260, "target": "near", "note": "sweeps its tail, 3 m" },
+        { "at": 36.3, "every": 43.9, "skill": 3007261, "target": "random", "rush": [2, 2.4], "note": "shoves one player" },
+        { "at": 28, "every": 60, "spawn": 14928, "count": 1, "distance": 900, "ifAtMost": 3, "note": "poison scorpions, times and number guessed, the files do not have them" },
+        { "at": 54.1, "every": 46.4, "skill": 3007265, "target": "random", "rush": [1.5, 1.8], "mark": 2450, "markLasts": 3, "note": "holds one player. The original held until freed" },
+        { "at": 72.8, "every": 72, "skill": 3007262, "target": "near", "buff": 2449, "lasts": 7.4, "warn": "Stay out of the outer ring!", "note": "repeat guessed. three rings, the one from 5 to 7.5 m hurts most. It takes half damage meanwhile" }
+      ]
+    }
+  ]
+}

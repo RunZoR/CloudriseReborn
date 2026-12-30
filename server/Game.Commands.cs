@@ -477,7 +477,7 @@ sealed partial class Game
                 if (await Target(c, From(1), stop) is not { } t) break;
                 if (t == c) { await Say("That is you"); break; }
                 var name = NameOf(t);
-                t.Kick($"kicked by {c.Account}");
+                t.Dismiss($"kicked by {c.Account}", Connection.TakenOut);
                 await Say($"{name} is disconnected");
                 break;
             }
@@ -638,7 +638,7 @@ sealed partial class Game
             _ => $"Account {account} is {(ban ? "banned" : "unlocked")}",
         });
         if (ban && result is Accounts.BanChange.Changed or Accounts.BanChange.Unchanged)
-            foreach (var o in SignedIn().Where(o => o.Account.Equals(account, StringComparison.OrdinalIgnoreCase))) o.Kick($"banned by {c.Account}");
+            foreach (var o in SignedIn().Where(o => o.Account.Equals(account, StringComparison.OrdinalIgnoreCase))) o.Dismiss($"banned by {c.Account}", Connection.Banned);
     }
 
     static string NameOf(Connection o) => o.Selected?["prop_base_name"] as string ?? o.Account;

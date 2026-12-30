@@ -11,6 +11,7 @@ Connection handles a 64-byte greeting, length-prefixed packets, ping replies and
 | Client | 3, 4 | Map ready, leave world (330) |
 | Client | 5, 6 | Actor position request, filter type/count and i64 IDs |
 | Client | 8, 9, 10 | Movement, cast and charge end |
+| Server | 1 | Reason in plain text, then the server closes. See [Login](Login.md#closing-with-a-reason) |
 | Server | 7 | i64 ID, u8 kind 1 player, 2 NPC or 4 thing on the ground, u8 difficulty (255 for players), u32 template and properties |
 | Server | 8, 9, 10 | Complete ID, remove IDs, update ID and properties |
 | Server | 13–19 | Direction, destination, cast, jump, stop, turn, charge end |

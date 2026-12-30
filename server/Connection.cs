@@ -117,9 +117,48 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public bool Sees(long id) { lock (_visible) return _visible.Contains(id); }
     public long[] HideAll() { lock (_visible) { long[] ids = [.. _visible]; _visible.Clear(); return ids; } }
 
-    readonly CancellationTokenSource _closed = new();
+    // _parting ends reading and handling at once, _closed the sending as well.
+    readonly CancellationTokenSource _closed = new(), _parting = new();
     // CancelAsync: the clean-up must not run inside the caller, which may be going through the list of players
     public void Kick(string why) { Log("Disconnecting: " + why); _ = _closed.CancelAsync(); }
+
+    const int CloseFrame = 1; // STC_PROTOCOL_CLOSE: the text is the reason. The client closes its side by itself
+    // Reasons the client has a text for (modules/net/net), except the first one, on which it quits (system/UIMain).
+    public const string Quit = "client-exit", Elsewhere = "error duplicate-login", TakenOut = "error kick-by-user", Banned = "error account-banned-by-gameforge";
+    static readonly TimeSpan Farewell = TimeSpan.FromSeconds(1);
+    volatile bool _leaving;
+
+    /// <summary>Disconnects and tells the client the reason. Nothing it sends from now on counts any more.</summary>
+    public void Dismiss(string why, string reason)
+    {
+        lock (_parting)
+        {
+            if (_leaving) return;
+            Log("Disconnecting: " + why);
+            Post(CloseFrame, System.Text.Encoding.ASCII.GetBytes(reason));
+            _leaving = true; // before the end of the queue, see Post
+            _out.Writer.TryComplete();
+        }
+        _ = _parting.CancelAsync();
+    }
+
+    /// <summary>
+    /// Waits until the reason is sent and the client has closed its side. What it still sends is read and thrown away: closing with
+    /// unread data resets the connection, and then the reason can get lost on its way.
+    /// </summary>
+    async Task SayFarewell(Task writer)
+    {
+        await Task.WhenAny(writer, Task.Delay(Farewell));
+        if (!writer.IsCompleted) return;
+        using var patience = new CancellationTokenSource(Farewell);
+        try
+        {
+            tcp.Client.Shutdown(SocketShutdown.Send);
+            var rest = new byte[4096];
+            while (await tcp.Client.ReceiveAsync(rest, patience.Token) > 0) { }
+        }
+        catch (Exception e) when (e is SocketException or OperationCanceledException or ObjectDisposedException) { }
+    }
 
     // A player must not be able to fill the log: that would hide what else happened, and writing it holds up the others.
     readonly Bucket _lines = new(100, 3000);
@@ -136,7 +175,8 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
 
     public async Task RunAsync(CancellationToken server)
     {
-        using var both = CancellationTokenSource.CreateLinkedTokenSource(server, _closed.Token);
+        using var both = CancellationTokenSource.CreateLinkedTokenSource(server, _closed.Token, _parting.Token);
+        using var sending = CancellationTokenSource.CreateLinkedTokenSource(server, _closed.Token);
         var stop = both.Token;
         var writer = Task.CompletedTask;
         try
@@ -146,7 +186,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
             _cipher = new Xtea(Hello.FoldKey(hello, 16));
             await _net.WriteAsync(hello, stop);
             Log("Greeting sent");
-            writer = Write(stop);
+            writer = Write(sending.Token);
             _ = Hurry(stop);
 
             var head = new byte[2];
@@ -162,7 +202,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
                 _recvCtr = (ushort)((ushort)(_recvCtr + 0x28CA) ^ _recvCtr);
                 _cipher.Decrypt(chunk);
                 Append(chunk);
-                while (TryTakeFrame(out int type, out var payload))
+                while (!_leaving && TryTakeFrame(out int type, out var payload))
                 {
                     if (!_messages.Take()) throw new InvalidDataException("too many messages in a short time");
                     await HandleFrame(type, payload, stop);
@@ -185,6 +225,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
             try { game.OnDisconnect(this); } catch (Exception e) { Log("Logout: " + e); }
             game.OnClosed(this);
             _out.Writer.TryComplete();
+            if (_leaving) await SayFarewell(writer);
             _closed.Cancel();
             await writer;
             _oodle.Dispose();
@@ -262,8 +303,9 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
 
     public void Post(int type, byte[] payload)
     {
+        if (_leaving) return;
         if (Interlocked.Add(ref _waiting, payload.Length) > MostWaiting) { if (!_closed.IsCancellationRequested) Kick("the client takes the data too slowly"); return; }
-        if (!_out.Writer.TryWrite((type, payload)) && !_closed.IsCancellationRequested) Kick("the client takes the data too slowly");
+        if (!_out.Writer.TryWrite((type, payload)) && !_leaving && !_closed.IsCancellationRequested) Kick("the client takes the data too slowly");
     }
 
     public Task SendFrame(int type, byte[] payload, CancellationToken stop) { Post(type, payload); return Task.CompletedTask; }

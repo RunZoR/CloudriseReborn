@@ -77,6 +77,7 @@ sealed partial class Fight
                     return;
                 }
                 (doing, target) = (step, goal);
+                if (step.By != 0 && step.Spawn == 0) { Join(e, step.By, chosen, step, goal.Pid); e.NextAct = now; return; }
             }
             else if (run.Phase.Waits || e.Puppet) { Stand(e, now); e.NextAct = Math.Min(now + 250, run.NextAt); return; }
             else
@@ -106,6 +107,7 @@ sealed partial class Fight
     {
         (e.Goal, e.Then) = (null, null); // the skill says where it stands
         e.Swings++;
+        if (doing is { With: > 0 }) Join(e, doing.With, attack, doing, target.Pid);
         int late = Combat.SingAt(attack.Skill, attack.Sing, e.Npc.Mode, Dungeons.IsRaid(e.Map)) - attack.Sing;
         if (late != 0) attack = attack with { Sing = attack.Sing + late, Lasts = attack.Lasts + late };
         if (attack.Whom == 1)
@@ -125,19 +127,24 @@ sealed partial class Fight
         {
             // The table knows best when and where it leaps. Only leaping away is our own.
             if (doing is { Rush: { } when } && (doing.Away || home || !stage.Leaps(attack.Skill))) Rush(e, at, target.At, [when[0] + late / 1000.0, when[1] + late / 1000.0], doing.Away, home);
-            stage.Perform(stage.Of(e.Npc.Uid)!, attack, doing?.Damage ?? 1, target.Pid, new(target.At.X, target.At.Y, target.At.Z, e.Npc.Face), stays: doing is { Away: true });
+            // Its program lays the zones of a step itself, with their damage. They are only for a server without the programs.
+            double damage = doing is { Damage: 0, Zones.Length: > 0 } ? 1 : doing?.Damage ?? 1;
+            stage.Perform(stage.Of(e.Npc.Uid)!, attack, damage, target.Pid, new(target.At.X, target.At.Y, target.At.Z, e.Npc.Face), stays: doing is { Away: true });
             return;
         }
         var rush = doing?.Rush is { } times ? Rush(e, at, target.At, [times[0] + late / 1000.0, times[1] + late / 1000.0], doing.Away, home) : null;
         long life = e.Life;
         if (doing is { Mark: > 0 }) _ = Later(attack.Sing, () => Mark(e, life, target.Pid, doing));
+        if (doing is { Zones.Length: > 0 }) Lay(e, life, target.Pid, doing, late);
+        if (doing is { Cover: > 0 }) _ = Later(attack.Lasts, () => { lock (_lock) foreach (var o in Kind(e, doing.Cover)) Dismiss(o); });
         var gives = Combat.GivesOf(attack.Skill).ToList();
         foreach (var hit in doing is { Damage: 0 } ? [] : attack == Plain ? PlainHits : Combat.HitsOf(attack.Skill)?.Hits ?? (attack.Strength > 0 ? PlainHits : []))
         {
             var with = gives.Find(g => g.Id == hit.Id && g.Time == hit.Time);
             if (with is not null) gives.Remove(with);
-            _ = Later(attack.Sing + Math.Clamp(hit.Time, 0, 10000), () => Land(e, life, target.Pid, rush?.Invoke(attack.Sing + hit.Time) ?? at, target.At, attack, hit, with));
+            _ = Later(attack.Sing + Math.Clamp(hit.Time, 0, 10000), () => Land(e, life, target.Pid, rush?.Invoke(attack.Sing + hit.Time) ?? at, target.At, attack, hit, with, cover: doing?.Cover ?? 0));
         }
+        if (doing is { Damage: 0 }) return; // only seen, so its buffs do not come either
         foreach (var give in gives) _ = Later(attack.Sing + Math.Clamp(give.Time, 0, 10000), () => Land(e, life, target.Pid, at, target.At, attack, null, give));
     }
 
@@ -313,7 +320,7 @@ sealed partial class Fight
     }
 
     /// <summary>One hit of an attack lands, or its buffs come. Areas hit everybody who fights, attacks from afar around the place the target had at the start.</summary>
-    void Land(Enemy e, long life, long target, Place at, Place aim, Combat.Attack attack, Combat.Hit? hit, Combat.Give? give)
+    void Land(Enemy e, long life, long target, Place at, Place aim, Combat.Attack attack, Combat.Hit? hit, Combat.Give? give, int cover = 0)
     {
         var fell = new List<(long, long)>();
         lock (_lock)
@@ -326,6 +333,7 @@ sealed partial class Fight
             double each = Each(e, hit is null ? 0 : (int)RowOf(hit.Id, "shared_damage_min"), attack.Shared, struck.Length);
             foreach (long pid in struck)
             {
+                if (cover != 0 && Hides(e, cover, pid)) continue;
                 if (hit is not null && Buffs.Allows(pid, hit.Unless)) Hurt(pid, e.Npc.Uid, Worth(e, attack.Kind == "basic" ? Tanks : (int)RowOf(hit.Id, "property1")) * each * Buffs.AttackOf(e.Npc.Uid) * (e.Npc.Foe > 0 ? attack.Part : attack.Strength) * hit.Ratio, hit.Pure, attack.Skill, hit.Id, false, fell, hit.Jolt);
                 if (give is { Enemies: true } && !_fallen.ContainsKey(pid) && Buffs.Allows(pid, give.Unless)) Bless(pid, e.Npc.Uid, give.Buffs);
             }
