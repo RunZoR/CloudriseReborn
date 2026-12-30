@@ -491,7 +491,7 @@ static partial class Content
             2 => Int(row, "dwSceneTID") is 1042 or 1049 ? 33554525 : 33554594,
             _ => 0
         };
-        return new(level, min, max) { Search = search, Gear = Int(row, "nDropInfo"), Practice = practice, Name = Math.Max(0, Array.FindIndex(Dungeons.Names, 1, n => Str(row, "szDifficultyText").Contains(n))),
+        return new(level, min, max) { Search = search, Gear = Int(row, "nDropInfo"), Practice = practice, Name = Math.Max(0, Array.FindIndex(Dungeons.Mode.Names, 1, n => Str(row, "szDifficultyText").Contains(n))),
             Refresh = Int(row, "dwRefreshType"), Token = token };
     }
 
@@ -527,7 +527,7 @@ static partial class Content
         // The level of everybody for each difficulty, and which one is the normal one. Raids with a map of their own for the hard forms have it on the other map.
         int LevelOf(int tid, int difficulty) => Int(Sub(from.Tables["lv_templates"], ((long)difficulty << 32) + tid), "prop_num_result_tpl_lv");
         var usual = rows.SelectMany(r => Ints(Sub(r, "npcID")).SelectMany(n => Ints(Sub(r, "difficulty")).Select(m => (Tid: n, Mode: m, Map: Int(r, "sceneID")))))
-            .Where(x => x.Tid > 0 && Str(process[(x.Map, x.Mode)].FirstOrDefault(), "szDifficultyText").Contains(Dungeons.Names[Dungeons.Normal]) && LevelOf(x.Tid, x.Mode) > 0)
+            .Where(x => x.Tid > 0 && Str(process[(x.Map, x.Mode)].FirstOrDefault(), "szDifficultyText").Contains(Dungeons.Mode.Names[Dungeons.Normal]) && LevelOf(x.Tid, x.Mode) > 0)
             .GroupBy(x => x.Tid).ToDictionary(g => g.Key, g => LevelOf(g.Key, g.First().Mode));
         foreach (var d in from.Tables["dungeons"].Values.OfType<Table>())
         {

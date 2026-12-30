@@ -11,6 +11,8 @@
 
 **Health, attack and healing follow what players of the original measured** since 2026-12-30 ([K62](CLIENT-TESTS.md), [Equipment](03-Systems/Equipment.md)), unseen, export 96. The attack is about half of what it was at 285 and a seventh at 50, enemies outside of dungeons shrank with it. The equipment of tanks and healers gives them what the client says. In old dungeons equipment can count only up to their level ([D65](CLIENT-TESTS.md), `dungeons.fitEquipment`, off except in story). Wanted: a parse and a character window of the original at the highest level.
 
+**A trial on an empty data folder failed on 2026-12-30** because the export of the dungeons needed the dungeons, corrected the same night. An export only runs on a computer with the game: whoever changes `Content.cs` has it run once there, with an empty data folder.
+
 **Bosses are as strong as in the original** by two recordings and the levels in the client ([D64](CLIENT-TESTS.md), [Bosses](03-Systems/Bosses.md)), unseen. Too much for three players? The window of the game master lowers the blows, `bosses.byDifficulty` false is the old way.
 
 **The Plaguebringer (1026, 1029) has her whole fight** and is unseen ([D63](CLIENT-TESTS.md)): winds, seeds, geysers, the parting ground, and on hard cocoons and the Wild God. Three rows of tables her winds need only come with the next export (3333085, 3333086, 3500025).
