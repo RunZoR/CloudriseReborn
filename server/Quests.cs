@@ -31,6 +31,8 @@ static partial class Quests
         public bool Dummy { get; init; }
         /// <summary>One the lantern shows, see <see cref="Spirits"/>. The map of the client marks it.</summary>
         public bool Spirit { get; init; }
+        /// <summary>A text the client's scripts read, such as what the compass points at.</summary>
+        public string Mark { get; init; } = "";
         /// <summary>How long it stays away after a defeat, 0 for the usual time.</summary>
         public int ReturnMinutes { get; init; }
         public string Text(string key) => Template.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";

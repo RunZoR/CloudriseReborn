@@ -60,7 +60,7 @@ sealed partial class Game
                     while (c.Achieved.TryDequeue(out var done)) await CountActivity(c, done.Kind, done.What, stop);
                     await CountBosses(c, stop);
                     await TakeLoot(c, stop);
-                    if (c.BountyDay != Loot.Period(1, DateTime.Now)) { await SendBounties(c, stop); await SendSpirits(c, stop); await SendWorldBosses(c, stop); await SendActivities(c, stop); await SendCalendar(c, stop); } // some can be hunted again
+                    if (c.BountyDay != Loot.Period(1, DateTime.Now)) { await SendBounties(c, stop); await SendSpirits(c, stop); await SendWorldBosses(c, stop); await SendActivities(c, stop); await SendCalendar(c, stop); await SendTreasures(c, stop); } // some can be hunted again
                     await ItemNews(c, stop);
                     if (DateTime.UtcNow - c.PlaceSaved > TimeSpan.FromSeconds(30)) SavePlace(c);
                 }
@@ -133,6 +133,7 @@ sealed partial class Game
                 await EnterMausoleumMap(c, stop);
                 await ShowZones(c, stop);
                 PresentChests(c);
+                PresentTreasures(c);
                 ShowProgress(c);
                 if (c.Place.Copy is { } entered && Dungeons.All.ContainsKey(entered.Map) && !IsCleared(entered.Map, entered.Uid)) await Tell(c, "The way out appears after the last boss. To leave earlier type !leave", stop);
                 await c.Send(stop, ExteriorAll, c.Mall!.Wardrobe());
@@ -140,6 +141,8 @@ sealed partial class Game
                 await SendMounts(c, stop);
                 await SendBounties(c, stop);
                 await SendSpirits(c, stop);
+                await SendTreasures(c, stop);
+                TellCompass(c);
                 await SendWorldBosses(c, stop, arriving: true);
                 await ArriveAtCalendar(c, stop);
                 await c.Send(stop, Talents.All, pid, Talents.List(Learn(c)));

@@ -44,7 +44,7 @@ sealed partial class Game
                 break;
             case 502 when c.InWorld && c.Items is { } bag && At(a, 0) is { } uid && At(a, 1) is { } place && At(a, 2) is { } slot: // use
                 if (bag.Is((int)place, (int)slot, uid) && !await Scroll(c, (int)place, (int)slot, stop) && !await UseForHome(c, (int)place, (int)slot, stop)
-                    && !await Eat(c, (int)place, (int)slot, stop) && !await RingBell(c, (int)place, (int)slot, stop))
+                    && !await Eat(c, (int)place, (int)slot, stop) && !await TreasureBox(c, (int)place, (int)slot, stop) && !await RingBell(c, (int)place, (int)slot, stop))
                 {
                     int? used = bag.At((int)place, (int)slot)?.Tid;
                     int mount = used is { } tid && Items.UseOf(tid) is { } use ? use.Mount : 0;
