@@ -216,6 +216,14 @@ static class Quests
                 if (All.TryGetValue(p, out var one) && ForMe(one) && Done.Add(p)) { Active.Remove(p); Got.Remove(p); foreach (int more in one.Pre) before.Push(more); }
             foreach (int gone in q.Mutex.Append(id)) { Done.Remove(gone); Active.Remove(gone); Got.Remove(gone); }
             Level = Math.Max(Level, q.Level);
+            if (Biographies.Of(id) is not 0 and var story) // it only goes on while its story is the one being told
+            {
+                foreach (int other in Active.Keys.Where(a => Biographies.Of(a) != 0).ToArray()) { Active.Remove(other); Got.Remove(other); }
+                Biography = story;
+                Round.Clear();
+                var (told, seen) = (new Stack<int>(q.Pre), new HashSet<int>());
+                while (told.TryPop(out int p)) if (seen.Add(p) && All.TryGetValue(p, out var one)) { if (ForMe(one)) Round.Add(p); foreach (int more in one.Pre) told.Push(more); }
+            }
             return true;
         }
 

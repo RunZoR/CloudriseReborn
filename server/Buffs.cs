@@ -10,9 +10,13 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     public const int Begin = 567, End = 612;
     // Properties a buff can change, the ones the server calculates with
     public const string Guard = "prop_num_result_skill_def", Armor = "prop_num_result_npc_def_reduce", LessHealing = "prop_num_result_be_heal_reduce",
-        MoreHealing = "prop_num_eadd_be_heal", CriticalChance = "prop_num_eadd_cri", CriticalRate = "prop_num_rat_cri", CriticalBonus = "prop_num_eadd_cri_mul", CriticalLevel = "prop_num_erat_pcri_lv",
+        MoreHealing = "prop_num_eadd_be_heal", CriticalChance = "prop_num_eadd_cri", CriticalRate = "prop_num_rat_cri", CriticalBonus = "prop_num_eadd_cri_mul", CriticalHealing = "prop_num_eadd_cri_mul_heal", CriticalLevel = "prop_num_erat_pcri_lv",
         Healing = "prop_num_eadd_heal", MoreHealth = "prop_num_erat_hp_max"; // how much better he heals others, how much more health he has
-    static readonly string[] Speed = ["prop_num_erat_speed", "prop_num_eadd_speed"], Slower = ["prop_num_erat_speed_slow", "prop_num_eadd_speed_slow"], Attack = ["prop_num_rat_pd", "prop_num_erat_pd", "prop_num_erat_md", "prop_num_erat_main"];
+    /// <summary>What the passives of the ways of fighting give (see <see cref="Groundwork"/>): attack of everybody, of tanks and of healers in a full set for them, threat of tanks and in general, and how
+    /// much less the enemies of the world do to somebody.</summary>
+    public const string EveryAttack = "prop_num_sys_ad", TanksAttack = "prop_num_add_tank_damage", HealersAttack = "prop_num_add_heal_damage", TanksThreat = "prop_num_add_threat_tank",
+        ThreatShare = "prop_combat_threat_mul_system_modify", AgainstWorld = "prop_num_eadd_def", MoreArmour = "prop_num_eadd_extra_def";
+    static readonly string[] Speed = ["prop_num_erat_speed", "prop_num_eadd_speed", "prop_num_add_speed", "prop_num_sys_speed"], Slower = ["prop_num_erat_speed_slow", "prop_num_eadd_speed_slow", "prop_num_sys_speed_slow"];
     // Kinds of control as bits, from the client's combat_crowd_control
     const int Slowed = 1 | 32, Helpless = 2 | 64 | 4 | 512 | 1024 | 2048 | 4096, Rooted = 8 | 128;
 
@@ -28,16 +32,18 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
 
     /// <summary>A golden shell for a while, nothing can stop him, nothing hurts him, no blow makes him flinch, nothing breaks his shell: levels, the highest one counts.</summary>
     public const string Golden = "prop_combat_endure_force_buff", Unstoppable = "prop_combat_state_unstoppable_lv", Invincible = "prop_base_invincible_buff", Steady = "prop_combat_immune_heavy_hit_buff", Locked = "prop_combat_endure_lock";
+    /// <summary>A tank uses one of the skills that keep something off. Some blows of bosses do more to a tank without one.</summary>
+    public const string Mitigation = "prop_base_mitigation";
     /// <summary>Immune to a kind of control, up to a level (immune_prop__crowd_control_map in combat/module/buff).</summary>
     static readonly (string Prop, int Control)[] Immune = [("prop_combat_slow_down_immune_lv", 1 | 32), ("prop_combat_stun_immune_lv", 2 | 64), ("prop_combat_freeze_immune_lv", 4),
         ("prop_combat_immobilize_immune_lv", 8 | 128), ("prop_combat_silence_immune_lv", 16 | 256), ("prop_combat_sleep_immune_lv", 512 | 1024), ("prop_combat_charm_immune_lv", 2048 | 4096)];
     /// <summary>
     /// What a lasting effect of a buff or passive changes. 11 names its property, the others stand for one (combat/default/duration_effect.share): 1 to 6 and 18 make immune to a kind
-    /// of control, 7 to hard blows, 8 is a golden shell, 9 nothing stops him, 10 nothing hurts him, 16 takes all of the damage, 19 nothing breaks his shell.
+    /// of control, 7 to hard blows, 8 is a golden shell, 9 nothing stops him, 10 nothing hurts him, 14 a tank keeps something off, 16 takes all of the damage, 19 nothing breaks his shell.
     /// </summary>
     public static (string Prop, double Usual)? EffectOf(int type) => type switch
     {
-        >= 1 and <= 6 => (Immune[type - 1].Prop, 1), 18 => (Immune[6].Prop, 1), 7 => (Steady, 1), 8 => (Golden, 1), 9 => (Unstoppable, 1), 10 => (Invincible, 9), 16 => (Guard, 1), 19 => (Locked, 1), _ => null,
+        >= 1 and <= 6 => (Immune[type - 1].Prop, 1), 18 => (Immune[6].Prop, 1), 7 => (Steady, 1), 8 => (Golden, 1), 9 => (Unstoppable, 1), 10 => (Invincible, 9), 14 => (Mitigation, 1), 16 => (Guard, 1), 19 => (Locked, 1), _ => null,
     };
 
     // Values are what the client's script of the buff wants to know.
@@ -237,15 +243,33 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     IEnumerable<double> Lasting(long owner, string prop) => _all.GetValueOrDefault(owner, []).SelectMany(b => KindOf(b.Tid)!.Changes.Where(c => c.Prop == prop)
         .Select(c => c.Value * (c.Steps.Length == 0 ? b.Stack : c.Steps[Math.Min(b.Stack, c.Steps.Length) - 1])));
     public double Sum(long owner, string prop) => Values(owner, prop).Sum();
+    /// <summary>All changes of everything together, for whoever needs many of them at once.</summary>
+    public Dictionary<string, double> Sums(long owner)
+    {
+        var all = new Dictionary<string, double>();
+        void Add(string prop, double value) => all[prop] = all.GetValueOrDefault(prop) + value;
+        foreach (var c in Always.GetValueOrDefault(owner, [])) Add(c.Prop, c.Value);
+        foreach (var (prop, value) in Scoped.GetValueOrDefault(owner, [])) Add(prop, value);
+        foreach (var b in _all.GetValueOrDefault(owner, [])) foreach (var c in KindOf(b.Tid)!.Changes) Add(c.Prop, c.Value * (c.Steps.Length == 0 ? b.Stack : c.Steps[Math.Min(b.Stack, c.Steps.Length) - 1]));
+        return all;
+    }
     /// <summary>Of several levels the highest one counts.</summary>
     public double LevelOf(long owner, string prop) => Math.Max(Values(owner, prop).DefaultIfEmpty(0).Max(), prop == Invincible ? _sheltered.GetValueOrDefault(owner) : 0);
     public bool Any(long owner, string prop) => LevelOf(owner, prop) > 0;
     /// <summary>What is left of a damage: several guards each take their share of the rest.</summary>
     public double Through(long owner) => Values(owner, Guard).Aggregate(1.0, (left, v) => left * (1 - Math.Clamp(v, 0, 1)));
     public double SpeedOf(long owner) => Math.Clamp(1 + Speed.Sum(p => Sum(owner, p)) - Slower.Sum(p => Sum(owner, p)), 0.1, 3);
+    double Layers(long owner, double own, string name) => Might.Layers(p => Sum(owner, p), own, name);
     /// <summary>How well somebody heals, 1 is normal.</summary>
-    public double HealingOf(long owner) => Math.Max(0, 1 + Sum(owner, Healing) + Sum(owner, "prop_num_erat_heal"));
-    public double AttackOf(long owner) => Math.Max(0.1, 1 + Attack.Sum(p => Sum(owner, p)));
+    public double HealingOf(long owner) => Math.Max(0, Layers(owner, 1, "heal") * Layers(owner, 1, "heal_extra") * (1 + Sum(owner, "prop_num_compute_heal")) * (1 + Sum(owner, "prop_num_compute_heal_extra")));
+    /// <summary>How well somebody can be healed. Whatever makes it harder takes its share of the rest, like the guards.</summary>
+    public double HealedOf(long owner) => Math.Max(0, Layers(owner, 1, "be_heal")) * Values(owner, LessHealing).Aggregate(1.0, (left, v) => left * (1 - Math.Clamp(v, 0, 1)));
+    /// <summary>How much stronger an enemy hits, for players see <see cref="Stats.With"/>. What it hits with is not known, so of physical and magical attack the one counts that has changed more.</summary>
+    public double AttackOf(long owner)
+    {
+        double physical = Layers(owner, 1, "pd"), magical = Layers(owner, 1, "md");
+        return Math.Max(0.1, (Math.Abs(physical - 1) >= Math.Abs(magical - 1) ? physical : magical) * Layers(owner, 1, "ad"));
+    }
 
     /// <summary>Whether one of these kinds of control (bits) holds somebody.</summary>
     public bool Under(long owner, int control) => _all.TryGetValue(owner, out var list) && list.Any(b => (KindOf(b.Tid)!.Control & control) != 0);

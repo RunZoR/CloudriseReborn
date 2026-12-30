@@ -35,7 +35,14 @@ Each u16 combines ID with type shifted left 12 bits. Types 1 false, 2 true, 3–
 | 36, 222, 67, 70, 253 | Weapon kind, equipment, health bar flags and combat |
 | 227 | Up to five area keys packed in 12-bit parts, zero for whole map |
 | 304, 300, 299 | Max health, health fraction, total shield |
-| 305, 301, 768, 785 | Maximum Qi, Qi, KP, maximum KP |
+| 305, 301, 837 | Maximum Qi, Qi, what a cost of 1 of kind 5 is |
+| 768, 769, 770, 785 | KP, KP2, KP3, maximum of all three |
+| 835, 1524 | Haste, 0.1 for 10 percent |
+| 244, 1366, 488, 487 | What cooldowns, casts, ticks and the wait for Qi are multiplied with: 1 / (1 + haste). Everybody else learns the casts by message 711 |
+| 788, 791, 792 | Attack in the character window, attack, healing |
+| 803, 806, 807, 313, 314 | Critical hits, what they add, the same for healing, focus, what works against focus |
+| 825, 826, 827, 799, 800 | Mastery, share of a physical and a magical blow the armour takes |
+| 773, 776, 1331 | Factor and addition of threat, highest speed of falling |
 | 466, 468 | Favorite mount IDs, unlocked travel points |
 | 427, 428, 430 | Appearance lists and shortcut bars |
 | 490, 493 | Active and passive skill levels |

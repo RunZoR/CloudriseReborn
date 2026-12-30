@@ -188,7 +188,7 @@ sealed partial class Ground
     }
 
     /// <summary>The spot closest to the wanted distance and direction from a place, on about the same height. Null if there is none nearby.</summary>
-    public float[]? Near(float[] at, double distance, double angle)
+    public float[]? Near(float[] at, double distance, double angle, float[]? taken = null)
     {
         double x = at[0] + distance * Math.Cos(angle), y = at[1] + distance * Math.Sin(angle), best = double.MaxValue;
         (float X, float Y, float Z)? found = null;
@@ -196,6 +196,7 @@ sealed partial class Ground
         {
             double fromAt = Math.Sqrt((n.X - at[0]) * (n.X - at[0]) + (n.Y - at[1]) * (n.Y - at[1])), up = Math.Abs(n.Z - at[2]);
             if (fromAt < 200 || fromAt > distance * 3 || up > 100 + fromAt * 0.6) continue;
+            if (taken is not null && Math.Sqrt((n.X - taken[0]) * (n.X - taken[0]) + (n.Y - taken[1]) * (n.Y - taken[1])) < 150) continue;
             double way = Math.Sqrt((n.X - x) * (n.X - x) + (n.Y - y) * (n.Y - y)) + up;
             if (way < best) (best, found) = (way, n);
         }

@@ -24,6 +24,20 @@ sealed partial class Game
         foreach (var mate in _teams.Mates(me)) if (mate != c) mate.Post(World.ScriptFrame, line);
     }
 
+    const double HearsOfIt = 4000;
+
+    /// <summary>Everybody of the group nearby reads who has made an enemy stop (combat_interface of the client, HitByCounterEffect), in yellow at the top and in the window for warnings.</summary>
+    void Stopped(long pid, Enemy enemy)
+    {
+        Connection? c;
+        lock (_world) c = _online.GetValueOrDefault(pid);
+        if (c?.Selected is null) return;
+        string text = $"{NameOf(c)} interrupted {(enemy.Run?.Plan.Name is { Length: > 0 } name ? name : "the enemy")}";
+        foreach (var mate in _teams.Mates(pid).Append(c).Distinct())
+            if (mate.Place.Scene == c.Place.Scene && Math.Abs(mate.Place.X - c.Place.X) + Math.Abs(mate.Place.Y - c.Place.Y) < HearsOfIt)
+                foreach (long channel in (long[])[59, 64]) mate.Post(World.ScriptFrame, Pickle.Pack(World.ChatMessage, channel, "", text, null));
+    }
+
     /// <summary>A button appears in the window of the fallen player, with the name of who has raised it.</summary>
     async Task Offer(long pid, long from, long death)
     {

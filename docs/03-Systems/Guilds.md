@@ -2,7 +2,7 @@
 id: SYS-GUILDS
 type: system
 implementation: partial
-reviewed_at: 2026-12-29
+reviewed_at: 2026-12-30
 source_digest: e5a4412c2df57735b7136243da1b09dbd6fc870d296e487f8a1951e45d2cf4ca
 review_interval_days: 30
 sources: [server/Guilds.cs, server/Guilds.Bank.cs, server/Guilds.Growth.cs, server/GuildRules.cs, server/Game.Guilds.cs, server/Game.Windows.cs, server/Game.Forge.cs]

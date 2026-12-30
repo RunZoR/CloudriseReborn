@@ -444,7 +444,7 @@ sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Ac
             var card = Card(c).Array;
             now.AddRange([("name", card[1]), ("lv", card[2]), ("voc", card[3]), ("portrait", card[4]), ("pve_lv", card[5]), ("pvp_lv", card[6]), ("group_id", card[9]),
                 ("skill_mastery", WayOf(c)), ("guild_id", 0L), ("dead", life <= 0 ? 1L : 0L), ("hp", Math.Ceiling(life * most)), ("hp_max", most),
-                ("mp", (long)(c.Resources?.Qi ?? Resources.MaxQi)), ("mp_max", (long)Resources.MaxQi)]);
+                ("mp", (long)(c.Resources?.Qi ?? 100)), ("mp_max", (long)(c.Resources?.MaxQi ?? 100))]);
             if ((m.About["scene"] as LuaTable)?.Array[0] is not long scene || scene != c.Place.Scene) now.Add(("scene", new LuaTable((long)c.Place.Scene, (long)c.Place.Map, (long)(c.Place.Copy?.Difficulty ?? 1))));
             pos = new(c.Place.X, c.Place.Y, c.Place.Z, c.Place.Face);
         }

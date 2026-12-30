@@ -109,7 +109,9 @@ static partial class SelfTest
     /// <summary>A second account joins the first one, who stands on map 3.</summary>
     static async Task Together(Peer a, long pidA, IPEndPoint server, CancellationToken stop)
     {
-        async Task<byte[]> FromA() { while (true) if (await a.Next() is var f && a.LastType != World.SyncUpdate && !(a.LastType == 0 && Id(f) == Buffs.End)) return f; } // its qi still comes back, its buff ends
+        // What may come at any time: qi that comes back, the end of a buff, and what the programs of somebody's passives change
+        static bool Aside(Peer p, byte[] f) => p.LastType == World.SyncUpdate || p.LastType == 0 && Id(f) is Buffs.End or 523 or 711;
+        async Task<byte[]> FromA() { while (true) if (await a.Next() is var f && !Aside(a, f)) return f; }
         async Task<Peer> Login(TcpClient tcp, string account)
         {
             await tcp.ConnectAsync(server, stop);
@@ -122,6 +124,7 @@ static partial class SelfTest
         static long Who(byte[] f) => BinaryPrimitives.ReadInt64LittleEndian(f);
         using var tcpB = new TcpClient();
         var b = await Login(tcpB, "tester2");
+        async Task<byte[]> FromB() { while (true) if (await b.Next() is var f && !Aside(b, f)) return f; }
         Task Create(string name) => b.Send(0xFF, Pickle.Pack(304, new LuaTable().Set("prop_base_name", name).Set("prop_base_vocation", 3)));
         await Create("  tESTER ");
         Expect(Pickle.Unpack(await b.Next()) is [270L, 5391046069930669593L], "vergebener Name auf anderem Konto (270)");
@@ -141,16 +144,18 @@ static partial class SelfTest
         await b.Send(3, new byte[21]);
         while (true) if (await b.Next() is var f && b.LastType == 0 && Id(f) == 546) break;
         await b.Send(0xFF, Pickle.Pack(115, 0, "!karte 3"));
-        await b.Next(); await b.Next();
+        await FromB(); await FromB();
         await b.Send(3, new byte[21]);
-        byte[] first; do first = await b.Next(); while (b.LastType == World.SyncUpdate); // what happens once a second may come before it
+        byte[] first = await FromB();
         int kind = b.LastType; byte[] second = await b.Next();
         Expect(Who(first) == pidB && second.Length == 8, $"zweiter Spieler tritt ein ({kind} {first.Length}, {b.LastType} {second.Length}, {(kind == 0 ? Id(first) : Who(first))})");
-        Expect(Who(await b.Next()) == pidA && b.LastType == 7 && Who(await b.Next()) == pidA, "er sieht den ersten");
+        Expect(Who(await FromB()) == pidA && b.LastType == 7 && Who(await FromB()) == pidA, "er sieht den ersten");
         Expect(Who(await FromA()) == pidB && a.LastType == 7 && Who(await FromA()) == pidB, "der erste sieht ihn");
         while (true) if (await b.Next() is var f && b.LastType == 0 && Id(f) == 546) break;
 
-        Expect(Pickle.Unpack(await b.Next()) is [567L, long whose, ..] && whose == pidA && (await b.Next()).AsSpan().SequenceEqual(World.Pace(pidA, 1.3)), "er erfährt vom Buff des ersten");
+        Expect(Pickle.Unpack(await FromB()) is [567L, long whose, ..] && whose == pidA, "er erfährt vom Buff des ersten");
+        while (!(await b.Next()).AsSpan().SequenceEqual(World.Pace(pidA, 1.3))) { }
+        Expect(b.LastType == World.SyncUpdate, "und dass er ihn schneller macht");
         var (merchant, _) = Shops.On(3).First(m => m.Shop == 3);
         var origin = Travel.Command($"!npc {merchant.Tid}", 3)!; // where Trading left the first player
         async Task Step(int offset, int height = 0)
@@ -242,7 +247,6 @@ static partial class SelfTest
         await Chooses(pidB);
         await Aims(pidB, "auch sich selbst kann man wählen");
 
-        async Task<byte[]> FromB() { while (true) if (await b.Next() is var f && b.LastType != World.SyncUpdate) return f; } // qi may arrive in between
         await b.Send(0xFF, Pickle.Pack(115, 0, "Hallo", null));
         foreach (var from in new Func<Task<byte[]>>[] { FromA, FromB })
         {

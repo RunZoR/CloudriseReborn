@@ -60,6 +60,7 @@ sealed partial class Game
         ("revokeadmin", "!revokeadmin account or character: remove administrator rights. You can specify account:NAME or character:NAME"),
         ("test", "!test: a guided test of what is new. It prepares everything, says what to do and asks. Answer with !yes, !no WHAT HAPPENED or !skip. !test list shows all, !test NUMBER a certain one"),
         ("enemy", "!enemy ID: put an enemy here, for testing"),
+        ("tryout", "!tryout: posts to press every skill of your class at once, the server writes down what each one does. Again: what is left. !tryout off ends it"),
         ("dummy", "!dummy (LEVEL): put a post here to practise on, it tells the damage per second. !dummy off takes away everything you put on this map"),
         ("phase", "!phase NUMBER or NAME: let the boss you fight jump to a phase of its file, for testing"),
         ("cast", "!cast ID: the nearest enemy uses this skill against you at once, for testing"),
@@ -439,6 +440,9 @@ sealed partial class Game
                 var standing = _fight.Add(post, c.Place.Map, c.Place.Scene);
                 foreach (var o in OnScene(standing.Scene)) Present(o, standing);
                 await Say($"A post of level {strong}. It tells your damage when you have stopped for a while");
+                break;
+            case "tryout":
+                await Tryout(c, w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "", stop);
                 break;
             case "phase":
                 await Say(_fight.Skip(c.Place.Scene, From(1)) ?? "No boss with a file in data/bosses is fighting here");

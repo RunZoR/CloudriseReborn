@@ -9,11 +9,11 @@ namespace CloudriseReborn;
 /// </summary>
 sealed partial class Fight
 {
-    /// <summary>How hard an enemy hits a player with an attack of this strength. The shields take their part later.</summary>
-    (double Damage, bool Critical) BlowBy(Enemy e, long pid, double strength, int kind, bool pure) =>
-        Damage(Worth(e, kind) * Buffs.AttackOf(e.Npc.Uid) * strength * (pure ? 1 : (1 - statsOf(pid).Reduction) * Guard(e.Npc.Uid, pid)) * Buffs.Through(pid), EnemyCritical);
+    /// <summary>How hard an enemy hits a player with an attack of this strength, and with this much on top. The shields take their part later.</summary>
+    (double Damage, bool Critical) BlowBy(Enemy e, long pid, double strength, int kind, Stroke how, bool focused, double more = 0) =>
+        BlowBy(e.Npc.Uid, pid, more + Worth(e, kind) * Buffs.AttackOf(e.Npc.Uid) * strength, how, focused);
 
-    const int HealthOfTarget = 1001; // TARGET_HP_MAX in the client's share/enum_base
+    const int HealthOfTarget = 1001, ShellOfTarget = 1012; // TARGET_HP_MAX and TARGET_ENDURE_MAX in the client's share/enum_base
 
     /// <summary>
     /// Some hits of enemies take a share of all the health somebody has, however strong the enemy is: a fifth, or ten times of it, "kills at once". From the whole health on
@@ -268,6 +268,7 @@ sealed partial class Fight
         {
             if (by.Enemy is { Dead: true } || e.Root is SkillAct { Blow.Stays: true }) return;
             if (by.IsPlayer && e.Root is SkillAct { Row: var skill } && Lua.True(skill["client_move"]) && skill["client_move"] is not 0L) return;
+            if (Watched(by.Real.Uid)?.Now is { } tried) tried.Moves = true;
             double Of(long n) => Lua.Number(p[n]) is { } v ? Lua.Real(v) : 0;
             var own = by.Spot.Copy();
             var other = (e.Root as SkillAct)?.Kept ?? (target is null ? e.At : target.Spot).Copy();

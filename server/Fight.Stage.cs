@@ -19,10 +19,13 @@ sealed partial class Fight
     {
         lock (_lock)
         {
-            var before = _people.GetValueOrDefault(pid)?.Special;
+            var last = _people.GetValueOrDefault(pid);
+            var before = last?.Special;
             _people[pid] = person;
             if (_stage is null) return;
             _stage.Anew(pid);
+            // The passives of everybody stay when the way of fighting changes, and one of them looks at it.
+            if (last is not null) foreach (var (n, was, now) in new[] { (7, last.Mastery, person.Mastery), (9, last.Level, person.Level) }) _stage.Changes(pid, n, (long)was, (long)now);
             foreach (int n in (before?.Keys ?? []).Union(person.Special?.Keys ?? [])) _stage.Changes(pid, n, before?.GetValueOrDefault(n) ?? 0, person.Special?.GetValueOrDefault(n) ?? 0);
         }
         Settle();
@@ -113,7 +116,7 @@ sealed partial class Fight
         public bool Trace { get; init; }
         public void Note(Func<string> text) { if (Trace) Program.Log(text()); }
 
-        sealed record Listener(int Event, Act By, object Does, object? With, string? Key);
+        sealed record Listener(int Event, Act By, object Does, object? With, object? Also, string? Key);
         /// <summary>A change as long as By lasts. How: 0 adds, 1 and 6 take a share more, 2 replaces, 3 a share of what is left. Path: the row and where in it.</summary>
         sealed record Scope(Act By, string? Key, int How, int Prop, object[] Path, object? Value);
 
@@ -121,7 +124,7 @@ sealed partial class Fight
         {
             (F, Library) = (f, library);
             _basics = Basics();
-            f.Buffs.Changed = (owner, b, was) => { OnBuff(owner, b, was); if (was is null) Forms(owner, b, true); };
+            f.Buffs.Changed = (owner, b, was) => { if (Watched(b.From)?.Now is { } tried) tried.Buffs.Add(b.Tid); OnBuff(owner, b, was); if (was is null) Forms(owner, b, true); };
             f.Buffs.Ended = (owner, b, why) => { OnBuffEnd(owner, b, why); Forms(owner, b, false); };
             f.Buffs.Adjust = Adjust;
         }
@@ -209,9 +212,12 @@ sealed partial class Fight
 
         static readonly Dictionary<int, string> RowKinds = new() { [1387] = "skill", [1388] = "passive", [1389] = "buff", [1390] = "dummy", [1391] = "effect", [1392] = "charge", [1393] = "projectile" };
         /// <summary>The properties of a character that this server calculates with.</summary>
-        static readonly Dictionary<int, string> Known = new()
+        static readonly Dictionary<int, string> Known = new(Might.Names.Select(n => new KeyValuePair<int, string>(n.Id, n.Name)))
         {
-            [303] = Buffs.Guard, [767] = QiCost, [1377] = CastTime, [1636] = Buffs.MoreHealing, [1709] = Buffs.CriticalRate, [1857] = Buffs.CriticalChance, [1860] = Buffs.CriticalBonus, [1876] = "prop_num_eadd_speed", [2038] = "prop_num_erat_pd", [2065] = "prop_num_erat_speed", [2066] = "prop_num_erat_speed_slow",
+            [303] = Buffs.Guard, [767] = QiCost, [1377] = CastTime, [1639] = MoreQi, [489] = Buffs.ThreatShare, [1532] = Buffs.HealersAttack, [1581] = Buffs.TanksAttack, [1595] = Buffs.TanksThreat,
+            [1881] = Buffs.MoreArmour, [2024] = SlowerPoints, [1846] = MoreRoom, [1878] = MoreQi, [2067] = MoreQiShare, [1590] = "prop_num_combat_pet_rat_pd", [1591] = "prop_num_combat_pet_rat_md", [1592] = "prop_num_combat_pet_rat_heal_value",
+            [1372] = Hastes[0], [1373] = Hastes[1], [1374] = Hastes[2], [1375] = Hastes[3], [1376] = Hastes[4], [1638] = "prop_num_add_speed", [1876] = "prop_num_eadd_speed", [1877] = "prop_num_eadd_speed_slow",
+            [2065] = "prop_num_erat_speed", [2066] = "prop_num_erat_speed_slow", [2117] = "prop_num_sys_speed", [2131] = "prop_num_sys_speed_slow",
         };
 
         const string QiCost = "prop_num_combat_cost_mp_ratio";
@@ -327,16 +333,17 @@ sealed partial class Fight
         {
             if (Closed || !_listeners.TryGetValue(uid, out var all)) return;
             foreach (var l in all.ToArray())
-                if (l.Event == what && !l.By.Over && all.Contains(l)) Safely($"event {what}", () => l.By.Call(l.Does, [l.By, l.With, (long)what, Of(uid), .. a]));
+                if (l.Event == what && !l.By.Over && all.Contains(l)) Safely($"event {what}", () => l.By.Call(l.Does, [l.By, l.With, l.Also, Of(uid), .. a]));
         }
 
         public void Changes(long uid, int property, object? was, object? now) { if (!Lua.Same(was, now)) Emit(uid, 90 + property, was, now); }
 
-        public void Listen(Act by, long to, int what, object does, object? with, string? key)
+        /// <summary>A program can give two values along, its function gets them first.</summary>
+        public void Listen(Act by, long to, int what, object does, object? with, string? key, object? also = null)
         {
             if (!_listeners.TryGetValue(to, out var all)) _listeners[to] = all = [];
             if (key is not null) all.RemoveAll(l => l.By == by && l.Event == what && l.Key == key);
-            all.Add(new(what, by, does, with, key));
+            all.Add(new(what, by, does, with, also, key));
         }
 
         public void Unlisten(Act by, long to, int what, string? key) { if (_listeners.TryGetValue(to, out var all)) all.RemoveAll(l => l.By == by && l.Event == what && (key is null || l.Key == key)); }
@@ -364,8 +371,11 @@ sealed partial class Fight
         /// <summary>Whose doing an effect is: a buff counts for whoever gave it. If that was a helper who has gone since, his boss answers for it.</summary>
         Figure DoerOf(Act p) => p.Kind != 2 ? p.Owner : Of(p.Belonger) ?? (_masters.TryGetValue(p.Belonger, out long boss) ? Of(boss) : null) ?? p.Owner;
 
-        /// <summary>Whom the programs call the owner. An effect that a buff starts belongs to whoever carries the buff, however much it is the doing of somebody else.</summary>
-        static Figure FrontOf(Act p) => (p as EffectAct)?.Front ?? p.Owner;
+        /// <summary>
+        /// Whom the programs call the owner. An effect that a buff starts belongs to whoever carries the buff, however much it is the doing of somebody else, and one that a thing starts to the
+        /// thing: 24 programs of such effects ask their owner for its master. A program can name somebody else, see LaunchEffect.
+        /// </summary>
+        static Figure FrontOf(Act p) => (p as EffectAct)?.Front ?? (p as DummyAct)?.Body ?? p.Owner;
 
         /// <summary>Somebody is gone for good.</summary>
         public void Leave(long uid)
@@ -382,6 +392,8 @@ sealed partial class Fight
             _lent.Remove(uid);
             _shapes.Remove(uid);
             F._people.Remove(uid);
+            F._clothes.Remove(uid);
+            F._told.Remove(uid);
             F.Buffs.Scoped.Remove(uid);
             foreach (var key in _changed.Keys.Where(k => k.Item1 == uid).ToArray()) _changed.Remove(key);
         }

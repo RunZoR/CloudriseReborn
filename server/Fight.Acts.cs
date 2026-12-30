@@ -41,6 +41,8 @@ sealed partial class Fight
             protected virtual void Idle() { }
 
             protected double Number(string name) => Lua.Number(Row[name]) switch { long n => n, double d => d, _ => 0 };
+            /// <summary>Whether a list of the row says yes at this place.</summary>
+            protected bool Flag(string list, long at) => (Row[list] as Lua.Table)?[at] is not (null or false or 0L);
             protected static double In(object? list, long at) => Lua.Number((list as Lua.Table)?[at]) switch { long n => n, double d => d, _ => 0 };
 
             /// <summary>Calls a function, or the one with this name in its program.</summary>
@@ -98,7 +100,7 @@ sealed partial class Fight
         }
 
         /// <summary>A skill: it starts, is held, sung, launched and ends. State: 0 start, 1 held, 2 sung, 3 launched, 4 and 5 what follows, 7 over.</summary>
-        public sealed class SkillAct : Act
+        public sealed partial class SkillAct : Act
         {
             public long Target;
             public Spot Aim;
@@ -143,12 +145,17 @@ sealed partial class Fight
                     if (Owner.Using is { } before) { before.CatchUp(); before.Finish(3); }
                     Owner.Using = this;
                 }
-                if (!Lua.True(Row["ignore_cast_acc"]) && S.F.Buffs.Sum(Owner.Real.Uid, CastTime) is not 0 and var slower) Row["cast_time"] = Number("cast_time") * Math.Max(0, 1 + slower);
+                S.Begins(this);
+                if (!Yes("ignore_cast_acc")) Row["cast_time"] = Number("cast_time") * Quick;
                 S.Note(() => $"Skill {Tid} of {Owner} on {Target}, times {string.Join('/', new[] { "cast_time", "charging_time", "sing_time", "launch_time", "combo_time", "ending_time" }.Select(Number))}");
                 if (Number("class") == 0) S.Emit(Owner.Uid, 7, (long)Tid, It, Owner, S.Of(Target));
                 S.Emit(Owner.Uid, 8, (long)Tid, It, Owner, S.Of(Target));
                 if (Phase(0, "SkillStart")) Then("cast_time", Pay);
             }
+
+            /// <summary>What is left of a second when somebody casts (closure 1 of the client's process/base_skill).</summary>
+            double Quick => (Owner.Real.IsPlayer ? S.F.WaitOf(Owner.Real.Uid) : 1) * Math.Max(0, 1 + S.F.Buffs.Sum(Owner.Real.Uid, CastTime));
+            bool Yes(string name) => Row[name] is not (null or false or 0L);
 
             void Then(string time, Action next)
             {
@@ -273,6 +280,7 @@ sealed partial class Fight
             {
                 if (Number("sing_time") > 0 && Moved("cast_break_by_move")) { Finish(3); return; }
                 if (_turns >= Clock - Near && S.Of(Target) is { IsGone: false } target) Owner.LookAt(target.Spot);
+                if (Yes("is_channeling") && !Yes("ignore_cast_acc")) Row["launch_time"] = Number("launch_time") * Quick;
                 Turn("launch", Number("launch_time"));
                 if (!Phase(3, "LaunchStart", Usual)) return;
                 Then("launch_time", () => { if (Phase(4, "ComboStart")) Then("combo_time", () => { if (Phase(5, "EndingStart")) Then("ending_time", () => Finish(1)); }); });
@@ -312,7 +320,7 @@ sealed partial class Fight
                 for (long i = 1; (Row["ie_id"] as Lua.Table)?[i] is { } id; i++)
                 {
                     if (Lua.Number(id) is not long effect || effect <= 0 || Lua.Number((Row["ie_time"] as Lua.Table)?[i]) is not { } when) continue;
-                    double ms = Lua.Real(when);
+                    double ms = Lua.Real(when) * (Flag("ie_first_launch_time_acc", i) ? Quick : 1);
                     if (ms < 0) continue;
                     long at = i;
                     if (ms > 0) Wait(ms, () => Fire(at, (int)effect), null, "usual" + i); else Fire(i, (int)effect);
@@ -324,7 +332,7 @@ sealed partial class Fight
             {
                 var spared = In(Row["ie_exclude_actor"], i) switch { 1 => S.Of(Target), 2 => Owner, _ => null };
                 S.Launch(Owner, effect, S.Of(Target), Aim, null, null, this, spared, seen: Aside);
-                if (In(Row["ie_interval"], i) is > 0 and var pause) Again(effect, pause, In(Row["ie_max_launch_times"], i), 1, "usual" + i, spared);
+                if (In(Row["ie_interval"], i) is > 0 and var pause) Again(effect, pause * (Flag("ie_interval_acc", i) ? Quick : 1), In(Row["ie_max_launch_times"], i), 1, "usual" + i, spared);
             }
 
             void Again(int effect, double pause, double most, int times, string key, Figure? spared) => Wait(Math.Max(50, pause), () =>
@@ -424,10 +432,24 @@ sealed partial class Fight
                 if (hit.Length > 0)
                 {
                     Ask("BeforeEffectAfterHit", this, It, Owner, hit, results);
-                    Says("OnEffectAfterHit", this, It, Front, hit, results);
+                    if (Says("OnEffectAfterHit", this, It, Front, hit, results)) Recover(hit.Length, results);
                     Ask("AfterEffectAfterHit", this, It, Owner, hit, results);
                 }
+                S.Achieves(this, results);
                 S.Emit(Owner.Real.Uid, 20, (long)Tid, It, hit);
+            }
+
+            /// <summary>A few effects give back qi or points when they hit (resource_recover_ in their rows, combat/default/instant_effect_default): for each hit or once, for all or only critical ones.</summary>
+            void Recover(double hits, Lua.Table results)
+            {
+                int property = Number("resource_recover_type") switch { 4 => Resources.OfQi, 5 => Resources.OfPoints, 6 => Resources.OfPoints2, 8 => Resources.OfPoints3, _ => 0 };
+                double gain = Number("resource_recover_value");
+                if (property == 0 || gain == 0 || S.F.PurseOf(Owner.Real.Uid) is not { } own) return;
+                if (Row["resource_recover_cri_only"] is true or 1L) hits = results.Pairs().Count(x => Lua.True((x.Value as Lua.Table)?["is_cri"]));
+                if (hits <= 0) return;
+                double was = own.Has(property);
+                own.Put(property, was + gain * (Row["resource_recover_multi"] is true or 1L ? hits : 1));
+                S.Told(Owner.Real, own, property, was);
             }
 
             // A skill or buff can be stronger as a whole, and a buff counts once for each stack.
@@ -458,7 +480,7 @@ sealed partial class Fight
                 var by = Owner.Real;
                 var r = new Lua.Table
                 {
-                    ["target"] = target, ["effect"] = It, ["attacker"] = Owner, ["uid"] = target.Uid, ["hp"] = 0L, ["mp"] = 0L, ["kp"] = 0L, ["shield"] = 0L, ["extra_hp"] = 0L, ["hp_over"] = 0L, ["endure_bar"] = 0L, ["add_shield"] = 0L, ["counter_tid"] = 0L,
+                    ["target"] = target, ["effect"] = It, ["attacker"] = Owner, ["uid"] = target.Uid, ["hp"] = 0L, ["mp"] = 0L, ["kp"] = 0L, ["kp2"] = 0L, ["kp3"] = 0L, ["shield"] = 0L, ["extra_hp"] = 0L, ["hp_over"] = 0L, ["endure_bar"] = 0L, ["add_shield"] = 0L, ["counter_tid"] = 0L,
                     ["is_cri"] = false, ["is_con"] = false, ["is_miss"] = false, ["is_immune"] = false, ["shield_absorb"] = new Lua.Table(),
                 };
                 S.Emit(by.Uid, 10, r);
@@ -466,54 +488,75 @@ sealed partial class Fight
                 if (Row["IFF"] is 1L && by.Uid != target.Uid && S.F.Shrugs(target.Uid, by.Uid, Root.Tid, Tid, Root.Kind == 2, Root == this ? 1 : (int)SourceKind(Root))) { r["is_immune"] = true; return r; }
                 int type = (int)Number("effect_type"), resource = (int)Number("resource"), property = (int)Number("property1");
                 double basic = Number("basic_value"), ratio = Number("ratio1"), factor = Factor();
+                // A share of the most qi or points somebody can have
+                double limit = property is 13 or 14 or 305 or 1011 && S.F.PurseOf(target.Uid) is { } purse ? Resources.ShareOf(property, ratio) * purse.Most(resource is 5 or 6 or 8 ? Resources.OfPoints : Resources.OfQi) : 0;
+                string what = resource switch { 4 => "mp", 5 => "kp", 6 => "kp2", 8 => "kp3", 10 => "endure_bar", 11 => "anger_bar", 12 => "add_shield", 13 => "extra_mp", 14 => "extra_hp", _ => "hp" };
                 var enemy = S.F._enemies.GetValueOrDefault(target.Uid);
                 bool foe = enemy is null && S.F.Foes(by.Uid, target.Uid); // in a duel, for which some effects have their own ratio
                 // How much it breaks of a golden shell: the time of the attack, 1000 ms count 100 (module/skill_tips), and a share on top. Among many each gets less.
                 if (enemy is { MostShell: > 0, ShellBroken: false }) r["endure_bar"] = -(Number("extra_endure_compute_time") * 0.1 + Number("endure_cost") * 10);
+                // A boss that has run into something loses a part of its own
+                if (resource == 10 && property == ShellOfTarget && enemy is { MostShell: > 0, ShellBroken: false } && by.Enemy is not null) r["endure_bar"] = (type == 4 ? -1 : 1) * ratio * enemy.MostShell;
+                var how = new Stroke(type, (int)Number("forced_state"), Number("range_type") > 1);
+                var might = by.IsPlayer ? S.F.MightOf(by.Uid).For(Number) : null;
+                bool harms = Row["IFF"] is 1L && by.Uid != target.Uid && (enemy is not null || foe || by.Enemy is not null), focused = !harms || S.F.Focused(might, target.Uid, how);
+                r["is_con"] = focused;
                 if (type is >= 1 and <= 4 && by.Enemy is { } attacker)
                 {
-                    if (enemy is null && resource is 0 or 1 && ratio > 0)
+                    // The amounts in the rows are for enemies of long ago. A program that puts in one of its own has asked how strong somebody else is.
+                    double told = basic == (Lua.Number(S.Library.Row("effect", Tid)?["basic_value"]) is { } usual ? Lua.Real(usual) : 0) ? 0 : basic;
+                    if (enemy is null && resource is 0 or 1 && (ratio > 0 || told > 0))
                     {
-                        double part = ratio * factor * _each * S.F.Share(by.Uid, Root.Tid, Tid);
-                        var (damage, critical) = property == HealthOfTarget ? (S.F.PartOf(target.Uid, part, type == 4), false) : S.F.BlowBy(attacker, target.Uid, part * Strength(), property, type == 4);
+                        double each = factor * _each * S.F.Share(by.Uid, Root.Tid, Tid), part = ratio * each;
+                        var (damage, critical) = property == HealthOfTarget && ratio > 0 ? (S.F.PartOf(target.Uid, part, type == 4), false) : S.F.BlowBy(attacker, target.Uid, part * Strength(), property, how, focused, told * each);
                         (r["hp"], r["is_cri"]) = (-damage, critical);
                     }
                 }
                 else if (type is >= 1 and <= 4 && (enemy is not null || foe) && resource is 0 or 1)
                 {
-                    var stats = S.F.StatsOf(by.Uid);
-                    // Up to two shares, each of a property. All kinds of attack are the same here, 11 is the own health.
-                    double attack = (foe ? stats.AttackOnPlayers : stats.Attack) * S.F.Buffs.AttackOf(by.Uid) * stats.Power, mean = basic;
+                    // Up to two shares, each of a property. All kinds of attack are the same here, for the others see Of.
+                    double mean = basic;
+                    var strong = foe ? might! with { Attack = might.OnPlayers } : might!;
                     double Share(int n) => foe && Number("pvpratio" + n) is > 0 and var special ? special : Number("ratio" + n);
-                    foreach (var (of, share) in new[] { (property, Share(1)), ((int)Number("property2"), Number("property2") > 0 ? Share(2) : 0) }) mean += (of == 11 ? stats.Health : attack) * Math.Max(0, share);
+                    foreach (var (of, share) in new[] { (property, Share(1)), ((int)Number("property2"), Number("property2") > 0 ? Share(2) : 0) })
+                        mean += (of is 11 or 117 or 120 or 506 or 510 ? S.F.Of(of, strong, by.Uid, target.Uid) : strong.Attack) * Math.Max(0, share);
                     mean *= factor * _each;
                     if (mean > 0)
                     {
-                        var (damage, critical) = enemy is not null ? S.F.Blow(enemy, by.Uid, stats, mean, type == 4) : S.F.BlowOn(target.Uid, by.Uid, stats, mean, type == 4);
+                        var (damage, critical) = enemy is not null ? S.F.Blow(enemy, might!, mean, how, focused) : S.F.BlowOn(target.Uid, might!, mean, how, focused);
                         (r["hp"], r["is_cri"]) = (-damage, critical);
                     }
                 }
                 else if (type is 5 or 9 or 10 && enemy is null && !foe)
                 {
-                    bool share = property is 13 or 14 or 305 or 1011;
-                    double amount = basic * factor + (share ? ratio * (resource == 5 ? S.F.PurseOf(target.Uid)?.MaxPoints ?? 0 : Resources.MaxQi) : S.F.Of(property, by.IsPlayer ? S.F.StatsOf(by.Uid) : null, target.Uid) * ratio) * factor;
-                    r[resource switch { 4 => "mp", 5 => "kp", 12 => "add_shield", _ => "hp" }] = resource is 4 or 5 ? amount : Math.Round(amount);
+                    double amount = (basic + (limit != 0 ? limit : S.F.Of(property, might, by.Uid, target.Uid) * ratio)) * factor;
+                    if (Number("property2") is > 0 and var second) amount += S.F.Of((int)second, might, by.Uid, target.Uid) * Number("ratio2") * factor;
+                    // Healing and shields can be critical as well, qi and points cannot
+                    if (type == 5 && resource is 0 or 1 or 12 && might is not null && !how.Never && (how.Always || Random.Shared.NextDouble() < might.Critical)) (amount, r["is_cri"]) = (amount * (1 + might.CriticalHealing), true);
+                    // What makes healing stronger counts for the shields of a healer too (type 5 and 10). A share of the health (9) stays what it is.
+                    if (type != 9 && resource == 12) amount *= S.F.Buffs.HealingOf(by.Uid) * S.F.Buffs.HealedOf(target.Uid);
+                    r[what] = Resources.Given(resource) != 0 ? amount : Math.Round(amount);
                 }
                 // What a skill takes from the player itself
-                else if (type == 4 && enemy is null && resource is 4 or 5) r[resource == 4 ? "mp" : "kp"] = -(basic + (property is 13 or 14 or 305 or 1011 ? ratio * (resource == 5 ? S.F.PurseOf(target.Uid)?.MaxPoints ?? 0 : Resources.MaxQi) : 0)) * factor;
+                else if (type == 4 && enemy is null && Resources.Given(resource) != 0) r[what] = -(basic + limit) * factor;
                 Ask("BeforeEffectBeforeCount", It, Owner, target, r);
-                Says("OnEffectBeforeCount", It, Front, target, r);
+                bool plain = Says("OnEffectBeforeCount", It, Front, target, r);
+                // More for somebody who has a buff of one's own (change_value_on_target_buff)
+                if (plain && Number("change_value_on_target_buff") is > 0 and var sign && Number("value_rat_on_target_buff") is not 0 and var extra && S.F.Buffs.Find(target.Uid, (int)sign, by.Uid) is not null && Lua.Number(r["hp"]) is { } blow)
+                    r["hp"] = Lua.Real(blow) * (1 + extra);
                 Ask("AfterEffectBeforeCount", It, Owner, target, r);
-                foreach (int what in (int[])[12, 14]) { S.Emit(by.Uid, what, r); S.Emit(target.Uid, what + 1, r); }
+                foreach (int told in (int[])[12, 14]) { S.Emit(by.Uid, told, r); S.Emit(target.Uid, told + 1, r); }
                 if (target.IsGone) return null;
                 // Only the first of those it hits flinch.
-                var jolt = Row["IFF"] is 1L && Number("heavy_hit") is > 0 and var ms && (Number("max_heavy_hitted") is var most && most <= 0 || _shaken < most) ? S.F.Shake(target.Uid, new((int)ms, Combat.Jolt.From(Number("hit_angle")))) : null;
+                var jolt = focused && Row["IFF"] is 1L && Number("heavy_hit") is > 0 and var ms && (Number("max_heavy_hitted") is var most && most <= 0 || _shaken < most) ? S.F.Shake(target.Uid, new((int)ms, Combat.Jolt.From(Number("hit_angle")))) : null;
                 if (jolt is not null) { _shaken++; r["heavy_hit_time"] = (long)jolt.Time; }
+                bool stops = focused && S.Counters(this, target, r);
                 S.Apply(this, by, target, enemy, r, jolt);
+                if (stops && !target.IsGone) S.Countered(by, target);
                 if (foe && !S.F.Foes(by.Uid, target.Uid)) return r; // that has ended the duel
-                if (Row["IFF"] is 1L && Number("action_state") is > 0 and var how && !target.IsGone)
-                    S.F.Topple(target.Uid, SeatOf(by, this), (int)how, n => Lua.Number((Row["action_state_params"] as Lua.Table)?[(long)n]) is { } v ? Lua.Real(v) : 0);
-                S.Add(this, by, target);
+                if (Row["IFF"] is 1L && Number("action_state") is > 0 and var state && !target.IsGone && focused)
+                    S.F.Topple(target.Uid, SeatOf(by, this), (int)state, n => Lua.Number((Row["action_state_params"] as Lua.Table)?[(long)n]) is { } v ? Lua.Real(v) : 0);
+                if (focused) S.Add(this, by, target);
                 S.Emit(by.Uid, 18, r);
                 S.Emit(target.Uid, 19, r);
                 return r;
@@ -546,22 +589,25 @@ sealed partial class Fight
             {
                 long now = Clock;
                 foreach (var (key, id) in (Row["duration_effect"] as Lua.Table)?.Pairs().ToArray() ?? [])
-                    if (key is long n && Lua.Number(id) is long and > 0 and var effect && !Over) Beat((int)effect, now + (long)Math.Max(0, In(Row["duration_effect_first"], n)), In(Row["duration_effect_interval"], n), "beat" + n);
+                    if (key is long n && Lua.Number(id) is long and > 0 and var effect && !Over) Beat((int)effect, now + (long)Math.Max(0, In(Row["duration_effect_first"], n) * (Flag("duration_effect_first_acc", n) ? Quick : 1)), n);
                 bool Is(string name) => Row[name] is true or 1L;
                 void Off() => S.F.Buffs.Alter(Owner.Uid, Buff.Uid, stack: 0);
                 if (Is("attack_clean")) S.Listen(this, Owner.Uid, 19, (Lua.Native)(a => { if (V(a, 4) is Lua.Table r && Lua.Number(r["hp"]) is { } hp && Lua.Real(hp) < 0) Off(); return Lua.None; }), null, "default");
                 if (Is("master_leave_fight_clean")) S.Listen(this, Buff.From, 90 + 253, (Lua.Native)(a => { if (V(a, 5) is false) Off(); return Lua.None; }), null, "default");
             }
 
-            void Beat(int effect, long due, double every, string key)
+            /// <summary>With the haste of the one who gave it some come sooner and so more often, as long as it lasts.</summary>
+            double Quick => Giver is { Real: { IsPlayer: true } by } ? S.F.WaitOf(by.Uid) : 1;
+
+            void Beat(int effect, long due, long n)
             {
                 void Now()
                 {
                     if (Giver is not { } by) return;
                     S.Launch(by, effect, Owner, null, null, null, this);
-                    if (!Over && every > 0) Beat(effect, due + (long)Math.Max(100, every), every, key);
+                    if (!Over && In(Row["duration_effect_interval"], n) * (Flag("duration_effect_interval_acc", n) ? Quick : 1) is > 0 and var every) Beat(effect, due + (long)Math.Max(100, every), n);
                 }
-                if (due > Clock) Wait(due - Clock, (Action)Now, null, key); else Now();
+                if (due > Clock) Wait(due - Clock, (Action)Now, null, "beat" + n); else Now();
             }
 
             public override void Begin()

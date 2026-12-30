@@ -34,13 +34,15 @@ static partial class SelfTest
         await Go(q.AcceptNpc);
         await c.Send(0xFF, Pickle.Pack(307, id, 0));
         Expect(Equals((await Get(636))[0], 636L), $"Quest {id} mit Gegner angenommen");
-        await c.Send(0xFF, Pickle.Pack(115, 0, "!stufe 1")); // weak enough that the enemy gets to strike
+        await c.Send(0xFF, Pickle.Pack(115, 0, "!stufe 1")); // weak enough that the enemy gets to strike, but it does not come alone
+        await c.Send(0xFF, Pickle.Pack(115, 0, "!gear 10"));
         var enemy = Quests.Enemies[q.Map].First(n => q.Goals[0].Tids.Contains(n.Tid));
         double offset = 200;
         Task Stand() => c.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", enemy.X - offset).Set("y", (double)enemy.Y).Set("z", (double)enemy.Z)));
         await Stand();
         var cast = new byte[233];
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), 1032011); // hits everything in a box in front of the player
+        var rules = Config.Now;
         double damage = 0;
         bool back = false;
         double hurt = 1;
@@ -51,11 +53,19 @@ static partial class SelfTest
             if (back || damage < Stats.EnemyHealth(enemy.Level) / 2) await c.Send(9, cast);
             var hit = await Get(348);
             if (!Equals(hit[2], enemy.Uid) && Quests.Enemies[q.Map].Any(n => Equals(hit[2], n.Uid))) continue; // the box reaches others behind it
-            if (!Equals(hit[2], enemy.Uid)) { back = true; self = (long)hit[2]!; hurt = BinaryPrimitives.ReadDoubleLittleEndian((await c.Next()).AsSpan(10)); continue; } // it fights back
+            if (!Equals(hit[2], enemy.Uid)) // it fights back
+            {
+                back = true;
+                self = (long)hit[2]!;
+                hurt = BinaryPrimitives.ReadDoubleLittleEndian((await c.Next()).AsSpan(10));
+                Config.Now = rules with { Enemies = rules.Enemies with { Damage = 0.05 } }; // without equipment the fight takes longer than the figure could bear
+                continue;
+            }
             if (damage == 0) Expect(Equals(hit[2], enemy.Uid) && (await c.Next()) is var f && c.LastType == 10 && BinaryPrimitives.ReadInt64LittleEndian(f) == enemy.Uid, "Treffer und neue Lebenspunkte kommen an");
             damage -= Convert.ToDouble(hit[7]);
             await Task.Delay(300);
         }
+        Config.Now = rules;
         await Task.Delay(50);
         await Stand();
         Expect(Equals(((LuaTable)(await Get(100))[1]!)["status"], 4L), "Gegner besiegt, Questziel erfüllt");
@@ -118,8 +128,8 @@ static partial class SelfTest
         Expect(await Qi() < has, "der Client erfährt die Kosten");
         var sword = new Resources(2, false);
         int full = (int)sword.Points;
-        sword.Rest(60000, true);
-        sword.Gain(true, 1, 0);
+        sword.Rest(60000, new(true));
+        sword.Gain(Resources.OfPoints, 1, 0);
         Expect(full == 5 && sword.Points == 5, "Punkte einer Klasse haben ein Maximum");
         const int Rests = 1033011; // 1.5 seconds
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), Rests);

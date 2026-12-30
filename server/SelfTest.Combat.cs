@@ -37,8 +37,8 @@ static partial class SelfTest
 
         Expect(b.Allows(7, 0) && !b.Allows(7, 1060070) && b.Allows(7, -1060070) && b.Allows(8, 1060070) && !b.Allows(8, -1060070), "eine Wirkung nur für die mit oder ohne Buff");
         var purse = new Resources(1, false);
-        purse.Pay([new(false, 1, 80)]);
-        Expect(purse.Affords([new(false, 1, 25)]) && !purse.Affords([new(false, 1, 40)]), "ohne genug Qi geht eine Fähigkeit nicht, kleine Unterschiede zählen nicht");
+        purse.Pay([new(Resources.OfQi, 1, 80)]);
+        Expect(purse.Affords([new(Resources.OfQi, 1, 25)]) && !purse.Affords([new(Resources.OfQi, 1, 40)]), "ohne genug Qi geht eine Fähigkeit nicht, kleine Unterschiede zählen nicht");
 
         b.Protect(8, 1011098, 300, 1000, 8); b.Protect(8, 1025061, 900, 1000, 8);
         Expect(b.ShieldOf(8) == 1000, "Schilde zusammen höchstens so viel wie die Lebenspunkte");

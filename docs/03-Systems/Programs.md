@@ -2,8 +2,8 @@
 id: SYS-PROGRAMS
 type: system
 implementation: partial
-reviewed_at: 2026-12-29
-source_digest: 820ce020a767fd4f4eebf10be84c06758bcedc7a1671a8542ffe256ce907cf86
+reviewed_at: 2026-12-30
+source_digest: 11ef767eaa41d3d5ddb09fc84dc54442df48517516b941fca589f442fc45a5c7
 review_interval_days: 30
 sources: [server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/TinyMt.cs, server/LuaPatterns.cs]
 tests: [K05, K09, K10, K56, K57, K58, K59, K60, D08, D57]
@@ -21,6 +21,8 @@ Sprint, glide, landing, mount boost and gestures keep their dedicated handlers t
 - **Skill**: start, `cast_time`, cost, charge, `sing_time`, launch, combo, ending. At each point first the watching passives (`Before…`), then the skill's own program (`On…`), then the usual table effects unless it returned false, then the passives again (`After…`). What the previous skill still has due is finished before the next one reads its row, otherwise a buff that makes it instant comes too late.
 - **Effect**: starts when the running program is through, flies, looks for targets, then per target `OnEffectHit`, damage, `OnEffectBeforeCount`, result, and finally `OnEffectAfterHit`.
 - **Buff**: `OnBuffStart`, `OnStackNumChanged` (also for the first stacks, from 0), `OnTimeChanged`, `OnBuffEnd`. Values handed over by the skill reach the program.
+- **Waiting for something**: a program that has asked for an event (`RegEvent`) gets its process, the two values it gave with the request, whom it happened to, and then the values of the event.
+- **Where it came from**: an effect that starts another one passes on its source and the values of the skill (`Origin`, combat/default/source_data).
 - **Row changes**: `AddPropScope` alters table fields for as long as its owner runs (0 add, 1 and 6 share, 2 replace, 3 share of the rest). Costs, charges and cooldowns follow.
 - **Whose effect**: what a buff starts has the carrier of the buff as its owner and middle, and whoever gave the buff as the one it belongs to. That one decides who is hit. So a mark of a boss on a player bursts around the player and hits the others, and buffs that players give each other inside the program of a boss work on for the boss (`Act.Hostile`). Helpers have their boss as master.
 
@@ -66,6 +68,6 @@ Skills that cost `LB_DPS_POINT` strengthen everybody on the map of a dungeon for
 
 ## Limits
 
-Missing: haste and stealth. Nicknames that only the original scenes knew stay unknown, such a call does nothing. Files that only the original server had count as empty. Lines beginning with `Programs:` in the log name functions that are not built.
+Missing: stealth. Nicknames that only the original scenes knew stay unknown, such a call does nothing. Files that only the original server had count as empty. Lines beginning with `Programs:` in the log name functions that are not built.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Programs.md)

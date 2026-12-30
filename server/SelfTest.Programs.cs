@@ -220,7 +220,7 @@ static partial class SelfTest
         Expect(Told(shown, cooldown)?["is_clear"] is true && Told(shown, stronger)?["is_clear"] is true, "Programme: danach hört er auch, was wieder wie vorher ist");
         fight.Learn(pid, perks);
         Expect(perks.Cooldown(900301) == 600 && Told(his, cooldown)?["add"] is -400L, "Programme: und was von jetzt an gilt");
-        purse.Put(true, 3);
+        purse.Put(Resources.OfPoints, 3);
         var body = new byte[45];
         System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(body, 900301);
         async Task Until(Func<bool> done) { for (int i = 0; i < 200 && !done(); i++) await Task.Delay(10, stop); }

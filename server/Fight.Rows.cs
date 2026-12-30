@@ -10,23 +10,12 @@ namespace CloudriseReborn;
 /// </summary>
 sealed partial class Fight
 {
-    const long RowsChange = 523, CastsFaster = 711;
+    const long RowsChange = 523;
     // A skill that runs already goes on as it began. The client compares the step it is in with this one, and leaves the skill alone if its own comes before (process/base_skill).
     const long AfterEverything = 9;
 
     /// <summary>Sends to everybody who sees somebody, but not to himself.</summary>
     public Action<int, long, int, byte[]>? ToOthers { get; set; }
-
-    readonly Dictionary<long, double> _haste = []; // what the clients know
-    /// <summary>How much longer or shorter somebody casts because of his buffs. The rest of his haste is in the row of the skill already.</summary>
-    void TellHaste(long who)
-    {
-        double now = Buffs.Sum(who, Stage.CastTime);
-        if (now == _haste.GetValueOrDefault(who) || SceneOf(who) is not { } scene) return;
-        if (now == 0) _haste.Remove(who); else _haste[who] = now;
-        if (_stage is { } stage) stage.Tell(scene, who, times => [CastsFaster, who, 1.0, now, .. times]);
-        else messageToViewers(scene, who, [CastsFaster, who, 1.0, now]);
-    }
 
     sealed partial class Stage
     {

@@ -4,6 +4,30 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **Try out your class.** Type `!tryout`, press every skill once and see which ones work.
+  - Three posts, energy that fills up, a wounded player. What each skill did is counted where its effects land (`Fight.Tryout`) and written to `data/tryout`.
+
+- Improved: **Blows as they were.** Focus, buffs and passives count in every blow and heal the way the original reckoned, and the numbers on the screen have their right colours.
+  - Layers of the properties, `forced_state`, `temp_prop1`, `target_type`, conditions, `resource_recover_*` from `combat/compute_result_system` (`Might`, `Fight.Might`). Value 6 of message 348 is focus, it was always false. Heals tell all of their number and what was too much.
+
+- New: **Stop right there.** Skills that break off what an enemy prepares do that now, and your group reads who it was.
+  - `is_counter`, `counter_level`, gaps between `flaw_start_time` and `flaw_end_time` (`Fight.Counter`).
+
+- Fixed: **Healers can heal.** One heal no longer empties the whole bar, and every class gets its energy back the way it did in the original.
+  - Rhythm and conditions from `combat/recovery`, sizes from the costs (`Resources`). KP2 and KP3 are paid, gained and sent. Shields a boss gives himself count towards the blows that break them.
+
+- New: **Quick hands.** Haste shortens your cooldowns, casts and lasting effects, and heals can be critical.
+  - The four factors 244, 1366, 487 and 488 of the client, told by frame 10 and message 711, and the same number for the cooldowns of the server (`Fight.Haste`). Rows of the client say what goes by it.
+
+- Fixed: **Every class has its basics.** Tanks hold their enemies again and healers get stronger with equipment made for them.
+  - The passives of each way of fighting (`Groundwork`, combat/server/mastery) and what the equipment gives by the pieces worn (`Fight.Dress`). Export 97.
+
+- Fixed: **Two chests, two keys.** The chest for a completed dungeon no longer stands inside that of the last boss.
+  - 33 places, moved by 200 on export (`Content.WithChests`).
+
+- Fixed: **Side stories on demand.** A game master can open any chapter of a biography to try it.
+  - `!quest` with a quest of a biography lets that biography begin there (`Quests.State.Renew`).
+
 - Improved: **Real numbers.** Health, attack and healing come from your equipment the way they did in the original, so fights take as long as you remember.
   - 20 health for a point of constitution, 5 attack for one of attack, 2 for one of the main attribute, ratings by percent (`Stats` in Equips.cs). Measured by Chinese players, confirmed by `fight_npc_prop` and a recording. Enemies outside of dungeons follow the level of equipment their level stands for, world bosses of the last maps that of 195. Duels at 40 percent, critical hits at 160. Export 96.
 

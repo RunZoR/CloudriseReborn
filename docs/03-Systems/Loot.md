@@ -2,8 +2,8 @@
 id: SYS-LOOT
 type: system
 implementation: partial
-reviewed_at: 2026-12-29
-source_digest: b06570c5796a612786b2648fc7fb13b205a6e542f5f3e85e3b87f779b6007173
+reviewed_at: 2026-12-30
+source_digest: 5dceb7951394650869c41a5e06b18c8504a65f585e72fc7eee94bf5127e41f29
 review_interval_days: 30
 sources: [server/Loot.cs, server/Drops.cs, server/Game.Loot.cs, server/Game.Chests.cs, server/Content.Chests.cs, server/Teams.cs, server/Items.cs, server/Equips.cs, server/Content.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Database.cs, server/SelfTest.FieldLoot.cs, server/Content.Loot.cs]
 tests: [D06, D11, D13, D14, D55, K20]
@@ -47,7 +47,7 @@ The sources and client tiers constrain each draw. A missing category gives nothi
 
 In raids a group can set need before greed or leader assignment. Then the equipment of a boss is shared in pieces, 3 from 10 players, 4 from 14, 5 from 17 and 6 for 20 as in the client, below that 1 or 2 as our own rule. Everything else stays personal. Groups of the finder, and groups with somebody who has had this boss in the period, always get personal equipment. A shared boss is claimed at once under the negative source number, so resetting the copy gives no second roll.
 
-The completion chest needs 100 percent progress, see [Dungeons](Dungeons.md).
+The completion chest needs 100 percent progress, see [Dungeons](Dungeons.md). The client places it where the last boss drops his in 33 dungeons. The export moves it two metres aside, so both can be opened.
 
 ## Binding and the ladder
 

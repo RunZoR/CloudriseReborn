@@ -91,6 +91,7 @@ Parts in parentheses are optional.
 | `!announce text` | Message to everybody, in the world chat and as a large line in the middle of the screen |
 | `!test`, `!test list`, `!test NUMBER` | A guided test of what is new. It prepares everything, says what to do and asks one question. Answer with `!yes`, `!no WHAT HAPPENED` or `!skip`. The answers are kept in `data/test-results.txt` |
 | `!dummy (LEVEL)`, `!dummy off` | Put up a post to practise on. It never falls and tells your damage per second 8 seconds after the last hit. `off` takes away every enemy put on this map by command |
+| `!tryout`, `!tryout off` | Try out your class: three posts appear, your energy fills up by itself and you stay wounded. Press every skill once. `!tryout` again tells what is left, `off` writes down in `data/tryout` what each one has done |
 | `!phase NUMBER` or `!phase NAME` | Let the boss you fight jump to a phase of its file, for testing |
 | `!voice TEXT` or `!voice event:/…` | Play a spoken line of an enemy and list the others that fit, for testing |
 | `!music TEXT` or `!music event:/…`, `!music off` | Play music of your client, only for you, and list the others with this text in their name |

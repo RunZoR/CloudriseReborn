@@ -2,15 +2,46 @@
 id: SYS-COMBAT
 type: system
 implementation: partial
-reviewed_at: 2026-12-29
-source_digest: 644719575255ec940dc059d7fd7357aa210cbf40ed238d3160a9ebc4c3b67cb0
+reviewed_at: 2026-12-30
+source_digest: b60686f9458c48e2757f52eae351a13d2d7a8e1754e5e76a5499b5aaa5b8e23c
 review_interval_days: 30
-sources: [server/Combat.cs, server/Fight.cs, server/Fight.Enemies.cs, server/Game.Rescue.cs, server/Game.Inspect.cs, server/Game.Fight.cs, server/Resources.cs, server/Buffs.cs, server/Cooldowns.cs, server/Talents.cs, server/Game.Talents.cs, server/Content.Attacks.cs]
-tests: [K03, K04, K05, K08, K15, K17, K18, K55]
+sources: [server/Combat.cs, server/Fight.cs, server/Fight.Enemies.cs, server/Game.Rescue.cs, server/Game.Inspect.cs, server/Game.Fight.cs, server/Resources.cs, server/Might.cs, server/Fight.Might.cs, server/Fight.Counter.cs, server/Fight.Haste.cs, server/Fight.Dress.cs, server/Groundwork.cs, server/Buffs.cs, server/Cooldowns.cs, server/Talents.cs, server/Game.Talents.cs, server/Content.Attacks.cs]
+tests: [K03, K04, K05, K08, K15, K17, K18, K55, K63, K64, K65, K66]
 ---
 # Combat
 
-Known casts must pass Resources.Affords after talent cost adjustments. Allowed logs uncertain failures and permits administrators. Qi caps at 100 and recovers at 5% per second. Classes 0 and 8 only recover Qi out of combat. Automatic KP recovery uses five-second ticks. Class 1 gains one point only in its second mastery. Class 2 gains one except in combat with the first mastery. Class 7 gains 5% of maximum, or 10% out of combat with the second mastery. Other classes rely on skills. These rates are server assumptions. A rejected cast resynchronizes resources. Buff renewal retains ticks, oldest shield absorbs first. Skills and passives rise with the character level or a quest (`combat_skill_upgrade`), without a price. By default every skill is there from the start with at least level 1 (custom rule). With `skillsByLevel` each one comes with its first level as in the original, those of a class that begins at level 10 there from the start, and extra skills come along with the one they belong to (`Combat.LevelsOf`). The damage grows with the level of a skill, passives and most glyphs only change a fight, while [skill programs](Programs.md) run. Haste remains incomplete.
+Known casts must pass Resources.Affords after talent cost adjustments. Allowed logs uncertain failures and permits administrators. A rejected cast resynchronizes resources. Buff renewal retains ticks, oldest shield absorbs first. Skills and passives rise with the character level or a quest (`combat_skill_upgrade`), without a price. By default every skill is there from the start with at least level 1 (custom rule). With `skillsByLevel` each one comes with its first level as in the original, those of a class that begins at level 10 there from the start, and extra skills come along with the one they belong to (`Combat.LevelsOf`). The damage grows with the level of a skill, passives and most glyphs only change a fight, while [skill programs](Programs.md) run.
+
+## Energy
+
+Who recovers when, how often and under which conditions follows the client script `combat/recovery` (`Resources.Rhythm`): classes 0 and 8 only outside of a fight, class 6 only by its attacks, the healers of class 7 every three seconds. How much comes at a time is in the passives of the way of fighting (`prop_num_add_mp_reg`), 5% for most. Bard, Summoner and the healers of class 5 have no such passive. For them 1% is assumed, and one point in five seconds for everybody who gets points by waiting. The Bard has 1000 of energy, the healers of classes 3, 4 and 5 have 10,000 and pay in units of a percent (cost kind 5), everybody else has 100. These sizes are inferred from costs and gains.
+
+The Fox Mage has two kinds of points. In a fight the damage dealer saves up the one in her own body and the other as a fox, the healer gains 10% of hers every five seconds, 20% outside of a fight. The Bard has a third kind.
+
+## What comes with a way of fighting
+
+The original gave everybody passives the skill book does not show when the way of fighting was chosen (`combat/server/mastery`, `Groundwork`). They say how fast energy comes back, which skills mastery strengthens, how much more threat a tank makes, how much stronger tanks and healers get by the pieces made for them (`Fight.Dress`), and how the last version balanced the classes. They only count while [skill programs](Programs.md) run.
+
+## Haste
+
+Haste shortens cooldowns, casts, channels, the ticks of lasting effects and the wait for energy to 1 / (1 + haste) of their time (`Fight.WaitOf`). Rows of the client say which ones: `permit_cd_accelerate` for cooldowns, `ignore_cast_acc` for casts, `duration_effect_*_acc` for ticks, `ie_first_acc` and `ie_interval_acc` for channels. It comes from equipment and from buffs. Ticks go by the haste of the moment. Without skill programs nobody is faster.
+
+## What a blow takes
+
+The client carries the reckoning of the original (`combat/compute_result_system`), `Fight.Might` follows it. Equipment, passives and buffs meet in layers that the names of the properties tell: ((own + add) × (1 + rat) + eadd) × (1 + erat) × (1 + sys), see `Might.Layers`. A blow then goes through these steps: basic value and up to two shares of attack, main attribute or healing (`property1`, `property2`), ±10%, everything its owner does more or less of, a whole or broken golden shell, armour by its kind (`effect_type` 2 physical, 3 magical, 1 and 4 none), what a tank keeps off, whether the target sees through it, and a critical hit.
+
+- **Focus**: a blow finds its target with 80% plus the focus of the equipment, minus what the target has against it. Otherwise the target sees through it: 70% are missing, and nothing else of the blow takes effect, no flinching, no buff, no golden shell. Enemies see through nothing on their own.
+- **Certain blows**: `forced_state` has a bit for never seen through (1), always (2) and never critical (4).
+- **For one blow only**: `temp_prop1` and `temp_prop2` change a value, `change_value_on_target_buff` adds a share if the target has a buff of one's own.
+- **Who is meant**: `target_type` (1 players, 2 enemies, 16 things, 32 and 4 the fallen), `condition_type1` and 2 (1 compares a property, 2 and 6 ask for a buff or that there is none, 3 leaves out the target itself).
+- **Energy back**: `resource_recover_type` and `_value` give it to whoever hits.
+- **Healing**: critical heals are 1.6 times as much. The number shows all of a heal, also on somebody healthy, message 348 tells how much was too much.
+
+The character window shows the values of the moment (`TellMight`). The part of a critical hit for healing and the 80% are assumed.
+
+## Breaking off what an enemy prepares
+
+Every class except the healers has a skill whose effect has `is_counter`, some enemies have one too. It works on a cast with a bar and `cast_can_be_counter`, on a channel with `channeling_can_be_countered`, and between `flaw_start_time` and `flaw_end_time`, which 150 skills of enemies have. `counter_level` says how many such blows it takes, property 280 forbids it. The enemy flinches and goes on a second later, a player cannot use skills for four seconds (1090010). The group reads who it was (`Fight.Counter`).
 
 Where the area of a skill lies comes from `target_require` of its effect: 2 is around the target, 1 at a chosen place, 3 at the attacker. The target must be within the range of the skill. Without a target the area lies at the attacker. A row of boxes that a program sends towards the target is one box as long as the range.
 

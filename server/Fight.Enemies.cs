@@ -364,8 +364,7 @@ sealed partial class Fight
     {
         if (_fallen.ContainsKey(pid) || where(pid) is null || from != pid && !_enemies.ContainsKey(from) && !Foes(pid, from)) return;
         if (from != pid && Shrugs(pid, from, source, effect, buff)) return;
-        var (damage, critical) = Foes(pid, from) ? BlowOn(pid, from, statsOf(from), mean, pure)
-            : Damage(mean * Share(from, source, effect) * (pure ? 1 : (1 - statsOf(pid).Reduction) * Guard(from, pid)) * Buffs.Through(pid), EnemyCritical);
+        var (damage, critical) = Foes(pid, from) ? BlowOn(pid, MightOf(from), mean, new(pure ? 4 : 0)) : BlowBy(from, pid, mean * Share(from, source, effect), new(pure ? 1 : 0));
         var told = Struck(pid, from, ref damage, critical, effect);
         Harm(pid, from, damage, critical, source, effect, buff, fell, told, jolt: Shake(pid, jolt));
         if (told is not null && !_fallen.ContainsKey(pid)) _stage?.Emit(pid, 19, told);
@@ -379,7 +378,7 @@ sealed partial class Fight
     }
 
     /// <summary>The damage is known, and the programs have been asked.</summary>
-    void Harm(long pid, long from, double damage, bool critical, int source, int effect, bool buff, List<(long Pid, long Death)> fell, Lua.Table? told, int kind = 0, Combat.Jolt? jolt = null)
+    void Harm(long pid, long from, double damage, bool critical, int source, int effect, bool buff, List<(long Pid, long Death)> fell, Lua.Table? told, int kind = 0, Combat.Jolt? jolt = null, bool focused = true, long broken = 0)
     {
         if (_fallen.ContainsKey(pid) || where(pid) is not { } at) return;
         var stats = statsOf(pid);
@@ -395,7 +394,7 @@ sealed partial class Fight
         var lost = p.Part <= 0 && Foes(pid, from) ? _duels[pid] : null;
         if (lost is not null) p.Part = 1 / stats.Health; // nobody falls in a duel
         if (p.Part <= 0 && _kept.TryGetValue(pid, out int times)) (p.Part, _kept[pid]) = (1, times + 1);
-        messageToViewers(at.Scene, pid, World.HitMessage(from, pid, damage, source, effect, critical, buff, absorbed, kind: kind, jolt: jolt));
+        messageToViewers(at.Scene, pid, World.HitMessage(from, pid, damage, source, effect, critical, buff, absorbed, kind: kind, jolt: jolt, focused: focused, broken: broken));
         if (p.Part <= 0) { _stage?.Fell(pid, from); fell.Add((pid, MarkFallen(pid, at.Scene, true))); return; }
         frameToViewers(at.Scene, pid, World.SyncUpdate, World.Health(pid, p.Part, true));
         if (absorbed.Length > 0) Pace(pid);
@@ -403,12 +402,14 @@ sealed partial class Fight
         if (lost is not null && Foes(pid, from)) Decide(lost, from);
     }
 
-    /// <summary>How hard a player hits the one it duels with.</summary>
-    (double Damage, bool Critical) BlowOn(long target, long pid, Stats stats, double mean, bool pure)
+    /// <summary>A few skills cost health. Never the last of it, the client does not begin them then. Outside of a fight it is back at once.</summary>
+    void Bleed(long pid, double amount)
     {
-        var own = statsOf(target);
-        var (damage, critical) = Damage(mean * DuelStrength * Buffs.Through(target) * (pure ? 1 : 1 - own.Reduction), ChanceOf(pid, stats), Buffs.Sum(pid, Buffs.CriticalBonus));
-        return (Math.Min(damage, Math.Round(own.Health * MostAtOnce)), critical);
+        if (amount <= 0 || !_players.TryGetValue(pid, out var p) || p.Part <= 0 || where(pid) is not { } at) return;
+        double health = statsOf(pid).Health, was = p.Part;
+        p.Part = Math.Max(Math.Min(was, 1 / health), was - amount / health);
+        frameToViewers(at.Scene, pid, World.SyncUpdate, World.Health(pid, p.Part, true));
+        _stage?.Changes(pid, 1458, Math.Round(was * health), Math.Round(p.Part * health));
     }
 
     /// <summary>Gives buffs to a player or an enemy. Returns the last of them.</summary>
@@ -439,33 +440,30 @@ sealed partial class Fight
         if (beat.Resource < 0) return;
         var giver = _enemies.GetValueOrDefault(from);
         if (giver is null && where(from) is null) return; // whoever gave it has left the game
-        var stats = giver is null ? statsOf(from) : null;
-        double attack = giver is null ? stats!.Attack * stats.Power : Worth(giver, beat.Property);
+        var might = giver is null ? MightOf(from) : null;
+        double attack = might is not null ? might.Attack * Mastered(statsOf(from)) : Worth(giver!, beat.Property) * Buffs.AttackOf(from);
         if (beat.Resource == 0)
         {
-            double mean = beat.Amount + (giver is not null && beat.Property == HealthOfTarget && enemy is null ? statsOf(owner).Health : attack * Buffs.AttackOf(from)) * beat.Ratio;
+            double mean = beat.Amount + (giver is not null && beat.Property == HealthOfTarget && enemy is null ? statsOf(owner).Health : attack) * beat.Ratio;
             if (enemy is null) Hurt(owner, from, mean, beat.Pure, tid, beat.Id, true, fell);
-            else if (giver is null) Wound(enemy, from, stats!, mean, beat.Pure, tid, beat.Id, true, died);
+            else if (might is not null) Wound(enemy, from, might, mean, beat.Pure, tid, beat.Id, true, died);
             return;
         }
         if (enemy is not null) return;
         if (beat.Resource == 1)
-            Heal(owner, (int)Math.Round(beat.Amount + Of(beat.Property, stats, owner) * beat.Ratio), from, tid, beat.Id, true);
+            Heal(owner, (int)Math.Round(beat.Amount + Of(beat.Property, might, from, owner) * beat.Ratio), from, tid, beat.Id, true);
         else if (resourcesOf(owner) is { } r)
         {
-            r.Gain(beat.Resource == 5, beat.Amount, beat.Property is 13 or 14 or 305 or 1011 ? beat.Ratio : 0);
+            r.Gain(Resources.Given(beat.Resource), beat.Amount, Resources.ShareOf(beat.Property, beat.Ratio));
             frameToPlayer(owner, World.SyncUpdate, World.Resource(owner, r));
         }
     }
 
-    /// <summary>What a share is taken of: 11 the health of the one who helps, 1001 of the one who is helped, 95 the healing value.</summary>
-    double Of(int property, Stats? from, long whom) => property switch { 11 => from?.Health ?? 0, 1001 => statsOf(whom).Health, 95 => from?.Healing ?? 0, _ => 0 };
-
     /// <summary>An enemy loses health. Called with the lock held, the caller passes the dead to <see cref="Bury"/> after it.</summary>
-    void Wound(Enemy e, long pid, Stats stats, double mean, bool pure, int source, int effect, bool buff, List<(Enemy, long[])> died, double dent = 0, Combat.Jolt? jolt = null)
+    void Wound(Enemy e, long pid, Might might, double mean, bool pure, int source, int effect, bool buff, List<(Enemy, long[])> died, double dent = 0, Combat.Jolt? jolt = null)
     {
         if (Shrugs(e.Npc.Uid, pid, source, effect, buff)) return;
-        var (damage, critical) = Blow(e, pid, stats, mean, pure);
+        var (damage, critical) = Blow(e, might, mean, new(pure ? 1 : 0));
         Lose(e, pid, damage, critical, source, effect, buff, died, dent: dent, jolt: Shake(e.Npc.Uid, jolt));
     }
 
@@ -477,20 +475,7 @@ sealed partial class Fight
         return true;
     }
 
-    /// <summary>How hard an enemy is hit.</summary>
-    (double Damage, bool Critical) Blow(Enemy e, long pid, Stats stats, double mean, bool pure)
-    {
-        // The order of the client's combat/compute_result_system: amount plus share of the attack, then the defence, then a critical hit.
-        if (IsGuarded(e)) mean = 0;
-        mean *= Buffs.Through(e.Npc.Uid) * (pure ? 1 : 1 - Math.Max(0, Stats.EnemyDefence(e.Npc.Level) - Buffs.Sum(e.Npc.Uid, Buffs.Armor)));
-        return Damage(mean, ChanceOf(pid, stats), Buffs.Sum(pid, Buffs.CriticalBonus));
-    }
-
-    /// <summary>How often a player hits critically.</summary>
-    double ChanceOf(long pid, Stats stats) =>
-        (stats.Critical * (1 + Buffs.Sum(pid, Buffs.CriticalLevel)) + Buffs.Sum(pid, Buffs.CriticalChance)) * Math.Max(0, 1 + Buffs.Sum(pid, Buffs.CriticalRate));
-
-    void Lose(Enemy e, long pid, double damage, bool critical, int source, int effect, bool buff, List<(Enemy, long[])> died, (double, double)? threat = null, double dent = 0, int kind = 0, Combat.Jolt? jolt = null)
+    void Lose(Enemy e, long pid, double damage, bool critical, int source, int effect, bool buff, List<(Enemy, long[])> died, (double, double)? threat = null, double dent = 0, int kind = 0, Combat.Jolt? jolt = null, bool focused = true, long broken = 0)
     {
         Wake(e.Npc.Uid);
         if (e.Npc.Dummy) damage = Count(e, pid, damage, critical);
@@ -500,7 +485,7 @@ sealed partial class Fight
             // It is as good as dead, but it still has something to do.
             damage = Math.Max(0, e.Hp - 1);
             e.Airy = true;
-            messageToViewers(e.Scene, pid, World.HitMessage(pid, e.Npc.Uid, damage, source, effect, critical, buff, kind: kind));
+            messageToViewers(e.Scene, pid, World.HitMessage(pid, e.Npc.Uid, damage, source, effect, critical, buff, kind: kind, focused: focused));
             Leaves(e, 1);
             Finish(e, parting);
             return;
@@ -508,7 +493,7 @@ sealed partial class Fight
         if (damage >= e.Hp) _stage?.Saves(e.Npc.Uid, pid, null, damage); // the programs hear of it, but no enemy is saved: only the original server would know when to let it die
         e.Hp -= damage;
         Menace(e, pid, damage, threat ?? Combat.ThreatOf(effect));
-        messageToViewers(e.Scene, pid, World.HitMessage(pid, e.Npc.Uid, damage, source, effect, critical, buff, dent: e.ShellBroken || e.MostShell <= 0 ? 0 : dent, kind: kind, jolt: jolt));
+        messageToViewers(e.Scene, pid, World.HitMessage(pid, e.Npc.Uid, damage, source, effect, critical, buff, dent: e.ShellBroken || e.MostShell <= 0 ? 0 : dent, kind: kind, jolt: jolt, focused: focused, broken: broken));
         frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Health(e.Npc.Uid, e.Hp / e.MaxHp, !e.Dead));
         if (!e.Dead) { Dent(e, dent); return; }
         died.Add((e, [.. e.Attackers.Where(e.Threat.ContainsKey)])); // not those it has only noticed

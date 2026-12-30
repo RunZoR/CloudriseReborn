@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 96; // raise it when the exported files change, then they are created again
+    public const int Version = 97; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -547,10 +547,10 @@ static partial class Content
 
             var ground = from.GroundOf(id);
             // Without a waypoint net nearby a few steps to the side have to do.
-            float[] Beside(float[] at, double distance, double toward = 0)
+            float[] Beside(float[] at, double distance, double toward = 0, float[]? taken = null)
             {
                 for (int turn = 0; turn < 12; turn++)
-                    if (ground?.Near(at, distance, (at[3] + toward + 30 * (turn % 2 == 0 ? turn / 2 : -(turn + 1) / 2)) * Math.PI / 180) is { } p)
+                    if (ground?.Near(at, distance, (at[3] + toward + 30 * (turn % 2 == 0 ? turn / 2 : -(turn + 1) / 2)) * Math.PI / 180, taken) is { } p)
                         return [p[0], p[1], p[2], (float)((Math.Atan2(at[1] - p[1], at[0] - p[0]) * 180 / Math.PI + 360) % 360)];
                 // Nobody knows how far the floor goes there, so not too far. But two things beside the same place have to stay apart.
                 double way = (at[3] + toward) * Math.PI / 180, few = distance > 600 ? 400 : distance;
@@ -607,7 +607,7 @@ static partial class Content
                 var spot = Hidden.GetValueOrDefault(who[0]) ?? Beside(arena.Bosses[0].Place, 900, 180);
                 hidden = new(arena.Arrive, arena.Gate, [.. who.Select((n, i) => new Dungeons.Boss(n, i == 0 ? spot : Beside(spot, 300, i * 90), when, Template(n)))]);
                 if (Dungeons.IsApart(hidden, arena)) hidden = Beside(spot, 1500) is var arrive ? new(arrive, Beside(arrive, 400, 90), hidden.Bosses) : hidden;
-                hidden = hidden with { ChestAt = Beside(spot, 300, 90), RewardAt = Beside(spot, 600, 90) };
+                hidden = WithChests(hidden, spot);
                 foreach (var b in hidden.Bosses) from.Lives(id, b.Place);
                 stops.Add(hidden);
                 break;
@@ -615,7 +615,9 @@ static partial class Content
             var rewards = ChestContent(from, catalogue, stops, tid => Template(tid));
             if (hidden is not null) { hidden = stops[^1]; stops.RemoveAt(stops.Count - 1); }
             for (int i = 0; i < stops.Count; i++)
-                stops[i] = stops[i] with { ChestAt = Beside(stops[i].Bosses[0].Place, 300, 90), RewardAt = Beside(stops[i].Bosses[0].Place, 600, 90) };
+                stops[i] = WithChests(stops[i], stops[i].Bosses[0].Place);
+            // The net has a point every two meters at most, and the closest one was often the same for both
+            Dungeons.Stop WithChests(Dungeons.Stop s, float[] boss) => Beside(boss, 300, 90) is var chest ? s with { ChestAt = chest, RewardAt = Beside(boss, 600, 90, chest) } : s;
             Dungeons.Boss Rated(Dungeons.Boss b) => b with { Usual = usual.GetValueOrDefault(b.Tid), Levels = b.Difficulties.Select(m => (Mode: m, Level: LevelOf(b.Tid, m) is > 0 and var known ? known : Guessed(b.Tid, m))).Where(x => x.Level > 0).ToDictionary(x => x.Mode, x => x.Level) };
             // Where the client has no level for an extreme form: raids ask for 5 to 10 more than for the hard one, small dungeons for 25 to 30
             int Guessed(int tid, int mode) => modes[mode] is { Name: Dungeons.Extreme, Like: > 0 and var like } && LevelOf(tid, like) is > 0 and var hard ? hard + (modes[like].Name == Dungeons.Hard ? 0 : usual.GetValueOrDefault(tid) - hard + 15) + (Int(scene, "is_raid") == 1 ? 10 : 25) : 0;
@@ -1224,7 +1226,7 @@ static partial class Content
         var kinds = new SortedDictionary<int, Equips.Kind>();
         foreach (var i in t["items"].Values.OfType<Table>())
             if (Int(i, "tid") is var tid && Items.IsEquip(tid))
-                kinds[tid] = new(Int(i, "klass"), Int(i, "quality"), i.GetValueOrDefault("is_pvp") is true, Int(i, "templ_lv"), Int(i, "vocation_restriction"), Keys(Sub(i, "key_basic")), Keys(Sub(i, "key_hyper")));
+                kinds[tid] = new(Int(i, "klass"), Int(i, "quality"), i.GetValueOrDefault("is_pvp") is true, Int(i, "templ_lv"), Int(i, "vocation_restriction"), Keys(Sub(i, "key_basic")), Keys(Sub(i, "key_hyper")), Int(i, "recommend_mastery"));
         var levels = kinds.Values.Select(k => k.Level).ToHashSet();
 
         // The pool is the same for every level.
@@ -1325,7 +1327,7 @@ static partial class Content
         static Combat.Mod[] Modded(Table p) => [.. Enumerable.Range(1, 6).Where(i => Str(p, "imp_type" + i) is "skill" or "ie" && Str(p, "imp_val_str" + i) == "" && Str(p, "imp_func" + i) is "abs" or "per" or "overwrite")
             .Select(i => new Combat.Mod(Str(p, "imp_type" + i) == "ie", Int(p, "imp_id" + i), Str(p, "imp_prop" + i), Str(p, "imp_func" + i), Num(p, "imp_val" + i)))];
         var passives = new SortedDictionary<int, Combat.Passive>();
-        foreach (int id in skills.Values.SelectMany(s => s).Concat(choices.Values.SelectMany(c => c).SelectMany(c => c.Options).Select(o => o.Skill)).Where(s => s.Passive).Select(s => s.Id).Concat(glyphs.Select(g => g.Passive)).Concat(levels.SelectMany(s => s.More.Append(s.Passive))).Distinct())
+        foreach (int id in skills.Values.SelectMany(s => s).Concat(choices.Values.SelectMany(c => c).SelectMany(c => c.Options).Select(o => o.Skill)).Where(s => s.Passive).Select(s => s.Id).Concat(glyphs.Select(g => g.Passive)).Concat(Groundwork.All).Concat(levels.SelectMany(s => s.More.Append(s.Passive))).Distinct())
             if (Sub(t["passive_skill"], (long)id) is { } p) passives[id] = new(Changed(p, "duration_effects_type", "duration_effects_params", 4), Modded(p));
         var monsters = new SortedDictionary<int, Table>();
         foreach (var target in t["quest_target"].Values.OfType<Table>())
@@ -1407,7 +1409,7 @@ static partial class Content
             {
                 if (v is not long id || Sub(t["instant_effect"], id) is not { } e || Int(e, "range_type") > 1) continue;
                 bool worth = Num(e, "basic_value") > 0 || Num(e, "ratio1") > 0 && Int(e, "property1") != 0;
-                int resource = Int(e, "effect_type") switch { >= 1 and <= 4 when worth && Int(e, "IFF") == 1 => 0, 5 or 9 when worth && Int(e, "resource") is 1 or 4 or 5 => Int(e, "resource"), _ => -1 };
+                int resource = Int(e, "effect_type") switch { >= 1 and <= 4 when worth && Int(e, "IFF") == 1 => 0, 5 or 9 when worth && Int(e, "resource") is 1 or 4 or 5 or 6 or 8 => Int(e, "resource"), _ => -1 };
                 var added = Added(e);
                 if (resource >= 0 || added.Length > 0)
                     beats.Add(new((int)id, (int)Num(Sub(b, "duration_effect_first"), n), (int)Num(Sub(b, "duration_effect_interval"), n), resource, Num(e, "basic_value"), Int(e, "property1"), Num(e, "ratio1"), Int(e, "effect_type") == 4, added));
@@ -1448,14 +1450,14 @@ static partial class Content
                 if (plain || !known && swing == 0) return Num(whens, n) is var at and > 0 ? (int)at : 200;
                 return swing + (known ? (int)Num(whens, n) : 0) + (int)Math.Clamp(-Num(effect, "fly_speed"), 0, 2000);
             }
-            var cost = (Sub(s, "cost_property") ?? []).Where(c => c.Value is "MP" or "KP")
-                .Select(c => new Combat.Cost(c.Value is "KP", (int)Num(Sub(s, "cost_point_type"), c.Key), Num(Sub(s, "cost_point_value"), c.Key))).Where(c => c.Value > 0).ToArray();
+            var cost = (Sub(s, "cost_property") ?? []).Where(c => Resources.Named(c.Value as string) != 0)
+                .Select(c => new Combat.Cost(Resources.Named(c.Value as string), (int)Num(Sub(s, "cost_point_type"), c.Key), Num(Sub(s, "cost_point_value"), c.Key))).Where(c => c.Value > 0).ToArray();
             if (cost.Length > 0) costs[id] = cost;
             if (Sub(s, "cost_property")?.Values.Contains("LB_DPS_POINT") == true) resonance.Add(id);
-            // What helps: healing (5) and getting qi or points (9). Resource 1 is health, 4 qi, 5 points, 12 a shield.
+            // What helps: healing (5) and getting qi or points (9). Resource 1 is health, 4 qi, 5, 6 and 8 the kinds of points, 12 a shield.
             var gain = new List<Combat.Gain>();
             foreach (var (n, v) in Sub(s, "ie_id") ?? [])
-                if (v is long good && Sub(t["instant_effect"], good) is { } h && Int(h, "effect_type") is 5 or 9 && Int(h, "IFF") == 2 && (Int(h, "resource") is 1 or 4 or 5 || Int(h, "resource") == 12 && Keep(Int(h, "shield_buff_tid"))))
+                if (v is long good && Sub(t["instant_effect"], good) is { } h && Int(h, "effect_type") is 5 or 9 && Int(h, "IFF") == 2 && (Int(h, "resource") is 1 or 4 or 5 or 6 or 8 || Int(h, "resource") == 12 && Keep(Int(h, "shield_buff_tid"))))
                     gain.Add(new((int)good, When(n, h), Int(h, "resource"), Int(h, "target_relation") == 5, Int(h, "range_type"), Num(h, "range_param1"),
                         Num(h, "basic_value"), Int(h, "property1"), Num(h, "ratio1"), Int(h, "max_effected"), Int(h, "resource") == 12 ? Int(h, "shield_buff_tid") : 0));
             if (gain.Count > 0) gains[id] = [.. gain];

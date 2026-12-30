@@ -78,6 +78,8 @@ sealed partial class Game
         foreach (var (map, boss) in WorldBosses.Standing) _fight.Add(boss, map);
         _fight.Returned += e => { foreach (var o in OnScene(e.Scene)) Present(o, e); };
         _fight.Raised += (pid, by, death) => _ = Offer(pid, by, death);
+        _fight.Interrupted += Stopped;
+        _fight.DidNothing += NothingHappened;
         _fight.Practised += (pid, done) =>
         {
             Connection? c;

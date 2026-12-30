@@ -17,6 +17,7 @@ sealed partial class Game
                 if (_fight.DeathOf(Pid(c.Selected!)) is not null) break;
                 // Jumps and dashes get no answer, so only this line shows whether the client really used one. Not for everybody, that would flood the log.
                 if (Trusted(c)) c.Log($"← Skill {cast.Skill}, {p.Length} bytes: {Convert.ToHexString(p)}");
+                _fight.Pressed(Pid(c.Selected!), cast.Skill);
                 await Use(c, cast, Travel.Face(p), false, stop);
                 break;
             default:

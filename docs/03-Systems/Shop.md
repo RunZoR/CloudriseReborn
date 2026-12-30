@@ -2,7 +2,7 @@
 id: SYS-SHOP
 type: system
 implementation: partial
-reviewed_at: 2026-12-29
+reviewed_at: 2026-12-30
 source_digest: 0d025ea3f4ee8aff2053031f49f9f4e81417bc08c73e373e327b970923bde937
 review_interval_days: 30
 sources: [server/Mall.cs, server/Game.Mall.cs, server/Wallet.cs, server/ShopAdmin.cs, server/ShopSettings.cs, server/ShopArt.cs, server/Banners.cs]

@@ -7,7 +7,8 @@ namespace CloudriseReborn;
 static class Equips
 {
     /// <summary>What a piece of equipment brings into the draw. Keys choose which values of a pool it may get.</summary>
-    public sealed record Kind(int Class, int Quality, bool Pvp, int Level, int Vocations, string[] BasicKeys, string[] RandomKeys);
+    /// <summary>Ways: for which kinds of fighters it is meant, one bit for each of the numbers in <see cref="Combat.Way"/>. 0 if the client does not say.</summary>
+    public sealed record Kind(int Class, int Quality, bool Pvp, int Level, int Vocations, string[] BasicKeys, string[] RandomKeys, int Ways = 0);
     /// <summary>Basic and Random are pools, the depths how many groups of them count.</summary>
     public sealed record Mother(int BasicDepth, string? Basic, int RandomDepth, string? Random);
     public sealed record Pool(bool FixedFirst, Dictionary<string, Group> Groups);
@@ -196,8 +197,17 @@ sealed class Stats
         [11] = 2.1, [18] = 0.8, [19] = 0.8, [20] = 0.8, [1] = 1.25, [2] = 1.4, [3] = 1.1, [4] = 1.1, [5] = 1.4, [6] = 1.25, [7] = 1, [17] = 0.9, [21] = 0.9, [8] = 0.8, [9] = 0.8,
     };
 
-    public readonly double Health, Attack, AttackOnPlayers, Healing, Critical, Reduction, Power;
+    /// <summary>Mastery: what it adds to the skills the passives of a way of fighting name, a share. Power: a stand-in for all that passives make of the attack where no programs run.</summary>
+    public readonly double Health, Attack, AttackOnPlayers, Healing, Critical, Reduction, Power, Haste, Mastery;
+    /// <summary>Every piece worn: for which kinds of fighters it is meant, and whether it is for PvP. A full set for the own kind makes tanks and healers stronger (see <see cref="Groundwork"/>).</summary>
+    public readonly (int Ways, bool Pvp)[] Pieces;
+    /// <summary>How many places there are for equipment that counts.</summary>
+    public const int Places = 15;
     readonly List<(int Id, double Value, bool Whole)> _shown = [];
+    // What the values are made of, before anything a buff changes, see With
+    readonly string _main;
+    readonly int _kind;
+    readonly double _ease, _force, _strength, _critical, _focus, _evasion, _mastery, _attack, _onMonsters, _heal, _physical, _magical, _armour;
     /// <summary>Of gems. The client explains it as attack against monsters, so it does not count in a duel.</summary>
     public const string PveAttack = "prop_num_pve_d_pmth";
     /// <summary>Without equipment.</summary>
@@ -217,8 +227,10 @@ sealed class Stats
             if (prop.StartsWith("prop_num_add_main", StringComparison.Ordinal) || prop == "prop_num_enchant_main") prop = main; // "main" stands for the main attribute of the class
             foreach (var (means, share) in Combat.MeaningOf(prop, kind)) sum[means] = sum.GetValueOrDefault(means) + amount * share;
         }
+        var pieces = new List<(int, bool)>();
         foreach (var (slot, tid, values) in worn)
         {
+            if (Equips.Of(tid) is { } piece && SlotShare.ContainsKey(slot)) pieces.Add((piece.Ways, piece.Pvp));
             int own = Equips.Of(tid)?.Level ?? 0, real = most > 0 ? Math.Min(own, most) : own;
             gear += own * SlotShare.GetValueOrDefault(slot);
             counted += real * SlotShare.GetValueOrDefault(slot);
@@ -229,28 +241,66 @@ sealed class Stats
         double born = Born(ownLevel), ease = Ease(ownLevel), force = sum.GetValueOrDefault(main) + born, vitality = Of("vit") + born;
         // The main attribute also gives strength and critical hits, agility a little more of these. Fortune helps to focus.
         bool agile = main == "prop_num_add_agi";
-        double strength = Math.Max(Of("pdef_minus_lv"), Of("mdef_minus_lv")) + force * (agile ? 0.5 : 0.6), critical = Math.Max(Of("pcri_lv"), Of("mcri_lv")) + force * (agile ? 0.4 : 0.3);
+        double strength = Math.Max(Of("pdef_minus_lv"), Of("mdef_minus_lv")) + force * ToStrength(agile), critical = Math.Max(Of("pcri_lv"), Of("mcri_lv")) + force * ToCritical(agile);
         double focus = Of("con_lv") + Of("luc") * 3.125, mastery = Of("skillful_lv"), haste = Of("cd_accelerate_lv");
         double Percent(double rating, double points) => rating / (points * ease * 100);
         double stronger = 1 + Percent(strength, PerStrength), attack = Math.Max(Of("pd"), Of("md")), onMonsters = sum.GetValueOrDefault(PveAttack);
         Health = Math.Round((BornHealth(ownLevel) + OfConstitution * vitality + Of("hp_max")) * (kind == 3 ? TankHealth : 1) * Math.Max(0.1, vigour));
-        // The main attribute of healers gives healing instead, only half as much attack.
-        AttackOnPlayers = Math.Round((OfAttack * attack + OfMain * force * (kind == 4 ? 0.5 : 1)) * stronger);
-        Attack = Math.Round((OfAttack * (attack + onMonsters) + OfMain * force * (kind == 4 ? 0.5 : 1)) * stronger);
+        // The main attribute of healers gives healing instead: the window of the client names no attack under it. A tank gets two thirds, an estimate. In a full set both make up for it by the
+        // bonus their passives give for it, so at the highest levels all three are about as strong.
+        double byMain = OfMain * force * ToAttack(kind);
+        AttackOnPlayers = Math.Round((OfAttack * attack + byMain) * stronger);
+        Attack = Math.Round((OfAttack * (attack + onMonsters) + byMain) * stronger);
         Healing = kind == 4 ? Math.Round((OfHealing * Of("heal_value") + OfMain * force) * (1 + (stronger - 1) / 2)) : Attack;
         Critical = Math.Clamp(Percent(critical, PerCritical), 0, 1);
         Reduction = Math.Clamp(Percent((Of("pdef_lv") + Of("mdef_lv")) / 2 + Of("extra_def_lv"), PerDefence), 0, 0.5);
-        // Mastery makes some skills of each class stronger, about half of the damage
-        Power = 1 + Percent(mastery, PerMastery) / 2;
-        double level = Math.Round(gear / 16.4), now = Math.Round(counted / 16.4);
+        // Mastery makes some skills of each class stronger, about half of the damage. The passives say which ones, so this half only stands in for them.
+        Mastery = Percent(mastery, PerMastery);
+        Pieces = [.. pieces];
+        double level = Math.Round(gear / 16.4), now = Math.Round(counted / 16.4), over = Math.Max(0, now - 150);
+        bool full = pieces.Count(p => p.Item1 == 0 || (p.Item1 >> kind & 1) != 0) >= Places;
+        Power = (1 + Mastery / 2) * (!full ? 1 : kind switch { 3 => 1.7 + over * 0.02, 4 => 5 + over * 0.025, _ => 1 }); // the numbers of passive 2 and 3
+        (_main, _kind, _ease, _force, _strength, _critical, _focus, _mastery) = (main.Replace("prop_num_add_", ""), kind, ease, force, strength, critical, focus, mastery);
+        (_attack, _onMonsters, _heal, _physical, _magical, _armour) = (attack, onMonsters, Of("heal_value"), Of("pdef_lv"), Of("mdef_lv"), Of("extra_def_lv"));
+        _evasion = Of("con_res_lv") + (kind == 3 ? Of("luc") * 3.125 : 0); // fortune helps tanks to see through a blow as well
         void Show(int id, double v, bool whole = true) => _shown.Add((id, v, whole));
         double Own(string name) => Of(name) + (main == "prop_num_add_" + name ? born : 0);
         Show(295, level); Show(296, level); Show(331, now);                                           // level of the equipment, and how much of it counts here
         Show(779, Own("str")); Show(780, Own("agi")); Show(781, Own("tech")); Show(782, Own("spi")); Show(783, Of("luc")); Show(784, vitality);
         Show(788, Attack); Show(791, Attack); Show(792, Healing);                                    // attack, healing
         Show(793, Of("pdef_lv")); Show(794, Of("mdef_lv")); Show(797, strength); Show(798, strength);
-        Show(803, Critical, false); Show(313, 0.8 + Percent(focus, PerFocus), false); Show(828, mastery);
-        Show(835, Percent(haste, PerHaste), false);
+        Show(803, Critical, false); Show(806, Might.UsualBonus, false); Show(807, Might.UsualBonus, false); Show(828, mastery);
+        Show(313, Might.UsualFocus + Percent(focus, PerFocus), false); Show(314, Percent(_evasion, PerFocus), false); Show(799, Reduction, false); Show(800, Reduction, false);
+        foreach (int n in (int[])[825, 826, 827]) Show(n, Mastery, false);                            // what mastery adds, for the window and for both kinds of skills it strengthens
+        Haste = Percent(haste, PerHaste); // told apart from the rest, buffs change it: see Fight.TellHaste
+    }
+
+    // How much a point of the main attribute gives besides: strength, critical hits, attack
+    static double ToStrength(bool agile) => agile ? 0.5 : 0.6;
+    static double ToCritical(bool agile) => agile ? 0.4 : 0.3;
+    static double ToAttack(int kind) => kind switch { 4 => 0, 3 => 2.0 / 3, _ => 1 };
+
+    /// <summary>The same with what buffs and passives change at the moment. Sum: all changes of a property together.</summary>
+    public Might With(Func<string, double> sum)
+    {
+        double L(double own, string name) => Might.Layers(sum, own, name);
+        double Percent(double rating, double points) => rating / (points * _ease * 100);
+        string own = _main is "tech" or "spi" ? "m" : "p"; // magical or physical
+        bool agile = _main == "agi";
+        double main = L(L(_force, "main"), _main), more = main - _force;
+        double strong = 1 + L(Percent(L(_strength + more * ToStrength(agile), own + "def_minus_lv"), PerStrength), own + "def_minus");
+        double every = L(1, "ad"), trained = 1 + sum(Buffs.TanksAttack) + sum(Buffs.HealersAttack);
+        double Attack(double weapon) => Math.Max(0, Math.Round(L(OfAttack * weapon + OfMain * main * ToAttack(_kind), own + "d") * strong * every * trained));
+        double armour = Math.Clamp(Percent((L(_physical, "pdef_lv") + L(_magical, "mdef_lv")) / 2 + _armour, PerDefence), 0, 0.5);
+        double now = Attack(_attack + _onMonsters);
+        return new(main, now, Attack(_attack),
+            _kind == 4 ? Math.Round(L(OfHealing * _heal + OfMain * main, "heal_value") * (1 + (strong - 1) / 2)) : Math.Round(now / trained),
+            Math.Clamp(L(Percent(L(_critical + more * ToCritical(agile), own + "cri_lv") + L(0, "cri_lv"), PerCritical), "cri") + L(0, own + "cri"), 0, 1),
+            Math.Max(0, L(Might.UsualBonus, "cri_mul")), Math.Max(0, L(Might.UsualBonus, "cri_mul_heal")),
+            L(Might.UsualFocus + Percent(L(_focus, "con_lv"), PerFocus), "con"), L(Percent(L(_evasion, "con_res_lv"), PerFocus), "con_res"),
+            L(Percent(L(_mastery, "skillful_lv"), PerMastery), "skillful"), Math.Clamp(L(armour, "pdef"), -1, 0.95), Math.Clamp(L(armour, "mdef"), -1, 0.95),
+            Math.Max(0, 1 + sum("prop_num_compute_ad")) * Math.Max(0, 1 + sum("prop_num_compute_ad_extra")),
+            sum("prop_num_result_levitate_mul"), sum("prop_num_combat_dmg_endure"), sum("prop_num_combat_dmg_endure_f"));
     }
 
     /// <summary>What the character window shows under this number, null if it does not.</summary>

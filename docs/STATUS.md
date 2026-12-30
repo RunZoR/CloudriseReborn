@@ -2,7 +2,14 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
-**Health, attack and healing follow what players of the original measured** since 2026-12-30 ([K62](CLIENT-TESTS.md), [Equipment](03-Systems/Equipment.md)), unseen, export 96. The attack is about half of what it was at 285 and a seventh at 50, enemies outside of dungeons shrank with it. The equipment of tanks and healers gives them what the client says. In old dungeons equipment can count only up to their level ([D65](CLIENT-TESTS.md), `dungeons.fitEquipment`, off except in story). Wanted: a parse and a character window of the original at the highest level. Haste is shown but does nothing ([EQP-051](05-Development/Tasks/EQP-051.md)).
+**The classes were gone through one by one** on 2026-12-30, export 97, unseen. A test used every skill of all 19 ways of fighting alone, and nearly all of them do something now. Start with `!tryout` in the client ([K67](CLIENT-TESTS.md), [Practice](03-Systems/Practice.md)): it writes down what works for the player.
+
+- Energy, haste, critical heals ([K63, K64](CLIENT-TESTS.md)): healers of classes 3, 4 and 5 pay a small unit, before one heal emptied their bar. The Fox Mage has both kinds of her points. How much energy comes at a time is partly assumed.
+- What a blow takes follows the reckoning in the client ([K65](CLIENT-TESTS.md), [Combat](03-Systems/Combat.md)): focus, buffs, passives, conditions. The client was told that every ordinary hit had been seen through, now it learns the truth. Compare the numbers with a parse.
+- Skills that break off what an enemy prepares do so ([K66](CLIENT-TESTS.md)).
+- Open: the companion in the spirit form of the Fox Mage (1083011), catching an enemy (1083012, 1083037), property 838, additional jumps by a passive. In the original only skills made for it break off what a boss prepares. Here a stun still does so where an encounter file says `breakable`.
+
+**Health, attack and healing follow what players of the original measured** since 2026-12-30 ([K62](CLIENT-TESTS.md), [Equipment](03-Systems/Equipment.md)), unseen, export 96. The attack is about half of what it was at 285 and a seventh at 50, enemies outside of dungeons shrank with it. The equipment of tanks and healers gives them what the client says. In old dungeons equipment can count only up to their level ([D65](CLIENT-TESTS.md), `dungeons.fitEquipment`, off except in story). Wanted: a parse and a character window of the original at the highest level.
 
 **Bosses are as strong as in the original** by two recordings and the levels in the client ([D64](CLIENT-TESTS.md), [Bosses](03-Systems/Bosses.md)), unseen. Too much for three players? The window of the game master lowers the blows, `bosses.byDifficulty` false is the old way.
 

@@ -212,6 +212,7 @@ static partial class SelfTest
             await Say(115, 0, "!leave");
             await Get(772);
             await p.Send(World.ClientEnter, new byte[21]);
+            await Calm(); // the server reads the same bag while the character arrives
             foreach (int slot in Enumerable.Range(1, 24)) if (bag.At(Bag.Pack, slot) is { } old) bag.Remove(old.Tid, old.Count);
             await Say(115, 0, $"!dungeon {raid.Map} {raid.Mode}");
             scene = (int)(long)((LuaTable)(await Get(772))[2]!)["scene_uid"]!;

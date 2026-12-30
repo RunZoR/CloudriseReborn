@@ -32,8 +32,8 @@ static partial class SelfTest
     //     local npc = owner:GetScene():CreateNpc(9014, nil, owner:GetPosition(), 0)
     //     process:RegEvent(npc, 17, "AfterKill", "mine")
     //   end
-    //   function AfterKill(process, mine, event, who, by, effect, whom)
-    //     process:GetOwner():ServerPlayNewBeeFx(mine, event, by:GetUID(), whom:GetTID())
+    //   function AfterKill(process, mine, second, who, by, effect, whom) -- there is no second own value
+    //     process:GetOwner():ServerPlayNewBeeFx(mine, second, by:GetUID(), whom:GetTID())
     //   end
     const string WaitsForIt = "G0x1YVMAGZMNChoKBAgECAh4VgAAAAAAAAAAAAAAKHdAFEBjb21iYXQvYnVmZi85OTAxMTIAAAAAAAAAAAABAgUAAAAsAAAACAAAgCxAAAAIAICAJgCAAAIAAAAEDE9uQnVmZlN0YXJ0BApBZnRlcktpbGwBAAAAAQACAAAAAAEAAAAEAAAABAALEAAAAAwBQAEkgQAB" +
         "DEFAAoGBAADEAQAADMJAASSCAAFBAgEAJIEAA0xBQQDAAQACAYIBAEHCAQCBAgIAZEEAAyYAgAAJAAAABAlHZXRTY2VuZQQKQ3JlYXRlTnBjEzYjAAAAAAAABAxHZXRQb3NpdGlvbhMAAAAAAAAAAAQJUmVnRXZlbnQTEQAAAAAAAAAECkFmdGVyS2lsbAQFbWluZQAA" +
@@ -256,7 +256,7 @@ static partial class SelfTest
         fight.Let(91, 900465);
         await Until(() => fight.On(5).Length == 2);
         fight.Slay(fight.On(5).Single(e => e != boss).Npc.Uid, 92);
-        Expect(await Until(() => sent.Any(m => m is [469L, 91L, "mine", 17L, 92L, 9014L])), "Tod: ein Programm, das darauf wartet, erfährt, wer es war und wen es traf");
+        Expect(await Until(() => sent.Any(m => m is [469L, 91L, "mine", null, 92L, 9014L])), "Tod: ein Programm, das darauf wartet, erfährt, wer es war und wen es traf");
         int usual = Fight.LongestHold;
         try
         {

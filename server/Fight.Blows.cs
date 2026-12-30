@@ -28,8 +28,8 @@ sealed partial class Fight
         _ => e.Npc.Power * OnAll,
     };
 
-    /// <summary>Tanks take less from the enemies of a dungeon.</summary>
-    double Guard(long from, long pid) => _enemies.GetValueOrDefault(from) is { Npc.Foe: > 0 } && IsTank(pid) ? BehindArmour : 1;
+    /// <summary>Tanks take less from the enemies of a dungeon, those who fight close to an enemy a tenth less from all of them (prop_num_eadd_def of their passives).</summary>
+    double Guard(long from, long pid) => _enemies.GetValueOrDefault(from) is not { } e ? 1 : (e.Npc.Foe > 0 && IsTank(pid) ? BehindArmour : 1) * (1 - Math.Clamp(Buffs.Sum(pid, Buffs.AgainstWorld), 0, 0.9));
 
     /// <summary>
     /// How much each gets when an effect reaches so many: from more than its row says on (shared_damage_min) they share what those would get, as the client reckons it (get_share_num).

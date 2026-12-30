@@ -66,6 +66,8 @@ static partial class SelfTest
             foreach (int id in b.Value.Playable)
             {
                 var s = new Quests.State(Enumerable.Range(0, 11).First(v => (Quests.All[id].Vocations & 1 << v) != 0)) { Biography = b.Key };
+                var asked = new Quests.State(Enumerable.Range(0, 11).First(v => (Quests.All[id].Vocations & 1 << v) != 0));
+                if (!asked.Renew(id) || !asked.CanAccept(id) || asked.Biography != b.Key) throw new Exception($"Biography {b.Key}: !quest {id} does not open it");
                 s.Active[id] = Quests.All[id].Goals.Length > 0 ? Quests.Accepted : Quests.Ready;
                 if (Quests.All[id].SubmitNpc != 0 || Quests.All[id].Goals.Length > 0)
                     if (Biographies.Next(s) is not var (quest, at, off) || quest != id || Biographies.Beside(at, off) is not { } arrival || Math.Abs(arrival.X - at.X) > 3000) throw new Exception($"Biography {b.Key}: quest {id} leads nowhere");

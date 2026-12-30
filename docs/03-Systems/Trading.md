@@ -2,7 +2,7 @@
 id: SYS-TRADING
 type: system
 implementation: partial
-reviewed_at: 2026-12-29
+reviewed_at: 2026-12-30
 source_digest: 8c725cedf22815d0ce65c3d62252d458a8e9a966fa2aa6f5de8c053223f7aa73
 review_interval_days: 30
 sources: [server/Trades.cs, server/Game.Trade.cs, server/SelfTest.Trade.cs]

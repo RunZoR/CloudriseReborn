@@ -95,7 +95,7 @@ static partial class SelfTest
 
             // Somebody who stands there in peace for everybody else, and whom one quest wants to fight
             Expect(Quests.Rivals.GetValueOrDefault(14, []).Length == 9 && Quests.Rivals.All(m => m.Value.All(r => Quests.On(m.Key).Any(n => n.Text("prop_base_name") == r.Text("prop_base_name")))), "Gegner auf Zeit: die neun Meister auf Wolkenstieg");
-            var (trial, duel) = Quests.All.First(q => q.Value is { AcceptNpc: 0, Pre.Length: > 0, Goals: [{ Kind: "TargetMonster", Tids: [var foe] } g] } && (q.Value.Vocations & 1 << Bard) != 0 && g.Map == q.Value.Map && !Secluded.Is(g.Map) && Travel.Stations.Values.Any(t => t.Map == g.Map)
+            var (trial, duel) = Quests.All.First(q => Biographies.Of(q.Key) == 0 && q.Value is { AcceptNpc: 0, Pre.Length: > 0, Goals: [{ Kind: "TargetMonster", Tids: [var foe] } g] } && (q.Value.Vocations & 1 << Bard) != 0 && g.Map == q.Value.Map && !Secluded.Is(g.Map) && Travel.Stations.Values.Any(t => t.Map == g.Map)
                 && Quests.Rivals.GetValueOrDefault(g.Map, []).Any(n => n.Tid == foe));
             var rival = Quests.Rivals[duel.Map].First(n => n.Tid == duel.Goals[0].Tids[0]);
             var fight = game.FightForTest;

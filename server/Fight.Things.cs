@@ -127,6 +127,7 @@ sealed partial class Fight
                 if (Beast is not null) { Appear(); return; }
                 S._figures[Body.Uid] = Body;
                 Owner.Real.Things.Add(this);
+                if (S.Watched(Owner.Real.Uid)?.Now is { } tried) tried.Things = true;
                 if (Number("max_num") is > 0 and var most)
                     foreach (var old in Owner.Real.Things.Where(d => d.Tid == Tid).SkipLast((int)most).ToArray()) old.Finish();
                 S.Note(() => $"  thing {Tid} of {Owner.Real.Uid} at {_at.X:0} {_at.Y:0} {_at.Z:0}{(Shown ? "" : ", not shown")}");

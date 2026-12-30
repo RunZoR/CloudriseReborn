@@ -1,7 +1,7 @@
 {
   "boss": 7465,
   "name": "Dark Qi Cocoon",
-  "modes": [2, 5],
+  "modes": [5],
   "stays": true,
   "falls": [1020275],
   "note": "Grows for twelve seconds and then hits everybody. Whoever breaks it before stands in a small explosion. Its place and number are in the program of 3002099.",

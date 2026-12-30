@@ -2,8 +2,8 @@
 id: SYS-EQUIPMENT
 type: system
 implementation: partial
-reviewed_at: 2026-12-29
-source_digest: ed35b3553486a96b65a4b9246c014e111d6c9da1b79d952a304f115be7179124
+reviewed_at: 2026-12-30
+source_digest: 75b44bc2639ea99f54082d7acc76376bd05c01feb7fed9fd280963cb98170528
 review_interval_days: 30
 sources: [server/Forge.cs, server/Gems.cs, server/Game.Forge.cs, server/Equips.cs, server/Shops.cs, server/SelfTest.Forge.cs]
 tests: [B04, B05, B07, K62, D65]
@@ -28,7 +28,7 @@ At level 73 one percent takes 24 points of strength, mastery or haste, 28.8 of c
 
 Three independent sources agree. `fight_npc_prop` lists companions by level of equipment, a full set gives the same attack: 926 and 860 at 105, 1837 and 1851 at 180, 3184 and 3165 at 240, 3952 and 4139 at 270. In the recording of the story a Berserker of level 14 hits with 93 to 97 attack and has 1660 health, the rule gives 89 to 106 and 1384 to 1650. Healing potions give 50 health at level 5 and 300 at level 30. Two numbers are estimates: what everybody has without equipment, and how much easier a percent is below level 73. The ratings and focus still wait for a look at the character window of the original at the end.
 
-Some values mean something else for each kind of fighter: `prop_num_multi_11` is critical hits for damage dealers and eight times as much health for tanks. The table `prop_mastery` says what, `mastery_templ.PropType` which kind a way of fighting is (1 physical, 2 magical, 3 tank, 4 healer). A change of the way of fighting counts everything anew. Haste is shown but shortens nothing yet, see [EQP-051](../05-Development/Tasks/EQP-051.md).
+Some values mean something else for each kind of fighter: `prop_num_multi_11` is critical hits for damage dealers and eight times as much health for tanks. The table `prop_mastery` says what, `mastery_templ.PropType` which kind a way of fighting is (1 physical, 2 magical, 3 tank, 4 healer). A change of the way of fighting counts everything anew. Haste is described under [Combat](Combat.md#haste), what is missing in [EQP-051](../05-Development/Tasks/EQP-051.md).
 
 Where a place says so, equipment counts only up to a level (`Bag.Most`). The original had this for dungeons and battlefields: property 1084 is the highest level that counts, 331 the gear score that is left of it. Here it is so in story and, by a switch, in all dungeons (`dungeons.fitEquipment`, see [Dungeons](Dungeons.md)).
 

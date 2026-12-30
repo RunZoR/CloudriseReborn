@@ -2,7 +2,7 @@
 id: SYS-AUCTION
 type: system
 implementation: partial
-reviewed_at: 2026-12-29
+reviewed_at: 2026-12-30
 source_digest: 5eda9c84014d00d786fcbe0cb365fa961470cb35986f0b41f672b45a53b39b46
 review_interval_days: 30
 sources: [server/AuctionHouse.cs, server/Game.Auction.cs, server/Goods.cs]

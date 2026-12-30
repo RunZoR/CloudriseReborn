@@ -39,9 +39,9 @@ static class Combat
     public sealed record Change(string Prop, double Value, double[] Steps);
     /// <summary>A skill that can be used several times in a row. Its group has Most charges and gets one back in Time, a use takes Cost.</summary>
     public sealed record Charge(int Group, int Most, int Time, int Cost);
-    /// <summary>What a skill costs: qi or points. Kind: see <see cref="Resources"/>.</summary>
-    public sealed record Cost(bool Points, int Kind, double Value);
-    /// <summary>What a skill gives. Resource 1 is health, 4 qi, 5 points, 12 a shield that the buff Shield carries. Property says of what the ratio is taken.</summary>
+    /// <summary>What a skill costs. Of: the property it is taken from, qi, points or health. Kind: an amount or a share, see <see cref="Resources"/>.</summary>
+    public sealed record Cost(int Of, int Kind, double Value);
+    /// <summary>What a skill gives. Resource 1 is health, 4 qi, 5, 6 and 8 the kinds of points, 12 a shield that the buff Shield carries. Property says of what the ratio is taken.</summary>
     public sealed record Gain(int Id, int Time, int Resource, bool Self, int Shape, double Radius, double Amount, int Property, double Ratio, int Max, int Shield = 0);
     /// <summary>An attack of an enemy. Kind: basic, heavy, area, combo or ranged. Sing is how long it announces the attack, Lasts how long it takes with that. Strength times the ratios of the hits is what it does in blows.
     /// Only bosses have the rest. Modes: the difficulties it belongs to. Below: only with less than this share of health. Whom: 0 the current target, 1 a random one, 2 everybody. Shared: the damage is split. Rest: until it comes again.</summary>
@@ -167,8 +167,9 @@ static class Combat
     public static Passive? PassiveOf(int id) => Data.Passives.GetValueOrDefault(id);
     /// <summary>Whether the skill is one of a choice in the skill book and not in the book itself.</summary>
     public static bool IsChoice(int vocation, int skill) => Of(vocation).All(s => s.Id != skill) && ChoicesOf(vocation).Any(c => c.Options.Any(o => o.Adds.Prepend(o.Skill).Any(s => !s.Passive && s.Id == skill)));
-    /// <summary>What counts in a fight now: the passives of the class, those chosen for the way of fighting in use and those of its glyphs.</summary>
+    /// <summary>What counts in a fight now: the passives of the class and of the way of fighting in use, those chosen for it and those of its glyphs.</summary>
     public static int[] PassivesOf(int vocation, LuaTable? preferences, Growth? growth = null) => [.. Of(vocation).Where(s => s.Passive).Select(s => s.Id).Concat(Unlocked(vocation, preferences, growth))
+        .Concat(Groundwork.Of(vocation, MasteryOf(preferences) == 1).Where(Data.Passives.ContainsKey))
         .Concat(Picked(vocation, preferences, (int)MasteryOf(preferences) + 1).Where(o => o.Skill.Passive).Select(o => o.Skill.Id)).Concat(GlyphsOn(vocation, preferences).Select(g => g.Passive).Where(p => p != 0)).Distinct()];
     /// <summary>The glyphs that are switched on for the way of fighting and the configuration in use.</summary>
     public static IEnumerable<Glyph> GlyphsOn(int vocation, LuaTable? preferences)

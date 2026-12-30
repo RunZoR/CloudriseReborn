@@ -103,7 +103,7 @@ static partial class SelfTest
         {
             var m = await Next();
             while ((long)m[0]! != id && m[0] is (546L or 636L)) m = await Next();
-            Expect((long)m[0]! == id, $"Nachricht {id}");
+            Expect((long)m[0]! == id, $"Nachricht {id}{((long)m[0]! == id ? "" : $", statt dessen {m[0]}")}");
             return m;
         }
         async Task Talk(int tid, string action, int quest)

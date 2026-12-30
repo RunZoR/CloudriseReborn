@@ -93,6 +93,8 @@ static partial class SelfTest
             Attributes();
             await Programs(stop.Token);
             await Forms(stop.Token);
+            await Hurrying(stop.Token);
+            await Reckoning(stop.Token);
             // No loot by chance in the steps below, they do not expect new items. The group step sets its own.
             Loot.Now = new() { Listed = new(), Common = new(), Field = Loot.FieldRules.Off };
             await Quest(c);
@@ -127,7 +129,7 @@ static partial class SelfTest
             return true;
         }
         catch (Exception e) { Console.WriteLine("Teil Spiel FEHLGESCHLAGEN: " + e); return false; }
-        finally { stop.Cancel(); if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+        finally { stop.Cancel(); if (Directory.Exists(dir)) try { Directory.Delete(dir, true); } catch (IOException) { } } // the players' file may still be open
     }
 
     static long Id(byte[] p) => (long)Pickle.Unpack(p)[0]!;
