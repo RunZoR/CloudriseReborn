@@ -31,6 +31,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | 1 | 1 | [GRP-001](Tasks/GRP-001.md) · Verify a complete cooperative dungeon run | review | — | T08, K08, K13, S06, S09, D11, D14, D04 |
 | 1 | 1 | [MOV-001](Tasks/MOV-001.md) · Investigate missing boost | review | — | K02 |
 | 1 | 2 | [AST-001](Tasks/AST-001.md) · Switch between saved star maps | review | — | K14 |
+| 2 | 1 | [EQP-004](Tasks/EQP-004.md) · Trace equipment progression to endgame | review | — | T30, B04, B05, B07 |
 | 2 | 1 | [QST-002](Tasks/QST-002.md) · Find out why one quest giver shows no sign | review | — | W10 |
 | 2 | 2 | [EQP-001](Tasks/EQP-001.md) · Review gem and socket recovery | review | — | B07 |
 | 2 | 2 | [TUT-001](Tasks/TUT-001.md) · Remember tutorial progress | review | — | T34, W01, W08 |
@@ -50,7 +51,6 @@ No tasks.
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
 | 2 | 1 | [BAL-001](Tasks/BAL-001.md) · Balance damage, healing and enemy difficulty | backlog | [CMB-003](Tasks/CMB-003.md) | T04, K19, K13, D09 |
-| 2 | 1 | [EQP-004](Tasks/EQP-004.md) · Trace equipment progression to endgame | backlog | — | T30, B04, B05, B07 |
 | 2 | 1 | [PRG-001](Tasks/PRG-001.md) · Play from character creation to endgame without admin help | backlog | — | T05, W01, W11, W12, W13 |
 | 2 | 1 | [QST-001](Tasks/QST-001.md) · Verify quest offers on both maps | backlog | — | W02 |
 | 2 | 2 | [EQP-003](Tasks/EQP-003.md) · Find sources for higher gems and upgrades | backlog | [EQP-001](Tasks/EQP-001.md) | T29, B07 |

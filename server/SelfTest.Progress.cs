@@ -15,6 +15,7 @@ static partial class SelfTest
         {
             Directory.CreateDirectory(dir);
             ProgressRules();
+            GearPath();
             var beginners = Directory.CreateDirectory(Path.Combine(dir, "hints")).FullName;
             await Task.WhenAll(Completing(dir, new Accounts(dir), stop.Token), Hinting(beginners, new Accounts(beginners), stop.Token));
             Console.WriteLine("Teil Fortschritt bestanden");

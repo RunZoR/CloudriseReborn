@@ -121,7 +121,7 @@ These scenarios describe acceptance goals. Confirm version support and rules bef
 | T27 | open | ACT-003 — Claim, reconnect and retry on the same day. Check the next day and a missed day against the recorded rule. |  |
 | T28 | open | EQP-002 — Preview, cancel and confirm dismantling. Check an equipped item, a full bag and a repeated request for loss or duplication. |  |
 | T29 | open | EQP-003 — Earn, socket and recover a higher gem through normal play. Reconcile every remaining source gap by tier. |  |
-| T30 | open | EQP-004 — Equip quest rewards, repair, enhance and replace them with dungeon and endgame drops without commands. Check stats and binding after relog. |  |
+| T30 | open | EQP-004 — Equip quest rewards, repair, enhance and replace them with dungeon and endgame drops without commands. Check stats and binding after relog. For the exchange: `!item 16789551`, open a grocer, take the box for one crystal and open it. | Self-test only: every class finds every slot at 17 item levels, crystals are exchanged over the connection. |
 | T31 | open | TTL-001 — Earn a title, select it, clear it and relog. Compare another player's view and reject a locked title. |  |
 | T32 | open | RANK-001 — Compare two scores, a tie and a period change. Check order and personal placement. |  |
 | T33 | open | BNK-001 — Deposit and withdraw with different characters of one account. Verify a second account cannot see the contents and retry a full-bag withdrawal. |  |

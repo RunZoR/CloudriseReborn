@@ -65,6 +65,56 @@ static partial class SelfTest
         var worn = await Do(502, made["uid"], bought["loc"], bought["slot"]);
         Expect(worn.Any(m => Equals(m[1], (long)Clothes)) && Changed(worn), "Münzhändler: benutzte Kleidung kommt in die Garderobe");
         Expect(!Changed(await Buy(Robe)), "Münzhändler: was man hat, kauft man nicht noch einmal");
+
+        // The crystals of the hard dungeons, at the groceries
+        var grocer = Shops.On(Map).First(m => m.Shop == Shops.SupplyShop).Npc;
+        await c.Send(0xFF, Pickle.Pack(115, 0, $"!npc {grocer.Tid}")); await Get(772); await c.Send(3, new byte[21]); await Get(546);
+        goods = [.. ((LuaTable)((LuaTable)(await Do(11, grocer.Uid)).Single(m => Equals(m[0], 606L))[1]!)["goods"]!).Array.Cast<LuaTable>()];
+        foreach (var (box, crystal) in Shops.Exchanges)
+        {
+            Expect(Equals(Row(box)["price"], 0L) && Equals(Row(box)["currency1_tid"], (long)crystal) && Equals(Row(box)["currency1_count"], 1L), $"Exchange: the groceries take crystal {crystal}");
+            Expect(!Changed(await Buy(box, 1, Shops.SupplyShop, grocer.Uid)), "Exchange: nothing without a crystal");
+            await Do(115, 0, $"!item {crystal} 1");
+            Expect(!Changed(await Buy(box, 2, Shops.SupplyShop, grocer.Uid)) && Changed(await Buy(box, 1, Shops.SupplyShop, grocer.Uid)) && !Changed(await Buy(box, 1, Shops.SupplyShop, grocer.Uid)), "Exchange: one crystal is one box");
+        }
+        Expect(goods.Any(g => g["price"] is long and > 0 && g["currency1_tid"] is null), "Exchange: everything else still costs money");
+    }
+
+    /// <summary>Every class can go from the first equipment to the best one of the dungeons without a gift, in every slot and with what each step needs.</summary>
+    static void GearPath()
+    {
+        const int Classes = 10;
+        static HashSet<int> SlotsOf(IEnumerable<int> pieces, int vocation, int tier, int level) =>
+            [.. pieces.Where(i => Items.For(i, vocation) && Equips.Of(i) is { Pvp: false } k && k.Level == tier && Items.Of(i)!.Level <= level).Select(i => Items.Of(i)!.Slots)];
+        var tiers = Dungeons.All.SelectMany(d => d.Value.Modes.Where(m => m.Value.Gear > 0).Select(m => (Map: d.Key, Mode: m.Key, m.Value.Gear, m.Value.Level))).GroupBy(m => m.Gear).OrderBy(g => g.Key).ToArray();
+        var boxes = Shops.Exchanges.ToDictionary(e => e.Value, e => e.Key);
+        foreach (var tier in tiers)
+        {
+            for (int v = 0; v < Classes; v++)
+            {
+                var slots = new HashSet<int>();
+                foreach (var m in tier)
+                {
+                    var pool = Dungeons.All[m.Map].Rewards.Select(r => r.Tid).Concat(Items.SourcesOf(m.Map)).Distinct().SelectMany(s => Items.ExactLoot(m.Map, s, m.Mode)).Distinct().ToArray();
+                    slots.UnionWith(SlotsOf(pool, v, m.Gear, m.Level));
+                    // A box has any piece of its level, or one of a list
+                    foreach (var use in pool.Select(i => Items.UseOf(boxes.GetValueOrDefault(i, i))).Where(u => u?.Gear == m.Gear))
+                        slots.UnionWith(SlotsOf(use!.Pool ?? Equips.Worth(m.Gear), v, m.Gear, m.Level));
+                }
+                if (slots.Count < 13) throw new Exception($"Gear path: class {v} finds only {slots.Count} of 13 slots of item level {tier.Key}");
+            }
+        }
+        Expect(tiers.Length >= 17 && tiers[0].Key == 15 && tiers[^1].Key == 270, $"Gear path: ten classes find all 13 slots at each of {tiers.Length} item levels from {tiers[0].Key} to {tiers[^1].Key}");
+        // Exchanged and opened for real
+        foreach (var (box, crystal) in Shops.Exchanges)
+            for (int v = 0; v < Classes; v++)
+            {
+                var bag = Bag.From(new LuaTable().Set("level", (long)Levels.Last), v);
+                bag.Give(crystal, 1);
+                if (bag.Level != Levels.Last || !bag.Buy(box, 1, crystal, 1) || bag.Count(crystal) != 0 || !Enumerable.Range(1, 24).Any(slot => bag.UseItem(Bag.Pack, slot) is not null) || bag.Count(box) != 0
+                    || !Equips.Worth(Items.UseOf(box)!.Gear).Any(i => Items.For(i, v) && bag.Count(i) == 1)) throw new Exception($"Gear path: crystal {crystal} has nothing for class {v}");
+            }
+        Expect(true, "Gear path: a crystal of the hard dungeons is worth a piece for every class");
     }
 
 }

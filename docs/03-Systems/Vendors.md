@@ -2,15 +2,15 @@
 id: SYS-VENDORS
 type: system
 implementation: partial
-reviewed_at: 2026-12-29
-source_digest: 609d4d4bfbe7232c769e91f9fb51da718947e1ec09e61a8ea11c0084170d4e51
+reviewed_at: 2026-12-30
+source_digest: d9bc0bc11b7fc350a7ff4fda4d4a7b30b04a26409b98f2225ad23637df0451cd
 review_interval_days: 30
 sources: [server/Shops.cs, server/Game.Shops.cs, server/SelfTest.Coins.cs]
 tests: [B05, B09, W02]
 ---
 # Vendors
 
-Map 14 trading, selling and repurchasing were observed. Buyback is session-only. NPC to shop assignments are inferred. Grocers also sell simple gems and stones for strengthening, see [Equipment](Equipment.md). Event, arena and most reputation shops need further work. The food merchants still offer the recipe scrolls of the reputation shops for money (`crafting.reputationRecipes`).
+Map 14 trading, selling and repurchasing were observed. Buyback is session-only. NPC to shop assignments are inferred. Grocers also sell simple gems and stones for strengthening, see [Equipment](Equipment.md), and take the crystals of the hard dungeons for a box with equipment. Event, arena and most reputation shops need further work. The food merchants still offer the recipe scrolls of the reputation shops for money (`crafting.reputationRecipes`).
 
 ## Merchants for coins
 

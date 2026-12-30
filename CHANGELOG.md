@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Lucky Soul Crystals have a use** Grocers now exchange the crystals of hard dungeons for a box with equipment.
+  - Item levels 180 and 195, one crystal for one box. The client names the exchange, place and number are estimates. The self-test also checks that every class finds every slot at 17 item levels.
+
 - New: **Hints for the first steps** New characters now get hints about walking, quests, mounts, fights and revival.
   - The client has them but waits for its server to begin them. They count per character, and an interrupted one comes again. Moments are estimates. Export 99. Self-test covers four of the eight.
 

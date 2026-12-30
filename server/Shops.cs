@@ -23,6 +23,13 @@ static class Shops
     /// <summary>Simple gems and stones for strengthening for which the client knows no other source. That merchants sell them is our own rule, the prices are the client's.</summary>
     public static int[] Supplies => Data.Supplies;
 
+    /// <summary>
+    /// The crystals of the hard dungeons and the box with equipment that each is exchanged for. The client says so at the crystal and names the shop of the Arcane Codex,
+    /// a window this server does not have yet. Until then the groceries take them. The place and one for one are our own rule.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<int, int> Exchanges = new Dictionary<int, int> { [16789248] = 16789551, [16789249] = 16789552 };
+    static (int Currency, int Count) CoinsFor(Shop shop, int tid) => Exchanges.TryGetValue(tid, out int crystal) ? (crystal, 1) : shop.Currency == 0 ? (0, 0) : (shop.Currency, CoinPrice(tid, shop.Currency));
+
     /// <summary>Stands for the bank in the list of merchants.</summary>
     public const int Bank = 0;
     /// <summary>The same for the mail carrier.</summary>
@@ -59,7 +66,7 @@ static class Shops
 
     static readonly Shop NoShop = new("", BankType, []), PostOffice = new("", PostType, []), Hall = new("", 4, []), GuildOffice = new("", GuildType, []);
     static Shop Find(int id) => id == Post ? PostOffice : id == Auction ? Hall : id == Guild ? GuildOffice : id == GuildBank ? NoShop
-        : id == SupplyShop && Config.Now.Gear.SellSupplies && Data.Shops.TryGetValue(id, out var s) ? s with { Goods = [.. s.Goods, .. Data.Supplies.Except(s.Goods)] } : Selling(Data.Shops.GetValueOrDefault(id, NoShop));
+        : id == SupplyShop && Data.Shops.TryGetValue(id, out var s) ? s with { Goods = [.. s.Goods, .. Config.Now.Gear.SellSupplies ? Data.Supplies.Except(s.Goods) : [], .. Exchanges.Keys] } : Selling(Data.Shops.GetValueOrDefault(id, NoShop));
     static (Quests.Npc Npc, int Id, Shop Shop)? Of(Place at, long uid) =>
         Quests.On(at.Map).FirstOrDefault(n => n.Uid == uid) is { } npc && Data.Merchants.GetValueOrDefault(at.Map)?.TryGetValue(npc.Tid, out int id) == true && Sells(id)
             ? (npc, id, Find(id)) : null;
@@ -83,8 +90,9 @@ static class Shops
         var goods = new LuaTable([.. m.Shop.Goods.Select((tid, i) => (object?)Row(i + 1, tid))]);
         LuaTable Row(int id, int tid)
         {
-            var row = new LuaTable().Set("id", id).Set("tid", tid).Set("price", m.Shop.Currency == 0 ? Items.PriceOf(tid) : 0).Set("shop_id", m.Id).Set("bundle", 1);
-            return m.Shop.Currency == 0 ? row : row.Set("currency1_tid", m.Shop.Currency).Set("currency1_count", CoinPrice(tid, m.Shop.Currency));
+            var (currency, count) = CoinsFor(m.Shop, tid);
+            var row = new LuaTable().Set("id", id).Set("tid", tid).Set("price", currency == 0 ? Items.PriceOf(tid) : 0).Set("shop_id", m.Id).Set("bundle", 1);
+            return currency == 0 ? row : row.Set("currency1_tid", currency).Set("currency1_count", count);
         }
         await c.Send(stop, Open, new LuaTable().Set("name", new LText(m.Shop.Name)).Set("type", m.Shop.Type).Set("repair_coef", m.Shop.Repair)
             .Set("purchase_restrictions_info", new LuaTable()).Set("repurchase_items", bag.Sold()).Set("is_debris_shop", false).Set("goods", goods), uid, m.Id);
@@ -118,7 +126,8 @@ static class Shops
     {
         if (Visited(c, uid, shop) is not { } s || id is not { } n || n < 1 || n > s.Goods.Length || count is not (> 0 and <= 999)) { c.Log("Purchase refused"); return null; }
         int tid = s.Goods[n - 1];
-        if (s.Currency != 0)
+        var (currency, each) = CoinsFor(s, tid);
+        if (currency != 0)
         {
             // These are for good, a second one would be lost
             if (Items.UseOf(tid) is { } use && (use.Mount != 0 || use.Exterior != 0))
@@ -126,8 +135,8 @@ static class Shops
                 if (use.Mount != 0 ? c.Mounts?.CanUnlock(use.Mount) is not true : c.Mall is not { } own || own.Has(use.Exterior) || !own.Fits(use.Exterior)) return "You already have this or your character cannot use it.";
                 if (count != 1 || c.Items!.Count(tid) > 0) return "One of these is enough.";
             }
-            if (c.Items!.Buy(tid, (int)count, s.Currency, CoinPrice(tid, s.Currency) * count.Value)) { c.Log($"Bought {count} of {tid} for {CoinPrice(tid, s.Currency) * count} of {s.Currency}"); return null; }
-            c.Log($"Buying {tid} is not possible: not enough of {s.Currency} or no room");
+            if (c.Items!.Buy(tid, (int)count, currency, each * count.Value)) { c.Log($"Bought {count} of {tid} for {each * count} of {currency}"); return null; }
+            c.Log($"Buying {tid} is not possible: not enough of {currency} or no room");
             return "You do not have enough of this currency or your bag is full.";
         }
         if (!c.Items!.Buy(tid, (int)count, Items.PriceOf(tid) * count.Value)) c.Log($"Buying {tid} is not possible: not enough money or room");

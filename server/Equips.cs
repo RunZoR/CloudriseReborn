@@ -76,6 +76,9 @@ static class Equips
         return 0;
     }
 
+    /// <summary>All pieces of exactly this item level that characters can get.</summary>
+    public static int[] Worth(int itemLevel) => ByLevel.Value.GetValueOrDefault(itemLevel, []);
+
     public static int FromPool(IEnumerable<int> pool, int vocation, int tier)
     {
         var choices = pool.Where(id => Items.For(id, vocation) && Of(id) is { Pvp: false } k && k.Level == tier && HasValues(id, k)).ToArray();
