@@ -94,7 +94,16 @@ sealed partial class Game
                         await ItemNews(c, stop);
                         break;
                     }
+                    var honor = used is { } h && Items.UseOf(h) is { } how && (how.Portrait != 0 || how.Title != 0) ? how : null;
+                    if (honor is not null && (c.Selected![IStorage.PreferenceKey] as LuaTable is var own && honor.Portrait != 0 ? Honors.AddPortrait(own, c.Items!.Vocation, honor.Portrait) : Honors.AddTitle(own, honor.Title)) is null) // nothing is used up
+                    {
+                        await Tell(c, "You already have this.", stop);
+                        bag.Refuse((int)place, (int)slot);
+                        await ItemNews(c, stop);
+                        break;
+                    }
                     int? heal = bag.UseItem((int)place, (int)slot);
+                    if (heal is not null && honor is not null) await Honor(c, honor.Portrait, honor.Title, stop);
                     if (heal is not null && clothes != 0) await UnlockClothes(c, clothes, stop);
                     if (heal is not null && mount != 0) await UnlockMount(c, mount, stop);
                     if (heal is not null && pet != 0) await UnlockLook(c, pet, stop);

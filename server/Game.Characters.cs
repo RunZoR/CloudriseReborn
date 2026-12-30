@@ -183,5 +183,5 @@ sealed partial class Game
     }
 
     public bool HasCharacters(string account) => _store.HasCharacters(account);
-    List<LuaTable> Load(string account) => _store.Load(account);
+    List<LuaTable> Load(string account) => [.. _store.Load(account).Select(Honors.Dressed)];
 }

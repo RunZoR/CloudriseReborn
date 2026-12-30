@@ -210,6 +210,7 @@ sealed partial class Game
             await PetMessage(c, msg, a, stop) ||
             await AstralMessage(c, msg, a, stop) ||
             await InspectMessage(c, msg, a, stop) ||
+            await HonorMessage(c, msg, a, stop) ||
             await TeamMessage(c, msg, a, stop) ||
             c.InWorld && DropMessage(c, msg, a) ||
             c.InWorld && FinderMessage(c, msg, a) ||

@@ -82,7 +82,7 @@ static class World
         p.Add(5, Int("prop_base_vocation", 0));
         p.Add(6, skeleton);
         p.AddVector(16, (float)at.X, (float)at.Y, (float)at.Z, (float)at.Face); // prop_base_position
-        p.Add(105, Int("prop_sys_portrait", 0));
+        p.Add(Honors.Portrait, Honors.Shown(actor[IStorage.PreferenceKey] as LuaTable));
         if (Cards.MoodIn(actor[IStorage.PreferenceKey] as LuaTable) is { Length: > 0 } mood) p.Add(Cards.MoodOf, mood);
         p.Add(214, Int("prop_sys_avatar_feature", 0));
         // Face, hair and colors as the client's creation wrote them: "v:5;1:…;2:…|…". '|' separates the parts of a hairstyle
@@ -147,6 +147,8 @@ static class World
         // for every boss it shows a bar for (GetKillRewardType) and has no list of its own: without it the bars of bosses and targets stand still.
         if (self) { p.Add(Agenda.Beaten, bag is null ? new LuaTable() : Agenda.BeatenBy(bag)); p.Add(459, new LuaTable()); }
         Visible.AddRest(p, preferences);
+        if (Honors.OnShow(preferences) is { Hash.Count: > 0 } titles) p.Add(Honors.Worn, titles);
+        if (self) { p.Add(Honors.Owned, Honors.Portraits(preferences, vocation)); p.Add(Honors.MayChange, 1); }
         // prop_sys_security_lock_status: known, and no lock is set. Without it the shop asks for a verification that does not exist here.
         if (self) p.Add(377, 2147483648.0);
         // prop_combat_lb_dps_switch and _lb_switch: beside the group it shows what is left of Blade Heart, in dungeons only. The first number is the smallest, fewer would sound like one used up.
@@ -545,6 +547,9 @@ static class World
     public static byte[] Falls(long id, double less) { var p = new Props(); p.Add(1331, less); return Update(id, p); }
     public static byte[] GlideGravity(long id, bool on) { var p = new Props(); p.Add(1330, on ? 1L : 20); return Update(id, p); }
     /// <summary>What a boost in the air uses up: prop_num_result_sp_max and prop_num_cur_sp.</summary>
+    /// <summary>A portrait or the titles somebody wears, see <see cref="Honors"/>.</summary>
+    public static byte[] Portrait(long id, long value) { var p = new Props(); p.Add(Honors.Portrait, value); return Update(id, p); }
+    public static byte[] Titles(long id, LuaTable worn) { var p = new Props(); p.Add(Honors.Worn, worn); return Update(id, p); }
     public static byte[] Breath(long id, double left) { var p = new Props(); p.Add(778, (long)Fight.MaxBreath); p.Add(772, (long)left); return Update(id, p); }
     public static byte[] FavouriteMounts(long id, Mounts.State s) { var p = new Props(); p.Add(466, s.Favourites()); return Update(id, p); }
 

@@ -98,7 +98,8 @@ static partial class SelfTest
         if (Library.Open() is not { } library || library.Row("skill", Spring) is null || library.Row("skill", Tiger) is null || library.Row("buff", Guarded) is null) return;
         const long bard = 91, hurt = 92, near = 93, other = 94, summoner = 95;
         long[] all = [bard, hurt, near, other, summoner];
-        var at = new Place(1001, 0, 0, 0, 0) { Copy = new Instance(79, 1001, 1, "test", new Place(1001, 0, 0, 0, 0)) };
+        const int Raid = 1028; // in a dungeon the group has its green hearts all the time
+        var at = new Place(Raid, 0, 0, 0, 0) { Copy = new Instance(79, Raid, 1, "test", new Place(Raid, 0, 0, 0, 0)) };
         var purses = all.ToDictionary(pid => pid, pid => new Resources(pid == summoner ? 4 : 3, true));
         var stats = new Stats(3, Levels.Last, []);
         var fight = new Fight((_, _, _, _) => { }, (_, _, _) => { }, (_, _) => { }, id => all.Contains(id) ? at : null, (_, _, _) => { }, _ => stats, purses.GetValueOrDefault,
@@ -110,8 +111,8 @@ static partial class SelfTest
             fight.Learn(pid, new Perks([.. Combat.PassivesOf(vocation, new LuaTable().Set((long)Combat.Mastery, 1L)), .. more]));
         }
         foreach (long pid in all) Be(pid, pid == summoner ? 4 : 3);
-        var enemy = fight.Add(new Quests.Npc(615, 900_091, 100, 0, 0, 0, [], Levels.Last), 1001, at.Scene);
-        var boss = fight.Add(new Quests.Npc(9009, 900_092, 1000, 0, 0, 0, [], Levels.Last) { Boss = true }, 1001, at.Scene);
+        var enemy = fight.Add(new Quests.Npc(615, 900_091, 100, 0, 0, 0, [], Levels.Last), Raid, at.Scene);
+        var boss = fight.Add(new Quests.Npc(9009, 900_092, 1000, 0, 0, 0, [], Levels.Last) { Boss = true }, Raid, at.Scene);
         using var halt = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var running = fight.Run(halt.Token);
         async Task<bool> Until(Func<bool> done, int ms = 5000) { for (int i = 0; i < ms / 20 && !done(); i++) await Task.Delay(20, stop); return done(); }
@@ -146,7 +147,7 @@ static partial class SelfTest
         // A tiger watches over somebody. It only comes to help while the group still has a green heart.
         foreach (long pid in all) fight.LifeForTest(pid, 1);
         // Nobody strikes the boss, so he has to be reminded that there is a fight.
-        async Task Fights(int ms) { for (int i = 0; i < ms / 100; i++) { fight.Provoke(boss, bard); await Task.Delay(100, stop); } }
+        async Task Fights(int ms) { for (int i = 0; i < ms / 20 || fight.HeartsForTest(at.Scene) == 0 && i < 500; i++) { fight.Provoke(boss, bard); await Task.Delay(20, stop); } }
         await Fights(700);
         fight.Cast(summoner, at, On(Tiger, hurt));
         Expect(await Until(() => fight.Carries(hurt, Guarded)), "Tiger: er bewacht einen Freund");

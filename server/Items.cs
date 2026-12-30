@@ -13,8 +13,8 @@ static class Items
         public int[] Save() => [Slots, Storage, Stack, Sell, Vocations, Level, Discard ? 1 : 0, Capacity, Buy];
     }
 
-    /// <summary>What using an item does. Consume is how many are used up. Gear: it holds a random piece of equipment of this item level. Any: one of these items. Exterior: clothes for the wardrobe.</summary>
-    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0, int[]? Pool = null, int[]? Any = null, int Exterior = 0);
+    /// <summary>What using an item does. Consume is how many are used up. Gear: it holds a random piece of equipment of this item level. Any: one of these items. Exterior: clothes for the wardrobe. Portrait and Title: see <see cref="Honors"/>.</summary>
+    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0, int[]? Pool = null, int[]? Any = null, int Exterior = 0, int Portrait = 0, int Title = 0);
 
     /// <summary>How long an item cannot be used again, in ms, and the shared cooldowns it starts. Potions of all kinds rest together, for instance.</summary>
     public sealed record Pause(int Time, int[] Together);

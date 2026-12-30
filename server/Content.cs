@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 100; // raise it when the exported files change, then they are created again
+    public const int Version = 101; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -91,7 +91,7 @@ static partial class Content
         ["shops"] = 3, ["helper_guide"] = 2, ["npcs"] = 3, ["npc_function"] = 2,
         ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 12,
         ["player_course_lv"] = 3, ["tutorials"] = 2,
-        ["exteriors"] = 4,
+        ["exteriors"] = 4, ["portraits"] = 2, ["title"] = 2,
         ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
         ["submaps"] = 3, ["areas"] = 3, ["path_infos"] = 5,
@@ -159,6 +159,7 @@ static partial class Content
         WriteLevels(from);
         WriteHints(from);
         WriteExteriors(from);
+        WriteHonors(from);
         WriteShops(from); // after the quests, which place the merchants
         WriteAreas(from);
         WriteMounts(from);
@@ -1146,7 +1147,9 @@ static partial class Content
             if (gear > 0 && System.Text.RegularExpressions.Regex.Match(Str(i, "tips_desc"), @"\[([^\]]+)\]掉落的") is { Success: true } named)
                 boxNames[tid] = named.Groups[1].Value;
             int clothes = int.TryParse(Str(effects, "Effect_exterior"), out int e) && wearable.Contains(e) ? e : 0;
-            if (money != 0 || heal != 0 || gives.Length > 0 || mount != 0 || pet != 0 || gear != 0 || clothes != 0) uses[tid] = new(Int(i, "consume_count"), money, heal, gives, mount, pet, gear, Exterior: clothes);
+            var (portrait, title) = (HonorOf(t, effects, "Effect_portrait", "portraits"), HonorOf(t, effects, "Effect_title", "title"));
+            if (money != 0 || heal != 0 || gives.Length > 0 || mount != 0 || pet != 0 || gear != 0 || clothes != 0 || portrait != 0 || title != 0)
+                uses[tid] = new(Int(i, "consume_count"), money, heal, gives, mount, pet, gear, Exterior: clothes, Portrait: portrait, Title: title);
         }
         var rewards = new SortedDictionary<int, SortedSet<int>>();
         var common = new SortedSet<int>();
@@ -1299,7 +1302,29 @@ static partial class Content
         return [.. found];
     }
 
-    /// <summary>Whether this server knows what the item does. Titles, portraits, name cards, music and effects of a week are missing.</summary>
+    /// <summary>The number of the portrait or title an item gives, 0 if it gives none the client knows.</summary>
+    static int HonorOf(Dictionary<string, Table> t, Table? effects, string effect, string table) => int.TryParse(Str(effects, effect).Split('#', ';')[0], out int id) && Sub(t.GetValueOrDefault(table), (long)id) is not null ? id : 0;
+
+    /// <summary>
+    /// Portraits, frames and titles. Free are the plain frames and the pictures of a class, as long as no item gives them and the client does not hide them. How one got them in the original is not in the client,
+    /// so this is a guess.
+    /// </summary>
+    static void WriteHonors(Source from)
+    {
+        var given = from.Tables["items"].Values.OfType<Table>().Select(i => HonorOf(from.Tables, Sub(i, "effects"), "Effect_portrait", "portraits")).ToHashSet();
+        const int Everybody = 2047;
+        var portraits = new SortedDictionary<int, Honors.Picture>(from.Tables["portraits"].Values.OfType<Table>().ToDictionary(p => Int(p, "ID"), p =>
+        {
+            bool frame = p.GetValueOrDefault("is_box") is true, hidden = p.GetValueOrDefault("is_hide") is true;
+            int classes = Int(p, "vocation_restriction");
+            return new Honors.Picture(frame, classes, !hidden && !given.Contains(Int(p, "ID")) && (frame ? Str(p, "res").StartsWith("Portrait_BaseBox") : classes != Everybody));
+        }));
+        var titles = new SortedDictionary<int, int>(from.Tables["title"].Values.OfType<Table>().ToDictionary(x => Int(x, "ID"), x => Int(x, "location")));
+        Program.Log($"{portraits.Count} portraits and frames, {portraits.Count(p => p.Value.Free)} of them for everybody or a class, {given.Count(id => id != 0)} from items. {titles.Count} titles");
+        Write(Honors.FileName, new Honors.Book { Portraits = portraits, Titles = titles });
+    }
+
+    /// <summary>Whether this server knows what the item does. Name cards, music and effects of a week are missing.</summary>
     static bool IsOfUse(Dictionary<string, Table> t, int tid)
     {
         if (Sub(t["items"], (long)tid) is not { } item) return false;
@@ -1307,6 +1332,7 @@ static partial class Content
         return IsScroll(t["items"], t["recipe"], tid) || Sub(item, "enchant") is not null || Int(item, "capacity") > 0
             || Int(item, "klass") == 6 && tid >> 24 == 4
             || int.TryParse(Str(effects, "Effect_mount"), out int mount) && Int(Sub(t["collection"], (long)mount), "klass") == Mounts.Kind
+            || HonorOf(t, effects, "Effect_portrait", "portraits") != 0 || HonorOf(t, effects, "Effect_title", "title") != 0
             || int.TryParse(Str(effects, "Effect_exterior"), out int clothes) && t["exteriors"].Values.OfType<Table>().Any(x => Int(x, "tid") == clothes && IsClothing(x));
     }
 
@@ -1553,7 +1579,8 @@ static partial class Content
             if (Int(s, "charge_cost") > 0 && Sub(t["skill_combo"], (long)Int(s, "group")) is { } combo && Int(combo, "max_layer_num") > 0 && Int(combo, "layer_charge_time") != 0)
                 charges[id] = new(Int(s, "group"), Int(combo, "max_layer_num"), Int(combo, "layer_charge_time"), Int(s, "charge_cost"));
             if (Int(s, "cd") > 0) cooldowns[id] = Int(s, "cd"); // also with charges: both have to be there
-            if (ids.Contains(id) || groups.Contains(Int(s, "group"))) foreach (int with in Numbers(s.GetValueOrDefault("pub_cd_id")).Select(n => (int)n).Distinct()) (sharedBy.TryGetValue(with, out var by) ? by : sharedBy[with] = []).Add(id);
+            // The boost of a mount shares one as well.
+            if (ids.Contains(id) || groups.Contains(Int(s, "group")) || Mounts.IsRidersSkill(id)) foreach (int with in Numbers(s.GetValueOrDefault("pub_cd_id")).Select(n => (int)n).Distinct()) (sharedBy.TryGetValue(with, out var by) ? by : sharedBy[with] = []).Add(id);
             var whens = Sub(s, "ie_time");
             // When an effect comes. The times count from the launch, and before that comes the swing (sing_time). An effect can take a moment more (fly_speed below 0).
             // Without a time a program starts it, as far as measured at the launch. The announcing of enemies is counted in Combat.Attack, and a held skill is launched by the player.

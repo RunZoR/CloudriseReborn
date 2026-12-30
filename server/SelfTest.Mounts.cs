@@ -209,7 +209,7 @@ static partial class SelfTest
         soar = await Cast(Mounts.BoostSkill);
         static string Seen(List<object?[]> said, List<byte[]> updates) => $"{string.Join(" ", said.Select(m => m[0]))} | {string.Join(' ', updates.Where(f => f.Length > 9).Select(f => BinaryPrimitives.ReadInt64LittleEndian(f) + ":" + (BinaryPrimitives.ReadUInt16LittleEndian(f.AsSpan(8)) & 0xFFF)))}";
         Expect(Begun(soar.Item1) is null && Of(soar.Item1, 548) is not null, $"Mounts: kein neuer Boost in der Pause ({Seen(soar.Item1, soar.Item2)})");
-        await Task.Delay(Combat.SharedBy(Mounts.BoostSkill).Select(s => s.Time).Append(3000).Max() - 500, stop); // it shares a cooldown that began with the first one
+        await Task.Delay(Combat.SharedBy(Mounts.BoostSkill).Select(s => s.Time - 500).Append(3200).Max(), stop); // three seconds from the end of the first one, and it shares a cooldown that began with it
         Expect(Begun((await Cast(Mounts.BoostSkill)).Item1) is not null && Of((await Cast(Mounts.BrakeSkill)).Item1, 612) is not null, "Mounts: Boost nach der Pause, Bremsen beendet ihn");
         Expect(Down(await Cast(1020001), 3), "Mounts: eine andere Fähigkeit wirft ab");
 

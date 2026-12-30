@@ -389,7 +389,8 @@ sealed partial class Fight
         var absorbed = Buffs.Absorb(pid, damage);
         damage = Math.Min(damage - absorbed.Sum(s => s.Amount), Math.Ceiling(p.Part * stats.Health));
         double was = p.Part;
-        p.Part = Math.Max(0, p.Part - damage / stats.Health);
+        // Less than half a point is nothing. The sum of shares misses 0 by a hair now and then, and somebody would stand there without any health.
+        p.Part = p.Part * stats.Health - damage < 0.5 ? 0 : p.Part - damage / stats.Health;
         if (p.Part <= 0 && _stage?.Saves(pid, from == pid ? 3 : _enemies.ContainsKey(from) ? 1 : 2, from, damage) is > 0 and var left) p.Part = Math.Min(1, left / stats.Health);
         var lost = p.Part <= 0 && Foes(pid, from) ? _duels[pid] : null;
         if (lost is not null) p.Part = 1 / stats.Health; // nobody falls in a duel

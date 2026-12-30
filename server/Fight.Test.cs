@@ -34,6 +34,8 @@ sealed partial class Fight
     /// <summary>So much of his health a player has from now on.</summary>
     internal void LifeForTest(long pid, double part) { lock (_lock) if (_players.TryGetValue(pid, out var p)) p.Part = part; }
 
+    internal int HeartsForTest(int scene) { lock (_lock) return HeartsOn(scene); }
+
     /// <summary>A buff ends as if its time were over.</summary>
     internal void EndForTest(long who, int buff)
     {

@@ -49,11 +49,15 @@ A comparison of all messages the scripts of the client can send with those this 
 
 - Master and pupil, bonds between two players, calling friends: `social` (83, 153, 161, 207, 216, 233, 365, 372, 380, 384, 424, 453)
 - Small circles and war bands: `party` (101, 169, 192, 209, 250, 254, 371, 545), `commando` (70, 180, 476)
-- Titles (500, 184), portraits (4, needs property 1049 and the owned ones in 394), collections that can be raised (53)
+- Collections that can be raised (53)
 - Group duels: `duelteam` (297, 299, 561). Bounties and hostility: `bounty_wanted`, `pursue`
 - Shared bank of an account (17, 421, 546)
 - Fishing (524), message bottles, statues of players, friendship with NPCs (`favorite`), card games (`consolecard`)
 - Auction of loot in a raid (82, 117, 134), time cards (249, 387, 406, 431, 485)
+
+## Portraits and titles
+
+The client has the tables of both, the server says who owns what (`Honors`). A portrait is picture * 65536 + frame in property 105, the owned ones stand in 394, and 1049 opens the window for changes. Owned are the pictures of the class and the plain frames from the beginning, a guess, everything else comes with an item that says `Effect_portrait`. Titles are told after a login (461) and one by one (242), property 175 holds those somebody wears by number: one before the name, one as a line of its own. Both are kept with the settings of the character (`honors`).
 
 ## What opens the entries of the menu
 

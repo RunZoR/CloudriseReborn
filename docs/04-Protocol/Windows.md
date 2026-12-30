@@ -4,6 +4,10 @@
 
 | ID or exchange | Starts at | Meaning |
 |---|---|---|
+| 4 | Client | Use a portrait and a frame |
+| 500, 184 | Client | Wear a title, take off the one of a place (1 or 2) |
+| 423, 760 | Server | A portrait is new or gone |
+| 461, 242, 751 | Server | All titles, a new one, one that is gone |
 | 467 | Client | RemoteInvokeToServer, allowlisted script and method |
 | 714 | Server | RemoteInvokeToClient, exported handler |
 | 714 | Server | DesignFunction.SetSceneZoneListVisible with {zone = bool}, shows and hides named parts of the current map. Read from the client scripts, not seen in the real client yet |

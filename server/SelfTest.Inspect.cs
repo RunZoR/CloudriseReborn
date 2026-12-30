@@ -44,5 +44,20 @@ static partial class SelfTest
         var put = await send(a, [115, 0, "!dummy 5"]);
         Expect(Lines(put.Said).Any(l => l.Contains("level 5", StringComparison.Ordinal)) && put.Frames.Count > 0, "Übungspfosten: er steht da");
         Expect(Lines(await Do(a, 115, 0, "!dummy off")).Any(l => l.Contains("1 taken away", StringComparison.Ordinal)) && Lines(await Do(a, 115, 0, "!dummy off")).Any(l => l.Contains("0 taken away", StringComparison.Ordinal)), "Übungspfosten: und ist wieder weg");
+
+        // Portraits and titles: those of the class are there from the beginning, all others need their item
+        var pictures = Honors.Data.Portraits;
+        int own = pictures.First(p => !p.Value.Frame && p.Value is { Free: true, Classes: 1 << 1 }).Key, foreign = pictures.First(p => !p.Value.Frame && p.Value is { Free: true, Classes: 1 << 3 }).Key;
+        int plain = pictures.First(p => p.Value is { Frame: true, Free: true } && p.Key != 0).Key, special = pictures.First(p => p.Value is { Frame: false, Free: false }).Key, title = Honors.Data.Titles.First(t => t.Value == 1).Key;
+        static bool Shows(List<byte[]> frames, byte[] what) => frames.Any(f => f.AsSpan().SequenceEqual(what));
+        Expect(Shows((await send(a, [Honors.UsePortrait, own, plain])).Frames, World.Portrait(pidA, (long)own << 16 | (long)plain)), "Porträt: eines der eigenen Klasse mit einem Rahmen");
+        foreach (int bad in new[] { foreign, special, 60_000 }) Expect(!(await send(a, [Honors.UsePortrait, bad, plain])).Frames.Any(f => Shows([f], World.Portrait(pidA, (long)bad << 16 | (long)plain))), $"Porträt: {bad} gehört nicht dazu");
+        Expect(!Shows((await send(a, [Honors.Wear, title])).Frames, World.Titles(pidA, new LuaTable().Set((long)title, true))), "Titel: keiner, den man nicht hat");
+        var has = Honors.AddPortrait(Honors.AddTitle(null, title), 1, special)!;
+        Expect(Honors.HasPortrait(has, 1, special) && Honors.HasTitle(has, title) && Honors.AddTitle(has, title) is null && Honors.AddPortrait(has, 1, special) is null && Honors.AddPortrait(has, 1, own) is null
+            && Honors.Titles(has).Hash.Count == 1 && Honors.Portraits(has, 1)[(long)special] is true && Honors.Portraits(has, 1)[(long)foreign] is null, "Porträt und Titel: jedes nur einmal");
+        var wears = Honors.PutOn(has, title)!;
+        Expect(Honors.OnShow(wears)[(long)title] is true && Honors.OnShow(has).Hash.Count == 0 && Honors.PutOn(has, title + 1) is null && Honors.OnShow(Honors.PutOff(wears, 1)).Hash.Count == 0 && Honors.PutOff(wears, 2) is null, "Titel: auf und ab");
+        Expect(Honors.Dressed(new LuaTable().Set(IStorage.PreferenceKey, Honors.Show(has, 1, special, 0)))[Honors.Actor] is long face && face == (long)special << 16, "Porträt: auch in der Liste der Figuren");
     }
 }

@@ -156,6 +156,7 @@ sealed partial class Game
                 c.Log($"Skills: {c.Skills}");
                 UnpackEffects(c);
                 await ShowAlmanac(c, stop);
+                await TellTitles(c, stop);
                 if (_cooldowns.Of(Pid(c.Selected!)) is { Hash.Count: > 0 } resting) await c.Send(stop, Cooldowns.All, resting);
                 if (_cooldowns.ChargesOf(pid) is { Hash.Count: > 0 } used) await c.Send(stop, Cooldowns.AllCharges, used);
                 if (_cooldowns.ItemsOf(pid) is { } rests) await c.Send(stop, (int)rests[0]!, rests[1..]);

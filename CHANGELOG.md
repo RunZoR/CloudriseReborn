@@ -4,6 +4,15 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Dead is dead.** After a deadly blow a player sometimes stood there without any health. Now he falls, or whoever guards him saves him.
+  - The health of players is a share, and share minus damage missed 0 by a hair in about one of ten cases. Neither the fall nor the programs that prevent it (event 16, such as the tiger of the Summoner) noticed.
+
+- New: **Portraits and titles.** Choose a portrait and a frame in the menu. Items that give a portrait or a title work, and everybody sees the title you wear.
+  - Messages 4, 500 and 184, answered with 423, 461 and 242, properties 105, 175, 394 and 1049. The pictures of a class and the plain frames belong to everybody, which is a guess. Export 101 reads both tables and which items give what (`Effect_portrait`, `Effect_title`), so the merchants for coins sell them as well. SOC-003, TTL-001.
+
+- Fixed: **The boost takes its rest.** The boost of a flying mount shares its rest of six seconds again.
+  - Export 98 only wrote down the shared cooldowns of skills in the skill book, 29 of the boost (1000115, 1000118) was lost. A trial on the owner's PC found it.
+
 - New: **Looking for a group.** The window for finding a group works. Write what you want to do, others find you in the list and ask to join.
   - Messages 425, 269, 405 and 139, answered with 349, 654 and 557. Whoever has no group begins one alone, which ends with the search. The client itself asks for a grown character. `Teams.Search.cs`, GRP-002.
 
