@@ -125,7 +125,7 @@ static partial class SelfTest
             await Want(new { @do = "size", target = middle.Uid, value = 2.5 });
             var grown = (await Look()).GetProperty("fight").GetProperty("bosses").EnumerateArray().Single(b => b.GetProperty("tid").GetInt32() == 9008).GetProperty("size").GetDouble();
             Sizes.Open(root);
-            Expect(usual == 1 && grown == 2.5 && middle.Scale == 2.5 && Sizes.Of(9007) is null, "Spielleitung: ein Boss wächst, und der Server merkt es sich");
+            Expect(usual == 1.5 && grown == 2.5 && middle.Scale == 2.5 && Sizes.Of(1) is null && Sizes.Of(9007) == 1.5, "Spielleitung: ein Boss wächst, und der Server merkt es sich");
             Expect((await Want(new { @do = "size", target = 1, value = 2 })) is [var none] && none.Contains("target") && (await Want(new { @do = "size", target = middle.Uid, value = 500 })) is ["This cannot be done"], "Spielleitung: nur ein Boss oder NPC, und nicht beliebig groß");
             // How much health one boss has, also in the middle of a fight
             BossHealth.Open(root);
@@ -154,6 +154,16 @@ static partial class SelfTest
             var turned = Arenas.Shape.Box((0, 0), (3000, 3000), (-1000, 1000));
             Expect(around.Holds(100, 1690) && !around.Holds(100, 1710) && box is { IsBox: true, Along: 2000, Across: 1000, X: 2000, Y: 1000 } && box.Holds(3990, 10) && !box.Holds(4010, 10) && !box.Holds(2000, 2010) && box.Holds(2000, 1990)
                 && turned.Holds(0, 2000) && !turned.Holds(0, 2900) && !turned.Holds(2900, 0) && Math.Abs(turned.Across - Math.Sqrt(2) * 500) < 1 && !new Arenas.Shape(0, 0, 100).Fits && !Arenas.Shape.Box((0, 0), (100, 0), (0, 100)).Fits, "Kampfplatz: rund und eckig, auch schräg");
+            // A square turns with the platform the boss stands on, where the ground is known. A place that is remembered counts until somebody says otherwise
+            if (Dungeons.All[1001].Stops.SelectMany(b => b.Bosses).First(b => b.Tid == 9007).Place is var stands && Walkways.On(1001)?.Has(stands[0], stands[1], stands[2]) == true)
+                Expect(Arenas.Square(1001, stands[0], stands[1], stands[2], stands[3], 1800) is { IsBox: true, Turn: >= 54 and <= 62 } platform && Math.Abs(platform.X + 5029) < 250 && Math.Abs(platform.Y + 15514) < 250, "Kampfplatz: ein Quadrat liegt wie die Plattform");
+            Expect(Arenas.ShapeOf(1001, 9007) is { IsBox: true, Size: 1800 } said && said.Sized(2000) is { Along: 2000, Across: 2000, IsBox: true } && Arenas.ShapeOf(1001, 9009) is { IsBox: false, Far: 3000 }, "Kampfplatz: was die Spieler noch wissen");
+            Arenas.Set(1001, 9009, null);
+            Arenas.Open(root);
+            bool measuredAgain = Arenas.ShapeOf(1001, 9009) is null;
+            File.Delete(Path.Combine(root, "arena-shapes.json"));
+            Arenas.Open(root);
+            Expect(measuredAgain && Arenas.ShapeOf(1001, 9009) is not null, "Kampfplatz: auch das lässt sich zurücknehmen");
             var admin = game.PlaceForTest(first)!;
             async Task<string> Marks(string what, double x, double y) { game.PlayerForTest(first)!.Place = game.PlaceForTest(first)! with { X = x, Y = y }; return (await Want(new { @do = "wall", target = middle.Uid, text = what })) is [var word, ..] ? word : ""; }
             JsonElement Row(JsonElement all) => all.GetProperty("fight").GetProperty("bosses").EnumerateArray().Single(b => b.GetProperty("tid").GetInt32() == 9008);
@@ -187,14 +197,20 @@ static partial class SelfTest
             long door = Dungeons.GateNumber(1001, near);
             Quests.Npc Portal() => Quests.On(1001).Single(n => n.Uid == door);
             var (before, stand, arrives) = (Portal(), game.PlaceForTest(first)!, Dungeons.Arrival(1001, near));
-            var words = await Want(new { @do = "portal", text = "" });
-            await Want(new { @do = "portal", text = "begin" });
+            var words = await Want(new { @do = "portal", text = "", id = 9008 });
+            await Want(new { @do = "portal", text = "begin", id = 9008 });
             OwnPortals.Open(root);
             Expect(words is [var placed] && placed.Contains("opens here") && Math.Abs(Portal().X - stand.X) + Math.Abs(Portal().Y - stand.Y) < 1 && (before.X, before.Y) != (Portal().X, Portal().Y)
                 && Dungeons.Arrival(1001, near) is var begins && Math.Abs(begins.X - stand.X) + Math.Abs(begins.Y - stand.Y) < 1, "Spielleitung: ein Portal lässt sich dorthin stellen, wo es im Original war, und der Server merkt es sich");
-            await Want(new { @do = "portal", text = "off" });
+            var marked1 = Row(await Look());
+            Expect(marked1.GetProperty("opens").GetBoolean() && marked1.GetProperty("begins").GetBoolean() && marked1.GetProperty("stop").GetInt32() == near, "Spielleitung: jeder Boss zeigt, ob seine Portale versetzt sind");
+            await Want(new { @do = "portal", text = "off", id = 9008 });
             OwnPortals.Open(root);
             Expect((Portal().X, Portal().Y) == (before.X, before.Y) && Dungeons.Arrival(1001, near) == arrives && OwnPortals.Of(1001, near) is null && (await Want(new { @do = "portal", text = "x" })) is [var usage] && usage.Contains("!portal"), "Spielleitung: und wieder zurück");
+            // Without a boss the way begins for the first who still stands, wherever one is. The owner stood at the entrance and got the last one, who was closer as the crow flies
+            await Want(new { @do = "portal", text = "begin" });
+            Expect(OwnPortals.Of(1001, 0)?.Begins is not null && OwnPortals.Of(1001, near) is null && (await Want(new { @do = "portal", text = "begin", id = 1 })) is [var none1] && none1.Contains("no portal"), "Spielleitung: die Ankunft gehört zum nächsten Boss, der noch steht");
+            await Want(new { @do = "portal", text = "off", id = 9007 });
             // Buffs by name: for a player, for the target, also one no skill gives
             Task<string[]> Buff(int id, bool on, double lasts = 0, bool aim = false, params long[] to) => Want(new { @do = "buff", id, on, value = lasts, strong = aim, target = aim ? middle.Uid : 0, who = to });
             const int Invincible = 7;

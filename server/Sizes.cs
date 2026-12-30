@@ -49,7 +49,7 @@ sealed class OwnNumbers(string fileName, double least, double most, Dictionary<i
 static class Sizes
 {
     /// <summary>What players of the original have said so far.</summary>
-    static readonly OwnNumbers Kept = new("sizes.json", 0.2, 20, new() { [184] = 1.5, [205] = 3, [5665] = 1.5, [6024] = 2 }); // Zi Sanqian, Tongpi, Mengdu and Zhi Fengbiao, too small when they are as large as their models
+    static readonly OwnNumbers Kept = new("sizes.json", 0.2, 20, new() { [184] = 1.5, [205] = 3, [5665] = 1.5, [6024] = 2, [9007] = 1.5, [9008] = 1.5 }); // Zi Sanqian, Tongpi, Mengdu, Zhi Fengbiao, Huang Chenshui and Gui Langjun, too small when they are as large as their models
 
     public static double? Of(int tid) => Kept.Of(tid);
     public static void Open(string dataDir) => Kept.Open(dataDir);

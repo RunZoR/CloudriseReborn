@@ -4,6 +4,19 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **Stones on the way to Mengdu.** On the way from the palace to Mengdu in Yemo City a red arrow and a red circle show where a stone comes down, and you have to get out of it.
+  - Buff 4210116 of the client ("a target which can be stoned", only for map 1028) does all of it: the first stone after one to five seconds, then one every 30 seconds for each player. It takes a twentieth of the health within 3.3 m and throws down. The server gives it between the arrival and his place as long as Mengdu lives (`Fight.Haunts`). Where the original drew the line is not known, the owner remembers the whole way.
+  - Export 121.
+
+- Fixed: **The first part of Frostbitten Path.** You now arrive at the real beginning of the dungeon, with enemies on the way to Huang Chenshui.
+  - Both beginnings, of 1001 and 1028, are the places where the owner stood (`Content.Routes`, `Starts`). Until now 1001 began beside the first boss, so there was no way for enemies.
+
+- Improved: **Each boss has buttons for portals.** The game master chooses the boss a portal belongs to, and it counts for every difficulty.
+  - Before it was always the boss closest as the crow flies. At the entrance of a dungeon that could be the last one. `!portal begin` now means the first who still stands, `!portal` the one beside you or the last who fell.
+
+- Improved: **Square boss places.** A place can be a square of the size you type, turned like the ground the boss stands on.
+  - `Arenas.Square` looks at everything one can walk to without passing a narrow spot. Remembered by the owner and built in: Huang Chenshui on his square platform of 36 m, Gua Dazhuang with 30 m around the middle of his clearing, Gui Langjun with 30 m. The first and the last are 1.5 times as large as their model.
+
 - Fixed: **Bosses show their real level.** A boss has his level, his full health and a red bar again.
   - Since export 119 a boss carried property 1380 in the message with which it enters. The client reads nothing behind it there, so level, health and the number of bars were missing: "Mortal 1", an empty or grey bar. The message is again as in export 113, and what came later follows in up to three updates as soon as the enemy stands there (`World.Plate`), the doubtful one last but one, then level and health once more.
   - The check compares both parts with what the client of the test reads.

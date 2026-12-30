@@ -3,7 +3,7 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 2b71a86c6718481fc06b56e0681e1575d69c84b9dbfea0936e80974ead4f20e0
+source_digest: 9210bc8fdcf31f0c031e3be5b58b403e3eeb3d39c80476e4d7ba7d707653d05e
 review_interval_days: 30
 sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Fight.Blows.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Arena.cs, server/Arenas.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
 tests: [D03, D08, D09, D10, D51, D52, D54, D56, D58, D62, D63, D64, D66]
@@ -62,13 +62,13 @@ The last three of Yemo City fight one after another (`Dungeons.Turns`): Yi Siwen
 
 While a boss fights in a dungeon everybody in its place and within 12 m of its height is in the fight until it falls or gives up (`Fight.Arena`, custom rule after what players of the original describe). Nobody gets out, whoever tries is set back to where he was inside. Bosses less than 40 m apart share one place. The fallen can only be raised by others, the buttons to get up alone come back when the fight is over. Programs that count the players of the fight see all of them.
 
-The original closed these places with scripts nobody has. Here the server measures them (`Arenas`): starting at the boss it looks how much of a circle around him can be walked through. Where that is about half or less, and less than a little closer or farther out, the place ends: the door of a hall, a bridge, the edge of a platform. The result is 23 to 53 m, in the open and without known ground 35 m. The number for one boss can be set by hand, and so can the shape: `Arenas.Shape` is a circle with its own middle or a rectangle at any angle, drawn by walking to it and kept in `data/arena-shapes.json`. Four numbers come from what the owner remembers: Zi Sanqian (184) 35 m, Tongpi (205) and Li Xiaotang (199) 20 m, Mengdu (5665) 40 m.
+The original closed these places with scripts nobody has. Here the server measures them (`Arenas`): starting at the boss it looks how much of a circle around him can be walked through. Where that is about half or less, and less than a little closer or farther out, the place ends: the door of a hall, a bridge, the edge of a platform. The result is 23 to 53 m, in the open and without known ground 35 m. The number for one boss can be set by hand, and so can the shape: `Arenas.Shape` is a circle with its own middle or a rectangle at any angle, drawn by walking to it and kept in `data/arena-shapes.json`. Four numbers come from what the owner remembers: Zi Sanqian (184) 35 m, Tongpi (205) and Li Xiaotang (199) 20 m, Mengdu (5665) 40 m, Gui Langjun (9008) 30 m. Two places are no circle around the boss (`Remembered`): the square platform of Huang Chenshui (9007) and the clearing of Gua Dazhuang (9009), who stands at its edge.
 
 A wall of light shows the border. The client has one fight with such a wall (combat/buff/3334324): eight pieces of `misc/special_wall509` in a circle of 65 m, five times their size, 20 m below the ground. The server draws it the same way with message 469, smaller for smaller places, and takes it away with 516. Which other fights had one, and how it looks at another size, is not known. The owner remembers a thin band, more felt than seen. So 31 effects of the client that could be one can be tried in the [window of the game master](GameMaster.md), or none at all (`Arenas.Looks`).
 
 ## Size
 
-The client draws an NPC in the size of its model unless the server says otherwise (property 216, `prop_sys_avatar_scale`). No table of the client says how large anything was: `prop_base_scale_range` of the NPC table is known by name only, the values are gone. So an administrator sets it by eye in the [window of the game master](GameMaster.md), `Sizes` keeps it in `data/sizes.json` by the number of the NPC, and the body for hits grows along. Only what players of the original have named begins larger: Tongpi (205) 3, Zhi Fengbiao (6024) 2, Zi Sanqian (184) and Mengdu (5665) 1.5. The owner set all but the second beside the boss.
+The client draws an NPC in the size of its model unless the server says otherwise (property 216, `prop_sys_avatar_scale`). No table of the client says how large anything was: `prop_base_scale_range` of the NPC table is known by name only, the values are gone. So an administrator sets it by eye in the [window of the game master](GameMaster.md), `Sizes` keeps it in `data/sizes.json` by the number of the NPC, and the body for hits grows along. Only what players of the original have named begins larger: Tongpi (205) 3, Zhi Fengbiao (6024) 2, Zi Sanqian (184), Mengdu (5665), Huang Chenshui (9007) and Gui Langjun (9008) 1.5. The owner set all but the second beside the boss.
 
 ## Room to move
 

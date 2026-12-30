@@ -8,17 +8,20 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    /// <summary>Set by hand for one dungeon: where one arrives, which bosses are reached on foot, and which enemies stand before each of them.</summary>
-    sealed record Route(float[] Start, Dictionary<int, float[]> Enters, int[] OnFoot, int[][] Kinds);
+    /// <summary>Set by hand for one dungeon: where the way to a boss begins, which bosses are reached on foot, and which enemies stand before each of them.</summary>
+    sealed record Route(Dictionary<int, float[]> Enters, int[] OnFoot, int[][] Kinds);
 
     static readonly Dictionary<int, Route> Routes = new()
     {
-        // Yemo City. The way begins where the client's own trigger lets the spider down (maps/d55/client_triggers.tab, a little before it is our guess) and runs along
+        // Yemo City. The way begins a little before the client's own trigger that lets the spider down (maps/d55/client_triggers.tab, see Starts) and runs along
         // both patrols to Wu Yeyu. No way on foot leads on from there: cutscene cg_d55_03 shows the player arriving in front of the palace, that is where the portal
         // leads. From the palace on everything is connected. Its enemies are the soldiers of Hezhao (5712 to 5717), after Mengdu the changed ones (5718 to 5720).
-        [1028] = new([-13500, 10900, 6420, 45], new() { [1] = [23855, 2924, 8518, 225] }, [2],
+        [1028] = new(new() { [1] = [23855, 2924, 8518, 225] }, [2],
             [[5714, 5713, 5715, 5712, 5716, 5717], [5713, 5715, 5712, 5714, 5717, 5716], [5718, 5719, 5718, 5720]]),
     };
+
+    /// <summary>Where one arrives in a dungeon, as the owner remembers it (30 December 2026, he stood there and pressed the button). Everything else of it is found as usual.</summary>
+    static readonly Dictionary<int, float[]> Starts = new() { [1001] = [-2667, -30158, 8260, 102], [1028] = [-15505, 10763, 6300, 336] };
 
     const double Steepest = 0.8, LongestLeg = 70000;
     const double Steep = 5; // on the net made from the heights every connection can be walked
@@ -68,7 +71,7 @@ static partial class Content
             return ([.. stops.Select((s, i) => s with { Enter = s.Arrive })], stops[0].Arrive);
         }
 
-        float[] start = hand?.Start ?? StartOf(ground, ways[0], ways.Length > 1 ? ways[1] : null, patrols) ?? stops[0].Arrive;
+        float[] start = Starts.GetValueOrDefault(map) ?? StartOf(ground, ways[0], ways.Length > 1 ? ways[1] : null, patrols) ?? stops[0].Arrive;
         var taken = new List<float[]>(bosses) { start };
         foreach (var s in stops) taken.AddRange([s.Arrive, s.Gate]);
         if (hand is not null) taken.AddRange(hand.Enters.Values);
@@ -146,7 +149,7 @@ static partial class Content
             float[]? origin = null;
             if (i == 0)
             {
-                if (!Reached(enter) || stop.Packs.Length == 0) enter = StartOf(mesh, ways, stops.Count > 1 ? mesh.WaysFrom(bosses[1], Steep) : null, patrols) ?? stop.Arrive;
+                if (!Starts.ContainsKey(map) && (!Reached(enter) || stop.Packs.Length == 0)) enter = StartOf(mesh, ways, stops.Count > 1 ? mesh.WaysFrom(bosses[1], Steep) : null, patrols) ?? stop.Arrive;
                 start = enter;
                 origin = enter;
             }

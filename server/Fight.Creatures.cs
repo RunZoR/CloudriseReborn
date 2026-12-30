@@ -13,9 +13,9 @@ sealed partial class Fight
     /// <summary>The buffs of these creatures and of a sharpening table. No program of a skill names them, so the export would not find them.</summary>
     public static readonly (string Kind, int Id)[] BuffsOfCreatures = [("buff", BuffOfPhantom), ("buff", BuffOfFlower), ("buff", Sharpened), ("buff", SharpenedByMaster)];
     const int BuffOfPhantom = 1025022, BuffOfFlower = 1081002;
-    /// <summary>The same for water that hurts: the Yin Spring of 1028 takes a twentieth of the health each second, and with it twenty stacks of the rage of the last fight there (4210061, at 100 one
+    /// <summary>The same for what a place does: see <see cref="Haunts"/>, and water that hurts: the Yin Spring of 1028 takes a twentieth of the health each second, and with it twenty stacks of the rage of the last fight there (4210061, at 100 one
     /// loses one's mind, 4210041).</summary>
-    public static readonly (string Kind, int Id)[] OfWaters = [("buff", 4210060), ("buff", 4210061), ("buff", 4210041), ("buff", 4210042)];
+    public static readonly (string Kind, int Id)[] OfWaters = [("buff", 4210060), ("buff", 4210061), ("buff", 4210041), ("buff", 4210042), ("buff", Stoned)];
 
     sealed partial class Stage
     {

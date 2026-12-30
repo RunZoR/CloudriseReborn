@@ -101,14 +101,21 @@ sealed partial class Game
     }
 
     /// <summary>
-    /// Whoever remembers a dungeon puts its portals in their place. It is always about the bosses who stand closest: with nothing the portal after them opens here, with "begin" the way to
-    /// them begins here, with "off" both are as before. Returns what to say about it.
+    /// Whoever remembers a dungeon puts its portals in their place, on every difficulty at once. With nothing the portal after some bosses opens here, with "begin" the way to them begins
+    /// here, with "off" both are as before. The window of the game master says which bosses are meant. Without that it is what one expects while playing: a portal belongs to the bosses who
+    /// stand close, or to those who fell last, and a way leads to the first who still stand. Returns what to say about it.
     /// </summary>
-    string PlacePortal(Connection me, string what)
+    string PlacePortal(Connection me, string what, int tid = 0)
     {
         if (me.Place.Copy is not { } copy || !Dungeons.All.TryGetValue(copy.Map, out var dungeon)) return "Portals can only be placed inside a dungeon";
         double Off(Dungeons.Boss b) => Math.Sqrt(Math.Pow(b.Place[0] - me.Place.X, 2) + Math.Pow(b.Place[1] - me.Place.Y, 2) + Math.Pow(b.Place[2] - me.Place.Z, 2));
-        int stop = dungeon.Stops.Index().Where(s => s.Item.Bosses.Any(b => b.Difficulties.Contains(copy.Difficulty))).MinBy(s => s.Item.Bosses.Min(Off)).Index;
+        const double Beside = 8000;
+        var there = dungeon.Stops.Index().Where(s => s.Item.Bosses.Any(b => b.Difficulties.Contains(copy.Difficulty))).ToArray();
+        var closest = there.MinBy(s => s.Item.Bosses.Min(Off));
+        int stop = tid != 0 ? there.Where(s => s.Item.Bosses.Any(b => b.Tid == tid)).Select(s => s.Index).DefaultIfEmpty(-1).First()
+            : what == "begin" ? there.Where(s => IsAlive(copy, s.Index)).Select(s => s.Index).DefaultIfEmpty(closest.Index).First()
+            : what == "" && closest.Item.Bosses.Min(Off) > Beside ? there.Where(s => !IsAlive(copy, s.Index)).Select(s => s.Index).DefaultIfEmpty(closest.Index).Last() : closest.Index;
+        if (stop < 0) return "This boss has no portal of its own";
         float[] here = [(float)me.Place.X, (float)me.Place.Y, (float)me.Place.Z, (float)me.Place.Face];
         var was = OwnPortals.Of(copy.Map, stop) ?? new();
         string which = $"{stop + 1}";

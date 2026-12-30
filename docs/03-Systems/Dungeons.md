@@ -3,7 +3,7 @@ id: SYS-DUNGEONS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 17f5b2f702db69582e02518570ff31d822818b9c7f96b269ba1f0216737dfa0a
+source_digest: 52c5df6126887232ae469f71d80ff52eaba49e61998520395146e66532f1d6bf
 review_interval_days: 30
 sources: [server/Instances.cs, server/Dungeons.cs, server/Game.Dungeons.cs, server/Game.Scenes.cs, server/Story.cs, server/Content.Scenes.cs, server/Progress.cs, server/Game.Progress.cs, server/Ground.Heights.cs, server/Content.Packs.cs, server/Content.Routes.cs, server/Content.Chests.cs]
 tests: [D01, D02, D04, D12, D13, D62, D65]
@@ -83,6 +83,12 @@ Weights, share and the exact moment are estimates in loot.json. All of it is sel
 Game.Scenes plays the four cutscenes of Yemo City once per copy: 01 near Wu Yeyu, 02 after her defeat, 03 for each player in front of the palace, 04 after the palace trio. A defeat starts a three-second delay. Chests and the first passage wait for the viewer to finish, skip or time out. The timeout is the scene length plus five seconds. No enemy notices a player during one. Afterwards and on every entry the zones follow: banners `bai` until 02 and `hei` after it, the dragon `binglong` and `texiao` until 04 and `binglong01` after it. The moments and the meaning of the zones are inferred from actors and places. The floor `diban`, hidden in 02, is always restored, since portal and chest stand there. The [Yemo guide](https://gjol.17173.com/content/08042018/080808318.shtml?_platform=PC) places transformed Wu Yeyu (5666) later in the palace. She appears after 04 when the progress reached 100 percent in time and no viewer is still watching. Ten maps have a book encounter without coordinates. The server stages it in the final arena on eligible modes. Positions and automatic activation are inferred. [Players reported time limits](https://www.reddit.com/r/SwordsOfLegends/comments/nktoee), a guide of 2018 names 30 and 45 minutes. Yi Langxiangsi and the dead of the royal house (5761, 5812 to 5814) only appear when the last fight is over. Transformation mechanics remain open.
 
 Since export 90, 62 scenes of 23 dungeons play, listed in `Game.Scenes`. Three moments exist: near a boss before the fight, after its defeat, and when the secret enemy appears. Nine scenes introduce exactly the secret enemies of the boss book. The assignment follows actors, spoken lines and places and is inferred. Not used: 1047 scenes 2 and 3, whose enemies are not placed, a variant of the last scene of 1034, and scenes of maps that are no dungeon here.
+
+## Places that do something
+
+The scripts of the maps are not in the client, but some buffs belong to one map alone (`scene_restrict_list`) and their programs show what happened there. `Fight.Haunts` gives such a buff to whoever is in a place and takes it away outside. What comes from it is nobody's doing: it hurts everybody alike, no enemy, and starts no fight. So far the stones on the way to Mengdu (4210116 on map 1028). An achievement of the client (1344) fails when one hits.
+
+Where one arrives and where the ways begin comes from the net of ways and the patrols (`Content.Routes`). For 1001 and 1028 the owner stood at the beginning he remembers (`Starts`).
 
 ## Instance lifecycle
 

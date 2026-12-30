@@ -141,6 +141,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
                 TellHaste(pid); // other equipment changes it as well
                 SeeClothes(pid);
                 WatchTryout(pid, now);
+                SeeHaunts(pid);
                 if (resourcesOf(pid) is not { } r) continue;
                 double room = Buffs.Sum(pid, MoreRoom), share = (Buffs.Sum(pid, MoreQi) + Buffs.Sum(pid, MoreQiToo)) * Math.Max(0, 1 + Buffs.Sum(pid, MoreQiShare));
                 bool news = room != r.Room;

@@ -57,9 +57,10 @@ sealed partial class Game
                 {
                     var e = alive.FirstOrDefault(a => a.Npc.Tid == b.Tid);
                     var plan = Choreography.Of(b.Tid, copy.Difficulty);
+                    int stop = Array.FindIndex(dungeon.Stops, s => s.Bosses.Contains(b));
                     return new
                     {
-                        tid = b.Tid, uid = e?.Npc.Uid ?? 0, size = e?.Npc.Scale ?? 1, times = BossHealth.Of(b.Tid), arena = e is null ? 0 : Math.Round(_fight.ArenaOf(e.Npc.Uid)), shape = Arenas.ShapeOf(copy.Map, b.Tid) is { } own ? own.IsBox ? "box" : "round" : "", marks = e is null ? 0 : _marks.GetValueOrDefault(e.Npc.Uid)?.Length ?? 0, name = plan?.Name ?? "", life = e is null ? 0 : Math.Round(Math.Max(0, e.Hp / e.MaxHp), 4), most = e is null ? 0 : Math.Round(e.MaxHp), hidden = e is null && (IsToCome(copy, b) || dungeon.Hidden?.Bosses.Contains(b) == true && !copy.HasSeen("finale-started")),
+                        tid = b.Tid, stop, opens = OwnPortals.Of(copy.Map, stop)?.Opens is not null, begins = OwnPortals.Of(copy.Map, stop)?.Begins is not null, uid = e?.Npc.Uid ?? 0, size = e?.Npc.Scale ?? 1, times = BossHealth.Of(b.Tid), arena = e is null ? 0 : Math.Round(Arenas.ShapeOf(copy.Map, b.Tid)?.Size / 100 ?? _fight.ArenaOf(e.Npc.Uid)), shape = Arenas.ShapeOf(copy.Map, b.Tid) is { } own ? own.IsBox ? "box" : "round" : "", marks = e is null ? 0 : _marks.GetValueOrDefault(e.Npc.Uid)?.Length ?? 0, name = plan?.Name ?? "", life = e is null ? 0 : Math.Round(Math.Max(0, e.Hp / e.MaxHp), 4), most = e is null ? 0 : Math.Round(e.MaxHp), hidden = e is null && (IsToCome(copy, b) || dungeon.Hidden?.Bosses.Contains(b) == true && !copy.HasSeen("finale-started")),
                         phase = e?.Run?.Phase.Name ?? "", phases = plan?.Phases.Select(p => p.Name) ?? [],
                     };
                 }),
@@ -164,6 +165,7 @@ sealed partial class Game
                 return _marks[uid].Length == 1 ? "First corner. Now the other corner of the same side" : "Both corners. Now anywhere on the side opposite";
             case "across" when _marks.GetValueOrDefault(uid) is [var one, var two]: next = Arenas.Shape.Box(one, two, (x, y)); break;
             case "across": return "Both corners of one side come first";
+            case "square": next = Arenas.Square(map, boss.Home.X, boss.Home.Y, boss.Home.Z, boss.Home.Face, now?.Size ?? Math.Clamp(_fight.ArenaOf(uid), 10, 55) * 100); break;
             case "measured": next = null; break;
             default: return "This cannot be done";
         }
@@ -187,8 +189,8 @@ sealed partial class Game
     string Enclose(Connection me, long uid, double metres)
     {
         if (_fight.On(me.Place.Scene).FirstOrDefault(e => e.Npc.Uid == uid) is not { Npc: { Boss: true, Tid: not 0 and var tid } npc }) return "Choose a boss as your target first";
-        // A number is always about a circle. One that has been walked off keeps its middle
-        if (Arenas.ShapeOf(me.Place.Map, tid) is { } shape) Arenas.Set(me.Place.Map, tid, shape.IsBox ? null : shape with { Far = metres * 100 });
+        // One that has been walked off keeps its middle, and a square stays one
+        if (Arenas.ShapeOf(me.Place.Map, tid) is { } shape) Arenas.Set(me.Place.Map, tid, shape.Sized(metres * 100));
         Arenas.Set(tid, metres);
         _fight.SetArena(tid, metres);
         Program.Log(FormattableString.Invariant($"Place of boss {tid} ({npc.Text("prop_base_name")}): {metres} metres around him"));
@@ -255,7 +257,7 @@ sealed partial class Game
             case "wall": said.Add(Mark(me, o.Target != 0 ? o.Target : me.Target, o.Text)); break;
             case "look": said.Add(ChooseLook((int)Math.Clamp(o.Value, -1000, 1000))); break;
             case "arena" when Arenas.Fits(o.Value): said.Add(Enclose(me, o.Target != 0 ? o.Target : me.Target, Math.Round(o.Value))); break;
-            case "portal": said.Add(PlacePortal(me, o.Text)); break;
+            case "portal": said.Add(PlacePortal(me, o.Text, o.Id)); break;
             case "times" when BossHealth.Fits(o.Value): said.Add(Toughen(me, o.Target != 0 ? o.Target : me.Target, Math.Round(o.Value, 2))); break;
             case "buff" when BuffNames.KindOf(o.Id) is not null: // for the chosen players, or for whatever the administrator has as his target
                 long aim = o.Target != 0 ? o.Target : me.Target;

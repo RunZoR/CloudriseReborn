@@ -64,6 +64,7 @@ static partial class SelfTest
             await Grown(stop.Token);
             await EnemyPrograms(stop.Token);
             await ControlPart(stop.Token);
+            await PlacesPart(stop.Token);
             return true;
         }
         catch (Exception e) { Console.WriteLine("Teil Dinge FEHLGESCHLAGEN: " + e); return false; }

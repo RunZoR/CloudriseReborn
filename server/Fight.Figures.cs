@@ -625,7 +625,7 @@ sealed partial class Fight
             double turn = at.W * Math.PI / 180, x = D("range_offset_x"), y = D("range_offset_y");
             var center = new Spot(at.X + x * Math.Cos(turn) - y * Math.Sin(turn), at.Y + x * Math.Sin(turn) + y * Math.Cos(turn), at.Z + D("range_offset_z"), (at.W + D("range_offset_w") + 360) % 360).At(by.Map);
             var near = new List<Figure>();
-            if (!help) near.AddRange(F._enemies.Values.Where(o => o.Scene == by.Scene && !o.Dead && !o.Airy && (!by.Real.IsPlayer || F.Meets(by.Real.Uid, o))).Select(o => Of(o.Npc.Uid)!));
+            if (!help && !e.OfPlace) near.AddRange(F._enemies.Values.Where(o => o.Scene == by.Scene && !o.Dead && !o.Airy && (!by.Real.IsPlayer || F.Meets(by.Real.Uid, o))).Select(o => Of(o.Npc.Uid)!));
             if (whom != 1) near.AddRange(F.PlayersOn(by.Scene).Select(Of).OfType<Figure>()); else if (F.FoeOf(by.Real.Uid) is { } foe && Of(foe) is { } other) near.Add(other);
             // Whoever is aimed at counts a little further away: the client lets a skill begin from 4 metres whose area is 3 metres deep and takes the player there, and what it tells of his way comes later.
             var prey = e.Root is SkillAct skill ? Of(skill.Target) : target;
@@ -693,7 +693,7 @@ sealed partial class Fight
                 Changes(target.Uid, 1458, Math.Round(was), Math.Round(enemy.Hp));
                 return;
             }
-            if (hp <= -1 && (by.Enemy is not null || F.Foes(by.Uid, target.Uid))) F.Harm(target.Uid, by.Uid, Math.Round(-hp), Lua.True(r["is_cri"]), root.Tid, e.Tid, buff, F._fell, r, kind, jolt, !Is("is_con", false), broken);
+            if (hp <= -1 && (by.Enemy is not null || e.OfPlace || F.Foes(by.Uid, target.Uid))) F.Harm(target.Uid, e.OfPlace ? target.Uid : by.Uid, Math.Round(-hp), Lua.True(r["is_cri"]), root.Tid, e.Tid, buff, F._fell, r, kind, jolt, !Is("is_con", false), broken);
             if (hp >= 1)
             {
                 r["hp_over"] = Math.Max(0, hp - (target.Most - target.Health)); // more than was missing

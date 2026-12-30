@@ -453,6 +453,8 @@ sealed partial class Fight
 
             // Whose passives watch it: those interested in the skill or buff it comes from.
             public Act Root => Source is EffectAct e ? e.Root : Source ?? this;
+            /// <summary>It comes from the place itself, not from anybody there.</summary>
+            public bool OfPlace => Root is BuffAct { Tid: var buff } && IsOfPlace(buff);
             void Ask(string function, params object?[] a) => S.Ask(Owner.Real, Root.Kind == 2 ? 2 : 1, Root.Tid, function, a);
 
             public override void Begin()
@@ -580,6 +582,7 @@ sealed partial class Fight
                         (r["hp"], r["is_cri"]) = (-damage, critical);
                     }
                 }
+                else if (type is >= 1 and <= 4 && OfPlace && target.IsPlayer && resource is 0 or 1) r["hp"] = property == HealthOfTarget ? -S.F.PartOf(target.Uid, ratio * factor, type == 4) : 0;
                 else if (type is >= 1 and <= 4 && (enemy is not null || foe) && resource is 0 or 1)
                 {
                     // Up to two shares, each of a property. All kinds of attack are the same here, for the others see Of.
