@@ -22,6 +22,8 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public bool Admin { get; private set; } // may use the commands for testing and is not held to the rules
     internal void DropAdmin() => Admin = false;
     public readonly Game.Watch Watch = new();
+    /// <summary>The warehouse keeper who asked which storage to open, and when.</summary>
+    public (long Uid, long At)? Keeper;
     public LuaTable? Selected;
     // State of the player: one object for each topic, please no more single fields.
     public Quests.State? Quests;

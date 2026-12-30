@@ -71,6 +71,10 @@ interface IStorage : IDisposable
     Dictionary<(int Page, int Slot), Bag.Parcel> GuildBank(long id);
     void SaveGuildBank(long id, Dictionary<(int Page, int Slot), Bag.Parcel> items);
 
+    /// <summary>What lies in the storage the characters of an account share, by slot.</summary>
+    Dictionary<int, Bag.Parcel> AccountBank(string account);
+    void SaveAccountBank(string account, Dictionary<int, Bag.Parcel> items);
+
     // ---- homes, see <see cref="Homes"/>, which keeps them. Contains also what is not written yet.
 
     /// <summary>What the lists show of each home, in the order they were first bought.</summary>

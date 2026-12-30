@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-30 shared storage.** [BNK-001](05-Development/Tasks/BNK-001.md): the characters of an account share 16 slots in the client's own window, nothing bound goes in. The warehouse keeper now asks which storage to open, that question is our own choice and has never been seen in the client. A second click without an answer opens the personal bank. Self-test only, no export change, database step 22. Check [T33](CLIENT-TESTS.md), see [Inventory](03-Systems/Inventory.md#shared-storage).
+
 **2026-12-30 daily and weekly activities.** [ACT-001](05-Development/Tasks/ACT-001.md): the client's window for practice shows the dungeon of the day, bounties, spirits, biographies and world bosses with their goals. They begin on their own, count in the game, and the reward is taken from the window once per reset. This replaces the mission of the lantern in the chat. Levels, resets and rewards come from the client, which dungeon or bounty is up and some numbers needed are estimates. Self-test only, export 112, no database step. Check [T10](CLIENT-TESTS.md), see [Quests](03-Systems/Quests.md#daily-and-weekly-activities).
 
 **2026-12-30 world bosses on the map.** [WBO-001](05-Development/Tasks/WBO-001.md): the client marks one boss each week and greys it out once its reward was taken. After a defeat the map and a text at its place count down to the return, spirits have the same on the map. World bosses return after 20 minutes instead of 30, as players wrote. All always stand, the original had opening hours. Self-test only, export 111, no database step. Check [T16](CLIENT-TESTS.md), see [Loot](03-Systems/Loot.md#world-bosses).

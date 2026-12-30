@@ -74,7 +74,8 @@ static class Shops
 
     static bool Sells(int id) => Config.Now.Merchants.Enabled || Data.Shops.GetValueOrDefault(id) is not ({ Currency: > 0 } or { Faction: > 0 });
 
-    const int BankType = 7, PostType = 8, GuildType = 22, OpenBank = 1;
+    const int BankType = 7, PostType = 8, GuildType = 22;
+    public const int OpenBank = 1;
     const int Open = 606, MerchantList = 53, OtherPlaces = 82, FactionGoods = 550;
     const double Reach = 1500; // how far away the merchant may be
 
@@ -95,7 +96,7 @@ static class Shops
     public static async Task<bool> Show(Connection c, long uid, CancellationToken stop)
     {
         if (Of(c.Place, uid) is not { } m || c.Items is not { } bag) return false;
-        if (m.Id == Bank) { await c.Send(stop, OpenBank, uid); return true; }
+        if (m.Id == Bank) { await SharedBank.Ask(c, uid, stop); return true; }
         if (m.Id == Post) { await c.Send(stop, Mail.Open, uid); return true; }
         if (m.Id == Guild) { await c.Send(stop, Guilds.Open, uid); return true; }
         if (m.Id == Smith) { await c.Send(stop, Forge.Open, uid); return true; }

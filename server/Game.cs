@@ -69,6 +69,7 @@ sealed partial class Game
         _friends = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); });
         _mail = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep, (from, to) => _guilds!.Share(from, to, GuildRules.FreeLetters));
         _auction = new(_store, _mail, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep);
+        _shared = new(_store, Keep, account => SignedIn().Where(o => o.Account.Equals(account, StringComparison.OrdinalIgnoreCase)));
         _guilds = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep,
             (pid, guild, name) => { var frame = World.Guild(pid, guild, name); lock (_world) foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, frame); });
         foreach (var (map, here) in Quests.Enemies) foreach (var npc in here) _fight.Add(npc, map);
@@ -113,6 +114,7 @@ sealed partial class Game
     readonly Friends _friends;
     readonly Mail _mail;
     readonly Guilds _guilds;
+    readonly SharedBank _shared;
     readonly AuctionHouse _auction;
     readonly Cooldowns _cooldowns = new();
     public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop), RunMail(stop), RunGuilds(stop), RunAuction(stop), RunDungeons(stop));
@@ -161,6 +163,7 @@ sealed partial class Game
         or PlayerPreferences.SaveItemShortcuts or PlayerPreferences.SetSlot or PlayerPreferences.SetSkill or Combat.Choose or Combat.ChangeMastery or Combat.ChangeConfiguration or Combat.SwitchGlyph
         or PlayerPreferences.SaveKeys or PlayerPreferences.SelectKeys or PlayerPreferences.HoldSkill or PlayerPreferences.AimSkill or PlayerPreferences.NameConfiguration or Hints.End
         or 351 or 383 or 107 or 33 or 12 or 148 or 398 or 176 // guild abilities, tasks and bank
+        or SharedBank.Put or SharedBank.Take or SharedBank.Move
         or 503 or 401 or 396 or 375 or 7 or 104 // friends, ignored players, search
         or 363 or 165 or 296 or 218 or 190 or 98 or 50 or 44 // mail
         or 554 or 37 or 450 or 534 or 56 or 433 or 470 or 20 or 539 or 55 or 340 or 119 or 36 or 60 or 133 or 288 or 75 or 155 // guilds
@@ -182,6 +185,7 @@ sealed partial class Game
             await BiographyMessage(c, msg, a, stop) ||
             await ItemMessage(c, msg, a, stop) ||
             await ShopMessage(c, msg, a, stop) ||
+            await SharedBankMessage(c, msg, a, stop) ||
             await ForgeMessage(c, msg, a, stop) ||
             await MallMessage(c, msg, a, stop) ||
             await WindowMessage(c, msg, a, stop) ||

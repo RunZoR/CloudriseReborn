@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **Shared storage** All characters of an account now share a storage with 16 slots, just ask the warehouse keeper.
+  - The client's own window, only for items that are not bound. The keeper asks which storage to open. Database step 22, no export change. Self-test only.
+
 - Fixed: **Shots at interrupted bosses** Shots that were already on their way no longer vanish when somebody interrupts the boss or breaks its shell.
   - Travelling effects now watch the defeats of an enemy instead of the counter that also rises with interruptions. New steps in the self-test for interruption, protection and pushes during the flight. No export or storage change.
 
