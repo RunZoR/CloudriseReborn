@@ -116,16 +116,17 @@ static partial class SelfTest
         var running = fight.Run(halt.Token);
         async Task<bool> Until(Func<bool> done, int ms = 5000) { for (int i = 0; i < ms / 20 && !done(); i++) await Task.Delay(20, stop); return done(); }
         World.Cast On(int skill, long whom) { var body = new byte[45]; System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(body, skill); return new(skill, whom, body); }
-        Dictionary<long, double> Wound() { foreach (long pid in all) fight.StrikeForTest(pid, enemy.Npc.Uid, stats.Health * 0.15); return all.ToDictionary(pid => pid, fight.LifeOf); }
+        Dictionary<long, double> Wound(double part) { foreach (long pid in all) fight.StrikeForTest(pid, enemy.Npc.Uid, stats.Health * part); return all.ToDictionary(pid => pid, fight.LifeOf); }
 
-        var was = Wound();
+        var was = Wound(0.15);
         fight.Cast(bard, at, On(Spring, hurt));
         Expect(await Until(() => new[] { hurt, near, other }.All(pid => fight.LifeOf(pid) > was[pid])), $"Heilung: die Bardin heilt ihr Ziel und die Verletzten um es herum ({string.Join(" ", all.Select(pid => $"{was[pid]:0.00}→{fight.LifeOf(pid):0.00}"))})");
         Be(bard, 3, OwnFive);
         await Task.Delay(1500, stop);
-        was = Wound();
+        was = Wound(0.04);
         fight.Cast(bard, at, On(Spring, hurt));
-        Expect(await Until(() => new[] { hurt, near }.All(pid => fight.LifeOf(pid) > was[pid])) && fight.LifeOf(other) <= was[other], "Heilung: mit einer Glyphe nur die eigenen fünf eines Raids");
+        Expect(await Until(() => new[] { hurt, near }.All(pid => fight.LifeOf(pid) > was[pid])) && fight.LifeOf(other) <= was[other],
+            $"Heilung: mit einer Glyphe nur die eigenen fünf eines Raids ({string.Join(" ", all.Select(pid => $"{was[pid]:0.00}→{fight.LifeOf(pid):0.00}"))})");
 
         // A tiger watches over somebody. It only comes to help while the group still has a green heart.
         boss.Attackers.Add(bard);

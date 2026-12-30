@@ -3,10 +3,10 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: fae56c757c205d361a9be0f898f7ae4646b0fd66ce5721e2a1f05362a7e57e0c
+source_digest: 2d58b636847a9e17cd2a83d5310cf160901cd231b02e649f15b28bd99501773f
 review_interval_days: 30
-sources: [server/Fight.Hearts.cs, server/Fight.Rescue.cs, server/Fight.Stealth.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/Fight.Creatures.cs, server/TinyMt.cs, server/LuaPatterns.cs]
-tests: [K05, K09, K10, K54, K56, K57, K58, K59, K60, K70, K72, K73, K74, K77, K78, T03, D08, D57]
+sources: [server/Fight.Hearts.cs, server/Fight.Rescue.cs, server/Fight.Stealth.cs, server/Fight.Ties.cs, server/Fight.Together.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/Fight.Creatures.cs, server/TinyMt.cs, server/LuaPatterns.cs]
+tests: [K05, K09, K10, K54, K56, K57, K58, K59, K60, K70, K72, K73, K74, K77, K78, K79, K80, T03, D08, D57]
 ---
 # Skill programs
 
@@ -43,6 +43,12 @@ Targeted effects use the target position at launch for travel time. Ground areas
 ## Hiding
 
 Effect 12 of a buff hides its owner (property 20, `Fight.Stealth`). The clients do the rest (modules/hide): friends see a shade, for everybody else he is gone and no longer their target. Enemies do not notice somebody hidden, blows on an area still reach him. What ends it stands in the programs of the buffs. Buff 1060001 (skill 1063003 of the Reaper) ends with an attack or a step and makes all enemies let go, unless somebody else on the copy fights a boss. In his smoke (1060030) a Reaper goes on fighting, but his anger with every enemy starts again at one. For that the threat list of a player had to be the enemies who are after him. How somebody is pushed and what he is immune to stands in [Losing control](Control.md).
+
+## Whoever carries somebody
+
+`SetBindMaster` ties an actor to another one: to whom, on which place of his (a row of `model_binds`), an offset, for how many milliseconds at most, and more exactly where. The clients show it with message 484 (modules/bind), so no steps of the one who is carried are passed on. On the server he is where the other one is (`Fight.Ties`), and set down there when the program ends it or one of the two has gone or fallen. An enemy who hangs on a player does nothing meanwhile. Used by the Reaper (1063037, in the body of his victim), the Spearmaster (1012010 and 1012014), the wolf (1025068), the Fox Mage (1081033) and many bosses.
+
+Some of it needs the yes of somebody else. `AddMessageBox` puts a question to a player, the client has the words for it (addons/MsgBox) and calls `OnResponse` of the same file with message 467 (`Fight.Together`). Only the one who was asked can answer, once and in time.
 
 ## Things on the ground and helpers
 

@@ -4,6 +4,15 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **Inside the enemy.** A Reaper can hide in the body of an enemy for five seconds. Nothing hurts him there, and when he comes out he reaps.
+  - Skills 1063037 and 1063038. They tie one actor to another one (`SetBindMaster`, message 484), which only did something for the riders of bosses. The place of somebody who is tied follows the other one (`Fight.Ties`).
+
+- New: **On the spear.** The Spearmaster takes his enemy along on his spear and throws him off again.
+  - Skills 1012010 and 1012014. Bosses and whoever has a golden shell stay where they are, our own rule.
+
+- New: **Riding together.** A Fox Mage in the shape of a fox can sit on the head of a friend, a wolf can carry somebody on his back. The other one is asked first.
+  - Skill 1083522 and the menu of another player. The questions come from combat/yf_ride and zf_ride of the client, which the export takes along now (98). The same way a Fox Mage can ask a Summoner for the looks of her beast (skill 1083037).
+
 - Fixed: **Gone in the smoke.** A Reaper can hide now. Whoever fights him alone lets go of him, and in his smoke the enemies are no longer angry with him.
   - Skill 1063003 with buff 1060001, buffs 1060030, 1060097 and 1060099. Hiding is effect 12 of a buff, taken from the main line. The threat list of a player is the enemies who are after him, it was always empty, so his smoke took no anger away. Export 98.
 

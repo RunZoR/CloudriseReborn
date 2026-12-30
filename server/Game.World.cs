@@ -10,6 +10,7 @@ sealed partial class Game
             case 97: // player position, sent on every frame
                 if (c.InWorld && a.FirstOrDefault() is LuaTable at && Num(at["x"]) is { } x && Num(at["y"]) is { } y && Num(at["z"]) is { } z && InWorldBounds(x, y, z))
                 {
+                    if (_fight.RidesTo(Pid(c.Selected!)) is { } on) { RideAlong(c, on); break; }
                     if (CanStep(c, x, y, z)) { c.Place = c.Place with { X = x, Y = y, Z = z }; c.Watch.LostSince = null; }
                     else if (Environment.TickCount64 - (c.Watch.LostSince ??= Environment.TickCount64) > LostFor)
                     {
@@ -341,6 +342,24 @@ sealed partial class Game
             c.ShownAt = now;
             c.Walking = walking;
             met = UpdateSight(c, pid, previous, frame);
+        }
+        ShareEffects(pid, met);
+    }
+
+    /// <summary>Somebody carries the player. The others see that by themselves (message 484), so no steps are passed on, only who sees whom changes.</summary>
+    void RideAlong(Connection c, Place on)
+    {
+        long pid = Pid(c.Selected!), now = Environment.TickCount64;
+        c.Place = c.Place with { X = on.X, Y = on.Y, Z = on.Z };
+        c.Watch.LostSince = null;
+        if (now - c.ShownAt < MoveInterval) return;
+        List<long>? met;
+        lock (_world)
+        {
+            if (_online.GetValueOrDefault(pid) != c) return;
+            var previous = Cell.At(c.Shown);
+            (c.Shown, c.ShownAt, c.Walking) = (c.Place, now, false);
+            met = UpdateSight(c, pid, previous, null);
         }
         ShareEffects(pid, met);
     }

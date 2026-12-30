@@ -157,8 +157,10 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             EndActs();
             Watch(now);
             Gather(now);
+            KeepTies();
             foreach (var e in _enemies.Values.ToArray()) // a boss may call others
             {
+                if (_bonds.TryGetValue(e.Npc.Uid, out var bond) && !_enemies.ContainsKey(bond.Carrier)) continue; // it hangs on somebody
                 Stride(e, now);
                 TurnCorner(e, now);
                 if (e.Attackers.Count > 0 || e.Listed.Count > 0) TellThreat(e, now);
@@ -336,6 +338,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     /// </summary>
     void Walk(Enemy e, double x, double y, double z, double speed, long now)
     {
+        if (_bonds.ContainsKey(e.Npc.Uid)) return; // somebody carries it
         Stride(e, now);
         z = Floor.At(e.Map, x, y, z);
         // Around what is in its way, one straight piece after the other. Looking for a way takes a moment, so it keeps to one as long as its target is there.
@@ -676,6 +679,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             if (_shields.TryGetValue(owner, out double shield)) frames.Add((World.SyncUpdate, World.Shield(owner, shield)));
             frames.AddRange(HoldsOf(owner));
             if (_hidden.Contains(owner)) frames.Add((World.SyncUpdate, World.Stealth(owner, true)));
+            if (_bonds.TryGetValue(owner, out var bond)) frames.Add((World.ScriptFrame, Pickle.Pack(bond.Told)));
             if (FoeOf(owner) is { } foe) frames.Add((World.SyncUpdate, World.Duels(owner, foe)));
             if (_fallen.ContainsKey(owner)) frames.Add((World.SyncUpdate, World.Health(owner, 0, false)));
             else if (_players.TryGetValue(owner, out var p)) frames.Add((World.SyncUpdate, World.Health(owner, p.Part, true)));
@@ -713,7 +717,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     }
 
     /// <summary>The player has left the world.</summary>
-    public void Left(long pid) { lock (_lock) { _lent.Remove(pid); _raising.Remove(pid); _stage?.Leave(pid); StopActing(pid); Unhand(pid, told: false); _gestured.Remove(pid); Dismount(pid); Buffs.Clear(pid); _legs.Remove(pid); _waits.Remove(pid); _pace.Remove(pid); _shields.Remove(pid); _hidden.Remove(pid); _perks.Remove(pid); Buffs.Always.Remove(pid); _fallen.Remove(pid); _breath.Remove(pid); _boostRests.Remove(pid); _sprinting.Remove(pid); _descending.Remove(pid); _pilots.Remove(pid); _spared.Remove(pid); _leapt.Remove(pid); _soaring.Remove(pid); _foes.Remove(pid); } }
+    public void Left(long pid) { lock (_lock) { _lent.Remove(pid); _raising.Remove(pid); _stage?.Leave(pid); StopActing(pid); Unhand(pid, told: false); _gestured.Remove(pid); Dismount(pid); Buffs.Clear(pid); _legs.Remove(pid); _waits.Remove(pid); _pace.Remove(pid); _shields.Remove(pid); _hidden.Remove(pid); _bonds.Remove(pid); _perks.Remove(pid); Buffs.Always.Remove(pid); _fallen.Remove(pid); _breath.Remove(pid); _boostRests.Remove(pid); _sprinting.Remove(pid); _descending.Remove(pid); _pilots.Remove(pid); _spared.Remove(pid); _leapt.Remove(pid); _soaring.Remove(pid); _foes.Remove(pid); } }
 
     static async Task Later(int ms, Action what)
     {

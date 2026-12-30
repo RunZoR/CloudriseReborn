@@ -564,7 +564,7 @@ sealed partial class Fight
                 ["AI_SetPetCombatRadius"] = (_, _) => null, ["AI_FireEvent"] = (_, _) => null,
                 ["AI_SetActionTime"] = (f, a) => { if (f.Enemy is { } e) e.NextAct = Environment.TickCount64 + Math.Clamp(N(a, 1), 0, 60_000); return null; },
                 ["HasTimer"] = (f, a) => f._timers.ContainsKey(T(a, 1)), ["GetTimerRemainingTimeMS"] = (f, a) => f._timers.TryGetValue(T(a, 1), out var runs) ? Math.Max(0, runs.Ends - Clock) : 0L, ["KeepRotateToActor"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to) f.LookAt(to); return null; }, ["StopRotate"] = (_, _) => null,
-                ["GetBindSlaveUID"] = (_, _) => 0L, ["GetBindPosOffset"] = (_, _) => new Spot(0, 0, 0), ["SetFightingMessage"] = (_, _) => null, ["DisablePlayerSkillInvincible"] = (_, _) => null,
+                ["GetBindSlaveUID"] = (f, a) => f.S.F.OnSeat(f.Uid, (int)N(a, 1)) is > 0 and var one ? one : null, ["GetBindPosOffset"] = (_, _) => new Spot(0, 0, 0), ["SetFightingMessage"] = (_, _) => null, ["DisablePlayerSkillInvincible"] = (_, _) => null,
                 ["RemoveAOIDummy"] = (_, _) => null, ["SetSceneAreaGroup"] = (_, _) => null, ["SetSceneZoneVisible"] = (_, _) => null,
                 ["Say"] = (f, a) => { f.S.Speak(f, a); return null; }, ["GetAnimLength"] = (_, _) => 0L, ["DelayCall"] = (f, a) => { if (V(a, 2) is { } does) f.Wait(D(a, 1), does, null, null); return null; },
                 ["SetDummyTrackingTarget"] = (f, a) => { f.Dummy?.Hunt(Whom(a)); return null; },

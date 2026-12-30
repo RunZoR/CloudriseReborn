@@ -9,7 +9,7 @@
 | 378, channel 67 | Server | Line a boss says, without sound |
 | 630 | Server | An actor makes a sound: actor, `event:/…`, then pairs of number and value (6 range in metres, 3 volume). Confirmed 2026-12-27 |
 | 620 | Server | Ends that sound |
-| 484 | Server | Puts an actor on another: rider, carrier (nil gets off), row of `model_binds`, offset, at once |
+| 484 | Server | Puts an actor on another: rider, carrier (nil gets off), row of `model_binds`, offset, at once, more exact place and turn on that seat, a move, whether it takes over the look of the other one. Players too, see [Programs](../03-Systems/Programs.md#whoever-carries-somebody) |
 | 694, 726 | Server | Breaks off a skill, lies down and gets up, see [Control](Control.md) |
 
 Property 455 of the own character names the music of a fight and wins over the area's, empty returns to it. 456 is the section of the piece.
