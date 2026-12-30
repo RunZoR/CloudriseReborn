@@ -78,7 +78,7 @@ Public sources, read 2026-12-29: [official guide](https://gjol.wangyuan.com/2022
 
 ## Daily and weekly activities
 
-The window for practice (问道修行) lists activities with a reset. Those the server has something for begin on their own with the level, and their reward is taken from the window. They only show there: the client leaves quests with `Repeat` 2 out of its list of quests and out of the lines beside the map. That the original marked these so is an estimate until the rows of `quest` are read.
+The window for practice (问道修行) lists activities with a reset. Those the server has something for begin on their own with the level, and their reward is taken from the window. They only show there: the client leaves quests with `Repeat` 2 out of its list of quests and out of the lines beside the map. That the original marked these so is an estimate: the rows of the client only hold names, goals and conversations.
 
 | Activity | Reset at 6:00 | What to do |
 |---|---|---|

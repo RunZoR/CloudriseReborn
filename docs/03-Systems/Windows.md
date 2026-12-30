@@ -3,7 +3,7 @@ id: SYS-WINDOWS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 15512f8c721a945d659aea2ab845c913168e91ea010ca8cc456941d1cc0aabae
+source_digest: 86d943cc93948fdcd85cf35f1870bb166e4f124106f4624f4dc3467e63bb30cd
 review_interval_days: 30
 sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Cards.cs, server/Visible.cs, server/Daylight.cs, server/Game.Daylight.cs, server/Agenda.cs, server/Game.Agenda.cs, server/Almanac.cs, server/Game.Almanac.cs, server/Game.Gear.cs, server/Achievements.cs, server/Game.Achievements.cs, server/Content.Achievements.cs, server/SelfTest.Achievements.cs]
 tests: [K07, S10, W58, W59, W60, W61, W62, W65, W66, W67, W68]
@@ -57,7 +57,7 @@ What counts is worked out in `Content.Achievements.cs`:
 
 - The table names a quest, an enemy, a named part of a map, a whole dungeon (`finish_pub_quest_tid` is the number of its list of goals) or other achievements. Of those either the counts are added up or the finished ones are counted.
 - A few plain sentences are understood as well: a boss at one difficulty, the first visit of a map, mounts, the level of a home or of a piece of equipment, crafting by kind, gathering by name, the first word on the world channel, the first friend, the lucky day of the calendar.
-- Hidden counters are told apart by their name in the table (`Achievements.Counters`): levels, gathering, crafting, cooking, recipes, charms, duels, bounties.
+- Hidden counters are told apart by their name in the table (`Achievements.Counters`): levels, gathering, crafting, cooking, recipes, charms, duels, bounties. The export needs these names before the file exists, so the list itself is only read with the first question for an achievement.
 
 Whoever asks for more than that ("without being hit by it") waits for a script of the original server. These stay open, so nobody gets one he has not earned. A named part of a map counts within 30 m of its middle, which is our own rule. What somebody has done before counts at the next login without a word for each: quests, level, mounts, home and recipes. Enemies, bosses and places count from now on.
 

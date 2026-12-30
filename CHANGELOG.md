@@ -4,6 +4,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Logging in after a first start.** A server that had just read the game for the first time let nobody in, because it could not read its achievements.
+  - `Achievements` read `achievements.json` as soon as the export asked for the name of a counter, and at that moment the file is not there yet. The export wrote an empty list, and every login of the same run stopped with a `TypeInitializationException`. It did not show where an older file lay in `data/content`.
+  - The list now lies in a class of its own that is read with the first question for an achievement. Found by the trial run on the owner's PC with export 113.
+
 - Improved: **Boxes for your way of fighting.** Boxes with equipment and the bosses of dungeons give something that suits your class and how you fight.
   - The client recommends most pieces for one kind of fighter (`recommend_mastery`, such as magical damage or healing), and players remember boxes that way. A piece that is new to the player comes next, as before. Pieces of enemies outside of dungeons and shared pieces of a raid that somebody else wins stay by class. No export or storage change.
 

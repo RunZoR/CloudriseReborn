@@ -49,10 +49,18 @@ static class Achievements
         public bool IsFor(int vocation) => (Classes >> vocation & 1) != 0;
     }
 
-    public static readonly SortedDictionary<int, Deed> All = Content.Load<SortedDictionary<int, Deed>>(FileName);
+    public static SortedDictionary<int, Deed> All => Book.All;
 
-    static readonly Dictionary<string, int[]> Waiting = All.SelectMany(d => d.Value.Keys.SelectMany(Resolved).Select(k => (Key: k, Id: d.Key))).Distinct().GroupBy(x => x.Key).ToDictionary(g => g.Key, g => g.Select(x => x.Id).ToArray());
-    static readonly Dictionary<int, int[]> Wholes = All.SelectMany(d => d.Value.Parts.Select(p => (Part: p, d.Key))).GroupBy(x => x.Part).ToDictionary(g => g.Key, g => g.Select(x => x.Key).Distinct().ToArray());
+    /// <summary>
+    /// Read when somebody asks for an achievement for the first time. The export needs the names of what counts before it has written this file: read together with them, a new installation
+    /// had no achievements at all, and the server stopped at the first login.
+    /// </summary>
+    static class Book
+    {
+        public static readonly SortedDictionary<int, Deed> All = Content.Load<SortedDictionary<int, Deed>>(FileName);
+        public static readonly Dictionary<string, int[]> Waiting = All.SelectMany(d => d.Value.Keys.SelectMany(Resolved).Select(k => (Key: k, Id: d.Key))).Distinct().GroupBy(x => x.Key).ToDictionary(g => g.Key, g => g.Select(x => x.Id).ToArray());
+        public static readonly Dictionary<int, int[]> Wholes = All.SelectMany(d => d.Value.Parts.Select(p => (Part: p, d.Key))).GroupBy(x => x.Part).ToDictionary(g => g.Key, g => g.Select(x => x.Key).Distinct().ToArray());
+    }
 
     /// <summary>The bosses of a sentence, as the dungeons of the server know them.</summary>
     static IEnumerable<string> Resolved(string key)
@@ -74,7 +82,7 @@ static class Achievements
     }
 
     /// <summary>Which achievements wait for this. For tests and for asking whether a call is worth it.</summary>
-    public static IReadOnlyList<int> For(string key) => Waiting.GetValueOrDefault(key) ?? [];
+    public static IReadOnlyList<int> For(string key) => Book.Waiting.GetValueOrDefault(key) ?? [];
 
     /// <summary>What has moved, and what of it is done now.</summary>
     public sealed record News(SortedSet<int> Moved, List<int> Done);
@@ -108,10 +116,10 @@ static class Achievements
         void Set(int id, Deed d, long value, News news)
         {
             // A part can go on counting for something larger after it is done itself
-            _now[id] = Wholes.ContainsKey(id) ? value : Math.Min(value, d.Total);
+            _now[id] = Book.Wholes.ContainsKey(id) ? value : Math.Min(value, d.Total);
             news.Moved.Add(id);
             if (value >= d.Total && _since.TryAdd(id, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())) news.Done.Add(id);
-            foreach (int whole in Wholes.GetValueOrDefault(id) ?? [])
+            foreach (int whole in Book.Wholes.GetValueOrDefault(id) ?? [])
                 if (All.TryGetValue(whole, out var w) && w.IsFor(vocation) && !Has(whole))
                 {
                     long sum = w.Whole ? w.Parts.Count(Has) : w.Parts.Sum(NowOf);

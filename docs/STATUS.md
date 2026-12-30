@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-30 first start.** The trial run of export 113 on the owner's PC stopped at the first login: without an older `achievements.json` the export failed to write the achievements and the class stayed broken. Fixed, no export change. A new trial run is due before he installs it.
+
 **2026-12-30 progress window.** In Yemo City the owner did not see the progress of the dungeon. The client logged an error at each defeat: the lines of the window were sent under keys it does not read. Fixed, the self-test now reads them as the client does. Self-test only, no export or storage change. Retest [D13](CLIENT-TESTS.md), see [Progress](04-Protocol/Progress.md).
 
 **2026-12-30 shared storage.** [BNK-001](05-Development/Tasks/BNK-001.md): the characters of an account share 16 slots in the client's own window, nothing bound goes in. The warehouse keeper now asks which storage to open, that question is our own choice and has never been seen in the client. A second click without an answer opens the personal bank. Self-test only, no export change, database step 22. Check [T33](CLIENT-TESTS.md), see [Inventory](03-Systems/Inventory.md#shared-storage).
