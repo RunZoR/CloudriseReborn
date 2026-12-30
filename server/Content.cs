@@ -181,15 +181,30 @@ static partial class Content
         WriteCards(from);
         WriteLights(from);
         WriteAgenda(from);
+        WriteChapters(from);
     }
+
+    /// <summary>A thing is named by its group and number in some tables: 1_22100.</summary>
+    static int Thing(string? name) => name?.Split('_') is [var g, var n] && int.TryParse(g, out int group) && int.TryParse(n, out int number) ? group << 24 | number : 0;
+
+    /// <summary>What the chapters of the story ask for and what they give, see <see cref="Chapters"/>. The table counts the classes from 1.</summary>
+    static void WriteChapters(Source from) => Write("chapters.json", Optional<SortedDictionary<int, SortedDictionary<int, Chapters.Chapter>>>("The chapters of the story", [], () =>
+    {
+        const string Name = "quest_chapter";
+        var all = from.Raw!.Rows(Name)[Name];
+        static int[][] Gifts(Table c, string kind) => [.. Enumerable.Range(1, 4).Select(i => (int[])[Thing(c.GetValueOrDefault($"{kind}RewardItemIDs{i}") as string), Math.Max(1, Int(c, $"{kind}RewardItemNum{i}")),
+            c.GetValueOrDefault($"{kind}RewardItemBind{i}") is 1L ? 0 : 1]).Where(g => g[0] > 0)];
+        static Chapters.Chapter Of(Table c) => new(Int(c, "LimitLevel"), Ints(Sub(c, "LimitQuest")), Ints(Sub(c, "LimitCamp")).Length > 0, (long)Num(c, "LimitTime"), Ints(Sub(c, "QuestByAnd")), Ints(Sub(c, "QuestByOr")),
+            Ints(Sub(c, "Biography")), new[] { "Reputation", "AreaReputation", "AchieveID" }.Any(n => Ints(Sub(c, n)).Length > 0), Gifts(c, ""), Gifts(c, "Quest"));
+        return new(all.Keys.Where(v => v is >= 1 and <= 20).ToDictionary(v => (int)v - 1, v => new SortedDictionary<int, Chapters.Chapter>((all.Row(v) ?? []).Where(c => c is { Key: long and > 0 and < 1024, Value: Table })
+            .ToDictionary(c => (int)(long)c.Key, c => Of((Table)c.Value!)))));
+    }));
 
     /// <summary>What there is to do in each dungeon, the goals of the season and their rewards, see <see cref="Agenda"/>.</summary>
     static void WriteAgenda(Source from) => Write("agenda.json", Optional<Agenda.File>("The goals of the season", new([], [], [], []), () =>
     {
         const string Lines = "equipment_route_process", Goals = "first_completion", Guides = "practiceroute_guide", Prizes = "seasongoal_reward";
         var all = from.Raw!.Rows(Lines, Goals, Guides, Prizes);
-        // A thing is named by its group and number: 1_22100
-        static int Thing(string? name) => name?.Split('_') is [var g, var n] && int.TryParse(g, out int group) && int.TryParse(n, out int number) ? group << 24 | number : 0;
         static SortedDictionary<int, object?> Numbered(Table? t) => new((t ?? []).Where(x => x.Key is long and >= 0 and < int.MaxValue).ToDictionary(x => (int)(long)x.Key, x => (object?)x.Value));
         static SortedDictionary<int, T> Each<T>(IEnumerable<(int Key, T? Value)> list) where T : class => new(list.Where(x => x.Value is not null).ToDictionary(x => x.Key, x => x.Value!));
         string[]? LinesOf(Table? mode)
@@ -1066,6 +1081,7 @@ static partial class Content
         static int[] Numbers(string s) => [.. s.Split(',').Select(x => int.TryParse(x, out int n) ? n : 0).Where(n => n != 0)];
         var items = new SortedDictionary<int, int[]>();
         var uses = new SortedDictionary<int, Items.Use>();
+        var pauses = new SortedDictionary<int, Items.Pause>();
         var boxNames = new Dictionary<int, string>();
         var wearable = t["exteriors"].Values.OfType<Table>().Where(IsClothing).Select(x => Int(x, "tid")).ToHashSet();
         foreach (var i in t["items"].Values.OfType<Table>())
@@ -1073,6 +1089,8 @@ static partial class Content
             int tid = Int(i, "tid");
             items[tid] = new Items.Template(Int(i, "part_restriction"), Int(i, "storage"), Int(i, "max_stack"), Int(i, "sell_price"),
                 Int(i, "vocation_restriction"), Int(i, "level_restriction"), i.GetValueOrDefault("discard") is true, Int(i, "capacity"), Int(i, "buy_price")).Save();
+            // Kinds from 2 on count uses by the day or the week, those are not here yet.
+            if (Int(i, "usable") != 0 && new Items.Pause(Int(i, "cd_type") is 0 or 1 ? Int(i, "cd") : 0, [.. Ints(Sub(i, "pub_cd")).Where(n => Num(t["public_cd"], (long)n) > 0)]) is var pause && (pause.Time > 0 || pause.Together.Length > 0)) pauses[tid] = pause;
             var effects = Sub(i, "effects");
             long money = long.TryParse(Str(effects, "Effect_money"), out long m) ? m : 0;
             // "10000", or three numbers of which the last one is the amount
@@ -1120,7 +1138,9 @@ static partial class Content
         var (finds, contents) = FieldFinds(t, items.Keys.ToHashSet());
         foreach (var (box, inside) in contents) uses[box] = new(1, 0, 0, [], Any: inside);
         var most = t["items"].Values.OfType<Table>().Where(i => Int(i, "max_own") > 0 && Int(i, "tid") >> 24 is not (5 or 6 or 7)).ToDictionary(i => Int(i, "tid"), i => Int(i, "max_own"));
-        return new { items, uses, rewards, drops, common, finds, most };
+        var shared = pauses.Values.SelectMany(p => p.Together).Distinct().Order().ToDictionary(id => id, id => (int)Num(t["public_cd"], (long)id));
+        Program.Log($"{pauses.Count} items that rest after their use, {shared.Count} cooldowns they share");
+        return new { items, uses, rewards, drops, common, finds, most, pauses, shared };
     }
 
     /// <summary>

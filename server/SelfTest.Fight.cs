@@ -18,6 +18,7 @@ static partial class SelfTest
         }
         Expect(Quests.Enemies.Values.SelectMany(e => e).All(n => Hostile(n, 1.0)) && Enumerable.Range(1, 5000).All(m => Quests.On(m).All(n => !Hostile(n, null))), "Gegner gelten beim Client als feindlich, andere NPCs nicht");
         Expect(c.Reputations > 0, "und der Client bekommt die Liste dazu");
+        Expect(c.Chapters > 0, "er bekommt auch die Belohnungen der Kapitel, ohne die er keines zeigt (265)");
         async Task<object?[]> Get(long id)
         {
             while (true)

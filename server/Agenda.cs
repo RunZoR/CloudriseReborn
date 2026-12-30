@@ -10,6 +10,8 @@ static class Agenda
     /// <summary>Client: an icon beside the small map has been clicked. Server: values the client keeps of a player, and which bosses he has beaten in this week.</summary>
     public const int Icon = 118, Values = 744, Beaten = 458;
     public const string Window = "PracticeRouteNew", Icons = "ActivityIcons", Script = "scripts/common/shedule/activity_recommend.lua";
+    /// <summary>The quests of the day by the number of their pool. The client works out the rest of the list of activities from its own tables, but shows none before it has this. No export has these quests yet, so the lists it reads without asking are empty.</summary>
+    public static LuaTable QuestsOfTheDay() => new LuaTable().Set(187L, new LuaTable()).Set(254L, new LuaTable()).Set(263L, new LuaTable()).Set(274L, new LuaTable()).Set(446L, new LuaTable()).Set(453L, new LuaTable());
     const string Key = "agenda", Changed = "Activity_update"; // among the settings of the character, and the word that makes the window look again
 
     /// <summary>A goal is reached when this line of a dungeon has been done once. Tier: 1 to 3, each has a prize of its own.</summary>

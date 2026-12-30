@@ -3,7 +3,7 @@ id: SYS-WINDOWS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 2a10778058d21da35b381ab8c935a380328d8d4f67bb6b1a3a9b152f6dbca2e1
+source_digest: 105d812e329c022fc209c1ccfae4385171ba4113fc8281fbe12e715e71e0fd71
 review_interval_days: 30
 sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Cards.cs, server/Visible.cs, server/Daylight.cs, server/Game.Daylight.cs, server/Agenda.cs, server/Game.Agenda.cs]
 tests: [K07, S10, W58, W59, W60, W61, W62]
@@ -31,7 +31,7 @@ The window `addons/PracticeRouteNew` of the client belongs to the characters of 
 - **Progress:** 45 dungeons with their lines for each difficulty (`equipment_route_process`). Property 458 has one number for each dungeon and difficulty, a bit for each line that is done. A line is done with its boss, the one without a boss with the ordinary enemies at 100 percent. It ends with the same reset as the loot of that dungeon and is kept beside it.
 - **Goals:** 59 of them ask for one line of a dungeon each (`first_completion`), in three tiers. Whoever does it for the first time gets a gift, and with enough points of a tier a prize for his class (`seasongoal_reward`). The dungeons alone give 23 to 26 of the 40 points. Which other goals counted in the original is not known, they are hidden in the table.
 - **Lessons:** they unlocked the rest of the window step by step. Here everybody has them behind him.
-- Open: the list of activities (467 `SendTableToClient`, answered by 714 `SetActivitiesTables`) and the tasks of the day. Those are quests that no export has yet.
+- **Activities:** the list of the day comes from the client table `daily_practice`. The window asks for the quests of the day by the number of their pool (467 `SendTableToClient`, answer 714 `SetActivitiesTables`) and shows nothing before it has them. No export has these quests yet, so the pools are empty: the list is there with its texts, times and ways (one of them opens the dungeon finder), but no progress and no reward.
 
 ## What nobody answers yet
 
@@ -40,10 +40,14 @@ A comparison of all messages the scripts of the client can send with those this 
 - Finding a group: `team/recruitment` (425, 269, 139), only for characters above internal level 73
 - Master and pupil, bonds between two players, calling friends: `social` (83, 153, 161, 207, 216, 233, 365, 372, 380, 384, 424, 453)
 - Small circles and war bands: `party` (101, 169, 192, 209, 250, 254, 371, 545), `commando` (70, 180, 476)
-- Titles (500, 184), portraits (4), collections that can be raised (53), chapters of the story with their rewards (511)
+- Titles (500, 184), portraits (4, needs property 1049 and the owned ones in 394), collections that can be raised (53)
 - Group duels: `duelteam` (297, 299, 561). Bounties and hostility: `bounty_wanted`, `pursue`
-- Shared bank of an account (17, 421, 546), order of equipment sets (337), equipment put into another set (231)
+- Shared bank of an account (17, 421, 546)
 - Fishing (524), message bottles, statues of players, friendship with NPCs (`favorite`), card games (`consolecard`)
 - Auction of loot in a raid (82, 117, 134), time cards (249, 387, 406, 431, 485)
+
+## What opens the entries of the menu
+
+`addons/SystemMenu/MenuConfig` shows most entries always. These need a property above 0, which stands for a whole system: 1023 star map, 1024 companions, 963 dungeon finder (all three are on), 1014 collections, 1057 reputation, 1061 achievements, 1060 the book of the open world, 964 arena, 965 battlefields, 1062 bounties (all off). The codex of the bosses and friendship with NPCs ask their own modules.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Windows.md)

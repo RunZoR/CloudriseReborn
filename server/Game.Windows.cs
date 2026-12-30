@@ -20,6 +20,7 @@ sealed partial class Game
         [("scripts/common/player.lua", "OnPlayerClickReviveButton")] = ReviveButton,
         [("scripts/emotionaction/finger_guess.lua", "EmotionChooseResponse")] = GuessButton,
         [("scripts/combat/buff/2015.lua", "OnFollowPlayer")] = FollowButton,
+        [(Agenda.Script, "SendTableToClient")] = ActivitiesOfTheDay,
         [(Agenda.Script, "SendSeosonGoalReward")] = GoalButton,
         [(Agenda.Script, "SendSeasonGoalProgress")] = PrizeButton,
         [(Agenda.Script, "SendSeasonGoalRewardTotal")] = PrizeButton,

@@ -4,6 +4,21 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **Chapter by chapter.** The window with the storyline shows the chapters of the story with your progress, and a finished chapter has a reward.
+  - The client shows none before message 265, which was never sent. Rewards by 511 and 761 (`Chapters`), `chapters.json` in export 97. Chapters that ask for reputation or achievements cannot be finished yet.
+
+- New: **What to do today.** The window with the bosses of the week lists the activities of the day, with their rewards and the way to them.
+  - 467 `SendTableToClient`, answered by 714 `SetActivitiesTables`. The daily quests behind the list are not there yet, so nothing can be claimed.
+
+- New: **One ring for two sets.** A piece of equipment can belong to several of your sets and comes along when you change them.
+  - Property 417 and message 231 (`Bag.Sets`). Without 417 the list of sets beside a worn piece ended in an error of the client.
+
+- Improved: **Sets in your order.** The list of your equipment sets can be sorted.
+  - Message 337.
+
+- New: **One sip at a time.** Potions and other items rest after you use them, and their icons show how long.
+  - `cd` and `pub_cd` of the items, messages 450, 780 and 281 (`Items.Pause`). Uses per day or week are not counted yet.
+
 - Fixed: **One rune at a time.** Runes, shadows and other stacks are used up one by one and come back after a while, so Summoners no longer run dry after a single skill.
   - `RemoveBuffByTID`, `RemoveBuffByUID` and `RemoveBuffByType` take one stack unless they are told another number, below 0 all (combat/combat_interface). The reason a buff ends with reached its program as 1, for good, instead of 0, taken: runes and shadows only return after 0. A Summoner in the test does 40 to 100 % more damage with the rotation of the developers.
 

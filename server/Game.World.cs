@@ -123,6 +123,7 @@ sealed partial class Game
                 await c.SendFrame(World.SyncEnterFinish, World.EnterFinish(pid), stop);
                 await ShowDaylight(c, stop);
                 await ShowAgenda(c, stop);
+                await ShowChapters(c, stop);
                 c.Show(pid);
                 _friends.Open(c); // from here on others can reach the player
                 CallRivals(c, arrives: true);
@@ -150,6 +151,7 @@ sealed partial class Game
                 c.Log($"Skills: {c.Skills}");
                 if (_cooldowns.Of(Pid(c.Selected!)) is { Hash.Count: > 0 } resting) await c.Send(stop, Cooldowns.All, resting);
                 if (_cooldowns.ChargesOf(pid) is { Hash.Count: > 0 } used) await c.Send(stop, Cooldowns.AllCharges, used);
+                if (_cooldowns.ItemsOf(pid) is { } rests) await c.Send(stop, (int)rests[0]!, rests[1..]);
                 await c.Send(stop, World.Reputations, World.Factions()); // the client goes through all NPCs again when it gets this
                 _fight.Arrived(pid);
                 ShareEffects(pid, met);

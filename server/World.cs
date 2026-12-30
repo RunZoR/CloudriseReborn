@@ -96,7 +96,7 @@ static class World
         if (bag != null)
         {
             p.Add(369, bag.Money);                         // prop_base_money, 1000 silver are one gold
-            p.Add(401, Bag.OpenSets); p.Add(416, bag.SetNames()); // prop_sys_container_lock_mask, prop_sys_equip_solutions
+            p.Add(401, Bag.OpenSets); p.Add(416, bag.SetNames()); p.Add(417, bag.Pieces()); // prop_sys_container_lock_mask, prop_sys_equip_solutions, and what belongs to each set
         }
         p.Add(36, Combat.WeaponType(vocation));            // prop_player_weapon_type
         var preferences = actor[IStorage.PreferenceKey] as LuaTable;
@@ -437,6 +437,7 @@ static class World
 
     public static byte[] Worn(long id, Outfit outfit, bool self) { var p = new Props(); p.Add(222, outfit.Worn); p.Add(9, outfit.Level); outfit.AddHead(p); outfit.Stats.Add(p, self); return Update(id, p); }
     public static byte[] Experience(long id, Bag bag) { var p = new Props(); p.Add(353, bag.Exp); return Update(id, p); }
+    public static byte[] SetPieces(long id, Bag bag) { var p = new Props(); p.Add(417, bag.Pieces()); return Update(id, p); }
     public static byte[] SetNames(long id, Bag bag) { var p = new Props(); p.Add(416, bag.SetNames()); return Update(id, p); }
     /// <summary>
     /// prop_combat_lb_point and _max: how often a healer may still raise somebody. The skill can cost one, then the client refuses it without any, and it counts by itself.

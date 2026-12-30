@@ -56,6 +56,13 @@ sealed partial class Game
         Store(c, IStorage.PreferenceKey, next);
     }
 
+    /// <summary>The window opens its list of activities.</summary>
+    async Task<bool> ActivitiesOfTheDay(Connection c, object?[] values, CancellationToken stop)
+    {
+        await c.Send(stop, World.InvokeClient, Agenda.Window, "SetActivitiesTables", Agenda.QuestsOfTheDay());
+        return true;
+    }
+
     /// <summary>The gift beside a goal that has been reached.</summary>
     async Task<bool> GoalButton(Connection c, object?[] values, CancellationToken stop)
     {

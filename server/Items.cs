@@ -16,11 +16,17 @@ static class Items
     /// <summary>What using an item does. Consume is how many are used up. Gear: it holds a random piece of equipment of this item level. Any: one of these items. Exterior: clothes for the wardrobe.</summary>
     public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0, int[]? Pool = null, int[]? Any = null, int Exterior = 0);
 
-    sealed record File(Dictionary<int, int[]> Items, Dictionary<int, Use> Uses, Dictionary<int, int[]> Rewards, Dictionary<int, Dictionary<int, SortedDictionary<int, int[]>>> Drops, int[] Common, Find[] Finds, Dictionary<int, int> Most);
+    /// <summary>How long an item cannot be used again, in ms, and the shared cooldowns it starts. Potions of all kinds rest together, for instance.</summary>
+    public sealed record Pause(int Time, int[] Together);
+
+    sealed record File(Dictionary<int, int[]> Items, Dictionary<int, Use> Uses, Dictionary<int, int[]> Rewards, Dictionary<int, Dictionary<int, SortedDictionary<int, int[]>>> Drops, int[] Common, Find[] Finds, Dictionary<int, int> Most, Dictionary<int, Pause>? Pauses = null, Dictionary<int, int>? Shared = null);
 
     /// <summary>What the client lists for all enemies of a map by their rank there (1 ordinary, 2 elite, 3 boss) and level. To 0: at every level.</summary>
     public sealed record Find(int Map, int From, int To, int[] Ranks, int[] Items);
 
+    public static Pause? PauseOf(int tid) => Data.Pauses?.GetValueOrDefault(tid);
+    /// <summary>How long a shared cooldown lasts, by its number.</summary>
+    public static int SharedPause(int id) => Data.Shared?.GetValueOrDefault(id) ?? 0;
     static readonly Dictionary<int, Template> All;
     static readonly File Data;
 
@@ -100,7 +106,7 @@ static class Items
 /// The items of one character: bag, bank and equipment. The client keeps the same list and is told every change.
 /// Places as in the client: 2 bag, 3 bank, 4 bag extensions, 6 quest items, 7 currency, 8 items of a map, from 9 on the sets of equipment, of which one is worn.
 /// </summary>
-sealed class Bag
+sealed partial class Bag
 {
     public const int Pack = 2, Bank = 3, Extensions = 4, BankExtensions = 5, FirstSet = 9, Sets = 6;
     const int PackSize = 24, BankSize = 16, ExtensionSlots = 4, BankExtensionSlots = 8, SpecialSlots = 128, WornSlots = 22; // the client's own start values
@@ -190,6 +196,7 @@ sealed class Bag
         if (N(t["set"]) is var set && IsSet((int)set)) bag.Worn = (int)set;
         foreach (var (i, x) in ((t["sets"] as LuaTable)?.Array ?? []).Take(Sets).Index())
             if (x is LuaTable { Array: [string name, string brief] }) bag._sets[i] = (name, brief);
+        bag.LoadSets(t);
         var uids = new HashSet<long>();
         foreach (var x in (t["items"] as LuaTable)?.Array ?? [])
             if (x is LuaTable { Array: [var place, var slot, var uid, var tid, var count, var bound, .. var values] } && Items.Of((int)N(tid)) is not null)
@@ -211,6 +218,7 @@ sealed class Bag
     }
 
     public LuaTable Save() => new LuaTable().Set("money", Money).Set("level", (long)Level).Set("exp", Exp).Set("set", (long)Worn).Set("sets", new LuaTable([.. _sets.Select(s => (object?)new LuaTable(s.Name, s.Short))]))
+        .Set("order", SavedOrder()).Set("shared", SavedShares())
         .Set("claims", new LuaTable([.. _claims.Select(x => (object?)new LuaTable((long)x.Key.Map, (long)x.Key.Mode, (long)x.Key.Source, x.Value))]))
         .Set("items", new LuaTable([.. _items.Select(i => (object?)Saved(i.Key.Place, i.Key.Slot, i.Value))]))
         .Set("waiting", new LuaTable([.. _waiting.Select(w => (object?)(w.Bound ? new LuaTable((long)w.Tid, (long)w.Count, 1L) : new LuaTable((long)w.Tid, (long)w.Count)))]));
@@ -266,25 +274,8 @@ sealed class Bag
     /// <summary>A thing of the player by its own number, wherever it lies.</summary>
     public LuaTable? RecordOf(long uid) => _items.Values.FirstOrDefault(i => i.Uid == uid) is { } i ? Record(i) : null;
 
-    /// <summary>For prop_sys_equip_solutions, the names of the sets.</summary>
-    public LuaTable SetNames() => new([.. _sets.Select((s, i) => (object?)new LuaTable().Set("loc", FirstSet + i).Set("name", s.Name).Set("simpleName", s.Short))]);
     /// <summary>For prop_sys_container_lock_mask: one bit for each set that can be used.</summary>
     public const int OpenSets = ((1 << Sets) - 1) << FirstSet;
-
-    public void WearSet(int place)
-    {
-        if (!IsSet(place) || place == Worn) return;
-        Worn = place;
-        WornChanged = true;
-        _news.Add([SetSwitch, place]);
-    }
-
-    public void NameSet(int number, string name, string brief)
-    {
-        if (number is < 1 or > Sets || name.Length is 0 or > 40 || brief.Length is 0 or > 8) return;
-        _sets[number - 1] = (name, brief);
-        SetsChanged = true;
-    }
 
     static LuaTable Record(Item i)
     {

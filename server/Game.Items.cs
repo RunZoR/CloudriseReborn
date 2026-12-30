@@ -28,6 +28,14 @@ sealed partial class Game
                 bag.WearSet((int)set);
                 await ItemNews(c, stop);
                 break;
+            case Bag.ShareSet when c.Items is { } bag && At(a, 0) is { } slot && At(a, 1) is { } set: // a worn piece belongs to another set as well
+                if (c.Place is not null && !_fight.IsFighting(Pid(c.Selected!))) bag.Share((int)slot, (int)set, a.ElementAtOrDefault(2) is true or 1L);
+                await ItemNews(c, stop);
+                break;
+            case Bag.OrderSet when c.Items is { } bag && At(a, 0) is { } set: // one place up or down in the list
+                bag.OrderSets((int)set, a.ElementAtOrDefault(1) is true or 1L);
+                await ItemNews(c, stop);
+                break;
             case 298 when c.Items is { } bag && At(a, 0) is { } set && a.ElementAtOrDefault(1) is string name && a.ElementAtOrDefault(2) is string brief: // name it
                 bag.NameSet((int)set, name, brief);
                 await ItemNews(c, stop);
@@ -47,6 +55,10 @@ sealed partial class Game
                 await ItemNews(c, stop);
                 break;
             case 502 when c.InWorld && c.Items is { } bag && At(a, 0) is { } uid && At(a, 1) is { } place && At(a, 2) is { } slot: // use
+                var before = bag.Is((int)place, (int)slot, uid) ? bag.At((int)place, (int)slot) : null;
+                var pause = before is { } it ? Items.PauseOf(it.Tid) : null;
+                bool worked = false;
+                if (pause is not null && _cooldowns.Rests(Pid(c.Selected!), before!.Value.Tid, pause)) { bag.Refuse((int)place, (int)slot); await ItemNews(c, stop); break; }
                 if (bag.Is((int)place, (int)slot, uid) && !await Scroll(c, (int)place, (int)slot, stop) && !await UseForHome(c, (int)place, (int)slot, stop)
                     && !await Eat(c, (int)place, (int)slot, stop))
                 {
@@ -86,9 +98,12 @@ sealed partial class Game
                     if (heal is not null && clothes != 0) await UnlockClothes(c, clothes, stop);
                     if (heal is not null && mount != 0) await UnlockMount(c, mount, stop);
                     if (heal is not null && pet != 0) await UnlockLook(c, pet, stop);
+                    worked = heal is not null;
                     if (heal is null) c.Log($"Item {used} has no effect yet");
                     else if (heal > 0) _fight.Heal(Pid(c.Selected!), heal.Value);
                 }
+                if (pause is not null && (worked || bag.At((int)place, (int)slot) != before)) // a meal or a recipe is gone or fewer
+                    foreach (var m in _cooldowns.Used(Pid(c.Selected!), before!.Value.Tid, pause)) await c.Send(stop, (int)m[0]!, m[1..]);
                 await ItemNews(c, stop);
                 break;
             default:
@@ -103,11 +118,13 @@ sealed partial class Game
         if (c.Items is not { } bag || c.Selected is not { } actor) return;
         await MallNews(c, stop);
         var news = bag.News();
-        if (news.Length == 0 && !bag.MoneyChanged && !bag.WornChanged && !bag.SetsChanged && !bag.ExpChanged) return;
+        bool pieces = bag.PiecesChanged();
+        if (news.Length == 0 && !pieces && !bag.MoneyChanged && !bag.WornChanged && !bag.SetsChanged && !bag.ExpChanged) return;
         long pid = Pid(actor);
         foreach (var m in news) await c.Send(stop, (int)m[0]!, m[1..]);
         if (bag.MoneyChanged) c.Post(World.SyncUpdate, World.Purse(pid, bag.Money));
         if (bag.SetsChanged) c.Post(World.SyncUpdate, World.SetNames(pid, bag));
+        if (pieces) c.Post(World.SyncUpdate, World.SetPieces(pid, bag));
         if (bag.WornChanged) ShowOutfit(c, bag);
         if (bag.ExpChanged) c.Post(World.SyncUpdate, World.Experience(pid, bag));
         bool grown = bag.LevelChanged;
