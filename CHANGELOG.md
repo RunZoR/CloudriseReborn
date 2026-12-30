@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **Docker server confirmed** The Docker version with a game pack now runs without faults on a real home server.
+  - Reported by the owner for the image `test`, N05 is partial. An update across an export version, its time and its memory remain open. Records only, no server, export or storage change.
+
 - New: **Test channel for Docker** Hosts can now try the newest changes before the evening release and keep their characters.
   - `release.yml` pushes the image `test` for every push to main, a release adds `latest` and the version to the same image. `CLOUDRISE_TAG` in `.env` chooses it in `compose.yaml`. No server, export or storage change.
 
