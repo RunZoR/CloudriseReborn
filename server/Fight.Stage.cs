@@ -368,7 +368,7 @@ sealed partial class Fight
         {
             foreach (var p in _passives.GetValueOrDefault(uid)?.Values.ToArray() ?? []) p.End();
             _passives.Remove(uid);
-            if (_figures.Remove(uid, out var figure)) { figure.Using?.End(); foreach (var thing in figure.Things.ToArray()) thing.End(); }
+            if (_figures.Remove(uid, out var figure)) { figure.Visit++; figure.Using?.End(); foreach (var thing in figure.Things.ToArray()) thing.End(); }
             _listeners.Remove(uid);
             _scopes.Remove(uid);
             _places.Remove(uid);
@@ -408,6 +408,11 @@ sealed partial class Fight
         /// <summary>After a fall or on a new map: the buffs of the passives are gone, so they begin anew.</summary>
         public void Restart(long pid)
         {
+            if (_figures.TryGetValue(pid, out var who))
+            {
+                who.Visit++;
+                who.Using?.End();
+            }
             if (!_passives.TryGetValue(pid, out var had)) return;
             int[] ids = F._perks.TryGetValue(pid, out var perks) ? perks.Passives : [.. had.Keys];
             _places.Remove(pid);

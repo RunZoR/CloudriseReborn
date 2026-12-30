@@ -3,7 +3,7 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 381bf8739222bd34336818f5e0596cd2ab088ff9e40956d46a6e7f3274a30353
+source_digest: 15e77f2335a1b4defc24d77ac299ee0782ac9a67f6be57573d1e09b359ca6473
 review_interval_days: 30
 sources: [server/Fight.Hearts.cs, server/Fight.Music.cs, server/Fight.BossPrograms.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs]
 tests: [K05, K09, K10]
@@ -28,6 +28,12 @@ Sprint, glide, landing, mount boost and gestures keep their dedicated handlers t
 The [stat guide](https://fayiette.com/guides/solo-stats/) links haste to skill timing. The installed combat/process/base_skill multiplies cast_time by property 1366 and by one plus 1377 before the skill starts, unless ignore_cast_acc is set. The server estimates 1366 as the reciprocal of one plus haste, with a minimum speed of 0.1. Haste includes displayed equipment and star rating (835), passive and buff additions and the installed Blade Heart bonus. The rating divisor of 5000 is an estimate. A 1100 ms cast takes 1000 ms at 10% haste. Instant casts, hold time, swing, cooldowns and flight are unchanged.
 
 The server snapshots the rate when casting and sends changes between casts. The original can adjust during a cast. The server allows one repeat of the same skill in the last 150 ms before a cast, swing or scheduled launch effect completes, excluding held skills. This is a latency allowance. The repeat reads its row after the previous launch effects. No timer is advanced to accommodate the next key. Falling interrupts the active skill and discards an unreleased repeat. Check [T02](../CLIENT-TESTS.md) for client timing.
+
+## Travelling effects
+
+The [Summoner gameplay overview](https://www.youtube.com/watch?v=Pu9hgtosmDc) describes attacking while moving. For timing, the installed combat/default/instant_effect_default handler distinguishes positive speed, zero and negative fixed delay. Positive speed uses the distance at launch divided by speed and rounds up to milliseconds. The offset pairs 10, 11 and 12 in fly_gfx_params shift the origin with the caster's facing. Counting elevation in the distance is an estimate. Zero resolves immediately. A negative value gives the wait in milliseconds.
+
+Targeted effects use the target position at launch for travel time. Ground areas check occupants at impact. Changing scene visits or replacing an enemy invalidates an outstanding hit. This isolation rule is local. The automated test uses synthetic rows at 5 and 15 m. Compare a moving caster and target on level and sloping ground in [T02](../CLIENT-TESTS.md). Separate projectile actors with their own collision paths are still open.
 
 ## Things on the ground and helpers
 
@@ -77,6 +83,6 @@ Automated coverage includes bar groups, mouse assignments, a glyph and passive a
 
 ## Limits
 
-Missing: pushing and pulling players, projectiles with a flight path, haste during channels and cooldowns, stealth, invulnerability, programs of enemies beyond [Gua Dazhuang](Bosses.md). His two supported steps load rows-bosses.bin on demand without exposing enemy rows to player skills. The pill's 6% health is displayed but not counted. Lines beginning with `Programs:` in the log name functions that are not built.
+Missing: pushing and pulling players, standalone projectile actors, haste during channels and cooldowns, stealth, invulnerability, programs of enemies beyond [Gua Dazhuang](Bosses.md). His two supported steps load rows-bosses.bin on demand without exposing enemy rows to player skills. The pill's 6% health is displayed but not counted. Lines beginning with `Programs:` in the log name functions that are not built.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Programs.md)

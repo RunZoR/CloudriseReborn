@@ -228,6 +228,7 @@ sealed partial class Fight
         public sealed class Figure(Stage s, long uid, DummyAct? thing = null) : Thing(s)
         {
             public readonly long Uid = uid;
+            public long Visit; // invalidates pending flights even when returning to the same map
             public readonly DummyAct? Dummy = thing;
             public SkillAct? Using;
             public readonly List<DummyAct> Things = []; // what it has put somewhere

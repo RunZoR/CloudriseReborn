@@ -2,6 +2,15 @@ namespace CloudriseReborn;
 
 sealed partial class Fight
 {
+    internal double ProbeFlight(long pid, double speed, double x, double y, double z, Lua.Table? offsets = null)
+    {
+        lock (_lock)
+        {
+            var row = new Lua.Table { ["fly_speed"] = speed, ["fly_gfx_params"] = offsets };
+            return new Stage.EffectAct(_stage!, _stage!.Of(pid)!, 0, row, null, new(x, y, z), null, null).FlightTime();
+        }
+    }
+
     internal double ProbeCast(long pid, double ms, bool ignore = false)
     {
         lock (_lock) return _stage!.ProbeCast(pid, ms, ignore);

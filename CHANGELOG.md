@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Delayed spell hits** Spells in flight now account for their launch position and cannot follow you into another instance.
+
 - Improved: **Spell timing** Haste shortens eligible casts and repeating a spell no longer makes the first hit land early.
 
 - Fixed: **Astral Essence selections** Your saved star map selections and names now load when you enter the world.

@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-30 travelling effects.** [CMB-004](05-Development/Tasks/CMB-004.md) uses the launch offset for travel time and checks scene and enemy identity at impact. Self-test only. Elevation is estimated. Standalone projectiles and collision along a path remain open. Check [T02](CLIENT-TESTS.md). No export or storage change.
+
 **2026-12-30 cast timing.** [CMB-004](05-Development/Tasks/CMB-004.md) applies haste at cast start and queues a close repeat without advancing damage. Self-test only. The conversion is estimated. Check [T02](CLIENT-TESTS.md) for timing on two clients. Mid-cast changes, channels and cooldown acceleration remain open. No export or storage change.
 
 **2026-12-30 Astral Essence.** [AST-001](05-Development/Tasks/AST-001.md) moved to phase one. Map entry now initializes both selectors after sending the star maps. Empty names allow localized labels. Server tests cover separate distributions, points, health, names, reset and reconnect. Retest [K14](CLIENT-TESTS.md) in the client. No export or storage change.

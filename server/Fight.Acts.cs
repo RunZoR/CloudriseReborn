@@ -305,6 +305,52 @@ sealed partial class Fight
                 if (custom is not null) Custom = custom;
             }
 
+            // The default effect starts at an offset relative to the caster's facing.
+            public double FlightTime()
+            {
+                double speed = Number("fly_speed");
+                if (speed <= 0) return -speed;
+                var from = Owner.Spot;
+                var to = Target?.Spot ?? At;
+                double x = 0, y = 0, z = 0;
+                if (Row["fly_gfx_params"] is Lua.Table offsets)
+                    for (long i = 1; offsets[i] is { } key && offsets[i + 1] is { } value; i += 2)
+                    {
+                        if (Lua.Number(value) is not { } n) continue;
+                        switch (key)
+                        {
+                            case 10L: x = Lua.Real(n); break;
+                            case 11L: y = Lua.Real(n); break;
+                            case 12L: z = Lua.Real(n); break;
+                        }
+                    }
+                var (sin, cos) = Math.SinCos(from.W * Math.PI / 180);
+                double dx = to.X - (from.X + x * cos - y * sin);
+                double dy = to.Y - (from.Y + x * sin + y * cos);
+                double dz = to.Z - (from.Z + z);
+                return Math.Ceiling(Math.Sqrt(dx * dx + dy * dy + dz * dz) / speed * 1000);
+            }
+
+            // Do not let a delayed hit follow its caster into a new instance or hit a respawn.
+            void InFlight(double ms)
+            {
+                int scene = Owner.Scene;
+                long visit = Owner.Real.Visit;
+                var source = Owner.Real.Enemy;
+                long? sourceLife = source?.Life;
+                var target = Target;
+                long? targetVisit = target?.Real.Visit;
+                var enemy = target?.Enemy;
+                long? life = enemy?.Life;
+                Wait(ms, () =>
+                {
+                    if (Owner.Scene != scene || Owner.Real.Visit != visit || Owner.Real.Enemy != source || source?.Life != sourceLife
+                        || target?.Real.Visit != targetVisit
+                        || target is not null && target.Scene != scene || target?.Enemy != enemy || enemy?.Life != life) return;
+                    Strike();
+                }, null, null);
+            }
+
             // Whose passives watch it: those interested in the skill or buff it comes from.
             public Act Root => Source is EffectAct e ? e.Root : Source ?? this;
             void Ask(string function, params object?[] a) => S.Ask(Owner.Real, Root.Kind == 2 ? 2 : 1, Root.Tid, function, a);
@@ -316,8 +362,7 @@ sealed partial class Fight
                 if (Over) return;
                 if (plain)
                 {
-                    double fly = Number("fly_speed"), ms = fly > 0 ? Owner.Spot.Way(Target?.Spot ?? At) / fly * 1000 : -fly;
-                    if (ms > 0) Wait(ms, (Action)Strike, null, null); else Strike();
+                    if (FlightTime() is > 0 and var ms) InFlight(ms); else Strike();
                 }
                 if (Over) return;
                 Ask("AfterEffectStart", this, It, Owner, Target, At);
