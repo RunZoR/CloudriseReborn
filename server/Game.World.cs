@@ -160,6 +160,7 @@ sealed partial class Game
                 _mail.Entered(c);
                 _guilds.Entered(c);
                 await HomeEntered(c, stop);
+                await EnterLesson(c, stop);
                 break;
             case World.ClientLeave:
                 c.Log("← Client leaves the game world");

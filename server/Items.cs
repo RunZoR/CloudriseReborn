@@ -149,6 +149,10 @@ sealed class Bag
     public int SpiritsOf(int map, int tid, bool full, long week) => Counted((map, full ? SpiritCore : SpiritAgain, tid), week);
     public int CountSpirit(int map, int tid, bool full, long week) => CountOne((map, full ? SpiritCore : SpiritAgain, tid), week);
     public int LedAway(long half) => Counted((0, SpiritsLed, 0), half);
+    /// <summary>A lesson of the class, or below 0 a group of them: 1 finished, 2 with its reward taken.</summary>
+    const int LessonPlace = -50;
+    public int LessonOf(int id) => (int)_claims.GetValueOrDefault((0, LessonPlace, id));
+    public void SetLesson(int id, int state) => Claim(0, LessonPlace, id, state);
     /// <summary>The daily and weekly activities by the number of the client: the period, the choice and what is done in one number.</summary>
     const int ActivityPlace = -40;
     public Activities.State ActivityOf(int scheme) => _claims.GetValueOrDefault((0, ActivityPlace, scheme)) is var v ? new(v / PerPeriod, (int)(v % PerPeriod) / 16, (int)(v % PerPeriod) % 16) : default;

@@ -393,6 +393,7 @@ static class Combat
 
     const long FirstCreated = 5_000_000, LastCreated = 5_999_999;
     static long _nextUid = FirstCreated;
+    public static long NextUid() => Interlocked.Increment(ref _nextUid);
     /// <summary>Whether it did not come from the client's data but was put there while the server runs.</summary>
     public static bool IsCreated(long uid) => uid is > FirstCreated and <= LastCreated;
 

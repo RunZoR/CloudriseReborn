@@ -86,7 +86,7 @@ sealed partial class Fight
         frameToViewers(e.Scene, target.Pid, World.MoveCombat, World.Casting(e.Npc.Uid, Feet(e), attack.Skill, target.Pid, target.At));
         e.NextAct = now + Math.Max(ActEvery, attack.Lasts + 200); // it stands still until the move is over
         if (e.Run is not null && attack.Skill != attacks[0].Skill) Note(e, now, $"skill {attack.Skill}");
-        e.SingsUntil = doing is { Breakable: true } ? now + attack.Sing : 0;
+        (e.SingsUntil, e.Sings) = (doing is { Breakable: true } ? now + attack.Sing : 0, attack.Skill);
         var rush = doing?.Rush is { } times ? Rush(e, at, target.At, [times[0] + late / 1000.0, times[1] + late / 1000.0], doing.Away) : null;
         long life = e.Life;
         if (doing is { Damage: > 0 } && BossSkill(e, attack, target.Pid, target.At)) return;
@@ -263,6 +263,7 @@ sealed partial class Fight
     void Hurt(long pid, long from, double mean, bool pure, int source, int effect, bool buff, List<(long Pid, long Death)> fell, int through = 0)
     {
         if (_fallen.ContainsKey(pid) || where(pid) is null || from != pid && !_enemies.ContainsKey(from) && !Foes(pid, from)) return;
+        if (Taught is not null && _enemies.GetValueOrDefault(from) is { } striker) Taught(striker, Lessons.Guard);
         if (from != pid && Shielded(pid, through)) { TellImmune(from, pid, source, effect, buff); return; }
         var (damage, critical) = Foes(pid, from) ? BlowOn(pid, from, statsOf(from), mean, pure)
             : Damage(mean * (pure ? 1 : 1 - statsOf(pid).Reduction) * Buffs.Through(pid), EnemyCritical);

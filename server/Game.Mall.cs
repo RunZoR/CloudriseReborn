@@ -8,7 +8,9 @@ sealed partial class Game
     readonly ShopSettings.Live _settings;
     Config.Mall ShopRules => _settings.Now.Over(Config.Now.Shop);
 
-    const int MallBanners = 140, MallPicture = 411, MallGoods = 778, MallBalance = 368, MallCounts = 745, MallOrderResult = 306;
+    const int MallBanners = 140, MallPicture = 411, MallGoods = 778, MallBalance = 368, MallCounts = 745;
+    /// <summary>The answer to order 34. 306 ends an exchange (468) instead: it says success too, but leaves the window of the purchase locked until the next login.</summary>
+    const int MallOrderResult = 667;
     const int ExteriorAll = 102, ExteriorActive = 371, ExteriorReady = 437, ExteriorOn = 263, ExteriorOff = 355;
 
     async Task<bool> MallMessage(Connection c, int msg, object?[] a, CancellationToken stop)

@@ -8,27 +8,32 @@ static partial class SelfTest
     static readonly HashSet<int> Rushes = [1013021, 1013038, 1013042, 1021004, 1031023, 1063029, 1073011, 1083035, 1101001, 1101002, 1101003];
 
     // Their area lies around the player and is smaller than the distance the skill may be used from.
-    static readonly HashSet<int> AroundPlayer = [1013017, 1013018, 1013019, 1013043, 1023031, 1063015, 1063040, 1063041, 1073015];
+    static readonly HashSet<int> AroundPlayer = [1013017, 1013018, 1013019, 1013043, 1023031, 1063015, 1063040, 1063041, 1073015, 1033056, 1012009];
 
-    // They hurt nobody on their own. Either their table has no damage (control, taunts, movement, marks), or they need something first.
+    // They hurt nobody. Their table has no damage (control, taunts, movement, marks), or only with a talent that is not chosen here (1033060, 1083515, 1103020).
     static readonly HashSet<int> Harmless =
     [
         1013032, 1013037, 1013058, 1013061, 1023041, 1023077, 1033019, 1033060, 1053003, 1053060, 1063006, 1063032, 1063034, 1073070, 1083012, 1083515, 1093003, 1093020, 1093024, 1102001, 1103020, 1103057,
-        1012019,                            // needs a prepared target
-        1023014,                            // phantom
-        1033014, 1033056, 1033063, 1033066, // swords in the field, a mark, a cast to interrupt
-        1053048, 1083024,                   // a mark or a state
+        1012019,                            // throws the player and pulls enemies, its table has no damage
+        1023014,                            // moves the player and leaves phantoms
         1063013,                            // its puppet protects, see Puppets
     ];
 
     // Skills that need another one first, which leaves something in the field or on the target.
     static readonly Dictionary<int, (int Before, int Effect, int Wait)> After = new()
     {
+        [1012009] = (1013022, 840333, 0),     // throws up a boss whose shell is broken
         [1013063] = (1013058, 22160018, 0), // while the mark is still active
         [1023032] = (1023024, 12630058, 1100),
         [1023048] = (1023045, 12630046, 1100),
         [1023051] = (1023050, 6630151, 1100),
+        [1033014] = (1033023, 4440055, 1500), // swords in the field
+        [1033056] = (1033055, 630862, 1500),  // the mark of each blow
+        [1033063] = (0, 12340009, 0),         // while the enemy casts
+        [1033066] = (1033052, 12340011, 1000), // the mark
+        [1053048] = (0, 420009, 0),           // with an orb
         [1063038] = (1063037, 6630068, 1500),
+        [1083024] = (0, 12340088, 0),         // the mark of a lasting curse
     };
 
     /// <summary>Every attack of every class hurts what it is aimed at, from close up and from as far as it reaches, with the programs of the client.</summary>
@@ -55,9 +60,11 @@ static partial class SelfTest
             fight.UsePrograms(true, library, Environment.GetEnvironmentVariable("SPELL") == $"{skill}" && way == Math.Max(150, hits.Range * 0.95));
             var chosen = new LuaTable().Set((long)Combat.Mastery, (long)mastery - 1);
             fight.Know(pid, new("T", v, mastery - 1, 100, 0, new Dictionary<long, int>(), new LuaTable(), new Dictionary<(int, bool), int>()));
-            fight.Learn(pid, new Perks(Combat.PassivesOf(v, chosen)));
-            var enemy = fight.Add(new(615, 5_000_950, (float)way, 0, 0, 180, []) { Size = 1e9, Dummy = true }, 5);
-            // A post to practise on stays where it is and counts what hits it.
+            // The swords of 1033014 come from a choice of its page, 1033023 leaves one for each point.
+            fight.Learn(pid, new Perks([.. Combat.PassivesOf(v, chosen), .. skill == 1033014 ? new[] { 1030026 } : []]));
+            var enemy = fight.Add(new(615, 5_000_950, (float)way, 0, 0, 180, []) { Size = 1e9, Dummy = skill != 1012009 }, 5);
+            enemy.ShellBroken = skill == 1012009;
+            // A post to practise on stays where it is and counts what hits it. It cannot be thrown, so that needs a real enemy.
             using var stop = new CancellationTokenSource();
             var running = fight.Run(stop.Token);
             var body = new byte[49];
@@ -68,19 +75,23 @@ static partial class SelfTest
             }
             BinaryPrimitives.WriteInt32LittleEndian(body, skill);
             BinaryPrimitives.WriteInt64LittleEndian(body.AsSpan(4), enemy.Npc.Uid);
-            if (skill is 1012009 or 1012013) fight.SetThrownTargetForTest(pid, enemy.Npc.Uid);
+            if (skill == 1012013) fight.SetThrownTargetForTest(pid, enemy.Npc.Uid);
             else if (combo)
             {
                 int before = setup.Before;
                 var first = body.ToArray();
                 BinaryPrimitives.WriteInt32LittleEndian(first, before);
-                fight.Cast(pid, at, new(before, enemy.Npc.Uid, first));
+                if (before != 0) fight.Cast(pid, at, new(before, enemy.Npc.Uid, first));
+                if (skill == 1033063) (enemy.SingsUntil, enemy.Sings) = (Environment.TickCount64 + 5000, 1);
+                if (skill == 1083024) fight.Bestow(enemy.Npc.Uid, pid, 1080013);
+                if (skill == 1053048) for (int i = 0; i < 400 && !fight.HasBuffForTest(pid, 1051002); i++) await Task.Delay(20);
                 if (skill == 1013063)
                 {
                     // The opener can still be waiting for its launch when many fights run together.
                     for (int i = 0; i < 150 && !fight.HasBuffForTest(enemy.Npc.Uid, 1011084); i++)
                         await Task.Delay(20);
                 }
+                else if (skill == 1012009) for (int i = 0; i < 150 && !fight.HasThrownForTest(pid); i++) await Task.Delay(20);
                 else await Task.Delay(setup.Wait);
                 if (skill == 1023051) fight.HurtForTest(pid, enemy.Npc.Uid, 10);
                 purse.Fill();

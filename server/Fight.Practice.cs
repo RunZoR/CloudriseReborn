@@ -33,6 +33,8 @@ sealed partial class Fight
             Practised?.Invoke(pid, p);
         }
         if (e.Practised.Count > 0) return;
+        // A mark or a curse somebody has just put on it stays until it runs out, some skills hurt only at its end or need it for the next one.
+        if (Buffs.AllOf(e.Npc.Uid).Any(b => b.Time > 0 && !_enemies.ContainsKey(b.From))) return;
         Calmed(e);
         Buffs.Clear(e.Npc.Uid);
         TurnTo(e, 0);

@@ -83,7 +83,7 @@ If Windows asks about the firewall, allow private networks only for a LAN game. 
 2. The first time, tick "Register a new player account" and make up an account name and a password. Everyone needs their own name.
 3. Press **Log in and play**.
 
-The launcher remembers the server, so next time you only enter your password. If a small minimized window opens, leave it open: it belongs to the secure connection.
+After a successful start or login the launcher remembers your entries, for hosting and joining separately, and fills them in next time. The password is stored encrypted for your Windows account. Untick "Remember the password on this PC" to delete it. If a small minimized window opens, leave it open: it belongs to the secure connection.
 
 ## If something does not work
 
