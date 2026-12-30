@@ -144,7 +144,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
         return [.. changed];
     }
 
-    public void Clear(long owner) { if (_all.TryGetValue(owner, out var list)) Take(owner, list, _ => true); }
+    public void Clear(long owner, Func<int, bool>? except = null) { if (_all.TryGetValue(owner, out var list)) Take(owner, list, b => except?.Invoke(b.Tid) != true); }
 
     public void Remove(long owner, int tid) { if (_all.TryGetValue(owner, out var list)) Take(owner, list, b => b.Tid == tid); }
     /// <summary>Which buff has this uid, 0 for none.</summary>

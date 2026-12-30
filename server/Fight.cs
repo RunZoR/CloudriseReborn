@@ -171,7 +171,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         StopActing(pid);
         Dismount(pid);
         frameToViewers(scene, pid, World.SyncUpdate, World.Health(pid, 0, fighting));
-        Buffs.Clear(pid);
+        Buffs.Clear(pid, SignIn.Blessings.Contains); // the blessing of the day outlasts a defeat
         Pace(pid);
         foreach (var enemy in _enemies.Values) { enemy.Attackers.Remove(pid); enemy.Threat.Remove(pid); }
         return death;
@@ -471,6 +471,18 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             Pace(pid);
         }
     }
+    /// <summary>The blessing of the calendar for so many milliseconds, instead of another one.</summary>
+    public void Blessed(long pid, int buff, int time)
+    {
+        lock (_lock)
+        {
+            if (Buffs.Has(pid, buff)) return;
+            foreach (int other in SignIn.Blessings) Buffs.Remove(pid, other);
+            Buffs.Give(pid, buff, 1, time, pid);
+        }
+    }
+    /// <summary>How much the buffs of a player add to a property.</summary>
+    public double Bonus(long pid, string property) { lock (_lock) return Buffs.Sum(pid, property); }
     public bool Eaten(long pid) { lock (_lock) return Cooking.MealBuffs.Any(b => Buffs.Has(pid, b)); }
 
     /// <summary>The player gives itself a buff, for testing.</summary>

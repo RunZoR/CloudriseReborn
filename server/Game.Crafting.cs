@@ -180,7 +180,7 @@ sealed partial class Game
         {
             if (!AtKitchen(c) || c.Items is not { } now || !Holds(c)) return false;
             if (Cooking.CannotCook(dish, ingredients, now) is { } refused) { await Tell(c, refused, CancellationToken.None); return false; }
-            Cooking.Finish(dish, ingredients, now);
+            Cooking.Finish(dish, ingredients, now, Random.Shared.NextDouble() < _fight.Bonus(Pid(c.Selected!), SignIn.CookMore));
             await ItemNews(c, CancellationToken.None);
             await c.Send(CancellationToken.None, DishCooked, dish.Id);
             return true;

@@ -7,6 +7,9 @@
 | 467 | Client | RemoteInvokeToServer, allowlisted script and method |
 | 714 | Server | RemoteInvokeToClient, exported handler |
 | 714 | Server | DesignFunction.SetSceneZoneListVisible with {zone = bool}, shows and hides named parts of the current map. Read from the client scripts, not seen in the real client yet |
+| 467 → 714 | Client | Calendar: play_somethings_scheduler.RefreshRewardItem asks for ActivityRun.SetSignRewardTables with {{ID, szName, szTitle, szSignHelps, tSignRewards = {{tid, count}, ...}}}, number 0 for a day without a reward |
+| 467 → 744 | Client | Calendar: play_somethings_scheduler.OnPlaySomethingsSigninRequesting signs in, activity_run.GetActivityRunReward("DailySign_1", day) takes an extra reward. Answer: SignDaily.bTodaySign, SignDaily.FirstSignTime (ms), Almanac.good1.dwBuffTID, ActivityRun.DailySign_1.Start, .State (days) and .GetReward.day, with the event AR_SignUpdate |
+| 714 | Server | Calendar: ActivityRun.OpenUI(1) opens the window |
 | 78 → 278 | Client | Hint for beginners: number, value. Answer number, how often seen, value |
 | 284 → 690 | Client | Hint is over: number, broken off. Property 445 counts |
 | 332 → 768 | Client | Card of another player |

@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **Daily sign-in at the Dragonstar Calendar** From level 15 you can sign in once a day for a box, a blessing and extra rewards.
+  - The window's own messages now have answers: the list of rewards, the sign-in, the extra rewards after 3, 5, 7, 10 and 14 days and the bell for another blessing, which the merchant for attendance slips now sells. The blessings raise healing, cooking or personal loot. Export 117, no database step. Self-test only.
+
 - Improved: **Cloudrise Token plans updated** A separate administrator command for Cloudrise Tokens is no longer planned.
   - Retired OPS-004 at the owner's request. No server, export or storage change.
 

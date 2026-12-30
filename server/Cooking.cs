@@ -85,10 +85,10 @@ static class Cooking
         return bag.CanHold(dish.Products) ? null : "Your bag is full.";
     }
 
-    public static void Finish(Dish dish, IReadOnlyDictionary<int, int> ingredients, Bag bag)
+    public static void Finish(Dish dish, IReadOnlyDictionary<int, int> ingredients, Bag bag, bool more = false)
     {
         foreach (var (id, count) in ingredients) bag.Remove(id, count);
         bag.Pay(-dish.Money);
-        foreach (var product in dish.Products) bag.Give(product.Id, product.Count, product.Bound);
+        foreach (var product in dish.Products) bag.Give(product.Id, more ? product.Count + 1 : product.Count, product.Bound);
     }
 }

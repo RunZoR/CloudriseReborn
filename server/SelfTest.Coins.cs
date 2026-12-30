@@ -78,7 +78,7 @@ static partial class SelfTest
 
         // The shop for the days of attendance
         var (clerk, _) = Shops.On(Map).Single(m => m.Shop == 60);
-        Expect(clerk is { Tid: 2075, X: -7850, Y: -6821 } && Shops.GoodsOf(60).Length == 2 && Shops.GoodsOf(60).All(g => Shops.CoinPrice(g, Shops.Attendance) is > 0 and < 100), "Merchants: the shop for attendance stands at its original place");
+        Expect(clerk is { Tid: 2075, X: -7850, Y: -6821 } && Shops.GoodsOf(60).Length == 3 && Shops.GoodsOf(60).Contains(SignIn.Bell) && Shops.GoodsOf(60).All(g => Shops.CoinPrice(g, Shops.Attendance) is > 0 and < 100), "Merchants: the shop for attendance stands at its original place");
 
         await ArenaTrading(c, Do, Get);
 

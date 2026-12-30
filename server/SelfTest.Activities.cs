@@ -15,6 +15,8 @@ static partial class SelfTest
             Directory.CreateDirectory(dir);
             ActivityRules();
             await DailyLife(dir, new Accounts(dir), stop.Token);
+            SignInRules();
+            await SignInLife(Directory.CreateDirectory(Path.Combine(dir, "calendar")).FullName, stop.Token);
             Console.WriteLine("Teil Taten bestanden");
             return true;
         }

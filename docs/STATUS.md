@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-30 sign-in.** [ACT-003](05-Development/Tasks/ACT-003.md): the Dragonstar Calendar opens once per login from level 15 on. A sign-in gives the box of the client, another one on weekends, and a blessing for 24 hours. Rounds last 14 days, missed days only lower the count. Which extra rewards there are, four of twelve blessings and what they do to loot are our own choice. The window has never been seen in the client with this server. Self-test only, export 117, no database step. Check [T27](CLIENT-TESTS.md), see [Windows](03-Systems/Windows.md#dragonstar-calendar).
+
 **2026-12-30 Cloudrise Tokens.** The owner withdrew the request for a separate administrator command. The existing item command and currency are unchanged.
 
 **2026-12-30 follow-up skills.** [CMB-006](05-Development/Tasks/CMB-006.md) fixed the missing phantom for 1023048 and distant hits of 1023046, 1033025 and 1083023. The old test sent a malformed body and missed that the server used the caster position as a chosen point. The first integration run missed 1013063 once at close range. The test now waits for the mark from 1013058 instead of a fixed delay. Six follow-ups and a directional marker now have [server checks](03-Systems/Programs.md#follow-up-skills). The throw itself, later damage from the marker and other exceptions remain open. No export or storage change. Retest [T02 and K18](CLIENT-TESTS.md).
