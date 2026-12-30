@@ -374,7 +374,7 @@ sealed partial class Game
                 // Channel 5 is the world channel.
                 foreach (var o in SignedIn().Where(o => o.InWorld))
                 {
-                    await o.Send(stop, World.ChatMessage, 5L, World.PlayerLink(c.Selected!), text, null);
+                    await o.Send(stop, World.ChatMessage, 5L, World.PlayerLink(c.Selected!, c.Guild.Badge), text, null);
                     o.Post(World.ScriptFrame, Pickle.Pack(World.Warning("yellow", text))); // nobody reads the chat during a fight
                 }
                 break;
