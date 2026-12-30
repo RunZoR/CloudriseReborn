@@ -27,7 +27,7 @@ The client table `helper_guide` names merchant, place and currency. All five sta
 | 540 古三研发团 | 21055 庚天宇 | 8851, 9735 | 梦之砂, 11 world bosses | one mount, which the wiki lists at the successor shop 510 of the same merchant |
 
 - Estimates: every price, and where they look. No source with the original prices was found. In Dew coins a stone costs 10, an enchantment 20, a recipe 60, a piece of clothing 100, a weapon look 250, a bag 300 and a mount 700. The factor is 1.3 for 檀金钞, 2 for 步云令 and 20 for 梦之砂, after what one boss gives. `merchants.prices` multiplies all, `merchants.enabled` closes the shops.
-- The original also asked for reputation. That is waived until [REP-001](../05-Development/Tasks/REP-001.md).
+- The original also asked for reputation. That is waived until [VND-001](../05-Development/Tasks/VND-001.md).
 - Left out, because the server lacks the effect: titles, portraits, name cards, music, collection books, the vials that last a week, 玉蕊璎珞, 五石指环 and 秘文残片·动态. Shops 513, 510 and 17 are not built. The other missing merchants are listed in [VND-001](../05-Development/Tasks/VND-001.md).
 - Clothes and mounts are sold once and only to a character who can use them. Clothes go to the wardrobe of the account.
 - 7589 moved from the place a cutscene shows to this one, and quests 3387 and 5682 lead there.

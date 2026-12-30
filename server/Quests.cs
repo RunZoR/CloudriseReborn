@@ -104,6 +104,7 @@ static class Quests
         public readonly Dictionary<int, int> Told = []; // how many times each biography was played to the end
         public (int Week, int Count, int Day) Weekly; // biographies of the day in this week, and when the last one was
         public HashSet<int>? Open;                   // the biographies the client knows to be open. Null before it was told, not saved
+        public readonly Reputations.State Standing = new(vocation);
         public int Day, DayQuest;                    // for which day it was told those of the day
         public bool Has(int id, int goal) => Active.GetValueOrDefault(id) == Ready || (Got.GetValueOrDefault(id) & 1 << goal) != 0;
 
@@ -130,6 +131,7 @@ static class Quests
                 }
             foreach (var x in (t?["round"] as LuaTable)?.Array ?? []) if (Biographies.Of((int)(long)x!) is var of && of == s.Biography && of != 0) s.Round.Add((int)(long)x!);
             if ((t?["weekly"] as LuaTable)?.Array is [LuaTable { Array: [long week, long played, long last] }]) s.Weekly = ((int)week, (int)played, (int)last);
+            s.Standing.Load(t);
             s.CatchUp();
             return s;
         }
@@ -153,7 +155,7 @@ static class Quests
                         if (ForMe(All[p]) && !Active.ContainsKey(p) && Round.Add(p)) open.Enqueue(p);
         }
 
-        public LuaTable Save() => new LuaTable()
+        public LuaTable Save() => Standing.Save(new LuaTable())
             .Set("seen", new LuaTable([.. Seen.Order().Select(x => (object?)(long)x)]))
             .Set("residence", new LuaTable([.. Residence.Select(r => (object?)new LuaTable((long)r.Key, (long)r.Value.Day, (long)r.Value.Count, r.Value.Claimed ? 1L : 0L))]))
             .Set("biographies", new LuaTable([.. Told.Keys.Append(Biography).Where(b => b != 0).Distinct().Order().Select(b => (object?)new LuaTable((long)b, (long)Told.GetValueOrDefault(b), b == Biography ? 1L : 0L))]))

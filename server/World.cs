@@ -185,8 +185,8 @@ static class World
     static int Faction(int own, bool enemy) => HostileFactions.Contains(own) == enemy ? own : enemy ? HostileFactions[0] : NeutralFaction;
 
     /// <summary>versus_val -1 is hostile. The client looks for the level of repute_val in its table and fails below the first one, so this is more than any level needs.</summary>
-    public static LuaTable Factions() => new([.. HostileFactions.Select(id => (object?)new LuaTable()
-        .Set("orgid", (long)id).Set("repute_val", 1_000_000_000L).Set("versus_val", -1L).Set("show", false).Set("unlock", false))]);
+    public static LuaTable Factions(Reputations.State? standing) => new([.. HostileFactions.Select(id => (object?)new LuaTable()
+        .Set("orgid", (long)id).Set("repute_val", 1_000_000_000L).Set("versus_val", -1L).Set("show", false).Set("unlock", false)), .. standing?.All() ?? []]);
 
     /// <summary>prop_switch_move. As long as it is 0 the client takes over where somebody is, but does not let him walk (140211250). The same is true while he is stunned, held or uses a skill (1379).</summary>
     const int MayWalk = 974;

@@ -35,10 +35,10 @@ sealed partial class Game
                 break;
             case StudyRecipe when c.InWorld && At(a, 0) is { } id && a.ElementAtOrDefault(1) is long uid:
                 if (Crafting.Of((int)id) is not { } wanted || !CanTalk(c, n => n.Uid == uid && wanted.Trainers.Contains(n.Tid))) { c.Log($"Recipe {id}: this trainer does not teach it"); break; }
-                if (craft.CannotLearn((int)id, bag) is { } why) { c.Log($"Recipe {id} cannot be learned: {why}"); break; }
+                if (craft.CannotLearn((int)id, bag, c.Quests?.Standing) is { } why) { c.Log($"Recipe {id} cannot be learned: {why}"); break; }
                 using (_store.Together())
                 {
-                    craft.Study((int)id, bag);
+                    craft.Study((int)id, bag, c.Quests?.Standing);
                     Store(c, IStorage.CraftKey, craft.Save());
                     await ItemNews(c, stop);
                 }
@@ -266,7 +266,7 @@ sealed partial class Game
         bool learned = false;
         using (_store.Together())
         {
-            if (craft.Learned.ContainsKey(id) || Crafting.Of(id) is { Cooking: true } && craft.CannotLearn(id, bag) is not null || !bag.Consume(place, slot, 1))
+            if (craft.Learned.ContainsKey(id) || Crafting.Of(id) is { Cooking: true } && craft.CannotLearn(id, bag, c.Quests?.Standing) is not null || !bag.Consume(place, slot, 1))
             {
                 c.Log($"Recipe {id} is learned already or the scroll cannot be used");
                 bag.Refuse(place, slot);

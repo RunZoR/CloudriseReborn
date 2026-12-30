@@ -61,6 +61,7 @@ static partial class SelfTest
         quests.Got[some[2]] = 1;
         quests.Active[some[3]] = 4;
         quests.Seen.UnionWith([7, 12]);
+        quests.Standing.Add(26, 700);
         var (story, told) = Biographies.List.First(b => b.Value.Playable.Length > 2 && Quests.All[b.Value.Playable[0]].Pre.Length == 0);
         (quests.Biography, quests.Weekly) = (story, (739000, 2, 739001));
         quests.Told[story] = 1;

@@ -3,7 +3,7 @@ id: SYS-EQUIPMENT
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 5cd3b19cfc368c351b288891ff6a717bb26150eff79b71ea881f7615fd65047f
+source_digest: 02437b33d85404e84dd012f945d85dafd392bfb0f433dbf54a7b3de55d94fec0
 review_interval_days: 30
 sources: [server/Forge.cs, server/Gems.cs, server/Game.Forge.cs, server/Equips.cs, server/Shops.cs, server/SelfTest.Forge.cs]
 tests: [B04, B05, B07]
@@ -20,15 +20,14 @@ Stones for strengthening come from recipes, bosses and quests that the client na
 
 ## Where gems come from
 
-- First level: grocers. Higher ones: the gem recipes of the trainers, usually three gems for one of the next level.
+- First level: grocers. Higher ones: the gem recipes of the trainers, usually three gems for one of the next level. Level 5 of the first stage asks for the first level of [reputation](Reputation.md) with faction 26.
 - Boxes from dungeons and raids hold one gem. They did nothing until 2026-12-30. Their text in the client names the gems, and 69 kinds of boxes are read from it. Those that enemies leave give levels 1, 3 and 4 of the first stage (red, green and blue gems) and levels 1, 2, 4, 5 and 6 of the second. For some boxes the original let the player choose. That window is not known, so chance decides.
 
-73 of 139 gems remain without a source, counted on 2026-12-30:
+70 of 139 gems remain without a source, counted on 2026-12-30:
 
 | Gems | Levels | Number | Why |
 |---|---|---|---|
-| 1, 2, 3 (first stage) | 5 | 3 | The recipe asks for a reputation, and the client itself refuses to learn it. Waits for [REP-001](../05-Development/Tasks/REP-001.md) |
-| 1, 2, 3 | 6 to 8 | 9 | The client names no source |
+| 1, 2, 3 (first stage) | 6 to 8 | 9 | The client names no source |
 | 1 | 3 | 1 | A second item with the same name and effect, the other one can be had |
 | 101 to 105 (second stage) | 9, 10 | 10 | The client hides the recipe in this version |
 | 106, 107 | 2 to 8 | 14 | The client hides the recipe |

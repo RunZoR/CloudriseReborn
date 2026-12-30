@@ -115,7 +115,7 @@ static partial class Content
         foreach (var (map, list) in from.Tables["chiyujinling_bosses"])
             foreach (var b in ((list as Table) ?? []).Values.OfType<Table>())
                 wanted[Int(b, "dwBossTID")] = new(int.Parse(map.ToString()!), Int(b, "dwBossTID"), Int(b, "nBossType"),
-                    [.. (Sub(Sub(b, "tCoreRewardItems"), 1L) ?? []).Values.OfType<Table>().Select(i => new WorldBosses.Gift(Int(i, "nItemType") << 24 | Int(i, "dwItemPID"), Int(i, "nItemNum")))]);
+                    [.. (Sub(Sub(b, "tCoreRewardItems"), 1L) ?? []).Values.OfType<Table>().Select(i => new WorldBosses.Gift(Int(i, "nItemType") << 24 | Int(i, "dwItemPID"), Int(i, "nItemNum")))], (int)Num(Sub(b, "tCoreRewardRepuExp"), 1L));
         Program.Log($"{all.Count} bosses in the open world, {wanted.Count} with a bounty");
         return new([.. all], [.. wanted.Values]);
     }

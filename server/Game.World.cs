@@ -56,6 +56,7 @@ sealed partial class Game
                         if (c.Mall?.Rules() is { Enabled: true } shop) c.Mall.Pay((long)Math.Ceiling(shop.EnemyCoins * share));
                         if (c.Items is { } own) own.Gain((long)Math.Ceiling(Levels.OfEnemy(level, own.Level) * share * _guilds.KillFactor(Pid(c.Selected!))));
                     }
+                    await CountBosses(c, stop);
                     await TakeLoot(c, stop);
                     await ItemNews(c, stop);
                     if (DateTime.UtcNow - c.PlaceSaved > TimeSpan.FromSeconds(30)) SavePlace(c);
@@ -119,6 +120,7 @@ sealed partial class Game
                 foreach (var e in _fight.On(c.Place.Scene)) Present(c, e);
                 foreach (var flag in _fight.FlagsOn(c.Place.Scene)) PutUp(c, flag);
                 (c.Watching, c.Telling) = (null, null);
+                c.Quests.Standing.Told = false;
                 await Quests.Enter(c, c.Quests, stop, n => !IsAwaited(c.Place, n.Uid) && (n.Tid != RespawnPoint || UsesRespawnPoints(c)));
                 await Biographies.Send(c, c.Quests, stop);
                 PresentExits(c);
@@ -140,7 +142,7 @@ sealed partial class Game
                 c.Log($"Skills: {c.Skills}");
                 if (_cooldowns.Of(Pid(c.Selected!)) is { Hash.Count: > 0 } resting) await c.Send(stop, Cooldowns.All, resting);
                 if (_cooldowns.ChargesOf(pid) is { Hash.Count: > 0 } used) await c.Send(stop, Cooldowns.AllCharges, used);
-                await c.Send(stop, World.Reputations, World.Factions()); // the client goes through all NPCs again when it gets this
+                await SendReputations(c, stop); // the client goes through all NPCs again when it gets this
                 _fight.Arrived(pid);
                 await EnterHints(c, stop);
                 ShowRespawnPoints(c); // only now a character that had fallen is alive again

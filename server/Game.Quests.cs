@@ -49,6 +49,7 @@ sealed partial class Game
         if (c.Quests is not null)
         {
             await Biographies.Refresh(c, c.Quests, stop);
+            await SettleReputation(c, stop);
             Store(c, QuestKey, c.Quests.Save());
         }
         if (c.Quests is { JustDone: > 0 }) await SkillNews(c, stop);

@@ -7,7 +7,7 @@ namespace CloudriseReborn;
 static class Biographies
 {
     /// <summary>Steps are all of its quests in order, also those the server does not have. Before are the biographies, Quests the quests one needs first.</summary>
-    public sealed record Biography(string Title, int Level, int Vocations, int[] Quests, int[] Before, int[] Steps, long Exp, long Money, Crafting.Need[] Items)
+    public sealed record Biography(string Title, int Level, int Vocations, int[] Quests, int[] Before, int[] Steps, long Exp, long Money, Crafting.Need[] Items, Reputations.Gain[] Reputation)
     {
         [System.Text.Json.Serialization.JsonIgnore] public int[] Playable { get; init; } = [];
     }
@@ -33,8 +33,8 @@ static class Biographies
     // ---- what is open ----
 
     /// <summary>
-    /// Reputation, collections, achievements, the friendship with the masters and a few conditions of their own (time online, being somewhere) do not count: the server has none
-    /// of them, and nobody could ever open those biographies. For the ones of the day the client itself drops everything but level and class.
+    /// Collections, achievements, the friendship with the masters and a few conditions of their own (time online, being somewhere) do not count: the server has none
+    /// of them. Reputation does not either as long as some factions have too few sources here. Otherwise nobody could ever open those biographies. For the ones of the day the client itself drops everything but level and class.
     /// </summary>
     public static bool IsOpen(Quests.State s, int id, int[] today) => List.TryGetValue(id, out var b) && (id == s.Biography || s.Told.ContainsKey(id)
         || (b.Vocations & 1 << s.Vocation) != 0 && s.Level >= b.Level && (today.Contains(id) || b.Quests.All(q => s.Done.Contains(q) || !s.ForMe(CloudriseReborn.Quests.All[q])) && b.Before.All(p => !List.ContainsKey(p) || s.Told.ContainsKey(p))));

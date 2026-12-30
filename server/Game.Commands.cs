@@ -58,6 +58,7 @@ sealed partial class Game
         ("scripts", "!scripts on, quiet or off: skills, buffs and passives follow the programs of the game, for everybody and until the server stops. on also writes to the log what they do"),
         ("learn", "!learn ID or all (player): learn a recipe, for testing"),
         ("material", "!material ID COUNT (player): put pocket materials, for testing"),
+        ("reputation", "!reputation (FACTION POINTS) (player): your reputation, or give points with a faction, for testing. A negative number takes them away"),
         ("life", "!life LEVEL (player): set the profession level, for testing"),
     ];
 
@@ -205,6 +206,23 @@ sealed partial class Game
                     Store(t, IStorage.CraftKey, craft.Save());
                     await Materials(t, [kind], stop);
                     await Say($"{NameOf(t)} now has {now} of material {kind}");
+                });
+                break;
+            }
+            case "reputation":
+            {
+                if (w.Length == 1)
+                {
+                    if (c.Quests?.Standing is { } own)
+                        foreach (var some in Reputations.Factions.Keys.Where(id => own.PointsOf(id) != Reputations.Factions[id].Start).Select(id => $"{id}: level {Reputations.Levels[own.LevelOf(id) - 1].Shown}, {own.PointsOf(id) - Reputations.Factions[id].Start} points").DefaultIfEmpty("No reputation yet").Chunk(4))
+                            await Say(string.Join(". ", some));
+                    break;
+                }
+                if (!Number(1, out int faction) || !Reputations.Factions.ContainsKey(faction) || !Number(2, out int amount) || amount is < -100_000 or > 100_000) { await Usage("reputation"); break; }
+                await OnTarget(c, From(3), stop, async t =>
+                {
+                    int added = await GainReputation(t, faction, amount, 0, stop);
+                    await Say($"{NameOf(t)}: {added} points with faction {faction}, now level {(t.Quests is { } q ? Reputations.Levels[q.Standing.LevelOf(faction) - 1].Shown : 0)}");
                 });
                 break;
             }

@@ -14,7 +14,7 @@ static class Crafting
 
     /// <summary>Station is the NPC the player has to stand at, 0 for none. Level as the client counts it.</summary>
     public sealed record Recipe(int Money, int Chant, int Cd, int Station, Need[] Items, Need[] Materials, Need[] Products,
-        int[] Trainers, int[] Quests, int StudyMoney, Need[] StudyItems, int StudyLevel, int[] After, bool Reputation, bool Cooking,
+        int[] Trainers, int[] Quests, int StudyMoney, Need[] StudyItems, int StudyLevel, int[] After, Reputations.Need[] Reputation, bool Cooking,
         int CraftExp = 0, int FirstExp = 0, int LearnExp = 0); // experience of the profession level: each time, the first time, on learning
 
     /// <summary>A pocket material. Items and Materials are what one of it is refined from, empty for the basic ones.</summary>
@@ -126,20 +126,20 @@ static class Crafting
             .Set("life", new LuaTable((long)Level, (long)Exp));
 
         /// <summary>Why the recipe cannot be learned, null if it can. The level and the price are the client's.</summary>
-        public string? CannotLearn(int id, Bag bag)
+        public string? CannotLearn(int id, Bag bag, Reputations.State? standing)
         {
             if (Of(id) is not { } r) return "there is no such recipe";
             if (Learned.ContainsKey(id)) return "it is learned already";
-            if (r.Reputation) return "it needs a reputation, which the server does not have yet";
+            if (r.Reputation.Any(n => standing?.Meets(n) != true)) return "the reputation is too low";
             if (bag.Level < r.StudyLevel) return "the level is too low";
             if (r.After.Any(a => !Learned.ContainsKey(a))) return "another recipe comes first";
             if (bag.Money < r.StudyMoney) return "not enough money";
             return r.StudyItems.Any(n => bag.Count(n.Id) < n.Count) ? "items are missing" : null;
         }
 
-        public bool Study(int id, Bag bag)
+        public bool Study(int id, Bag bag, Reputations.State? standing = null)
         {
-            if (CannotLearn(id, bag) is not null) return false;
+            if (CannotLearn(id, bag, standing) is not null) return false;
             var r = Of(id)!;
             foreach (var n in r.StudyItems) bag.Remove(n.Id, n.Count);
             bag.Pay(-r.StudyMoney);

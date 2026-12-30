@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 104; // raise it when the exported files change, then they are created again
+    public const int Version = 105; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -90,7 +90,7 @@ static partial class Content
         ["equip_pool"] = 8, ["equip_rand_mother"] = 12, ["gems"] = 10,
         ["shops"] = 3, ["helper_guide"] = 2, ["npcs"] = 3, ["npc_function"] = 2,
         ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 12,
-        ["player_course_lv"] = 3, ["tutorials"] = 2, ["recruitment"] = 3,
+        ["player_course_lv"] = 3, ["tutorials"] = 2, ["recruitment"] = 3, ["reputation"] = 3, ["npcorg"] = 2, ["repute_levelup"] = 2, ["quest_chapter"] = 5,
         ["exteriors"] = 4,
         ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
@@ -317,11 +317,10 @@ static partial class Content
             var products = Needs(Sub(r, "products"), "tid", "count", cooking);
             if (r.GetValueOrDefault("shown") is not true || products.Length == 0) continue;
             var source = Sub(r, "source");
-            // A recipe that asks for a reputation cannot be learned: the server has none yet.
             recipes[Int(r, "id")] = new(Int(r, "money"), Int(r, "chant_time"), Int(r, "cd"), Int(r, "npc_restriction"),
                 Needs(Sub(r, "elements"), "tid", "count"), Needs(Sub(r, "materials"), "mid", "count"), products,
                 Ints(Sub(source, "npc")), Ints(Sub(source, "quest")), Int(r, "study_cost_money"), Needs(Sub(r, "study_cost_item"), "tid", "count"),
-                Int(r, "study_level_restriction"), Ints(Sub(r, "study_recipe_restriction")), Sub(r, "study_repute_restriction") is { Count: > 0 }, cooking,
+                Int(r, "study_level_restriction"), Ints(Sub(r, "study_recipe_restriction")), [.. (Sub(r, "study_repute_restriction") ?? []).Values.OfType<Table>().Select(n => new Reputations.Need(Int(n, "id"), Int(n, "value")))], cooking,
                 Int(r, "craft_exp"), Int(r, "first_craft_exp"), Int(r, "master_exp"));
         }
 
@@ -482,7 +481,7 @@ static partial class Content
             2 => Int(row, "dwSceneTID") is 1042 or 1049 ? 33554525 : 33554594,
             _ => 0
         };
-        return new(level, min, max) { Search = search, Gear = Int(row, "nDropInfo"), Practice = practice,
+        return new(level, min, max) { Search = search, Grade = GradeOf(Str(row, "szDifficultyText")), Gear = Int(row, "nDropInfo"), Practice = practice,
             Refresh = Int(row, "dwRefreshType"), Token = token };
     }
 
@@ -839,6 +838,7 @@ static partial class Content
             }
         }, from.Lives, out var quests));
         WriteBiographies(from, quests);
+        WriteReputations(from, quests.Keys.ToHashSet());
         from.Story = [.. from.Story, .. BiographyScenes(from, quests)];
     }
 

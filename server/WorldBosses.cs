@@ -11,7 +11,7 @@ static class WorldBosses
     public sealed record Gift(int Item, int Count);
     public sealed record Boss(int Number, int Tid, int Map, float[] Place, Dictionary<string, JsonElement> Template, Gift[] Gifts, Gift[] Rare, long Money);
     /// <summary>A boss with a bounty (赤羽金令). Kind: 0 for one player, 1 for a group, 2 for a raid.</summary>
-    public sealed record Bounty(int Map, int Tid, int Kind, Gift[] Gifts);
+    public sealed record Bounty(int Map, int Tid, int Kind, Gift[] Gifts, int Reputation);
     public sealed record File(Boss[] Bosses, Bounty[] Bounties);
 
     static readonly File Data = Content.Load<File>("bosses.json");

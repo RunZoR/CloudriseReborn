@@ -14,6 +14,7 @@ static partial class SelfTest
         {
             Directory.CreateDirectory(dir);
             BiographyRules();
+            ReputationRules();
             await OneBiography(dir, new Accounts(dir), stop.Token);
             Console.WriteLine("Teil Biografien bestanden");
             return true;
@@ -176,7 +177,11 @@ static partial class SelfTest
         }
         int Coins() => c.Items!.Count(Biographies.List[Wedding].Items[0].Id);
         int before = Coins();
+        c.Quests!.Standing.Add(52, 0);
+        int liked = c.Quests.Standing.PointsOf(52);
         var over = await Play();
+        Expect(over.Where(m => Equals(m[0], (long)Reputations.Changed)).ToArray() is [[_, LuaTable faction, 60L]] && faction["orgid"] is 52L && Equals(faction["repute_val"], liked + 60L) && faction["versus_val"] is 0L
+            && faction["unlock"] is true, "Reputation: the first run of a biography gives what the client promises");
         Expect(One(over, Biographies.Ended) is [_, (long)Wedding, (1L << 32 | 3)] && c.Quests!.Biography == 0, "Biografien: mit der letzten Aufgabe ist sie zu Ende");
         int won = Coins() - before;
         Expect(won == Biographies.List[Wedding].Items[0].Count, $"Biografien: die Belohnung kommt von selbst ({won})");
@@ -185,7 +190,9 @@ static partial class SelfTest
         var again = await Do(a, Biographies.Start, Wedding);
         Expect(steps.All(q => again.Any(m => m is [231L, long id, false] && id == q)) && Accepted(again, steps[0]), "Biografien: noch einmal von vorn, die Aufgaben sind wieder offen");
         over = await Play();
-        Expect(One(over, Biographies.Ended) is [_, (long)Wedding, (2L << 32 | 3)] && Coins() - before == won, "Biografien: beim zweiten Mal gibt es nichts mehr");
+        Expect(One(over, Biographies.Ended) is [_, (long)Wedding, (2L << 32 | 3)] && Coins() - before == won && One(over, Reputations.Changed) is null, "Biografien: beim zweiten Mal gibt es nichts mehr");
+
+        await Reputed(a, c, (p, m) => Do(p, m));
 
         // Given up, and changed for another one
         await Do(a, Biographies.Start, Wedding);
@@ -217,6 +224,6 @@ static partial class SelfTest
         await game.Closed(TimeSpan.FromSeconds(3));
         using var saved = new Database(dir);
         var kept = Quests.State.From(saved.Load("Leser").Single()[IStorage.QuestKey] as LuaTable, 1);
-        Expect(kept.Biography == Island && kept.Told[Wedding] == 2 && kept.Round.IsSupersetOf(story[..hidden]), "Biografien: der Stand ist gespeichert");
+        Expect(kept.Biography == Island && kept.Told[Wedding] == 2 && kept.Round.IsSupersetOf(story[..hidden]) && kept.Standing.PointsOf(52) == liked + 60 + 30 && kept.Standing.PointsOf(26) > 51600 && kept.Standing.Settle(kept).Count == 0, "Biografien: der Stand ist gespeichert");
     }
 }

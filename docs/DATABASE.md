@@ -54,6 +54,8 @@ Never delete `players.db-wal` or `players.db-shm` while they are there. They bel
 | `character_biographies` | Biographies: how many times each was played to the end, and which one is running |
 | `character_biography_steps` | Quests done in the current run of a biography |
 | `character_biography_weeks` | Biographies of the day in this week, and the last day of one |
+| `character_reputations` | Points with each faction |
+| `character_reputation_rewards` | Chapters (kind 0) and biographies (kind 1) whose reputation was already given |
 | `character_dungeon_loot` | Last personal claim period by character, map, difficulty and reward source |
 | `character_waiting_items` | Items that found no room. They arrive when there is some |
 | `character_equipment_sets` | Names of the equipment sets |
@@ -135,6 +137,8 @@ Es geht auch bei laufendem Server, mit zwei Regeln:
 | `character_biographies` | Biografien: wie oft jede zu Ende gespielt wurde und welche gerade läuft |
 | `character_biography_steps` | Aufgaben, die im laufenden Durchgang einer Biografie erledigt sind |
 | `character_biography_weeks` | Biografien des Tages in dieser Woche und der letzte Tag davon |
+| `character_reputations` | Punkte bei jeder Fraktion |
+| `character_reputation_rewards` | Kapitel (kind 0) und Biografien (kind 1), deren Ruf schon vergeben ist |
 | `character_dungeon_loot` | Letzter Beutezeitraum je Charakter, Karte, Schwierigkeit und Beutequelle |
 | `character_waiting_items` | Gegenstände, für die kein Platz war. Sie kommen, sobald welcher frei ist |
 | `character_equipment_sets` | Namen der Ausrüstungssets |

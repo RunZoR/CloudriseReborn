@@ -18,6 +18,8 @@ static class Dungeons
         public int Refresh { get; init; }
         public int Token { get; init; }
         public bool Practice { get; init; }
+        /// <summary>1 practice, 2 normal, 3 hard, 4 heroic, 0 for a story run.</summary>
+        public int Grade { get; init; }
         /// <summary>What the client writes in its progress window: the stops in their order, then the ordinary enemies. And the line of the secret encounter.</summary>
         public string[] Targets { get; init; } = [];
         public string? Secret { get; init; }

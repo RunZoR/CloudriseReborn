@@ -93,6 +93,7 @@ Parts in parentheses are optional.
 | `!buff ID` | Give yourself a buff, for testing |
 | `!learn ID-or-all (player)` | Learn a recipe without teacher and price, for testing |
 | `!material ID COUNT (player)` | Put materials into the pocket, limited by capacity and a change of at most 1000 per command. Use a negative count to remove materials |
+| `!reputation (FACTION POINTS) (player)` | Your reputation, or give points with a faction, for testing. A negative number takes them away |
 | `!life LEVEL (player)` | Set the profession level (1 to 12), for testing |
 
 The German forms `!karte`, `!stufe`, `!gegner`, `!wiederbeleben` and `!hilfe` work too, `!goto` is the same as `!tp`.

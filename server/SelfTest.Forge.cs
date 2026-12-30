@@ -205,7 +205,7 @@ static partial class SelfTest
     static void Sources()
     {
         var stones = Equips.All.SelectMany(t => Enumerable.Range(0, Math.Max(0, Forge.MostOf(t))).Select(n => Forge.NextOf(t, n)?.Material ?? 0)).Where(m => m != 0).ToHashSet();
-        var made = Crafting.Recipes.Where(r => r.Value.Trainers.Length > 0 && !r.Value.Reputation).SelectMany(r => r.Value.Products).Select(n => n.Id).ToHashSet();
+        var made = Crafting.Recipes.Where(r => r.Value.Trainers.Length > 0).SelectMany(r => r.Value.Products).Select(n => n.Id).ToHashSet();
         var dropped = Items.AllLoot.ToHashSet();
         var given = Items.AllRewards.ToHashSet();
         Program.Log($"{stones.Count} stones: {stones.Count(made.Contains)} from recipes, {stones.Count(dropped.Contains)} from enemies, {stones.Count(given.Contains)} from quests, {stones.Count(Shops.Supplies.Contains)} at the grocer. Without a source: {string.Join(", ", stones.Where(s => !made.Contains(s) && !dropped.Contains(s) && !given.Contains(s) && !Shops.Supplies.Contains(s)))}");
@@ -230,7 +230,7 @@ static partial class SelfTest
         int high = boxes.SelectMany(b => Items.UseOf(b)!.Any!).Where(g => Gems.Fits(g, target, 0)).MaxBy(g => Gems.Of(g)!.Value.Level);
         found.Give(high, 1);
         Expect(Gems.Of(high)!.Value.Level > 1 && found.Insert(2, SlotOf(found, target), Into((0, SlotOf(found, high)))) && found.UpgradeAt(2, SlotOf(found, target))!.Gems.StartsWith($"{high}"), "Sources: a higher gem from a box goes into a socket");
-        // What is still missing. The client hides the recipes of these levels in this version, or asks for a reputation.
+        // What is still missing. The client hides the recipes of these levels in this version.
         var gemsHad = made.Concat(dropped).Concat(given).Concat(Shops.Supplies).Concat(boxes.SelectMany(b => Items.UseOf(b)!.Any!)).ToHashSet();
         Program.Log("Gems without a source: " + string.Join(", ", Gems.All.Where(g => !gemsHad.Contains(g)).Select(g => Gems.Of(g)!.Value).GroupBy(g => g.Id).OrderBy(g => g.Key).Select(g => $"{g.Key}: {string.Join("/", g.Select(x => x.Level).Order())}")));
         Gear = new() { SellSupplies = false };

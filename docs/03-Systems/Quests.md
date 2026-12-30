@@ -2,8 +2,8 @@
 id: SYS-QUESTS
 type: system
 implementation: partial
-reviewed_at: 2026-12-29
-source_digest: c9dd1fb92f27ac1673658ed15ad847c3e1395e9c5202ff1ab9c30b44e12c66ef
+reviewed_at: 2026-12-30
+source_digest: 0a5f8862f25fe1098145559bd25ed23fbe9a10dd4380f4069c24f5cb06d69d0b
 review_interval_days: 30
 sources: [server/Content.cs, server/Quests.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs]
 tests: [W01, W02, W10, W11, W12, W13, W14]
@@ -32,7 +32,7 @@ Open: about 20 scenes that are missing in this client, and the exact moments.
 
 Side stories apart from the main story, started in their own window (Ctrl+L, tab for biographies). The button there hands out the first quest. Only one runs at a time, starting another gives up the first. Each can be repeated, the reward comes only the first time. The client table `biography` has 121, of which 94 are released and have at least one quest here, 822 of their 902 quests. Quests that are missing here count as done with the one in front of them. The unreleased ones (version from 3000) are not offered, their quests stay ordinary ones.
 
-Conditions checked: level, class, quests and earlier biographies. Waived, because the server has none of them: reputation, collections, achievements, friendship with the masters, and the conditions 35, 45 and 49 have of their own (15 or 2 hours online, visiting a map). A condition on a quest that is missing here does not count either. Rewards are experience, money and up to four bound items. Reputation is not given.
+Conditions checked: level, class, quests and earlier biographies. Waived, because the server has none of them: collections, achievements, friendship with the masters, and the conditions 35, 45 and 49 have of their own (15 or 2 hours online, visiting a map). A condition on a quest that is missing here does not count either. Reputation is waived too as long as some factions have too few sources. Rewards are experience, money and up to four bound items. [Reputation](Reputation.md) comes with them.
 
 What was done before there were biographies counts in the first run, and a quest that was active stays active. If everything was done already, starting it brings the end and the reward at once.
 

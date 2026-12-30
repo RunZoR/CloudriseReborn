@@ -3,7 +3,7 @@ id: SYS-LOOT
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 39eb94ec90802a635cd27638d11cf4827c2600c11105581ce0142a6911ad8265
+source_digest: e72773d49e5b343f3afab9c4f3c67ac59ffca17037723b56327a13ed79406026
 review_interval_days: 30
 sources: [server/Loot.cs, server/Drops.cs, server/Game.Loot.cs, server/Game.Chests.cs, server/Content.Chests.cs, server/Teams.cs, server/Items.cs, server/Equips.cs, server/Content.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Database.cs, server/SelfTest.FieldLoot.cs]
 tests: [D06, D11, D13, D14, K20]
@@ -66,7 +66,7 @@ World bosses pay each participant once a week for each boss, from Sunday: 14 gol
 
 Claims share `character_dungeon_loot`, with the enemy as source. Queued drops are volatile until the next position update.
 
-Differences from the original: opening a package cost 3 points of fortune there, which the server does not have, so it is free. Box 16779274 gives one random item in place of a choice. Box 16789315 has no effect yet. The currencies are spent at the merchants on map 14, see [Vendors](Vendors.md). 十洲令 (33554600, one world boss) has no shop yet. The reputation of bounties waits for [REP-001](../05-Development/Tasks/REP-001.md).
+Differences from the original: opening a package cost 3 points of fortune there, which the server does not have, so it is free. Box 16779274 gives one random item in place of a choice. Box 16789315 has no effect yet. The currencies are spent at the merchants on map 14, see [Vendors](Vendors.md). 十洲令 (33554600, one world boss) has no shop yet. Bounties also give [reputation](Reputation.md).
 
 ## Coverage
 

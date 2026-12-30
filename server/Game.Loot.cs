@@ -23,7 +23,7 @@ sealed partial class Game
             lock (_world) foreach (long pid in shares.Keys) if (_online.TryGetValue(pid, out var c)) c.FieldDrops.Enqueue((pid, enemy.Npc, enemy.Map));
         if (difficulty != 0 && _instances.ByUid(enemy.Scene) is { } copy)
         {
-            if (enemy.Npc.Boss) RewardEncounter(copy, enemy, shares);
+            if (enemy.Npc.Boss) { RewardEncounter(copy, enemy, shares); CountBoss(copy, enemy, shares); }
             Advance(copy, enemy, shares);
             if (enemy.Npc.Boss) return;
         }
@@ -68,6 +68,7 @@ sealed partial class Game
         double factor = Config.Now.Rates.Drops;
         var now = DateTime.Now;
         List<(int Tid, int Count)> finds = [];
+        int reputation = 0;
         if (WorldBosses.ByUid(enemy.Uid) is { } boss)
         {
             long week = Loot.Period(3, now);
@@ -89,6 +90,7 @@ sealed partial class Game
                 int before = bag.ClaimsSince(week, (m, mode, tid) => mode == Bounty && WorldBosses.BountyOf(m, tid)?.Kind == bounty.Kind && !bag.Claimed(m, FirstBounty, tid, week));
                 double share = Loot.Now.BountyShare(bounty.Kind, first, before);
                 if (factor > 0) finds.AddRange(bounty.Gifts.Select(g => (g.Item, (int)Math.Ceiling(g.Count * share))));
+                reputation = (int)Math.Ceiling(bounty.Reputation * share);
                 if (first) bag.Claim(map, FirstBounty, enemy.Tid, period);
                 bag.Claim(map, Bounty, enemy.Tid, period);
             }
@@ -101,7 +103,11 @@ sealed partial class Game
             }
         }
         foreach (var (item, count) in finds) if (Fitting(bag, item, count) is > 0 and var fits) bag.Give(item, fits);
-        Store(c, ItemKey, bag.Save());
+        using (_store.Together())
+        {
+            Store(c, ItemKey, bag.Save());
+            await GainReputation(c, Reputations.Bounties, reputation, 0, stop);
+        }
         if (bag.Waiting > 0) await Tell(c, "Your bag is full. The loot waits until there is room.", stop);
         await ItemNews(c, stop);
     }
