@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **More people can work side by side** Every contributor can now reserve three tasks at once.
+  - The limit of the task locks counts per Git name instead of over all workers. Claims without a name are assigned by the author of their commit. Covered by the lock test.
+
 - Fixed: **Several purchases in the coin shop** You can buy again right after a purchase without logging in anew.
   - Order 34 is answered with 667 instead of 306, which ends an exchange in the client and left the purchase window locked and the cart filled. The self-test buys twice in one login. No export or storage change. Not seen in the client.
 

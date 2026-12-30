@@ -26,7 +26,7 @@ node tools/docs/task-lock.mjs claim CMB-001 Codex-A
 
 The board shows 🔒 with the worker and UTC start time or 🔓 beside each task. The image in the Markdown views can lag. Click it for [active locks](https://github.com/RunZoR/CloudriseReborn/tree/task-locks). Task status and dependencies still apply. A free task can be blocked or waiting for a client test. Changes spanning several tasks need coordination with their owners.
 
-Start only when the claim succeeds. The update must match the previous tip of the shared `task-locks` branch. If another worker gets there first, refresh and choose a different task or retry if yours is still free. Never work offline on an unconfirmed claim. Up to three open tasks can be locked. Keep the lock through integration. On resume, before integrating or after an uncertain push, verify ownership in the original worktree.
+Start only when the claim succeeds. The update must match the previous tip of the shared `task-locks` branch. If another worker gets there first, refresh and choose a different task or retry if yours is still free. Never work offline on an unconfirmed claim. Each person can lock up to three open tasks, counted over all workers of that person by the Git name (`git config user.name`), which the lock publishes. Use the same public name for every worker, never an email address. Keep the lock through integration. On resume, before integrating or after an uncertain push, verify ownership in the original worktree.
 
 ```powershell
 node tools/docs/task-lock.mjs list
