@@ -6,6 +6,8 @@
 
 **2026-12-30 planned.** [OPS-004](05-Development/Tasks/OPS-004.md): an administrator command for Cloudrise Tokens (item 33554490), asked for by the owner. Not built. Until then `!item 33554490 100` gives them.
 
+**2026-12-30 Writ of the Continents Trader.** [VND-001](05-Development/Tasks/VND-001.md): NPC 2073 on map 14 had no shop. He now asks which of four he shall open: item level 235 for money, 240 to 255 for writs. Goods come from the client, which marks these shops as those of version 2.1, prices are estimates. Nothing gives writs yet, because battlegrounds are missing ([PVP-004](05-Development/Tasks/PVP-004.md)), administrators use `!item 33554600 1000`. The question has never been seen in the client, further clicks open one shop after the other. Weapons with `prop_num_multi_*` values add no attack here yet. Self-test only, export 114, no database step. Check [B12](CLIENT-TESTS.md), see [Vendors](03-Systems/Vendors.md#equipment-against-players).
+
 **2026-12-30 progress window.** In Yemo City the owner did not see the progress of the dungeon. The client logged an error at each defeat: the lines of the window were sent under keys it does not read. Fixed, the self-test now reads them as the client does. Self-test only, no export or storage change. Retest [D13](CLIENT-TESTS.md), see [Progress](04-Protocol/Progress.md).
 
 **2026-12-30 open report.** The owner cannot hand in "Blossoming Flowers" (2944) at the Eternal Army Phantom on map 5, and the phantom stands in the water. Causes are narrowed down in [QST-003](05-Development/Tasks/QST-003.md), nothing is repaired yet. Check [W11](CLIENT-TESTS.md).
