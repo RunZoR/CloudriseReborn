@@ -190,6 +190,7 @@ sealed partial class Game
             c.Outfit = outfit;
             foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, o == c ? World.Worn(pid, outfit, true) : frame);
         }
+        _fight.StatsChanged(pid);
     }
 
     static Mall.State MallOf(Wallet wallet, LuaTable actor) => Mall.State.From(wallet, actor[IStorage.MallKey] as LuaTable,

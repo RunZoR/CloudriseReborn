@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **Spell timing** Haste shortens eligible casts and repeating a spell no longer makes the first hit land early.
+
 - Fixed: **Astral Essence selections** Your saved star map selections and names now load when you enter the world.
 
 - Fixed: **Mastery changes** Switching paths now uses the new resource pool and keeps selected abilities on their own page.

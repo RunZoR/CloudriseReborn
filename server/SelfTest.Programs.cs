@@ -214,11 +214,22 @@ static partial class SelfTest
         // Used while the one before is about to hit: that one hits first, so the buff it gives already counts for the next. Otherwise it is slow again, only sometimes
         await Task.Delay(100, stop); // the buff is gone
         int hit = Hits();
+        long started = FightTime();
+        static long FightTime() => (long)System.Diagnostics.Stopwatch.GetElapsedTime(0).TotalMilliseconds;
         fight.Cast(pid, at, new World.Cast(900301, enemy.Npc.Uid, body));
         bool slow = Hits() == hit;
         fight.Cast(pid, at, new World.Cast(900301, enemy.Npc.Uid, body));
+        Expect(Hits() == hit || FightTime() - started >= 60, "A repeated key cannot release the first cast early");
+        await Until(() => Hits() >= hit + 2);
         Expect(slow && Hits() == hit + 2, $"Programme: kurz vor dem Treffer kommt schon die nächste, und dessen Buff zählt für sie ({Hits() - hit} Treffer)");
         await Task.Delay(100, stop);
+
+        Expect(Hits() == hit + 2, "The original timer cannot hit twice after a repeat");
+        fight.Cast(pid, at, new World.Cast(900301, enemy.Npc.Uid, body));
+        fight.Cast(pid, at, new World.Cast(900301, enemy.Npc.Uid, body));
+        fight.Fall(pid);
+        await Task.Delay(150, stop);
+        Expect(Hits() == hit + 2 && fight.Rise(pid), "Falling cancels the cast and its pending repeat");
 
         // A star of the Astral Essence: its passive makes every hit stronger by what its property says, also when that changes
         Expect(Content.StarPassivesOf(mine) is { Count: 1 } stars && stars["prop_num_galaxy_1"] is [2101999], "Programme: zu welcher Eigenschaft eines Sterns sie gehören");

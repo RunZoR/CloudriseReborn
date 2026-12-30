@@ -2,13 +2,15 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-30 cast timing.** [CMB-004](05-Development/Tasks/CMB-004.md) applies haste at cast start and queues a close repeat without advancing damage. Self-test only. The conversion is estimated. Check [T02](CLIENT-TESTS.md) for timing on two clients. Mid-cast changes, channels and cooldown acceleration remain open. No export or storage change.
+
 **2026-12-30 Astral Essence.** [AST-001](05-Development/Tasks/AST-001.md) moved to phase one. Map entry now initializes both selectors after sending the star maps. Empty names allow localized labels. Server tests cover separate distributions, points, health, names, reset and reconnect. Retest [K14](CLIENT-TESTS.md) in the client. No export or storage change.
 
 **2026-12-30 mastery checks.** [CMB-003](05-Development/Tasks/CMB-003.md) covers 19 available pages across ten classes. Class 8 now includes shared skills in its default layout. Inactive choices no longer grant casts. New passives see the new resource pool. Self-test only. Check rotations, saved layouts and the missing second page of class 8 in [T01](CLIENT-TESTS.md). No export or storage change.
 
 **2026-12-30 revival review.** The server checks the current death before showing the marker and window under the same connection gate as revival. Test rapid revival after enemy damage in [K07](CLIENT-TESTS.md). No new client evidence.
 
-**2026-12-29 Blade Heart.** [CMB-002](05-Development/Tasks/CMB-002.md) separates the group buff and rescue points for each dungeon boss attempt. Export 95, no storage change. Self-test only. Check both kinds in [K09](CLIENT-TESTS.md). Small parties, training difficulty and spending at cast start are estimates. Critical chance works, haste, mastery and penetration remain open. See [Programs](03-Systems/Programs.md#blade-heart).
+**2026-12-29 Blade Heart.** [CMB-002](05-Development/Tasks/CMB-002.md) separates the group buff and rescue points for each dungeon boss attempt. Export 95, no storage change. Self-test only. Check both kinds in [K09](CLIENT-TESTS.md). Small parties, training difficulty and spending at cast start are estimates. Critical chance and initial cast haste work in the self-test. Mastery and penetration remain open. See [Programs](03-Systems/Programs.md#blade-heart).
 
 **2026-12-29 skill programs.** New and unconfigured servers start with [skill programs](03-Systems/Programs.md) enabled. Explicit false remains an override. The first run exposed duplicate movement handling on landing and mount braking. Dedicated handlers now keep control of movement and gesture duration. The shield test uses a timed shield of the test class because the previous cross-class skill requires a passive and a buff. Check K09, K10 and D08 after a normal startup.
 

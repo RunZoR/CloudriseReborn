@@ -88,7 +88,6 @@ sealed partial class Fight
             readonly Spot _from;
             long _heldSince;
             // What comes next and when. The client starts the next skill by its own clock, a little earlier or later than this one: what is due in this moment still happens.
-            const int Near = 150;
             (long At, Action Does)? _next;
             readonly List<(long At, long Number, int Effect)> _open = [];
 
@@ -111,7 +110,11 @@ sealed partial class Fight
                     if (Owner.Using is { } before) { before.CatchUp(); before.Finish(3); }
                     Owner.Using = this;
                 }
-                if (!Lua.True(Row["ignore_cast_acc"]) && S.F.Buffs.Sum(Owner.Real.Uid, CastTime) is not 0 and var slower) Row["cast_time"] = Number("cast_time") * Math.Max(0, 1 + slower);
+                if (!Lua.True(Row["ignore_cast_acc"]) && Number("cast_time") is > 0 and var duration)
+                {
+                    double factor = Owner.Real.IsPlayer ? S.CastFactor(Owner.Real.Uid) : 1;
+                    Row["cast_time"] = duration * factor * Math.Max(0, 1 + S.F.Buffs.Sum(Owner.Real.Uid, CastTime));
+                }
                 S.Note(() => $"Skill {Tid} of {Owner} on {Target}, times {string.Join('/', new[] { "cast_time", "charging_time", "sing_time", "launch_time", "combo_time", "ending_time" }.Select(Number))}");
                 S.Emit(Owner.Uid, 7, (long)Tid, Row["class"], Owner, S.Of(Target));
                 S.Emit(Owner.Uid, 8, (long)Tid, Row["class"], Owner, S.Of(Target));
@@ -121,13 +124,31 @@ sealed partial class Fight
             void Then(string time, Action next)
             {
                 if (Number(time) is not (> 0 and var ms)) { next(); return; }
-                _next = (Clock + (long)ms, next);
+                _next = (Clock + (long)Math.Ceiling(ms), next);
                 Wait(ms, () => { _next = null; next(); }, null, "phase");
+            }
+
+            Action? _repeat;
+
+            // Buffer one early repeat instead of advancing the cast clock to match the next input.
+            public bool QueueRepeat(int skill, Action next)
+            {
+                if (skill != Tid || Over || Number("charging_time") != 0) return false;
+                long due = State switch
+                {
+                    0 when Number("sing_time") <= 0 => _next?.At ?? long.MaxValue,
+                    2 => _next?.At ?? long.MaxValue,
+                    3 when _open.Count != 0 => _open.Min(o => o.At),
+                    _ => long.MaxValue
+                };
+                if (due > Clock + 150) return false;
+                _repeat ??= next;
+                return true;
             }
 
             public void CatchUp()
             {
-                while (!Over && _next is { } next && next.At <= Clock + Near)
+                while (!Over && _next is { } next && next.At <= Clock)
                 {
                     if (State == 3) Rest();
                     _next = null;
@@ -139,7 +160,7 @@ sealed partial class Fight
 
             void Rest()
             {
-                foreach (var o in _open.Where(o => o.At <= Clock + Near).ToArray()) { Stop("usual" + o.Number); Fire(o.Number, o.Effect); if (Over) return; }
+                foreach (var o in _open.Where(o => o.At <= Clock).ToArray()) { Stop("usual" + o.Number); Fire(o.Number, o.Effect); if (Over) return; }
             }
 
             /// <summary>
@@ -201,7 +222,9 @@ sealed partial class Fight
             void Launch()
             {
                 if (Number("sing_time") > 0 && Moved("cast_break_by_move")) { Finish(3); return; }
-                if (Phase(3, "LaunchStart", Usual)) Then("launch_time", () => { if (Phase(4, "ComboStart")) Then("combo_time", () => { if (Phase(5, "EndingStart")) Then("ending_time", () => Finish(1)); }); });
+                if (!Phase(3, "LaunchStart", Usual)) return;
+                if (_open.Count == 0) ContinueRepeat();
+                Then("launch_time", () => { if (Phase(4, "ComboStart")) Then("combo_time", () => { if (Phase(5, "EndingStart")) Then("ending_time", () => Finish(1)); }); });
             }
 
             /// <summary>What the table says: which effects start when, and which of them again and again. Below 0 or without a time only the program starts it.</summary>
@@ -213,16 +236,28 @@ sealed partial class Fight
                     double ms = Lua.Real(when);
                     if (ms < 0) continue;
                     long at = i;
-                    _open.Add((Clock + (long)ms, i, (int)effect));
+                    _open.Add((Clock + (long)Math.Ceiling(ms), i, (int)effect));
                     if (ms > 0) Wait(ms, () => Fire(at, (int)effect), null, "usual" + i); else Fire(i, (int)effect);
                     if (Over) return;
                 }
+            }
+
+            // Read the next row after effects triggered by the launch have run.
+            void ContinueRepeat()
+            {
+                if (_repeat is not { } next) return;
+                _repeat = null;
+                S.Soon(() =>
+                {
+                    if (!Owner.IsGone && (Owner.Using == this || Owner.Using is null)) next();
+                });
             }
 
             void Fire(long i, int effect)
             {
                 _open.RemoveAll(o => o.Number == i);
                 S.Launch(Owner, effect, S.Of(Target), Aim, null, null, this);
+                ContinueRepeat();
                 if (In(Row["ie_interval"], i) is > 0 and var pause) Again(effect, pause, In(Row["ie_max_launch_times"], i), 1, "usual" + i);
             }
 
@@ -248,7 +283,7 @@ sealed partial class Fight
 
             public override void End()
             {
-                if (Owner.Using == this) Owner.Using = null;
+                if (Owner.Using == this) { Owner.Using = null; S.FinishRate(Owner.Uid); }
                 base.End();
             }
         }
@@ -384,6 +419,7 @@ sealed partial class Fight
         public sealed class BuffAct : Act
         {
             public Buffs.Active Buff;
+            public double HeartHaste { get; private set; }
             public BuffAct(Stage s, Figure owner, Buffs.Active b) : base(s, owner, 2, b.Tid, s.Row(b.From, "buff", b.Tid)!.Copy(true), null, b.From)
             {
                 Buff = b;
@@ -433,8 +469,12 @@ sealed partial class Fight
                 // Blade Heart writes the bonus into its own row after the static buff has been applied.
                 if (!Over && Tid == 1090044 && S.Row(Owner.Uid, "buff", Tid) is { } changed)
                     for (int i = 1; i <= 4; i++)
-                        if (changed["duration_effects_params" + i] is Lua.Table bonus && bonus[1L] is Buffs.CriticalChance && Lua.Number(bonus[2L]) is { } value)
-                            S.Change(this, Owner.Uid, "heart", 0, 1857, [], value);
+                        if (changed["duration_effects_params" + i] is Lua.Table bonus && Lua.Number(bonus[2L]) is { } value)
+                        {
+                            if (bonus[1L] is Buffs.Haste) HeartHaste = Lua.Real(value);
+                            if (bonus[1L] is Buffs.CriticalChance) S.Change(this, Owner.Uid, "heart", 0, 1857, [], value);
+                        }
+                if (HeartHaste != 0) S.UpdateRate(Owner.Uid);
             }
 
             public void Stacked(int was, int now)

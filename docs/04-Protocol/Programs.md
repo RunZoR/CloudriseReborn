@@ -5,6 +5,7 @@
 | ID | Starts at | Meaning |
 |---|---|---|
 | 151 | Server | Effect only the server knows: template, values, by, target, place, custom data, source kind (1 skill, 2 buff, 3 passive, 4 item, 5 thing, 6 projectile), source actor, number, counter, master |
+| 711 | Server | Actor, cast factor (1366), additive cast ratio (1377), start time 0 for an immediate update between casts. The client also accepts a phase and duration during a cast. |
 | 77 | Server | Where a projectile starts: actor, (start of the skill << 8) + number, place, pitch, time |
 | 452, 122 | Server | Projectile begins or disappears |
 | 74, 469, 516 | Server | Show a move or an effect of an actor, end both |

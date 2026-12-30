@@ -15,14 +15,24 @@ static partial class SelfTest
         var entry = new Place(1001, 0, 0, 0, 0);
         var at = entry with { Copy = new Instance(77, 1001, 1, "test", entry) };
         var updates = new Dictionary<long, byte[]>();
+        var rates = new System.Collections.Concurrent.ConcurrentDictionary<long, double>();
         var boosted = new System.Collections.Concurrent.ConcurrentDictionary<long, bool>();
+        var gear = Stats.Bare;
         var fight = new Fight((_, _, _, _) => { }, (_, pid, m) =>
         {
+            if (m is [Fight.CastChanged, long who, double rate, double, 0L]) rates[who] = rate;
             if (m.Length > 10 && Convert.ToInt32(m[0]) == Buffs.Begin && Convert.ToInt32(m[10]) == 1090044) boosted[pid] = true;
-        }, (_, _) => { }, id => id is 1 or 2 or 3 ? at : entry, (_, _, _) => { }, _ => Stats.Bare, _ => null,
+        }, (_, _) => { }, id => id is 1 or 2 or 3 ? at : entry, (_, _, _) => { }, id => id == 4 ? gear : Stats.Bare, _ => null,
             (pid, type, frame) => { if (type == World.SyncUpdate) updates[pid] = frame; }, (_, _, _) => { }, scene => scene == 77 ? [1, 2, 3] : [4]);
         fight.TeamOf = _ => [1, 2, 3];
         fight.UsePrograms(true, library);
+        Expect(fight.ProbeCast(2, 1100) == 1100 && Fight.HasteFactor(0.25) == 0.8, "Base cast time and haste conversion");
+        gear = new Stats(0, Levels.First, [], new Dictionary<string, double> { ["prop_num_add_cd_accelerate_lv"] = 1250 });
+        fight.StatsChanged(4);
+        Expect(rates[4] == 0.8 && fight.ProbeCast(4, 1000) == 800, "A change to haste rating updates both the cast and the client");
+        gear = Stats.Bare;
+        fight.StatsChanged(4);
+        Expect(rates[4] == 1, "Removing haste rating restores normal timing");
         var boss = fight.Add(new(9009, 9009, 0, 0, 0, 0, []) { Boss = true }, 1001, at.Scene);
         var cast = new World.Cast(song, 1, new byte[68]);
         bool Use(long pid, World.Cast skill) => fight.UseHeart(pid, skill, Combat.HeartOf(skill.Skill)!, () => null, out _);
@@ -33,9 +43,13 @@ static partial class SelfTest
         for (int i = 0; i < 100 && boosted.Count < 3; i++) await Task.Delay(50);
         Expect(boosted.Keys.Order().SequenceEqual([1L, 2L, 3L]), "Blade Heart reaches only the players in the copy");
         Expect(Math.Abs(fight.CriticalChance(2) - Stats.Bare.Critical - 0.1) < 0.0001, "The installed Blade Heart bonus increases critical chance");
+        Expect(Math.Abs(fight.ProbeCast(2, 1100) - 1000) < 0.001 && fight.ProbeCast(2, 1100, true) == 1100
+            && fight.ProbeCast(2, 0) == 0 && fight.ProbeCast(4, 1100) == 1100, "Blade Heart shortens eligible casts only inside the copy");
+        Expect(rates.TryGetValue(2, out var rate) && Math.Abs(rate * 1100 - 1000) < 0.001, "Client cast factor matches server time");
         var heal = new World.Cast(revive, 3, new byte[68]);
         Expect(!Use(2, heal), "Living targets do not cost a rescue");
         fight.Fall(3);
+        Expect(rates[3] == 1 && fight.ProbeCast(3, 1100) == 1100, "Losing Blade Heart restores the normal cast rate");
         Expect(Use(2, heal) && !Use(1, heal) && updates[1].SequenceEqual(World.BladeHearts(1, true, false, 0, 1)), "One rescue and a shared counter");
         boss.Calm();
         using var stop = new CancellationTokenSource(800);

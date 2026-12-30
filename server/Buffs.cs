@@ -9,7 +9,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     /// <summary>Client messages: a buff begins or changes (same uid), a buff ends.</summary>
     public const int Begin = 567, End = 612;
     // Properties a buff can change, the ones the server calculates with
-    public const string Guard = "prop_num_result_skill_def", Armor = "prop_num_result_npc_def_reduce", LessHealing = "prop_num_result_be_heal_reduce",
+    public const string Haste = "prop_combat_cd_add_accelerate", Guard = "prop_num_result_skill_def", Armor = "prop_num_result_npc_def_reduce", LessHealing = "prop_num_result_be_heal_reduce",
         MoreHealing = "prop_num_eadd_be_heal", CriticalChance = "prop_num_eadd_cri", CriticalRate = "prop_num_rat_cri", CriticalBonus = "prop_num_eadd_cri_mul", CriticalLevel = "prop_num_erat_pcri_lv";
     static readonly string[] Speed = ["prop_num_erat_speed", "prop_num_eadd_speed"], Slower = ["prop_num_erat_speed_slow", "prop_num_eadd_speed_slow"], Attack = ["prop_num_rat_pd", "prop_num_erat_pd", "prop_num_erat_md", "prop_num_erat_main"];
     // Kinds of control as bits, from the client's combat_crowd_control

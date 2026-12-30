@@ -2,6 +2,23 @@ namespace CloudriseReborn;
 
 sealed partial class Fight
 {
+    internal double ProbeCast(long pid, double ms, bool ignore = false)
+    {
+        lock (_lock) return _stage!.ProbeCast(pid, ms, ignore);
+    }
+
+    sealed partial class Stage
+    {
+        public double ProbeCast(long pid, double ms, bool ignore)
+        {
+            var owner = Player(pid);
+            var row = new Lua.Table { ["cast_time"] = ms, ["ignore_cast_acc"] = ignore };
+            var act = new SkillAct(this, owner, 0, row, 0, owner.Spot, new());
+            Safely("cast test", () => { act.Begin(); act.Finish(3); });
+            return Lua.Real(row["cast_time"]);
+        }
+    }
+
     /// <summary>A living enemy of one of these kinds. Only for the self-test, like the rest here.</summary>
     internal Enemy? Find(int scene, int[] tids) { lock (_lock) return _enemies.Values.FirstOrDefault(e => e.Scene == scene && !e.Dead && tids.Contains(e.Npc.Tid)); }
 

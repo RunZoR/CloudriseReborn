@@ -163,6 +163,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     {
         long death = ++_lastDeath;
         _fallen.Add(pid, death);
+        _stage?.Interrupt(pid);
         _players.Remove(pid);
         Halt(pid);
         StopActing(pid);
@@ -505,6 +506,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     void Pace(long pid)
     {
         Cover(pid);
+        _stage?.UpdateRate(pid);
         double speed = Buffs.SpeedOf(pid) + (Buffs.Has(pid, Mounts.Boost) ? BoostSpeed : 0);
         if (speed == _pace.GetValueOrDefault(pid, 1)) return;
         if (speed == 1) _pace.Remove(pid); else _pace[pid] = speed;
@@ -525,6 +527,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             foreach (var m in Buffs.Of(owner)) frames.Add((World.ScriptFrame, Pickle.Pack(m)));
             if (Buffs.Has(owner, Mounts.Flying)) frames.Add((World.SyncUpdate, World.Wings(owner, true)));
             if (_soaring.GetValueOrDefault(owner) is { Up: true }) frames.Add((World.SyncUpdate, World.Soars(owner, true)));
+            if (_stage?.RateOf(owner) is { } rate) frames.Add((World.ScriptFrame, Pickle.Pack(rate)));
             if (_pace.TryGetValue(owner, out double speed)) frames.Add((World.SyncUpdate, World.Pace(owner, speed)));
             if (_shields.TryGetValue(owner, out double shield)) frames.Add((World.SyncUpdate, World.Shield(owner, shield)));
             if (FoeOf(owner) is { } foe) frames.Add((World.SyncUpdate, World.Duels(owner, foe)));

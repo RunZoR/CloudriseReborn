@@ -317,12 +317,13 @@ sealed partial class Fight
                     case 1098: return 1L;
                     case 1325: return S.F.PaceOf(me.Uid) * 100;
                     case 1396: return new Lua.Table { Meta = new Lua.Table().With("__index", (Lua.Native)(a => [S.Charges(me, (int)N(a, 1))])) };
+                    case 1366: return S.CastFactor(me.Uid);
                     case 1377: return S.F.Buffs.Sum(me.Uid, CastTime);
                     case 1397: return (long)(Using?.Tid ?? 0);
                     default: return me.Person?.Special is { } special && special.TryGetValue(n, out double star) ? star : S.F.StatsOf(me.Uid).Shown(n) ?? Other(n);
                 }
             }
-            // Times are multiplied with these. Haste is not built, so they take their time.
+            // Neutral time factors for actors without a calculated rate.
             static object? Other(int n) => n is 244 or 488 or 1366 or 1524 ? 1.0 : Truths.Contains(n) ? false : Others.Contains(n) ? null : n == 1278 ? new Spot(100, 100, 180) : 0L;
 
             void Set(int n, object? value)

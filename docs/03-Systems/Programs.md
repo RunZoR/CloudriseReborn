@@ -2,8 +2,8 @@
 id: SYS-PROGRAMS
 type: system
 implementation: partial
-reviewed_at: 2026-12-29
-source_digest: 52ff6ef1e69cbcd1041aa6a0b4bf0f4ded090952ead77789771ab6ae785f00fa
+reviewed_at: 2026-12-30
+source_digest: 381bf8739222bd34336818f5e0596cd2ab088ff9e40956d46a6e7f3274a30353
 review_interval_days: 30
 sources: [server/Fight.Hearts.cs, server/Fight.Music.cs, server/Fight.BossPrograms.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs]
 tests: [K05, K09, K10]
@@ -23,6 +23,12 @@ Sprint, glide, landing, mount boost and gestures keep their dedicated handlers t
 - **Buff**: `OnBuffStart`, `OnStackNumChanged`, `OnTimeChanged`, `OnBuffEnd`. Values handed over by the skill reach the program.
 - **Row changes**: `AddPropScope` alters table fields for as long as its owner runs (0 add, 1 and 6 share, 2 replace, 3 share of the rest). Costs, charges and cooldowns follow.
 
+## Cast timing
+
+The [stat guide](https://fayiette.com/guides/solo-stats/) links haste to skill timing. The installed combat/process/base_skill multiplies cast_time by property 1366 and by one plus 1377 before the skill starts, unless ignore_cast_acc is set. The server estimates 1366 as the reciprocal of one plus haste, with a minimum speed of 0.1. Haste includes displayed equipment and star rating (835), passive and buff additions and the installed Blade Heart bonus. The rating divisor of 5000 is an estimate. A 1100 ms cast takes 1000 ms at 10% haste. Instant casts, hold time, swing, cooldowns and flight are unchanged.
+
+The server snapshots the rate when casting and sends changes between casts. The original can adjust during a cast. The server allows one repeat of the same skill in the last 150 ms before a cast, swing or scheduled launch effect completes, excluding held skills. This is a latency allowance. The repeat reads its row after the previous launch effects. No timer is advanced to accommodate the next key. Falling interrupts the active skill and discards an unreleased repeat. Check [T02](../CLIENT-TESTS.md) for client timing.
+
 ## Things on the ground and helpers
 
 Effects can leave a thing (formation, bursting notes, fan) or call a helper (cauldron). Things are actors of their own kind with a program, a life time, collisions and movement. Leaving the map or the fight removes them. A click on the cauldron gives its master and the party the pill.
@@ -33,7 +39,7 @@ The [2021 Western discussion](https://www.reddit.com/r/SwordsOfLegends/comments/
 
 A private dungeon or raid copy shares one gold heart and a fixed rescue allowance from the start of the boss fight. Up to seven players get one rescue, eight to fifteen get two, and larger groups get three. Below five is a custom extension. The server counts everyone present at the start, treats simultaneous bosses as one fight and does not add a training bonus. Accepted casts spend immediately, including interrupted casts. These choices need verification. No refill on joining. Gold returns after eight minutes, green only with the next attempt. Outside boss attempts, ordinary rescues remain unlimited.
 
-With skill programs, effect 6630171 gives the living players in the same copy buffs 1090044 and 1090045. The first increases critical chance for 30 seconds from the installed program (normally ten percentage points). Haste, mastery and penetration are not yet calculated. Selecting the physical or magical branch from the class main stat is an estimate. Without the programs, the damage cast is refused. See [wire fields](../04-Protocol/Combat.md#raising-the-fallen) and [CMB-002](../05-Development/Tasks/CMB-002.md).
+With skill programs, effect 6630171 gives the living players in the same copy buffs 1090044 and 1090045. The first increases critical chance for 30 seconds from the installed program (normally ten percentage points). The cast bonus follows the same program for eligible spells. Mastery and penetration are not yet calculated. Selecting the physical or magical branch from the class main stat is an estimate. Without the programs, the damage cast is refused. See [wire fields](../04-Protocol/Combat.md#raising-the-fallen) and [CMB-002](../05-Development/Tasks/CMB-002.md).
 
 ## Mastery checks
 
@@ -71,6 +77,6 @@ Automated coverage includes bar groups, mouse assignments, a glyph and passive a
 
 ## Limits
 
-Missing: pushing and pulling players, projectiles with a flight path, haste, stealth, invulnerability, programs of enemies beyond [Gua Dazhuang](Bosses.md). His two supported steps load rows-bosses.bin on demand without exposing enemy rows to player skills. The pill's 6% health is displayed but not counted. Lines beginning with `Programs:` in the log name functions that are not built.
+Missing: pushing and pulling players, projectiles with a flight path, haste during channels and cooldowns, stealth, invulnerability, programs of enemies beyond [Gua Dazhuang](Bosses.md). His two supported steps load rows-bosses.bin on demand without exposing enemy rows to player skills. The pill's 6% health is displayed but not counted. Lines beginning with `Programs:` in the log name functions that are not built.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Programs.md)

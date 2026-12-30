@@ -42,7 +42,7 @@ sealed partial class Fight
         {
             _stage?.Close();
             _stage = on ? new Stage(this, library!) { Trace = trace } : null;
-            foreach (var (pid, perks) in _perks) { perks.Rows = RowsOf(pid); _stage?.Learn(pid, perks.Passives); }
+            foreach (var (pid, perks) in _perks) { perks.Rows = RowsOf(pid); _stage?.Learn(pid, perks.Passives); _stage?.UpdateRate(pid); }
         }
         Settle();
         return true;
@@ -80,6 +80,12 @@ sealed partial class Fight
     void Show(int scene, long whose, int type, byte[] frame) => frameToViewers(scene, whose, type, frame);
     void Say(int scene, long whose, object?[] message) => messageToViewers(scene, whose, message);
 
+    // The client uses 1366 * (1 + 1377). Converting the displayed haste to speed is an estimate.
+    internal static double HasteFactor(double haste) => 1 / Math.Max(0.1, 1 + haste);
+    internal const int CastChanged = 711;
+
+    public void StatsChanged(long pid) { lock (_lock) _stage?.UpdateRate(pid); }
+
     sealed partial class Stage
     {
         public readonly Fight F;
@@ -109,6 +115,34 @@ sealed partial class Fight
         /// <summary>A change as long as By lasts. How: 0 adds, 1 and 6 take a share more, 2 replaces, 3 a share of what is left. Path: the row and where in it.</summary>
         sealed record Scope(Act By, string? Key, int How, int Prop, object[] Path, object? Value);
 
+        readonly Dictionary<long, (double Factor, double Ratio)> _castRates = [];
+        readonly HashSet<long> _pendingRates = [];
+
+        public double CastFactor(long pid)
+        {
+            double haste = (F.StatsOf(pid).Shown(835) ?? 0) + F.Buffs.Sum(pid, Buffs.Haste);
+            if (F.Buffs.Find(pid, 1090044) is { } heart) haste += BuffOf(heart.Uid)?.HeartHaste ?? 0;
+            return HasteFactor(haste);
+        }
+
+        static object?[] RateMessage(long pid, (double Factor, double Ratio) rate) =>
+            [CastChanged, pid, rate.Factor, rate.Ratio, 0L];
+
+        public object?[]? RateOf(long pid) => _castRates.TryGetValue(pid, out var rate) ? RateMessage(pid, rate) : null;
+
+        // Snapshot each cast. Apply changes between casts so client and server keep the same deadline.
+        public void UpdateRate(long pid)
+        {
+            if (Closed || F._enemies.ContainsKey(pid) || F.PlaceOf(pid) is not { } at) return;
+            if (_figures.GetValueOrDefault(pid)?.Using is not null) { _pendingRates.Add(pid); return; }
+            var rate = (CastFactor(pid), F.Buffs.Sum(pid, CastTime));
+            if (rate == _castRates.GetValueOrDefault(pid, (1d, 0d))) return;
+            if (rate == (1d, 0d)) _castRates.Remove(pid); else _castRates[pid] = rate;
+            F.Say(at.Scene, pid, RateMessage(pid, rate));
+        }
+
+        public void FinishRate(long pid) { if (_pendingRates.Remove(pid)) UpdateRate(pid); }
+
         public Stage(Fight f, Library library)
         {
             (F, Library) = (f, library);
@@ -123,6 +157,8 @@ sealed partial class Fight
         {
             foreach (var d in _figures.Values.Select(f => f.Dummy).OfType<DummyAct>().ToArray()) d.End();
             Closed = true;
+            foreach (long pid in _castRates.Keys)
+                if (F.PlaceOf(pid) is { } at) F.Say(at.Scene, pid, RateMessage(pid, (1, 0)));
             (F.Buffs.Changed, F.Buffs.Ended, F.Buffs.Adjust) = (null, null, null);
             foreach (var act in _passives.Values.SelectMany(p => p.Values).Cast<Act>().Concat(_buffs.Values).Concat(_figures.Values.Select(g => g.Using).OfType<Act>()).ToArray()) act.Over = true;
             foreach (long owner in F.Buffs.Scoped.Keys.ToArray()) { F.Buffs.Scoped.Remove(owner); if (!F._enemies.ContainsKey(owner)) F.Pace(owner); }
@@ -336,6 +372,8 @@ sealed partial class Fight
             _listeners.Remove(uid);
             _scopes.Remove(uid);
             _places.Remove(uid);
+            _pendingRates.Remove(uid);
+            _castRates.Remove(uid);
             F._people.Remove(uid);
             F.Buffs.Scoped.Remove(uid);
             foreach (var key in _changed.Keys.Where(k => k.Item1 == uid).ToArray()) _changed.Remove(key);
@@ -457,7 +495,8 @@ sealed partial class Fight
             var pos = aim is { } a && Math.Abs(a.X - at.X) + Math.Abs(a.Y - at.Y) < 10000 && Math.Abs(a.Z - at.Z) < 5000 ? new Spot(a.X, a.Y, a.Z, at.Face) : new Spot(at.X, at.Y, at.Z, at.Face);
             // What the one before still does in this moment can make this one faster, so all of it comes first: a call of its own, because effects start when it is through.
             Safely($"before skill {cast.Skill}", () => who.Using?.CatchUp());
-            Safely($"skill {cast.Skill}", () => Start(who, cast.Skill, cast.Target, pos, aim?.With is { } with ? From(with) : new(), cast.Time));
+            void BeginCast() => Start(who, cast.Skill, cast.Target, pos, aim?.With is { } with ? From(with) : new(), cast.Time);
+            if (who.Using?.QueueRepeat(cast.Skill, BeginCast) != true) Safely($"skill {cast.Skill}", BeginCast);
             return true;
         }
 
@@ -481,6 +520,11 @@ sealed partial class Fight
             object? number = from switch { SkillAct s => s.Started, BuffAct b => b.Buff.Uid, DummyAct d => d.Body.Uid, _ => null };
             F.Say(by.Scene, by.Real.Uid, [151L, (long)act.Tid, values is null ? null : Wired(values, 0), Seen(by), target is null ? null : Seen(target),
                 at is null ? null : Wired(at), custom is null ? null : Wired(custom, 0), from is null ? 0L : SourceKind(from), from?.Owner is { } own ? Seen(own) : by.Real.Uid, (long?)from?.Tid, number, by.Real.Uid]);
+        }
+
+        public void Interrupt(long pid)
+        {
+            if (_figures.GetValueOrDefault(pid)?.Using is { } act) Safely(act.Program, () => act.Finish(3));
         }
 
         public void Release(long pid) { if (_figures.GetValueOrDefault(pid)?.Using is { } act) Safely(act.Program, act.Release); }
