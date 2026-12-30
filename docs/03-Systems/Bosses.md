@@ -3,7 +3,7 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: e5ae01745180bdbf4b6f6b8823d6d65960062102066152bcc43d21d0f10f214c
+source_digest: b6e06e160e38254fececc1c846a734faed3c6ad4ae829b15ad8303c1d9dd259c
 review_interval_days: 30
 sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Fight.Blows.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Arena.cs, server/Arenas.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
 tests: [D03, D08, D09, D10, D51, D52, D54, D56, D58, D62, D63, D64, D66]

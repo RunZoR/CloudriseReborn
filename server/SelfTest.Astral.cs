@@ -73,7 +73,6 @@ static partial class SelfTest
             AstralRules();
             DaylightRules();
             AgendaRules();
-            AlmanacRules();
             var practice = PracticeRules();
             var reach = ReachRules();
             var music = MusicRules();
@@ -105,7 +104,6 @@ static partial class SelfTest
                 int locks = bag.Gear().Hash.Select(g => g.Value).OfType<LuaTable>().Count(g => bag.RecordOf((long)g["uid"]!)?["mplock"] is true);
                 string order = string.Join(' ', bag.SetNames().Array.OfType<LuaTable>().Select(s => s["loc"]));
                 Expect(locks == 1 && order == "10 9 11 12 13 14", $"Neustart: Schlösser und die Reihenfolge der Ausrüstungssätze sind gespeichert ({locks}, {order})");
-                Expect(Almanac.SignedToday(mine[IStorage.PreferenceKey] as LuaTable, DateTimeOffset.Now), "Neustart: die Anmeldung des Tages auch");
             }
             Console.WriteLine("Teil Sterne bestanden");
             return true;

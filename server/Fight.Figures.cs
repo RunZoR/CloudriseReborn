@@ -572,7 +572,7 @@ sealed partial class Fight
         {
             int scene = by.Scene;
             var all = new List<Figure>();
-            if ((kinds & 2) != 0) all.AddRange(F._enemies.Values.Where(e => e.Scene == scene && !e.Dead).Select(e => Of(e.Npc.Uid)!));
+            if ((kinds & 2) != 0) all.AddRange(F._enemies.Values.Where(e => e.Scene == scene && !e.Dead && (!by.Real.IsPlayer || F.Meets(by.Real.Uid, e))).Select(e => Of(e.Npc.Uid)!));
             var foe = F.FoeOf(by.Real.Uid);
             all.AddRange(F.PlayersOn(scene).Where(p => !F._fallen.ContainsKey(p) && (kinds & (p == foe ? 2 : 1)) != 0).Select(Of).OfType<Figure>());
             if ((kinds & 4) != 0) all.AddRange(_figures.Values.Where(f => f.Dummy is { Over: false } && f != by && f.Scene == scene));
@@ -625,7 +625,7 @@ sealed partial class Fight
             double turn = at.W * Math.PI / 180, x = D("range_offset_x"), y = D("range_offset_y");
             var center = new Spot(at.X + x * Math.Cos(turn) - y * Math.Sin(turn), at.Y + x * Math.Sin(turn) + y * Math.Cos(turn), at.Z + D("range_offset_z"), (at.W + D("range_offset_w") + 360) % 360).At(by.Map);
             var near = new List<Figure>();
-            if (!help) near.AddRange(F._enemies.Values.Where(o => o.Scene == by.Scene && !o.Dead && !o.Airy).Select(o => Of(o.Npc.Uid)!));
+            if (!help) near.AddRange(F._enemies.Values.Where(o => o.Scene == by.Scene && !o.Dead && !o.Airy && (!by.Real.IsPlayer || F.Meets(by.Real.Uid, o))).Select(o => Of(o.Npc.Uid)!));
             if (whom != 1) near.AddRange(F.PlayersOn(by.Scene).Select(Of).OfType<Figure>()); else if (F.FoeOf(by.Real.Uid) is { } foe && Of(foe) is { } other) near.Add(other);
             // Whoever is aimed at counts a little further away: the client lets a skill begin from 4 metres whose area is 3 metres deep and takes the player there, and what it tells of his way comes later.
             var prey = e.Root is SkillAct skill ? Of(skill.Target) : target;

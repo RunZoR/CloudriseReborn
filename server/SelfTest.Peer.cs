@@ -22,6 +22,7 @@ static partial class SelfTest
         public bool WithThings; // and that of the things for quests
         public bool WithHints; // and the hints for beginners
         public bool WithActivities; // and the quests of the daily and weekly activities
+        public bool WithCalendar; // and the window of the calendar, which opens by itself
         public bool WithBiographies; // and which of the biographies are open
         const long RowsChange = 523; // what the passives change comes at any moment, the tests of the programs look at it without a client
         public bool WithLight; // and which light a map has
@@ -60,9 +61,10 @@ static partial class SelfTest
         public int Reputations; // how often the list of the factions came
         public int Chapters; // and the rewards of the chapters that were taken
         public bool WithDeeds; // and what counts for achievements
-        public bool WithCalendar; // the sign-in of the day, which every character of some level hears about once
         public readonly List<string> Films = []; // the cutscenes of quests it was shown. It watches none of them to the end
         public LuaTable? Parts; // which parts of the first map it was last told to show or hide
+        public readonly HashSet<long> Around = []; // who is there for this client: players, NPCs and enemies
+        long _own;
         public async Task<byte[]> Next()
         {
             while (true)
@@ -75,10 +77,18 @@ static partial class SelfTest
                         LastType = _buf[1] ^ ((len >> 1) & 0xFF);
                         var p = _buf.GetRange(4, len).ToArray();
                         _buf.RemoveRange(0, 4 + len);
+                        if (LastType == World.SyncEnter)
+                        {
+                            long who = BinaryPrimitives.ReadInt64LittleEndian(p);
+                            if (_own == 0) _own = who;
+                            if (who == _own) Around.Clear(); // a new map
+                            Around.Add(who);
+                        }
+                        if (LastType == World.SyncLeave) for (int i = 0; i + 8 <= p.Length; i += 8) Around.Remove(BinaryPrimitives.ReadInt64LittleEndian(p.AsSpan(i)));
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.Reputations) { Reputations++; continue; }
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == CloudriseReborn.Chapters.Taken) { Chapters++; if (!WithCalendar) continue; }
                         if (!WithCalendar && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is World.InvokeClient or Agenda.Values
-                            && Pickle.Unpack(p) is [_, Almanac.Window, ..] or [_, Agenda.Icons, "SetIconVisible", Almanac.Icon, ..] or [(long)Agenda.Values, _, LuaTable { Hash: [{ Key: "\0\0SignDaily.bTodaySign" }, ..] }, ..]) continue;
+                            && Pickle.Unpack(p) is [_, Game.CalendarWindow, ..] or [_, Agenda.Icons, "SetIconVisible", Game.CalendarIcon, ..] or [(long)Agenda.Values, _, LuaTable { Hash: [{ Key: "\0\0SignDaily.bTodaySign" }, ..] }, ..]) continue;
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.InvokeClient && Pickle.Unpack(p) is [_, "DesignFunction", "SetSceneZoneListVisible", LuaTable parts]) { Parts = parts; continue; }
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.CutsceneStart && Pickle.Unpack(p) is [_, string film, ..] && Story.All.Any(s => film == s.Male || film == s.Female || film == s.Small))
                         {

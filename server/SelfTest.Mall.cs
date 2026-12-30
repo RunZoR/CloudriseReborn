@@ -155,7 +155,7 @@ static partial class SelfTest
         async Task<long> Order(long pay, long bound, object? gift, params LuaTable[] wishes)
         {
             await buyer.Send(0xFF, Pickle.Pack(34, 1, pay, bound, new LuaTable([.. wishes]), null, gift));
-            return (long)(await Get(buyer, 306))[1]!;
+            return (long)(await Get(buyer, 667))[1]!;
         }
         Mall.Exterior What(LuaTable g) => Mall.All[(int)(long)g["customID"]!];
         var mine = goods.Where(g => What(g).Fits(1, 1)).ToArray();
@@ -172,7 +172,7 @@ static partial class SelfTest
         var many = mine.OrderByDescending(Price).Take(8).ToArray();
         Expect(await Order(many.Sum(Price), 0, null, [.. many.Select(g => Wish(g))]) == 2, "Shop: zu wenig Münzen, es wird nichts gekauft");
         await buyer.Send(0xFF, Pickle.Pack(34)); // nonsense
-        Expect((long)(await Get(buyer, 306))[1]! == 4, "Shop: unvollständige Bestellung");
+        Expect((long)(await Get(buyer, 667))[1]! == 4, "Shop: unvollständige Bestellung");
         int id = (int)(long)coat["customID"]!, hairId = (int)(long)hair["customID"]!;
         await buyer.Send(0xFF, Pickle.Pack(429, 26, id));
         Expect(Of(await Until(buyer, []), 263) is null, "Shop: was man nicht hat, kann man nicht tragen");
@@ -180,7 +180,7 @@ static partial class SelfTest
         await buyer.Send(0xFF, Pickle.Pack(34, 1, Price(coat) + Price(hair), 0, new LuaTable(Wish(coat), Wish(hair)), null, null));
         said = await Until(buyer, []);
         long left = 2000 - Price(coat) - Price(hair);
-        Expect(Of(said, 306) is [_, 0L, ..] && said.Count(m => Equals(m[0], 371L)) == 2 && said.Count(m => Equals(m[0], 437L)) == 2 && Of(said, 368)?[2] is long rest && rest == left
+        Expect(Of(said, 667) is [_, 0L, ..] && said.Count(m => Equals(m[0], 371L)) == 2 && said.Count(m => Equals(m[0], 437L)) == 2 && Of(said, 368)?[2] is long rest && rest == left
             && ((LuaTable)Of(said, 745)![1]!)[(long)id] is 1L, "Shop: gekauft, Münzen abgezogen");
         Expect(await Order(Price(coat), 0, null, Wish(coat)) == 308, "Shop: kein zweites Mal");
 
@@ -228,16 +228,23 @@ static partial class SelfTest
         var next = mine.First(g => What(g).Klass == 3 && g != coat);
         await Until(again, []);
         await sister.Send(0xFF, Pickle.Pack(34, 1, Price(next), 0, new LuaTable(Wish(next)), null, null));
-        Expect(Of(await Until(sister, []), 306) is [_, 0L, ..], "Shop: die zweite Figur kauft");
+        Expect(Of(said = await Until(sister, []), 667) is [_, 0L, ..] && Of(said, 306) is null, "Shop: die zweite Figur kauft");
         back = await Until(again, []);
         Expect(Of(back, 371)?[1] is long gift && gift == (long)next["customID"]! && Of(back, 368)?[2] is long now && now == left + 500 - Price(next), "Shop: die erste bekommt Stück und Guthaben sofort");
         await again.Send(0xFF, Pickle.Pack(34, 1, Price(next), 0, new LuaTable(Wish(next)), null, null));
-        Expect(Of(await Until(again, []), 306) is [_, 308L, ..], "Shop: das Konto kauft nichts doppelt");
+        Expect(Of(await Until(again, []), 667) is [_, 308L, ..], "Shop: das Konto kauft nichts doppelt");
         await again.Send(0xFF, Pickle.Pack(429, 26, next["customID"]));
         Expect(Of(await Until(again, []), 263) is not null, "Shop: und kann es anziehen");
         await viewer.Send(0xFF, Pickle.Pack(115, 0, "!coins 100 Schwester"));
         await Get(sister, 368);
         await viewer.Send(0xFF, Pickle.Pack(115, 0, "!coins 100 Kundin"));
         Expect((await Get(sister, 368))[2] is long both && both == left + 700 - Price(next), "Shop: Münzen für eine Figur kommen beim Konto an");
+
+        // Buying again without a new login. The client unlocks the window of the purchase only with 667, 306 belongs to an exchange
+        long before = left + 700 - Price(next);
+        var third = mine.Where(g => g != coat && g != hair && g != next).MinBy(Price)!;
+        await sister.Send(0xFF, Pickle.Pack(34, 1, Price(third), 0, new LuaTable(Wish(third)), null, null));
+        said = await Until(sister, []);
+        Expect(Of(said, 667) is [_, 0L, ..] && Of(said, 306) is null && Of(said, 371)?[1] is long extra && extra == (long)third["customID"]! && Of(said, 368)?[2] is long less && less == before - Price(third), "Shop: ein zweiter Kauf in derselben Anmeldung");
     }
 }

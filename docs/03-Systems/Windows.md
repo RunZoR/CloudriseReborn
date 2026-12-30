@@ -3,10 +3,10 @@ id: SYS-WINDOWS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: f858d38d2c9e2e8557a1adc2a477eb08635d7238fb8734d30e93cb0558c3c04b
+source_digest: a3979ef69de3b6dd311a10e5b44aa91a85faa98647982abd9a7c42976fc9249f
 review_interval_days: 30
-sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Cards.cs, server/Visible.cs, server/Daylight.cs, server/Game.Daylight.cs, server/Agenda.cs, server/Game.Agenda.cs, server/Almanac.cs, server/Game.Almanac.cs, server/Game.Gear.cs, server/Achievements.cs, server/Game.Achievements.cs, server/Content.Achievements.cs, server/SelfTest.Achievements.cs]
-tests: [K07, S10, W58, W59, W60, W61, W62, W65, W66, W67, W68]
+sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Cards.cs, server/Visible.cs, server/Daylight.cs, server/Game.Daylight.cs, server/Agenda.cs, server/Game.Agenda.cs, server/SignIn.cs, server/Game.SignIn.cs, server/Game.Gear.cs, server/Achievements.cs, server/Game.Achievements.cs, server/Content.Achievements.cs, server/SelfTest.Achievements.cs]
+tests: [K07, S10, T27, W58, W59, W60, W61, W62, W65, W66, W67, W68]
 ---
 # Windows
 
@@ -33,15 +33,19 @@ The window `addons/PracticeRouteNew` of the client belongs to everybody who has 
 - **Lessons:** they unlocked the rest of the window step by step. Here everybody has them behind him.
 - **Activities:** the second page lists what there is to do today and this week, see [Quests](Quests.md#daily-and-weekly-activities). Texts, times and ways come from the client table `daily_practice`.
 
-## The sign-in of the day
+## Dragonstar Calendar
 
-`addons/ActivityRun` has a tab for signing in once a day (`Almanac`). It was part of the western service: the window links to its forum. The rules are those players wrote down (wiki.biligame.com/gjqtwiki, 龙星历): one sign-in from six in the morning on, a token, a little money and a random fortune that lasts a day, with gifts for the third, fifth, seventh, tenth and fourteenth time within fourteen days. A bell (1_1261) changes the fortune.
+The window ActivityRun with its page DailySign. The server decides, the window reads values of the character.
 
-- **What the client has:** the window, the twelve fortunes (buffs 6000001 to 6000012), the token (1_11171) and the bell.
-- **What is an estimate:** how much there is. The original gave boxes whose contents no export has yet.
-- **What is missing:** the merchant who takes the tokens at (-70, -70) on map 14, and the effect of eleven fortunes (luck, cooking, fishing, friendship). They only show. The one with more healing works.
-
-The window opens by itself once after a login if the character has not signed in and is not in a dungeon. The other tabs belong to a battle pass and a theme of the month: the western client hides the first one, the second needs tables.
+- From the client: a round lasts 14 days from the first sign-in, what the boxes hold, the blessings and their 24 hours, the item that draws another one, and level 51 (15 on the screen), where its button appears.
+- From players: the [Chinese wiki](https://wiki.biligame.com/gjqtwiki/%E9%BE%99%E6%98%9F%E5%8E%86) names one box and one random blessing a day and extra rewards after 3, 5, 7, 10 and 14 days of a round. [Sarumonin](https://www.sarumonin.com/?p=6036) saw the calendar open by itself in the Western version. The wiki describes version 3.0, neither names missed days or the reward of each day.
+- A day begins at six like the other resets. Missed days only lower the count. A new round begins with the first sign-in after the old one, extra rewards nobody took are given then.
+- Boxes: 16777226 on weekdays, 16777227 on weekends, by their names. The one for holidays is not used. The gift 16794217 inside is left out, the client does not say what it holds.
+- Estimates: the extra rewards (`SignIn.Extras`), the level needed to sign in, equal chances for the blessings, and that a drawn blessing keeps the remaining time.
+- Four of twelve blessings are given: 5 percent more healing received, a 10 percent chance of one more dish, 5 or 2 percent more of the chance for personal loot from bosses. What the original counted with this last value is not known. The others need fishing, friendship, identifying or treasure maps. The prayer between two blessings is not built.
+- A blessing outlasts a defeat and a new login.
+- The icon beside the small map is switched on by the server, a click on it comes to the server as well (118). The window does not open by itself inside a dungeon. Drawing 6000010 counts for its achievement.
+- The other tabs belong to a battle pass and a theme of the month: the western client hides the first one, the second needs tables.
 
 ## The best equipment so far
 

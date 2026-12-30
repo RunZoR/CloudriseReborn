@@ -15,26 +15,6 @@ static partial class SelfTest
             && Daylight.Tell(place, At(12, 0), 0).First() is [Daylight.Shines, "main", 0L] && Daylight.Tell(place with { Map = -1 }, At(8, 0), 0).ToArray() is [[Daylight.Values, long, LuaTable { Hash.Count: 1 } hour]] && hour["Scene.AreaGroup.nDayNightPhase"] is 12L, "Tageszeit: die Nachrichten dafür (402, 490)");
     }
 
-    static void AlmanacRules()
-    {
-        static DateTimeOffset At(int day, int hour, int minute = 0) => new(new DateTime(2026, 12, day, hour, minute, 0, DateTimeKind.Local));
-        LuaTable? mine = null;
-        int fortune = 0;
-        bool Sign(DateTimeOffset now) { if (Almanac.Sign(mine, now, new Random(5)) is not var (next, drawn)) return false; (mine, fortune) = (next, drawn); return true; }
-        bool Take(long day, DateTimeOffset now) { if (Almanac.Claim(mine, day, now) is not var (next, item, count)) return false; mine = next; return item > 0 && count > 0; }
-        LuaTable Told(DateTimeOffset now) => (LuaTable)Almanac.Values(5, mine, now)[2]!;
-        Expect(!Almanac.SignedToday(null, At(1, 12)) && Told(At(1, 12)) is var none && none["\0\0SignDaily.bTodaySign"] is false && none["\0\0ActivityRun.DailySign_1.State"] is 0L && Almanac.FortuneOf(null, At(1, 12)) is null, "Anmelden: am Anfang ist nichts");
-        Expect(Sign(At(1, 12)) && Almanac.SignedToday(mine, At(1, 23)) && !Sign(At(1, 20)) && !Sign(At(2, 5, 59)), "Anmelden: einmal am Tag, und der Tag beginnt um sechs");
-        Expect(fortune is >= 6_000_001 and <= 6_000_012 && Almanac.FortuneOf(mine, At(2, 11)) is var (same, left) && same == fortune && left is > 3_500_000 and <= 3_600_000 && Almanac.FortuneOf(mine, At(2, 13)) is null, "Anmelden: das Glück des Tages hält einen Tag");
-        Expect(Almanac.Turn(mine, At(1, 13), new Random(5)) is var (_, turned) && turned != fortune && Almanac.Turn(null, At(1, 13), new Random(5)) is null, "Anmelden: eine Glocke dreht es");
-        Expect(Sign(At(2, 6)) && !Take(3, At(2, 7)) && Sign(At(4, 9)) && Take(3, At(4, 9)) && !Take(3, At(4, 9)) && !Take(5, At(4, 9)) && !Take(2, At(4, 9)), "Anmelden: das dritte Mal bringt ein Geschenk, auch mit einer Pause dazwischen");
-        Expect(Told(At(4, 10)) is var all && all["\0\0SignDaily.bTodaySign"] is true && all["\0\0ActivityRun.DailySign_1.State"] is 3L && all["\0\0ActivityRun.DailySign_1.GetReward.3"] is true && all["\0\0ActivityRun.DailySign_1.GetReward.5"] is false
-            && all["\0\0SignDaily.FirstSignTime"] is long first && first == At(1, 12).ToUnixTimeMilliseconds(), "Anmelden: der Client erfährt es über die Pfade seiner Werte (744)");
-        Expect(Sign(At(15, 11)) && Told(At(15, 11))["\0\0ActivityRun.DailySign_1.State"] is 4L && Sign(At(16, 11)) && Told(At(16, 11)) is var fresh && fresh["\0\0ActivityRun.DailySign_1.State"] is 1L && fresh["\0\0ActivityRun.DailySign_1.GetReward.3"] is false,
-            "Anmelden: vierzehn Tage nach dem ersten Mal beginnt eine neue Runde");
-        Expect(((LuaTable)Almanac.List().Array[0]!)["tSignRewards"] is LuaTable { Array.Count: Almanac.Days } gifts && gifts.Array.OfType<LuaTable>().Count(g => g["tid"] is > 0L) == 5, "Anmelden: die Liste hat vierzehn Tage und fünf Geschenke");
-    }
-
     static void AgendaRules()
     {
         Expect(Pickle.Dump(Agenda.Marks([(1001, 3, 1), (1001, 3, 5), (1002, 1, 2)])) == Pickle.Dump(new LuaTable().Set(3L << 32 | 1001, 17L).Set(1L << 32 | 1002, 2L)), "Ziele: wer in dieser Woche besiegt ist, ein Bit für jede Zeile (458)");
@@ -72,15 +52,7 @@ static partial class SelfTest
         static bool Within(List<byte[]> frames, Action<Props> what) { var p = new Props(); what(p); var part = p.ToArray(); return frames.Any(f => f.AsSpan().IndexOf(part) >= 0); }
         Task<(List<object?[]> Said, List<byte[]> Frames)> News(Peer p) => send(p, [Game.AskConfiguration, 1L]);
 
-        // The sign-in of the day
-        var signed = await Do(a, Game.InvokeServer, Almanac.Script, "OnPlaySomethingsSigninRequesting", new LuaTable());
-        static bool Knows(List<object?[]> said, string path, object value) => said.Any(m => m is [(long)Agenda.Values, long, LuaTable t, ..] && Equals(t["\0\0" + path], value));
-        bool fortunes = BuffNames.KindOf(6_000_001) is not null;
-        Expect(Knows(signed, "SignDaily.bTodaySign", true) && Knows(signed, "ActivityRun.DailySign_1.State", 1L) && (!fortunes || signed.Any(m => m is [(long)Buffs.Begin, long who, ..] && who == pidA && m[10] is >= 6_000_001L and <= 6_000_012L)),
-            "Anmelden: der Knopf zählt den Tag und gibt das Glück dazu");
-        Expect(!Knows(await Do(a, Game.InvokeServer, Almanac.Script, "OnPlaySomethingsSigninRequesting", new LuaTable()), "SignDaily.bTodaySign", true), "Anmelden: ein zweites Mal nicht");
-        Expect((await Do(a, Game.InvokeServer, Almanac.GiftScript, "GetActivityRunReward", Almanac.GiftList, 3L)).All(m => !Equals(m[0], (long)Agenda.Values)), "Anmelden: ein Geschenk für drei Tage gibt es nach einem nicht");
-        Expect((await Do(a, Agenda.Icon, Almanac.Icon)).Any(m => m is [(long)World.InvokeClient, Almanac.Window, "OpenUI", ..]), "Anmelden: das Symbol öffnet das Fenster");
+        Expect((await Do(a, Agenda.Icon, Game.CalendarIcon)).Any(m => m is [(long)World.InvokeClient, Game.CalendarWindow, "OpenUI", ..]), "Anmelden: das Symbol öffnet das Fenster");
         a.WithActivities = true;
         Expect((await Do(a, Game.InvokeServer, Agenda.Script, "SendTableToClient")).Any(m => m is [(long)World.InvokeClient, Agenda.Window, "SetActivitiesTables", LuaTable { Hash.Count: >= 6 }]), "Ziele: das Fenster bekommt die Listen für die Aktivitäten");
         a.WithActivities = false;

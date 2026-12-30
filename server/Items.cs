@@ -170,6 +170,23 @@ sealed partial class Bag
     public void SetActivity(int scheme, Activities.State s) => _claims[(0, ActivityPlace, scheme)] = s.Period * PerPeriod + s.Choice * 16 + s.Bits;
     public long LanternExperience { get => _claims.GetValueOrDefault((0, LanternPlace, 0)); set => Claim(0, LanternPlace, 0, Math.Min(value, Spirits.MostExperience)); }
     public bool LanternGift { get => _claims.ContainsKey((0, LanternGiven, 0)); set { if (value) _claims[(0, LanternGiven, 0)] = 1; else _claims.TryRemove((0, LanternGiven, 0), out _); } }
+    // The calendar: the day of the last sign-in, when the round began, how many days it has, the blessing and since when, and the extra rewards that were taken.
+    const int SignPlace = -60, SignExtra = -61;
+    long OfSign(int which) => _claims.GetValueOrDefault((0, SignPlace, which));
+    public long SignedOn => OfSign(0);
+    public long SignRound => OfSign(1);
+    public int SignCount => (int)OfSign(2);
+    public int Blessing => (int)OfSign(3);
+    public long BlessedAt => OfSign(4);
+    public void BeginSignRound(long at)
+    {
+        _claims[(0, SignPlace, 1)] = at;
+        _claims.TryRemove((0, SignPlace, 2), out _);
+    }
+    public void Sign(long day) { _claims[(0, SignPlace, 0)] = day; _claims[(0, SignPlace, 2)] = SignCount + 1; }
+    public void Bless(int buff, long at) { _claims[(0, SignPlace, 3)] = buff; _claims[(0, SignPlace, 4)] = at; }
+    public bool HasSignExtra(int day) => SignRound > 0 && _claims.GetValueOrDefault((0, SignExtra, day)) == SignRound;
+    public void TakeSignExtra(int day) => _claims[(0, SignExtra, day)] = SignRound;
     public void Miss(int tier, long count) { if (count > 0) _claims[(0, tier, 0)] = count; else _claims.TryRemove((0, tier, 0), out _); }
     /// <summary>How many claims are at least as new as the given period.</summary>
     public int ClaimsSince(long period, Func<int, int, int, bool> which) => _claims.Count(c => c.Value >= period && which(c.Key.Map, c.Key.Mode, c.Key.Source));

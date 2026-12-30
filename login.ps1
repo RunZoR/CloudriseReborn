@@ -1,5 +1,5 @@
 ﻿# Meldet ein Konto beim Server an und gibt Ticket und Servernamen für den Spielstart zurück.
-# Das Passwort geht nur verschlüsselt (TLS) an den Server und wird nirgends gespeichert.
+# Das Passwort geht nur verschlüsselt (TLS) an den Server und wird hier nicht gespeichert.
 param(
     [Parameter(Mandatory)][string]$Server,      # Adresse des Servers
     [Parameter(Mandatory)][int]$Port,           # Port der Anmeldung, nicht des Spiels

@@ -11,11 +11,12 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 119; // raise it when the exported files change, then they are created again
+    const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
+    public const int Version = 120; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
-    static readonly Dictionary<(int Map, int Tid), float[]> InMausoleum = new()
+    internal static readonly Dictionary<(int Map, int Tid), float[]> InMausoleum = new()
     {
         [(5, 5630)] = [23200, -65300, 77660, 143], [(5, 5631)] = [23800, -66000, 77660, 139], [(5, 5632)] = [22900, -66800, 77650, 116], [(5, 5637)] = [22600, -68400, 77650, 103],
         [(5, 5651)] = [23600, -68600, 77650, 114], [(5, 5652)] = [29200, -66400, 77660, 163], [(5, 5633)] = [29000, -63400, 77660, 185],
@@ -1174,7 +1175,7 @@ static partial class Content
             int heal = int.TryParse(Str(effects, "Effect_recovery").Split('#')[^1], out int h) ? h : 0;
             // "1_816;10#2_101;1": kind_number;count, sometimes followed by how it is bound
             var gives = Str(effects, "Effect_additem").Split('#').Select(g => g.Split(';', '_')).Where(g => g.Length >= 3 && g.Take(3).All(x => int.TryParse(x, out _)))
-                .Select(g => new[] { int.Parse(g[0]) << 24 | int.Parse(g[1]), int.Parse(g[2]) }).ToArray();
+                .Select(g => new[] { int.Parse(g[0]) << 24 | int.Parse(g[1]), int.Parse(g[2]) }).Where(g => g[0] != UnknownGift).ToArray();
             int mount = Sub(t["collection"], (long)(int.TryParse(Str(effects, "Effect_mount"), out int c) ? c : 0)) is { } x && Int(x, "klass") == Mounts.Kind ? c : 0;
             int pet = PetLook(effects) is > 0 and var look && Sub(Sub(t.GetValueOrDefault("pets"), "pet_show_sheet"), (long)look) is not null ? look : 0;
             int gear = tid >> 24 == 1 && Int(i, "usable") != 0 && GearBox.Match(Str(i, "tips_desc")) is { Success: true } box ? int.Parse(box.Groups[1].Value) : 0;
@@ -1432,7 +1433,7 @@ static partial class Content
         var effects = Sub(item, "effects");
         return IsScroll(t["items"], t["recipe"], tid) || Sub(item, "enchant") is not null || Int(item, "capacity") > 0
             || Int(item, "klass") == 6 && tid >> 24 == 4
-            || PetLook(effects) != 0
+            || PetLook(effects) != 0 || tid == SignIn.Bell
             || int.TryParse(Str(effects, "Effect_home_recipe"), out int plan) && Sub(t["home_recipe_learn_templates"], (long)plan) is { } lesson && Int(lesson, "learn_type") != 1
             || int.TryParse(Str(effects, "Effect_mount"), out int mount) && Int(Sub(t["collection"], (long)mount), "klass") == Mounts.Kind
             || HonorOf(t, effects, "Effect_portrait", "portraits") != 0 || HonorOf(t, effects, "Effect_title", "title") != 0
@@ -1688,6 +1689,8 @@ static partial class Content
             Sub(b, "buff_restrict_list_black") is { Count: > 0 } never ? [.. never.Keys.OfType<long>().Select(n => (int)n)] : null, Math.Max(1, Int(b, "crowd_control_level")), Int(b, "die_clean") != 1, b.GetValueOrDefault("time_type") is long away ? (int)away : 2);
         // The scripts of the dungeon skills give and look for buffs no table connects with them.
         foreach (var b in t["buff"].Keys.OfType<long>().Where(b => Choreographed((int)b)).ToArray()) Keep((int)b);
+        // The blessings of the calendar, the original server gave them on its own.
+        foreach (int b in SignIn.Blessings) Keep(b);
         // Sprinting: a script gives this buff, no skill table does. The client has to know it for the slow fall.
         if (Sub(t["buff"], (long)Combat.SprintBuff) is { } sprint) buffs[Combat.SprintBuff] = Kept(sprint, true);
         if (Sub(t["buff"], (long)Combat.LandingBuff) is { } landing) buffs[Combat.LandingBuff] = Kept(landing, true);

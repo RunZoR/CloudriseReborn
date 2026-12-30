@@ -11,6 +11,9 @@
 | 467 | Client | RemoteInvokeToServer, allowlisted script and method |
 | 714 | Server | RemoteInvokeToClient, exported handler |
 | 714 | Server | DesignFunction.SetSceneZoneListVisible with {zone = bool}, shows and hides named parts of the current map. Read from the client scripts, not seen in the real client yet |
+| 467 → 714 | Client | Calendar: play_somethings_scheduler.RefreshRewardItem asks for ActivityRun.SetSignRewardTables with {{ID, szName, szTitle, szSignHelps, tSignRewards = {{tid, count}, ...}}}, number 0 for a day without a reward |
+| 467 → 744 | Client | Calendar: play_somethings_scheduler.OnPlaySomethingsSigninRequesting signs in, activity_run.GetActivityRunReward("DailySign_1", day) takes an extra reward. Answer: SignDaily.bTodaySign, SignDaily.FirstSignTime (ms), Almanac.good1.dwBuffTID, ActivityRun.DailySign_1.Start, .State (days) and .GetReward.day, with the event AR_SignUpdate |
+| 714 | Server | Calendar: ActivityRun.OpenUI(1) opens the window, without a number it opens or closes it (a click on the icon `SignDaily`, 118) |
 | 78 → 278 | Client | Hint for beginners: number, value. Answer number, how often seen, value |
 | 284 → 690 | Client | Hint is over: number, broken off. Property 445 counts |
 | 332 → 768 | Client | Card of another player |
@@ -30,9 +33,6 @@
 | 467 → 744 | Client | `activity_recommend.lua`: `SendSeosonGoalReward(goal)` (spelled like that) takes the gift of a goal, `SendSeasonGoalProgress(tier)` and `SendSeasonGoalRewardTotal(tier)` the prize of a tier |
 | 467 → 14 | Client | `combat/buff/2015.lua`: `OnFollowPlayer(player)`. Walks like the way to a travel point, a line on channel 62 says when it ends |
 | 656 → 467 | Client | Questions of programs: a box with the tag `yf_ride`, `zf_ride` or `yf_pet_smsumpet` and `pinfo={player, name}`. The answer calls `OnResponse(player, true or false)` of the file in combat/, `OnInviteRide(player)` of `zf_ride` is the entry in the menu of another player |
-| 714 | Server | `ActivityRun.OpenUI(1)` opens the window with the sign-in, without a number it opens or closes it. `SetSignRewardTables({{ID, szName, szTitle, szSignHelps, tSignRewards={{tid, count}, …}}})`: the lists of gifts, a `tid` of 0 is a day without one |
-| 467 → 714, 744 | Client | `common/shedule/play_somethings_scheduler.lua` (spelled like that): `RefreshRewardItem` asks for the lists, `OnPlaySomethingsSigninRequesting` signs in. `activities/activity_run.lua`: `GetActivityRunReward("DailySign_1", day)` takes a gift |
-| 744 | Server | Paths of the sign-in: `SignDaily.bTodaySign`, `SignDaily.FirstSignTime`, `ActivityRun.DailySign_1.State` (how often), `.Start`, `.GetReward.7`, `Almanac.good1.dwBuffTID` (the fortune), event `AR_SignUpdate` |
 | 339 | Server | Achievements: `{[number]={now=, time=}}`, `time` in ms only for finished ones, then whether it is a change (true) or everything (false). Properties 439 points, 440 points of collections, 1061 opens the page |
 | 744 | Server | Best equipment so far: `Equip.PVEHistoryMaxEval`, `Equip.PVPHistoryMaxEval`, `Equip.HistoryMaxEval`, events `MaxEvalChange` and `MaxPVPEvalChange` when it has risen |
 

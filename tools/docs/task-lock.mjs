@@ -16,6 +16,16 @@ function owned(lock){
   return fs.existsSync(file)&&fs.readFileSync(file,'utf8')===lock.id
 }
 
+// Three locks count per person, not per worker. The Git name is public in every commit anyway, an email address never is.
+function me(){
+  let name = ''
+  try { name = git(['config','user.name']).trim() } catch {}
+  if(!name||name.length>64||/[@\p{Cc}]/u.test(name)) throw Error('Set git config user.name to your public name, without an email address.')
+  return name
+}
+// Claims of older versions carry no person. The author of the commit that brought the claim tells.
+const personOf = (lock,tip)=>lock.person??git(['log','--reverse','--format=%an','-S'+lock.key,tip,'--','locks.json']).split('\n')[0]
+
 function render(locks){
   const rows = locks.map(l=>l.id+'   '+l.owner+'   '+l.since.slice(0,16).replace('T',' ')+' UTC')
   if(!rows.length) rows.push('No active task locks')
@@ -66,7 +76,7 @@ function run(action,id,arg,...extra){
   const parent = git(['rev-parse','refs/remotes/origin/task-locks'])
   const locks = JSON.parse(git(['show',parent+':locks.json']))
   if(!Array.isArray(locks)||locks.some(l=>typeof l.id!=='string'||!validId.test(l.id)||
-    typeof l.owner!=='string'||!validName.test(l.owner)||typeof l.key!=='string'||!validKey.test(l.key)||
+    typeof l.owner!=='string'||!validName.test(l.owner)||(l.person!==undefined&&typeof l.person!=='string')||typeof l.key!=='string'||!validKey.test(l.key)||
     new Date(l.since).toISOString()!==l.since)||new Set(locks.map(l=>l.id)).size!==locks.length||
     new Set(locks.map(l=>l.key)).size!==locks.length) throw Error('Invalid shared task locks. Stop and investigate.')
   if(action==='list'){
@@ -85,14 +95,16 @@ function run(action,id,arg,...extra){
   const lock = locks.find(l=>l.id===id)
   if(action==='claim'){
     if(lock) throw Error(id+' locked by '+lock.owner+' since '+lock.since)
-    if(locks.length>=3) throw Error('Three tasks are already locked.')
+    const person = me()
+    if(locks.filter(l=>personOf(l,parent).toLowerCase()===person.toLowerCase()).length>=3)
+      throw Error(person+' already holds three locks.')
     if(locks.some(owned)) throw Error('This worktree already owns another task.')
     const branch = git(['branch','--show-current'])
     if(!branch||branch==='main') throw Error('Use a separate task branch and worktree.')
     const task = git(['show','refs/remotes/origin/main:'+tasks+'/'+id+'.md']).split(/^---\s*$/m)[1]||''
     if(!/^status: (backlog|ready|in-progress|blocked|review)$/m.test(task)) throw Error(id+' is not an open task on main.')
     const key = randomUUID()
-    const claim = {id,owner:arg,since:new Date().toISOString(),key}
+    const claim = {id,owner:arg,person,since:new Date().toISOString(),key}
     // Keep the identifier even if the network drops during push.
     fs.writeFileSync(marker(key),id,{flag:'wx'})
     publish(parent,[...locks,claim],'Lock '+id+' for '+arg)

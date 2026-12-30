@@ -78,7 +78,7 @@ sealed partial class Game
                         if (done.Kind == Activities.Random) await CountRandom(c, stop); else await CountActivity(c, done.Kind, done.What, stop);
                     await CountBosses(c, stop);
                     await TakeLoot(c, stop);
-                    if (c.BountyDay != Loot.Period(1, DateTime.Now)) { await SendBounties(c, stop); await SendSpirits(c, stop); await SendWorldBosses(c, stop); await SendActivities(c, stop); } // some can be hunted again
+                    if (c.BountyDay != Loot.Period(1, DateTime.Now)) { await SendBounties(c, stop); await SendSpirits(c, stop); await SendWorldBosses(c, stop); await SendActivities(c, stop); await SendCalendar(c, stop); } // some can be hunted again
                     await ItemNews(c, stop);
                     if (DateTime.UtcNow - c.PlaceSaved > TimeSpan.FromSeconds(30)) SavePlace(c);
                 }
@@ -148,13 +148,13 @@ sealed partial class Game
                 CallRivals(c, arrives: true);
                 var met = Appear(c, pid);
                 foreach (var m in c.Items.All()) await c.Send(stop, (int)m[0]!, m[1..]);
-                foreach (var e in _fight.On(c.Place.Scene)) Present(c, e);
+                foreach (var e in _fight.On(c.Place.Scene)) if (!IsOfMausoleum(c.Place.Map, e.Npc.Tid)) Present(c, e); // those come with the vision
                 foreach (var flag in _fight.FlagsOn(c.Place.Scene)) PutUp(c, flag);
                 (c.Watching, c.Telling) = (null, null);
                 c.Quests.Standing.Told = false;
                 var (daily, over) = ArrivingActivities(c);
                 var absent = Quests.DoublesFor(c.Quests, c.Place.Map, _ => false, n => !IsNotThereYet(c.Place, n)).Where(d => !d.Shown).Select(d => d.Npc.Uid).ToHashSet();
-                await Quests.Enter(c, c.Quests, stop, n => IsNotThereYet(c.Place, n) || IsPicked(pid, n.Uid) || absent.Contains(n.Uid) || n.Tid == RespawnPoint && !UsesRespawnPoints(c), daily, over);
+                await Quests.Enter(c, c.Quests, stop, n => IsNotThereYet(c.Place, n) || IsPicked(pid, n.Uid) || IsOfMausoleum(c.Place.Map, n.Tid) || absent.Contains(n.Uid) || n.Tid == RespawnPoint && !UsesRespawnPoints(c), daily, over);
                 await Biographies.Send(c, c.Quests, stop);
                 PresentGates(c); // the last boss may have fallen while the player was still loading
                 await SaveQuests(c, stop, arriving: true); // some begin and end on arrival
@@ -178,7 +178,7 @@ sealed partial class Game
                 c.SkillLevels = Combat.LevelsOf(c.Items.Vocation, GrowthOf(c));
                 c.Log($"Skills: {c.Skills}");
                 UnpackEffects(c);
-                await ShowAlmanac(c, stop);
+                await ArriveAtCalendar(c, stop);
                 await TellTitles(c, stop);
                 await TellGear(c, true, stop);
                 await ShowDeeds(c, stop);
@@ -234,7 +234,7 @@ sealed partial class Game
         c.Defeated.Clear();
         (c.Before, c.Arrived, c.Way, c.LastWay) = (null, null, null, 0);
         c.FieldDrops.Clear();
-        (c.Unpacked, c.AlmanacTold, c.AgendaTold) = (false, false, false);
+        (c.Unpacked, c.CalendarShown, c.AgendaTold) = (false, false, false);
         c.Deeds = null;
         c.Achieved.Clear();
         c.ActivitiesTold.Clear();
@@ -260,7 +260,6 @@ sealed partial class Game
         if (c.Unpacked || c.Selected is not { } actor || c.Items is not { } bag) return;
         c.Unpacked = true;
         _fight.CarryBack(Pid(actor), (actor[IStorage.PreferenceKey] as LuaTable)?[EffectKey] as LuaTable);
-        HoldFortune(c);
         if (bag.Meal.Count == 0) return;
         if (!_fight.Eaten(Pid(actor))) bag.Meal = new Dictionary<string, double>();
         ShowOutfit(c, bag);

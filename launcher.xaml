@@ -134,6 +134,7 @@
                 <StackPanel x:Name="Credentials" Visibility="Collapsed">
                     <TextBlock Text="Password" Style="{StaticResource Label}"/>
                     <PasswordBox x:Name="Secret" MaxLength="128" AutomationProperties.Name="Password"/>
+                    <CheckBox x:Name="Keep" Content="Remember the password on this PC" IsChecked="True"/>
                     <CheckBox x:Name="Create" Content="Create a new account"/>
                     <StackPanel x:Name="Confirmation" Visibility="Collapsed">
                         <TextBlock Text="Repeat password" Style="{StaticResource Label}"/>

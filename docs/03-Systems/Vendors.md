@@ -3,7 +3,7 @@ id: SYS-VENDORS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: bdeb2964b7e99bfb15b1d0f25a668ab8c6a5495e7b8c938d0daa32f2b1a26cdc
+source_digest: ead6111ff565c9695841e21ded8b0ad498ba13a05959a3ba6198f80113afde66
 review_interval_days: 30
 sources: [server/Shops.cs, server/Game.Shops.cs, server/SelfTest.Coins.cs]
 tests: [B05, B09, B10, B11, B12, W02]
@@ -59,7 +59,7 @@ Sixteen merchants sell for money to those with enough [reputation](Reputation.md
 - Estimates: the level needed (1 for recipes and companions, 2 for clothes, 3 for bags, 4 for weapon looks) and the price of clothes (20,000) and weapon looks (50,000), for which the client only has a placeholder. `merchants.prices` multiplies these prices, but never below what the client names.
 - The window of reputation shows the goods of a faction from anywhere. Buying needs the merchant.
 - Clothes, weapon looks and companions are sold once and only to a character who can use them.
-- Shop 60 with NPC 2075 on map 14 takes 应卯签, which boxes give. It sells a home recipe and one piece of clothing, prices are estimates.
+- Shop 60 with NPC 2075 on map 14 takes 应卯签, which boxes give. It sells a home recipe, one piece of clothing and the bell of the [calendar](Windows.md#dragonstar-calendar), prices are estimates.
 - Not built: 78 sells only things for friendship, which waits for [FRI-001](../05-Development/Tasks/FRI-001.md). 539 stands on map 3007, which nobody can travel to. Titles, portraits, music and collection books are left out as below.
 
 ## Equipment against players

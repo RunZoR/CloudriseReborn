@@ -40,6 +40,7 @@ sealed partial class Fight
     internal int HeartsForTest(int scene) { lock (_lock) return HeartsOn(scene); }
 
     /// <summary>Posts to practise on cannot be thrown. This supplies just the target the opening effect would have noted.</summary>
+    internal bool HasBuffForTest(long uid, int tid) { lock (_lock) return Buffs.Has(uid, tid); }
     internal void SetThrownTargetForTest(long pid, long target) { lock (_lock) _stage!.Of(pid)!.Remember("Combat.Vocation.qwTgUpTargetUID", target); }
     internal bool HasThrownForTest(long pid) { lock (_lock) return _stage!.Of(pid)!.Note("Combat.Vocation.qwTgUpTargetUID") is long and > 0; }
     /// <summary>Whether an enemy, or a thing a player has put in its place, has this buff.</summary>

@@ -38,7 +38,7 @@ sealed partial class Fight
     }
 
     /// <summary>Whether an enemy may hit this player: those it fights and those who fight nearby.</summary>
-    bool Meets(Enemy e, long pid) => e.Attackers.Contains(pid) || _players.ContainsKey(pid) || e.CalledBy != 0 && _enemies.GetValueOrDefault(e.CalledBy)?.Attackers.Contains(pid) == true;
+    bool MayStrike(Enemy e, long pid) => e.Attackers.Contains(pid) || _players.ContainsKey(pid) || e.CalledBy != 0 && _enemies.GetValueOrDefault(e.CalledBy)?.Attackers.Contains(pid) == true;
 
     const double FarFromHome = 3500; // no leap leads further away from where it stands
 
@@ -233,7 +233,7 @@ sealed partial class Fight
         {
             int range = (int)D("range_type"), whom = (int)D("target_relation"), needs = (int)D("target_require");
             var by = e.Owner;
-            bool Works(Figure t) => t != e.Spared && !t.IsGone && t.Dummy is null && t.Scene == by.Scene && Suits(by, t, whom) && (!t.IsPlayer || F.Meets(from, t.Uid)) && Fits(e, t);
+            bool Works(Figure t) => t != e.Spared && !t.IsGone && t.Dummy is null && t.Scene == by.Scene && Suits(by, t, whom) && (!t.IsPlayer || F.MayStrike(from, t.Uid)) && Fits(e, t);
             if (range <= 1)
             {
                 if (e.Target is not { } one || !Works(one)) return [];
