@@ -3,10 +3,10 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 877ee8ef9510b1b49c583a3348626636930ddc1c4543e99f4396c3db63da50e3
+source_digest: 5f43640a0a25aedadff953a930102506a7636096fb8e5b6a4c5c616238cad2af
 review_interval_days: 30
 sources: [server/Fight.Hearts.cs, server/Fight.Rescue.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/Fight.Creatures.cs, server/TinyMt.cs, server/LuaPatterns.cs]
-tests: [K05, K09, K10, K54, K56, K57, K58, K59, K60, K70, K72, K73, K74, K77, D08, D57]
+tests: [K05, K09, K10, K54, K56, K57, K58, K59, K60, K70, K72, K73, K74, K77, K78, D08, D57]
 ---
 # Skill programs
 
@@ -27,6 +27,18 @@ Sprint, glide, landing, mount boost and gestures keep their dedicated handlers t
 - **Where it came from**: an effect that starts another one passes on its source and the values of the skill (`Origin`, combat/default/source_data).
 - **Row changes**: `AddPropScope` alters table fields for as long as its owner runs (0 add, 1 and 6 share, 2 replace, 3 share of the rest). Costs, charges and cooldowns follow.
 - **Whose effect**: what a buff starts has the carrier of the buff as its owner and middle, and whoever gave the buff as the one it belongs to. That one decides who is hit. So a mark of a boss on a player bursts around the player and hits the others, and buffs that players give each other inside the program of a boss work on for the boss (`Act.Hostile`). Helpers have their boss as master.
+
+## Cast timing
+
+The [stat guide](https://fayiette.com/guides/solo-stats/) links haste to skill timing. The installed combat/process/base_skill multiplies cast_time by property 1366 and by one plus 1377 before the skill starts, unless ignore_cast_acc is set. Here haste also shortens cooldowns, channels and ticks, see [Combat](Combat.md#haste). A 1100 ms cast takes 1000 ms at 10% haste. The rate counts from the beginning of a cast, the original can still change it in the middle.
+
+When the next skill comes, what was due before still happens, by the two times the client gives for both skills (`CatchUp`). Falling ends the skill that runs. Check [T02](../CLIENT-TESTS.md) for client timing.
+
+## Travelling effects
+
+The [Summoner gameplay overview](https://www.youtube.com/watch?v=Pu9hgtosmDc) describes attacking while moving. For timing, the installed combat/default/instant_effect_default handler distinguishes positive speed, zero and negative fixed delay. Positive speed uses the distance at launch divided by speed and rounds up to milliseconds. The offset pairs 10, 11 and 12 in fly_gfx_params shift the origin with the caster's facing. Counting elevation in the distance is an estimate. Zero resolves immediately. A negative value gives the wait in milliseconds.
+
+Targeted effects use the target position at launch for travel time. Ground areas check occupants at impact. Changing scene visits or replacing an enemy invalidates an outstanding hit. This isolation rule is local. The automated test uses synthetic rows at 5 and 15 m. Compare a moving caster and target on level and sloping ground in [T02](../CLIENT-TESTS.md). Projectiles that fly by themselves are described under [Enemies](#enemies).
 
 ## Things on the ground and helpers
 
@@ -75,9 +87,13 @@ The client carries most of the engine of the original server as well: `combat/co
 The skills of Blade Heart belong to the group. A [Chinese wiki on dungeons](https://wiki.biligame.com/gjqtwiki/%E7%A7%98%E5%A2%83%E5%89%AF%E6%9C%AC) counts one gold heart (战) and one green heart (愈) for five to seven players, two green ones for eight to fifteen and three for sixteen to twenty. An [older guide](http://gjol.17173.com/content/08222018/134841187.shtml) says that they are full again with every boss and do not come back during a fight. The text of the rescue skills says that they are won in fights against bosses and shared by the group.
 
 - **Gold**, `LB_DPS_POINT`, eleven skills: everybody on the map of a dungeon is stronger for 30 seconds, and nobody there can do it again for eight minutes (buffs 1090044 and 1090045). The second buff survives a fall and a change of the map, so it also counts across attempts. The client asks for it by itself. It works with and without the programs. What programs write into the lasting effects of their own buff counts, as do the values from its table row.
-- **Green**, `LB_POINT`, five skills of healers: one rescue each, for the whole group and only for somebody who lies there (`Fight.Hearts`). Every attempt at a boss begins with all of them, bosses who fight together count as one attempt. A rescue that is broken off is lost, as in the reckoning of the client. A spirit of class 5 takes one for himself (passive 1060214).
+- **Green**, `LB_POINT`, five skills of healers: one rescue each, for the whole group and only for somebody who lies there (`Fight.Hearts`). Every attempt at a boss begins with all of them, bosses who fight together count as one attempt. A rescue that is broken off is lost, as in the reckoning of the client. A spirit of class 5 takes one for himself (passive 1060214), and so does the tiger with which a Summoner guards a friend: it leaves him half of his health instead of a deadly blow (buff 1050056). It goes at once if the group has none.
 
 Our own rules: fewer than five players have one green heart as well, the number of players at the start of the attempt counts, and outside of such a fight raising costs nothing. The training form of a raid gave more in the original.
+
+## Whom a heal reaches
+
+A raid consists of groups of five (`GetSquadID`, by the place in the group window). Most heals look for the hurt around the caster or the target and take whoever lies lowest. Some, by themselves or with a glyph, only take the five of the own group (`GetSquadOnlineMembersList`). Who gets how much is the program of the effect, the server only answers who belongs to whom.
 
 ## Mastery checks
 

@@ -258,6 +258,7 @@ static partial class SelfTest
         fight.Cast(pid, at, new World.Cast(900301, enemy.Npc.Uid, body));
         bool slow = Hits() == hit;
         fight.Cast(pid, at, new World.Cast(900301, enemy.Npc.Uid, body));
+        await Until(() => Hits() >= hit + 2);
         Expect(slow && Hits() == hit + 2, $"Programme: kurz vor dem Treffer kommt schon die nächste, und dessen Buff zählt für sie ({Hits() - hit} Treffer)");
         await Task.Delay(100, stop);
 
@@ -287,6 +288,11 @@ static partial class SelfTest
         Expect(Moves() == 2 && fight.IsCarried(pid), $"Programme: ein Spieler springt mit seiner Fähigkeit zurück ({Moves()})");
         fight.Cast(pid, at, Using(900304, 4_000_000));
         Expect(Moves() == 2, "Programme: außer sein Client bewegt ihn selbst");
+        int struck = Struck(900103);
+        fight.Cast(pid, at, Using(900302, 5_000_000));
+        fight.Fall(pid);
+        await Task.Delay(400, stop);
+        Expect(Struck(900103) == struck && fight.Rise(pid), "Programme: wer fällt, trifft auch nicht mehr");
         at = at with { X = 0 };
         await Task.Delay(300, stop);
 

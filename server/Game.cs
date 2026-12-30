@@ -102,6 +102,7 @@ sealed partial class Game
         _fight.Caught = (pid, tid) => _ = Task.Run(() => KeepSpirit(pid, tid));
         _fight.Taught = Teach;
         _fight.AimOf = pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Target ?? 0; };
+        _fight.SquadOf = pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Squad ?? 1; };
         _fight.TeamOf = pid => { lock (_world) return _online.GetValueOrDefault(pid) is { Team: not 0 } c ? [.. _online.Where(o => o.Value.Team == c.Team).Select(o => o.Key)] : [pid]; };
         if (Config.Now is var set && (set.SkillPrograms || set.Enemies.Programs))
             Program.Log(_fight.UsePrograms(set.SkillPrograms, enemies: set.Enemies.Programs) ? $"The skills of {(!set.SkillPrograms ? "the enemies" : set.Enemies.Programs ? "players and enemies" : "the players")} follow the programs of the client"

@@ -36,10 +36,11 @@ sealed partial class Fight
     /// <summary>Whether the target does not see through it. Otherwise most of the damage and everything else it does is gone. Might: of the player who does it, an enemy never misses on its own.</summary>
     internal bool Focused(Might? might, long target, Stroke how)
     {
-        if (how.Sure || Buffs.IsHelpless(target)) return true;
-        double evasion = _enemies.ContainsKey(target) ? Might.Layers(p => Buffs.Sum(target, p), 0, "con_res") : MightOf(target).Evasion;
-        return Random.Shared.NextDouble() < (might?.Focus ?? 1) - evasion;
+        return how.Sure || Buffs.IsHelpless(target) || Random.Shared.NextDouble() < FocusOn(might, target);
     }
+
+    /// <summary>How often that is so. A program that pays out what is left of a lasting effect counts with it (GetComputeConRatio).</summary>
+    internal double FocusOn(Might? might, long target) => Math.Clamp((might?.Focus ?? 1) - (_enemies.ContainsKey(target) ? Might.Layers(p => Buffs.Sum(target, p), 0, "con_res") : MightOf(target).Evasion), 0, 1);
 
     /// <summary>How hard an enemy is hit by a player.</summary>
     internal (double Damage, bool Critical) Blow(Enemy e, Might might, double mean, Stroke how, bool focused = true)

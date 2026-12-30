@@ -4,9 +4,64 @@ namespace CloudriseReborn;
 
 static partial class SelfTest
 {
+    static async Task FlightRules()
+    {
+        const long pid = 1;
+        var at = new Place(5, 0, 0, 0, 0);
+        var hits = new System.Collections.Concurrent.ConcurrentQueue<long>();
+        var fight = new Fight((_, _, _, _) => { }, (_, _, m) =>
+        {
+            if (m[0] is World.CombatResult && m[2] is long target) hits.Enqueue(target);
+        }, (_, _) => { }, id => id == pid ? at : null, (_, _, _) => { }, _ => Stats.Bare, _ => null,
+            (_, _, _) => { }, (_, _, _) => { }, _ => [pid]);
+        Lua.Table? Row(string kind, int id) => kind switch
+        {
+            "skill" => new() { ["ie_id"] = Lua.Table.Of((long)id), ["ie_time"] = Lua.Table.Of(0L) },
+            "effect" => new()
+            {
+                ["effect_type"] = 4L, ["IFF"] = 1L, ["resource"] = 1L, ["basic_value"] = 5000L,
+                ["range_type"] = id == 900402 ? 2L : 1L, ["range_param1"] = 250L, ["max_effected"] = 5L,
+                ["fly_speed"] = id == 900402 ? -200L : 2500L
+            },
+            _ => null
+        };
+        fight.UsePrograms(true, new Library(_ => null, Row));
+        Expect(fight.ProbeFlight(pid, 2500, 500, 0, 0) == 200 && fight.ProbeFlight(pid, 2500, 1500, 0, 0) == 600,
+            "The same projectile takes three times as long over fifteen metres as over five");
+        Expect(fight.ProbeFlight(pid, 0, 500, 0, 0) == 0 && fight.ProbeFlight(pid, -170, 1500, 0, 0) == 170
+            && fight.ProbeFlight(pid, 3000, 500, 0, 0) == 167, "Instant, fixed and rounded flight times");
+        at = at with { Face = 90 };
+        Expect(fight.ProbeFlight(pid, 1000, -50, 400, 500, Lua.Table.Of(10L, 100L, 11L, 50L, 12L, 100L)) == 500,
+            "The rotated launch offset and elevation set the travel distance");
+        at = at with { Face = 0 };
+        Enemy Put(long uid, float x) => fight.Add(new(615, uid, x, 0, 0, 0, []) { Size = 100_000 }, 5);
+        var near = Put(5_000_911, 500);
+        var far = Put(5_000_912, 1500);
+        void Shoot(long target, int skill = 900401) => fight.Cast(pid, at, new(skill, target, new byte[49]));
+        Shoot(far.Npc.Uid);
+        Shoot(near.Npc.Uid);
+        Expect(hits.IsEmpty, "A travelling effect does not hit on release");
+        for (int i = 0; i < 200 && hits.Count < 2; i++) await Task.Delay(10);
+        Expect(hits.ToArray().SequenceEqual([near.Npc.Uid, far.Npc.Uid]), "Near and far shots each land once in arrival order");
+        var moved = Put(5_000_913, 100);
+        Shoot(0, 900402);
+        fight.Move(moved.Npc.Uid, [900, 0, 0, 0]);
+        var entered = Put(5_000_914, 100);
+        await Task.Delay(350);
+        Expect(hits.Count == 3 && hits.Last() == entered.Npc.Uid, "A ground area samples its occupants at impact");
+        Shoot(near.Npc.Uid);
+        fight.Arrived(pid);
+        Shoot(far.Npc.Uid);
+        Put(far.Npc.Uid, 1500);
+        await Task.Delay(800);
+        Expect(hits.Count == 3, "A new scene visit or replacement target invalidates pending flights");
+        fight.UsePrograms(false);
+    }
+
     /// <summary>Skills from afar: the area lies around the target, not around the player.</summary>
     static async Task ReachRules()
     {
+        await FlightRules();
         const long pid = 1;
         var at = new Place(5, 0, 0, 0, 0);
         var stats = new Stats(4, Levels.First, []);

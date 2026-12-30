@@ -154,7 +154,7 @@ sealed partial class Game
     {
         if (!progress.BossesDone || progress.Complete || copy.HasSeen("complete")) return;
         var living = _fight.On(copy.Uid).Where(e => progress.Counts(e.Home.Uid)).ToArray();
-        if (progress.Settle(living.Length))
+        if (progress.Settle(living.Length, Environment.TickCount64))
         {
             foreach (var o in OnScene(copy.Uid)) ShowProgress(o);
             if (!progress.Complete || !copy.See("complete")) return;

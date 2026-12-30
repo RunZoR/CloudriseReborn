@@ -90,4 +90,54 @@ static partial class SelfTest
         halt.Cancel();
         await running;
     }
+
+    /// <summary>What healers do for several at once, and the tiger with which a Summoner guards somebody from death. With the programs of the client as well.</summary>
+    static async Task HealersForMany(CancellationToken stop)
+    {
+        const int Spring = 1043052, Tiger = 1001205, Guarded = 1050056, OwnFive = 1473;
+        if (Library.Open() is not { } library || library.Row("skill", Spring) is null || library.Row("skill", Tiger) is null || library.Row("buff", Guarded) is null) return;
+        const long bard = 91, hurt = 92, near = 93, other = 94, summoner = 95;
+        long[] all = [bard, hurt, near, other, summoner];
+        var at = new Place(1001, 0, 0, 0, 0) { Copy = new Instance(79, 1001, 1, "test", new Place(1001, 0, 0, 0, 0)) };
+        var purses = all.ToDictionary(pid => pid, pid => new Resources(pid == summoner ? 4 : 3, true));
+        var stats = new Stats(3, Levels.Last, []);
+        var fight = new Fight((_, _, _, _) => { }, (_, _, _) => { }, (_, _) => { }, id => all.Contains(id) ? at : null, (_, _, _) => { }, _ => stats, purses.GetValueOrDefault,
+            (_, _, _) => { }, (_, _, _) => { }, _ => all) { OtherRules = new() { Attack = false }, TeamOf = _ => all, SquadOf = pid => pid == other ? 2 : 1 };
+        fight.UsePrograms(true, library);
+        void Be(long pid, int vocation, params int[] more)
+        {
+            fight.Know(pid, new("x", vocation, 1, Levels.Last, 0, new Dictionary<long, int>(), new LuaTable(), new Dictionary<(int, bool), int>()));
+            fight.Learn(pid, new Perks([.. Combat.PassivesOf(vocation, new LuaTable().Set((long)Combat.Mastery, 1L)), .. more]));
+        }
+        foreach (long pid in all) Be(pid, pid == summoner ? 4 : 3);
+        var enemy = fight.Add(new Quests.Npc(615, 900_091, 100, 0, 0, 0, [], Levels.Last), 1001, at.Scene);
+        var boss = fight.Add(new Quests.Npc(9009, 900_092, 1000, 0, 0, 0, [], Levels.Last) { Boss = true }, 1001, at.Scene);
+        using var halt = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        var running = fight.Run(halt.Token);
+        async Task<bool> Until(Func<bool> done, int ms = 5000) { for (int i = 0; i < ms / 20 && !done(); i++) await Task.Delay(20, stop); return done(); }
+        World.Cast On(int skill, long whom) { var body = new byte[45]; System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(body, skill); return new(skill, whom, body); }
+        Dictionary<long, double> Wound() { foreach (long pid in all) fight.StrikeForTest(pid, enemy.Npc.Uid, stats.Health * 0.15); return all.ToDictionary(pid => pid, fight.LifeOf); }
+
+        var was = Wound();
+        fight.Cast(bard, at, On(Spring, hurt));
+        Expect(await Until(() => new[] { hurt, near, other }.All(pid => fight.LifeOf(pid) > was[pid])), $"Heilung: die Bardin heilt ihr Ziel und die Verletzten um es herum ({string.Join(" ", all.Select(pid => $"{was[pid]:0.00}→{fight.LifeOf(pid):0.00}"))})");
+        Be(bard, 3, OwnFive);
+        await Task.Delay(1500, stop);
+        was = Wound();
+        fight.Cast(bard, at, On(Spring, hurt));
+        Expect(await Until(() => new[] { hurt, near }.All(pid => fight.LifeOf(pid) > was[pid])) && fight.LifeOf(other) <= was[other], "Heilung: mit einer Glyphe nur die eigenen fünf eines Raids");
+
+        // A tiger watches over somebody. It only comes to help while the group still has a green heart.
+        boss.Attackers.Add(bard);
+        await Task.Delay(700, stop);
+        fight.Cast(summoner, at, On(Tiger, hurt));
+        Expect(await Until(() => fight.Carries(hurt, Guarded)), "Tiger: er bewacht einen Freund");
+        await Task.Delay(1300, stop);
+        Expect(fight.Carries(hurt, Guarded), "Tiger: und bleibt, solange die Gruppe ein Herz hat");
+        fight.StrikeForTest(hurt, enemy.Npc.Uid, stats.Health * 1.5);
+        Expect(fight.DeathOf(hurt) is null && fight.LifeOf(hurt) is > 0.45 and < 0.55 && !fight.Carries(hurt, Guarded), $"Tiger: ein tödlicher Schlag lässt ihm die Hälfte ({fight.LifeOf(hurt):0.00})");
+        fight.StrikeForTest(hurt, enemy.Npc.Uid, stats.Health * 1.5);
+        halt.Cancel();
+        await running;
+    }
 }

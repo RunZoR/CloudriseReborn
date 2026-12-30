@@ -42,6 +42,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public readonly HashSet<long> HintsShown = []; // hints for beginners the client shows now
     public string Trial = ""; // the title of the test that is running, see Trials
     public long Team; // id of the group, 0 for none
+    public int Squad = 1; // which five of a raid, see Teams
     public readonly Friends.State Friends = new();
     public readonly Guilds.State Guild = new();
     public bool MailTold; // the character has heard of its new letters, belongs to the lock of Mail

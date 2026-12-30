@@ -4,6 +4,19 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Heals for everybody.** The big heal of the Bard also reaches the hurt friends around its target.
+  - Skill 1043052 with effect 630586 asks for the five of the group it belongs to (`GetSquadOnlineMembersList`). The server did not know that and stopped the whole program. With passive 1473 only the own five of a raid are healed.
+
+- Fixed: **The tiger keeps watch.** The tiger of a Summoner saves the friend it guards from one deadly blow, as long as the group has a green heart.
+  - Skill 1001205, buff 1050056. It reads and changes the hearts itself (property 247) and only comes to help in a dungeon (`GetSceneType`).
+
+- Fixed: **Dungeon progress in big pulls** Defeating many enemies at once no longer lowers the number needed for the last chest.
+  - The once-a-second check could run between the deaths and their counting. It now gives way only if the shortage lasts for half a second. Self-test only.
+
+- Fixed: **Delayed spell hits** Spells in flight now account for their launch position and cannot follow you into another instance.
+
+- Improved: **Spell timing** Haste shortens eligible casts and repeating a spell no longer makes the first hit land early.
+
 - Fixed: **Even healers fall.** A healing Reaper goes on as a spirit for twelve seconds after a deadly blow and then falls. Before, every deadly blow gave him his whole health back.
   - Passive 14 asks before a death (event 16) with what kind of end it is, who does it, the damage and that it is meant. The last one was missing, so it filled the health and gave no buff 1060052. `Kill` lets a player fall now, for programs of the classes only (`Fight.LetFall`).
 

@@ -16,7 +16,7 @@ sealed partial class Fight
         public sealed partial class SkillAct
         {
             int _countered;
-            bool IsOpen => Number("flaw_start_time") is >= 0 and var from && Number("flaw_end_time") is var to && to > from && Clock - _began is var at && at >= from && at < to;
+            public bool IsOpen => Number("flaw_start_time") is >= 0 and var from && Number("flaw_end_time") is var to && to > from && Clock - _began is var at && at >= from && at < to;
             public bool CanBeCountered => !Over && (IsOpen || State == 0 && Yes("cast_can_be_counter") && Number("cast_time") > 0 || State == 3 && Yes("is_channeling") && Yes("channeling_can_be_countered"));
             /// <summary>How many blows it takes.</summary>
             public double Bears => Math.Max(1, Number("counter_level"));

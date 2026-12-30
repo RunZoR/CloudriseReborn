@@ -204,6 +204,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     {
         long death = ++_lastDeath;
         _fallen.Add(pid, death);
+        _stage?.Interrupt(pid);
         _players.Remove(pid);
         Halt(pid);
         StopActing(pid);

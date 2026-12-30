@@ -135,7 +135,7 @@ sealed partial class Fight
                     return null;
                 },
                 // skills
-                ["GetSkillTarget"] = (it, _) => it.S.Of((it.Act as SkillAct)?.Target ?? 0), ["GetSkillTargetUID"] = (it, _) => (it.Act as SkillAct)?.Target ?? 0, ["SetSkillTargetUID"] = (it, a) => { if (it.Act is SkillAct s) s.Target = N(a, 1); return null; },
+                ["IsInFlawTime"] = (it, _) => it.Act is SkillAct { IsOpen: true }, ["GetSkillTarget"] = (it, _) => it.S.Of((it.Act as SkillAct)?.Target ?? 0), ["GetSkillTargetUID"] = (it, _) => (it.Act as SkillAct)?.Target ?? 0, ["SetSkillTargetUID"] = (it, a) => { if (it.Act is SkillAct s) s.Target = N(a, 1); return null; },
                 ["SetTargetPos"] = (it, a) => { if (it.Act is SkillAct s && SpotOf(V(a, 1)) is { } to) s.Aim = to.Copy(); return null; },
                 ["GetTargetPos"] = (it, _) => (it.Act as SkillAct)?.Aim.Copy() ?? (it.Act as EffectAct)?.At.Copy(), ["GetSkillState"] = (it, _) => (it.Act as SkillAct)?.State, ["IsInstantSkill"] = (it, _) => it.Act is SkillAct { Instant: true },
                 ["GetChargedTime"] = (it, _) => (it.Act as SkillAct)?.Held ?? 0, ["GetDirectCaster"] = (it, _) => it.Act.Owner, ["IsFinished"] = (it, _) => it.Act.Over, ["IsMergingEffect"] = (_, _) => false,
@@ -255,6 +255,7 @@ sealed partial class Fight
         public sealed partial class Figure(Stage s, long uid, DummyAct? thing = null) : Thing(s)
         {
             public readonly long Uid = uid;
+            public long Visit; // invalidates pending flights even when returning to the same map
             public readonly DummyAct? Dummy = thing;
             public SkillAct? Using;
             public (long Own, long Seen) Began; // its last skill, by the clock of its own client and as the others have heard it
@@ -355,7 +356,7 @@ sealed partial class Fight
                     case 185 or 448: return S.F.AimOf(me.Uid);
                     case 216: return 1.0;
                     case 218: return Girth;
-                    case 247: return (long)(S.F._hearts.GetValueOrDefault(Scene)?.Left ?? 0); // the group only has them while a boss fights
+                    case CloudriseReborn.World.Rescues: return (long)S.F.HeartsOn(Scene);
                     case 253: return Fights;
                     case 287: return me.Person is { } p ? From(p.Places) : new Lua.Table();
                     case 299: return Math.Round(S.F.Buffs.ShieldOf(me.Uid));
@@ -413,6 +414,7 @@ sealed partial class Fight
                 double v = Lua.Number(value) is { } number ? Lua.Real(number) : 0;
                 if (n == 284 && Enemy is { } shell) { if (v < shell.Shell) S.F.Dent(shell, shell.Shell - v); return; }
                 if (Dummy is { Stands: true } creature && n == 2171 && v > 0) { creature.Live(v); return; }
+                if (n == CloudriseReborn.World.Rescues) { S.F.LeaveHearts(Scene, (int)v); return; }
                 value = Looks(n, value);
                 if (IsPlayer && n is Resources.OfQi or Resources.OfPoints or Resources.OfPoints2 or Resources.OfPoints3 && S.F.PurseOf(Uid) is { } r)
                 {
@@ -430,6 +432,10 @@ sealed partial class Fight
             {
                 // Many programs of bosses do this too. As long as nobody has checked that they mean the right ones, only those of the classes let a player fall.
                 ["Kill"] = (f, a) => { if (!f.IsPlayer) { if (f.Dummy is null) f.Perish(); } else if (IsOfClass(f.S._program)) f.S.F.LetFall(f.Uid, (int)N(a, 1), N(a, 2)); return null; },
+                ["GetTeamID"] = (f, _) => f.S.F.TeamOf(f.Real.Uid) is { Length: > 1 } all ? all.Min() : null, ["GetSquadID"] = (f, _) => f.S.F.TeamOf(f.Real.Uid).Length > 1 ? (long)f.S.F.SquadOf(f.Real.Uid) : null,
+                ["GetSquadOnlineMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Where(m => f.S.F.SquadOf(m) == f.S.F.SquadOf(f.Real.Uid)).Select(m => (object?)m)]),
+                ["GetComputeConRatio"] = (f, a) => V(a, 1) is Figure o ? f.S.F.FocusOn(f.Real.IsPlayer ? f.S.F.MightOf(f.Real.Uid) : null, o.Real.Uid) : 1.0,
+                ["GetRank"] = (f, _) => f.Enemy is { } e ? e.Npc.Boss ? 3L : e.Npc.Rank + 1L : 1L, ["CanAnimusInArea"] = (_, _) => true,
                 ["GetUID"] = (f, _) => f.Uid, ["IsValid"] = (f, _) => f.Dummy is { } d ? !d.Over : f.Enemy is not null || !f.IsGone || f.S.F.PlaceOf(f.Uid) is not null, ["IsPlayer"] = (f, _) => f.IsPlayer, ["IsNpc"] = (f, _) => f.Enemy is not null || f.Dummy is { Beast: not null }, ["IsFightNpc"] = (_, _) => false /* a companion that fights in the place of a player, not built */,
                 ["IsDummy"] = (f, _) => f.Dummy is { Beast: null }, ["IsLocal"] = (_, _) => false, ["IsClientActor"] = (_, _) => false, ["IsDead"] = (f, _) => f.IsGone, ["IsFighting"] = (f, _) => f.Fights, ["GetTID"] = (f, _) => f.Enemy?.Npc.Tid ?? f.Dummy?.Tid ?? 0,
                 ["GetMaster"] = (f, _) => f.Dummy is null ? null : f.Real, ["GetMasterActor"] = (f, _) => f.Real, ["GetDummyMaster"] = (f, _) => f.Dummy is null ? null : f.Real, ["GetMasterPlayer"] = (f, _) => f.Real is { IsPlayer: true } p ? p : null, ["GetMasterUID"] = (f, _) => f.Dummy is null ? f.Enemy?.CalledBy ?? 0L : f.Real.Uid,
@@ -522,7 +528,7 @@ sealed partial class Fight
             protected override Dictionary<string, Lua.Native> All => Own;
             static readonly Dictionary<string, Lua.Native> Own = Methods<Stadium>(new(OfEnemies)
             {
-                ["GetTID"] = (t, _) => t.Who.Map, ["GetSceneType"] = (_, _) => 0L, ["IsInstance"] = (t, _) => Dungeons.All.ContainsKey(t.Who.Map), ["IsArena"] = (_, _) => false, ["IsRaid"] = (_, _) => false, 
+                ["GetTID"] = (t, _) => t.Who.Map, ["GetSceneType"] = (t, _) => Dungeons.All.ContainsKey(t.Who.Map) ? 1L : 0L, ["IsInstance"] = (t, _) => Dungeons.All.ContainsKey(t.Who.Map), ["IsArena"] = (_, _) => false, ["IsRaid"] = (_, _) => false, 
                 ["GetAllPlayersAndFightNpcNonwild"] = (t, _) => Lua.Table.Of([.. t.S.Near(t.Who, 3, t.Who.Spot, 5000, 0).Where(f => f.IsPlayer)]),
             });
             Figure Who => who;

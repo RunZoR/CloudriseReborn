@@ -41,6 +41,8 @@ sealed partial class Fight
     /// <summary>Whom a player has chosen, and who is in its group. Both are asked with the lock held.</summary>
     public Func<long, long> AimOf { get; set; } = _ => 0;
     public Func<long, long[]> TeamOf { get; set; } = pid => [pid];
+    /// <summary>Which five of a raid a player belongs to. Some heals only reach those.</summary>
+    public Func<long, int> SquadOf { get; set; } = _ => 1;
     public Cooldowns Cooling { get; set; } = new();
     /// <summary>A program has put another skill in a place of the bars. The client has heard it, its bars have to be built anew.</summary>
     public Action<long>? PlacesChanged { get; set; }
@@ -444,7 +446,7 @@ sealed partial class Fight
             if (F._enemies.GetValueOrDefault(uid) is { CalledBy: not 0 and var master }) _masters[uid] = master;
             foreach (var p in _passives.GetValueOrDefault(uid)?.Values.ToArray() ?? []) p.End();
             _passives.Remove(uid);
-            if (_figures.Remove(uid, out var figure)) { figure.Using?.End(); foreach (var thing in figure.Things.ToArray()) thing.End(); }
+            if (_figures.Remove(uid, out var figure)) { figure.Visit++; figure.Using?.End(); foreach (var thing in figure.Things.ToArray()) thing.End(); }
             _listeners.Remove(uid);
             _scopes.Remove(uid);
             _news.Remove(uid);
@@ -497,6 +499,11 @@ sealed partial class Fight
         /// <summary>After a fall or on a new map: the buffs of the passives are gone, so they begin anew.</summary>
         public void Restart(long pid)
         {
+            if (_figures.TryGetValue(pid, out var who))
+            {
+                who.Visit++;
+                who.Using?.End();
+            }
             if (!_passives.TryGetValue(pid, out var had)) return;
             int[] ids = F._perks.TryGetValue(pid, out var perks) ? perks.Passives : [.. had.Keys];
             _places.Remove(pid);
@@ -577,7 +584,7 @@ sealed partial class Fight
         {
             var left = new Lua.Table { ["hp"] = 0L };
             Emit(pid, 16, kind, from, left, damage, true); // the last one: it is meant, without it a program only says what it would leave
-            return Lua.True(left["force_prevent"]) ? 1 : Lua.Number(left["hp"]) is { } hp ? Lua.Real(hp) : 0;
+            return Lua.Number(left["hp"]) is { } hp && Lua.Real(hp) is > 0 and var some ? some : Lua.True(left["force_prevent"]) ? 1 : 0;
         }
 
         /// <summary>Somebody has fallen, and both of them hear of it: who has done it, and who it was. That is how a cage lets go of a player as soon as somebody has broken it.</summary>
@@ -638,6 +645,11 @@ sealed partial class Fight
             object? number = from switch { SkillAct s => s.Started, BuffAct b => b.Buff.Uid, DummyAct d => d.Body.Uid, _ => null };
             F.Say(by.Scene, by.Real.Uid, [151L, (long)act.Tid, values is null ? null : Wired(values, 0), Seen(act.Front), target is null ? null : Seen(target),
                 at is null ? null : Wired(at), custom is null ? null : Wired(custom, 0), from is null ? 0L : SourceKind(from), from?.Owner is { } own ? Seen(own) : by.Real.Uid, (long?)from?.Tid, number, by.Real.Uid]);
+        }
+
+        public void Interrupt(long pid)
+        {
+            if (_figures.GetValueOrDefault(pid)?.Using is { } act) Safely(act.Program, () => act.Finish(3));
         }
 
         public void Release(long pid) { if (_figures.GetValueOrDefault(pid)?.Using is { } act) Safely(act.Program, act.Release); }

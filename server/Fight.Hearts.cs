@@ -38,6 +38,17 @@ sealed partial class Fight
             if (!_hearts.ContainsKey(scene)) { _hearts[scene] = new(playersOn(scene).Length); ShowHearts(scene); }
     }
 
+    /// <summary>How many green hearts a program sees on a map: those of the fight, or in a dungeon all of them before it. Called with the lock held.</summary>
+    int HeartsOn(int scene) => _hearts.TryGetValue(scene, out var pool) ? pool.Left : _enemies.Values.Any(e => e.Scene == scene && e.Scene != e.Map && Dungeons.All.ContainsKey(e.Map)) ? Hearts.For(playersOn(scene).Length) : 0;
+
+    /// <summary>A program has used up hearts: the tiger with which a Summoner guards somebody (buff 1050056). It says how many are left, once for each of the group. Called with the lock held.</summary>
+    void LeaveHearts(int scene, int left)
+    {
+        if (!_hearts.TryGetValue(scene, out var pool) || left < 0 || left >= pool.Left) return;
+        pool.Spend(pool.Left - left);
+        ShowHearts(scene);
+    }
+
     /// <summary>
     /// A skill that costs a heart begins. The price is due at once, even if it is broken off later, but not for nothing: only for somebody who lies there and whom nobody else raises.
     /// Outside of a fight against a boss raising is free, our own rule.

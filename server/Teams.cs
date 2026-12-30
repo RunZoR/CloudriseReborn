@@ -8,8 +8,14 @@ sealed class Team(int id)
     public sealed class Member(long pid, int index)
     {
         public readonly long Pid = pid;
-        public int Index = index; // place in the group window, from 1
-        public Connection? Conn;  // null while the player is not in the world
+        int _index = index;
+        Connection? _conn;
+        /// <summary>Place in the group window, from 1.</summary>
+        public int Index { get => _index; set { _index = value; if (_conn is not null) _conn.Squad = Squad; } }
+        /// <summary>Null while the player is not in the world.</summary>
+        public Connection? Conn { get => _conn; set { _conn = value; if (value is not null) value.Squad = Squad; } }
+        /// <summary>Which five of a raid the player belongs to, from 1 (GetSquadID in modules/team of the client).</summary>
+        public int Squad => (_index - 1) / 5 + 1;
         public long? Role;        // damage, healing ... as the player has chosen it
         public LuaTable About = new(); // everything the client wants to know, also when the player is gone
     }

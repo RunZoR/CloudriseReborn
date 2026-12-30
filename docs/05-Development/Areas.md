@@ -10,7 +10,7 @@
 | 1 | 1 | [CMB-001](Tasks/CMB-001.md) · Run boss skills with their own programs | review | — | D08, D51, D52, D56, D57 |
 | 1 | 1 | [CMB-002](Tasks/CMB-002.md) · Let the Blade Heart skills work | review | — | K09, K54 |
 | 1 | 1 | [CMB-003](Tasks/CMB-003.md) · Verify both masteries across all ten classes | in-progress | — | T01, K09, K04, K05, K06, K10 |
-| 1 | 1 | [CMB-004](Tasks/CMB-004.md) · Align projectile travel and cast timing with haste | backlog | — | T02, K17, K18, K15 |
+| 1 | 1 | [CMB-004](Tasks/CMB-004.md) · Align projectile travel and cast timing with haste | in-progress | — | T02, K17, K18, K15 |
 | 1 | 1 | [CMB-005](Tasks/CMB-005.md) · Resolve displacement, stealth and immunity | backlog | — | T03 |
 | 1 | 1 | [MOV-001](Tasks/MOV-001.md) · Investigate missing boost | review | — | K02 |
 | 1 | 2 | [AST-001](Tasks/AST-001.md) · Switch between saved star maps | review | — | K14 |

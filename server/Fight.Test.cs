@@ -2,6 +2,16 @@ namespace CloudriseReborn;
 
 sealed partial class Fight
 {
+    /// <summary>How long something flies to this place.</summary>
+    internal double ProbeFlight(long pid, double speed, double x, double y, double z, Lua.Table? offsets = null)
+    {
+        lock (_lock)
+        {
+            var row = new Lua.Table { ["fly_speed"] = speed, ["fly_gfx_params"] = offsets };
+            return new Stage.EffectAct(_stage!, _stage!.Of(pid)!, 0, row, null, new(x, y, z), null, null).FlightTime();
+        }
+    }
+
     /// <summary>A living enemy of one of these kinds. Only for the self-test, like the rest here.</summary>
     internal Enemy? Find(int scene, int[] tids) { lock (_lock) return _enemies.Values.FirstOrDefault(e => e.Scene == scene && !e.Dead && tids.Contains(e.Npc.Tid)); }
 
