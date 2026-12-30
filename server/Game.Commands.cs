@@ -492,7 +492,7 @@ sealed partial class Game
             case "tryout":
                 await Tryout(c, w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "", stop);
                 break;
-            case "tryoff": // what people type for !tryout off
+            case "tryoff" or "tryoutoff": // what people type for !tryout off
                 await Tryout(c, "off", stop);
                 break;
             case "phase":
