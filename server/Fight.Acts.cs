@@ -437,6 +437,12 @@ sealed partial class Fight
                     S.F.TellImmune(by.Uid, target.Uid, Root.Tid, Tid, Root.Kind == 2);
                     return null;
                 }
+                // It stops what an enemy is casting, and the programs hear which skill that was. Many add damage for it.
+                if (Row["is_counter"] is not 0L && Lua.True(Row["is_counter"]) && S.F._enemies.GetValueOrDefault(target.Uid) is { } singer && by.Relation(target) < 0 && Environment.TickCount64 < singer.SingsUntil)
+                {
+                    r["counter_tid"] = (long)Math.Max(1, singer.Sings);
+                    S.F.Break(singer);
+                }
                 S.Emit(by.Uid, 10, r);
                 S.Emit(target.Uid, 11, r);
                 int type = (int)Number("effect_type"), resource = (int)Number("resource"), property = (int)Number("property1");
@@ -490,7 +496,8 @@ sealed partial class Fight
             public BuffAct(Stage s, Figure owner, Buffs.Active b) : base(s, owner, 2, b.Tid, s.Row(b.From, "buff", b.Tid)!.Copy(true), null, b.From)
             {
                 Buff = b;
-                if (b.Values is { } values) Custom = From(values);
+                if (s._given is { } given && given.To == owner.Uid && given.Tid == b.Tid) Custom = given.With.Copy(true);
+                else if (b.Values is { } values) Custom = From(values);
             }
             public Figure? Giver => S.Of(Buff.From);
 

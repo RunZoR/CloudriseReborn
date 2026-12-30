@@ -120,13 +120,13 @@ sealed partial class Game
                 _friends.Open(c); // from here on others can reach the player
                 var met = Appear(c, pid);
                 foreach (var m in c.Items.All()) await c.Send(stop, (int)m[0]!, m[1..]);
-                foreach (var e in _fight.On(c.Place.Scene)) Present(c, e);
+                foreach (var e in _fight.On(c.Place.Scene)) if (!IsOfMausoleum(c.Place.Map, e.Npc.Tid)) Present(c, e); // those come with the vision
                 foreach (var flag in _fight.FlagsOn(c.Place.Scene)) PutUp(c, flag);
                 (c.Watching, c.Telling) = (null, null);
                 c.Quests.Standing.Told = false;
                 var (daily, over) = ArrivingActivities(c);
                 var absent = Quests.DoublesFor(c.Quests, c.Place.Map, _ => false).Where(d => !d.Shown).Select(d => d.Npc.Uid).ToHashSet();
-                await Quests.Enter(c, c.Quests, stop, n => !IsAwaited(c.Place, n.Uid) && !absent.Contains(n.Uid) && (n.Tid != RespawnPoint || UsesRespawnPoints(c)), daily, over);
+                await Quests.Enter(c, c.Quests, stop, n => !IsAwaited(c.Place, n.Uid) && !IsOfMausoleum(c.Place.Map, n.Tid) && !absent.Contains(n.Uid) && (n.Tid != RespawnPoint || UsesRespawnPoints(c)), daily, over);
                 await Biographies.Send(c, c.Quests, stop);
                 PresentExits(c);
                 await SaveQuests(c, stop, arriving: true); // some begin and end on arrival
@@ -161,6 +161,7 @@ sealed partial class Game
                 _mail.Entered(c);
                 _guilds.Entered(c);
                 await HomeEntered(c, stop);
+                await EnterLesson(c, stop);
                 break;
             case World.ClientLeave:
                 c.Log("← Client leaves the game world");

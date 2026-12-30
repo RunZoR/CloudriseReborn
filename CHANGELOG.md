@@ -5,7 +5,30 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 ## 2026-12-30
 
 - New: **Daily sign-in at the Dragonstar Calendar** From level 15 you can sign in once a day for a box, a blessing and extra rewards.
-  - The window's own messages now have answers: the list of rewards, the sign-in, the extra rewards after 3, 5, 7, 10 and 14 days and the bell for another blessing, which the merchant for attendance slips now sells. The blessings raise healing, cooking or personal loot. Export 117, no database step. Self-test only.
+  - The window's own messages now have answers: the list of rewards, the sign-in, the extra rewards after 3, 5, 7, 10 and 14 days and the bell for another blessing, which the merchant for attendance slips now sells. The blessings raise healing, cooking or personal loot. Export 118, no database step. Self-test only.
+
+- Fixed: **Blossoming Flowers** The Eternal Army Phantom no longer stands in the water, it appears with its quest and vanishes once you touch it.
+  - Quest 2944, NPC 5637. All seven figures of the mausoleum are sent only during the vision and cannot be hit or attack outside of it. The vision also begins within 15 m of a figure, not only at the door.
+  - Self-test only, not seen in the client. No export or storage change.
+
+- Improved: **More people can work side by side** Every contributor can now reserve three tasks at once.
+  - The limit of the task locks counts per Git name instead of over all workers. Claims without a name are assigned by the author of their commit. Covered by the lock test.
+
+- Fixed: **Several purchases in the coin shop** You can buy again right after a purchase without logging in anew.
+  - Order 34 is answered with 667 instead of 306, which ends an exchange in the client and left the purchase window locked and the cart filled. The self-test buys twice in one login. No export or storage change. Not seen in the client.
+
+- Fixed: **Remembered server is visible** Join now shows the invitation of your last server instead of an empty field.
+  - Rebuilt from the saved address, ports and fingerprint. Files of the previous launcher take the fingerprint from the known servers and open on Join. Launcher self-test. No server, export or storage change.
+
+- Improved: **The launcher remembers your entries** What you entered for hosting and joining is filled in again after a successful start or login.
+  - Kept in data/launcher.json, with an account each for this PC, hosting and joining. Passwords are encrypted with the Windows data protection of the user, unticking deletes them. A saved password is only filled in for its own account and server. Launcher self-test and two launches with a replaced start script. No server, export or storage change.
+
+- New: **Class lessons** The lessons in the skill book teach damage, protection and healing at a place of your own and give their rewards.
+  - 100 lessons of ten classes from the client's table lesson, export 117. Finished lessons and rewards are kept with the claims of the bag, no database step. How a goal is counted, the place and shorter rests of skills are estimates. Self-test only.
+
+- Fixed: **Interrupts and marks** Interrupting skills stop a boss again, and skills that need a mark or swords in the field do their damage.
+  - Effects with is_counter break a cast and report it, areas with IFF 2 and relation 1 reach enemies, programs hand figures to buffs unchanged, a boss with a broken shell can be thrown up.
+  - Practice posts keep a mark until it runs out. Self-test casts seven more follow-ups. No export or storage change. Not seen in the client.
 
 - Improved: **Task board shows who is working on what** Contributors can reserve a task to avoid duplicate work.
   - Shared Git locks track active work across clones independently of task progress. The documentation checks exercise concurrent claims and recovery.

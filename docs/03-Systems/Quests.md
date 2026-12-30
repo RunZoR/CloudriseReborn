@@ -3,7 +3,7 @@ id: SYS-QUESTS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 6559df957c1f4ef9a84c9d7b648f71e945d99f558334265dbaedd9364fb9ff65
+source_digest: ff50232e9305aeefbe76d86ea5149c09b3c9f815354b284c17780a90396a6f5e
 review_interval_days: 30
 sources: [server/Content.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Spots.cs]
 tests: [W01, W02, W10, W11, W12, W13, W14, W16]
@@ -14,7 +14,7 @@ See [quest inventory](../QUESTS.md). A1 approximates missing scripts by reaching
 
 Internal level 37 displays as 1. Experience approximates three same-level quests or 25 kills per level. Test class 6/7/9 starts on 3006 with 4331/4298/6548 and class 8 fallback on map 5. Confirmed examples include dialogue 921, object 1137, location 1120, monster 1117, custom 3583 and 2573, rewards 3588 and chain 2932–2936 into 2955.
 
-On map 5 the scene zones `huangling` and `gear_260` (the mausoleum) occupy the place of the sword terrace. The cutscene script of the client switches between the two. The server hides the mausoleum on entry. While one of the quests 2941, 2942, 2943, 2944, 2946, 2947 or 2948 is active it shows the mausoleum, hides the terrace and sets the player down at the door. A fall leads back to the door and leaves the terrace visible as well. After the chain the terrace returns. Places of the enemies and of the goal in this hall are set by hand from the height map (source `hand` in the export). It is assumed that zones are visible by default and that collision follows visibility. The lighting of the hall is not switched.
+On map 5 the scene zones `huangling` and `gear_260` (the mausoleum) occupy the place of the sword terrace. The cutscene script of the client switches between the two. The server hides the mausoleum on entry. While one of the quests 2941, 2942, 2943, 2944, 2946, 2947 or 2948 is active it shows the mausoleum, hides the terrace and sets the player down at the door. This begins within 15 m of the door or of a figure of the hall. The six enemies and the phantom 5637 are sent only during the vision, and outside of it they neither notice a player nor can be hit. The phantom is there only while 2944 is active: nobody takes that quest, so its disappearance shows that the touch counted. When the original showed it is not known. A fall leads back to the door and leaves the terrace visible as well. After the chain the terrace returns. Places of the enemies and of the goal in this hall are set by hand from the height map (source `hand` in the export). It is assumed that zones are visible by default and that collision follows visibility. The lighting of the hall is not switched.
 
 ## Places of goals
 

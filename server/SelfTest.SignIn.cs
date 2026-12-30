@@ -18,6 +18,9 @@ static partial class SelfTest
         bag.BeginSignRound(1_800_000_000_000); bag.Sign(739_250); bag.Sign(739_252); bag.Bless(SignIn.Cook, 1_800_000_000_001); bag.TakeSignExtra(3);
         bag = Bag.From(bag.Save(), 1);
         Expect(bag is { SignRound: 1_800_000_000_000, SignedOn: 739_252, SignCount: 2, Blessing: SignIn.Cook, BlessedAt: 1_800_000_000_001 } && bag.HasSignExtra(3) && !bag.HasSignExtra(5), "Calendar: saved with the character");
+        Expect(Enumerable.Range(-20, 41).All(id => bag.LessonOf(id) == 0), "Calendar: a sign-in does not count as a lesson");
+        foreach (int id in Enumerable.Range(0, 5)) bag.SetLesson(id, 2);
+        Expect(bag is { SignRound: 1_800_000_000_000, SignedOn: 739_252, SignCount: 2, Blessing: SignIn.Cook, BlessedAt: 1_800_000_000_001 }, "Calendar: lessons leave the sign-in alone");
         bag.BeginSignRound(1_900_000_000_000);
         Expect(bag.SignCount == 0 && !bag.HasSignExtra(3), "Calendar: a new round begins empty");
     }
@@ -135,7 +138,7 @@ static partial class SelfTest
         Expect(Opens(next) && Values(next) is { } fresh && fresh[signed] is false && fresh[round + "State"] is 0L && fresh["\0\0SignDaily.FirstSignTime"] is false && !game.FightForTest.HasBuffForTest(pid, blessing), "Calendar: the next day it opens by itself, the round is over");
         (place, slot, uid) = BellIn(c.Items!);
         await Do(a, 502, uid, place, slot);
-        Expect(c.Items.Count(SignIn.Bell) == 1, "Calendar: the bell is not wasted without a blessing");
+        Expect(c.Items!.Count(SignIn.Bell) == 1, "Calendar: the bell is not wasted without a blessing");
         slips = Slips();
         Expect(Values(await Sign())?[round + "State"] is 1L && Slips() == slips + 5 && c.Items.Count(SignIn.Bell) == 2, "Calendar: a new round, what was left of the old one is paid");
         stop.Cancel();

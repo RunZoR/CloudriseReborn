@@ -75,7 +75,12 @@ sealed partial class Game
         foreach (var (map, here) in Quests.Enemies) foreach (var npc in here) _fight.Add(npc, map);
         foreach (var (map, boss) in WorldBosses.Standing) _fight.Add(boss, map);
         foreach (var (map, spirit) in Spirits.Standing) _fight.Add(spirit, map);
-        _fight.Returned += e => { foreach (var o in OnScene(e.Scene)) Present(o, e); };
+        _fight.Returned += e => { foreach (var o in OnScene(e.Scene)) if (SeesFigure(o, e.Npc)) Present(o, e); };
+        _fight.Meets = (pid, e) =>
+        {
+            if (!IsOfMausoleum(e.Map, e.Npc.Tid)) return true;
+            lock (_world) return _online.GetValueOrDefault(pid)?.Sees(e.Npc.Uid) == true;
+        };
         _fight.Raised += (pid, by, death) => _ = Offer(pid, by, death);
         _fight.Practised += (pid, done) =>
         {
@@ -85,6 +90,7 @@ sealed partial class Game
         };
         _fight.Dressed += e => { foreach (var o in OnScene(e.Scene)) Dress(o, e); };
         _fight.Flagged += Flag;
+        _fight.Taught += LessonNews;
         _fight.Strays += (pid, seconds) =>
         {
             Connection? c;
@@ -117,7 +123,7 @@ sealed partial class Game
     readonly SharedBank _shared;
     readonly AuctionHouse _auction;
     readonly Cooldowns _cooldowns = new();
-    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop), RunMail(stop), RunGuilds(stop), RunAuction(stop), RunDungeons(stop));
+    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop), RunLessons(stop), RunMail(stop), RunGuilds(stop), RunAuction(stop), RunDungeons(stop));
 
     readonly HashSet<Task> _playing = [];
 
@@ -239,6 +245,7 @@ sealed partial class Game
     /// <summary>Also called when the player leaves the world.</summary>
     public void OnDisconnect(Connection c)
     {
+        ClearLesson(c);
         if (c.InWorld) { SavePlace(c); _fight.Left(Pid(c.Selected!)); }
         Vanish(c);
         LetGo(c);
