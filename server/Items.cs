@@ -136,6 +136,11 @@ sealed class Bag
     // Map 0 counts the raid bosses of a level of equipment that had none for the character.
     readonly System.Collections.Concurrent.ConcurrentDictionary<(int Map, int Mode, int Source), long> _claims = []; // a boss may fall while something else is saved
     public long Misses(int tier) => _claims.GetValueOrDefault((0, tier, 0));
+    // And under numbers below 0 the bounties: which week had how many of each kind, and the experience of the seal.
+    const int BountyWeek = -10, SealPlace = -20;
+    public int BountiesOf(int kind, long week) => ClaimsSince(week, (map, mode, _) => map == 0 && mode == BountyWeek - kind);
+    public void CountBounty(int kind, long week) { if (BountiesOf(kind, week) is var n && n < CloudriseReborn.Loot.MostBounties(kind)) _claims[(0, BountyWeek - kind, n)] = week; }
+    public long SealExperience { get => _claims.GetValueOrDefault((0, SealPlace, 0)); set => Claim(0, SealPlace, 0, Math.Min(value, WorldBosses.MostExperience)); }
     public void Miss(int tier, long count) { if (count > 0) _claims[(0, tier, 0)] = count; else _claims.TryRemove((0, tier, 0), out _); }
     /// <summary>How many claims are at least as new as the given period.</summary>
     public int ClaimsSince(long period, Func<int, int, int, bool> which) => _claims.Count(c => c.Value >= period && which(c.Key.Map, c.Key.Mode, c.Key.Source));

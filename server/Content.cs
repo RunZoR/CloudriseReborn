@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 108; // raise it when the exported files change, then they are created again
+    public const int Version = 109; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -1428,7 +1428,7 @@ static partial class Content
         Program.Log($"{skills.Values.Sum(s => s.Length)} skills, {choices.Values.Sum(c => c.Length)} skill choices, {glyphs.Length} glyphs and {monsters.Count} enemies");
         // The bosses and the other enemies of the dungeons are not asked for by quests.
         var carriers = t["quest_target"].Values.OfType<Table>().SelectMany(q => Enumerable.Range(1, 3).SelectMany(i => Ints(Sub(q, "TargetInterNpcIDs" + i)))).Where(n => n != 0); // those who have something a quest wants
-        var attacks = AttackContent(from, monsters.Keys.Concat(carriers).Concat(t["catalog_boss_list"].Values.OfType<Table>().SelectMany(b => Ints(Sub(b, "npcID"))).Where(n => n != 0)).Concat(t["world_boss"].Values.OfType<Table>().Select(b => Int(b, "dwNpcTID"))).Concat(OrdinaryContent(from).Values.SelectMany(o => o)));
+        var attacks = AttackContent(from, monsters.Keys.Concat(carriers).Concat(t["catalog_boss_list"].Values.OfType<Table>().SelectMany(b => Ints(Sub(b, "npcID"))).Where(n => n != 0)).Concat(t["world_boss"].Values.OfType<Table>().Select(b => Int(b, "dwNpcTID"))).Concat(Bounties(t).Select(b => b.Tid)).Concat(OrdinaryContent(from).Values.SelectMany(o => o)));
         // What a new character wears, by equipment slot. There are three sets, the first one is taken.
         var equips = new SortedDictionary<int, Dictionary<string, object?>>();
         foreach (var (voc, sets) in Sub(t["vocation_initequip_templ"], "CteateEquips") ?? [])
@@ -1726,6 +1726,9 @@ static partial class Content
             var toward = stationOf(who.Map) ?? at;
             guided[who] = [at[0], at[1], groundOf(who.Map)?.At(at[0], at[1]) is { } floor && Math.Abs(floor[2] - at[2]) < 100 ? floor[2] : at[2], shown?.First().Value[3] ?? (float)((Math.Atan2(toward[1] - at[1], toward[0] - at[0]) * 180 / Math.PI + 360) % 360)];
         }
+        // The bosses with a bounty stand where the map of the client marks them.
+        var wanted = Bounties(t).ToDictionary(b => (b.Map, b.Tid), b => (b.Level, Place: (float[])[b.Place[0], b.Place[1],
+            groundOf(b.Map)?.At(b.Place[0], b.Place[1]) is { } floor && Math.Abs(floor[2] - b.Place[2]) < 100 ? floor[2] : b.Place[2], b.Place[3]]));
         foreach (var (who, at) in guided) { actors[who] = new() { [0] = at }; from[who] = "guide"; }
 
         var npcs = new SortedDictionary<int, SortedDictionary<int, object>>();
@@ -1755,7 +1758,7 @@ static partial class Content
         var camps = new Dictionary<int, List<float[]>>();
         var outside = new List<(int Map, int Tid, float[] At)>(); // those whose place nothing tells
         // The level of the enemies is not in the client. They get the one of the first quest that asks for them.
-        int EnemyLevel(int map, int tid) => Math.Max(Levels.First, quests.Values.Where(q => q.Goals.Any(g => g.Kind == "TargetMonster" && g.Map == map && g.Tids.Contains(tid))).Min(q => q.Level));
+        int EnemyLevel(int map, int tid) => wanted.TryGetValue((map, tid), out var bounty) ? bounty.Level : Math.Max(Levels.First, quests.Values.Where(q => q.Goals.Any(g => g.Kind == "TargetMonster" && g.Map == map && g.Tids.Contains(tid))).Min(q => q.Level));
         void PutEnemy(int map, int tid, float[] at, string source)
         {
             if (!enemies.TryGetValue(map, out var here)) enemies[map] = here = [];
@@ -1764,6 +1767,7 @@ static partial class Content
             (camps.TryGetValue(map, out var others) ? others : camps[map] = []).Add(at);
             here.Add(tid, new { place = at, from = source, level = EnemyLevel(map, tid), rank = RankOf(Sub(t["new_npcs"], (long)tid)!), kind = Int(Sub(t["new_npcs"], (long)tid)!, "prop_npc_rank"), template = NpcFields.Where(Sub(t["new_npcs"], (long)tid)!.ContainsKey).ToDictionary(f => f, f => Sub(t["new_npcs"], (long)tid)![f]) });
         }
+        foreach (var ((map, tid), bounty) in wanted) PutEnemy(map, tid, bounty.Place, "bounty");
         int staged = 0, named = 0, reached = 0; // goals placed by a cutscene or by a name, and those one can walk to from the NPCs of the quest
         var cut = new SortedSet<int>(); // quests with a goal nobody can walk to
         // Neither does it say where the other objects and the areas are. Guess: around the NPC the quest leads to,
@@ -1790,7 +1794,7 @@ static partial class Content
             // A few steps give the coordinates of their place instead of its name
             float[]? Exact(int map, int step) => Str(Sub(t["quest_target"], (long)id), "TargetCustomProgressesTraceTriggers" + step).Split(',') is [var x, var y]
                 && int.TryParse(x, out int atX) && int.TryParse(y, out int atY) ? groundOf(map)?.At(atX, atY) : null;
-            var goals = q.Goals.Select(g => g with { Place = g.Tids is [var one] && guided.TryGetValue((g.Map, one), out var stand) ? stand : g.Step > 0 && g.Tids.Length == 0 && Exact(g.Map, g.Step) is { } exact ? exact : g.Tids.Length == 0 && Spot(g.Map) is var near && Told(id, q, g, near) is { } told && (near is null || groundOf(g.Map)?.Joins(told, near) != false) ? told : Spot(g.Map, g.Tids.Length > 0) }).ToArray();
+            var goals = q.Goals.Select(g => g with { Place = g.Tids is [var one] && guided.TryGetValue((g.Map, one), out var stand) ? stand : g.Tids is [var prey] && wanted.TryGetValue((g.Map, prey), out var mark) ? mark.Place : g.Step > 0 && g.Tids.Length == 0 && Exact(g.Map, g.Step) is { } exact ? exact : g.Tids.Length == 0 && Spot(g.Map) is var near && Told(id, q, g, near) is { } told && (near is null || groundOf(g.Map)?.Joins(told, near) != false) ? told : Spot(g.Map, g.Tids.Length > 0) }).ToArray();
             if (goals.Any(g => g.Place is null)) { quests.Remove(id); continue; }
             quests[id] = q with { Goals = goals };
             foreach (var g in goals)

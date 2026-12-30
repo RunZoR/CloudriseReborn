@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **Bounties on the map** The world map and the minimap now show every boss with a bounty, its reward and when you can hunt it again.
+  - All 91 bosses stand at the place and level the client gives, 41 of them were missing. Shares within a week follow the client. Everybody has the seal of the bounty hunters. Export 109, no database step. Self-test only.
+
 - Improved: **Guild chest next to the guild manager** In Cloudrise the guild chest and the armour merchant now stand beside the guild manager.
   - The client names no place for these two. Export 108. Self-test only.
 

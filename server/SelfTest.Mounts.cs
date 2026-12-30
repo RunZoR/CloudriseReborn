@@ -106,6 +106,7 @@ static partial class SelfTest
         var (rider, tcpRider, pid, said) = await Join("Reiterin");
         using var closingRider = tcpRider;
         Expect(said.FindIndex(m => Equals(m[0], 713L)) is >= 0 and var clear && said.FindIndex(m => Equals(m[0], 587L)) > clear && Listed(Of(said, 587)) == (0, Gestures.Own.Count) && Of(said, 471) is not null, "Mounts: Liste beim Eintritt, mitgeschickte gelten nicht");
+        Expect(((LuaTable)Of(said, 587)![1]!).Array.OfType<LuaTable>().Any(e => e.Array[0] is (long)WorldBosses.Seal), "Bounties: everybody has the seal, without it the map shows none");
         await Until(viewer);
 
         // Two items that unlock a mount, one on the ground and one that flies

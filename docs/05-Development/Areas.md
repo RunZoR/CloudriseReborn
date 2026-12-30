@@ -32,7 +32,7 @@
 
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
-| 4 | 1 | [BNT-001](Tasks/BNT-001.md) · Follow bounties through the client window | backlog | — | T17, K20 |
+| 4 | 1 | [BNT-001](Tasks/BNT-001.md) · Follow bounties through the client window | review | — | T17, K20 |
 | 4 | 1 | [LNT-001](Tasks/LNT-001.md) · Hunt spirits with the Underworld Lantern | backlog | — | T53 |
 | 4 | 1 | [WBO-001](Tasks/WBO-001.md) · Locate and track world bosses | backlog | — | T16, K20 |
 | 4 | 2 | [EXP-001](Tasks/EXP-001.md) · Follow treasure maps and recover buried loot | backlog | — | T11 |

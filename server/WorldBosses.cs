@@ -10,9 +10,16 @@ static class WorldBosses
 {
     public sealed record Gift(int Item, int Count);
     public sealed record Boss(int Number, int Tid, int Map, float[] Place, Dictionary<string, JsonElement> Template, Gift[] Gifts, Gift[] Rare, long Money);
-    /// <summary>A boss with a bounty (赤羽金令). Kind: 0 for one player, 1 for a group, 2 for a raid.</summary>
-    public sealed record Bounty(int Map, int Tid, int Kind, Gift[] Gifts, int Reputation);
-    public sealed record File(Boss[] Bosses, Bounty[] Bounties);
+    /// <summary>A boss with a bounty (赤羽金令). Kind: 0 for one player, 1 for a group, 2 for a raid. Name is what the client files it under.
+    /// Experience is for the seal, see <see cref="Seal"/>.</summary>
+    public sealed record Bounty(int Map, int Tid, int Kind, string Name, int Level, float[] Place, Gift[] Gifts, int Reputation, int Experience);
+    /// <summary>SealLevels: how much experience each level of the seal needs in all, from 0 for the first.</summary>
+    public sealed record File(Boss[] Bosses, Bounty[] Bounties, int[] SealLevels);
+
+    /// <summary>The seal of the bounty hunters, a "collection" of the client. Only with it the maps show the bosses.</summary>
+    public const int Seal = 1035;
+    public static int SealLevel(long experience) => Math.Max(1, Data.SealLevels.Count(e => e <= experience));
+    public static long MostExperience => Data.SealLevels[^1];
 
     static readonly File Data = Content.Load<File>("bosses.json");
     public static IReadOnlyList<Boss> All => Data.Bosses;

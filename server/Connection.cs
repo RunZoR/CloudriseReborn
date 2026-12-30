@@ -73,6 +73,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public DateTime PlaceSaved;
 
     /// <summary>Bosses of dungeons that have fallen, for the reputation.</summary>
+    public long BountyDay; // for which day the client knows the bounties
     public readonly System.Collections.Concurrent.ConcurrentQueue<(long Player, int Map, int Mode, int Boss)> Beaten = [];
     public readonly System.Collections.Concurrent.ConcurrentQueue<(long Player, int Map, int Mode, int Source, double Crowd)> DungeonDrops = [];
     public readonly System.Collections.Concurrent.ConcurrentQueue<(long Player, Quests.Npc Enemy, int Map)> FieldDrops = []; // personal rewards of bosses outside of dungeons

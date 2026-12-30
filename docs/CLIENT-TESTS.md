@@ -111,7 +111,7 @@ These scenarios describe acceptance goals. Confirm version support and rules bef
 | T14 | open | EXP-004 — Join midway with a second player, leave the area and return. Check shared counters and individual eligibility at completion. |  |
 | T15 | open | EXP-005 — Visit a trigger before and after eligibility, complete the encounter and revisit after relog. Check repeat behavior. |  |
 | T16 | open | WBO-001 — Find a live boss from the map, defeat it with a second player and compare tracker state, respawn and reward eligibility after relog. |  |
-| T17 | open | BNT-001 — Track a target, defeat it twice and cross a reset. Compare visible counts and currency with actual awards. |  |
+| T17 | open | BNT-001 — `!level 73`, `!map 2`: open the map and look for the feather of 狼千刃 (4792), also on the minimap. Compare place, level and reward in its tooltip with the boss. Defeat it: 10 Dew coins, the mark turns grey. Defeat it again: nothing. Travel and log in again, the mark stays grey. After 6:00 it can be hunted again for 7 coins and counts for the week. Look at a map with many of them, such as 33. |  |
 | T18 | open | FSH-001 — Try invalid water, interrupt a bite and land a catch. Check costs, inventory and a full bag. |  |
 | T19 | open | FSH-002 — Catch the same species twice and a different one once. Compare FishBook entries before and after relog. |  |
 | T20 | open | FSH-003 — With two entrants compare eligible and late catches, final standings and a repeated reward request. |  |

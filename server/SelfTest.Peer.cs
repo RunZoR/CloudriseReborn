@@ -15,6 +15,7 @@ static partial class SelfTest
         readonly List<byte> _buf = [];
         public int Pings, LastType;
         public bool WithMall; // the other tests go through the messages one by one and do not want to meet the shop and the mounts everywhere
+        public bool WithBounties; // the same for the bounties on the map
 
         public bool WithFriends; // the same for the lists of friends and ignored players
         public bool WithTalents; // the list of passives at each entry
@@ -76,6 +77,7 @@ static partial class SelfTest
                             await Send(0xFF, Pickle.Pack(World.CutsceneEnded, true));
                             continue;
                         }
+                        if (!WithBounties && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == 744 && Pickle.Unpack(p) is [_, _, LuaTable, false, LuaTable]) continue;
                         if (!WithMall && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 102 or 368 or 713 or 587 or 471) continue;
                         if (!WithTalents && LastType == 0 && p is [_, 3 or 4, ..] or [0xFF, ..] && Id(p) is Talents.All or Astral.All or Combat.ConfigurationSync or Fight.CastChanged) continue;
                         if (!WithThings && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == Quests.QuestThings) continue;

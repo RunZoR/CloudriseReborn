@@ -16,4 +16,20 @@
 
 A reward chest is an ordinary NPC (frames 7 and 8). A click sends 11 with its uid like any talk, frame 9 takes it away for the opener alone. In Yemo, after 289 starts scene 02 or 04, wait for that player’s 303 or timeout. Send 714 for the zones before frames 7 and 8. The personal award uses ordinary inventory updates.
 
+## Bounties on the map
+
+Message 744 from the server sets values of a character: pid, table of values, whether it is the first load (false here) and a table of events. A key is two zero bytes and the written name. An event key is the event, `|` and a value key.
+
+| Value under `ChiyuSystem.` | Meaning |
+|---|---|
+| `nKillTimes.<name>` | 0 while never defeated, then the client shows the double reward |
+| `bWeeklyCD.<name>` | Paid in this period, the mark turns grey |
+| `nWeeklyTypeCount.<kind>` | Paid defeats of the week for one player (0), group (1) and raid (2) |
+| `szLastBossEnvName` | The boss the event `ChiyuBossCVEvent` redraws |
+| `nWeeklyFirstKill` | Always 1, with 0 the client promises extra equipment |
+
+`<name>` is the key of the boss in `chiyujinling_bosses`. The event `ChiyuBossCVClear` redraws all marks. The server sends everything on arrival and when a new day begins at 6:00, and one boss after each paid defeat. The seal is entry 1035 of 587 with level and experience, 558 (id, level, experience) changes both. Without it no marks appear. Self-test only.
+
+## Windows for sharing
+
 For 160 use 0 pass, 1 need, 2 greed. 37 provides uid, tid, num, bind, state, roll_time, disp_time, operate_time and server deadlines roll_end/disp_end in ms. In 55 a zero pid closes assignment without a recipient. 489 uid zero indicates no ground object.
