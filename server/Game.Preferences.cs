@@ -6,7 +6,7 @@ sealed partial class Game
     {
         if (msg is not (PlayerPreferences.SaveGame or PlayerPreferences.SaveChat or PlayerPreferences.SaveHud or PlayerPreferences.SelectHud
             or PlayerPreferences.SaveItemShortcuts or PlayerPreferences.SetSlot or PlayerPreferences.SetSkill or Combat.Choose or Combat.ChangeMastery or Combat.ChangeConfiguration or Combat.SwitchGlyph
-            or PlayerPreferences.SaveKeys or PlayerPreferences.SelectKeys or PlayerPreferences.HoldSkill or PlayerPreferences.AimSkill or PlayerPreferences.NameConfiguration)) return false;
+            or PlayerPreferences.SaveKeys or PlayerPreferences.SelectKeys or PlayerPreferences.HoldSkill or PlayerPreferences.AimSkill or PlayerPreferences.NameConfiguration) && !Visible.IsAbout(msg)) return false;
         if (!c.InWorld || c.Selected is not { } actor || c.Items is not { } bag || !Holds(c)) return true;
 
         var saved = actor[IStorage.PreferenceKey] as LuaTable;
@@ -41,6 +41,13 @@ sealed partial class Game
                 break;
             case PlayerPreferences.SaveHud when args is [bool second, LuaTable hud] && PlayerPreferences.IsSettings(hud):
                 await Save(second ? PlayerPreferences.HudSecond : PlayerPreferences.HudFirst, hud, true);
+                break;
+            case int look when Visible.IsAbout(look): // one of the small eyes in the character window
+                if (Visible.Of(msg, args) is not { } eye) { Refuse(); break; }
+                await Save(eye.Property, eye.On);
+                c.Outfit = c.Outfit with { Preferences = saved };
+                var seen = World.Seen(Pid(actor), eye.Property, eye.On);
+                lock (_world) foreach (var o in Viewers(Pid(actor))) o.Post(World.SyncUpdate, seen);
                 break;
             case PlayerPreferences.SelectHud when args is [bool selected]:
                 await Save(PlayerPreferences.HudSelected, selected, true);

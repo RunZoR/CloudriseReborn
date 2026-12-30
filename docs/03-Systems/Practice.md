@@ -3,7 +3,7 @@ id: SYS-PRACTICE
 type: system
 implementation: implemented
 reviewed_at: 2026-12-30
-source_digest: e95863bac713f1fa1ea78d82ab00f4768f5b266390dfccf066f45bcc15583144
+source_digest: 5610c9ef35562323ed34c781eee291a791c53861d39894cd2f764c20fe0cd055
 review_interval_days: 30
 sources: [server/Trials.cs, server/Game.Trials.cs, server/Fight.Practice.cs, server/Fight.Tryout.cs, server/Game.Tryout.cs, server/Game.Hints.cs, server/Game.Inspect.cs]
 tests: [K10, K67, W08, W09]

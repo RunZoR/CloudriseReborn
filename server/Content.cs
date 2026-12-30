@@ -178,7 +178,30 @@ static partial class Content
         WriteFloor(from);
         WriteAstral(from); // after the fight, which reads the programs
         WritePets(from);
+        WriteCards(from);
+        WriteLights(from);
     }
+
+    /// <summary>The names of the light by day and at night on each map, see <see cref="Daylight"/>.</summary>
+    static void WriteLights(Source from) => Write("lights.json", Optional<SortedDictionary<int, Daylight.Lights>>("The lights of the maps", [], () =>
+    {
+        const string Sets = "areagroups";
+        var all = from.Raw!.Rows(Sets)[Sets];
+        var lights = new SortedDictionary<int, Daylight.Lights>();
+        foreach (long map in all.Keys)
+            if (Daylight.Of((all.Row(map) ?? []).Where(s => s is { Key: string, Value: Table }).Select(s => ((string)s.Key, Int((Table)s.Value!, "eType")))) is { } both) lights[(int)map] = both;
+        return lights;
+    }));
+
+    /// <summary>What everybody can put on his card from the start, see <see cref="Cards"/>.</summary>
+    static void WriteCards(Source from) => Write("cards.json", Optional<Cards.File>("The cards of the players", new([], [], []), () =>
+    {
+        const string Figure = "visiting_card_facade", Background = "visiting_card_background", Labels = "visiting_card_tag";
+        var all = from.Raw!.Rows(Figure, Background, Labels);
+        IEnumerable<Table> Own(string table) => all[table].Keys.Order().Select(all[table].Row).OfType<Table>().Where(x => x.GetValueOrDefault("Init") is true);
+        Cards.Piece[] Pieces(string table) => [.. Own(table).Select(x => new Cards.Piece(Int(x, "ID"), Int(x, "Part"), Int(x, "Skeleton")))];
+        return new(Pieces(Figure), Pieces(Background), [.. Own(Labels).Select(x => Int(x, "ID"))]);
+    }));
 
     /// <summary>Levels, prices and furniture of the homes. Where things stand on an island is mostly our own choice, see <see cref="HomeRules.Spots"/>. Here they get the height of the ground.</summary>
     static void WriteHomes(Source from)

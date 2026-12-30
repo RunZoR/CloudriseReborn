@@ -4,6 +4,27 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **The heart of your class.** The display between health and energy shows again what your class has gathered: stars, notes, blades or the dragon.
+  - `prop_switch_kp` (973) was never sent, so the client only showed the sign of the class there (addons/KpHUD, OnDefaultKPSwitch).
+
+- New: **Day and night.** Some maps get dark for two hours twice a day, and the clock beside the small map tells when.
+  - Message 402 names the set of lights of a map, 490 the values for the clock (`Daylight`). Without 402 the client got no set at all, which may be why Cloudrise was too bright. Names from the table areagroups, `lights.json` in export 97.
+
+- New: **Your card.** Everybody has a figure and a background on the card, you can change yours, and a line about you is there for others to read.
+  - `Cards`: messages 410, 251, 458, answers 651, 716, property 108. What was sold or earned in the original is not given out. `cards.json` in export 97.
+
+- New: **Second thoughts.** You can give up a quest in the quest window and take it again later.
+  - Message 397, answer 372. The client had shown the button all along because a 0 is a yes for it. Names of quests in the chat can be clicked (244), and the list beside the map knows where an enemy is (343).
+
+- New: **Hidden or shown.** The small eyes in the character window hide parts of your outfit, and Fox Mages have ears and a tail again.
+  - Messages 510, 147, 358 and 79, kept with the settings by their property (`Visible`). 126 and 127 were missing for everybody.
+
+- New: **Under lock and key.** The lock in the bag protects an item from being sold or thrown away by mistake.
+  - Messages 456 and 344, `mplock` of the item.
+
+- New: **Let the dice decide.** `/roll` or `/roll 1 50` in the chat rolls a number that your whole group reads.
+  - Message 105.
+
 - New: **Try out your class.** Type `!tryout`, press every skill once and see which ones work.
   - Three posts, energy that fills up, a wounded player. What each skill did is counted where its effects land (`Fight.Tryout`) and written to `data/tryout`.
 

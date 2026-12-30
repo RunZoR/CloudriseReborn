@@ -56,7 +56,7 @@ sealed partial class Game
             double more = Math.Round(1 + _fight.Band(pid, _teams.Classes(pid)), 4);
             if (more == bag.Vigour) continue;
             bag.Vigour = more;
-            var outfit = World.Outfit.From(bag, c.Mall);
+            var outfit = World.Outfit.From(bag, c.Mall, c.Selected?[IStorage.PreferenceKey] as LuaTable);
             var frame = World.Vigour(pid, outfit.Stats.Health, _fight.LifeOf(pid));
             lock (_world)
             {

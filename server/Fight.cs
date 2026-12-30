@@ -31,6 +31,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public long Aim; // the player it goes for, as the clients know it
     public readonly HashSet<long> Attackers = []; // players who hit it in this life
     public long Life; // counts its deaths, so that nothing of the last life lands in the next
+    public long BackAt; // when it stands up again, in milliseconds of the server time
     public readonly Dictionary<int, long> Rested = []; // when it may use a special attack again, by skill
     public readonly Dictionary<long, double> Threat = []; // by player, see Fight.Menace. It goes for the most
     public (long By, long Until) Provoked; // who has taunted it, and until when nobody else counts
@@ -447,6 +448,17 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     }
 
     internal bool Has(long uid) { lock (_lock) return _enemies.ContainsKey(uid); }
+
+    /// <summary>Where somebody is a quest is after, whether he lives, and where and when he comes back: for the list beside the map (message 307). Null if he is not on this map.</summary>
+    public LuaTable? Whereabouts(long uid, int scene)
+    {
+        lock (_lock)
+        {
+            if (_enemies.GetValueOrDefault(uid) is not { } e || e.Scene != scene) return null;
+            static LuaTable At(double x, double y, double z) => new LuaTable().Set("fX", x).Set("fY", y).Set("fZ", z);
+            return new LuaTable().Set("tid", e.Npc.Tid).Set("dead", e.Dead).Set("pos", At(e.Npc.X, e.Npc.Y, e.Npc.Z)).Set("revive_pos", At(e.Home.X, e.Home.Y, e.Home.Z)).Set("revive_timestamp", e.Dead ? e.BackAt : 0L);
+        }
+    }
 
     /// <summary>Nobody needs him any more. He stays as long as somebody fights with him.</summary>
     public bool Goes(long uid)

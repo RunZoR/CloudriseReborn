@@ -185,7 +185,7 @@ sealed partial class Game
     void ShowOutfit(Connection c, Bag bag)
     {
         long pid = Pid(c.Selected!);
-        var outfit = World.Outfit.From(bag, c.Mall);
+        var outfit = World.Outfit.From(bag, c.Mall, c.Selected?[IStorage.PreferenceKey] as LuaTable);
         var frame = World.Worn(pid, outfit, false);
         lock (_world)
         {

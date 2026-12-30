@@ -21,6 +21,7 @@ static partial class SelfTest
         public bool WithThings; // and that of the things for quests
         public bool WithBiographies; // and which of the biographies are open
         const long RowsChange = 523; // what the passives change comes at any moment, the tests of the programs look at it without a client
+        public bool WithLight; // and which light a map has
 
         public async Task Start()
         {
@@ -79,6 +80,7 @@ static partial class SelfTest
                         if (!WithMall && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 102 or 368 or 713 or 587 or 471) continue;
                         if (!WithTalents && LastType == 0 && p is [_, 3 or 4, ..] or [0xFF, ..] && Id(p) is Talents.All or Astral.All) continue;
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == RowsChange) continue;
+                        if (!WithLight && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Daylight.Shines or Daylight.Values) continue;
                         if (!WithThings && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == Quests.QuestThings) continue;
                         if (!WithBiographies && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Biographies.All or Biographies.Unlocked or Biographies.Changed or Biographies.Daily) continue;
                         if (!WithFriends && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Friends.About or Friends.FriendList or Friends.IgnoredList or Friends.Change) continue;

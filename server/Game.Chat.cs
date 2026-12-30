@@ -12,10 +12,27 @@ sealed partial class Game
             case 115 when c.InWorld && a.Length > 1 && a[0] is long channel && a[1] is string { Length: > 0 and <= 1000 } text:
                 await Chat(c, channel, text, a.ElementAtOrDefault(2), stop);
                 break;
+            case RollDice when !Allowed(c, c.Watch.Lines.Take(), "too many chat lines"):
+                break;
+            case RollDice when c.InWorld && a is [long lowest, long highest, ..] && lowest > 0 && highest >= lowest && highest <= 1_000_000:
+                Roll(c, lowest, highest);
+                break;
             default:
                 return false;
         }
         return true;
+    }
+
+    const int RollDice = 105;
+
+    /// <summary>/roll or /roll 1 50: everybody in the group reads the number, without a group everybody near.</summary>
+    void Roll(Connection c, long lowest, long highest)
+    {
+        long me = Pid(c.Selected!);
+        var to = _teams.Mates(me);
+        if (to.Count == 0) lock (_world) to = [.. Viewers(me)];
+        string line = $"{c.Selected!["prop_base_name"]} rolls {Random.Shared.NextInt64(lowest, highest + 1)} ({lowest}-{highest})";
+        foreach (var o in to) if (o == c || !o.Ignores(me)) o.Post(World.ScriptFrame, Pickle.Pack(World.ChatMessage, 64L, "", line, null));
     }
 
     public const long ReceiverOffline = 2418279538352872837; // ERR_CHAT_RECEIVER_OFFLINE in the client's table "errors"

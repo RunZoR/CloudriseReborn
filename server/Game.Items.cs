@@ -37,6 +37,10 @@ sealed partial class Game
                 if (bag.Is((int)place, (int)slot, uid)) bag.Split((int)place, (int)slot, (int)Math.Min(count, int.MaxValue), (int?)At(a, 4));
                 await ItemNews(c, stop);
                 break;
+            case 456 or 344 when c.Items is { } bag && At(a, 0) is { } uid && At(a, 1) is { } place && At(a, 2) is { } slot: // put a lock on it, or take it off
+                if (bag.Is((int)place, (int)slot, uid)) bag.Lock((int)place, (int)slot, msg == 456);
+                await ItemNews(c, stop);
+                break;
             case 140 when c.Items is { } bag && At(a, 0) is { } uid && At(a, 1) is { } place && At(a, 2) is { } slot: // throw away
                 bag.AtBank = Shops.AtBank(c.Place);
                 if (bag.Is((int)place, (int)slot, uid)) bag.Discard((int)place, (int)slot);

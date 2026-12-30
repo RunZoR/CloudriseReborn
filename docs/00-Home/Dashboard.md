@@ -15,7 +15,7 @@ Content export **97** · SQLite schema **20** · No active handover
 
 [Procedures and evidence](../CLIENT-TESTS.md) · [Test strategy](../06-Testing/Strategy.md)
 
-- open (133) H04, H06, H07, H08, K15, K16, K17, K18, K19, K20, K04, K11, K13, K51, K52, K53, K55, K56, K57, K58, K59, K60, K61, K62, K63, K64, K65, K66, K67, K08, D01, D04, D05, D06, D07, D09, D13, D14, D15, D55, D56, D57, D58, D60, D61, D62, D63, D65, D64, B03, B08, B09, B05, B07, S01, S05, S52, S53, W11, W12, W13, W14, W53, W54, W55, W56, W57, N02, N03, N04, T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27, T28, T29, T30, T31, T32, T33, T34, T35, T36, T37, T38, T39, T40, T41, T42, T43, T44, T45, T46, T47, T48, T49, T50, T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63
+- open (137) H04, H06, H07, H08, K15, K16, K17, K18, K19, K20, K04, K11, K13, K51, K52, K53, K55, K56, K57, K58, K59, K60, K61, K62, K63, K64, K65, K66, K67, K08, D01, D04, D05, D06, D07, D09, D13, D14, D15, D55, D56, D57, D58, D60, D61, D62, D63, D65, D64, B03, B08, B09, B05, B07, S01, S05, S52, S53, W11, W12, W13, W14, W53, W54, W55, W56, W57, W58, W59, W60, W61, N02, N03, N04, T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27, T28, T29, T30, T31, T32, T33, T34, T35, T36, T37, T38, T39, T40, T41, T42, T43, T44, T45, T46, T47, T48, T49, T50, T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63
 - partial (52) H01, H02, H03, H05, H09, K01, K02, K03, K05, K06, K07, K09, K10, K12, K14, K54, D02, D03, D08, D10, D11, D12, D51, D52, D54, D59, B01, B02, B04, B06, S02, S04, S06, S08, S09, S07, S10, S51, W01, W02, W03, W04, W05, W06, W07, W08, W09, W10, W51, W52, N01, N51
 - failed (1) S03
 - client-verified (0)
@@ -57,7 +57,7 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 | [Shop](../03-Systems/Shop.md) | partial | W03, W04, W05 |
 | [Trading](../03-Systems/Trading.md) | partial | S06 |
 | [Vendors](../03-Systems/Vendors.md) | partial | B05, B09, W02 |
-| [Windows](../03-Systems/Windows.md) | partial | K07, S10 |
+| [Windows](../03-Systems/Windows.md) | partial | K07, S10, W58, W59, W60, W61 |
 
 ## Documentation health
 

@@ -40,6 +40,16 @@ sealed partial class Game
             case 305 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is LuaTable { Array: var all }: // something about the quests has changed: the signs above all of them
                 if (Quests.SignsAbove(c.Place.Map, NewSigns(c, q).Signs, all.OfType<long>()) is { Hash.Count: > 0 } signs) await c.Send(stop, Quests.Signs, signs);
                 break;
+            case 397 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long id: // give a quest up
+                await Quests.GiveUp(c, q, (int)id, stop);
+                await SaveQuests(c, stop, false);
+                break;
+            case 244 when c.Quests is { } q && a.FirstOrDefault() is long id: // the name of a quest in the chat
+                await Quests.Tell(c, q, (int)id, stop);
+                break;
+            case 343 when c.InWorld && a.FirstOrDefault() is long uid: // where somebody is a quest is after
+                await Quests.Find(c, uid, _fight.Whereabouts(uid, c.Place.Scene), stop);
+                break;
             default:
                 return false;
         }

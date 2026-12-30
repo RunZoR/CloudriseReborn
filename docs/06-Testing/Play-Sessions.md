@@ -8,10 +8,10 @@ Everything that is built but not confirmed in the client, bundled into evenings.
 
 | Session | Cases |
 |---|---|
-| Fighting | K15, K18, K09, K05, K04, K10, D09, K14, K03, K51, K52, K53, K56, K58, K60, K61, K62, K63, K64, K65, K66, K67, T01 |
+| Fighting | K15, K18, K09, K05, K04, K10, D09, K14, K03, K51, K52, K53, K56, K58, K60, K61, K62, K63, K64, K65, K66, K67, W58, T01 |
 | Open world | K19, K20, K11, K12, B09, D03 |
 | Story from a new character | W12, W01, W11, W13, W02, W10, T05 |
-| Moving, windows and biographies | K01, K02, K06, K07, K55, W08, W14, W52, W53, W55, W56 |
+| Moving, windows and biographies | K01, K02, K06, K07, K55, W08, W14, W52, W53, W55, W56, W59, W60, W61 |
 | Dungeons | D12, D02, D13, D15, D08, D52, D57, D60, W57 |
 | Equipment | B07, B04, B05, B06, T30 |
 | Crafting and shop | B01, B02, B03, B08, W03, W04, W05 |

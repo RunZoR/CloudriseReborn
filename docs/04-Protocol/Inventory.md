@@ -15,6 +15,7 @@
 | 222, 198, 140, 502 | Client | Split, merge, discard and use |
 | 127, 298 | Client | Switch or name set |
 | 69 | Client | Identify gear (research) |
+| 456, 344 → 618 | Client | Puts a lock on an item or takes it off: item, place, slot. The answer changes `mplock` of the item |
 
 Template = class shifted left 24 bits plus number. Classes 5–8 are weapon, armor, jewelry and bag extension. Records include ver, uid, tid, count, level, bind (2 bound), equip_prop. Locations 1–8 are equipment, bag, bank, bag/bank expansions, quest, currency and map items. 9–18 are equipment sets, 19 bonus, 20 map equipment, 24 virtual.
 

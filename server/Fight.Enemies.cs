@@ -524,7 +524,9 @@ sealed partial class Fight
                 frameToViewers(e.Scene, e.Npc.Uid, World.SyncLeave, World.Leave(e.Rider is { } rider ? [rider.Uid, e.Npc.Uid] : [e.Npc.Uid]));
                 if (e.Npc.Rival) lock (_lock) { _stage?.Leave(e.Npc.Uid); _enemies.Remove(e.Npc.Uid); }
             });
-            if (e.Returns && !e.Npc.Rival) _ = Later(e.Npc.Boss ? Config.Now.Bosses.ReturnMinutes * 60_000 : ReturnTime, () => { lock (_lock) { e.Hp = e.MaxHp; (e.Shell, e.ShellBroken) = (e.MostShell, false); e.ShellTurn++; e.Npc = e.Home; Prepare(e); } Enter(e); });
+            int rests = e.Npc.Boss ? Config.Now.Bosses.ReturnMinutes * 60_000 : ReturnTime;
+            if (e.Returns && !e.Npc.Rival) e.BackAt = Buffs.Now + rests;
+            if (e.Returns && !e.Npc.Rival) _ = Later(rests, () => { lock (_lock) { e.Hp = e.MaxHp; (e.Shell, e.ShellBroken) = (e.MostShell, false); e.ShellTurn++; e.Npc = e.Home; Prepare(e); } Enter(e); });
         }
     }
 

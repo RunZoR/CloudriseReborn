@@ -111,7 +111,7 @@ sealed partial class Game
                 LearnToFly(c);
                 UseStars(c);
                 c.AstralTold = AstralNow(c);
-                c.Outfit = World.Outfit.From(c.Items, c.Mall);
+                c.Outfit = World.Outfit.From(c.Items, c.Mall, actor[IStorage.PreferenceKey] as LuaTable);
                 c.Log($"← Map loaded, character {pid} enters the world");
                 c.Resources ??= new(actor["prop_base_vocation"] is long way ? (int)way : 0, Combat.MasteryOf(actor[IStorage.PreferenceKey] as LuaTable) == 1);
                 c.Team = _teams.IdOf(pid);
@@ -119,6 +119,7 @@ sealed partial class Game
                 c.Area = Areas.At(c.Place.Map, c.Place.X, c.Place.Y);
                 await c.SendFrame(World.SyncEnter, World.Enter(pid, actor, c.Place, c.Outfit, c.Items, c.Resources, c.Team, c.Mounts, c.Guild.Entered, GrowthOf(c)), stop);
                 await c.SendFrame(World.SyncEnterFinish, World.EnterFinish(pid), stop);
+                await ShowDaylight(c, stop);
                 c.Show(pid);
                 _friends.Open(c); // from here on others can reach the player
                 CallRivals(c, arrives: true);

@@ -51,4 +51,8 @@ Each u16 combines ID with type shifted left 12 bits. Types 1 false, 2 true, 3–
 | 1221, 1098, 1099, 1325 | Relation (−1 hostile), actor type, template, run speed percent |
 | 88, 42, 323, 974 | Difficulty, faction, sight of an enemy, may walk |
 | 232, 1321 | Flying, state of movement (3 in the air). Both are needed for the moves of flying and for the boost |
+| 973 | Switch for the display of the class in the middle (KpHUD). Without it the client only shows the sign of the class |
+| 109 to 125, 128 to 144 | What of the outfit the player wants to see, and what is seen in the end (19 higher), by the slots in modules/player/player |
+| 126, 127, 145, 167 | Ears and tail of the small body, clothes from the wardrobe, weapon away outside of a fight |
+| 105, 108, 394 | Portrait, line about oneself, portraits one has (not sent) |
 | 963, 1014, 1020, 1022, 1023, 1024 | Switches for dungeon search, collections, materials, crafting, star map and companions. The client locks a window while its switch is 0 |

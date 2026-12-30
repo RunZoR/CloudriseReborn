@@ -13,6 +13,8 @@ static class World
     public const int ScriptFrame = 0, TimeSync = 2, SyncEnter = 7, SyncEnterFinish = 8, SyncLeave = 9, SyncUpdate = 10, MoveToPosition = 14, MoveCombat = 15, MoveJump = 16, MoveStop = 17, MoveTurn = 18, MoveChargeEnd = 19, MovePassive = 27;
     public const int ClientScript = 0, ClientTimeSync = 2, ClientEnter = 3, ClientLeave = 4, ClientCast = 9, ClientChargeEnd = 10, ClientGateScript = 0xFF;
 
+    /// <summary>prop_switch_kp: the display of each class in the middle (addons/KpHUD, OnDefaultKPSwitch).</summary>
+    public const int ClassDisplay = 973;
     public const int LoadSceneMessage = 772, LogoutMessage = 330, CutsceneStart = 289, CutsceneEnded = 303, ChatMessage = 378, CombatResult = 348;
     public const int Unstuck = 352;
     /// <summary>Calls a function that a window of the client offers: window, function, values.</summary>
@@ -37,18 +39,18 @@ static class World
     ];
 
     // Other players can come into view while the owner is changing items. They must never iterate the live bag.
-    public sealed record Outfit(int Level, LuaTable Worn, Stats Stats, bool Head = false, LuaTable? Gear = null)
+    public sealed record Outfit(int Level, LuaTable Worn, Stats Stats, bool Head = false, LuaTable? Gear = null, LuaTable? Preferences = null)
     {
         /// <summary>Clothes from the shop stand next to the equipment in the same table, from slot 24 on. Where there are some the client shows them instead.</summary>
-        public static Outfit From(Bag bag, Mall.State? mall = null)
+        public static Outfit From(Bag bag, Mall.State? mall = null, LuaTable? preferences = null)
         {
             var worn = bag.Shown();
             foreach (var (slot, id) in mall?.Worn ?? []) worn.Set((long)slot, id);
-            return new(bag.Level, worn, bag.Stats(), worn[25L] is not null, bag.Gear());
+            return new(bag.Level, worn, bag.Stats(), worn[25L] is not null, bag.Gear(), preferences);
         }
 
-        /// <summary>The equipment on the head stays hidden, hair from the shop does not.</summary>
-        public void AddHead(Props p) { p.Add(109, Head); p.Add(128, Head); }
+        /// <summary>Whether there is something on the head to be seen.</summary>
+        public void AddHead(Props p) => Visible.AddHead(p, Preferences, Head);
 
         static readonly string[] Parts = ["chest", "wrist", "boot", "weapon", "artifact1", "artifact2", "pendantmoon", "pendantcommon1", "pendantcommon2", "pendantcommon3",
             "pendantstar1", "pendantstar2", "cloak", "dualpendant", "dress", "footprint", "ears", "tail"];
@@ -81,6 +83,7 @@ static class World
         p.Add(6, skeleton);
         p.AddVector(16, (float)at.X, (float)at.Y, (float)at.Z, (float)at.Face); // prop_base_position
         p.Add(105, Int("prop_sys_portrait", 0));
+        if (Cards.MoodIn(actor[IStorage.PreferenceKey] as LuaTable) is { Length: > 0 } mood) p.Add(Cards.MoodOf, mood);
         p.Add(214, Int("prop_sys_avatar_feature", 0));
         // Face, hair and colors as the client's creation wrote them: "v:5;1:…;2:…|…". '|' separates the parts of a hairstyle
         // (share/face_verification). Without it in this list the others, and the player in the world, saw a black bald head.
@@ -96,10 +99,10 @@ static class World
             p.Add(401, Bag.OpenSets); p.Add(416, bag.SetNames()); // prop_sys_container_lock_mask, prop_sys_equip_solutions
         }
         p.Add(36, Combat.WeaponType(vocation));            // prop_player_weapon_type
-        outfit.AddHead(p);
-        for (int show = 110; show <= 113; show++) { p.Add(show, true); p.Add(show + 19, true); } // chest, wrist, boot, weapon
-        if (self) p.Add(468, Travel.Unlocked());           // travel points the map lets the player click
         var preferences = actor[IStorage.PreferenceKey] as LuaTable;
+        Visible.AddHead(p, preferences, outfit.Head);
+        Visible.AddFirst(p, preferences);                  // chest, wrist, boot, weapon
+        if (self) p.Add(468, Travel.Unlocked());           // travel points the map lets the player click
         p.Add(Combat.Variant, Combat.Variants(vocation, preferences, growth));
         p.Add(490, Combat.Learned(vocation, false, preferences, growth)); // prop_combat_skills: {[skill]=level}
         p.Add(493, Combat.Learned(vocation, true, preferences, growth));  // the passive ones
@@ -134,6 +137,7 @@ static class World
         // Last in the block: if the client refused one of them, nothing else would be lost.
         p.Add(MayWalk, 1);
         if (self) foreach (int move in (int[])[975, 976, 977, 978, 979, 980, 981, 982]) p.Add(move, 1);
+        if (self) p.Add(ClassDisplay, 1);                  // without it the place between health and energy only shows the sign of the class, not what it has gathered
         if (self) p.Add(970, true);                        // prop_switch_skill_alert: without it the client shows nobody where on the ground an attack will land
         if (self && Config.Now.Auction.Enabled) { p.Add(1017, 1); p.Add(1018, 1); } // prop_switch_auction_sell and _buy
         if (self) p.Add(1022, 1); // FurnitureCraft and Life/Craft both check this before sending a request
@@ -142,8 +146,7 @@ static class World
         // prop_sys_scene_markinfo and prop_sys_markinfos, the bosses this player has already beaten here: none. The client looks into the first one
         // for every boss it shows a bar for (GetKillRewardType) and has no list of its own: without it the bars of bosses and targets stand still.
         if (self) { p.Add(458, new LuaTable()); p.Add(459, new LuaTable()); }
-        for (int show = 114; show <= 125; show++) { p.Add(show, true); p.Add(show + 19, true); } // pendants, cloak, robe, footprint
-        p.Add(145, true);                                  // prop_sys_show_exterior
+        Visible.AddRest(p, preferences);
         // prop_sys_security_lock_status: known, and no lock is set. Without it the shop asks for a verification that does not exist here.
         if (self) p.Add(377, 2147483648.0);
         if (self) { p.Add(Rescues, MostRescues); p.Add(248, MostRescues); }
@@ -428,6 +431,9 @@ static class World
         blob.CopyTo(f, 8);
         return f;
     }
+
+    /// <summary>A part of the outfit is shown from now on, or is not.</summary>
+    public static byte[] Seen(long id, int property, bool on) { var p = new Props(); Visible.Add(p, property, on); return Update(id, p); }
 
     public static byte[] Worn(long id, Outfit outfit, bool self) { var p = new Props(); p.Add(222, outfit.Worn); p.Add(9, outfit.Level); outfit.AddHead(p); outfit.Stats.Add(p, self); return Update(id, p); }
     public static byte[] Experience(long id, Bag bag) { var p = new Props(); p.Add(353, bag.Exp); return Update(id, p); }

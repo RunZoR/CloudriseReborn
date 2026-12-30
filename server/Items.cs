@@ -112,6 +112,7 @@ sealed class Bag
         public readonly int Tid = tid;
         public int Count = count;
         public bool Bound = bound;
+        public bool Locked; // the player has put a lock on it, so that he does not sell or throw it away by mistake
         public Equips.Value[] Basic = [], Random = []; // the values of equipment
         public Upgrade Up = Upgrade.None;
 
@@ -199,6 +200,7 @@ sealed class Bag
                 {
                     (i.Basic, i.Random) = (Values(basic), Values(random));
                     if (more is [var up, ..] && Items.IsEquip(i.Tid)) i.Up = Upgrade.From(up);
+                    i.Locked = more is [_, var locked, ..] && N(locked) != 0;
                     if (basic is null && random is null) i.Drawn();
                 }
                 else i.Drawn(); // from before equipment had values
@@ -216,7 +218,8 @@ sealed class Bag
     static LuaTable Saved(int place, int slot, Item i)
     {
         var t = new LuaTable((long)place, (long)slot, i.Uid, (long)i.Tid, (long)i.Count, i.Bound ? 1L : 0L, Saved(i.Basic), Saved(i.Random));
-        if (i.Up != Upgrade.None) t.Array.Add(i.Up.Save());
+        if (i.Up != Upgrade.None || i.Locked) t.Array.Add(i.Up.Save());
+        if (i.Locked) t.Array.Add(1L);
         return t;
     }
 
@@ -286,6 +289,7 @@ sealed class Bag
     static LuaTable Record(Item i)
     {
         var t = new LuaTable().Set("ver", 1).Set("uid", i.Uid).Set("tid", i.Tid).Set("count", i.Count).Set("level", Equips.Of(i.Tid)?.Level ?? 1).Set("bind", i.Bound ? 2 : 1);
+        if (i.Locked) t.Set("mplock", true);
         if (Equips.Of(i.Tid) is not { } kind) return t;
         return t.Set("equip_prop", EquipRecord(i));
     }
@@ -306,6 +310,14 @@ sealed class Bag
                 ? new LuaTable().Set("sock_mask", mask).Set("gem_id", g.Id).Set("gem_lv", g.Level).Set("item_id", gems[n]) : new LuaTable().Set("sock_mask", mask)))]));
         }
         return t;
+    }
+
+    /// <summary>The lock in the bag. The client neither sells nor mails, trades, strengthens or throws away what has one.</summary>
+    public void Lock(int place, int slot, bool on)
+    {
+        if (_items.GetValueOrDefault((place, slot)) is not { } i || i.Locked == on) return;
+        i.Locked = on;
+        _news.Add([Forge.Update, i.Uid, new LuaTable(new LuaTable("mplock", on))]);
     }
 
     /// <summary>Tells the client that a piece of equipment is not as it was.</summary>
@@ -664,7 +676,7 @@ sealed class Bag
 
     public bool Discard(int place, int slot)
     {
-        if (place is not (Pack or Bank) || Closed(place) || IsHeld(place, slot) || _items.GetValueOrDefault((place, slot)) is not { } i || !Items.Of(i.Tid)!.Discard) { Unlock(place, slot); return false; }
+        if (place is not (Pack or Bank) || Closed(place) || IsHeld(place, slot) || _items.GetValueOrDefault((place, slot)) is not { Locked: false } i || !Items.Of(i.Tid)!.Discard) { Unlock(place, slot); return false; }
         Take(place, slot, i, i.Count);
         Deliver();
         return true;
@@ -799,7 +811,7 @@ sealed class Bag
     /// <summary>The whole stack.</summary>
     public bool Sell(long uid, int slot)
     {
-        if (IsHeld(Pack, slot) || _items.GetValueOrDefault((Pack, slot)) is not { } i || i.Uid != uid || Items.Of(i.Tid)!.Sell <= 0) { Unlock(Pack, slot); return false; }
+        if (IsHeld(Pack, slot) || _items.GetValueOrDefault((Pack, slot)) is not { Locked: false } i || i.Uid != uid || Items.Of(i.Tid)!.Sell <= 0) { Unlock(Pack, slot); return false; }
         int count = i.Count;
         var sold = new Item(i.Uid, i.Tid, count, i.Bound) { Basic = i.Basic, Random = i.Random, Up = i.Up };
         Take(Pack, slot, i, count);

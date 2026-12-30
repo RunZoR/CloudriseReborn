@@ -12,6 +12,9 @@
 | 100 | Server | Progress |
 | 172 → 480, 231 | Client | Submit and rewards |
 | 382 → 528 | Client | Waypoints |
+| 397 → 372, 546 | Client | Gives a quest up. The button is there while `CanGiveup` is not false, a 0 counts as yes |
+| 244 → 547 | Client | A quest named in the chat: the same fields as in 636 with its ID, without a state |
+| 343 → 307 | Client | Where an enemy of a quest is: `{tid, dead, pos, revive_pos, revive_timestamp}` or nil |
 | 345 | Client | Close dialog |
 | 323 → 42 | Client | Sign above one NPC that appears |
 | 305 → 596 | Client | The same for a list, after every change of a quest. Answer `{[uid]=sign}`. The server also sends 596 alone while the player walks: the client has room for 36 signs, so only the 16 nearest NPCs get one |

@@ -57,6 +57,7 @@ static class Quests
 
     // Status values of the client: 0 unknown, 1 not acceptable, 2 acceptable, 3 accepted, 4 ready to submit, 5 submitted
     public const int Accepted = 3, Ready = 4;
+    const int GivenUp = 372, Link = 547, Whereabouts = 307;
 
     const int FinishWords = 8434 / 64 + 1; // highest quest id in the client
 
@@ -248,9 +249,9 @@ static class Quests
         }
     }
 
-    static LuaTable Record(State s, int id)
+    /// <summary>What the client knows about a quest, whether the player has it or only reads of it.</summary>
+    static LuaTable About(State s, int id)
     {
-        int status = s.Active[id];
         var q = All[id];
         var t = new LuaTable()
             .Set("Name", new LText(q.Name)).Set("Description", new LText(q.Description)).Set("Summary", "")
@@ -258,7 +259,7 @@ static class Quests
             .Set("Type", 1).Set("IconType", IconOf(id)).Set("Lv", Math.Max(q.Level, Levels.First)).Set("LimitLvMin", Math.Max(q.Level, 1)).Set("LimitCamp", 0)
             .Set("SubmitID", q.SubmitNpc).Set("SceneID", q.Map << 4).Set("SubmitSceneID", q.SubmitMap << 4)
             .Set("AutoAcceptID", All.FirstOrDefault(n => n.Value.AcceptNpc == 0 && n.Value.Pre.Contains(id)).Key)
-            .Set("AutoSubmit", q.SubmitNpc == 0 ? 1 : 0).Set("Repeat", 0).Set("NpcDifficulty", 0xFFFF).Set("CanGiveup", 0) // at any difficulty of a dungeon, one bit each: with 0 the client marks nobody for the quest
+            .Set("AutoSubmit", q.SubmitNpc == 0 ? 1 : 0).Set("Repeat", 0).Set("NpcDifficulty", 0xFFFF).Set("CanGiveup", MayGiveUp(id)) // at any difficulty of a dungeon, one bit each: with 0 the client marks nobody for the quest
             .Set("LimitQuestIDs", new LuaTable()).Set("LimitPreMainIDs", new LuaTable());
         foreach (var (k, v) in Reward(id, s).Hash) t.Set(k, v);
         foreach (var kind in q.Goals.GroupBy(g => g.Kind))
@@ -271,7 +272,34 @@ static class Quests
                 else if (g.Tids.Length > 0) goal.Set("Npc", g.Tids[0]).Set("TraceNpcs", new LuaTable(tids, new LuaTable()));
                 t.Set(g.Kind + (i + 1), goal);
             }
-        return new LuaTable().Set("ID", id).Set("status", status).Set("blacklist_npc", new LuaTable()).Set("templ", t).Set("progress", Progress(s, id));
+        return t;
+    }
+
+    static LuaTable Record(State s, int id) =>
+        new LuaTable().Set("ID", id).Set("status", s.Active[id]).Set("blacklist_npc", new LuaTable()).Set("templ", About(s, id)).Set("progress", Progress(s, id));
+
+    /// <summary>Whether the button in the quest window is there for it: somebody has to offer the quest again. A real boolean, a 0 would be a yes for the client.</summary>
+    static bool MayGiveUp(int id) => All[id].AcceptNpc != 0;
+
+    /// <summary>The player gives a quest up. Its progress is gone, and whoever gave it offers it again.</summary>
+    public static async Task GiveUp(Connection c, State s, int id, CancellationToken stop)
+    {
+        if (!s.Active.ContainsKey(id) || !MayGiveUp(id)) return;
+        s.Active.Remove(id);
+        s.Got.Remove(id);
+        s.Moved.Remove(id);
+        c.Log($"Quest {id} given up");
+        await c.Send(stop, GivenUp, id);
+        await SendAcceptable(c, s, stop);
+    }
+
+    /// <summary>Where an enemy is that the client wants to show beside the map. An NPC has no place of its own there, the client sees him.</summary>
+    public static Task Find(Connection c, long uid, LuaTable? where, CancellationToken stop) => c.Send(stop, Whereabouts, uid, where);
+
+    /// <summary>Somebody clicks on the name of a quest in the chat.</summary>
+    public static async Task Tell(Connection c, State s, int id, CancellationToken stop)
+    {
+        if (All.ContainsKey(id)) await c.Send(stop, Link, About(s, id).Set("ID", id));
     }
 
     /// <summary>The kind of a quest for the client's pictures: 1 is a quest of the story, 3 one of a biography.</summary>
