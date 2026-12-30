@@ -687,6 +687,7 @@ static class Lua
                 ("atan", a => One(Math.Atan2(Real(At(a, 0)), Real(At(a, 1) ?? 1L)))),
                 ("deg", a => One(Real(At(a, 0)) * 180 / Math.PI)), ("rad", a => One(Real(At(a, 0)) * Math.PI / 180)),
                 ("fmod", a => One(At(a, 0) is long m && At(a, 1) is long n and not 0 ? (object)(m % n) : Real(At(a, 0)) % Real(At(a, 1)))),
+                ("modf", a => [Math.Truncate(Real(At(a, 0))), Real(At(a, 0)) - Math.Truncate(Real(At(a, 0)))]),
                 ("pow", a => One(Math.Pow(Real(At(a, 0)), Real(At(a, 1))))),
                 ("exp", a => One(Math.Exp(Real(At(a, 0))))), ("log", a => One(a.Length > 1 ? Math.Log(Real(a[0]), Real(a[1])) : Math.Log(Real(At(a, 0))))),
                 ("random", a =>

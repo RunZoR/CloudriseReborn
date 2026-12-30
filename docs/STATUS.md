@@ -2,7 +2,7 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
-**2026-12-30 first start.** The trial run of export 113 on the owner's PC stopped at the first login: without an older `achievements.json` the export failed to write the achievements and the class stayed broken. Fixed, no export change. A new trial run is due before he installs it.
+**2026-12-30 first start.** The trial run of export 113 on the owner's PC stopped at the first login: without an older `achievements.json` the export failed to write the achievements and the class stayed broken. Fixed, no export change. A new trial run is due before he installs it. The same day two talents of the Spearmaster got the calculation they lacked (`math.modf`), self-test only.
 
 **2026-12-30 progress window.** In Yemo City the owner did not see the progress of the dungeon. The client logged an error at each defeat: the lines of the window were sent under keys it does not read. Fixed, the self-test now reads them as the client does. Self-test only, no export or storage change. Retest [D13](CLIENT-TESTS.md), see [Progress](04-Protocol/Progress.md).
 

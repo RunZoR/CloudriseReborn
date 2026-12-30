@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Two talents of the Spearmaster.** They did nothing, because the server did not know a calculation they need.
+  - `math.modf` was missing in the library for the programs (`server/Lua.cs`). It stopped `combat/passive/1011002` and `combat/buff/1011040`, and four programs of enemies use it as well. Found by a run in which every class has all its talents at once.
+
 - Fixed: **Logging in after a first start.** A server that had just read the game for the first time let nobody in, because it could not read its achievements.
   - `Achievements` read `achievements.json` as soon as the export asked for the name of a counter, and at that moment the file is not there yet. The export wrote an empty list, and every login of the same run stopped with a `TypeInitializationException`. It did not show where an older file lay in `data/content`.
   - The list now lies in a class of its own that is read with the first question for an achievement. Found by the trial run on the owner's PC with export 113.
