@@ -11,7 +11,8 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     // Properties a buff can change, the ones the server calculates with
     public const string Haste = "prop_combat_cd_add_accelerate", Guard = "prop_num_result_skill_def", Armor = "prop_num_result_npc_def_reduce", LessHealing = "prop_num_result_be_heal_reduce",
         MoreHealing = "prop_num_eadd_be_heal", CriticalChance = "prop_num_eadd_cri", CriticalRate = "prop_num_rat_cri", CriticalBonus = "prop_num_eadd_cri_mul", CriticalLevel = "prop_num_erat_pcri_lv",
-        Invincible = "prop_base_invincible_buff", Unstoppable = "prop_combat_state_unstoppable_lv", Enduring = "prop_combat_endure_force_buff", Hidden = "prop_base_stealth";
+        Invincible = "prop_base_invincible_buff", Unstoppable = "prop_combat_state_unstoppable_lv", Enduring = "prop_combat_endure_force_buff", Hidden = "prop_base_stealth",
+        PointPause = "prop_num_erat_kp_interval";
     /// <summary>Properties that protect from one kind of control up to a level, and its bits (module/buff, immune_prop__crowd_control_map).</summary>
     public static readonly (string Prop, int Control)[] Immunities = [("prop_combat_slow_down_immune_lv", 33), ("prop_combat_stun_immune_lv", 66), ("prop_combat_freeze_immune_lv", 4), ("prop_combat_immobilize_immune_lv", 136),
         ("prop_combat_silence_immune_lv", 272), ("prop_combat_sleep_immune_lv", 1536), ("prop_combat_charm_immune_lv", 6144)];

@@ -314,6 +314,8 @@ sealed partial class Fight
                     case 301: return r?.Qi ?? 0;
                     case 305: return Resources.MaxQi;
                     case 768: return r?.Points ?? 0;
+                    case 769: return r?.Spirit ?? 0;
+                    case 819: return Resources.PointEvery * S.F.PointPause(me.Uid);
                     case 785: return r?.MaxPoints ?? 0;
                     case 304: return Math.Round(me.Most);
                     case 1458: return me.Health;
@@ -337,10 +339,10 @@ sealed partial class Fight
             {
                 double v = Lua.Number(value) is { } number ? Lua.Real(number) : 0;
                 if (n == 284 && Enemy is { } shell) { if (v < shell.Shell) S.F.Dent(shell, shell.Shell - v); return; }
-                if (IsPlayer && n is 768 or 301 && S.F.PurseOf(Uid) is { } r)
+                if (IsPlayer && n is 768 or 769 or 301 && S.F.PurseOf(Uid) is { } r)
                 {
-                    double was = n == 768 ? r.Points : r.Qi;
-                    r.Put(n == 768, v);
+                    double was = r.Of(n);
+                    r.Put(n, v);
                     S.Told(this, r, n, was);
                 }
                 else if (n is not (304 or 1458 or 305 or 785 or 5 or 7 or 9)) { var was = Property(n); _set[n] = value; S.Changes(Uid, n, was, value); }
@@ -406,8 +408,8 @@ sealed partial class Fight
                 ["GetRemainingRemoveTimeMS"] = (f, _) => f.Dummy is { } d ? Math.Max(0, d.Ends - Clock) : 1000L, ["GetDummyTrackingTarget"] = (f, _) => f.Dummy?.Prey ?? f.Real.Target, ["SetDummyCollisionInterval"] = (f, a) => { if (f.Dummy is { } d) d.Row["collision_interval"] = V(a, 1); return null; }, ["SetTimer"] = (f, a) => { if (V(a, 2) is { } does) f.Wait(D(a, 1), does, V(a, 3), V(a, 4) as string); return null; }, ["KillTimer"] = (f, a) => { f._timers.Remove(T(a, 1)); return null; },
                 ["GetChargeLayers"] = (f, a) => f.S.Charges(f.Real, (int)N(a, 1))?["curr_layer"] ?? 0L, ["GetPassiveSkillLevel"] = (f, a) => f.S.PassiveOf(f.Real.Uid, (int)N(a, 1)) is null ? 0L : 1L, ["IsOnWater"] = (_, _) => false, ["GetItemAmountInBag"] = (_, _) => 0L,
                 ["TryStop"] = (_, _) => null, ["SetBindMaster"] = (_, _) => null, ["UnSetBindMaster"] = (_, _) => null, ["AddBuffExtendTime"] = (_, _) => null, ["SetReviveHelpInfo"] = (_, _) => null, ["RotateToActor"] = (_, _) => null,
-                // The client moves its own figure. Effects push others, see Fight.Control.cs, the programs cannot yet.
-                ["MoveToPos"] = (f, a) => { f.Dummy?.Move(a); return null; }, ["BlinkToPositionWithDelayTimeMs"] = (_, _) => null, ["SetUncontrolable"] = (_, _) => null, ["PassiveMoveToActor"] = (_, _) => null, ["PassiveMoveWithDirection"] = (_, _) => null, ["PlayerStopMove"] = (_, _) => null, ["JumpDir"] = (_, _) => null,
+                // The client moves its own figure. What only its server does is in Fight.Control.cs.
+                ["MoveToPos"] = (f, a) => { f.Dummy?.Move(a); return null; }, ["BlinkToPositionWithDelayTimeMs"] = (f, a) => { if (f.IsPlayer && SpotOf(V(a, 1)) is { } to) f.S.F.Carry(f.Uid, to.At(f.Map), 0.05); return null; }, ["GetMoveMode"] = (_, _) => 0L, ["SetUncontrolable"] = (_, _) => null, ["PassiveMoveToActor"] = (_, _) => null, ["PassiveMoveWithDirection"] = (_, _) => null, ["PlayerStopMove"] = (_, _) => null, ["JumpDir"] = (_, _) => null,
                 ["AddJumpParams"] = (_, _) => null, ["RemoveJumpParams"] = (_, _) => null, ["ModifyBuffUIShow"] = (_, _) => null, ["SetPlaneMasterUID"] = (_, _) => null, ["SyncRandom"] = (f, _) => f.S.Dice.NextDouble(),
             });
 
@@ -463,6 +465,7 @@ sealed partial class Fight
             double D(string name) => Lua.Number(e.Row[name]) is { } n ? Lua.Real(n) : 0;
             int range = (int)D("range_type"), side = (int)D("IFF"), relation = (int)D("target_relation");
             var by = e.Owner;
+            if (OnlyHere.Contains(e.Tid)) return e.Target is { IsGone: false } goal && goal.Scene == by.Scene ? [goal] : []; // it moves the player there and does nothing to the target
             // An area that is no attack but meant for enemies (check_target_relation of the client): it marks them or finds the marked ones.
             bool marks = side == 2 && relation == 1 && range > 1;
             bool Works(Figure t) => t != e.Spared && !t.IsGone && t.Scene == by.Scene && (side != 1 || by.Relation(t) < 0 || t == e.Target && t.Dummy is { Puppet: true } own && own.Owner == by.Real) && (side != 2 || (marks ? by.Relation(t) < 0 : by.Relation(t) > 0)) && (side != 3 || relation != 1 || by.Relation(t) < 0) && Fits(e, t);
@@ -527,11 +530,11 @@ sealed partial class Fight
                 r["hp_over"] = Math.Max(0, hp - (target.Most - target.Health)); // more than was missing
                 F.Heal(target.Uid, (int)Math.Min(hp, int.MaxValue), by.Uid, root.Tid, e.Tid, buff, ThreatOf(e.Row));
             }
-            foreach (var (name, property) in new[] { ("mp", 301), ("kp", 768) })
+            foreach (var (name, property) in new[] { ("mp", 301), ("kp", 768), ("kp2", 769) })
                 if (Of(name) is not 0 and var more && F.PurseOf(target.Uid) is { } own)
                 {
-                    double was = property == 768 ? own.Points : own.Qi;
-                    own.Put(property == 768, was + more);
+                    double was = own.Of(property);
+                    own.Put(property, was + more);
                     Told(target, own, property, was);
                 }
             if (Of("add_shield") >= 1 && Lua.Number(e.Row["shield_buff_tid"]) is long and > 0 and var carrier)
@@ -543,7 +546,7 @@ sealed partial class Fight
 
         static (double, double) ThreatOf(Lua.Table row) => (Lua.Number(row["threat_rate"]) is { } rate ? Lua.Real(rate) : 1, Lua.Number(row["threat_rate_main"]) is { } own ? Lua.Real(own) : 0);
 
-        /// <summary>What an effect adds: 1 pushes or pulls, 2 gives a buff, 6 leaves a thing on the ground, 7 calls a helper, 10 takes a buff, 11 frees, 13 gives one with a time first.</summary>
+        /// <summary>What an effect adds: 1 pushes or pulls, 2 gives a buff, 4 takes whoever does it to a place, 6 leaves a thing on the ground, 7 calls a helper, 10 takes a buff, 11 frees, 13 gives one with a time first.</summary>
         void Add(EffectAct e, Figure by, Figure target)
         {
             if (target.IsGone) return;
@@ -562,9 +565,26 @@ sealed partial class Fight
                         var spot = e.Owner.Spot;
                         F.Shove(spot.At(e.Owner.Map), target.Uid, new(In(1), In(2), p[3L] is "相对", At(5), At(6) == 1, At(7) == 1, At(4) == 1));
                         break;
+                    case 4L when p is not null: Rush(e, target, p); break;
                     case 6L or 7L when p is not null: Leaves(e, by, target, p, Lua.Number(e.Row["addition_result" + i]) is 7L); break;
                 }
             }
+        }
+
+        /// <summary>Whoever does it is taken to the target, up to a distance from it. Only what the client leaves to its server, see <see cref="OnlyHere"/>.</summary>
+        void Rush(EffectAct e, Figure target, Lua.Table p)
+        {
+            double In(long n) => Lua.Number(p[n]) is { } v ? Lua.Real(v) : 0;
+            var who = e.Owner.Real;
+            double off = In(1), time = In(5);
+            if (e.Tid == Fetched && who.Enemy is not null) { F.Shove(target.Spot.At(target.Map), who.Uid, new(-off, time, true, 1)); return; }
+            if (!OnlyHere.Contains(e.Tid) || !who.IsPlayer || F.PlaceOf(who.Uid) is not { } at) return;
+            var to = target.Spot;
+            double way = who.Spot.Way(to), part = way > 1 ? Math.Max(0, way - off) / way : 0;
+            // From the ground, so that somebody who is in the air gets there as well.
+            var goal = Reachable(at with { Z = Floor.At(at.Map, at.X, at.Y, at.Z) }, at.X + (to.X - at.X) * part, at.Y + (to.Y - at.Y) * part);
+            double real = Math.Sqrt((goal.X - at.X) * (goal.X - at.X) + (goal.Y - at.Y) * (goal.Y - at.Y));
+            F.Carry(who.Uid, goal, time <= 10 ? time : real / time);
         }
 
         /// <summary>Whoever is held by something is free again.</summary>
@@ -610,6 +630,10 @@ sealed partial class Fight
             foreach (var (n, kind) in (row["cost_property"] as Lua.Table)?.Pairs() ?? [])
                 if (kind is "MP" or "KP" && Lua.Number((row["cost_point_value"] as Lua.Table)?[n]) is { } value && Lua.Real(value) > 0)
                     costs.Add(new(kind is "KP", (int)(Lua.Number((row["cost_point_type"] as Lua.Table)?[n]) is { } type ? Lua.Real(type) : 1), Lua.Real(value) * (kind is "MP" ? Math.Max(0, 1 + F.Buffs.Sum(who.Uid, QiCost)) : 1)));
+            // The second points have no share or other kinds of price.
+            double spirit = (row["cost_property"] as Lua.Table)?.Pairs().Where(c => c.Value is "KP2")
+                .Sum(c => Lua.Number((row["cost_point_value"] as Lua.Table)?[c.Key]) is { } price ? Lua.Real(price) : 0) ?? 0;
+            if (spirit > 0 && r.HasSpirit) { double was = r.Spirit; r.Put(769, was - spirit); Told(who, r, 769, was); }
             if (costs.Count == 0) return;
             var (qi, points) = (r.Qi, r.Points);
             r.Pay([.. costs]);
@@ -620,7 +644,7 @@ sealed partial class Fight
         void Told(Figure who, Resources r, int property, double was)
         {
             F.Send(who.Uid, CloudriseReborn.World.SyncUpdate, CloudriseReborn.World.Resource(who.Uid, r));
-            Changes(who.Uid, property, was, property == 768 ? r.Points : r.Qi);
+            Changes(who.Uid, property, was, r.Of(property));
         }
 
         void Post(Figure who, object?[]? message) { if (message is not null) F.Send(who.Uid, CloudriseReborn.World.ScriptFrame, Pickle.Pack(message)); }

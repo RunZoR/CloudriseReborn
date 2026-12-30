@@ -114,7 +114,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         if (now - _rested >= 1000)
         {
             foreach (long pid in playersOn(null)) lock (_lock)
-                if (resourcesOf(pid) is { } r && r.Rest(now - _rested, _players.ContainsKey(pid))) frameToPlayer(pid, World.SyncUpdate, World.Resource(pid, r));
+                if (resourcesOf(pid) is { } r && r.Rest(now - _rested, _players.ContainsKey(pid), PointPause(pid), Buffs.Has(pid, SpiritForm))) frameToPlayer(pid, World.SyncUpdate, World.Resource(pid, r));
             _rested = now;
         }
         lock (_lock)

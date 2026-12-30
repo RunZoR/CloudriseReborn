@@ -7,6 +7,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - New: **Titles** Earn titles from quests and merchants and wear one over your head and one beside your name.
   - Items with Effect_title can be used, messages 461, 242, 661, 751, 500 and 184, properties 175 and 436. 17 merchants sell one title each, quest 42 gives the one of its achievement. Titles that end are taken off by themselves. Kept with the claims of the bag, export 120, no database step. Self-test only, not seen in the client.
 
+- Fixed: **Class symbol, Sword Intent and sword teleport** The symbol explaining your class is back, Cloud Dragon Strike uses up your swords until they return, and the second press takes you to your thrown sword.
+  - prop_switch_kp (973) for the own figure, points of classes 1, 2 and 7 by combat/recovery with 2024 and choice 354, KP2 (769) of class 7, movement started only by the server for 1033019, 1083018, 1063022 and 1083514. Self-test with all of them. No export or storage change. Not seen in the client.
+
 - New: **Treasure maps** Buy a treasure map, survey it with your compass at a Dragonstar and dig up the chest only you can see.
   - Shop 36 of the academy on 15 maps, collection 1508, script mysterious_treasure_map_event. Limits, compass levels and sale prices from the client, other prices, places and part of the contents are estimates. Maps are kept with the claims of the bag, export 119, no database step. Self-test only.
 

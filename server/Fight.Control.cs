@@ -98,6 +98,28 @@ sealed partial class Fight
         }
     }
 
+    // ---- Taking somebody to a place ----
+
+    // The player's client moves its own figure with everything it starts itself. These are started only by the programs of the server: a sword thrown
+    // before (1033019), and a target that cannot be pulled (1083018).
+    internal static readonly HashSet<int> OnlyHere = [630705, 12340090];
+    internal const int Fetched = 12340085; // 1083018 brings its target instead
+    const double FarthestCarry = 6000;
+
+    /// <summary>A player is taken to a place in that many seconds. Its client moves the figure and reports where it is, like after every step.</summary>
+    internal bool Carry(long pid, Place to, double seconds)
+    {
+        lock (_lock)
+        {
+            if (_fallen.ContainsKey(pid) || where(pid) is not { } at || at.Map != to.Map) return false;
+            double way = Math.Sqrt((to.X - at.X) * (to.X - at.X) + (to.Y - at.Y) * (to.Y - at.Y) + (to.Z - at.Z) * (to.Z - at.Z));
+            if (way < 1 || way > FarthestCarry) return false;
+            Halt(pid);
+            frameToViewers(at.Scene, pid, World.MoveToPosition, World.MoveTo(pid, at, at with { X = to.X, Y = to.Y, Z = to.Z }, Math.Clamp(way / Math.Max(0.05, seconds), SlowestPush, short.MaxValue)));
+            return true;
+        }
+    }
+
     // ---- Stealth ----
 
     readonly Dictionary<long, (double X, double Y, long Since)> _hidden = [];
