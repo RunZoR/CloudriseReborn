@@ -36,6 +36,7 @@ sealed partial class Fight
     {
         long now = Environment.TickCount64;
         e.ShellBroken = true;
+        Taught?.Invoke(e, Lessons.Shell);
         TellShell(e);
         _stage?.Changes(e.Npc.Uid, 282, true, false);
         if (!e.Npc.Dummy)

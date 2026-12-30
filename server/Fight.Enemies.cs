@@ -263,6 +263,7 @@ sealed partial class Fight
     void Hurt(long pid, long from, double mean, bool pure, int source, int effect, bool buff, List<(long Pid, long Death)> fell, int through = 0)
     {
         if (_fallen.ContainsKey(pid) || where(pid) is null || from != pid && !_enemies.ContainsKey(from) && !Foes(pid, from)) return;
+        if (Taught is not null && _enemies.GetValueOrDefault(from) is { } striker) Taught(striker, Lessons.Guard);
         if (from != pid && Shielded(pid, through)) { TellImmune(from, pid, source, effect, buff); return; }
         var (damage, critical) = Foes(pid, from) ? BlowOn(pid, from, statsOf(from), mean, pure)
             : Damage(mean * (pure ? 1 : 1 - statsOf(pid).Reduction) * Buffs.Through(pid), EnemyCritical);

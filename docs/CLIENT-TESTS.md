@@ -156,7 +156,7 @@ These scenarios describe acceptance goals. Confirm version support and rules bef
 | T57 | open | GRP-004 — Found a team, invite, decline, change the leader, remove a member and disband. Compare the list on both clients after relog. |  |
 | T58 | open | PVP-006 — Watch a match, switch between players and leave. The watcher cannot act, is not seen and returns to the former place. |  |
 | T59 | open | EQP-005 — Save two sets, switch, rename and delete one. Check a missing piece, a full bag, a switch during a fight and relog. |  |
-| T60 | open | SKL-001 — Finish one lesson of each role, abort another and claim the reward once. Check locked lessons and relog. |  |
+| T60 | open | SKL-001 — Open the lessons in the skill book. Finish one lesson of each role, abort another and claim the reward once. Check locked lessons and relog. Look at the place, whether the figures can be attacked or healed, the bar while Pengpeng casts, the golden shell and whether the list of goals counts. |  |
 | T61 | open | MNT-001 — Upgrade a mount and compare its speed. Invite a second rider, move, change the map, get hit and dismount. Compare both clients. |  |
 | T62 | open | OPS-001 — Let 50, 100, 200 and 300 bots walk, fight and trade for 30 minutes each, spread out and in one place. Record processor, memory, answer time, lost connections and the storage queue, and set maxPlayers to what holds. |  |
 | T63 | open | OPS-003 — Report a player from the menu and find the report as an administrator. Mute a player for a time in all chat channels, relog, lift it and check that ordinary accounts can do neither. |  |

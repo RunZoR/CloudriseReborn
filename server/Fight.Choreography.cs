@@ -128,6 +128,7 @@ sealed partial class Fight
         if (now >= e.SingsUntil) return;
         e.SingsUntil = 0;
         _stage?.Interrupt(e);
+        Taught?.Invoke(e, Lessons.Interrupt);
         e.Life++; // its hits do not land any more
         e.NextAct = now + 1000;
         frameToViewers(e.Scene, e.Npc.Uid, World.MoveCombat, World.Casting(e.Npc.Uid, new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face), Plain.Skill, e.Aim, new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face)));
