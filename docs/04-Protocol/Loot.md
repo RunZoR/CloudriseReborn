@@ -12,7 +12,8 @@
 | 28 | Server | Leader assignment window |
 | 138 | Client | Assign uid to pid |
 | 55 | Server | Assigned item and recipient |
-| 753, 352, 170 | Server | Owner notice, empty and ground drops (not sent) |
+| 170 | Server | "Loot of ..." on the screen: `npc_id` for the name (the chests have that of their boss), `solo` and `team` with lines of `tid`, `num`, `equip_lv` and `blessed` |
+| 753, 352 | Server | Owner notice, empty (not sent) |
 
 A reward chest is an ordinary NPC (frames 7 and 8). A click sends 11 with its uid like any talk, frame 9 takes it away for the opener alone. In Yemo, after 289 starts scene 02 or 04, wait for that player’s 303 or timeout. Send 714 for the zones before frames 7 and 8. The personal award uses ordinary inventory updates.
 

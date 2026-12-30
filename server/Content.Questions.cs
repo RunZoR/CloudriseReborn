@@ -6,7 +6,8 @@ namespace CloudriseReborn;
 /// Rows of the client's tables for whoever develops this server and has no tools at hand: what data/questions.txt asks for on the next start is in data/content/answers.json then.
 /// One question per line: the name of a table and the keys of the rows, nothing behind it for a small table as a whole, or * for the names of all tables.
 /// "npcs ~TEXT" looks for the rows of a table that have this text anywhere, "npcs *" gives a table as a whole however large it is.
-/// "files TEXT" lists the names of the files in the client's archive with this text, "text TEXT" what is in them. See docs/TOOLS.md.
+/// "files TEXT" lists the names of the files in the client's archive with this text, "text TEXT" what is in them, "lines 2-20 WORD TEXT" only the lines with a word and those around them.
+/// "ground MAP X Y FAR" gives all that the height map holds there. See docs/TOOLS.md.
 /// </summary>
 static partial class Content
 {
@@ -15,6 +16,7 @@ static partial class Content
     const int MostWhole = 3000; // of a table that is asked for as a whole
     const int MostFound = 200; // of the rows with a text
     const int MostFiles = 200, MostText = 300_000; // files with their content, and how long each may be
+    const int MostLines = 3000, MostAround = 200, MostGround = 4000; // lines of one file, lines around a hit, and how far the ground is told
 
     /// <summary>
     /// While the server runs the questions may change as well, and nobody has to wait for the next start: the answers are in data/content/answers-live.json a little later. Reading
@@ -97,6 +99,19 @@ static partial class Content
                         some[name] = read?.Invoke(name) is not { } whole ? "missing" : whole.Length > MostText ? $"{whole.Length} bytes" : System.Text.Encoding.UTF8.GetString(whole);
                     answer = some;
                 }
+                else if (words[0] == "lines" && words.Length > 3)
+                {
+                    var some = new JsonObject();
+                    int[] around = [.. words[1].Split('-').Select(n => int.TryParse(n, out int some) ? Math.Clamp(some, 0, MostAround) : 0)];
+                    foreach (var name in (files ?? []).Where(f => words[3..].All(w => f.Contains(w, StringComparison.OrdinalIgnoreCase))).Order(StringComparer.Ordinal).Take(MostFiles))
+                        some[name] = read?.Invoke(name) is { } whole ? LinesWith(System.Text.Encoding.UTF8.GetString(whole), words[2], around[0], around[^1]) : "missing";
+                    answer = some;
+                }
+                else if (words[0] == "ground" && words.Length > 4)
+                {
+                    double[] at = [.. words[1..5].Select(w => double.TryParse(w, System.Globalization.CultureInfo.InvariantCulture, out double n) ? n : 0)];
+                    answer = GroundAround($"asset/hmaps/{Str(tables.Rows("scene")["scene"].Row((long)at[0]), "map")}/", at[1], at[2], Math.Clamp(at[3], 0, MostGround), read);
+                }
                 else if (words is [_, "*"]) answer = tables.Load(new() { [words[0]] = 9 }, words[0]).TryGetValue(words[0], out var full) ? Node(full) : "no such table";
                 else if (words[0] == "*") answer = new JsonObject(tables.Sizes().Select(p => KeyValuePair.Create(p.Key, (JsonNode?)p.Value)));
                 else if (words.Length > 1 && words[1].StartsWith('~') && words[1].Length > 1)
@@ -119,6 +134,31 @@ static partial class Content
             all[line] = answer;
         }
         return all.ToJsonString(Json);
+    }
+
+    /// <summary>The lines of a file with a word, each with its number, and some before and after it.</summary>
+    internal static JsonNode LinesWith(string text, string word, int before, int after)
+    {
+        var all = text.Split('\n');
+        var told = new SortedSet<int>();
+        int hits = 0;
+        for (int i = 0; i < all.Length; i++)
+            if (all[i].Contains(word, StringComparison.OrdinalIgnoreCase) && ++hits > 0 && told.Count < MostLines)
+                for (int n = Math.Max(0, i - before); n <= Math.Min(all.Length - 1, i + after); n++) told.Add(n);
+        return new JsonObject { ["lines"] = all.Length, ["hits"] = hits, ["some"] = new JsonArray([.. told.Take(MostLines).Select(n => (JsonNode?)$"{n + 1}: {(all[n].Length > 1000 ? all[n][..1000] : all[n].TrimEnd())}")]) };
+    }
+
+    /// <summary>The raw cells of the height map around a place, see <see cref="HeightMap.Raw"/>, row by row from the smallest x and y on.</summary>
+    static JsonNode GroundAround(string folder, double x, double y, double far, Func<string, byte[]?>? read)
+    {
+        const int Cell = 25;
+        if (read?.Invoke(folder + "info.block") is not { } info) return "no heights for this map";
+        var heights = new HeightMap(info, name => read(folder + name));
+        double left = Math.Floor((x - far) / Cell) * Cell, low = Math.Floor((y - far) / Cell) * Cell;
+        var rows = new JsonArray();
+        for (double py = low; py <= y + far; py += Cell)
+            rows.Add(new JsonArray([.. Enumerable.Range(0, (int)Math.Floor((x + far - left) / Cell) + 1).Select(i => heights.Raw(left + i * Cell + 1, py + 1) is { } raw ? (JsonNode?)string.Join(' ', raw) : null)]));
+        return new JsonObject { ["x"] = left, ["y"] = low, ["cell"] = Cell, ["rows"] = rows };
     }
 
     /// <summary>Whether a row has this text anywhere.</summary>

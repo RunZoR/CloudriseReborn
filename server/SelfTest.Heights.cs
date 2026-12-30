@@ -34,6 +34,7 @@ static partial class SelfTest
         var map = Map(true);
         Expect(map.Floors(-590, 390).SequenceEqual([100]) && map.Floors(10, -390).SequenceEqual([100, 420]) && map.Floors(590, -250).SequenceEqual([100, 420]) && map.Floors(-340, 110).SequenceEqual([300])
             && map.Floors(-225, -390).SequenceEqual([260]) && !map.Floors(-610, 0).Any() && !map.Floors(0, 400).Any(), "genaue Höhen: Stockwerke einer Stelle, auch aus einem zweiten Teil der Karte");
+        Expect(map.Raw(10, -390) is [0, 0, 0, 1, 10, 7, 45, -12, 1, 42, 39, 45, -12] && map.Raw(590, -250) is { Length: 13 } && map.Raw(0, 400) is null, $"genaue Höhen: alles, was eine Stelle enthält ({string.Join(' ', map.Raw(10, -390) ?? [])})");
         Expect(map.Floor(10, -390, 390, 100) == 420 && map.Floor(10, -390, 390, 10) is null, "genaue Höhen: der nächste Boden in Reichweite");
         var around = map.Around(-500, 300, 90, 5000);
         Expect(around.Contains((500, -300, 420)) && around.Contains((500, -300, 100)) && !around.Any(p => p.X is > -350 and < -250 && p.Y is > 100 and < 200), "genaue Höhen: über die Rampe hinauf, unter die Brücke, nicht auf den Felsen");

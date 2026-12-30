@@ -46,7 +46,7 @@ static partial class Content
             // Keep enemy rows separate from skills available to players.
             try
             {
-                var theirs = ScriptRows(programs, kinds, all, ofEnemies, new HashSet<int>(), [], Choreography.Named());
+                var theirs = ScriptRows(programs, kinds, all, ofEnemies, new HashSet<int>(), [], Choreography.Named().Concat(Fight.OfWaters));
                 File.WriteAllBytes(Path.Combine(_dir, BossRowFile), PackRows(theirs));
                 Program.Log($"The skills of the enemies know {string.Join(", ", theirs.Select(r => $"{r.Value.Count} {r.Key}"))} rows");
             }

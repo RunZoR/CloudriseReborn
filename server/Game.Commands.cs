@@ -71,6 +71,7 @@ sealed partial class Game
         ("voice", "!voice TEXT or event:/…: play a spoken line and list the others that fit, for testing"),
         ("music", "!music TEXT or event:/…: play music from the client and list the others that fit, for a boss file. !music off stops it"),
         ("buff", "!buff ID (SECONDS or off): give yourself a buff or take it away, for testing. !buff NAME lists those with this name"),
+        ("light", "!light (NAME): the sets of light of this map, or switch everybody on it to one of them, for testing. !light off: the usual one"),
         ("scripts", "!scripts on, quiet, enemies or off: skills, buffs and passives of everybody (on, quiet), only those of the enemies or none follow the programs of the game, until the server stops. on and enemies also write to the log what they do"),
         ("skills", "!skills level or all: the skills of a class come with the level of the character as in the original, or all are there from the start, until the server stops. For good it is skillsByLevel in data/server.json"),
         ("learn", "!learn ID or all (player): learn a recipe, for testing"),
@@ -538,6 +539,13 @@ sealed partial class Game
                 var (called, howMany) = BuffNames.Find(From(1), 12);
                 await Say(howMany == 0 ? "No buff has this name" : $"{howMany} buffs with this name{(howMany > called.Length ? $", the first {called.Length}" : "")}:");
                 foreach (int one in called) await Say($"{one} {BuffNames.Of(one)!.Name}{(BuffNames.Of(one)!.Says is [{ Length: > 0 } says, ..] ? ": " + says : "")}");
+                break;
+            case "light":
+                string[] lamps = Daylight.On(c.Place.Map)?.All ?? [];
+                string lamp = w.ElementAtOrDefault(1)?.Equals("off", StringComparison.OrdinalIgnoreCase) == true ? Daylight.On(c.Place.Map)?.Day ?? "" : lamps.FirstOrDefault(l => l.Equals(From(1), StringComparison.OrdinalIgnoreCase)) ?? "";
+                if (lamp == "") { await Say(lamps.Length == 0 ? "This map has a single light" : "The sets of light of this map: " + string.Join(", ", lamps)); break; }
+                foreach (var o in OnScene(c.Place.Scene)) o.Post(World.ScriptFrame, Pickle.Pack(Daylight.Shines, lamp, Daylight.Fades));
+                await Say($"The light is {lamp} now");
                 break;
             case "scripts":
                 string mode = w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "";

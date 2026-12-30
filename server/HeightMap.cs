@@ -15,8 +15,10 @@ sealed class HeightMap
     readonly Dictionary<(int, int), Tile[]?> _blocks = [];
 
     /// <summary>Picture: 3 bytes for each cell, the first is the number of its leaf. A leaf is a square of cells that are all alike.</summary>
-    sealed record Tile(byte[] Data, int Picture, short[][] Leaves)
+    sealed record Tile(byte[] Data, int Picture, short[][] Leaves, int[] Places)
     {
+        /// <summary>Where the record of its floors begins, only for <see cref="Raw"/>.</summary>
+        public int PlaceOf(int cell) => Places[Data[Picture + 3 * cell]];
         public short[] At(int cell) => Data[Picture + 3 * cell] is var leaf && leaf < Leaves.Length ? Leaves[leaf] : throw new InvalidDataException("a cell without a leaf");
     }
 
@@ -59,7 +61,9 @@ sealed class HeightMap
             var where = new int[leaves];
             for (int i = 0; i < leaves; i++) where[i] = U16();
             var known = new Dictionary<int, short[]>();
+            var begins = new Dictionary<int, int>();
             var all = new short[leaves][];
+            var places = new int[leaves];
             int last = -1, used = 0;
             for (int i = 0; i < leaves; i++)
             {
@@ -74,10 +78,12 @@ sealed class HeightMap
                         int other = (int)(lender >> 12 & 0xFFF) * wide + (int)(lender & 0xFFF);
                         if (other >= t) throw new InvalidDataException("a tile borrows from one that comes later");
                         known[place] = tiles[other].At((int)(lender >> 24));
+                        begins[place] = tiles[other].PlaceOf((int)(lender >> 24));
                         used++;
                     }
                     else
                     {
+                        begins[place] = p;
                         var tops = new short[U8()];
                         U16();
                         for (int f = 0; f < tops.Length; f++) { U8(); tops[f] = (short)U16(); p += 4; }
@@ -86,9 +92,10 @@ sealed class HeightMap
                     }
                 }
                 all[i] = known.TryGetValue(place, out var floors) ? floors : throw new InvalidDataException("a leaf without floors");
+                places[i] = begins[place];
             }
             if (used * 8 != size || U16() != 0x3C8B) throw new InvalidDataException("a tile does not add up");
-            tiles[t] = new(b, from + picture, all);
+            tiles[t] = new(b, from + picture, all, places);
         }
         return tiles;
     }
@@ -96,10 +103,30 @@ sealed class HeightMap
     /// <summary>The heights somebody can stand at in this place. None outside of the map or where a file is missing.</summary>
     public IEnumerable<int> Floors(double x, double y) => Tops(x, y).Select(top => top * Step);
 
-    short[] Tops(double x, double y)
+    /// <summary>
+    /// Everything a cell holds, also what nobody has a name for yet: the two bytes behind the number of its leaf, its marks, and for each floor mask, top, bottom, direction and slope.
+    /// For whoever looks for something in it, see "ground" in Content.Questions.cs.
+    /// </summary>
+    public int[]? Raw(double x, double y)
+    {
+        if (TileAt(x, y) is not (var tile, var cell)) return null;
+        int at = tile.PlaceOf(cell);
+        byte[] b = tile.Data;
+        var all = new List<int> { b[tile.Picture + 3 * cell + 1], b[tile.Picture + 3 * cell + 2], BinaryPrimitives.ReadUInt16LittleEndian(b.AsSpan(at + 1)) };
+        for (int f = 0; f < b[at]; f++)
+        {
+            var floor = b.AsSpan(at + 3 + 7 * f);
+            all.AddRange([floor[0], BinaryPrimitives.ReadInt16LittleEndian(floor[1..]), BinaryPrimitives.ReadInt16LittleEndian(floor[3..]), floor[5], (sbyte)floor[6]]);
+        }
+        return [.. all];
+    }
+
+    short[] Tops(double x, double y) => TileAt(x, y) is (var tile, var cell) ? tile.At(cell) : [];
+
+    (Tile Tile, int Cell)? TileAt(double x, double y)
     {
         double cx = Math.Floor((x - _x) / Cell), cy = Math.Floor((y - _y) / Cell);
-        if (cx < 0 || cy < 0 || cx >= _wide * Side || cy >= _high * Side) return [];
+        if (cx < 0 || cy < 0 || cx >= _wide * Side || cy >= _high * Side) return null;
         var (tx, ty) = ((int)cx / Side, (int)cy / Side);
         var at = (X: tx / _across, Y: ty / _down);
         int wide = Math.Min(_across, _wide - at.X * _across);
@@ -110,7 +137,7 @@ sealed class HeightMap
             catch (IndexOutOfRangeException) { throw new InvalidDataException("a block is cut off"); }
             _blocks[at] = tiles;
         }
-        return tiles?[(ty - at.Y * _down) * wide + tx - at.X * _across].At(((int)cy & 15) << 4 | (int)cx & 15) ?? [];
+        return tiles is null ? null : (tiles[(ty - at.Y * _down) * wide + tx - at.X * _across], ((int)cy & 15) << 4 | (int)cx & 15);
     }
 
     /// <summary>The floor of a place that is closest to a height, null if there is none within reach.</summary>

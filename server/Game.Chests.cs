@@ -69,7 +69,7 @@ sealed partial class Game
             || Inside(copy).Any(o => o.InWorld && o.Watching is not null) || !copy.See("finale-starting")) return;
         foreach (var boss in hidden.Bosses.Where(b => b.Difficulties.Contains(copy.Difficulty)))
         {
-            var enemy = _fight.Add(Dungeons.Spawn(dungeon.Modes[copy.Difficulty], copy.Difficulty, boss), copy.Map, copy.Uid);
+            var enemy = _fight.Add(Dungeons.Spawn(dungeon.Modes[copy.Difficulty], copy.Difficulty, boss, dungeon.Raid), copy.Map, copy.Uid);
             foreach (var player in OnScene(copy.Uid)) if (player.InWorld) Present(player, enemy);
         }
         copy.See("finale-started");

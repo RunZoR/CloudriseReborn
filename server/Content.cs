@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 117; // raise it when the exported files change, then they are created again
+    public const int Version = 118; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -238,7 +238,8 @@ static partial class Content
         var all = from.Raw!.Rows(Sets)[Sets];
         var lights = new SortedDictionary<int, Daylight.Lights>();
         foreach (long map in all.Keys)
-            if (Daylight.Of((all.Row(map) ?? []).Where(s => s is { Key: string, Value: Table }).Select(s => ((string)s.Key, Int((Table)s.Value!, "eType")))) is { } both) lights[(int)map] = both;
+            if ((all.Row(map) ?? []).Where(s => s is { Key: string, Value: Table }).Select(s => (Name: (string)s.Key, Kind: Int((Table)s.Value!, "eType"))).ToArray() is var sets && Daylight.Of(sets) is { } both)
+                lights[(int)map] = both with { All = [.. sets.Select(s => s.Name).Order(StringComparer.Ordinal)] };
         return lights;
     }));
 
@@ -581,7 +582,7 @@ static partial class Content
     /// </summary>
     static Dungeons.File DungeonContent(Source from)
     {
-        const int Entrance = 89, Passage = 148, Exit = 156; // new_npcs: a dungeon's entrance, a portal circle, a portal
+        const int Entrance = 89, Passage = 148; // new_npcs: a dungeon's entrance, a portal circle
         var npcs = from.Tables["new_npcs"];
         var byModel = npcs.Values.OfType<Table>().GroupBy(n => Str(n, "prop_base_model_id")).ToDictionary(g => g.Key, g => Int(g.First(), "ID"));
         Dictionary<string, JsonElement> Template(long tid, string? name = null)
@@ -724,7 +725,7 @@ static partial class Content
         int[] Open(Table q) => [.. Ints(Sub(q, "scene_tid_list")).Where(m => all.TryGetValue(m, out var d) && d.Modes.ContainsKey(Int(q, "scene_lv")))];
         var chances = from.Tables["arena_queue"].Values.OfType<Table>().Where(q => Int(q, "queue_type") == 10 && Open(q).Length > 1).OrderBy(q => Int(q, "id"))
             .Select(q => new Dungeons.Chance(Int(q, "id"), Open(q), Int(q, "scene_lv"), Math.Max(Int(q, "level_limit"), Open(q).Max(m => all[m].Modes[Int(q, "scene_lv")].Level)), Int(q, "max_num"), Int(q, "commit_time")));
-        return new(all, Template(Passage), Template(Exit)) { Guides = [.. guides], Chances = [.. chances] };
+        return new(all, Template(Passage), Template(LeavesMap)) { Guides = [.. guides], Chances = [.. chances] };
     }
 
     /// <summary>A place so far away in a direction, seen from another one, facing it. For short ways on level ground.</summary>
@@ -951,6 +952,8 @@ static partial class Content
     static void WriteItems(Source from) => Write("items.json", ItemContent(from.Tables), true);
 
     static void WriteEquips(Source from) => Write("equips.json", EquipContent(from.Tables), true);
+
+    const int LeavesMap = 80; // new_npcs: "Leave Map", the white door the original put behind the last boss of a dungeon
 
     static void WriteQuests(Source from)
     {
@@ -1913,6 +1916,7 @@ static partial class Content
         void Put(int map, int tid, float[] at, string? source = null)
         {
             if (tid <= 1 || Sub(t["new_npcs"], (long)tid) is not { } all) return;
+            if (tid == LeavesMap && t.GetValueOrDefault("dungeons")?.ContainsKey((long)map) == true) return; // the portal behind the last boss, see Dungeons.GateOf
             if (!npcs.TryGetValue(map, out var here)) npcs[map] = here = [];
             if (here.TryAdd(tid, new { place = at, from = source ?? From(map, tid), template = LookOf(all) }))
                 (people.TryGetValue(map, out var known) ? known : people[map] = []).Add(at);
@@ -2158,7 +2162,7 @@ static partial class Content
     /// <summary>How strong the client calls an enemy: 0 ordinary, 1 elite, 2 boss. By how much is not in the client.</summary>
     static int RankOf(Table npc) => Str(npc, "prop_npc_intensity") switch { "BOSS" => 2, "精英" or "大精英" => 1, _ => 0 };
 
-    static readonly string[] NpcFields = ["prop_base_model_id", "prop_npc_race", "prop_npc_org", "prop_base_name", "prop_npc_title", "prop_ai_alert_range", "prop_npc_rank", "prop_npc_intensity", "prop_npc_form", "prop_npc_energy_type",
+    static readonly string[] NpcFields = ["prop_base_model_id", "prop_npc_race", "prop_npc_org", "prop_base_name", "prop_npc_title", "prop_npc_pre_title", "prop_npc_post_title", "prop_ai_alert_range", "prop_npc_rank", "prop_npc_intensity", "prop_npc_form", "prop_npc_energy_type",
         "prop_npc_weapon_right", "prop_npc_weapon_left", "prop_npc_action_born", "prop_npc_action_born_time"];
     // Nearly everybody has these. Only for those the programs of the skills call it matters who has not.
     static readonly string[] NpcYes = ["prop_npc_selectable", "prop_npc_hover", "prop_npc_show_bar", "prop_npc_show_name"];

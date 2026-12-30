@@ -3,7 +3,7 @@ id: SYS-FINDER
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 57c1ed8445220b6efb37f2206159423eb76dc2e50c3ebbdd4f5323cc5ecade85
+source_digest: aac3df85edc0ee3f89f8f1a4c301c111e5e53907fd5f1661f98dc93ca00f296b
 review_interval_days: 30
 sources: [server/Finder.cs, server/Game.Finder.cs, server/Dungeons.cs]
 tests: [D05, D07, W65]

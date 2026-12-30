@@ -7,7 +7,15 @@ namespace CloudriseReborn;
 /// </summary>
 sealed partial class Game
 {
-    const int LootNotice = 489, RollStart = 37, AssignStart = 28, RollPoints = 178, RollWon = 777, Assigned = 55;
+    const int LootNotice = 489, RollStart = 37, AssignStart = 28, RollPoints = 178, RollWon = 777, Assigned = 55, FindsShown = 170;
+
+    /// <summary>
+    /// "Loot of ..." in the middle of the screen, one line after the other (modules/drop/item_assort, addons/DropItemShow). From: whose loot it is, the chests of the client have the name
+    /// of their boss for that. Solo is for this player alone, team for the whole group. The lines in the chat and the list on the left the client makes itself.
+    /// </summary>
+    static Task ShowFinds(Connection c, int from, IReadOnlyCollection<(int Tid, int Count)> finds, CancellationToken stop) => finds.Count == 0 ? Task.CompletedTask
+        : c.Send(stop, FindsShown, new LuaTable().Set("npc_id", from).Set("team", new LuaTable()).Set("solo", new LuaTable([.. finds.Select(f =>
+            (object?)(new LuaTable().Set("tid", f.Tid).Set("num", f.Count) is var line && Equips.Of(f.Tid)?.Level is { } level ? line.Set("equip_lv", level) : line))])));
 
     readonly Drops _drops = new();
 
@@ -66,6 +74,7 @@ sealed partial class Game
         if (finds.Count == 0) await Tell(c, "No personal drop this time.", stop);
         else if (bag.Waiting > 0) await Tell(c, "Your dungeon loot waits for room in your bag.", stop);
         await ItemNews(c, stop);
+        await ShowFinds(c, source, finds, stop);
         return true;
     }
 
@@ -130,6 +139,7 @@ sealed partial class Game
         }
         if (bag.Waiting > 0) await Tell(c, "Your bag is full. The loot waits until there is room.", stop);
         await ItemNews(c, stop);
+        await ShowFinds(c, enemy.Tid, finds, stop);
     }
 
     /// <summary>How many of it the character can still have, the client names a limit for some items.</summary>

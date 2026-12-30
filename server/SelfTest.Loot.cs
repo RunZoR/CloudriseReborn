@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
 
@@ -178,6 +179,8 @@ static partial class SelfTest
             Task Say(params object?[] m) => p.Send(0xFF, Pickle.Pack(m));
             async Task<object?[]> Get(long id) { while (true) if (await p.Next() is var f && p.LastType == 0 && Pickle.Unpack(f) is var m && Equals(m[0], id)) return m; }
             // Everything the server has said so far. Whoever sees a cutscene skips it.
+            var shown = new List<LuaTable>(); // the finds on the screen (170)
+            var came = new HashSet<long>();
             async Task Calm()
             {
                 await p.Send(World.ClientTimeSync, new byte[13]);
@@ -185,6 +188,8 @@ static partial class SelfTest
                 {
                     var f = await p.Next();
                     if (p.LastType == World.TimeSync) return;
+                    if (p.LastType == World.SyncEnter) came.Add(BinaryPrimitives.ReadInt64LittleEndian(f));
+                    if (p.LastType == 0 && Pickle.Unpack(f) is [170L, LuaTable finds]) shown.Add(finds);
                     if (p.LastType == 0 && Pickle.Unpack(f) is [289L, ..]) await Say(303, true);
                 }
             }
@@ -225,17 +230,27 @@ static partial class SelfTest
             bool walked = true;
             foreach (var (tid, chests) in new[] { (5663, 1), (5665, 1), (7790, 0), (7791, 0), (7792, 2) }) walked &= await After(tid, chests);
             Expect(walked && boxes.SequenceEqual([10000273, 10000274, 10000279, 10000268]), $"Beute: jeder Boss lässt eine Kiste da, drei nacheinander eine, wenn der letzte fällt, und mit 100 Prozent kommt die für den Dungeon ({string.Join(' ', boxes)})");
+            // The white door that leads out (80), and those who mourn there, wait for the secret boss as well
+            long door = Dungeons.GateNumber(Cave, 2);
+            var last = Quests.On(Cave).Where(n => n.Tid is 80 or 5761 && Dungeons.StopOf(Cave, n.Uid) != 0 && !Dungeons.IsExit(Cave, n.Uid)).ToArray();
+            Expect(last.Length == 2 && last.Any(n => n.Uid == door && n.Tid == 80) && !last.Any(n => came.Contains(n.Uid)), "Dungeon: das Portal hinaus und wer nach dem letzten Kampf kommt fehlen, solange noch jemand zu besiegen ist");
             Expect(await After(5666, 1) && boxes[^1] == 10000275 && Standing(5666) is null, $"Beute: danach kommt der geheime Boss, einmal, und hat seine eigene ({string.Join(' ', boxes)})");
             var bag = game.BagForTest(pid)!;
             long today = Loot.Period(Dungeons.All[Cave].Modes[Hard].Refresh, DateTime.Now);
             Expect(boxes.Distinct().Count() == 5 && boxes.All(b => bag.Claimed(Cave, Hard, b, today)), "Beute: jede zählt einmal");
+            Expect(shown.Count > 0 && shown.All(s => s["npc_id"] is long from && boxes.Contains((int)from) && s["team"] is LuaTable && s["solo"] is LuaTable { Array.Count: > 0 } solo
+                && solo.Array.All(i => i is LuaTable t && t["tid"] is long item && Items.Of((int)item) is not null && t["num"] is > 0L)), $"Beute: was in einer Kiste war, erscheint auf dem Bildschirm (170, {shown.Count} mal)");
+            var way = last.First(n => n.Uid == door);
+            for (int i = 0; i < 40 && !came.Contains(door); i++) { await Calm(); await Task.Delay(100, all); }
+            await Step(way.X, way.Y, way.Z);
+            await Say(11, door);
+            Expect(last.All(n => came.Contains(n.Uid)) && ((LuaTable)(await Get(772))[2]!)["scene_tid"] is not 1028L, "Dungeon: danach stehen sie da, und ein Klick auf das Portal führt hinaus");
+            await p.Send(World.ClientEnter, new byte[21]);
+            await Calm();
 
             // Raid bosses have whole pieces, those of the dungeons only boxes.
             var raid = Dungeons.All.Where(d => d.Value.Raid).SelectMany(d => d.Value.Modes.Where(m => m.Value.Gear > 0).Select(m => (Map: d.Key, Mode: m.Key, Stop: d.Value.Stops[0])))
                 .First(r => r.Stop is { Direct: > 0, Bosses.Length: 1 } && Loot.Now.GearOf(r.Map, r.Mode, r.Stop.Direct, 3) is var piece && Items.IsEquip(piece));
-            await Say(115, 0, "!leave");
-            await Get(772);
-            await p.Send(World.ClientEnter, new byte[21]);
             await Calm(); // the server reads the same bag while the character arrives
             foreach (int slot in Enumerable.Range(1, 24)) if (bag.At(Bag.Pack, slot) is { } old) bag.Remove(old.Tid, old.Count);
             await Say(115, 0, $"!dungeon {raid.Map} {raid.Mode}");

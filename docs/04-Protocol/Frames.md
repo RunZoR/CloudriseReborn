@@ -31,6 +31,9 @@ Each u16 combines ID with type shifted left 12 bits. Types 1 false, 2 true, 3–
 | IDs | Meaning |
 |---|---|
 | 1, 45, 16, 15 | Name, title, position and facing, dead |
+| 46, 47 | What stands before and behind the name of an NPC, the big plate of an enemy joins them with a dot |
+| 317, 44 | Of an enemy: the equipment it is made for (beside the sword over it), into how many bars its health is divided |
+| 86, 87 | Who has something of its defeat: 86 is 1 for everybody, otherwise 87 the player who was first. The big plate is grey for all others |
 | 9, 353 | Internal level 37–109, XP within level |
 | 36, 222, 67, 70, 253 | Weapon kind, equipment, health bar flags and combat |
 | 227 | Up to five area keys packed in 12-bit parts, zero for whole map |

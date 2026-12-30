@@ -4,6 +4,28 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **See what was in the chest.** When you open a chest of a dungeon, everything you found appears on the screen, one line after the other.
+  - The client has a display of its own for this (message 170, `modules/drop/item_assort`, `addons/DropItemShow`): "Loot of ...", followed by the lines. The chests of its tables carry the names of their bosses. World bosses and bounties outside use it as well. Asked for by a player on export 113.
+
+- Fixed: **Leave Map comes last.** The white portal in Yemo City that leads out no longer stands there from the start, and a click on it works.
+  - NPC 80 was put on the map because quest 2995 asks for it, and nobody knew what to do with a click. It is the way out of the original, so it now stands behind the last boss of every dungeon and at the start instead of circle and portal. In Yemo City it has the place that quest names. In Yemo City it waits for the secret boss, and so do those who mourn there (5761, 5812 to 5814).
+
+- Improved: **The plate over a boss.** Beside the name of a boss you see the equipment the fight is made for, a second name such as Demonsword Emissary, and how many bars of health are left.
+  - Properties 317 (`prop_num_result_tpl_lv`), 46 and 47 (names before and behind), 44 (number of bars). A recording of the original shows 10 on practice and 50 on hard for Wu Yeyu, the same numbers as `lv_templates`. Three bars in dungeons and six in raids are estimates from three recordings.
+  - The plate was grey, as if somebody else had tagged the boss. It asks for 86 (`prop_npc_valid_type`), 1 stands for everybody (GetKillRewardType in `client/actor_interface`). In the recordings it is red.
+
+- Improved: **Goals with a bar and gifts.** In the list beside the map the ordinary enemies of a dungeon are counted in percent with a bar, and a small gift marks each goal with a chest.
+  - `IsBar` and `RewardNpc` of the list (582), as a recording of the original shows them. Before it was "(60/60)" in broken lines.
+
+- Fixed: **The phantom answers.** A Berserker who left a phantom behind can strike together with it again.
+  - Skill 1023048 looks for the phantom (NPC 10000114) with `GetRangeActors`, which only told of players and enemies. It now tells a program of its own creatures as well.
+
+- Improved: **What time it is in a dungeon.** The clock beside the small map tells the hour of the day everywhere, not only on maps that get dark.
+  - Message 490 with the part of the day alone. Recordings of dungeons at 14:25, 13:19 and 21:07 show the very part our reckoning gives. The light of a dungeon stays the first one. `!light` lists the sets of light of a map and switches between them, for testing.
+
+- Improved: **Questions to the game while it runs.** Whoever repairs the server can look at single lines of large files and at the ground of a map without stopping it.
+  - `lines 2-20 WORD TEXT` and `ground MAP X Y FAR` in `data/questions.txt`, answers in `answers-live.json`.
+
 - Improved: **Reaching the enemy.** The enemy you have chosen is hit even when it stands one step further away than your skill reaches.
   - The client lets a skill begin from 4 metres whose area is 3 metres deep and takes the player there, what it tells of his way comes later. The chosen target counts 60 units further away, an estimate of the main line. A skill without a chosen place counts from where its target stands (`new_skill` of the client), not from its player. `--selftest zauber` of the main line runs all 823 attacks from three distances with our programs.
 - Fixed: **Animals leap, not their master.** When a called animal of the Summoner jumped at an enemy, the player was thrown there instead.

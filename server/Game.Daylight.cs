@@ -23,10 +23,10 @@ sealed partial class Game
                 bool turns = Daylight.IsNight(part) != Daylight.IsNight(before);
                 before = part;
                 Connection[] all;
-                lock (_world) all = [.. _online.Values.Where(o => o.InWorld && o.Place.Copy is null && Daylight.Changes(o.Place.Map))];
+                lock (_world) all = [.. _online.Values.Where(o => o.InWorld)];
                 foreach (var c in all)
                     foreach (var m in Daylight.Tell(c.Place, now, Daylight.Fades))
-                        if (turns || !Equals(m[0], Daylight.Shines)) c.Post(World.ScriptFrame, Pickle.Pack(m));
+                        if (turns && c.Place.Copy is null && Daylight.Changes(c.Place.Map) || !Equals(m[0], Daylight.Shines)) c.Post(World.ScriptFrame, Pickle.Pack(m));
             }
         }
         catch (OperationCanceledException) { }

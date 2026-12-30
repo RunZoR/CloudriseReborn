@@ -184,6 +184,8 @@ static partial class SelfTest
         Expect(ia.Copy == ib.Copy && Equals(window["ID"], 10013L) && Equals(window["endtime"], 0L) && lines.Length == stops.Length + 1 && lines.All(l => l["Description"] is LText) && lines.Sum(l => (long)l["Weight"]!) == 100
             && needed > 5 && ((LuaTable)window["templ"]!)["Name"] is LText && Opened(ib.Said) is not null, $"Progress: the window lists {stops.Length} bosses and {needed} ordinary enemies");
 
+        Expect(lines[..^1].All(l => Equals(l["IsBar"], 0L)) && Equals(lines[^1]["IsBar"], 1L) && lines.All(l => l["RewardNpc"] is > 0L), "Progress: the ordinary enemies have a bar, and a gift stands beside every line with a chest");
+
         // The first boss starts the clock
         Beat(ia.Copy, e => e.Npc.Tid == stops[0].Bosses[0].Tid);
         var step = await Until(a);

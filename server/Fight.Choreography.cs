@@ -171,7 +171,7 @@ sealed partial class Fight
     {
         if (Combat.Create(tid, new(boss.Map, x, y, z, face)) is not { } npc) { Program.Log($"Boss {boss.Npc.Tid}: there is no NPC {tid} to call"); return null; }
         npc = health > 0 ? npc with { Size = boss.Npc.Size * boss.For * health / 100, Power = boss.Npc.Power * InPlace } : npc with { Size = npc.Size * boss.For * boss.Npc.Tier, Power = boss.Npc.Foe > 0 ? OfHelper : npc.Power };
-        npc = npc with { Foe = boss.Npc.Foe, Party = boss.Npc.Party, Tier = boss.Npc.Tier };
+        npc = npc with { Foe = boss.Npc.Foe, Party = boss.Npc.Party, Tier = boss.Npc.Tier, MadeFor = boss.Npc.MadeFor };
         var helper = new Enemy(npc with { X = (float)x, Y = (float)y, Z = (float)z, Face = (float)face, Level = boss.Npc.Level, Mode = boss.Npc.Mode, Like = boss.Npc.Like }, boss.Map, boss.Scene) { CalledBy = boss.Npc.Uid, NextAct = Environment.TickCount64 + 2000 };
         if ((helper.Role = Choreography.Of(tid, boss.Npc.Fights)) is { Airy: true })
         {

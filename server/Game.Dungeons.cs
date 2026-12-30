@@ -34,11 +34,18 @@ sealed partial class Game
         else if (c.Place.Copy is not { } copy) await LeaveDungeon(c, stop); // an administrator who looks around on the map itself
         else if (IsNotThereYet(c.Place, uid)) await Tell(c, "The portal opens when the boss next to it is defeated. To leave the dungeon type !leave", stop);
         else if (c.Watching is not null) await Tell(c, "The portal opens after the cutscene.", stop);
-        else if (Dungeons.IsExit(map, uid)) await LeaveDungeon(c, stop);
+        else if (Dungeons.IsExit(map, uid)) await LeaveBy(c, uid, stop);
         else if (Dungeons.After(map, Dungeons.StopOf(map, uid), copy.Difficulty) is >= 0 and var next) await GoTo(c, Dungeons.Arrival(map, next) with { Copy = copy }, stop);
         else if (LeadsToSecret(copy)) await GoTo(c, SecretArrival(copy), stop);
-        else await LeaveDungeon(c, stop);
+        else await LeaveBy(c, uid, stop);
         return true;
+    }
+
+    /// <summary>Out through one of the portals. For a quest that is a step of its own (2995 in Yemo City).</summary>
+    async Task LeaveBy(Connection c, long uid, CancellationToken stop)
+    {
+        if (c.Quests is { } quests) await Quests.Interact(c, quests, uid, stop, activeOnly: true);
+        await LeaveDungeon(c, stop);
     }
 
     // ---- what is there only after a victory ----
@@ -71,8 +78,14 @@ sealed partial class Game
     /// The portals of a dungeon stay hidden until the bosses next to them are defeated, the two that lead out until all of them are. Whoever wants to leave before that uses the
     /// button beside the map or types !leave. Those who only come after a fight are not there either.
     /// </summary>
-    bool IsNotThereYet(Place at, Quests.Npc npc) => at.Copy is { } copy && Dungeons.All.ContainsKey(copy.Map) && Dungeons.ComesAfter(copy.Map, npc) is var stop
-        && (stop >= 0 || Dungeons.IsExit(copy.Map, npc.Uid)) && (Dungeons.LeadsOut(copy.Map, npc.Uid, copy.Difficulty) ? !IsCleared(copy) && !(stop >= 0 && LeadsToSecret(copy)) : !IsOver(copy, stop));
+    bool IsNotThereYet(Place at, Quests.Npc npc)
+    {
+        if (at.Copy is not { } copy || !Dungeons.All.ContainsKey(copy.Map)) return false;
+        int stop = Dungeons.ComesAfter(copy.Map, npc);
+        if (Dungeons.LeadsOut(copy.Map, npc.Uid, copy.Difficulty)) return !IsCleared(copy) && !(stop >= 0 && LeadsToSecret(copy));
+        if (stop < 0) return false;
+        return Dungeons.After(copy.Map, stop, copy.Difficulty) < 0 ? !IsCleared(copy) : !IsOver(copy, stop); // who comes after the last bosses waits for the secret one too
+    }
     bool IsNotThereYet(Place at, long uid) => Quests.On(at.Map).FirstOrDefault(n => n.Uid == uid) is { } npc && IsNotThereYet(at, npc);
 
     /// <summary>Bosses are defeated, or the cutscene after them is over: the portal to the next ones appears, or the two that lead out.</summary>

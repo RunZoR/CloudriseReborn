@@ -3,7 +3,7 @@ id: SYS-WINDOWS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 86d943cc93948fdcd85cf35f1870bb166e4f124106f4624f4dc3467e63bb30cd
+source_digest: aec6290f720ea828d36d5ad27386622c06e36a7c3f0746b391c76e9ff8c62fd2
 review_interval_days: 30
 sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Cards.cs, server/Visible.cs, server/Daylight.cs, server/Game.Daylight.cs, server/Agenda.cs, server/Game.Agenda.cs, server/Almanac.cs, server/Game.Almanac.cs, server/Game.Gear.cs, server/Achievements.cs, server/Game.Achievements.cs, server/Content.Achievements.cs, server/SelfTest.Achievements.cs]
 tests: [K07, S10, W58, W59, W60, W61, W62, W65, W66, W67, W68]
@@ -22,7 +22,7 @@ The small eyes in the character window hide a piece, the wardrobe has one switch
 
 ## Day and night
 
-A map holds several sets of lights (table `areagroups`), message 402 says which one shines. A day of the client lasts twelve hours: six parts of 100 minutes with light and six of 20 minutes without, the tenth part begins at six in the morning (share/design_env, GetDayNightLoopPhaseInfo). Maps with a set for the night follow it, among them 4, 14, 15, 17, 26, 31, 33 and 100. Copies of dungeons keep the usual light. Weather is left out: only two maps have chances for it in the table.
+A map holds several sets of lights (table `areagroups`), message 402 says which one shines. A day of the client lasts twelve hours: six parts of 100 minutes with light and six of 20 minutes without, the tenth part begins at six in the morning (share/design_env, GetDayNightLoopPhaseInfo). Maps with a set for the night follow it, among them 4, 14, 15, 17, 26, 31, 33 and 100. Copies of dungeons keep the usual light. The part of the day (490, `Scene.AreaGroup.nDayNightPhase`) is told on every map, recordings of dungeons show it there too. Without it the client writes "Specific Time". `!light` switches between the sets of a map. Weather is left out: only two maps have chances for it in the table.
 
 ## Bosses of the week and goals of the season
 

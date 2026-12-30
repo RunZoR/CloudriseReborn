@@ -3,11 +3,16 @@ namespace CloudriseReborn;
 /// <summary>
 /// The light of a map. A map holds several sets of lamps, sun and sky side by side (table areagroups), and message 402 says which of them shines. Without it the client shows them as they come out of the file.
 /// Some maps have one for the night. The client knows how long a day lasts there and tells it beside the small map (share/design_env, GetDayNightLoopPhaseInfo), so here the same reckoning is used.
-/// Copies of dungeons keep their first light: their own scripts changed it on the original server.
+/// Copies of dungeons keep their first light: their own scripts changed it on the original server. The clock goes on there all the same, as in recordings of the original.
 /// </summary>
 static class Daylight
 {
-    public sealed record Lights(string Day, string? Night);
+    public sealed record Lights(string Day, string? Night)
+    {
+        /// <summary>The names of all sets of this map, to try them out with !light.</summary>
+        public string[] All { get; init; } = [];
+    }
+    public static Lights? On(int map) => _all.Value.GetValueOrDefault(map);
 
     static readonly Lazy<Dictionary<int, Lights>> _all = new(() => Content.Bytes("lights.json") is null ? [] : Content.Load<Dictionary<int, Lights>>("lights.json"));
     public const int Shines = 402, Values = 490;
@@ -52,11 +57,16 @@ static class Daylight
     /// <summary>The messages for somebody on this map: which light shines, and what the clock beside the small map tells. Copy: a map of a dungeon, where time stands still.</summary>
     public static IEnumerable<object?[]> Tell(Place at, DateTime now, long fades)
     {
-        if (_all.Value.GetValueOrDefault(at.Map) is not { } lights) yield break;
-        string? night = at.Copy is null ? lights.Night : null;
         int part = At(now).Part;
-        yield return [Shines, IsNight(part) && night is not null ? night : lights.Day, fades];
-        if (night is null) yield break;
+        var lights = On(at.Map);
+        string? night = at.Copy is null ? lights?.Night : null;
+        if (lights is not null) yield return [Shines, IsNight(part) && night is not null ? night : lights.Day, fades];
+        if (lights is null || night is null)
+        {
+            // Without it the client writes "Specific Time" beside the small map. Recordings show the hour in dungeons as well, by this very reckoning.
+            yield return [Values, (long)at.Scene, new LuaTable().Set("Scene.AreaGroup.nDayNightPhase", (long)part)];
+            yield break;
+        }
         var (current, next) = IsNight(part) ? (night, lights.Day) : (lights.Day, night);
         yield return [Values, (long)at.Scene, new LuaTable().Set("Scene.AreaGroup.nDayNightPhase", (long)part).Set("Scene.AreaGroup.szCurDayNight", current).Set("Scene.AreaGroup.szNextDayNight", next)
             .Set("Scene.AreaGroup.qwDayNightChangeTimestamp", new DateTimeOffset(now.AddMinutes(Turns(now))).ToUnixTimeMilliseconds())];

@@ -6,8 +6,8 @@ namespace CloudriseReborn;
 /// </summary>
 sealed class Progress
 {
-    /// <summary>One line in the window of the client.</summary>
-    public sealed record Row(string Text, int Now, int Max, int Weight, bool Ordinary);
+    /// <summary>One line in the window of the client. Gift: the chest that comes for it, 0 for none.</summary>
+    public sealed record Row(string Text, int Now, int Max, int Weight, bool Ordinary, int Gift = 0);
 
     public readonly int Map, Difficulty;
     public readonly Dungeons.Stop[] Stops;
@@ -48,8 +48,8 @@ sealed class Progress
             {
                 var texts = Dungeons.All[Map].Modes[Difficulty].Targets;
                 int each = Loot.Now.Progress.BossWeight;
-                var rows = Stops.Select((s, i) => new Row(i < texts.Length ? texts[i] : s.Bosses[0].Template["prop_base_name"].GetString() ?? "", _done.Contains(i) ? 1 : 0, 1, each, false)).ToList();
-                if (Needed > 0) rows.Add(new(texts.Length > Stops.Length ? texts[^1] : "Enemies", Math.Min(_fallen, Needed), Needed, Math.Max(10, 100 - each * Stops.Length), true));
+                var rows = Stops.Select((s, i) => new Row(i < texts.Length ? texts[i] : s.Bosses[0].Template["prop_base_name"].GetString() ?? "", _done.Contains(i) ? 1 : 0, 1, each, false, Dungeons.ChestAt(s.Chests, Difficulty, Map)?.Tid ?? 0)).ToList();
+                if (Needed > 0) rows.Add(new(texts.Length > Stops.Length ? texts[^1] : "Enemies", Math.Min(_fallen, Needed), Needed, Math.Max(10, 100 - each * Stops.Length), true, Dungeons.ChestAt(Dungeons.All[Map].Rewards, Difficulty, Map)?.Tid ?? 0));
                 return [.. rows];
             }
         }

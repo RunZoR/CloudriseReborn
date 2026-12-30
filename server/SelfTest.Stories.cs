@@ -197,7 +197,13 @@ static partial class SelfTest
                 {
                     var goal = q.Goals.Index().First(g => !s.Has(quest, g.Index)).Item;
                     if (goal.Tids.Length == 0) { count.Places++; if (!await Until(Moved, Look)) { fault = $"quest {quest}: the place does not count"; break; } }
-                    else if (goal.Kind != "TargetMonster") { count.Things++; await Say(11, Quests.On(to.Map).First(n => goal.Tids.Contains(n.Tid)).Uid); }
+                    else if (goal.Kind != "TargetMonster")
+                    {
+                        count.Things++;
+                        var thing = Quests.On(to.Map).First(n => goal.Tids.Contains(n.Tid));
+                        if (Dungeons.IsExit(to.Map, thing.Uid) || Dungeons.StopOf(to.Map, thing.Uid) >= 0) c.Place.Copy?.See("way-out"); // the way out of a dungeon (2995), as if the others there were defeated as well
+                        await Say(11, thing.Uid);
+                    }
                     else
                     {
                         int scene = c.Place.Scene;

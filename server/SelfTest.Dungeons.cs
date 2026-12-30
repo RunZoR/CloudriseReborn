@@ -56,6 +56,11 @@ static partial class SelfTest
         })), $"Dungeons: gewöhnliche Gegner in {crowded.Length}, so viele wie eingestellt und auf der Stufe der Schwierigkeit");
         var hard = Dungeons.Enemies(crowded[0].Key, crowded[0].Value.Modes.Keys.Last(), 1, 1).ToArray();
         Expect(hard.Any(n => n.Boss) && hard.Any(n => !n.Boss) && hard.All(n => World.EnterNpc(n, 1)[9] == crowded[0].Value.Modes.Keys.Last()) && World.EnterNpc(Quests.On(5)[0])[9] == 0, "Dungeons: der Client erfährt die Schwierigkeit jedes Gegners, in der Welt ist sie 0");
+        static bool Within(byte[] frame, Action<Props> what) { var p = new Props(); what(p); return frame.AsSpan().IndexOf(p.ToArray()) >= 0; }
+        var palace = Dungeons.Enemies(1028, 3, 1, 1).ToArray();
+        var (rider, guard) = (palace.First(n => n.Tid == 5663), palace.First(n => !n.Boss && n.MadeFor > 0));
+        Expect(Within(World.EnterNpc(rider, 1), p => p.Add(86, 1)) && Within(World.EnterNpc(rider, 1), p => p.Add(317, 50)) && Within(World.EnterNpc(rider, 1), p => p.Add(44, 3)) && Within(World.EnterNpc(rider, 1), p => p.Add(47, new LText(rider.Text("prop_npc_post_title")))) && rider.Text("prop_npc_post_title") != ""
+            && Within(World.EnterNpc(guard, 1), p => p.Add(317, 50)) && !Within(World.EnterNpc(guard, 1), p => p.Add(44, 3)) && Dungeons.Enemies(1034, 5, 0, 0).First(n => n.Boss) is { Bars: 6, MadeFor: 195 }, "Dungeons: über einem Boss stehen Ausrüstungsstufe, Beiname und Lebensbalken wie auf Aufnahmen des Originals");
         Expect(Dungeons.All.Values.All(d => d.Stops.All(s => s.Packs.All(p => p.Length is >= 3 and <= 5 && p.All(spot => d.Stops.All(o => Way(spot, o.Arrive) > 700 && Way(spot, o.Enter) > 700 && o.Bosses.All(b => Way(spot, b.Place) > 1000)))))),
             "Dungeons: kein gewöhnlicher Gegner steht am Ankunftsort oder beim Boss");
         static double Way(float[] a, float[] b) => Math.Sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
@@ -302,6 +307,7 @@ static partial class SelfTest
         Game.CastScale = scale;
         Expect(Bar(told, 519) is [_, 0L, 0L, 200L, ..] && Bar(told, 544) is [_, true, 0L, 0L, false], "Kiste: danach schließt sich der Balken als fertig");
         Expect(gone && given && Has() == 1, "Yemo: a double click gives only one personal claim");
+        Expect(Bar(told, 170) is [_, LuaTable finds] && finds["solo"] is LuaTable { Array: [LuaTable find, ..] } && find["tid"] is 16789719L && find["num"] is 1L && told.Count(m => m is [170L, ..]) == 1, "Kiste: was darin war, erscheint einmal auf dem Bildschirm");
         var skipped = (await Do(b, 303, true)).Frames;
         Expect(Boxes(skipped).SequenceEqual(chests) && skipped.Concat(other.Frames).Any(f => f == (World.SyncEnter, gate)), "Yemo: the second player still gets the chest, and the portal");
         await Say(a, 115, 0, "!summon Zweiter");

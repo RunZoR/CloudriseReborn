@@ -153,7 +153,11 @@ static class Dungeons
     /// <summary>Whether a portal leads on from these bosses. From some one walks to the next, unless somebody has put a portal there.</summary>
     public static bool ByPortal(int map, int stop) => All[map].Stops is var stops && (stop + 1 == stops.Length || !stops[stop + 1].OnFoot || OwnPortals.Of(map, stop)?.Opens is not null);
     /// <summary>The portal after these bosses as it stands now, null if there is none.</summary>
-    public static Quests.Npc? GateOf(int map, int stop) => ByPortal(map, stop) ? At(GateUid(map, stop), OwnPortals.Of(map, stop)?.Opens ?? GateAt(map, All[map].Stops[stop]), Data.Gate) : null;
+    public static Quests.Npc? GateOf(int map, int stop) => ByPortal(map, stop) ? At(GateUid(map, stop), OwnPortals.Of(map, stop)?.Opens ?? (EndsHere(map, stop) ? WaysOut.GetValueOrDefault(map) : null) ?? GateAt(map, All[map].Stops[stop]), EndsHere(map, stop) ? Data.Exit : Data.Gate) : null;
+    /// <summary>After the last bosses stands the portal of the original that leads out, NPC 80 "Leave Map". A quest of Yemo City (2995) asks for it. Where a secret encounter waits elsewhere, the last one leads there first.</summary>
+    static bool EndsHere(int map, int stop) => stop + 1 == All[map].Stops.Length && !(All[map].Hidden is { } hidden && IsApart(hidden, All[map].Stops[^1]));
+    /// <summary>Where that portal stood in the original, as far as a quest names the place.</summary>
+    static readonly Dictionary<int, float[]> WaysOut = new() { [1028] = [-8840.6f, -9080.3f, 5738.9f, 148] };
 
     /// <summary>
     /// The portal that leads on opens where the bosses stood, on the side away from their chests, so nobody has to look for it. It is our own choice as all
@@ -221,13 +225,18 @@ static class Dungeons
     const double AloneHealth = 12;
     static long _nextUid = 6_000_000;
 
-    public static Quests.Npc Spawn(Mode mode, int difficulty, Boss boss)
+    // How many bars the client divides the health of a boss into ("x3" beside it). In recordings Wu Yeyu has three on two difficulties, Ismael on hard five or six and a boss of a later raid nine.
+    // No table says it, probably one stands for a part of the time a fight should take.
+    const int Bars = 3, RaidBars = 6;
+
+    public static Quests.Npc Spawn(Mode mode, int difficulty, Boss boss, bool raid)
     {
         // Harder blows where the game asks for a group are our own rule.
         bool group = mode.Min > 1;
         var (health, foe) = Against(mode, difficulty, boss);
         return new(boss.Tid, Interlocked.Increment(ref _nextUid), boss.Place[0], boss.Place[1], boss.Place[2], boss.Place[3], boss.Template, mode.Level)
-            { Boss = true, Size = (group ? GroupHealth : AloneHealth) * Config.Now.Bosses.Health * health, Power = group && foe <= 0 ? 1.5 : 1, Foe = foe, Party = mode.Min, Tier = health, Mode = difficulty, Like = mode.Like };
+            { Boss = true, Size = (group ? GroupHealth : AloneHealth) * Config.Now.Bosses.Health * health, Power = group && foe <= 0 ? 1.5 : 1, Foe = foe, Party = mode.Min, Tier = health, Mode = difficulty, Like = mode.Like,
+                MadeFor = boss.Levels.GetValueOrDefault(difficulty), Bars = raid ? RaidBars : Bars };
     }
 
     /// <summary>
@@ -267,7 +276,7 @@ static class Dungeons
     {
         if (!Turns.TryGetValue(map, out var row) || Array.IndexOf(row, tid) is not (>= 0 and var turn) || !All.TryGetValue(map, out var d) || !d.Modes.TryGetValue(difficulty, out var mode)) return null;
         var bosses = d.Stops.SelectMany(s => s.Bosses).Where(b => b.Difficulties.Contains(difficulty)).ToArray();
-        return row[(turn + 1)..].Select(next => bosses.FirstOrDefault(b => b.Tid == next)).OfType<Boss>().FirstOrDefault() is { } then ? Spawn(mode, difficulty, then) : null;
+        return row[(turn + 1)..].Select(next => bosses.FirstOrDefault(b => b.Tid == next)).OfType<Boss>().FirstOrDefault() is { } then ? Spawn(mode, difficulty, then, d.Raid) : null;
     }
 
     /// <summary>
@@ -288,16 +297,18 @@ static class Dungeons
         var d = All[map];
         int level = d.Modes[difficulty].Level;
         var bosses = d.Stops.SelectMany(s => s.Bosses).Where(b => b.Difficulties.Contains(difficulty)).ToArray();
-        foreach (var b in bosses.Where(b => !Waits(map, b.Tid))) yield return Spawn(d.Modes[difficulty], difficulty, b);
+        foreach (var b in bosses.Where(b => !Waits(map, b.Tid))) yield return Spawn(d.Modes[difficulty], difficulty, b, d.Raid);
         foreach (var n in Quests.Enemies.GetValueOrDefault(map, []))
             if (bosses.All(b => b.Tid != n.Tid) && d.Hidden?.Bosses.Any(b => b.Tid == n.Tid) != true) yield return Wanted(n, difficulty);
         int kind = 0;
         foreach (var stop in d.Stops.Where(s => s.Bosses.Any(bosses.Contains)))
         {
-            var (health, foe) = Against(d.Modes[difficulty], difficulty, stop.Bosses.First(bosses.Contains)); // made for the same equipment as the boss they guard
+            var guarded = stop.Bosses.First(bosses.Contains);
+            var (health, foe) = Against(d.Modes[difficulty], difficulty, guarded); // made for the same equipment as the boss they guard
             foreach (var pack in stop.Groups(packs))
                 foreach (var spot in pack.Take(members))
-                    yield return At(Interlocked.Increment(ref _nextUid), spot, KindsOf(d, stop) is var kinds ? kinds[kind++ % kinds.Length] : []) with { Level = level, Mode = difficulty, Size = health, Power = foe > 0 ? Fight.OfHelper : 1, Foe = foe, Party = d.Modes[difficulty].Min, Tier = health };
+                    yield return At(Interlocked.Increment(ref _nextUid), spot, KindsOf(d, stop) is var kinds ? kinds[kind++ % kinds.Length] : []) with { Level = level, Mode = difficulty, Size = health, Power = foe > 0 ? Fight.OfHelper : 1, Foe = foe, Party = d.Modes[difficulty].Min, Tier = health,
+                        MadeFor = guarded.Levels.GetValueOrDefault(difficulty) };
         }
     }
 }

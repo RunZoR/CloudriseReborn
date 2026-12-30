@@ -457,9 +457,11 @@ sealed partial class Fight
                 ["IsInPvpState"] = (f, _) => f.S.F.IsRival(f.Real.Uid), ["IsInvincible"] = (f, a) => f.S.F.Buffs.LevelOf(f.Real.Uid, Buffs.Invincible) > Math.Max(0, D(a, 1)), ["IsTransforming"] = (f, _) => f.S.IsTransformed(f.Real.Uid), ["IsRiding"] = (f, _) => f.S.F._riding.ContainsKey(f.Uid), ["IsBindingState"] = (f, _) => f.S.F.CarrierOf(f.Uid) != 0, ["IsElevatorState"] = (_, _) => false, ["HasEndureBar"] = (f, _) => f.Enemy is { MostShell: > 0 },
                 ["GetTarget"] = (f, a) => f.Dummy is { Beast: not null } beast ? beast.AimOf(N(a, 1, 1)) : f.Target,
                 ["SetTarget"] = (f, a) => { if (f.Dummy is { Beast: not null } beast) beast.Aim(N(a, 2, 1), (V(a, 1) as Figure)?.Uid ?? N(a, 1)); else if (f.Enemy is { Dead: false } e && Whom(a) is var pid && e.Attackers.Contains(pid)) { e.Provoked = (pid, Math.Max(e.Provoked.Until, Environment.TickCount64 + 2000)); f.S.F.TurnTo(e, pid); } return null; }, ["GetTeamOnlineMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]), ["GetTeamMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]),
-                // shape (2 a circle, 3 a part of it, 4 a box in front), place, length, width or angle. Everybody there, the programs sort them out.
+                // shape (2 a circle, 3 a part of it, 4 a box in front), place, length, width or angle. Everybody there, the programs sort them out. Its own phantoms as well,
+                // one is called back that way (1023048).
                 ["GetRangeActors"] = (f, a) => (SpotOf(V(a, 2)) ?? f.Spot) is var at && N(a, 1, 2) is >= 3 and <= 4 and var shape
-                    ? Into(V(a, 10), f.S.Near(f, 3, at, D(a, 3) + D(a, 4), 0).Where(o => o.Spot is var p && Covers(at.At(f.Map), p.X, p.Y, p.Z, (int)shape, D(a, 3), D(a, 4), body: o.Wide, tall: o.High))) : Into(V(a, 10), f.S.Near(f, 3, at, D(a, 3), 0)),
+                    ? Into(V(a, 10), f.S.Near(f, 3 | Creations, at, D(a, 3) + D(a, 4), 0).Where(o => o.Spot is var p && Covers(at.At(f.Map), p.X, p.Y, p.Z, (int)shape, D(a, 3), D(a, 4), body: o.Wide, tall: o.High)))
+                    : Into(V(a, 10), f.S.Near(f, 3 | Creations, at, D(a, 3), 0)),
                 ["GetScene"] = (f, _) => new Stadium(f.S, f),
                 // so far around him: 1 players, 2 the others, he himself as well
                 ["GetActorsAround"] = (f, a) => Lua.Table.Of([.. f.S.Near(f, N(a, 2, 3) switch { 1 => 1, 2 => 2, _ => 3 }, f.Spot, D(a, 1), 0)]),
@@ -564,6 +566,7 @@ sealed partial class Fight
         // ---- Whom an effect hits, and what it does ----
 
         /// <summary>Everybody near a place: 1 players, 2 enemies, 3 both, with 4 also things somebody has put there.</summary>
+        const int Creations = 8; // of the kinds for Near: what somebody has put there and what stands there for him
         IEnumerable<Figure> Near(Figure by, int kinds, Spot at, double radius, double angle)
         {
             int scene = by.Scene;
@@ -572,6 +575,7 @@ sealed partial class Fight
             var foe = F.FoeOf(by.Real.Uid);
             all.AddRange(F.PlayersOn(scene).Where(p => !F._fallen.ContainsKey(p) && (kinds & (p == foe ? 2 : 1)) != 0).Select(Of).OfType<Figure>());
             if ((kinds & 4) != 0) all.AddRange(_figures.Values.Where(f => f.Dummy is { Over: false } && f != by && f.Scene == scene));
+            else if ((kinds & Creations) != 0) all.AddRange(by.Real.Things.Where(d => d is { Stands: true, Over: false }).Select(d => d.Body));
             var place = at.At(by.Map);
             return all.Where(o => o.Spot is var p && Covers(place, p.X, p.Y, p.Z, angle is > 0 and < 360 ? 3 : 2, radius, angle, body: o.Wide, tall: o.High)).OrderBy(o => o.Spot.Way(at)).ToArray();
         }

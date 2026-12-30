@@ -232,6 +232,7 @@ static class World
         p.Add(42, Faction(n.Int("prop_npc_org"), enemy));
         if (enemy) p.Add(323, Combat.SightOf(n));          // prop_ai_alert_range, for the colour of the name
         if (enemy) { p.Add(67, true); p.Add(1221, -1); }   // health bar, prop_sys_relation: hostile. The client works it out again from the faction, see Factions
+        if (enemy) p.Add(86, 1);                           // prop_npc_valid_type: everybody has something of it. Without this the big plate is grey, as if somebody else had been faster (GetKillRewardType)
         // Its rank (3 a boss): from 1 on the client warns of a charge with a line on the ground (combat/client/skill_range_alert), and a boss can be heard from further away.
         if (n.Int("prop_npc_rank") is var rank && (rank > 0 || n.Boss)) p.Add(63, rank > 0 ? rank : 3);
         if (n.Text("prop_npc_intensity") is { Length: > 0 } kind) p.Add(64, kind); // "BOSS", for the sign on the map
@@ -252,6 +253,10 @@ static class World
         // Name and title last: if the client refused this notation, only the texts would be missing.
         p.Add(1, new LText(n.Text("prop_base_name")));
         if (n.Text("prop_npc_title") is { Length: > 0 } title) p.Add(45, new LText(title));
+        if (n.Text("prop_npc_pre_title") is { Length: > 0 } before) p.Add(46, new LText(before));   // "Wu Yeyu · Demonsword Emissary": what stands before the name and behind it
+        if (n.Text("prop_npc_post_title") is { Length: > 0 } behind) p.Add(47, new LText(behind));
+        if (enemy && n.MadeFor > 0) p.Add(317, n.MadeFor);  // prop_num_result_tpl_lv, the number beside the sword over it (addons/ImportantNpcBars)
+        if (enemy && n.Bars > 1) p.Add(44, n.Bars);         // prop_npc_hp_bar_num, "x3" beside its health
         return Frame(n.Uid, 2, n.Tid, p, n.Mode);
     }
 

@@ -3,7 +3,7 @@ id: SYS-DUNGEONS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 378aef0a03d4b1508717454f7e68d2c6bd92ed7bdab9e8bcccd7ccbf31881719
+source_digest: 17f5b2f702db69582e02518570ff31d822818b9c7f96b269ba1f0216737dfa0a
 review_interval_days: 30
 sources: [server/Instances.cs, server/Dungeons.cs, server/Game.Dungeons.cs, server/Game.Scenes.cs, server/Story.cs, server/Content.Scenes.cs, server/Progress.cs, server/Game.Progress.cs, server/Ground.Heights.cs, server/Content.Packs.cs, server/Content.Routes.cs, server/Content.Chests.cs]
 tests: [D01, D02, D04, D12, D13, D62, D65]
@@ -53,7 +53,7 @@ The minimap needs the picture of the right half in property 227. Areas knows bot
 
 A game master who remembers where a portal stood or led puts it there with `!portal` or a button (`OwnPortals`, `data/portals.json`). That also works where one walks to the next boss here.
 
-The two portals out, at the start and next to the last bosses, appear when every boss of the difficulty is defeated. In 1028 the regular encounters end with Yi Siwen, Mona and Yi Jiatuo. Once a secret encounter has appeared, exits that are not open yet wait for its defeat. Exits that are open stay open. Before that !leave, the third death button and the travel points of the map lead out.
+The two portals out, at the start and next to the last bosses, appear when every boss of the difficulty is defeated. In 1028 the regular encounters end with Yi Siwen, Mona and Yi Jiatuo. Once a secret encounter has appeared, exits that are not open yet wait for its defeat. Exits that are open stay open. Before that !leave, the third death button and the travel points of the map lead out. Both are NPC 80, the white portal "Leave Map" of the original. Quest 2995 asks for it in 1028, a click counts for it before one is led out. Whoever only comes after the last bosses (`Later`: Yi Langxiangsi and the royal family) waits for the secret encounter as well.
 
 ## Names of the difficulties
 

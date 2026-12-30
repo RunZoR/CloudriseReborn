@@ -111,6 +111,7 @@ Parts in parentheses are optional.
 | `!revokeadmin name` | Remove administrator rights from the account or the character's account |
 | `!enemy (ID)` | Put an enemy at your position, for testing (default 615) |
 | `!buff ID`, `!buff ID SECONDS`, `!buff ID off` | Give yourself a buff for as long as it usually lasts or for so long, or take it away, for testing |
+| `!light`, `!light NAME`, `!light off` | List the sets of light of this map, switch everybody on it to one of them, or back to the usual one, for testing |
 | `!buff NAME` | List the buffs with this name and their IDs. The window of the game master has them with buttons |
 | `!learn ID-or-all (player)` | Learn a recipe without teacher and price, for testing |
 | `!material ID COUNT (player)` | Put materials into the pocket, limited by capacity and a change of at most 1000 per command. Use a negative count to remove materials |

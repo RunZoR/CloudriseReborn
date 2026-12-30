@@ -12,7 +12,7 @@ static partial class SelfTest
         if (!Daylight.Changes(14)) return;
         var place = new Place(14, 0, 0, 0, 0);
         Expect(Daylight.Tell(place, At(8, 0), 5).ToArray() is [[Daylight.Shines, "night", 5L], [Daylight.Values, long, LuaTable told]] && told["Scene.AreaGroup.nDayNightPhase"] is 12L && told["Scene.AreaGroup.szNextDayNight"] is "main"
-            && Daylight.Tell(place, At(12, 0), 0).First() is [Daylight.Shines, "main", 0L] && Daylight.Tell(place with { Map = -1 }, At(8, 0), 0).Any() == false, "Tageszeit: die Nachrichten dafür (402, 490)");
+            && Daylight.Tell(place, At(12, 0), 0).First() is [Daylight.Shines, "main", 0L] && Daylight.Tell(place with { Map = -1 }, At(8, 0), 0).ToArray() is [[Daylight.Values, long, LuaTable { Hash.Count: 1 } hour]] && hour["Scene.AreaGroup.nDayNightPhase"] is 12L, "Tageszeit: die Nachrichten dafür (402, 490)");
     }
 
     static void AlmanacRules()
