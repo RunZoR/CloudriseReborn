@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **Named dungeon portals** Seven dungeons and raids now show their own portal at the entrance.
+  - Before, they used a generic one. All 22 older entrances were compared with client data and public sources without a contradiction. Export 98. Self-test only.
+
 - New: **Entrances for four raids** Horror of Huaixiu, Waves of Tempest, Ice World and Ruins of Nuowu now have their portals in the world.
   - Two portals each, for normal and hard and for easy and extreme. A guide near the Raging River Ruins leads to the Ruins of Nuowu. Places follow client data and news of 2021, exact spots are estimates. Export 97. Self-test only.
 

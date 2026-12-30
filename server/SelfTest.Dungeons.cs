@@ -64,6 +64,9 @@ static partial class SelfTest
             Expect(one is not null && two is not null && one.Map == map && two.Map == map && Way(one.Place, two.Place) is > 250 and < 900 && one.Template["tid"].GetInt32() != two.Template["tid"].GetInt32()
                 && new[] { one, two }.All(d => Math.Abs(Floor.At(map, d.Place[0], d.Place[1], d.Place[2]) - d.Place[2]) < 150), $"Dungeons: raid {normal} and {other} have portals on map {map} ({string.Join(", ", new[] { one, two }.Select(d => d is null ? "none" : $"{d.Place[2]:0} on {Floor.At(map, d.Place[0], d.Place[1], d.Place[2]):0}"))})");
         }
+        var doors = Dungeons.All.Where(d => d.Value.Door is not null).Select(d => (Id: d.Key, Door: d.Value.Door!)).ToArray();
+        Expect(doors.All(d => d.Door.Template["prop_base_model_id"].GetString()!.StartsWith("portal_", StringComparison.Ordinal)), "Dungeons: every entrance has the portal the client made for it");
+        Console.WriteLine("     doors over the ground: " + string.Join(", ", doors.Select(d => $"{d.Id} {d.Door.Place[2] - Floor.At(d.Door.Map, d.Door.Place[0], d.Door.Place[1], d.Door.Place[2]):0}")));
         Expect(Dungeons.All.Where(d => d.Value.Door is null).Select(d => d.Key).SequenceEqual([1064]), "Dungeons: only one entrance is still unknown");
         // Yemo City: a walk to every boss, soldiers of Hezhao on the first two and the changed ones on the last
         var yemo = Dungeons.All[1028].Stops;

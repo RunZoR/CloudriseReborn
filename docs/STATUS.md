@@ -24,7 +24,7 @@
 
 **2026-12-29 boss programs.** [CMB-001](05-Development/Tasks/CMB-001.md) now runs Bubble and Sweep for Gua Dazhuang with skill programs enabled. Self-test only. Check [D08](CLIENT-TESTS.md) for movement, overlapping damage and interruption audio before extending this to other bosses. Mode 7 ground effects remain open. No export or storage change.
 
-**2026-12-29 dungeon access.** [DNG-001](05-Development/Tasks/DNG-001.md) requires the original route for every map. The 22 entrances from the boss book still need comparison. No substitute access.
+**2026-12-29 dungeon access.** [DNG-001](05-Development/Tasks/DNG-001.md) requires the original route for every map. The 22 entrances from the boss book were compared on 2026-12-30 with client data and public sources, nothing contradicts them. For ten only client data exists. Seven now use the portal with their own name, export 98. Self-test only, runs in the client remain ([T06](CLIENT-TESTS.md)). No substitute access.
 
 **2026-12-29 planning update.** The [roadmap](ROADMAP.md) now has six phases along the way of a player and an operations track. Start with the three tasks and the play session under [Now](05-Development/Task-Board.md#now). Unconfirmed cases are bundled into [play sessions](06-Testing/Play-Sessions.md). New tasks cover the 81 of 96 bosses without their own fight, the lantern hunt, dungeons with rising difficulty, factions, load, reports and mutes. Whether some of these systems were active in version 2.1 is open and noted in the task. T01–T63 describe planned checks. No new client evidence. Retest mail before auctions on map 3 (S02 partial, S03 failed). Housing remains closed except for reported bugs.
 
