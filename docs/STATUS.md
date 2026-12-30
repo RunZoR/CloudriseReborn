@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-30 guild invitations.** The owner reported that inviting does not work while applying does. The last attempt in the log of the regular server, 2026-12-29 12:35, is older than the repair of the answers at 12:38, so accepting still counted as declining. A second fault is fixed now: names in the chat did not carry the guild, so their menu never offered an invitation. Self-test only, no export or storage change. Retest every way to invite in [S04](CLIENT-TESTS.md), see [Guilds](03-Systems/Guilds.md#ways-to-invite).
+
 **2026-12-30 advertised groups.** [GRP-002](05-Development/Tasks/GRP-002.md): leaders can advertise a group in the client's window, others find it by goal and filter, apply or join an open one. Full, locked and ended groups disappear from the list. The minimum equipment a leader chooses is ignored, because the client compares it with a value the server does not send yet and would lock the button. When applications end and what happens to a group of one are estimates. Self-test only, export 104, no storage change. Check [T35](CLIENT-TESTS.md) with two clients, see [Parties](03-Systems/Parties.md#advertised-groups).
 
 **2026-12-30 merchants of map 14.** The ten ordinary merchants of this map, with bank, mail, auction, guild and smith, now stand with those for coins at 2072 and 2074, at the owner's wish. Other maps are unchanged. Cutscenes still show some at their old places. Self-test only, export 103, no storage change. Check [B10](CLIENT-TESTS.md), see [Vendors](03-Systems/Vendors.md).

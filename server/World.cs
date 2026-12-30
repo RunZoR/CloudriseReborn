@@ -601,12 +601,20 @@ static class World
         return f;
     }
 
-    /// <summary>The name of a player as the chat expects it, from the client's GetPlayerLink.</summary>
-    public static string PlayerLink(LuaTable actor)
+    /// <summary>
+    /// The name of a player as the chat expects it, from the client's GetPlayerLink. The menu of the name offers an invitation to a guild
+    /// only if the link says guildID 0 (addons/ChatBox/ChatBoxMsgLine), so a player without a guild needs it as well. Null leaves it out.
+    /// </summary>
+    public static string PlayerLink(LuaTable actor, Guilds.Badge? guild = null)
     {
-        var name = new StringBuilder();
-        foreach (char ch in actor["prop_base_name"] as string ?? "") name.Append(ch is '[' or ' ' or '\'' or '"' or '\\' or ']' ? $"\\{(int)ch:000}" : ch);
-        return $" [link type=\"player\" pid=\"{actor["pid"]}\" name=\"{name}\" vocation=\"{actor["prop_base_vocation"] ?? 0L}\" gid=\"1\"] ";
+        static string Escape(string s)
+        {
+            var t = new StringBuilder();
+            foreach (char ch in s) t.Append(ch is '[' or ' ' or '\'' or '"' or '\\' or ']' ? $"\\{(int)ch:000}" : ch);
+            return t.ToString();
+        }
+        string of = guild is null ? "" : $" guildID=\"{guild.Id}\" guildName=\"{Escape(guild.Name)}\"";
+        return $" [link type=\"player\" pid=\"{actor["pid"]}\" name=\"{Escape(actor["prop_base_name"] as string ?? "")}\" vocation=\"{actor["prop_base_vocation"] ?? 0L}\" gid=\"1\"{of}] ";
     }
 
     /// <summary>Removes actors: a plain list of i64 ids.</summary>

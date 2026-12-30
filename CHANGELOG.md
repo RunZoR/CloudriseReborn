@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Guild invitations from the chat** You can now invite players to your guild by clicking their name in the chat.
+  - The link of a name lacked the guild, so the client left the entry out of its menu. Accepting an invitation was repaired on 2026-12-29. No export or storage change. Self-test only.
+
 - New: **Advertise your group** Group leaders can now post what they are looking for, and other players can find the group, apply or join.
   - Works with the client's own window: sizes, durations and levels per goal, four filters, open groups, refusals and a change of leader. The minimum equipment is left out for now. Export 104, no storage change. Self-test only.
 
