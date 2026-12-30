@@ -3,14 +3,16 @@ id: SYS-VENDORS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: d9bc0bc11b7fc350a7ff4fda4d4a7b30b04a26409b98f2225ad23637df0451cd
+source_digest: f6f63e7e7a56034d491467130e31eafb6e6dce0d06cb3725b9e7a5d84abff2b6
 review_interval_days: 30
 sources: [server/Shops.cs, server/Game.Shops.cs, server/SelfTest.Coins.cs]
-tests: [B05, B09, W02]
+tests: [B05, B09, B10, W02]
 ---
 # Vendors
 
 Map 14 trading, selling and repurchasing were observed. Buyback is session-only. NPC to shop assignments are inferred. Grocers also sell simple gems and stones for strengthening, see [Equipment](Equipment.md), and take the crystals of the hard dungeons for a box with equipment. Event, arena and most reputation shops need further work. The food merchants still offer the recipe scrolls of the reputation shops for money (`crafting.reputationRecipes`).
+
+Ordinary merchants stand around the travel point of a map, or where a cutscene shows them. Map 14 is the exception since 2026-12-30, at the owner's wish: its ten, with bank, mail, auction, guild and smith, stand within 11 meters of the middle between 2072 and 2074. The spots are walkable points of the waypoint net at least 2.6 meters apart. Cutscenes and quest objects of five of them stay at the old places, so in a scene such a merchant can be seen elsewhere.
 
 ## Merchants for coins
 

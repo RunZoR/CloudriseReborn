@@ -23,6 +23,13 @@ static partial class SelfTest
         Expect(all.Keys.Order().SequenceEqual([11, 37, 51, 506, 540]) && all[51] is { Tid: 2836, X: 187, Y: 6928 } && all[37] is { Tid: 7589, X: 187, Y: 9209 }, "Münzhändler: alle fünf stehen dort, wo der Client sie nennt");
         Expect(all.Keys.All(s => Shops.GoodsOf(s) is { Length: > 0 } goods && goods.All(g => Items.Of(g) is not null && Shops.CoinPrice(g, Shops.CurrencyOf(s)) > 0)), "Münzhändler: jeder hat Waren mit Preis");
         Expect(all.Values.All(n => Math.Abs(Floor.At(Map, n.X, n.Y, n.Z) - n.Z) < 30), "Münzhändler: sie stehen auf dem Boden");
+        // The ordinary merchants of this map stand with them, each with room of his own and in sight of the others
+        var plain = Shops.On(Map).Where(m => Shops.CurrencyOf(m.Shop) == 0).Select(m => m.Npc).ToArray();
+        var (hallX, hallY) = ((all[11].X + all[506].X) / 2, (all[11].Y + all[506].Y) / 2);
+        foreach (var n in plain) Program.Log($"Merchant {n.Tid} at {n.X:0}, {n.Y:0}, {n.Z:0} ({n.From}), {Math.Sqrt(Math.Pow(n.X - hallX, 2) + Math.Pow(n.Y - hallY, 2)):0} from the middle, floor {Floor.At(Map, n.X, n.Y, n.Z):0}");
+        Expect(plain.Length == 10 && plain.All(n => Math.Pow(n.X - hallX, 2) + Math.Pow(n.Y - hallY, 2) < 1500 * 1500 && Math.Abs(n.Z - all[11].Z) < 100 && Math.Abs(Floor.At(Map, n.X, n.Y, n.Z) - n.Z) < 30), "Merchants: the ordinary ones of map 14 stand with those for coins, on the same floor");
+        Expect(plain.Concat(all.Values).ToArray() is var together && together.All(a => together.All(b => a == b || Math.Pow(a.X - b.X, 2) + Math.Pow(a.Y - b.Y, 2) > 250 * 250)), "Merchants: none of them stands in another");
+        Expect(Shops.On(2).All(m => m.Npc.From != "hand"), "Merchants: other maps keep theirs around the travel point");
         Expect(Mall.All[616].Tab != 3 && Shops.CoinPrice(16793099, Shops.DewCoin) > Shops.CoinPrice(16792832, Shops.DewCoin), "Münzhändler: Waffen kosten mehr als Kleidung");
 
         // In memory: everything or nothing

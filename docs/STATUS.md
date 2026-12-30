@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-30 merchants of map 14.** The ten ordinary merchants of this map, with bank, mail, auction, guild and smith, now stand with those for coins at 2072 and 2074, at the owner's wish. Other maps are unchanged. Cutscenes still show some at their old places. Self-test only, export 103, no storage change. Check [B10](CLIENT-TESTS.md), see [Vendors](03-Systems/Vendors.md).
+
 **2026-12-30 sources of gems.** [EQP-003](05-Development/Tasks/EQP-003.md): boxes with gems from dungeons and raids did nothing when opened. They now give one of the gems their text names, up to level 6. 73 of 139 gems remain without a source, mostly because the client hides their recipes in this version. The original let players choose from some boxes, here chance decides. Self-test only, export 100, no storage change. Check [T29](CLIENT-TESTS.md), see [Equipment](03-Systems/Equipment.md#where-gems-come-from).
 
 **2026-12-30 path of equipment.** [EQP-004](05-Development/Tasks/EQP-004.md): all ten classes find every slot at each of 17 item levels from 15 to 270, the self-test checks it. The crystals from the last chest of five hard dungeons had no use. Grocers now exchange one for a box with a piece of item level 180 or 195, as the client describes it. Place and number are estimates. The Arcane Codex, the original window for such exchanges, is missing. Self-test only, no export or storage change. Check [T30](CLIENT-TESTS.md), see [Equipment](03-Systems/Equipment.md#from-the-first-piece-to-the-best).

@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **Merchants of Cloudrise together** All ordinary merchants of Cloudrise now stand next to those for Dew coins and world boss currencies.
+  - Ten of them, with bank, mail, auction, guild and smith. Other maps are unchanged. Export 103. Self-test only.
+
 - Fixed: **Gem boxes can be opened** Boxes with gems from dungeons and raids now give you one of their gems.
   - 69 kinds of boxes are read from their text in the client. Where the original let players choose, chance decides. Export 100. Self-test only.
 
