@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-30 class mechanics.** The owner missed the symbol of the class between the skill bars, saw no swords disappear with Cloud Dragon Strike and could not follow the thrown sword. The server never switched the class bar on, a fault stopped points from being kept out while charging, and the second press of 1033018 had no movement. All three are built. Points of classes 1, 2 and 7 now come back by the client's rule, class 7 has its second kind, and three more skills of classes 5 and 7 take the player to a place. Movements of 1083026, 1063038 and 1023032 are still missing, the five-second pause is an estimate. Self-test only, no export or storage change. Check [T01](CLIENT-TESTS.md), see [Programs](03-Systems/Programs.md#points-of-the-classes).
+
 **2026-12-30 shop purchases.** The owner could buy only once in the coin shop and then had to log in again. The server confirmed the purchase with the message for an exchange, so the client reported success but kept the purchase window locked. It now sends the one for orders, refusals included. Self-test only, with a second purchase in the same login. No export or storage change. Retest [W03](CLIENT-TESTS.md), see [Shop messages](04-Protocol/Shop.md).
 
 **2026-12-30 locks per person.** At the owner's wish the limit of three [task locks](01-Project/Workflow.md#task-locks) counts per person, told apart by the Git name, no longer over everybody. Older locks stay valid. Checkouts without this change still refuse at three in total. No server, export or storage change.

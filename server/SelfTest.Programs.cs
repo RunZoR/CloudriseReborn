@@ -179,7 +179,7 @@ static partial class SelfTest
         Expect(!fight.HasPrograms && fight.UsePrograms(true, new Library(name => mine.GetValueOrDefault(name + ".luac"), RowOf)) && fight.HasPrograms, "Programme: lassen sich einschalten");
         fight.Learn(pid, perks);
         Expect(perks.Cooldown(900301) == 600, "Programme: eine Passive verkürzt die Abklingzeit");
-        purse.Put(true, 3);
+        purse.Put(Resources.FirstPoints, 3);
         var body = new byte[45];
         System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(body, 900301);
         async Task Until(Func<bool> done) { for (int i = 0; i < 200 && !done(); i++) await Task.Delay(10, stop); }

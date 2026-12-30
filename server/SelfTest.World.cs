@@ -185,6 +185,8 @@ static partial class SelfTest
         Expect(styled.AsSpan().IndexOf(System.Text.Encoding.ASCII.GetBytes(Look)) >= 0, "Frisur aus mehreren Teilen kommt in der Welt an");
         var entered = World.Enter(1, new LuaTable(), new Place(3, 0, 0, 0, 0), World.Outfit.From(newcomer), newcomer);
         var shown = World.Enter(1, new LuaTable(), new Place(3, 0, 0, 0, 0), World.Outfit.From(newcomer));
+        byte[] symbol = [973 & 255, 973 >> 8 | 0x20];
+        Expect(entered.AsSpan().IndexOf(symbol) >= 0 && shown.AsSpan().IndexOf(symbol) < 0, "the own figure shows the symbol of its class");
         foreach (int gate in new[] { 975, 976, 977, 978, 979, 980, 981, 982, 1022 })
         {
             byte[] on = [(byte)gate, (byte)(gate >> 8 | 0x30), 1];

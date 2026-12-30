@@ -135,6 +135,7 @@ static class World
         p.Add(MayWalk, 1);
         if (self) foreach (int move in (int[])[975, 976, 977, 978, 979, 980, 981, 982]) p.Add(move, 1);
         if (self && Config.Now.Auction.Enabled) { p.Add(1017, 1); p.Add(1018, 1); } // prop_switch_auction_sell and _buy
+        if (self) p.Add(973, true); // prop_switch_kp: the bar of the class with its symbol and explanation (addons/KpHUD), without it only a plain icon
         if (self) p.Add(1022, 1); // FurnitureCraft and Life/Craft both check this before sending a request
         if (self) p.Add(227, Areas.At(at.Map, at.X, at.Y));  // which part of the map the minimap shows
         if (self) p.Add(Combat.Chosen, Combat.Choices(preferences?[(long)Combat.Chosen] as LuaTable)); // prop_combat_skill_choice

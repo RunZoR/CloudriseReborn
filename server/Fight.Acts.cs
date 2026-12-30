@@ -313,7 +313,7 @@ sealed partial class Fight
 
             public EffectAct(Stage s, Figure by, int tid, Lua.Table row, Figure? target, Spot? at, Lua.Table? custom, Act? source) : base(s, by, 0, tid, row, source, by.Real.Uid)
             {
-                bool own = Number("target_require") == 3 || Number("target_relation") == 5 && Number("IFF") == 2;
+                bool own = Number("target_require") == 3 || Number("target_relation") == 5 && Number("IFF") == 2 && !(OnlyHere.Contains(tid) && target is not null);
                 Target = own ? by : target;
                 At = at?.Copy() ?? (Target ?? by).Spot;
                 if (custom is not null) Custom = custom;
@@ -428,7 +428,7 @@ sealed partial class Fight
                 var by = Owner.Real;
                 var r = new Lua.Table
                 {
-                    ["target"] = target, ["effect"] = It, ["attacker"] = Owner, ["uid"] = target.Uid, ["hp"] = 0L, ["mp"] = 0L, ["kp"] = 0L, ["shield"] = 0L, ["extra_hp"] = 0L, ["hp_over"] = 0L, ["endure_bar"] = 0L, ["add_shield"] = 0L, ["counter_tid"] = 0L,
+                    ["target"] = target, ["effect"] = It, ["attacker"] = Owner, ["uid"] = target.Uid, ["hp"] = 0L, ["mp"] = 0L, ["kp"] = 0L, ["kp2"] = 0L, ["shield"] = 0L, ["extra_hp"] = 0L, ["hp_over"] = 0L, ["endure_bar"] = 0L, ["add_shield"] = 0L, ["counter_tid"] = 0L,
                     ["is_cri"] = false, ["is_con"] = false, ["is_miss"] = false, ["is_immune"] = false, ["shield_absorb"] = new Lua.Table(),
                 };
                 // An attack on somebody who cannot be hurt: nothing else happens, not even its buffs.
@@ -468,8 +468,8 @@ sealed partial class Fight
                 else if (type is 5 or 9 or 10 && enemy is null && !foe)
                 {
                     bool share = property is 13 or 14 or 305 or 1011;
-                    double amount = basic * factor + (share ? ratio * (resource == 5 ? S.F.PurseOf(target.Uid)?.MaxPoints ?? 0 : Resources.MaxQi) : S.F.Of(property, by.IsPlayer ? S.F.StatsOf(by.Uid) : null, target.Uid) * ratio) * factor;
-                    r[resource switch { 4 => "mp", 5 => "kp", 12 => "add_shield", _ => "hp" }] = resource is 4 or 5 ? amount : Math.Round(amount);
+                    double amount = basic * factor + (share ? ratio * (resource is 5 or 6 ? S.F.PurseOf(target.Uid)?.MaxPoints ?? 0 : Resources.MaxQi) : S.F.Of(property, by.IsPlayer ? S.F.StatsOf(by.Uid) : null, target.Uid) * ratio) * factor;
+                    r[resource switch { 4 => "mp", 5 => "kp", 6 => "kp2", 12 => "add_shield", _ => "hp" }] = resource is 4 or 5 or 6 ? amount : Math.Round(amount);
                 }
                 // A puppet takes over what would have hit its master.
                 else if (type is >= 1 and <= 4 && resource is 0 or 1 && target.Dummy is { Puppet: true }) r["hp"] = -Math.Round(basic * factor);

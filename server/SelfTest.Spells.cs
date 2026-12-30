@@ -126,7 +126,7 @@ static partial class SelfTest
             .GroupBy(g => (g.Vocation, g.Skill)).OrderBy(g => g.Key).Select(g => $"class {g.Key.Vocation} {g.Key.Skill} from {string.Join(", ", g.Select(x => $"{x.Way:0}"))}").ToArray();
         bool ok = got.Length > 700 && missed.Length == 0;
         Console.WriteLine($"{(ok ? "ok  " : "FEHL")} {got.Length} skill cases across all classes checked for hits or placement{(ok ? "" : ", but not " + string.Join("; ", missed))}");
-        return ok & await Puppets(library);
+        return ok & await Puppets(library) & await ClassPoints(library);
     }
 
     /// <summary>The two puppets of class 5: one strikes the enemy it was called for, the other takes the blows meant for its master.</summary>

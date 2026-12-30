@@ -8,6 +8,8 @@ sealed partial class Fight
     internal bool HasBuffForTest(long uid, int tid) { lock (_lock) return Buffs.Has(uid, tid); }
     internal bool HasMarkerForTest(long pid) { lock (_lock) return _stage!.Of(pid)!.Things.Any(d => d.Tid == 1030011 && d.Spot.X == 2000 && d.Spot.Y == 0); }
 
+    internal void InterruptForTest(long pid) { lock (_lock) _stage!.Interrupt(pid); }
+
     internal double ProbeFlight(long pid, double speed, double x, double y, double z, Lua.Table? offsets = null)
     {
         lock (_lock)

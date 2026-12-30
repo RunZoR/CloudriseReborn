@@ -117,12 +117,34 @@ Use a practice post or a friendly target as appropriate. Start with the gain can
 
 Automated coverage includes bar groups, mouse assignments, a glyph and passive after serialization, inactive glyph pages, fixed costs from full resources and nonnegative cooldowns. Actual gains, combo order, tooltip values, timing and relog behavior need [T01](../CLIENT-TESTS.md). Confirm the class 8 selection in the Western client. Do not assign the separate book 10 to it without evidence.
 
+## Points of the classes
+
+The bar between the skills and its symbol with the explanation of the class (addons/KpHUD) appear only with prop_switch_kp (973), which the server now sends for the own figure.
+
+Points come back as in combat/recovery of the client. The usual pause is five seconds, the default of that script (estimate). prop_num_erat_kp_interval (2024) shortens it, and so does choice 354 of class 2.
+
+| Class | Points come back |
+|---|---|
+| 1, second mastery | 1, at most every 1.5 seconds |
+| 2, Sword Artist | 1, only outside of a fight. In a fight skills give them |
+| 2, Bladestorm | 1, always |
+| 7, attack | 5 % of both kinds outside of a fight. In a fight only the kind of the form it is not in |
+| 7, healing | 20 % outside of a fight, 10 % in one |
+
+The others gain theirs from skills. The second kind of class 7 (KP2, prop 769) is paid, regained and shown.
+
+Cloud Dragon Strike (1033011) takes one sword each 340 ms while it is charged. They stay spent after the strike and come back if it is broken off before.
+
+### Taking the player to a place
+
+Most movement is done by the client itself. The server moves the player only where the programs leave it to the server: the second press of 1033018 to the thrown sword (1033019), 1083018 towards a target that cannot be pulled, and the returns 1063022 and 1083514. The way ends where the known ground does (own rule). Others of this kind, 1083026, 1063038 and 1023032, are not built.
+
 ## Puppets
 
 Class 5 calls NPC 10000115 with two skills. 1063024 sends one after an enemy, which it strikes every two seconds. 1063013, available with passive 1627, sets one up that takes the blows meant for its master until its health is used up. The puppet has no program of its own, its buffs 1060035 and 1060081 do everything. The server gives it health, shows it as a helper and sends notes of a program on a buff as message 156. A puppet stays a minute at most, which is an estimate. Enemies do not attack puppets themselves. Self-test only.
 
 ## Limits
 
-Missing: blinking to a place, pushes by enemies, haste during channels and cooldowns, programs of enemies beyond [Gua Dazhuang](Bosses.md). His two supported steps load rows-bosses.bin on demand without exposing enemy rows to player skills. The pill's 6% health is displayed but not counted. Lines beginning with `Programs:` in the log name functions that are not built.
+Missing: pushes by enemies, haste during channels and cooldowns, programs of enemies beyond [Gua Dazhuang](Bosses.md). His two supported steps load rows-bosses.bin on demand without exposing enemy rows to player skills. The pill's 6% health is displayed but not counted. Lines beginning with `Programs:` in the log name functions that are not built.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Programs.md)
