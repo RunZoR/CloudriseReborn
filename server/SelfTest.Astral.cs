@@ -75,11 +75,13 @@ static partial class SelfTest
             var reach = ReachRules();
             var music = MusicRules();
             var accounts = new Accounts(dir);
+            using (var db = new Database(dir)) AddLearner(db);
             var game = new Game(dir, accounts);
             var listener = new TcpListener(IPAddress.Loopback, 0);
             var serve = Program.Serve(listener, game, stop.Token);
             await StarsAndCompanions((IPEndPoint)listener.LocalEndpoint, accounts, dir, stop.Token);
             await Rescued((IPEndPoint)listener.LocalEndpoint, accounts, stop.Token);
+            await LearningRespawn((IPEndPoint)listener.LocalEndpoint, accounts, stop.Token);
             await practice;
             await reach;
             await music;

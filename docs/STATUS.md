@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-30 revival review.** The server checks the current death before showing the marker and window under the same connection gate as revival. Test rapid revival after enemy damage in [K07](CLIENT-TESTS.md). No new client evidence.
+
 **2026-12-29 Blade Heart.** [CMB-002](05-Development/Tasks/CMB-002.md) separates the group buff and rescue points for each dungeon boss attempt. Export 95, no storage change. Self-test only. Check both kinds in [K09](CLIENT-TESTS.md). Small parties, training difficulty and spending at cast start are estimates. Critical chance works, haste, mastery and penetration remain open. See [Programs](03-Systems/Programs.md#blade-heart).
 
 **2026-12-29 skill programs.** New and unconfigured servers start with [skill programs](03-Systems/Programs.md) enabled. Explicit false remains an override. The first run exposed duplicate movement handling on landing and mount braking. Dedicated handlers now keep control of movement and gesture duration. The shield test uses a timed shield of the test class because the previous cross-class skill requires a passive and a buff. Check K09, K10 and D08 after a normal startup.
@@ -44,6 +46,8 @@ Accepting a guild invitation declined it, and applications were decided the wron
 
 Only critical hits seemed to do damage. A measurement with all ten classes on practice posts showed that normal hits take health as well, but the hit message made the client show every skill hit as a huge special number and add up earlier ones. Fixed and covered by the self-test. Retest in the client, see [K15](CLIENT-TESTS.md).
 
+The green marker of the respawn points on maps 2 and 14 was always there. It now shows only while the character is fallen, or while quest 847 or 4258 asks to use the point. One real client showed it correctly on both maps on 2026-12-29, the quests are self-test only, see [K07](CLIENT-TESTS.md). The client text calls the point "can be activated", so the original probably showed it until it was used once, see [WIN-001](05-Development/Tasks/WIN-001.md).
+
 Rock-paper-scissors now tells the result in the chat. One real client showed the correct line for a win, a draw and a loss against a scripted opponent on 2026-12-29. A second real client, a bystander and the other chat tabs remain open, see [S10](CLIENT-TESTS.md).
 
 The mausoleum on map 5 stays hidden after the opening scene and replaces the sword terrace while a vision quest (2941 to 2948) is active. Its quest enemies stand on its floor, export 79. The self-test walks through the whole chain. Visibility, floor and lighting in the real client are unverified, see [W11](CLIENT-TESTS.md).
@@ -54,7 +58,7 @@ Earlier reports for future investigation include shortcut overlap, placement aft
 
 The ground held on planet 101, island 1 in the 2026-12-28 real-client comparison. Other islands, visitors, ponds and placed objects are outside that result. See [Housing](03-Systems/Housing.md) and [wire sequence](04-Protocol/Housing.md). The regular server may be older than the checkout. Verify the running build before drawing conclusions. Export version alone cannot identify it.
 
-The 2026-12-28 documentation review used a separate Release build. Configuration validation and all eight self-test groups passed. No new client session. H05: repeated furniture crafting worked but the progress bar stayed visible. The new type 8 progress messages still need in-game confirmation. The owner confirmed that the green respawn marker is still visible while alive. It should appear on death and disappear on revival. See [WIN-001](05-Development/Tasks/WIN-001.md). See [open work](05-Development/Task-Board.md).
+The 2026-12-28 documentation review used a separate Release build. Configuration validation and all eight self-test groups passed. No new client session. H05: repeated furniture crafting worked but the progress bar stayed visible. The new type 8 progress messages still need in-game confirmation. See [open work](05-Development/Task-Board.md).
 
 On 2026-12-28 the owner saw quest offers on the map, accepted them and saw their offer markers disappear. The sign over NPC 8465 also appeared. Comparison of both map views, filters and broader NPC coverage remain open in [W02 and W10](CLIENT-TESTS.md).
 

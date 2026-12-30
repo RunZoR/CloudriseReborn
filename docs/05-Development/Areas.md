@@ -15,7 +15,7 @@
 | 1 | 1 | [MOV-001](Tasks/MOV-001.md) · Investigate missing boost | review | — | K02 |
 | 2 | 1 | [BAL-001](Tasks/BAL-001.md) · Balance damage, healing and enemy difficulty | backlog | [CMB-003](Tasks/CMB-003.md) | T04, K19, K13, D09 |
 | 2 | 2 | [AST-001](Tasks/AST-001.md) · Switch between saved star maps | backlog | — | K14 |
-| 2 | 3 | [WIN-001](Tasks/WIN-001.md) · Trace the green respawn marker | backlog | — | K07 |
+| 2 | 3 | [WIN-001](Tasks/WIN-001.md) · Trace the green respawn marker | review | — | K07 |
 
 ## Story and progression
 

@@ -118,10 +118,10 @@ sealed partial class Game
                 foreach (var e in _fight.On(c.Place.Scene)) Present(c, e);
                 foreach (var flag in _fight.FlagsOn(c.Place.Scene)) PutUp(c, flag);
                 (c.Watching, c.Telling) = (null, null);
-                await Quests.Enter(c, c.Quests, stop, n => !IsAwaited(c.Place, n.Uid));
+                await Quests.Enter(c, c.Quests, stop, n => !IsAwaited(c.Place, n.Uid) && (n.Tid != RespawnPoint || UsesRespawnPoints(c)));
                 await Biographies.Send(c, c.Quests, stop);
                 PresentExits(c);
-                await SaveQuests(c, stop); // some begin and end on arrival
+                await SaveQuests(c, stop, arriving: true); // some begin and end on arrival
                 await EnterMausoleumMap(c, stop);
                 await ShowZones(c, stop);
                 PresentChests(c);
@@ -138,6 +138,7 @@ sealed partial class Game
                 if (_cooldowns.ChargesOf(pid) is { Hash.Count: > 0 } used) await c.Send(stop, Cooldowns.AllCharges, used);
                 await c.Send(stop, World.Reputations, World.Factions()); // the client goes through all NPCs again when it gets this
                 _fight.Arrived(pid);
+                ShowRespawnPoints(c); // only now a character that had fallen is alive again
                 ShareEffects(pid, met);
                 _teams.Entered(c);
                 _friends.Entered(c);

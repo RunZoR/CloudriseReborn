@@ -43,7 +43,7 @@ sealed partial class Game
         return true;
     }
 
-    async Task SaveQuests(Connection c, CancellationToken stop)
+    async Task SaveQuests(Connection c, CancellationToken stop, bool arriving = false)
     {
         if (c.Quests is not null)
         {
@@ -55,6 +55,7 @@ sealed partial class Game
         if (LearnToFly(c)) await c.SendFrame(World.SyncUpdate, World.MayFly(Pid(c.Selected!), c.Mounts!.MayFly), stop);
         await LearnFromQuests(c, stop);
         await ItemNews(c, stop); // a finished quest gives something
+        if (!arriving) ShowRespawnPoints(c); // a quest may need one, or no longer
         await WatchStory(c, stop);
     }
 }
