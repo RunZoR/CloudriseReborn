@@ -168,6 +168,7 @@ static partial class SelfTest
                 async Task<bool> Speak(int tid, string action) // the window opens and names the quest
                 {
                     var npc = Quests.On(to.Map).First(n => n.Tid == tid);
+                    if (!await Until(() => c.Sees(npc.Uid))) return false; // one of several numbers of a person has to come when a quest needs it
                     said.Clear();
                     await Say(11, npc.Uid);
                     // The same person may have more to say. The client answers that first and asks again

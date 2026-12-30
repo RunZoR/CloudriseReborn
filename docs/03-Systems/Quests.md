@@ -3,10 +3,10 @@ id: SYS-QUESTS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 0a5f8862f25fe1098145559bd25ed23fbe9a10dd4380f4069c24f5cb06d69d0b
+source_digest: 6559df957c1f4ef9a84c9d7b648f71e945d99f558334265dbaedd9364fb9ff65
 review_interval_days: 30
-sources: [server/Content.cs, server/Quests.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs]
-tests: [W01, W02, W10, W11, W12, W13, W14]
+sources: [server/Content.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Spots.cs]
+tests: [W01, W02, W10, W11, W12, W13, W14, W16]
 ---
 # Quests
 
@@ -21,6 +21,17 @@ On map 5 the scene zones `huangling` and `gear_260` (the mausoleum) occupy the p
 A goal without coordinates or NPC takes the first of these that is known and can be reached on foot from the NPC of the quest: a person named in the name of the region, the stage of the cutscene of the quest (unless a named part of the map is more than 200 m away from it), the named part of the map, the taker or giver on that map, a part of the map named in the hint, then the nearest predecessor. Measured on goals with a known place, a named person is about 10 m off, a part of the map about 50 m. Objects and enemies follow the stage of the cutscene only if the quest leads to no place. NPCs of talks in the middle of a quest have the source `dialog`. The start chain on map 5 up to 2937 is unchanged.
 
 A giver without a known place is left out if a quest comes before: the quest then begins by itself. A taker without a known place is left out if there is something to do: the quest then ends by itself. This adds 114 quests, 64 of the main story. Whoever is already past such a quest has it done without a reward (`Quests.State.CatchUp`).
+
+## The same person under several numbers
+
+The client gives a person a number of its own in almost every chapter, and the cutscenes put them on nearly the same spot. All of them used to stand there at once: in Cloudrise 25 people within six meters, Lilane twice and Kunwuzi in the hall as well as on the way to the homes. Since 2026-12-30 a player sees each person once (`Quests.Doubles.cs`). Same name on the same map means the same person.
+
+- Usually the number with the most quests stands there. One outside of a crowd is preferred, unless it has less than a fifth of the quests.
+- Another number takes its place while a quest needs it: first to hand in, then to go on, then to accept. Farther apart than 50 m both can be there. The last one needed stays until another is needed or the map is entered again.
+- Merchants, trainers, respawn points and those of the homes always stand there.
+- No quest loses its giver. The self-test asks for every number alone, and the 94 biographies wait for each person to appear over the connection.
+
+Different people a cutscene puts closer than 1.5 m step a few meters aside, the one with the most quests keeps the spot (`Crowd.Spread`). Places from the guide of the client and places set by hand never move. Things keep their own numbers side by side. The self-test fails if more than nine figures stand within 4 m or two within 1 m of each other on any map. That the original showed each number only in its chapter is likely but not proven: a search of public guides on 2026-12-30 found nothing about it or about places inside of Cloudrise. The order and the distances are our own.
 
 ## Cutscenes of the story
 

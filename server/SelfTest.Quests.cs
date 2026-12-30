@@ -82,7 +82,8 @@ static partial class SelfTest
     static async Task Quest(Peer c)
     {
         Expect(Id(await c.Next()) == 399 && Id(await c.Next()) == 494, "Tasche und Bank");
-        foreach (var n in Quests.Enemies.GetValueOrDefault(5, []).Concat(Quests.On(5)))
+        var later = Quests.DoublesFor(new Quests.State(1), 5, _ => false).Where(d => !d.Shown).Select(d => d.Npc.Uid).ToHashSet(); // the same people in a later chapter
+        foreach (var n in Quests.Enemies.GetValueOrDefault(5, []).Concat(Quests.On(5).Where(n => !later.Contains(n.Uid))))
         {
             var f = await c.Next();
             Expect(c.LastType == 7 && BinaryPrimitives.ReadInt64LittleEndian(f) == n.Uid && f[8] == 2, $"NPC {n.Tid} erscheint");

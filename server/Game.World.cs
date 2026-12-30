@@ -125,7 +125,8 @@ sealed partial class Game
                 (c.Watching, c.Telling) = (null, null);
                 c.Quests.Standing.Told = false;
                 var (daily, over) = ArrivingActivities(c);
-                await Quests.Enter(c, c.Quests, stop, n => !IsAwaited(c.Place, n.Uid) && (n.Tid != RespawnPoint || UsesRespawnPoints(c)), daily, over);
+                var absent = Quests.DoublesFor(c.Quests, c.Place.Map, _ => false).Where(d => !d.Shown).Select(d => d.Npc.Uid).ToHashSet();
+                await Quests.Enter(c, c.Quests, stop, n => !IsAwaited(c.Place, n.Uid) && !absent.Contains(n.Uid) && (n.Tid != RespawnPoint || UsesRespawnPoints(c)), daily, over);
                 await Biographies.Send(c, c.Quests, stop);
                 PresentExits(c);
                 await SaveQuests(c, stop, arriving: true); // some begin and end on arrival

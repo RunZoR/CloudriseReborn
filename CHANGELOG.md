@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Crowds in Cloudrise** People no longer stand inside of each other, and nobody like Lilane or Kunwuzi is there twice.
+  - On all maps. The client has several numbers for a person, now only the one a quest needs is shown, otherwise the usual one. People on the same spot of a cutscene step aside. The self-test reports crowds. No export or storage change.
+
 - Improved: **Plan for Cloudrise Tokens** A command for administrators to give Cloudrise Tokens is now on the list of planned work.
   - Task OPS-004, nothing built yet. No server, export or storage change.
 
