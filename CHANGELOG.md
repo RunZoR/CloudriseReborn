@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **Test channel for Docker** Hosts can now try the newest changes before the evening release and keep their characters.
+  - `release.yml` pushes the image `test` for every push to main, a release adds `latest` and the version to the same image. `CLOUDRISE_TAG` in `.env` chooses it in `compose.yaml`. No server, export or storage change.
+
 - Fixed: **Clear reasons for a disconnect** The game now tells you why you were disconnected, quits at once and lets you try again after a refused character name.
   - Frame 1 with a reason for a second sign-in, !kick, !ban and 392, 270 for every refused 304. The connection is read until the client closes it, so that the reason is not lost. No export or storage change. Self-test only, not seen in the client.
 
