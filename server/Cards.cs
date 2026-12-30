@@ -49,7 +49,7 @@ static class Cards
             .Set("score_info", new LuaTable().Set(4L, (long)gear)) // 4 is the best equipment
             .Set("relation_info", new LuaTable().Set("target_pid", 0L).Set("desc", "")).Set("tags_info", kept?["labels"] as LuaTable ?? new())
             .Set("achieve_info", new LuaTable()).Set("mount_info", new LuaTable()).Set("exterior_info", new LuaTable());
-        if (kept?["colour"] is long colour) about.Set("frame_color", colour);
+        about.Set("frame_color", kept?["colour"] as long? ?? 1L); // without one the window stops halfway while it opens
         return new(about, Chosen(FigureOf(BodyOf(actor)), kept?["figure"] as LuaTable), Chosen(_all.Value.Background, kept?["background"] as LuaTable), new LuaTable(new LuaTable().Set("ID", 0L)));
     }
 

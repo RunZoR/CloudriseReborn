@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **The whole card.** The card of a player opens completely, also when nobody has chosen a colour for it.
+  - `VisitingCard` of the client stops while it opens when `frame_color` is missing. Every card has the first colour from the start now.
+
 - New: **Two are enough.** The game master chooses how many players the dungeon finder waits for, so a few friends can use it.
   - Switch in the tab with the dungeons for `finderPlayers`, which only the settings file had. As in the original it waits for 10 or 20.
 

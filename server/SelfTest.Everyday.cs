@@ -88,14 +88,14 @@ static partial class SelfTest
         Expect(The(opened, Cards.Mine) is [_, LuaTable { Array: [LuaTable, LuaTable, LuaTable, LuaTable] }, LuaTable, false] && The(opened, Cards.Window) is [_, LuaTable { Array.Count: 4 }], "Karte: das eigene Fenster geht auf (651, 716)");
         async Task<(LuaTable About, LuaTable Figure, LuaTable Ground)> Seen() => The(await Do(b, Game.AskCard, pidA), Game.TheirCard) is [_, LuaTable { Array: [LuaTable about, LuaTable figure, LuaTable ground, LuaTable] }] ? (about, figure, ground) : (new(), new(), new());
         bool pictures = Cards.Owned(new LuaTable())[3L] is LuaTable { Hash.Count: > 0 };
-        var (_, before, behind) = await Seen();
+        var (fresh, before, behind) = await Seen();
         // The body has a second one everybody can choose. Anything else that is sent along does not count.
         long other = before[3L] is 7L ? 8 : 0;
         await Do(a, Cards.Save, new LuaTable(new LuaTable().Set("frame_color", 4L).Set("tags_info", new LuaTable(2L, 5L, 999_999L)), new LuaTable().Set(3L, other).Set(9L, 999L).Set(99L, 1L), new LuaTable(4L, 2L, 3L), "x"));
         var (about, after, still) = await Seen();
         Expect(!pictures || before.Hash.Count > 8 && behind is { } first && first[1L] is 1L && first[2L] is 2L && first[3L] is 3L && after[3L] is 8L && Equals(after[9L], before[9L]) && after[99L] is null && still[1L] is 1L,
             $"Karte: jeder hat eine Figur und einen Hintergrund, und nur was man hat, lässt sich ändern ({Pickle.Dump(before)}, {Pickle.Dump(after)}, {Pickle.Dump(still)})");
-        Expect(about["frame_color"] is 4L && (!pictures || about["tags_info"] is LuaTable { Array: [2L, 5L] }), "Karte: Farbe und Etiketten bleiben");
+        Expect(fresh["frame_color"] is 1L && about["frame_color"] is 4L && (!pictures || about["tags_info"] is LuaTable { Array: [2L, 5L] }), "Karte: Farbe und Etiketten bleiben");
         foreach (var bad in new object?[][] { [Cards.Save], [Cards.Save, "x"], [Cards.Mood], [Cards.Mood, 5], [Cards.Mood, new string('x', 100)], [Cards.Mood, "a\nb"] }) await Do(a, bad);
         await Do(a, Cards.Mood, "Guten Morgen");
         Expect(Within((await News(b)).Frames, p => p.Add(Cards.MoodOf, "Guten Morgen")) && (await Seen()).About["player_info"] is LuaTable me && me["desc"] is "Guten Morgen", "Karte: der Satz über sich selbst, auch für andere (108)");

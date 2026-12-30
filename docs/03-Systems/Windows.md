@@ -3,7 +3,7 @@ id: SYS-WINDOWS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 9db6ee1d71cc55bad2b7af142b3f7b761be5ac9fbd66424c74316f3e74ddb1a7
+source_digest: 07ec8e7c53e8e5c654bd26776623156375bb392fea3bbdf5a846daf9134176b7
 review_interval_days: 30
 sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Cards.cs, server/Visible.cs, server/Daylight.cs, server/Game.Daylight.cs, server/Agenda.cs, server/Game.Agenda.cs, server/Almanac.cs, server/Game.Almanac.cs]
 tests: [K07, S10, W58, W59, W60, W61, W62, W65, W66]
@@ -14,7 +14,7 @@ Allow only registered script/function pairs for 467. Unstuck enters death and op
 
 ## The card of a player
 
-The menu of a player shows it, the own one is designed in the main menu under Social (`Cards`). A figure is put together from 13 parts, behind it lie a base, a background and a frame. What everybody has from the start is marked in the client's tables (`visiting_card_*`, Init) and exported to `cards.json`: one or two pieces for each part. The rest was sold or earned and is not given out here. Labels, colour and figure are kept with the settings of the character, stickers and the friend on the card are not. The line about oneself (property 108) is seen by everybody nearby.
+The menu of a player shows it, the own one is designed in the main menu under Social (`Cards`). A figure is put together from 13 parts, behind it lie a base, a background and a frame. What everybody has from the start is marked in the client's tables (`visiting_card_*`, Init) and exported to `cards.json`: one or two pieces for each part. The rest was sold or earned and is not given out here. Without a colour (`frame_color`) the window of the client stops halfway, so everybody starts with the first one. Labels, colour and figure are kept with the settings of the character, stickers and the friend on the card are not. The line about oneself (property 108) is seen by everybody nearby.
 
 ## What of the outfit is seen
 
