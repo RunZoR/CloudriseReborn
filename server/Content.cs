@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 107; // raise it when the exported files change, then they are created again
+    public const int Version = 108; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -1267,39 +1267,36 @@ static partial class Content
             || int.TryParse(Str(effects, "Effect_exterior"), out int clothes) && t["exteriors"].Values.OfType<Table>().Any(x => Int(x, "tid") == clothes && IsClothing(x));
     }
 
-    /// <summary>The middle between the two closest merchants for coins on a map, if they stand within a few meters of each other. Null on every other map.</summary>
-    static float[]? HallOf(Dictionary<string, Table> t, int map)
+    /// <summary>Where the guild manager stands, if the guide of the client tells it. At the owner's wish those without a known place join him.</summary>
+    static float[]? GuildPlace(Dictionary<string, Table> t, int map)
     {
-        const double Together = 500;
-        static double Between(float[] a, float[] b) => Math.Sqrt(Math.Pow(a[0] - b[0], 2) + Math.Pow(a[1] - b[1], 2));
-        var places = CoinPlaces(t).Where(c => c.Map == map).Select(c => c.Place).ToArray();
-        var pairs = places.SelectMany((a, i) => places.Skip(i + 1).Select(b => (A: a, B: b))).Where(p => Between(p.A, p.B) <= Together).OrderBy(p => Between(p.A, p.B)).ToArray();
-        return pairs is [var (a, b), ..] ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, a[3]] : null;
+        var titles = Trades.Single(k => k.Shops[0] == CloudriseReborn.Shops.Guild).Titles;
+        return GuidePlaces(t).Where(p => p.Key.Map == map && Sub(t["npcs"], (long)p.Key.Tid) is { } n && titles.Any(w => Unwrapped(Str(n, "npc_title")).StartsWith(w))).Select(p => p.Value).FirstOrDefault();
     }
 
     /// <summary>
-    /// One merchant of each kind where the guide of the client says, otherwise around the travel point, or with the merchants for coins where these have a hall. Taken are those the client files under a place of the same name.
+    /// One merchant of each kind where the guide of the client says, otherwise next to the guild manager if his place is known, or around the travel point. Taken are those the client files under a place of the same name.
     /// </summary>
     static List<(int Tid, int Shop, float[] Place)> PlaceMerchants(Dictionary<string, Table> t, int map, string mapName, float[] station, Ground? ground)
     {
         var npcs = t["npcs"];
         const double Room = 260;
-        var hall = HallOf(t, map);
-        if (hall is not null) station = hall;
-        // In a hall the closest spots of the waypoint net on its floor, each with room of its own. The middle stays free.
-        var open = hall is null ? [] : (ground?.Spots ?? []).Where(s => Math.Abs(s.Z - hall[2]) < 50).Select(s => (Spot: s, Far: Away(s.X, s.Y, hall))).Where(s => s.Far is > 300 and < 1500).OrderBy(s => s.Far).ToArray();
+        var guild = GuildPlace(t, map);
+        if (guild is not null) station = guild;
         static double Away(float x, float y, float[] from) => Math.Sqrt(Math.Pow(x - from[0], 2) + Math.Pow(y - from[1], 2));
         static string Plain(string s) => s.StartsWith("L(\"") ? s[3..^2] : s;
         string name = Plain(mapName);
         var here = npcs.Values.OfType<Table>().Where(n => name.Length >= 3 && Str(n, "category").Split('\\').Skip(1).FirstOrDefault()?.StartsWith(name[..3]) == true).OrderBy(n => Int(n, "ID")).ToArray();
         var result = new List<(int Tid, int Shop, float[] Place)>();
         var known = GuidePlaces(t);
-        var taken = CoinPlaces(t).Where(c => c.Map == map).Select(c => c.Place).ToList();
+        var taken = CoinPlaces(t).Where(c => c.Map == map).Select(c => c.Place).Concat(known.Where(k => k.Key.Map == map).Select(k => k.Value)).ToList();
         foreach (var (i, trade) in Trades.Index())
         {
             int tid = here.FirstOrDefault(n => trade.Titles.Any(w => Plain(Str(n, "npc_title")).StartsWith(w))) is { } own ? Int(own, "ID") : trade.Anyone;
             if (known.TryGetValue((map, tid), out var original)) { result.Add((tid, trade.Shops[0], original)); continue; }
-            float[]? spot = open.Where(o => taken.All(p => Away(o.Spot.X, o.Spot.Y, p) >= Room)).Select(o => new[] { o.Spot.X, o.Spot.Y, o.Spot.Z }).FirstOrDefault();
+            float[]? spot = null;
+            for (int turn = 0; guild is not null && turn < 24 && spot is null; turn++) // close by and on the same floor
+                if (ground?.Near(guild, turn < 12 ? 300 : 450, (guild[3] + 90 + 30 * turn) * Math.PI / 180) is { } p && Math.Abs(p[2] - guild[2]) < 50 && taken.All(o => Away(p[0], p[1], o) >= Room)) spot = p;
             for (int turn = 0; turn < 12 && spot is null; turn++)
                 if (ground?.Near(station, 500, (45 + 72 * i + 30 * turn) * Math.PI / 180) is { } p && taken.All(o => Math.Pow(o[0] - p[0], 2) + Math.Pow(o[1] - p[1], 2) > 150 * 150)) spot = p;
             double side = (45 + 72 * i + (i > 4 ? 36 : 0)) * Math.PI / 180;
@@ -1859,9 +1856,9 @@ static partial class Content
             return groundOf(map)?.Near([x, y, quest[2]], 300, side) is { } p ? [.. p, Towards(p, quest)] : null;
         }
         static float Towards(float[] at, float[] target) => (float)((Math.Atan2(target[1] - at[1], target[0] - at[0]) * 180 / Math.PI + 360) % 360);
-        // Our own rule: where the merchants for coins have a hall, the ordinary ones join them if nothing tells their own place.
+        // The owner's rule: ordinary merchants without a known place stand next to the guild manager, if his is known.
         foreach (int map in guided.Keys.Select(g => g.Map).Distinct())
-            if (HallOf(t, map) is not null && stationOf(map) is { } station)
+            if (GuildPlace(t, map) is not null && stationOf(map) is { } station)
                 foreach (var (tid, _, at) in PlaceMerchants(t, map, Str(Sub(t["scene"], (long)map), "name"), station, groundOf(map)))
                 {
                     if (actors.ContainsKey((map, tid))) continue;

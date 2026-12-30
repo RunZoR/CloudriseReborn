@@ -23,13 +23,13 @@ static partial class SelfTest
         Expect(all.Keys.Order().SequenceEqual([11, 37, 51, 506, 540]) && all[51] is { Tid: 2836, X: 187, Y: 6928 } && all[37] is { Tid: 7589, X: 187, Y: 9209 }, "Münzhändler: alle fünf stehen dort, wo der Client sie nennt");
         Expect(all.Keys.All(s => Shops.GoodsOf(s) is { Length: > 0 } goods && goods.All(g => Items.Of(g) is not null && Shops.CoinPrice(g, Shops.CurrencyOf(s)) > 0)), "Münzhändler: jeder hat Waren mit Preis");
         Expect(all.Values.All(n => Math.Abs(Floor.At(Map, n.X, n.Y, n.Z) - n.Z) < 30), "Münzhändler: sie stehen auf dem Boden");
-        // The ordinary merchants stand where the guide of the client says. Only the two it leaves out join those for coins, each with room of his own.
+        // The ordinary merchants stand where the guide of the client says. Only the two it leaves out join the guild manager, each with room of his own.
         var plain = Shops.On(Map).Where(m => Shops.CurrencyOf(m.Shop) == 0 && Shops.FactionOf(m.Shop) == 0).Select(m => m.Npc).ToArray();
-        var (hallX, hallY) = ((all[11].X + all[506].X) / 2, (all[11].Y + all[506].Y) / 2);
-        foreach (var n in plain) Program.Log($"Merchant {n.Tid} at {n.X:0}, {n.Y:0}, {n.Z:0} ({n.From}), {Math.Sqrt(Math.Pow(n.X - hallX, 2) + Math.Pow(n.Y - hallY, 2)):0} from the middle, floor {Floor.At(Map, n.X, n.Y, n.Z):0}");
+        var guild = plain.Single(n => n.Tid == 2019);
+        foreach (var n in plain) Program.Log($"Merchant {n.Tid} at {n.X:0}, {n.Y:0}, {n.Z:0} ({n.From}), {Math.Sqrt(Math.Pow(n.X - guild.X, 2) + Math.Pow(n.Y - guild.Y, 2)):0} from the guild manager, floor {Floor.At(Map, n.X, n.Y, n.Z):0}");
         Expect(plain.Length == 10 && plain.All(n => Math.Abs(Floor.At(Map, n.X, n.Y, n.Z) - n.Z) < 30) && plain.Where(n => n.From == "guide").Select(n => n.Tid).Order().SequenceEqual([2019, 2036, 2039, 2040, 2041, 2044, 2047, 2048])
             && plain.Single(n => n.Tid == 2044) is { X: -10682, Y: -10689 }, "Merchants: eight of map 14 stand at their original place");
-        Expect(plain.Where(n => n.From == "hand").ToArray() is { Length: 2 } others && others.All(n => Math.Pow(n.X - hallX, 2) + Math.Pow(n.Y - hallY, 2) < 1500 * 1500 && Math.Abs(n.Z - all[11].Z) < 100), "Merchants: the two without a known place stand with those for coins");
+        Expect(plain.Where(n => n.From == "hand").ToArray() is { Length: 2 } others && others.All(n => Math.Pow(n.X - guild.X, 2) + Math.Pow(n.Y - guild.Y, 2) < 600 * 600 && Math.Abs(n.Z - guild.Z) < 100), "Merchants: the two without a known place stand next to the guild manager");
         Expect(plain.Concat(all.Values).ToArray() is var together && together.All(a => together.All(b => a == b || Math.Pow(a.X - b.X, 2) + Math.Pow(a.Y - b.Y, 2) > 250 * 250)), "Merchants: none of them stands in another");
         Expect(Shops.On(2).All(m => m.Npc.From != "hand"), "Merchants: other maps keep theirs around the travel point");
         Expect(Shops.On(2).Single(m => m.Npc.Tid == 3507).Npc is { From: "guide", X: -4795, Y: 2669 } && Shops.On(13).Single(m => m.Npc.Tid == 4566).Npc is { From: "guide", X: -10150, Y: 18686 }, "Merchants: known places count on every map");

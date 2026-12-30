@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **Guild chest next to the guild manager** In Cloudrise the guild chest and the armour merchant now stand beside the guild manager.
+  - The client names no place for these two. Export 108. Self-test only.
+
 - New: **Merchants of the factions** Cities, factions and classes now sell clothes, weapon looks, bags and recipes to those with enough reputation.
   - Sixteen merchants at their original places, shown in the window of reputation too, and the shop for the currency of the calendar in Cloudrise. Levels and prices of clothes are estimates. Some recipe scrolls moved there from the food merchants. Export 107. Self-test only.
 

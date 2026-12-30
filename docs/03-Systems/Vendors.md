@@ -3,7 +3,7 @@ id: SYS-VENDORS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 08de7703345dc0d94117cb55a0ef6c65f644d631421ea9f34b7ed28de44283ef
+source_digest: f3eb9ca27b647c1013cc6f8eded0e95b47de830e955cf997b2431baef4a4bde1
 review_interval_days: 30
 sources: [server/Shops.cs, server/Game.Shops.cs, server/SelfTest.Coins.cs]
 tests: [B05, B09, B10, B11, W02]
@@ -12,7 +12,30 @@ tests: [B05, B09, B10, B11, W02]
 
 Map 14 trading, selling and repurchasing were observed. Buyback is session-only. NPC to shop assignments are inferred. Grocers also sell simple gems and stones for strengthening, see [Equipment](Equipment.md), and take the crystals of the hard dungeons for a box with equipment. Event and arena shops need further work. The food merchants still offer the recipe scrolls of the shops 37, 39, 51 and 1267 for money (`crafting.reputationRecipes`). Those of the shops 47, 48 and 61 are sold by their own merchants again.
 
-Merchants stand at their original place wherever the client tells it, the owner's rule since 2026-12-30. Its table `helper_guide` names map and coordinates of about 160 people, and many of them match the cutscenes to the point. On map 14 that gives eight of the ten ordinary merchants: guild 2019, groceries 2036, auction 2039, mail 2040, weapons 2041, smith 2044, food 2047 and bank 2048, on maps 2 and 13 the armour merchants 3507 and 4566. The groceries of map 14 are far out, about 375 meters from the merchants for coins. No place is known for the armour merchant 2046 and the chest of the guild bank 7753, so they stand with the merchants for coins. On other maps the rest stays around the travel point. Where somebody looks is not in the table, unless a cutscene shows it. The same table also corrected five other people whose place had been a guess.
+Merchants stand at their original place wherever the client tells it, the owner's rule since 2026-12-30. Its table `helper_guide` names map and coordinates of about 160 people, and many of them match the cutscenes to the point. On map 14 that gives eight of the ten ordinary merchants: guild 2019, groceries 2036, auction 2039, mail 2040, weapons 2041, smith 2044, food 2047 and bank 2048, on maps 2 and 13 the armour merchants 3507 and 4566. The groceries of map 14 are far out, about 375 meters from the merchants for coins. No place is known for the armour merchant 2046 and the chest of the guild bank 7753, so they stand next to the guild manager 2019 at the owner's wish. On other maps the rest stays around the travel point. Where somebody looks is not in the table, unless a cutscene shows it. The same table also corrected five other people whose place had been a guess.
+
+### Without a known place
+
+Fifty people of ordinary trades have no place in the guide, a cutscene or a quest. The search covered the client tables and the public guides named here.
+
+| Map | NPC |
+|---|---|
+| 2, 23 | 3506, 3508 |
+| 3 | 2304, 5439, 5440, 5441, 5521, 5522, 5523, 5525, 5526 |
+| 4 | 167, 5527, 5528, 5531, 5532, 5533, 5534, 5535, 5536 |
+| 13 | 1660, 1797, 1798 |
+| 14 | 2046 |
+| 15 | 2260, 2261, 2262, 2494 |
+| 16 | 4356, 5431, 5443, 5444, 5447 |
+| 19 | 2581, 2582, 2583 |
+| 22 | 100010, 100012 |
+| 2008, 2524 | 5542, 5543, 5544 |
+| 2521 | 5538, 5539, 5541 |
+| 2526 | 7083, 7084 |
+| 2534 | 13530, 13557, 13558 |
+| all | 7753, the chest of the guild bank |
+
+Where the client files nobody of a trade under a map, 2044, 5522, 5523, 5527, 5531, 5532, 5534, 5535 and 5536 fill in around the travel point. Whether the original had such a merchant there is unknown.
 
 ## Merchants of the factions
 
