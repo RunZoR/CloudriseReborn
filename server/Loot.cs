@@ -210,16 +210,24 @@ sealed class Loot
     /// <summary>Whether the next piece should be one the player does not have.</summary>
     public bool WantsNew => Random.Shared.NextDouble() * 100 < Fairness.NewPieces;
 
-    /// <summary>A piece of equipment of this source for a class, or the box with one. 0 if it has none.</summary>
-    public int GearOf(int map, int mode, int source, int vocation, Func<int, bool>? owned = null)
+    /// <summary>A piece of equipment of this source for a class, or the box with one. One for the way of fighting comes first, players remember it so. 0 if it has none.</summary>
+    public int GearOf(int map, int mode, int source, int vocation, Func<int, bool>? owned = null, Func<int, bool>? suits = null)
     {
         int tier = Dungeons.All[map].Modes[mode].Gear;
         if (tier == 0) return 0;
         var pool = Items.ExactLoot(map, source, mode).Where(id => Items.For(id, vocation)).ToArray();
         if (Pick([.. pool.Where(id => Items.UseOf(id)?.Gear == tier || id is 16789551 or 16789552)]) is not 0 and var box) return box;
         var pieces = pool.Where(Items.IsEquip).ToArray();
-        if (owned is not null && WantsNew && Equips.FromPool(pieces.Where(id => !owned(id)), vocation, tier) is not 0 and var fresh) return fresh;
-        return Equips.FromPool(pieces, vocation, tier);
+        return Choose(fits => Equips.FromPool(pieces.Where(fits), vocation, tier), WantsNew ? owned : null, suits);
+    }
+
+    /// <summary>The first that finds something: new and for the way of fighting, only that, only new, any.</summary>
+    public static int Choose(Func<Func<int, bool>, int> find, Func<int, bool>? owned, Func<int, bool>? suits)
+    {
+        if (suits is not null && owned is not null && find(id => suits(id) && !owned(id)) is not 0 and var best) return best;
+        if (suits is not null && find(suits) is not 0 and var fitting) return fitting;
+        if (owned is not null && find(id => !owned(id)) is not 0 and var fresh) return fresh;
+        return find(_ => true);
     }
 
     /// <summary>How many pieces a raid boss has for a group that shares them. The numbers from ten players on are the client's, below that ours.</summary>
@@ -242,7 +250,7 @@ sealed class Loot
     // One personal draw. The book supplies the source and item_source the candidates.
     // Keep equipment, upgrade materials and optional finds independent.
     // crowd lowers the chance of equipment, gear is false if the group has shared it already, sure makes up for bad luck.
-    public List<(int Tid, int Count)> Personal(int map, int mode, int source, int vocation, double factor, double crowd = 1, bool gear = true, bool sure = false, Func<int, bool>? owned = null)
+    public List<(int Tid, int Count)> Personal(int map, int mode, int source, int vocation, double factor, double crowd = 1, bool gear = true, bool sure = false, Func<int, bool>? owned = null, Func<int, bool>? suits = null)
     {
         var dungeon = Dungeons.All[map];
         var rules = dungeon.Modes[mode];
@@ -261,7 +269,7 @@ sealed class Loot
             if (Happens(Boss.Chance, factor)) result.Add((rules.Token, dungeon.Raid ? Tokens.Raid : Tokens.Dungeon));
         }
         else if (!rules.Practice) Add(Pick([.. pool.Where(Material)]), Boss);
-        if (gear && GearOf(map, mode, source, vocation, owned) is not 0 and var award)
+        if (gear && GearOf(map, mode, source, vocation, owned, suits) is not 0 and var award)
         {
             if (completion) Add(award, Completion);
             else Add(award, sure && factor > 0 ? Gear with { Chance = 100 / Math.Min(1, factor) } : Gear with { Chance = (Fairness.SureGear.Contains(map) ? 100 : Gear.Chance) * crowd });

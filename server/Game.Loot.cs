@@ -58,7 +58,7 @@ sealed partial class Game
         bool shared = bag.Claimed(map, mode, -source, period) || c.Place.Copy?.HasSeen(SharedKey(source, Pid(c.Selected!))) == true;
         int tier = Dungeons.All[map].Modes[mode].Gear;
         bool counts = !shared && Loot.Now.CountsMisses(map, mode, source);
-        var finds = Loot.Now.Personal(map, mode, source, bag.Vocation, Config.Now.Rates.Drops, crowd, !shared, counts && bag.Misses(tier) >= Loot.Now.Fairness.SureAfter, bag.Owns);
+        var finds = Loot.Now.Personal(map, mode, source, bag.Vocation, Config.Now.Rates.Drops, crowd, !shared, counts && bag.Misses(tier) >= Loot.Now.Fairness.SureAfter, bag.Owns, id => Equips.Suits(id, bag.Vocation, WayOf(c)));
         if (counts) bag.Miss(tier, finds.Any(f => Loot.IsGear(f.Tid)) ? 0 : bag.Misses(tier) + 1);
         foreach (var (item, count) in finds) bag.Await(item, count, Binds(item));
         bag.Claim(map, mode, source, period);
@@ -194,7 +194,7 @@ sealed partial class Game
                 var members = party.ToList();
                 if (members.Count < 2 || members.Any(m => m.Conn.Items!.Claimed(copy.Map, copy.Difficulty, source, period) || m.Conn.Items.Claimed(copy.Map, copy.Difficulty, -source, period))) continue;
                 int[] pieces = [.. Enumerable.Range(0, Loot.PiecesFor(members.Count))
-                    .Select(_ => Loot.Now.GearOf(copy.Map, copy.Difficulty, source, members[Random.Shared.Next(members.Count)].Conn.Items!.Vocation)).Where(id => id != 0)];
+                    .Select(_ => members[Random.Shared.Next(members.Count)].Conn).Select(o => Loot.Now.GearOf(copy.Map, copy.Difficulty, source, o.Items!.Vocation, null, id => Equips.Suits(id, o.Items!.Vocation, WayOf(o)))).Where(id => id != 0)];
                 if (pieces.Length == 0) continue;
                 foreach (int item in pieces) HandOut(groups[members[0].Pid], item, 1, Binds(item), members);
                 foreach (var (pid, conn) in members)

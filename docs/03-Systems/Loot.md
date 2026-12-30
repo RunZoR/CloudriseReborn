@@ -3,7 +3,7 @@ id: SYS-LOOT
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: f169f9fae7348b1a8a9ce532357f5c295a100dd6563773c28d8a316a4a987f44
+source_digest: 59b64ca49ca1933f63721d7e339ca18ca5ec8d5cb1aa856199bb96b124268c7c
 review_interval_days: 30
 sources: [server/Loot.cs, server/Drops.cs, server/Game.Loot.cs, server/Game.Chests.cs, server/Content.Chests.cs, server/Teams.cs, server/Items.cs, server/Equips.cs, server/Content.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Game.WorldBosses.cs, server/Game.Bounties.cs, server/Database.cs, server/SelfTest.FieldLoot.cs, server/Content.Loot.cs]
 tests: [D06, D11, D13, D14, D55, K20, T16, T17]
@@ -42,6 +42,7 @@ The sources and client tiers constrain each draw. A missing category gives nothi
 | `fairness.sureGear` | 1048, 1050, 1056, 1057 | Public notes for the 2.1 raids: a piece for every player from every boss |
 | `fairness.sureAfter` | 4 | The client promises equipment after a number of bosses of one tier and calls the number random. The count is an estimate. It is kept per character and equipment tier in the claims under map 0 |
 | `fairness.classLimits` | on | The client names the limits: up to 13, 17 or 20 players more than 3, 4 or 5 of one specialisation, or 5, 6 or 8 of one class. The loss (limit divided by number) is an estimate |
+| way of fighting | always first | Players remember that a box gave something for class and way of fighting. The client recommends most pieces for one kind of fighter (`recommend_mastery`). If a list has nothing of that kind, any piece for the class |
 | `fairness.newPieces` | 75 | So often only pieces the character does not own come into question, for chests and boxes. The percentage is an estimate |
 | `tokens.raid`, `tokens.dungeon` | 60, 10 | 60 is documented for the first extreme raids, 10 is an estimate |
 

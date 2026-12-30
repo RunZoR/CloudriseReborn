@@ -80,6 +80,9 @@ static class Equips
     /// <summary>All pieces of exactly this item level that characters can get.</summary>
     public static int[] Worth(int itemLevel) => ByLevel.Value.GetValueOrDefault(itemLevel, []);
 
+    /// <summary>Whether the client recommends a piece for this way of fighting of a class, as its tooltip says. True if it says nothing.</summary>
+    public static bool Suits(int tid, int vocation, int mastery) => Of(tid) is not { Ways: > 0 and var ways } || (ways >> Combat.WayOf(vocation, mastery).Kind & 1) != 0;
+
     public static int FromPool(IEnumerable<int> pool, int vocation, int tier)
     {
         var choices = pool.Where(id => Items.For(id, vocation) && Of(id) is { Pvp: false } k && k.Level == tier && HasValues(id, k)).ToArray();

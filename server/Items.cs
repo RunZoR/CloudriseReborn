@@ -719,12 +719,12 @@ sealed partial class Bag
     }
 
     /// <summary>Uses an item: money, healing or a box with other items. Returns how much it heals, null if it does nothing yet.</summary>
-    public int? UseItem(int place, int slot)
+    /// <param name="mastery">The way of fighting, for a box with equipment. -1: any.</param>
+    public int? UseItem(int place, int slot, int mastery = -1)
     {
         if (place != Pack || IsHeld(place, slot) || _items.GetValueOrDefault((place, slot)) is not { } i || Items.UseOf(i.Tid) is not { } use || i.Count < use.Consume) { Unlock(place, slot); return null; }
         int Piece(Func<int, bool> fits) => use.Pool is { } pool ? Equips.FromPool(pool.Where(fits), _vocation, use.Gear) : Equips.Piece(use.Gear, _vocation, Level, true, fits);
-        int piece = use.Gear > 0 && CloudriseReborn.Loot.Now.WantsNew ? Piece(id => !Owns(id)) : 0;
-        if (use.Gear > 0 && piece == 0) piece = Piece(_ => true);
+        int piece = use.Gear > 0 ? CloudriseReborn.Loot.Choose(Piece, CloudriseReborn.Loot.Now.WantsNew ? Owns : null, mastery < 0 ? null : id => Equips.Suits(id, _vocation, mastery)) : 0;
         if (use.Gear > 0 && piece == 0) { Unlock(place, slot); return null; }
         if (use.Consume > 0) Take(place, slot, i, use.Consume); else Unlock(place, slot);
         Pay(use.Money);

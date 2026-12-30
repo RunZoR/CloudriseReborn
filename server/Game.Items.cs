@@ -102,7 +102,7 @@ sealed partial class Game
                         await ItemNews(c, stop);
                         break;
                     }
-                    int? heal = bag.UseItem((int)place, (int)slot);
+                    int? heal = bag.UseItem((int)place, (int)slot, WayOf(c));
                     if (heal is not null && honor is not null) await Honor(c, honor.Portrait, honor.Title, stop);
                     if (heal is not null && clothes != 0) await UnlockClothes(c, clothes, stop);
                     if (heal is not null && mount != 0) await UnlockMount(c, mount, stop);

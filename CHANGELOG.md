@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **Boxes for your way of fighting.** Boxes with equipment and the bosses of dungeons give something that suits your class and how you fight.
+  - The client recommends most pieces for one kind of fighter (`recommend_mastery`, such as magical damage or healing), and players remember boxes that way. A piece that is new to the player comes next, as before. Pieces of enemies outside of dungeons and shared pieces of a raid that somebody else wins stay by class. No export or storage change.
+
 - Improved: **Food at the food merchant.** Grocers no longer sell gems and stones or take crystals, because no merchant of the original did.
   - `gear.sellSupplies` in server.json brings them back. The crystals of hard dungeons wait for the window of the Arcane Codex, where the client says they are exchanged.
 

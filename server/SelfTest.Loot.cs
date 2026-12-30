@@ -77,6 +77,30 @@ static partial class SelfTest
         Expect(Loot.Parse(Loot.Example).Gear.Chance == 50 && Refused("{\"gear\":{\"max\":21}}")
             && Refused("{\"extra\":{\"chance\":101}}") && guaranteed.Personal(1010, 1, 197, 1, 0).Count == 0,
             "Personal chances respect configuration and rate zero");
+        // What a box holds: something for the way of fighting comes first, then something new, then anything
+        bool Even(int id) => id % 2 == 0;
+        static int First(IEnumerable<int> from, Func<int, bool> fits) => from.FirstOrDefault(fits);
+        Expect(Loot.Choose(f => First([1, 2, 3, 4], f), id => id < 3, Even) == 4 && Loot.Choose(f => First([1, 2, 3], f), id => id < 3, Even) == 2 && Loot.Choose(f => First([1, 3], f), id => id < 3, Even) == 3
+            && Loot.Choose(f => First([1], f), id => id < 3, Even) == 1 && Loot.Choose(f => First([1, 2], f), null, null) == 1 && Loot.Choose(_ => 0, null, Even) == 0, "Boxes: what suits the way of fighting comes first, then what is new");
+        int told = 0;
+        for (int v = 0; v < 10; v++)
+            for (int way = 0; way < 2 && Combat.HasMastery(v, 2); way++)
+            {
+                const int Box = 16778134; // item level 75
+                int level = Items.UseOf(Box)!.Gear;
+                if (!Equips.Worth(level).Any(i => Items.For(i, v) && !Equips.Suits(i, v, way)) || !Equips.Worth(level).Any(i => Items.For(i, v) && Equips.Suits(i, v, way))) continue;
+                told++;
+                for (int i = 0; i < 20; i++)
+                {
+                    var chest = Bag.From(new LuaTable().Set("level", (long)Levels.Last), v);
+                    chest.Give(Box, 1);
+                    var before = Equips.All.Where(chest.Owns).ToHashSet();
+                    if (!Enumerable.Range(1, 24).Any(slot => chest.UseItem(Bag.Pack, slot, way) is not null)) Expect(false, $"Boxes: class {v} can open one");
+                    int found = Equips.All.First(k => chest.Owns(k) && !before.Contains(k));
+                    if (!Equips.Suits(found, v, way)) Expect(false, $"Boxes: {found} is not for way {way} of class {v}");
+                }
+            }
+        Expect(true, $"Boxes: opened for {told} ways of fighting, always something that suits");
         foreach (var (box, worth) in new[] { (16786952, 15), (16786954, 35), (16786955, 50), (16786956, 60), (16778134, 75), (16778427, 75) })
         {
             var opener = Bag.From(null, 1);
