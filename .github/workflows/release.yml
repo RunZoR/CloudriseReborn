@@ -68,9 +68,40 @@ jobs:
           tar -xzf downloads/CloudriseReborn-linux-x64.tar.gz -C $env:RUNNER_TEMP
           ./tools/release/try.ps1 "$env:RUNNER_TEMP/CloudriseReborn" -Server app/CloudriseReborn
 
+  image:
+    needs: [build, try-windows, try-linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/runzor/cloudrisereborn
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: |
+          docker build -t "$IMAGE:$VERSION" -t "$IMAGE:latest" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.description=Unofficial server for Swords of Legends Online. Contains no game data" \
+            --label "org.opencontainers.image.licenses=AGPL-3.0-only" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+      - run: bash tools/release/try-image.sh "$IMAGE:$VERSION"
+      - name: Publish the image
+        if: github.ref == 'refs/heads/main'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          docker push "$IMAGE:$VERSION"
+          docker push "$IMAGE:latest"
+
   publish:
     if: github.ref == 'refs/heads/main'
-    needs: [build, try-windows, try-linux]
+    needs: [build, image]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

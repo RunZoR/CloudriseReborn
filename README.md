@@ -107,7 +107,7 @@ With Git: stop the server, run `git pull` and start `launcher.cmd` again.
 ## More
 
 - [docs/SETUP.md](docs/SETUP.md): fingerprint, command line, accounts, shop, server settings, and what happens to your game (no game file is changed)
-- [docs/HOSTING.md](docs/HOSTING.md): hosting on the internet or on Linux, backups
+- [docs/HOSTING.md](docs/HOSTING.md): hosting on the internet, on Linux or with [Docker](docs/HOSTING.md#docker), backups
 - [docs/DATABASE.md](docs/DATABASE.md): where accounts and characters are stored
 - [CHANGELOG.md](CHANGELOG.md): what changed
 

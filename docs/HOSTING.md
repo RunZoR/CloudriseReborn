@@ -114,10 +114,38 @@ sudo ufw allow 8001/tcp
 sudo ufw allow 8101/tcp
 ```
 
+## Docker
+
+The image `ghcr.io/runzor/cloudrisereborn` appears together with each [release](https://github.com/RunZoR/CloudriseReborn/releases/latest). It contains no game data, so that comes from your own game here too.
+
+**1. On a Windows PC with the game**, unpack the Windows download and run `.\start.cmd -ServerOnly` once until it says "Server ready". Stop it with Ctrl+C. Now `data\content` exists.
+
+**2. Choose the computer for the container.** With Docker Desktop on the same PC, stay in this folder. For another computer copy `compose.yaml` and `data\content` there, in the same arrangement, and on Linux run `chmod -R a+rX data`.
+`data/content` contains texts of the game: copy it only to your own server and never put it into an image you publish.
+
+**3. Create your account, note the fingerprint and start:**
+
+```shell
+docker compose run --rm server --create-admin <name>
+docker compose run --rm server --fingerprint
+docker compose up -d
+docker compose logs -f
+```
+
+**4. Join** with the launcher, also on the same PC: "Join" and the invitation `cloudrise:127.0.0.1:8001:8101:<fingerprint>`.
+
+- Only the computer itself can connect at first. For other players remove `127.0.0.1:` from both ports in `compose.yaml`, run `docker compose up -d` again and see [Ports](#ports).
+- The container always runs in internet mode, also at home: Docker can hide where a connection comes from, so the LAN mode could not keep strangers out. With Docker Desktop all players may seem to come from one address and share the limits per address.
+- Accounts, characters and settings are in the volume `cloudrise_players`, separate from the `data` folder on Windows. `docker compose down` keeps it, `docker compose down -v` **deletes** it.
+- Settings: `docker compose cp server.json server:/cloudrise/data/server.json`, then `docker compose restart`. Leave the ports in this file as they are and change them in `compose.yaml`.
+- The page of the shop cannot be reached in the container. Edit the shop on Windows with `shop.cmd` and copy `data/shop.json` the same way.
+- Backup: `docker compose stop`, `docker compose cp server:/cloudrise/data backup`, `docker compose start`. Keep it private.
+- Update: repeat step 1 with the new download, use its `compose.yaml` and `data\content`, then `docker compose up -d`. Both belong together: the file names the image of the same version.
+
 ## How players join
 
 Players need Windows, their own copy of the game and this project. In `launcher.cmd` they choose "Join" and paste your
-invitation. For a Linux server you put it together yourself: `cloudrise:<address>:8001:8101:<fingerprint>`. Or they run this, where the address is an IPv4 address or a host name:
+invitation. For a server on Linux or in Docker you put it together yourself: `cloudrise:<address>:8001:8101:<fingerprint>`. Or they run this, where the address is an IPv4 address or a host name:
 
 ```powershell
 .\start.cmd -Server <address> -Account <own name> -Register -Fingerprint <from you>

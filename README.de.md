@@ -107,7 +107,7 @@ Mit Git: Server beenden, `git pull` ausführen und `launcher.cmd` wieder starten
 ## Mehr dazu
 
 - [docs/SETUP.de.md](docs/SETUP.de.md): Fingerabdruck, Kommandozeile, Konten, Shop, Servereinstellungen und was mit deinem Spiel passiert (keine Spieldatei wird geändert)
-- [docs/HOSTING.de.md](docs/HOSTING.de.md): im Internet oder unter Linux betreiben, Sicherungen
+- [docs/HOSTING.de.md](docs/HOSTING.de.md): im Internet, unter Linux oder mit [Docker](docs/HOSTING.de.md#docker) betreiben, Sicherungen
 - [docs/DATABASE.md](docs/DATABASE.md#datenbank): wo Konten und Charaktere gespeichert sind
 - [CHANGELOG.md](CHANGELOG.md): was sich geändert hat
 

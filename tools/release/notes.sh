@@ -19,6 +19,7 @@ ${news:-Small changes without news for players.}
 |---|---|
 | \`CloudriseReborn-windows-x64.zip\` | Windows 10 or 11. Unpack it and open \`launcher.cmd\` |
 | \`CloudriseReborn-linux-x64.tar.gz\` | A server on Linux, see [HOSTING.md](https://github.com/RunZoR/CloudriseReborn/blob/main/docs/HOSTING.md#linux) |
+| \`ghcr.io/runzor/cloudrisereborn\` | The same server as a Docker container, see [HOSTING.md](https://github.com/RunZoR/CloudriseReborn/blob/main/docs/HOSTING.md#docker) |
 
 .NET is included. **The game is not:** you need your own installation of Swords of Legends Online, and the server reads its data from there on the first start.
 

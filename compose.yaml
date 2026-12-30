@@ -1,0 +1,22 @@
+# CloudriseReborn with Docker. Guide: docs/HOSTING.md, German: docs/HOSTING.de.md
+name: cloudrise
+services:
+  server:
+    image: ghcr.io/runzor/cloudrisereborn:latest
+    # Passwords and encryption are always on. Docker can hide where players come from, so the LAN mode could not keep strangers out.
+    command: ["--internet"]
+    restart: unless-stopped
+    stop_grace_period: 20s
+    ports:
+      # Only this computer can connect. For other players remove "127.0.0.1:" in both lines.
+      - "127.0.0.1:8001:8001"
+      - "127.0.0.1:8101:8101"
+    volumes:
+      # Accounts, characters and settings
+      - players:/cloudrise/data
+      # Made from your own game by the Windows version, see the guide
+      - ./data/content:/cloudrise/data/content:ro
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  players:
