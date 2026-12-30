@@ -24,7 +24,7 @@ static partial class SelfTest
     // Skills that need another one first, which leaves something in the field or on the target.
     static readonly Dictionary<int, (int Before, int Effect, int Wait)> After = new()
     {
-        [1013063] = (1013058, 22160018, 550), // while the mark is still active
+        [1013063] = (1013058, 22160018, 0), // while the mark is still active
         [1023032] = (1023024, 12630058, 1100),
         [1023048] = (1023045, 12630046, 1100),
         [1023051] = (1023050, 6630151, 1100),
@@ -75,7 +75,13 @@ static partial class SelfTest
                 var first = body.ToArray();
                 BinaryPrimitives.WriteInt32LittleEndian(first, before);
                 fight.Cast(pid, at, new(before, enemy.Npc.Uid, first));
-                await Task.Delay(setup.Wait);
+                if (skill == 1013063)
+                {
+                    // The opener can still be waiting for its launch when many fights run together.
+                    for (int i = 0; i < 150 && !fight.HasBuffForTest(enemy.Npc.Uid, 1011084); i++)
+                        await Task.Delay(20);
+                }
+                else await Task.Delay(setup.Wait);
                 if (skill == 1023051) fight.HurtForTest(pid, enemy.Npc.Uid, 10);
                 purse.Fill();
             }

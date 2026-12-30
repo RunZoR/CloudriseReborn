@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **Combat checks for marked targets** Follow-up attacks are now tested when the target carries the mark.
+  - The first integration run missed 1013063 at 150 units. Wait up to three seconds for buff 1011084 instead of assuming it is present after 550 ms.
+
 - Fixed: **Phantoms and ranged hits** Berserkers can strike with their phantom again and three skills now hit distant targets.
   - Skill 1023048 finds the phantom from 1023045. Valid cast bodies exposed missed hits for 1023046, 1033025 and 1083023. Only an explicit point overrides target selection. The spell test also checks other follow-ups and directional placement.
 
