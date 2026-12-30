@@ -39,11 +39,10 @@ Many more things are built but only checked by the automated test. Details are i
 
 - Windows 10 or 11, 64-bit
 - Swords of Legends Online, installed through Steam or as an existing game folder
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (the SDK, not just the runtime)
 
 ## Three steps
 
-**1. Get the project.** On GitHub choose "Code" → "Download ZIP" and unpack it. With [Git](https://git-scm.com/download/win), `git clone https://github.com/RunZoR/CloudriseReborn.git` works too and makes updates easier.
+**1. Download.** Get `CloudriseReborn-windows-x64.zip` from the [latest release](https://github.com/RunZoR/CloudriseReborn/releases/latest) and unpack the whole folder. Every change to this project appears there automatically. Prefer to build it yourself? See [from source](docs/SETUP.md#from-source).
 
 **2. Start the launcher.** Double-click **`launcher.cmd`** in the folder.
 
@@ -56,7 +55,8 @@ Many more things are built but only checked by the automated test. Details are i
 | **Host internet** | Friends from anywhere join you |
 | **Join** | Play on someone else's server |
 
-The game folder is usually found by itself. The first start takes a little longer, because the server is built and reads the game data from your client.
+The game folder is usually found by itself. The first start takes a few minutes, because the server reads the game data from your client. The download itself contains no game data.
+If Windows warns about an unknown publisher, that is because the program is not signed: "More info" → "Run anyway".
 
 ### Play alone
 
@@ -92,7 +92,8 @@ The launcher remembers the server, so next time you only enter your password. If
 | "Host LAN" or "Host internet" does not start | A server is still running in another mode. Click its window and press Ctrl+C |
 | The fingerprint does not match | Ask the host for a new invitation. Your password was not sent |
 | The game folder is not found | Press "Browse …" in the launcher |
-| "The .NET 10 SDK is missing" | Install the SDK, then open the launcher again |
+| "The server is missing" | Unpack the whole ZIP, do not open the launcher inside it |
+| "The .NET 10 SDK is missing" | You have the source code. Use the [release](https://github.com/RunZoR/CloudriseReborn/releases/latest) or install the [SDK](https://dotnet.microsoft.com/download/dotnet/10.0) |
 | Port 8001 is in use | [Use another port](docs/SETUP.md#command-line) |
 | The game starts but does not connect | Start it with the launcher, not through Steam. Look into `data\server.log` |
 
@@ -100,7 +101,8 @@ Still stuck? Ask on [Discord](https://discord.gg/7cFpNnJ6Nc).
 
 ## Updating
 
-Stop the server, run `git pull` and start `launcher.cmd` again. Without Git: download again and copy the old `data` folder into the new one. It holds your characters.
+Stop the server, unpack the [latest release](https://github.com/RunZoR/CloudriseReborn/releases/latest) into a new folder and copy your old `data` folder into it. It holds your characters.
+With Git: stop the server, run `git pull` and start `launcher.cmd` again.
 
 ## More
 

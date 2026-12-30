@@ -54,13 +54,16 @@ To stop, press Ctrl+C in the server window.
 
 The server runs without a window and without the game. It does need game data that is created from an installed game, so prepare it on a Windows PC.
 
-**1. On the Windows PC**, in the project folder: run `.\start.cmd` once, so that `data\content` exists. Then build the Linux version:
+**1. On the Windows PC**, with the Windows download of a [release](https://github.com/RunZoR/CloudriseReborn/releases/latest): run `.\start.cmd -ServerOnly` once until it says "Server ready", so that `data\content` exists. Stop it with Ctrl+C.
 
-```powershell
-dotnet publish server -c Release -r linux-x64 --self-contained -o publish
+**2. On the Linux server**, unpack `CloudriseReborn-linux-x64.tar.gz` of the **same** release:
+
+```bash
+sudo mkdir -p /opt/cloudrise/data
+sudo tar -xzf CloudriseReborn-linux-x64.tar.gz -C /opt/cloudrise --strip-components=1
 ```
 
-**2. Copy to the Linux server:** the folder `publish` to `/opt/cloudrise/app`, the folder `bosses` (the course of the boss fights) to `/opt/cloudrise/bosses` and the folder `data\content` to `/opt/cloudrise/data/content`,
+Then copy the folder `data\content` from the Windows PC to `/opt/cloudrise/data/content`,
 for example with `scp` or WinSCP. `data/content` contains texts of the game: copy it only to your own server and do not publish it.
 
 **3. On the Linux server** (Ubuntu 24.04 here). .NET is included, only the ICU library is needed:
@@ -68,7 +71,6 @@ for example with `scp` or WinSCP. `data/content` contains texts of the game: cop
 ```bash
 sudo apt install libicu74
 sudo useradd --system --home /opt/cloudrise --shell /usr/sbin/nologin cloudrise
-sudo chmod +x /opt/cloudrise/app/CloudriseReborn
 sudo chown -R cloudrise: /opt/cloudrise/data
 sudo chmod 700 /opt/cloudrise/data
 cd /opt/cloudrise
@@ -183,9 +185,9 @@ To restore, stop the server and put the folder back.
 
 Make a backup first. Read [CHANGELOG.md](../CHANGELOG.md).
 
-- **Windows:** stop the server, `git pull`, start it again.
-- **Linux:** on the Windows PC run `git pull`, `.\start.cmd` once and the `dotnet publish` command. Stop the service, replace
-  `/opt/cloudrise/app` and copy `data\content` again. Repeat the `chmod +x` and `chown` lines and start the service. If the game data is too old, the server says so and does not start.
+- **Windows:** see the [README](../README.md#updating).
+- **Linux:** start the new release once on the Windows PC as in step 1. Stop the service, delete `/opt/cloudrise/app`, unpack the new Linux download
+  and copy `data\content` again. Repeat the `chown` line and start the service. If the game data is too old, the server says so and does not start.
 
 Players should update as well. If you run a modified server, the [license](../LICENSE) asks you to offer your players its source code.
 

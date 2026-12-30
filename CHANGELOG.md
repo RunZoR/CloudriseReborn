@@ -9,6 +9,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - Fixed: **Enemies walk around obstacles again** On 26 maps enemies had lost their way around rocks and walls.
   - The export stopped reading exact heights after 90 seconds, which the places of the bounty bosses exceeded. The limit is 150 seconds now, and spirit realms share the heights of their open map. Self-test only.
 
+- New: **Ready-made downloads** The finished server for Windows and Linux is now under Releases after every change, and nobody has to install .NET any more.
+  - Built and started on GitHub before publishing, without any game data. The newest 20 releases stay. No export or storage change.
+
 - New: **Bounties on the map** The world map and the minimap now show every boss with a bounty, its reward and when you can hunt it again.
   - All 91 bosses stand at the place and level the client gives, 41 of them were missing. Shares within a week follow the client. Everybody has the seal of the bounty hunters. Export 109, no database step. Self-test only.
 
