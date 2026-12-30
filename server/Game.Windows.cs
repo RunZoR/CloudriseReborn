@@ -123,6 +123,7 @@ sealed partial class Game
                     .Set("tCampRevive", new LuaTable().Set("bIsEnable", free).Set("szText", copy ? "Return to the beginning" : "Return to the travel point"));
                 if (copy) choice.Set("tExitRevive", new LuaTable().Set("bIsEnable", true).Set("szText", "Leave the dungeon"));
                 await c.Send(CancellationToken.None, World.InvokeClient, "RevivePanel", "Open", choice);
+                if (!again) await ShowHint(c, Hints.Revival, CancellationToken.None);
                 return true;
             }
             finally { c.Gate.Release(); }

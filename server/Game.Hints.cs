@@ -12,6 +12,16 @@ static class Hints
     public const long Off = 1_000_000 + Seen;          // ours, kept beside the count: the player wants no hints. No property of the client has such a number
     public const int Last = 10_000, Most = 1_000;      // the client's highest number is below 400
 
+    /// <summary>Count: how often it comes, below 0 without end. Close: from this level on no more.</summary>
+    public sealed record Rule(int Count, int Close);
+    public static readonly IReadOnlyDictionary<int, Rule> All = Content.Load<Dictionary<int, Rule>>("hints.json");
+
+    // About 165 hints are never asked for by the client, so its server began them. These have a moment the server knows:
+    public const int Walk = 3, Accept = 8, Submit = 9, QuestList = 15, Ride = 21, Threat = 35, RedNames = 50, Revival = 135;
+    public const int WalkEnough = 500, QuestListLasts = 10_000, RedNamesNear = 2500;
+
+    public static bool IsDue(LuaTable? preferences, int hint, int level) => preferences?[Off] is not true && All.TryGetValue(hint, out var r) && level < r.Close && (r.Count < 0 || CountOf(preferences, hint) < r.Count);
+
     public static long CountOf(LuaTable? preferences, long hint) => (preferences?[(long)Seen] as LuaTable)?[hint] as long? ?? 0;
 
     /// <summary>Null if nothing changes: a wrong number, or already more hints than there can be.</summary>
@@ -37,15 +47,62 @@ sealed partial class Game
             await c.Send(stop, Hints.Started, hint, Hints.CountOf(saved, hint), a.ElementAtOrDefault(1) is long value ? value : null);
             return true;
         }
+        await EndHint(c, hint, a.ElementAtOrDefault(1) is true, stop);
+        return true;
+    }
+
+    /// <summary>Begins a hint the client does not ask for. Whoever leaves before its end gets it again next time.</summary>
+    static async Task ShowHint(Connection c, int hint, CancellationToken stop)
+    {
+        var saved = c.Selected?[IStorage.PreferenceKey] as LuaTable;
+        if (c.Items is not { } bag || !Hints.IsDue(saved, hint, bag.Level) || !c.HintsShown.Add(hint)) return;
+        await c.Send(stop, Hints.Started, (long)hint, Hints.CountOf(saved, hint), null);
+    }
+
+    Task EndShownHint(Connection c, int hint, CancellationToken stop) => c.HintsShown.Contains(hint) ? EndHint(c, hint, false, stop) : Task.CompletedTask;
+
+    async Task EnterHints(Connection c, CancellationToken stop)
+    {
+        (c.HintFrom, c.HintUntil) = (c.Place, 0);
+        // The two about quests only show while somebody speaks, and end with the first quest
+        foreach (int hint in (int[])[Hints.Walk, Hints.Accept, Hints.Submit]) await ShowHint(c, hint, stop);
+    }
+
+    async Task QuestListHint(Connection c, CancellationToken stop)
+    {
+        if (c.HintsShown.Contains(Hints.QuestList)) return;
+        await ShowHint(c, Hints.QuestList, stop);
+        c.HintUntil = Environment.TickCount64 + Hints.QuestListLasts;
+    }
+
+    /// <summary>Called with the clock of the client, every few seconds: what the server has to notice itself.</summary>
+    async Task WatchHints(Connection c, CancellationToken stop)
+    {
+        if (!c.InWorld || c.Selected is not { } actor || !Holds(c)) return;
+        long pid = Pid(actor);
+        if (c.HintFrom is { } from && c.HintsShown.Contains(Hints.Walk) && (from.Scene != c.Place.Scene || Math.Pow(c.Place.X - from.X, 2) + Math.Pow(c.Place.Y - from.Y, 2) > Math.Pow(Hints.WalkEnough, 2)))
+            await EndHint(c, Hints.Walk, false, stop);
+        if (Environment.TickCount64 > c.HintUntil) await EndShownHint(c, Hints.QuestList, stop);
+        if (_fight.Ridden(pid) is not null) await EndShownHint(c, Hints.Ride, stop);
+        else if (c.Mounts?.Ids.Any() == true && c.Place.Copy is null && !_fight.IsFighting(pid)) await ShowHint(c, Hints.Ride, stop);
+        if (_fight.IsFighting(pid)) await ShowHint(c, Hints.Threat, stop);
+        if (_fight.DeathOf(pid) is null) await EndShownHint(c, Hints.Revival, stop);
+        if (!c.HintsShown.Contains(Hints.RedNames) && Hints.IsDue(actor[IStorage.PreferenceKey] as LuaTable, Hints.RedNames, c.Items!.Level)
+            && _fight.On(c.Place.Scene).Any(e => Combat.SightOf(e.Npc) > 0 && Math.Pow(e.Npc.X - c.Place.X, 2) + Math.Pow(e.Npc.Y - c.Place.Y, 2) < Math.Pow(Hints.RedNamesNear, 2)))
+            await ShowHint(c, Hints.RedNames, stop);
+    }
+
+    async Task EndHint(Connection c, long hint, bool broken, CancellationToken stop)
+    {
+        var saved = c.Selected![IStorage.PreferenceKey] as LuaTable;
         // Broken off, for example because the window was closed: it counts if it was there to see. Done without the hint: nobody needs it any more.
-        bool shown = c.HintsShown.Remove(hint), broken = a.ElementAtOrDefault(1) is true;
+        bool shown = c.HintsShown.Remove(hint);
         if ((shown || !broken) && Hints.Counted(saved, hint) is { } seen)
         {
             saved = Keep(c, Hints.Seen, seen);
-            await c.SendFrame(World.SyncUpdate, World.Preference(Pid(actor), Hints.Seen, seen), stop);
+            await c.SendFrame(World.SyncUpdate, World.Preference(Pid(c.Selected), Hints.Seen, seen), stop);
         }
         if (shown) await c.Send(stop, Hints.Ended, hint, Hints.CountOf(saved, hint));
-        return true;
     }
 
     /// <summary>!hints off and !hints on, for every player.</summary>

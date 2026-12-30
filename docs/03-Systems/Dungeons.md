@@ -25,7 +25,21 @@ The boss book gives the place of 22 entrances. Four raids are left out there. Ea
 
 Travel points of other dungeons stand 70 to 150 units in front of the portal and face it. The new ones were placed the same way, two side by side. All eight stand within 60 units of the ground in the height data. Estimates are the exact spot within a few meters, which of the two is on the left, the spot of the guide and that a click on it leads into the zone without a conversation. Nobody has confirmed that these entrances once asked for a finished quest.
 
-**Open: Flight from the Heart Demon II (1064).** The client has its portal (16187) and names map 30, but gives neither a place nor a travel point of its own. Part I (1047) stands on that map. Question: did the portal of part II stand next to the one of part I, inside part I after its last boss, or elsewhere? The [announcement](https://steamcommunity.com/games/1418100/announcements/detail/3371528728082636841) does not say. No substitute portal.
+**Open: Flight from the Heart Demon II (1064).** The client has its portal (16187) and names map 30, but gives neither a place nor a travel point of its own. Part I (1047) stands on that map. Question: did the portal of part II stand next to the one of part I, inside part I after its last boss, or elsewhere? The [announcement](https://steamcommunity.com/games/1418100/announcements/detail/3371528728082636841) does not say. No substitute portal. The client lists part II in its matchmaking (search 256 and 258), so the [finder](../04-Protocol/Finder.md) is an original way in without the portal. Quest 5667 inside only says that one goes on deeper after part I, which proves no route.
+
+The 22 places of the boss book were compared on 2026-12-30 with the parent maps of the world map, the travel points, the height data and public sources. Nothing contradicts them. Where height data exists, every entrance stands within 50 units of the ground. A difference of zero can also mean that there is none nearby.
+
+| Maps | Entrance on | Public source |
+|---|---|---|
+| 1028, 1002, 1001, 1003, 1010 | Heavenly Ridge (2), Chang'an (3), Weichuan Highlands (16), Jiangdu (4), Zhongnan Foothills (17) | [Player's list](https://casualsolo.blogspot.com/2021/07/characters-and-places-in-swords-of.html), zone only |
+| 1011 | Shanghuai Grassland (6) | [News of 2021-08-26](https://mmos.com/news/swords-of-legends-online-opens-new-ruins-of-nuowu-and-ice-world-raids-today) |
+| 1009, 1021 | Floral Palace (15) | [News of 2021-11-18](https://mmos.com/news/the-forbidden-court-update-officially-arrives-in-swords-of-legends-online), zone only |
+| 2525 | Changhe Mountain (13) | [Article of 2022-02-16](https://worthplaying.com/article/2022/2/16/news/130724-swords-of-legends-online-the-firestone-legacy-expansion-introduce-new-dungeons-and-raid-screens-trailer): deep within the mountain. The text of map 99 also claims the entrance, the boss book and the world map say 13. |
+| 1040, 1041 | Changfu Garden (19), Shanghuai Grassland (6) | [News of 2022-04-07](https://www.mmobomb.com/news/swords-of-legends-online-gets-two-challenging-dungeons-today): edge of the garden, Sand Island in the Southern Sea. That the island lies on map 6 comes from the client only. |
+| 1033 | Taihua Mountain (25) | [News of 2022-04-22](https://mmos.com/news/swords-of-legends-online-opens-the-new-taihua-raid-and-kicks-off-battle-pass-season-7): at the edge of Qianlong Lake, after an intro quest from Lilane in Cloudrise |
+| 1012, 1022, 1034, 1042, 1047, 1048, 1049, 1050, 1056, 1057 | 19, 99, 26, 13, 30 (the last six) | None found that names the entrance. Client data only. |
+
+Since export 98 the entrances of 1009, 1033, 1034, 1049, 1050, 1056 and 1057 use the portal that carries their name instead of a generic one. Those of the Three-Legged Sea and the war domains are numbered gates 1, 3, 4 and 5. The client has two equal portals for 1009, why is open. The server asks for the level of the difficulty (54 to 109 inside the client). The intro quest of 1033 is not asked for, because its number and whether it was a condition are open.
 
 ## Ways and enemies
 

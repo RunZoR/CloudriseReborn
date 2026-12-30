@@ -117,6 +117,7 @@ static partial class SelfTest
     /// <summary>The hints for beginners: the client asks for one, the server counts how often it was there. Returns what is counted at the end.</summary>
     static async Task<LuaTable> HintsForBeginners(Peer c, long pid)
     {
+        c.WithHints = true;
         // The answers that belong to the hints until the server has worked off everything before
         async Task<List<object?[]>> Ask(params object?[] values)
         {
@@ -134,6 +135,8 @@ static partial class SelfTest
         static LuaTable Seen(params (long Hint, long Count)[] all) => all.Aggregate(new LuaTable(), (t, h) => t.Set(h.Hint, h.Count));
         bool Counts(object?[] answer, LuaTable seen) => answer is [byte[] frame] && frame.AsSpan().SequenceEqual(World.Preference(pid, Hints.Seen, seen));
 
+        await Ask(115, 0, "!hints off"); // without those the server began since the character entered
+        await Ask(115, 0, "!hints on");
         Expect(await Ask(Hints.Start, 131, 5000) is [[278L, 131L, 0L, 5000L]], "Hinweise: der Server startet, worum der Client bittet, mit dessen Wert");
         var answers = await Ask(Hints.End, 131, true);
         Expect(answers.Count == 2 && Counts(answers[0], Seen((131, 1))) && answers[1] is [690L, 131L, 1L], "Hinweise: ein gezeigter zählt, auch wenn man ihn wegklickt");
@@ -148,6 +151,7 @@ static partial class SelfTest
         Expect(answers.Count == 1 && Counts(answers[0], new LuaTable()) && await Ask(Hints.Start, 6) is [[278L, 6L, 0L, null]], "Hinweise: angeschaltet beginnen alle von vorn");
         answers = await Ask(Hints.End, 6, false);
         Expect(answers.Count == 2 && Counts(answers[0], Seen((6, 1))), "Hinweise: danach zählen sie neu");
+        c.WithHints = false;
         return Seen((6, 1));
     }
 

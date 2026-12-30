@@ -25,6 +25,15 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - Fixed: **The tiger keeps watch.** The tiger of a Summoner saves the friend it guards from one deadly blow, as long as the group has a green heart.
   - Skill 1001205, buff 1050056. It reads and changes the hearts itself (property 247) and only comes to help in a dungeon (`GetSceneType`).
 
+- Fixed: **Lucky Soul Crystals have a use** Grocers now exchange the crystals of hard dungeons for a box with equipment.
+  - Item levels 180 and 195, one crystal for one box. The client names the exchange, place and number are estimates. The self-test also checks that every class finds every slot at 17 item levels.
+
+- New: **Hints for the first steps** New characters now get hints about walking, quests, mounts, fights and revival.
+  - The client has them but waits for its server to begin them. They count per character, and an interrupted one comes again. Moments are estimates. Export 99. Self-test covers four of the eight.
+
+- Improved: **Named dungeon portals** Seven dungeons and raids now show their own portal at the entrance.
+  - Before, they used a generic one. All 22 older entrances were compared with client data and public sources without a contradiction. Export 98. Self-test only.
+
 - New: **Entrances for four raids** Horror of Huaixiu, Waves of Tempest, Ice World and Ruins of Nuowu now have their portals in the world.
   - Two portals each, for normal and hard and for easy and extreme. A guide near the Raging River Ruins leads to the Ruins of Nuowu. Places follow client data and news of 2021, exact spots are estimates. Export 97. Self-test only.
 

@@ -19,6 +19,7 @@ sealed partial class Game
             case 307 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long id: // accept a quest
                 if (Quests.All.TryGetValue((int)id, out var offered) && !CanTalk(c, n => n.Tid == offered.AcceptNpc)) break;
                 await Quests.Accept(c, q, (int)id, stop);
+                if (q.Active.Count > 0) await QuestListHint(c, stop);
                 await SaveQuests(c, stop);
                 break;
             case 172 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long id: // hand in a quest

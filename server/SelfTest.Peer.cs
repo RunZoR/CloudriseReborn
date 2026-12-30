@@ -19,6 +19,7 @@ static partial class SelfTest
         public bool WithFriends; // the same for the lists of friends and ignored players
         public bool WithTalents; // the list of passives at each entry
         public bool WithThings; // and that of the things for quests
+        public bool WithHints; // and the hints for beginners
         public bool WithBiographies; // and which of the biographies are open
         const long RowsChange = 523; // what the passives change comes at any moment, the tests of the programs look at it without a client
         public bool WithLight; // and which light a map has
@@ -87,6 +88,7 @@ static partial class SelfTest
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == RowsChange) continue;
                         if (!WithLight && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Daylight.Shines or Daylight.Values) continue;
                         if (!WithThings && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == Quests.QuestThings) continue;
+                        if (!WithHints && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Hints.Started or Hints.Ended) continue;
                         if (!WithBiographies && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Biographies.All or Biographies.Unlocked or Biographies.Changed or Biographies.Daily) continue;
                         if (!WithFriends && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Friends.About or Friends.FriendList or Friends.IgnoredList or Friends.Change) continue;
                         return p;

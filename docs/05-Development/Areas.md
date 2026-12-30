@@ -25,7 +25,7 @@
 | 2 | 1 | [QST-001](Tasks/QST-001.md) · Verify quest offers on both maps | backlog | — | W02 |
 | 2 | 1 | [QST-002](Tasks/QST-002.md) · Show every quest giver close by its sign | review | — | W10 |
 | 2 | 2 | [SKL-001](Tasks/SKL-001.md) · Teach the classes through lessons | backlog | — | T60 |
-| 2 | 2 | [TUT-001](Tasks/TUT-001.md) · Remember tutorial progress | backlog | — | T34, W01, W08 |
+| 2 | 2 | [TUT-001](Tasks/TUT-001.md) · Remember tutorial progress | review | — | T34, W01, W08 |
 | 6 | 2 | [BIO-001](Tasks/BIO-001.md) · Apply the missing conditions to biographies | backlog | [REP-001](Tasks/REP-001.md), [COL-001](Tasks/COL-001.md), [ACH-001](Tasks/ACH-001.md), [FRI-001](Tasks/FRI-001.md), [ONL-001](Tasks/ONL-001.md) | W14 |
 
 ## Open world
@@ -58,7 +58,7 @@
 
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
-| 2 | 1 | [EQP-004](Tasks/EQP-004.md) · Trace equipment progression to endgame | backlog | — | T30, B04, B05, B07 |
+| 2 | 1 | [EQP-004](Tasks/EQP-004.md) · Trace equipment progression to endgame | review | — | T30, B04, B05, B07 |
 | 2 | 2 | [EQP-001](Tasks/EQP-001.md) · Review gem and socket recovery | review | — | B07 |
 | 2 | 2 | [EQP-003](Tasks/EQP-003.md) · Find sources for higher gems and upgrades | backlog | [EQP-001](Tasks/EQP-001.md) | T29, B07 |
 | 4 | 1 | [ECO-001](Tasks/ECO-001.md) · Verify mail settlement and auction trading | review | — | T09, S02, S03 |

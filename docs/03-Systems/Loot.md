@@ -3,7 +3,7 @@ id: SYS-LOOT
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: f26c76fadf18dc41a888efdbf5a983d275b7b5ce5de9f58bc19af7c0290ba70c
+source_digest: 8e283615cedf4bdb0144aa89da9a76f4f8f3be52356981cdef2f6a621f897670
 review_interval_days: 30
 sources: [server/Loot.cs, server/Drops.cs, server/Game.Loot.cs, server/Game.Chests.cs, server/Content.Chests.cs, server/Teams.cs, server/Items.cs, server/Equips.cs, server/Content.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Database.cs, server/SelfTest.FieldLoot.cs, server/Content.Loot.cs]
 tests: [D06, D11, D13, D14, D55, K20]
@@ -30,7 +30,7 @@ At normal rates each eligible character gets up to one of each row. Estimates ar
 |---|---|---|
 | boss | 100% | One listed material or recruitment order, or extreme boss tokens (`tokens`: 10 in dungeons, 60 in raids) |
 | gear | 50% | A listed class-compatible piece at the entrance tier or a listed equipment box |
-| completion | 100% | Replaces the gear roll in the completion chest, including Lucky Soul Crystals where listed |
+| completion | 100% | Replaces the gear roll in the completion chest, including Lucky Soul Crystals where listed. Grocers exchange them, see [Equipment](Equipment.md#from-the-first-piece-to-the-best) |
 | extra | 5% | One other listed item such as an incarnation, song or recipe |
 
 The sources and client tiers constrain each draw. A missing category gives nothing. For example Yemo Normal lists level 50 boxes on bosses and completion. Hard lists a level 60 box on completion only. Practice and Extreme have no automatic gear. A named equipment box uses a matching book pool when available (97 of 189 descriptions in export 89). Unresolved boxes retain the class and tier fallback. A matched box with no valid piece stays in the bag.

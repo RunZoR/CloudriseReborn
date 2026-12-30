@@ -58,6 +58,9 @@ static class Items
     public static long QuestMoney => Config.Now.Money(500);
     public static long EnemyMoney => Config.Now.Money(20);
 
+    /// <summary>Everybody on this map for whom the client lists loot.</summary>
+    public static IEnumerable<int> SourcesOf(int map) => Data.Drops.GetValueOrDefault(map)?.Keys ?? Enumerable.Empty<int>();
+
     /// <summary>What the client lists for a boss or a chest of a dungeon at exactly this difficulty.</summary>
     public static int[] ExactLoot(int map, int source, int mode) =>
         Data.Drops.GetValueOrDefault(LootMap(map, source))?.GetValueOrDefault(source)?.GetValueOrDefault(mode)
