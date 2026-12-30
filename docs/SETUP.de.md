@@ -22,7 +22,7 @@ Die [Releases](https://github.com/RunZoR/CloudriseReborn/releases/latest) bringe
 git clone https://github.com/RunZoR/CloudriseReborn.git
 ```
 
-Danach wie gewohnt `launcher.cmd` öffnen. Es baut den Server vor dem Start. Alles Weitere gilt für beide Wege.
+Danach wie gewohnt `launcher.cmd` öffnen. Es baut den Server vor dem Start. Ohne das SDK lädt es stattdessen den Server des neuesten Releases von GitHub und sieht bei jedem Start nach einem neueren. Führe ab und zu `git pull` aus, damit die Skripte dazu passen. Alles Weitere gilt für beide Wege.
 
 ## Kommandozeile
 

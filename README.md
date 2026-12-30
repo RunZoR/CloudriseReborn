@@ -42,7 +42,7 @@ Many more things are built but only checked by the automated test. Details are i
 
 ## Three steps
 
-**1. Download.** Get `CloudriseReborn-windows-x64.zip` from the [latest release](https://github.com/RunZoR/CloudriseReborn/releases/latest) and unpack the whole folder. Every change to this project appears there automatically. Prefer to build it yourself? See [from source](docs/SETUP.md#from-source).
+**1. Download.** Get `CloudriseReborn-windows-x64.zip` from the [latest release](https://github.com/RunZoR/CloudriseReborn/releases/latest) and unpack the whole folder. A new version appears there every evening if something changed. Prefer to build it yourself? See [from source](docs/SETUP.md#from-source).
 
 **2. Start the launcher.** Double-click **`launcher.cmd`** in the folder.
 
@@ -93,7 +93,7 @@ The launcher remembers the server, so next time you only enter your password. If
 | The fingerprint does not match | Ask the host for a new invitation. Your password was not sent |
 | The game folder is not found | Press "Browse …" in the launcher |
 | "The server is missing" | Unpack the whole ZIP, do not open the launcher inside it |
-| "The .NET 10 SDK is missing" | You have the source code. Use the [release](https://github.com/RunZoR/CloudriseReborn/releases/latest) or install the [SDK](https://dotnet.microsoft.com/download/dotnet/10.0) |
+| "The finished server could not be downloaded" | Check your internet connection and start again. This only happens with the source code and without the .NET SDK |
 | Port 8001 is in use | [Use another port](docs/SETUP.md#command-line) |
 | The game starts but does not connect | Start it with the launcher, not through Steam. Look into `data\server.log` |
 

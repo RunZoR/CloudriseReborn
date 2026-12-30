@@ -42,7 +42,7 @@ Vieles mehr ist gebaut, aber nur mit dem automatischen Test geprüft. Einzelheit
 
 ## In drei Schritten
 
-**1. Herunterladen.** `CloudriseReborn-windows-x64.zip` aus dem [neuesten Release](https://github.com/RunZoR/CloudriseReborn/releases/latest) holen und den ganzen Ordner entpacken. Jede Änderung am Projekt erscheint dort automatisch. Lieber selbst bauen? Siehe [aus dem Quelltext](docs/SETUP.de.md#aus-dem-quelltext).
+**1. Herunterladen.** `CloudriseReborn-windows-x64.zip` aus dem [neuesten Release](https://github.com/RunZoR/CloudriseReborn/releases/latest) holen und den ganzen Ordner entpacken. Dort erscheint jeden Abend eine neue Version, wenn sich etwas geändert hat. Lieber selbst bauen? Siehe [aus dem Quelltext](docs/SETUP.de.md#aus-dem-quelltext).
 
 **2. Startfenster öffnen.** Im Ordner **`launcher.cmd`** doppelklicken.
 
@@ -93,7 +93,7 @@ Beim nächsten Mal merkt sich das Fenster den Server. Du gibst nur noch dein Pas
 | „The fingerprint does not match“ | Den Betreiber um eine neue Einladung bitten. Dein Passwort wurde nicht gesendet |
 | Spielordner wird nicht gefunden | Im Startfenster „Browse …“ drücken |
 | „The server is missing“ | Die ganze ZIP-Datei entpacken, das Startfenster nicht darin öffnen |
-| „The .NET 10 SDK is missing“ | Du hast den Quelltext. Nimm das [Release](https://github.com/RunZoR/CloudriseReborn/releases/latest) oder installiere das [SDK](https://dotnet.microsoft.com/download/dotnet/10.0) |
+| „The finished server could not be downloaded“ | Internetverbindung prüfen und neu starten. Das kommt nur mit dem Quelltext und ohne .NET SDK vor |
 | Port 8001 ist belegt | [Einen anderen Port nehmen](docs/SETUP.de.md#kommandozeile) |
 | Das Spiel startet, verbindet aber nicht | Über das Startfenster starten, nicht über Steam. In `data\server.log` nachsehen |
 
