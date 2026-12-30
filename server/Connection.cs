@@ -39,6 +39,8 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public Perks Perks = Perks.None; // what the passives of the character change
     public (int All, int Used, int FromBosses) AstralTold; // the Astral Points the client knows of
     public readonly HashSet<long> HintsShown = []; // hints for beginners the client shows now
+    public Place? HintFrom; // where the player stood when it was told how to walk
+    public long HintUntil;  // when the hint about the list of quests has been there long enough, in ticks
     public string Trial = ""; // the title of the test that is running, see Trials
     public long Team; // id of the group, 0 for none
     public readonly Friends.State Friends = new();

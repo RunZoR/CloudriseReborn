@@ -86,6 +86,7 @@ sealed partial class Game
         switch (type)
         {
             case World.ClientTimeSync:
+                await WatchHints(c, stop);
                 await c.SendFrame(World.TimeSync, World.TimeReply(p), stop);
                 break;
             case World.ClientEnter when c.InWorld: // the player was only set down elsewhere (LiftTo), its actor is still there
@@ -141,6 +142,7 @@ sealed partial class Game
                 if (_cooldowns.ChargesOf(pid) is { Hash.Count: > 0 } used) await c.Send(stop, Cooldowns.AllCharges, used);
                 await c.Send(stop, World.Reputations, World.Factions()); // the client goes through all NPCs again when it gets this
                 _fight.Arrived(pid);
+                await EnterHints(c, stop);
                 ShowRespawnPoints(c); // only now a character that had fallen is alive again
                 ShareEffects(pid, met);
                 _teams.Entered(c);
@@ -169,6 +171,7 @@ sealed partial class Game
         CloseProgress(c);
         OnDisconnect(c);
         c.HideAll();
+        c.HintsShown.Clear();
         c.Selected = null;
         c.Quests = null;
         c.Brought = null;

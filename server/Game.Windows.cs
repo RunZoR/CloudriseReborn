@@ -100,6 +100,7 @@ sealed partial class Game
                 .Set("tCampRevive", new LuaTable().Set("bIsEnable", true).Set("szText", copy ? "Return to the beginning" : "Return to the travel point"));
             if (copy) choice.Set("tExitRevive", new LuaTable().Set("bIsEnable", true).Set("szText", "Leave the dungeon"));
             await c.Send(CancellationToken.None, World.InvokeClient, "RevivePanel", "Open", choice);
+            await ShowHint(c, Hints.Revival, CancellationToken.None);
         }
         finally { c.Gate.Release(); }
         await Task.Delay(copy && _teams.SizeOf(pid) > 1 ? patience * 5 : patience); // the others may still win, or raise it

@@ -125,7 +125,7 @@ These scenarios describe acceptance goals. Confirm version support and rules bef
 | T31 | open | TTL-001 — Earn a title, select it, clear it and relog. Compare another player's view and reject a locked title. |  |
 | T32 | open | RANK-001 — Compare two scores, a tie and a period change. Check order and personal placement. |  |
 | T33 | open | BNK-001 — Deposit and withdraw with different characters of one account. Verify a second account cannot see the contents and retry a full-bag withdrawal. |  |
-| T34 | open | TUT-001 — Finish one prompt, interrupt another and relog. Compare a new character and verify that required introductions remain reachable. |  |
+| T34 | open | TUT-001 — Finish one prompt, interrupt another and relog. Compare a new character and verify that required introductions remain reachable. New character: the hint about walking comes and goes after a few steps, the ones about quests show in the first conversation. Relog before the first quest: they come again. Then fall once and look for the hint at the revival window. No hint may stay or block the controls. | Self-test only for 3, 8, 9 and 15, export 99. |
 | T35 | open | GRP-002 — Post a listing, filter, apply, decline and accept. Check full parties, leader changes and removal on disband. |  |
 | T36 | open | GRP-003 — Lose a member mid-run, fill the vacancy and check copy identity, spawn safety and earlier boss rewards. |  |
 | T37 | open | SOC-001 — Invite, decline, accept, relog and end the relationship. Verify both lists and repeated reward handling. |  |

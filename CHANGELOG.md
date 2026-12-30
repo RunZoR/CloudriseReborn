@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **Hints for the first steps** New characters now get hints about walking, quests, mounts, fights and revival.
+  - The client has them but waits for its server to begin them. They count per character, and an interrupted one comes again. Moments are estimates. Export 99. Self-test covers four of the eight.
+
 - Improved: **Named dungeon portals** Seven dungeons and raids now show their own portal at the entrance.
   - Before, they used a generic one. All 22 older entrances were compared with client data and public sources without a contradiction. Export 98. Self-test only.
 

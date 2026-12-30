@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 98; // raise it when the exported files change, then they are created again
+    public const int Version = 99; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -90,7 +90,7 @@ static partial class Content
         ["equip_pool"] = 8, ["equip_rand_mother"] = 12, ["gems"] = 10,
         ["shops"] = 3, ["helper_guide"] = 2, ["npcs"] = 3, ["npc_function"] = 2,
         ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 12,
-        ["player_course_lv"] = 3,
+        ["player_course_lv"] = 3, ["tutorials"] = 2,
         ["exteriors"] = 4,
         ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
@@ -153,6 +153,7 @@ static partial class Content
         WriteQuests(from);
         WriteStory(from); // after the quests, the scenes of the biographies look for theirs
         WriteLevels(from);
+        WriteHints(from);
         WriteExteriors(from);
         WriteShops(from); // after the quests, which place the merchants
         WriteAreas(from);
@@ -835,6 +836,10 @@ static partial class Content
         WriteBiographies(from, quests);
         from.Story = [.. from.Story, .. BiographyScenes(from, quests)];
     }
+
+    /// <summary>How often each hint for beginners may come and the level from which it no longer does. The client reads only the first, so the second was for its server.</summary>
+    static void WriteHints(Source from) => Write("hints.json", new SortedDictionary<int, Hints.Rule>(from.Tables["tutorials"].Values.OfType<Table>()
+        .Where(h => Int(h, "ID") > 0).ToDictionary(h => Int(h, "ID"), h => new Hints.Rule(Int(h, "count"), Int(h, "close_lv")))), true);
 
     static void WriteLevels(Source from) =>
         Write("levels.json", (Sub(from.Tables["player_course_lv"], "ups") ?? []).Where(l => l.Key is long and >= Levels.First and <= Levels.Last && l.Value is long).ToDictionary(l => (int)(long)l.Key, l => l.Value));
