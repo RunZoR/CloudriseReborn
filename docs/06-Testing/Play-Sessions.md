@@ -36,4 +36,4 @@ Everything that is built but not confirmed in the client, bundled into evenings.
 
 | Session | Cases |
 |---|---|
-| Accounts and other computers | N01, N04, N02, N03 |
+| Accounts and other computers | N01, N04, N02, N03, N05 |

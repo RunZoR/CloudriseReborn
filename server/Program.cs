@@ -80,13 +80,18 @@ static class Program
         if (args.Contains("--start-info")) { Console.WriteLine(ServerStatus.Of(config).Json()); return 0; }
         if (args.Contains("--check-config")) return 0;
 
-        var client = OperatingSystem.IsWindows() ? ClientFolder.Find(args.Contains("--client") ? Opt("--client", "") : null, data) : null;
-        bool without = client is null && !args.Contains("--client") && !args.Contains("--find-client") && Content.IsReady(data);
+        if (args.Contains("--check-pack")) return GamePack.Check(Opt("--check-pack", ""));
+        // A pack stands in for the game where it is not installed. The one of the container may be missing, then data/content has to be there.
+        string? pack = args.Contains("--find-client") || args.Contains("--make-pack") ? null
+            : args.Contains("--pack") ? Opt("--pack", "") : Environment.GetEnvironmentVariable(GamePack.Variable) is { Length: > 0 } usual && File.Exists(usual) ? usual : null;
+        if (pack is not null && !File.Exists(pack)) { Console.Error.WriteLine($"There is no game pack at {pack}, see docs/HOSTING.md"); return 2; }
+        var client = pack is null && OperatingSystem.IsWindows() ? ClientFolder.Find(args.Contains("--client") ? Opt("--client", "") : null, data) : null;
+        bool without = pack is not null || client is null && !args.Contains("--client") && !args.Contains("--find-client") && Content.IsReady(data);
         if (client is null && !without)
         {
             if (!OperatingSystem.IsWindows())
             {
-                Console.Error.WriteLine($"The game data is missing or does not fit this version: {Path.Combine(data, "content")}. Copy the folder data/content from a Windows PC with the game, see docs/HOSTING.md");
+                Console.Error.WriteLine($"The game data is missing or does not fit this version: {Path.Combine(data, "content")}. Make a game pack on a Windows PC with the game and copy it here, or copy its folder data/content, see docs/HOSTING.md");
                 return 2;
             }
             Console.Error.WriteLine("Swords of Legends Online was not found. Please give the game folder: --client \"<folder>\"");
@@ -98,10 +103,14 @@ static class Program
         {
             try { Oodle.Init(Path.Combine(client, "bin64")); }
             catch (Exception e) when (e is FileNotFoundException or DllNotFoundException) { Console.Error.WriteLine(e.Message); return 1; }
-
-            try { Content.Prepare(client, data); }
-            catch (Exception e) when (e is InvalidDataException or IOException) { Console.Error.WriteLine(e.Message); return 1; }
-            Content.Answer(client, data);
+            if (args.Contains("--make-pack")) return GamePack.Make(client, Opt("--make-pack", Path.Combine("game", "game.pack")));
+        }
+        if ((pack ?? client) is { } source)
+        {
+            try { Content.Prepare(source, data); }
+            catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException) { Console.Error.WriteLine(e.Message); return 1; }
+            Content.Answer(source, data);
+            if (pack is not null) GC.Collect(2, GCCollectionMode.Aggressive, true, true); // reading the pack takes some GB, a home server has better use for them
         }
 
         if (args.Contains("--bot")) { await Bot.Run(config.Port, Opt("--account", "bot"), Opt("--ticket", "ticket"), CancellationToken.None); return 0; }

@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **Server updates without copying game data** Hosts make one pack from their game, and their Docker or Linux server then prepares the data for each new version by itself.
+  - `pack.cmd` writes `game/game.pack` (about 6 GB), `--pack`, `--check-pack` and `CLOUDRISE_PACK` use it. `compose.yaml` mounts it and follows `latest`. Export from the pack equals that from the game. Videos are no longer searched for figures. Task OPS-005. No export or storage change. Not tried in a container with a real pack.
+
 - Improved: **Pace of the Heart Demon bosses** The four bosses now use their skills at times recorded by a player of the original game.
   - First casts and repeats of 14811 to 14814 from two public warning files of 2022. Repeats of skills seen once and the scorpions stay guessed. No export or storage change. Self-test only.
 
