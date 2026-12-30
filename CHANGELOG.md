@@ -4,6 +4,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Interrupts and marks** Interrupting skills stop a boss again, and skills that need a mark or swords in the field do their damage.
+  - Effects with is_counter break a cast and report it, areas with IFF 2 and relation 1 reach enemies, programs hand figures to buffs unchanged, a boss with a broken shell can be thrown up.
+  - Practice posts keep a mark until it runs out. Self-test casts seven more follow-ups. No export or storage change. Not seen in the client.
+
 - Improved: **Task board shows who is working on what** Contributors can reserve a task to avoid duplicate work.
   - Shared Git locks track active work across clones independently of task progress. The documentation checks exercise concurrent claims and recovery.
 

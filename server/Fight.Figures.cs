@@ -355,6 +355,8 @@ sealed partial class Fight
                 ["GetUID"] = (f, _) => f.Uid, ["IsValid"] = (f, _) => f.Dummy is { } d ? !d.Over : f.Enemy is not null || !f.IsGone || f.S.F.PlaceOf(f.Uid) is not null, ["IsPlayer"] = (f, _) => f.IsPlayer, ["IsNpc"] = (f, _) => f.Enemy is not null || f.Dummy is { Puppet: true }, ["IsFightNpc"] = (f, _) => f.Enemy is not null,
                 ["IsDummy"] = (f, _) => f.Dummy is { Puppet: false }, ["IsLocal"] = (_, _) => false, ["IsClientActor"] = (_, _) => false, ["IsDead"] = (f, _) => f.IsGone, ["IsFighting"] = (f, _) => f.Fights, ["GetTID"] = (f, _) => f.Enemy?.Npc.Tid ?? f.Dummy?.Tid ?? 0,
                 ["GetMaster"] = (f, _) => f.Dummy is null ? null : f.Real, ["GetMasterActor"] = (f, _) => f.Real, ["GetDummyMaster"] = (f, _) => f.Dummy is null ? null : f.Real, ["GetMasterPlayer"] = (f, _) => f.Real is { IsPlayer: true } p ? p : null, ["GetMasterUID"] = (f, _) => f.Dummy is null ? 0L : f.Real.Uid,
+                // Whether somebody can be thrown up or knocked down with the spear. The programs have asked for its state before.
+                ["CanBindToMaster"] = (f, _) => f.Enemy is { Dead: false },
                 ["SetMasterUID"] = (_, _) => null, ["GetCombatPetUID"] = (_, _) => 0L, ["GetBelongerUID"] = (f, _) => f.Real.Uid, ["GetProcess"] = (f, _) => f.Dummy,
                 ["GetPropertyValue"] = (f, a) => f.Property((int)N(a, 1)), ["SetPropertyValue"] = (f, a) => { f.Set((int)N(a, 1), V(a, 2)); return null; },
                 ["GetName"] = (f, _) => f.Real.Person?.Name ?? "", ["GetLevel"] = (f, _) => f.Enemy?.Npc.Level ?? f.Real.Person?.Level ?? 1, ["GetVocation"] = (f, _) => f.Real.Person?.Vocation ?? 0, ["GetGender"] = (f, _) => f.Real.Person?.Gender ?? 0, ["GetMasteryType"] = (f, _) => Mastery(f),
@@ -461,7 +463,9 @@ sealed partial class Fight
             double D(string name) => Lua.Number(e.Row[name]) is { } n ? Lua.Real(n) : 0;
             int range = (int)D("range_type"), side = (int)D("IFF"), relation = (int)D("target_relation");
             var by = e.Owner;
-            bool Works(Figure t) => t != e.Spared && !t.IsGone && t.Scene == by.Scene && (side != 1 || by.Relation(t) < 0 || t == e.Target && t.Dummy is { Puppet: true } own && own.Owner == by.Real) && (side != 2 || by.Relation(t) > 0) && (side != 3 || relation != 1 || by.Relation(t) < 0) && Fits(e, t);
+            // An area that is no attack but meant for enemies (check_target_relation of the client): it marks them or finds the marked ones.
+            bool marks = side == 2 && relation == 1 && range > 1;
+            bool Works(Figure t) => t != e.Spared && !t.IsGone && t.Scene == by.Scene && (side != 1 || by.Relation(t) < 0 || t == e.Target && t.Dummy is { Puppet: true } own && own.Owner == by.Real) && (side != 2 || (marks ? by.Relation(t) < 0 : by.Relation(t) > 0)) && (side != 3 || relation != 1 || by.Relation(t) < 0) && Fits(e, t);
             // A help for one meant for the enemy that is chosen goes to the player itself.
             var target = e.Target is { } aimed && side == 2 && by.Relation(aimed) < 0 ? by.Real : e.Target;
             if (range <= 1) return target is not null && Works(target) ? [target] : side == 2 && target is null && Works(by.Real) ? [by.Real] : [];
@@ -479,7 +483,7 @@ sealed partial class Fight
             }
             var (shape, a, b) = range switch { 5 => (4, x, D("range_param2")), 6 => (2, D("range_param1"), 0), 2 or 8 => (2, D("range_param1"), 0), 3 => (3, D("range_param1"), D("range_param2")), 7 => (4, D("range_param1"), 100), _ => (4, D("range_param1"), D("range_param2")) };
             var near = new List<Figure>();
-            if (side != 2) near.AddRange(F._enemies.Values.Where(o => o.Scene == by.Scene && !o.Dead).Select(o => Of(o.Npc.Uid)!));
+            if (side != 2 || marks) near.AddRange(F._enemies.Values.Where(o => o.Scene == by.Scene && !o.Dead).Select(o => Of(o.Npc.Uid)!));
             if (side != 1) near.AddRange(F.PlayersOn(by.Scene).Select(Of).OfType<Figure>()); else if (F.FoeOf(by.Real.Uid) is { } foe && Of(foe) is { } other) near.Add(other);
             // Whoever is aimed at counts a little further away: the client lets a skill begin from 4 metres whose area is 3 metres deep.
             var chosen = e.Root is SkillAct skill ? Of(skill.Target) : target;
@@ -566,11 +570,17 @@ sealed partial class Fight
         /// <summary>Whoever is held by something is free again.</summary>
         void Free(Figure who) { foreach (var b in F.Buffs.AllOf(who.Uid)) if (Buffs.KindOf(b.Tid) is { Control: not 0 }) F.Buffs.Alter(who.Uid, b.Uid, stack: 0); }
 
+        // What a program gives a buff along, as it is: on the wire a figure is only a number, but the program of the buff goes on using it.
+        (long To, int Tid, Lua.Table With)? _given;
+
         public Item? Give(Figure who, int tid, long from, int stack, int time, Lua.Table? custom = null)
         {
             if (who.IsGone) return null;
             if (Buffs.KindOf(tid) is null) { Tell($"buff {tid} is not known"); return null; }
-            F.Bless(who.Uid, from, [new(tid, stack, time) { Values = custom is null ? null : Wired(custom, 0) }], dents: false); // the effect has said how much it breaks
+            var before = _given;
+            _given = custom is null ? null : (who.Uid, tid, custom);
+            try { F.Bless(who.Uid, from, [new(tid, stack, time) { Values = custom is null ? null : Wired(custom, 0) }], dents: false); } // the effect has said how much it breaks
+            finally { _given = before; }
             return F.Buffs.Find(who.Uid, tid, from) is { } b ? BuffOf(b.Uid)?.It as Item : null;
         }
 

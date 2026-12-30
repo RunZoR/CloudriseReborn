@@ -22,7 +22,6 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 |---|---|---|---|---|---|
 | 1 | 1 | [CMB-001](Tasks/CMB-001.md) · Run boss skills with their own programs | in-progress | — | D08 |
 | 1 | 1 | [CMB-004](Tasks/CMB-004.md) · Align projectile travel and cast timing with haste | in-progress | — | T02, K17, K18, K15 |
-| 1 | 1 | [CMB-006](Tasks/CMB-006.md) · Check the attack of weapons and the last skills without damage | in-progress | — | T02, K18, B04 |
 | 2 | 1 | [DNG-001](Tasks/DNG-001.md) · Reach and finish every dungeon by its original route | in-progress | — | T06, D01, D02, D04, D12, D13, D15 |
 | 5 | 1 | [PVP-001](Tasks/PVP-001.md) · Verify duel boundaries | in-progress | — | K08, S08 |
 
@@ -33,6 +32,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | 1 | 1 | [CMB-002](Tasks/CMB-002.md) · Give out Blade Heart points | review | — | K09 |
 | 1 | 1 | [CMB-003](Tasks/CMB-003.md) · Verify both masteries across all ten classes | review | — | T01, K09, K04, K05, K06, K10 |
 | 1 | 1 | [CMB-005](Tasks/CMB-005.md) · Resolve displacement, stealth and immunity | review | — | T03 |
+| 1 | 1 | [CMB-006](Tasks/CMB-006.md) · Check the attack of weapons and the last skills without damage | review | — | T02, K18, B04 |
 | 1 | 1 | [GRP-001](Tasks/GRP-001.md) · Verify a complete cooperative dungeon run | review | — | T08, K08, K13, S06, S09, D11, D14, D04 |
 | 1 | 1 | [MOV-001](Tasks/MOV-001.md) · Investigate missing boost | review | — | K02 |
 | 1 | 2 | [AST-001](Tasks/AST-001.md) · Switch between saved star maps | review | — | K14 |

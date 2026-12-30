@@ -2,11 +2,13 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-30 marks and interrupts.** [CMB-006](05-Development/Tasks/CMB-006.md) is built. With skill programs the interrupts of the classes did not stop a boss, areas that mark enemies found nobody, and the swords of class 2 never flew. Fixed, seven more skills hurt in the self-test. The knock-down before 1012013 is still missing. Self-test only, no export or storage change. Check [T02 and K18](CLIENT-TESTS.md), see [Programs](03-Systems/Programs.md#marks-interrupts-and-handed-over-figures).
+
 **2026-12-30 task locks.** [Claim a task](01-Project/Workflow.md#task-locks) before working on it. The [board](05-Development/Task-Board.md) and area view show active locks separately from progress. Two local clones racing for one task produced one winner. A different worktree could not release it and a stale recovery could not remove a later claim. Existing work needs an explicit claim. No server, export or storage change.
 
 **2026-12-30 Cloudrise Tokens.** The owner withdrew the request for a separate administrator command. The existing item command and currency are unchanged.
 
-**2026-12-30 follow-up skills.** [CMB-006](05-Development/Tasks/CMB-006.md) fixed the missing phantom for 1023048 and distant hits of 1023046, 1033025 and 1083023. The old test sent a malformed body and missed that the server used the caster position as a chosen point. The first integration run missed 1013063 once at close range. The test now waits for the mark from 1013058 instead of a fixed delay. Six follow-ups and a directional marker now have [server checks](03-Systems/Programs.md#follow-up-skills). The throw itself, later damage from the marker and other exceptions remain open. No export or storage change. Retest [T02 and K18](CLIENT-TESTS.md).
+**2026-12-30 follow-up skills.** [CMB-006](05-Development/Tasks/CMB-006.md) fixed the missing phantom for 1023048 and distant hits of 1023046, 1033025 and 1083023. The old test sent a malformed body and missed that the server used the caster position as a chosen point. The first integration run missed 1013063 once at close range. The test now waits for the mark from 1013058 instead of a fixed delay. Six follow-ups and a directional marker now have [server checks](03-Systems/Programs.md#follow-up-skills). Later damage from the marker remains open. No export or storage change. Retest [T02 and K18](CLIENT-TESTS.md).
 
 **2026-12-30 puppets.** [CMB-006](05-Development/Tasks/CMB-006.md): two skills of class 5 call a puppet, which was missing. One strikes the enemy, the other takes the blows meant for its master. Self-test only, no export or storage change. Check [T02 and K18](CLIENT-TESTS.md), see [Programs](03-Systems/Programs.md#puppets).
 

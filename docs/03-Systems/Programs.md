@@ -63,7 +63,17 @@ Effects can leave a thing (formation, bursting notes, fan) or call a helper (cau
 
 The [class changes](https://gameforge.com/sl-SI/play/swords_of_legends_online/news/893349e0-6ec4-410e-8618-6f12b15f7c5d) describe multiple Berserker phantoms. The installed skill programs distinguish two kinds. Skill 1023024 creates two ground actors (1020001) for 1023032. Skill 1023045 calls NPC 10000114 for 1023048. An ordinary clickable helper was invisible to the program. These NPCs now use the puppet lifecycle. Script range queries include only phantoms of the caster, while automatic targeting excludes them. The one-minute maximum lifetime is an estimate. Check expiry, repeated summons and two players side by side in K18.
 
-The spell test checks the specific damaging effect after each opener. It uses 1013063 during the mark from 1013058 and 1023051 after an incoming hit during 1023050. For 1012009 and 1012013 a practice post cannot be thrown, so the test supplies the target ID that the opening effect would record. Actual binding and knock-up remain open. The installed control_skill script writes __dir. With direction 1, skill 1033018 creates marker 1030011 20 m ahead and gives buff 1034014. The test checks placement. No direct damage was seen in this test. Check movement, other directions and any later damage in T02.
+The spell test checks the specific damaging effect after each opener. It uses 1013063 during the mark from 1013058 and 1023051 after an incoming hit during 1023050. For 1012009 the test throws up a boss with a broken shell through 1013022, as the effect asks. For 1012013 it still supplies the target the opener would record, because the opener asks for state 1, which the server never gives an enemy. The installed control_skill script writes __dir. With direction 1, skill 1033018 creates marker 1030011 20 m ahead and gives buff 1034014. The test checks placement. No direct damage was seen in this test. Check movement, other directions and any later damage in T02.
+
+## Marks, interrupts and handed over figures
+
+Three rules of the client were missing and cost several skills their damage:
+
+- target_relation says who an effect reaches, IFF only whether it is an attack (check_target_relation in combat_require). An area with IFF 2 and relation 1 therefore reaches enemies. It marks them or finds marked ones, as for 1033052, 1033066 and 1083024.
+- An effect with is_counter stops what an enemy is casting and tells its program which skill that was (counter_tid). This is what the interrupts of all classes do, among them 1033063, 1063030 and 1083017. Before, bosses were only interrupted by control effects.
+- A program can hand figures to a buff. They arrived as numbers, so the swords of 1033014 never flew.
+
+1033056 finishes those marked by 1033055, 1053048 needs an orb. The remaining exceptions in the test have no damage in their table, or only with a talent. All of this is self-test only.
 
 ## Blade Heart
 
