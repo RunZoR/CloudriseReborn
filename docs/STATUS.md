@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-30 sources of gems.** [EQP-003](05-Development/Tasks/EQP-003.md): boxes with gems from dungeons and raids did nothing when opened. They now give one of the gems their text names, up to level 6. 73 of 139 gems remain without a source, mostly because the client hides their recipes in this version. The original let players choose from some boxes, here chance decides. Self-test only, export 100, no storage change. Check [T29](CLIENT-TESTS.md), see [Equipment](03-Systems/Equipment.md#where-gems-come-from).
+
 **2026-12-30 path of equipment.** [EQP-004](05-Development/Tasks/EQP-004.md): all ten classes find every slot at each of 17 item levels from 15 to 270, the self-test checks it. The crystals from the last chest of five hard dungeons had no use. Grocers now exchange one for a box with a piece of item level 180 or 195, as the client describes it. Place and number are estimates. The Arcane Codex, the original window for such exchanges, is missing. Self-test only, no export or storage change. Check [T30](CLIENT-TESTS.md), see [Equipment](03-Systems/Equipment.md#from-the-first-piece-to-the-best).
 
 **2026-12-30 hints for beginners.** [TUT-001](05-Development/Tasks/TUT-001.md): about 165 hints of the client were never begun, because its server did that. Eight now come by themselves: walking, accepting and handing in quests, the list of quests, mounts, threat, red names and revival. Interrupted ones come again, finished ones do not, per character. The moments are estimates. Four of them are covered by the self-test, the other four are not tested. Export 99, no storage change. Check [T34](CLIENT-TESTS.md) with a new character, see [Practice](03-Systems/Practice.md#who-begins-a-hint). `!hints off` ends all of them.
@@ -86,7 +88,7 @@ Since 2026-12-29 the start and end of a duel name the opponent instead of the ba
 
 The rider test now measures the rush up to its stop frame. The previous fixed window included a later walk back into range. Repeat D08 in the client.
 
-Since 2026-12-29 gems can be put into sockets, and every stone for strengthening has a source. Export 80 and one more database step. Automated tests only, nobody has seen it in the client: repeat `!test` or B07. Senior gems remain refused and 73 gems of higher levels have no source yet, see [Equipment](03-Systems/Equipment.md).
+Since 2026-12-29 gems can be put into sockets, and every stone for strengthening has a source. Export 80 and one more database step. Automated tests only, nobody has seen it in the client: repeat `!test` or B07. Senior gems remain refused, see [Equipment](03-Systems/Equipment.md).
 
 On 2026-12-29 the owner reported for Yemo City (1028) an arrival in front of the boss, missing enemies and missing cutscenes. One now walks to the bosses past soldiers, four cutscenes play and the map changes with them. Dungeons with a usable waypoint net got a start farther away and enemies along the way as well. Start place, moments of the cutscenes and meaning of the map parts are inferred, export 83. On the same day two clients started at the new place and played the first three cutscenes. The minimap showed the wrong half after the first portal and is revised with export 84. At the owner's wish the portals out appear only when all bosses are defeated, in every dungeon (D04). The rest is self-test only, check D02 and D12. See [Dungeons](03-Systems/Dungeons.md).
 

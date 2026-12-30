@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 99; // raise it when the exported files change, then they are created again
+    public const int Version = 100; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -1064,6 +1064,7 @@ static partial class Content
         Program.Log($"Equipment boxes matched to sources: {uses.Values.Count(u => u.Pool is not null)}/{boxNames.Count}");
         var (finds, contents) = FieldFinds(t, items.Keys.ToHashSet());
         foreach (var (box, inside) in contents) uses[box] = new(1, 0, 0, [], Any: inside);
+        foreach (var (box, inside) in GemBoxes(t, items.Keys.ToHashSet())) uses[box] = new(1, 0, 0, [], Any: inside);
         var most = t["items"].Values.OfType<Table>().Where(i => Int(i, "max_own") > 0 && Int(i, "tid") >> 24 is not (5 or 6 or 7)).ToDictionary(i => Int(i, "tid"), i => Int(i, "max_own"));
         return new { items, uses, rewards, drops, common, finds, most };
     }
@@ -1106,6 +1107,24 @@ static partial class Content
                 && choice.Groups[1].Value.Split('、').Select(n => byName[n].ToArray()).ToArray() is { Length: > 1 } named && named.All(n => n.Length == 1)) contents[box] = [.. named.Select(n => n[0])];
         Program.Log($"{found.Count} loot rules for the enemies of whole maps, {contents.Count} packages with contents");
         return ([.. found.Select(f => new Items.Find(f.Key.Map, f.Key.From, f.Key.To, Numbers(f.Key.Ranks), [.. f.Value]))], contents);
+    }
+
+    /// <summary>
+    /// The boxes with one gem of a list, which their text names: "choose one of" or "one of by chance". The window for the choice is not known, so chance always decides.
+    /// Boxes with gems that this version does not have are left out.
+    /// </summary>
+    static SortedDictionary<int, int[]> GemBoxes(Dictionary<string, Table> t, HashSet<int> known)
+    {
+        static string Plain(string s) => s.StartsWith("L(\"") ? s[3..^2] : s;
+        // Two gems of the third level share a name and an effect. The recipes use the one with the higher number.
+        var gems = t["items"].Values.OfType<Table>().Where(i => Int(i, "gem_id") > 0 && Int(i, "gem_lv") > 0 && known.Contains(Int(i, "tid")))
+            .GroupBy(i => Plain(Str(i, "name"))).ToDictionary(g => g.Key, g => g.Max(i => Int(i, "tid")));
+        var boxes = new SortedDictionary<int, int[]>();
+        foreach (var i in t["items"].Values.OfType<Table>())
+            if (known.Contains(Int(i, "tid")) && System.Text.RegularExpressions.Regex.Match(Plain(Str(i, "tips_desc")), "从(.+?)(?:任选其一|中获得一颗|随机获得其一)") is { Success: true } text
+                && text.Groups[1].Value.Split('、') is { Length: > 1 } names && names.All(gems.ContainsKey)) boxes[Int(i, "tid")] = [.. names.Select(n => gems[n])];
+        Program.Log($"{boxes.Count} boxes with gems");
+        return boxes;
     }
 
     // Merchants by the word in their title, the shops of all their levels, and one from the city of Jiangdu for maps without an own one

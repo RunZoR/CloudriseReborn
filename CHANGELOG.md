@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Gem boxes can be opened** Boxes with gems from dungeons and raids now give you one of their gems.
+  - 69 kinds of boxes are read from their text in the client. Where the original let players choose, chance decides. Export 100. Self-test only.
+
 - Fixed: **Lucky Soul Crystals have a use** Grocers now exchange the crystals of hard dungeons for a box with equipment.
   - Item levels 180 and 195, one crystal for one box. The client names the exchange, place and number are estimates. The self-test also checks that every class finds every slot at 17 item levels.
 

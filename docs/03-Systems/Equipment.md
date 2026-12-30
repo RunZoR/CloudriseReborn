@@ -3,7 +3,7 @@ id: SYS-EQUIPMENT
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 6159f508f500058961509d61835527195977c6370e1285606f139a1566a92bee
+source_digest: 5cd3b19cfc368c351b288891ff6a717bb26150eff79b71ea881f7615fd65047f
 review_interval_days: 30
 sources: [server/Forge.cs, server/Gems.cs, server/Game.Forge.cs, server/Equips.cs, server/Shops.cs, server/SelfTest.Forge.cs]
 tests: [B04, B05, B07]
@@ -17,6 +17,24 @@ Sockets follow from the item alone (12992 pieces), only the gems in them are sto
 Senior gems are refused: what they do ran in scripts of the original server that the client does not contain. Their sockets are shown empty.
 
 Stones for strengthening come from recipes, bosses and quests that the client names. Our own rule (`gear.sellSupplies`): grocers also sell first level gems, the first stone of each kind and stones without another source, for the client's prices. The self-test checks that none of the 21 stones is left without a source.
+
+## Where gems come from
+
+- First level: grocers. Higher ones: the gem recipes of the trainers, usually three gems for one of the next level.
+- Boxes from dungeons and raids hold one gem. They did nothing until 2026-12-30. Their text in the client names the gems, and 69 kinds of boxes are read from it. Those that enemies leave give levels 1, 3 and 4 of the first stage (red, green and blue gems) and levels 1, 2, 4, 5 and 6 of the second. For some boxes the original let the player choose. That window is not known, so chance decides.
+
+73 of 139 gems remain without a source, counted on 2026-12-30:
+
+| Gems | Levels | Number | Why |
+|---|---|---|---|
+| 1, 2, 3 (first stage) | 5 | 3 | The recipe asks for a reputation, and the client itself refuses to learn it. Waits for [REP-001](../05-Development/Tasks/REP-001.md) |
+| 1, 2, 3 | 6 to 8 | 9 | The client names no source |
+| 1 | 3 | 1 | A second item with the same name and effect, the other one can be had |
+| 101 to 105 (second stage) | 9, 10 | 10 | The client hides the recipe in this version |
+| 106, 107 | 2 to 8 | 14 | The client hides the recipe |
+| 201 to 206 (third stage) | 4 to 8, against players 2 to 8 | 36 | The client hides the recipe, and they fit nothing or only equipment beyond item level 270 or character level 73 |
+
+None of them is given out by a rule of our own, because hidden recipes were most likely not in use in 2.1. No public source about gems and their boxes was found in Chinese or English.
 
 ## From the first piece to the best
 
