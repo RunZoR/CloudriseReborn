@@ -75,7 +75,7 @@ sealed partial class Game
         {
             me = me is null ? 0 : Pid(me.Selected!), language = me?.Language ?? "", players = SignedIn().Where(o => o.Selected is not null).Select(Player), fight = Fight(), aim = Aim(),
             buffs = new { mine = me is null ? [] : Wears(Pid(me.Selected!)), target = chosen == 0 || me is not null && chosen == Pid(me.Selected!) ? null : Wears(chosen) },
-            rules = new { damage = Config.Now.Enemies.Damage, health = Config.Now.Bosses.Health, trust = Config.Now.TrustPlayers, walk = Config.Now.WalkToTravelPoints, limits = Config.Now.Dungeons.LootLimits, fit = Config.Now.Dungeons.FitEquipment },
+            rules = new { damage = Config.Now.Enemies.Damage, health = Config.Now.Bosses.Health, trust = Config.Now.TrustPlayers, walk = Config.Now.WalkToTravelPoints, limits = Config.Now.Dungeons.LootLimits, fit = Config.Now.Dungeons.FitEquipment, queue = Config.Now.Dungeons.FinderPlayers },
             trials = trials.Select((t, i) => new { number = i + 1, title = t.Title, pair = t.Together, answer = results.GetValueOrDefault(t.Title)?.Answer ?? "", note = results.GetValueOrDefault(t.Title)?.Note ?? "" }),
             trial = trial is null ? null : new { number = Array.IndexOf(trials, trial) + 1, title = trial.Title, words = trial.Words, question = trial.Question },
         };
@@ -173,7 +173,7 @@ sealed partial class Game
             await Bring(who, to, stop);
         }
 
-        string[] alone = ["dungeon", "again", "boss", "phase", "slay", "strength", "health", "trust", "walk", "limits", "fit", "say", "line", "test", "dummy", "size", "times", "arena", "portal"];
+        string[] alone = ["dungeon", "again", "boss", "phase", "slay", "strength", "health", "trust", "walk", "limits", "fit", "say", "line", "test", "dummy", "size", "times", "arena", "portal", "queue"];
         if (who.Length == 0 && !alone.Contains(o.Do) && !(o.Do == "buff" && o.Strong)) return ["Nobody is chosen who is on a map right now"];
         switch (o.Do)
         {
@@ -219,6 +219,7 @@ sealed partial class Game
                 break;
             case "trust": Config.Now = Config.Now with { TrustPlayers = o.On }; break;
             case "walk": Config.Now = Config.Now with { WalkToTravelPoints = o.On }; break;
+            case "queue" when o.Value is >= 0 and <= 20: Config.Now = Config.Now with { Dungeons = Config.Now.Dungeons with { FinderPlayers = (int)o.Value } }; break;
             case "limits": Config.Now = Config.Now with { Dungeons = Config.Now.Dungeons with { LootLimits = o.On } }; break;
             case "fit":
                 Config.Now = Config.Now with { Dungeons = Config.Now.Dungeons with { FitEquipment = o.On } };

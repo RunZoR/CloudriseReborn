@@ -147,6 +147,11 @@ static partial class SelfTest
             Arenas.Open(root);
             Expect(measured is >= 10 and <= 55 && wanted == 31 && Arenas.Of(9008, 1001, middle.X, middle.Y, middle.Z) == 3100 && (await Want(new { @do = "arena", target = middle.Uid, value = 500 })) is ["This cannot be done"],
                 $"Spielleitung: der Kampfplatz eines Bosses lässt sich ändern, und der Server merkt es sich (gemessen {measured} m)");
+            // How many the dungeon finder waits for
+            var usually = Config.Now;
+            await Want(new { @do = "queue", value = 2 });
+            Expect(Config.Now.Dungeons.FinderPlayers == 2 && (await Look()).GetProperty("rules").GetProperty("queue").GetInt32() == 2 && (await Want(new { @do = "queue", value = 21 })) is ["This cannot be done"], "Spielleitung: die Dungeon-Suche begnügt sich mit zweien");
+            Config.Now = usually;
             // Portals where somebody remembers them
             OwnPortals.Open(root);
             int near = Dungeons.All[1001].Stops.Index().Single(s => s.Item.Bosses.Any(b => b.Tid == 9008)).Index;

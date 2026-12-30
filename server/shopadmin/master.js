@@ -26,6 +26,7 @@ const Words = {
     refused: 'The server has refused something from {0} {1} times ({2}).', relax: 'Only write it down',
     walk: 'Travel points on the same map', walks: 'walk there', leaps: 'be there at once', walkHint: 'As in the original you walk or ride there by yourself, any key for walking stops it. Until the server stops.',
     limits: 'Loot of bosses', limited: 'as in the original', unlimited: 'every time', limitsHint: 'In the original everybody got something from each boss once a day or once a week, depending on the difficulty. Until the server stops. For good it is lootLimits under dungeons in data/server.json.',
+    queue: 'Players for the dungeon finder', asBefore: 'as in the original', queueHint: 'The dungeon finder (main menu) begins when so many have signed up. In the original it was a full group of 10 or 20. Until the server stops. For good it is finderPlayers under dungeons in data/server.json.',
     fit: 'Equipment in dungeons', inFull: 'counts in full', fitting: 'as the dungeon asks for', fitHint: 'With equipment of level 285 the older bosses fall before they have shown everything. If it counts only up to the level the dungeon is made for, the fights last as long as they did back then. In story it is always like that. Counts at once, until the server stops. For good it is fitEquipment under dungeons in data/server.json.',
     health: 'Health of the bosses', healthHint: 'Counts for every dungeon that begins after this.', kick: 'Disconnect', kickSure: 'Really disconnect {0}?', shop: 'Manage the shop',
     times: 'Health', sized: 'Size', less: 'less health', moreLife: 'more health', arena: 'Arena', narrower: 'smaller arena', wider: 'larger arena', portals: 'Portals', portalHere: 'Portal here', portalBegin: 'Arrival here', portalOff: 'As before',
@@ -56,6 +57,7 @@ const Words = {
     refused: 'Der Server hat bei {0} schon {1}× etwas abgelehnt ({2}).', relax: 'Nur mitschreiben',
     walk: 'Reisepunkte auf derselben Karte', walks: 'hinlaufen', leaps: 'sofort dort', walkHint: 'Wie im Original läuft oder reitet man von selbst hin, jede Lauftaste bricht ab. Gilt, bis der Server beendet wird.',
     limits: 'Beute von Bossen', limited: 'wie im Original', unlimited: 'jedes Mal', limitsHint: 'Im Original bekam jeder von jedem Boss einmal am Tag oder einmal in der Woche etwas, je nach Schwierigkeit. Gilt, bis der Server beendet wird. Für immer: lootLimits unter dungeons in data/server.json.',
+    queue: 'Spieler für die Dungeon-Suche', asBefore: 'wie im Original', queueHint: 'Die Dungeon-Suche (Hauptmenü) beginnt, sobald so viele angemeldet sind. Im Original war es eine volle Gruppe mit 10 oder 20. Gilt, bis der Server beendet wird. Für immer: finderPlayers unter dungeons in data/server.json.',
     fit: 'Ausrüstung im Dungeon', inFull: 'zählt voll', fitting: 'passend zum Dungeon', fitHint: 'Mit Ausrüstung der Stufe 285 fallen ältere Bosse, bevor sie alles gezeigt haben. Zählt sie nur bis zu der Stufe, für die der Dungeon gemacht ist, dauern die Kämpfe so lange wie damals. In Story ist das immer so. Gilt sofort, bis der Server beendet wird. Für immer: fitEquipment unter dungeons in data/server.json.',
     health: 'Leben der Bosse', healthHint: 'Gilt für jeden Dungeon, der danach beginnt.', kick: 'Verbindung trennen', kickSure: '{0} wirklich vom Server trennen?', shop: 'Shop verwalten',
     times: 'Leben', sized: 'Größe', less: 'weniger Leben', moreLife: 'mehr Leben', arena: 'Kampfplatz', narrower: 'kleinerer Kampfplatz', wider: 'größerer Kampfplatz', portals: 'Portale', portalHere: 'Portal hierher', portalBegin: 'Ankunft hierher', portalOff: 'Wie vorher',
@@ -278,6 +280,7 @@ function showStrength() {
   for (const e of $('panes').querySelectorAll('[data-health]')) e.classList.toggle('on', Number(e.dataset.health) === state.rules.health);
   for (const e of $('panes').querySelectorAll('[data-trust]')) e.classList.toggle('on', (e.dataset.trust === 'yes') === state.rules.trust);
   for (const e of $('panes').querySelectorAll('[data-walk]')) e.classList.toggle('on', (e.dataset.walk === 'yes') === state.rules.walk);
+  for (const e of $('panes').querySelectorAll('[data-queue]')) e.classList.toggle('on', Number(e.dataset.queue) === state.rules.queue);
   for (const e of $('panes').querySelectorAll('[data-fit]')) e.classList.toggle('on', (e.dataset.fit === 'yes') === state.rules.fit);
   for (const e of $('panes').querySelectorAll('[data-limits]')) e.classList.toggle('on', (e.dataset.limits === 'yes') === state.rules.limits);
 }
@@ -353,6 +356,8 @@ const Panes = {
     return [make('p', { className: 'hint', textContent: t('dungeonHint') }), choice, list,
       make('h3', { textContent: t('fit') }), make('div', { className: 'switch', role: 'group' }, button(t('inFull'), () => wish('fit', { on: false }, t('fit')), { 'data-fit': 'no' }), button(t('fitting'), () => wish('fit', { on: true }, t('fit')), { 'data-fit': 'yes' })),
       make('p', { className: 'hint', textContent: t('fitHint') }),
+      make('h3', { textContent: t('queue') }), make('div', { className: 'switch', role: 'group' }, ...[0, 1, 2, 3, 5].map(x => button(x ? String(x) : t('asBefore'), () => wish('queue', { value: x }, t('queue')), { 'data-queue': x }))),
+      make('p', { className: 'hint', textContent: t('queueHint') }),
       make('h3', { textContent: t('strength') }), make('div', { className: 'switch', role: 'group' }, ...strengths()), make('p', { className: 'hint', textContent: t('strengthHint') })];
   },
   travel() {

@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **Two are enough.** The game master chooses how many players the dungeon finder waits for, so a few friends can use it.
+  - Switch in the tab with the dungeons for `finderPlayers`, which only the settings file had. As in the original it waits for 10 or 20.
+
 - New: **It was over there.** A game master who remembers where a portal inside a dungeon stood puts it there, and where it leads as well.
   - `!portal`, `!portal begin`, `!portal off` and three buttons (`OwnPortals`, `data/portals.json`). The client has the shapes of these portals, their places were on the original server only.
 
