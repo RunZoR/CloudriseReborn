@@ -82,6 +82,7 @@ sealed partial class Game
         _fight.Raised += (pid, by, death) => { if (!PartnerRises(pid)) _ = Offer(pid, by, death); };
         _fight.Interrupted += Stopped;
         _fight.DidNothing += NothingHappened;
+        _fight.HasTried += pid => _ = Task.Run(() => WriteTryout(pid));
         _fight.Practised += (pid, done) =>
         {
             Connection? c;
@@ -188,7 +189,7 @@ sealed partial class Game
         or MakeRecipe or CookRecipe or StudyRecipe or RefineMaterial or ExtractFromSlot or ExtractByItem or CookIngredients
         or BuyHome or BuyFreeHome or MoveHome or ReturnHome or HomesOfPlanet or SavePlan or LoadPlan or KeepPrefab
         or Combat.Choose or Combat.ChangeMastery or Combat.ChangeConfiguration or Combat.SwitchGlyph
-        or Pets.Change or Astral.Light
+        or Pets.Change or Pets.Feed or Pets.FeedGear or Astral.Light
         or 167; // mounts
 
     async Task Dispatch(Connection c, int msg, object?[] a, CancellationToken stop)

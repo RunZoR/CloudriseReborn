@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **Reaching the enemy.** The enemy you have chosen is hit even when it stands one step further away than your skill reaches.
+  - The client lets a skill begin from 4 metres whose area is 3 metres deep and takes the player there, what it tells of his way comes later. The chosen target counts 60 units further away, an estimate of the main line. A skill without a chosen place counts from where its target stands (`new_skill` of the client), not from its player. `--selftest zauber` of the main line runs all 823 attacks from three distances with our programs.
+
 - Improved: **Ending a try-out.** The short word many people type for it works as well now.
   - `!tryoff` is `!tryout off`. The owner typed it and was told that there is no such command.
 
@@ -86,6 +89,28 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - Fixed: **The tiger keeps watch.** The tiger of a Summoner saves the friend it guards from one deadly blow, as long as the group has a green heart.
   - Skill 1001205, buff 1050056. It reads and changes the hearts itself (property 247) and only comes to help in a dungeon (`GetSceneType`).
+
+- Fixed: **Weapons without attack** Many weapons and other pieces now give the attack, healing or vitality they always promised.
+  - The client has values that are another one for each kind of fighter (table prop_mastery). They did nothing on 892 of 3208 weapons and on many other pieces, most enchantments included. Changing the mastery changes them. Healing uses the healing value now. Export 116, no database step. Self-test only.
+
+- New: **Dismantling equipment** Equipment you no longer need can be taken apart and returns the material used to strengthen it.
+  - From the bag or the window of the companion, which gains energy from it and from food. Nothing worn or offered, all or nothing with a full bag. Export 115, no database step. Self-test only.
+
+- Fixed: **Damage from a distance** Skills of all classes hurt their target again from afar, flying swords included.
+  - With skill programs, areas follow the client's rule for their centre, projectiles fly and hit, beams and rings have their shape, things appear at the target and called beasts stay. New self-test group with 823 casts. No export or storage change. Self-test only.
+
+- New: **Writ of the Continents Trader** Jia Chi in Cloudrise now sells PvP equipment, the first set for money and better pieces for Writs of the Continents.
+  - Four shops of version 2.1 at NPC 2073, chosen by a question. Prices are estimates, the PvP tier is not asked for. Nothing gives writs yet, that needs battlegrounds (PVP-004). Export 114, no database step. Self-test only.
+
+- Improved: **Plan for Blossoming Flowers** The quest at the Eternal Army Phantom and the phantom in the water are now on the list of planned work.
+  - Task QST-003, nothing repaired yet. No server, export or storage change.
+
+- Fixed: **Crowds in Cloudrise** People no longer stand inside of each other, and nobody like Lilane or Kunwuzi is there twice.
+  - On all maps. The client has several numbers for a person, now only the one a quest needs is shown, otherwise the usual one. People on the same spot of a cutscene step aside. The self-test reports crowds. No export or storage change.
+
+- Improved: **Plan for Cloudrise Tokens** A command for administrators to give Cloudrise Tokens is now on the list of planned work.
+  - Task OPS-004, nothing built yet. No server, export or storage change.
+
 - Fixed: **Progress in dungeons** The window with the progress of a dungeon now lists its bosses and enemies with the percentage.
   - The lines of message 582 need numbered keys (TargetMonster1 to 8). The client dropped them and failed at every 301. Self-test only, no export or storage change.
 

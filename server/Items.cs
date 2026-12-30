@@ -710,6 +710,26 @@ sealed partial class Bag
         return true;
     }
 
+    /// <summary>Where an item is that may be taken apart: in the bag, or in the bank at a warehouse. Nothing worn, and nothing offered in a trade.</summary>
+    public (int Place, int Slot, int Tid)? Spare(long uid) => _items.FirstOrDefault(i => i.Value.Uid == uid) is { Value: not null } x && x.Key.Place is Pack or Bank && !Closed(x.Key.Place) && !Held.Contains(uid)
+        ? (x.Key.Place, x.Key.Slot, x.Value.Tid) : null;
+
+    /// <summary>Takes a piece of equipment apart. What was put into it comes back, bound if the piece was. Null if there is no room for all of it, then nothing has changed.</summary>
+    public IReadOnlyDictionary<int, int>? TakeApart(long uid)
+    {
+        if (Spare(uid) is not { } at || !Pets.ComesApart(at.Tid)) return null;
+        var i = _items[(at.Place, at.Slot)];
+        var back = Forge.Recovered(i.Tid, i.Up);
+        _items.Remove((at.Place, at.Slot)); // its own slot counts as free
+        bool fits = CanHold([.. back.Select(b => new Crafting.Need(b.Key, b.Value, i.Bound))]);
+        _items[(at.Place, at.Slot)] = i;
+        if (!fits) return null;
+        Take(at.Place, at.Slot, i, i.Count);
+        foreach (var (tid, count) in back) Give(tid, count, i.Bound);
+        Deliver();
+        return back;
+    }
+
     void Take(int place, int slot, Item i, int count)
     {
         i.Count -= count;

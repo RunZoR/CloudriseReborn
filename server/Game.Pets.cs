@@ -27,11 +27,52 @@ sealed partial class Game
                 if (theirs is not null) await c.Send(stop, Pets.Theirs, whom, Pets.Companion(theirs[IStorage.PreferenceKey] as LuaTable));
                 break;
             }
-            case Pets.Feed or Pets.FeedGear or Pets.Raise or Pets.Apply:
-                await Tell(c, "Feeding companions and their skills are not built yet", stop); // nothing is used up
+            case Pets.FeedGear when At(a, 0) is { } piece:
+                await TakeApart(c, piece, stop);
+                break;
+            case Pets.Feed when At(a, 0) is > 0 and <= int.MaxValue and var food && At(a, 1) is > 0 and <= 100_000 and var count:
+                await Feed(c, (int)food, (int)count, a.ElementAtOrDefault(2) is true, stop);
+                break;
+            case Pets.Raise or Pets.Apply:
+                await Tell(c, "The skills of companions are not built yet", stop); // nothing is used up
                 break;
         }
         return true;
+    }
+
+    /// <summary>One piece of equipment, from the button of the bag or the window of the companion. The client has asked the player before.</summary>
+    async Task TakeApart(Connection c, long uid, CancellationToken stop)
+    {
+        if (c.Items is not { } bag || bag.Spare(uid) is not { } at) { c.Log("There is nothing to dismantle"); return; } // worn, offered, or gone after a second click
+        if (Pets.IsClothing(at.Tid)) { await Tell(c, "Clothes and mounts would give Stardust, which this server does not have. Nothing was used up", stop); return; }
+        if (!Pets.ComesApart(at.Tid)) { await Tell(c, "This cannot be dismantled", stop); return; }
+        if (bag.TakeApart(uid) is not { } back) { await Tell(c, "Your bag has no room for the materials. Nothing was dismantled", stop); return; }
+        await Fed(c, Pets.EnergyOf(at.Tid), stop);
+        c.Log($"Item {at.Tid} dismantled{(back.Count == 0 ? "" : ", back: " + string.Join(", ", back.Select(b => $"{b.Value} x {b.Key}")))}");
+    }
+
+    /// <summary>Ordinary food. More than fits is only eaten if the player agreed.</summary>
+    async Task Feed(Connection c, int tid, int count, bool agreed, CancellationToken stop)
+    {
+        if (c.Items is not { } bag || Items.IsEquip(tid) || Pets.EnergyOf(tid) is not (> 0 and var each)) { c.Log($"The companion does not eat {tid}"); return; }
+        if (!agreed && Pets.EnergyIn(c.Selected![IStorage.PreferenceKey] as LuaTable) + (long)each * count > Pets.MostEnergy) { await Tell(c, "Your companion has no room for that much energy", stop); return; }
+        if (!bag.Remove(tid, count)) { c.Log($"Not enough of {tid} for the companion"); return; }
+        await Fed(c, (long)each * count, stop);
+    }
+
+    /// <summary>The energy and what is left in the bag are saved in one step.</summary>
+    async Task Fed(Connection c, long energy, CancellationToken stop)
+    {
+        var saved = c.Selected![IStorage.PreferenceKey] as LuaTable;
+        int before = Pets.EnergyIn(saved);
+        using (_store.Together())
+        {
+            Store(c, ItemKey, c.Items!.Save());
+            if (Math.Min(before + energy, Pets.MostEnergy) != before) saved = Keep(c, Pets.Key, Pets.WithEnergy(saved, before + energy));
+        }
+        await ItemNews(c, stop);
+        if (Pets.EnergyIn(saved) is var now && now != before) c.Post(World.SyncUpdate, World.PetEnergy(Pid(c.Selected!), now));
+        await c.Send(stop, Pets.Fed, Pets.Done);
     }
 
     /// <summary>Another look for everybody who sees the player.</summary>

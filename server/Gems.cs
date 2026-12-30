@@ -33,6 +33,9 @@ static class Gems
     public static int MostOf(int tid) => Data.Most.GetValueOrDefault(tid);
     public static (int Id, int Level, Gem Gem)? Of(int item) => Data.Items.GetValueOrDefault(item) is [var id, var level] && Data.Gems.GetValueOrDefault(id) is { } g && level >= 1 && level <= g.Levels.Length ? (id, level, g) : null;
 
+    /// <summary>What comes out of a socket when the piece is taken apart: above level 3 the client promises a gem one level lower.</summary>
+    public static int Recovered(int item) => Of(item) is not { } g ? 0 : g.Level <= 3 ? item : Data.Items.Where(i => i.Value[0] == g.Id && i.Value[1] == g.Level - 1).Select(i => i.Key).DefaultIfEmpty(0).Min();
+
     /// <summary>Whether the gem goes into this socket (from 0) of the piece, by the rules of the client's CanSocketJuniorGem.</summary>
     public static bool Fits(int gem, int tid, int socket) => Of(gem) is { } g && socket >= 0 && SocketsOf(tid) is var all && socket < all.Length
         && (all[socket] & 1L << g.Gem.Type) != 0 && (MostOf(tid) is var most && most <= 0 || g.Level <= most);

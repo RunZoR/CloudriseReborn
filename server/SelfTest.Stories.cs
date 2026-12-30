@@ -168,6 +168,7 @@ static partial class SelfTest
                 async Task<bool> Speak(int tid, string action) // the window opens and names the quest
                 {
                     var npc = Quests.On(to.Map).First(n => n.Tid == tid);
+                    if (!await Until(() => c.Sees(npc.Uid) || Dungeons.ComesAfter(to.Map, npc) >= 0)) return false; // one of several numbers of a person has to come when a quest needs it. Here nobody defeats the bosses others wait for
                     said.Clear();
                     await Say(11, npc.Uid);
                     // The same person may have more to say. The client answers that first and asks again

@@ -48,22 +48,33 @@ static class Shops
     public const int Smith = -5;
     // The client names no price in these currencies, so they are our own. Worth of one Dew coin, of which the bounties give 5 to 20 each,
     // against 80 to 700 of the others for one world boss.
-    static double Worth(int currency) => currency switch { DreamSand => 20, Token => 2, SandalNote => 1.3, Attendance => 0.2, _ => 1 };
+    static double Worth(int currency) => currency switch { DreamSand => 20, Writ => 10, Token => 2, SandalNote => 1.3, Attendance => 0.2, _ => 1 };
     public const int DewCoin = 33554449, SandalNote = 33554450, Token = 33554490, DreamSand = 33554511;
     /// <summary>From the boxes of the calendar.</summary>
     public const int Attendance = 33554533;
+    /// <summary>Writ of the Continents, which the original gave for fights against players. The one the activities of version 2.1 name.</summary>
+    public const int Writ = 33554600;
+
+    static int[] Arena => ArenaShops.All;
+    static readonly string[] ArenaNames = ["Equipment for money (item level 235)", "Equipment for writs (240 to 245)", "Advanced equipment for writs (255)", "Jewellery for writs (245 to 255)"];
+    static bool IsArena(int shop) => Array.IndexOf(Arena, shop) >= 0;
+    // Our own prices, no source names any. The original let somebody earn a few thousand writs a week.
+    static bool ForDuels(int tid) => Equips.Of(tid) is { Pvp: true };
+    static int EquipmentWrits(int tid) => (tid >> 24 == 5 ? 2400 : 1200) * (Equips.Of(tid)!.Level >= 255 ? 2 : 1);
+    static long EquipmentMoney(int tid) => (long)((tid >> 24 == 5 ? 30_000 : 15_000) * Config.Now.Merchants.Prices);
 
     /// <summary>Which level of reputation something needs. The client names none, only that it needs some: our own estimate, as the client counts it.</summary>
     static Reputations.Need? NeedOf(Shop shop, int tid) => !shop.ForFriends ? null : new(shop.Faction, Reputations.Hidden
         + (Items.UseOf(tid) is { Exterior: > 0 and var look } ? Mall.All.GetValueOrDefault(look)?.Tab == 3 ? 4 : 2 : Items.Of(tid)?.Capacity > 0 ? 3 : 1));
 
     /// <summary>The price in money. For clothes the client only has a number that stands for none, so theirs is our own.</summary>
-    static long MoneyPrice(Shop shop, int tid) => !shop.ForFriends ? Items.PriceOf(tid)
+    static long MoneyPrice(Shop shop, int tid) => ForDuels(tid) ? EquipmentMoney(tid) : !shop.ForFriends ? Items.PriceOf(tid)
         : Math.Max(Items.PriceOf(tid), (long)((Items.UseOf(tid) is { Exterior: > 0 and var look } ? Mall.All.GetValueOrDefault(look)?.Tab == 3 ? 50_000 : 20_000 : Items.PriceOf(tid)) * Config.Now.Merchants.Prices));
 
     /// <summary>What this costs at a merchant who takes this currency.</summary>
     public static int CoinPrice(int tid, int currency)
     {
+        if (ForDuels(tid)) return Math.Max(1, (int)Math.Round(EquipmentWrits(tid) * Config.Now.Merchants.Prices));
         double price = Items.UseOf(tid) is { Mount: > 0 } ? 700
             : Items.UseOf(tid) is { Exterior: > 0 and var look } ? Mall.All.GetValueOrDefault(look)?.Tab == 3 ? 250 : 100
             : Items.Of(tid)?.Capacity > 0 ? 300
@@ -101,11 +112,44 @@ static class Shops
         if (m.Id == Guild) { await c.Send(stop, Guilds.Open, uid); return true; }
         if (m.Id == Smith) { await c.Send(stop, Forge.Open, uid); return true; }
         if (m.Id == GuildBank) return false; // Game opens it, it needs to know the guild
+        if (IsArena(m.Id)) { await AskArena(c, uid, stop); return true; }
         if (m.Id == Auction) { if (Config.Now.Auction.Enabled) await c.Send(stop, AuctionHouse.Open, uid); return true; }
-        await c.Send(stop, Open, new LuaTable().Set("name", new LText(m.Shop.Name)).Set("type", m.Shop.Type).Set("repair_coef", m.Shop.Repair)
-            .Set("purchase_restrictions_info", new LuaTable()).Set("repurchase_items", bag.Sold()).Set("is_debris_shop", false).Set("goods", Rows(m.Id, m.Shop)), uid, m.Id);
+        await Present(c, bag, uid, m.Id, m.Shop, stop);
         return true;
     }
+
+    static Task Present(Connection c, Bag bag, long uid, int id, Shop shop, CancellationToken stop) =>
+        c.Send(stop, Open, new LuaTable().Set("name", new LText(shop.Name)).Set("type", shop.Type).Set("repair_coef", shop.Repair)
+            .Set("purchase_restrictions_info", new LuaTable()).Set("repurchase_items", bag.Sold()).Set("is_debris_shop", false).Set("goods", Rows(id, shop)), uid, id);
+
+    /// <summary>
+    /// One trader with several shops asks which it shall be, like the warehouse keeper. How the original led there is not in the client.
+    /// Whoever clicks again without an answer gets one shop after the other, so that nobody is kept from any of them.
+    /// </summary>
+    static async Task AskArena(Connection c, long trader, CancellationToken stop)
+    {
+        if (c.Keeper is { } asked && asked.Uid == trader && Environment.TickCount64 - asked.At < SharedBank.Patience)
+        {
+            int next = c.ArenaTurn++ % Arena.Length;
+            await ShowArena(c, trader, Arena[next], stop);
+            c.Keeper = (trader, Environment.TickCount64); // the next click goes on
+            return;
+        }
+        (c.Keeper, c.ArenaTurn) = ((trader, Environment.TickCount64), 0);
+        await c.Send(stop, SharedBank.Choice, "What would you like to see?", new LuaTable(),
+            new LuaTable([.. Arena.Select((shop, i) => (object?)new LuaTable().Set("text", ArenaNames[i]).Set("data", (long)shop))]), "npc", trader);
+    }
+
+    /// <summary>True if this answer was for a trader with several shops.</summary>
+    public static async Task<bool> AnswerArena(Connection c, long trader, long answer, CancellationToken stop)
+    {
+        if (Of(c.Place, trader) is not { } m || !IsArena(m.Id)) return false;
+        c.Keeper = null;
+        if (answer is > 0 and <= int.MaxValue && IsArena((int)answer)) await ShowArena(c, trader, (int)answer, stop);
+        return true;
+    }
+
+    static Task ShowArena(Connection c, long trader, int shop, CancellationToken stop) => c.Items is { } bag ? Present(c, bag, trader, shop, Find(shop), stop) : Task.CompletedTask;
 
     static LuaTable Rows(int id, Shop shop) => new([.. shop.Goods.Select((tid, i) =>
     {
@@ -138,7 +182,8 @@ static class Shops
     static bool Near(Place at, Quests.Npc n) => Math.Pow(n.X - at.X, 2) + Math.Pow(n.Y - at.Y, 2) + Math.Pow(n.Z - at.Z, 2) < Reach * Reach;
 
     /// <summary>Whether the player stands at this merchant. The client sends NPC and shop with everything it does there.</summary>
-    static Shop? Visited(Connection c, long? uid, long? shop) => uid is { } u && Of(c.Place, u) is { } m && m.Id == shop && Near(c.Place, m.Npc) ? m.Shop : null;
+    static Shop? Visited(Connection c, long? uid, long? shop) => uid is { } u && Of(c.Place, u) is { } m && Near(c.Place, m.Npc)
+        ? m.Id == shop ? m.Shop : IsArena(m.Id) && shop is > 0 and <= int.MaxValue && IsArena((int)shop) ? Find((int)shop) : null : null;
 
     /// <summary>The factor for the price of repairs at this merchant, null if the player is not there or it repairs nothing.</summary>
     public static double? RepairAt(Connection c, long? uid, long? shop) => Visited(c, uid, shop) is { Repair: > 0 } s ? s.Repair : null;
@@ -186,4 +231,14 @@ static class Shops
         .Set("pos", new LuaTable().Set("fX", (double)m.Npc.X).Set("fY", (double)m.Npc.Y).Set("fZ", (double)m.Npc.Z)))]));
     /// <summary>The other places of a map, none so far. Without an answer the client asks again and again.</summary>
     public static Task Rest(Connection c, int map, CancellationToken stop) => c.Send(stop, OtherPlaces, map, new LuaTable());
+}
+
+/// <summary>
+/// The shops of the Writ of the Continents Trader. The client marks them as those of version 2.1. The first takes money, as the original did since
+/// December 2018, the others writs. Apart from <see cref="Shops"/>, because the export needs them before there are any shops to load.
+/// </summary>
+static class ArenaShops
+{
+    public const int ForMoney = 1316, ForWrits = 1317;
+    public static readonly int[] All = [ForMoney, ForWrits, 1318, 1319];
 }

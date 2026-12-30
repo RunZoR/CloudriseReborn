@@ -101,6 +101,7 @@ sealed partial class Game
             case Combat.ChangeMastery when args is [long way and (1 or 2), ..] && Combat.HasMastery(bag.Vocation, (int)way):
                 if (_fight.IsFighting(Pid(actor))) { await Tell(c, "Not possible during a fight", stop); break; }
                 if (Combat.MasteryOf(saved) == way - 1) break;
+                NextTryout(c);
                 await Save(Combat.Mastery, way - 1);
                 // The client builds the bars anew as soon as it hears of the change. The passives of the old way have to be gone by then, they change which skill stands for a group.
                 c.Resources = new(bag.Vocation, way == 2); // new passives read the new pool during initialization

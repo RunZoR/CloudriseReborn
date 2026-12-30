@@ -613,7 +613,8 @@ sealed partial class Fight
             if (Library.Row("skill", cast.Skill) is null) return false;
             var who = Player(pid);
             var aim = cast.Aim();
-            var pos = aim is { } a && Math.Abs(a.X - at.X) + Math.Abs(a.Y - at.Y) < 10000 && Math.Abs(a.Z - at.Z) < 5000 ? new Spot(a.X, a.Y, a.Z, at.Face) : new Spot(at.X, at.Y, at.Z, at.Face);
+            // Without the switch the client tells its own place, then the target decides where the skill is meant for.
+            var pos = aim is { } a && cast.Body[12] == 1 && Math.Abs(a.X - at.X) + Math.Abs(a.Y - at.Y) < 10000 && Math.Abs(a.Z - at.Z) < 5000 ? new Spot(a.X, a.Y, a.Z, at.Face) : null;
             // What the one before still does in this moment can make this one faster, so all of it comes first: a call of its own, because effects start when it is through.
             Safely($"before skill {cast.Skill}", () => who.Using?.CatchUp(cast.Time));
             Safely($"skill {cast.Skill}", () => Start(who, cast.Skill, cast.Target, pos, aim?.With is { } with ? From(with) : new(), cast.Time, seen, cast.Seed));
@@ -630,7 +631,7 @@ sealed partial class Fight
             if (started == 0) started = Now & ~15L;
             with ??= new();
             with["__dir"] ??= 0L; // where the player walks meanwhile, which his client tells
-            var act = new SkillAct(this, who, skill, row.Copy(true), target, aim ?? who.Spot, with) { Started = started, Seen = seen != 0 ? seen : started, Told = who.IsPlayer ? told : 0, Same = new(seed) };
+            var act = new SkillAct(this, who, skill, row.Copy(true), target, aim, with) { Started = started, Seen = seen != 0 ? seen : started, Told = who.IsPlayer ? told : 0, Same = new(seed) };
             act.Begin();
             return act;
         }

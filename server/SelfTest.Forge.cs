@@ -16,6 +16,7 @@ static partial class SelfTest
             Directory.CreateDirectory(dir);
             ForgeRules();
             GemRules();
+            ApartRules();
             Sources();
             GemDatabase(Path.Combine(dir, "gem-database"));
             ForgeDatabase(Path.Combine(dir, "schmiede-datenbank"));
@@ -139,6 +140,43 @@ static partial class SelfTest
         IEnumerable<int> Usable(int p, int socket) => Gems.All.Order().Where(g => Gems.Fits(g, p, socket) && Gems.ValuesOf(g, p, 1, Levels.Last).Any(v => Equips.Stats(v.Prop)));
     }
     static Dictionary<int, (int, int)> Into(params (int Socket, int Slot)[] gems) => gems.ToDictionary(g => g.Socket, g => (2, g.Slot));
+
+    /// <summary>Taking equipment apart: what comes back, and that nothing gets lost or doubled.</summary>
+    static void ApartRules()
+    {
+        Program.Log($"{Pets.FoodCount} kinds of food for the companion, {Pets.PartCount} pieces for the button of the bag, {Equips.All.Count(Pets.ComesApart)} of {Equips.All.Count} pieces come apart");
+        Expect(Pets.FoodCount > 10000 && Pets.PartCount > 1000 && Pets.Level == 60 && Pets.MostEnergy == 8000, "Dismantling: food, pieces and the limit come from the client");
+        Expect(Pets.EnergyIn(null) == 0 && Pets.EnergyIn(PlayerPreferences.With(null, Pets.Key, Pets.WithEnergy(null, 99999))) == 8000 && Pets.EnergyIn(PlayerPreferences.With(null, Pets.Key, Pets.WithEnergy(null, -5))) == 0, "Dismantling: energy stays within its limits");
+        Expect(Gems.All.All(g => Gems.Of(g)!.Value is var o && (o.Level <= 3 ? Gems.Recovered(g) == g : Gems.Of(Gems.Recovered(g)) is { } less && less.Id == o.Id && less.Level == o.Level - 1)) && Gems.Recovered(0) == 0, "Dismantling: gems above level 3 come back one level lower");
+
+        var (bag, weapon, _) = Equipped();
+        var before = Forge.NextOf(weapon, 0)!;
+        int had = bag.Count(before.Material), slot = SlotOf(bag, weapon);
+        Expect(bag.Strengthen(2, slot) == true && bag.Strengthen(2, slot) == true && bag.Count(before.Material) < had && Pets.ComesApart(weapon), "Dismantling: a strengthened weapon to take apart");
+        long uid = (long)bag.RecordAt(2, slot)!["uid"]!;
+        int hand = Enumerable.Range(1, 32).First(s => bag.Move(2, slot, bag.Worn, s));
+        Expect(bag.Spare(uid) is null && bag.TakeApart(uid) is null && bag.At(bag.Worn, hand) is not null, "Dismantling: nothing that is worn");
+        bag.Move(bag.Worn, hand, 2, slot);
+        bag.Held = [uid];
+        Expect(bag.TakeApart(uid) is null, "Dismantling: nothing out of a running trade");
+        bag.Held = [];
+        bool bound = bag.Offerable(slot) is null;
+        Expect(bag.TakeApart(uid) is { Count: > 0 } back && back.Values.Sum() == before.Count + Forge.NextOf(weapon, 1)!.Count && bag.Count(before.Material) == had && !bag.Owns(weapon), "Dismantling: the material of both levels is back, the weapon gone");
+        Expect(bag.TakeApart(uid) is null && bag.Count(before.Material) == had && bag.TakeApart(0) is null && bag.TakeApart(long.MinValue) is null, "Dismantling: a second time gives nothing");
+        Expect(!bound || bag.Offerable(Enumerable.Range(1, 32).First(s => bag.At(2, s)?.Tid == before.Material)) is null, "Dismantling: from a bound piece comes bound material");
+
+        // A full bag: two gems need two slots, and only that of the piece itself is free
+        var (full, piece, gems) = Socketed();
+        int where = SlotOf(full, piece);
+        Expect(full.Insert(2, where, Into((0, SlotOf(full, gems[0])), (1, SlotOf(full, gems[1])))), "Dismantling: a piece with gems");
+        long other = (long)full.RecordAt(2, where)!["uid"]!;
+        int[] expected = [.. gems.Select(Gems.Recovered).Distinct()];
+        while (full.HasRoom) full.Give(Weapon, 1);
+        var refused = Pickle.Dump(full.Save());
+        Expect(expected.Length == 2 && full.TakeApart(other) is null && Pickle.Dump(full.Save()) == refused, "Dismantling: without room for everything nothing happens");
+        full.Discard(2, Enumerable.Range(1, 32).First(s => full.At(2, s)?.Tid == Weapon));
+        Expect(full.TakeApart(other) is { Count: 2 } && expected.All(g => full.Count(g) == 1) && !full.Owns(piece) && full.Waiting == 0, "Dismantling: with one more free slot both gems are back");
+    }
 
     static void GemRules()
     {
@@ -390,6 +428,25 @@ static partial class SelfTest
         done = await Do(Gems.Insert, place, slot, new LuaTable().Set(socket, Gem(gem["slot"])));
         Expect(Has(done, Gems.Inserted) && Prop(done)?["socket_prop"] is LuaTable sockets && ((LuaTable)sockets.Array[socket - 1]!)["item_id"] is long set && Equals(set, Tid(gem)), "Gems: inserting arrives (618, 351)");
         Expect(await Saved($"SELECT count(*) FROM character_items WHERE character_id = {pid} AND item_id = {piece} AND gems LIKE '%{Tid(gem)}%'", 1), "Gems: saved");
+
+        // Dismantling: the button of the bag and the window of the companion send the same message
+        string Pieces = $"SELECT count(*) FROM character_items WHERE character_id = {pid} AND item_id = {tid}";
+        long had = Ask(dir, Pieces);
+        var spare = (await Type($"!item {tid}")).Where(m => m is [12L, LuaTable]).Select(m => (LuaTable)((LuaTable)m[1]!).Array[0]!).First(t => t["crt"] is LuaTable);
+        string Energy = $"SELECT count(*) FROM characters WHERE id = {pid} AND instr(preferences, CAST('energy' AS BLOB)) > 0";
+        int gain = Pets.EnergyOf((int)(long)Tid(spare)!);
+        Expect(await Saved(Pieces, had + 1), "Dismantling: a second weapon in the bag");
+        object? Uid(LuaTable t) => ((LuaTable)t["crt"]!)["uid"];
+        foreach (var bad in new object?[][] { [Pets.FeedGear], [Pets.FeedGear, "x"], [Pets.FeedGear, Uid(weapon), false], [Pets.FeedGear, Uid(gem), false], [Pets.FeedGear, long.MinValue, true], [Pets.Feed], [Pets.Feed, Tid(spare), 1, true], [Pets.Feed, Tid(gem), 0, true], [Pets.Feed, Tid(gem), -1, true], [Pets.Feed, Tid(gem), 100_000, true], [Pets.Feed, long.MaxValue, 1, true] })
+            Expect(await Do(bad) is var no && !Has(no, Pets.Fed) && !Has(no, 12), "Dismantling: invalid request changes nothing");
+        done = await Do(Pets.FeedGear, Uid(spare), false);
+        Expect(done.Any(m => m is [(long)Pets.Fed, Pets.Done]) && done.Any(m => m is [12L, LuaTable { Array: [LuaTable gone] }] && Equals(gone["ins"], 2L) && Equals(gone["slot"], spare["slot"])), "Dismantling: the piece disappears and the client hears of it (421)");
+        Expect(await Saved(Pieces, had) && (gain == 0 || await Saved(Energy, 1)), "Dismantling: piece and energy are saved");
+        Expect(!Has(await Do(Pets.FeedGear, Uid(spare), false), Pets.Fed), "Dismantling: a repeated request finds nothing");
+        const int Meal = 1 << 24 | 1796; // ordinary herb
+        string Meals = $"SELECT coalesce(sum(count), 0) FROM character_items WHERE character_id = {pid} AND item_id = {Meal}";
+        await Type($"!item {Meal} 5");
+        Expect(Pets.EnergyOf(Meal) > 0 && await Saved(Meals, 5) && Has(await Do(Pets.Feed, Meal, 2, false), Pets.Fed) && await Saved(Meals, 3) && !Has(await Do(Pets.Feed, Meal, 4, false), Pets.Fed) && await Saved(Meals, 3), "Dismantling: the companion eats ordinary food, never more than there is");
         await Type("!level 60");
 
         // Wear and repair at a merchant

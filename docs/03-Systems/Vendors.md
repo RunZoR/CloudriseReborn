@@ -3,10 +3,10 @@ id: SYS-VENDORS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 835e67110e0c09ebfb4a5b431f01978029a5443a4ad567f3bfa831fae27d9ec3
+source_digest: bdeb2964b7e99bfb15b1d0f25a668ab8c6a5495e7b8c938d0daa32f2b1a26cdc
 review_interval_days: 30
 sources: [server/Shops.cs, server/Game.Shops.cs, server/SelfTest.Coins.cs]
-tests: [B05, B09, B10, B11, W02]
+tests: [B05, B09, B10, B11, B12, W02]
 ---
 # Vendors
 
@@ -62,6 +62,27 @@ Sixteen merchants sell for money to those with enough [reputation](Reputation.md
 - Shop 60 with NPC 2075 on map 14 takes 应卯签, which boxes give. It sells a home recipe and one piece of clothing, prices are estimates.
 - Not built: 78 sells only things for friendship, which waits for [FRI-001](../05-Development/Tasks/FRI-001.md). 539 stands on map 3007, which nobody can travel to. Titles, portraits, music and collection books are left out as below.
 
+## Equipment against players
+
+贾池 (Jia Chi, NPC 2073), the Writ of the Continents Trader, stands on map 14 at 3315, 9039, as `helper_guide` says. Its entries for him name shops of older versions. The client's table of shops has six of his and his neighbour's marked with 国际服2.1, the international version 2.1. The levels of those marked 1.1 and 2.0 match the official patch notes (95, 100, 110 and 185, 190, 200), so the marks can be trusted.
+
+| Shop | Goods | Price |
+|---|---|---|
+| 1316 | 78 pieces of item level 235 and a stone for strengthening | money |
+| 1317 | 181 pieces of 240 and 245 | writs |
+| 1318 | 172 pieces of 255 | writs |
+| 1319 | 24 pieces of jewellery of 245 and 255 | writs |
+
+- Currency: 十洲令 33554600, the one that the activities of this client give. Battlegrounds, the war of the factions and PvP quests gave it. The server has none of them, so nothing gives writs yet, see [PVP-004](../05-Development/Tasks/PVP-004.md).
+- That the first shop takes money follows a [Chinese patch of December 2018](http://gjol.wangyuan.com/2018/12/20/006491.shtml).
+- Estimates: all prices. Money: 30,000 for a weapon or its companion piece, 15,000 for the rest. Writs: 2,400 and 1,200, twice that for level 255. `merchants.prices` multiplies them.
+- The original also asked for a PvP tier. That is waived, the server has none.
+- The question which shop to open is our own way, as with the [shared storage](Inventory.md#shared-storage).
+- Compared with equipment of dungeons of the same level these pieces have about 60 percent of the main values. The rest is protection and power against players, which duels do not count yet.
+- Not built: his neighbour 2071, the Garden of Blades Trader (shops 1320 and 1321), takes seals from the arena, see [PVP-003](../05-Development/Tasks/PVP-003.md). Shop 17 has nothing the server knows.
+
+Public sources: [patch notes 1.1](https://forum.solo.gameforge.com/forum/thread/2260-patch-notes-the-forbidden-court/) and [2.0](https://forum.solo.gameforge.com/forum/thread/2889-patch-notes-the-firestone-legacy/) for the levels, [PvP modes](https://fayiette.com/pre-release/solo-pvp-modes/) for where writs came from. None names a price.
+
 ## Merchants for coins
 
 The client table `helper_guide` names merchant, place and currency. All five stand on map 14, and their heights match the floor of the map within 5 cm.
@@ -79,6 +100,8 @@ The client table `helper_guide` names merchant, place and currency. All five sta
 - Left out, because the server lacks the effect: name cards, music, collection books, the vials that last a week, 玉蕊璎珞, 五石指环 and 秘文残片·动态. Shops 513, 510 and 17 are not built. The other missing merchants are listed in [VND-001](../05-Development/Tasks/VND-001.md).
 - Clothes and mounts are sold once and only to a character who can use them. Clothes go to the wardrobe of the account.
 - 7589 moved from the place a cutscene shows to this one, and quests 3387 and 5682 lead there.
+
+- Equipment with values: the guide of the client says that 51 and 37 also sold equipment, but its lists name none for them. What comes closest are 玉蕊璎珞 (51) and 五石指环 (37), two trinkets that change a healing skill. The server has no slot and no effect for these 30 trinkets. For 11 neither the guide nor the list names equipment, only collectibles, clothes, mounts, enchantments and boxes.
 
 Public sources: [赤羽金令](https://wiki.biligame.com/gjqtwiki/赤羽金令), [青灯行者](https://wiki.biligame.com/gjqtwiki/青灯行者), [currencies](https://wiki.biligame.com/gjqtwiki/游戏货币), [bags](https://wiki.biligame.com/gjqtwiki/背包扩容), [reputation](https://wiki.biligame.com/gjqtwiki/声望) (shops open with the level, without numbers), [player notes on reputation shops, May 2020](https://forum.gamer.com.tw/C.php?bsn=19552&snA=2805).
 

@@ -63,6 +63,16 @@ sealed partial class Game
         return true;
     }
 
+    /// <summary>Another number of the same person may be needed now. The new one comes first, so nobody is gone for a moment.</summary>
+    void ShowDoubles(Connection c)
+    {
+        if (!c.InWorld || c.Quests is not { } s) return;
+        var all = Quests.DoublesFor(s, c.Place.Map, c.Sees, n => !IsNotThereYet(c.Place, n)).ToArray();
+        foreach (var (npc, shown) in all) if (shown && !c.Sees(npc.Uid)) Present(c, npc);
+        var gone = all.Where(d => !d.Shown && c.Hide(d.Npc.Uid)).Select(d => d.Npc.Uid).ToArray();
+        if (gone.Length > 0) c.Post(World.SyncLeave, World.Leave(gone));
+    }
+
     async Task SaveQuests(Connection c, CancellationToken stop, bool arriving = false)
     {
         if (c.Quests is not null)
@@ -82,6 +92,7 @@ sealed partial class Game
         if (!arriving) await LightLantern(c, stop);
         await ItemNews(c, stop); // a finished quest gives something
         if (!arriving) { await OfferWay(c, stop); ShowRespawnPoints(c); } // a quest may need a respawn point, or no longer
+        ShowDoubles(c);
         await WatchStory(c, stop);
     }
 }

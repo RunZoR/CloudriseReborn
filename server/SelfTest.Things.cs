@@ -282,6 +282,10 @@ static partial class SelfTest
         double Apart(Quests.Npc a, Quests.Npc b) => Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Y - b.Y, 2));
         Expect(spread.Length == 5 && spread[0] == crowd[0] && spread[4] == crowd[4] && spread.SelectMany((a, i) => spread.Skip(i + 1).Select(b => Apart(a, b))).Min() >= 260, "Platz für alle: niemand steht im anderen, und wer einen bekannten Platz hat, bleibt dort");
         Expect(Apart(spread[3], crowd[0]) <= Apart(spread[1], crowd[0]) && spread.Skip(1).All(n => Math.Abs(n.X - 500) + Math.Abs(n.Y) >= 350), "Platz für alle: die wichtigen am nächsten, und niemand dort, wo man ankommt");
+        Quests.Npc[] scene = [Who(1, 0, "guide"), Who(2, 20, "scene"), Who(3, 20, "scene"), Who(4, 60, "scene"), Who(5, 400, "scene"), Who(6, 30, "guess")];
+        spread = CloudriseReborn.Crowd.Spread(scene, null, _ => 0, Field, n => n.Tid == 1 ? 0 : n.Tid, n => n.Tid is 2 or 3 ? "one" : null);
+        Expect(spread[0] == scene[0] && spread[4].From == "scene" && spread.SelectMany((a, i) => spread.Skip(i + 1).Where(b => (a.Tid, b.Tid) != (2, 3)).Select(b => Apart(a, b))).Min() >= 150 && spread.All(n => Apart(n, scene[0]) < 1000),
+            "Platz für alle: wen eine Szene auf denselben Fleck stellt, der tritt zur Seite, dieselbe Person unter zwei Nummern stört sich nicht");
         float[][] people = [[0, 0, 0]], enemies = [[4000, 0, 0]];
         var ways = Enumerable.Range(1, 100).Select(i => (At: new float[] { i * 100, 0, 0 }, Far: i * 100.0));
         Expect(CloudriseReborn.Crowd.Outdoors(ways, people, enemies) is [3000, ..] && CloudriseReborn.Crowd.Outdoors(ways, people, [[3000, 0, 0]]) is [3500, ..] && CloudriseReborn.Crowd.Outdoors(ways.Take(20), people, enemies) is [2000, ..] && CloudriseReborn.Crowd.Outdoors(ways.Take(5), people, enemies) is null,

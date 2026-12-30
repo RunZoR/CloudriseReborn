@@ -61,6 +61,16 @@ static class Forge
         strength >= 0 && strength < MostOf(tid) && Equips.Of(tid) is { } k && Data.Prices.GetValueOrDefault(Key(tid, k.Class, k.Quality, strength))?[k.Pvp ? 1 : 0] is { } list and >= 0
             && Data.PriceLists[list].GetValueOrDefault(k.Level) is [var money, var material, var count] ? new(money, material, count) : null;
 
+    /// <summary>What is in a piece and comes back when it is taken apart: the material of every level it has, and its gems. Failed attempts and charms do not count.</summary>
+    public static Dictionary<int, int> Recovered(int tid, Upgrade up)
+    {
+        var all = new Dictionary<int, int>();
+        void Add(int item, int count) { if (item != 0 && count > 0) all[item] = all.GetValueOrDefault(item) + count; }
+        for (int s = 0; s < up.Strength && NextOf(tid, s) is { } price; s++) Add(price.Material, price.Count);
+        foreach (int gem in CloudriseReborn.Gems.Parse(up.Gems)) Add(CloudriseReborn.Gems.Recovered(gem), 1);
+        return all;
+    }
+
     /// <summary>The part that strengthening adds to a value: 0.03 is 3 %.</summary>
     public static double BonusOf(string prop, int strength) => strength > 0 && Data.Bonus.GetValueOrDefault(prop) is { Length: > 0 } all ? all[Math.Min(strength, all.Length) - 1] : 0;
 

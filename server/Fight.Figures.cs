@@ -622,8 +622,11 @@ sealed partial class Fight
             var near = new List<Figure>();
             if (!help) near.AddRange(F._enemies.Values.Where(o => o.Scene == by.Scene && !o.Dead && !o.Airy).Select(o => Of(o.Npc.Uid)!));
             if (whom != 1) near.AddRange(F.PlayersOn(by.Scene).Select(Of).OfType<Figure>()); else if (F.FoeOf(by.Real.Uid) is { } foe && Of(foe) is { } other) near.Add(other);
-            return [.. near.Where(o => Touches(center, o, range, D, a, b) && Works(o)).OrderByDescending(o => o == target).ThenBy(o => o.Spot.Way(at)).Take(Math.Clamp((int)D("max_effected"), 1, 100))];
+            // Whoever is aimed at counts a little further away: the client lets a skill begin from 4 metres whose area is 3 metres deep and takes the player there, and what it tells of his way comes later.
+            var prey = e.Root is SkillAct skill ? Of(skill.Target) : target;
+            return [.. near.Where(o => Touches(center, o, range, D, a + (o == prey ? Generous : 0), b) && Works(o)).OrderByDescending(o => o == target).ThenBy(o => o.Spot.Way(at)).Take(Math.Clamp((int)D("max_effected"), 1, 100))];
         }
+        const double Generous = 60; // an estimate
 
         /// <summary>Whether the area of an effect touches somebody. How far it reaches down and up is in its row too.</summary>
         static bool Touches(Place center, Figure o, int range, Func<string, double> D, double a, double b)
@@ -720,7 +723,7 @@ sealed partial class Fight
                 int At(long n) => Lua.Number(p?[n]) is { } v ? (int)Lua.Real(v) : 0;
                 switch (Lua.Number(e.Row["addition_result" + i]))
                 {
-                    case 3L or 4L when p is not null: Leap(e, by, target, p, Lua.Number(e.Row["addition_result" + i]) is 3L); break;
+                    case 3L or 4L when p is not null: Leap(e, e.Owner, target, p, Lua.Number(e.Row["addition_result" + i]) is 3L); break;
                     case 6L or 7L when p is not null && (target ?? by) is var from: Leaves(e, by, from, p, Lua.Number(e.Row["addition_result" + i]) is 7L, target is null ? e.At : null); break;
                     case not null when target is null: break;
                     case 2L when At(1) > 0: Give(target, At(1), e.Belonger, Math.Max(1, At(2)), At(3)); break;

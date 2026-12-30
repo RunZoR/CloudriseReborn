@@ -17,6 +17,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
 | 1 | 1 | [CMB-004](Tasks/CMB-004.md) · Align projectile travel and cast timing with haste | in-progress | — | T02, K17, K18, K15 |
+| 1 | 1 | [CMB-006](Tasks/CMB-006.md) · Check the attack of weapons and the last skills without damage | in-progress | — | T02, K18, B04 |
 | 2 | 1 | [DNG-001](Tasks/DNG-001.md) · Reach and finish every dungeon by its original route | in-progress | — | T06, D01, D02, D04, D12, D13, D15 |
 | 5 | 1 | [PVP-001](Tasks/PVP-001.md) · Verify duel boundaries | in-progress | — | K08, S08 |
 
@@ -45,14 +46,17 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | 4 | 1 | [REP-001](Tasks/REP-001.md) · Build reputation with the factions | review | — | W15, W14 |
 | 4 | 1 | [WBO-001](Tasks/WBO-001.md) · Locate and track world bosses | review | — | T16, K20 |
 | 4 | 2 | [BNK-001](Tasks/BNK-001.md) · Share storage between characters on one account | review | — | T33, B06 |
-| 4 | 2 | [VND-001](Tasks/VND-001.md) · Build the merchants that are still missing | review | — | B09, B11 |
+| 4 | 2 | [EQP-002](Tasks/EQP-002.md) · Recover materials by dismantling gear | review | — | T28 |
+| 4 | 2 | [VND-001](Tasks/VND-001.md) · Build the merchants that are still missing | review | — | B09, B11, B12 |
 | 6 | 1 | [ACH-001](Tasks/ACH-001.md) · Build achievements | review | — | W14, W68 |
 | 6 | 2 | [SOC-003](Tasks/SOC-003.md) · Choose portraits and avatars | review | — | T39 |
 | 6 | 2 | [TTL-001](Tasks/TTL-001.md) · Unlock and display titles | review | — | T31 |
 
 ## Ready
 
-No tasks.
+| Phase | Priority | Task | Status | Depends on | Client checks |
+|---|---|---|---|---|---|
+| 2 | 1 | [QST-003](Tasks/QST-003.md) · Fix Blossoming Flowers and the phantom in the water | ready | — | W11 |
 
 ## Blocked
 
@@ -71,7 +75,6 @@ No tasks.
 | 3 | 2 | [DNG-002](Tasks/DNG-002.md) · Bring NPC allies into small dungeon parties | backlog | [DNG-001](Tasks/DNG-001.md) | T07 |
 | 3 | 2 | [GRP-003](Tasks/GRP-003.md) · Replace missing dungeon players | backlog | [GRP-001](Tasks/GRP-001.md) | T36, D05, D07 |
 | 4 | 1 | [TRM-001](Tasks/TRM-001.md) · Challenge bosses through trial memories | backlog | [GRP-001](Tasks/GRP-001.md) | T54 |
-| 4 | 2 | [EQP-002](Tasks/EQP-002.md) · Recover materials by dismantling gear | backlog | — | T28 |
 | 4 | 2 | [EQP-051](Tasks/EQP-051.md) · Restore the ladder of equipment | backlog | — | D55, K62, K63, K65, D65 |
 | 4 | 2 | [EXP-001](Tasks/EXP-001.md) · Follow treasure maps and recover buried loot | backlog | — | T11 |
 | 4 | 2 | [TWR-001](Tasks/TWR-001.md) · Climb the spirit gate | backlog | [BAL-001](Tasks/BAL-001.md) | T55 |
@@ -120,3 +123,4 @@ No tasks.
 | 3 | 1 | [OPS-001](Tasks/OPS-001.md) · Carry many players at once | backlog | — | T62 |
 | 3 | 1 | [OPS-003](Tasks/OPS-003.md) · Report and mute players | backlog | — | T63, W06 |
 | 3 | 2 | [OPS-002](Tasks/OPS-002.md) · Install and join from other computers | backlog | — | N04, N02, N03 |
+| 3 | 2 | [OPS-004](Tasks/OPS-004.md) · Give Cloudrise Tokens with an administrator command | backlog | — | W06 |

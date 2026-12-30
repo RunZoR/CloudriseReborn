@@ -7,37 +7,49 @@ namespace CloudriseReborn;
 static class Crowd
 {
     const double Room = 260, Arrival = 350, Farthest = 6400; // between two of them, and around the place where players arrive
+    const double Tight = 150; // closer than this two people with a known place stand in one another
     const double Outside = 3000, EnemyRoom = 500;
     public const double FarOutside = 12_000;
 
-    /// <summary>Everybody in reach of their first spot, those with the smallest number first. The ones with a known place stay where they are.</summary>
-    public static Quests.Npc[] Spread(Quests.Npc[] all, Place? arrival, Func<Quests.Npc, int> rank, Func<double, double, double, double, IEnumerable<(int X, int Y, int Z)>> around)
+    /// <summary>Everybody in reach of their first spot, those with the smallest number first. The ones with a known place stay where they are, unless a cutscene
+    /// has put several on the same spot: then only the first keeps it, and the others step aside.</summary>
+    /// <param name="order">Among those with a known place: 0 never moves, then the smallest number first.</param>
+    /// <param name="person">Who it is, if the same person has several numbers. Those are not in each other's way, a player sees one of them.</param>
+    public static Quests.Npc[] Spread(Quests.Npc[] all, Place? arrival, Func<Quests.Npc, int> rank, Func<double, double, double, double, IEnumerable<(int X, int Y, int Z)>> around,
+        Func<Quests.Npc, int>? order = null, Func<Quests.Npc, string?>? person = null)
     {
-        var taken = new Dictionary<(int, int), List<(double X, double Y)>>();
+        var taken = new Dictionary<(int, int), List<(double X, double Y, double Z, string? Who)>>();
         static (int, int) In(double x, double y) => ((int)Math.Floor(x / Room), (int)Math.Floor(y / Room));
-        void Take(double x, double y) => (taken.TryGetValue(In(x, y), out var here) ? here : taken[In(x, y)] = []).Add((x, y));
-        bool Free(double x, double y)
+        void Take(double x, double y, double z, string? who) => (taken.TryGetValue(In(x, y), out var here) ? here : taken[In(x, y)] = []).Add((x, y, z, who));
+        bool Free(double x, double y, string? who) => (arrival is not { } a || Away(a.X - x, a.Y - y) >= Arrival) && Clear(x, y, null, who, Room);
+        bool Clear(double x, double y, double? z, string? who, double room) // with a height only those on the same floor count
         {
-            if (arrival is { } a && Away(a.X - x, a.Y - y) < Arrival) return false;
             var (cx, cy) = In(x, y);
-            for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) if (taken.TryGetValue((cx + i, cy + k), out var here) && here.Any(p => Away(p.X - x, p.Y - y) < Room)) return false;
+            for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) if (taken.TryGetValue((cx + i, cy + k), out var here) && here.Any(p => (who is null || p.Who != who) && Away(p.X - x, p.Y - y) < room && (z is null || Math.Abs(p.Z - z.Value) < Tight))) return false;
             return true;
         }
-        foreach (var n in all) if (n.From != "guess") Take(n.X, n.Y);
         var moved = new Dictionary<long, Quests.Npc>();
-        foreach (var n in all.Where(n => n.From == "guess").OrderBy(rank).ThenBy(n => n.Tid))
+        void Settle(Quests.Npc n, bool stays, double farthest)
         {
             var at = n;
-            if (!Free(n.X, n.Y))
-                for (double far = 800; far <= Farthest; far *= 2)
-                    if (around(n.X, n.Y, n.Z, far).Where(s => Free(s.X, s.Y)).Cast<(int X, int Y, int Z)?>().FirstOrDefault() is { } spot)
+            Quests.Npc To((int X, int Y, int Z) spot) => n with { X = spot.X, Y = spot.Y, Z = spot.Z, Face = n.From == "guess" ? (float)(Math.Atan2(n.Y - spot.Y, n.X - spot.X) * 180 / Math.PI) : n.Face };
+            if (!stays)
+            {
+                for (double far = 800; far <= farthest; far *= 2)
+                    if (around(n.X, n.Y, n.Z, far).Where(s => Free(s.X, s.Y, person?.Invoke(n))).Cast<(int X, int Y, int Z)?>().FirstOrDefault() is { } spot)
                     {
-                        at = n with { X = spot.X, Y = spot.Y, Z = spot.Z, Face = (float)(Math.Atan2(n.Y - spot.Y, n.X - spot.X) * 180 / Math.PI) };
+                        at = To(spot);
                         break;
                     }
-            Take(at.X, at.Y);
+                // No height is known around here, or there is no room on the known ones: a few steps to the side at the same height.
+                if (ReferenceEquals(at, n) && Enumerable.Range(1, 3).SelectMany(ring => Enumerable.Range(0, 6 * ring).Select(i => (Far: ring * (Room + 5), Turn: Math.PI * i / (3 * ring))))
+                    .Select(s => (X: (int)(n.X + s.Far * Math.Cos(s.Turn)), Y: (int)(n.Y + s.Far * Math.Sin(s.Turn)), Z: (int)n.Z)).Where(s => Free(s.X, s.Y, person?.Invoke(n))).Cast<(int X, int Y, int Z)?>().FirstOrDefault() is { } aside) at = To(aside);
+            }
+            Take(at.X, at.Y, at.Z, person?.Invoke(n));
             moved[n.Uid] = at;
         }
+        foreach (var n in all.Where(n => n.From != "guess").OrderBy(n => order?.Invoke(n) ?? 0).ThenBy(n => n.Tid)) Settle(n, (order?.Invoke(n) ?? 0) == 0 || Clear(n.X, n.Y, n.Z, person?.Invoke(n), Tight), 1600);
+        foreach (var n in all.Where(n => n.From == "guess").OrderBy(rank).ThenBy(n => n.Tid)) Settle(n, Free(n.X, n.Y, person?.Invoke(n)), Farthest);
         return [.. all.Select(n => moved.GetValueOrDefault(n.Uid, n))];
     }
 

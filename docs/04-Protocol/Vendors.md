@@ -4,7 +4,7 @@
 
 | ID or exchange | Starts at | Meaning |
 |---|---|---|
-| 606 | Server | Shop descriptor, uid, shop |
+| 606 | Server | Shop descriptor, uid, shop. One person can have several shops, the server asks with 748 and 411 first, see [Inventory](Inventory.md) |
 | 29 | Client | Merchant UID, shop, goods, quantity, destination and displayed price |
 | 158 | Client | Merchant UID, shop, item and slot |
 | 340, 219 | Server | Update buyback list |

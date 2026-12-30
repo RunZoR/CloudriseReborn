@@ -6,7 +6,7 @@ namespace CloudriseReborn;
 /// The first quests of the prologue and all quests that need talking, using objects or reaching a place. Texts, NPC templates, the quest order
 /// and the places of the NPCs come from the client's own tables (see <see cref="Content"/>).
 /// </summary>
-static class Quests
+static partial class Quests
 {
     public sealed record Quest(string Name, string Description, string Hint, int AcceptNpc, int SubmitNpc,
         int Map, int SubmitMap, int Vocations, int[] Pre, bool AnyPre, int[] Mutex, Goal[] Goals, string? Accept, string? Submit, int Level = 0);
@@ -93,16 +93,27 @@ static class Quests
             var here = Npcs.GetValueOrDefault(map, []);
             Npcs[map] = [.. here, .. stands.Where(s => here.All(n => n.Tid != s.Tid)).Select(s => new Npc(s.Tid, ++craft, s.Place[0], s.Place[1], s.Place[2], s.Place[3], s.Template, From: "guess"))];
         }
-        foreach (var (map, here) in Npcs.ToArray())
-            Npcs[map] = Crowd.Spread(here, Travel.Maps.TryGetValue(map, out var m) && Travel.Stations.TryGetValue(m.Station, out var s) && s.Place.Map == map ? s.Place : null,
-                n => Shops.Sells(map, n.Tid) ? 0 : n.Uid >= Crafting.FirstUid ? 1 : n.Text("prop_base_name") != "" ? 2 : 3, (x, y, z, far) => Floor.Around(map, x, y, z, far));
-        foreach (var here in Dungeons.Portals.GroupBy(p => p.Map)) Npcs[here.Key] = [.. Npcs.GetValueOrDefault(here.Key, []), .. here.Select(p => p.Npc)];
-        // Those of the homes come instead of what the quests put there, a click finds them by their own number.
-        foreach (var here in HomeRules.Npcs.GroupBy(p => p.Map)) Npcs[here.Key] = [.. Npcs.GetValueOrDefault(here.Key, []).Where(n => here.All(h => h.Npc.Tid != n.Tid)), .. here.Select(p => p.Npc)];
         Givers = All.Where(q => q.Value.AcceptNpc != 0).ToLookup(q => (q.Value.Map, q.Value.AcceptNpc), q => q.Key);
         Speakers = [.. All.Values.SelectMany(q => q.Goals.Where(Spoken).SelectMany(g => g.Tids.Select(t => (g.Map, t))).Append((q.Map, q.AcceptNpc)).Append((q.SubmitMap, q.SubmitNpc)))];
         var people = Speakers.Select(s => s.Tid).ToHashSet();
         Things = [.. All.Values.SelectMany(q => q.Goals).Where(g => g.Kind == "TargetGear").SelectMany(g => g.Tids).Where(t => !people.Contains(t))];
+        var uses = All.SelectMany(q => q.Value.Goals.SelectMany(g => g.Tids.Select(t => (g.Map, t))).Append((q.Value.Map, q.Value.AcceptNpc)).Append((q.Value.SubmitMap, q.Value.SubmitNpc)).Select(who => (Who: who, Quest: q.Key))).ToLookup(x => x.Who, x => x.Quest);
+        var doubles = Npcs.Where(m => m.Key != HomeRules.Map).ToDictionary(m => m.Key, m => DoublesAmong(m.Key, m.Value, uses));
+        foreach (var (map, here) in Npcs.ToArray())
+        {
+            var several = doubles.GetValueOrDefault(map, []);
+            var second = several.SelectMany(d => d.Skip(1)).Select(n => n.Uid).ToHashSet();
+            var name = several.SelectMany(d => d).ToDictionary(n => n.Uid, n => n.Text("prop_base_name"));
+            Npcs[map] = Crowd.Spread(here, Travel.Maps.TryGetValue(map, out var m) && Travel.Stations.TryGetValue(m.Station, out var s) && s.Place.Map == map ? s.Place : null,
+                n => Shops.Sells(map, n.Tid) ? 0 : n.Uid >= Crafting.FirstUid ? 1 : n.Text("prop_base_name") != "" ? 2 : 3, (x, y, z, far) => Floor.Around(map, x, y, z, far),
+                n => n.From is "guide" or "hand" || HasService(map, n.Tid) ? 0 : second.Contains(n.Uid) ? int.MaxValue : 1_000_000 - uses[(map, n.Tid)].Count(), n => name.GetValueOrDefault(n.Uid));
+        }
+        foreach (var here in Dungeons.Portals.GroupBy(p => p.Map)) Npcs[here.Key] = [.. Npcs.GetValueOrDefault(here.Key, []), .. here.Select(p => p.Npc)];
+        // Those of the homes come instead of what the quests put there, a click finds them by their own number.
+        foreach (var here in HomeRules.Npcs.GroupBy(p => p.Map)) Npcs[here.Key] = [.. Npcs.GetValueOrDefault(here.Key, []).Where(n => here.All(h => h.Npc.Tid != n.Tid)), .. here.Select(p => p.Npc)];
+        // Where they stand now. Those of the homes have taken the place of some.
+        Doubles = doubles.ToDictionary(m => m.Key, m => m.Value.Select(d => d.Select(n => On(m.Key).FirstOrDefault(o => o.Uid == n.Uid)).OfType<Npc>().ToArray()).Where(d => d.Length > 1).ToArray());
+        Lasting = [.. Doubles.SelectMany(m => m.Value.SelectMany(d => d).Where(n => HasService(m.Key, n.Tid)).Select(n => (m.Key, n.Uid)))];
         Enemies = Stand(c.Enemies, 0);
         long next = 2_000_000; // the same kind can stand on several maps, so each one gets a number of its own
         foreach (var here in Enemies.Values) for (int i = 0; i < here.Length; i++) here[i] = here[i] with { Uid = ++next };

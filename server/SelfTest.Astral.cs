@@ -167,7 +167,7 @@ static partial class SelfTest
         Expect(Synced(said, 1, 1), "Star selectors receive both indices after the maps (187)");
         Expect(Stars(said, 1, 5) is { Hash.Count: 0 } && Stars(said, 2, 1) is not null && said.First(m => Equals(m[0], (long)Astral.All)) is [_, LuaTable first] && ((LuaTable)first["level_points"]!)[(long)Levels.Last] is 24L
             && ((LuaTable)((LuaTable)first["unlocks"]!)[1L]!)[2L] is 3L, "Sterne: beim Betreten der Welt kommen alle Karten (369)");
-        Expect(Within(frames, p => { p.Add(1022, 1); p.Add(Astral.Switch, 1); p.Add(Pets.Switch, 1); }) && Within(frames, p => p.Add(Pets.Shows, new LuaTable())), "Sterne und Begleiter: die Fenster gehen auf, noch ist kein Begleiter zu sehen");
+        Expect(Within(frames, p => { p.Add(1022, 1); p.Add(Astral.Switch, 1); p.Add(Pets.Switch, 1); }) && Within(frames, p => { p.Add(Pets.Tier, 60L); p.Add(Pets.Debris, new LuaTable()); p.Add(Pets.Energy, 0L); }) && Within(frames, p => p.Add(Pets.Shows, new LuaTable())), "Sterne und Begleiter: die Fenster gehen auf, noch ist kein Begleiter zu sehen");
 
         (said, frames) = await Do(a, Astral.Light, 3);
         Expect(said.All(m => !Equals(m[0], (long)Astral.Lit)), "Sterne: ohne Punkte bleibt alles dunkel");
@@ -201,7 +201,7 @@ static partial class SelfTest
         Expect(said.Single(m => Equals(m[0], (long)Pets.Theirs)) is [_, long whose, LuaTable theirs] && whose == pidA && ((LuaTable)theirs["shows"]!)[1L] is 12L, "Begleiter: den eines anderen ansehen");
         (said, _) = await Do(b, Astral.Look, pidA);
         Expect(said.Single(m => Equals(m[0], (long)Astral.Theirs)) is [_, long, LuaTable maps] && ((LuaTable)((LuaTable)((LuaTable)maps[1L]!)[1L]!)["distribution"]!).Hash.Count == 3, "Sterne: die eines anderen ansehen (505)");
-        await Inspected(a, pidA, b, Do);
+        await Inspected(dir, a, pidA, b, Do);
         DeedRules();
         await Achieved(a, pidA, Do);
         a.WithCalendar = true;

@@ -17,7 +17,7 @@ static partial class SelfTest
         Config.Now = Config.Now with { Bosses = new() { Health = 0.05 }, Enemies = new() { Attack = false, Stroll = false } }; // the fights should not take minutes
         Loot.Now = new() { Field = Loot.FieldRules.Off };
         var parts = new List<Task<bool>>();
-        bool Wanted(string name) => part == name || part is not ("spiel" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons" or "housing" or "sterne" or "dinge" or "fenster" or "biografien" or "geschichten" or "fortschritt" or "laterne" or "taten" or "lager");
+        bool Wanted(string name) => part == name || part is not ("spiel" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons" or "housing" or "sterne" or "dinge" or "fenster" or "biografien" or "geschichten" or "fortschritt" or "laterne" or "taten" or "lager" or "zauber");
         if (Wanted("spiel")) parts.Add(Playing());
         if (Wanted("schutz")) parts.Add(Task.Run(Protection));
         if (Wanted("post")) parts.Add(Task.Run(Post));
@@ -36,6 +36,7 @@ static partial class SelfTest
         if (Wanted("taten")) parts.Add(Task.Run(ActivityPart));
         if (Wanted("lager")) parts.Add(Task.Run(SharedBankPart));
         bool ok = (await Task.WhenAll(parts)).All(x => x);
+        if (Wanted("zauber")) ok &= await Spells(); // hundreds of fights at once would slow the others down
         Console.WriteLine(ok ? "Selbsttest bestanden" : "Selbsttest FEHLGESCHLAGEN, siehe oben");
         return ok;
     }

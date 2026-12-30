@@ -3,7 +3,7 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: d83f4dc93ba6e04a116fbef221eeb81a99c77bbddd688cfbddf0ec0b918d1c58
+source_digest: ebf56d08a9b27b47e8fe6587282ed4f7a7a4277f645216b6239a8b2caa42cb11
 review_interval_days: 30
 sources: [server/Fight.Hearts.cs, server/Fight.Rescue.cs, server/Fight.Stealth.cs, server/Fight.Ties.cs, server/Fight.Together.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/Fight.Creatures.cs, server/TinyMt.cs, server/LuaPatterns.cs]
 tests: [K05, K09, K10, K54, K56, K57, K58, K59, K60, K70, K72, K73, K74, K77, K78, K79, K80, T03, D08, D57, K81]
@@ -39,6 +39,10 @@ When the next skill comes, what was due before still happens, by the two times t
 The [Summoner gameplay overview](https://www.youtube.com/watch?v=Pu9hgtosmDc) describes attacking while moving. For timing, the installed combat/default/instant_effect_default handler distinguishes positive speed, zero and negative fixed delay. Positive speed uses the distance at launch divided by speed and rounds up to milliseconds. The offset pairs 10, 11 and 12 in fly_gfx_params shift the origin with the caster's facing. Counting elevation in the distance is an estimate. Zero resolves immediately. A negative value gives the wait in milliseconds.
 
 Targeted effects use the target position at launch for travel time. Ground areas check occupants at impact. Changing scene visits, the defeat of the target or replacing it invalidates an outstanding hit. This isolation rule is local. Interrupting a boss or breaking its shell only ends what the boss itself had begun, shots on their way to it still land. A pushed target is still hit once, and protection counts at the impact. The automated test uses synthetic rows at 5 and 15 m. Compare a moving caster and target on level and sloping ground in [T02](../CLIENT-TESTS.md). Separate projectile actors with their own collision paths are still open. Projectiles that fly by themselves are described under [Enemies](#enemies).
+
+## Every attack from every distance
+
+`--selftest zauber` casts every attack of every class with the programs of the client, from 150 units and from half and 95 percent of its distance (`SelfTest.Spells.cs`, from the main line). A thing that hangs above a place, such as those of 1083029 and 1093015, uses its own skill on that place. Whoever is aimed at counts 60 units further away, an estimate: the client lets a skill begin from 4 metres whose area is 3 metres deep, takes the player there, and what it tells of his way comes later. A skill without a chosen place counts from where its target stands (`new_skill` of the client). Whether a step ends a cast is up to the client, which says so (461).
 
 ## Hiding
 

@@ -153,7 +153,8 @@ sealed partial class Game
                 (c.Watching, c.Telling) = (null, null);
                 c.Quests.Standing.Told = false;
                 var (daily, over) = ArrivingActivities(c);
-                await Quests.Enter(c, c.Quests, stop, n => IsNotThereYet(c.Place, n) || IsPicked(pid, n.Uid) || n.Tid == RespawnPoint && !UsesRespawnPoints(c), daily, over);
+                var absent = Quests.DoublesFor(c.Quests, c.Place.Map, _ => false, n => !IsNotThereYet(c.Place, n)).Where(d => !d.Shown).Select(d => d.Npc.Uid).ToHashSet();
+                await Quests.Enter(c, c.Quests, stop, n => IsNotThereYet(c.Place, n) || IsPicked(pid, n.Uid) || absent.Contains(n.Uid) || n.Tid == RespawnPoint && !UsesRespawnPoints(c), daily, over);
                 await Biographies.Send(c, c.Quests, stop);
                 PresentGates(c); // the last boss may have fallen while the player was still loading
                 await SaveQuests(c, stop, arriving: true); // some begin and end on arrival
@@ -337,6 +338,7 @@ sealed partial class Game
         }
         _fight.Abandon(Pid(c.Selected!));
         SendPartnerOff(Pid(c.Selected!));
+        WriteTryout(c);
     }
 
     const int LongestCutscene = 90_000; // milliseconds

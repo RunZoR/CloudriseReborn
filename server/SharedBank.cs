@@ -13,7 +13,7 @@ sealed class SharedBank(IStorage store, Func<Connection, bool> keep, Func<string
     public const long Own = 1, Shared = 2; // our own names for the two answers
     const long Zone = 0; // the bank of this server. 1 is the one for all regions
     const long IsBound = 1699746178299897401, NotThere = -3531986097323846841;
-    const int Patience = 10_000;
+    public const int Patience = 10_000;
 
     readonly Lock _lock = new(); // may be held while asking the database or a bag, never the other way round
 

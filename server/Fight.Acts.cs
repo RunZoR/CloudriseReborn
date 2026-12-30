@@ -123,15 +123,17 @@ sealed partial class Fight
             /// <summary>When the client that uses it has begun, 0 if the server began it.</summary>
             public long Told { get; init; }
 
-            public SkillAct(Stage s, Figure owner, int tid, Lua.Table row, long target, Spot aim, Lua.Table with) : base(s, owner, 1, tid, row, null, owner.Real.Uid)
+            public SkillAct(Stage s, Figure owner, int tid, Lua.Table row, long target, Spot? aim, Lua.Table with) : base(s, owner, 1, tid, row, null, owner.Real.Uid)
             {
-                (Target, Aim, Custom, _from) = (target, aim, with, owner.Spot);
+                (Target, Aim, Custom, _from) = (target, aim ?? owner.Spot, with, owner.Spot);
                 if (owner.Real.Enemy is not null) return; // whom it goes for has been decided, see Fight.Enemies.cs
                 double reach = Number("cast_distance");
                 bool hostile = Number("cast_target_relation") == 1;
                 // Without a target it is the one in front. Nobody hits what is far out of reach, whatever the client says.
                 if (hostile && Target == 0) Target = s.InFront(owner, reach > 0 ? reach : 400)?.Uid ?? 0;
                 if (reach > 0 && Target != 0 && s.Of(Target) is { } t && t != owner && t.Spot.Way(_from) > reach * 1.3 + 250) Target = 0;
+                // Like new_skill of the client: without a chosen place it is where the target stands, and the own one for skills on oneself.
+                Aim = aim ?? (Number("cast_target_require") != 3 ? s.Of(Target)?.Spot : null) ?? owner.Spot;
             }
 
             public bool Instant => Lua.True(Row["instant_skill"]) && Row["instant_skill"] is not 0L;
@@ -257,11 +259,8 @@ sealed partial class Fight
                 return !Over;
             }
 
-            bool Moved(string rule) => Owner.Real.IsPlayer && Lua.True(Row[rule]) && Row[rule] is not 0L && Owner.Spot.Way(_from) > 80;
-
             void Pay()
             {
-                if (Number("cast_time") > 0 && Moved("cast_break_by_move")) { Finish(3); return; }
                 S.Pay(Owner.Real, Row);
                 Counted(true);
                 if (!Phase(1, "ChargeStart")) return;
@@ -291,7 +290,6 @@ sealed partial class Fight
 
             void Launch()
             {
-                if (Number("sing_time") > 0 && Moved("cast_break_by_move")) { Finish(3); return; }
                 if (_turns >= Clock - Near && S.Of(Target) is { IsGone: false } target) Owner.LookAt(target.Spot);
                 if (Yes("is_channeling") && !Yes("ignore_cast_acc")) Row["launch_time"] = Number("launch_time") * Quick;
                 Turn("launch", Number("launch_time"));
@@ -413,7 +411,7 @@ sealed partial class Fight
                 double speed = Number("fly_speed");
                 if (speed <= 0) return -speed;
                 var from = Front.Spot;
-                var to = Target?.Spot ?? At;
+                var to = Number("target_require") == 1 && Number("range_type") > 1 ? At : Target?.Spot ?? At; // what is meant for a place flies there
                 double x = 0, y = 0, z = 0;
                 if (Row["fly_gfx_params"] is Lua.Table offsets)
                     for (long i = 1; offsets[i] is { } key && offsets[i + 1] is { } value; i += 2)

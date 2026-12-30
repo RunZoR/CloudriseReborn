@@ -3,7 +3,7 @@ id: SYS-EQUIPMENT
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: b0ae4d739ceb20e7a8360a77798de895fbc25056f4b90df6e6d7713da55b926a
+source_digest: 9a010efb8ba54982c7bc5ce904a561705c2837596122be846c407c331e0609b5
 review_interval_days: 30
 sources: [server/Forge.cs, server/Gems.cs, server/Game.Forge.cs, server/Equips.cs, server/Shops.cs, server/SelfTest.Forge.cs]
 tests: [B04, B05, B07, K62, D65]
@@ -39,6 +39,14 @@ Sockets follow from the item alone (12992 pieces), only the gems in them are sto
 Senior gems are refused: what they do ran in scripts of the original server that the client does not contain. Their sockets are shown empty.
 
 Stones for strengthening come from recipes, bosses and quests that the client names. Our own rule (`gear.sellSupplies`, off by default because no merchant of the original did): grocers also sell first level gems, the first stone of each kind and stones without another source, for the client's prices. The self-test checks that none of the 21 stones is left without a source, counting these. Where the original gave the first ones is an open question.
+
+## Values by mastery
+
+- Values named `prop_num_multi_*` and most `prop_num_enchant_*` stand for another value for each kind of fighter: 1 physical, 2 magical, 3 tank, 4 healer. The table `prop_mastery` names the real value and its share, `mastery_templ` the kind of fighter of each class and mastery. The client converts them the same way for its item text (ConvertMainPropToRealProp in modules/item/item).
+- Until 2026-12-30 they counted nothing: on 892 of 3208 weapons the whole attack, on up to 7801 of 24525 pieces some value such as penetration or critical hits.
+- "Main attribute" is the one of the mastery in use, for example 念 instead of 术 for a healer. Changing the mastery sends the new values.
+- Healing takes the healing value. One point counts 1.5 where a point of attack counts 2, because the client gives a third more of it in the same place. That and the 2 are estimates.
+- Without effect so far, though shown on the piece: resistance to critical hits and to breaking through, extra defence, healing received, and what counts against players only.
 
 ## Where gems come from
 

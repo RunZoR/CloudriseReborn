@@ -30,8 +30,13 @@ static partial class SelfTest
             Expect(Id(await c.Next()) == 399 && Id(await c.Next()) == 494, "Tasche und Bank");
             int npcs = 0;
             byte[] f;
-            while ((f = await c.Next()) is not null && c.LastType != 0) npcs++;
-            Expect(npcs == There(map) * 2 + Shells(map) && Id(f!) == 154, $"nur NPCs dieser Karte ({npcs} statt {There(map) * 2} und {Shells(map)} Goldkörpern)");
+            var came = new HashSet<long>();
+            while ((f = await c.Next()) is not null && c.LastType != 0) { npcs++; if (c.LastType == World.SyncEnter) came.Add(BinaryPrimitives.ReadInt64LittleEndian(f)); }
+            // Of a person with several numbers only those a quest needs are there, at least one.
+            var doubles = Quests.DoublesFor(new Quests.State(1), map, _ => false).Select(d => d.Npc).ToArray();
+            int away = doubles.Count(n => !came.Contains(n.Uid));
+            Expect(npcs == (There(map) - away) * 2 + Shells(map) && Id(f!) == 154, $"nur NPCs dieser Karte ({npcs} statt {(There(map) - away) * 2} und {Shells(map)} Goldkörpern)");
+            Expect(doubles.GroupBy(n => n.Text("prop_base_name")).All(g => g.Any(n => came.Contains(n.Uid))) && (doubles.Length == 0 || away > 0), "niemand steht doppelt da, und niemand fehlt ganz");
             Expect(Id(await c.Next()) == 546, "Quests dieser Karte");
         }
         await c.Send(0xFF, Pickle.Pack(262, 14));

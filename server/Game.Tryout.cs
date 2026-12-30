@@ -53,7 +53,7 @@ sealed partial class Game
             c.Log("Tryout begins");
             await Say("Press every skill on your bars once, also those on the mouse, and hold the ones that can be held. Your energy fills up by itself and you stay wounded, so that healing shows.");
             await Say("The friend beside you has little health and carries something bad: heal him, shield him, drive it out. !partner fall: he has to be raised.");
-            await Say("!tryout tells what is left, !tryout off ends it. The server writes down what each skill has done.");
+            await Say("!tryout tells what is left, !tryout off ends it. The server writes down what each skill has done by itself.");
             return;
         }
         var used = _fight.Tries(pid, t => t.Skills.Where(s => s.Value.Begun > 0).Select(s => s.Key).ToHashSet()) ?? [];
@@ -82,10 +82,33 @@ sealed partial class Game
         Name(c, skill);
     }
 
+    /// <summary>Every now and then, so that nobody has to end it before he leaves or takes another character.</summary>
+    void WriteTryout(long pid)
+    {
+        Connection? c;
+        lock (_world) c = _online.GetValueOrDefault(pid);
+        if (c is not null) WriteTryout(c);
+    }
+
+    void WriteTryout(Connection c)
+    {
+        try { if (c.Selected is not null && c.Items is not null) Report(c); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { c.Log($"The tryout could not be written: {e.Message}"); }
+    }
+
+    /// <summary>The player is about to fight in another way, which has a file of its own. What he has done so far belongs to the old one.</summary>
+    void NextTryout(Connection c)
+    {
+        if (_fight.Tries(Pid(c.Selected!), t => t) is null) return;
+        WriteTryout(c);
+        _fight.TryOut(Pid(c.Selected!), true);
+    }
+
     /// <summary>Writes the result. Null if nothing is being tried out.</summary>
     string? Report(Connection c)
     {
-        var lines = _fight.Tries(Pid(c.Selected!), t => t.Skills.OrderBy(s => s.Key).Select(s => (Id: s.Key, s.Value.Works, s.Value.Begun, Text: Told(s.Value))).ToArray());
+        var start = _fight.Tries(Pid(c.Selected!), t => (object)t.Start) as DateTime?;
+        var lines = _fight.Tries(Pid(c.Selected!), t => t.Skills.OrderBy(s => s.Key).Select(s => (Id: s.Key, s.Value.Works, s.Value.Begun, Pressed: s.Value.Pressed > 0, Text: Told(s.Value))).ToArray());
         if (lines is null) return null;
         var library = Library.Open();
         string Named(int id) => $"{id} {(library?.Row("skill", id)?["name"] as string ?? "").Replace("L(\"", "").Replace("\")", "")}";
@@ -95,10 +118,10 @@ sealed partial class Game
         text.AppendLine().AppendLine("Did something:");
         foreach (var l in lines.Where(l => l.Works)) text.AppendLine($"  {Named(l.Id)}: {l.Text}");
         text.AppendLine().AppendLine("Did nothing:");
-        foreach (var l in lines.Where(l => !l.Works)) text.AppendLine($"  {Named(l.Id)}: {l.Text}{(l.Begun == 0 ? ", the server refused it" : "")}");
+        foreach (var l in lines.Where(l => !l.Works && (l.Pressed || l.Begun > 0))) text.AppendLine($"  {Named(l.Id)}: {l.Text}{(l.Begun == 0 ? ", the server refused it" : "")}");
         text.AppendLine().AppendLine("Not pressed:");
         foreach (var b in KeysOf(c).Where(b => !b.Any(used.Contains))) text.AppendLine($"  {Named(b[0])}");
-        string folder = Path.Combine(_dataDir, "tryout"), file = $"class{c.Items.Vocation}-way{WayNow(c)}.txt";
+        string folder = Path.Combine(_dataDir, "tryout"), file = $"class{c.Items.Vocation}-way{WayNow(c)}-{start:MMdd-HHmm}.txt";
         Directory.CreateDirectory(folder);
         SafeFile.Write(Path.Combine(folder, file), Encoding.UTF8.GetBytes(text.ToString()));
         return $"data/tryout/{file}";
