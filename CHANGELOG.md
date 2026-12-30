@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Phantoms and ranged hits** Berserkers can strike with their phantom again and three skills now hit distant targets.
+  - Skill 1023048 finds the phantom from 1023045. Valid cast bodies exposed missed hits for 1023046, 1033025 and 1083023. Only an explicit point overrides target selection. The spell test also checks other follow-ups and directional placement.
+
 - New: **Puppets fight at your side** Two skills now call a puppet that strikes your enemy or takes the blows meant for you.
   - Skills 1063024 and 1063013 of class 5. Helpers called by programs have health and buffs of their own, message 156 carries notes on a buff.
   - Self-test covers both puppets and the follow-up 1063038. Not seen in the client. Handover to Codex in docs/STATUS.md.

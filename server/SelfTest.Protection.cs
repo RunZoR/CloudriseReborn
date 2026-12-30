@@ -102,6 +102,10 @@ static partial class SelfTest
     static async Task Harmful(string dir)
     {
         var fine = SkillFrame(new LuaTable(1.5, 2L));
+        var point = SkillFrame(1L);
+        point[177] = 1;
+        byte[] chosen = [.. point[..178], .. BitConverter.GetBytes(42f), .. new byte[12], .. point[178..]];
+        Expect(World.Cast.From(chosen)?.Aim() is { X: 42, With: not null }, "chosen point and custom data survive the optional vector");
         Expect(World.Cast.From(fine)!.Checked()!.AsSpan().SequenceEqual(fine.AsSpan(165)), "eine ordentliche Fähigkeit geht unverändert an die anderen");
         Expect(new[] { SkillFrame(new LText("x")), SkillFrame(new byte[] { 0xFF, 0xFE }), SkillFrame(1L, float.NaN), SkillFrame(1L)[..^1], [.. SkillFrame(1L), 0], new byte[178] }.All(f => World.Cast.From(f)!.Checked() is null),
             "Objekte, rohe Daten und falsche Längen in Fähigkeiten gehen nicht an andere Spieler");

@@ -3,10 +3,10 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: ea2939a9189c340a5e129252644d8bb161d01ecbefe5dfea47dc3b7c8279ed5d
+source_digest: 1490811e6cdf45258a3d244e5ff110230c0e0d8f8bec544442dcd73ab186b8ed
 review_interval_days: 30
 sources: [server/Fight.Hearts.cs, server/Fight.Music.cs, server/Fight.BossPrograms.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Control.cs, server/Buffs.cs]
-tests: [K05, K09, K10, T03]
+tests: [K05, K09, K10, K18, T02, T03]
 ---
 # Skill programs
 
@@ -42,7 +42,7 @@ The installed scripts (module/effect, projectile_default) decide the centre by t
 - **Projectiles:** fly straight with the speed, lifetime and radius of their row and launch its effects on the enemies they touch. The chosen target counts 60 units further aside or away, an estimate. Walls are ignored.
 - **Shapes:** range type 5 is a beam from the caster to the target, 6 a ring.
 - **Leaps:** movement towards the target does not break a skill, movement elsewhere does. Our own rule.
-- **Test:** `--selftest zauber` casts every attack of every class from 150 units, half and 95 percent of its distance. Skills that need a mark, a phantom or a thrown target, and those without damage, are listed in the test and not checked. Puppets of class 5 (1063013, 1063024) are not built.
+- **Test:** `--selftest zauber` casts every attack of every class from 150 units, half and 95 percent of its distance. See [follow-up skills](#follow-up-skills) and [puppets](#puppets). The remaining Harmless entries have no positive damage assertion.
 
 ## Pushing, immunity and stealth
 
@@ -58,6 +58,12 @@ Refused buffs show no sign yet. Open are blinking to a place, pushes by enemies,
 ## Things on the ground and helpers
 
 Effects can leave a thing (formation, bursting notes, fan) or call a helper (cauldron). Things are actors of their own kind with a program, a life time, collisions and movement. Leaving the map or the fight removes them. A click on the cauldron gives its master and the party the pill.
+
+## Follow-up skills
+
+The [class changes](https://gameforge.com/sl-SI/play/swords_of_legends_online/news/893349e0-6ec4-410e-8618-6f12b15f7c5d) describe multiple Berserker phantoms. The installed skill programs distinguish two kinds. Skill 1023024 creates two ground actors (1020001) for 1023032. Skill 1023045 calls NPC 10000114 for 1023048. An ordinary clickable helper was invisible to the program. These NPCs now use the puppet lifecycle. Script range queries include only phantoms of the caster, while automatic targeting excludes them. The one-minute maximum lifetime is an estimate. Check expiry, repeated summons and two players side by side in K18.
+
+The spell test checks the specific damaging effect after each opener. It uses 1013063 during the mark from 1013058 and 1023051 after an incoming hit during 1023050. For 1012009 and 1012013 a practice post cannot be thrown, so the test supplies the target ID that the opening effect would record. Actual binding and knock-up remain open. The installed control_skill script writes __dir. With direction 1, skill 1033018 creates marker 1030011 20 m ahead and gives buff 1034014. The test checks placement. No direct damage was seen in this test. Check movement, other directions and any later damage in T02.
 
 ## Blade Heart
 

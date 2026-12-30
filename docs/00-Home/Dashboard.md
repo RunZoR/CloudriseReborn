@@ -49,7 +49,7 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 | [Parties](../03-Systems/Parties.md) | partial | S06, S07, K08, T35 |
 | [Practice](../03-Systems/Practice.md) | implemented | K10, W08, W09 |
 | [Preferences](../03-Systems/Preferences.md) | partial | K05, K06, W05 |
-| [Programs](../03-Systems/Programs.md) | partial | K05, K09, K10, T03 |
+| [Programs](../03-Systems/Programs.md) | partial | K05, K09, K10, K18, T02, T03 |
 | [PvP](../03-Systems/PvP.md) | partial | K08, S08 |
 | [Quests](../03-Systems/Quests.md) | partial | W01, W02, W10, W11, W12, W13, W14, W16 |
 | [Reputation](../03-Systems/Reputation.md) | partial | W15, W14, K20 |

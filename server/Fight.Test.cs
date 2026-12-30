@@ -2,6 +2,10 @@ namespace CloudriseReborn;
 
 sealed partial class Fight
 {
+    // Practice posts cannot be thrown. Supply just the target recorded by the opening effect.
+    internal void SetThrownTargetForTest(long pid, long target) { lock (_lock) _stage!.Of(pid)!.Remember("Combat.Vocation.qwTgUpTargetUID", target); }
+    internal bool HasMarkerForTest(long pid) { lock (_lock) return _stage!.Of(pid)!.Things.Any(d => d.Tid == 1030011 && d.Spot.X == 2000 && d.Spot.Y == 0); }
+
     internal double ProbeFlight(long pid, double speed, double x, double y, double z, Lua.Table? offsets = null)
     {
         lock (_lock)

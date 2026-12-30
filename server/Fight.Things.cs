@@ -295,7 +295,8 @@ sealed partial class Fight
             var aimed = target == by && Of("target_require") == 2 && e.Target is { IsGone: false } chosen && chosen.Scene == by.Scene ? chosen : target;
             if (Beside(p, by, Of("target_require") == 1 && Of("range_type") <= 1 ? e.At : aimed.Spot) is not { } at) return;
             if (Lua.Number(p[11L]) is 1L || helper) at.Z = Floor.At(by.Map, at.X, at.Y, at.Z);
-            if (helper) { if (F.PlaceOf(by.Real.Uid) is { } here) F.CallHelper(by.Real.Uid, (int)tid, here with { X = at.X, Y = at.Y, Z = at.Z, Face = at.W }); }
+            if (helper && tid == 10000114) CallPuppet(by, (int)tid, at);
+            else if (helper) { if (F.PlaceOf(by.Real.Uid) is { } here) F.CallHelper(by.Real.Uid, (int)tid, here with { X = at.X, Y = at.Y, Z = at.Z, Face = at.W }); }
             else Put(by, (int)tid, at, null, aimed.Uid, e);
         }
     }

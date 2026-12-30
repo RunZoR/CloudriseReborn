@@ -13,29 +13,45 @@ static partial class SelfTest
     // They hurt nobody on their own. Either their table has no damage (control, taunts, movement, marks), or they need something first.
     static readonly HashSet<int> Harmless =
     [
-        1013032, 1013037, 1013058, 1013061, 1023041, 1023077, 1033018, 1033019, 1033060, 1053003, 1053060, 1063006, 1063032, 1063034, 1073070, 1083012, 1083515, 1093003, 1093020, 1093024, 1102001, 1103020, 1103057,
-        1012009, 1012013, 1012019, 1013063, // a target that was thrown up, knocked down or pulled close
-        1023014, 1023032, 1023048, 1023051, // phantoms or a shield
+        1013032, 1013037, 1013058, 1013061, 1023041, 1023077, 1033019, 1033060, 1053003, 1053060, 1063006, 1063032, 1063034, 1073070, 1083012, 1083515, 1093003, 1093020, 1093024, 1102001, 1103020, 1103057,
+        1012019,                            // needs a prepared target
+        1023014,                            // phantom
         1033014, 1033056, 1033063, 1033066, // swords in the field, a mark, a cast to interrupt
         1053048, 1083024,                   // a mark or a state
         1063013,                            // its puppet protects, see Puppets
     ];
 
     // Skills that need another one first, which leaves something in the field or on the target.
-    static readonly Dictionary<int, int> After = new() { [1063038] = 1063037 };
+    static readonly Dictionary<int, (int Before, int Effect, int Wait)> After = new()
+    {
+        [1013063] = (1013058, 22160018, 550), // while the mark is still active
+        [1023032] = (1023024, 12630058, 1100),
+        [1023048] = (1023045, 12630046, 1100),
+        [1023051] = (1023050, 6630151, 1100),
+        [1063038] = (1063037, 6630068, 1500),
+    };
 
     /// <summary>Every attack of every class hurts what it is aimed at, from close up and from as far as it reaches, with the programs of the client.</summary>
     static async Task<bool> Spells()
     {
         if (Library.Open() is not { } library) { Console.WriteLine("Teil Zauber übersprungen, keine Programme"); return true; }
+
         const long pid = 1;
-        async Task<(int Vocation, int Skill, double Way, double Lost)> Try(int v, int mastery, int skill, double way, Combat.SkillHits hits)
+        async Task<(int Vocation, int Skill, double Way, bool Passed)> Try(int v, int mastery, int skill, double way, Combat.SkillHits hits)
         {
             Place at = new(5, 0, 0, 0, 0), there = Rushes.Contains(skill) ? at with { X = way - 100 } : at;
             long arrives = long.MaxValue;
             var purse = new Resources(v, mastery == 2);
             purse.Fill();
-            var fight = new Fight((_, _, _, _) => { }, (_, _, _) => { }, (_, _) => { }, id => id != pid ? null : Environment.TickCount64 < arrives ? at : there, (_, _, _) => { }, _ => Stats.Bare, _ => purse, (_, _, _) => { }, (_, _, _) => { }, _ => [pid]) { AimOf = _ => 5_000_950, OtherRules = new() { Attack = false, Stroll = false } };
+            // A delayed hit from the first cast must never satisfy the follow-up.
+            bool combo = After.TryGetValue(skill, out var setup);
+            bool followUp = false;
+            void Observe(int scene, long from, object?[] m)
+            {
+                if (combo && m[0] is int and World.CombatResult && m[2] is 5_000_950L && m[18] is int effect && effect == setup.Effect && m[7] is double hp && hp < 0)
+                    Volatile.Write(ref followUp, true);
+            }
+            var fight = new Fight((_, _, _, _) => { }, Observe, (_, _) => { }, id => id != pid ? null : Environment.TickCount64 < arrives ? at : there, (_, _, _) => { }, _ => Stats.Bare, _ => purse, (_, _, _) => { }, (_, _, _) => { }, _ => [pid]) { AimOf = _ => 5_000_950, OtherRules = new() { Attack = false, Stroll = false } };
             fight.UsePrograms(true, library, Environment.GetEnvironmentVariable("SPELL") == $"{skill}" && way == Math.Max(150, hits.Range * 0.95));
             var chosen = new LuaTable().Set((long)Combat.Mastery, (long)mastery - 1);
             fight.Know(pid, new("T", v, mastery - 1, 100, 0, new Dictionary<long, int>(), new LuaTable(), new Dictionary<(int, bool), int>()));
@@ -44,33 +60,44 @@ static partial class SelfTest
             // A post to practise on stays where it is and counts what hits it.
             using var stop = new CancellationTokenSource();
             var running = fight.Run(stop.Token);
-            var body = new byte[60];
+            var body = new byte[49];
+            if (skill == 1033018)
+            {
+                var table = Pickle.Pack(new LuaTable().Set("__dir", 1L));
+                body = [.. body[..31], (byte)table.Length, 0, .. table, .. new byte[16]];
+            }
             BinaryPrimitives.WriteInt32LittleEndian(body, skill);
             BinaryPrimitives.WriteInt64LittleEndian(body.AsSpan(4), enemy.Npc.Uid);
-            if (After.TryGetValue(skill, out int before))
+            if (skill is 1012009 or 1012013) fight.SetThrownTargetForTest(pid, enemy.Npc.Uid);
+            else if (combo)
             {
+                int before = setup.Before;
                 var first = body.ToArray();
                 BinaryPrimitives.WriteInt32LittleEndian(first, before);
                 fight.Cast(pid, at, new(before, enemy.Npc.Uid, first));
-                await Task.Delay(1500);
+                await Task.Delay(setup.Wait);
+                if (skill == 1023051) fight.HurtForTest(pid, enemy.Npc.Uid, 10);
                 purse.Fill();
-                enemy.Practised.Clear();
             }
             // Like the real client, which sends its own place as long as nobody chose one: 4014 of 4014 casts in the log of 2026-12-30.
             arrives = Environment.TickCount64 + 50;
             fight.Cast(pid, at, new(skill, enemy.Npc.Uid, body));
-            for (int i = 0; i < 80 && !enemy.Practised.ContainsKey(pid); i++)
+            bool Passed() => skill == 1033018 ? fight.HasMarkerForTest(pid)
+                : combo ? Volatile.Read(ref followUp)
+                : enemy.Practised.TryGetValue(pid, out var hit) && hit.Damage > 0;
+            for (int i = 0; i < 80 && !Passed(); i++)
             {
                 await Task.Delay(100);
                 if (i == 15) fight.Release(pid);
             }
-            double lost = enemy.Practised.TryGetValue(pid, out var p) ? p.Damage : 0;
+            bool passed = Passed();
             stop.Cancel();
             await running;
             fight.UsePrograms(false);
-            return (v, skill, way, lost);
+            return (v, skill, way, passed);
         }
-        var all = new List<Task<(int Vocation, int Skill, double Way, double Lost)>>();
+
+        var all = new List<Task<(int Vocation, int Skill, double Way, bool Passed)>>();
         for (int v = 0; v < 10; v++)
             for (int m = 1; m <= 2; m++)
                 if (Combat.HasMastery(v, m))
@@ -78,16 +105,17 @@ static partial class SelfTest
                         if ((Environment.GetEnvironmentVariable("SPELL") ?? $"{s.Id}") == $"{s.Id}" && Combat.HitsOf(s.Id) is { } hits && hits.Hits.Any(h => h.Ratio > 0))
                             foreach (double way in new[] { 150, Math.Max(150, hits.Range * 0.5), Math.Max(150, hits.Range * 0.95) }.Distinct()) { int c = v, k = m; all.Add(Task.Run(() => Try(c, k, s.Id, way, hits))); }
         var got = await Task.WhenAll(all);
-        var missed = got.Where(g => g.Lost <= 0 && !Harmless.Contains(g.Skill) && !(AroundPlayer.Contains(g.Skill) && g.Way > 150))
+        var missed = got.Where(g => !g.Passed && !Harmless.Contains(g.Skill) && !(AroundPlayer.Contains(g.Skill) && g.Way > 150))
             .GroupBy(g => (g.Vocation, g.Skill)).OrderBy(g => g.Key).Select(g => $"class {g.Key.Vocation} {g.Key.Skill} from {string.Join(", ", g.Select(x => $"{x.Way:0}"))}").ToArray();
         bool ok = got.Length > 700 && missed.Length == 0;
-        Console.WriteLine($"{(ok ? "ok  " : "FEHL")} {got.Length} attacks of all classes hurt their target up to their full distance{(ok ? "" : ", but not " + string.Join("; ", missed))}");
+        Console.WriteLine($"{(ok ? "ok  " : "FEHL")} {got.Length} skill cases across all classes checked for hits or placement{(ok ? "" : ", but not " + string.Join("; ", missed))}");
         return ok & await Puppets(library);
     }
 
     /// <summary>The two puppets of class 5: one strikes the enemy it was called for, the other takes the blows meant for its master.</summary>
     static async Task<bool> Puppets(Library library)
     {
+
         const long pid = 1;
         const int called = 10000115;
         bool all = true;
@@ -106,7 +134,7 @@ static partial class SelfTest
             enemy.Hp = 1e9;
             using var stop = new CancellationTokenSource();
             var running = fight.Run(stop.Token);
-            var body = new byte[60];
+            var body = new byte[49];
             BinaryPrimitives.WriteInt32LittleEndian(body, skill);
             BinaryPrimitives.WriteInt64LittleEndian(body.AsSpan(4), enemy.Npc.Uid);
             fight.Cast(pid, at, new(skill, enemy.Npc.Uid, body));

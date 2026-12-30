@@ -239,8 +239,9 @@ static class World
             if (Checked() is not { } body) return null;
             const int at = 13; // with the switch on, the chosen place comes first and the own one behind it (from the order of the fields, never seen in a log)
             double Of(int i) => BinaryPrimitives.ReadSingleLittleEndian(body.AsSpan(at + i * 4));
-            int length = BinaryPrimitives.ReadUInt16LittleEndian(body.AsSpan(at + 18));
-            return (Of(0), Of(1), Of(2), length > 0 ? Pickle.Unpack(body[(at + 20)..(at + 20 + length)]).OfType<LuaTable>().FirstOrDefault() : null);
+            int table = at + (body[12] == 1 ? 36 : 20);
+            int length = BinaryPrimitives.ReadUInt16LittleEndian(body.AsSpan(table - 2));
+            return (Of(0), Of(1), Of(2), length > 0 ? Pickle.Unpack(body[table..(table + length)]).OfType<LuaTable>().FirstOrDefault() : null);
         }
 
         /// <summary>

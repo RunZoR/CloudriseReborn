@@ -280,7 +280,7 @@ sealed partial class Fight
                     if ((does is string name ? S.World(program)?[name] : does) is { } function) S.Call(function, program, [this, with]);
                 });
             }
-            void Remember(string key, object? value, double ms = 0) { if (value is null) _notes.Remove(key); else _notes[key] = (value, ms > 0 ? Clock + (long)ms : 0); }
+            public void Remember(string key, object? value, double ms = 0) { if (value is null) _notes.Remove(key); else _notes[key] = (value, ms > 0 ? Clock + (long)ms : 0); }
 
             // Yes or no, and those that are no number: with 0 a program would take the first for yes and calculate with the others.
             static readonly HashSet<int> Truths = [51, 58, 67, 68, 239, 253, 276, 282, 475, 1301, 1333, 1380], Others = [2, 16, 26, 27, 73, 74, 194, 215, 1116];
@@ -371,7 +371,7 @@ sealed partial class Fight
                 ["IsEnemy"] = (f, a) => f.Relation(V(a, 1) as Figure) < 0, ["IsFriendly"] = (f, a) => f.Relation(V(a, 1) as Figure) > 0, ["IsTeammate"] = (f, a) => V(a, 1) is Figure o && f.S.F.TeamOf(f.Real.Uid).Contains(o.Real.Uid), ["GetActorFightRelation"] = (f, a) => f.Relation(V(a, 1) as Figure),
                 ["IsInPvpState"] = (_, _) => false, ["IsInvincible"] = (f, a) => f.S.F.Shielded(f.Uid, (int)N(a, 1)), ["ClearThreatList"] = (f, _) => { if (f.IsPlayer) f.S.F.Forget(f.Uid); return null; }, ["IsTransforming"] = (_, _) => false, ["IsRiding"] = (f, _) => f.S.F._riding.ContainsKey(f.Uid), ["IsBindingState"] = (_, _) => false, ["IsElevatorState"] = (_, _) => false, ["HasEndureBar"] = (f, _) => f.Enemy is { MostShell: > 0 },
                 ["GetTarget"] = (f, _) => f.Target, ["SetTarget"] = (f, a) => { if (f.Enemy is { Dead: false } e && Whom(a) is var pid && e.Attackers.Contains(pid)) { e.Provoked = (pid, Math.Max(e.Provoked.Until, Environment.TickCount64 + 2000)); f.S.F.TurnTo(e, pid); } return null; }, ["GetTeamMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]),
-                ["GetRangeActors"] = (f, a) => Lua.Table.Of([.. f.S.Near(f, (int)N(a, 1, 3), SpotOf(V(a, 2)) ?? f.Spot, D(a, 3), D(a, 4))]), ["GetScene"] = (f, _) => new Stadium(f.S, f),
+                ["GetRangeActors"] = (f, a) => Lua.Table.Of([.. f.S.Near(f, (int)N(a, 1, 3), SpotOf(V(a, 2)) ?? f.Spot, D(a, 3), D(a, 4), shadows: true)]), ["GetScene"] = (f, _) => new Stadium(f.S, f),
                 ["GetActorInThreatList"] = (f, a) => f.Threats.ElementAtOrDefault((int)N(a, 1, 1) - 1) is > 0 and var one ? f.S.Of(one) : null, ["GetActorThreatOrder"] = (f, a) => Array.IndexOf(f.Threats, Whom(a)) + 1,
                 ["GetThreatListCount"] = (f, _) => f.Enemy?.Attackers.Count ?? 0, ["GetActorsInThreatList"] = (f, _) => Lua.Table.Of([.. f.Threats.Select(p => (object?)f.S.Of(p))]), ["GetActorThreatValue"] = (f, a) => f.Enemy?.Threat.GetValueOrDefault(Whom(a)) ?? 0,
                 ["AddThreat"] = (f, a) => { f.Threaten(Whom(a), (f.Enemy?.Threat.GetValueOrDefault(Whom(a)) ?? 0) + D(a, 2)); return null; }, ["AddActorToThreatList"] = (f, a) => { f.Threaten(Whom(a), D(a, 2)); return null; },
@@ -440,11 +440,13 @@ sealed partial class Fight
         // ---- Whom an effect hits, and what it does ----
 
         /// <summary>Everybody near a place: 1 players, 2 enemies, 3 both.</summary>
-        internal IEnumerable<Figure> Near(Figure by, int kinds, Spot at, double radius, double angle)
+        internal IEnumerable<Figure> Near(Figure by, int kinds, Spot at, double radius, double angle, bool shadows = false)
         {
             int scene = by.Scene;
             var all = new List<Figure>();
             if ((kinds & 2) != 0) all.AddRange(F._enemies.Values.Where(e => e.Scene == scene && !e.Dead).Select(e => Of(e.Npc.Uid)!));
+            // Only a script looking for its own phantoms should see them. They are never automatic attack targets.
+            if (shadows && (kinds & 2) != 0) all.AddRange(by.Real.Things.Where(d => d.Puppet && d.Tid == 10000114 && !d.Over).Select(d => d.Body));
             var foe = F.FoeOf(by.Real.Uid);
             all.AddRange(F.PlayersOn(scene).Where(p => !F._fallen.ContainsKey(p) && (kinds & (p == foe ? 2 : 1)) != 0).Select(Of).OfType<Figure>());
             var place = at.At(by.Map);
