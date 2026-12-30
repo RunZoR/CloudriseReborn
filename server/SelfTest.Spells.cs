@@ -126,7 +126,63 @@ static partial class SelfTest
             .GroupBy(g => (g.Vocation, g.Skill)).OrderBy(g => g.Key).Select(g => $"class {g.Key.Vocation} {g.Key.Skill} from {string.Join(", ", g.Select(x => $"{x.Way:0}"))}").ToArray();
         bool ok = got.Length > 700 && missed.Length == 0;
         Console.WriteLine($"{(ok ? "ok  " : "FEHL")} {got.Length} skill cases across all classes checked for hits or placement{(ok ? "" : ", but not " + string.Join("; ", missed))}");
-        return ok & await Puppets(library) & await ClassPoints(library);
+        return ok & await Puppets(library) & await Animals(library) & await ClassPoints(library);
+    }
+
+    /// <summary>
+    /// The animals of the summoners stand beside their master for a while and use a skill of their own. The model comes from a buff they carry, so it must reach the clients.
+    /// Those only get what is said about somebody they know, and they know the animal as one of its master.
+    /// </summary>
+    static async Task<bool> Animals(Library library)
+    {
+        const long pid = 1, foe = 5_000_952;
+        async Task<bool> One(int skill, int thing, int carries, int casts, int gives)
+        {
+            Place at = new(5, 0, 0, 0, 0);
+            var purse = new Resources(4, false);
+            purse.Fill();
+            var (said, frames, strangers) = (new List<object?[]>(), new List<(int Type, byte[] Frame)>(), 0);
+            void Known(long whose) { if (whose is not (pid or foe)) Interlocked.Increment(ref strangers); }
+            var fight = new Fight((_, whose, type, frame) => { Known(whose); lock (said) frames.Add((type, frame)); }, (_, whose, m) => { Known(whose); lock (said) said.Add(m); }, (_, _) => { }, id => id == pid ? at : null, (_, _, _) => { }, _ => Stats.Bare, _ => purse, (_, _, _) => { }, (_, _, _) => { }, _ => [pid]) { AimOf = _ => foe, OtherRules = new() { Attack = false, Stroll = false } };
+            fight.UsePrograms(true, library);
+            fight.Know(pid, new("T", 4, 0, 100, 0, new Dictionary<long, int>(), new LuaTable(), new Dictionary<(int, bool), int>()));
+            fight.Learn(pid, new Perks(Combat.PassivesOf(4, new LuaTable().Set((long)Combat.Mastery, 0L))));
+            var enemy = fight.Add(new(615, foe, 800, 0, 0, 180, []) { Size = 1e9, Dummy = true }, 5);
+            enemy.Hp = 1e9;
+            using var stop = new CancellationTokenSource();
+            var running = fight.Run(stop.Token);
+            var body = new byte[49];
+            BinaryPrimitives.WriteInt32LittleEndian(body, skill);
+            BinaryPrimitives.WriteInt64LittleEndian(body.AsSpan(4), foe);
+            fight.Give(pid, 1051002); // the free place for one of them, which comes by itself after some seconds
+            fight.Cast(pid, at, new(skill, foe, body));
+            long came = 0;
+            bool all = false;
+            string missing = "";
+            for (int i = 0; i < 1100 && !all; i++) // the pillar stands for 18 seconds
+            {
+                await Task.Delay(20);
+                if (came == 0 && i % 50 == 49) { fight.Give(pid, 1051002); fight.Cast(pid, at, new(skill, foe, body)); } // under load its passives begin only now and take the place away
+                lock (said)
+                {
+                    came = frames.Where(f => f.Type == World.SyncEnter && BinaryPrimitives.ReadInt32LittleEndian(f.Frame.AsSpan(10)) == thing).Select(f => BinaryPrimitives.ReadInt64LittleEndian(f.Frame)).FirstOrDefault();
+                    bool model = said.Any(m => m[0] is 567 or 567L && Convert.ToInt64(m[1]) == came && Convert.ToInt64(m[10]) == carries && m[3] is LuaTable { } t && t["qwTargetUID"] is foe);
+                    bool acts = frames.Any(f => f.Type == World.MoveCombat && BinaryPrimitives.ReadInt64LittleEndian(f.Frame) == came && BinaryPrimitives.ReadInt32LittleEndian(f.Frame.AsSpan(31)) == casts
+                        && Pickle.Unpack(f.Frame.AsSpan(64, BinaryPrimitives.ReadUInt16LittleEndian(f.Frame.AsSpan(62))).ToArray()) is [LuaTable w] && w["nCastInterval"] is not null && w["__dir"] is not null);
+                    bool marks = gives == 0 || said.Any(m => m[0] is 567 or 567L && Convert.ToInt64(m[1]) == foe && Convert.ToInt64(m[10]) == gives);
+                    bool leaves = came != 0 && frames.Any(f => f.Type == World.SyncLeave && f.Frame.SequenceEqual(World.Leave([came])));
+                    all = came != 0 && model && acts && marks && leaves;
+                    missing = $"came {came != 0}, model {model}, acts {acts}, marks {marks}, leaves {leaves}";
+                }
+            }
+            stop.Cancel();
+            await running;
+            fight.UsePrograms(false);
+            bool ok = all && strangers == 0;
+            Console.WriteLine($"{(ok ? "ok  " : "FEHL")} Animals: {skill} {missing}, said about strangers {strangers}");
+            return ok;
+        }
+        return (await Task.WhenAll(One(1053003, 1050003, 1051031, 1054005, 1052035), One(1053001, 1050001, 1051029, 1054003, 0), One(1053002, 1050002, 1051030, 1054004, 0))).All(ok => ok);
     }
 
     /// <summary>The two puppets of class 5: one strikes the enemy it was called for, the other takes the blows meant for its master.</summary>

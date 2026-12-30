@@ -32,7 +32,7 @@ The own character has a list too, the enemies that fight it. The client derives 
 
 ## Walking
 
-A walking actor needs 974 above 0, and 18, 254, 256, 276, 277 and 1379 at 0. The client always takes the position in the head of frame 14. Flag 2 sets the direction of the legs (1322), flag 4 means on the ground, 0x20 in the air. The speed of the move comes from 1325, and a change of it restarts an animation that did not begin. 253 decides whether the moves for a fight are used. A height that does not fit the ground makes the actor fall instead of walk.
+A walking actor needs 974 above 0, and 18, 254, 256, 276, 277 and 1379 at 0. The client always takes the position in the head of frame 14. Flag 2 sets the direction of the legs (1322), always forward unless flag 8 lets the client work it out from where the actor looks (forward within 45 degrees, back beyond 135). Flag 4 means on the ground, 0x20 in the air (1321 becomes 3), which shows no steps. The speed of the move comes from 1325, and a change of it restarts an animation that did not begin. 253 decides whether the moves for a fight are used. A height that does not fit the ground makes the actor fall instead of walk.
 
 ## Raising the fallen
 

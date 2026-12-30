@@ -62,7 +62,7 @@ Area 6 of the client's tables is a ring, outer and inner radius. The server took
 
 ## Flight from the Heart Demon II (1064)
 
-Files since 2026-12-30 for Yunqing, Zombie General, Que Gui and Yunqing - Desolate Cold on both difficulties. Self-test only. No entrance is known, administrators use `!dungeon 1064 2`.
+Files since 2026-12-30 for Yunqing, Zombie General, Que Gui and Yunqing - Desolate Cold on both difficulties. The owner saw precise and clear markers on the ground at difficulty 2 on 2026-12-30, everything else is self-test only. No entrance is known, administrators use `!dungeon 1064 2`.
 
 - From the client: journal, skill table, scripts with the places, warning times and ground objects, and the helpers 14621, 14623, 15008, 15009 and 15040.
 - First casts and measured repeats come from the two warning files of the same player as for part I. Yunqing's flute and his three-part attack came back after about 91 seconds, so his other skills do as well. For the other three bosses 72 to 75 seconds are guessed.

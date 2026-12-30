@@ -259,7 +259,7 @@ sealed partial class Game
             c.Shown = c.Place;
             c.ShownAt = 0;
             c.Walking = false;
-            (c.Motion.Held, c.Motion.Jumped, c.Motion.SettleAt, c.Motion.Aim) = (false, false, 0, 0);
+            (c.Motion.Held, c.Motion.Jumped, c.Motion.Landed, c.Motion.SettleAt, c.Motion.Aim, c.Motion.Course) = (false, false, false, 0, 0, null);
             c.InWorld = true;
             return UpdateSight(c, pid, null, null);
         }
@@ -284,30 +284,62 @@ sealed partial class Game
 
     const int LongestCutscene = 90_000; // milliseconds
 
-    const int MoveInterval = 100; // milliseconds between two movement messages of a player
-    // How many steps ahead the others see a player walk. With exactly one it is there just when the next message is due, and stops for a moment whenever that comes a little late.
+    const int MoveInterval = 100; // milliseconds between two looks at how a player walks
+    // In the air the others see a player this many steps ahead. With exactly one it is there just when the next message is due, and stops whenever that comes a little late.
     const double Ahead = 1.5;
+    // On the ground they get a longer way and only hear again when the player leaves it, because every message sets the figure down anew and begins its move once more.
+    const int WayAhead = 900, FirstWay = 300, TellBefore = 300, HaltAfter = 50; // milliseconds
+    const double OffCourse = 30, Turned = 8; // units, degrees
+    const double RunSpeed = 500;
 
     /// <summary>
-    /// Passes a position on. The client reports it on every frame. The others see the player walk a little more than one step ahead
-    /// of the last report, so that it does not stop between two messages, and then to where it really stopped.
+    /// Passes a position on. The client reports it on every frame. The others see the player walk ahead of the last report, so that it does not stop between
+    /// two messages, and then to where it really stopped.
     /// </summary>
     void Moved(Connection c)
     {
+        var m = c.Motion;
         long now = Environment.TickCount64, passed = now - c.ShownAt;
-        if (passed < MoveInterval) return;
+        if (m.Last.X != c.Place.X || m.Last.Y != c.Place.Y || m.Last.Z != c.Place.Z) m.Last = (c.Place.X, c.Place.Y, c.Place.Z, now);
+        bool halted = m.Course is not null && now - m.Last.At >= HaltAfter; // its figure goes on for the others until they hear of it
+        if (passed < MoveInterval && !halted) return;
         double dx = c.Place.X - c.Shown.X, dy = c.Place.Y - c.Shown.Y, dz = c.Place.Z - c.Shown.Z, way = Math.Sqrt(dx * dx + dy * dy + dz * dz);
-        bool walking = way >= 1;
-        bool settle = !walking && c.Motion.SettleAt != 0 && now >= c.Motion.SettleAt;
+        bool walking = way >= 1 && !halted;
+        bool settle = m.SettleAt != 0 && now >= m.SettleAt && (m.Landed || !walking);
         if (!walking && !c.Walking && c.Place.Face == c.Shown.Face && !settle) return;
-        if (settle) (c.Motion.Jumped, c.Motion.SettleAt) = (false, 0);
-        else if (c.Motion.Jumped && walking != c.Walking) c.Motion.SettleAt = walking ? 0 : now + SettleAfter; // at its highest point a jump seems to stand for a moment
-        double speed = c.Walking && walking ? way * 1000 / passed : Math.Max(500, way * 1000 / passed);
+        if (settle) (m.Jumped, m.Landed, m.SettleAt) = (false, false, 0);
+        else if (m.Jumped && !m.Landed && walking != c.Walking) m.SettleAt = walking ? 0 : now + SettleAfter; // at its highest point a jump seems to stand for a moment
         long pid = Pid(c.Selected!);
-        // Predict a short horizontal step only. Extending the descent of a jump can put the goal below ground.
-        var goal = walking && way <= MostSpeed * Hurry(c, pid) * MoveInterval / 1000
-            ? c.Place with { X = c.Place.X + dx * Ahead, Y = c.Place.Y + dy * Ahead } : c.Place;
-        var frame = World.MoveTo(pid, c.Place, goal, speed);
+        double pace = _fight.PaceOf(pid), usual = RunSpeed * pace, speed = c.Walking && walking ? way * 1000 / Math.Max(1, passed) : Math.Max(500, way * 1000 / Math.Max(1, passed));
+        bool steady = walking && way <= MostSpeed * Hurry(c, pid) * MoveInterval / 1000;
+        bool ground = OnFoot(c, pid, walking, dx, dy, dz, speed, usual);
+        double flat = Math.Sqrt(dx * dx + dy * dy);
+        byte[]? frame = null, legs = null;
+        Place goal = c.Place;
+        (double, double, double, double, double, long, int)? course = null;
+        if (ground && steady && flat >= 1)
+        {
+            // How long the first step took is not known, and the reports never come evenly.
+            if (!c.Walking || Math.Abs(speed - usual) < usual * 0.15) speed = usual;
+            if (m.Course is { } old && !settle && now - old.At < old.For - TellBefore && Math.Abs(Math.IEEERemainder(c.Place.Face - old.Face, 360)) <= Turned
+                && Math.Sqrt(Math.Pow(old.X + old.Vx * (now - old.At) / 1000 - c.Place.X, 2) + Math.Pow(old.Y + old.Vy * (now - old.At) / 1000 - c.Place.Y, 2)) <= OffCourse)
+                course = old; // they see it where it is
+            else
+            {
+                double vx = dx / flat * speed, vy = dy / flat * speed;
+                int lasts = c.Walking ? WayAhead : FirstWay;
+                goal = c.Place with { X = c.Place.X + vx * lasts / 1000, Y = c.Place.Y + vy * lasts / 1000 };
+                course = (c.Place.X, c.Place.Y, vx, vy, c.Place.Face, now, lasts);
+                frame = World.MoveTo(pid, c.Place, goal, speed, true, true);
+                legs = World.Pace(pid, pace);
+            }
+        }
+        else
+        {
+            // Predict a short horizontal step only. Extending the descent of a jump can put the goal below ground.
+            if (steady) goal = c.Place with { X = c.Place.X + dx * Ahead, Y = c.Place.Y + dy * Ahead };
+            frame = World.MoveTo(pid, c.Place, goal, speed, ground && !walking);
+        }
         List<long>? met;
         lock (_world)
         {
@@ -316,10 +348,35 @@ sealed partial class Game
             c.Shown = c.Place;
             c.ShownAt = now;
             c.Walking = walking;
+            m.Course = course;
             met = UpdateSight(c, pid, previous, frame);
+            if (met is { Count: > 0 }) m.Course = null; // who has just come into sight hears of the walk with the next step
+            if (legs is not null) foreach (var o in Viewers(pid)) if (o != c) o.Post(World.SyncUpdate, legs);
         }
+        if (legs is not null) _ = KeepLegsMoving(c, pid, pace, now);
         ShareEffects(pid, met);
     }
+
+    /// <summary>
+    /// The client looks for the animation of a walk when the pace (1325) changes. As the move begins that can be too early, as with enemies (see Fight.SetOff),
+    /// so it changes by a hundredth a moment later.
+    /// </summary>
+    async Task KeepLegsMoving(Connection c, long pid, double pace, long since)
+    {
+        await Task.Delay(80);
+        if (_fight.PaceOf(pid) != pace) return; // not under the lock below, a fight takes the two the other way round
+        var frame = World.Pace(pid, pace + 0.01);
+        lock (_world)
+            if (_online.GetValueOrDefault(pid) == c && c.Motion.Course is { } course && course.At == since)
+                foreach (var o in Viewers(pid)) if (o != c) o.Post(World.SyncUpdate, frame);
+    }
+
+    /// <summary>
+    /// Whether the others may let a player walk on their ground. Everything else, jumps, falls, flights and the leaps of skills, needs the switch for the air,
+    /// which moves a figure anywhere but shows no steps. The client does not say which it is, so the slope and the speed decide, both estimates.
+    /// </summary>
+    bool OnFoot(Connection c, long pid, bool walking, double dx, double dy, double dz, double speed, double usual) =>
+        !c.Motion.Jumped && !_fight.IsAloft(pid) && (!walking || Math.Abs(dz) <= Math.Max(10, 1.2 * Math.Sqrt(dx * dx + dy * dy)) && speed <= Math.Max(usual, RunSpeed) * 1.4);
 
     void SavePlace(Connection c)
     {

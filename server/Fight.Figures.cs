@@ -394,7 +394,13 @@ sealed partial class Fight
                 ["Say"] = (f, a) => { f.S.BossLine(f, a); return null; },
                 ["CheckProperty"] = (f, _) => f.S._program == "combat/buff/1090044" ? (Combat.MainOf(f.Person?.Vocation ?? 0) == "prop_num_add_tech" ? 18L : 17L) : null,
                 ["GetUsingSkill"] = (f, _) => f.Using?.It, ["CancelUsingSkill"] = (f, _) => { f.Using?.Finish(3); return null; }, ["StopCasting"] = (f, _) => { f.Using?.Finish(3); return null; },
-                ["CastSkillByTID"] = (f, a) => { var act = f.S.Start(f, (int)N(a, 1), (V(a, 2) as Figure)?.Uid ?? (V(a, 2) is long whom ? whom : f.S.F.AimOf(f.Real.Uid)), V(a, 3) as Spot, V(a, 6) as Lua.Table); return act is null ? 3024236693918687399L : 0L; }, ["StartKeepCombo"] = (_, _) => null,
+                ["CastSkillByTID"] = (f, a) =>
+                {
+                    long target = (V(a, 2) as Figure)?.Uid ?? (V(a, 2) is long whom ? whom : f.S.F.AimOf(f.Real.Uid));
+                    f.Dummy?.Casts((int)N(a, 1), target, V(a, 3) as Spot ?? f.S.Of(target)?.Spot ?? f.Spot, V(a, 6) as Lua.Table);
+                    var act = f.S.Start(f, (int)N(a, 1), target, V(a, 3) as Spot, V(a, 6) as Lua.Table);
+                    return act is null ? 3024236693918687399L : 0L;
+                }, ["StartKeepCombo"] = (_, _) => null,
                 ["AddCDs"] = (f, a) => { f.S.Shift(f.Real, (int)N(a, 1), N(a, 2), Lua.True(V(a, 4))); return null; }, ["GetSkillCDRemainMS"] = (f, a) => f.S.F.Cooling.Left(f.Real.Uid, (int)N(a, 1)),
                 ["GetSkillCD"] = (f, a) => f.S.F.Cooling.Left(f.Real.Uid, (int)N(a, 1)) is > 0 and var left ? Now + left : 0L, ["GetSkillCDDuration"] = (f, a) => f.S.Row(f.Real.Uid, "skill", (int)N(a, 1))?["cd"] ?? 0L,
                 ["AddChargeLayers"] = (f, a) => { f.S.Recharge(f.Real, (int)N(a, 1), (int)N(a, 2), 0); return null; }, ["AddChargeTimes"] = (f, a) => { f.S.Recharge(f.Real, (int)N(a, 1), 0, N(a, 2)); return null; },

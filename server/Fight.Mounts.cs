@@ -40,6 +40,8 @@ sealed partial class Fight
         }
     }
 
+    /// <summary>Flying or gliding.</summary>
+    public bool IsAloft(long pid) { lock (_lock) return Buffs.Has(pid, Mounts.Flying) || Buffs.Has(pid, Combat.GlideBuff); }
     public bool HasWings(long pid) { lock (_lock) return Buffs.Has(pid, Mounts.Flying); }
 
     // Flying begins and ends in the client, this buff only allows it.

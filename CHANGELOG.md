@@ -4,6 +4,12 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Animals of the summoners** Golden Feather, Stone Pylon and Spirit Beaver now send their animal and its attacks to the players.
+  - The buff that carries the model went out under the number of the animal, which no client was registered to see, so it was dropped. The skills an animal uses are announced now, with the values their program needs. A test with the same rule of sight covers all three and fails without the fix. CMB-006, self-test only, retest K18. No export or storage change.
+
+- Improved: **Smoother movement** Other players now run with real steps, and bosses follow someone who runs away more steadily.
+  - Players on the ground were sent as figures in the air about ten times a second, which has no steps and starts the move anew each time. They now walk on the ground with a direction, and a new message only comes when they leave their way. In the test 1.6 seconds of running took 5 or 6 messages. Enemies aim ahead of a running target and no longer miss a beat, so a boss reached a player running in circles 6 times in 7 seconds instead of 2 at most. Self-test only, retest K17. No export or storage change.
+
 - Improved: **Memory for Docker servers** The guide now says how much memory and time a server needs to prepare its game data.
   - Measured by the owner in a container: about 2 minutes, peak 5.63 GB. Guides, `compose.yaml` and the message for too little memory say 6 GB free instead of 5. Part of OPS-005. No export or storage change.
 

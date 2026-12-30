@@ -166,10 +166,14 @@ sealed partial class Fight
                     var target = S.Of(_aim) ?? Owner.Real.Target;
                     long uid = target?.Uid ?? 0;
                     var aim = target?.Spot ?? Spot;
-                    Tell(Wire.MoveCombat, Wire.Casting(Body.Uid, Here(Spot), (int)skill, uid, Here(aim)));
+                    Casts((int)skill, uid, aim, null);
                     S.Start(Body, (int)skill, uid, aim);
                 }
             }
+
+            /// <summary>The clients do not begin its skills by themselves, so they hear of each. Without that a summoned beast never moves.</summary>
+            public void Casts(int skill, long target, Spot aim, Lua.Table? with) =>
+                Tell(Wire.MoveCombat, Wire.Casting(Body.Uid, Here(Spot), skill, target, Here(aim), with is null ? null : Wired(with, 0)));
 
             /// <summary>It goes after somebody until its time is over.</summary>
             void Chase(double speed, Spot? told)
@@ -247,6 +251,9 @@ sealed partial class Fight
 
         /// <summary>The map on which a thing lies that a program has put there.</summary>
         public int? SceneOf(long uid) => _figures.GetValueOrDefault(uid) is { Dummy: not null } thing ? thing.Scene : null;
+
+        /// <summary>Whose a thing is. The clients got to know it as one of its master, so whatever is said about it goes to those who see the master.</summary>
+        public long MasterOf(long uid) => _figures.GetValueOrDefault(uid) is { Dummy: not null } thing ? thing.Real.Uid : uid;
 
         public void Abandon(long pid) { if (_figures.TryGetValue(pid, out var who)) foreach (var thing in who.Things.ToArray()) Safely(thing.Program, thing.Finish); }
 

@@ -51,7 +51,7 @@ sealed partial class Game
                 }
                 var casting = World.Casting(me, c.Place, cast);
                 lock (_world) foreach (var o in Viewers(me)) if (o != c) o.Post(World.MoveCombat, casting);
-                (c.Motion.Held, c.Motion.Jumped, c.Motion.SettleAt) = (true, Jumps.Contains(cast.Skill), 0);
+                (c.Motion.Held, c.Motion.Jumped, c.Motion.Landed, c.Motion.SettleAt) = (true, Jumps.Contains(cast.Skill), false, 0);
                 _fight.StopGesture(me);
                 _fight.Sprint(me, cast.Skill);
                 _fight.Cast(me, c.Place, cast);
