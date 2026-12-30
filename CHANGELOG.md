@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **Task board shows who is working on what** Contributors can reserve a task to avoid duplicate work.
+  - Shared Git locks track active work across clones independently of task progress. The documentation checks exercise concurrent claims and recovery.
+
 - Improved: **Cloudrise Token plans updated** A separate administrator command for Cloudrise Tokens is no longer planned.
   - Retired OPS-004 at the owner's request. No server, export or storage change.
 
