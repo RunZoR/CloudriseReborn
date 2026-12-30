@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **Memory for Docker servers** The guide now says how much memory and time a server needs to prepare its game data.
+  - Measured by the owner in a container: about 2 minutes, peak 5.63 GB. Guides, `compose.yaml` and the message for too little memory say 6 GB free instead of 5. Part of OPS-005. No export or storage change.
+
 - Improved: **Docker server confirmed** The Docker version with a game pack now runs without faults on a real home server.
   - Reported by the owner for the image `test`, N05 is partial. An update across an export version, its time and its memory remain open. Records only, no server, export or storage change.
 

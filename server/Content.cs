@@ -67,7 +67,7 @@ static partial class Content
         var t = new Thread(() => { try { Export(client); } catch (Exception e) { error = e; } }, 256 << 20);
         t.Start();
         t.Join();
-        if (error is not null) throw new InvalidDataException("The game data could not be read: " + (error is OutOfMemoryException ? "not enough memory. It takes about 5 GB for some minutes, see docs/HOSTING.md" : error.Message), error);
+        if (error is not null) throw new InvalidDataException("The game data could not be read: " + (error is OutOfMemoryException ? "not enough memory. It takes about 6 GB for some minutes, see docs/HOSTING.md" : error.Message), error);
         File.WriteAllText(stamp, source); // last, so an interrupted export is repeated
         Program.Log("Game data is ready");
     }
