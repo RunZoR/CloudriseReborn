@@ -236,6 +236,23 @@ sealed class Bag
         return Forge.EnchantOf(i.Up.Enchant) is { } e ? all.Append(new(e.Prop, e.Amount, 1, "", "", "", 0, 0)) : all;
     }
 
+    // How much each place counts for the level of the whole equipment, from the client's share/item_logic/equipment_evaluate. Together 16.4.
+    static readonly Dictionary<int, double> Shares = new() { [1] = 1.25, [2] = 1.4, [3] = 1.1, [4] = 1.1, [5] = 1.4, [6] = 1.25, [7] = 1, [8] = 0.8, [9] = 0.8, [11] = 2.1, [17] = 0.9, [18] = 0.8, [19] = 0.8, [20] = 0.8, [21] = 0.9 };
+
+    /// <summary>The average item level of what is worn, for fights against enemies and against players. Equipment for the other one counts 70 percent, as in the client.</summary>
+    public (int Pve, int Pvp) GearLevels()
+    {
+        double pve = 0, pvp = 0;
+        foreach (var ((place, slot), i) in _items)
+        {
+            if (place != Worn || !Shares.TryGetValue(slot, out double share) || Equips.Of(i.Tid) is not { } kind) continue;
+            pve += kind.Level * share * (kind.Pvp ? 0.7 : 1);
+            pvp += kind.Level * share * (kind.Pvp ? 1 : 0.7);
+        }
+        double all = Shares.Values.Sum();
+        return ((int)(pve / all), (int)(pvp / all));
+    }
+
     /// <summary>For prop_sys_equips, which shows the equipment to everybody: {[slot]=item template}.</summary>
     public LuaTable Shown()
     {

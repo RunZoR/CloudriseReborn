@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **Advertise your group** Group leaders can now post what they are looking for, and other players can find the group, apply or join.
+  - Works with the client's own window: sizes, durations and levels per goal, four filters, open groups, refusals and a change of leader. The minimum equipment is left out for now. Export 104, no storage change. Self-test only.
+
 - Improved: **Merchants of Cloudrise together** All ordinary merchants of Cloudrise now stand next to those for Dew coins and world boss currencies.
   - Ten of them, with bank, mail, auction, guild and smith. Other maps are unchanged. Export 103. Self-test only.
 

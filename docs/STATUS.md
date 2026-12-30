@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-30 advertised groups.** [GRP-002](05-Development/Tasks/GRP-002.md): leaders can advertise a group in the client's window, others find it by goal and filter, apply or join an open one. Full, locked and ended groups disappear from the list. The minimum equipment a leader chooses is ignored, because the client compares it with a value the server does not send yet and would lock the button. When applications end and what happens to a group of one are estimates. Self-test only, export 104, no storage change. Check [T35](CLIENT-TESTS.md) with two clients, see [Parties](03-Systems/Parties.md#advertised-groups).
+
 **2026-12-30 merchants of map 14.** The ten ordinary merchants of this map, with bank, mail, auction, guild and smith, now stand with those for coins at 2072 and 2074, at the owner's wish. Other maps are unchanged. Cutscenes still show some at their old places. Self-test only, export 103, no storage change. Check [B10](CLIENT-TESTS.md), see [Vendors](03-Systems/Vendors.md).
 
 **2026-12-30 sources of gems.** [EQP-003](05-Development/Tasks/EQP-003.md): boxes with gems from dungeons and raids did nothing when opened. They now give one of the gems their text names, up to level 6. 73 of 139 gems remain without a source, mostly because the client hides their recipes in this version. The original let players choose from some boxes, here chance decides. Self-test only, export 100, no storage change. Check [T29](CLIENT-TESTS.md), see [Equipment](03-Systems/Equipment.md#where-gems-come-from).

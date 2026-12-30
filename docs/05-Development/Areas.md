@@ -98,7 +98,7 @@
 
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
-| 3 | 1 | [GRP-002](Tasks/GRP-002.md) · Advertise parties and accept applicants | backlog | — | T35, D05 |
+| 3 | 1 | [GRP-002](Tasks/GRP-002.md) · Advertise parties and accept applicants | review | — | T35, D05 |
 | 3 | 2 | [GRP-003](Tasks/GRP-003.md) · Replace missing dungeon players | backlog | [GRP-001](Tasks/GRP-001.md) | T36, D05, D07 |
 | 5 | 2 | [GLD-001](Tasks/GLD-001.md) · Run guild activities and boss fights | backlog | — | T40, S04, S05 |
 | 5 | 3 | [GLD-002](Tasks/GLD-002.md) · Access guild land | backlog | — | T41, S05 |

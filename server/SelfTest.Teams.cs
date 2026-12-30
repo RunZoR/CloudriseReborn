@@ -237,5 +237,6 @@ static partial class SelfTest
 
         await Say(a, 9);
         foreach (var member in new[] { a, b, c }) await Get(member, 759);
+        await Advertised(a, b, c, pidA, pidB, pidC);
     }
 }
