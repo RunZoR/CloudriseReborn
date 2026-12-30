@@ -38,6 +38,8 @@ sealed partial class Fight
 
     long? FoeOf(long pid) => _duels.TryGetValue(pid, out var d) && d.Runs ? d.Other(pid).Pid : null;
     bool Foes(long a, long b) => FoeOf(a) == b;
+    /// <summary>Whether somebody fights against players at the moment (property 24). Many skills and passives have other numbers then.</summary>
+    bool IsRival(long pid) => FoeOf(pid) is not null;
     public bool IsFoe(long a, long b) { lock (_lock) return Foes(a, b); }
     double StrengthOn(long pid) => FoeOf(pid) is null ? 1 : DuelStrength;
     /// <summary>Whether a player has nothing to do with another one, because that one duels: neither helps it nor hits it.</summary>
@@ -118,6 +120,7 @@ sealed partial class Fight
         }
         // The other one comes first: the client makes that actor an enemy and takes away the ghost it has shown of it
         foreach (var (pid, _) in d.Both) TellDuelist(pid, DuelBegun, d.Other(pid).Pid, d.Flag.Uid);
+        foreach (var (pid, _) in d.Both) _stage?.Changes(pid, 24, 0L, 1L);
     }
 
     /// <summary>It is over. Without a winner it does not count, for example if somebody goes before it has begun.</summary>
@@ -127,6 +130,7 @@ sealed partial class Fight
         {
             long other = d.Other(pid).Pid;
             _duels.Remove(pid);
+            if (d.Runs) _stage?.Changes(pid, 24, 1L, 0L);
             foreach (var b in Buffs.AllOf(pid)) if (b.From == other) Buffs.Alter(pid, b.Uid, stack: 0);
             if (where(pid) is not { } at) continue;
             Pace(pid);

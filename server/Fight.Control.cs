@@ -471,7 +471,7 @@ sealed partial class Fight
     {
         Stunned or Silenced or Bound or >= 262 and <= 275 => _held.GetValueOrDefault(who)?.GetValueOrDefault(property) ?? 0L,
         Flinches or Pushed => _reels.ContainsKey((who, property)),
-        20 => (long)Buffs.LevelOf(who, Buffs.Stealth), 279 => (long)Buffs.LevelOf(who, Buffs.Unstoppable), 1119 => (long)Buffs.LevelOf(who, Buffs.Invincible), 281 => Buffs.Any(who, Buffs.Golden),
+        20 => (long)Buffs.LevelOf(who, Buffs.Stealth), 24 => IsRival(who) ? 1L : 0L, 279 => (long)Buffs.LevelOf(who, Buffs.Unstoppable), 1119 => (long)Buffs.LevelOf(who, Buffs.Invincible), 281 => Buffs.Any(who, Buffs.Golden),
         1379 when TumbleOf(who) is > 0 and var how => (long)how,
         CannotBeStopped => Buffs.Any(who, "prop_combat_state_uninterruptable") ? 1L : 0L,
         _ => null,

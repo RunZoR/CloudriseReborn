@@ -93,6 +93,7 @@ static partial class SelfTest
             await Hiding(stop.Token);
             await TakenAlong(stop.Token);
             await RidingTogether(stop.Token);
+            await OtherNumbersBetweenPlayers(stop.Token);
             Expect(!serve.IsCompleted, "Sterne: der Server läuft nach allem noch");
             stop.Cancel();
             await serve;

@@ -28,6 +28,9 @@ sealed partial class Fight
         Settle();
     }
 
+    /// <summary>What a row says for somebody at the moment, with all that his passives and buffs change.</summary>
+    internal double NumberForTest(long who, string kind, int id, string name) { lock (_lock) return Lua.Number(_stage?.Row(who, kind, id)?[name]) is { } n ? Lua.Real(n) : double.NaN; }
+
     /// <summary>A buff ends as if its time were over.</summary>
     internal void EndForTest(long who, int buff)
     {

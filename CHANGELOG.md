@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **Other numbers in a duel.** Skills and passives the original made different between players are different in a duel now.
+  - About 180 programs ask for it with `IsInPvpState` or property 24, change number 114 tells passives when it begins and ends.
+
 - New: **Inside the enemy.** A Reaper can hide in the body of an enemy for five seconds. Nothing hurts him there, and when he comes out he reaps.
   - Skills 1063037 and 1063038. They tie one actor to another one (`SetBindMaster`, message 484), which only did something for the riders of bosses. The place of somebody who is tied follows the other one (`Fight.Ties`).
 
