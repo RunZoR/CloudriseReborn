@@ -1,0 +1,150 @@
+name: Release
+on:
+  push:
+    branches: [main]
+  # Every push is built and tried. One release a day is published, after 21:00 in Berlin. tools/release/due.sh decides.
+  # The times are UTC and more than needed, because GitHub starts them late or leaves them out. A push after 21:00 publishes too.
+  schedule:
+    - cron: '3,33 0-9,19-23 * * *'
+  workflow_dispatch:
+# One at a time, so that nothing is published twice. Of several waiting runs only the newest starts, it contains the others.
+concurrency:
+  group: release-${{ github.ref }}
+permissions:
+  contents: read
+jobs:
+  due:
+    if: github.repository == 'RunZoR/CloudriseReborn' # a fork publishes nothing by itself
+    runs-on: ubuntu-24.04
+    outputs:
+      due: ${{ steps.due.outputs.due }}
+      version: ${{ steps.due.outputs.version }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: due
+        run: |
+          # On its own line, so that a failed question ends the run instead of looking like "no release yet".
+          last=$(gh release list --limit 1 --exclude-drafts --json tagName,publishedAt --jq '.[0] // empty | "\(.tagName) \(.publishedAt)"')
+          read -r tag published <<< "$last"
+          released=$([ -z "$tag" ] || gh api "repos/$GH_REPO/commits/$tag" --jq .sha)
+          echo "Last release: ${tag:-none} $published $released"
+          bash tools/release/due.sh "$GITHUB_SHA" "$published" "$released" | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    needs: due
+    if: github.event_name == 'push' || needs.due.outputs.due == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: ./tools/release/package.ps1 -Version '${{ needs.due.outputs.version }}'
+        shell: pwsh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: downloads
+          path: publish/release/CloudriseReborn-*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  try-windows:
+    needs: build
+    runs-on: windows-latest
+    env:
+      DOTNET_ROOT: C:\none
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: downloads
+          path: downloads
+      - shell: powershell
+        run: |
+          Expand-Archive downloads\CloudriseReborn-windows-x64.zip "$env:RUNNER_TEMP\try"
+          .\tools\release\try.ps1 "$env:RUNNER_TEMP\try\CloudriseReborn"
+
+  try-linux:
+    needs: build
+    runs-on: ubuntu-24.04
+    env:
+      DOTNET_ROOT: /none
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: downloads
+          path: downloads
+      - shell: pwsh
+        run: |
+          tar -xzf downloads/CloudriseReborn-linux-x64.tar.gz -C $env:RUNNER_TEMP
+          ./tools/release/try.ps1 "$env:RUNNER_TEMP/CloudriseReborn" -Server app/CloudriseReborn
+
+  image:
+    needs: [due, build, try-windows, try-linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/runzor/cloudrisereborn
+      VERSION: ${{ needs.due.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: |
+          docker build -t "$IMAGE:$VERSION" -t "$IMAGE:latest" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.description=Unofficial server for Swords of Legends Online. Contains no game data" \
+            --label "org.opencontainers.image.licenses=AGPL-3.0-only" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+      - run: bash tools/release/try-image.sh "$IMAGE:$VERSION"
+      - name: Publish the image
+        if: github.ref == 'refs/heads/main' && needs.due.outputs.due == 'true'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          docker push "$IMAGE:$VERSION"
+          docker push "$IMAGE:latest"
+
+  publish:
+    if: github.ref == 'refs/heads/main' && needs.due.outputs.due == 'true'
+    needs: [due, image]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.due.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: downloads
+          path: downloads
+      - name: Publish the release
+        run: |
+          # The first releases came several times a day as v<day>-<number>. The one of the evening tells about the whole day.
+          before=$(gh release list --limit 100 --exclude-drafts --json tagName --jq "[.[].tagName | select(startswith(\"$TAG\") | not)][0] // \"\"")
+          bash tools/release/notes.sh "$before" > notes.md
+          gh release create "$TAG" downloads/* --target "$GITHUB_SHA" --title "CloudriseReborn ${TAG#v}" --notes-file notes.md --latest

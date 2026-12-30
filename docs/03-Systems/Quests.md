@@ -3,7 +3,7 @@ id: SYS-QUESTS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 192903d49dddb0b1cc672b28f9bcf65e1a2088da0fd48e886b29e114ff923a6c
+source_digest: 217f4e110bb047132aaf0ba78abdcec1ecc3c36527561b771c03a8a1082ca542
 review_interval_days: 30
 sources: [server/Content.cs, server/Quests.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Chapters.cs, server/Game.Chapters.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/Game.Signs.cs, server/Secluded.cs, server/Game.Secluded.cs]
 tests: [W01, W02, W10, W11, W12, W13, W14, W52, W53, W64]
@@ -75,5 +75,32 @@ The client ranks enemies as ordinary, elite and boss. Of the 121 enemies of biog
 Estimates: finished quests stay done when a first run is given up, a repeated run starts over. The order of the groups of the day and whether their reward was meant for each one. The quests of the scenes.
 
 Public sources, read 2026-12-29: [official guide](https://gjol.wangyuan.com/2022/12/14/019202.shtml) (what unlocks one, Ctrl+L, the button accepts the first quest), [player wiki](https://wiki.biligame.com/gjqtwiki/列传) (one at a time, reward once, three of the day, three a week), [Steam discussion](https://steamcommunity.com/app/1418100/discussions/0/5197701062324764889/) (requirements in the hint of a locked one). None says what happens to progress on giving up.
+
+## Daily and weekly activities
+
+The window for practice (问道修行) lists activities with a reset. Those the server has something for begin on their own with the level, and their reward is taken from the window. They only show there: the client leaves quests with `Repeat` 2 out of its list of quests and out of the lines beside the map. That the original marked these so is an estimate until the rows of `quest` are read.
+
+| Activity | Reset at 6:00 | What to do |
+|---|---|---|
+| 秘境讨伐 | daily | Bring the dungeon of the day to 100 percent |
+| 血露薇悬赏 | Thursday and Sunday | Defeat the three bounty bosses named |
+| 血露薇悬赏·周常 | Sunday | Defeat one bounty boss for a raid |
+| 青灯渡魂 | Thursday and Sunday | Lead three [spirits](Spirits.md) away |
+| 以文入道 | Thursday | Play a biography to its end |
+| 妖魔试炼 | Sunday | Defeat a world boss, without a quest |
+
+Levels, resets and rewards come from the client's table `daily_practice`, goals of the bounties from `quest_target`. From level 74 of the client's count on (38 on the display) each has its usual form, below that one for the journey (历程), except the raid bounty. The reward comes once per reset. One that was forgotten is paid with the next reset. Two 秘文残片·动态 are left out, they have no use here.
+
+The quest texts name the dungeons: 天荒魔渚 and 鼎湖 for grown characters, 乌诏夜摩城, 梦魇慈恩寺 and 清凉道 on the journey. The first two need the highest level, so until then one of five other small ones comes up. Which one is up depends on day and level, so that a group gets the same.
+
+Estimates: the order of dungeons and bounties, one biography and three spirits as the number needed, that any difficulty and any biography counts, that the whole sum of the text is paid at the end (part of it came from events within the dungeon), paying forgotten rewards. The client resets world bosses twice a week, here they pay once.
+
+The window is empty until the server fills it. The client asks for the list only after `UpdateActivityDate` has told it of a new day, so the server sends it on arrival, with a new level, after a defeated world boss and at six in the morning.
+
+The button of the dungeon of the day opens the [search for one of several dungeons](Finder.md#one-of-several-dungeons). The dungeon counts however one gets there.
+
+Left out: arenas, battlefields, small games, seasonal events, 步云任侠, whose enemies the client does not name, and bounties on map 33, which has no travel point.
+
+Public sources, read 2026-12-30: [player wiki on 秘境讨伐](https://wiki.biligame.com/gjqtwiki/秘境讨伐) (daily, one random small dungeon to 100 percent, new at 6:00), [on 问道修行](https://wiki.biligame.com/gjqtwiki/问道修行) (general). Nothing was found on the weekly ones.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Quests.md)

@@ -1,0 +1,9 @@
+# Only what the image needs. Player data, game data and private files can never get in.
+*
+!LICENSE
+!server.example.json
+!bosses
+!server
+server/bin
+server/obj
+server/content

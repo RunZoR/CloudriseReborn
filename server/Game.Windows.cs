@@ -24,7 +24,7 @@ sealed partial class Game
         [("scripts/combat/zf_ride.lua", "OnResponse")] = (c, v, _) => AnswerButton(c, "zf_ride", v),
         [("scripts/combat/yf_ride.lua", "OnResponse")] = (c, v, _) => AnswerButton(c, "yf_ride", v),
         [("scripts/combat/yf_pet_smsumpet.lua", "OnResponse")] = (c, v, _) => AnswerButton(c, "yf_pet_smsumpet", v),
-        [(Agenda.Script, "SendTableToClient")] = ActivitiesOfTheDay,
+        [(Agenda.Script, "SendTableToClient")] = PracticeButton,
         [(Almanac.Script, "RefreshRewardItem")] = SignList,
         [(Almanac.Script, "OnPlaySomethingsSigninRequesting")] = SignButton,
         [(Almanac.GiftScript, "GetActivityRunReward")] = SignGiftButton,
@@ -148,7 +148,7 @@ sealed partial class Game
     async Task ReviveAway(Connection c, CancellationToken stop)
     {
         await CloseRevivePanel(c, stop);
-        await GoTo(c, c.Place.Copy is { } copy ? BackTo(copy) : CampOf(c) ?? Travel.Command($"!karte {c.Place.Map}", 0) ?? Travel.BirthOf(c.Items!.Vocation), stop);
+        await GoTo(c, c.Place.Copy is { } copy ? BackTo(copy) : RealmStart(c.Place.Map) ?? CampOf(c) ?? Travel.Command($"!karte {c.Place.Map}", 0) ?? Travel.BirthOf(c.Items!.Vocation), stop);
         SavePlace(c);
     }
 

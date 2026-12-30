@@ -81,7 +81,9 @@ static partial class SelfTest
         Expect(!Knows(await Do(a, Game.InvokeServer, Almanac.Script, "OnPlaySomethingsSigninRequesting", new LuaTable()), "SignDaily.bTodaySign", true), "Anmelden: ein zweites Mal nicht");
         Expect((await Do(a, Game.InvokeServer, Almanac.GiftScript, "GetActivityRunReward", Almanac.GiftList, 3L)).All(m => !Equals(m[0], (long)Agenda.Values)), "Anmelden: ein Geschenk für drei Tage gibt es nach einem nicht");
         Expect((await Do(a, Agenda.Icon, Almanac.Icon)).Any(m => m is [(long)World.InvokeClient, Almanac.Window, "OpenUI", ..]), "Anmelden: das Symbol öffnet das Fenster");
-        Expect((await Do(a, Game.InvokeServer, Agenda.Script, "SendTableToClient")).Any(m => m is [(long)World.InvokeClient, Agenda.Window, "SetActivitiesTables", LuaTable { Hash.Count: 6 }]), "Ziele: das Fenster bekommt die Listen für die Aktivitäten");
+        a.WithActivities = true;
+        Expect((await Do(a, Game.InvokeServer, Agenda.Script, "SendTableToClient")).Any(m => m is [(long)World.InvokeClient, Agenda.Window, "SetActivitiesTables", LuaTable { Hash.Count: >= 6 }]), "Ziele: das Fenster bekommt die Listen für die Aktivitäten");
+        a.WithActivities = false;
 
         // The card
         var opened = await Do(a, Cards.Open);

@@ -3,7 +3,7 @@ id: SYS-EQUIPMENT
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 58f7c2091f1557936013716823126fd16b1246bbb847256ff1d35d6e79cee046
+source_digest: ed9fb4d7159a2c19cd8532a7c08fea0bcc2a8b65ca05f9ea06128e19bc71c343
 review_interval_days: 30
 sources: [server/Forge.cs, server/Gems.cs, server/Game.Forge.cs, server/Equips.cs, server/Shops.cs, server/SelfTest.Forge.cs]
 tests: [B04, B05, B07, K62, D65]
@@ -38,11 +38,11 @@ Sockets follow from the item alone (12992 pieces), only the gems in them are sto
 
 Senior gems are refused: what they do ran in scripts of the original server that the client does not contain. Their sockets are shown empty.
 
-Stones for strengthening come from recipes, bosses and quests that the client names. Our own rule (`gear.sellSupplies`): grocers also sell first level gems, the first stone of each kind and stones without another source, for the client's prices. The self-test checks that none of the 21 stones is left without a source.
+Stones for strengthening come from recipes, bosses and quests that the client names. Our own rule (`gear.sellSupplies`, off by default because no merchant of the original did): grocers also sell first level gems, the first stone of each kind and stones without another source, for the client's prices. The self-test checks that none of the 21 stones is left without a source, counting these. Where the original gave the first ones is an open question.
 
 ## Where gems come from
 
-- First level: grocers. Higher ones: the gem recipes of the trainers, usually three gems for one of the next level. Level 5 of the first stage asks for the first level of [reputation](Reputation.md) with faction 26.
+- First level: grocers with `gear.sellSupplies`, otherwise boxes from dungeons. Higher ones: the gem recipes of the trainers, usually three gems for one of the next level. Level 5 of the first stage asks for the first level of [reputation](Reputation.md) with faction 26.
 - Boxes from dungeons and raids hold one gem. They did nothing until 2026-12-30. Their text in the client names the gems, and 69 kinds of boxes are read from it. Those that enemies leave give levels 1, 3 and 4 of the first stage (red, green and blue gems) and levels 1, 2, 4, 5 and 6 of the second. For some boxes the original let the player choose. That window is not known, so chance decides.
 
 70 of 139 gems remain without a source, counted on 2026-12-30:
@@ -73,7 +73,7 @@ Counted on 2026-12-30 from the export. Levels are those the client shows. Every 
 | 73 | 210, 225 | Dungeons 1042 and 1049, raids 1033, 1034, 1050, 1056, 1057 | 67109131, 67109132, recipe |
 | 73 | 240 to 270 | Dungeons 1047 and 1064, raids 1048, 1050, 1056, 1057 | 67109133, 67109134 |
 
-- The five hard modes list no equipment of their own but a Lucky Soul Crystal. Its text in the client says that it is exchanged for the box with a piece of item level 180 or 195 in the shop of the Arcane Codex (秘文册). It had no use here until 2026-12-30. Grocers now take one crystal for one box. The place and the number are our own rule.
+- The five hard modes list no equipment of their own but a Lucky Soul Crystal. Its text in the client says that it is exchanged for the box with a piece of item level 180 or 195 in the shop of the Arcane Codex (秘文册). It had no use here until 2026-12-30. That window is not built yet. With `gear.sellSupplies` grocers take one crystal for one box, the place and the number are our own rule.
 - Between character levels 38 and 72 there is only item level 165. Nothing in the client fills that gap apart from boxes and equipment against players.
 - A whole set of average pieces costs about 6,000 to repair when it is fully worn out, a quest gives 500 at normal rates.
 - Missing: the Arcane Codex itself. In the client it is a window with shops for item level 225 to 270, all 162 pieces of each are listed. Its currency came from dungeons and daily tasks, prices are unknown. The levels of fortune (机缘) that a piece can have are missing as well.

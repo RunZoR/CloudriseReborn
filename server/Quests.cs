@@ -42,6 +42,10 @@ static class Quests
         public bool Rival { get; init; }
         /// <summary>To practise on: it stands there, does nothing and never falls, see Fight.Practice.cs.</summary>
         public bool Dummy { get; init; }
+        /// <summary>One the lantern shows, see <see cref="Spirits"/>. The map of the client marks it.</summary>
+        public bool Spirit { get; init; }
+        /// <summary>How long it stays away after a defeat, 0 for the usual time.</summary>
+        public int ReturnMinutes { get; init; }
         public string Text(string key) => Template.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
         /// <summary>Its name without the notation of the client.</summary>
         public string Called => Text("prop_base_name") is var n && n.StartsWith("L(\"", StringComparison.Ordinal) && n.EndsWith("\")", StringComparison.Ordinal) ? n[3..^2] : n;
@@ -375,7 +379,7 @@ static class Quests
     }
 
     /// <summary>After the player: the NPCs, then all quests and the bit field of the finished ones.</summary>
-    public static async Task Enter(Connection c, State s, CancellationToken stop, Func<Npc, bool>? hidden = null)
+    public static async Task Enter(Connection c, State s, CancellationToken stop, Func<Npc, bool>? hidden = null, LuaTable[]? activities = null, int[]? finished = null)
     {
         var here = hidden is null ? On(c.Place.Map) : [.. On(c.Place.Map).Where(n => !hidden(n))];
         foreach (var n in here)
@@ -386,8 +390,8 @@ static class Quests
         }
         c.Log($"→ {here.Length} NPCs appear");
         var bits = new long[FinishWords];
-        foreach (int id in Biographies.Done(s)) bits[(id - 1) / 64] |= 1L << ((id - 1) % 64);
-        await c.Send(stop, 154, new LuaTable([.. s.Active.Select(a => (object?)Record(s, a.Key))]), new LuaTable([.. bits.Select(b => (object?)b)]));
+        foreach (int id in Biographies.Done(s).Concat(finished ?? [])) bits[(id - 1) / 64] |= 1L << ((id - 1) % 64);
+        await c.Send(stop, 154, new LuaTable([.. s.Active.Select(a => (object?)Record(s, a.Key)), .. activities ?? []]), new LuaTable([.. bits.Select(b => (object?)b)]));
         // A character saved before these quests existed has finished the quest in front of them already.
         foreach (var (id, q) in All) if (q.AcceptNpc == 0 && (q.Pre.Length > 0 || Biographies.Of(id) != 0) && s.CanAccept(id)) await Accept(c, s, id, stop);
         await SendAcceptable(c, s, stop);

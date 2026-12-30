@@ -8,6 +8,9 @@ sealed partial class Fight
 
     public Mounts.Mount? Ridden(long pid) { lock (_lock) return _riding.GetValueOrDefault(pid); }
 
+    /// <summary>Alive, free to act and not in a fight.</summary>
+    public bool IsCalm(long pid) { lock (_lock) return !_players.ContainsKey(pid) && !_fallen.ContainsKey(pid) && !Buffs.IsHelpless(pid); }
+
     /// <summary>False in a fight, dead or on a mount already.</summary>
     public bool Mount(long pid, Mounts.Mount mount)
     {

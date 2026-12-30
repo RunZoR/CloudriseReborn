@@ -21,6 +21,10 @@
 | 281 | Server | Everything that rests, after entering a map: `{[shared] = end}`, `{[template] = {from when, how long}}` |
 | 69 | Client | Identify gear (research) |
 | 456, 344 → 618 | Client | Puts a lock on an item or takes it off: item, place, slot. The answer changes `mplock` of the item |
+| 748, 411 | Server, client | A person asks: text, options, answers with text and data, "npc", uid. The answer names "npc" and the data |
+| 45, 536 | Server | Shared storage: contents (zone_bank, global_bank by slot), then open it by NPC uid. 635 would open the global bank |
+| 98 | Server | One slot of the shared storage: bank, slot, item or nothing. Mail uses 98 from the client |
+| 546, 421, 17 | Client | Shared storage: store (bank, place, slot of the bag, slot), take (bank, slot, place, slot of the bag or -1), move (bank, from, to). Bank 0 is this server, 1 all regions |
 
 Template = class shifted left 24 bits plus number. Classes 5–8 are weapon, armor, jewelry and bag extension. Records include ver, uid, tid, count, level, bind (2 bound), equip_prop. Locations 1–8 are equipment, bag, bank, bag/bank expansions, quest, currency and map items. 9–18 are equipment sets, 19 bonus, 20 map equipment, 24 virtual.
 

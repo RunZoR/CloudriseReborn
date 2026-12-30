@@ -48,8 +48,16 @@ static class Dungeons
 
     /// <summary>The number the client knows the search by, how many players it brings together, and the milliseconds everybody has to accept.</summary>
     public sealed record Search(int Id, int Players, int Patience);
-    /// <summary>A search together with what it is for.</summary>
-    public sealed record Queue(int Id, int Map, int Difficulty, int Level, int Players, int Patience);
+    /// <summary>A search of the client that leads into one of several dungeons by chance, like the one for the dungeon of the day.</summary>
+    public sealed record Chance(int Id, int[] Maps, int Difficulty, int Level, int Players, int Patience);
+    /// <summary>A search together with what it is for: one dungeon, or by chance one of several.</summary>
+    public sealed record Queue(int Id, int[] Maps, int Difficulty, int Level, int Players, int Patience)
+    {
+        public int Map => Maps[0];
+        public bool Mixed => Maps.Length > 1;
+        /// <summary>Whether somebody who searches here can go along with those who search there. The client lists the same searches as belonging together.</summary>
+        public bool Suits(Queue there) => ReferenceEquals(this, there) || Mixed && !there.Mixed && Difficulty == there.Difficulty && Maps.Contains(there.Map);
+    }
     public sealed record Stand(int Map, float[] Place, Dictionary<string, JsonElement> Template);
     public sealed record Boss(int Tid, float[] Place, int[] Difficulties, Dictionary<string, JsonElement> Template)
     {
@@ -98,7 +106,7 @@ static class Dungeons
     }
     /// <summary>Somebody who brings players to a map without a travel point.</summary>
     public sealed record Guide(int Map, float[] Place, Dictionary<string, JsonElement> Template, int To, float[] Arrive);
-    public sealed record File(SortedDictionary<int, Dungeon> Dungeons, Dictionary<string, JsonElement> Gate, Dictionary<string, JsonElement> Exit) { public Guide[] Guides { get; init; } = []; }
+    public sealed record File(SortedDictionary<int, Dungeon> Dungeons, Dictionary<string, JsonElement> Gate, Dictionary<string, JsonElement> Exit) { public Guide[] Guides { get; init; } = []; public Chance[] Chances { get; init; } = []; }
 
     static readonly File Data = Content.Load<File>("dungeons.json");
     public static IReadOnlyDictionary<int, Dungeon> All => Data.Dungeons;
@@ -106,7 +114,8 @@ static class Dungeons
     public static bool IsRaid(int map) => All.TryGetValue(map, out var d) && d.Raid;
 
     static readonly Dictionary<long, Queue> Queues = All.SelectMany(d => d.Value.Modes.Where(m => m.Value.Search is not null)
-        .Select(m => new Queue(m.Value.Search!.Id, d.Key, m.Key, m.Value.Level, m.Value.Search.Players, m.Value.Search.Patience))).ToDictionary(q => (long)q.Id);
+        .Select(m => new Queue(m.Value.Search!.Id, [d.Key], m.Key, m.Value.Level, m.Value.Search.Players, m.Value.Search.Patience)))
+        .Concat(Data.Chances.Select(q => new Queue(q.Id, q.Maps, q.Difficulty, q.Level, q.Players, q.Patience))).ToDictionary(q => (long)q.Id);
     public static IReadOnlyCollection<Queue> Searches => Queues.Values;
     public static Queue? QueueOf(long id) => Queues.GetValueOrDefault(id);
 

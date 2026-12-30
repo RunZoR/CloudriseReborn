@@ -4,12 +4,14 @@ namespace CloudriseReborn;
 
 /// <summary>
 /// The bosses of the open world. Who, where and the items they leave come from the client's table world_boss. The original let them appear at certain
-/// hours, here they always stand there and come back some time after their defeat (bosses in server.json).
+/// hours and only one or two of them each week, here they always stand there and come back some time after their defeat (bosses in server.json).
 /// </summary>
 static class WorldBosses
 {
     public sealed record Gift(int Item, int Count);
-    public sealed record Boss(int Number, int Tid, int Map, float[] Place, Dictionary<string, JsonElement> Template, Gift[] Gifts, Gift[] Rare, long Money);
+    /// <summary>Scheme: the activity it belongs to. Progress: which bit of the marks of its map says that it was defeated. Name is the English one.</summary>
+    public sealed record Boss(int Number, int Tid, int Map, float[] Place, Dictionary<string, JsonElement> Template, Gift[] Gifts, Gift[] Rare, long Money,
+        int Scheme, int Progress, string Name);
     /// <summary>A boss with a bounty (赤羽金令). Kind: 0 for one player, 1 for a group, 2 for a raid. Name is what the client files it under.
     /// Experience is for the seal, see <see cref="Seal"/>.</summary>
     public sealed record Bounty(int Map, int Tid, int Kind, string Name, int Level, float[] Place, Gift[] Gifts, int Reputation, int Experience);
@@ -28,6 +30,12 @@ static class WorldBosses
     public static IReadOnlyCollection<Bounty> Bounties => Wanted.Values;
     public static Bounty? BountyOf(int map, int tid) => Wanted.GetValueOrDefault(tid) is { } b && b.Map == map ? b : null;
     public static Boss? ByUid(long uid) => uid > FirstUid ? All.FirstOrDefault(b => FirstUid + b.Number == uid) : null;
+
+    // The client reckons which boss it marks: one each week from this day on at 6:00, in this order (share/design_share, share/const_table).
+    static readonly DateTime FirstWeek = new(2022, 6, 23, 6, 0, 0);
+    static readonly int[] Order = [7, 29, 8, 21, 22, 1, 23, 24, 25, 12, 13, 5, 16, 17, 6];
+    /// <summary>The boss the map of the client marks this week. Some of them stand on maps that cannot be reached, then this is null.</summary>
+    public static Boss? OfTheWeek(DateTime now) => All.FirstOrDefault(b => b.Number == Order[(int)(((long)Math.Floor((now - FirstWeek).TotalDays / 7) % Order.Length + Order.Length) % Order.Length)]);
 
     const long FirstUid = 7_000_000;
     // Our own rule: made for about five players.

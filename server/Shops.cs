@@ -24,12 +24,12 @@ static class Shops
 
     /// <summary>The shop that also has <see cref="Supplies"/>: the groceries.</summary>
     public const int SupplyShop = 3;
-    /// <summary>Simple gems and stones for strengthening for which the client knows no other source. That merchants sell them is our own rule, the prices are the client's.</summary>
+    /// <summary>Simple gems and stones for strengthening for which the client knows no other source. That merchants sell them is our own rule (gear.sellSupplies), the prices are the client's.</summary>
     public static int[] Supplies => Data.Supplies;
 
     /// <summary>
     /// The crystals of the hard dungeons and the box with equipment that each is exchanged for. The client says so at the crystal and names the shop of the Arcane Codex,
-    /// a window this server does not have yet. Until then the groceries take them. The place and one for one are our own rule.
+    /// a window this server does not have yet. With gear.sellSupplies the groceries take them. The place and one for one are our own rule.
     /// </summary>
     public static readonly IReadOnlyDictionary<int, int> Exchanges = new Dictionary<int, int> { [16789248] = 16789551, [16789249] = 16789552 };
     static (int Currency, int Count) CoinsFor(Shop shop, int tid) => Exchanges.TryGetValue(tid, out int crystal) ? (crystal, 1) : shop.Currency == 0 ? (0, 0) : (shop.Currency, CoinPrice(tid, shop.Currency));
@@ -74,13 +74,14 @@ static class Shops
 
     static bool Sells(int id) => Config.Now.Merchants.Enabled || Data.Shops.GetValueOrDefault(id) is not ({ Currency: > 0 } or { Faction: > 0 });
 
-    const int BankType = 7, PostType = 8, GuildType = 22, OpenBank = 1;
+    const int BankType = 7, PostType = 8, GuildType = 22;
+    public const int OpenBank = 1;
     const int Open = 606, MerchantList = 53, OtherPlaces = 82, FactionGoods = 550;
     const double Reach = 1500; // how far away the merchant may be
 
     static readonly Shop NoShop = new("", BankType, []), PostOffice = new("", PostType, []), Hall = new("", 4, []), GuildOffice = new("", GuildType, []);
     static Shop Find(int id) => id == Post ? PostOffice : id == Auction ? Hall : id == Guild ? GuildOffice : id == GuildBank ? NoShop
-        : id == SupplyShop && Data.Shops.TryGetValue(id, out var s) ? s with { Goods = [.. s.Goods, .. Config.Now.Gear.SellSupplies ? Data.Supplies.Except(s.Goods) : [], .. Exchanges.Keys] } : Selling(Data.Shops.GetValueOrDefault(id, NoShop));
+        : id == SupplyShop && Data.Shops.TryGetValue(id, out var s) ? s with { Goods = [.. s.Goods, .. Config.Now.Gear.SellSupplies ? Data.Supplies.Except(s.Goods).Concat(Exchanges.Keys) : []] } : Selling(Data.Shops.GetValueOrDefault(id, NoShop));
     static (Quests.Npc Npc, int Id, Shop Shop)? Of(Place at, long uid) =>
         Quests.On(at.Map).FirstOrDefault(n => n.Uid == uid) is { } npc && Data.Merchants.GetValueOrDefault(at.Map)?.TryGetValue(npc.Tid, out int id) == true && Sells(id)
             ? (npc, id, Find(id)) : null;
@@ -95,7 +96,7 @@ static class Shops
     public static async Task<bool> Show(Connection c, long uid, CancellationToken stop)
     {
         if (Of(c.Place, uid) is not { } m || c.Items is not { } bag) return false;
-        if (m.Id == Bank) { await c.Send(stop, OpenBank, uid); return true; }
+        if (m.Id == Bank) { await SharedBank.Ask(c, uid, stop); return true; }
         if (m.Id == Post) { await c.Send(stop, Mail.Open, uid); return true; }
         if (m.Id == Guild) { await c.Send(stop, Guilds.Open, uid); return true; }
         if (m.Id == Smith) { await c.Send(stop, Forge.Open, uid); return true; }

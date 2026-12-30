@@ -4,6 +4,21 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **Food at the food merchant.** Grocers no longer sell gems and stones or take crystals, because no merchant of the original did.
+  - `gear.sellSupplies` in server.json brings them back. The crystals of hard dungeons wait for the window of the Arcane Codex, where the client says they are exchanged.
+
+- Improved: **Only your own server starts.** Without the .NET SDK the launcher uses the server that is there and does not swap it for a download.
+  - The releases hold the main line. `$source` in `get-server.ps1` names whose release to fetch, here none. The workflow that publishes releases only runs in the repository of the main line.
+
+- New: **The window of the collections.** It shows how you stand with each faction, what you have collected and an overview of everything.
+  - Properties 1057 and 1014 lock these pages and their entries in the menu, and nobody had set them. Reputation was counted since export 108. The Underworld Lantern can be dragged to a bar from there. The pages were opened with the scripts of the client against the server without an error.
+
+- New: **Search for the dungeon of the day.** Its button in the window of activities finds a group for one of two dungeons by chance.
+  - The entrance "a random small dungeon" (1069) and its search 165, kind 10 in `arena_queue`. It also fills up groups that search for one of the two. Export 113. `RandomDungeonInfo.Count` tells the window of the queue how many of four there were.
+
+- Fixed: **A full list of activities.** The window with the daily and weekly activities really lists them now, and they no longer fill the list of your quests.
+  - The client asks for the list only after it was told of a new day (`UpdateActivityDate`), so nothing ever filled it. It gets it on arrival, with a new level and at six, with every group it looks for. `Repeat` 2 is its own mark for quests that only show there. The icon of the window appears for everybody who has an activity. Found by running the scripts of the client against the server.
+
 - New: **Achievements.** The window for achievements is there. Quests, places, bosses, crafting and much more count, also what you did before.
   - Message 339, properties 439, 440 and 1061, export 111. About 430 of the 1,640 listed ones count by themselves and 360 more add up others: quests, enemies, named places, whole dungeons, bosses named in a plain sentence, mounts, levels, homes, strengthening, crafting, gathering, duels and bounties. The others waited for scripts of the original server ("without being hit once") and stay open. Points, things and titles come from the table of the client. ACH-001.
 
@@ -48,6 +63,38 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - Fixed: **The tiger keeps watch.** The tiger of a Summoner saves the friend it guards from one deadly blow, as long as the group has a green heart.
   - Skill 1001205, buff 1050056. It reads and changes the hearts itself (property 247) and only comes to help in a dungeon (`GetSceneType`).
+- Fixed: **Progress in dungeons** The window with the progress of a dungeon now lists its bosses and enemies with the percentage.
+  - The lines of message 582 need numbered keys (TargetMonster1 to 8). The client dropped them and failed at every 301. Self-test only, no export or storage change.
+
+- New: **Shared storage** All characters of an account now share a storage with 16 slots, just ask the warehouse keeper.
+  - The client's own window, only for items that are not bound. The keeper asks which storage to open. Database step 22, no export change. Self-test only.
+
+- Fixed: **Shots at interrupted bosses** Shots that were already on their way no longer vanish when somebody interrupts the boss or breaks its shell.
+  - Travelling effects now watch the defeats of an enemy instead of the counter that also rises with interruptions. New steps in the self-test for interruption, protection and pushes during the flight. No export or storage change.
+
+- New: **Daily and weekly activities** A dungeon of the day, bounties, spirits and biographies now give an extra reward after each reset, which you take from the window for practice.
+  - Nine activities of the client with its levels, resets and rewards, forgotten rewards are paid at the next reset. Which one is up is an estimate. Export 112, no database step. Self-test only.
+
+- Improved: **One release each evening** New versions of the server now come once a day with all changes instead of after every single one.
+  - After 21:00 in Berlin, with the container. A late run of GitHub catches up, a day is never published twice.
+
+- Improved: **Launcher without .NET** With the source code but without the .NET SDK, the launcher now fetches the finished server by itself.
+  - `get-server.ps1` checks the SHA-256 of the download. With the SDK it still builds, a download from the releases is used as it is. Without internet the server already there is used. No export or storage change.
+
+- New: **World bosses on the map** The map marks the world boss of the week, counts down to its return after a defeat and shows whether you already had its reward.
+  - The client picks the boss of the week. Bosses return after 20 minutes instead of 30, spirits count down as well. Export 111, no database step. Self-test only.
+
+- New: **Docker container** Every new version of the server is now also a ready container for hosts who use Docker.
+  - `ghcr.io/runzor/cloudrisereborn`, not as root, with `compose.yaml` in the downloads. Game data comes from the host's own game. Only the own computer can connect until the ports are opened in `compose.yaml`. No export or storage change.
+
+- New: **Spirit realm of the Underworld Lantern** The lantern now takes you into the spirit realm of ten maps, where you can hunt marked spirits for sandalwood notes, reputation and a mission twice a week.
+  - 89 spirits with three difficulties. Levels and rewards from the client, places, health and the weekly reset are estimates. A quest in Huaixiu gives the lantern. Export 110, no database step. Self-test only.
+- Fixed: **Enemies walk around obstacles again** On 26 maps enemies had lost their way around rocks and walls.
+  - The export stopped reading exact heights after 90 seconds, which the places of the bounty bosses exceeded. The limit is 150 seconds now, and spirit realms share the heights of their open map. Self-test only.
+
+- New: **Ready-made downloads** The finished server for Windows and Linux is now under Releases after every change, and nobody has to install .NET any more.
+  - Built and started on GitHub before publishing, without any game data. The newest 20 releases stay. No export or storage change.
+
 - New: **Bounties on the map** The world map and the minimap now show every boss with a bounty, its reward and when you can hunt it again.
   - All 91 bosses stand at the place and level the client gives, 41 of them were missing. Shares within a week follow the client. Everybody has the seal of the bounty hunters. Export 109, no database step. Self-test only.
 

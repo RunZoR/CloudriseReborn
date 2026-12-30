@@ -149,6 +149,8 @@ static class World
         Visible.AddRest(p, preferences);
         if (Honors.OnShow(preferences) is { Hash.Count: > 0 } titles) p.Add(Honors.Worn, titles);
         if (self) { p.Add(Honors.Owned, Honors.Portraits(preferences, vocation)); p.Add(Honors.MayChange, 1); }
+        // prop_switch_*: the pages of the window of collections and their entries in the menu, the overview with what was collected and the factions
+        if (self) { p.Add(Collections, 1); p.Add(CloudriseReborn.Reputations.Open, 1); }
         if (self && Achievements.All.Count > 0) { p.Add(Achievements.Points, Achievements.State.From(preferences, vocation).Points); p.Add(Achievements.OtherPoints, 0); p.Add(Achievements.Open, 1); }
         // prop_sys_security_lock_status: known, and no lock is set. Without it the shop asks for a verification that does not exist here.
         if (self) p.Add(377, 2147483648.0);
@@ -244,6 +246,7 @@ static class World
         p.Add(9, n.Level);
         p.Add(304, enemyHealth is null ? 10000 : (long)(most ?? Stats.EnemyHealth(n.Level) * n.Size)); p.Add(300, enemyHealth ?? 1.0);
         p.Add(1099, n.Tid);                                // prop_base_templ_id
+        if (n.Spirit) p.Add(229, 3);                       // the maps mark it as a spirit (modules/map/mapsync), for those who have the lantern
         // Name and title last: if the client refused this notation, only the texts would be missing.
         p.Add(1, new LText(n.Text("prop_base_name")));
         if (n.Text("prop_npc_title") is { Length: > 0 } title) p.Add(45, new LText(title));
@@ -549,10 +552,13 @@ static class World
     public static byte[] GlideGravity(long id, bool on) { var p = new Props(); p.Add(1330, on ? 1L : 20); return Update(id, p); }
     /// <summary>What a boost in the air uses up: prop_num_result_sp_max and prop_num_cur_sp.</summary>
     /// <summary>A portrait or the titles somebody wears, see <see cref="Honors"/>.</summary>
+    const int Collections = 1014;
     /// <summary>The points of all achievements somebody has.</summary>
     public static byte[] Renown(long id, long points) { var p = new Props(); p.Add(Achievements.Points, points); return Update(id, p); }
     public static byte[] Portrait(long id, long value) { var p = new Props(); p.Add(Honors.Portrait, value); return Update(id, p); }
     public static byte[] Titles(long id, LuaTable worn) { var p = new Props(); p.Add(Honors.Worn, worn); return Update(id, p); }
+    /// <summary>prop_sys_scene_markinfo: the bosses of the open world this player has defeated this week.</summary>
+    public static byte[] Beaten(long id, LuaTable marks) { var p = new Props(); p.Add(458, marks); return Update(id, p); }
     public static byte[] Breath(long id, double left) { var p = new Props(); p.Add(778, (long)Fight.MaxBreath); p.Add(772, (long)left); return Update(id, p); }
     public static byte[] FavouriteMounts(long id, Mounts.State s) { var p = new Props(); p.Add(466, s.Favourites()); return Update(id, p); }
 

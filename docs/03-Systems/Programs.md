@@ -3,7 +3,7 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: cdccce58b20026ce21627f17fa8f2e8ea2ccdaaaeae42f19d5088b2a6b5bf879
+source_digest: 35bc6c481a9ed2514c8381b311d83fe0aa4ab2dc880e1d50677158a94b270890
 review_interval_days: 30
 sources: [server/Fight.Hearts.cs, server/Fight.Rescue.cs, server/Fight.Stealth.cs, server/Fight.Ties.cs, server/Fight.Together.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/Fight.Creatures.cs, server/TinyMt.cs, server/LuaPatterns.cs]
 tests: [K05, K09, K10, K54, K56, K57, K58, K59, K60, K70, K72, K73, K74, K77, K78, K79, K80, T03, D08, D57, K81]
@@ -38,7 +38,7 @@ When the next skill comes, what was due before still happens, by the two times t
 
 The [Summoner gameplay overview](https://www.youtube.com/watch?v=Pu9hgtosmDc) describes attacking while moving. For timing, the installed combat/default/instant_effect_default handler distinguishes positive speed, zero and negative fixed delay. Positive speed uses the distance at launch divided by speed and rounds up to milliseconds. The offset pairs 10, 11 and 12 in fly_gfx_params shift the origin with the caster's facing. Counting elevation in the distance is an estimate. Zero resolves immediately. A negative value gives the wait in milliseconds.
 
-Targeted effects use the target position at launch for travel time. Ground areas check occupants at impact. Changing scene visits or replacing an enemy invalidates an outstanding hit. This isolation rule is local. The automated test uses synthetic rows at 5 and 15 m. Compare a moving caster and target on level and sloping ground in [T02](../CLIENT-TESTS.md). Projectiles that fly by themselves are described under [Enemies](#enemies).
+Targeted effects use the target position at launch for travel time. Ground areas check occupants at impact. Changing scene visits, the defeat of the target or replacing it invalidates an outstanding hit. This isolation rule is local. Interrupting a boss or breaking its shell only ends what the boss itself had begun, shots on their way to it still land. A pushed target is still hit once, and protection counts at the impact. The automated test uses synthetic rows at 5 and 15 m. Compare a moving caster and target on level and sloping ground in [T02](../CLIENT-TESTS.md). Separate projectile actors with their own collision paths are still open. Projectiles that fly by themselves are described under [Enemies](#enemies).
 
 ## Hiding
 

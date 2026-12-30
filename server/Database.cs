@@ -23,7 +23,26 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets, DungeonClaims, Cutscenes, BiographyTables, ReputationTables];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets, DungeonClaims, Cutscenes, BiographyTables, ReputationTables, AccountBankTable];
+
+    // What the characters of an account share. It stays when one of them is deleted.
+    const string AccountBankTable = """
+        CREATE TABLE account_bank_items (
+            account         TEXT    NOT NULL COLLATE NOCASE,
+            slot            INTEGER NOT NULL CHECK (slot BETWEEN 1 AND 1000),
+            uid             INTEGER,
+            item_id         INTEGER NOT NULL,
+            count           INTEGER NOT NULL DEFAULT 1 CHECK (count > 0),
+            bound           INTEGER NOT NULL DEFAULT 0 CHECK (bound IN (0, 1)),
+            basic_values    TEXT,
+            random_values   TEXT,
+            strength_level  INTEGER NOT NULL DEFAULT 0 CHECK (strength_level BETWEEN 0 AND 100),
+            wear            INTEGER NOT NULL DEFAULT 0 CHECK (wear BETWEEN 0 AND 100000),
+            enchant_item    INTEGER NOT NULL DEFAULT 0 CHECK (enchant_item >= 0),
+            gems            TEXT    NOT NULL DEFAULT '',
+            PRIMARY KEY (account, slot)
+        ) STRICT;
+        """;
 
     // Points with the factions, and the chapters (kind 0) and biographies (kind 1) that have already given theirs.
     const string ReputationTables = """
@@ -744,9 +763,10 @@ sealed class Database : IStorage
     Dictionary<long, Lot?> _pendingLots = [], _writingLots = []; // the same
     Dictionary<long, Guild?> _pendingGuilds = [], _writingGuilds = []; // null: dissolved
     Dictionary<long, Dictionary<(int Page, int Slot), Bag.Parcel>> _pendingBanks = [], _writingBanks = [];
+    Dictionary<string, Dictionary<int, Bag.Parcel>> _pendingShared = new(StringComparer.OrdinalIgnoreCase), _writingShared = new(StringComparer.OrdinalIgnoreCase);
     Dictionary<long, Home> _pendingHomes = [], _writingHomes = [];
-    bool Waiting => _pendingHomes.Count + _pendingBanks.Count + _pending.Count + _pendingAccounts.Count + _pendingContacts.Count + _pendingLetters.Count + _pendingLots.Count + _pendingGuilds.Count > 0;
-    bool Writing => _writingHomes.Count + _writingBanks.Count + _writing.Count + _writingAccounts.Count + _writingContacts.Count + _writingLetters.Count + _writingLots.Count + _writingGuilds.Count > 0;
+    bool Waiting => _pendingShared.Count + _pendingHomes.Count + _pendingBanks.Count + _pending.Count + _pendingAccounts.Count + _pendingContacts.Count + _pendingLetters.Count + _pendingLots.Count + _pendingGuilds.Count > 0;
+    bool Writing => _writingShared.Count + _writingHomes.Count + _writingBanks.Count + _writing.Count + _writingAccounts.Count + _writingContacts.Count + _writingLetters.Count + _writingLots.Count + _writingGuilds.Count > 0;
     int _together;
     bool _closing, _hurry, _ended;
 
@@ -822,6 +842,15 @@ sealed class Database : IStorage
             Monitor.PulseAll(_gate);
         }
     }
+    public void SaveAccountBank(string account, Dictionary<int, Bag.Parcel> items)
+    {
+        lock (_gate)
+        {
+            if (_ended) { Program.Log($"WARNING: the storage of account {account} was changed after the database was closed, that is not saved any more"); return; }
+            _pendingShared[account] = new(items);
+            Monitor.PulseAll(_gate);
+        }
+    }
     public void SaveHome(Home home)
     {
         lock (_gate)
@@ -883,13 +912,14 @@ sealed class Database : IStorage
                 if (_ended) break;
                 if (_together == 0) (_writing, _pending, _writingAccounts, _pendingAccounts, _writingContacts, _pendingContacts, _writingLetters, _pendingLetters, _writingLots, _pendingLots) = (_pending, [], _pendingAccounts, [], _pendingContacts, [], _pendingLetters, [], _pendingLots, []);
                 if (_together == 0) (_writingGuilds, _pendingGuilds, _writingBanks, _pendingBanks, _writingHomes, _pendingHomes) = (_pendingGuilds, [], _pendingBanks, [], _pendingHomes, []);
+                if (_together == 0) (_writingShared, _pendingShared) = (_pendingShared, new(StringComparer.OrdinalIgnoreCase));
                 _hurry = false;
             }
             var pause = Pause;
             try
             {
                 if (Writing) { Write(_writing, _writingAccounts, _writingContacts, _writingLetters, _writingLots, _writingGuilds); dirty = true; }
-                lock (_gate) { _writing = []; _writingAccounts = []; _writingContacts = []; _writingLetters = []; _writingLots = []; _writingGuilds = []; _writingBanks = []; _writingHomes = []; Monitor.PulseAll(_gate); }
+                lock (_gate) { _writing = []; _writingAccounts = []; _writingContacts = []; _writingLetters = []; _writingLots = []; _writingGuilds = []; _writingBanks = []; _writingShared = new(StringComparer.OrdinalIgnoreCase); _writingHomes = []; Monitor.PulseAll(_gate); }
             }
             catch (Exception e)
             {
@@ -904,6 +934,8 @@ sealed class Database : IStorage
                     _writingGuilds = [];
                     foreach (var (id, items) in _writingBanks) _pendingBanks.TryAdd(id, items);
                     _writingBanks = [];
+                    foreach (var (account, items) in _writingShared) _pendingShared.TryAdd(account, items);
+                    _writingShared = new(StringComparer.OrdinalIgnoreCase);
                     foreach (var (id, home) in _writingHomes) _pendingHomes.TryAdd(id, home);
                     _writingHomes = [];
                     foreach (var (id, lot) in _writingLots) _pendingLots.TryAdd(id, lot);
@@ -948,6 +980,7 @@ sealed class Database : IStorage
         foreach (var (id, guild) in guilds) One($"guild {id}", () => Leave(id, guild));
         foreach (var guild in guilds.Values.OfType<Guild>()) One($"guild {guild.Id}", () => Write(guild));
         foreach (var (id, items) in _writingBanks) One($"bank of guild {id}", () => WriteBank(id, items));
+        foreach (var (account, items) in _writingShared) One($"storage of account {account}", () => WriteBank(account, items));
         foreach (var (id, lot) in lots) One($"auction {id}", () => Write(id, lot));
         foreach (var home in _writingHomes.Values) One($"home {home.Id}", () => Leave(home)); // another one may have taken its plot since
         foreach (var home in _writingHomes.Values) One($"home {home.Id}", () => Write(home));
@@ -1106,6 +1139,18 @@ sealed class Database : IStorage
         lock (_reading)
             return Rows(_read, $"SELECT page, slot, {string.Join(", ", BankFields)} FROM guild_bank_items WHERE guild_id = @0", id).ToDictionary(r => ((int)(long)r[0]!, (int)(long)r[1]!),
                 r => new Bag.Parcel(N(r[2]), (int)(long)r[3]!, (int)(long)r[4]!, r[5] is 1L, FromJson(r[6]), FromJson(r[7]), Upgraded(r, 8)));
+    }
+
+    void WriteBank(string account, Dictionary<int, Bag.Parcel> items) =>
+        Sync("account_bank_items", account, ["slot"], BankFields, items.Select(i => (object?[])[(long)i.Key, i.Value.Uid, (long)i.Value.Tid, (long)i.Value.Count, i.Value.Bound ? 1L : 0L,
+            ToJson(i.Value.Basic), ToJson(i.Value.Random), .. Columns(i.Value.Up)]), "account");
+
+    public Dictionary<int, Bag.Parcel> AccountBank(string account)
+    {
+        lock (_gate) if ((_pendingShared.GetValueOrDefault(account) ?? _writingShared.GetValueOrDefault(account)) is { } open) return new(open);
+        lock (_reading)
+            return Rows(_read, $"SELECT slot, {string.Join(", ", BankFields)} FROM account_bank_items WHERE account = @0", account).ToDictionary(r => (int)(long)r[0]!,
+                r => new Bag.Parcel(N(r[1]), (int)(long)r[2]!, (int)(long)r[3]!, r[4] is 1L, FromJson(r[5]), FromJson(r[6]), Upgraded(r, 7)));
     }
 
     // ---- homes ----

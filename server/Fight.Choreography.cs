@@ -137,7 +137,7 @@ sealed partial class Fight
     }
 
     /// <summary>Somebody has stopped the skill the boss was preparing.</summary>
-    void Break(Enemy e)
+    internal void Break(Enemy e)
     {
         long now = Environment.TickCount64;
         if (now >= e.SingsUntil) return;
@@ -255,6 +255,7 @@ sealed partial class Fight
     void Dismiss(Enemy helper)
     {
         helper.Life++; // nothing of it lands any more
+        helper.Deaths++;
         Calmed(helper);
         Buffs.Clear(helper.Npc.Uid);
         if (helper.Holds is { } cage) Buffs.Remove(cage.Pid, cage.Buff); // whoever is in it is free

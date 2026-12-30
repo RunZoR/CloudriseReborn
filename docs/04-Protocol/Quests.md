@@ -24,9 +24,12 @@
 | 73, 625 | Server | Templates that are only there for quests (property 1253). They glow while needed |
 | 87 | Server | Biographies on entry and on a new day: running one, `{[id]=state}`, `{[id]=conditions met}`, quest and list of the day |
 | 490 → 226, 636 | Client | Start a biography. 228 → 372, 419 gives it up |
+| 467 → 67, 744, 714 | Client | The window for practice asks after a new day: `activity_recommend.lua` `SendTableToClient` without values. The server also sends all this by itself: `{[quest id]=templ}`, the number of world bosses as `PracticeRoute.Activity.world_boss.nFinishNumber`, then `PracticeRouteNew` `SetActivitiesTables` with `{[scheme]={quest ids}}`. It breaks if one of the schemes 187, 254, 263, 274, 446 and 453 is missing, even an empty one. `UpdateActivityDate` tells the window of a new day, `UpdateDateChangeTime` sets the clock that counts down to six |
 | 152, 335, 488, 730 | Server | Biography unlocked, changed, finished, other ones of the day |
 
 State of a biography: 1 unlocked, 2 finished, the number of times in the upper 32 bits. Bits 1, 2 and 4 say which of its own conditions are met. 231 with false opens a quest again for another run. While one is running the window shows its steps by the completion bits. `IconType` and `icon_type` 3 mark its quests, signs 51 and 52 stand for a new and a finished one.
+
+Quests of the activities are ordinary ones for the client: 636, 100, 172, 480 and 231 as above, 372 when one ends without a reward, 231 with false after a reset. The window needs the template from 67 with at least one goal, or the activity never counts as finished. Status 4 lights its button, which sends 172 without an NPC, 5 greys it out.
 
 NPC uid normally equals 100000 + template. Decode scene as map shifted left four bits plus part. Vocation is a bitmask. Targets use KindN with Num, Description, Hint and TraceScene. Progress maps kind to numbered counts. TargetCustom uses Max, up to four scripted steps. TargetCustomProgressesTraceNpcs key 1 holds templates. Triggers may give x,y or just a name. Region boundaries are missing. Infer arrival from 97.
 

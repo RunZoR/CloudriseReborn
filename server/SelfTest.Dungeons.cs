@@ -472,6 +472,36 @@ static partial class SelfTest
             await Say(d, 131);
             foreach (var p in new[] { a, b, c, d }) await Get(p, 2);
             Expect((await Do(a, 471, Search)).Said.Any(m => m is [781L, _, _, false, ..]), "Gruppensuche: ändert sich die Gruppe, endet die Suche");
+
+            // The dungeon of the day: one of several by chance, and those who wait for one of them only are filled up
+            if (Dungeons.Searches.FirstOrDefault(q => q.Mixed) is { } any)
+            {
+                foreach (var p in new[] { a, b, c, d }) await Say(p, 131);
+                foreach (var name in new[] { "", " Zweiter", " Dritte", " Vierter" }) await Do(a, 115, 0, "!level 73" + name);
+                foreach (var p in new[] { a, b, c, d }) await Until(p);
+                var one = Dungeons.Searches.First(q => !q.Mixed && any.Suits(q) && q.Map == any.Maps[^1]);
+                Expect(!one.Suits(any) && Dungeons.Searches.Count(any.Suits) == any.Maps.Length + 1, $"Dungeon des Tages: Suche {any.Id} führt in {string.Join(" oder ", any.Maps)}");
+                async Task Together(params (Peer P, int Search)[] who)
+                {
+                    foreach (var (p, search) in who) { await Say(p, 528, search, true, false, true, true, true); Expect((await Get(p, 540))[1] is long told && told == search, "Dungeon des Tages: angemeldet"); }
+                    var asked = new List<object?[]>();
+                    foreach (var (p, search) in who) asked.Add(await Get(p, 514));
+                    Expect(asked.Zip(who).All(x => Equals(x.First[1], (long)x.Second.Search) && ((LuaTable)x.First[3]!)["queue_id"] is long told && told == x.Second.Search), "Dungeon des Tages: jeder hört von seiner eigenen Suche");
+                    foreach (var ((p, search), offer) in who.Zip(asked)) await Say(p, 430, search, offer[2], 3);
+                    foreach (var (p, search) in who) Expect((await Get(p, 781)) is [_, long told, _, false, ..] && told == search, "Dungeon des Tages: angenommen");
+                }
+                Finder.Test = (2, 20_000);
+                await Together((a, any.Id), (b, any.Id));
+                var (first1, second1) = (await Arrive(a), await Arrive(b));
+                Expect(any.Maps.Contains((int)first1.Map) && first1.Difficulty == any.Difficulty && first1.Copy == second1.Copy, "Dungeon des Tages: beide im selben, der Zufall wählt");
+                foreach (var p in new[] { a, b }) { await Say(p, 115, 0, "!leave"); await Arrive(p); }
+                await Together((c, any.Id), (d, one.Id));
+                var (third, fourth) = (await Arrive(c), await Arrive(d));
+                Expect(third.Map == one.Map && third.Copy == fourth.Copy, "Dungeon des Tages: wer überall hingeht, füllt eine bestimmte Suche auf");
+                foreach (var p in new[] { c, d }) { await Say(p, 115, 0, "!leave"); await Arrive(p); }
+                foreach (var p in new[] { a, b, c, d }) await Say(p, 131);
+                await Team(a, b, pidB);
+            }
             foreach (var p in new[] { a, b }) { await Say(p, Go(2)); await Arrive(p); }
         }
         finally { Finder.Test = null; }
@@ -494,8 +524,12 @@ static partial class SelfTest
         await Arrive(hero);
         var (big, gift) = WorldBosses.All.Select(w => (w, WorldBosses.GiftsOf(7_000_000 + w.Number).FirstOrDefault(g => Items.For(g.Item, 1)))).First(w => w.Item2 is not null);
         await Say(hero, 115, 0, $"!level {WorldBosses.LevelOf(big) - Levels.First + 1}"); // it should live long enough to strike back
+        hero.WithBounties = true;
         await Say(hero, 115, 0, $"!boss {big.Number}");
         var met = await Arrive(hero);
+        Expect(met.Said.Any(m => m is [744L, _, LuaTable v, false, _] && v["\0\0SchemeInfo.28.bInDuration"] is true) && !met.Said.Any(m => m[0] is 490L), "World boss: the activity runs, nobody is on the way back");
+        hero.WithLight = true; // the countdown is told with the same message
+        var after = new List<object?[]>();
         Expect(met.Map == big.Map && met.Frames.Contains((World.SyncEnter, 7_000_000L + big.Number)), "Boss: der Befehl führt zu ihm, und er steht da");
         await Do(hero, 115, 0, "!boss");
         bool got = false, struck = false;
@@ -506,13 +540,23 @@ static partial class SelfTest
             if (i == 0 || struck) await hero.Send(9, cast);
             if (struck && i % 10 == 9) await Say(hero, 115, 0, "!slay"); // alone it would take minutes
             await Task.Delay(120, all);
-            struck |= (await Until(hero)).Said.Any(m => m is [348L, long from, long to, ..] && from == 7_000_000L + big.Number && to == pidHero);
+            var round = (await Until(hero)).Said;
+            after.AddRange(round);
+            struck |= round.Any(m => m is [348L, long from, long to, ..] && from == 7_000_000L + big.Number && to == pidHero);
             got = got || i % 5 == 4 && Ask(dir, $"SELECT count(*) FROM character_items WHERE character_id = {pidHero} AND item_id = {gift!.Item}") > 0;
         }
         Expect(struck, "Boss: er schlägt zurück");
         Expect(got, "Boss: nach dem Sieg liegt die Belohnung in der Tasche");
         Expect(Ask(dir, $"SELECT count(*) FROM character_dungeon_loot WHERE character_id = {pidHero} AND map = {big.Map} AND difficulty = 2 AND source = {big.Tid}") == 1
             && Ask(dir, $"SELECT money FROM characters WHERE id = {pidHero}") >= big.Money && big.Money > 0, "Boss: Geld und Anspruch der Woche sind gespeichert");
+
+        string back = $"WorldBossReviveInfo.{big.Number}.";
+        bool Counts(IEnumerable<object?[]> said) => said.Any(m => m is [490L, long scene, LuaTable v] && scene == big.Map && v[back + "dwReviveTimeStamp"] is long due
+            && due - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() is > 1_000_000 and <= 1_200_000 && v[back + "szDisplayText"] is string { Length: > 0 } && Equals(v[back + "fX"], (double)big.Place[0]));
+        Expect(Counts(after), "World boss: the map counts down to its return");
+        await Say(hero, 115, 0, $"!boss {big.Number}");
+        Expect(Counts((await Arrive(hero)).Said), "World boss: who arrives later sees the countdown as well");
+        hero.WithBounties = hero.WithLight = false;
 
         // A boss with a bounty, on its map since the quests ask for it. Twice the coins for the first time
         const int Wanted = 4792, Coins = 33554449;
@@ -524,7 +568,7 @@ static partial class SelfTest
         var hunt = await Arrive(hero);
         Expect(hunt.Map == 2, "Kopfgeld: Reise zum Boss");
         // The map of the client reads the bounties from values of the character, written "\0\0" and a name
-        static List<object?[]> Values(List<object?[]> said) => [.. said.Where(m => m is [744L, _, LuaTable { Hash: var some }, ..] && some.Any(v => v.Key is string name && name.Contains("ChiyuSystem")))];
+        static List<object?[]> Values(List<object?[]> said) => [.. said.Where(m => m is [744L, _, LuaTable v, ..] && v.Hash.Any(kv => kv.Key is string s && s.StartsWith("\0\0ChiyuSystem", StringComparison.Ordinal)))];
         var target = WorldBosses.BountyOf(2, Wanted)!;
         string times = "\0\0ChiyuSystem.nKillTimes." + target.Name, paidOut = "\0\0ChiyuSystem.bWeeklyCD." + target.Name, lastHunted = "\0\0ChiyuSystem.szLastBossEnvName";
         Expect(Values(hunt.Said) is [[_, var whose, LuaTable all91, false, LuaTable redraw]] && Equals(whose, pidHero) && WorldBosses.Bounties.All(b => all91["\0\0ChiyuSystem.nKillTimes." + b.Name] is 0L && all91["\0\0ChiyuSystem.bWeeklyCD." + b.Name] is false)

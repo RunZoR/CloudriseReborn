@@ -68,13 +68,16 @@ Zum Beenden im Serverfenster Strg+C drücken.
 
 Der Server läuft ohne Fenster und ohne das Spiel. Er braucht aber Spieldaten, die aus einem installierten Spiel entstehen. Deshalb bereitest du ihn auf einem Windows-PC vor.
 
-**1. Auf dem Windows-PC** im Projektordner einmal `.\start.cmd` ausführen, damit es `data\content` gibt. Dann die Linux-Fassung bauen:
+**1. Auf dem Windows-PC** mit dem Windows-Download eines [Releases](https://github.com/RunZoR/CloudriseReborn/releases/latest) einmal `.\start.cmd -NurServer` ausführen, bis „Server ready“ erscheint. Dann gibt es `data\content`. Mit Strg+C beenden.
 
-```powershell
-dotnet publish server -c Release -r linux-x64 --self-contained -o publish
+**2. Auf dem Linux-Server** `CloudriseReborn-linux-x64.tar.gz` **desselben** Releases entpacken:
+
+```bash
+sudo mkdir -p /opt/cloudrise/data
+sudo tar -xzf CloudriseReborn-linux-x64.tar.gz -C /opt/cloudrise --strip-components=1
 ```
 
-**2. Auf den Linux-Server kopieren:** den Ordner `publish` nach `/opt/cloudrise/app`, den Ordner `bosses` (Abläufe der Bosskämpfe) nach `/opt/cloudrise/bosses` und den Ordner `data\content` nach `/opt/cloudrise/data/content`,
+Danach den Ordner `data\content` vom Windows-PC nach `/opt/cloudrise/data/content` kopieren,
 zum Beispiel mit `scp` oder WinSCP. In `data/content` stehen Texte des Spiels: nur auf den eigenen Server kopieren und nicht veröffentlichen.
 
 **3. Auf dem Linux-Server** (hier Ubuntu 24.04). .NET ist dabei, es fehlt nur die ICU-Bibliothek:
@@ -82,7 +85,6 @@ zum Beispiel mit `scp` oder WinSCP. In `data/content` stehen Texte des Spiels: n
 ```bash
 sudo apt install libicu74
 sudo useradd --system --home /opt/cloudrise --shell /usr/sbin/nologin cloudrise
-sudo chmod +x /opt/cloudrise/app/CloudriseReborn
 sudo chown -R cloudrise: /opt/cloudrise/data
 sudo chmod 700 /opt/cloudrise/data
 cd /opt/cloudrise
@@ -126,10 +128,38 @@ sudo ufw allow 8001/tcp
 sudo ufw allow 8101/tcp
 ```
 
+## Docker
+
+Das Image `ghcr.io/runzor/cloudrisereborn` erscheint zusammen mit jedem [Release](https://github.com/RunZoR/CloudriseReborn/releases/latest). Es enthält keine Spieldaten, die kommen auch hier aus deinem eigenen Spiel.
+
+**1. Auf einem Windows-PC mit dem Spiel** den Windows-Download entpacken und einmal `.\start.cmd -NurServer` ausführen, bis „Server ready“ erscheint. Mit Strg+C beenden. Jetzt gibt es `data\content`.
+
+**2. Den Rechner für den Container wählen.** Mit Docker Desktop auf demselben PC bleibst du in diesem Ordner. Für einen anderen Rechner kopierst du `compose.yaml` und `data\content` in derselben Anordnung dorthin und führst unter Linux `chmod -R a+rX data` aus.
+In `data/content` stehen Texte des Spiels: nur auf den eigenen Server kopieren und nie in ein Image packen, das du veröffentlichst.
+
+**3. Konto anlegen, Fingerabdruck notieren und starten:**
+
+```shell
+docker compose run --rm server --create-admin <Name>
+docker compose run --rm server --fingerprint
+docker compose up -d
+docker compose logs -f
+```
+
+**4. Beitreten** mit dem Startfenster, auch auf demselben PC: „Join“ und die Einladung `cloudrise:127.0.0.1:8001:8101:<Fingerabdruck>`.
+
+- Zuerst kann sich nur der Rechner selbst verbinden. Für andere Spieler in `compose.yaml` bei beiden Ports `127.0.0.1:` entfernen, noch einmal `docker compose up -d` ausführen und [Ports](#ports) lesen.
+- Der Container läuft immer im Internet-Modus, auch zu Hause: Docker kann verbergen, woher eine Verbindung kommt, der LAN-Modus könnte Fremde also nicht abhalten. Mit Docker Desktop scheinen womöglich alle Spieler von einer Adresse zu kommen und teilen sich die Grenzen je Adresse.
+- Konten, Charaktere und Einstellungen liegen im Volume `cloudrise_players`, getrennt vom Ordner `data` unter Windows. `docker compose down` behält es, `docker compose down -v` **löscht** es.
+- Einstellungen: `docker compose cp server.json server:/cloudrise/data/server.json`, dann `docker compose restart`. Die Ports in dieser Datei nicht ändern, sondern in `compose.yaml`.
+- Die Seite der Shop-Verwaltung ist im Container nicht erreichbar. Bearbeite den Shop unter Windows mit `shop.cmd` und kopiere `data/shop.json` auf dieselbe Weise.
+- Sicherung: `docker compose stop`, `docker compose cp server:/cloudrise/data backup`, `docker compose start`. Nicht weitergeben.
+- Aktualisieren: Schritt 1 mit dem neuen Download wiederholen, dessen `compose.yaml` und `data\content` verwenden, dann `docker compose up -d`. Beide gehören zusammen: Die Datei nennt das Image derselben Version.
+
 ## So treten Mitspieler bei
 
 Mitspieler brauchen Windows, eine eigene Installation des Spiels und dieses Projekt. In `launcher.cmd` wählen sie „Join“ und fügen deine
-Einladung ein. Für einen Linux-Server setzt du sie selbst zusammen: `cloudrise:<Adresse>:8001:8101:<Fingerabdruck>`. Oder sie starten dies, als Adresse geht eine IPv4-Adresse oder ein Name:
+Einladung ein. Für einen Server unter Linux oder in Docker setzt du sie selbst zusammen: `cloudrise:<Adresse>:8001:8101:<Fingerabdruck>`. Oder sie starten dies, als Adresse geht eine IPv4-Adresse oder ein Name:
 
 ```powershell
 .\start.cmd -Server <Adresse> -Account <eigener Name> -NeuesKonto -Fingerprint <von dir>
@@ -197,9 +227,9 @@ Zum Wiederherstellen den Server beenden und den Ordner zurücklegen.
 
 Vorher sichern und [CHANGELOG.md](../CHANGELOG.md) lesen.
 
-- **Windows:** Server beenden, `git pull`, wieder starten.
-- **Linux:** auf dem Windows-PC `git pull`, einmal `.\start.cmd` und den Befehl `dotnet publish` ausführen. Den Dienst beenden,
-  `/opt/cloudrise/app` ersetzen und `data\content` neu kopieren. Die Zeilen mit `chmod +x` und `chown` wiederholen und den Dienst starten. Sind die Spieldaten zu alt, sagt es der Server und startet nicht.
+- **Windows:** siehe [README](../README.de.md#neue-version-holen).
+- **Linux:** das neue Release wie in Schritt 1 einmal auf dem Windows-PC starten. Den Dienst beenden, `/opt/cloudrise/app` löschen, den neuen
+  Linux-Download entpacken und `data\content` neu kopieren. Die Zeile mit `chown` wiederholen und den Dienst starten. Sind die Spieldaten zu alt, sagt es der Server und startet nicht.
 
 Die Mitspieler sollten ebenfalls aktualisieren. Betreibst du eine veränderte Fassung, musst du deinen Mitspielern laut [Lizenz](../LICENSE) den Quelltext anbieten.
 

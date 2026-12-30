@@ -135,6 +135,8 @@ static partial class SelfTest
             return (p, tcp, pid);
         }
         static LuaTable? Opened(List<object?[]> said) => said.LastOrDefault(m => m[0] is 582L)?[1] as LuaTable;
+        // As modules/pubquest reads them: numbered keys, and one number of the progress for each.
+        static LuaTable[] Lines(LuaTable window) => [.. Enumerable.Range(1, 8).Select(i => ((LuaTable)window["templ"]!)[$"TargetMonster{i}"]).OfType<LuaTable>()];
         static long[]? News(List<object?[]> said, long list) => said.LastOrDefault(m => m is [301L, LuaTable t] && Equals(t["ID"], list)) is { } m ? [.. ((LuaTable)((LuaTable)((LuaTable)m[1]!)["progress"]!)["TargetMonster"]!).Array.Cast<long>()] : null;
         static bool Hears(List<object?[]> said, string part) => said.Any(m => m[0] is 378L && m[3] is string s && s.Contains(part, StringComparison.Ordinal));
         static bool Box(List<(int Type, long Id)> frames) => frames.Any(f => f.Type == World.SyncEnter && f.Id is > 4_500_000 and < 5_000_000);
@@ -175,7 +177,9 @@ static partial class SelfTest
         var ib = await Arrive(b);
         var stops = Dungeons.StopsOf(Small, 3);
         var window = Opened(ia.Said);
-        var lines = ((LuaTable)((LuaTable)window!["templ"]!)["TargetMonster"]!).Array.Cast<LuaTable>().ToArray();
+        var lines = Lines(window!);
+        Expect(((LuaTable)((LuaTable)window!["progress"]!)["TargetMonster"]!).Array.Count == lines.Length, "Progress: the window has a number for each line");
+        Expect(Dungeons.All.All(d => d.Value.Modes.Keys.All(m => Dungeons.StopsOf(d.Key, m).Length + (Dungeons.IsRaid(d.Key) ? 0 : 1) <= 8)), "Progress: no dungeon has more lines than the client shows");
         long needed = (long)lines[^1]["Max"]!;
         Expect(ia.Copy == ib.Copy && Equals(window["ID"], 10013L) && Equals(window["endtime"], 0L) && lines.Length == stops.Length + 1 && lines.All(l => l["Description"] is LText) && lines.Sum(l => (long)l["Weight"]!) == 100
             && needed > 5 && ((LuaTable)window["templ"]!)["Name"] is LText && Opened(ib.Said) is not null, $"Progress: the window lists {stops.Length} bosses and {needed} ordinary enemies");
@@ -200,7 +204,10 @@ static partial class SelfTest
             "Progress: whoever comes back for the missing enemies begins at the start");
         await Until(b);
 
-        // The missing ones: chest and secret encounter
+        // The missing ones: chest, secret encounter and the activity of the day
+        var daily = Activities.All.Single(x => x.Kind == Activities.Dungeon && x.IsFor(Levels.Last));
+        var hero = game.PlayerForTest(pidA)!;
+        hero.Items!.SetActivity(daily.Scheme, new(daily.Period(DateTime.Now), Enumerable.Range(0, 60).First(i => Activities.MapOf(new(0, i, 0)) == Small), 0));
         int left = (int)needed - 1;
         Beat(ia.Copy, e => !e.Npc.Boss && left-- > 0);
         step = await Until(a);
@@ -210,6 +217,9 @@ static partial class SelfTest
         step = await Until(a);
         var secret = Dungeons.All[Small].Finale(3)!;
         Expect(step.Said.Any(m => m is [252L, 10013L, ..]) && Box(step.Frames) && Box((await Until(b)).Frames), "Progress: at 100 percent the last chest stands there for both");
+        await Say(a, 97, new LuaTable().Set("x", hero.Place.X).Set("y", hero.Place.Y).Set("z", hero.Place.Z));
+        await Until(a);
+        Expect(Activities.IsReady(daily, hero.Items.ActivityOf(daily.Scheme)), "Progress: 100 percent counts for the activity of the day");
         Expect(Opened(step.Said) is { } last && Equals(last["ID"], 100131L) && game.FightForTest.On((int)ia.Copy).Any(e => e.Npc.Tid == secret.Bosses[0].Tid), "Progress: in time the secret encounter appears with its own line");
         Beat(ia.Copy, e => e.Npc.Boss);
         Expect(News((await Until(a)).Said, 100131) is [1], "Progress: the secret encounter is done");

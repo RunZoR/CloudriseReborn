@@ -511,6 +511,7 @@ sealed partial class Fight
         _stage?.Fell(e.Npc.Uid, pid);
         if (e.Holds is { } cage) Buffs.Remove(cage.Pid, cage.Buff);
         _stage?.Quiet(e.Npc.Uid);
+        e.Deaths++;
         SendAway(e);
         Calmed(e);
         TurnTo(e, 0);
@@ -522,6 +523,8 @@ sealed partial class Fight
     {
         foreach (var (e, by) in died)
         {
+            int away = e.Npc.Spirit ? SpiritsReturn ?? e.Npc.ReturnMinutes * 60_000 : e.Npc.Boss ? Config.Now.Bosses.ReturnMinutes * 60_000 : ReturnTime;
+            e.Back = DateTime.UtcNow.AddMilliseconds(away);
             if (e.CalledBy == 0) killed(e, by); // helpers leave nothing, otherwise a boss could be used to collect
             else lock (_lock) { _stage?.Leave(e.Npc.Uid); _enemies.Remove(e.Npc.Uid); }
             _ = Later(CorpseTime, () =>
@@ -529,9 +532,8 @@ sealed partial class Fight
                 frameToViewers(e.Scene, e.Npc.Uid, World.SyncLeave, World.Leave(e.Rider is { } rider ? [rider.Uid, e.Npc.Uid] : [e.Npc.Uid]));
                 if (e.Npc.Rival) lock (_lock) { _stage?.Leave(e.Npc.Uid); _enemies.Remove(e.Npc.Uid); }
             });
-            int rests = e.Npc.Boss ? Config.Now.Bosses.ReturnMinutes * 60_000 : ReturnTime;
-            if (e.Returns && !e.Npc.Rival) e.BackAt = Buffs.Now + rests;
-            if (e.Returns && !e.Npc.Rival) _ = Later(rests, () => { lock (_lock) { e.Hp = e.MaxHp; (e.Shell, e.ShellBroken) = (e.MostShell, false); e.ShellTurn++; e.Npc = e.Home; Prepare(e); } Enter(e); });
+            if (e.Returns && e.Npc.Spirit) _ = Later(away, () => Reappear(e));
+            else if (e.Returns && !e.Npc.Rival) _ = Later(away, () => { lock (_lock) { e.Hp = e.MaxHp; (e.Shell, e.ShellBroken) = (e.MostShell, false); e.ShellTurn++; e.Npc = e.Home; Prepare(e); } Enter(e); });
         }
     }
 
@@ -551,6 +553,27 @@ sealed partial class Fight
                 _ = Later(time, () => { lock (_lock) if (e.Life == life && !e.Dead) frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Look(e.Npc.Uid, World.Rising, false)); });
             }
         Returned?.Invoke(e);
+    }
+
+    /// <summary>The defeated of a map that will return.</summary>
+    public Enemy[] Away(int scene) { lock (_lock) return [.. _enemies.Values.Where(e => e.Scene == scene && e.Dead && e.Returns && e.Back > DateTime.UtcNow)]; }
+
+    /// <summary>For the self-test: how long spirits stay away, in milliseconds.</summary>
+    internal static int? SpiritsReturn;
+
+    /// <summary>A spirit comes back with a new difficulty, which changes its level and health. So a new one takes its place.</summary>
+    void Reappear(Enemy e)
+    {
+        Enemy next;
+        lock (_lock)
+        {
+            if (_enemies.GetValueOrDefault(e.Npc.Uid) != e) return;
+            _stage?.Leave(e.Npc.Uid);
+            next = new(Spirits.Renew(e.Home), e.Map, e.Scene);
+            Prepare(next);
+            _enemies[e.Npc.Uid] = next;
+        }
+        Enter(next);
     }
 
     readonly Dictionary<long, double> _shields = []; // what the clients know

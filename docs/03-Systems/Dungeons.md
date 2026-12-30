@@ -3,7 +3,7 @@ id: SYS-DUNGEONS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: f026334a9ccf45dac1f1eb4aae8293b642e4a4bd1c24ee6faf47b436c8deaa29
+source_digest: 378aef0a03d4b1508717454f7e68d2c6bd92ed7bdab9e8bcccd7ccbf31881719
 review_interval_days: 30
 sources: [server/Instances.cs, server/Dungeons.cs, server/Game.Dungeons.cs, server/Game.Scenes.cs, server/Story.cs, server/Content.Scenes.cs, server/Progress.cs, server/Game.Progress.cs, server/Ground.Heights.cs, server/Content.Packs.cs, server/Content.Routes.cs, server/Content.Chests.cs]
 tests: [D01, D02, D04, D12, D13, D62, D65]
@@ -76,7 +76,7 @@ The client has a window for it and the lines of every dungeon and difficulty (`p
 - 100 percent must always be possible. If all bosses are defeated and no enemy has fallen for `progress.gatherMinutes` minutes (0 by default, then none come: the original had nothing like it), up to four of the missing ones come to the place of the last boss, again and again until it is done. Never more are asked for than still live, once that shortage has lasted for half a second, because enemies that fall together are counted one after the other.
 - On difficulties with a secret encounter the clock starts with the first fight: 30 minutes, 45 in 1001 and 1011 (`progress.secretMinutes`). Only 100 percent in time brings it, the completion chest can still be reached later.
 
-Weights, share and the exact moment are estimates in loot.json. All of it is self-test only, see D13.
+Weights, share and the exact moment are estimates in loot.json. All of it is self-test only, see D13. Until 2026-12-30 the window had no lines in the real client, because they were sent under the wrong keys, see [Progress](../04-Protocol/Progress.md).
 
 ## Cutscenes and map changes
 

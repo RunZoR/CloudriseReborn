@@ -41,6 +41,7 @@ sealed partial class Game
         ("gems", "!gems (player): gems for the worn equipment with sockets, or a piece with sockets and gems for it"),
         ("wear", "!wear PERCENT (player): wear out what is worn, to try repairs"),
         ("fly", "!fly (on or off) (player): allow flying without the quest, off takes that back"),
+        ("lantern", "!lantern (on, off or a spirit's ID) (player): give the Underworld Lantern without its quest, take that back, or travel to a spirit"),
         ("pet", "!pet all, NUMBER or off (player): looks for the companion. Without a word it lists them"),
         ("unlock", "!unlock (player): everything a quest unlocks counts as unlocked, flying and levels of skills. !fly off takes it back"),
         ("quest", "!quest ID (player): everything before this quest counts as done and you stand in front of whoever gives it, for testing"),
@@ -345,6 +346,24 @@ sealed partial class Game
                 });
                 break;
             }
+            case "lantern":
+            {
+                string word = w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "";
+                if (int.TryParse(word, out int spirit))
+                {
+                    if (Spirits.All.FirstOrDefault(s => s.Tid == spirit) is { } s) await GoTo(c, new(s.Map, s.Place[0] - 600, s.Place[1], s.Place[2], 0), stop);
+                    else await Say("Spirits: " + string.Join(", ", Spirits.All.GroupBy(x => Spirits.BodyOf(x.Map)).Select(g => $"map {g.Key}: {string.Join(" ", g.Select(x => x.Tid))}")));
+                    break;
+                }
+                await OnTarget(c, From(word is "on" or "off" ? 2 : 1), stop, async t =>
+                {
+                    t.Items!.LanternGift = word != "off";
+                    Store(t, ItemKey, t.Items.Save());
+                    if (word != "off") await LightLantern(t, stop); else t.LanternTold = HasLantern(t);
+                    await Say(HasLantern(t) ? $"{NameOf(t)} has the lantern" : $"{NameOf(t)} needs the quest for the lantern again");
+                });
+                break;
+            }
             case "pet":
                 await OnTarget(c, From(2), stop, t => PetCommand(c, t, w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "", stop));
                 break;
@@ -409,7 +428,10 @@ sealed partial class Game
             }
             case "boss":
                 if (!Number(1, out int number))
+                {
                     foreach (var some in WorldBosses.All.Chunk(6)) await Say(string.Join(", ", some.Select(b => $"{b.Number}: map {b.Map}, level {WorldBosses.LevelOf(b) - Levels.First + 1}")));
+                    if (WorldBosses.OfTheWeek(DateTime.Now) is { } marked) await Say($"The map marks number {marked.Number} this week, {marked.Name}");
+                }
                 else if (WorldBosses.All.FirstOrDefault(b => b.Number == number) is not { } wantedBoss) await Say("There is no boss with this number. !boss lists all");
                 else await With(c, stop, () => GoTo(c, new(wantedBoss.Map, wantedBoss.Place[0] + 300, wantedBoss.Place[1], wantedBoss.Place[2] + 50, 180), stop));
                 break;

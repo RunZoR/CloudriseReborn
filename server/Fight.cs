@@ -24,14 +24,15 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public readonly SortedDictionary<int, object> Seen = []; // properties the programs of its skills have changed and everybody sees, see Fight.Scripted.cs
     public long SingsUntil; // until then a breakable skill can be stopped
     public bool Returns => Scene == Map && CalledBy == 0; // on a copy the defeated stay away until it is reset
+    public DateTime Back; // when it returns after its defeat
     public double Hp = Stats.EnemyHealth(npc.Level) * npc.Size * (npc.Boss ? BossHealth.Of(npc.Tid) : 1);
     public bool Dead => Hp <= 0;
     public long NextAct; // when it does something again, in ticks
     public long RisesUntil; // see Fight.Enter
     public long Aim; // the player it goes for, as the clients know it
     public readonly HashSet<long> Attackers = []; // players who hit it in this life
-    public long Life; // counts its deaths, so that nothing of the last life lands in the next
-    public long BackAt; // when it stands up again, in milliseconds of the server time
+    public long Life; // counts its deaths and interruptions, so that nothing it had begun lands any more
+    public long Deaths; // only those: what is on its way to it still hits after an interruption
     public readonly Dictionary<int, long> Rested = []; // when it may use a special attack again, by skill
     public readonly Dictionary<long, double> Threat = []; // by player, see Fight.Menace. It goes for the most
     public (long By, long Until) Provoked; // who has taunted it, and until when nobody else counts
@@ -450,7 +451,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         {
             if (_enemies.GetValueOrDefault(uid) is not { } e || e.Scene != scene) return null;
             static LuaTable At(double x, double y, double z) => new LuaTable().Set("fX", x).Set("fY", y).Set("fZ", z);
-            return new LuaTable().Set("tid", e.Npc.Tid).Set("dead", e.Dead).Set("pos", At(e.Npc.X, e.Npc.Y, e.Npc.Z)).Set("revive_pos", At(e.Home.X, e.Home.Y, e.Home.Z)).Set("revive_timestamp", e.Dead ? e.BackAt : 0L);
+            return new LuaTable().Set("tid", e.Npc.Tid).Set("dead", e.Dead).Set("pos", At(e.Npc.X, e.Npc.Y, e.Npc.Z)).Set("revive_pos", At(e.Home.X, e.Home.Y, e.Home.Z)).Set("revive_timestamp", e.Dead ? new DateTimeOffset(e.Back).ToUnixTimeMilliseconds() : 0L);
         }
     }
 

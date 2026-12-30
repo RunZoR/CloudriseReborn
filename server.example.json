@@ -92,13 +92,13 @@
     //   wearOnDeath: how much durability everything worn loses when an enemy defeats the player, in percent. 0: nothing wears out.
     //   bindOnUpgrade: strengthened and enchanted pieces and those with a gem are bound to the character, as the client tells the players.
     //   bindBossLoot: equipment from the bosses of dungeons is bound to whoever gets it. Stones and materials can always be passed on.
-    //   sellSupplies: grocers also sell simple gems and stones for strengthening that have no other source, for the prices of the client.
+    //   sellSupplies: grocers also sell simple gems and stones for strengthening that have no other source, and take the crystals of hard dungeons for a box. No merchant of the original did.
     "gear": {
         "strengthenChance": 100,
         "wearOnDeath": 5,
         "bindOnUpgrade": true,
         "bindBossLoot": true,
-        "sellSupplies": true
+        "sellSupplies": false
     },
 
     // The merchants on map 14 who take Dew coins and the currencies of the world bosses. Goods and places come from the game, the prices are estimates.
@@ -162,7 +162,7 @@
         "health": 1,
         "byDifficulty": true,
         "world": true,
-        "returnMinutes": 30,
+        "returnMinutes": 20,
         "walls": true,
         "music": ""
     },

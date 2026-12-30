@@ -68,13 +68,16 @@ To stop, press Ctrl+C in the server window.
 
 The server runs without a window and without the game. It does need game data that is created from an installed game, so prepare it on a Windows PC.
 
-**1. On the Windows PC**, in the project folder: run `.\start.cmd` once, so that `data\content` exists. Then build the Linux version:
+**1. On the Windows PC**, with the Windows download of a [release](https://github.com/RunZoR/CloudriseReborn/releases/latest): run `.\start.cmd -ServerOnly` once until it says "Server ready", so that `data\content` exists. Stop it with Ctrl+C.
 
-```powershell
-dotnet publish server -c Release -r linux-x64 --self-contained -o publish
+**2. On the Linux server**, unpack `CloudriseReborn-linux-x64.tar.gz` of the **same** release:
+
+```bash
+sudo mkdir -p /opt/cloudrise/data
+sudo tar -xzf CloudriseReborn-linux-x64.tar.gz -C /opt/cloudrise --strip-components=1
 ```
 
-**2. Copy to the Linux server:** the folder `publish` to `/opt/cloudrise/app`, the folder `bosses` (the course of the boss fights) to `/opt/cloudrise/bosses` and the folder `data\content` to `/opt/cloudrise/data/content`,
+Then copy the folder `data\content` from the Windows PC to `/opt/cloudrise/data/content`,
 for example with `scp` or WinSCP. `data/content` contains texts of the game: copy it only to your own server and do not publish it.
 
 **3. On the Linux server** (Ubuntu 24.04 here). .NET is included, only the ICU library is needed:
@@ -82,7 +85,6 @@ for example with `scp` or WinSCP. `data/content` contains texts of the game: cop
 ```bash
 sudo apt install libicu74
 sudo useradd --system --home /opt/cloudrise --shell /usr/sbin/nologin cloudrise
-sudo chmod +x /opt/cloudrise/app/CloudriseReborn
 sudo chown -R cloudrise: /opt/cloudrise/data
 sudo chmod 700 /opt/cloudrise/data
 cd /opt/cloudrise
@@ -126,10 +128,38 @@ sudo ufw allow 8001/tcp
 sudo ufw allow 8101/tcp
 ```
 
+## Docker
+
+The image `ghcr.io/runzor/cloudrisereborn` appears together with each [release](https://github.com/RunZoR/CloudriseReborn/releases/latest). It contains no game data, so that comes from your own game here too.
+
+**1. On a Windows PC with the game**, unpack the Windows download and run `.\start.cmd -ServerOnly` once until it says "Server ready". Stop it with Ctrl+C. Now `data\content` exists.
+
+**2. Choose the computer for the container.** With Docker Desktop on the same PC, stay in this folder. For another computer copy `compose.yaml` and `data\content` there, in the same arrangement, and on Linux run `chmod -R a+rX data`.
+`data/content` contains texts of the game: copy it only to your own server and never put it into an image you publish.
+
+**3. Create your account, note the fingerprint and start:**
+
+```shell
+docker compose run --rm server --create-admin <name>
+docker compose run --rm server --fingerprint
+docker compose up -d
+docker compose logs -f
+```
+
+**4. Join** with the launcher, also on the same PC: "Join" and the invitation `cloudrise:127.0.0.1:8001:8101:<fingerprint>`.
+
+- Only the computer itself can connect at first. For other players remove `127.0.0.1:` from both ports in `compose.yaml`, run `docker compose up -d` again and see [Ports](#ports).
+- The container always runs in internet mode, also at home: Docker can hide where a connection comes from, so the LAN mode could not keep strangers out. With Docker Desktop all players may seem to come from one address and share the limits per address.
+- Accounts, characters and settings are in the volume `cloudrise_players`, separate from the `data` folder on Windows. `docker compose down` keeps it, `docker compose down -v` **deletes** it.
+- Settings: `docker compose cp server.json server:/cloudrise/data/server.json`, then `docker compose restart`. Leave the ports in this file as they are and change them in `compose.yaml`.
+- The page of the shop cannot be reached in the container. Edit the shop on Windows with `shop.cmd` and copy `data/shop.json` the same way.
+- Backup: `docker compose stop`, `docker compose cp server:/cloudrise/data backup`, `docker compose start`. Keep it private.
+- Update: repeat step 1 with the new download, use its `compose.yaml` and `data\content`, then `docker compose up -d`. Both belong together: the file names the image of the same version.
+
 ## How players join
 
 Players need Windows, their own copy of the game and this project. In `launcher.cmd` they choose "Join" and paste your
-invitation. For a Linux server you put it together yourself: `cloudrise:<address>:8001:8101:<fingerprint>`. Or they run this, where the address is an IPv4 address or a host name:
+invitation. For a server on Linux or in Docker you put it together yourself: `cloudrise:<address>:8001:8101:<fingerprint>`. Or they run this, where the address is an IPv4 address or a host name:
 
 ```powershell
 .\start.cmd -Server <address> -Account <own name> -Register -Fingerprint <from you>
@@ -197,9 +227,9 @@ To restore, stop the server and put the folder back.
 
 Make a backup first. Read [CHANGELOG.md](../CHANGELOG.md).
 
-- **Windows:** stop the server, `git pull`, start it again.
-- **Linux:** on the Windows PC run `git pull`, `.\start.cmd` once and the `dotnet publish` command. Stop the service, replace
-  `/opt/cloudrise/app` and copy `data\content` again. Repeat the `chmod +x` and `chown` lines and start the service. If the game data is too old, the server says so and does not start.
+- **Windows:** see the [README](../README.md#updating).
+- **Linux:** start the new release once on the Windows PC as in step 1. Stop the service, delete `/opt/cloudrise/app`, unpack the new Linux download
+  and copy `data\content` again. Repeat the `chown` line and start the service. If the game data is too old, the server says so and does not start.
 
 Players should update as well. If you run a modified server, the [license](../LICENSE) asks you to offer your players its source code.
 

@@ -77,14 +77,8 @@ if ($running) {
     }
 }
 else {
-    $sdk = if (Get-Command dotnet -ErrorAction SilentlyContinue) { dotnet --list-sdks | Where-Object { $_ -match '^(\d+)\.' -and [int]$Matches[1] -ge 10 } }
-    if (-not $sdk) { Stop-WithMessage 'The .NET 10 SDK is missing: https://dotnet.microsoft.com/download/dotnet/10.0' }
-    Write-Host 'Building the server ...'
-    $build = dotnet build (Join-Path $PSScriptRoot 'server') -c Release -v q --nologo
-    if ($LASTEXITCODE -ne 0) {
-        if ($Fenster) { throw "The server could not be built. Run start.cmd for details.`n$($build | Select-Object -Last 3 | Out-String)" }
-        $build | Out-Host; Stop-WithMessage 'The server could not be built.'
-    }
+    try { $exe = & (Join-Path $PSScriptRoot 'get-server.ps1') -Quiet:$Fenster }
+    catch { Stop-WithMessage $_.Exception.Message }
     $flags = @()
     if ($Lan) { $flags += '--lan' }
     if ($Internet) { $flags += '--internet' }

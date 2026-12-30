@@ -101,7 +101,9 @@ static partial class SelfTest
         await Do(115, 0, "!reputation 52 1");
         Expect(Changed(await Buy(coat, 1, city, mayor.Uid)) && !Changed(await Buy(coat, 1, city, mayor.Uid)), "Merchants: with the level it is sold, once");
 
-        // The crystals of the hard dungeons, at the groceries
+        // The crystals of the hard dungeons, at the groceries of a server that wants it so
+        Expect(!Shops.Exchanges.Keys.Any(Shops.GoodsOf(Shops.SupplyShop).Contains), "Exchange: as in the original no merchant takes the crystals");
+        Gear = new() { SellSupplies = true };
         var grocer = Shops.On(Map).First(m => m.Shop == Shops.SupplyShop).Npc;
         await c.Send(0xFF, Pickle.Pack(115, 0, $"!npc {grocer.Tid}")); await Get(772); await c.Send(3, new byte[21]); await Get(546);
         goods = [.. ((LuaTable)((LuaTable)(await Do(11, grocer.Uid)).Single(m => Equals(m[0], 606L))[1]!)["goods"]!).Array.Cast<LuaTable>()];
@@ -113,6 +115,7 @@ static partial class SelfTest
             Expect(!Changed(await Buy(box, 2, Shops.SupplyShop, grocer.Uid)) && Changed(await Buy(box, 1, Shops.SupplyShop, grocer.Uid)) && !Changed(await Buy(box, 1, Shops.SupplyShop, grocer.Uid)), "Exchange: one crystal is one box");
         }
         Expect(goods.Any(g => g["price"] is long and > 0 && g["currency1_tid"] is null), "Exchange: everything else still costs money");
+        Gear = new();
     }
 
     /// <summary>Every class can go from the first equipment to the best one of the dungeons without a gift, in every slot and with what each step needs.</summary>

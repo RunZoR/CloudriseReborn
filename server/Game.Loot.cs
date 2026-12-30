@@ -18,6 +18,12 @@ sealed partial class Game
     void Spoils(Enemy enemy, IReadOnlyDictionary<long, double> shares)
     {
         int difficulty = _instances.DifficultyOf(enemy.Scene); // 0 outside of dungeons
+        TellReturn(enemy);
+        if (Spirits.Of(enemy.Npc.Uid) is not null)
+        {
+            lock (_world) foreach (long pid in shares.Keys) if (_online.TryGetValue(pid, out var c)) c.FieldDrops.Enqueue((pid, enemy.Npc, enemy.Map));
+            return; // its list is the personal reward
+        }
         // Bosses outside of dungeons have something for everybody who took part.
         if (difficulty == 0 && !Loot.Now.Enemies.ContainsKey(enemy.Npc.Tid) && (enemy.Npc.Rank == 2 || WorldBosses.ByUid(enemy.Npc.Uid) is not null || WorldBosses.BountyOf(enemy.Map, enemy.Npc.Tid) is not null))
             lock (_world) foreach (long pid in shares.Keys) if (_online.TryGetValue(pid, out var c)) c.FieldDrops.Enqueue((pid, enemy.Npc, enemy.Map));
@@ -67,7 +73,7 @@ sealed partial class Game
     async Task FieldReward(Connection c, Quests.Npc enemy, int map, CancellationToken stop)
     {
         if (c.Items is not { } bag || !Holds(c)) return;
-        const int Piece = 1, World = 2; // instead of the difficulty of a dungeon
+        const int Piece = 1; // instead of the difficulty of a dungeon
         double factor = Config.Now.Rates.Drops;
         var now = DateTime.Now;
         List<(int Tid, int Count)> finds = [];
@@ -77,12 +83,14 @@ sealed partial class Game
         if (WorldBosses.ByUid(enemy.Uid) is { } boss)
         {
             long week = Loot.Period(3, now);
-            if (Config.Now.Dungeons.LootLimits && bag.Claimed(map, World, enemy.Tid, week)) await Tell(c, "You have already had the reward of this world boss this week. It resets on Sunday.", stop);
+            if (Config.Now.Dungeons.LootLimits && bag.Claimed(map, WorldClaim, enemy.Tid, week)) await Tell(c, "You have already had the reward of this world boss this week. It resets on Sunday.", stop);
             else
             {
                 finds.AddRange(Loot.Now.WorldGifts(boss, bag.Vocation, bag.Level, factor));
                 bag.Pay(Config.Now.Money(boss.Money));
-                bag.Claim(map, World, enemy.Tid, week);
+                bag.Claim(map, WorldClaim, enemy.Tid, week);
+                MarkWorldBosses(c);
+                await SendPracticeList(c, stop); // one of the activities
             }
         }
         else
@@ -300,7 +308,11 @@ sealed partial class Game
             c.DungeonDrops.TryDequeue(out _);
         }
         while (c.Items is { Waiting: 0 } && c.FieldDrops.TryDequeue(out var won))
-            if (c.Selected is { } hero && Pid(hero) == won.Player) await FieldReward(c, won.Enemy, won.Map, stop);
+            if (c.Selected is { } hero && Pid(hero) == won.Player)
+            {
+                if (Spirits.Of(won.Enemy.Uid) is { } spirit) await SpiritReward(c, spirit, won.Enemy.Mode, stop);
+                else await FieldReward(c, won.Enemy, won.Map, stop);
+            }
         while (c.Items is { } bag && c.Looted.TryDequeue(out var found))
             if (Fitting(bag, found.Tid, found.Count) is not (> 0 and var fits)) await Tell(c, "You cannot carry more of this item.", stop);
             else if (bag.Loot(found.Tid, fits, found.Bound) is var taken && taken != true)

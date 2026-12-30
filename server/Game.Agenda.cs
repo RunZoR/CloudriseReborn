@@ -3,10 +3,11 @@ namespace CloudriseReborn;
 /// <summary>The window with the bosses of the week and the goals of the season, see <see cref="Agenda"/>.</summary>
 sealed partial class Game
 {
-    /// <summary>The icon beside the small map for everybody who can enter the dungeons of the highest level, and once what its window has to know.</summary>
+    /// <summary>The icon beside the small map for everybody who has an activity or can enter the dungeons of the highest level, and once what its window has to know.</summary>
     async Task ShowAgenda(Connection c, CancellationToken stop)
     {
-        if (c.Selected is not { } actor || c.Items is not { } bag || bag.Level < Levels.Last || Agenda.All.Lines.Count == 0) return;
+        if (c.Selected is not { } actor || c.Items is not { } bag || Agenda.All.Lines.Count == 0) return;
+        if (bag.Level < Levels.Last && !Activities.All.Any(a => a.IsFor(bag.Level))) return;
         if (!c.AgendaTold) await c.Send(stop, Agenda.Values, Pid(actor), Agenda.Whole(actor[IStorage.PreferenceKey] as LuaTable));
         c.AgendaTold = true;
         await c.Send(stop, World.InvokeClient, Agenda.Icons, "SetIconVisible", Agenda.Window, true);
@@ -55,13 +56,6 @@ sealed partial class Game
     {
         c.Selected = PlayerPreferences.With(c.Selected!, IStorage.PreferenceKey, next);
         Store(c, IStorage.PreferenceKey, next);
-    }
-
-    /// <summary>The window opens its list of activities.</summary>
-    async Task<bool> ActivitiesOfTheDay(Connection c, object?[] values, CancellationToken stop)
-    {
-        await c.Send(stop, World.InvokeClient, Agenda.Window, "SetActivitiesTables", Agenda.QuestsOfTheDay());
-        return true;
     }
 
     /// <summary>The gift beside a goal that has been reached.</summary>

@@ -3,14 +3,14 @@ id: SYS-VENDORS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: f3eb9ca27b647c1013cc6f8eded0e95b47de830e955cf997b2431baef4a4bde1
+source_digest: c56ef736f2438787c7561f983f681fb5f48cd9d2b4f93208848893251c18ab58
 review_interval_days: 30
 sources: [server/Shops.cs, server/Game.Shops.cs, server/SelfTest.Coins.cs]
 tests: [B05, B09, B10, B11, W02]
 ---
 # Vendors
 
-Map 14 trading, selling and repurchasing were observed. Buyback is session-only. NPC to shop assignments are inferred. Grocers also sell simple gems and stones for strengthening, see [Equipment](Equipment.md), and take the crystals of the hard dungeons for a box with equipment. Event and arena shops need further work. The food merchants still offer the recipe scrolls of the shops 37, 39, 51 and 1267 for money (`crafting.reputationRecipes`). Those of the shops 47, 48 and 61 are sold by their own merchants again.
+Map 14 trading, selling and repurchasing were observed. Buyback is session-only. NPC to shop assignments are inferred. With `gear.sellSupplies`, off by default, grocers also sell simple gems and stones for strengthening, see [Equipment](Equipment.md), and take the crystals of the hard dungeons for a box with equipment. No merchant of the original did. Event and arena shops need further work. The food merchants still offer the recipe scrolls of the shops 37, 39, 51 and 1267 for money (`crafting.reputationRecipes`). Those of the shops 47, 48 and 61 are sold by their own merchants again.
 
 Merchants stand at their original place wherever the client tells it, the owner's rule since 2026-12-30. Its table `helper_guide` names map and coordinates of about 160 people, and many of them match the cutscenes to the point. On map 14 that gives eight of the ten ordinary merchants: guild 2019, groceries 2036, auction 2039, mail 2040, weapons 2041, smith 2044, food 2047 and bank 2048, on maps 2 and 13 the armour merchants 3507 and 4566. The groceries of map 14 are far out, about 375 meters from the merchants for coins. No place is known for the armour merchant 2046 and the chest of the guild bank 7753, so they stand next to the guild manager 2019 at the owner's wish. On other maps the rest stays around the travel point. Where somebody looks is not in the table, unless a cutscene shows it. The same table also corrected five other people whose place had been a guess.
 
@@ -69,7 +69,7 @@ The client table `helper_guide` names merchant, place and currency. All five sta
 | Shop | NPC | Place (x, y) | Currency | Goods |
 |---|---|---|---|---|
 | 51 血露薇 | 2836 林小天 | 187, 6928 | 朝露钱 (Dew coins), bounties | client |
-| 37 青灯行者 | 7589 郦思茵 | 187, 9209 | 檀金钞, three world bosses | client |
+| 37 青灯行者 | 7589 郦思茵 | 187, 9209 | 檀金钞, [spirits](Spirits.md) and three world bosses | client |
 | 11 秦陵之盟 | 2072 邹旗 | 3296, 6983 | 步云令, 14 world bosses | client |
 | 506 琅泉之路 | 2074 晋楚寿 | 2988, 6990 | 步云令 | recipes, bag and mount from public notes, two stones for strengthening chosen by us because the client names such material without details |
 | 540 古三研发团 | 21055 庚天宇 | 8851, 9735 | 梦之砂, 11 world bosses | one mount, which the wiki lists at the successor shop 510 of the same merchant |

@@ -22,6 +22,8 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public bool Admin { get; private set; } // may use the commands for testing and is not held to the rules
     internal void DropAdmin() => Admin = false;
     public readonly Game.Watch Watch = new();
+    /// <summary>The warehouse keeper who asked which storage to open, and when.</summary>
+    public (long Uid, long At)? Keeper;
     public LuaTable? Selected;
     // State of the player: one object for each topic, please no more single fields.
     public Quests.State? Quests;
@@ -61,6 +63,8 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public Place? Before, Arrived;  // on a map no road leads to: where the player was before, and where he has arrived, see Game.Follow
     public Game.Way? Way;           // the window that asks whether to go to one
     public int LastWay;             // the map it is about if the player has asked for it: the next time comes the one after that
+    public Place? Body;             // where the lantern was used, while the player is in the spirit realm
+    public bool LanternTold;        // the client knows that the character has the lantern
     public Instance? Guest;         // the copy an administrator visits without belonging to it
     public readonly Game.HomeVisit Visit = new();
     public long OwnNumber;          // the number of the account the client knows, it finds its own home by it
@@ -89,6 +93,9 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public readonly System.Collections.Concurrent.ConcurrentQueue<(int Tid, int Level, double Share)> Defeated = []; // enemies whose defeat the quests do not know yet
     public readonly System.Collections.Concurrent.ConcurrentQueue<string> Happened = []; // what achievements may wait for, from wherever it was done
     public readonly System.Collections.Concurrent.ConcurrentQueue<(int Tid, int Count, bool Bound)> Looted = []; // loot that is not in the bag yet
+    public readonly System.Collections.Concurrent.ConcurrentQueue<(string Kind, int What)> Achieved = []; // what the activities do not know yet
+    public readonly Dictionary<int, (int Quest, int Bits)> ActivitiesTold = []; // the activities as the client knows them
+    public string? PracticeTold;   // and what the list of its window was filled with
     public bool Walking;
     public readonly Game.Motion Motion = new();
     public DateTime PlaceSaved;

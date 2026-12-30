@@ -55,6 +55,21 @@ static partial class SelfTest
         Put(far.Npc.Uid, 1500);
         await Task.Delay(800);
         Expect(hits.Count == 3, "A new scene visit or replacement target invalidates pending flights");
+
+        // What else can happen to the target on the way
+        var boss = fight.Add(new(615, 5_000_915, 1500, 0, 0, 0, []) { Size = 100_000, Boss = true }, 5);
+        Shoot(boss.Npc.Uid);
+        boss.SingsUntil = Environment.TickCount64 + 5000;
+        fight.Break(boss);
+        for (int i = 0; i < 100 && hits.Count < 4; i++) await Task.Delay(10);
+        Expect(hits.Count == 4 && boss.Hp < boss.MaxHp, "A shot still lands on a boss whose skill was interrupted on the way");
+        const int Ice = 1041055;
+        double whole = boss.Hp;
+        Shoot(boss.Npc.Uid);
+        Expect(fight.Bestow(boss.Npc.Uid, boss.Npc.Uid, Ice), "The target protects itself while the shot is on its way");
+        await Task.Delay(750);
+        Expect(boss.Hp == whole, "Protection counts at the impact, not at the release");
+        fight.Strip(boss.Npc.Uid, Ice);
         fight.UsePrograms(false);
     }
 

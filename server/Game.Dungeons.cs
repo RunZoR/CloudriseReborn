@@ -20,7 +20,7 @@ sealed partial class Game
     Connection[] Inside(Instance copy) => [.. SignedIn().Where(o => o.Selected is not null && o.Place.Copy == copy)];
 
     /// <summary>What to save as the place of a player: never one on a copy, it may be gone tomorrow, and never one on the map of a game.</summary>
-    static Place LastingPlace(Connection c) => Travel.IsPlayground(c.Place.Map) ? Secluded.WayOut(c.Before, null) : c.Place.Copy is null ? c.Place
+    static Place LastingPlace(Connection c) => Travel.IsPlayground(c.Place.Map) ? Secluded.WayOut(c.Before, null) : c.Place.Copy is null ? c.Body ?? c.Place // in the spirit realm that of the body
         : c.Outside ?? (c.Place.Map == HomeRules.Map ? null : Travel.Command($"!map {c.Place.Map}", 0)) ?? Travel.BirthOf(c.Items?.Vocation ?? 0);
 
     /// <summary>A click on one of our portals. False if it is none.</summary>

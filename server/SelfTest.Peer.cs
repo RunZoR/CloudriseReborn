@@ -21,6 +21,7 @@ static partial class SelfTest
         public bool WithTalents; // the list of passives at each entry
         public bool WithThings; // and that of the things for quests
         public bool WithHints; // and the hints for beginners
+        public bool WithActivities; // and the quests of the daily and weekly activities
         public bool WithBiographies; // and which of the biographies are open
         const long RowsChange = 523; // what the passives change comes at any moment, the tests of the programs look at it without a client
         public bool WithLight; // and which light a map has
@@ -85,6 +86,7 @@ static partial class SelfTest
                             await Send(0xFF, Pickle.Pack(World.CutsceneEnded, true));
                             continue;
                         }
+                        if (!WithBounties && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == 490) continue; // values of the map
                         if (!WithBounties && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == 744 && Pickle.Unpack(p) is [_, _, LuaTable, false, LuaTable]) continue;
                         if (!WithDeeds && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == Achievements.Told) continue;
                         if (!WithMall && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 102 or 368 or 713 or 587 or 471) continue;
@@ -93,6 +95,10 @@ static partial class SelfTest
                         if (!WithLight && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Daylight.Shines or Daylight.Values) continue;
                         if (!WithThings && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == Quests.QuestThings) continue;
                         if (!WithHints && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Hints.Started or Hints.Ended) continue;
+                        if (!WithActivities && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 636 or 100 or 480 or 231 or 372 && Pickle.Unpack(p) is [_, var quest, ..]
+                            && Activities.Knows((quest is LuaTable of ? of["ID"] : quest) as long? ?? 0)) continue;
+                        if (!WithActivities && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 67 or World.InvokeClient
+                            && Pickle.Unpack(p) is [67L, ..] or [_, Agenda.Window, "SetActivitiesTables" or "UpdateActivityDate" or "UpdateDateChangeTime", ..]) continue;
                         if (!WithBiographies && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Biographies.All or Biographies.Unlocked or Biographies.Changed or Biographies.Daily) continue;
                         if (!WithFriends && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Friends.About or Friends.FriendList or Friends.IgnoredList or Friends.Change) continue;
                         return p;

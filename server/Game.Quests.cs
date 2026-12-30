@@ -22,6 +22,9 @@ sealed partial class Game
                 if (q.Active.Count > 0) await QuestListHint(c, stop);
                 await SaveQuests(c, stop);
                 break;
+            case 172 when c.InWorld && a.FirstOrDefault() is long activity && Activities.Knows(activity): // from the window for practice, there is nobody to go to
+                await HandInActivity(c, (int)activity, stop);
+                break;
             case 172 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long id: // hand in a quest
                 if (Quests.All.TryGetValue((int)id, out var done) && !CanTalk(c, n => n.Tid == done.SubmitNpc)) break;
                 bool intro = id == 4877 && !q.Done.Contains(4877);
@@ -31,6 +34,9 @@ sealed partial class Game
                 break;
             case 24 when a.FirstOrDefault() is long box && box > FirstWay:
                 await WayAnswer(c, box, a.ElementAtOrDefault(1) is 0L, stop);
+                break;
+            case 382 when a.Length > 1 && a[0] is long activity && a[1] is long place && Activities.Knows(activity):
+                await TraceActivity(c, (int)activity, place, stop);
                 break;
             case 382 when c.Quests is { } q && a.Length > 1 && a[0] is long id && a[1] is long scene: // where to go
                 await Quests.Trace(c, q, (int)id, scene, stop);
@@ -73,6 +79,7 @@ sealed partial class Game
         for (; c.Quests is { JustDone: > 0 }; c.Quests.JustDone--) _guilds.QuestFinished(c);
         if (LearnToFly(c)) await c.SendFrame(World.SyncUpdate, World.MayFly(Pid(c.Selected!), c.Mounts!.MayFly), stop);
         await LearnFromQuests(c, stop);
+        if (!arriving) await LightLantern(c, stop);
         await ItemNews(c, stop); // a finished quest gives something
         if (!arriving) { await OfferWay(c, stop); ShowRespawnPoints(c); } // a quest may need a respawn point, or no longer
         await WatchStory(c, stop);

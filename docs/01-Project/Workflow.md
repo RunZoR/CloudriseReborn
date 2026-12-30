@@ -21,6 +21,14 @@ Commit and push the task branch, fetch and merge origin/main there. Preserve bot
 
 After each main push run `git fetch origin main`, `git status --short --branch` and `git rev-list --left-right --count HEAD...origin/main`. Require a clean tree and 0/0. For a direct GitHub commit reconcile locally in the same task. Inspect differences before any adjustment. Only when `git diff --quiet origin/main --` and `git diff --cached --quiet` both succeed and HEAD is an ancestor of origin/main may you run `git reset --mixed origin/main` to align the index and branch while preserving files.
 
+## Releases
+
+`.github/workflows/release.yml` builds every push to main and starts both downloads on clean Windows and Linux machines. Once a day after 21:00 in Berlin it also publishes them with all changes since the last release, if there are any. The tag is `v<day>`. GitHub starts timed runs late or not at all, so the first run after 21:00 publishes, a timed one or a push, if need be the next morning, still under the day it belongs to. `tools/release/due.sh` decides that and keeps a day from being published twice. Releases are never deleted automatically. `tools/release/package.ps1` decides what goes in: committed files and the fresh build, and it stops on anything that looks like game or player data. `tools/release/notes.sh` takes the news from the changelog. `tools/release/try.ps1` is the start check. GitHub has no game, so the self-test still runs locally before a push.
+
+The same run builds the `Dockerfile` and checks it with `tools/release/try-image.sh`. With a release it goes to `ghcr.io/runzor/cloudrisereborn` as `latest` and under the version. `.dockerignore` lets in only what the image needs. The `compose.yaml` in a download names the image of its own version, because the export version of `data/content` has to match. Images are not deleted automatically.
+
+To check the package without publishing: `powershell -ExecutionPolicy Bypass -File tools/release/package.ps1`, result in `publish/release`.
+
 ## Knowledge lifecycle
 
 For a fresh clone with default hooks, copy tools/docs/pre-commit to .git/hooks/pre-commit and enable execution on Unix. Check for an existing hook or custom hooks path first and integrate without replacing it. The hook runs Node directly. It checks companion changes in the index and reads the working tree for page content. It stops on unstaged tracked edits under docs, tools/docs, server or Markdown files. Review untracked links before staging because CI sees committed files only. Git does not distribute active hooks through a clone.

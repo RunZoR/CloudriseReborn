@@ -3,7 +3,7 @@ id: SYS-WINDOWS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 53706a39689471d31de9e48efa170fb8f493ec0c8f960a5e512e50baf8fd9cb3
+source_digest: 15512f8c721a945d659aea2ab845c913168e91ea010ca8cc456941d1cc0aabae
 review_interval_days: 30
 sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Cards.cs, server/Visible.cs, server/Daylight.cs, server/Game.Daylight.cs, server/Agenda.cs, server/Game.Agenda.cs, server/Almanac.cs, server/Game.Almanac.cs, server/Game.Gear.cs, server/Achievements.cs, server/Game.Achievements.cs, server/Content.Achievements.cs, server/SelfTest.Achievements.cs]
 tests: [K07, S10, W58, W59, W60, W61, W62, W65, W66, W67, W68]
@@ -26,12 +26,12 @@ A map holds several sets of lights (table `areagroups`), message 402 says which 
 
 ## Bosses of the week and goals of the season
 
-The window `addons/PracticeRouteNew` of the client belongs to the characters of the highest level (`Agenda`). Its icon beside the small map is switched on by the server, and a click on it comes to the server as well, which opens the window. All of its contents come from tables of the client, written to `agenda.json`.
+The window `addons/PracticeRouteNew` of the client belongs to everybody who has an activity, its goals and bosses to the characters of the highest level (`Agenda`). Its icon beside the small map is switched on by the server, and a click on it comes to the server as well, which opens the window. All of its contents come from tables of the client, written to `agenda.json`.
 
 - **Progress:** 45 dungeons with their lines for each difficulty (`equipment_route_process`). Property 458 has one number for each dungeon and difficulty, a bit for each line that is done. A line is done with its boss, the one without a boss with the ordinary enemies at 100 percent. It ends with the same reset as the loot of that dungeon and is kept beside it.
 - **Goals:** 59 of them ask for one line of a dungeon each (`first_completion`), in three tiers. Whoever does it for the first time gets a gift, and with enough points of a tier a prize for his class (`seasongoal_reward`). The dungeons alone give 23 to 26 of the 40 points. Which other goals counted in the original is not known, they are hidden in the table.
 - **Lessons:** they unlocked the rest of the window step by step. Here everybody has them behind him.
-- **Activities:** the list of the day comes from the client table `daily_practice`. The window asks for the quests of the day by the number of their pool (467 `SendTableToClient`, answer 714 `SetActivitiesTables`) and shows nothing before it has them. No export has these quests yet, so the pools are empty: the list is there with its texts, times and ways (one of them opens the dungeon finder), but no progress and no reward.
+- **Activities:** the second page lists what there is to do today and this week, see [Quests](Quests.md#daily-and-weekly-activities). Texts, times and ways come from the client table `daily_practice`.
 
 ## The sign-in of the day
 
@@ -81,6 +81,6 @@ The client has the tables of both, the server says who owns what (`Honors`). A p
 
 ## What opens the entries of the menu
 
-`addons/SystemMenu/MenuConfig` shows most entries always. These need a property above 0, which stands for a whole system: 1023 star map, 1024 companions, 963 dungeon finder (all three are on), 1014 collections, 1057 reputation, 1061 achievements, 1060 the book of the open world, 964 arena, 965 battlefields, 1062 bounties (all off). The codex of the bosses and friendship with NPCs ask their own modules.
+`addons/SystemMenu/MenuConfig` shows most entries always. These need a property above 0, which stands for a whole system: 1023 star map, 1024 companions, 963 dungeon finder (all three are on), 1014 collections (on), 1057 reputation (on), 1061 achievements (on), 1060 the book of the open world, 964 arena, 965 battlefields, 1062 bounties (all off). The codex of the bosses and friendship with NPCs ask their own modules.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Windows.md)

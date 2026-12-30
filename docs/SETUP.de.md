@@ -14,6 +14,16 @@ Der Ausweis des Servers: 64 Zeichen, die nur zu diesem einen Server gehören. Da
 - **Und wenn er fehlt oder nicht passt?** Dann wird nichts gesendet und du siehst, warum. Kennt dein PC den Server schon, brauchst du ihn nicht noch einmal.
 - **Ändert er sich?** Nur wenn der Betreiber seinen Ordner `data` verliert oder neu anlegt. Dann schickt er eine neue Einladung.
 
+## Aus dem Quelltext
+
+Die [Releases](https://github.com/RunZoR/CloudriseReborn/releases/latest) bringen den fertigen Server mit. Willst du ihn selbst bauen, installiere das [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (nicht nur die Runtime) und hole den Quelltext:
+
+```powershell
+git clone https://github.com/RunZoR/CloudriseReborn.git
+```
+
+Danach wie gewohnt `launcher.cmd` öffnen. Es baut den Server vor dem Start. Ohne das SDK nimmt es den Server, der schon da ist. Von selbst lädt es keinen, denn die Releases enthalten die Hauptlinie und nicht diese Fassung (`$source` in `get-server.ps1`). Führe ab und zu `git pull` aus, damit die Skripte dazu passen. Alles Weitere gilt für beide Wege.
+
 ## Kommandozeile
 
 Alles geht auch ohne Fenster, mit `start.cmd` im Projektordner:
@@ -123,7 +133,7 @@ Gegner stehen unter `enemies`: `attack` und `stroll` sagen, ob sie von selbst an
 
 Die Lebenspunkte eines Dungeonbosses richten sich nach der Zahl der Spieler im Dungeon, schon ab einem Spieler. Mit viel besserer Ausrüstung fallen seine Bosse schnell: `fitEquipment` unter `dungeons` lässt Ausrüstung nur bis zu der Stufe zählen, für die der Dungeon gemacht ist. In Story ist das immer so.
 Bosse stehen unter `bosses`: `health` ist ein Faktor für die Lebenspunkte aller Bosse, `byDifficulty` (an als Vorgabe) macht jede Form eines Dungeons so stark wie im Original, nach der Ausrüstungsstufe, die in den Tabellen des Spiels für sie steht, `world` schaltet die Bosse der offenen Welt an oder aus und
-`returnMinutes` sagt, wie lange diese nach einer Niederlage wegbleiben. `music` spielt in allen Kämpfen, deren Datei in `data\bosses` keine nennt, zum
+`returnMinutes` sagt, wie lange diese nach einer Niederlage wegbleiben (20). `music` spielt in allen Kämpfen, deren Datei in `data\bosses` keine nennt, zum
 Beispiel `event:/bgm/2_2/bgm_temp_swhx_judabosszhandou`. Weitere Namen nennt im Spiel `!music`. `walls` (an als Vorgabe) zeigt rund um den Platz eines Bosskampfs eine Wand aus Licht.
 
 Der Server erstellt beim ersten Start `data\loot.json`. Im Dungeon öffnet jeder berechtigte Spieler seine eigene Truhe. Pro Boss gibt es eine Chance auf Material oder Marken (`boss`, 100 %), auf gelistete Ausrüstung oder eine Kiste (`gear`, 50 %) und auf einen weiteren Gegenstand (`extra`, 5 %). Für die Abschlusstruhe gilt statt der Ausrüstungschance `completion` (100 %). Unter `progress` steht, was für 100 Prozent eines Dungeons zählt und wie lange der versteckte Gegner erreichbar ist und nach wie vielen Minuten fehlende Gegner zum Platz des letzten Bosses kommen (`gatherMinutes`, 0 schaltet das aus), unter `fairness` die Raids mit sicherer Ausrüstung, die Garantie nach Pech, die Klassengrenzen und der Vorzug für neue Teile, unter `tokens` die Zahl der Marken. Die Standardwerte sind Schätzungen. Pro erfolgreichem Wurf gibt es einen Gegenstand, sofern die Liste ihn vorsieht. Vorhandene Einstellungen haben Vorrang. Je nach Schwierigkeit gibt es täglich, donnerstags oder sonntags um 6 Uhr Serverzeit erneut Beute. Ein Zurücksetzen des Dungeons ändert daran nichts. `lootLimits` unter `dungeons` in `server.json` schaltet diese Grenzen ab, dann gibt jede Truhe und jeder Weltboss jedes Mal etwas.

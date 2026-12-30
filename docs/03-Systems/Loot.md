@@ -3,10 +3,10 @@ id: SYS-LOOT
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 326389a15ebbce62a47a2cb13a1c91506775de1738a1a988280fb32d7dfc851e
+source_digest: f169f9fae7348b1a8a9ce532357f5c295a100dd6563773c28d8a316a4a987f44
 review_interval_days: 30
-sources: [server/Loot.cs, server/Drops.cs, server/Game.Loot.cs, server/Game.Chests.cs, server/Content.Chests.cs, server/Teams.cs, server/Items.cs, server/Equips.cs, server/Content.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Game.Bounties.cs, server/Database.cs, server/SelfTest.FieldLoot.cs, server/Content.Loot.cs]
-tests: [D06, D11, D13, D14, D55, K20, T17]
+sources: [server/Loot.cs, server/Drops.cs, server/Game.Loot.cs, server/Game.Chests.cs, server/Content.Chests.cs, server/Teams.cs, server/Items.cs, server/Equips.cs, server/Content.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Game.WorldBosses.cs, server/Game.Bounties.cs, server/Database.cs, server/SelfTest.FieldLoot.cs, server/Content.Loot.cs]
+tests: [D06, D11, D13, D14, D55, K20, T16, T17]
 ---
 # Loot
 
@@ -30,7 +30,7 @@ At normal rates each eligible character gets up to one of each row. Estimates ar
 |---|---|---|
 | boss | 100% | One listed material or recruitment order, or extreme boss tokens (`tokens`: 10 in dungeons, 60 in raids) |
 | gear | 50% | A listed class-compatible piece at the entrance tier or a listed equipment box |
-| completion | 100% | Replaces the gear roll in the completion chest, including Lucky Soul Crystals where listed. Grocers exchange them, see [Equipment](Equipment.md#from-the-first-piece-to-the-best) |
+| completion | 100% | Replaces the gear roll in the completion chest, including Lucky Soul Crystals where listed. The Arcane Codex exchanged them, see [Equipment](Equipment.md#from-the-first-piece-to-the-best) |
 | extra | 5% | One other listed item such as an incarnation, song or recipe |
 
 The sources and client tiers constrain each draw. A missing category gives nothing. For example Yemo Normal lists level 50 boxes on bosses and completion. Hard lists a level 60 box on completion only. Practice and Extreme have no automatic gear. A named equipment box uses a matching book pool when available (97 of 189 descriptions in export 89). Unresolved boxes retain the class and tier fallback. A matched box with no valid piece stays in the bag.
@@ -90,6 +90,13 @@ Differences from the original: the seal moved a player into a separate copy of t
 ### World bosses
 
 World bosses pay each participant once a week for each boss, from Sunday: 14 gold and the guaranteed gifts of `world_boss`. The rare find such as a mount (2%) and equipment up to item level 230 (10%) are documented as chances without numbers.
+
+The map shows them since 2026-12-30:
+
+- The client marks one boss, a new one each Thursday at 6:00, in a fixed order of 15. Four of those stand on maps nobody can reach or outside of the ground, then no mark appears. The boss of the factions on map 21 has its own mark. The others stand as well, `!boss` lists all and names the one of the week.
+- After a defeat the map counts down to the return, and so does a text at the place of the boss. The map greys out a boss whose reward was already taken this week.
+- They return after 20 minutes, as players wrote (`returnMinutes`, before it was 30). In the original they appeared from 11:00 to 1:00 and two each week. Here all always stand.
+- Those three with the same name stand in the [spirit realm](Spirits.md), the client has no mark for them.
 
 Claims share `character_dungeon_loot`, with the enemy as source. Queued drops are volatile until the next position update.
 

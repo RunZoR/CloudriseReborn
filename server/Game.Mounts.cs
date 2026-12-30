@@ -12,6 +12,7 @@ sealed partial class Game
             case 85 when c.InWorld && c.Mounts is { } own && At(a, 0) is { } id: // use a collection, by the window or the mount key
             {
                 long pid = Pid(c.Selected!);
+                if (id == Spirits.Lantern) { await UseLantern(c, stop); break; }
                 if (id == WorldBosses.Seal) { await Tell(c, "The bosses with a bounty stand in the open here. The seal shows them on the map.", stop); break; }
                 if (!Allowed(c, c.Watch.Casts.Take(), "too many skills at once")) break;
                 // The mount key sends one of the favourites at random, also to get off.
@@ -68,7 +69,8 @@ sealed partial class Game
     static async Task SendMounts(Connection c, CancellationToken stop)
     {
         await c.Send(stop, CollectionClear);
-        await c.Send(stop, CollectionAll, new LuaTable([.. c.Mounts!.List().Array, .. Gestures.List(), SealOf(c.Items!)]));
+        c.LanternTold = HasLantern(c);
+        await c.Send(stop, CollectionAll, new LuaTable([.. c.Mounts!.List().Array, .. Gestures.List(), SealOf(c.Items!), .. c.LanternTold ? (object?[])[LanternOf(c.Items!)] : []]));
         await c.Send(stop, CollectionReady);
     }
 

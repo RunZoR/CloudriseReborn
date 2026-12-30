@@ -55,6 +55,7 @@ sealed partial class Game
                     {
                         var (kind, level, share) = won;
                         if (await Quests.Defeated(c, mine, kind, stop)) await SaveQuests(c, stop);
+                        await CountActivity(c, Activities.Bounty, kind, stop);
                         await AstralVictory(c, kind, stop);
                         await AgendaVictory(c, kind, stop);
                         await Achieve(c, d => d.Count(Achievements.Enemy(kind)), stop);
@@ -73,9 +74,11 @@ sealed partial class Game
                         await AgendaCleared(c, cleared, stop);
                         await Achieve(c, d => d.Reach(Achievements.Dungeon(cleared.Map, cleared.Difficulty), 1), stop);
                     }
+                    while (c.Achieved.TryDequeue(out var done))
+                        if (done.Kind == Activities.Random) await CountRandom(c, stop); else await CountActivity(c, done.Kind, done.What, stop);
                     await CountBosses(c, stop);
                     await TakeLoot(c, stop);
-                    if (c.BountyDay != Loot.Period(1, DateTime.Now)) await SendBounties(c, stop); // some can be hunted again
+                    if (c.BountyDay != Loot.Period(1, DateTime.Now)) { await SendBounties(c, stop); await SendSpirits(c, stop); await SendWorldBosses(c, stop); await SendActivities(c, stop); } // some can be hunted again
                     await ItemNews(c, stop);
                     if (DateTime.UtcNow - c.PlaceSaved > TimeSpan.FromSeconds(30)) SavePlace(c);
                 }
@@ -149,7 +152,8 @@ sealed partial class Game
                 foreach (var flag in _fight.FlagsOn(c.Place.Scene)) PutUp(c, flag);
                 (c.Watching, c.Telling) = (null, null);
                 c.Quests.Standing.Told = false;
-                await Quests.Enter(c, c.Quests, stop, n => IsNotThereYet(c.Place, n) || IsPicked(pid, n.Uid) || n.Tid == RespawnPoint && !UsesRespawnPoints(c));
+                var (daily, over) = ArrivingActivities(c);
+                await Quests.Enter(c, c.Quests, stop, n => IsNotThereYet(c.Place, n) || IsPicked(pid, n.Uid) || n.Tid == RespawnPoint && !UsesRespawnPoints(c), daily, over);
                 await Biographies.Send(c, c.Quests, stop);
                 PresentGates(c); // the last boss may have fallen while the player was still loading
                 await SaveQuests(c, stop, arriving: true); // some begin and end on arrival
@@ -162,6 +166,8 @@ sealed partial class Game
                 await SendCoins(c, stop);
                 await SendMounts(c, stop);
                 await SendBounties(c, stop);
+                await SendSpirits(c, stop);
+                await SendWorldBosses(c, stop, arriving: true);
                 await c.Send(stop, Talents.All, pid, Talents.List(Learn(c)));
                 var pages = c.Selected![IStorage.PreferenceKey] as LuaTable;
                 await c.Send(stop, Astral.All, Astral.Whole(c.Items.Vocation, pages));
@@ -175,6 +181,7 @@ sealed partial class Game
                 await TellTitles(c, stop);
                 await TellGear(c, true, stop);
                 await ShowDeeds(c, stop);
+                await SendPracticeList(c, stop);
                 if (_cooldowns.Of(Pid(c.Selected!)) is { Hash.Count: > 0 } resting) await c.Send(stop, Cooldowns.All, resting);
                 if (_cooldowns.ChargesOf(pid) is { Hash.Count: > 0 } used) await c.Send(stop, Cooldowns.AllCharges, used);
                 if (_cooldowns.ItemsOf(pid) is { } rests) await c.Send(stop, (int)rests[0]!, rests[1..]);
@@ -227,6 +234,10 @@ sealed partial class Game
         c.FieldDrops.Clear();
         (c.Unpacked, c.AlmanacTold, c.AgendaTold) = (false, false, false);
         c.Deeds = null;
+        c.Achieved.Clear();
+        c.ActivitiesTold.Clear();
+        c.PracticeTold = null;
+        c.Body = null;
     }
 
     const string EffectKey = "effects"; // among the settings of the character: the long effects it had when the player left
@@ -265,6 +276,7 @@ sealed partial class Game
         if (at.Copy is null) c.Outside = null;
         else if (c.Place.Copy is null) c.Outside = c.Place;
         if (c.Guest != at.Copy) c.Guest = null;
+        if (c.Body is { } body && Spirits.RealmOf(body.Map) != at.Map) c.Body = null;
         c.StrangerSince = null;
         if (Secluded.Is(at.Map)) { if (!Secluded.Is(c.Place.Map)) c.Before = LastingPlace(c); c.Arrived = at; }
         c.Place = at;

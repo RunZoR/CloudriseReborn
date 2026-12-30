@@ -43,11 +43,13 @@ sealed partial class Game
         {
             CloseProgress(c);
             var (list, rows) = ListOf(copy, progress);
-            var lines = new LuaTable([.. rows.Select(r => (object?)new LuaTable().Set("Max", r.Max).Set("Description", Wording(r.Text)).Set("Weight", r.Weight).Set("IsBar", 0)
-                .Set("RewardNpc", 0).Set("Hint", r.Ordinary ? "0" : ""))]); // "0" keeps every ordinary enemy out of the chat
+            var templ = new LuaTable().Set("Name", Wording(Dungeons.All[copy.Map].Name)).Set("Description", "");
+            // The client looks for TargetMonster1 to TargetMonster8 here, but for plain lists in the progress.
+            foreach (var (i, r) in rows.Index()) templ.Set($"TargetMonster{i + 1}", new LuaTable().Set("Max", r.Max).Set("Description", Wording(r.Text)).Set("Weight", r.Weight).Set("IsBar", 0)
+                .Set("RewardNpc", 0).Set("Hint", r.Ordinary ? "0" : "")); // "0" keeps every ordinary enemy out of the chat
             c.Traced = list;
             c.Post(World.ScriptFrame, Pickle.Pack(ProgressOpen, new LuaTable().Set("ID", list).Set("status", 1).Set("endtime", AtSecret(copy) || progress.Complete ? 0L : progress.EndsAt).Set("level", "RewardNone")
-                .Set("templ", new LuaTable().Set("Name", Wording(Dungeons.All[copy.Map].Name)).Set("Description", "").Set("TargetMonster", lines).Set("TargetGear", new LuaTable()).Set("TargetCustom", new LuaTable()))
+                .Set("templ", templ)
                 .Set("reward", new LuaTable().Set("Money", 0).Set("Exp", 0).Set("ExpPVP", 0).Set("RepuID", 0).Set("RepuValue", 0).Set("Items", new LuaTable()))
                 .Set("progress", Numbers(rows))));
         }
@@ -113,7 +115,8 @@ sealed partial class Game
     {
         var dungeon = Dungeons.All[copy.Map];
         RewardCompletion(copy, progress, last);
-        foreach (var o in OnScene(copy.Uid)) o.Cleared = copy;
+        foreach (var o in OnScene(copy.Uid)) { o.Cleared = copy; if (copy.HasSeen(ByChance)) o.Achieved.Enqueue((Activities.Random, copy.Map)); }
+        lock (_world) foreach (long pid in progress.Fighters) if (_online.TryGetValue(pid, out var c)) c.Achieved.Enqueue((Activities.Dungeon, copy.Map));
         if (dungeon.Finale(copy.Difficulty) is null || copy.HasSeen("finale-lost")) return;
         copy.See("finale-ready");
         if (last is not { Npc.Boss: true }) TellCopy(copy, "A secret enemy appears where the last boss stood");

@@ -36,6 +36,9 @@ sealed partial class Fight
 
     internal int HeartsForTest(int scene) { lock (_lock) return HeartsOn(scene); }
 
+    /// <summary>Somebody gets an effect, from whomever. False if he is protected from it.</summary>
+    internal bool Bestow(long owner, long from, int buff) { lock (_lock) { Bless(owner, from, [new(buff, 1, 0)]); return Buffs.Has(owner, buff); } }
+
     /// <summary>A buff ends as if its time were over.</summary>
     internal void EndForTest(long who, int buff)
     {

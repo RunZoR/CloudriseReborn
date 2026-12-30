@@ -71,6 +71,7 @@ Parts in parentheses are optional.
 | `!gems (player)` | Gems for the worn equipment with sockets. If nothing worn has sockets, a piece with sockets comes along. Shift and left click on the piece in the bag opens the window. Best tried at level 73 |
 | `!wear PERCENT (player)` | Adds 1–100 percent wear to equipped gear for repair tests |
 | `!fly (on or off) (player)` | Allow flying without the quest for it, for good. `off` takes that back, whoever has done the quest still flies |
+| `!lantern (on, off or a spirit's ID) (player)` | Give the Underworld Lantern without its quest, take that back, or travel to a spirit. An unknown number lists them |
 | `!unlock (player)` | Everything a quest unlocks counts as unlocked: flying and levels of skills. `!fly off` takes flying back |
 | `!skills level`, `!skills all` | The skills of a class come with the level of the character and with quests, as in the original, or all of them are there from the start. Until the server stops, for good it is `skillsByLevel` in `data/server.json` |
 | `!quest ID (player)` | Everything before this quest counts as done, the level rises if needed and you stand in front of whoever gives it. For testing |

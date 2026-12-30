@@ -60,7 +60,7 @@ sealed record Config
         public bool ByDifficulty { get; init; } = true; // each form of a dungeon as strong as in the original, by the levels of the client
         public bool World { get; init; } = true; // whether there are bosses in the open world
         public bool Walls { get; init; } = true; // whether a wall of light shows how far the place of a boss fight reaches, see Fight.Arena.cs
-        public int ReturnMinutes { get; init; } = 30; // only those come back by themselves
+        public int ReturnMinutes { get; init; } = 20; // as players of the original wrote. Only those come back by themselves
         public string Music { get; init; } = ""; // for the fights whose file names none, such as "event:/bgm/2_2/bgm_temp_swhx_judabosszhandou". Without it the music of the area plays
     }
 
@@ -188,8 +188,8 @@ sealed record Config
         public bool BindOnUpgrade { get; init; } = true;
         /// <summary>Whether equipment from the bosses of dungeons is bound to whoever gets it.</summary>
         public bool BindBossLoot { get; init; } = true;
-        /// <summary>Whether grocers sell simple gems and stones for strengthening.</summary>
-        public bool SellSupplies { get; init; } = true;
+        /// <summary>Whether grocers sell simple gems and stones for strengthening, and take the crystals of hard dungeons. No merchant of the original did, so it is off.</summary>
+        public bool SellSupplies { get; init; }
     }
 
     /// <summary>What the running server uses.</summary>

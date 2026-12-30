@@ -211,6 +211,8 @@ static partial class SelfTest
         Program.Log($"{stones.Count} stones: {stones.Count(made.Contains)} from recipes, {stones.Count(dropped.Contains)} from enemies, {stones.Count(given.Contains)} from quests, {stones.Count(Shops.Supplies.Contains)} at the grocer. Without a source: {string.Join(", ", stones.Where(s => !made.Contains(s) && !dropped.Contains(s) && !given.Contains(s) && !Shops.Supplies.Contains(s)))}");
         Expect(stones.All(s => made.Contains(s) || dropped.Contains(s) || given.Contains(s) || Shops.Supplies.Contains(s)), "Sources: each stone for strengthening can be had somewhere");
         Expect(Equips.All.Where(t => Forge.NextOf(t, 0) is not null).GroupBy(t => (t >> 24, Equips.Of(t)!.Pvp)).All(g => Shops.Supplies.Contains(Forge.NextOf(g.MinBy(t => Equips.Of(t)!.Level), 0)!.Material)), "Sources: the first stone of each kind is sold");
+        Expect(!Shops.Supplies.Any(Shops.GoodsOf(Shops.SupplyShop).Contains) && Shops.GoodsOf(Shops.SupplyShop).Length > 0, "Sources: no merchant sells them unless the owner wants it");
+        Gear = new() { SellSupplies = true };
         Expect(Shops.Supplies.All(t => Items.PriceOf(t) > 0) && Shops.GoodsOf(Shops.SupplyShop).Distinct().Count() == Shops.GoodsOf(Shops.SupplyShop).Length && Shops.Supplies.All(Shops.GoodsOf(Shops.SupplyShop).Contains), "Sources: sold for the price of the client");
         // The boxes with gems from dungeons: one gem of the list each, and a higher one fits a piece without any crafting
         var boxes = dropped.Where(i => Items.UseOf(i) is { Any: { Length: > 0 } any } && any.All(g => Gems.Of(g) is not null)).ToArray();
@@ -233,8 +235,6 @@ static partial class SelfTest
         // What is still missing. The client hides the recipes of these levels in this version.
         var gemsHad = made.Concat(dropped).Concat(given).Concat(Shops.Supplies).Concat(boxes.SelectMany(b => Items.UseOf(b)!.Any!)).ToHashSet();
         Program.Log("Gems without a source: " + string.Join(", ", Gems.All.Where(g => !gemsHad.Contains(g)).Select(g => Gems.Of(g)!.Value).GroupBy(g => g.Id).OrderBy(g => g.Key).Select(g => $"{g.Key}: {string.Join("/", g.Select(x => x.Level).Order())}")));
-        Gear = new() { SellSupplies = false };
-        Expect(!Shops.Supplies.Any(Shops.GoodsOf(Shops.SupplyShop).Contains) && Shops.GoodsOf(Shops.SupplyShop).Length > 0, "Sources: can be switched off");
         Gear = new();
     }
 

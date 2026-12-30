@@ -146,6 +146,7 @@ sealed partial class Game
         _guilds.Grown(c);
         await SkillNews(c, stop);
         await StarNews(c, stop);
+        await SendActivities(c, stop);
         if (c.Quests is not { } quests) return;
         await Quests.Grown(c, quests, bag.Level, stop);
         await SaveQuests(c, stop);

@@ -39,11 +39,10 @@ Vieles mehr ist gebaut, aber nur mit dem automatischen Test geprüft. Einzelheit
 
 - Windows 10 oder 11, 64 Bit
 - Swords of Legends Online, über Steam installiert oder als vorhandener Spielordner
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (das SDK, nicht nur die Runtime)
 
 ## In drei Schritten
 
-**1. Projekt holen.** Auf GitHub „Code“ → „Download ZIP“ wählen und entpacken. Mit [Git](https://git-scm.com/download/win) geht auch `git clone https://github.com/RunZoR/CloudriseReborn.git`, dann sind Updates einfacher.
+**1. Herunterladen.** `CloudriseReborn-windows-x64.zip` aus dem [neuesten Release](https://github.com/RunZoR/CloudriseReborn/releases/latest) holen und den ganzen Ordner entpacken. Dort erscheint jeden Abend eine neue Version, wenn sich etwas geändert hat. Lieber selbst bauen? Siehe [aus dem Quelltext](docs/SETUP.de.md#aus-dem-quelltext).
 
 **2. Startfenster öffnen.** Im Ordner **`launcher.cmd`** doppelklicken.
 
@@ -56,7 +55,8 @@ Vieles mehr ist gebaut, aber nur mit dem automatischen Test geprüft. Einzelheit
 | **Host internet** (Internet eröffnen) | Freunde von überall spielen bei dir mit |
 | **Join** (beitreten) | Beim Server eines anderen mitspielen |
 
-Der Spielordner wird meist von selbst gefunden. Der erste Start dauert etwas länger, weil der Server gebaut wird und die Spieldaten aus deinem Client liest.
+Der Spielordner wird meist von selbst gefunden. Der erste Start dauert einige Minuten, weil der Server die Spieldaten aus deinem Client liest. Der Download selbst enthält keine Spieldaten.
+Warnt Windows vor einem unbekannten Herausgeber, liegt das daran, dass das Programm nicht signiert ist: „Weitere Informationen“ → „Trotzdem ausführen“.
 
 ### Allein spielen
 
@@ -92,7 +92,8 @@ Beim nächsten Mal merkt sich das Fenster den Server. Du gibst nur noch dein Pas
 | „Host LAN“ oder „Host internet“ startet nicht | Es läuft noch ein Server in einer anderen Betriebsart. In sein Fenster klicken und Strg+C drücken |
 | „The fingerprint does not match“ | Den Betreiber um eine neue Einladung bitten. Dein Passwort wurde nicht gesendet |
 | Spielordner wird nicht gefunden | Im Startfenster „Browse …“ drücken |
-| „The .NET 10 SDK is missing“ | SDK installieren, danach das Startfenster neu öffnen |
+| „The server is missing“ | Die ganze ZIP-Datei entpacken, das Startfenster nicht darin öffnen |
+| „The finished server could not be downloaded“ | Internetverbindung prüfen und neu starten. Das kommt nur mit dem Quelltext und ohne .NET SDK vor |
 | Port 8001 ist belegt | [Einen anderen Port nehmen](docs/SETUP.de.md#kommandozeile) |
 | Das Spiel startet, verbindet aber nicht | Über das Startfenster starten, nicht über Steam. In `data\server.log` nachsehen |
 
@@ -100,12 +101,13 @@ Kommst du nicht weiter? Frag im [Discord](https://discord.gg/7cFpNnJ6Nc).
 
 ## Neue Version holen
 
-Server beenden, `git pull` ausführen und `launcher.cmd` wieder starten. Ohne Git: neu herunterladen und den alten Ordner `data` in den neuen kopieren. Darin liegen deine Charaktere.
+Server beenden, das [neueste Release](https://github.com/RunZoR/CloudriseReborn/releases/latest) in einen neuen Ordner entpacken und den alten Ordner `data` hineinkopieren. Darin liegen deine Charaktere.
+Mit Git: Server beenden, `git pull` ausführen und `launcher.cmd` wieder starten.
 
 ## Mehr dazu
 
 - [docs/SETUP.de.md](docs/SETUP.de.md): Fingerabdruck, Kommandozeile, Konten, Shop, Servereinstellungen und was mit deinem Spiel passiert (keine Spieldatei wird geändert)
-- [docs/HOSTING.de.md](docs/HOSTING.de.md): im Internet oder unter Linux betreiben, Sicherungen
+- [docs/HOSTING.de.md](docs/HOSTING.de.md): im Internet, unter Linux oder mit [Docker](docs/HOSTING.de.md#docker) betreiben, Sicherungen
 - [docs/DATABASE.md](docs/DATABASE.md#datenbank): wo Konten und Charaktere gespeichert sind
 - [CHANGELOG.md](CHANGELOG.md): was sich geändert hat
 
