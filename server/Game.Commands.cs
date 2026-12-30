@@ -32,6 +32,7 @@ sealed partial class Game
         ("gems", "!gems (player): gems for the worn equipment with sockets, or a piece with sockets and gems for it"),
         ("wear", "!wear PERCENT (player): wear out what is worn, to try repairs"),
         ("fly", "!fly (on or off) (player): allow flying without the quest, off takes that back"),
+        ("lantern", "!lantern (on, off or a spirit's ID) (player): give the Underworld Lantern without its quest, take that back, or travel to a spirit"),
         ("pet", "!pet all, NUMBER or off (player): looks for the companion. Without a word it lists them"),
         ("unlock", "!unlock (player): everything a quest unlocks counts as unlocked, flying and levels of skills. !fly off takes it back"),
         ("tp", "!tp player or city: online players take priority"),
@@ -302,6 +303,24 @@ sealed partial class Game
                     await SkillNews(t, stop);
                     if (LearnToFly(t)) await t.SendFrame(World.SyncUpdate, World.MayFly(Pid(t.Selected!), t.Mounts.MayFly), stop);
                     await Say(on ? $"{NameOf(t)} can fly now, on mounts and maps that allow it" : t.Mounts.MayFly ? $"{NameOf(t)} still flies, the quest for it is done" : $"{NameOf(t)} needs the quest to fly again");
+                });
+                break;
+            }
+            case "lantern":
+            {
+                string word = w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "";
+                if (int.TryParse(word, out int spirit))
+                {
+                    if (Spirits.All.FirstOrDefault(s => s.Tid == spirit) is { } s) await GoTo(c, new(s.Map, s.Place[0] - 600, s.Place[1], s.Place[2], 0), stop);
+                    else await Say("Spirits: " + string.Join(", ", Spirits.All.GroupBy(x => Spirits.BodyOf(x.Map)).Select(g => $"map {g.Key}: {string.Join(" ", g.Select(x => x.Tid))}")));
+                    break;
+                }
+                await OnTarget(c, From(word is "on" or "off" ? 2 : 1), stop, async t =>
+                {
+                    t.Items!.LanternGift = word != "off";
+                    Store(t, ItemKey, t.Items.Save());
+                    if (word != "off") await LightLantern(t, stop); else t.LanternTold = HasLantern(t);
+                    await Say(HasLantern(t) ? $"{NameOf(t)} has the lantern" : $"{NameOf(t)} needs the quest for the lantern again");
                 });
                 break;
             }

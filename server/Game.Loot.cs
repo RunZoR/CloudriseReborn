@@ -18,6 +18,11 @@ sealed partial class Game
     void Spoils(Enemy enemy, IReadOnlyDictionary<long, double> shares)
     {
         int difficulty = _instances.DifficultyOf(enemy.Scene); // 0 outside of dungeons
+        if (Spirits.Of(enemy.Npc.Uid) is not null)
+        {
+            lock (_world) foreach (long pid in shares.Keys) if (_online.TryGetValue(pid, out var c)) c.FieldDrops.Enqueue((pid, enemy.Npc, enemy.Map));
+            return; // its list is the personal reward
+        }
         // Bosses outside of dungeons have something for everybody who took part.
         if (difficulty == 0 && !Loot.Now.Enemies.ContainsKey(enemy.Npc.Tid) && (enemy.Npc.Rank == 2 || WorldBosses.ByUid(enemy.Npc.Uid) is not null || WorldBosses.BountyOf(enemy.Map, enemy.Npc.Tid) is not null))
             lock (_world) foreach (long pid in shares.Keys) if (_online.TryGetValue(pid, out var c)) c.FieldDrops.Enqueue((pid, enemy.Npc, enemy.Map));
@@ -291,7 +296,11 @@ sealed partial class Game
             c.DungeonDrops.TryDequeue(out _);
         }
         while (c.Items is { Waiting: 0 } && c.FieldDrops.TryDequeue(out var won))
-            if (c.Selected is { } hero && Pid(hero) == won.Player) await FieldReward(c, won.Enemy, won.Map, stop);
+            if (c.Selected is { } hero && Pid(hero) == won.Player)
+            {
+                if (Spirits.Of(won.Enemy.Uid) is { } spirit) await SpiritReward(c, spirit, won.Enemy.Mode, stop);
+                else await FieldReward(c, won.Enemy, won.Map, stop);
+            }
         while (c.Items is { } bag && c.Looted.TryDequeue(out var found))
             if (Fitting(bag, found.Tid, found.Count) is not (> 0 and var fits)) await Tell(c, "You cannot carry more of this item.", stop);
             else if (bag.Loot(found.Tid, fits) is var taken && taken != true)

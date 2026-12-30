@@ -115,7 +115,7 @@ sealed partial class Game
     async Task ReviveAway(Connection c, CancellationToken stop)
     {
         await CloseRevivePanel(c, stop);
-        await GoTo(c, c.Place.Copy is { } copy ? BackTo(copy) : Travel.Command($"!karte {c.Place.Map}", 0) ?? Travel.BirthOf(c.Items!.Vocation), stop);
+        await GoTo(c, c.Place.Copy is { } copy ? BackTo(copy) : RealmStart(c.Place.Map) ?? Travel.Command($"!karte {c.Place.Map}", 0) ?? Travel.BirthOf(c.Items!.Vocation), stop);
         SavePlace(c);
     }
 

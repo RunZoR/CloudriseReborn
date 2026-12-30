@@ -40,6 +40,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | 3 | 1 | [GRP-002](Tasks/GRP-002.md) · Advertise parties and accept applicants | review | — | T35, D05 |
 | 4 | 1 | [BNT-001](Tasks/BNT-001.md) · Follow bounties through the client window | review | — | T17, K20 |
 | 4 | 1 | [ECO-001](Tasks/ECO-001.md) · Verify mail settlement and auction trading | review | — | T09, S02, S03 |
+| 4 | 1 | [LNT-001](Tasks/LNT-001.md) · Hunt spirits with the Underworld Lantern | review | — | T53 |
 | 4 | 1 | [REP-001](Tasks/REP-001.md) · Build reputation with the factions | review | — | W15, W14 |
 | 4 | 2 | [VND-001](Tasks/VND-001.md) · Build the merchants that are still missing | review | — | B09, B11 |
 
@@ -64,7 +65,6 @@ No tasks.
 | 3 | 2 | [DNG-002](Tasks/DNG-002.md) · Bring NPC allies into small dungeon parties | backlog | [DNG-001](Tasks/DNG-001.md) | T07 |
 | 3 | 2 | [GRP-003](Tasks/GRP-003.md) · Replace missing dungeon players | backlog | [GRP-001](Tasks/GRP-001.md) | T36, D05, D07 |
 | 4 | 1 | [ACT-001](Tasks/ACT-001.md) · Track daily and weekly activities | backlog | — | T10 |
-| 4 | 1 | [LNT-001](Tasks/LNT-001.md) · Hunt spirits with the Underworld Lantern | backlog | — | T53 |
 | 4 | 1 | [TRM-001](Tasks/TRM-001.md) · Challenge bosses through trial memories | backlog | [GRP-001](Tasks/GRP-001.md) | T54 |
 | 4 | 1 | [WBO-001](Tasks/WBO-001.md) · Locate and track world bosses | backlog | — | T16, K20 |
 | 4 | 2 | [BNK-001](Tasks/BNK-001.md) · Share storage between characters on one account | backlog | — | T33, B06 |

@@ -73,6 +73,7 @@ sealed partial class Game
             (pid, guild, name) => { var frame = World.Guild(pid, guild, name); lock (_world) foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, frame); });
         foreach (var (map, here) in Quests.Enemies) foreach (var npc in here) _fight.Add(npc, map);
         foreach (var (map, boss) in WorldBosses.Standing) _fight.Add(boss, map);
+        foreach (var (map, spirit) in Spirits.Standing) _fight.Add(spirit, map);
         _fight.Returned += e => { foreach (var o in OnScene(e.Scene)) Present(o, e); };
         _fight.Raised += (pid, by, death) => _ = Offer(pid, by, death);
         _fight.Practised += (pid, done) =>

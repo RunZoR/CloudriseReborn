@@ -29,6 +29,10 @@ static class Quests
         public bool Meek { get; init; }
         /// <summary>To practise on: it stands there, does nothing and never falls, see Fight.Practice.cs.</summary>
         public bool Dummy { get; init; }
+        /// <summary>One the lantern shows, see <see cref="Spirits"/>. The map of the client marks it.</summary>
+        public bool Spirit { get; init; }
+        /// <summary>How long it stays away after a defeat, 0 for the usual time.</summary>
+        public int ReturnMinutes { get; init; }
         public string Text(string key) => Template.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
         public int Int(string key) => Template.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
     }

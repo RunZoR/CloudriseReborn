@@ -69,7 +69,7 @@ The client table `helper_guide` names merchant, place and currency. All five sta
 | Shop | NPC | Place (x, y) | Currency | Goods |
 |---|---|---|---|---|
 | 51 血露薇 | 2836 林小天 | 187, 6928 | 朝露钱 (Dew coins), bounties | client |
-| 37 青灯行者 | 7589 郦思茵 | 187, 9209 | 檀金钞, three world bosses | client |
+| 37 青灯行者 | 7589 郦思茵 | 187, 9209 | 檀金钞, [spirits](Spirits.md) and three world bosses | client |
 | 11 秦陵之盟 | 2072 邹旗 | 3296, 6983 | 步云令, 14 world bosses | client |
 | 506 琅泉之路 | 2074 晋楚寿 | 2988, 6990 | 步云令 | recipes, bag and mount from public notes, two stones for strengthening chosen by us because the client names such material without details |
 | 540 古三研发团 | 21055 庚天宇 | 8851, 9735 | 梦之砂, 11 world bosses | one mount, which the wiki lists at the successor shop 510 of the same merchant |

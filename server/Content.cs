@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 109; // raise it when the exported files change, then they are created again
+    public const int Version = 110; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -95,7 +95,7 @@ static partial class Content
         ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
         ["submaps"] = 3, ["areas"] = 3, ["path_infos"] = 5,
-        ["dungeons"] = 3, ["dungeon_process"] = 2, ["pubquest_target"] = 2, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2, ["chiyujinling_bosses"] = 7,
+        ["dungeons"] = 3, ["dungeon_process"] = 2, ["pubquest_target"] = 2, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2, ["chiyujinling_bosses"] = 7, ["jambu_bosses"] = 7,
         ["home_templates"] = 4, ["facility_templates"] = 5, ["homeland_templates"] = 4, ["seed_templates"] = 4, ["seed_extra_templates"] = 3, ["prefab_limit_templates"] = 3,
         ["galaxy"] = 8, ["pets"] = 5, ["ai_data"] = 2,
         ["home_objects"] = 3, ["home_recipe_templates"] = 5, ["home_recipe_learn_templates"] = 5, ["model_binds_home"] = 2, ["quest_templates"] = 5,
@@ -164,6 +164,7 @@ static partial class Content
         WriteCooking(from);
         WriteDungeons(from);
         WriteBosses(from);
+        WriteSpirits(from);
         WriteChoreography(from);
         WriteVoices(from);
         WriteMusic(from); // after the fight, which reads the programs
@@ -423,12 +424,14 @@ static partial class Content
         var ways = new SortedDictionary<int, Walkways>();
         int added = 0, exact = 0;
         bool proven = false;
+        // The spirit realm has the floor of its open map. Reading it twice would take the time from other maps.
+        foreach (var (realm, body) in Spirits.Realms) if (from.Homes.Remove(realm, out var there)) foreach (var at in there) from.Lives(body, at);
         // Maps with a net first: only there one sees whether the exact heights are read right.
-        foreach (var (map, net) in from.Maps.Keys.Union(from.Homes.Keys).Select(map => (map, Net: Try(map, "waypoint net", () => from.GroundOf(map)?.Spots) ?? [])).OrderBy(m => m.Net.Length == 0).ToArray())
+        foreach (var (map, net) in from.Maps.Keys.Union(from.Homes.Keys).Where(map => Spirits.BodyOf(map) == 0).Select(map => (map, Net: Try(map, "waypoint net", () => from.GroundOf(map)?.Spots) ?? [])).OrderBy(m => m.Net.Length == 0).ToArray())
         {
             var spots = new Floor.Spots();
             foreach (var (x, y, z) in net) spots.Add((int)MathF.Round(x), (int)MathF.Round(y), (int)MathF.Round(z));
-            if (from.Homes.TryGetValue(map, out var homes) && clock.Elapsed.TotalSeconds < 90 && Try(map, "exact heights", () => from.HeightsOf(map)) is { } heights
+            if (from.Homes.TryGetValue(map, out var homes) && clock.Elapsed.TotalSeconds < 150 && Try(map, "exact heights", () => from.HeightsOf(map)) is { } heights
                 && Try(map, "exact heights", () => Exact(heights, net, homes, Far, ref proven)) is { Count: > 0 } found)
             {
                 added += Floor.Refine(spots, found, HeightMap.Grid);
@@ -437,6 +440,11 @@ static partial class Content
                 exact++;
             }
             if (spots.Count > 0) maps[map] = spots;
+        }
+        foreach (var (realm, body) in Spirits.Realms)
+        {
+            if (maps.TryGetValue(body, out var spots)) maps[realm] = spots;
+            if (ways.TryGetValue(body, out var way)) ways[realm] = way;
         }
         File.WriteAllBytes(Path.Combine(_dir, Floor.File), Floor.Write(maps.Select(m => (m.Key, m.Value))));
         File.WriteAllBytes(Path.Combine(_dir, Walkways.File), Walkways.Write(ways.Select(w => (w.Key, w.Value))));

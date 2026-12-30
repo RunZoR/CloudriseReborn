@@ -30,6 +30,15 @@ Message 744 from the server sets values of a character: pid, table of values, wh
 
 `<name>` is the key of the boss in `chiyujinling_bosses`. The event `ChiyuBossCVClear` redraws all marks. The server sends everything on arrival and when a new day begins at 6:00, and one boss after each paid defeat. The seal is entry 1035 of 587 with level and experience, 558 (id, level, experience) changes both. Without it no marks appear. Self-test only.
 
+## Spirits on the map
+
+An NPC with property 229 set to 3 gets the mark of a spirit, its difficulty is the last number of frame 7. Marks need entry 1038 of 587, the [lantern](../03-Systems/Spirits.md). Using it sends 85 with 1038. 277 adds it while playing, 558 changes level and experience. Message 744 carries the counts, without an event because the window reads them when it opens. Self-test only.
+
+| Value under `JambuSystem.tRewardRecord.` | Meaning |
+|---|---|
+| `<npc>.nCoreCount` | Full rewards of the week |
+| `<npc>.nRepeatCount` | Small rewards of the week |
+
 ## Windows for sharing
 
 For 160 use 0 pass, 1 need, 2 greed. 37 provides uid, tid, num, bind, state, roll_time, disp_time, operate_time and server deadlines roll_end/disp_end in ms. In 55 a zero pid closes assignment without a recipient. 489 uid zero indicates no ground object.

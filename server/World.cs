@@ -211,6 +211,7 @@ static class World
         p.Add(9, n.Level);
         p.Add(304, enemyHealth is null ? 10000 : (long)(Stats.EnemyHealth(n.Level) * n.Size)); p.Add(300, enemyHealth ?? 1.0);
         p.Add(1099, n.Tid);                                // prop_base_templ_id
+        if (n.Spirit) p.Add(229, 3);                       // the maps mark it as a spirit (modules/map/mapsync), for those who have the lantern
         // Name and title last: if the client refused this notation, only the texts would be missing.
         p.Add(1, new LText(n.Text("prop_base_name")));
         if (n.Text("prop_npc_title") is { Length: > 0 } title) p.Add(45, new LText(title));

@@ -21,7 +21,7 @@ static class Mounts
 
     static readonly Lazy<File> _data = new(() => Content.Load<File>("mounts.json"));
     public static Dictionary<int, Mount> All => _data.Value.Mounts;
-    public static bool CanFlyOn(int map) => !_data.Value.NoFlying.Contains(map);
+    public static bool CanFlyOn(int map) => !_data.Value.NoFlying.Contains(map) && Spirits.BodyOf(map) == 0; // no flying in the spirit realm, players wrote
 
     /// <summary>What the client's table "collection" calls a mount.</summary>
     public const int Kind = 8;

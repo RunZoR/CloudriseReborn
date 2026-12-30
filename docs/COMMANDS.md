@@ -60,6 +60,7 @@ Parts in parentheses are optional.
 | `!gems (player)` | Gems for the worn equipment with sockets. If nothing worn has sockets, a piece with sockets comes along. Shift and left click on the piece in the bag opens the window. Best tried at level 73 |
 | `!wear PERCENT (player)` | Adds 1–100 percent wear to equipped gear for repair tests |
 | `!fly (on or off) (player)` | Allow flying without the quest for it, for good. `off` takes that back, whoever has done the quest still flies |
+| `!lantern (on, off or a spirit's ID) (player)` | Give the Underworld Lantern without its quest, take that back, or travel to a spirit. An unknown number lists them |
 | `!unlock (player)` | Everything a quest unlocks counts as unlocked: flying and levels of skills. `!fly off` takes flying back |
 | `!tp player` or `!tp city` | Travel to an online player or a map by name. An online player with the same name takes priority. |
 | `!summon player` | Bring a player to you |

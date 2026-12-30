@@ -56,6 +56,7 @@ sealed partial class Game
         for (; c.Quests is { JustDone: > 0 }; c.Quests.JustDone--) _guilds.QuestFinished(c);
         if (LearnToFly(c)) await c.SendFrame(World.SyncUpdate, World.MayFly(Pid(c.Selected!), c.Mounts!.MayFly), stop);
         await LearnFromQuests(c, stop);
+        if (!arriving) await LightLantern(c, stop);
         await ItemNews(c, stop); // a finished quest gives something
         if (!arriving) ShowRespawnPoints(c); // a quest may need one, or no longer
         await WatchStory(c, stop);

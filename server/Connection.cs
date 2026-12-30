@@ -51,6 +51,8 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public int Id => id;
     public Place Place = Place.Birth;
     public Place? Outside;          // where a player on a copy of a map came from, and gets back to
+    public Place? Body;             // where the lantern was used, while the player is in the spirit realm
+    public bool LanternTold;        // the client knows that the character has the lantern
     public Instance? Guest;         // the copy an administrator visits without belonging to it
     public readonly Game.HomeVisit Visit = new();
     public long OwnNumber;          // the number of the account the client knows, it finds its own home by it

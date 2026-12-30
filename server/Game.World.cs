@@ -58,7 +58,7 @@ sealed partial class Game
                     }
                     await CountBosses(c, stop);
                     await TakeLoot(c, stop);
-                    if (c.BountyDay != Loot.Period(1, DateTime.Now)) await SendBounties(c, stop); // some can be hunted again
+                    if (c.BountyDay != Loot.Period(1, DateTime.Now)) { await SendBounties(c, stop); await SendSpirits(c, stop); } // some can be hunted again
                     await ItemNews(c, stop);
                     if (DateTime.UtcNow - c.PlaceSaved > TimeSpan.FromSeconds(30)) SavePlace(c);
                 }
@@ -135,6 +135,7 @@ sealed partial class Game
                 await SendCoins(c, stop);
                 await SendMounts(c, stop);
                 await SendBounties(c, stop);
+                await SendSpirits(c, stop);
                 await c.Send(stop, Talents.All, pid, Talents.List(Learn(c)));
                 var pages = c.Selected![IStorage.PreferenceKey] as LuaTable;
                 await c.Send(stop, Astral.All, Astral.Whole(c.Items.Vocation, pages));
@@ -189,6 +190,7 @@ sealed partial class Game
         c.Visit.Clear();
         c.Defeated.Clear();
         c.FieldDrops.Clear();
+        c.Body = null;
     }
 
     /// <summary>Loads a map on the client. It answers with "client enter", then the player appears there.</summary>
@@ -203,6 +205,7 @@ sealed partial class Game
         if (at.Copy is null) c.Outside = null;
         else if (c.Place.Copy is null) c.Outside = c.Place;
         if (c.Guest != at.Copy) c.Guest = null;
+        if (c.Body is { } body && Spirits.RealmOf(body.Map) != at.Map) c.Body = null;
         c.StrangerSince = null;
         c.Place = at;
         c.Watch.Steps.Fill();

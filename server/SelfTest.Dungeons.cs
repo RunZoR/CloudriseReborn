@@ -504,7 +504,7 @@ static partial class SelfTest
         var hunt = await Arrive(hero);
         Expect(hunt.Map == 2, "Kopfgeld: Reise zum Boss");
         // The map of the client reads the bounties from values of the character, written "\0\0" and a name
-        static List<object?[]> Values(List<object?[]> said) => [.. said.Where(m => m[0] is 744L)];
+        static List<object?[]> Values(List<object?[]> said) => [.. said.Where(m => m is [744L, _, LuaTable v, ..] && v.Hash.Any(kv => kv.Key is string s && s.StartsWith("\0\0ChiyuSystem", StringComparison.Ordinal)))];
         var target = WorldBosses.BountyOf(2, Wanted)!;
         string times = "\0\0ChiyuSystem.nKillTimes." + target.Name, paidOut = "\0\0ChiyuSystem.bWeeklyCD." + target.Name, lastHunted = "\0\0ChiyuSystem.szLastBossEnvName";
         Expect(Values(hunt.Said) is [[_, var whose, LuaTable all91, false, LuaTable redraw]] && Equals(whose, pidHero) && WorldBosses.Bounties.All(b => all91["\0\0ChiyuSystem.nKillTimes." + b.Name] is 0L && all91["\0\0ChiyuSystem.bWeeklyCD." + b.Name] is false)
