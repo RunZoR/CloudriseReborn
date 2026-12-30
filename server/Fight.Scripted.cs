@@ -260,6 +260,12 @@ sealed partial class Fight
         // ---- How it moves ----
 
         /// <summary>
+        /// The client moves its own figure with most of what it starts itself (client_move). These are started only by the programs of the server, found by the main line: to a sword thrown before
+        /// (1033019), and to a target that cannot be pulled (1083018).
+        /// </summary>
+        static readonly HashSet<int> OnlyHere = [630705, 12340090];
+
+        /// <summary>
         /// An effect moves whoever starts it (default/instant_effect_result_addition, 3 at once, 4 on its way): so far ahead (1) and to the side (2) of its target or of itself
         /// (3), facing somebody (4), in so many seconds or that fast (5), turned by (6). With 0 at (7) it stays if it is nearer already. The client of a player only does this by
         /// itself where the skill says so (client_move). In all other cases it waits for the server: a charge ended where it began, and a leap back did nothing.
@@ -267,11 +273,11 @@ sealed partial class Fight
         void Leap(EffectAct e, Figure by, Figure? target, Lua.Table p, bool atOnce)
         {
             if (by.Enemy is { Dead: true } || e.Root is SkillAct { Blow.Stays: true }) return;
-            if (by.IsPlayer && e.Root is SkillAct { Row: var skill } && Lua.True(skill["client_move"]) && skill["client_move"] is not 0L) return;
+            if (by.IsPlayer && !OnlyHere.Contains(e.Tid) && e.Root is SkillAct { Row: var skill } && Lua.True(skill["client_move"]) && skill["client_move"] is not 0L) return;
             if (Watched(by.Real.Uid)?.Now is { } tried) tried.Moves = true;
             double Of(long n) => Lua.Number(p[n]) is { } v ? Lua.Real(v) : 0;
             var own = by.Spot.Copy();
-            var other = (e.Root as SkillAct)?.Kept ?? (target is null ? e.At : target.Spot).Copy();
+            var other = (OnlyHere.Contains(e.Tid) ? null : (e.Root as SkillAct)?.Kept) ?? (target is null ? e.At : target.Spot).Copy();
             string from = Lua.Show(p[3L]);
             Spot to;
             if (target is null && from == "相对目标") to = e.At.Copy();
@@ -543,7 +549,9 @@ sealed partial class Fight
                 ["MoveToAngle"] = (f, a) => { double turn = D(a, 3) * Math.PI / 180, far = D(a, 4, 300); var here = f.Spot; f.Go(new(here.X + Math.Cos(turn) * far, here.Y + Math.Sin(turn) * far, here.Z, D(a, 3)), f._set.GetValueOrDefault(1638) is { } fast && Lua.Number(fast) is { } n && Lua.Real(n) > 0 ? Lua.Real(n) : 500, null); return null; },
                 ["MoveToPosByTime"] = (f, a) => { if (SpotOf(V(a, 3)) is { } to) f.Go(to, f.Spot.Way(to) / Math.Max(0.02, D(a, 4, 1000) / 1000), V(a, 5)); return null; },
                 ["JumpToPos"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to) f.Go(to, f.Spot.Way(to) / Math.Max(0.05, D(a, 2, 1000) / 1000), null); return null; },
-                ["BlinkToPositionWithDelayTimeMs"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to) if (f.Dummy is { Beast: not null } beast) beast.Put(to); else if (f.Enemy is { } e) f.S.F.Slide(e, to.At(e.Map), 1); return null; },
+                ["BlinkToPositionWithDelayTimeMs"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to) if (f.Dummy is { Beast: not null } beast) beast.Put(to); else if (f.Enemy is { } e) f.S.F.Slide(e, to.At(e.Map), 1);
+                    // The client leaves this to the server, also for its own figure: back to a phantom (1063022) and to where one came from (1083514)
+                    else if (f.IsPlayer) f.S.F.Carry(f.Uid, to.X, to.Y, to.Z, f.Spot.Way(to) / 0.05); return null; },
                 // to somebody: with so many degrees in a second, or in so many ms. To an angle: in so many ms, and whether to where the angles get smaller
                 ["RotateToActorBySpeed"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to && f.Enemy is { } e) f.S.F.SwingTo(e, to.X, to.Y, far => far / Math.Max(1, D(a, 2, 360)) * 1000); return null; },
                 ["SetAngleToActor"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to && f.Enemy is { } e) f.S.F.SwingTo(e, to.X, to.Y, _ => D(a, 2)); return null; },

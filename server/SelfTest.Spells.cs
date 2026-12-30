@@ -134,7 +134,7 @@ static partial class SelfTest
         Console.WriteLine($"{(ok ? "ok  " : "FEHL")} {got.Length} skill cases across all classes checked for hits or placement{(ok ? "" : ", but not " + string.Join("; ", missed))}");
         bool stays = shoved.Count == 0;
         Console.WriteLine($"{(stays ? "ok  " : "FEHL")} nothing moves a post or a boss{(stays ? "" : ", but " + string.Join(", ", shoved))}");
-        return ok & stays & await Puppets(library);
+        return ok & stays & await Puppets(library) & await ClassPoints(library);
     }
 
     /// <summary>The two puppets of class 5: one strikes the enemy it was called for, the other takes the blows meant for its master.</summary>

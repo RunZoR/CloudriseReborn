@@ -395,7 +395,7 @@ sealed partial class Fight
             public EffectAct(Stage s, Figure by, int tid, Lua.Table row, Figure? target, Spot? at, Lua.Table? custom, Act? source, Figure? front = null) : base(s, by, 0, tid, row, source, by.Real.Uid)
             {
                 Front = front ?? by;
-                bool own = Number("target_require") == 3 || Number("target_relation") == 5 && Number("target_require") != 1;
+                bool own = (Number("target_require") == 3 || Number("target_relation") == 5 && Number("target_require") != 1) && !(OnlyHere.Contains(tid) && target is not null);
                 Target = own ? Front : target;
                 // The place counts only for effects that are meant for one. For the others the original asks where the target is when they hit, see Reach.
                 At = (by.Real.Enemy is not null && Number("target_require") != 1 ? null : at?.Copy()) ?? (Target ?? Front).Spot.Copy();

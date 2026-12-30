@@ -168,6 +168,25 @@ sealed partial class Bag
     const int ActivityPlace = -40;
     public Activities.State ActivityOf(int scheme) => _claims.GetValueOrDefault((0, ActivityPlace, scheme)) is var v ? new(v / PerPeriod, (int)(v % PerPeriod) / 16, (int)(v % PerPeriod) % 16) : default;
     public void SetActivity(int scheme, Activities.State s) => _claims[(0, ActivityPlace, scheme)] = s.Period * PerPeriod + s.Choice * 16 + s.Bits;
+    // Treasure maps: one claim each with everything about it, the last number given out, the resets of the day and the experience of the compass.
+    const int MapPlace = -70, MapNumber = -71, MapReset = -72, CompassPlace = -73;
+    /// <summary>The places of new maps the client has not heard of yet.</summary>
+    public readonly List<int> NewMaps = [];
+    public Treasures.Map[] Maps() => [.. _claims.Where(x => x.Key.Mode == MapPlace).Select(x => Treasures.Map.From(x.Key.Source, x.Key.Map, x.Value)).OrderBy(m => m.Uid)];
+    public void PutMap(Treasures.Map m) => _claims[(m.Scene, MapPlace, m.Uid)] = m.Pack();
+    public void DropMap(Treasures.Map m) => _claims.TryRemove((m.Scene, MapPlace, m.Uid), out _);
+    public Treasures.Map AddMap(int scene, int number)
+    {
+        int uid = (int)_claims.GetValueOrDefault((0, MapNumber, 0)) % Treasures.LastNumber + 1;
+        Claim(0, MapNumber, 0, uid);
+        var m = new Treasures.Map(uid, scene, number, Random.Shared.Next(Math.Max(1, Treasures.PlacesOn(scene).Length)), Bonus: Treasures.RollBonus(Random.Shared));
+        PutMap(m);
+        NewMaps.Add(scene);
+        return m;
+    }
+    public int MapResets(long day) => Counted((0, MapReset, 0), day);
+    public void CountMapReset(long day) => CountOne((0, MapReset, 0), day);
+    public long CompassExperience { get => _claims.GetValueOrDefault((0, CompassPlace, 0)); set => Claim(0, CompassPlace, 0, Math.Min(value, Treasures.MostExperience)); }
     public long LanternExperience { get => _claims.GetValueOrDefault((0, LanternPlace, 0)); set => Claim(0, LanternPlace, 0, Math.Min(value, Spirits.MostExperience)); }
     public bool LanternGift { get => _claims.ContainsKey((0, LanternGiven, 0)); set { if (value) _claims[(0, LanternGiven, 0)] = 1; else _claims.TryRemove((0, LanternGiven, 0), out _); } }
     // The calendar: the day of the last sign-in, when the round began, how many days it has, the blessing and since when, and the extra rewards that were taken.
@@ -187,6 +206,20 @@ sealed partial class Bag
     public void Bless(int buff, long at) { _claims[(0, SignPlace, 3)] = buff; _claims[(0, SignPlace, 4)] = at; }
     public bool HasSignExtra(int day) => SignRound > 0 && _claims.GetValueOrDefault((0, SignExtra, day)) == SignRound;
     public void TakeSignExtra(int day) => _claims[(0, SignExtra, day)] = SignRound;
+    // The titles: until when each lasts, in milliseconds, and which one is worn at each place.
+    const int TitlePlace = -80, TitleWorn = -81;
+    public const long ForGood = 1;
+    public IEnumerable<(int Title, long Ends)> Titles() => _claims.Where(c => c.Key is { Map: 0, Mode: TitlePlace }).Select(c => (c.Key.Source, c.Value));
+    /// <summary>Until when the character has this title, 0 if it has none.</summary>
+    public long TitleEnds(int title) => _claims.GetValueOrDefault((0, TitlePlace, title));
+    public void AddTitle(int title, long ends) => _claims[(0, TitlePlace, title)] = ends;
+    public void LoseTitle(int title)
+    {
+        _claims.TryRemove((0, TitlePlace, title), out _);
+        foreach (var worn in _claims.Where(c => c.Key is { Map: 0, Mode: TitleWorn } && c.Value == title)) _claims.TryRemove(worn);
+    }
+    public int TitleAt(int place) => (int)_claims.GetValueOrDefault((0, TitleWorn, place));
+    public void WearTitle(int place, int title) { if (title != 0) _claims[(0, TitleWorn, place)] = title; else _claims.TryRemove((0, TitleWorn, place), out _); }
     public void Miss(int tier, long count) { if (count > 0) _claims[(0, tier, 0)] = count; else _claims.TryRemove((0, tier, 0), out _); }
     /// <summary>How many claims are at least as new as the given period.</summary>
     public int ClaimsSince(long period, Func<int, int, int, bool> which) => _claims.Count(c => c.Value >= period && which(c.Key.Map, c.Key.Mode, c.Key.Source));
@@ -880,8 +913,14 @@ sealed partial class Bag
     /// <summary>The whole stack.</summary>
     public bool Sell(long uid, int slot)
     {
-        if (IsHeld(Pack, slot) || _items.GetValueOrDefault((Pack, slot)) is not { Locked: false } i || i.Uid != uid || Items.Of(i.Tid)!.Sell <= 0) { Unlock(Pack, slot); return false; }
+        if (IsHeld(Pack, slot) || _items.GetValueOrDefault((Pack, slot)) is not { Locked: false } i || i.Uid != uid || Items.Of(i.Tid)!.Sell <= 0 && Treasures.SaleOf(i.Tid) is null) { Unlock(Pack, slot); return false; }
         int count = i.Count;
+        if (Treasures.SaleOf(i.Tid) is { } sale) // for another item, and for good
+        {
+            Take(Pack, slot, i, count);
+            Give(sale.Item, sale.Count * count);
+            return true;
+        }
         var sold = new Item(i.Uid, i.Tid, count, i.Bound) { Basic = i.Basic, Random = i.Random, Up = i.Up };
         Take(Pack, slot, i, count);
         if (_sold.Count >= SoldMost) _sold.RemoveAt(_sold.Count - 1);

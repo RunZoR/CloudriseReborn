@@ -3,6 +3,8 @@ namespace CloudriseReborn;
 sealed partial class Fight
 {
     /// <summary>How long something flies to this place.</summary>
+    internal void InterruptForTest(long pid) { lock (_lock) _stage!.Interrupt(pid); }
+
     internal double ProbeFlight(long pid, double speed, double x, double y, double z, Lua.Table? offsets = null)
     {
         lock (_lock)

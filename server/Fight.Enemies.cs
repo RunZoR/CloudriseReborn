@@ -47,6 +47,8 @@ sealed partial class Fight
             return;
         }
         if (!e.Puppet) TurnTo(e, target.Pid);
+        if (e.Idle) { e.NextAct = now + 1000; return; }
+        TurnTo(e, target.Pid);
         var attacks = Combat.AttacksOf(e.Npc.Tid) is { Length: > 0 } own ? own : [Plain];
         var run = Follows(e, now);
         double off = run?.Plan.Distance ?? 0; // some shoot, and want to stand away from their target
@@ -58,6 +60,7 @@ sealed partial class Fight
         {
             if (run.Take(now, buff => Buffs.Has(e.Npc.Uid, buff)) is { } step)
             {
+                if (step.While != 0 && Called(e, step.While) is null) { e.NextAct = now; return; }
                 Extras(e, step, now);
                 if (step.Turns != 0) { Turn(e, step.Turns, now); return; }
                 if (step.Last && e.CalledBy != 0) { Finish(e, step.Skill); return; }
@@ -127,6 +130,7 @@ sealed partial class Fight
         }
         var rush = doing?.Rush is { } times ? Rush(e, at, target.At, [times[0] + late / 1000.0, times[1] + late / 1000.0], doing.Away, home) : null;
         long life = e.Life;
+        if (doing is { Mark: > 0 }) _ = Later(attack.Sing, () => Mark(e, life, target.Pid, doing));
         var gives = Combat.GivesOf(attack.Skill).ToList();
         foreach (var hit in doing is { Damage: 0 } ? [] : attack == Plain ? PlainHits : Combat.HitsOf(attack.Skill)?.Hits ?? (attack.Strength > 0 ? PlainHits : []))
         {

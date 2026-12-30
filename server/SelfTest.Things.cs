@@ -49,6 +49,7 @@ static partial class SelfTest
         try
         {
             await GreenHearts(stop.Token);
+            await HeartDemon(stop.Token);
             Ways();
             RoomForAll();
             await AroundTheWall(stop.Token);

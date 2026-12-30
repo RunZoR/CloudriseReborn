@@ -76,19 +76,19 @@ static partial class SelfTest
         Expect(Lines(await Do(a, 115, 0, "!tryoff")).Any(l => l.Contains("data/tryout/class", StringComparison.Ordinal)) && Tried().Length == 2, "Ausprobieren: jede Kampfart hat ihre eigene Datei");
         await Do(a, Combat.ChangeMastery, (long)way);
 
-        // Portraits and titles: those of the class are there from the beginning, all others need their item. With the real tables every picture of a class comes from an item
+        // Portraits: those of the class are there from the beginning, all others need their item. With the real tables every picture of a class comes from an item
         var pictures = Honors.Data.Portraits;
         int own = pictures.FirstOrDefault(p => !p.Value.Frame && p.Value is { Free: true, Classes: 1 << 1 }).Key, foreign = pictures.First(p => !p.Value.Frame && p.Value is { Classes: 1 << 3 }).Key;
-        int plain = pictures.FirstOrDefault(p => p.Value is { Frame: true, Free: true } && p.Key != 0).Key, special = pictures.First(p => p.Value is { Frame: false, Free: false } && (p.Value.Classes >> 1 & 1) != 0 && p.Key != foreign).Key, title = Honors.Data.Titles.First(t => t.Value == 1).Key;
+        int plain = pictures.FirstOrDefault(p => p.Value is { Frame: true, Free: true } && p.Key != 0).Key, special = pictures.First(p => p.Value is { Frame: false, Free: false } && (p.Value.Classes >> 1 & 1) != 0 && p.Key != foreign).Key;
         static bool Shows(List<byte[]> frames, byte[] what) => frames.Any(f => f.AsSpan().SequenceEqual(what));
         Expect(Shows((await send(a, [Honors.UsePortrait, own, plain])).Frames, World.Portrait(pidA, (long)own << 16 | (long)plain)), "Porträt: eines der eigenen Klasse mit einem Rahmen");
         foreach (int bad in new[] { foreign, special, 60_000 }) Expect(!(await send(a, [Honors.UsePortrait, bad, plain])).Frames.Any(f => Shows([f], World.Portrait(pidA, (long)bad << 16 | (long)plain))), $"Porträt: {bad} gehört nicht dazu");
-        Expect(!Shows((await send(a, [Honors.Wear, title])).Frames, World.Titles(pidA, new LuaTable().Set((long)title, true))), "Titel: keiner, den man nicht hat");
-        var has = Honors.AddPortrait(Honors.AddTitle(null, title), 1, special)!;
-        Expect(Honors.HasPortrait(has, 1, special) && Honors.HasTitle(has, title) && Honors.AddTitle(has, title) is null && Honors.AddPortrait(has, 1, special) is null && Honors.AddPortrait(has, 1, own) is null
-            && Honors.Titles(has).Hash.Count == 1 && Honors.Portraits(has, 1)[(long)special] is true && Honors.Portraits(has, 1)[(long)foreign] is null, "Porträt und Titel: jedes nur einmal");
-        var wears = Honors.PutOn(has, title)!;
-        Expect(Honors.OnShow(wears)[(long)title] is true && Honors.OnShow(has).Hash.Count == 0 && Honors.PutOn(has, title + 1) is null && Honors.OnShow(Honors.PutOff(wears, 1)).Hash.Count == 0 && Honors.PutOff(wears, 2) is null, "Titel: auf und ab");
+        var has = Honors.AddPortrait(null, 1, special)!;
+        Expect(Honors.HasPortrait(has, 1, special) && Honors.AddPortrait(has, 1, special) is null && Honors.AddPortrait(has, 1, own) is null
+            && Honors.Portraits(has, 1)[(long)special] is true && Honors.Portraits(has, 1)[(long)foreign] is null, "Porträt: jedes nur einmal");
+        // Titles were kept with the settings for two days
+        var before = PlayerPreferences.With(has, Honors.Key, PlayerPreferences.With(PlayerPreferences.With((LuaTable)has[Honors.Key]!, "titles", new LuaTable().Set(7L, true).Set(9L, true)), "worn", new LuaTable().Set(1L, 9L)));
+        Expect(Honors.OldTitles(has) is null && Honors.OldTitles(before) is var (titles, wore, without) && titles.Order().SequenceEqual([7, 9]) && wore is [9] && Honors.OldTitles(without) is null && Honors.HasPortrait(without, 1, special), "Titel: was mit den Einstellungen gespeichert war, wandert zu den Gegenständen");
         Expect(Honors.Dressed(new LuaTable().Set(IStorage.PreferenceKey, Honors.Show(has, 1, special, 0)))[Honors.Actor] is long face && face == (long)special << 16, "Porträt: auch in der Liste der Figuren");
     }
 }

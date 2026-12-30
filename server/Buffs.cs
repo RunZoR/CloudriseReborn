@@ -57,7 +57,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
         public double Shield;
         public long[] Next = []; // when each of its beats comes, 0 for never again
     }
-    public static Combat.Buff? KindOf(int tid) => Mounts.BuffOf(tid) ?? Gestures.BuffOf(tid) ?? Combat.BuffOf(tid) ?? Cooking.BuffOf(tid);
+    public static Combat.Buff? KindOf(int tid) => Mounts.BuffOf(tid) ?? Gestures.BuffOf(tid) ?? Combat.BuffOf(tid) ?? Cooking.BuffOf(tid) ?? Treasures.BuffOf(tid);
     /// <summary>Told about every buff that has ended, also without a program of its own: whose, which one.</summary>
     public Action<long, int>? Gone;
     readonly Dictionary<long, List<Active>> _all = [];

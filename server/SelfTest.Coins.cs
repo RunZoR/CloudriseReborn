@@ -19,7 +19,7 @@ static partial class SelfTest
             }
         }
         const int Map = 14;
-        var all = Shops.On(Map).Where(m => Shops.CurrencyOf(m.Shop) is not (0 or Shops.Attendance or Shops.Writ)).ToDictionary(m => m.Shop, m => m.Npc);
+        var all = Shops.On(Map).Where(m => Shops.CurrencyOf(m.Shop) is not (0 or Shops.Attendance or Shops.Writ or Treasures.Coin)).ToDictionary(m => m.Shop, m => m.Npc);
         Expect(all.Keys.Order().SequenceEqual([11, 37, 51, 506, 540]) && all[51] is { Tid: 2836, X: 187, Y: 6928 } && all[37] is { Tid: 7589, X: 187, Y: 9209 }, "Münzhändler: alle fünf stehen dort, wo der Client sie nennt");
         Expect(all.Keys.All(s => Shops.GoodsOf(s) is { Length: > 0 } goods && goods.All(g => Items.Of(g) is not null && Shops.CoinPrice(g, Shops.CurrencyOf(s)) > 0)), "Münzhändler: jeder hat Waren mit Preis");
         Expect(all.Values.All(n => Math.Abs(Floor.At(Map, n.X, n.Y, n.Z) - n.Z) < 30), "Münzhändler: sie stehen auf dem Boden");

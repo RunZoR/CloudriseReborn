@@ -3,7 +3,7 @@
 
 [Current work](../STATUS.md) · [Roadmap](../ROADMAP.md) · [Task board](../05-Development/Task-Board.md) · [Workflow](../01-Project/Workflow.md)
 
-Content export **121** · SQLite schema **22** · No active handover
+Content export **122** · SQLite schema **22** · No active handover
 
 ## Knowledge
 
@@ -28,7 +28,7 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 |---|---|---|
 | [Astral](../03-Systems/Astral.md) | partial | K14 |
 | [Auction](../03-Systems/Auction.md) | partial | S03 |
-| [Bosses](../03-Systems/Bosses.md) | partial | D03, D08, D09, D10, D51, D52, D54, D56, D58, D62, D63, D64, D66 |
+| [Bosses](../03-Systems/Bosses.md) | partial | D03, D08, D09, D10, D51, D52, D54, D56, D58, D62, D63, D64, D66, T51 |
 | [Combat](../03-Systems/Combat.md) | partial | K03, K04, K05, K08, K09, K15, K17, K18, K55, K63, K64, K65, K66, K68, K69, K70, K71, K72, K75, K76, K77, K78, K81 |
 | [Companions](../03-Systems/Companions.md) | partial | W07, T28 |
 | [Control](../03-Systems/Control.md) | partial | K51, K52, K53, K61, K74 |
@@ -58,8 +58,9 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 | [Shop](../03-Systems/Shop.md) | partial | W03, W04, W05 |
 | [Spirits](../03-Systems/Spirits.md) | partial | T53 |
 | [Trading](../03-Systems/Trading.md) | partial | S06 |
+| [Treasure-Maps](../03-Systems/Treasure-Maps.md) | partial | T11 |
 | [Vendors](../03-Systems/Vendors.md) | partial | B05, B09, B10, B11, B12, W02 |
-| [Windows](../03-Systems/Windows.md) | partial | K07, S10, T27, W58, W59, W60, W61, W62, W65, W66, W67, W68 |
+| [Windows](../03-Systems/Windows.md) | partial | K07, S10, T27, W58, W59, W60, W61, W62, W65, W66, W67, W68, T31 |
 
 ## Documentation health
 

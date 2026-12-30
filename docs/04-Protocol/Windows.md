@@ -35,6 +35,9 @@
 | 656 → 467 | Client | Questions of programs: a box with the tag `yf_ride`, `zf_ride` or `yf_pet_smsumpet` and `pinfo={player, name}`. The answer calls `OnResponse(player, true or false)` of the file in combat/, `OnInviteRide(player)` of `zf_ride` is the entry in the menu of another player |
 | 339 | Server | Achievements: `{[number]={now=, time=}}`, `time` in ms only for finished ones, then whether it is a change (true) or everything (false). Properties 439 points, 440 points of collections, 1061 opens the page |
 | 744 | Server | Best equipment so far: `Equip.PVEHistoryMaxEval`, `Equip.PVPHistoryMaxEval`, `Equip.HistoryMaxEval`, events `MaxEvalChange` and `MaxPVPEvalChange` when it has risen |
+| 461 | Server | All titles: {[id] = {content?, start_time?, exist_time?}}, times in ms, both added are the end. Empty for one that lasts |
+| 242, 661, 751 | Server | Title gained (id, info), lasts longer (id, info), gone (id) |
+| 500, 184 | Client | Wear a title (id), take off the one at a place (1 over the head, 2 beside the name). Answered by property 175 |
 
 RevivePanel.Open uses szNotice and button tables with bIsEnable, szText, dwCD and dwCostMoney. OnPlayerClickReviveButton types 1 here, 3 travel point, 5 leave instance. Reset 300, 253 and 15. Gestures require collection 587 then 85 and scripted buff 30000 (EmotionAct.dwEmotionActTID and qwStartTimeMS). Finger guess uses collection 1454, prompt 656 tag finger_guess, EmotionChooseResponse values 30 paper, 31 scissors, 32 rock. The result is a 378 line on channel 69, which the client lists as a system line (derived from finger_guess and chat_setting). The original also showed a win, loss or draw hint and counted achievement 1375, neither is built.
 

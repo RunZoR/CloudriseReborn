@@ -3,10 +3,10 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 9210bc8fdcf31f0c031e3be5b58b403e3eeb3d39c80476e4d7ba7d707653d05e
+source_digest: 643080632711d7a2ca9a97dd9e2df0e34ca609749fd741612232391901ede58a
 review_interval_days: 30
 sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Fight.Blows.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Arena.cs, server/Arenas.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
-tests: [D03, D08, D09, D10, D51, D52, D54, D56, D58, D62, D63, D64, D66]
+tests: [D03, D08, D09, D10, D51, D52, D54, D56, D58, D62, D63, D64, D66, T51]
 ---
 # Bosses
 
@@ -30,6 +30,7 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | step, when | `modes` (only these difficulties), `when` (only while the boss carries this buff), `noted` (a note of the scene that programs read, `#` counts), `turns` (the NPC becomes this other one), `last` (it is gone after this skill) |
 | step | `at` and `every` in seconds, `skill` with `target` (tank, random, other (anybody but the tank), far, near, home (its own place, only for a rush back there)), `aside` (the skill runs beside what the boss does, without a move), `rush` with optional `away`, `breakable`, `damage`, `lasts` |
 | step, helpers | `spawn` with `count`, `distance` or an exact `place` (x, y, z), `ifAtMost`, `health` (percent of the boss, they hit 0.6 times as hard), `named` (`stone#` is stone1, stone2 …), `by` (skill whose program calls these helpers, then the step does not) |
+| step, new | `mark` with `markLasts` (a buff for the target of a skill, for what only a script of the original gave), `idle` (this helper only stands there), `while` (only as long as this helper lives, others come out of it) |
 | step, rest | `buff` for the boss with `lasts`, `ends` (buffs of the boss that end), `gives` (a buff for every player; without `lasts` also for those who join later or have been raised), `effect` (a single effect), `form`, `say`, `voice`, `warn` with `color` |
 
 The clock of a phase starts with the phase. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line to those who want it (`!warnings on`, for everybody with `enemies.warnings`), `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice`, `!music` and `!slay` help while building.
@@ -77,6 +78,17 @@ A charge or leap ends where the known ground ends (`Walkways.Clear`), gaps of up
 ## Shares of health
 
 Some hits take a share of all the health of whoever they hit (property 1001, `TARGET_HP_MAX` in the client's scripts) instead of depending on the attack: a fifth, or ten times of it, which the tables call a kill. From the whole health on no armour helps (custom rule). `strengths` in a file lowers them as any other skill. The deadly charge of 2699 is at 0.06 until the armour that should stop it falls.
+
+## Flight from the Heart Demon I (1047)
+
+Files since 2026-12-30 for Spiny Spider, Demon Poison King, Taotie and Green Underworld Xie on both difficulties. Self-test only.
+
+- From the client: the dungeon journal with skills, targets and differences between the difficulties, the skill table with areas and damage, and the scripts of the skills. The helpers 14906, 14907, 15218 and 14928 were found by the names in the journal.
+- Every time is guessed, also how many cocoons, larvae, moths and scorpions come. The journal names no phases, so there is one.
+- On difficulty 3 the web of the spider holds its target for ten seconds. By chance the original also shot a poisonous one.
+- Swallowed (2439) and held by claws (2450) come through `mark`. The claws let go after three seconds, the original held until the player was freed.
+- Missing: webs and spittle on the ground, Struggle, Spittle Cover (so Thunderbolt does 60 percent of its damage), cocoons that explode at each other, larvae that heal the king, needles that reflect damage, scorpions that burrow and grow, and the number of players Taotie wants.
+- Sources: a [guide of 2021 for the hard mode](https://gjol.17173.com/content/08182021/164605860.shtml) could not be opened, a search result says that the sticky web cannot be struggled off. A [news page of 2020](https://www.sgamer.com/news/202003/33450.html) only describes the looks. [Sarumonin](https://www.sarumonin.com/solo/) offers warning files for both difficulties that may hold times. They have not been downloaded.
 
 ## Golden shell
 

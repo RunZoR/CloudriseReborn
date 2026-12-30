@@ -3,7 +3,7 @@ id: SYS-VENDORS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: ead6111ff565c9695841e21ded8b0ad498ba13a05959a3ba6198f80113afde66
+source_digest: 64a1187cef91c46d7d72e58735e22fea7200bfa2c7070aee3dd17211ec917b2d
 review_interval_days: 30
 sources: [server/Shops.cs, server/Game.Shops.cs, server/SelfTest.Coins.cs]
 tests: [B05, B09, B10, B11, B12, W02]
@@ -54,13 +54,13 @@ Sixteen merchants sell for money to those with enough [reputation](Reputation.md
 | 21 to 26, classes | 3711 to 3716 | 3000 to 3005 | 31 to 36 |
 | 504, 505, later classes | 20810, 20807 | 3006 | 58, 59 |
 
-- Goods come from the client: clothes, weapon looks, bags, looks of companions, recipes. For 504 and 505 it lists none, so they sell the three things all six other classes have in common. That is our guess.
+- Goods come from the client: clothes, weapon looks, bags, looks of companions, recipes and, at all of them but 504 and 505, one [title](Windows.md#titles). For 504 and 505 it lists none, so they sell the three things all six other classes have in common. That is our guess.
 - That they took money is inferred: the client names no currency for them and gives most goods a real price.
-- Estimates: the level needed (1 for recipes and companions, 2 for clothes, 3 for bags, 4 for weapon looks) and the price of clothes (20,000) and weapon looks (50,000), for which the client only has a placeholder. `merchants.prices` multiplies these prices, but never below what the client names.
+- Estimates: the level needed (1 for recipes and companions, 2 for clothes, 3 for bags, 4 for weapon looks and titles) and the price of clothes and titles (20,000) and weapon looks (50,000), for which the client only has a placeholder. `merchants.prices` multiplies these prices, but never below what the client names.
 - The window of reputation shows the goods of a faction from anywhere. Buying needs the merchant.
-- Clothes, weapon looks and companions are sold once and only to a character who can use them.
+- Clothes, weapon looks, titles and companions are sold once and only to a character who can use them.
 - Shop 60 with NPC 2075 on map 14 takes 应卯签, which boxes give. It sells a home recipe, one piece of clothing and the bell of the [calendar](Windows.md#dragonstar-calendar), prices are estimates.
-- Not built: 78 sells only things for friendship, which waits for [FRI-001](../05-Development/Tasks/FRI-001.md). 539 stands on map 3007, which nobody can travel to. Titles, portraits, music and collection books are left out as below.
+- Not built: 78 sells only things for friendship, which waits for [FRI-001](../05-Development/Tasks/FRI-001.md). 539 stands on map 3007, which nobody can travel to. Portraits, music and collection books are left out as below.
 
 ## Equipment against players
 
@@ -95,10 +95,10 @@ The client table `helper_guide` names merchant, place and currency. All five sta
 | 506 琅泉之路 | 2074 晋楚寿 | 2988, 6990 | 步云令 | recipes, bag and mount from public notes, two stones for strengthening chosen by us because the client names such material without details |
 | 540 古三研发团 | 21055 庚天宇 | 8851, 9735 | 梦之砂, 11 world bosses | one mount, which the wiki lists at the successor shop 510 of the same merchant |
 
-- Estimates: every price, and where they look. No source with the original prices was found. In Dew coins a stone costs 10, an enchantment 20, a recipe 60, a piece of clothing 100, a weapon look 250, a bag 300 and a mount 700. The factor is 1.3 for 檀金钞, 2 for 步云令 and 20 for 梦之砂, after what one boss gives. `merchants.prices` multiplies all, `merchants.enabled` closes the shops.
+- Estimates: every price, and where they look. No source with the original prices was found. In Dew coins a stone costs 10, an enchantment 20, a recipe 60, a piece of clothing 100, a title 150, a weapon look 250, a bag 300 and a mount 700. The factor is 1.3 for 檀金钞, 2 for 步云令 and 20 for 梦之砂, after what one boss gives. `merchants.prices` multiplies all, `merchants.enabled` closes the shops.
 - The original also asked for reputation. That is still waived for these five.
-- Left out, because the server lacks the effect: name cards, music, collection books, the vials that last a week, 玉蕊璎珞, 五石指环 and 秘文残片·动态. Shops 513, 510 and 17 are not built. The other missing merchants are listed in [VND-001](../05-Development/Tasks/VND-001.md).
-- Clothes and mounts are sold once and only to a character who can use them. Clothes go to the wardrobe of the account.
+- Left out, because the server lacks the effect: portraits, name cards, music, collection books, the vials that last a week, 玉蕊璎珞, 五石指环 and 秘文残片·动态. Shops 513, 510 and 17 are not built. The other missing merchants are listed in [VND-001](../05-Development/Tasks/VND-001.md).
+- Clothes, titles and mounts are sold once and only to a character who can use them. Clothes go to the wardrobe of the account.
 - 7589 moved from the place a cutscene shows to this one, and quests 3387 and 5682 lead there.
 
 - Equipment with values: the guide of the client says that 51 and 37 also sold equipment, but its lists name none for them. What comes closest are 玉蕊璎珞 (51) and 五石指环 (37), two trinkets that change a healing skill. The server has no slot and no effect for these 30 trinkets. For 11 neither the guide nor the list names equipment, only collectibles, clothes, mounts, enchantments and boxes.

@@ -93,7 +93,7 @@ static partial class SelfTest
         var (npc, _) = Shops.On(3).First(m => m.Shop == 3);
         await Ask(115, 0, $"!npc {npc.Tid}"); await Get(772); await c.Send(3, new byte[21]); await Get(546);
         await Ask(219, 3);
-        Expect(((LuaTable)(await Get(53))[2]!).Array.Count == 11, "Händler auf der Karte, mit dem für Ruf");
+        Expect(((LuaTable)(await Get(53))[2]!).Array.Count == 12, "Händler auf der Karte, mit dem für Ruf und dem der Akademie");
         var (keeper, _) = Shops.On(3).First(m => m.Shop == Shops.Bank);
         await Ask(11, keeper.Uid);
         Expect(await Get(SharedBank.Choice) is [_, string, LuaTable, LuaTable { Array: [LuaTable own, LuaTable] }, "npc", long who, ..] && who == keeper.Uid && Equals(own["data"], SharedBank.Own), "der Lagerverwalter fragt nach dem Lager");

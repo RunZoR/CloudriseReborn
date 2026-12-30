@@ -24,6 +24,7 @@ static partial class SelfTest
         public bool WithActivities; // and the quests of the daily and weekly activities
         public bool WithPlates; // what the clients hear of an enemy as soon as it stands there
         public bool WithCalendar; // and the window of the calendar, which opens by itself
+        public bool WithTitles; // and the list of titles, which comes with every arrival
         public bool WithBiographies; // and which of the biographies are open
         const long RowsChange = 523; // what the passives change comes at any moment, the tests of the programs look at it without a client
         public bool WithLight; // and which light a map has
@@ -102,6 +103,8 @@ static partial class SelfTest
                         if (!WithBounties && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == 490) continue; // values of the map
                         if (!WithBounties && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == 744 && Pickle.Unpack(p) is [_, _, LuaTable, false, LuaTable]) continue;
                         if (!WithDeeds && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == Achievements.Told) continue;
+                        if (!WithCalendar && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.InvokeClient && Pickle.Unpack(p) is [_, "ActivityRun", ..]) continue;
+                        if (!WithTitles && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == Titles.Whole) continue;
                         if (!WithMall && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 102 or 368 or 713 or 587 or 471) continue;
                         if (!WithTalents && LastType == 0 && p is [_, 3 or 4, ..] or [0xFF, ..] && Id(p) is Talents.All or Astral.All or Combat.ConfigurationSync) continue;
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == RowsChange) continue;

@@ -93,6 +93,7 @@ sealed partial class Fight
     Place? PlaceOf(long uid) => where(uid);
     Stats StatsOf(long pid) => statsOf(pid);
     Resources? PurseOf(long pid) => resourcesOf(pid);
+
     long[] PlayersOn(int scene) => playersOn(scene);
     void Send(long pid, int type, byte[] frame) => frameToPlayer(pid, type, frame);
     /// <summary>Everybody who sees somebody gets it, himself as well.</summary>
@@ -572,7 +573,7 @@ sealed partial class Fight
         {
             if (Closed || !_listeners.ContainsKey(pid) || Of(pid) is not { } target || Of(from) is not { } by) return null;
             var act = new EffectAct(this, by, effect, Library.Row("effect", effect)?.Copy(true) ?? new Lua.Table { ["ID"] = (long)effect, ["IFF"] = 1L, ["custom_params"] = new Lua.Table() }, target, null, null, null);
-            var r = new Lua.Table { ["target"] = target, ["effect"] = act.It, ["attacker"] = by, ["uid"] = pid, ["hp"] = -damage, ["is_cri"] = critical, ["is_con"] = false, ["shield"] = 0L, ["shield_absorb"] = new Lua.Table() };
+            var r = new Lua.Table { ["target"] = target, ["effect"] = act.It, ["attacker"] = by, ["uid"] = pid, ["hp"] = -damage, ["mp"] = 0L, ["kp"] = 0L, ["kp2"] = 0L, ["is_cri"] = critical, ["is_con"] = false, ["shield"] = 0L, ["shield_absorb"] = new Lua.Table() };
             foreach (int what in (int[])[11, 13, 15]) Emit(pid, what, r);
             damage = Math.Max(0, -(Lua.Number(r["hp"]) is { } hp ? Lua.Real(hp) : 0));
             return r;

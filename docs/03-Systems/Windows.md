@@ -3,10 +3,10 @@ id: SYS-WINDOWS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: a3979ef69de3b6dd311a10e5b44aa91a85faa98647982abd9a7c42976fc9249f
+source_digest: d9c59608f786d340d78809a9d483eee7f2b359b0247bfb83e3b4405997bab144
 review_interval_days: 30
-sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Cards.cs, server/Visible.cs, server/Daylight.cs, server/Game.Daylight.cs, server/Agenda.cs, server/Game.Agenda.cs, server/SignIn.cs, server/Game.SignIn.cs, server/Game.Gear.cs, server/Achievements.cs, server/Game.Achievements.cs, server/Content.Achievements.cs, server/SelfTest.Achievements.cs]
-tests: [K07, S10, T27, W58, W59, W60, W61, W62, W65, W66, W67, W68]
+sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Cards.cs, server/Visible.cs, server/Daylight.cs, server/Game.Daylight.cs, server/Agenda.cs, server/Game.Agenda.cs, server/SignIn.cs, server/Game.SignIn.cs, server/Game.Gear.cs, server/Achievements.cs, server/Game.Achievements.cs, server/Content.Achievements.cs, server/SelfTest.Achievements.cs, server/Titles.cs, server/Game.Titles.cs, server/Content.Titles.cs]
+tests: [K07, S10, T27, W58, W59, W60, W61, W62, W65, W66, W67, W68, T31]
 ---
 # Windows
 
@@ -86,5 +86,18 @@ The client has the tables of both, the server says who owns what (`Honors`). A p
 ## What opens the entries of the menu
 
 `addons/SystemMenu/MenuConfig` shows most entries always. These need a property above 0, which stands for a whole system: 1023 star map, 1024 companions, 963 dungeon finder (all three are on), 1014 collections (on), 1057 reputation (on), 1061 achievements (on), 1060 the book of the open world, 964 arena, 965 battlefields, 1062 bounties (all off). The codex of the bosses and friendship with NPCs ask their own modules.
+
+## Titles
+
+One title over the head and one beside the name can be worn at the same time, chosen in the client's own window.
+
+- From the client: 578 titles with their place, how long they last and for which body, 360 items that give one, and which sources these items have. No useful public source was found, only results of two searches were looked at. A [question on Steam](https://steamcommunity.com/app/1418100/discussions/0/3056239973531788506) about them appeared there without an answer.
+- Sources that work: 84 items from 28 quests and one each at 17 [merchants](Vendors.md). Shop 36 of the [academy](Treasure-Maps.md) also had one, which is not sold yet. Such items were given before as well, but could not be used. They can be used now.
+- Quest 42 also gives the title of its achievement, for those who finished it earlier on the next arrival. The other titles of achievements wait for [ACH-001](../05-Development/Tasks/ACH-001.md).
+- Whoever has a title for good, or has another body, keeps the item. A second item makes a title that ends last longer, that is an estimate.
+- Six titles (201, 202, 303 to 306) say seven days in the name of their item, but the client's table gives them no end. The table counts.
+- A title that is over is taken off within a second of playing, for everybody who sees the player.
+- Titles for one side of the war of the factions cannot be worn, because nobody joins a side here. Titles with a text of one's own, as for friends, are not built.
+- Kept with the claims of the bag, no database step.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Windows.md)

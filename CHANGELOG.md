@@ -4,6 +4,23 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **Titles in one place.** The titles your character has already earned are kept when you change to this version.
+  - The main line up to c04712f is joined. Its titles replace ours: they can end, belong to a kind of body and also come from quests, and those of achievements go the same way (`GiveTitle`). What two versions of ours had saved with the settings moves to the bag on entering (`MoveTitles`). Portraits stay as they were.
+  - Its new steps `mark`, `markLasts`, `idle` and `while` work in every encounter file. The four bosses of 1047 keep our files, which leave the webs on the ground and give the button to struggle free. Our own way of taking a player along (`Leap`) stays, with its list of what only the server starts, and passes its checks: the thrown sword (1033019), 1083018, the phantom (1063022) and 1083514.
+  - Export 122.
+
+- New: **Flight from the Heart Demon I** Its four bosses now fight in their own way, with cocoons to destroy, sticky webs and a beast that swallows the tank.
+  - Eight encounter files for 14811 to 14814 on difficulties 2 and 3. New fields mark, markLasts, idle and while. Skills 3007216 to 3007306 are exported with times and hits, export 121, no database step. All times are guessed. Self-test only, not seen in the client.
+
+- New: **Titles** Earn titles from quests and merchants and wear one over your head and one beside your name.
+  - Items with Effect_title can be used, messages 461, 242, 661, 751, 500 and 184, properties 175 and 436. 17 merchants sell one title each, quest 42 gives the one of its achievement. Titles that end are taken off by themselves. Kept with the claims of the bag, export 120, no database step. Self-test only, not seen in the client.
+
+- Fixed: **Class symbol, Sword Intent and sword teleport** The symbol explaining your class is back, Cloud Dragon Strike uses up your swords until they return, and the second press takes you to your thrown sword.
+  - prop_switch_kp (973) for the own figure, points of classes 1, 2 and 7 by combat/recovery with 2024 and choice 354, KP2 (769) of class 7, movement started only by the server for 1033019, 1083018, 1063022 and 1083514. Self-test with all of them. No export or storage change. Not seen in the client.
+
+- New: **Treasure maps** Buy a treasure map, survey it with your compass at a Dragonstar and dig up the chest only you can see.
+  - Shop 36 of the academy on 15 maps, collection 1508, script mysterious_treasure_map_event. Limits, compass levels and sale prices from the client, other prices, places and part of the contents are estimates. Maps are kept with the claims of the bag, export 119, no database step. Self-test only.
+
 - New: **Stones on the way to Mengdu.** On the way from the palace to Mengdu in Yemo City a red arrow and a red circle show where a stone comes down, and you have to get out of it.
   - Buff 4210116 of the client ("a target which can be stoned", only for map 1028) does all of it: the first stone after one to five seconds, then one every 30 seconds for each player. It takes a twentieth of the health within 3.3 m and throws down. The server gives it between the arrival and his place as long as Mengdu lives (`Fight.Haunts`). Where the original drew the line is not known, the owner remembers the whole way.
   - Export 121.

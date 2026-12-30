@@ -605,6 +605,7 @@ sealed partial class Fight
             int range = (int)D("range_type"), whom = (int)D("target_relation");
             var by = e.Owner;
             if (by.Real.Enemy is { } from) return ReachOf(from, e, D);
+            if (OnlyHere.Contains(e.Tid) && e.Target is { IsGone: false } goal && goal.Scene == by.Scene) return [goal]; // it takes the player there and does nothing to the target
             // A help for one meant for the enemy that is chosen goes to the player itself.
             bool help = whom is 2 or 4 or 5 or 6 or 7;
             var target = e.Target is { } chosen && help && by.Relation(chosen) < 0 ? by.Real : e.Target;

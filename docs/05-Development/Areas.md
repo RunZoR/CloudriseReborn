@@ -41,7 +41,7 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 | 4 | 1 | [BNT-001](Tasks/BNT-001.md) · Follow bounties through the client window | review | — | T17, K20 |
 | 4 | 1 | [LNT-001](Tasks/LNT-001.md) · Hunt spirits with the Underworld Lantern | review | — | T53 |
 | 4 | 1 | [WBO-001](Tasks/WBO-001.md) · Locate and track world bosses | review | — | T16, K20 |
-| 4 | 2 | [EXP-001](Tasks/EXP-001.md) · Follow treasure maps and recover buried loot | backlog | — | T11 |
+| 4 | 2 | [EXP-001](Tasks/EXP-001.md) · Follow treasure maps and recover buried loot | review | — | T11 |
 | 6 | 2 | [EXP-002](Tasks/EXP-002.md) · Show exploration progress and area rewards | backlog | — | T12 |
 | 6 | 2 | [EXP-004](Tasks/EXP-004.md) · Join public area quests | backlog | — | T14 |
 | 6 | 2 | [EXP-005](Tasks/EXP-005.md) · Discover encounters while exploring | backlog | — | T15 |
@@ -54,7 +54,7 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 |---|---|---|---|---|---|
 | 1 | 1 | [GRP-001](Tasks/GRP-001.md) · Verify a complete cooperative dungeon run | review | — | T08, K08, K13, S06, S09, D11, D14, D04 |
 | 2 | 1 | [DNG-001](Tasks/DNG-001.md) · Reach and finish every dungeon by its original route | in-progress | — | T06, D01, D02, D04, D12, D13, D15 |
-| 3 | 1 | [BOS-001](Tasks/BOS-001.md) · Give the remaining dungeon bosses their own fights | backlog | [CMB-001](Tasks/CMB-001.md) | T51, D08 |
+| 3 | 1 | [BOS-001](Tasks/BOS-001.md) · Give the remaining dungeon bosses their own fights | in-progress | [CMB-001](Tasks/CMB-001.md) | T51, D08 |
 | 3 | 2 | [BOS-002](Tasks/BOS-002.md) · Give the raid bosses their own fights | backlog | [BOS-001](Tasks/BOS-001.md) | T52, D14 |
 | 3 | 2 | [DNG-002](Tasks/DNG-002.md) · Bring NPC allies into small dungeon parties | backlog | [DNG-001](Tasks/DNG-001.md) | T07 |
 | 4 | 1 | [TRM-001](Tasks/TRM-001.md) · Challenge bosses through trial memories | backlog | [GRP-001](Tasks/GRP-001.md) | T54 |

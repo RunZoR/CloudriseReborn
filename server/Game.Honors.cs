@@ -1,25 +1,18 @@
 namespace CloudriseReborn;
 
-/// <summary>Portraits and titles, see <see cref="Honors"/>.</summary>
+/// <summary>Portraits, see <see cref="Honors"/>. Titles are in Game.Titles.cs.</summary>
 sealed partial class Game
 {
-    async Task<bool> HonorMessage(Connection c, int msg, object?[] a, CancellationToken stop)
+    Task<bool> PortraitMessage(Connection c, int msg, object?[] a)
     {
-        if (msg is not (Honors.UsePortrait or Honors.Wear or Honors.TakeOff)) return false;
-        if (!c.InWorld || c.Selected is not { } actor || At(a, 0) is not { } first) return true;
-        var mine = actor[IStorage.PreferenceKey] as LuaTable;
-        var next = msg switch
-        {
-            Honors.UsePortrait => Honors.Show(mine, c.Items!.Vocation, first, At(a, 1) ?? 0),
-            Honors.Wear => Honors.PutOn(mine, first),
-            _ => Honors.PutOff(mine, first),
-        };
-        if (next is null) { c.Log($"Portrait or title {first} is not one of this character"); return true; }
+        if (msg != Honors.UsePortrait) return Task.FromResult(false);
+        if (!c.InWorld || c.Selected is not { } actor || At(a, 0) is not { } picture) return Task.FromResult(true);
+        if (Honors.Show(actor[IStorage.PreferenceKey] as LuaTable, c.Items!.Vocation, picture, At(a, 1) ?? 0) is not { } next) { c.Log($"Portrait {picture} is not one of this character"); return Task.FromResult(true); }
         KeepHonors(c, next);
         long pid = Pid(c.Selected!);
-        var frame = msg == Honors.UsePortrait ? World.Portrait(pid, Honors.Shown(next)) : World.Titles(pid, Honors.OnShow(next));
+        var frame = World.Portrait(pid, Honors.Shown(next));
         lock (_world) foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, frame);
-        return true;
+        return Task.FromResult(true);
     }
 
     void KeepHonors(Connection c, LuaTable next)
@@ -28,21 +21,21 @@ sealed partial class Game
         Store(c, IStorage.PreferenceKey, next);
     }
 
-    /// <summary>A new portrait or title. False if the character has it already.</summary>
-    async Task<bool> Honor(Connection c, int portrait, int title, CancellationToken stop)
+    async Task NewPortrait(Connection c, int portrait, CancellationToken stop)
     {
-        if (c.Selected is not { } actor) return false;
-        var mine = actor[IStorage.PreferenceKey] as LuaTable;
-        if ((portrait != 0 ? Honors.AddPortrait(mine, c.Items!.Vocation, portrait) : Honors.AddTitle(mine, title)) is not { } next) return false;
+        if (c.Selected is not { } actor || Honors.AddPortrait(actor[IStorage.PreferenceKey] as LuaTable, c.Items!.Vocation, portrait) is not { } next) return;
         KeepHonors(c, next);
-        if (portrait != 0) await c.Send(stop, Honors.NewPortrait, portrait); else await c.Send(stop, Honors.NewTitle, title, new LuaTable());
-        c.Log(portrait != 0 ? $"New portrait {portrait}" : $"New title {title}");
-        return true;
+        await c.Send(stop, Honors.NewPortrait, portrait);
+        c.Log($"New portrait {portrait}");
     }
 
-    /// <summary>What the client has to know of the titles after a login.</summary>
-    static async Task TellTitles(Connection c, CancellationToken stop)
+    /// <summary>For two days in December 2026 titles were kept with the settings. They move to the bag, where they are now.</summary>
+    void MoveTitles(Connection c)
     {
-        if (Honors.Titles(c.Selected?[IStorage.PreferenceKey] as LuaTable) is { Hash.Count: > 0 } titles) await c.Send(stop, Honors.AllTitles, titles);
+        if (c.Items is not { } bag || Honors.OldTitles(c.Selected?[IStorage.PreferenceKey] as LuaTable) is not var (titles, worn, without)) return;
+        foreach (int title in titles) if (bag.TitleEnds(title) == 0 && Titles.All.ContainsKey(title)) bag.AddTitle(title, Bag.ForGood);
+        foreach (int title in worn) if (Titles.All.TryGetValue(title, out var t) && bag.TitleEnds(title) != 0 && bag.TitleAt(t.Place) == 0) bag.WearTitle(t.Place, title);
+        Store(c, ItemKey, bag.Save());
+        KeepHonors(c, without);
     }
 }

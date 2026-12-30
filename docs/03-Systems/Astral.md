@@ -3,7 +3,7 @@ id: SYS-ASTRAL
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 82de0819df876c86dc56eeee928f86a7e2c39d0bd984e5767cae53dc01275ec6
+source_digest: e461ed0f196cfdac45a1b91e6fa3484f0619069e6721adedeccc0c73be2a04b0
 review_interval_days: 30
 sources: [server/Astral.cs, server/Game.Astral.cs, server/Content.Astral.cs, server/Game.World.cs, server/Game.Preferences.cs, server/Combat.cs, server/PlayerPreferences.cs]
 tests: [K14]

@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 121; // raise it when the exported files change, then they are created again
+    public const int Version = 122; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -92,8 +92,8 @@ static partial class Content
         ["shops"] = 3, ["helper_guide"] = 2, ["npcs"] = 3, ["npc_function"] = 2,
         ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 12,
         ["player_course_lv"] = 3, ["tutorials"] = 2, ["recruitment"] = 3, ["reputation"] = 3, ["npcorg"] = 2, ["repute_levelup"] = 2, ["quest_chapter"] = 5,
-        ["exteriors"] = 4, ["portraits"] = 2, ["title"] = 2, ["achieve_list"] = 5, ["achieve_tree"] = 2,
-        ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
+        ["exteriors"] = 4, ["portraits"] = 2, ["title"] = 4, ["achieve_list"] = 5, ["achieve_tree"] = 2,
+        ["collection"] = 5, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
         ["submaps"] = 3, ["areas"] = 3, ["path_infos"] = 5,
         ["dungeons"] = 3, ["dungeon_process"] = 2, ["lv_templates"] = 2, ["pubquest_target"] = 2, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2, ["daily_practice"] = 3, ["chiyujinling_bosses"] = 7, ["jambu_bosses"] = 7,
@@ -174,6 +174,7 @@ static partial class Content
         WriteActivities(from); // after the bosses
         WriteLessons(from);
         WriteSpirits(from);
+        WriteTreasures(from);
         WriteChoreography(from);
         WriteVoices(from);
         WriteBuffNames(from); // after the fight, which knows the buffs
@@ -190,6 +191,7 @@ static partial class Content
         WriteLights(from);
         WriteAgenda(from);
         WriteChapters(from);
+        WriteTitles(from);
     }
 
     /// <summary>A thing is named by its group and number in some tables: 1_22100.</summary>
@@ -985,6 +987,12 @@ static partial class Content
                 if (!from.Merchants.TryGetValue(one.Map, out var goods)) from.Merchants[one.Map] = goods = [];
                 goods[one.Npc] = one.Shop;
             }
+            foreach (var (map, npc, place) in AcademyMerchants(from))
+            {
+                put(map, npc, place);
+                if (!from.Merchants.TryGetValue(map, out var sold)) from.Merchants[map] = sold = [];
+                sold[npc] = Treasures.Shop;
+            }
         }, from.Lives, out var quests));
         WriteBiographies(from, quests);
         WriteReputations(from, quests.Keys.ToHashSet());
@@ -1182,7 +1190,7 @@ static partial class Content
             if (gear > 0 && System.Text.RegularExpressions.Regex.Match(Str(i, "tips_desc"), @"\[([^\]]+)\]掉落的") is { Success: true } named)
                 boxNames[tid] = named.Groups[1].Value;
             int clothes = int.TryParse(Str(effects, "Effect_exterior"), out int e) && wearable.Contains(e) ? e : 0;
-            var (portrait, title) = (HonorOf(t, effects, "Effect_portrait", "portraits"), HonorOf(t, effects, "Effect_title", "title"));
+            var (portrait, title) = (HonorOf(t, effects, "Effect_portrait", "portraits"), TitleOf(t, i));
             if (money != 0 || heal != 0 || gives.Length > 0 || mount != 0 || pet != 0 || gear != 0 || clothes != 0 || portrait != 0 || title != 0)
                 uses[tid] = new(Int(i, "consume_count"), money, heal, gives, mount, pet, gear, Exterior: clothes, Portrait: portrait, Title: title);
         }
@@ -1323,6 +1331,8 @@ static partial class Content
             shops[one.Shop] = new(Str(row, "name"), Int(row, "type"), [.. own.Where(i => IsOfUse(t, i)).Order()], Num(row, "repair_coef"), one.Currency, one.Currency == 0 ? FactionOf(t, one.Shop) : 0);
             Program.Log($"Shop {one.Shop}: {shops[one.Shop].Goods.Length} goods, faction {shops[one.Shop].Faction}, by {one.Npc} on map {one.Map}");
         }
+        var academy = Sub(t["shops"], (long)Treasures.Shop);
+        shops[Treasures.Shop] = new(Str(academy, "name"), Int(academy, "type"), Treasures.Goods, 0, Treasures.Coin, Treasures.Faction);
         foreach (int id in ArenaShops.All)
         {
             var row = Sub(t["shops"], (long)id);
@@ -1408,9 +1418,8 @@ static partial class Content
             int classes = Int(p, "vocation_restriction");
             return new Honors.Picture(frame, classes, !hidden && !given.Contains(Int(p, "ID")) && (frame ? Str(p, "res").StartsWith("Portrait_BaseBox") : classes != Everybody));
         }));
-        var titles = new SortedDictionary<int, int>(from.Tables["title"].Values.OfType<Table>().ToDictionary(x => Int(x, "ID"), x => Int(x, "location")));
-        Program.Log($"{portraits.Count} portraits and frames, {portraits.Count(p => p.Value.Free)} of them for everybody or a class, {given.Count(id => id != 0)} from items. {titles.Count} titles");
-        Write(Honors.FileName, new Honors.Book { Portraits = portraits, Titles = titles });
+        Program.Log($"{portraits.Count} portraits and frames, {portraits.Count(p => p.Value.Free)} of them for everybody or a class, {given.Count(id => id != 0)} from items");
+        Write(Honors.FileName, new Honors.Book { Portraits = portraits });
     }
 
     /// <summary>Where the guide of the client says that somebody stands: about 160 people, most of them merchants. The last number, where they look, is not in there.</summary>
@@ -1433,10 +1442,10 @@ static partial class Content
         var effects = Sub(item, "effects");
         return IsScroll(t["items"], t["recipe"], tid) || Sub(item, "enchant") is not null || Int(item, "capacity") > 0
             || Int(item, "klass") == 6 && tid >> 24 == 4
-            || PetLook(effects) != 0 || tid == SignIn.Bell
+            || PetLook(effects) != 0 || tid == SignIn.Bell || TitleOf(t, item) != 0
             || int.TryParse(Str(effects, "Effect_home_recipe"), out int plan) && Sub(t["home_recipe_learn_templates"], (long)plan) is { } lesson && Int(lesson, "learn_type") != 1
             || int.TryParse(Str(effects, "Effect_mount"), out int mount) && Int(Sub(t["collection"], (long)mount), "klass") == Mounts.Kind
-            || HonorOf(t, effects, "Effect_portrait", "portraits") != 0 || HonorOf(t, effects, "Effect_title", "title") != 0
+            || HonorOf(t, effects, "Effect_portrait", "portraits") != 0
             || int.TryParse(Str(effects, "Effect_exterior"), out int clothes) && t["exteriors"].Values.OfType<Table>().Any(x => Int(x, "tid") == clothes && IsClothing(x));
     }
 
@@ -1689,6 +1698,7 @@ static partial class Content
             Sub(b, "buff_restrict_list_black") is { Count: > 0 } never ? [.. never.Keys.OfType<long>().Select(n => (int)n)] : null, Math.Max(1, Int(b, "crowd_control_level")), Int(b, "die_clean") != 1, b.GetValueOrDefault("time_type") is long away ? (int)away : 2);
         // The scripts of the dungeon skills give and look for buffs no table connects with them.
         foreach (var b in t["buff"].Keys.OfType<long>().Where(b => Choreographed((int)b)).ToArray()) Keep((int)b);
+        foreach (int b in ScriptedBuffs) Keep(b);
         // The blessings of the calendar, the original server gave them on its own.
         foreach (int b in SignIn.Blessings) Keep(b);
         // Sprinting: a script gives this buff, no skill table does. The client has to know it for the slow fall.

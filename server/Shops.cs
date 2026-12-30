@@ -32,7 +32,7 @@ static class Shops
     /// a window this server does not have yet. With gear.sellSupplies the groceries take them. The place and one for one are our own rule.
     /// </summary>
     public static readonly IReadOnlyDictionary<int, int> Exchanges = new Dictionary<int, int> { [16789248] = 16789551, [16789249] = 16789552 };
-    static (int Currency, int Count) CoinsFor(Shop shop, int tid) => Exchanges.TryGetValue(tid, out int crystal) ? (crystal, 1) : shop.Currency == 0 ? (0, 0) : (shop.Currency, CoinPrice(tid, shop.Currency));
+    static (int Currency, int Count) CoinsFor(Shop shop, int tid) => Exchanges.TryGetValue(tid, out int crystal) ? (crystal, 1) : Treasures.Boxes.TryGetValue(tid, out var box) ? (box.Price, 1) : shop.Currency == 0 ? (0, 0) : (shop.Currency, CoinPrice(tid, shop.Currency));
 
     /// <summary>Stands for the bank in the list of merchants.</summary>
     public const int Bank = 0;
@@ -65,11 +65,11 @@ static class Shops
 
     /// <summary>Which level of reputation something needs. The client names none, only that it needs some: our own estimate, as the client counts it.</summary>
     static Reputations.Need? NeedOf(Shop shop, int tid) => !shop.ForFriends ? null : new(shop.Faction, Reputations.Hidden
-        + (Items.UseOf(tid) is { Exterior: > 0 and var look } ? Mall.All.GetValueOrDefault(look)?.Tab == 3 ? 4 : 2 : Items.Of(tid)?.Capacity > 0 ? 3 : 1));
+        + (Items.UseOf(tid) is { Exterior: > 0 and var look } ? Mall.All.GetValueOrDefault(look)?.Tab == 3 ? 4 : 2 : Titles.Of(tid) != 0 ? 4 : Items.Of(tid)?.Capacity > 0 ? 3 : 1));
 
     /// <summary>The price in money. For clothes the client only has a number that stands for none, so theirs is our own.</summary>
     static long MoneyPrice(Shop shop, int tid) => ForDuels(tid) ? EquipmentMoney(tid) : !shop.ForFriends ? Items.PriceOf(tid)
-        : Math.Max(Items.PriceOf(tid), (long)((Items.UseOf(tid) is { Exterior: > 0 and var look } ? Mall.All.GetValueOrDefault(look)?.Tab == 3 ? 50_000 : 20_000 : Items.PriceOf(tid)) * Config.Now.Merchants.Prices));
+        : Math.Max(Items.PriceOf(tid), (long)((Items.UseOf(tid) is { Exterior: > 0 and var look } ? Mall.All.GetValueOrDefault(look)?.Tab == 3 ? 50_000 : 20_000 : Titles.Of(tid) != 0 ? 20_000 : Items.PriceOf(tid)) * Config.Now.Merchants.Prices));
 
     /// <summary>What this costs at a merchant who takes this currency.</summary>
     public static int CoinPrice(int tid, int currency)
@@ -77,6 +77,7 @@ static class Shops
         if (ForDuels(tid)) return Math.Max(1, (int)Math.Round(EquipmentWrits(tid) * Config.Now.Merchants.Prices));
         double price = Items.UseOf(tid) is { Mount: > 0 } ? 700
             : Items.UseOf(tid) is { Exterior: > 0 and var look } ? Mall.All.GetValueOrDefault(look)?.Tab == 3 ? 250 : 100
+            : Titles.Of(tid) != 0 ? 150
             : Items.Of(tid)?.Capacity > 0 ? 300
             : Crafting.ScrollOf(tid) != 0 ? 60
             : Forge.EnchantOf(tid) is not null ? 20 : 10;
@@ -153,6 +154,7 @@ static class Shops
 
     static LuaTable Rows(int id, Shop shop) => new([.. shop.Goods.Select((tid, i) =>
     {
+        if (Treasures.Kinds.FirstOrDefault(k => k.Item == tid) is { } map) return MapRow(id, i + 1, map);
         var (currency, count) = CoinsFor(shop, tid);
         var row = new LuaTable().Set("id", i + 1).Set("tid", tid).Set("price", currency == 0 ? MoneyPrice(shop, tid) : 0).Set("shop_id", id).Set("bundle", 1);
         if (currency != 0) row.Set("currency1_tid", currency).Set("currency1_count", count);
@@ -160,6 +162,14 @@ static class Shops
         if (NeedOf(shop, tid) is { } need) row.Set("rep_restriction", new LuaTable(new LuaTable().Set((long)need.Faction, (long)need.Level)));
         return (object?)row;
     })]);
+
+    /// <summary>Treasure maps cost money, or a token and coins.</summary>
+    static LuaTable MapRow(int shop, int number, Treasures.Kind map)
+    {
+        var (money, coins, token) = Treasures.CostOf(map);
+        var row = new LuaTable().Set("id", number).Set("tid", map.Item).Set("price", money).Set("shop_id", shop).Set("bundle", 1);
+        return token == 0 ? row : row.Set("currency1_tid", token).Set("currency1_count", 1).Set("currency2_tid", Treasures.Coin).Set("currency2_count", coins);
+    }
 
     /// <summary>The window of reputation shows what a faction sells, without going there.</summary>
     public static Task ShowFaction(Connection c, long faction, CancellationToken stop) =>
@@ -193,15 +203,22 @@ static class Shops
     {
         if (Visited(c, uid, shop) is not { } s || id is not { } n || n < 1 || n > s.Goods.Length || count is not (> 0 and <= 999)) { c.Log("Purchase refused"); return null; }
         int tid = s.Goods[n - 1];
+        if (Treasures.Kinds.Any(k => k.Item == tid))
+        {
+            string? refused = Treasures.Buy(c.Items!, tid, (int)count, c.Place.Map);
+            c.Log(refused is null ? $"Bought {count} treasure maps {tid}" : $"Treasure map {tid}: {refused}");
+            return refused;
+        }
         var (currency, each) = CoinsFor(s, tid);
         if (NeedOf(s, tid) is { } need && c.Quests?.Standing.Meets(need) != true) return $"This needs level {need.Level - Reputations.Hidden} of the reputation with this faction.";
         if (currency != 0 || s.ForFriends)
         {
             // These are for good, a second one would be lost
-            if (Items.UseOf(tid) is { } use && (use.Mount != 0 || use.Exterior != 0 || use.Pet != 0))
+            if (Items.UseOf(tid) is { } use && (use.Mount != 0 || use.Exterior != 0 || use.Pet != 0 || use.Title != 0))
             {
+                if (use.Title != 0 && !Game.MayGetTitle(c, use.Title)) return "You already have this title or your character cannot wear it.";
                 if (use.Pet != 0 && Pets.Of(c.Selected?[IStorage.PreferenceKey] as LuaTable).Contains(use.Pet)) return "You already have this or your character cannot use it.";
-                if (use.Pet == 0 && (use.Mount != 0 ? c.Mounts?.CanUnlock(use.Mount) is not true : c.Mall is not { } own || own.Has(use.Exterior) || !own.Fits(use.Exterior))) return "You already have this or your character cannot use it.";
+                if (use.Pet == 0 && use.Title == 0 && (use.Mount != 0 ? c.Mounts?.CanUnlock(use.Mount) is not true : c.Mall is not { } own || own.Has(use.Exterior) || !own.Fits(use.Exterior))) return "You already have this or your character cannot use it.";
                 if (count != 1 || c.Items!.Count(tid) > 0) return "One of these is enough.";
             }
         }
@@ -215,9 +232,11 @@ static class Shops
         return null;
     }
 
-    public static void Sell(Connection c, long? uid, long? shop, long? item, long? slot)
+    /// <summary>Returns the reputation this gives: a faction and its points.</summary>
+    public static (int Faction, int Points) Sell(Connection c, long? uid, long? shop, long? item, long? slot)
     {
-        if (Visited(c, uid, shop) is null || item is null || slot is not (> 0 and < 1000) || !c.Items!.Sell(item.Value, (int)slot)) c.Log("Sale refused");
+        if (Visited(c, uid, shop) is null || item is null || slot is not (> 0 and < 1000) || c.Items!.At(Bag.Pack, (int)slot) is not var (tid, count) || !c.Items.Sell(item.Value, (int)slot)) { c.Log("Sale refused"); return default; }
+        return Treasures.SaleOf(tid) is { } sale ? (sale.Faction, sale.Points * count) : default;
     }
 
     public static void BuyBack(Connection c, long? uid, long? shop, long? number, long? slot)

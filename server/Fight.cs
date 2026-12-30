@@ -18,6 +18,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public bool Beside; // the other one of a pair stands near it, see Choreography.Company, with the buff that shows it and when it heals next
     public int BesideBuff;
     public long NextRest;
+    public bool Idle; // it only stands there
     public Choreography.Form? Form; // its body at the moment, if it is not its own
     public Quests.Npc? Rider; // who sits on it
     public long RiderBefore; // who sat there last, to take it away
@@ -615,6 +616,17 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     /// <summary>How much the buffs of a player add to a property.</summary>
     public double Bonus(long pid, string property) { lock (_lock) return Buffs.Sum(pid, property); }
     public bool Eaten(long pid) { lock (_lock) return Cooking.MealBuffs.Any(b => Buffs.Has(pid, b)); }
+
+    /// <summary>The compass points at what is near: on, off, or the other way with null. Returns whether it does now.</summary>
+    public bool Sense(long pid, bool? on)
+    {
+        lock (_lock)
+        {
+            bool now = Buffs.Has(pid, Treasures.Sensing), then = on ?? !now;
+            if (then && !now) Buffs.Give(pid, Treasures.Sensing, 1, 0, pid); else if (!then && now) Buffs.Remove(pid, Treasures.Sensing);
+            return then;
+        }
+    }
 
     /// <summary>The player gives itself a buff, for testing.</summary>
     public void Give(long pid, int buff) => Endow(pid, buff);

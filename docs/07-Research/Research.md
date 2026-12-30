@@ -18,6 +18,6 @@ Use **observed** for scoped real-client evidence, **derived** for code, tables o
 
 ## Research backlog
 
-- Progression and social UI. Investigate tutorial persistence 78/284, titles 500/184, designing the own profile card 410/251, ranklist, achieve 437–440, repute 141/447, calendar and mentoring 83/207/365.
+- Progression and social UI. Investigate tutorial persistence 78/284, designing the own profile card 410/251, ranklist, achieve 437–440, repute 141/447, calendar and mentoring 83/207/365.
 - Items and activities. Account bank 17/421/546, dismantling 437/519/329, feeding and skills of companions, fishing 524, collections, books, exploration, events, group recruitment, voting and raids need individual validation. These are leads, not assignments of packet semantics.
 - Follow up SetRotation, stale actor errors and marker visibility with isolated reproductions. Check class 8 fallback, the eleven unreached quest IDs and the thirty combat/instance candidates in the [inventory](../QUESTS.md).

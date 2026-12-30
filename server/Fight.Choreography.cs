@@ -150,17 +150,32 @@ sealed partial class Fight
         if (e.Run is not null) Note(e, now, "interrupted");
     }
 
+    Enemy? Called(Enemy boss, int kind) => _enemies.Values.FirstOrDefault(o => o.CalledBy == boss.Npc.Uid && o.Npc.Tid == kind && !o.Dead);
+
+    /// <summary>What a script of the original gave to the target of a skill. Nobody gets it who has fallen or left, or if the boss was stopped.</summary>
+    void Mark(Enemy e, long life, long target, Choreography.Step step)
+    {
+        lock (_lock)
+        {
+            if (e.Dead || e.Life != life || Buffs.IsHelpless(e.Npc.Uid) || !Fighters(e).Contains(target)) return;
+            Buffs.Give(target, step.Mark, 1, (int)(step.MarkLasts * 1000), e.Npc.Uid);
+            Note(e, Environment.TickCount64, $"mark {step.Mark}");
+        }
+    }
+
     /// <summary>Helpers appear around the place of the boss and go for those who fight it. What a helper calls comes to where he is, and belongs to the boss like himself.</summary>
     void Call(Enemy by, Choreography.Step step)
     {
         var boss = by.CalledBy == 0 ? by : _enemies.GetValueOrDefault(by.CalledBy);
         if (boss is not { Dead: false }) return;
-        var (x, y, z) = step.Place is [var px, var py, var pz] ? (px, py, pz) : by == boss ? (boss.Home.X, boss.Home.Y, boss.Home.Z) : ((double)by.Npc.X, by.Npc.Y, by.Npc.Z);
+        var origin = step.While != 0 ? Called(boss, step.While)?.Npc : null; // the helper they come out of
+        var (x, y, z) = step.Place is [var px, var py, var pz] ? (px, py, pz) : origin is not null ? ((double)origin.X, origin.Y, origin.Z) : by == boss ? (boss.Home.X, boss.Home.Y, boss.Home.Z) : ((double)by.Npc.X, by.Npc.Y, by.Npc.Z);
         double around = step.Place is null ? step.Distance : 0;
         for (int i = 0; i < step.Count; i++)
         {
             double angle = 2 * Math.PI * i / step.Count + Random.Shared.NextDouble() * 0.5;
             if (Appear(boss, step.Spawn, x + Math.Cos(angle) * around, y + Math.Sin(angle) * around, z, step.Place is null ? 0 : (Math.Atan2(boss.Home.Y - y, boss.Home.X - x) * 180 / Math.PI + 360) % 360, step.Health) is not { } helper) return;
+            helper.Idle = step.Idle;
             if (step.Named != "") _stage?.Name(boss.Scene, step.Named.Replace("#", (i + 1).ToString()), helper.Npc.Uid);
             if (step.Noted != "") _stage?.Enlist(boss.Scene, step.Noted, helper.Npc.Uid);
         }

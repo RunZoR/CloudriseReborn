@@ -51,7 +51,7 @@ sealed partial class Game
         {
             var deed = Achievements.All[id];
             foreach (var gift in deed.Gifts) if (gift is [var item, var count] && Items.Of(item) is not null) c.Items!.Await(item, count, true);
-            if (deed.Title != 0) await Honor(c, 0, deed.Title, stop);
+            if (deed.Title != 0) await GiveTitle(c, deed.Title, stop);
         }
         if (heard) await c.SendFrame(World.SyncUpdate, World.Renown(Pid(c.Selected!), c.Deeds!.Points), stop);
         c.Log($"Achievements: {string.Join(", ", done.Take(30))}, {c.Deeds!.Points} points");

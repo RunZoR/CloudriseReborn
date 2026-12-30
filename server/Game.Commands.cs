@@ -13,6 +13,7 @@ sealed partial class Game
         ("guild", "!guild disband NAME: end your own guild for good. Every player may use this one"),
         ("leave", "!leave: leave the dungeon or the planet with the homes. Every player may use this one"),
         ("story", "!story: asks whether to go to the next part of a quest no road leads to, or out of there again. Every player may use this one"),
+        ("compass", "!compass: use the treasure compass. At a Dragonstar it surveys your treasure maps of this place. Every player may use this one"),
         ("biography", "!biography: back to the place of the running biography if no travel point leads there. Every player may use this one"),
         ("hints", "!hints off: no more hints for beginners. !hints on: all of them again. Every player may use these"),
         ("warnings", "!warnings on: large lines say what to do against the skills of a boss. !warnings off: none of them. Every player may use these"),
@@ -42,6 +43,7 @@ sealed partial class Game
         ("wear", "!wear PERCENT (player): wear out what is worn, to try repairs"),
         ("fly", "!fly (on or off) (player): allow flying without the quest, off takes that back"),
         ("lantern", "!lantern (on, off or a spirit's ID) (player): give the Underworld Lantern without its quest, take that back, or travel to a spirit"),
+        ("treasure", "!treasure N (player): a treasure map of this place, N from 1 to 5. !treasure go: next to a surveyed one of this place"),
         ("pet", "!pet all, NUMBER or off (player): looks for the companion. Without a word it lists them"),
         ("unlock", "!unlock (player): everything a quest unlocks counts as unlocked, flying and levels of skills. !fly off takes it back"),
         ("quest", "!quest ID (player): everything before this quest counts as done and you stand in front of whoever gives it, for testing"),
@@ -91,7 +93,7 @@ sealed partial class Game
 
     async Task Command(Connection c, string line, CancellationToken stop)
     {
-        if (await GuildCommand(c, line, stop) || await LeaveCommand(c, line, stop) || await StoryCommand(c, line, stop) || await BiographyCommand(c, line, stop) || await AstralCommand(c, line, stop) || await HintCommand(c, line, stop) || await WarningCommand(c, line, stop) || await TrialCommand(c, line, stop) || await ResidenceCommand(c, line, stop)) return;
+        if (await GuildCommand(c, line, stop) || await LeaveCommand(c, line, stop) || await CompassCommand(c, line, stop) || await StoryCommand(c, line, stop) || await BiographyCommand(c, line, stop) || await AstralCommand(c, line, stop) || await HintCommand(c, line, stop) || await WarningCommand(c, line, stop) || await TrialCommand(c, line, stop) || await ResidenceCommand(c, line, stop)) return;
         if (!MayCommand(c)) { c.Log("Command refused, the account is not an administrator"); return; }
         if (!c.InWorld || c.Selected is null || line.Length > 500) return;
         var w = line[1..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -345,6 +347,23 @@ sealed partial class Game
                 {
                     await AllowFlying(t, on, stop);
                     await Say(on ? $"{NameOf(t)} can fly now, on mounts and maps that allow it" : t.Mounts!.MayFly ? $"{NameOf(t)} still flies, the quest for it is done" : $"{NameOf(t)} needs the quest to fly again");
+                });
+                break;
+            }
+            case "treasure":
+            {
+                if (w.ElementAtOrDefault(1)?.ToLowerInvariant() == "go")
+                {
+                    if (c.Items?.Maps().FirstOrDefault(m => m.Open && m.Scene == c.Place.Map) is { } dig) await GoTo(c, new(dig.Scene, dig.Place[0] + 500, dig.Place[1], dig.Place[2], 180), stop);
+                    else await Say("No surveyed treasure map of this place.");
+                    break;
+                }
+                if (!Number(1, out int kind) || kind < 1 || kind > Treasures.Kinds.Length) { await Usage("treasure"); break; }
+                await OnTarget(c, From(2), stop, async t =>
+                {
+                    if (Treasures.Draw(t.Items!, Treasures.Leads.Here, t.Place.Map, 1) is not [var scene]) { await Say($"No treasure map of this place for {NameOf(t)}: there are none, or enough."); return; }
+                    t.Items!.AddMap(scene, kind - 1);
+                    await NewTreasures(t, stop);
                 });
                 break;
             }

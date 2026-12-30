@@ -70,7 +70,7 @@ static class World
     }
 
     /// <summary>Id, actor type 1 (player), 255, a number that is 0 here, then the property block.</summary>
-    public static byte[] Enter(long pid, LuaTable actor, Place at, Outfit outfit, Bag? bag = null, Resources? resources = null, long team = 0, Mounts.State? mounts = null, Guilds.Badge? guild = null, Combat.Growth? growth = null)
+    public static byte[] Enter(long pid, LuaTable actor, Place at, Outfit outfit, Bag? bag = null, Resources? resources = null, long team = 0, Mounts.State? mounts = null, Guilds.Badge? guild = null, Combat.Growth? growth = null, LuaTable? titles = null)
     {
         long Int(string key, long fallback) => actor[key] is long n ? n : fallback;
         long skeleton = Int("prop_base_skeleton", 1);
@@ -147,7 +147,6 @@ static class World
         // for every boss it shows a bar for (GetKillRewardType) and has no list of its own: without it the bars of bosses and targets stand still.
         if (self) { p.Add(Agenda.Beaten, bag is null ? new LuaTable() : Agenda.BeatenBy(bag)); p.Add(459, new LuaTable()); }
         Visible.AddRest(p, preferences);
-        if (Honors.OnShow(preferences) is { Hash.Count: > 0 } titles) p.Add(Honors.Worn, titles);
         if (self) { p.Add(Honors.Owned, Honors.Portraits(preferences, vocation)); p.Add(Honors.MayChange, 1); }
         // prop_switch_*: the pages of the window of collections and their entries in the menu, the overview with what was collected and the factions
         if (self) { p.Add(Collections, 1); p.Add(CloudriseReborn.Reputations.Open, 1); }
@@ -187,6 +186,8 @@ static class World
             // the client hides what belongs to them or refuses it while they are not above 0.
             foreach (int window in (int[])[963, 1020, 1022, Astral.Switch, Pets.Switch]) p.Add(window, 1);
         }
+        p.Add(CloudriseReborn.Titles.Worn, titles ?? new());
+        if (bag is not null) p.Add(CloudriseReborn.Titles.Owned, CloudriseReborn.Titles.OwnedBy(bag));
 
         return Frame(pid, 1, 0, p);
     }
@@ -251,6 +252,7 @@ static class World
         p.Add(304, enemyHealth is null ? 10000 : (long)(most ?? Stats.EnemyHealth(n.Level) * n.Size)); p.Add(300, enemyHealth ?? 1.0);
         p.Add(1099, n.Tid);                                // prop_base_templ_id
         if (n.Spirit) p.Add(229, 3);                       // the maps mark it as a spirit (modules/map/mapsync), for those who have the lantern
+        if (n.Mark != "") p.Add(89, n.Mark);               // prop_npc_custom_value1
         // Name and title last: if the client refused this notation, only the texts would be missing.
         p.Add(1, new LText(n.Text("prop_base_name")));
         if (n.Text("prop_npc_title") is { Length: > 0 } title) p.Add(45, new LText(title));
@@ -500,6 +502,8 @@ static class World
     public static byte[] Bars(long id, int vocation, LuaTable? preferences, Combat.Growth? growth = null) { var p = new Props(); p.Add(PlayerPreferences.Bars, PlayerPreferences.BarLayout(preferences, vocation, growth)); p.Add(PlayerPreferences.MouseSkills, PlayerPreferences.MouseLayout(preferences, vocation)); return Update(id, p); }
     /// <summary>The way of fighting, 0 or 1.</summary>
     public static byte[] Fights(long id, long mastery) { var p = new Props(); p.Add(Combat.Mastery, mastery); return Update(id, p); }
+    /// <summary>What the compass adds to the resets of treasure maps a day and to the maps of one place.</summary>
+    public static byte[] Compass(long id, int resets, int limit) { var p = new Props(); p.Add(866, resets); p.Add(868, limit); return Update(id, p); }
     public static byte[] Purse(long id, long money) { var p = new Props(); p.Add(369, money); return Update(id, p); }
     public static byte[] Life(long id, int level, int exp) { var p = new Props(); p.Add(405, level); p.Add(406, exp); return Update(id, p); } // prop_sys_life_lv, _exp
 
@@ -517,6 +521,8 @@ static class World
     public static byte[] Team(long id, long team) { var p = new Props(); p.Add(102, team); return Update(id, p); }
 
     /// <summary>The guild of a player, 0 and no name for none.</summary>
+    /// <summary>The titles a player wears, for everybody who sees it. Owned only for the player itself.</summary>
+    public static byte[] Titled(long id, LuaTable worn, LuaTable? owned = null) { var p = new Props(); p.Add(CloudriseReborn.Titles.Worn, worn); if (owned is not null) p.Add(CloudriseReborn.Titles.Owned, owned); return Update(id, p); }
     public static byte[] Guild(long id, long guild, string name) { var p = new Props(); p.Add(106, guild); p.Add(107, name); return Update(id, p); }
 
     public static byte[] Resource(long id, Resources r) { var p = new Props(); r.Add(p); return Update(id, p); }
@@ -581,7 +587,6 @@ static class World
     /// <summary>The points of all achievements somebody has.</summary>
     public static byte[] Renown(long id, long points) { var p = new Props(); p.Add(Achievements.Points, points); return Update(id, p); }
     public static byte[] Portrait(long id, long value) { var p = new Props(); p.Add(Honors.Portrait, value); return Update(id, p); }
-    public static byte[] Titles(long id, LuaTable worn) { var p = new Props(); p.Add(Honors.Worn, worn); return Update(id, p); }
     /// <summary>prop_sys_scene_markinfo: the bosses of the open world this player has defeated this week.</summary>
     public static byte[] Beaten(long id, LuaTable marks) { var p = new Props(); p.Add(458, marks); return Update(id, p); }
     public static byte[] Breath(long id, double left) { var p = new Props(); p.Add(778, (long)Fight.MaxBreath); p.Add(772, (long)left); return Update(id, p); }

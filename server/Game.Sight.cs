@@ -133,7 +133,7 @@ sealed partial class Game
     static void Present(Connection to, long id, Connection player)
     {
         to.Show(id);
-        to.Post(World.SyncEnter, World.Enter(id, player.Selected!, player.Shown, player.Outfit, team: player.Team, guild: player.Guild.Badge));
+        to.Post(World.SyncEnter, World.Enter(id, player.Selected!, player.Shown, player.Outfit, team: player.Team, guild: player.Guild.Badge, titles: player.Titles));
         to.Post(World.SyncEnterFinish, World.EnterFinish(id));
         if (player.Motion.Aim != 0) to.Post(World.SyncUpdate, World.Aim(id, player.Motion.Aim));
     }

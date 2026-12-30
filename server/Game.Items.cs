@@ -60,7 +60,7 @@ sealed partial class Game
                 bool worked = false;
                 if (pause is not null && _cooldowns.Rests(Pid(c.Selected!), before!.Value.Tid, pause)) { bag.Refuse((int)place, (int)slot); await ItemNews(c, stop); break; }
                 if (bag.Is((int)place, (int)slot, uid) && !await RingBell(c, (int)place, (int)slot, stop) && !await Scroll(c, (int)place, (int)slot, stop) && !await UseForHome(c, (int)place, (int)slot, stop)
-                    && !await Eat(c, (int)place, (int)slot, stop))
+                    && !await Eat(c, (int)place, (int)slot, stop) && !await TreasureBox(c, (int)place, (int)slot, stop))
                 {
                     int? used = bag.At((int)place, (int)slot)?.Tid;
                     int mount = used is { } tid && Items.UseOf(tid) is { } use ? use.Mount : 0;
@@ -94,16 +94,17 @@ sealed partial class Game
                         await ItemNews(c, stop);
                         break;
                     }
-                    var honor = used is { } h && Items.UseOf(h) is { } how && (how.Portrait != 0 || how.Title != 0) ? how : null;
-                    if (honor is not null && (c.Selected![IStorage.PreferenceKey] as LuaTable is var own && honor.Portrait != 0 ? Honors.AddPortrait(own, c.Items!.Vocation, honor.Portrait) : Honors.AddTitle(own, honor.Title)) is null) // nothing is used up
+                    var (portrait, title) = used is { } h && Items.UseOf(h) is { } how ? (how.Portrait, how.Title) : (0, 0);
+                    if (portrait != 0 && Honors.AddPortrait(c.Selected![IStorage.PreferenceKey] as LuaTable, c.Items!.Vocation, portrait) is null || title != 0 && !MayGetTitle(c, title)) // nothing is used up
                     {
-                        await Tell(c, "You already have this.", stop);
+                        await Tell(c, "You already have this or your character cannot wear it.", stop);
                         bag.Refuse((int)place, (int)slot);
                         await ItemNews(c, stop);
                         break;
                     }
                     int? heal = bag.UseItem((int)place, (int)slot, WayOf(c));
-                    if (heal is not null && honor is not null) await Honor(c, honor.Portrait, honor.Title, stop);
+                    if (heal is not null && portrait != 0) await NewPortrait(c, portrait, stop);
+                    if (heal is not null && title != 0) await GiveTitle(c, title, stop); // saved together with the item that is gone
                     if (heal is not null && clothes != 0) await UnlockClothes(c, clothes, stop);
                     if (heal is not null && mount != 0) await UnlockMount(c, mount, stop);
                     if (heal is not null && pet != 0) await UnlockLook(c, pet, stop);
