@@ -19,7 +19,6 @@ accounts=$(server --list-accounts)
 step 'the account survives in the volume' grep -qP 'tester\tadmin' <<< "$accounts"
 print=$(server --fingerprint)
 step 'the certificate has a fingerprint' grep -qE '^[0-9A-F]{64}\s*$' <<< "$print"
-code=0; answer=$(server --internet 2>&1) || code=$?
 # A pack without a game inside: enough to see that the mounted file is found, read and refused for the right reason.
 pack=$(mktemp -d)
 trap 'docker volume rm -f "$volume" > /dev/null; rm -rf "$pack"' EXIT
@@ -32,4 +31,5 @@ PY
 chmod -R a+rX "$pack"
 code=0; answer=$(docker run --rm --cap-drop ALL --security-opt no-new-privileges -v "$volume:/cloudrise/data" -v "$pack:/cloudrise/game:ro" "$image" --internet 2>&1) || code=$?
 step 'a game pack is read, and an incomplete one refused' test "$code" = 1 -a "${answer#*all_tables.new_cache is not in the game pack}" != "$answer"
+code=0; answer=$(server --internet 2>&1) || code=$?
 step 'without game data it says what is missing' test "$code" = 2 -a "${answer#*game data is missing}" != "$answer"
