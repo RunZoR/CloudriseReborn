@@ -2,17 +2,42 @@ name: Release
 on:
   push:
     branches: [main]
+  # Every push is built and tried. One release a day is published, after 21:00 in Berlin. tools/release/due.sh decides.
+  # The times are UTC and more than needed, because GitHub starts them late or leaves them out. A push after 21:00 publishes too.
+  schedule:
+    - cron: '3,33 0-9,19-23 * * *'
   workflow_dispatch:
-# One at a time. Of several waiting pushes only the newest is built, it contains the others.
+# One at a time, so that nothing is published twice. Of several waiting runs only the newest starts, it contains the others.
 concurrency:
   group: release-${{ github.ref }}
 permissions:
   contents: read
 jobs:
-  build:
+  due:
     runs-on: ubuntu-24.04
     outputs:
-      version: ${{ steps.version.outputs.version }}
+      due: ${{ steps.due.outputs.due }}
+      version: ${{ steps.due.outputs.version }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: due
+        run: |
+          # On its own line, so that a failed question ends the run instead of looking like "no release yet".
+          last=$(gh release list --limit 1 --exclude-drafts --json tagName,publishedAt --jq '.[0] // empty | "\(.tagName) \(.publishedAt)"')
+          read -r tag published <<< "$last"
+          released=$([ -z "$tag" ] || gh api "repos/$GH_REPO/commits/$tag" --jq .sha)
+          echo "Last release: ${tag:-none} $published $released"
+          bash tools/release/due.sh "$GITHUB_SHA" "$published" "$released" | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    needs: due
+    if: github.event_name == 'push' || needs.due.outputs.due == 'true'
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
         with:
@@ -20,9 +45,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - id: version
-        run: echo "version=$(TZ=Europe/Berlin date +%Y.%m.%d)-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
-      - run: ./tools/release/package.ps1 -Version '${{ steps.version.outputs.version }}'
+      - run: ./tools/release/package.ps1 -Version '${{ needs.due.outputs.version }}'
         shell: pwsh
       - uses: actions/upload-artifact@v7
         with:
@@ -69,14 +92,14 @@ jobs:
           ./tools/release/try.ps1 "$env:RUNNER_TEMP/CloudriseReborn" -Server app/CloudriseReborn
 
   image:
-    needs: [build, try-windows, try-linux]
+    needs: [due, build, try-windows, try-linux]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write
     env:
       IMAGE: ghcr.io/runzor/cloudrisereborn
-      VERSION: ${{ needs.build.outputs.version }}
+      VERSION: ${{ needs.due.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -91,7 +114,7 @@ jobs:
             --label "org.opencontainers.image.revision=$GITHUB_SHA" .
       - run: bash tools/release/try-image.sh "$IMAGE:$VERSION"
       - name: Publish the image
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && needs.due.outputs.due == 'true'
         env:
           TOKEN: ${{ github.token }}
         run: |
@@ -100,15 +123,15 @@ jobs:
           docker push "$IMAGE:latest"
 
   publish:
-    if: github.ref == 'refs/heads/main'
-    needs: [build, image]
+    if: github.ref == 'refs/heads/main' && needs.due.outputs.due == 'true'
+    needs: [due, image]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      TAG: v${{ needs.build.outputs.version }}
+      TAG: v${{ needs.due.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -120,11 +143,7 @@ jobs:
           path: downloads
       - name: Publish the release
         run: |
-          before=$(gh release list --limit 1 --exclude-drafts --json tagName --jq '.[0].tagName // ""')
+          # The first releases came several times a day as v<day>-<number>. The one of the evening tells about the whole day.
+          before=$(gh release list --limit 100 --exclude-drafts --json tagName --jq "[.[].tagName | select(startswith(\"$TAG\") | not)][0] // \"\"")
           bash tools/release/notes.sh "$before" > notes.md
           gh release create "$TAG" downloads/* --target "$GITHUB_SHA" --title "CloudriseReborn ${TAG#v}" --notes-file notes.md --latest
-      - name: Keep the newest 20 releases
-        run: |
-          gh release list --limit 200 --exclude-drafts --json tagName,createdAt \
-            --jq '[.[] | select(.tagName | test("^v[0-9]{4}\\.[0-9]{2}\\.[0-9]{2}-[0-9]+$"))] | sort_by(.createdAt) | reverse | .[20:] | .[].tagName' |
-            while read -r old; do gh release delete "$old" --yes --cleanup-tag; done

@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **One release each evening** New versions of the server now come once a day with all changes instead of after every single one.
+  - After 21:00 in Berlin, with the container. A late run of GitHub catches up, a day is never published twice.
+
 - Improved: **Launcher without .NET** With the source code but without the .NET SDK, the launcher now fetches the finished server by itself.
   - `get-server.ps1` checks the SHA-256 of the download. With the SDK it still builds, a download from the releases is used as it is. Without internet the server already there is used. No export or storage change.
 

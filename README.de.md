@@ -42,7 +42,7 @@ Vieles mehr ist gebaut, aber nur mit dem automatischen Test geprüft. Einzelheit
 
 ## In drei Schritten
 
-**1. Herunterladen.** `CloudriseReborn-windows-x64.zip` aus dem [neuesten Release](https://github.com/RunZoR/CloudriseReborn/releases/latest) holen und den ganzen Ordner entpacken. Jede Änderung am Projekt erscheint dort automatisch. Lieber selbst bauen? Siehe [aus dem Quelltext](docs/SETUP.de.md#aus-dem-quelltext).
+**1. Herunterladen.** `CloudriseReborn-windows-x64.zip` aus dem [neuesten Release](https://github.com/RunZoR/CloudriseReborn/releases/latest) holen und den ganzen Ordner entpacken. Dort erscheint jeden Abend eine neue Version, wenn sich etwas geändert hat. Lieber selbst bauen? Siehe [aus dem Quelltext](docs/SETUP.de.md#aus-dem-quelltext).
 
 **2. Startfenster öffnen.** Im Ordner **`launcher.cmd`** doppelklicken.
 
