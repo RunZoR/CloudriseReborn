@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Damage from a distance** Skills of all classes hurt their target again from afar, flying swords included.
+  - With skill programs, areas follow the client's rule for their centre, projectiles fly and hit, beams and rings have their shape, things appear at the target and called beasts stay. New self-test group with 823 casts. No export or storage change. Self-test only.
+
 - Improved: **Plan for Blossoming Flowers** The quest at the Eternal Army Phantom and the phantom in the water are now on the list of planned work.
   - Task QST-003, nothing repaired yet. No server, export or storage change.
 

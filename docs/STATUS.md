@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-30 damage of skills.** The owner reported skills without damage, or only from close up. Since skill programs are on by default (2026-12-29), areas around a target lay around the player, flying swords were missing, and beams, summoned beasts and fields at the target did not work. Fixed. The self-test now casts 823 attacks of all ten classes at up to three distances. 40 skills are listed there as harmless on their own and are not proven, two of them need puppets that are not built. Self-test only, no export or storage change. Retest [T02 and K18](CLIENT-TESTS.md), see [Programs](03-Systems/Programs.md#where-an-attack-lands). Many weapons may give no attack at all, found in the data but unchecked: [CMB-006](05-Development/Tasks/CMB-006.md).
+
 **2026-12-30 planned.** [OPS-004](05-Development/Tasks/OPS-004.md): an administrator command for Cloudrise Tokens (item 33554490), asked for by the owner. Not built. Until then `!item 33554490 100` gives them.
 
 **2026-12-30 progress window.** In Yemo City the owner did not see the progress of the dungeon. The client logged an error at each defeat: the lines of the window were sent under keys it does not read. Fixed, the self-test now reads them as the client does. Self-test only, no export or storage change. Retest [D13](CLIENT-TESTS.md), see [Progress](04-Protocol/Progress.md).

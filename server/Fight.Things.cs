@@ -231,10 +231,10 @@ sealed partial class Fight
         /// Where an effect puts something, as in combat/default/instant_effect_result_addition: so far ahead (2), to the side (3) and up (6), seen from the player, from the
         /// target, or on the line between them (4). It looks where the player does, at the target or back (5), turned by (7). Null if the table names no such place.
         /// </summary>
-        static Spot? Beside(Lua.Table p, Figure by, Figure target)
+        static Spot? Beside(Lua.Table p, Figure by, Spot target)
         {
             double Of(long n) => Lua.Number(p[n]) switch { long l => l, double d => d, _ => 0 };
-            var (own, other) = (by.Spot, target.Spot);
+            var (own, other) = (by.Spot, target);
             double turn = own.W * Math.PI / 180, there = other.W * Math.PI / 180;
             (Spot From, double X, double Y)? line = Lua.Show(p[4L]) switch
             {
@@ -256,10 +256,14 @@ sealed partial class Fight
         /// <summary>An effect leaves a thing on the ground (addition 6) or calls somebody (7).</summary>
         void Leaves(EffectAct e, Figure by, Figure target, Lua.Table p, bool helper)
         {
-            if (Lua.Number(p[1L]) is not (long and > 0 and var tid) || Beside(p, by, target) is not { } at) return;
+            if (Lua.Number(p[1L]) is not (long and > 0 and var tid) ) return;
+            // What helps is counted on the player, but it lies where the skill is aimed: at the chosen place (1) or at the target (2).
+            double Of(string name) => Lua.Number(e.Row[name]) is { } n ? Lua.Real(n) : 0;
+            var aimed = target == by && Of("target_require") == 2 && e.Target is { IsGone: false } chosen && chosen.Scene == by.Scene ? chosen : target;
+            if (Beside(p, by, Of("target_require") == 1 && Of("range_type") <= 1 ? e.At : aimed.Spot) is not { } at) return;
             if (Lua.Number(p[11L]) is 1L || helper) at.Z = Floor.At(by.Map, at.X, at.Y, at.Z);
             if (helper) { if (F.PlaceOf(by.Real.Uid) is { } here) F.CallHelper(by.Real.Uid, (int)tid, here with { X = at.X, Y = at.Y, Z = at.Z, Face = at.W }); }
-            else Put(by, (int)tid, at, null, target.Uid, e);
+            else Put(by, (int)tid, at, null, aimed.Uid, e);
         }
     }
 }

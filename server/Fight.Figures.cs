@@ -141,6 +141,8 @@ sealed partial class Fight
                 ["IsOverTime"] = (it, _) => it.Act is EffectAct { Root.Kind: 2 }, ["GetHitList"] = (it, _) => (it.Act as EffectAct)?.Hit, ["GetCenterPos"] = (it, _) => (it.Act as EffectAct)?.At.Copy(), ["SyncRandom"] = (it, a) => it.S.Roll(a, 1), ["GetLevel"] = (_, _) => 1L,
                 ["StartKeepCombo"] = (_, _) => null, ["SetHealEffectInterval"] = (_, _) => null, ["SetRemoveOnSwitchAttachScene"] = (_, _) => null, ["MarkProjectileRefPos"] = (it, a) => { (it.Act as SkillAct)?.Mark(V(a, 1) as Spot, D(a, 2), D(a, 3)); return null; },
                 ["MarkProjectileRefPosByWorldPos"] = (it, a) => { if (V(a, 1) is Spot at) (it.Act as SkillAct)?.Mark(new(at.X, at.Y, at.Z, D(a, 2)), D(a, 3)); return null; },
+                // when after the launch, which, from where beside the owner, and how far it turns to the side and up
+                ["DelayLaunchProjectile"] = (it, a) => { (it.Act as SkillAct)?.Shoot(D(a, 1), (int)N(a, 2), V(a, 3) as Spot, D(a, 4), D(a, 5)); return null; },
                 ["MarkProjectileRefPosWithTarget"] = (it, a) =>
                 {
                     if (it.Act is not SkillAct skill || V(a, 1) is not Spot to) return null;
@@ -386,7 +388,7 @@ sealed partial class Fight
                 ["Say"] = (f, a) => { f.S.BossLine(f, a); return null; },
                 ["CheckProperty"] = (f, _) => f.S._program == "combat/buff/1090044" ? (Combat.MainOf(f.Person?.Vocation ?? 0) == "prop_num_add_tech" ? 18L : 17L) : null,
                 ["GetUsingSkill"] = (f, _) => f.Using?.It, ["CancelUsingSkill"] = (f, _) => { f.Using?.Finish(3); return null; }, ["StopCasting"] = (f, _) => { f.Using?.Finish(3); return null; },
-                ["CastSkillByTID"] = (f, a) => { f.S.Start(f, (int)N(a, 1), (V(a, 2) as Figure)?.Uid ?? (V(a, 2) is long whom ? whom : f.S.F.AimOf(f.Real.Uid)), V(a, 3) as Spot); return null; }, ["StartKeepCombo"] = (_, _) => null,
+                ["CastSkillByTID"] = (f, a) => { var act = f.S.Start(f, (int)N(a, 1), (V(a, 2) as Figure)?.Uid ?? (V(a, 2) is long whom ? whom : f.S.F.AimOf(f.Real.Uid)), V(a, 3) as Spot, V(a, 6) as Lua.Table); return act is null ? 3024236693918687399L : 0L; }, ["StartKeepCombo"] = (_, _) => null,
                 ["AddCDs"] = (f, a) => { f.S.Shift(f.Real, (int)N(a, 1), N(a, 2), Lua.True(V(a, 4))); return null; }, ["GetSkillCDRemainMS"] = (f, a) => f.S.F.Cooling.Left(f.Real.Uid, (int)N(a, 1)),
                 ["GetSkillCD"] = (f, a) => f.S.F.Cooling.Left(f.Real.Uid, (int)N(a, 1)) is > 0 and var left ? Now + left : 0L, ["GetSkillCDDuration"] = (f, a) => f.S.Row(f.Real.Uid, "skill", (int)N(a, 1))?["cd"] ?? 0L,
                 ["AddChargeLayers"] = (f, a) => { f.S.Recharge(f.Real, (int)N(a, 1), (int)N(a, 2), 0); return null; }, ["AddChargeTimes"] = (f, a) => { f.S.Recharge(f.Real, (int)N(a, 1), 0, N(a, 2)); return null; },
@@ -436,7 +438,7 @@ sealed partial class Fight
         // ---- Whom an effect hits, and what it does ----
 
         /// <summary>Everybody near a place: 1 players, 2 enemies, 3 both.</summary>
-        IEnumerable<Figure> Near(Figure by, int kinds, Spot at, double radius, double angle)
+        internal IEnumerable<Figure> Near(Figure by, int kinds, Spot at, double radius, double angle)
         {
             int scene = by.Scene;
             var all = new List<Figure>();
@@ -453,22 +455,31 @@ sealed partial class Fight
         List<Figure> Reach(EffectAct e)
         {
             double D(string name) => Lua.Number(e.Row[name]) is { } n ? Lua.Real(n) : 0;
-            int range = (int)D("range_type"), side = (int)D("IFF");
+            int range = (int)D("range_type"), side = (int)D("IFF"), relation = (int)D("target_relation");
             var by = e.Owner;
-            bool Works(Figure t) => t != e.Spared && !t.IsGone && t.Scene == by.Scene && (side != 1 || by.Relation(t) < 0) && (side != 2 || by.Relation(t) > 0) && Fits(e, t);
+            bool Works(Figure t) => t != e.Spared && !t.IsGone && t.Scene == by.Scene && (side != 1 || by.Relation(t) < 0) && (side != 2 || by.Relation(t) > 0) && (side != 3 || relation != 1 || by.Relation(t) < 0) && Fits(e, t);
             // A help for one meant for the enemy that is chosen goes to the player itself.
-            var target = e.Target is { } chosen && side == 2 && by.Relation(chosen) < 0 ? by.Real : e.Target;
+            var target = e.Target is { } aimed && side == 2 && by.Relation(aimed) < 0 ? by.Real : e.Target;
             if (range <= 1) return target is not null && Works(target) ? [target] : side == 2 && target is null && Works(by.Real) ? [by.Real] : [];
             if (D("target_relation") == 5 && side == 2) return Works(by.Real) ? [by.Real] : [];
-            var at = D("target_require") == 1 && target is not null ? target.Spot : e.At.Copy();
-            if (range is not 2) at.W = by.Spot.W;
+            // As in module/effect of the client: 1 lies at the place it was given, everything else around its target (3 is the attacker itself).
+            bool placed = D("target_require") == 1 || target is null;
+            var at = placed ? e.At.Copy() : target!.Spot;
+            if (!placed && range is not 2) at.W = by.Spot.W;
             double turn = at.W * Math.PI / 180, x = D("range_offset_x"), y = D("range_offset_y");
             var center = new Spot(at.X + x * Math.Cos(turn) - y * Math.Sin(turn), at.Y + x * Math.Sin(turn) + y * Math.Cos(turn), at.Z + D("range_offset_z"), (at.W + D("range_offset_w") + 360) % 360).At(by.Map);
-            var (shape, a, b) = range switch { 2 or 8 => (2, D("range_param1"), 0), 3 => (3, D("range_param1"), D("range_param2")), 7 => (4, D("range_param1"), 100), _ => (4, D("range_param1"), D("range_param2")) };
+            if (range == 5 && target is not null) // a beam from one to the other
+            {
+                center = by.Spot.At(by.Map) with { Face = Math.Atan2(target.Spot.Y - by.Spot.Y, target.Spot.X - by.Spot.X) * 180 / Math.PI };
+                x = D("range_param1") is > 0 and var beam ? beam : by.Spot.Way(target.Spot);
+            }
+            var (shape, a, b) = range switch { 5 => (4, x, D("range_param2")), 6 => (2, D("range_param1"), 0), 2 or 8 => (2, D("range_param1"), 0), 3 => (3, D("range_param1"), D("range_param2")), 7 => (4, D("range_param1"), 100), _ => (4, D("range_param1"), D("range_param2")) };
             var near = new List<Figure>();
             if (side != 2) near.AddRange(F._enemies.Values.Where(o => o.Scene == by.Scene && !o.Dead).Select(o => Of(o.Npc.Uid)!));
             if (side != 1) near.AddRange(F.PlayersOn(by.Scene).Select(Of).OfType<Figure>()); else if (F.FoeOf(by.Real.Uid) is { } foe && Of(foe) is { } other) near.Add(other);
-            return [.. near.Where(o => o.Spot is var p && Covers(center, p.X, p.Y, p.Z, shape, a, b) && Works(o)).OrderByDescending(o => o == target).ThenBy(o => o.Spot.Way(at)).Take(Math.Clamp((int)D("max_effected"), 1, 100))];
+            // Whoever is aimed at counts a little further away: the client lets a skill begin from 4 metres whose area is 3 metres deep.
+            var chosen = e.Root is SkillAct skill ? Of(skill.Target) : target;
+            return [.. near.Where(o => o.Spot is var p && Covers(center, p.X, p.Y, p.Z, shape, a + (o == chosen ? Generous : 0), b) && (range != 6 || p.Way(at) >= D("range_param2") - Body) && Works(o)).OrderByDescending(o => o == target || o == chosen).ThenBy(o => o.Spot.Way(at)).Take(Math.Clamp((int)D("max_effected"), 1, 100))];
         }
 
         /// <summary>The conditions of an effect: 2 only those with a buff, 6 only those without it. And its chance in percent.</summary>

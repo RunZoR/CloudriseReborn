@@ -61,6 +61,7 @@ No tasks.
 
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
+| 1 | 1 | [CMB-006](Tasks/CMB-006.md) · Check the attack of weapons and the last skills without damage | backlog | — | T02, K18 |
 | 2 | 1 | [BAL-001](Tasks/BAL-001.md) · Balance damage, healing and enemy difficulty | backlog | [CMB-003](Tasks/CMB-003.md) | T04, K19, K13, D09 |
 | 2 | 1 | [PRG-001](Tasks/PRG-001.md) · Play from character creation to endgame without admin help | backlog | — | T05, W01, W11, W12, W13 |
 | 2 | 1 | [QST-001](Tasks/QST-001.md) · Verify quest offers on both maps | backlog | — | W02 |

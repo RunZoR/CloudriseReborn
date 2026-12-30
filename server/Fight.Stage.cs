@@ -498,7 +498,7 @@ sealed partial class Fight
             if (Closed || Library.Row("skill", cast.Skill) is null) return false;
             var who = Player(pid);
             var aim = cast.Aim();
-            var pos = aim is { } a && Math.Abs(a.X - at.X) + Math.Abs(a.Y - at.Y) < 10000 && Math.Abs(a.Z - at.Z) < 5000 ? new Spot(a.X, a.Y, a.Z, at.Face) : new Spot(at.X, at.Y, at.Z, at.Face);
+            var pos = aim is { } a && Math.Abs(a.X - at.X) + Math.Abs(a.Y - at.Y) < 10000 && Math.Abs(a.Z - at.Z) < 5000 ? new Spot(a.X, a.Y, a.Z, at.Face) : null;
             // What the one before still does in this moment can make this one faster, so all of it comes first: a call of its own, because effects start when it is through.
             Safely($"before skill {cast.Skill}", () => who.Using?.CatchUp());
             void BeginCast() => Start(who, cast.Skill, cast.Target, pos, aim?.With is { } with ? From(with) : new(), cast.Time);
@@ -510,7 +510,7 @@ sealed partial class Fight
         {
             who.Using?.CatchUp();
             if (Row(who.Real.Uid, "skill", skill) is not { } row) { Tell($"skill {skill} has no row"); return null; }
-            var act = new SkillAct(this, who, skill, row.Copy(true), target, aim ?? who.Spot, with ?? new()) { Started = started != 0 ? started : Now & ~15L };
+            var act = new SkillAct(this, who, skill, row.Copy(true), target, aim, with ?? new()) { Started = started != 0 ? started : Now & ~15L };
             act.Begin();
             return act;
         }

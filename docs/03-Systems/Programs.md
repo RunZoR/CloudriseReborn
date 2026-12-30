@@ -33,7 +33,16 @@ The server snapshots the rate when casting and sends changes between casts. The 
 
 The [Summoner gameplay overview](https://www.youtube.com/watch?v=Pu9hgtosmDc) describes attacking while moving. For timing, the installed combat/default/instant_effect_default handler distinguishes positive speed, zero and negative fixed delay. Positive speed uses the distance at launch divided by speed and rounds up to milliseconds. The offset pairs 10, 11 and 12 in fly_gfx_params shift the origin with the caster's facing. Counting elevation in the distance is an estimate. Zero resolves immediately. A negative value gives the wait in milliseconds.
 
-Targeted effects use the target position at launch for travel time. Ground areas check occupants at impact. Changing scene visits, the defeat of the target or replacing it invalidates an outstanding hit. This isolation rule is local. Interrupting a boss or breaking its shell only ends what the boss itself had begun, shots on their way to it still land. A pushed target is still hit once, and protection counts at the impact. The automated test uses synthetic rows at 5 and 15 m. Compare a moving caster and target on level and sloping ground in [T02](../CLIENT-TESTS.md). Separate projectile actors with their own collision paths are still open.
+Targeted effects use the target position at launch for travel time. Ground areas check occupants at impact. Changing scene visits, the defeat of the target or replacing it invalidates an outstanding hit. This isolation rule is local. Interrupting a boss or breaking its shell only ends what the boss itself had begun, shots on their way to it still land. A pushed target is still hit once, and protection counts at the impact. The automated test uses synthetic rows at 5 and 15 m. Compare a moving caster and target on level and sloping ground in [T02](../CLIENT-TESTS.md).
+
+## Where an attack lands
+
+The installed scripts (module/effect, projectile_default) decide the centre by target_require: 1 is the place the effect was given, 2 the target, 3 the attacker. The client sends its own position as long as nobody chose a place, seen in all 4014 casts of one log, so a skill without a chosen place aims at its target. That a chosen place comes first in the message is an inference.
+
+- **Projectiles:** fly straight with the speed, lifetime and radius of their row and launch its effects on the enemies they touch. The chosen target counts 60 units further aside or away, an estimate. Walls are ignored.
+- **Shapes:** range type 5 is a beam from the caster to the target, 6 a ring.
+- **Leaps:** movement towards the target does not break a skill, movement elsewhere does. Our own rule.
+- **Test:** `--selftest zauber` casts every attack of every class from 150 units, half and 95 percent of its distance. Skills that need a mark, a phantom or a thrown target, and those without damage, are listed in the test and not checked. Puppets of class 5 (1063013, 1063024) are not built.
 
 ## Pushing, immunity and stealth
 
@@ -94,6 +103,6 @@ Automated coverage includes bar groups, mouse assignments, a glyph and passive a
 
 ## Limits
 
-Missing: blinking to a place, pushes by enemies, standalone projectile actors, haste during channels and cooldowns, programs of enemies beyond [Gua Dazhuang](Bosses.md). His two supported steps load rows-bosses.bin on demand without exposing enemy rows to player skills. The pill's 6% health is displayed but not counted. Lines beginning with `Programs:` in the log name functions that are not built.
+Missing: blinking to a place, pushes by enemies, puppets of class 5, haste during channels and cooldowns, programs of enemies beyond [Gua Dazhuang](Bosses.md). His two supported steps load rows-bosses.bin on demand without exposing enemy rows to player skills. The pill's 6% health is displayed but not counted. Lines beginning with `Programs:` in the log name functions that are not built.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Programs.md)

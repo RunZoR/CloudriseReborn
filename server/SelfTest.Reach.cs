@@ -20,7 +20,7 @@ static partial class SelfTest
             "effect" => new()
             {
                 ["effect_type"] = 4L, ["IFF"] = 1L, ["resource"] = 1L, ["basic_value"] = 5000L,
-                ["range_type"] = id == 900402 ? 2L : 1L, ["range_param1"] = 250L, ["max_effected"] = 5L,
+                ["range_type"] = id == 900402 ? 2L : 1L, ["target_require"] = id == 900402 ? 1L : 2L, ["range_param1"] = 250L, ["max_effected"] = 5L,
                 ["fly_speed"] = id == 900402 ? -200L : 2500L
             },
             _ => null

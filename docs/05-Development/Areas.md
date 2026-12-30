@@ -12,6 +12,7 @@
 | 1 | 1 | [CMB-003](Tasks/CMB-003.md) · Verify both masteries across all ten classes | review | — | T01, K09, K04, K05, K06, K10 |
 | 1 | 1 | [CMB-004](Tasks/CMB-004.md) · Align projectile travel and cast timing with haste | in-progress | — | T02, K17, K18, K15 |
 | 1 | 1 | [CMB-005](Tasks/CMB-005.md) · Resolve displacement, stealth and immunity | review | — | T03 |
+| 1 | 1 | [CMB-006](Tasks/CMB-006.md) · Check the attack of weapons and the last skills without damage | backlog | — | T02, K18 |
 | 1 | 1 | [MOV-001](Tasks/MOV-001.md) · Investigate missing boost | review | — | K02 |
 | 1 | 2 | [AST-001](Tasks/AST-001.md) · Switch between saved star maps | review | — | K14 |
 | 2 | 1 | [BAL-001](Tasks/BAL-001.md) · Balance damage, healing and enemy difficulty | backlog | [CMB-003](Tasks/CMB-003.md) | T04, K19, K13, D09 |

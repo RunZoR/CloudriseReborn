@@ -91,14 +91,16 @@ sealed partial class Fight
             (long At, Action Does)? _next;
             readonly List<(long At, long Number, int Effect)> _open = [];
 
-            public SkillAct(Stage s, Figure owner, int tid, Lua.Table row, long target, Spot aim, Lua.Table with) : base(s, owner, 1, tid, row, null, owner.Real.Uid)
+            public SkillAct(Stage s, Figure owner, int tid, Lua.Table row, long target, Spot? aim, Lua.Table with) : base(s, owner, 1, tid, row, null, owner.Real.Uid)
             {
-                (Target, Aim, Custom, _from) = (target, aim, with, owner.Spot);
+                (Target, Custom, _from) = (target, with, owner.Spot);
                 double reach = Number("cast_distance");
                 bool hostile = Number("cast_target_relation") == 1;
                 // Without a target it is the one in front. Nobody hits what is far out of reach, whatever the client says.
                 if (hostile && Target == 0) Target = s.InFront(owner, reach > 0 ? reach : 400)?.Uid ?? 0;
                 if (reach > 0 && Target != 0 && s.Of(Target) is { } t && t != owner && t.Spot.Way(_from) > reach * 1.3 + 250) Target = 0;
+                // Like new_skill of the client: without a chosen place it is where the target stands, and the own one for skills on oneself.
+                Aim = aim ?? (Number("cast_target_require") != 3 ? s.Of(Target)?.Spot : null) ?? owner.Spot;
             }
 
             public bool Instant => Lua.True(Row["instant_skill"]) && Row["instant_skill"] is not 0L;
@@ -126,6 +128,15 @@ sealed partial class Fight
                 if (Number(time) is not (> 0 and var ms)) { next(); return; }
                 _next = (Clock + (long)Math.Ceiling(ms), next);
                 Wait(ms, () => { _next = null; next(); }, null, "phase");
+            }
+
+            long _launched;
+            /// <summary>Something flies off some time after the launch. The programs count from there, also in what they do later.</summary>
+            public void Shoot(double delay, int projectile, Spot? off, double turn, double pitch)
+            {
+                long visit = Owner.Real.Visit;
+                void Go() { if (!Owner.IsGone && Owner.Real.Visit == visit) S.Fly(this, projectile, off, turn, pitch); }
+                if (_launched + delay - Clock is > 0 and var ms && _launched != 0) S.Later(ms, Go); else S.Soon(Go);
             }
 
             Action? _repeat;
@@ -221,7 +232,10 @@ sealed partial class Fight
 
             void Launch()
             {
-                if (Number("sing_time") > 0 && Moved("cast_break_by_move")) { Finish(3); return; }
+                // A leap at the target is part of the skill, a step elsewhere breaks it.
+                bool leaps = S.Of(Target) is { } prey && prey != Owner && Owner.Spot.Way(prey.Spot) < _from.Way(prey.Spot) - 80;
+                if (Number("sing_time") > 0 && !leaps && Moved("cast_break_by_move")) { Finish(3); return; }
+                _launched = Clock;
                 if (!Phase(3, "LaunchStart", Usual)) return;
                 if (_open.Count == 0) ContinueRepeat();
                 Then("launch_time", () => { if (Phase(4, "ComboStart")) Then("combo_time", () => { if (Phase(5, "EndingStart")) Then("ending_time", () => Finish(1)); }); });
@@ -311,7 +325,7 @@ sealed partial class Fight
                 double speed = Number("fly_speed");
                 if (speed <= 0) return -speed;
                 var from = Owner.Spot;
-                var to = Target?.Spot ?? At;
+                var to = Number("target_require") == 1 && Number("range_type") > 1 ? At : Target?.Spot ?? At;
                 double x = 0, y = 0, z = 0;
                 if (Row["fly_gfx_params"] is Lua.Table offsets)
                     for (long i = 1; offsets[i] is { } key && offsets[i + 1] is { } value; i += 2)
@@ -371,7 +385,7 @@ sealed partial class Fight
 
             protected override void Idle()
             {
-                Says("OnEffectEnd", this, It, Owner, null);
+                Says("OnEffectEnd", this, It, Owner, Hit);
                 End();
             }
 
