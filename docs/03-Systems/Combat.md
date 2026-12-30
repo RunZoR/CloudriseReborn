@@ -3,10 +3,10 @@ id: SYS-COMBAT
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 0db0674afa77b81280801e96fcdb3dcc22fdfe5f7a454f6b498c1e512337b2af
+source_digest: a4bdab86a39a58d969fd42b9443be6bd7baeb69ea35c4caff61a025db0c8e74c
 review_interval_days: 30
 sources: [server/Combat.cs, server/Fight.cs, server/Fight.Enemies.cs, server/Game.Rescue.cs, server/Game.Inspect.cs, server/Game.Fight.cs, server/Resources.cs, server/Might.cs, server/Fight.Might.cs, server/Fight.Counter.cs, server/Fight.Haste.cs, server/Fight.Dress.cs, server/Fight.Beasts.cs, server/Groundwork.cs, server/Buffs.cs, server/Cooldowns.cs, server/Talents.cs, server/Game.Talents.cs, server/Content.Attacks.cs]
-tests: [K03, K04, K05, K08, K15, K17, K18, K55, K63, K64, K65, K66, K68, K69, K70, K71, K72, K75]
+tests: [K03, K04, K05, K08, K15, K17, K18, K55, K63, K64, K65, K66, K68, K69, K70, K71, K72, K75, K76]
 ---
 # Combat
 
@@ -30,7 +30,11 @@ Besides energy and points a skill can need effects its owner carries (`cost_buff
 
 ## What stays with a player
 
-A buff ends with a fall only if its row says so (`die_clean` 1). Runes, stances and the marks of a class stay. A change of the way of fighting takes away what does not belong to the new one, such as the runes of a Summoner who heals from now on (`Groundwork.LeftBehind`). A new session begins without buffs, that is open.
+A buff ends with a fall only if its row says so (`die_clean` 1). Runes, stances and the marks of a class stay. A change of the way of fighting takes away what does not belong to the new one, such as the runes of a Summoner who heals from now on (`Groundwork.LeftBehind`). A new session begins with the long ones of the last one, see below.
+
+## What stays over a logout
+
+The original kept nearly every buff when a player left (`combat/server/combat_system`, `combat_save_buffs`). The column `time_type` says how: 0 the time stands still, 1 it goes on, everything else ends. Here only what lasts a minute or longer is kept (`Fight.Carried`), with the settings of the character: a meal with its values, potions for half an hour, the fortune of the day, the wait for the next Blade Heart. Effects of a fight end, and so does the spirit of a Fox Mage, who calls it again with a skill.
 
 ## What comes with a way of fighting
 

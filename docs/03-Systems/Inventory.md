@@ -3,9 +3,9 @@ id: SYS-INVENTORY
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: cfb201c6b83d2755066f8336981ef098f9eb9aa123bba8270344e9d043680dd1
+source_digest: 92880deb3cb7885bbb1cffa8be0161c6d86ae14227fc4219b18065746029de84
 review_interval_days: 30
-sources: [server/Items.cs, server/Bag.Sets.cs, server/Cooldowns.cs, server/Game.Items.cs, server/Equips.cs]
+sources: [server/Items.cs, server/Bag.Sets.cs, server/Bag.Rest.cs, server/Cooldowns.cs, server/Game.Items.cs, server/Equips.cs]
 tests: [B06, B10, B11, W05]
 ---
 # Inventory
@@ -15,6 +15,10 @@ Bag, personal bank, equipment sets and extensions persist. Trade offers reserve 
 ## Sets of equipment
 
 A character has six sets, one of them is worn. The menu beside a worn piece has a check mark for each set. With it the piece belongs to that set as well: it stays where it is and comes along when the player changes to the other set, also out of the bag. What the other set had in that place goes into the bag. The client needs property 417 for this menu, `{[set] = {[place] = number of the item}}`. How many of a kind may be worn at once is only checked by the client.
+
+## What is saved where
+
+Items, money and names of sets have tables of their own. The order of the sets, pieces in several sets, the values of the last meal, locks and which of the waiting items are bound have none: `Bag.Rest` puts them into the settings of the character (key `bag`), which are saved as a whole. `Game.Store` does so whenever the bag is stored and something of it has changed.
 
 ## Items that rest
 

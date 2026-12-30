@@ -1496,7 +1496,7 @@ static partial class Content
         static Combat.Buff Kept(Table b, bool shown) => new(Int(b, "duration"), Int(b, "max_stack"), Int(b, "crowd_controls"), shown,
             Changed(b, "duration_effects_type", "duration_effects_params", 8), b.GetValueOrDefault("run_script_on_client") is true, null, Int(b, "stack_type"), Int(b, "is_resetable") == 0,
             Sub(b, "mutex_group")?.GetValueOrDefault(1L) is string { Length: > 0 } only ? only : null, (int)Num(Sub(b, "mutex_group"), 2L), Sub(b, "mutex_group")?.GetValueOrDefault(3L) is false,
-            Sub(b, "buff_restrict_list_black") is { Count: > 0 } never ? [.. never.Keys.OfType<long>().Select(n => (int)n)] : null, Math.Max(1, Int(b, "crowd_control_level")), Int(b, "die_clean") != 1);
+            Sub(b, "buff_restrict_list_black") is { Count: > 0 } never ? [.. never.Keys.OfType<long>().Select(n => (int)n)] : null, Math.Max(1, Int(b, "crowd_control_level")), Int(b, "die_clean") != 1, b.GetValueOrDefault("time_type") is long away ? (int)away : 2);
         // The scripts of the dungeon skills give and look for buffs no table connects with them.
         foreach (var b in t["buff"].Keys.OfType<long>().Where(b => Choreographed((int)b)).ToArray()) Keep((int)b);
         // Sprinting: a script gives this buff, no skill table does. The client has to know it for the slow fall.

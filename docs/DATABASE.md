@@ -24,7 +24,7 @@ Never delete `players.db-wal` or `players.db-shm` while they are there. They bel
 
 | Table | Content |
 |---|---|
-| `characters` | One row for each character: `account`, `name`, `class`, `level` (as shown in the game, 1 to 73), `experience` (since the last level), `money` (silver), `map`, `x`, `y`, `z`, `direction`, `may_fly` (1: an administrator allowed flying without the quest), `preferences` (interface settings, chat tabs, HUD and quickbars, packed by the server), `life_level` and `life_exp` (profession level 1 to 12 and the experience within it) |
+| `characters` | One row for each character: `account`, `name`, `class`, `level` (as shown in the game, 1 to 73), `experience` (since the last level), `money` (silver), `map`, `x`, `y`, `z`, `direction`, `may_fly` (1: an administrator allowed flying without the quest), `preferences` (packed by the server: interface settings, chat tabs, HUD and quickbars, and what has no column of its own, such as rewards of chapters, goals of the season, the sign-in of the day, long effects, locks on items and the order of the sets), `life_level` and `life_exp` (profession level 1 to 12 and the experience within it) |
 | `account_shop` | Shop coins of an account: `account`, `coins`. The row appears when the account first plays on a server with a shop, with the starting coins |
 | `account_exteriors` | Clothes from the shop window, for all characters of the account: `exterior_id`, `price` paid, `bought_at` (UTC) |
 | `account_mounts` | Unlocked mounts, for all characters of the account: `mount_id`, `unlocked_at` (UTC) |
@@ -105,7 +105,7 @@ Es geht auch bei laufendem Server, mit zwei Regeln:
 
 | Tabelle | Inhalt |
 |---|---|
-| `characters` | Eine Zeile je Charakter: `account` Konto, `name`, `class` Klasse, `level` Stufe wie im Spiel angezeigt (1 bis 73), `experience` Erfahrung seit der letzten Stufe, `money` Silber, `map` Karte, `x`, `y`, `z`, `direction` Blickrichtung, `may_fly` (1: ein Verwalter erlaubt das Fliegen ohne die Quest), `preferences` (Oberfläche, Chatreiter, HUD und Schnellleisten, vom Server gepackt), `life_level` und `life_exp` (Berufsstufe 1 bis 12 und die Erfahrung darin) |
+| `characters` | Eine Zeile je Charakter: `account` Konto, `name`, `class` Klasse, `level` Stufe wie im Spiel angezeigt (1 bis 73), `experience` Erfahrung seit der letzten Stufe, `money` Silber, `map` Karte, `x`, `y`, `z`, `direction` Blickrichtung, `may_fly` (1: ein Verwalter erlaubt das Fliegen ohne die Quest), `preferences` (vom Server gepackt: Oberfläche, Chatreiter, HUD und Schnellleisten, dazu alles ohne eigene Spalte, etwa Belohnungen der Kapitel, Ziele der Saison, die Anmeldung des Tages, lange Effekte, Schlösser an Gegenständen und die Reihenfolge der Ausrüstungssätze), `life_level` und `life_exp` (Berufsstufe 1 bis 12 und die Erfahrung darin) |
 | `account_shop` | Shop-Münzen eines Kontos: `account`, `coins`. Die Zeile entsteht mit dem Startguthaben, wenn das Konto zum ersten Mal auf einem Server mit Shop spielt |
 | `account_exteriors` | Kleidung aus dem Shopfenster, für alle Charaktere des Kontos: `exterior_id`, `price` bezahlter Preis, `bought_at` Zeit in UTC |
 | `account_mounts` | Freigeschaltete Mounts, für alle Charaktere des Kontos: `mount_id`, `unlocked_at` Zeit in UTC |

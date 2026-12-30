@@ -18,6 +18,7 @@ sealed partial class Game
         if (msg != Agenda.Icon) return false;
         if (!c.InWorld || a.FirstOrDefault() is not string icon) return true;
         if (icon == Agenda.Window && c.AgendaTold) await c.Send(stop, World.InvokeClient, Agenda.Window, "Open");
+        else if (icon == Almanac.Icon) await c.Send(stop, World.InvokeClient, Almanac.Window, "OpenUI"); // opens or closes it
         else c.Log($"The icon {Pickle.Dump(icon)} is not answered yet");
         return true;
     }

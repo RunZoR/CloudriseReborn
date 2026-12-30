@@ -3,7 +3,7 @@ id: SYS-PVP
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 1be1ae47f393205674478bf123d9fbc8bdfa8efc42c865fab47fbd4fdda754f7
+source_digest: 69fabf88e4d6d73c9c4786a3c2da3b9b86c8bcc5a993ea6f52667b0fbcd89f95
 review_interval_days: 30
 sources: [server/Game.Duel.cs, server/Fight.Duel.cs, server/Fight.cs, server/Combat.cs]
 tests: [K08, S08]

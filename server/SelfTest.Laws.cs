@@ -140,6 +140,20 @@ static partial class SelfTest
         Expect(fight.Rise(pid) && fight.StacksOf(pid, Stays) == 1, "Regeln: und ist danach noch da");
         fight.UsePrograms(false);
 
+        // Long effects while the player is away: for one the time stands still, for one it goes on, one ends, one is too short to matter
+        (int Tid, int Time, int Offline)[] away = [(900371, 120_000, 0), (900372, 120_000, 1), (900373, 120_000, 2), (900374, 20_000, 0)];
+        foreach (var (tid, time, offline) in away) { Combat.Learn(tid, new(time, 3, 0, true, [], Offline: offline)); fight.Endow(pid, tid, tid == 900371 ? 2 : 1); }
+        var kept = fight.Carried(pid);
+        static LuaTable? Of(LuaTable all, long tid) => all.Array.OfType<LuaTable>().FirstOrDefault(x => Equals(x.Array[0], tid));
+        fight.Left(pid);
+        bool gone = away.All(b => fight.StacksOf(pid, b.Tid) == 0);
+        await Task.Delay(1200, stop);
+        fight.CarryBack(pid, kept);
+        var back = fight.Carried(pid);
+        Expect(gone && kept.Array.Count == 2 && away.Select(b => fight.StacksOf(pid, b.Tid)).SequenceEqual([2, 1, 0, 0]), $"Regeln: lange Buffs warten, bis der Spieler wiederkommt ({kept.Array.Count})");
+        long before = (long)Of(kept, 900371)!.Array[2]!, later = (long)Of(back, 900371)!.Array[2]!, was = (long)Of(kept, 900372)!.Array[3]!, now = (long)Of(back, 900372)!.Array[3]!;
+        Expect(Math.Abs(before - later) < 200 && Math.Abs(was - now) < 200, $"Regeln: bei einem steht die Zeit solange still, beim anderen läuft sie weiter ({before}, {later}, {was - now})");
+
         // Charges that only other skills give: ten for each use, twenty at most
         var cooling = new Cooldowns();
         var given = new Combat.Charge(900370, 20, -1, 10);

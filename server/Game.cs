@@ -252,7 +252,7 @@ sealed partial class Game
     /// <summary>Also called when the player leaves the world.</summary>
     public void OnDisconnect(Connection c)
     {
-        if (c.InWorld) { SavePlace(c); _fight.Left(Pid(c.Selected!)); }
+        if (c.InWorld) { SavePlace(c); KeepEffects(c); _fight.Left(Pid(c.Selected!)); }
         Vanish(c);
         LetGo(c);
         _finder.Left(c); // before the group, it tells the others
@@ -269,7 +269,14 @@ sealed partial class Game
         if (c.Selected?["pid"] is not long pid) return;
         lock (_lock)
         {
-            if (Holds(c)) _store.Save(pid, part, value); // otherwise somebody else plays it now
+            if (!Holds(c)) return; // somebody else plays it now
+            _store.Save(pid, part, value);
+            if (part != ItemKey || c.Items is not { } bag) return;
+            var (settings, rest) = (c.Selected[IStorage.PreferenceKey] as LuaTable, bag.Rest());
+            if (Pickle.Pack(rest).AsSpan().SequenceEqual(Pickle.Pack(settings?[Bag.RestKey] as LuaTable ?? new()))) return;
+            var next = PlayerPreferences.With(settings, Bag.RestKey, rest.Hash.Count == 0 ? null : rest);
+            c.Selected = PlayerPreferences.With(c.Selected, IStorage.PreferenceKey, next);
+            _store.Save(pid, IStorage.PreferenceKey, next);
         }
     }
 

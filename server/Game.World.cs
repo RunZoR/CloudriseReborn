@@ -103,7 +103,7 @@ sealed partial class Game
                 break;
             case World.ClientEnter when c.Selected is { } actor && Holds(c):
                 long pid = Pid(actor);
-                c.Items ??= Bag.From(actor[ItemKey] as LuaTable, actor["prop_base_vocation"] is long job ? (int)job : 0);
+                c.Items ??= Bag.From(actor[ItemKey] as LuaTable, actor["prop_base_vocation"] is long job ? (int)job : 0, (actor[IStorage.PreferenceKey] as LuaTable)?[Bag.RestKey] as LuaTable);
                 c.Items.Way = (int)Combat.MasteryOf(actor[IStorage.PreferenceKey] as LuaTable);
                 c.Items.Most = MostGear(c);
                 c.Quests ??= Quests.State.From(actor[QuestKey] as LuaTable, actor["prop_base_vocation"] is long v ? (int)v : 0);
@@ -149,6 +149,8 @@ sealed partial class Game
                 c.Skills = SkillLevels(c);
                 c.SkillLevels = Combat.LevelsOf(c.Items.Vocation, GrowthOf(c));
                 c.Log($"Skills: {c.Skills}");
+                UnpackEffects(c);
+                await ShowAlmanac(c, stop);
                 if (_cooldowns.Of(Pid(c.Selected!)) is { Hash.Count: > 0 } resting) await c.Send(stop, Cooldowns.All, resting);
                 if (_cooldowns.ChargesOf(pid) is { Hash.Count: > 0 } used) await c.Send(stop, Cooldowns.AllCharges, used);
                 if (_cooldowns.ItemsOf(pid) is { } rests) await c.Send(stop, (int)rests[0]!, rests[1..]);
@@ -196,6 +198,31 @@ sealed partial class Game
         c.Defeated.Clear();
         (c.Before, c.Arrived, c.Way, c.LastWay) = (null, null, null, 0);
         c.FieldDrops.Clear();
+        (c.Unpacked, c.AlmanacTold, c.AgendaTold) = (false, false, false);
+    }
+
+    const string EffectKey = "effects"; // among the settings of the character: the long effects it had when the player left
+
+    void KeepEffects(Connection c)
+    {
+        var was = c.Selected![IStorage.PreferenceKey] as LuaTable;
+        var kept = _fight.Carried(Pid(c.Selected!));
+        if (kept.Array.Count == 0 && was?[EffectKey] is not LuaTable { Array.Count: > 0 }) return;
+        var next = PlayerPreferences.With(was, EffectKey, kept);
+        c.Selected = PlayerPreferences.With(c.Selected!, IStorage.PreferenceKey, next);
+        Store(c, IStorage.PreferenceKey, next);
+    }
+
+    /// <summary>Once after the login the character gets back what it still has of its long effects. Without its buff a meal is over.</summary>
+    void UnpackEffects(Connection c)
+    {
+        if (c.Unpacked || c.Selected is not { } actor || c.Items is not { } bag) return;
+        c.Unpacked = true;
+        _fight.CarryBack(Pid(actor), (actor[IStorage.PreferenceKey] as LuaTable)?[EffectKey] as LuaTable);
+        HoldFortune(c);
+        if (bag.Meal.Count == 0) return;
+        if (!_fight.Eaten(Pid(actor))) bag.Meal = new Dictionary<string, double>();
+        ShowOutfit(c, bag);
     }
 
     /// <summary>Loads a map on the client. It answers with "client enter", then the player appears there.</summary>

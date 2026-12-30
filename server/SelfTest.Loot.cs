@@ -94,7 +94,7 @@ static partial class SelfTest
         Expect(bag.Waiting == Bag.MostWaiting && bag.Loot(Potion, 1) is null && bag.Waiting == Bag.MostWaiting, "die Warteschlange hat eine Grenze");
         var bound = Bag.From(null, 1);
         Expect(bound.Loot(Potion, 1) == true && bound.Loot(Potion, 1, true) == true && bound.Offerable(1) is { Count: 1 } && bound.Offerable(2) is null && bound.Count(Potion) == 2, "gebundene Beute liegt neben freier und lässt sich nicht handeln");
-        var later = bound.Loot(Potion, stack * 30, true) == false ? Bag.From(new LuaTable().Set("waiting", bound.Save()["waiting"]), 1) : null;
+        var later = bound.Loot(Potion, stack * 30, true) == false ? Bag.From(new LuaTable().Set("waiting", bound.Save()["waiting"]), 1, new LuaTable().Set("bound", bound.Rest()["bound"])) : null;
         Expect(later is { Waiting: 1 } && later.Loot(Potion, 1) is not null && later.At(Bag.Pack, 1) is { Tid: Potion } && later.Offerable(1) is null, "auch die, die gespeichert auf Platz gewartet hat");
 
         var drops = new Drops();

@@ -71,6 +71,8 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public long ShownAt, LookedAround;
     public Instance? Cleared; // a dungeon has just reached 100 percent, see Game.Agenda.cs
     public int[] Taught = []; // skills that his passives have taught him
+    public bool Unpacked; // the character has its long effects back, see Game.UnpackEffects
+    public bool AlmanacTold; // and with the sign-in of the day
     public bool AgendaTold; // the client knows how far the player is with the goals of the season
     public Game.Trip? Trip; // on the way to a travel point, see Game.Traffic.cs
     public Game.Heels? Heels; // going after another player, see Game.Traffic.cs

@@ -87,13 +87,4 @@ sealed partial class Bag
         (_order[at], _order[to]) = (_order[to], _order[at]);
         SetsChanged = true;
     }
-
-    LuaTable SavedOrder() => new([.. _order.Select(s => (object?)(long)s)]);
-    LuaTable SavedShares() => new([.. _shared.Select(s => (object?)new LuaTable((long)s.Key.Place, (long)s.Key.Slot, s.Value))]);
-    void LoadSets(LuaTable t)
-    {
-        if ((t["order"] as LuaTable)?.Array is { Count: Sets } order && order.OfType<long>().Order().SequenceEqual(Enumerable.Range(0, Sets).Select(n => (long)n))) for (int i = 0; i < Sets; i++) _order[i] = (int)(long)order[i]!;
-        foreach (var x in (t["shared"] as LuaTable)?.Array ?? [])
-            if (x is LuaTable { Array: [long place, long slot, long uid] } && IsSet((int)place) && slot is >= 1 and <= WornSlots) _shared[((int)place, (int)slot)] = uid;
-    }
 }

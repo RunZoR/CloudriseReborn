@@ -31,7 +31,7 @@ static partial class SelfTest
         Expect(Names(bag) == "102 9H 113 124 135 146", $"ein Satz rückt in der Liste nach unten ({Names(bag)})");
         bag.NameSet(1, "Raid", "R");
         bag.OrderSets(6, false); bag.OrderSets(1, true);
-        var again = Bag.From(bag.Save(), 0);
+        var again = Bag.From(bag.Save(), 0, bag.Rest());
         Expect(Names(bag) == "10R 9H 113 124 135 146" && Names(again) == Names(bag) && ((LuaTable)again.Pieces()[(long)(Bag.FirstSet + 2)]!)[(long)two] is long kept && kept == second, "Namen, Reihenfolge und Zugehörigkeit bleiben gespeichert");
     }
 

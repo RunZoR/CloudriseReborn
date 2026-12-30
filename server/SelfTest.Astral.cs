@@ -73,6 +73,7 @@ static partial class SelfTest
             AstralRules();
             DaylightRules();
             AgendaRules();
+            AlmanacRules();
             var practice = PracticeRules();
             var reach = ReachRules();
             var music = MusicRules();
@@ -89,6 +90,15 @@ static partial class SelfTest
             stop.Cancel();
             await serve;
             await game.Closed(TimeSpan.FromSeconds(3));
+            using (var db = new Database(dir))
+            {
+                var mine = db.Load("Sternig").Single();
+                var bag = Bag.From(mine[IStorage.ItemKey] as LuaTable, 1, (mine[IStorage.PreferenceKey] as LuaTable)?[Bag.RestKey] as LuaTable);
+                int locks = bag.Gear().Hash.Select(g => g.Value).OfType<LuaTable>().Count(g => bag.RecordOf((long)g["uid"]!)?["mplock"] is true);
+                string order = string.Join(' ', bag.SetNames().Array.OfType<LuaTable>().Select(s => s["loc"]));
+                Expect(locks == 1 && order == "10 9 11 12 13 14", $"Neustart: Schlösser und die Reihenfolge der Ausrüstungssätze sind gespeichert ({locks}, {order})");
+                Expect(Almanac.SignedToday(mine[IStorage.PreferenceKey] as LuaTable, DateTimeOffset.Now), "Neustart: die Anmeldung des Tages auch");
+            }
             Console.WriteLine("Teil Sterne bestanden");
             return true;
         }
@@ -180,7 +190,9 @@ static partial class SelfTest
         (said, _) = await Do(b, Astral.Look, pidA);
         Expect(said.Single(m => Equals(m[0], (long)Astral.Theirs)) is [_, long, LuaTable maps] && ((LuaTable)((LuaTable)((LuaTable)maps[1L]!)[1L]!)["distribution"]!).Hash.Count == 3, "Sterne: die eines anderen ansehen (505)");
         await Inspected(a, pidA, b, Do);
+        a.WithCalendar = true;
         await Everyday(a, pidA, b, Do);
+        a.WithCalendar = false;
         await Followed(a, pidA, b, pidB, Do);
         await Guided(a, b, dir, Do);
         (_, frames) = await Do(a, 115, 0, "!astral points 3");

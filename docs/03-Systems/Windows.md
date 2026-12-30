@@ -3,10 +3,10 @@ id: SYS-WINDOWS
 type: system
 implementation: partial
 reviewed_at: 2026-12-30
-source_digest: 105d812e329c022fc209c1ccfae4385171ba4113fc8281fbe12e715e71e0fd71
+source_digest: 9db6ee1d71cc55bad2b7af142b3f7b761be5ac9fbd66424c74316f3e74ddb1a7
 review_interval_days: 30
-sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Cards.cs, server/Visible.cs, server/Daylight.cs, server/Game.Daylight.cs, server/Agenda.cs, server/Game.Agenda.cs]
-tests: [K07, S10, W58, W59, W60, W61, W62]
+sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Cards.cs, server/Visible.cs, server/Daylight.cs, server/Game.Daylight.cs, server/Agenda.cs, server/Game.Agenda.cs, server/Almanac.cs, server/Game.Almanac.cs]
+tests: [K07, S10, W58, W59, W60, W61, W62, W65, W66]
 ---
 # Windows
 
@@ -32,6 +32,16 @@ The window `addons/PracticeRouteNew` of the client belongs to the characters of 
 - **Goals:** 59 of them ask for one line of a dungeon each (`first_completion`), in three tiers. Whoever does it for the first time gets a gift, and with enough points of a tier a prize for his class (`seasongoal_reward`). The dungeons alone give 23 to 26 of the 40 points. Which other goals counted in the original is not known, they are hidden in the table.
 - **Lessons:** they unlocked the rest of the window step by step. Here everybody has them behind him.
 - **Activities:** the list of the day comes from the client table `daily_practice`. The window asks for the quests of the day by the number of their pool (467 `SendTableToClient`, answer 714 `SetActivitiesTables`) and shows nothing before it has them. No export has these quests yet, so the pools are empty: the list is there with its texts, times and ways (one of them opens the dungeon finder), but no progress and no reward.
+
+## The sign-in of the day
+
+`addons/ActivityRun` has a tab for signing in once a day (`Almanac`). It was part of the western service: the window links to its forum. The rules are those players wrote down (wiki.biligame.com/gjqtwiki, 龙星历): one sign-in from six in the morning on, a token, a little money and a random fortune that lasts a day, with gifts for the third, fifth, seventh, tenth and fourteenth time within fourteen days. A bell (1_1261) changes the fortune.
+
+- **What the client has:** the window, the twelve fortunes (buffs 6000001 to 6000012), the token (1_11171) and the bell.
+- **What is an estimate:** how much there is. The original gave boxes whose contents no export has yet.
+- **What is missing:** the merchant who takes the tokens at (-70, -70) on map 14, and the effect of eleven fortunes (luck, cooking, fishing, friendship). They only show. The one with more healing works.
+
+The window opens by itself once after a login if the character has not signed in and is not in a dungeon. The other tabs belong to a battle pass and a theme of the month: the western client hides the first one, the second needs tables.
 
 ## What nobody answers yet
 

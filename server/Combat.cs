@@ -33,8 +33,9 @@ static class Combat
     }
     /// <summary>Control: bits, see <see cref="Buffs"/>. Shown: whether the original server told the clients about it. Script: whether the client runs the script of the buff.
     /// Meets is what happens if there is one like it already: 0 those of one giver add up, 1 those of everybody, 2 each stays on its own, 3 the new one replaces it, 4 only if the new one lasts longer.
-    /// Grade is how strong the control is. Keeps: a further one does not renew the time. Of a Group there is one at a time: the one with the higher Rank stays, of equal ones the new one, unless it Holds back. Unless: not on somebody who has one of these. Outlives: it is still there after its owner has fallen.</summary>
-    public sealed record Buff(int Time, int Stacks, int Control, bool Shown, Change[] Changes, bool Script = false, Beat[]? Beats = null, int Meets = 0, bool Keeps = false, string? Group = null, int Rank = 0, bool Holds = false, int[]? Unless = null, int Grade = 1, bool Outlives = false);
+    /// Grade is how strong the control is. Keeps: a further one does not renew the time. Of a Group there is one at a time: the one with the higher Rank stays, of equal ones the new one, unless it Holds back. Unless: not on somebody who has one of these. Outlives: it is still there after its owner has fallen.
+    /// Offline: what happens while the player is away, 0 the time stands still, 1 it goes on, 2 the buff ends.</summary>
+    public sealed record Buff(int Time, int Stacks, int Control, bool Shown, Change[] Changes, bool Script = false, Beat[]? Beats = null, int Meets = 0, bool Keeps = false, string? Group = null, int Rank = 0, bool Holds = false, int[]? Unless = null, int Grade = 1, bool Outlives = false, int Offline = 2);
     /// <summary>What a buff does to its owner again and again, in milliseconds. Resource 0 is damage, 1 health, 4 qi, 5 points, -1 only gives buffs.</summary>
     public sealed record Beat(int Id, int First, int Every, int Resource, double Amount, int Property, double Ratio, bool Pure, Given[] Gives);
     /// <summary>What a buff changes. The value counts once per stack, or as often as the step of the stack says.</summary>

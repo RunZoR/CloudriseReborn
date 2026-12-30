@@ -177,7 +177,8 @@ sealed partial class Bag
     static long _lastUid = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 1000; // unique over restarts
     static long NextUid() => Interlocked.Increment(ref _lastUid);
 
-    public static Bag From(LuaTable? t, int vocation)
+    /// <summary>The bag as the database keeps it, and what it has no column for (<see cref="Rest"/>).</summary>
+    public static Bag From(LuaTable? t, int vocation, LuaTable? rest = null)
     {
         var bag = new Bag(vocation) { _oldSave = true };
         if (t is null)
@@ -196,7 +197,6 @@ sealed partial class Bag
         if (N(t["set"]) is var set && IsSet((int)set)) bag.Worn = (int)set;
         foreach (var (i, x) in ((t["sets"] as LuaTable)?.Array ?? []).Take(Sets).Index())
             if (x is LuaTable { Array: [string name, string brief] }) bag._sets[i] = (name, brief);
-        bag.LoadSets(t);
         var uids = new HashSet<long>();
         foreach (var x in (t["items"] as LuaTable)?.Array ?? [])
             if (x is LuaTable { Array: [var place, var slot, var uid, var tid, var count, var bound, .. var values] } && Items.Of((int)N(tid)) is not null)
@@ -207,27 +207,25 @@ sealed partial class Bag
                 {
                     (i.Basic, i.Random) = (Values(basic), Values(random));
                     if (more is [var up, ..] && Items.IsEquip(i.Tid)) i.Up = Upgrade.From(up);
-                    i.Locked = more is [_, var locked, ..] && N(locked) != 0;
                     if (basic is null && random is null) i.Drawn();
                 }
                 else i.Drawn(); // from before equipment had values
             }
         foreach (var x in (t["waiting"] as LuaTable)?.Array ?? [])
-            if (x is LuaTable { Array: [var tid, var count, .. var bound] }) bag._waiting.Enqueue(((int)N(tid), (int)N(count), bound is [var b] && N(b) != 0));
+            if (x is LuaTable { Array: [var tid, var count, ..] }) bag._waiting.Enqueue(((int)N(tid), (int)N(count), false));
+        if (rest is not null) bag.TakeRest(rest);
         return bag;
     }
 
     public LuaTable Save() => new LuaTable().Set("money", Money).Set("level", (long)Level).Set("exp", Exp).Set("set", (long)Worn).Set("sets", new LuaTable([.. _sets.Select(s => (object?)new LuaTable(s.Name, s.Short))]))
-        .Set("order", SavedOrder()).Set("shared", SavedShares())
         .Set("claims", new LuaTable([.. _claims.Select(x => (object?)new LuaTable((long)x.Key.Map, (long)x.Key.Mode, (long)x.Key.Source, x.Value))]))
         .Set("items", new LuaTable([.. _items.Select(i => (object?)Saved(i.Key.Place, i.Key.Slot, i.Value))]))
-        .Set("waiting", new LuaTable([.. _waiting.Select(w => (object?)(w.Bound ? new LuaTable((long)w.Tid, (long)w.Count, 1L) : new LuaTable((long)w.Tid, (long)w.Count)))]));
+        .Set("waiting", new LuaTable([.. _waiting.Select(w => (object?)new LuaTable((long)w.Tid, (long)w.Count))]));
 
     static LuaTable Saved(int place, int slot, Item i)
     {
         var t = new LuaTable((long)place, (long)slot, i.Uid, (long)i.Tid, (long)i.Count, i.Bound ? 1L : 0L, Saved(i.Basic), Saved(i.Random));
-        if (i.Up != Upgrade.None || i.Locked) t.Array.Add(i.Up.Save());
-        if (i.Locked) t.Array.Add(1L);
+        if (i.Up != Upgrade.None) t.Array.Add(i.Up.Save());
         return t;
     }
 
@@ -242,7 +240,7 @@ sealed partial class Bag
     public int Way { get; set; }
     /// <summary>How much health buffs leave or add, 1 is normal.</summary>
     public double Vigour { get; set; } = 1;
-    /// <summary>What the dish eaten last gives, as long as its buff lasts. Not saved: buffs end when the character leaves.</summary>
+    /// <summary>What the dish eaten last gives, as long as its buff lasts.</summary>
     public IReadOnlyDictionary<string, double> Meal { get; set; } = new Dictionary<string, double>();
 
     IEnumerable<Equips.Value> OfGems(Item i) => i.Up.Gems == "" ? [] : Gems.Parse(i.Up.Gems).Where((gem, socket) => Gems.Fits(gem, i.Tid, socket)).SelectMany(gem => Gems.ValuesOf(gem, i.Tid, _vocation, Level));

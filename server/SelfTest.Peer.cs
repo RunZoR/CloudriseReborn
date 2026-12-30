@@ -56,6 +56,7 @@ static partial class SelfTest
 
         public int Reputations; // how often the list of the factions came
         public int Chapters; // and the rewards of the chapters that were taken
+        public bool WithCalendar; // the sign-in of the day, which every character of some level hears about once
         public readonly List<string> Films = []; // the cutscenes of quests it was shown. It watches none of them to the end
         public LuaTable? Parts; // which parts of the first map it was last told to show or hide
         public async Task<byte[]> Next()
@@ -71,7 +72,9 @@ static partial class SelfTest
                         var p = _buf.GetRange(4, len).ToArray();
                         _buf.RemoveRange(0, 4 + len);
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.Reputations) { Reputations++; continue; }
-                        if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == CloudriseReborn.Chapters.Taken) { Chapters++; continue; }
+                        if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == CloudriseReborn.Chapters.Taken) { Chapters++; if (!WithCalendar) continue; }
+                        if (!WithCalendar && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is World.InvokeClient or Agenda.Values
+                            && Pickle.Unpack(p) is [_, Almanac.Window, ..] or [_, Agenda.Icons, "SetIconVisible", Almanac.Icon, ..] or [(long)Agenda.Values, _, LuaTable { Hash: [{ Key: "\0\0SignDaily.bTodaySign" }, ..] }, ..]) continue;
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.InvokeClient && Pickle.Unpack(p) is [_, "DesignFunction", "SetSceneZoneListVisible", LuaTable parts]) { Parts = parts; continue; }
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.CutsceneStart && Pickle.Unpack(p) is [_, string film, ..] && Story.All.Any(s => film == s.Male || film == s.Female || film == s.Small))
                         {

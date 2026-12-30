@@ -4,6 +4,15 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- New: **A fortune for the day.** Sign in once a day in a window that opens by itself, draw the fortune of the day and collect gifts for several days.
+  - Addon ActivityRun, from shown level 15 on, the day begins at six (`Almanac`). The rules are those of the original, the amounts are estimates: one token and 500 silver a day, gifts for 3, 5, 7, 10 and 14 days. The merchant for the tokens is not there yet. Of the twelve fortunes only the one with more healing does something.
+
+- Improved: **Still full after a break.** A meal, a potion and other long effects are still there when you log in again.
+  - Everything that lasts a minute or longer, by `time_type` as in `combat_save_buffs` of the original (`Fight.Carried`). For most of them the time stands still while you are away.
+
+- Fixed: **Still locked tomorrow.** Locks on items, the order of your sets and pieces in several sets are kept when the server starts again.
+  - The tables of the database have no column for them, nor for the last meal and for waiting items that are bound. They lie with the settings of the character now (`Bag.Rest`), without a database step.
+
 - New: **Chapter by chapter.** The window with the storyline shows the chapters of the story with your progress, and a finished chapter has a reward.
   - The client shows none before message 265, which was never sent. Rewards by 511 and 761 (`Chapters`), `chapters.json` in export 97. Chapters that ask for reputation or achievements cannot be finished yet.
 
