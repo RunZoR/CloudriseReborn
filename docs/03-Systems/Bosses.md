@@ -5,8 +5,8 @@ implementation: partial
 reviewed_at: 2026-12-29
 source_digest: f0896541d3697faea3ecf7fa9551c7a4aa25f3d327385cd331f22841d5648298
 review_interval_days: 30
-sources: [server/Fight.BossPrograms.cs, server/Library.cs, server/Fight.Things.cs, server/Choreography.cs, server/Fight.Choreography.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs]
-tests: [D03, D08, D09, D10]
+sources: [server/Fight.BossPrograms.cs, server/Library.cs, server/Fight.Things.cs, server/Choreography.cs, server/Fight.Choreography.cs, server/SelfTest.HeartDemon.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs]
+tests: [D03, D08, D09, D10, T51]
 ---
 # Bosses
 
@@ -20,13 +20,24 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | `basic`, `distance` | Usual attack between the steps, distance a shooter keeps (100 units are one meter) |
 | `music`, `forms`, `start` | Sound event, bodies with rider, the body to begin with |
 | `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`), `next`, `immune`, `music` |
-| step | `at` and `every` in seconds, `skill` with `target` (tank, random, far, near), `rush` with optional `away`, `spawn` with `count` and `ifAtMost`, `buff` with `lasts`, `form`, `say`, `voice`, `warn` with `color`, `breakable`, `damage` |
+| step | `at` and `every` in seconds, `skill` with `target` (tank, random, far, near), `rush` with optional `away`, `spawn` with `count` and `ifAtMost`, `buff` with `lasts`, `form`, `say`, `voice`, `warn` with `color`, `breakable`, `damage`, `mark` with `markLasts` (a buff for the target of the skill, for what only a script of the original gave), `idle` (helpers only stand there), `while` (only as long as a helper of this kind is left, others come out of it) |
 
 The clock of a phase starts with the phase. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line, `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice` and `!music` help while building.
 
 ## Shipped encounters
 
 The bosses of the first five western dungeons: 1001 Frostbitten Path, 1002 Nightmare Temple of Mercy, 1003 Chou Prison, 1011 Raging River Ruins and 1028 Yemo City. Times come from recordings of real fights for 9008, 9009, 184, 199, 5663, 5665, 7790, 7791 and 7792. For 9007, 377, 378, 2634, 2635 and 2636 the times are guessed and only skills and targets follow the dungeon journal. The health at which a phase ends is guessed everywhere except for 5663. Each file says so in `note`. The files hold our own timings and skill numbers, no text or data of the client.
+
+## Flight from the Heart Demon I (1047)
+
+Files since 2026-12-30 for Spiny Spider, Demon Poison King, Taotie and Green Underworld Xie on both difficulties. Self-test only.
+
+- From the client: the dungeon journal with skills, targets and differences between the difficulties, the skill table with areas and damage, and the scripts of the skills. The helpers 14906, 14907, 15218 and 14928 were found by the names in the journal.
+- Every time is guessed, also how many cocoons, larvae, moths and scorpions come. The journal names no phases, so there is one.
+- On difficulty 3 the web of the spider holds its target for ten seconds. By chance the original also shot a poisonous one.
+- Swallowed (2439) and held by claws (2450) come through `mark`. The claws let go after three seconds, the original held until the player was freed.
+- Missing: webs and spittle on the ground, Struggle, Spittle Cover (so Thunderbolt does 60 percent of its damage), cocoons that explode at each other, larvae that heal the king, needles that reflect damage, scorpions that burrow and grow, and the number of players Taotie wants.
+- Sources: a [guide of 2021 for the hard mode](https://gjol.17173.com/content/08182021/164605860.shtml) could not be opened, a search result says that the sticky web cannot be struggled off. A [news page of 2020](https://www.sgamer.com/news/202003/33450.html) only describes the looks. [Sarumonin](https://www.sarumonin.com/solo/) offers warning files for both difficulties that may hold times. They have not been downloaded.
 
 ## Golden shell
 

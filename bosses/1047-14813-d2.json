@@ -1,0 +1,19 @@
+{
+  "boss": 14813,
+  "name": "Taotie",
+  "basic": 3007251,
+  "modes": [2],
+  "note": "All times are guessed, no recording or guide with times was found. Skills, targets and difficulties follow the dungeon journal, movement and buffs the installed scripts. Drops of spittle, their cover and the anger about a wrong number of swallowed players are missing.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 8, "every": 23, "skill": 3007252, "target": "tank", "note": "licks the tank, 15 m in front of it" },
+        { "at": 17, "every": 36, "skill": 3007253, "target": "random", "note": "turns and licks" },
+        { "at": 27, "every": 31, "skill": 3007255, "target": "random", "note": "thunder around one player, stuns" },
+        { "at": 38, "every": 64, "skill": 3007256, "target": "tank", "mark": 2439, "note": "swallows the tank, bleeds for seven seconds" },
+        { "at": 50, "every": 64, "skill": 3007254, "target": "tank", "damage": 0.6, "warn": "Thunder for everybody: heal!", "note": "weaker than the table, because the Spittle Cover against it is missing" }
+      ]
+    }
+  ]
+}

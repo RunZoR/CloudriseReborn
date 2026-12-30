@@ -6,8 +6,10 @@ using Table = Dictionary<object, object?>;
 
 static partial class Content
 {
-    /// <summary>The skills of the dungeons have these numbers.</summary>
-    static bool Choreographed(int id) => id is >= 4_000_000 and < 5_000_000;
+    /// <summary>The skills of the dungeons have these numbers, those of Flight from the Heart Demon I the second ones.</summary>
+    static bool Choreographed(int id) => id is >= 4_000_000 and < 5_000_000 or >= 3_007_216 and <= 3_007_306;
+    /// <summary>What only their scripts give: caught in a sticky web, swallowed, a shell of needles, held by claws.</summary>
+    static readonly int[] ScriptedBuffs = [2407, 2439, 2449, 2450];
 
     /// <summary>What the page for building boss fights shows: names in the original, English and German. The server itself does not read it.</summary>
     static void WriteChoreography(Source from)

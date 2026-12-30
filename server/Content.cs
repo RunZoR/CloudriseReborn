@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 120; // raise it when the exported files change, then they are created again
+    public const int Version = 121; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -1572,6 +1572,7 @@ static partial class Content
             Changed(b, "duration_effects_type", "duration_effects_params", 8), b.GetValueOrDefault("run_script_on_client") is true, Level: Math.Max(1, Int(b, "crowd_control_level")));
         // The scripts of the dungeon skills give and look for buffs no table connects with them.
         foreach (var b in t["buff"].Keys.OfType<long>().Where(b => Choreographed((int)b)).ToArray()) Keep((int)b);
+        foreach (int b in ScriptedBuffs) Keep(b);
         // The blessings of the calendar, the original server gave them on its own.
         foreach (int b in SignIn.Blessings) Keep(b);
         // Sprinting: a script gives this buff, no skill table does. The client has to know it for the slow fall.

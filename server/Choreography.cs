@@ -83,6 +83,14 @@ static class Choreography
         public double Lasts { get; init; }
         /// <summary>What the boss says: the name of a sound ("event:/voice/boss/…"), then the client's own files know the words, or the words, then they know the sound.</summary>
         public string Say { get; init; } = "";
+        /// <summary>A buff for whoever the skill is meant for, from the moment the boss has prepared it. For what only a script of the original gave: swallowed, held, caught.</summary>
+        public int Mark { get; init; }
+        /// <summary>How long that lasts in seconds, 0 for as long as its table says.</summary>
+        public double MarkLasts { get; init; }
+        /// <summary>The helpers only stand there, to be destroyed.</summary>
+        public bool Idle { get; init; }
+        /// <summary>Only while a helper of this kind is left. Others who are called come out of it.</summary>
+        public int While { get; init; }
         /// <summary>The sound for a line whose words the client does not connect with one.</summary>
         public string Voice { get; init; } = "";
         /// <summary>A large line in the middle of the screen for everybody there, in words of your own. Color: red, yellow or green.</summary>
@@ -121,6 +129,9 @@ static class Choreography
             {
                 Check(s.At >= 0 && s.Every is 0 or >= 1, at + "a step starts at 0 or later and comes again after 1 second at the earliest");
                 Check(s is { Skill: >= 0, Spawn: >= 0, Buff: >= 0 } && !(s.Skill > 0 && s.Spawn > 0) && (s.Skill > 0 || s.Spawn > 0 || s.Buff > 0 || s.Form != "" || s.Say != "" || s.Voice != "" || s.Warn != "") && (s.Voice == "" || s.Voice.StartsWith("event:/")), at + $"the step at {s.At} needs a skill, a spawn, a form, a buff or something to say, and not a skill and a spawn at once");
+                Check(s is { Mark: 0, MarkLasts: 0 } || s is { Mark: > 0, Skill: > 0, MarkLasts: >= 0 and <= 600 }, at + "mark is a buff for the target of a skill, markLasts at most 600 seconds");
+                Check(!s.Idle || s.Spawn > 0, at + "only helpers can be idle");
+                Check(s.While == 0 || plan.Phases.Any(o => o.Steps.Any(h => h.Spawn == s.While)), at + $"it waits for helper {s.While}, which nobody calls");
                 Check(s.Form == "" || plan.Forms.ContainsKey(s.Form), at + $"there is no form \"{s.Form}\"");
                 Check(s.Rush is null || s.Skill > 0 && s.Rush is [>= 0, <= 12] && s.Rush[0] < s.Rush[1], at + "rush needs a skill and two times, such as [1.5, 2.8]");
                 Check(s.Damage is >= 0 and <= 100 && s.Lasts is >= 0 and <= 3600 && s.Say.Length <= 300 && s.IfAtMost is null or >= 0, at + "damage is between 0 and 100, lasts is at most 3600 seconds, a line at most 300 characters long");

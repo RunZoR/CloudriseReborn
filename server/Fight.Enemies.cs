@@ -38,6 +38,7 @@ sealed partial class Fight
             }
             return;
         }
+        if (e.Idle) { e.NextAct = now + 1000; return; }
         TurnTo(e, target.Pid);
         var attacks = Combat.AttacksOf(e.Npc.Tid) is { Length: > 0 } own ? own : [Plain];
         var run = Follows(e, now);
@@ -50,6 +51,7 @@ sealed partial class Fight
         {
             if (run.Take(now) is { } step)
             {
+                if (step.While != 0 && Called(e, step.While) is null) { e.NextAct = now; return; }
                 Extras(e, step, now);
                 if (step.Skill == 0) { e.NextAct = now; return; } // the next one may be due as well
                 doing = step;
@@ -89,6 +91,7 @@ sealed partial class Fight
         (e.SingsUntil, e.Sings) = (doing is { Breakable: true } ? now + attack.Sing : 0, attack.Skill);
         var rush = doing?.Rush is { } times ? Rush(e, at, target.At, [times[0] + late / 1000.0, times[1] + late / 1000.0], doing.Away) : null;
         long life = e.Life;
+        if (doing is { Mark: > 0 }) _ = Later(attack.Sing, () => Mark(e, life, target.Pid, doing));
         if (doing is { Damage: > 0 } && BossSkill(e, attack, target.Pid, target.At)) return;
         var gives = Combat.GivesOf(attack.Skill).ToList();
         foreach (var hit in doing is { Damage: 0 } ? [] : attack == Plain ? PlainHits : Combat.HitsOf(attack.Skill)?.Hits ?? (attack.Strength > 0 ? PlainHits : []))

@@ -3,7 +3,7 @@
 
 [Current work](../STATUS.md) · [Roadmap](../ROADMAP.md) · [Task board](../05-Development/Task-Board.md) · [Workflow](../01-Project/Workflow.md)
 
-Content export **120** · SQLite schema **22** · No active handover
+Content export **121** · SQLite schema **22** · No active handover
 
 ## Knowledge
 
@@ -28,7 +28,7 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 |---|---|---|
 | [Astral](../03-Systems/Astral.md) | partial | K14 |
 | [Auction](../03-Systems/Auction.md) | partial | S03 |
-| [Bosses](../03-Systems/Bosses.md) | partial | D03, D08, D09, D10 |
+| [Bosses](../03-Systems/Bosses.md) | partial | D03, D08, D09, D10, T51 |
 | [Combat](../03-Systems/Combat.md) | partial | K03, K04, K05, K08, K09, K15, K17, K18 |
 | [Companions](../03-Systems/Companions.md) | partial | W07, T28 |
 | [Cooking](../03-Systems/Cooking.md) | partial | B02 |

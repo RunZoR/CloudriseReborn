@@ -1,0 +1,19 @@
+{
+  "boss": 14811,
+  "name": "Spiny Spider",
+  "basic": 3007221,
+  "modes": [2],
+  "note": "All times are guessed, no recording or guide with times was found. Skills, targets and difficulties follow the dungeon journal, movement and buffs the installed scripts. Webs do not stay on the ground, so the spider does not grow stronger on them and Struggle is missing.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 8, "every": 24, "skill": 3007220, "target": "tank", "note": "stand beside it, not in front" },
+        { "at": 15, "every": 30, "skill": 3007219, "target": "random", "note": "poisonous web" },
+        { "at": 22, "every": 45, "skill": 3007216, "target": "near", "warn": "Away from the spider!", "color": "yellow", "note": "bites around itself, up to 4 m" },
+        { "at": 33, "every": 38, "skill": 3007218, "target": "random", "rush": [1.5, 2.5], "note": "leaps, 10 m around the landing" },
+        { "at": 48, "every": 62, "skill": 3007217, "target": "random", "damage": 0, "note": "balls of silk everywhere. Only seen, the webs they leave are missing" }
+      ]
+    }
+  ]
+}

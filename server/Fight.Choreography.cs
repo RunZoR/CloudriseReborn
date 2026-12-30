@@ -135,15 +135,29 @@ sealed partial class Fight
         if (e.Run is not null) Note(e, now, "interrupted");
     }
 
-    /// <summary>Helpers appear around the place of the boss and go for those who fight it.</summary>
+    Enemy? Called(Enemy boss, int kind) => _enemies.Values.FirstOrDefault(o => o.CalledBy == boss.Npc.Uid && o.Npc.Tid == kind && !o.Dead);
+
+    /// <summary>What a script of the original gave to the target of a skill. Nobody gets it who has fallen or left, or if the boss was stopped.</summary>
+    void Mark(Enemy e, long life, long target, Choreography.Step step)
+    {
+        lock (_lock)
+        {
+            if (e.Dead || e.Life != life || Buffs.IsHelpless(e.Npc.Uid) || !Fighters(e).Contains(target)) return;
+            Buffs.Give(target, step.Mark, 1, (int)(step.MarkLasts * 1000), e.Npc.Uid);
+            Note(e, Environment.TickCount64, $"mark {step.Mark}");
+        }
+    }
+
+    /// <summary>Helpers appear around the place of the boss, or around the helper they come out of, and go for those who fight it.</summary>
     void Call(Enemy boss, Choreography.Step step)
     {
         for (int i = 0; i < step.Count; i++)
         {
             double angle = 2 * Math.PI * i / step.Count + Random.Shared.NextDouble() * 0.5;
-            var at = new Place(boss.Map, boss.Home.X, boss.Home.Y, boss.Home.Z, 0);
+            var from = (step.While != 0 ? Called(boss, step.While)?.Npc : null) ?? boss.Home;
+            var at = new Place(boss.Map, from.X, from.Y, from.Z, 0);
             if (Combat.Create(step.Spawn, at) is not { } npc) { Program.Log($"Boss {boss.Npc.Tid}: there is no NPC {step.Spawn} to call"); return; }
-            var helper = new Enemy(npc with { X = (float)(at.X + Math.Cos(angle) * step.Distance), Y = (float)(at.Y + Math.Sin(angle) * step.Distance), Level = boss.Npc.Level, Mode = boss.Npc.Mode }, boss.Map, boss.Scene) { CalledBy = boss.Npc.Uid, NextAct = Environment.TickCount64 + 2000 };
+            var helper = new Enemy(npc with { X = (float)(at.X + Math.Cos(angle) * step.Distance), Y = (float)(at.Y + Math.Sin(angle) * step.Distance), Level = boss.Npc.Level, Mode = boss.Npc.Mode }, boss.Map, boss.Scene) { CalledBy = boss.Npc.Uid, Idle = step.Idle, NextAct = Environment.TickCount64 + 2000 };
             helper.Attackers.UnionWith(boss.Attackers);
             _enemies[helper.Npc.Uid] = helper;
             Returned?.Invoke(helper);

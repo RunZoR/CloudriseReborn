@@ -9,6 +9,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public readonly int Map = map, Scene = scene; // see Place.Scene
     public Choreography.Run? Run; // the course of the fight, if there is a file for this boss
     public long CalledBy; // the boss it helps
+    public bool Idle; // it only stands there
     public Choreography.Form? Form; // its body at the moment, if it is not its own
     public Quests.Npc? Rider; // who sits on it
     public long RiderBefore; // who sat there last, to take it away
