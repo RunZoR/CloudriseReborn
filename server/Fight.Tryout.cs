@@ -20,6 +20,8 @@ sealed partial class Fight
             public bool Works => Hits > 0 || Heals > 0 || Shield > 0 || Energy > 0 || Points > 0 || Buffs.Count > 0 || Things || Moves || Holds || Ends || Beast;
         }
         public readonly Dictionary<int, Tried> Skills = [];
+        public readonly DateTime Start = DateTime.Now;
+        internal long Written = Environment.TickCount64;
         public int Last;
         public Tried Of(int skill) => Skills.TryGetValue(skill, out var t) ? t : Skills[skill] = new();
         public Tried? Now => Last == 0 ? null : Of(Last);
@@ -31,6 +33,9 @@ sealed partial class Fight
 
     /// <summary>A skill has been used and nothing has come of it.</summary>
     public event Action<long, int>? DidNothing;
+    /// <summary>There is something new to write down. Raised with the lock held.</summary>
+    public event Action<long>? HasTried;
+    const int Often = 10_000;
 
     public void TryOut(long pid, bool on) { lock (_lock) if (on) _tryouts[pid] = new(); else _tryouts.Remove(pid); }
     /// <summary>What has been written down so far, null if nobody tries anything out.</summary>
@@ -43,6 +48,7 @@ sealed partial class Fight
         if (!_tryouts.TryGetValue(pid, out var t)) return;
         foreach (var (skill, tried) in t.Skills)
             if (tried is { Begun: > 0, Told: false } && now - tried.Since > Looks && (tried.Told = true) && !tried.Works) DidNothing?.Invoke(pid, skill);
+        if (now - t.Written > Often && t.Skills.Values.Any(s => s.Since + Looks > t.Written)) { t.Written = now; HasTried?.Invoke(pid); }
         if (_fallen.ContainsKey(pid)) return;
         if (_players.TryGetValue(pid, out var p) && p.Part > Healthy && where(pid) is { } at)
         {

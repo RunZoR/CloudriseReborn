@@ -82,6 +82,7 @@ sealed partial class Game
         _fight.Raised += (pid, by, death) => { if (!PartnerRises(pid)) _ = Offer(pid, by, death); };
         _fight.Interrupted += Stopped;
         _fight.DidNothing += NothingHappened;
+        _fight.HasTried += pid => _ = Task.Run(() => WriteTryout(pid));
         _fight.Practised += (pid, done) =>
         {
             Connection? c;

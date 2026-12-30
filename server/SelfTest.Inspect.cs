@@ -5,7 +5,7 @@ namespace CloudriseReborn;
 static partial class SelfTest
 {
     /// <summary>One player looks at another: the card, the equipment, the glyphs, the configuration, and an item in the chat.</summary>
-    static async Task Inspected(Peer a, long pidA, Peer b, Func<Peer, object?[], Task<(List<object?[]> Said, List<byte[]> Frames)>> send)
+    static async Task Inspected(string dir, Peer a, long pidA, Peer b, Func<Peer, object?[], Task<(List<object?[]> Said, List<byte[]> Frames)>> send)
     {
         async Task<List<object?[]>> Do(Peer p, params object?[] m) => (await send(p, m)).Said;
         static object?[]? The(List<object?[]> said, int id) => said.LastOrDefault(m => Equals(m[0], (long)id));
@@ -62,6 +62,19 @@ static partial class SelfTest
         Expect(fallen.Said.Any(m => Equals(m[0], 348L) && Equals(m[1], pidA) && Equals(m[2], friend) && Convert.ToDouble(m[7], System.Globalization.CultureInfo.InvariantCulture) >= 1), "Übungsfreund: er lässt sich heilen");
         Expect(fallen.Frames.Any(f => Whose(f) == friend) && Lines(fallen.Said).Any(l => l.Contains("has fallen", StringComparison.Ordinal)), "Übungsfreund: er fällt, wenn man ihn darum bittet");
         Expect(Lines(await Do(a, 115, 0, "!partner off")).Any(l => l.Contains("has gone", StringComparison.Ordinal)) && Lines(await Do(a, 115, 0, "!partner off")).Any(l => l.Contains("Nobody", StringComparison.Ordinal)), "Übungsfreund: und er geht wieder");
+
+        // Whoever tries out his class has a file about it, one for each way of fighting, and need not ask for it: it is written when he takes the other way too
+        await Do(a, 115, 0, "!tryout");
+        BinaryPrimitives.WriteInt64LittleEndian(heal.AsSpan(169), pidA);
+        await a.Send(9, heal);
+        await Task.Delay(2500);
+        int way = (int)Combat.MasteryOf(null) + 1;
+        await Do(a, Combat.ChangeMastery, 3L - way);
+        async Task<bool> Until(Func<bool> done) { for (int i = 0; i < 300 && !done(); i++) await Task.Delay(10); return done(); }
+        string[] Tried() => Directory.Exists(Path.Combine(dir, "tryout")) ? [.. Directory.GetFiles(Path.Combine(dir, "tryout"), "class*.txt").Order()] : [];
+        Expect(await Until(() => Tried().Length == 1) && File.ReadAllText(Tried()[0]).Contains($"  {Combat.AnyHeal} ", StringComparison.Ordinal), "Ausprobieren: beim Wechsel der Kampfart steht schon da, was die Fähigkeiten getan haben");
+        Expect(Lines(await Do(a, 115, 0, "!tryoff")).Any(l => l.Contains("data/tryout/class", StringComparison.Ordinal)) && Tried().Length == 2, "Ausprobieren: jede Kampfart hat ihre eigene Datei");
+        await Do(a, Combat.ChangeMastery, (long)way);
 
         // Portraits and titles: those of the class are there from the beginning, all others need their item. With the real tables every picture of a class comes from an item
         var pictures = Honors.Data.Portraits;

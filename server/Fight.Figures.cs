@@ -720,7 +720,7 @@ sealed partial class Fight
                 int At(long n) => Lua.Number(p?[n]) is { } v ? (int)Lua.Real(v) : 0;
                 switch (Lua.Number(e.Row["addition_result" + i]))
                 {
-                    case 3L or 4L when p is not null: Leap(e, by, target, p, Lua.Number(e.Row["addition_result" + i]) is 3L); break;
+                    case 3L or 4L when p is not null: Leap(e, e.Owner, target, p, Lua.Number(e.Row["addition_result" + i]) is 3L); break;
                     case 6L or 7L when p is not null && (target ?? by) is var from: Leaves(e, by, from, p, Lua.Number(e.Row["addition_result" + i]) is 7L, target is null ? e.At : null); break;
                     case not null when target is null: break;
                     case 2L when At(1) > 0: Give(target, At(1), e.Belonger, Math.Max(1, At(2)), At(3)); break;

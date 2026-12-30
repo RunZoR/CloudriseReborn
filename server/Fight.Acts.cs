@@ -257,11 +257,8 @@ sealed partial class Fight
                 return !Over;
             }
 
-            bool Moved(string rule) => Owner.Real.IsPlayer && Lua.True(Row[rule]) && Row[rule] is not 0L && Owner.Spot.Way(_from) > 80;
-
             void Pay()
             {
-                if (Number("cast_time") > 0 && Moved("cast_break_by_move")) { Finish(3); return; }
                 S.Pay(Owner.Real, Row);
                 Counted(true);
                 if (!Phase(1, "ChargeStart")) return;
@@ -291,7 +288,6 @@ sealed partial class Fight
 
             void Launch()
             {
-                if (Number("sing_time") > 0 && Moved("cast_break_by_move")) { Finish(3); return; }
                 if (_turns >= Clock - Near && S.Of(Target) is { IsGone: false } target) Owner.LookAt(target.Spot);
                 if (Yes("is_channeling") && !Yes("ignore_cast_acc")) Row["launch_time"] = Number("launch_time") * Quick;
                 Turn("launch", Number("launch_time"));

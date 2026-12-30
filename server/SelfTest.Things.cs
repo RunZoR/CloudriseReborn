@@ -94,6 +94,12 @@ static partial class SelfTest
             ("dummy", 900501) => Row(("life_time", 900L), ("collision_param1", 500L), ("collision_interval", 100L), ("run_script_on_client", true)),
             ("dummy", 900502) => Row(("life_time", 300L), ("run_script_on_client", true), ("speed", 100L), ("motion_type", 0L)),
             ("buff", 1090001) => Row(("duration", 5000L), ("max_stack", 1L)),
+            // Calls an animal beside the player that leaps at the target, such as the golden bird of the Summoner (dummy with skill 1054005)
+            ("skill", 900313) => Row(("launch_time", 20L), ("cast_distance", 2000L), ("ie_id", Lua.Table.Of(900113L)), ("ie_time", Lua.Table.Of(0L))),
+            ("effect", 900113) => Row(("IFF", 1L), ("range_type", 1L), ("addition_result1", 6L), ("addition_params1", Set((1, 900503L), (3, 100L), (4, "相对自己"), (5, "面对目标")))),
+            ("dummy", 900503) => Row(("life_time", 900L), ("run_script_on_client", true), ("invoke_skill", 900314L)),
+            ("skill", 900314) => Row(("launch_time", 20L), ("cast_distance", 3000L), ("ie_id", Lua.Table.Of(900114L)), ("ie_time", Lua.Table.Of(0L))),
+            ("effect", 900114) => Row(("IFF", 1L), ("target_require", 2L), ("target_relation", 1L), ("range_type", 1L), ("addition_result1", 4L), ("addition_params1", Set((1, 50L), (3, "目标到自己"), (4, "面对目标"), (5, 0.08), (7, 1L)))),
             _ => null,
         };
         var mine = new Dictionary<string, string> { ["combat/skill/900311"] = PutsThing, ["combat/dummy/900501"] = AThing, ["combat/buff/1090001"] = ThingBuff };
@@ -120,6 +126,12 @@ static partial class SelfTest
         Expect(await Until(() => Left(lies) && Left(flies)) && !Left(stands), "Dinge: nach ihrer Zeit verschwinden sie, der Kessel bleibt");
         Expect(!fight.Take(pid, 12345) && fight.Take(mate, stands) && !Given(mate, 1041023), "Dinge: wer nicht zur Gruppe gehört, bekommt nichts aus dem Kessel");
         Expect(fight.Take(pid, stands) && Given(pid, 1041023), "Dinge: ein Klick auf den Kessel gibt die Pille");
+        // An animal leaps at the enemy, and its master stays where he is
+        bool Moves(long who) { lock (sent) return frames.Any(f => f.Type == World.MoveToPosition && BinaryPrimitives.ReadInt64LittleEndian(f.Frame) == who); }
+        lock (sent) frames.Clear();
+        BinaryPrimitives.WriteInt32LittleEndian(body, 900313);
+        fight.Cast(pid, at, new World.Cast(900313, enemy.Npc.Uid, body));
+        Expect(await Until(() => Came(900503).Length > 0) && await Until(() => Moves(BinaryPrimitives.ReadInt64LittleEndian(Came(900503)[0]))) && !Moves(pid), "Dinge: ein gerufenes Tier springt zum Gegner, und sein Herr bleibt, wo er ist");
         fight.Abandon(pid);
         Expect(Left(stands) && !fight.Take(pid, stands), "Dinge: verlässt der Spieler die Karte, geht der Kessel mit");
         fight.UsePrograms(false);

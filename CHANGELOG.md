@@ -4,6 +4,18 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Fixed: **Animals leap, not their master.** When a called animal of the Summoner jumped at an enemy, the player was thrown there instead.
+  - An effect that moves whoever starts it (addition 3 and 4) went by the player behind the animal. It broke when players began to be moved by effects as well, on the same day. The golden bird (`dummy` with skill 1054005) did it every few seconds. Seen by the owner on export 113.
+
+- Fixed: **Skills that came to nothing.** A skill used shortly after a step or a leap no longer fails without a word.
+  - The server took a skill back when its player had moved more than 80 units while casting. That was a guess: the client decides about it by itself and says so (461), 30 times in the log of the owner. Whoever was still on his way when he pressed the key lost the skill, seen with 1073005 after 1073006.
+
+- Fixed: **What rains from the sky.** A big skill for a place on the ground now hits whoever stands there, also far away from you.
+  - 1083029 of the Fox Mage and 1093015 of the archers put a thing five metres above the place. It used its own skill on the player who had called it, so only what stood beside him was hit. A thing meant for a place now knows that place (`Fight.Things`).
+
+- Improved: **Trying out writes itself down.** The server notes what your skills do while you play, and you need not end it for that.
+  - Every ten seconds, on leaving, and before another way of fighting begins. Each try has a file of its own in `data/tryout`. What programs start by themselves for a thing on the ground is no longer listed as refused.
+
 - Improved: **Ending a try-out.** The short word many people type for it works as well now.
   - `!tryoff` is `!tryout off`. The owner typed it and was told that there is no such command.
 

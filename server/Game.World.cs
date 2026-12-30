@@ -337,6 +337,7 @@ sealed partial class Game
         }
         _fight.Abandon(Pid(c.Selected!));
         SendPartnerOff(Pid(c.Selected!));
+        WriteTryout(c);
     }
 
     const int LongestCutscene = 90_000; // milliseconds

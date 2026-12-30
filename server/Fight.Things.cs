@@ -71,6 +71,8 @@ sealed partial class Fight
             readonly Spot _at;
             readonly long _born = Clock;
             long _aim;
+            /// <summary>The place it is meant for, if it is not for anybody: what it does happens there, even if it hangs high above.</summary>
+            public Spot? Meant { get; init; }
             Spot? _to;                              // where it goes, if a program has sent it there
             (long At, double Face) _told;
             public readonly bool Shown;            // whether the clients have a program to draw it
@@ -177,9 +179,9 @@ sealed partial class Fight
                 else if (speed > 0 && Number("motion_type") == 3 && (S.Of(_aim) ?? Owner.Real.Target) is { } prey) { _follows = prey; Chase(speed, null); }
                 if (Lua.Number(Row["invoke_skill"]) is long and > 0 and var skill)
                 {
-                    var target = S.Of(_aim) ?? Owner.Real.Target;
+                    var target = S.Of(_aim) ?? (Meant is null ? Owner.Real.Target : null);
                     long uid = target?.Uid ?? 0;
-                    var aim = target?.Spot ?? Spot;
+                    var aim = target?.Spot ?? Meant ?? Spot;
                     Tell(Wire.MoveCombat, Wire.Casting(Body.Uid, Here(Spot), (int)skill, uid, Here(aim)));
                     S.Start(Body, (int)skill, uid, aim);
                 }
@@ -265,11 +267,11 @@ sealed partial class Fight
             foreach (var shot in who.Shots.ToArray()) Safely(shot.Program, shot.End);
         }
 
-        public DummyAct? Put(Figure master, int tid, Spot at, Lua.Table? custom, long aim = 0, Act? source = null)
+        public DummyAct? Put(Figure master, int tid, Spot at, Lua.Table? custom, long aim = 0, Act? source = null, Spot? meant = null)
         {
             if (Row(master.Real.Uid, "dummy", tid) is not { } row) { Tell($"thing {tid} has no row"); return null; }
             if (master.Real.Things.Count >= (master.Real.IsPlayer ? MostThings : MostOfEnemies)) return null;
-            var act = new DummyAct(this, master, tid, row.Copy(true), at, custom, aim, source);
+            var act = new DummyAct(this, master, tid, row.Copy(true), at, custom, aim, source) { Meant = meant?.Copy() };
             act.Begin();
             return act;
         }
@@ -293,7 +295,7 @@ sealed partial class Fight
         {
             if (Lua.Number(p[1L]) is not (long and > 0 and var tid) || Beside(p, e.Front.Spot, place ?? target.Spot) is not { } at) return;
             if (Lua.Number(p[11L]) is 1L || helper) at.Z = Floor.At(by.Map, at.X, at.Y, at.Z);
-            if (!helper) Put(by, (int)tid, at, null, target.Uid, e);
+            if (!helper) Put(by, (int)tid, at, null, place is null ? target.Uid : 0, e, place); // target is the player himself if it is for a place
             else if (by.Real.Enemy is not null) Summon(by, (int)tid, at, at.W, 0);
             else if (Creatures.ContainsKey((int)tid)) CallCreature(by.Real, (int)tid, at, at.W);
             else if (F.PlaceOf(by.Real.Uid) is { } here) F.CallHelper(by.Real.Uid, (int)tid, here with { X = at.X, Y = at.Y, Z = at.Z, Face = at.W });
