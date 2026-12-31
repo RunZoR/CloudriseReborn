@@ -311,23 +311,34 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
 
     public Task SendFrame(int type, byte[] payload, CancellationToken stop) { Post(type, payload); return Task.CompletedTask; }
 
+    const int MostTogether = 32_768; // bytes that leave in one go
+
+    /// <summary>Whatever waits in the queue leaves together. In a raid each player hears hundreds of short messages a second, and every packet of its own costs more than what is in it.</summary>
     async Task Write(CancellationToken stop)
     {
+        var together = new MemoryStream();
         try
         {
-            await foreach (var (type, payload) in _out.Reader.ReadAllAsync(stop))
+            while (await _out.Reader.WaitToReadAsync(stop))
             {
-                Interlocked.Add(ref _waiting, -payload.Length);
-                if (type != PingReply) { await WriteFrame(type, payload, stop); continue; }
-                for (int i = 0; i < payload.Length; i += 2) XorWord(payload, i, _sendCtr);
-                _sendCtr += 0xD736;
-                await _net.WriteAsync(payload, stop);
+                together.SetLength(0);
+                while (together.Length < MostTogether && _out.Reader.TryRead(out var next))
+                {
+                    var (type, payload) = next;
+                    Interlocked.Add(ref _waiting, -payload.Length);
+                    if (type != PingReply) { WriteFrame(type, payload, together); continue; }
+                    for (int i = 0; i < payload.Length; i += 2) XorWord(payload, i, _sendCtr);
+                    _sendCtr += 0xD736;
+                    together.Write(payload);
+                }
+                await _net.WriteAsync(together.GetBuffer().AsMemory(0, (int)together.Length), stop);
+                if (together.Capacity > 4 * MostTogether) together = new(); // a large list was in it, such as all items
             }
         }
         catch (Exception e) when (e is IOException or OperationCanceledException or ObjectDisposedException) { _closed.Cancel(); }
     }
 
-    async Task WriteFrame(int type, byte[] payload, CancellationToken stop)
+    void WriteFrame(int type, byte[] payload, MemoryStream to)
     {
         var frame = Frame(type, payload);
         for (int o = 0; o < frame.Length; o += 0x1000) // small enough that the u16 length always fits
@@ -342,7 +353,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
             comp.CopyTo(chunk, 2 + prefix.Length);
             _cipher.Encrypt(chunk.AsSpan(2));
             _sendCtr += 0xD736;
-            await _net.WriteAsync(chunk, stop);
+            to.Write(chunk);
         }
     }
 

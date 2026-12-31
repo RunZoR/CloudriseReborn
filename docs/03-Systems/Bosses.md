@@ -3,7 +3,7 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: 214aff4e27efe41bb53bb5bdae7bb0fd3570415130cfe5fc08090298cf4989ea
+source_digest: f77cf80218fe20c85f405386c550f7d78a5283b210173c6429240e20b11d3b35
 review_interval_days: 30
 sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Fight.Zones.cs, server/SelfTest.HeartDemon.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Fight.Blows.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Arena.cs, server/Arenas.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
 tests: [D03, D08, D09, D10, D51, D52, D54, D56, D58, D62, D63, D64, D66, T51]
@@ -212,7 +212,7 @@ So shares are compared, not points. Story counts like the others: a boss there h
 
 Measured on 2026-12-31 with five bots who stand still, never fall and have the health this table expects: on normal difficulty a boss takes about 2.5 percent of it a second from the one in front and 2 percent from each of the others, in dungeons and raids alike, whatever equipment they are made for. No boss stands out by his blows alone. Those above 8 percent leave something on the ground or send lines through the room that one should step out of (2634, 4244, 5275, 11455, 11560). A real tank feels a third of the blows meant for tanks.
 
-Ten simulated players without equipment went through all dungeons in the network test of 2026-12-29: 107 fights without an error or a lost connection, answers within 60 ms, 5 to 10 kB a second for each client.
+Ten simulated players without equipment went through all dungeons in the network test of 2026-12-29: 107 fights without an error or a lost connection, answers within 60 ms, 5 to 10 kB a second for each client. Twenty who run and strike without a pause in a raid (2026-12-31) take a third of one processor core and about 35 kB a second each.
 
 ## Gua Dazhuang (9009)
 

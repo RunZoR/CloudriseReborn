@@ -4,7 +4,7 @@
 
 In password modes the login service uses TLS and a pinned certificate. The default login port is the game port plus 100 unless loginPort overrides it. One JSON line carries op (register/login), account and password. Success returns ok, ticket, account and TLS mode. The game port requires TLS in Internet mode via tunnel.ps1. See [hosting](../HOSTING.md).
 
-Connection handles a 64-byte greeting, length-prefixed packets, ping replies and optional Oodle compression. Equal compressed and raw lengths indicate uncompressed data (Linux). Four-byte frame headers encode a 24-bit length and type. Type 0 carries Pickle, 0xFF routes to login and 2 synchronizes time.
+Connection handles a 64-byte greeting, length-prefixed packets, ping replies and optional Oodle compression. Equal compressed and raw lengths indicate uncompressed data (Linux). Four-byte frame headers encode a 24-bit length and type. Type 0 carries Pickle, 0xFF routes to login and 2 synchronizes time. Whatever waits for a client leaves in one write, up to 32 kB, so a packet can hold many frames or a part of one.
 
 | Direction | Frame | Payload |
 |---|---|---|

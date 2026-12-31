@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Improved: **Less traffic with many players.** Messages that wait leave together. With twenty players in a raid the server needs about a third less upload.
+  - `Connection.Write`. Every frame was a packet of its own, and most of them are shorter than what a packet costs. Nothing waits longer than before, only what is in the queue already goes along.
+  - Measured with 20 bots who run and strike without a pause on map 1048: 1091 to 710 kB a second over the loopback for all of them in both directions, a third of one processor core, 480 messages a second for each client. No export or storage change. Self-test and bots only.
 - New: **Build dungeons of your own.** In the window of the game master you put bosses, enemies, walls, portals and chests where you stand, and play the result with your group.
   - W71, tab "Own dungeons", `!own` in the chat. `OwnDungeons`, `Game.Builder.cs` and `Fight.Lines.cs`. Asked for by a player who tests here. The original had nothing like it, and nothing changes for whoever does not use it.
   - A dungeon has parts. When all enemies of one have fallen and its switches are pulled its walls of light open, its portal and its chests appear, and the next begins. Groups can walk to and fro or come only when their part begins. It can begin empty on any map or with everything a dungeon has on this server.
