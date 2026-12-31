@@ -524,10 +524,10 @@ static partial class SelfTest
         Expect(Wrong("{\"at\":1,\"skill\":5,\"cools\":10}").Contains("cold") && Wrong("{\"at\":1,\"skill\":5,\"drains\":true}").Contains("moods") && Wrong("{\"at\":1,\"say\":\"x\",\"afterStop\":true}").Contains("afterStop")
             && Wrong("{\"at\":1,\"skill\":5,\"prepares\":5}").Contains("breakable") && Wrong("{\"at\":1,\"skill\":5,\"zones\":[{\"radius\":5,\"melts\":50}]}").Contains("melts"), "Senses: mistakes in the new fields are named");
 
-        (Fight Fight, Enemy Boss, ConcurrentQueue<Enemy> Came, CancellationTokenSource End) Start(string plan, Dictionary<long, Place> places)
+        (Fight Fight, Enemy Boss, ConcurrentQueue<Enemy> Came, CancellationTokenSource End) Start(string plan, Dictionary<long, Place> places, ConcurrentQueue<object?[]>? told = null)
         {
             var came = new ConcurrentQueue<Enemy>();
-            var fight = new Fight((_, _, _, _) => { }, (_, _, _) => { }, (_, _) => { }, pid => { lock (places) return places.GetValueOrDefault(pid); }, (_, _, _) => { }, _ => Stats.Bare, _ => null, (_, _, _) => { }, (_, _, _) => { }, _ => { lock (places) return [.. places.Keys]; });
+            var fight = new Fight((_, _, _, _) => { }, (_, _, m) => told?.Enqueue(m), (_, _) => { }, pid => { lock (places) return places.GetValueOrDefault(pid); }, (_, _, _) => { }, _ => Stats.Bare, _ => null, (_, _, _) => { }, (_, _, _) => { }, _ => { lock (places) return [.. places.Keys]; });
             fight.Returned += came.Enqueue;
             var boss = fight.Add(new(9009, 9_900_009, 0, 0, 0, 0, []) { Boss = true, Power = 0.3 }, 5);
             boss.Run = new(Choreography.Read(plan), Environment.TickCount64);
@@ -543,8 +543,10 @@ static partial class SelfTest
         async Task Friend()
         {
             // 1 freezes at the first bite, 2 stands beside, 3 far away
-            var (fight, _, _, end) = Start(Plan("{\"at\":2," + Bite + "\"cools\":100}", Cold), new() { [1] = P(200), [2] = P(300), [3] = P(2000) });
-            Expect(await Soon(() => fight.StacksForTest(3, 1879) == 100, 1500), "Senses: everybody begins warm");
+            var told = new ConcurrentQueue<object?[]>();
+            var (fight, _, _, end) = Start(Plan("{\"at\":2," + Bite + "\"cools\":100}", Cold), new() { [1] = P(200), [2] = P(300), [3] = P(2000) }, told);
+            // It has 100 for half a second only, so what counts is what the clients heard first, not a look at the right moment
+            Expect(await Soon(() => told.Any(m => m is [_, 3L, ..] && m[^2] is 1879), 6000) && told.First(m => m is [_, 3L, ..] && m[^2] is 1879)[^3] is 100, "Senses: everybody begins warm");
             Expect(await Soon(() => fight.HasBuffForTest(1, 2028), 6000), "Senses: without warmth one freezes");
             Expect(await Soon(() => !fight.HasBuffForTest(1, 2028) && fight.StacksForTest(1, 1879) >= 20, 3000) && fight.StacksForTest(2, 1879) < 85, "Senses: a friend beside gives warmth and loses it");
             Expect(fight.StacksForTest(3, 1879) is > 85 and < 100, "Senses: far away it only cools down slowly");

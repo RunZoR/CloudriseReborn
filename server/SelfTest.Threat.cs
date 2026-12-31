@@ -38,6 +38,7 @@ static partial class SelfTest
         int blow = Combat.AnyBlow;
 
         await Use(striker, blow, uid);
+        await Until(() => Heard(striker, true)); // on a busy computer both blows could come before the first news, and then no value would change afterwards
         await Use(striker, blow, uid);
         await Until(() => boss.Aim == striker);
         Expect(boss.Aim == striker && Of(striker) > 0 && Of(tank) == 0, "Bedrohung: ein Gegner wendet sich gegen den, der ihm schadet");

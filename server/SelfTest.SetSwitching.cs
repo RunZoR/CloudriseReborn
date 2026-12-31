@@ -17,6 +17,9 @@ static partial class SelfTest
             var game = new Game(dir, accounts);
             var listener = new TcpListener(IPAddress.Loopback, 0);
             var serve = Program.Serve(listener, game, stop.Token);
+            SuiteRules();
+            await SuiteEffects();
+            await SuitesWorn(game, (IPEndPoint)listener.LocalEndpoint, accounts, dir, stop.Token);
             var bag = await Changing(game, (IPEndPoint)listener.LocalEndpoint, accounts, stop.Token);
             Expect(!serve.IsCompleted, "Sets: der Server läuft nach allem noch");
             stop.Cancel();

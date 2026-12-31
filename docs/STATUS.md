@@ -2,7 +2,15 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
-**2026-12-31 achievements for biographies.** [BIO-001](05-Development/Tasks/BIO-001.md): biographies 47, 53, 77, 85 and 92 now ask for their achievement, so they are locked for characters without it that have not started them. 47 and 85 need a group or raid dungeon. The achievements of 25, 34, 58, 59, 62, 78 and 82 cannot be earned here and stay waived, also 53, 77 and 85 for class 10, see [Quests](03-Systems/Quests.md#biographies). Achievements are sent before the list of biographies now. Export 142, no database step. Self-test only, check [W21](CLIENT-TESTS.md).
+**2026-12-31 check of a full bag.** "Fishing: a full bag costs neither bait nor spot" failed once in a complete run, because chance drew the same item as before and it rightly went onto its stack. The test takes the first one out now. No server, export or storage change.
+
+**2026-12-31 check of warmth.** "Senses: everybody begins warm" failed once in a complete run. The value it looks for lasts half a second, and while all groups of the self-test start, up to a second was measured between two looks. It now reads the first message to the clients instead. No server, export or storage change.
+
+**2026-12-31 achievements for biographies.** [BIO-001](05-Development/Tasks/BIO-001.md): biographies 47, 53, 77, 85 and 92 now ask for their achievement, so they are locked for characters without it that have not started them. 47 and 85 need a group or raid dungeon. The achievements of 25, 34, 58, 59, 62, 78 and 82 cannot be earned here and stay waived, also 53, 77 and 85 for class 10, see [Quests](03-Systems/Quests.md#biographies). Achievements are sent before the list of biographies now. Export 143, no database step. Self-test only, check [W21](CLIENT-TESTS.md).
+
+**2026-12-31 check of threat.** "Bedrohung: die Werte kommen nach" failed once in a complete run. If the clock of the fight starts late, both blows come before the first news, which then already has the final value, and nothing changes afterwards. A clock held back by 2.5 seconds repeats the failure with the old check and not with the new one, which waits for the first news. No server, export or storage change.
+
+**2026-12-31 set bonuses.** [EQP-051](05-Development/Tasks/EQP-051.md): wearing enough pieces of a set now gives what the client shows, by the average level of the pieces: attributes, health, the special effects of the armour, and faster gathering and digging. 66 sets with 1066 pieces come from the client, of which only three have a source for certain, the recipes of item level 45. The special effects end at level 73 as the hint of the client says. Values against players still do nothing, the set for fishing is not joined with fishing yet. How much more gatherers find and one filter of an effect are estimates. The boxes the task names already work. Self-test only, export 142, no database step. Check [B13](CLIENT-TESTS.md), see [Equipment](03-Systems/Equipment.md#set-bonuses).
 
 **2026-12-31 fishing.** [FSH-001](05-Development/Tasks/FSH-001.md): rods, bait, casting, the ring to stop and the catch run through the programs of the client, and the server checks water, bait, bag and time. 121 gleaming spots on eight maps belong to each player alone and can be emptied once a week. Special fish are sold for the coins that buy better rods. Lists of catches come from the client, all chances, prices, and the places of the spots are estimates. Golden spots for everybody, angler levels and the weekly energy are missing. Self-test only, export 141, no database step. Check [T18](CLIENT-TESTS.md), see [Fishing](03-Systems/Fishing.md).
 
@@ -296,7 +304,7 @@ The owner of a server has a page with buttons beside the game now ([Game master]
 
 Online play went through a rehearsal with two simulated players over login.ps1 and tunnel.ps1. The launcher fills in the address of Tailscale and joiners find their game folder by themselves ([Hosting](HOSTING.md)). Two real PCs are still missing (N51).
 
-Dungeon bosses had no loot except in some raids, because the lists of the client use numbers of their own. Export 74 connects them ([Loot](03-Systems/Loot.md)). Check D53 with `!slay`. All difficulties of a dungeon are still equally strong and set bonuses do not count, see [EQP-002](05-Development/Tasks/EQP-002.md).
+Dungeon bosses had no loot except in some raids, because the lists of the client use numbers of their own. Export 74 connects them ([Loot](03-Systems/Loot.md)). Check D53 with `!slay`. All difficulties of a dungeon are still equally strong and set bonuses count since 2026-12-31, see [Equipment](03-Systems/Equipment.md#set-bonuses).
 
 The health of dungeon bosses follows the number of players on the copy since 2026-12-29 ([Bosses](03-Systems/Bosses.md)). Alone it is what it was for the smallest group before. Check D54 with two clients. Equipment from these bosses is bound to its winner now (D55).
 

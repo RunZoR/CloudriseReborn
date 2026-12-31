@@ -89,6 +89,8 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public Game.SignsTold? SignsTold; // above which NPCs the client shows a sign
     public long ShownAt, LookedAround;
     public Instance? Cleared; // a dungeon has just reached 100 percent, see Game.Agenda.cs
+    public double Accuracy; // of the treasure maps the client was told of
+    public int[] OfSuites = []; // those of his passives that come from the worn sets
     public int[] Taught = []; // skills that his passives have taught him
     public bool Unpacked; // the character has its long effects back, see Game.UnpackEffects
     public Achievements.State? Deeds; // how far the character is with the achievements

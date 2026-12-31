@@ -218,6 +218,14 @@ sealed partial class Fight
                 ["SetTimer"] = (p, a) => { if (V(a, 2) is { } does) p.Wait(D(a, 1), does, V(a, 3), V(a, 4) is { } key ? Lua.Show(key) : null); return null; },
                 ["KillTimer"] = (p, a) => { p.Stop(T(a, 1)); return null; }, ["HasTimer"] = (p, a) => p.Waits(T(a, 1)),
                 ["RegEvent"] = (p, a) => { if (V(a, 1) is Figure to && V(a, 3) is { } does) p.S.Listen(p, to.Uid, (int)N(a, 2), does, V(a, 4), V(a, 6) as string, V(a, 5), Lua.True(V(a, 7))); return null; },
+                // A filter of the original server whose definition the client does not have. Only one passive asks it, of a set (1220002, more damage to marked targets): a blow its owner deals, an
+                // estimate. Six buffs ask it as well, with other values. They get no answer, as before.
+                ["CheckHitEvent"] = (p, a) =>
+                {
+                    if (p is PassiveAct) return V(a, 2) is Lua.Table hit && hit["attacker"] is Figure by && by.Real == p.Owner.Real && Lua.Number(hit["hp"]) is { } lost && Lua.Real(lost) < 0;
+                    p.S.Tell($"{p.GetType().Name}:CheckHitEvent is not built");
+                    return null;
+                },
                 ["UnregEvent"] = (p, a) => { if (V(a, 1) is Figure to) p.S.Unlisten(p, to.Uid, (int)N(a, 2), V(a, 3) as string); return null; },
                 ["RegActorPropertyChanged"] = (p, a) => { if (V(a, 1) is Figure to && V(a, 3) is { } does) p.S.Listen(p, to.Uid, 90 + (int)N(a, 2), does, V(a, 4), V(a, 6) as string, V(a, 5)); return null; },
                 ["UnregActorPropertyChanged"] = (p, a) => { if (V(a, 1) is Figure to) p.S.Unlisten(p, to.Uid, 90 + (int)N(a, 2), V(a, 3) as string); return null; },

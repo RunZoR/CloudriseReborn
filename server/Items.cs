@@ -330,7 +330,11 @@ sealed partial class Bag
 
     /// <summary>The attributes the worn equipment gives. What is completely worn out gives nothing.</summary>
     public Stats Stats() => new(_vocation, Level, _items.Where(i => i.Key.Place == Worn && !i.Value.Up.Broken).Select(i => (i.Key.Slot, i.Value.Tid, Worth(i.Value).Concat(OfGems(i.Value)))),
-        Meal.Count == 0 ? Stars : Stars.Concat(Meal).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.Sum(p => p.Value)), Vigour, Way, Most);
+        Stars.Concat(Meal).Concat(OfSuites()).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.Sum(p => p.Value)), Vigour, Way, Most);
+    /// <summary>What the worn pieces give because they belong together, see <see cref="Suites"/>. What is completely worn out does not count.</summary>
+    public Dictionary<string, double> OfSuites() => Suites.Gains(_items.Where(i => i.Key.Place == Worn && !i.Value.Up.Broken).Select(i => i.Value.Tid), Most);
+    /// <summary>The passives that come with it.</summary>
+    public int[] SuitePassives() => Suites.PassivesOf(OfSuites(), Level);
     /// <summary>The highest level of equipment that counts where the character is, 0 for no limit.</summary>
     public int Most { get; set; }
     /// <summary>The way of fighting of the character, 0 or 1. Some values of the equipment go by it.</summary>

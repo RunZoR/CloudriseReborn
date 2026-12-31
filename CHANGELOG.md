@@ -4,8 +4,20 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Fixed: **A steadier check of a full bag** The server's own test of fishing no longer depends on which fish bites.
+  - "Fishing: a full bag costs neither bait nor spot" failed when chance drew the same item twice, which rightly went onto its stack in the full bag. The first one is taken out before. Test only, no server, export or storage change.
+
+- Fixed: **A steadier check of warmth** The server's own test no longer reports a fault when a busy computer looks away for a moment in a boss fight.
+  - "Senses: everybody begins warm" looked every 50 ms for a value that lasts half a second. With all groups starting, it came after 1258 of 1500 allowed ms and up to 1054 ms passed between two looks. The check reads what the clients are told first now. Test only, no server, export or storage change.
+
 - Improved: **Biographies ask for achievements** Some side stories now open only after you have earned the achievement they name.
-  - BIO-001: biographies 47, 53, 77, 85 and 92 check theirs. One that cannot be earned on this server stays waived, worked out from the data. Running and finished biographies stay open. Export 142, no database step, self-test only, W21 open.
+  - BIO-001: biographies 47, 53, 77, 85 and 92 check theirs. One that cannot be earned on this server stays waived, worked out from the data. Running and finished biographies stay open. Export 143, no database step, self-test only, W21 open.
+
+- Fixed: **A steadier check of threat** The server's own test no longer reports a fault when a busy computer starts a fight a moment late.
+  - "Bedrohung: die Werte kommen nach" struck twice after fixed waits. With the clock of the fight 2.5 seconds late the old check fails and the new one passes: it waits for the first news before the second blow. Test only, no server, export or storage change.
+
+- New: **Set bonuses** Wearing several pieces of the same equipment set now gives the bonus its description promises.
+  - EQP-051: `Suites`, `suites.json` (66 sets, 1066 pieces, 44 passives), `Bag.OfSuites`, `Game.SuiteNews`. Average item level rounded down, `Bag.Most` respected, special effects as passives up to level 72, gathering and treasure maps included, `CheckHitEvent` for passives. Export 142, no database step. Self-test only, B13 open.
 
 - New: **Fishing** Buy a rod and bait in Cloudrise, cast your line and stop the ring in time to catch fish.
   - FSH-001: programs of skill 50 and the rods, message 524, own spots with a weekly limit, water from the height data, shop 39. Chances, prices and places are estimates. Export 141, no database step, self-test only, T18 open.
