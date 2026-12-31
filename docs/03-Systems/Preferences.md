@@ -3,9 +3,9 @@ id: SYS-PREFERENCES
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: 6df0770f6c84fc5a1d18f1b9a8cf65e69f58816d254afb541117d668d078cc8c
+source_digest: 0f024c5dd9a50cdd943148e8a9c10189571a9b03377c91c7a5a54a873a6f056c
 review_interval_days: 30
-sources: [server/PlayerPreferences.cs, server/Game.Preferences.cs, server/Combat.cs, server/Portraits.cs, server/Game.Portraits.cs, server/Content.Portraits.cs]
+sources: [server/PlayerPreferences.cs, server/Game.Preferences.cs, server/Combat.cs, server/Portraits.cs, server/Game.Portraits.cs, server/Content.Portraits.cs, server/Honors.cs, server/Game.Honors.cs]
 tests: [K05, K06, W05, T39]
 ---
 # Preferences
@@ -22,4 +22,6 @@ The right-click route on the character icon and the original quest and vendor so
 
 The server enables the client switches for choosing and adding portraits on world entry because the original activation conditions are unknown. Characters are neutral while [faction membership](../05-Development/Tasks/CMP-001.md) is pending, so the two faction-specific quest vouchers require that system. Other routes tied to unsupported activities may still be missing. The client script module `head_icon` renders overhead effects for quests and markers. Collectible avatars and frames use the portrait table and protocol for both slots.
 
-The server self-test covers a merchant purchase, both voucher types, a locked choice, switching back, updates to another peer, reconnect and database persistence. [T39](../CLIENT-TESTS.md) still needs two real clients.
+The branch of pull request 7 kept portraits per character under `honors` in the settings. On entering they move to the account (`MovePortraits`), and the shown one stays, even if it was free there and has no source here.
+
+The server self-test covers this move, a merchant purchase, both voucher types, a locked choice, switching back, updates to another peer, reconnect and database persistence. [T39](../CLIENT-TESTS.md) still needs two real clients.
