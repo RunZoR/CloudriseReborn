@@ -43,7 +43,7 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 | [GameMaster](../03-Systems/GameMaster.md) | partial | W51, W57, W71 |
 | [Guilds](../03-Systems/Guilds.md) | partial | S04, S05 |
 | [Housing](../03-Systems/Housing.md) | partial | H01, H02, H03, H04, H05, H06, H07, H08, H09 |
-| [Inventory](../03-Systems/Inventory.md) | partial | B06, B51, B52, W05, T28, T33 |
+| [Inventory](../03-Systems/Inventory.md) | partial | B06, B51, B52, W05, T28, T33, T59 |
 | [Login](../03-Systems/Login.md) | partial | N01, N02, N03, N04, N05, N06, W06, T63 |
 | [Loot](../03-Systems/Loot.md) | partial | D06, D11, D13, D14, D55, K20, T16, T17 |
 | [Mail](../03-Systems/Mail.md) | partial | S02 |

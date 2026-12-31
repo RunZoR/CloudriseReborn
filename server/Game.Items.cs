@@ -24,7 +24,9 @@ sealed partial class Game
                 bag.TakeOff((int)part, (int)(At(a, 1) ?? Bag.Pack), (int?)At(a, 2));
                 await ItemNews(c, stop);
                 break;
-            case 127 when c.Items is { } bag && At(a, 0) is { } set: // wear another set of equipment
+            case 127 when c.InWorld && c.Items is { } bag && At(a, 0) is { } set: // wear another set of equipment
+                // The client's window refuses this to the fallen and in a fight as well
+                if (_fight.IsFighting(Pid(c.Selected!)) || _fight.DeathOf(Pid(c.Selected!)) is not null) { await Tell(c, "Not possible during a fight or while fallen", stop); break; }
                 bag.WearSet((int)set);
                 await ItemNews(c, stop);
                 break;

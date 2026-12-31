@@ -7,6 +7,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - Fixed: **Collected portraits kept** Players who come from the contributor's version keep the portraits and frames they had, now for all characters of their account.
   - The rest of pull request 7 is compared and joined. Portraits were built twice: main's stay, because unlocks count for the account and restrictions and starter images come from the client tables. What the other line kept under `honors` moves on entering (`Honors.OldPortraits`, `MovePortraits`), also a shown picture that was free there. A slow check of rifts may take 28 seconds. SOC-003, self-test only, no export or database change.
 
+- Improved: **Switching equipment sets** Sets of equipment are no longer switched in a fight or while fallen and only take pieces your level allows.
+  - EQP-005: check on message 127 and on set places. The plans of the gear planner stay in the client. Self-test only, T59 open, no export or database step.
+
 - Improved: **Classes, bosses and dungeons** A contributor's work on class skills, boss fights, dungeons and new windows is now part of the server.
   - Pull request 7 joined. Portraits and the choice for grocers, movement of players and downloads stay as before. Fixed on the way: a player who is being moved can only go about that far, `trustPlayers` counts for nobody in internet mode, a kick from the window of the game master names its reason, quest places far below the fall limit of their map can be stayed at, and a boss without the programs no longer stands still for a minute after a skill that leaves an effect. Export 139, database step 26. Self-test only.
 

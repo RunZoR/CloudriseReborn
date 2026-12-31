@@ -13,7 +13,7 @@
 | 258 | Client | Move by uid and source/destination |
 | 434, 395 | Client | Equip or unequip |
 | 222, 198, 140, 502 | Client | Split, merge, discard and use |
-| 127, 298 | Client | Switch or name set |
+| 127, 298 | Client | Switch set by its place (9 to 14). Name a set: position in the list from 1, name, short name |
 | 231 | Client | A click on the tick of a set for a worn piece: place, set, and whether the tick was there before. False puts it into the set too, true takes it out. Property 417 has all sets with the numbers of their items |
 | 337 | Client | A set goes up or down in the list: its place, true for up. Property 416 has the list in its order |
 | 450 | Server | An item rests: template, how long, from when |
@@ -30,3 +30,5 @@
 Template = class shifted left 24 bits plus number. Classes 5–8 are weapon, armor, jewelry and bag extension. Records include ver, uid, tid, count, level, bind (2 bound), equip_prop. Locations 1–8 are equipment, bag, bank, bag/bank expansions, quest, currency and map items. 9–18 are equipment sets, 19 bonus, 20 map equipment, 24 virtual.
 
 Game.Items checks the source UID, location and slot for 502. It tries a recipe scroll first, then [home stock](../03-Systems/Housing.md), then ordinary bag use including mount unlocks. A refused mount unlock leaves the item intact. For 198 the second UID precedes destination location and slot. For 258 the destination follows the source slot directly.
+
+The gear planner sends 467 to `scripts/common/player/equip_config_guration.lua`: GetTemporaryEquipList, GetTemporaryEnchantList, FirstOpen, SetProgrammeEquip and ApplyTemporaryEquipList. It expects DealWithEquipList with {[template] = {nItemlv, nSourceType, bCanSetLv}} and DealWithEnchantList. None is answered.
