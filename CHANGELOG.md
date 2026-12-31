@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Fixed: **A steadier check of ground areas** The server's own test no longer reports a fault when a busy computer lets an area strike a moment late.
+  - "A ground area samples its occupants at impact" waited a fixed 350 ms for a hit due after 200 ms. It waits for the hit now, up to two seconds, and then still checks that nobody else was struck. Test only, no server, export or storage change.
+
 - New: **Collections** Books, curios and toys you find or get from quests are kept in the window for collections, and some biographies ask for them.
   - COL-001: `Collectibles`, `collections.json` (1227 entries), hidden places in `Content.Collectibles.cs`, messages 277, 558, 261 and 53, `Biographies.Allows` checks `LimitCollection`, `!collection`. Export 140, database step 27 (`character_collections`, `account_collections`). Self-test only, W72 open.
 
