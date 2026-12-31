@@ -16,6 +16,8 @@ static partial class SelfTest
     {
         Config.Now = Config.Now with { Bosses = new() { Health = 0.05 }, Enemies = new() { Attack = false, Stroll = false } }; // the fights should not take minutes
         Loot.Now = new() { Field = Loot.FieldRules.Off };
+        if (part.Split(':')[0] == "rundgang") return await EveryDungeon(part); // these two take long and only run when asked for
+        if (part.Split(':')[0] == "kaempfe") return await EveryFight(part);
         var parts = new List<Task<bool>>();
         bool Wanted(string name) => part == name || part is not ("spiel" or "lektionen" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons" or "housing" or "sterne" or "dinge" or "fenster" or "bosse" or "biografien" or "geschichten" or "fortschritt" or "laterne" or "karten" or "taten" or "lager" or "zauber");
         if (Wanted("spiel")) parts.Add(Playing());

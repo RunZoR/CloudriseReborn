@@ -58,6 +58,25 @@ sealed partial class Fight
         Bury(died);
         Settle();
     }
+    /// <summary>The same kind of blow, but with all that protects an enemy. Says what became of it.</summary>
+    internal string StruckForTest(long pid, Enemy e, double share)
+    {
+        var died = new List<(Enemy Enemy, long[] By)>();
+        lock (_lock)
+        {
+            if (e.Dead || !_enemies.ContainsKey(e.Npc.Uid)) return "dead";
+            if (e.Airy) return "not there";
+            if (IsGuarded(e)) return "guarded";
+            if (IsImmune(e.Npc.Uid, 0)) return "immune";
+            double through = Buffs.Through(e.Npc.Uid);
+            if (through <= 0) return "protected";
+            Lose(e, pid, e.MaxHp * share * Math.Min(3, through), false, 1, 0, false, died);
+            Dent(e, e.MostShell * share * 5);
+        }
+        Bury(died);
+        Settle();
+        return "hit";
+    }
     /// <summary>Where the projectiles of one kind are that somebody has sent off.</summary>
     internal (double X, double Y)[] ShotsForTest(long uid, int tid) { lock (_lock) return [.. _stage!.Of(uid)!.Shots.Where(s => s.Tid == tid).Select(s => s.Spot).Select(s => (s.X, s.Y))]; }
     internal void SetThrownTargetForTest(long pid, long target) { lock (_lock) _stage!.Of(pid)!.Remember("Combat.Vocation.qwTgUpTargetUID", target); }

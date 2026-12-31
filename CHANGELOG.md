@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Improved: **Every dungeon was walked to its end.** A bot played all dungeons and raids on every difficulty, defeated every boss and found the chest and the way out.
+  - Two parts of the self-test that only run when asked for (`SelfTest.Rounds.cs`): `--selftest rundgang` walks through all 92 combinations of dungeon and difficulty in about two minutes, `--selftest kaempfe` fights all 345 fights with the programs and files of the bosses. Both take maps behind a colon: `rundgang:1003,1028`.
+  - They tell whether something hangs, such as a boss who never comes, a phase without an end or a way out that stays away. How hard a fight is and whether it is like the original they do not know.
 - Fixed: **Whoever Madam Bei Li charms can dance free.** The window with the arrows opens, and a few rounds on the beat break her spell. Before, nobody could stop dancing.
   - Map 1048, D96, `Fight.Dance.cs`. The program of 3333283 calls two functions of `scripts/common/dance_beili.lua`, which only the original server had. The buff has no end of its own, so everybody stayed charmed and her deadly song could not be stopped.
   - 714 `MoreThanDance_beili.StartNewGameDance` starts it, the client counts the points itself and answers with 467 `OnPlayerDanceEnd`. Six points are enough (guessed). Whoever fails goes over to her side (3333284), as the journal says, and healers get a button to wake others (1314).
