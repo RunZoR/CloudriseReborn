@@ -11,10 +11,12 @@ sealed partial class Game
     }
 
     /// <summary>For chapters and biographies that are over. The caller saves.</summary>
-    static async Task SettleReputation(Connection c, CancellationToken stop)
+    static async Task<bool> SettleReputation(Connection c, CancellationToken stop)
     {
-        if (c.Quests is not { } s) return;
-        foreach (var (faction, points) in s.Standing.Settle(s)) await TellReputation(c, faction, points, stop);
+        if (c.Quests is not { } s) return false;
+        var won = s.Standing.Settle(s);
+        foreach (var (faction, points) in won) await TellReputation(c, faction, points, stop);
+        return won.Count > 0;
     }
 
     static Task TellReputation(Connection c, int faction, int points, CancellationToken stop) =>
@@ -24,8 +26,9 @@ sealed partial class Game
     async Task<int> GainReputation(Connection c, int faction, int points, int below, CancellationToken stop)
     {
         if (c.Quests is not { } s || !Holds(c) || s.Standing.Add(faction, points, below) is var added && added == 0) return 0;
-        Store(c, QuestKey, s.Save());
         await TellReputation(c, faction, added, stop);
+        await Biographies.Refresh(c, s, stop);
+        Store(c, QuestKey, s.Save());
         return added;
     }
 

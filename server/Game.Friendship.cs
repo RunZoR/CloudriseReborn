@@ -49,6 +49,7 @@ sealed partial class Game
             await ItemNews(c, stop);
             await c.Send(stop, 719, npc, Friendship.Row(bag, npc, earned, day), gain, 1, 0);
             await c.Send(stop, 268, npc, gain);
+            await Biographies.Refresh(c, s, stop);
         }
         else if (msg == 63 && Friendship.Collect(bag, npc, earned))
         {

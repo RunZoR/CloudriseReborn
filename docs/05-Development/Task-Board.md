@@ -97,7 +97,7 @@ No tasks.
 | 6 | 1 | [ACH-001](Tasks/ACH-001.md) · Build achievements | backlog | — | W14 |
 | 6 | 1 | [COL-001](Tasks/COL-001.md) · Build collections | backlog | — | W14 |
 | 6 | 1 | [FSH-001](Tasks/FSH-001.md) · Catch fish through the fishing interaction | backlog | — | T18 |
-| 6 | 2 | [BIO-001](Tasks/BIO-001.md) · Apply the missing conditions to biographies | backlog | [REP-001](Tasks/REP-001.md), [COL-001](Tasks/COL-001.md), [ACH-001](Tasks/ACH-001.md), [FRI-001](Tasks/FRI-001.md), [ONL-001](Tasks/ONL-001.md) | W14 |
+| 6 | 2 | [BIO-001](Tasks/BIO-001.md) · Apply the missing conditions to biographies | backlog | [REP-001](Tasks/REP-001.md), [COL-001](Tasks/COL-001.md), [ACH-001](Tasks/ACH-001.md), [FRI-001](Tasks/FRI-001.md), [ONL-001](Tasks/ONL-001.md) | W14, W21 |
 | 6 | 2 | [DYE-001](Tasks/DYE-001.md) · Dye clothing with crafted pigments | backlog | [FSH-001](Tasks/FSH-001.md) | T21 |
 | 6 | 2 | [EVT-001](Tasks/EVT-001.md) · Race along a flight course | backlog | [MOV-001](Tasks/MOV-001.md) | T47, K02 |
 | 6 | 2 | [EVT-002](Tasks/EVT-002.md) · Complete a parkour course | backlog | — | T48, K01 |

@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Improved: **Biography requirements** Some side stories now ask for reputation, friendship, time played or a visit to a place before they start.
+  - BIO-001 without collections and achievements. Factions 30, 47 and 49 stay waived. Self-test only, W21 open. Export 134, database step 26.
+
 - New: **First acted talk** One side quest in the open world now plays its short talk after you accept it and when you reach its goal.
   - Message 643 for quest 3605 only, as a try. `Quest.Acts` from `quest_dialog`, `Quests.Acted`. QST-004 step 3, self-test only, W20 open. Export 133, no database step.
 

@@ -22,7 +22,7 @@
 | 467 → 67, 744, 714 | Client | The window for practice opens: `activity_recommend.lua` `SendTableToClient` without values. Answer: `{[quest id]=templ}`, the number of world bosses as `PracticeRoute.Activity.world_boss.nFinishNumber`, then `PracticeRouteNew` `SetActivitiesTables` with `{[scheme]={quest ids}}` |
 | 152, 335, 488, 730 | Server | Biography unlocked, changed, finished, other ones of the day |
 
-State of a biography: 1 unlocked, 2 finished, the number of times in the upper 32 bits. Bits 1, 2 and 4 say which of its own conditions are met. 231 with false opens a quest again for another run. While one is running the window shows its steps by the completion bits. `IconType` and `icon_type` 3 mark its quests, signs 51 and 52 stand for a new and a finished one.
+State of a biography: 1 unlocked, 2 finished, the number of times in the upper 32 bits. Bits 1, 2 and 4 say which of its own conditions are met, the server's three waits use bit 1. 335 tells when one has ended. 231 with false opens a quest again for another run. While one is running the window shows its steps by the completion bits. `IconType` and `icon_type` 3 mark its quests, signs 51 and 52 stand for a new and a finished one.
 
 Quests of the activities are ordinary ones for the client: 636, 100, 172, 480 and 231 as above, 372 when one ends without a reward, 231 with false after a reset. The window needs the template from 67 with at least one goal, or the activity never counts as finished. Status 4 lights its button, which sends 172 without an NPC, 5 greys it out.
 

@@ -12,6 +12,9 @@ sealed class OnlineTime(long milliseconds = 0)
 
     public long Milliseconds { get { lock (_gate) return _milliseconds; } }
 
+    /// <summary>Counted so far, also what is not saved yet.</summary>
+    public long At(long now) { lock (_gate) return _milliseconds + (_since is long since ? Math.Max(0, now - since) : 0); }
+
     public static OnlineTime From(LuaTable? t) => new(t?["ms"] is long ms ? ms : 0);
 
     /// <summary>Entering the world. Does nothing if it runs already.</summary>

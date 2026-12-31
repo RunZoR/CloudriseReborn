@@ -23,7 +23,17 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets, DungeonClaims, Cutscenes, BiographyTables, ReputationTables, AccountBankTable, OnlineTime, AccountPortraits, ModerationTables];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets, DungeonClaims, Cutscenes, BiographyTables, ReputationTables, AccountBankTable, OnlineTime, AccountPortraits, ModerationTables, BiographyMarks];
+
+    // The time online at which a character took the step a biography counts from, see Biographies.Note.
+    const string BiographyMarks = """
+        CREATE TABLE character_biography_marks (
+            character_id INTEGER NOT NULL REFERENCES characters (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            biography_id INTEGER NOT NULL,
+            online_ms    INTEGER NOT NULL,
+            PRIMARY KEY (character_id, biography_id)
+        ) STRICT;
+        """;
 
     const string OnlineTime = "ALTER TABLE characters ADD COLUMN online_ms INTEGER NOT NULL DEFAULT 0 CHECK (online_ms >= 0);";
 
@@ -595,7 +605,7 @@ sealed class Database : IStorage
     static object?[] Columns(CloudriseReborn.Upgrade? u) => [(long)(u?.Strength ?? 0), (long)(u?.Wear ?? 0), (long)(u?.Enchant ?? 0), u?.Gems ?? ""];
     static CloudriseReborn.Upgrade Upgraded(object?[] row, int from) => CloudriseReborn.Upgrade.From(new LuaTable(row[from], row[from + 1], row[from + 2], row[from + 3]));
 
-    static readonly string[] Children = ["character_reputations", "character_reputation_rewards", "character_dungeon_loot", "character_cutscenes", "character_biographies", "character_biography_steps", "character_biography_weeks", "home_guests", "guild_members", "guild_applications", "guild_ability_votes", "character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_outfits", "character_favourite_mounts", "character_contacts",
+    static readonly string[] Children = ["character_reputations", "character_reputation_rewards", "character_dungeon_loot", "character_cutscenes", "character_biographies", "character_biography_steps", "character_biography_weeks", "character_biography_marks", "home_guests", "guild_members", "guild_applications", "guild_ability_votes", "character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_outfits", "character_favourite_mounts", "character_contacts",
         "character_recipes", "character_materials", "character_residence_tasks"];
 
     readonly string _dir;
@@ -1066,6 +1076,7 @@ sealed class Database : IStorage
             Sync("character_cutscenes", pid, ["cutscene_id"], [], List(q["seen"]).Select(id => new object?[] { N(id) }));
             Sync("character_biographies", pid, ["biography_id"], ["finished", "running"], List(q["biographies"]).OfType<LuaTable>().Select(b => b.Array.ToArray()));
             Sync("character_biography_steps", pid, ["quest_id"], [], List(q["round"]).Select(id => new object?[] { N(id) }));
+            Sync("character_biography_marks", pid, ["biography_id"], ["online_ms"], List(q["marks"]).OfType<LuaTable>().Select(m => m.Array.ToArray()));
             Sync("character_biography_weeks", pid, ["week"], ["finished", "last_day"], List(q["weekly"]).OfType<LuaTable>().Select(w => w.Array.ToArray()));
             Sync("character_reputations", pid, ["faction_id"], ["points"], List(q["reputations"]).OfType<LuaTable>().Select(r => r.Array.ToArray()));
             Sync("character_reputation_rewards", pid, ["kind", "source_id"], [], List(q["reputation_paid"]).OfType<LuaTable>().Select(r => r.Array.ToArray()));
@@ -1598,6 +1609,7 @@ sealed class Database : IStorage
                 .Set("seen", new LuaTable([.. Of("cutscene_id", "character_cutscenes").Select(row => row[0])]))
                 .Set("biographies", Lines("biography_id, finished, running", "character_biographies"))
                 .Set("round", new LuaTable([.. Of("quest_id", "character_biography_steps").Select(row => row[0])]))
+                .Set("marks", Lines("biography_id, online_ms", "character_biography_marks"))
                 .Set("reputations", Lines("faction_id, points", "character_reputations"))
                 .Set("reputation_paid", Lines("kind, source_id", "character_reputation_rewards"))
                 .Set("weekly", Lines("week, finished, last_day", "character_biography_weeks"))

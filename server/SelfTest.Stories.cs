@@ -116,6 +116,7 @@ static partial class SelfTest
             s.Biography = 0;
             s.Round.Clear();
             s.Active.Clear();
+            Fulfil(c, s, story);
             string? fault = null;
             var count = new Played();
             await Say(Biographies.Start, story);

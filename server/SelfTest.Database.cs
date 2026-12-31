@@ -78,6 +78,7 @@ static partial class SelfTest
         quests.Told[story] = 1;
         quests.Told[Biographies.List.Keys.Last()] = 3;
         quests.Round.Add(told.Playable[0]);
+        quests.Marks[35] = 123_456_789;
         quests.Done.Add(told.Playable[0]);
         var full = Actor("Alt", 1001).Set("prop_base_lv", 56L).Set(IStorage.QuestKey, quests.Save()).Set(IStorage.ItemKey, bag.Save()).Set(IStorage.PlaceKey, new Place(5, 1.5, -2, 3, 90).Save()).Set(IStorage.OnlineKey, time);
         var early = Actor("Früh", 1001).Set(IStorage.QuestKey, new LuaTable().Set("done", new LuaTable([.. Quests.All.Keys.Take(40).Select(q => (object?)(long)q)])));
