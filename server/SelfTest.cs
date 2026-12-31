@@ -19,7 +19,7 @@ static partial class SelfTest
         if (part.Split(':')[0] == "rundgang") return await EveryDungeon(part); // these two take long and only run when asked for
         if (part.Split(':')[0] == "kaempfe") return await EveryFight(part);
         var parts = new List<Task<bool>>();
-        bool Wanted(string name) => part == name || part is not ("angeln" or "spiel" or "lektionen" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons" or "housing" or "sterne" or "dinge" or "fenster" or "bosse" or "biografien" or "geschichten" or "hauptgeschichte" or "fortschritt" or "laterne" or "karten" or "taten" or "lager" or "sammlungen" or "sets" or "zauber");
+        bool Wanted(string name) => part == name || part is not ("angeln" or "spiel" or "lektionen" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons" or "housing" or "sterne" or "dinge" or "fenster" or "bosse" or "biografien" or "geschichten" or "hauptgeschichte" or "fortschritt" or "laterne" or "karten" or "taten" or "lager" or "sammlungen" or "erkundung" or "sets" or "zauber");
         if (Wanted("spiel")) parts.Add(Playing());
         if (Wanted("schutz")) parts.Add(Task.Run(Protection));
         if (Wanted("post")) parts.Add(Task.Run(Post));
@@ -42,6 +42,7 @@ static partial class SelfTest
         if (Wanted("lektionen")) parts.Add(Task.Run(LessonPart));
         if (Wanted("taten")) parts.Add(Task.Run(ActivityPart));
         if (Wanted("sammlungen")) parts.Add(Task.Run(CollectionPart));
+        if (Wanted("erkundung")) parts.Add(Task.Run(ExplorationPart));
         if (Wanted("lager")) parts.Add(Task.Run(SharedBankPart));
         if (Wanted("sets")) parts.Add(Task.Run(SetPart));
         bool ok = (await Task.WhenAll(parts)).All(x => x);

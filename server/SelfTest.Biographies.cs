@@ -126,6 +126,7 @@ static partial class SelfTest
             long often = need > 0 ? Math.Min(need, d.Total) : d.Total;
             if (words[0] is Achievements.Bounties or "bounty" or "enemy" or Achievements.DuelWon) deeds.Count(key, often);
             else if (words[0] == "place" && d.Spot is { } at) deeds.Walk(int.Parse(words[1]), at[0], at[1]);
+            else if (words[0] == "place" && d.Room is [var left, var top, var width, var height]) deeds.Walk(int.Parse(words[1]), left + width / 2, top - height / 2);
             else if (words[0] != "quest") deeds.Reach(key, words[0] == Achievements.Level ? d.Total : 1);
         }
     }

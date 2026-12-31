@@ -43,7 +43,7 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 | 4 | 1 | [LNT-001](Tasks/LNT-001.md) · Hunt spirits with the Underworld Lantern | review | — | T53 |
 | 4 | 1 | [WBO-001](Tasks/WBO-001.md) · Locate and track world bosses | review | — | T16, K20 |
 | 4 | 2 | [EXP-001](Tasks/EXP-001.md) · Follow treasure maps and recover buried loot | review | — | T11 |
-| 6 | 2 | [EXP-002](Tasks/EXP-002.md) · Show exploration progress and area rewards | backlog | — | T12 |
+| 6 | 2 | [EXP-002](Tasks/EXP-002.md) · Show exploration progress and area rewards | review | — | T12 |
 | 6 | 2 | [EXP-004](Tasks/EXP-004.md) · Join public area quests | backlog | — | T14 |
 | 6 | 2 | [EXP-005](Tasks/EXP-005.md) · Discover encounters while exploring | backlog | — | T15 |
 | 6 | 3 | [EXP-003](Tasks/EXP-003.md) · Send helpers on expeditions | backlog | — | T13 |

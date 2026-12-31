@@ -2,6 +2,11 @@
 
 Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
+## 2027-01-01
+
+- Fixed: **Exploring counts in the right places** Every named area now counts where it really lies, so more maps can be explored completely.
+  - EXP-002: areas are found by layer, the cave of map 15 has a reach, shortened city names are recognized. Biographies 25, 34, 58 and 59 ask for their achievement now. Bound rewards waiting for room stay bound after a new login. Export 144, no database step, self-test only, T12 open.
+
 ## 2026-12-31
 
 - New: **Fish book** Your catches and their weights now appear in the fish book, and the fishing equipment set gives its bonuses.

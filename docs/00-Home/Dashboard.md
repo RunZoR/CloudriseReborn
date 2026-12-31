@@ -3,7 +3,7 @@
 
 [Current work](../STATUS.md) · [Roadmap](../ROADMAP.md) · [Task board](../05-Development/Task-Board.md) · [Workflow](../01-Project/Workflow.md)
 
-Content export **143** · SQLite schema **27** · No active handover
+Content export **144** · SQLite schema **27** · No active handover
 
 ## Knowledge
 
@@ -63,7 +63,7 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 | [Trading](../03-Systems/Trading.md) | partial | S06 |
 | [Treasure-Maps](../03-Systems/Treasure-Maps.md) | partial | T11 |
 | [Vendors](../03-Systems/Vendors.md) | partial | B05, B09, B10, B11, B12, W02 |
-| [Windows](../03-Systems/Windows.md) | partial | K07, K93, S10, T27, T31, W23, W58, W59, W60, W61, W62, W65, W66, W67, W68 |
+| [Windows](../03-Systems/Windows.md) | partial | K07, K93, S10, T12, T27, T31, W23, W58, W59, W60, W61, W62, W65, W66, W67, W68 |
 
 ## Documentation health
 

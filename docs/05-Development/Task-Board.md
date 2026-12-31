@@ -65,6 +65,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | 6 | 1 | [COL-001](Tasks/COL-001.md) · Build collections | review | — | W72, W21 |
 | 6 | 1 | [FSH-001](Tasks/FSH-001.md) · Catch fish through the fishing interaction | review | — | T18 |
 | 6 | 2 | [BIO-001](Tasks/BIO-001.md) · Apply the missing conditions to biographies | review | [REP-001](Tasks/REP-001.md), [COL-001](Tasks/COL-001.md), [ACH-001](Tasks/ACH-001.md), [FRI-001](Tasks/FRI-001.md), [ONL-001](Tasks/ONL-001.md) | W14, W21 |
+| 6 | 2 | [EXP-002](Tasks/EXP-002.md) · Show exploration progress and area rewards | review | — | T12 |
 | 6 | 2 | [FRI-001](Tasks/FRI-001.md) · Build friendship with the masters | review | — | W14, W19 |
 | 6 | 2 | [FSH-002](Tasks/FSH-002.md) · Record catches in the fish book | review | [FSH-001](Tasks/FSH-001.md), [COL-001](Tasks/COL-001.md) | T19 |
 | 6 | 2 | [SOC-003](Tasks/SOC-003.md) · Choose portraits and avatars | review | — | T39 |
@@ -103,7 +104,6 @@ No tasks.
 | 6 | 2 | [DYE-001](Tasks/DYE-001.md) · Dye clothing with crafted pigments | backlog | [FSH-001](Tasks/FSH-001.md) | T21 |
 | 6 | 2 | [EVT-001](Tasks/EVT-001.md) · Race along a flight course | backlog | [MOV-001](Tasks/MOV-001.md) | T47, K02 |
 | 6 | 2 | [EVT-002](Tasks/EVT-002.md) · Complete a parkour course | backlog | — | T48, K01 |
-| 6 | 2 | [EXP-002](Tasks/EXP-002.md) · Show exploration progress and area rewards | backlog | — | T12 |
 | 6 | 2 | [EXP-004](Tasks/EXP-004.md) · Join public area quests | backlog | — | T14 |
 | 6 | 2 | [EXP-005](Tasks/EXP-005.md) · Discover encounters while exploring | backlog | — | T15 |
 | 6 | 2 | [PET-001](Tasks/PET-001.md) · Feed and develop companions | backlog | — | T22, W07 |

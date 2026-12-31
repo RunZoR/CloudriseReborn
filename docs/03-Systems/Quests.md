@@ -3,7 +3,7 @@ id: SYS-QUESTS
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: db0f58dbd4baa00fb9ad09d99ab08c00cd4a983ad5b4cc4dd16b35e5fd24d9e7
+source_digest: 4ebe4eea4b4d7b17bb0fa97d15a71a190ae5a640d1268c0a6853a64ed7f67217
 review_interval_days: 30
 sources: [server/Content.cs, server/OnlineTime.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Crowd.cs, server/Quests.Talks.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Walker.cs, server/SelfTest.MainStory.cs, server/SelfTest.Spots.cs, server/Content.Friendship.cs, server/Friendship.cs, server/Game.Friendship.cs, server/SelfTest.Friendship.cs, server/Items.cs, server/Chapters.cs, server/Game.Chapters.cs, server/Game.Signs.cs, server/Secluded.cs, server/Game.Secluded.cs]
 tests: [W01, W02, W10, W11, W12, W13, W14, W16, W17, W18, W19, W20, W21, W22, W52, W53, W64]
@@ -114,14 +114,14 @@ Conditions checked: level, class, quests and earlier biographies, and since 2026
 | 77 | 352, 15 bounties for one player or a group | checked |
 | 85 | 871, the boss of the raid on map 1026, difficulty 1 (ten players) | checked |
 | 92 | 108, all 13 named areas of map 2526 | checked |
-| 25, 34 | 250, first visit of 长安城 | waived: the map is called differently (长安城区), so nothing counts it |
-| 58 | 251, first visit of 江都城 | waived for the same reason |
-| 59 | 136, all 19 named areas of map 4 | waived: no walkable ground is known within 30 m of the middle of one area (13614) |
+| 25, 34 | 250, first visit of 长安城 | checked since export 144 |
+| 58 | 251, first visit of 江都城 | checked since export 144 |
+| 59 | 136, all 19 named areas of map 4 | checked since export 144 |
 | 62 | 27, four star arrays | waived: a script of the original server |
 | 78 | 827, eating charcoal | waived: a script of the original server |
 | 82 | 41633, reading a book of the collections (320) | waived: collections do not count for achievements yet |
 
-Class 10 is in no achievement's list of classes in the client table, so 53, 77 and 85 are waived for it. The [client's window](Windows.md#achievements-for-biographies) still shows a waived condition as missing, while the server lets the biography start. That has not been seen.
+Class 10 is in no achievement's list of classes in the client table, so 53, 58, 59, 77 and 85 are waived for it. The [client's window](Windows.md#achievements-for-biographies) still shows a waived condition as missing, while the server lets the biography start. That has not been seen.
 
 A biography that runs or was played to the end stays open. One of the day needs neither reputation, friendship, collections nor achievements, because the client's script (`modules/biography`, `GetBiographyLimit`) leaves them out then. The own conditions still count. A condition on a quest that is missing here stays waived. Rewards are experience, money and up to four bound items. Reputation comes with them. Self-test only, W21 is open.
 

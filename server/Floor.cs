@@ -129,6 +129,9 @@ static class Floor
 
     public static bool HasNear(int map, double x, double y, double far) => Maps.Value.TryGetValue(map, out var spots) && spots.HasNear(x, y, far);
 
+    /// <summary>Whether there is ground inside of this rectangle, at any height.</summary>
+    public static bool HasWithin(int map, double left, double bottom, double right, double top) => Maps.Value.TryGetValue(map, out var spots) && spots.All.Any(s => s.X >= left && s.X <= right && s.Y >= bottom && s.Y <= top);
+
     /// <summary>The lowest known ground of a map, null if none is known.</summary>
     public static double? Lowest(int map) => Maps.Value.TryGetValue(map, out var spots) && spots.Count > 0 ? spots.All.Min(s => s.Z) : null;
 

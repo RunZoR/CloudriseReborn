@@ -327,7 +327,7 @@ sealed partial class Bag
                 else i.Drawn(); // from before equipment had values
             }
         foreach (var x in (t["waiting"] as LuaTable)?.Array ?? [])
-            if (x is LuaTable { Array: [var tid, var count, ..] }) bag._waiting.Enqueue(((int)N(tid), (int)N(count), false));
+            if (x is LuaTable { Array: [var tid, var count, ..] } w) bag._waiting.Enqueue(((int)N(tid), (int)N(count), w.Array.ElementAtOrDefault(2) is 1L)); // older saves do not say whether it is bound
         if (rest is not null) bag.TakeRest(rest);
         return bag;
     }
@@ -335,7 +335,7 @@ sealed partial class Bag
     public LuaTable Save() => new LuaTable().Set("money", Money).Set("level", (long)Level).Set("exp", Exp).Set("set", (long)Worn).Set("sets", new LuaTable([.. _sets.Select(s => (object?)new LuaTable(s.Name, s.Short))]))
         .Set("claims", new LuaTable([.. _claims.Select(x => (object?)new LuaTable((long)x.Key.Map, (long)x.Key.Mode, (long)x.Key.Source, x.Value))]))
         .Set("items", new LuaTable([.. _items.Select(i => (object?)Saved(i.Key.Place, i.Key.Slot, i.Value))]))
-        .Set("waiting", new LuaTable([.. _waiting.Select(w => (object?)new LuaTable((long)w.Tid, (long)w.Count))]));
+        .Set("waiting", new LuaTable([.. _waiting.Select(w => (object?)new LuaTable((long)w.Tid, (long)w.Count, w.Bound ? 1L : 0L))]));
 
     static LuaTable Saved(int place, int slot, Item i)
     {

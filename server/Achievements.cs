@@ -44,8 +44,15 @@ static class Achievements
     /// <param name="Gifts">Things and how many.</param>
     /// <param name="Spot">Not the whole map, only around here.</param>
     /// <param name="Shown">The client lists it. All others are parts.</param>
-    public sealed record Deed(string[] Keys, int Total, int Points, int Classes, int[] Parts, bool Whole, int Title, int[][] Gifts, float[]? Spot, bool Shown)
+    /// <param name="Room">The same for a cave without a known middle: left, top, width and height of its picture. Top is the largest y.</param>
+    public sealed record Deed(string[] Keys, int Total, int Points, int Classes, int[] Parts, bool Whole, int Title, int[][] Gifts, float[]? Spot, bool Shown, float[]? Room = null)
     {
+        /// <summary>Whether somebody there is in the named part of the map. Without one all of the map counts.</summary>
+        public bool IsAt(double x, double y) => Spot is { } at ? Math.Pow(at[0] - x, 2) + Math.Pow(at[1] - y, 2) < Near * Near
+            : Room is not [var left, var top, var width, var height] || x >= left && x <= left + width && y <= top && y >= top - height;
+        /// <summary>Whether the server knows ground there.</summary>
+        public bool HasGround(int map) => Spot is { } at ? Floor.HasNear(map, at[0], at[1], Near) : Room is not [var left, var top, var width, var height] || Floor.HasWithin(map, left, top - height, left + width, top);
+
         public bool IsFor(int vocation) => (Classes >> vocation & 1) != 0;
     }
 
@@ -122,7 +129,7 @@ static class Achievements
             "quest" => Once(Quests.All.TryGetValue(Number(1), out var q) && (q.Vocations & 1 << vocation) != 0 && quest(Number(1))),
             "enemy" => Ever(Quests.Enemies.Any(m => Enterable(m.Key) && m.Value.Any(n => n.Tid == Number(1)))),
             // A named part of a map needs ground to stand on around its middle
-            "place" => Once(Enterable(Number(1)) && (d.Spot is not { } at || Floor.HasNear(Number(1), at[0], at[1], Near))),
+            "place" => Once(Enterable(Number(1)) && d.HasGround(Number(1))),
             "dungeon" or "boss" => Once(Fought(Number(1), Number(2))),
             _ => 0,
         };
@@ -146,7 +153,7 @@ static class Achievements
         /// <summary>Something stands at this now. It never goes back.</summary>
         public News? Reach(string key, long value) => Move(key, (now, _) => Math.Max(now, value));
         /// <summary>Somebody walks about: named parts of the map he has come to.</summary>
-        public News? Walk(int map, double x, double y) => Move(Place(map), (now, d) => d.Spot is not { } at || Math.Pow(at[0] - x, 2) + Math.Pow(at[1] - y, 2) < Near * Near ? Math.Max(now, 1) : now);
+        public News? Walk(int map, double x, double y) => Move(Place(map), (now, d) => d.IsAt(x, y) ? Math.Max(now, 1) : now);
 
         News? Move(string key, Func<long, Deed, long> next)
         {
