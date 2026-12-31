@@ -4,7 +4,7 @@
   "basic": 3007241,
   "combo": [3007242, 3007243],
   "modes": [2],
-  "note": "First casts and measured repeats follow a player's warning files of 2022, the other repeats are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard the zones hit is our own choice. Frost does not add up to a block of ice, and nobody has to break one.",
+  "note": "First casts and measured repeats follow a player's warning files of 2022, the other repeats are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard the zones hit is our own choice. Five stacks of frost (2456) freeze somebody (2443) in a block of ice (14622) the others have to break, by the programs of the client. How much the block withstands is guessed.",
   "phases": [
     {
       "name": "Fight",

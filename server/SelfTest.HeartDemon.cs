@@ -24,7 +24,7 @@ static partial class SelfTest
         for (var up = new DirectoryInfo(AppContext.BaseDirectory); up is not null && folder is null; up = up.Parent)
             if (Directory.Exists(Path.Combine(up.FullName, "bosses")) && Directory.GetFiles(Path.Combine(up.FullName, "bosses"), $"{Map}-*.json").Length > 0) folder = Path.Combine(up.FullName, "bosses");
         if (folder is null) return; // a server without the shipped files
-        var plans = Directory.GetFiles(folder, $"{Map}-*.json").Select(f => Choreography.Read(File.ReadAllText(f))).ToArray();
+        var plans = Directory.GetFiles(folder, $"{Map}-*.json").Select(f => Choreography.Read(File.ReadAllText(f))).Where(p => bosses.Contains(p.Boss)).ToArray(); // not those who only help
         Expect(plans.SelectMany(p => p.Modes.Select(m => (p.Boss, m))).Order().SequenceEqual(bosses.Order().SelectMany(b => new[] { (b, 2), (b, 3) })), "Heart Demon: every boss on both difficulties");
         var steps = plans.SelectMany(p => p.Phases).SelectMany(p => p.Steps).ToArray();
         Expect(steps.Where(s => s is { Skill: > 0, Damage: > 0 }).All(s => Combat.HitsOf(s.Skill)?.Hits.Length > 0 || s.Mark > 0 || s.Zones.Length > 0 || s.Skill == 3007217), "Heart Demon: every skill hits or does something to its target"); // its program throws the balls of silk

@@ -382,8 +382,9 @@ sealed partial class Fight
                 F.Dismiss(old);
             }
             if (Combat.Create(tid, new Place(boss.Map, at.X, at.Y, at.Z, face)) is not { } npc) { Tell($"there is no NPC {tid} to call"); return null; }
-            // The file says how much health they have if it names the skill whose program calls them.
-            npc = AsHelper(boss, npc, boss.Run?.Plan.Phases.SelectMany(p => p.Steps).FirstOrDefault(s => s.Spawn == tid && s.By != 0)?.Health ?? 0);
+            // The file says how much health they have if it names the skill whose program calls them. For those with a common file its first number is enough.
+            int named = Choreography.Of(tid, boss.Npc.Fights) is { } common && common.Also.Contains(tid) ? common.Boss : tid;
+            npc = AsHelper(boss, npc, boss.Run?.Plan.Phases.SelectMany(p => p.Steps).FirstOrDefault(s => (s.Spawn == tid || s.Spawn == named) && s.By != 0)?.Health ?? 0);
             var helper = new Enemy(npc with { X = (float)at.X, Y = (float)at.Y, Z = (float)Floor.At(boss.Map, at.X, at.Y, at.Z), Face = (float)face, Level = boss.Npc.Level, Mode = boss.Npc.Mode, Like = boss.Npc.Like }, boss.Map, boss.Scene)
                 { CalledBy = boss.Npc.Uid, NextAct = Environment.TickCount64 + 1000 };
             bool No(string what) => npc.Template.TryGetValue(what, out var set) && set.ValueKind is System.Text.Json.JsonValueKind.Number or System.Text.Json.JsonValueKind.False;
@@ -516,7 +517,7 @@ sealed partial class Fight
                 ["GetAllPlayersNonwild"] = (t, _) => t.Players(), ["GetAllPlayersWild"] = (t, _) => t.Players(), ["GetPlayersInRange"] = (t, a) => t.Players(D(a, 2, 1000), SpotOf(V(a, 1)) ?? t.Who.Spot),
                 // The zones of the maps are not in the client. Those of a boss are the place he fights at.
                 ["GetActorsByTrigger"] = (t, _) => Lua.Table.Of([.. t.S.Near(t.Who, 3, t.Who.Spot, 6000, 0)]),
-                ["SetCustomValue"] = (t, a) => { if (a.Length > 2) t.S._sceneNotes[(t.Who.Scene, Figure.Key(a, 1, a.Length - 1))] = a[^1]; return null; }, ["GetCustomValue"] = (t, a) => t.S._sceneNotes.GetValueOrDefault((t.Who.Scene, Figure.Key(a, 1, a.Length))),
+                ["SetCustomValue"] = (t, a) => { if (a.Length > 2) t.S._sceneNotes[(t.Who.Scene, Figure.Key(a, 1, a.Length - 1))] = a[^1]; return null; }, ["GetCustomValue"] = (t, a) => Figure.Key(a, 1, a.Length) is var key && t.S._sceneNotes.TryGetValue((t.Who.Scene, key), out var noted) ? noted : key.StartsWith("Achieve.", StringComparison.Ordinal) ? 0L : null, // the scripts of the place began to count at 0
                 ["GetAttachedGroundZ"] = (t, a) => t.Who.Ground(SpotOf(V(a, 1)) ?? t.Who.Spot).Z, ["SetFightNpcFightPos"] = (_, _) => null, ["Trail_IsTrailDungeon"] = (_, _) => false, ["SetFightNpcFightingMessage"] = (_, _) => null, ["SetFightNpcAvoidArea"] = (_, _) => null, ["SetSceneAreaGroup"] = (_, _) => null, ["SetSceneZoneVisible"] = (_, _) => null,
             };
         }
@@ -623,7 +624,7 @@ sealed partial class Fight
                 ["SearchActorsAround"] = (f, a) => Lua.Table.Of([.. f.S.Near(f, 3, f.Spot, D(a, 1, 1000), 0)]), ["GetViewPlayers"] = (f, _) => Lua.Table.Of([.. f.S.F.PlayersOn(f.Scene).Select(p => (object?)f.S.Of(p)).OfType<Figure>()]),
                 ["GetSlaveNpcs"] = (f, _) => Lua.Table.Of([.. f.S.F._enemies.Values.Where(e => e.CalledBy == f.Uid && !e.Dead).Select(e => (object?)f.S.Of(e.Npc.Uid))]),
                 ["RemoveAllBuffs"] = (f, _) => { if (!f.IsPlayer) f.S.F.Buffs.Clear(f.Real.Uid); return null; },
-                ["IsInTrigger"] = (f, a) => Inside(f, T(a, 1)), ["IsInTriggers"] = (f, a) => V(a, 1) is Lua.Table areas && Enumerable.Range(1, areas.Length).Any(i => areas[(long)i] is string area && Inside(f, area)), ["IsJumping"] = (f, _) => f.IsPlayer && f.S.F.Leaps(f.Uid), ["IsRangedMastery"] = (f, _) => f.Real.Person is { } p && Combat.Shoots(p.Vocation, p.Mastery), ["ClearThreatList"] = (f, _) => { if (f.IsPlayer) f.S.F.LoseSightOf(f.Uid); return null; }, ["CopyThreat"] = (_, _) => null,
+                ["IsInTrigger"] = (f, a) => Inside(f, T(a, 1)), ["IsInTriggers"] = (f, a) => V(a, 1) is Lua.Table areas && Enumerable.Range(1, areas.Length).Any(i => areas[(long)i] is string area && Inside(f, area)), ["IsJumping"] = (f, _) => f.IsPlayer && f.S.F.Leaps(f.Uid), ["IsRangedMastery"] = (f, _) => f.Real.Person is { } p && Combat.Shoots(p.Vocation, p.Mastery), ["RemoveActorFromThreatList"] = (f, a) => { f.Enemy?.Threat.Remove(Whom(a)); return null; }, ["ClearThreatList"] = (f, _) => { if (f.IsPlayer) f.S.F.LoseSightOf(f.Uid); return null; }, ["CopyThreat"] = (_, _) => null,
                 // what a class fights with: 1 strength, 2 magic, 3 it protects, 4 it heals
                 ["CheckProperty"] = (f, _) => f.Real.Person is { } p && Combat.MainOf(p.Vocation) == "prop_num_add_tech" ? 20L : 17L, // which kind of attack the class has
                 ["GetMasteryPropType"] = (f, _) => f.Real.Person is { } p ? Combat.RoleOf(p.Vocation, p.Mastery) switch { Combat.Tank => 3L, Combat.Healer => 4L, _ => Combat.MainOf(p.Vocation) == "prop_num_add_tech" ? 2L : 1L } : 0L,

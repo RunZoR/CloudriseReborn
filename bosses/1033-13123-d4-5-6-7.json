@@ -1,0 +1,17 @@
+{
+  "boss": 13123,
+  "name": "Sunflame Banner",
+  "stays": true,
+  "names": ["flag_laser"],
+  "modes": [4, 5, 6, 7],
+  "note": "One of the four banners of Xingzhi (1033-12046). A beam follows somebody for fifteen seconds (332141).",
+  "phases": [
+    {
+      "name": "Banner",
+      "waits": true,
+      "steps": [
+        { "at": 5, "every": 17, "skill": 861, "target": "random", "warn": "A beam follows one of you: run!", "color": "yellow", "note": "time guessed" }
+      ]
+    }
+  ]
+}

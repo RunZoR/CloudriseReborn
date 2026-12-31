@@ -4,7 +4,7 @@
   "basic": 4210211,
   "modes": [2, 3, 7],
   "names": ["sboss3"],
-  "note": "The last of three who take turns, see 7790. Times from a recorded fight (difficulty 2). On extreme he does not take in his pools yet (4210254).",
+  "note": "The last of three who take turns, see 7790. Times from a recorded fight (difficulty 2).",
   "phases": [
     {
       "name": "Fight",
@@ -12,7 +12,8 @@
         { "at": 10.6, "every": 22.9, "skill": 4210212, "target": "tank", "note": "recorded. Tank: reduce, dodge to the side" },
         { "at": 15.8, "every": 20.1, "skill": 4210213, "target": "near", "note": "recorded. Safe from 3.5 m" },
         { "at": 90.2, "every": 136.7, "skill": 4210214, "note": "recorded. Dodge the circles" },
-        { "at": 92.6, "every": 136.7, "skill": 4210215, "warn": "Interrupt Yi Jiatuo!", "note": "recorded. Heals himself with the dark Qi" }
+        { "at": 92.6, "every": 136.7, "skill": 4210215, "warn": "Interrupt Yi Jiatuo!", "note": "recorded. Heals himself with the dark Qi" },
+        { "at": 100, "every": 136.7, "skill": 4210254, "modes": [7], "warn": "He takes in all the pools and hits harder!", "color": "yellow", "note": "time guessed. 15 % more for each pool of dark Qi (4210107)" }
       ]
     }
   ]

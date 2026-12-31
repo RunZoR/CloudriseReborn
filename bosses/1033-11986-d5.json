@@ -1,0 +1,72 @@
+{
+  "boss": 11986,
+  "name": "Yuanji",
+  "basic": 501,
+  "modes": [5],
+  "note": "Skills and targets follow the dungeon journal, the way into the mirror and out of it the programs of the client (510 to 512, 3333154): half of the players each lose a phantom there, and with every phantom that falls she loses health. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 75,
+      "steps": [
+        { "at": 7.2, "every": 31.7, "skill": 502, "target": "tank", "warn": "Leave the beams of light!", "color": "yellow", "note": "recorded" },
+        { "at": 26, "every": 63.2, "skill": 500, "target": "random", "warn": "Light from the ground: keep moving!", "note": "recorded" },
+        { "at": 51.6, "every": 92.8, "skill": 624, "warn": "The oracle: do what the sign over you says!", "note": "recorded. Each player gets a sign: stand still, keep moving, go to her, to somebody or away from everybody" },
+        { "at": 59, "every": 143.2, "skill": 503, "target": "random", "warn": "Out of the line of her mirror!", "note": "recorded" },
+        { "at": 163.4, "every": 242.2, "skill": 504, "target": "tank", "warn": "Behind her!", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "In the mirror",
+      "untilWithout": 3333154,
+      "untilSeconds": 185,
+      "by": 512,
+      "waits": true,
+      "steps": [
+        { "at": 0.5, "skill": 510, "warn": "She pulls everybody into her mirror", "color": "yellow", "note": "nobody can see or hurt her there (3333134)" },
+        { "at": 6, "skill": 512, "warn": "Phantoms: strike those of the others, your own throws every blow back!", "note": "half of the players lose one" },
+        { "at": 6.5, "spawn": 12461, "by": 512, "health": 1.5, "note": "the phantoms, 12461 to 12468 for each class. Health guessed" }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 52.5,
+      "steps": [
+        { "at": 0.1, "ends": [3333134], "note": "she can be seen again" },
+        { "at": 0.3, "skill": 511, "note": "back out of the mirror" },
+        { "at": 0.4, "buff": 3333204, "note": "the programs count from less health the next time" },
+        { "at": 12.2, "every": 31.7, "skill": 502, "target": "tank", "warn": "Leave the beams of light!", "color": "yellow", "note": "recorded" },
+        { "at": 21, "every": 62, "skill": 505, "warn": "Damage for everybody: heal!", "note": "recorded" },
+        { "at": 31, "every": 63.2, "skill": 500, "target": "random", "warn": "Light from the ground: keep moving!", "note": "recorded" },
+        { "at": 47, "every": 92.8, "skill": 624, "warn": "The oracle: do what the sign over you says!", "note": "recorded. Each player gets a sign: stand still, keep moving, go to her, to somebody or away from everybody" },
+        { "at": 54.3, "every": 124, "skill": 504, "target": "tank", "warn": "Behind her!", "note": "time guessed" },
+        { "at": 116.5, "every": 124, "skill": 503, "target": "random", "warn": "Out of the line of her mirror!", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "In the mirror again",
+      "untilWithout": 3333154,
+      "untilSeconds": 185,
+      "by": 512,
+      "waits": true,
+      "steps": [
+        { "at": 0.5, "skill": 510, "warn": "She pulls everybody into her mirror", "color": "yellow", "note": "nobody can see or hurt her there (3333134)" },
+        { "at": 6, "skill": 512, "warn": "Phantoms: strike those of the others, your own throws every blow back!", "note": "half of the players lose one" },
+        { "at": 6.5, "spawn": 12461, "by": 512, "health": 3, "note": "the phantoms, 12461 to 12468 for each class. Health guessed" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 0.1, "ends": [3333134], "note": "she can be seen again" },
+        { "at": 0.3, "skill": 511, "note": "back out of the mirror" },
+        { "at": 12.2, "every": 31.7, "skill": 502, "target": "tank", "warn": "Leave the beams of light!", "color": "yellow", "note": "recorded" },
+        { "at": 21, "every": 62, "skill": 505, "warn": "Damage for everybody: heal!", "note": "recorded" },
+        { "at": 31, "every": 63.2, "skill": 500, "target": "random", "warn": "Light from the ground: keep moving!", "note": "recorded" },
+        { "at": 47, "every": 92.8, "skill": 624, "warn": "The oracle: do what the sign over you says!", "note": "recorded. Each player gets a sign: stand still, keep moving, go to her, to somebody or away from everybody" },
+        { "at": 54.3, "every": 124, "skill": 504, "target": "tank", "warn": "Behind her!", "note": "time guessed" },
+        { "at": 116.5, "every": 124, "skill": 503, "target": "random", "warn": "Out of the line of her mirror!", "note": "recorded" }
+      ]
+    }
+  ]
+}

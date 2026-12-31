@@ -83,7 +83,8 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     public const int Taken = 0, ForGood = 1, DrivenOut = 2, OverInTime = 3, Replaced = 4, Falls = 5, Leaves = 6, ByHand = 7;
 
     /// <summary>Gives the buff, or renews the one that is there. How one meets another is in combat/module/buff of the client, see <see cref="Combat.Buff"/>.</summary>
-    public Active? Give(long owner, int tid, int stack, int time, long from, LuaTable? values = null, bool stays = false)
+    /// <param name="own">An enemy does it to himself: he steps out of reach and does nothing meanwhile, however little can hold him otherwise.</param>
+    public Active? Give(long owner, int tid, int stack, int time, long from, LuaTable? values = null, bool stays = false, bool own = false)
     {
         if (KindOf(tid) is not { } kind) return null;
         if (Adjust is not null) kind = Adjust(from, tid, kind);
@@ -91,7 +92,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
         long ends = time > 0 ? Now + time : 0;
         var there = AllOf(owner);
         if (kind.Unless is { } never && there.Any(b => never.Contains(b.Tid))) return null;
-        if (kind.Control != 0 && Resists(owner, kind) is not 0 and var why) { Refused?.Invoke(owner, tid, from, why); return null; }
+        if (kind.Control != 0 && !own && Resists(owner, kind) is not 0 and var why) { Refused?.Invoke(owner, tid, from, why); return null; }
         var old = kind.Meets switch { 2 => null, 0 => there.FirstOrDefault(b => b.Tid == tid && b.From == from), _ => there.FirstOrDefault(b => b.Tid == tid) };
         if (old is not null && kind.Meets is 3 or 4)
         {
@@ -115,7 +116,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
         if (kind.Control != 0) Holds?.Invoke(owner);
         // Whoever cannot be held any more is free at once.
         if (kind.Changes.Any(c => c.Prop is Unstoppable or Invincible || Immune.Any(i => i.Prop == c.Prop)))
-            foreach (var b in AllOf(owner)) if (KindOf(b.Tid) is { Control: not 0 } held && Resists(owner, held) != 0) Alter(owner, b.Uid, 0, why: DrivenOut);
+            foreach (var b in AllOf(owner)) if ((!own || b.Uid != now.Uid) && KindOf(b.Tid) is { Control: not 0 } held && Resists(owner, held) != 0) Alter(owner, b.Uid, 0, why: DrivenOut);
         return ByUid(owner, now.Uid);
     }
 

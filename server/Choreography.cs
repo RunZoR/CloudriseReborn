@@ -37,8 +37,12 @@ static class Choreography
         public int Breaks { get; init; }
         /// <summary>For a helper that grows on another one: the buff that one loses when players defeat it, so that something can grow there again.</summary>
         public int Clears { get; init; }
+        /// <summary>For a boss: a shield that strikes back as long as helpers of a kind stand.</summary>
+        public Thorns? Thorns { get; init; }
         /// <summary>For a boss, by the number of a helper: the buff he loses when players defeat that one, or gets if he does not carry it. The right stone takes a blessing from him, a wrong one adds another.</summary>
         public Dictionary<int, int> Swaps { get; init; } = [];
+        /// <summary>The same, but only ever lost: what protects him comes from that helper.</summary>
+        public Dictionary<int, int> ShelteredBy { get; init; } = [];
         /// <summary>For a helper the programs need again: the buff it carries when players have taken all its health. It lies there until a program gives it health.</summary>
         public int Shatters { get; init; }
         /// <summary>For a helper that somebody can pick up: the buff of the player who carries it.</summary>
@@ -70,6 +74,9 @@ static class Choreography
         public int Last { get; init; }
         public int Dying { get; init; }
     }
+
+    /// <summary>Whoever hurts the boss loses this share of that damage himself, once for each of these helpers.</summary>
+    public sealed record Thorns(int[] Npcs, double Share);
 
     /// <summary>
     /// As long as this NPC stands within so many units (100 is a metre) it does this share more damage and gets this share of all its health back each second. Buff: what shows it.
@@ -291,7 +298,8 @@ static class Choreography
         Check(plan.Start == "" || plan.Forms.ContainsKey(plan.Start), $"there is no form \"{plan.Start}\" to start with");
         Check(plan is { Basic: >= 0, Far: >= 0, Distance: >= 0 and <= 3000 }, "basic and far are numbers of skills, distance at most 3000");
         Check(plan is { Breaks: >= 0, Carried: >= 0, Shatters: >= 0, Clears: >= 0 }, "breaks is a skill, carried, shatters and clears are buffs");
-        Check(plan.Swaps.All(s => s is { Key: > 0, Value: > 0 }), "swaps gives a buff for the number of a helper");
+        Check(plan.Thorns is null or { Npcs.Length: > 0, Share: > 0 and <= 1 }, "thorns names the helpers and a share of the damage up to 1");
+        Check(plan.Swaps.Concat(plan.ShelteredBy).All(s => s is { Key: > 0, Value: > 0 }), "swaps and shelteredBy give a buff for the number of a helper");
         Check(plan is { FarFrom: 0, Rises: >= 0 } or { Far: > 0, FarFrom: > 0 and <= 5000, Rises: >= 0 }, "farFrom needs far and is at most 5000, rises is a skill");
         Check(plan.Seeks is null or { To: "boss" or "player", Speed: >= 20 and <= 1000, Touch: >= 30 and <= 1000, Lasts: >= 0 and <= 600, Skill: >= 0, Wakes: >= 0, Feeds: >= 0 and <= 100 }, "seeks goes to \"boss\" or \"player\" with a speed from 20 to 1000, touch from 30 to 1000, lasts at most 600 seconds and feeds at most 100 percent");
         Check(plan.Combo.All(c => c > 0) && (plan.Combo.Length == 0 || plan.Basic > 0), "combo names the usual attacks after basic");
@@ -403,7 +411,7 @@ static class Choreography
             var plans = Files.Values.Select(f => f.Plan).OfType<Plan>().ToArray();
             var steps = plans.SelectMany(p => p.Phases).SelectMany(p => p.Steps).ToArray();
             int[] skills = [.. plans.SelectMany(p => (int[])[p.Basic, p.Far, .. p.Combo]), .. plans.SelectMany(p => p.Phases).SelectMany(p => (int[])[p.Basic, .. p.Combo]), .. steps.Select(s => s.Skill), .. plans.SelectMany(p => (int[])[p.Last, p.Dying, p.Rises, p.Breaks, p.Seeks?.Skill ?? 0, p.Seeks?.Wakes ?? 0])];
-            return [.. skills.Select(id => ("skill", id)).Concat(steps.Select(s => s.Effect).Concat(plans.SelectMany(p => p.Falls)).Select(id => ("effect", id))).Concat(steps.SelectMany(s => (int[])[s.Buff, s.Gives, s.When, .. s.Ends]).Concat(plans.SelectMany(p => (int[])[p.Protects, p.Takes, p.Carried, p.Shatters, p.Clears, .. p.Swaps.Values])).Concat(plans.SelectMany(p => p.Phases).SelectMany(p => (int[])[p.UntilWithout, p.UntilWith])).Select(id => ("buff", id))).Where(n => n.Item2 > 0).Distinct()];
+            return [.. skills.Select(id => ("skill", id)).Concat(steps.Select(s => s.Effect).Concat(plans.SelectMany(p => p.Falls)).Select(id => ("effect", id))).Concat(steps.SelectMany(s => (int[])[s.Buff, s.Gives, s.When, .. s.Ends]).Concat(plans.SelectMany(p => (int[])[p.Protects, p.Takes, p.Carried, p.Shatters, p.Clears, .. p.Swaps.Values, .. p.ShelteredBy.Values])).Concat(plans.SelectMany(p => p.Phases).SelectMany(p => (int[])[p.UntilWithout, p.UntilWith])).Select(id => ("buff", id))).Where(n => n.Item2 > 0).Distinct()];
         }
     }
 
@@ -514,13 +522,13 @@ static class Choreography
         }
 
         static bool NeedsNoMove(Step s) => s is { Turns: 0, Last: false, Form: "" } and ({ Skill: 0 } or { Aside: true });
-        /// <summary>When the next step comes that asks for no move of the boss.</summary>
+        /// <summary>When the next step comes that asks for no move of the boss. Also one that waits for a buff: then the buff alone decides.</summary>
         public long BesideAt
         {
             get
             {
                 long next = long.MaxValue;
-                for (int i = 0; i < _due.Length; i++) if (Phase.Steps[i].When == 0 && NeedsNoMove(Phase.Steps[i])) next = Math.Min(next, _due[i]);
+                for (int i = 0; i < _due.Length; i++) if (NeedsNoMove(Phase.Steps[i])) next = Math.Min(next, _due[i]);
                 return next;
             }
         }

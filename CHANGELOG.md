@@ -4,6 +4,24 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Improved: **Que Gui's doubles strike together with him.** They change places with him and attack when he does, and one that falls hurts everybody. Find the real one.
+  - Map 1064, D93. The programs know him and the doubles as quegui_1, quegui_2 and so on and keep a list of nine places. 3007283 calls them, 3007289, 3007290, 3007292 and 3007293 send all to the edge or to the middle and give each double the buff that says which blow comes next, 3007288 sends them back. The blow of their death (3007284) is half as strong as in the table, our own choice.
+  - A step that waits for a buff (`when`) and is done beside something else (`aside`) comes the moment the buff is there, also while its owner is busy.
+- Improved: **The thralls protect their master.** As long as a Plague Thrall stands the Hundred-Eyed Envoy is hard to hurt.
+  - Map 1040, D94. The program of 4101137 gives him 1364, 1365 or 1366 from a list, so the export had never taken these three along. The file names them now (`shelteredBy`), and he loses the one of a thrall that falls. How much they protect shows with the next export (129).
+  - Counters for achievements in the programs begin at 0.
+- Fixed: **Two attacks that never came.** The Silver Scorpion Envoy fires orbs from a ball of dark qi again, and Stone Faces send fire across the arena.
+  - Maps 1010 and 2525, D95. The programs of 4104016 and 4101113 look for a ball and four faces by name and do nothing without them. Places nobody sees carry these names now (`unseen`), where they really stood is guessed.
+- Fixed: **Nobody protects the last of three.** Once both slaves have fallen the Undead Daoist loses the protection that let nothing through.
+  - Map 1010, D83. The protection (3002069, 3333313) goes to the weakest of the three every half minute and takes 99 % of the damage. Alone he was always the weakest. The fight has a second part now that begins without it. Found by playing every raid and dungeon boss on every difficulty.
+- New: **Yuanji takes everybody into her mirror.** Half of you lose a phantom there. Strike those of the others, your own throws every blow back.
+  - Map 1033, second boss, D91. 510 hides her, 512 takes the phantoms (12461 to 12468, one for each class), and with each that falls she loses health: from 70 % to 40 %, on hard and extreme twice, from 75 % and from 52.5 %. 511 brings everybody back, on hard and extreme with mirrors that repeat her beams. The numbers stand in the program of 3333154.
+  - A boss can now step out of reach himself. A buff that holds somebody and makes him invulnerable drove itself out at once.
+- Improved: **Mona strikes back.** The more of her servants stand, the more of your damage comes back to you.
+  - Map 1028, D92. New field `thorns`, 2 % for each servant and at most 3 % of all health with one blow, both guessed. On extreme Yi Jiatuo takes in his pools (4210254).
+- New: **Xingzhi plants four banners.** Once his vanguards have fallen, four banners hunt, draw, curse and burn the group until they are destroyed.
+  - Map 1033, last boss, D90. 643 calls 13120 to 13123 around the middle, each uses its own skill (792, 794, 793, 861). The curse of the soul takes life for 40 seconds, and if the cursed one falls everybody else is hit. After the landing he has the curse and the beam himself (870, 694).
+  - He leaves the ground at 80 % of his health, as the journal says, no longer after 38 seconds. Export 129 for the row of 643, no storage change. Self-test only.
 - New: **Eight signs stand around Cen Ying.** Destroy the one that belongs to her blessing and she loses it. A wrong one gives her another.
   - Map 1050, D89. The program of 4003437 calls a sign (14169 to 14176) at each of the eight formation stones and gives her a blessing, on hard two at once. There each one also takes 40 % of the damage she suffers, so without the signs nobody could hurt her after the second change. Which sign belongs to which blessing stands in the file (`swaps`).
   - The programs look for the stones by their names. Their number is not known yet, so places no client hears of stand in for them (`unseen`). Players cannot travel from stone to stone yet, she can.

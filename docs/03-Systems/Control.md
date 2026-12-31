@@ -3,7 +3,7 @@ id: SYS-CONTROL
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: 404a9f854c833a09ab85bb5a44e9235d63d4549c6f9b7b481e399b5449d85c27
+source_digest: 21305a51c53029f3e734b726c9fda855d6b12bab0817cbfd131f1a8040d11f29
 review_interval_days: 30
 sources: [server/Fight.Control.cs, server/Buffs.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Content.cs]
 tests: [K51, K52, K53, K61, K74]
@@ -25,6 +25,8 @@ What a blow or a buff takes from a player or an enemy. The rules come from scrip
 ## In the air and on the ground
 
 `action_state` 1 lifts, 2 throws down, 3 throws away. Lifted means 0.2 s up, 3.5 s afloat, then falling and getting up. Pressing the left and right mouse button in turn ends the first two early, unless the effect forbids it. Another blow of the kind keeps a victim there longer, by less each time.
+
+A boss who gives himself a buff that holds and makes him invulnerable keeps it: he steps out of reach and does nothing meanwhile. For anybody else what makes somebody invulnerable still ends whatever held him.
 
 ## How long somebody is held
 

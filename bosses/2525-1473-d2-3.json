@@ -3,11 +3,15 @@
   "name": "Stone-Faced Divine General",
   "basic": 4101116,
   "modes": [2, 3],
-  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed.",
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The Stone Faces that send fire across the ground (4101113) stand at the walls of the original map, here they are four places nobody sees, 22 m away from him, also guessed.",
   "phases": [
     {
       "name": "Fight",
       "steps": [
+        { "at": 0.1, "spawn": 1558, "idle": true, "unseen": true, "named": "boss2_fire_face_1", "place": [-8527, 1061, 995] },
+        { "at": 0.1, "spawn": 1558, "idle": true, "unseen": true, "named": "boss2_fire_face_2", "place": [-8041, 4134, 995] },
+        { "at": 0.1, "spawn": 1558, "idle": true, "unseen": true, "named": "boss2_fire_face_3", "place": [-11114, 4620, 995] },
+        { "at": 0.1, "spawn": 1558, "idle": true, "unseen": true, "named": "boss2_fire_face_4", "place": [-11600, 1547, 995] },
         { "at": 6, "every": 45, "skill": 4101117, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed" },
         { "at": 14, "every": 40, "skill": 4101108, "target": "random", "aside": true, "note": "time guessed. Traps that hold whoever stands on them" },
         { "at": 16.6, "every": 45, "skill": 4101119, "target": "random", "note": "time guessed. Links two players" },

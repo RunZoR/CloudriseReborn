@@ -2,12 +2,13 @@
   "boss": 12046,
   "name": "Xingzhi",
   "basic": 625,
+  "names": ["boss4"],
   "modes": [4, 5, 7],
-  "note": "Skills and targets follow the dungeon journal. He stays on the ground, and his four banners are missing. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
+  "note": "Skills and targets follow the dungeon journal. He stays on the ground while the original one flies. 643 plants his four banners (13120 to 13123), and from three of them he has a skill of his own after landing. The hunter who joins on hard (868) is missing: only a formation nobody has seen could defeat him. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
   "phases": [
     {
       "name": "Fight",
-      "untilSeconds": 38,
+      "untilHealth": 80,
       "steps": [
         { "at": 2, "every": 45, "skill": 629, "warn": "Rain of arrows: leave the area!", "color": "yellow", "note": "time guessed" },
         { "at": 15.5, "every": 45, "skill": 626, "target": "tank", "warn": "Tank: reduce damage, the others behind him!", "note": "time guessed" },
@@ -20,6 +21,7 @@
       "untilHelpersGone": true,
       "steps": [
         { "at": 1, "skill": 637, "warn": "Damage for everybody: heal!", "note": "time guessed" },
+        { "at": 1.8, "skill": 640, "note": "throws his game figures down, the four vanguards" },
         { "at": 3, "spawn": 11944, "count": 1, "distance": 700, "note": "time guessed" },
         { "at": 3.5, "spawn": 11945, "count": 1, "distance": 700, "note": "time guessed" },
         { "at": 4, "spawn": 11946, "count": 1, "distance": 700, "note": "time guessed" },
@@ -30,9 +32,24 @@
       ]
     },
     {
+      "name": "Banners",
+      "untilHelpersGone": true,
+      "steps": [
+        { "at": 1, "skill": 643, "warn": "Four banners: destroy them one after the other!", "note": "plants the four banners" },
+        { "at": 1.5, "spawn": 13120, "by": 643, "distance": 1800, "health": 5, "note": "Blood Hunt, hits everybody harder and harder. Health guessed" },
+        { "at": 1.5, "spawn": 13121, "by": 643, "distance": 1800, "health": 5, "note": "Windhowler, draws everybody to it. Health guessed" },
+        { "at": 1.5, "spawn": 13122, "by": 643, "distance": 1800, "health": 5, "note": "Soul Grip, takes somebody over. Health guessed" },
+        { "at": 1.5, "spawn": 13123, "by": 643, "distance": 1800, "health": 5, "note": "Sunflame, a beam follows somebody. Health guessed" },
+        { "at": 20, "every": 48.3, "skill": 627, "target": "random", "lasts": 4, "warn": "He swoops down on somebody!", "color": "yellow", "note": "time guessed" },
+        { "at": 9, "every": 34, "skill": 630, "target": "random", "warn": "Dodge the tornadoes!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
       "name": "Landing",
       "untilHealth": 20,
       "steps": [
+        { "at": 19, "every": 70, "skill": 870, "target": "random", "warn": "Curse of the soul: keep the cursed one alive!", "note": "time guessed. From the Soul Grip banner" },
+        { "at": 57, "every": 70, "skill": 694, "target": "random", "warn": "Out of the beam in front of him!", "color": "yellow", "note": "time guessed. From the Sunflame banner" },
         { "at": 6, "every": 50, "skill": 626, "target": "tank", "warn": "Tank: reduce damage, the others behind him!", "note": "time guessed" },
         { "at": 15, "every": 50, "skill": 629, "warn": "Rain of arrows: leave the area!", "color": "yellow", "note": "time guessed" },
         { "at": 24, "every": 50, "skill": 631, "target": "random", "warn": "Dodge the tornadoes!", "color": "yellow", "note": "time guessed" },
@@ -51,6 +68,8 @@
     {
       "name": "End",
       "steps": [
+        { "at": 18, "every": 70, "skill": 870, "target": "random", "warn": "Curse of the soul: keep the cursed one alive!", "note": "time guessed. From the Soul Grip banner" },
+        { "at": 56, "every": 70, "skill": 694, "target": "random", "warn": "Out of the beam in front of him!", "color": "yellow", "note": "time guessed. From the Sunflame banner" },
         { "at": 6, "every": 45, "skill": 626, "target": "tank", "warn": "Tank: reduce damage, the others behind him!", "note": "time guessed" },
         { "at": 12, "every": 44.8, "skill": 644, "target": "random", "warn": "Mark of dismissal: heal him!", "note": "recorded" },
         { "at": 14, "every": 45, "skill": 629, "warn": "Rain of arrows: leave the area!", "color": "yellow", "note": "time guessed" },

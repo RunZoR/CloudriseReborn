@@ -466,7 +466,7 @@ sealed partial class Fight
             // With its shell it cannot be held, but that costs the shell as much as an attack of that length.
             if (dents) Dent(e!, holds.Sum(b => Math.Clamp(b.Lasts > 0 ? b.Lasts : Combat.BuffOf(b.Buff)!.Time, 0, 6000)) / 10.0);
         }
-        foreach (var b in buffs) if (b.Buff != Combat.Rescue && (!firm || Combat.BuffOf(b.Buff) is not { Control: not 0 })) given = Buffs.Give(owner, b.Buff, b.Stack, b.Lasts, from, b.Values, b.Stays); // see Raise
+        foreach (var b in buffs) if (b.Buff != Combat.Rescue && (!firm || Combat.BuffOf(b.Buff) is not { Control: not 0 })) given = Buffs.Give(owner, b.Buff, b.Stack, b.Lasts, from, b.Values, b.Stays, own: e is not null && from == owner); // see Raise
         if (!_enemies.ContainsKey(owner)) Pace(owner);
         return given;
     }
@@ -549,6 +549,7 @@ sealed partial class Fight
         Menace(e, pid, damage, threat ?? Combat.ThreatOf(effect));
         messageToViewers(e.Scene, pid, World.HitMessage(pid, e.Npc.Uid, damage, source, effect, critical, buff, dent: e.ShellBroken || e.MostShell <= 0 ? 0 : dent, kind: kind, jolt: jolt, focused: focused, broken: broken));
         frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Health(e.Npc.Uid, e.Hp / e.MaxHp, !e.Dead));
+        if (!buff) StrikeBack(e, pid, damage);
         if (!e.Dead) { Dent(e, dent); return; }
         died.Add((e, [.. e.Attackers.Where(e.Threat.ContainsKey)])); // not those it has only noticed
         e.Life++;
@@ -558,6 +559,7 @@ sealed partial class Fight
             if (role.Clears > 0) foreach (var o in _enemies.Values.Where(o => o.CalledBy == e.CalledBy && o != e && !o.Dead && Way(o.Npc, e.Npc.X, e.Npc.Y) < 250).ToArray()) Buffs.Remove(o.Npc.Uid, role.Clears);
             if (role.Becomes > 0) Appear(master, role.Becomes, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face);
         }
+        if (_enemies.GetValueOrDefault(e.CalledBy) is { Dead: false, Run.Plan.ShelteredBy: var shelters } boss && shelters.TryGetValue(e.Npc.Tid, out int cover)) Buffs.Remove(boss.Npc.Uid, cover);
         if (_enemies.GetValueOrDefault(e.CalledBy) is { Dead: false, Run.Plan.Swaps: var swaps } lord && swaps.TryGetValue(e.Npc.Tid, out int blessing))
         {
             if (Buffs.Has(lord.Npc.Uid, blessing)) Buffs.Remove(lord.Npc.Uid, blessing);
@@ -572,6 +574,21 @@ sealed partial class Fight
         TurnTo(e, 0);
         Buffs.Clear(e.Npc.Uid);
         Unhand(e.Npc.Uid, told: false);
+    }
+
+    const int BackAtOnce = 12890284; // the effect of the shields that strike back in the client's tables
+    const double MostBack = 0.03; // of all health with one blow, a great one would kill its owner otherwise
+    bool _strikesBack;
+
+    /// <summary>A shield made of helpers: the more of them stand, the more of the damage comes back.</summary>
+    void StrikeBack(Enemy e, long pid, double damage)
+    {
+        if (_strikesBack || damage <= 0 || e.Run?.Plan.Thorns is not { } thorns) return;
+        int many = _enemies.Values.Count(o => o.CalledBy == e.Npc.Uid && !o.Dead && thorns.Npcs.Contains(o.Npc.Tid));
+        if (many == 0) return;
+        _strikesBack = true; // what somebody gives back in turn ends here
+        try { Harm(pid, e.Npc.Uid, Math.Min(damage * thorns.Share * many, statsOf(pid).Health * MostBack), false, 1, BackAtOnce, false, _fell, null); }
+        finally { _strikesBack = false; }
     }
 
     /// <summary>Whoever has called this one notices that players have defeated it.</summary>

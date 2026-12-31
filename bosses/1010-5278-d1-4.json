@@ -5,11 +5,12 @@
   "distance": 1300,
   "names": ["yinxieshizhe"],
   "modes": [1, 4],
-  "note": "Skills and targets follow the dungeon journal. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
+  "note": "Skills and targets follow the dungeon journal. The program of 4104016 looks for a ball called ball_yinxie, whose place and number only the original server knew. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
   "phases": [
     {
       "name": "Fight",
       "steps": [
+        { "at": 0.1, "spawn": 5264, "idle": true, "unseen": true, "named": "ball_yinxie", "place": [20126, -16855, 10800], "note": "4104016 fires its orbs from there. Place guessed" },
         { "at": 9.8, "every": 48.6, "skill": 4104015, "warn": "Dodge the beams!", "note": "recorded" },
         { "at": 14.1, "every": 33.2, "skill": 4104012, "warn": "The balls jump at somebody: spread out!", "color": "yellow", "note": "recorded" },
         { "at": 26, "every": 48.6, "skill": 4104016, "target": "random", "warn": "Dodge the ball: it bursts!", "note": "time guessed" },

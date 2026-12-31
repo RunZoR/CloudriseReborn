@@ -4,7 +4,8 @@
   "basic": 4210223,
   "modes": [2, 3, 7],
   "names": ["sboss2"],
-  "note": "The second of three who take turns, see 7790. Times from a recorded fight (difficulty 2). The servants explode by themselves when her program tells them to, see 7822 and 7823. Her shield that strikes back is missing.",
+  "thorns": { "npcs": [7822, 7823], "share": 0.02 },
+  "note": "The second of three who take turns, see 7790. Times from a recorded fight (difficulty 2). The servants explode by themselves when her program tells them to, see 7822 and 7823. The more servants stand, the more of the damage she takes comes back to whoever deals it (thorns). How much is guessed.",
   "phases": [
     {
       "name": "Fight",

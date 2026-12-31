@@ -2,8 +2,9 @@
   "boss": 11137,
   "name": "Hundred-Eyed Envoy",
   "basic": 4101094,
+  "shelteredBy": { "11138": 1364, "11139": 1366, "11140": 1365 },
   "modes": [2, 3],
-  "note": "Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
+  "note": "While one of his thralls stands he is protected (1364 to 1366, by the program of 4101137). Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
   "phases": [
     {
       "name": "Fight",

@@ -84,7 +84,7 @@ static partial class SelfTest
 
     const string Council = """
         {
-          "boss": 990061, "name": "Rat", "modes": [4], "basic": 4100001, "combo": [4100002, 4100003], "stays": true, "far": 4100004, "strengths": { "4100006": 0.5 },
+          "boss": 990061, "name": "Rat", "modes": [4], "basic": 4100001, "combo": [4100002, 4100003], "stays": true, "far": 4100004, "strengths": { "4100006": 0.5 }, "thorns": { "npcs": [615], "share": 0.25 },
           "phases": [
             { "name": "Wartet", "immune": true, "waits": true, "untilHelpersGone": true, "steps": [ { "at": 0.3, "spawn": 615, "distance": 100, "health": 20 } ] },
             { "name": "Kampf", "basic": 4100003, "steps": [ { "at": 4, "buff": 4109449 }, { "at": 6, "ends": [4109449] }, { "at": 6.5, "gives": 4109449, "lasts": 3 }, { "at": 60, "skill": 4100005, "aside": true, "lasts": 4 } ] },
@@ -131,7 +131,7 @@ static partial class SelfTest
         await Closed();
         await Chased();
         await Guards();
-        try { await Souls(); await Dreams(); await Slaves(); await Stolen(); await Pieces(); await Stones(); }
+        try { await Souls(); await Dreams(); await Slaves(); await Stolen(); await Pieces(); await Stones(); await Mirror(); }
         finally { Choreography.Open(Path.Combine(Path.GetTempPath(), "none-" + Guid.NewGuid().ToString("N"), "data")); } // what follows counts who stands in a dungeon, without riders and helpers
     }
 
@@ -212,6 +212,10 @@ static partial class SelfTest
             Expect(Math.Abs(helper.MaxHp - boss.MaxHp * 0.2) < 1 && Math.Abs(helper.Npc.Power - boss.Npc.Power * 0.6) < 1e-6, "ein Helfer hat so viel Leben, wie die Datei sagt");
             Expect(await Until(() => casts.Any(c => c.Who == helper.Npc.Uid && c.Skill == 4100006), 6000), "und folgt seiner eigenen Datei");
             Expect(!casts.Any(c => c.Who == boss.Npc.Uid) && boss.Npc.X == 0 && boss.Run?.Phase.Name == "Wartet", "solange er lebt, sieht der Boss nur zu");
+            fight.LifeForTest(1, 1);
+            fight.BlowForTest(1, boss, 0.0001);
+            double after = fight.LifeOfTest(1);
+            Expect(after is < 1 and > 0.96, $"solange er steht, trifft ein Teil des Schadens am Boss den, der ihn macht ({after:0.000})");
             helper.Hp = 0;
             Expect(await Until(() => casts.Any(c => c.Who == boss.Npc.Uid && c.Skill == 4100003), 6000) && boss.Run?.Phase.Name == "Kampf", "danach kämpft er selbst, mit dem Grundangriff der Phase");
             Expect(await Until(() => fight.Carries(boss.Npc.Uid, 4109449), 6000) && await Until(() => !fight.Carries(boss.Npc.Uid, 4109449), 5000), "die Datei gibt ihm eine Wirkung und beendet sie");

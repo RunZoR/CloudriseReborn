@@ -84,7 +84,9 @@ static partial class SelfTest
                 string[] bare = [.. Dungeons.All.SelectMany(d => d.Value.Modes.Keys.SelectMany(m => Dungeons.StopsOf(d.Key, m).Concat(d.Value.Finale(m) is { } secret ? [secret] : []).SelectMany(s => s.Bosses).Select(b => (d.Key, b.Tid, m)))).Distinct()
                     .Where(b => !shipped.Any(s => (s.Plan.Boss == b.Tid || s.Plan.Also.Contains(b.Tid)) && (s.Plan.Modes.Length == 0 || s.Plan.Modes.Contains(b.m)))).Select(b => $"{b.Key}/{b.Tid} auf {b.m}")];
                 Expect(bare.Length == 0, $"und jeder Boss hat auf jeder Stufe einen {string.Join(", ", bare)}");
-                string[] unknown = [.. shipped.SelectMany(s => s.Plan.Phases.SelectMany(p => p.Steps).Where(o => o.Skill != 0 && Combat.TimeOf(o.Skill) is null && !Combat.AttacksOf(s.Plan.Boss).Any(a => a.Skill == o.Skill) || o.Spawn != 0 && Combat.Create(o.Spawn, Place.Birth) is null).Select(o => $"{s.File}: {o.Skill + o.Spawn}"))];
+                // One that only a program of the client names may have no row. Then the file calls those the program would have (by).
+                var programs = Library.Open();
+                string[] unknown = [.. shipped.SelectMany(s => s.Plan.Phases.SelectMany(p => p.Steps).Where(o => o.Skill != 0 && Combat.TimeOf(o.Skill) is null && programs?.Program($"combat/skill/{o.Skill}") is null && !Combat.AttacksOf(s.Plan.Boss).Any(a => a.Skill == o.Skill) || o.Spawn != 0 && Combat.Create(o.Spawn, Place.Birth) is null).Select(o => $"{s.File}: {o.Skill + o.Spawn}"))];
                 Expect(unknown.Length == 0, $"und nennt nur Angriffe und Helfer, die der Client kennt {string.Join(", ", unknown)}");
                 break;
             }

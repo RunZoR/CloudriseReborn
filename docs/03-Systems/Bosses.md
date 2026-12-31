@@ -3,7 +3,7 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: bb6ac63274ed73a56839dac36c4ce9795d2f376cabf61cc21d2ed8cc91911dd2
+source_digest: 214aff4e27efe41bb53bb5bdae7bb0fd3570415130cfe5fc08090298cf4989ea
 review_interval_days: 30
 sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Fight.Zones.cs, server/SelfTest.HeartDemon.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Fight.Blows.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Arena.cs, server/Arenas.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
 tests: [D03, D08, D09, D10, D51, D52, D54, D56, D58, D62, D63, D64, D66, T51]
@@ -28,6 +28,8 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | `rises`, `breaks`, `takes` | The skill it uses first when it gets up after its golden shell was broken. `breaks` is the skill it uses in place of just lying there, its new shell comes when that is over. `takes` is for a helper: when players defeat it, the boss loses one stack of this buff |
 | `carried`, `shatters`, `clears` | For a helper that lies there: whoever uses it gets this buff, whose program ties it to him. `shatters` is the buff of a helper that players have beaten but the programs still need: it stays hidden until one of them gives it health again. `clears` is the buff that the one it has grown on loses when it falls |
 | `swaps` | For a boss: a buff for the number of a helper, `{ "14169": 4109274 }`. When players defeat that helper the boss loses the buff, or gets it if he does not carry it |
+| `thorns` | For a boss: `{ "npcs": [7822], "share": 0.02 }`. Whoever hurts him loses that share of the damage himself, once for each of these helpers that stands |
+| `shelteredBy` | For a boss: a buff for the number of a helper, like `swaps`, but he only ever loses it when that helper falls. It also brings buffs into the export that a program takes from a list |
 | `seeks` | A helper that only walks: `to` the boss or one player, at `speed`. It uses `skill` and is gone when it meets a player (`touch`) or after `lasts` seconds. One that reaches the boss mends `feeds` percent of its golden shell, or the boss uses the skill `wakes`. With `passes` players do not stop it, and its `skill` is for when it arrives |
 | `names`, `values` | What the programs of the client call the boss and which values they expect. The scene scripts of the original server gave both, some skills do nothing without |
 | `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`, `untilFallen` with the number of called helpers that have to be defeated, `untilBroken` when the boss is back on its feet after its golden shell broke, `untilWithout` when the boss has lost this buff, `untilWith` when it carries this one), `next`, `immune`, `music`, `waits` (the boss only does its steps while others fight for it), `basic` and `combo` of its own, `by` (the phase begins when the program of this skill asks for it, without programs it is left out) |
@@ -168,6 +170,7 @@ Files since 2026-12-30 for Yunqing, Zombie General, Que Gui and Yunqing - Desola
 - From the client: journal, skill table, scripts with the places, warning times and ground objects, and the helpers 14621, 14623, 15008, 15009 and 15040.
 - First casts and measured repeats come from the two warning files of the same player as for part I. Yunqing's flute and his three-part attack came back after about 91 seconds, so his other skills do as well. For the other three bosses 72 to 75 seconds are guessed.
 - Guessed: how hard zones hit, how long the ice holds, the sign of the falling swords and where the spikes of the general rise.
+- By the programs, so only with them: frost adds up to a block of ice the others have to break (2456, 2443, 14622), and Que Gui's doubles change places, strike with him and hurt everybody when they fall ([15040](../../bosses/1064-15040-d2-3.json)).
 - Missing: Yunqing's flute does not count steps and hits, the general does not pass on damage or poison, Que Gui's doubles do not change places or blow up, frost does not add up and nobody has to break a block of ice. Pushing and holding by Five Poisons Wave and the vines is missing too.
 - Source: the warning files at [Sarumonin](https://www.sarumonin.com/solo/), read with the consent of the owner and not in the repository.
 
