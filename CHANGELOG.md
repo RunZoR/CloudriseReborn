@@ -4,6 +4,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Fixed: **Whoever Madam Bei Li charms can dance free.** The window with the arrows opens, and a few rounds on the beat break her spell. Before, nobody could stop dancing.
+  - Map 1048, D96, `Fight.Dance.cs`. The program of 3333283 calls two functions of `scripts/common/dance_beili.lua`, which only the original server had. The buff has no end of its own, so everybody stayed charmed and her deadly song could not be stopped.
+  - 714 `MoreThanDance_beili.StartNewGameDance` starts it, the client counts the points itself and answers with 467 `OnPlayerDanceEnd`. Six points are enough (guessed). Whoever fails goes over to her side (3333284), as the journal says, and healers get a button to wake others (1314).
+  - `Stage.Served` names what the programs ask of scripts of the original server. No export or storage change. Self-test only.
 - Fixed: **The giant's slabs wait for him.** They no longer vanish just before the storm when a broken shell has held him up.
   - Map 2525, D87. A program gives them 80 seconds, and our bosses fall behind the recorded times by a broken shell. Those a program needs again (`shatters`) stay half as long again.
   - On extreme Yi Jiatuo really takes in his pools now, 15 % more damage for each (4210254 also asks for Mona, who is gone by then). Counters for achievements that a program keeps on the boss himself begin at 0 as well (4101283).

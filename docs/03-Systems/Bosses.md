@@ -101,6 +101,12 @@ Her programs hold the whole fight, only their order was with the original AI. Bu
 
 Order and first parting (3:11) follow a recording and guides of the Chinese version, normal without the last two parts. All other times are guessed. In the original only the clock led to the next part. Here a share of her health does so too, otherwise a strong group would never see the ground part (own rule).
 
+## The dance of Madam Bei Li (14846)
+
+Her skills lay layers of 3333282 on players. The fiftieth makes one dance (3333283), and her great charm (1148) does so with everybody. The game with the arrows is a window of the client: a round is three to six arrows and the space bar on the beat, by the difficulty. The server only says how many points are enough and hears how it ended (`Fight.Dance.cs`, [messages](../04-Protocol/Combat.md)). Six points are guessed, two rounds on the spot or up to six that are nearly on it. Whoever does not make it within the minute of the tune goes over to her side (3333284), runs at one of the others and bursts. That others can wake him with their blows is missing, because the message for a changed side is not known. After her great charm a healer who is free gets a button that wakes one of the others (1314).
+
+The two who clean her boat need NPCs whose numbers are not known yet.
+
 ## Hidden last bosses
 
 The client lists twelve bosses without saying where they stand, all for the difficulties 3 and 7 only. Four have a place of their own, taken from their skills: 205, 2637, 12608 and 13647. The other eight (9010, 331, 5666, 11480, 11141, 10646 to 10648) come five seconds after the last of the bosses before them has fallen, at that place (`After` in `dungeons.json`, `Unveil`, custom rule).

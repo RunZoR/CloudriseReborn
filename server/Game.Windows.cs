@@ -20,6 +20,8 @@ sealed partial class Game
         [("scripts/common/player.lua", "OnPlayerClickReviveButton")] = ReviveButton,
         [("scripts/emotionaction/finger_guess.lua", "EmotionChooseResponse")] = GuessButton,
         [("scripts/combat/buff/2015.lua", "OnFollowPlayer")] = FollowButton,
+        [("scripts/common/dance_beili.lua", "OnPlayerDanceEnd")] = DanceButton,
+        [("scripts/common/dance_beili.lua", "OnBeatSuccess")] = (_, _, _) => Task.FromResult(true), // one on the spot, the client counts them
         [("scripts/combat/zf_ride.lua", "OnInviteRide")] = RideButton,
         [("scripts/combat/zf_ride.lua", "OnResponse")] = (c, v, _) => AnswerButton(c, "zf_ride", v),
         [("scripts/combat/yf_ride.lua", "OnResponse")] = (c, v, _) => AnswerButton(c, "yf_ride", v),
@@ -190,6 +192,17 @@ sealed partial class Game
         ShowRespawnPoints(t);
         await CloseRevivePanel(t, stop);
         return true;
+    }
+
+    const int DanceLeast = 4000; // ms. The first beat that counts comes later than this
+
+    /// <summary>The window of a dance says how it ended (Fight.Dance.cs). The client counts the points, so there is only the time to go by.</summary>
+    Task<bool> DanceButton(Connection c, object?[] values, CancellationToken stop)
+    {
+        if (values is not [LuaTable end, ..] || end["bResult"] is not bool well) return Task.FromResult(false);
+        long me = Pid(c.Selected!);
+        if (Allowed(c, !well || _fight.DancesFor(me) is null or >= DanceLeast, "a dance that is over too soon")) _fight.DanceOver(me, well);
+        return Task.FromResult(true);
     }
 
     async Task<bool> ReviveButton(Connection c, object?[] values, CancellationToken stop)

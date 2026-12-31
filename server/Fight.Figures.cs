@@ -940,7 +940,9 @@ sealed partial class Fight
             object? Look(object?[] a)
             {
                 if (V(a, 0) is not { } path) return null;
-                return World(Path(Lua.Show(path))) is { } file ? file[V(a, 1)] : (Lua.Native)(_ => Lua.None);
+                string file = Path(Lua.Show(path));
+                if (World(file) is { } known) return known[V(a, 1)];
+                return Served.GetValueOrDefault((file, T(a, 1))) is { } does ? v => { does(this, v); return Lua.None; } : (Lua.Native)(_ => Lua.None);
             }
             static string Path(string file) => file.StartsWith("scripts/", StringComparison.Ordinal) ? file[8..].Replace(".luac", "").Replace(".lua", "") : file;
             static Spot? At(object? v) => v as Spot ?? (v as Figure)?.Spot;

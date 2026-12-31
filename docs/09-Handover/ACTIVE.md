@@ -28,7 +28,7 @@ For whoever reviews or merges [pull request 7](https://github.com/RunZoR/Cloudri
 | Loot | The rules of main. `dungeons.lootLimits` switches the limits per day and week off. |
 | Releases | `$source` in `get-server.ps1` is empty here, so that no download replaces this server. In main it has to be `RunZoR/CloudriseReborn` again. |
 
-Checks and cases of this line begin at 51 (K51 to K90, D51 to D95, W51 to W70), so numbers of main never meet them.
+Checks and cases of this line begin at 51 (K51 to K90, D51 to D96, W51 to W70), so numbers of main never meet them.
 
 ## If main has moved on
 
@@ -45,4 +45,4 @@ So that nobody builds it twice, in this order:
 
 ## Next step
 
-Repeat the complete self-test on Windows, then play D71, D72, D73, D74, D75, D76, D77, D78, D79, D80, D81, D82, D83, D84, D85, D86, D87, D88, D89, D90, D91, D92, D93, D94, D95, W70, K90, T11, T31 and T51.
+Repeat the complete self-test on Windows, then play D71, D72, D73, D74, D75, D76, D77, D78, D79, D80, D81, D82, D83, D84, D85, D86, D87, D88, D89, D90, D91, D92, D93, D94, D95, D96, W70, K90, T11, T31 and T51.

@@ -4,7 +4,7 @@
   "basic": 1139,
   "distance": 1000,
   "modes": [4, 5, 7],
-  "note": "Skills and targets follow the dungeon journal. The two who clean the vessel and her fantasy dance are missing. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
+  "note": "Skills and targets follow the dungeon journal. The two who clean the vessel are missing. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
   "phases": [
     {
       "name": "Fight",
@@ -29,7 +29,7 @@
         { "at": 11, "every": 55.6, "skill": 1141, "target": "near", "warn": "Away from her!", "note": "recorded" },
         { "at": 19, "every": 50.3, "skill": 1144, "target": "random", "warn": "Out of the waves in four directions!", "color": "yellow", "note": "recorded" },
         { "at": 26, "every": 52, "skill": 1145, "target": "random", "warn": "Out of the lines!", "color": "yellow", "note": "recorded" },
-        { "at": 33, "every": 121.2, "skill": 1148, "warn": "Everybody has to dance!", "note": "recorded" },
+        { "at": 33, "every": 121.2, "skill": 1148, "warn": "Everybody has to dance: arrows, then space on the beat!", "note": "recorded" },
         { "at": 37, "every": 121.2, "warn": "She sings a deadly song: interrupt it!", "note": "recorded. The program of the dance lets her sing (1150), after sixty seconds nobody lives" },
         { "at": 70, "every": 61.3, "skill": 1165, "warn": "Defeat those who run at somebody!", "note": "recorded. Its program calls them, half as many as there are players" },
         { "at": 70.2, "every": 61.3, "spawn": 14847, "by": 1165, "count": 3, "distance": 1200, "ifAtMost": 4, "note": "for servers without the program" },

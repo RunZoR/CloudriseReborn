@@ -11,6 +11,7 @@
 | 149, 460 | Server | All charges, some charges: `{[group] = {curr_layer, start_time, end_time}}`. Charges that do not come back by themselves have only `curr_layer` |
 | 33 | Server | Actor and reason: "immune" over his head. The reasons are in combat/module/buff, such as 5562495510899039965 for nothing hurts him |
 | 59, 60 | Server | Player, passive, level: a program has taught him a passive, or taken it away |
+| 714, 467 | Both | The dance of map 1048: 714 `MoreThanDance_beili.StartNewGameDance(1, minutes, false, points that are enough, 0, number)` opens the window, `EndSequence` closes it. The numbers 14 to 17 and 24 to 27 say how many arrows a round has. 467 `scripts/common/dance_beili.lua` answers with `OnPlayerDanceEnd({nDanceIndex, bResult})`, also after `EndSequence`, and `OnBeatSuccess` for each one on the spot |
 | 567 | Server | Start buff, owner, rays, custom values, duration, end ms, run_script_on_client, source, caster, stacks, template, instance |
 | 612 | Server | End by owner and instance |
 | 262, 602 | Server | Stack or timer delta, server refreshes with 567 |
