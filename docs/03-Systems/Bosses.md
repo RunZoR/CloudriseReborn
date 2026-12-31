@@ -210,6 +210,8 @@ The names of these properties are in combat/server/combat_system of the client. 
 
 So shares are compared, not points. Story counts like the others: a boss there has twelve times the health of its level and equipment counts only up to it, the recording shows 27 times for one player with three helpers. World bosses of the last maps are made for equipment of 195 (`activity_world_boss` in `level_define`) and follow the same rules. `bosses.byDifficulty` switches all of this off, the window of the game master lowers the blows for an evening.
 
+Measured on 2026-12-31 with five bots who stand still, never fall and have the health this table expects: on normal difficulty a boss takes about 2.5 percent of it a second from the one in front and 2 percent from each of the others, in dungeons and raids alike, whatever equipment they are made for. No boss stands out by his blows alone. Those above 8 percent leave something on the ground or send lines through the room that one should step out of (2634, 4244, 5275, 11455, 11560). A real tank feels a third of the blows meant for tanks.
+
 Ten simulated players without equipment went through all dungeons in the network test of 2026-12-29: 107 fights without an error or a lost connection, answers within 60 ms, 5 to 10 kB a second for each client.
 
 ## Gua Dazhuang (9009)
