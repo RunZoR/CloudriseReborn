@@ -8,8 +8,9 @@ namespace CloudriseReborn;
 /// </summary>
 static partial class Quests
 {
+    /// <summary>Main: the client counts it to the main story.</summary>
     public sealed record Quest(string Name, string Description, string Hint, int AcceptNpc, int SubmitNpc,
-        int Map, int SubmitMap, int Vocations, int[] Pre, bool AnyPre, int[] Mutex, Goal[] Goals, string? Accept, string? Submit, int Level = 0);
+        int Map, int SubmitMap, int Vocations, int[] Pre, bool AnyPre, int[] Mutex, Goal[] Goals, string? Accept, string? Submit, int Level = 0, bool Main = false);
 
     /// <summary>Something to do for a quest. Kind is the client's name for it, Tids are the NPCs or objects, any of them will do. A region has only a place.
     /// TargetCustom had a script on the original server: here it is done by talking to the NPC or by reaching the place. Step is its number.</summary>

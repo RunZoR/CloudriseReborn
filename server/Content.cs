@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 122; // raise it when the exported files change, then they are created again
+    public const int Version = 130; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -509,6 +509,10 @@ static partial class Content
             Refresh = Int(row, "dwRefreshType"), Token = token };
     }
 
+    // Where secret enemies fight, from their skills 4101369 and 4101140. The first one is where they begin, the others are platforms.
+    static readonly Dictionary<int, float[][]> Lairs = new() { [1049] = [[72, 48053, -2680, 275], [-4462, 50157, -1390, 275], [4770, 46761, 370, 195], [380, 52449, 2020, 267]],
+        [1041] = [[-7258, 5371, 17310, 162]] };
+
     static Dungeons.File DungeonContent(Source from)
     {
         const int Entrance = 89, Passage = 148, Exit = 156; // new_npcs: a dungeon's entrance, a portal circle, a portal
@@ -589,19 +593,20 @@ static partial class Content
             for (int i = 0; i < stops.Count && i < before.Length; i++) stops[i] = stops[i] with { Ordinary = [.. before[i].Where(kinds.Contains).Select(k => Template(k))] };
             var exit = Beside(start, 400, 180);
             foreach (var at in stops.SelectMany(s => s.Bosses.Select(b => b.Place).Append(s.Enter).Concat(s.Packs.SelectMany(p => p)))) from.Lives(id, at);
-            // The book gives no coordinates for the secret encounter. Reuse the last arena after it clears.
+            // The book gives no coordinates for the secret encounter. Reuse the last arena after it clears, unless a script of the client names another one.
             var catalogue = rows.Where(r => Int(r, "sceneID") == id).ToArray();
             Dungeons.Stop? hidden = null;
             foreach (var row in catalogue.Where(r => r.GetValueOrDefault("isBoss") is not true && At(r) is null && (int)Num(Sub(r, "MapID"), 1L) == id))
             {
                 int[] when = [.. Ints(Sub(row, "difficulty")).Where(modes.ContainsKey)];
                 var arena = stops[^1];
-                var spot = Beside(arena.Bosses[0].Place, 900, 180);
+                var spot = Lairs.TryGetValue(id, out var lair) ? lair[0] : Beside(arena.Bosses[0].Place, 900, 180);
                 var extra = Ints(Sub(row, "npcID")).Where(n => n > 0 && Sub(npcs, (long)n) is not null)
                     .Select((n, i) => new Dungeons.Boss(n, i == 0 ? spot : Beside(spot, 300, i * 90), when, Template(n))).ToArray();
                 if (when.Length == 0 || extra.Length == 0) continue;
                 hidden = new(arena.Arrive, arena.Gate, extra) { ChestAt = Beside(spot, 300, 90), RewardAt = Beside(spot, 600, 90) };
                 foreach (var b in extra) from.Lives(id, b.Place);
+                foreach (var at in lair ?? []) from.Lives(id, at);
                 stops.Add(hidden);
                 break;
             }
@@ -1013,6 +1018,14 @@ static partial class Content
     static double Num(Table? t, object key) => t?.GetValueOrDefault(key) switch { long n => n, double d => d, _ => 0 };
     static int Int(Table? t, string key) => (int)Num(t, key);
     static int[] Ints(Table? t) => t is null ? [] : [.. t.OrderBy(kv => kv.Key is long n ? n : 0).Select(kv => kv.Value).OfType<long>().Select(n => (int)n)];
+
+    /// <summary>Classes whose own first map is gone (the bow) take part in everything that all the first six classes can do: its quests and their cutscenes.</summary>
+    static int WithHomeless(Dictionary<string, Table> t, int classes)
+    {
+        const int FirstClasses = 63;
+        return (classes & FirstClasses) != FirstClasses ? classes
+            : classes | Vocations(t).Where(v => Sub(t["scene"], (long)Int(v.Value, "BornScendTID")) is null).Sum(v => 1 << v.Key);
+    }
 
     static Dictionary<int, Table> Vocations(Dictionary<string, Table> t) => t["vocation_templ"].Where(v => int.TryParse(v.Key.ToString(), out _) && v.Value is Table)
         .ToDictionary(v => int.Parse(v.Key.ToString()!), v => (Table)v.Value!);
@@ -1479,6 +1492,7 @@ static partial class Content
         // Everybody hostile with a name and a body: bosses call helpers no quest asks for
         foreach (var n in t["new_npcs"].Values.OfType<Table>())
             if (Int(n, "prop_npc_org") == Hostile && Str(n, "prop_base_name") != "" && Str(n, "prop_base_model_id") != "" && Int(n, "ID") is > 0 and var foe) monsters.TryAdd(foe, n);
+        foreach (int figure in Figures) if (Sub(t["new_npcs"], (long)figure) is { } stone) monsters.TryAdd(figure, stone);
         Program.Log($"{skills.Values.Sum(s => s.Length)} skills, {choices.Values.Sum(c => c.Length)} skill choices, {glyphs.Length} glyphs and {monsters.Count} enemies");
         // The bosses and the other enemies of the dungeons are not asked for by quests.
         var carriers = t["quest_target"].Values.OfType<Table>().SelectMany(q => Enumerable.Range(1, 3).SelectMany(i => Ints(Sub(q, "TargetInterNpcIDs" + i)))).Where(n => n != 0); // those who have something a quest wants
@@ -1632,13 +1646,13 @@ static partial class Content
                     if (given.Length > 0)
                         // Raising somebody works when the bar of the player is full. It shows launch_time, the effect has no time of its own.
                         give.Add(new((int)effect, given.Any(g => g.Buff == Combat.Rescue) && !(Num(whens, n) > 0) ? Math.Max(200, Int(s, "launch_time")) : When(n, e), Int(e, "IFF") != 2, Int(e, "target_relation") == 5, Int(e, "range_type"), Num(e, "range_param1"), Num(e, "range_param2"),
-                            Int(e, "max_effected"), Unless(e), given, Int(e, "target_require")));
+                            Int(e, "max_effected"), Unless(e), given, Int(e, "target_require"), Num(e, "range_offset_w"), Num(e, "range_offset_x"), Num(e, "range_offset_y")));
                 }
             if (give.Count > 0) gives[id] = [.. give];
             var list = new List<Combat.Hit>();
             foreach (var (n, v) in Sub(s, "ie_id") ?? [])
                 if (v is long effect && Sub(t["instant_effect"], effect) is { } e && Int(e, "effect_type") is >= 1 and <= 4 && Int(e, "IFF") == 1 && Num(e, "ratio1") > 0)
-                    list.Add(new((int)effect, When(n, e), Int(e, "range_type"), Num(e, "range_param1"), Num(e, "range_param2"), Num(e, "ratio1"), Int(e, "max_effected"), Num(e, "basic_value"), Int(e, "effect_type") == 4, Unless(e), DentOf(e), Int(e, "target_require"), Int(e, "ignore_invincible")));
+                    list.Add(new((int)effect, When(n, e), Int(e, "range_type"), Num(e, "range_param1"), Num(e, "range_param2"), Num(e, "ratio1"), Int(e, "max_effected"), Num(e, "basic_value"), Int(e, "effect_type") == 4, Unless(e), DentOf(e), Int(e, "target_require"), Int(e, "ignore_invincible"), Num(e, "range_offset_w"), Num(e, "range_offset_x"), Num(e, "range_offset_y")));
             // Projectiles and scripts are not evaluated yet: such a skill hits its target once.
             if (list.Count == 0 && Int(s, "cast_target_relation") == 1 && Ints(Sub(s, "ie_id")) is { Length: > 0 } any) list.Add(new(any[0], 300, 1, 0, 0, 1, 1));
             if (list.Count > 0) hits[id] = new(Int(s, "cast_distance"), [.. list]);
@@ -1715,10 +1729,8 @@ static partial class Content
         // Some quests ask for level 143 or 999, which the character levels of the client do not reach. They stay for the last level.
         int LevelOf(int id) => Math.Min(Int(Sub(t["quest_level"], (long)id), "LimitLvMin"), Levels.Last);
         var quests = new SortedDictionary<int, Quests.Quest>();
-        // Classes whose own first map is gone (the bow) take part in everything that all the first six classes can do.
-        const int FirstClasses = 63;
-        int homeless = Vocations(t).Where(v => Sub(t["scene"], (long)Int(v.Value, "BornScendTID")) is null).Sum(v => 1 << v.Key);
-        int Classes(int mask) => (mask & FirstClasses) == FirstClasses ? mask | homeless : mask;
+        var dropped = new Dictionary<int, int[]>(); // what came before a quest that was taken out again
+        void Drop(int id) { dropped[id] = quests[id].Pre; quests.Remove(id); }
         int gaps = 0; // people of quests nobody knows the place of
         var replaced = new SortedSet<int>(); // quests with a goal that was left out
         foreach (var (id, q) in names)
@@ -1748,9 +1760,9 @@ static partial class Content
             if (!start && accept == 0 && goals.Length == 0 && Str(q, "description") + Str(q, "finish_hint") == "" && Sub(d, "Accept")?.GetValueOrDefault("text") is not string && Sub(d, "Submit")?.GetValueOrDefault("text") is not string) continue;
             // Handing it in would be all that is left of a fight or a dungeon run. Such a quest waits until the server can check that.
             if (goals.Length == 0 && replaced.Contains(id) && Fighting.IsMatch(Str(q, "name") + Str(q, "description") + Str(q, "finish_hint"))) continue;
-            quests[id] = new(Str(q, "name"), Str(q, "description"), Str(q, "finish_hint"), accept, submit, map, submitMap, Classes(Int(q, "vocation")),
+            quests[id] = new(Str(q, "name"), Str(q, "description"), Str(q, "finish_hint"), accept, submit, map, submitMap, WithHomeless(t, Int(q, "vocation")),
                 [], Int(q, "pre_op") == 1, Ints(Sub(q, "mutex_ids")), goals,
-                Sub(d, "Accept")?.GetValueOrDefault("text") as string, Sub(d, "Submit")?.GetValueOrDefault("text") as string, LevelOf(id));
+                Sub(d, "Accept")?.GetValueOrDefault("text") as string, Sub(d, "Submit")?.GetValueOrDefault("text") as string, LevelOf(id), q.GetValueOrDefault("main") is true);
         }
         // A quest in front that the server does not have yet is replaced by the ones before it, so the order stays.
         foreach (int id in quests.Keys.ToArray())
@@ -1852,7 +1864,7 @@ static partial class Content
             float[]? Exact(int map, int step) => Str(Sub(t["quest_target"], (long)id), "TargetCustomProgressesTraceTriggers" + step).Split(',') is [var x, var y]
                 && int.TryParse(x, out int atX) && int.TryParse(y, out int atY) ? groundOf(map)?.At(atX, atY) : null;
             var goals = q.Goals.Select(g => g with { Place = g.Tids is [var one] && guided.TryGetValue((g.Map, one), out var stand) ? stand : g.Tids is [var prey] && wanted.TryGetValue((g.Map, prey), out var mark) ? mark.Place : g.Step > 0 && g.Tids.Length == 0 && Exact(g.Map, g.Step) is { } exact ? exact : g.Tids.Length == 0 && Spot(g.Map) is var near && Told(id, q, g, near) is { } told && (near is null || groundOf(g.Map)?.Joins(told, near) != false) ? told : Spot(g.Map, g.Tids.Length > 0) }).ToArray();
-            if (goals.Any(g => g.Place is null)) { quests.Remove(id); continue; }
+            if (goals.Any(g => g.Place is null)) { Drop(id); continue; }
             quests[id] = q with { Goals = goals };
             foreach (var g in goals)
                 if (Spot(g.Map) is { } home && groundOf(g.Map)?.Joins(g.Place!, home) is { } joined) { if (joined) reached++; else cut.Add(id); }
@@ -1938,9 +1950,17 @@ static partial class Content
         }
         // Nothing would ever begin or take these.
         bool Lost(int id) => !steps.ContainsKey(id) && quests[id] is { AcceptNpc: 0, SubmitNpc: 0 } q && !q.Pre.Any(quests.ContainsKey);
-        while (quests.Keys.Where(Lost).ToArray() is { Length: > 0 } lost) foreach (int id in lost) quests.Remove(id);
-        // Removed quests must not block the ones after them.
-        foreach (int id in quests.Keys.ToArray()) quests[id] = quests[id] with { Pre = [.. quests[id].Pre.Where(quests.ContainsKey)] };
+        while (quests.Keys.Where(Lost).ToArray() is { Length: > 0 } lost) foreach (int id in lost) Drop(id);
+        // Removed quests must not block the ones after them. Those follow on what came before the removed one, so the order stays.
+        foreach (int id in quests.Keys.ToArray())
+        {
+            var (pre, seen, open) = (new SortedSet<int>(), new HashSet<int> { id }, new Queue<int>(quests[id].Pre));
+            while (open.TryDequeue(out int p))
+                if (!seen.Add(p)) continue;
+                else if (quests.ContainsKey(p)) pre.Add(p);
+                else foreach (int before in dropped.GetValueOrDefault(p, [])) open.Enqueue(before);
+            quests[id] = quests[id] with { Pre = [.. pre] };
+        }
         // A quest without giver and without one before it would never begin. Whoever takes it also gives it.
         foreach (var (id, q) in quests.ToArray())
             if (q is { AcceptNpc: 0, SubmitNpc: not 0 } && q.Pre.Length == 0 && !steps.ContainsKey(id)) quests[id] = q with { AcceptNpc = q.SubmitNpc, Map = q.SubmitMap, Level = GivenLevel(id) };

@@ -74,6 +74,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public (string Scene, long Until)? Watching; // a cutscene of a dungeon, see Game.Scenes
     public (Story.Scene Scene, int Quest)? Telling; // the one that is playing belongs to a quest, see Game.Story
     public (int Quest, int Map)? Brought; // the last hidden place of a biography the player was taken to, see Game.Biographies
+    public Game.StoryWay Way = new(); // to places of the main story without a travel point, see Game.StoryWays
     public bool InMausoleum, KeepTerrace, TerraceHidden; // see Game.Mausoleum
     public readonly System.Collections.Concurrent.ConcurrentQueue<(int Tid, int Level, double Share)> Defeated = []; // enemies whose defeat the quests do not know yet
     public readonly System.Collections.Concurrent.ConcurrentQueue<(string Kind, int What)> Achieved = []; // what the activities do not know yet

@@ -1,0 +1,22 @@
+{
+  "boss": 13646,
+  "name": "Ye Changgeng",
+  "basic": 4101387,
+  "modes": [7],
+  "moods": {"joy": 2045, "worry": 2047, "strength": 2055, "others": [2046, 2048, 2049, 2050, 2051]},
+  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, moods, warmth and helpers the installed scripts. How strong zones and shields are is our own choice. On normal difficulty three skills came back after 45.7 to 47 seconds, 46.5 is used for all of them. Joy and worry follow the health of everybody, fear and fright its skills. Anger, sadness and longing are missing, and the lanterns do not gather desires.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 10, "every": 46.5, "skill": 4101388, "target": "tank", "mark": 2050, "note": "time guessed. Half around in front, frightens" },
+        { "at": 16.6, "every": 46.5, "skill": 4101389, "target": "random", "rush": [2.3, 2.5], "mark": 2051, "warn": "It appears behind somebody!", "color": "yellow", "note": "three blows from behind" },
+        { "at": 21.4, "every": 46.5, "skill": 4101390, "target": "random", "warn": "Share the damage, all in front!", "color": "green", "note": "twice" },
+        { "at": 26, "every": 93.0, "skill": 4101394, "target": "tank", "damage": 0, "busy": 1, "zones": [{"on": "around", "count": 2, "within": [600, 1400], "at": 0.5, "after": 5, "stands": 13755, "radius": 1200, "ratio": 2.5, "effect": 13170393}], "warn": "12 m away from the lanterns!", "note": "time, number and strength guessed" },
+        { "at": 31.2, "every": 46.5, "skill": 4101391, "target": "random", "rush": [2.4, 3.6], "warn": "Away, it grows with each blow!", "color": "yellow", "note": "4, 6 and 8 m" },
+        { "at": 41, "every": 46.5, "skill": 4101392, "target": "near", "damage": 0, "drains": true, "note": "time guessed. Feeds on the moods, every one makes it stronger" },
+        { "at": 49.8, "every": 46.5, "skill": 4101393, "target": "random", "rush": [0.3, 2.4], "warn": "Spread out!", "color": "yellow", "note": "5 m around the place where it aims, then its wings" }
+      ]
+    }
+  ]
+}

@@ -5,6 +5,12 @@ sealed partial class Fight
     // Practice posts cannot be thrown. Supply just the target recorded by the opening effect.
     internal void SetThrownTargetForTest(long pid, long target) { lock (_lock) _stage!.Of(pid)!.Remember("Combat.Vocation.qwTgUpTargetUID", target); }
     internal bool HasThrownForTest(long pid) { lock (_lock) return _stage!.Of(pid)!.Note("Combat.Vocation.qwTgUpTargetUID") is long and > 0; }
+    internal int StackForTest(long uid, int tid) { lock (_lock) return Buffs.Find(uid, tid)?.Stack ?? 0; }
+    internal void DentForTest(Enemy e, double by) { lock (_lock) Dent(e, by); }
+    internal void LoseForTest(Enemy e, long pid, double damage) { lock (_lock) Lose(e, pid, damage, false, 0, 0, false, []); }
+    internal void BreakForTest(Enemy e) { lock (_lock) Break(e); }
+    /// <summary>How hard a blow of this strength would hit an enemy.</summary>
+    internal double BlowForTest(Enemy e, long pid, double mean) { lock (_lock) return Blow(e, pid, Stats.Bare, mean, true).Damage; }
     internal bool HasBuffForTest(long uid, int tid) { lock (_lock) return Buffs.Has(uid, tid); }
     internal bool HasMarkerForTest(long pid) { lock (_lock) return _stage!.Of(pid)!.Things.Any(d => d.Tid == 1030011 && d.Spot.X == 2000 && d.Spot.Y == 0); }
 
@@ -35,6 +41,9 @@ sealed partial class Fight
             return Lua.Real(row["cast_time"]);
         }
     }
+
+    /// <summary>After how many milliseconds ordinary enemies stand there again. A test that plays the whole story does not wait for them.</summary>
+    internal int EnemiesReturn = ReturnTime;
 
     /// <summary>A living enemy of one of these kinds. Only for the self-test, like the rest here.</summary>
     internal Enemy? Find(int scene, int[] tids) { lock (_lock) return _enemies.Values.FirstOrDefault(e => e.Scene == scene && !e.Dead && tids.Contains(e.Npc.Tid)); }

@@ -118,7 +118,9 @@ sealed partial class Game
         lock (_world) foreach (long pid in progress.Fighters) if (_online.TryGetValue(pid, out var c)) c.Achieved.Enqueue((Activities.Dungeon, copy.Map));
         if (dungeon.Finale(copy.Difficulty) is null || copy.HasSeen("finale-lost")) return;
         copy.See("finale-ready");
-        if (last is not { Npc.Boss: true }) TellCopy(copy, "A secret enemy appears where the last boss stood");
+        float[] lair = dungeon.Hidden!.Bosses[0].Place, before = dungeon.Stops[^1].Bosses[0].Place;
+        if (Math.Abs(lair[0] - before[0]) + Math.Abs(lair[1] - before[1]) > 3000) TellCopy(copy, "A secret enemy appears further on, beyond the place of the last boss");
+        else if (last is not { Npc.Boss: true }) TellCopy(copy, "A secret enemy appears where the last boss stood");
         StartFinale(copy);
     }
 

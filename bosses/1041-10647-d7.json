@@ -1,0 +1,19 @@
+{
+  "boss": 10647,
+  "name": "A Jin",
+  "basic": 4101143,
+  "modes": [7],
+  "near": {"npcs": [10648], "buff": 1488},
+  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard zones hit is our own choice. Toads do not split, and he does not change places with A Yin.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 11.1, "every": 27.6, "skill": 4101144, "target": "tank", "warn": "He strikes in front of him!", "color": "yellow" },
+        { "at": 20, "every": 28, "skill": 4101145, "target": "near", "note": "time guessed" },
+        { "at": 30, "every": 46.5, "skill": 4101208, "target": "tank", "damage": 0, "zones": [{"on": "boss", "at": 3.5, "turns": [0, 45, 90, 135, 180, 225, 270, 315], "thing": 332076, "shoots": 500, "radius": 50, "lasts": 5, "every": 5, "ratio": 0.8, "effect": 12400126, "low": true}], "warn": "Toads roll in all directions!", "color": "yellow", "note": "time guessed" },
+        { "at": 40.1, "every": 46.5, "skill": 4101209, "target": "tank", "damage": 0, "zones": [{"on": "boss", "at": 2.1, "turns": [0], "ahead": 800, "row": 12, "thing": 332078, "shoots": -350, "radius": 50, "lasts": 8, "every": 8, "ratio": 1.5, "effect": 12400137, "low": true}], "warn": "Jump over the toads!", "color": "yellow" }
+      ]
+    }
+  ]
+}

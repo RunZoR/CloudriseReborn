@@ -1,0 +1,47 @@
+{
+  "boss": 13761,
+  "name": "Stone Sand Puppet",
+  "basic": 4101424,
+  "modes": [2],
+  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard zones hit is our own choice. The health at which Stones' Arrival begins, how it goes on and the repeat of 80 seconds are guessed. The floor never disappears, not even on extreme difficulty.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 50,
+      "steps": [
+        { "at": 10.4, "every": 80, "skill": 4101429, "target": "near", "warn": "Within 7 m of it!", "color": "green", "note": "a ring from 8 to 25 m and two arms" },
+        { "at": 15, "every": 80, "skill": 4101428, "target": "near", "warn": "12 m away from it!", "color": "yellow", "note": "turns around itself, 7 m" },
+        { "at": 27.1, "every": 80, "skill": 4101432, "target": "random", "rush": [3.7, 4.2], "note": "as a standing slab at a player" },
+        { "at": 34.5, "every": 80, "skill": 4101467, "target": "random", "rush": [3.7, 4.2], "note": "and at a second one" },
+        { "at": 44, "every": 80, "skill": 4101427, "target": "far", "damage": 0, "rush": [1.6, 2.4], "zones": [{"on": "target", "at": 3.1, "follow": true, "radius": 500, "ratio": 1.6, "effect": 14340311}], "note": "time guessed. Flies over the farthest player and falls down" },
+        { "at": 54.8, "every": 80, "skill": 4101426, "target": "far", "warn": "Stand in the lane together!", "color": "green", "note": "damage to share, 30 m long and 6 m wide" },
+        { "at": 60.7, "every": 80, "skill": 4101425, "target": "tank", "damage": 0, "warn": "Do not stand still!", "color": "yellow", "zones": [{"on": "target", "at": 2.5, "times": 8, "pause": 0.5, "follow": true, "thing": 100018, "radius": 180, "lasts": 15, "every": 2, "ratio": 0.8, "effect": 14340352}], "note": "light that follows the tank, the ground burns for 15 seconds" },
+        { "at": 72, "every": 80, "skill": 4101478, "target": "near", "warn": "Away from under it!", "note": "time guessed. Becomes a slab and falls, 16 m wide" }
+      ]
+    },
+    {
+      "name": "Stones' Arrival",
+      "untilSeconds": 46,
+      "steps": [
+        { "at": 0, "every": 0, "skill": 4101433, "target": "tank", "damage": 0, "busy": 44, "warn": "Stones' Arrival: mind the stone figures!", "note": "it stays in the middle", "zones": [{"on": "random", "count": 1, "at": 5, "after": 2.6, "shows": 100018, "radius": 500, "ratio": 2, "effect": 14340391}, {"on": "random", "count": 1, "at": 10, "after": 2.6, "shows": 100018, "radius": 500, "ratio": 2, "effect": 14340391}, {"on": "random", "count": 1, "at": 15, "after": 2.6, "shows": 100018, "radius": 500, "ratio": 2, "effect": 14340391}, {"on": "random", "count": 1, "at": 20, "after": 2.6, "shows": 100018, "radius": 500, "ratio": 2, "effect": 14340391}, {"on": "random", "count": 1, "at": 25, "after": 2.6, "shows": 100018, "radius": 500, "ratio": 2, "effect": 14340391}, {"on": "random", "count": 1, "at": 30, "after": 2.6, "shows": 100018, "radius": 500, "ratio": 2, "effect": 14340391}, {"on": "random", "count": 1, "at": 35, "after": 2.6, "shows": 100018, "radius": 500, "ratio": 2, "effect": 14340391}, {"on": "random", "count": 1, "at": 40, "after": 2.6, "shows": 100018, "radius": 500, "ratio": 2, "effect": 14340391}] },
+        { "at": 0, "every": 0, "spawn": 13942, "count": 2, "distance": 2100, "ifAtMost": 9, "idle": true, "note": "where exactly is up to chance" },
+        { "at": 0, "every": 0, "spawn": 13944, "count": 2, "distance": 2100, "ifAtMost": 9, "idle": true }
+      ]
+    },
+    {
+      "name": "After it",
+      "steps": [
+        { "at": 0, "every": 0, "dismiss": 13942 },
+        { "at": 0.1, "every": 0, "dismiss": 13944 },
+        { "at": 10.4, "every": 80, "skill": 4101429, "target": "near", "warn": "Within 7 m of it!", "color": "green", "note": "a ring from 8 to 25 m and two arms" },
+        { "at": 15, "every": 80, "skill": 4101428, "target": "near", "warn": "12 m away from it!", "color": "yellow", "note": "turns around itself, 7 m" },
+        { "at": 27.1, "every": 80, "skill": 4101432, "target": "random", "rush": [3.7, 4.2], "note": "as a standing slab at a player" },
+        { "at": 34.5, "every": 80, "skill": 4101467, "target": "random", "rush": [3.7, 4.2], "note": "and at a second one" },
+        { "at": 44, "every": 80, "skill": 4101427, "target": "far", "damage": 0, "rush": [1.6, 2.4], "zones": [{"on": "target", "at": 3.1, "follow": true, "radius": 500, "ratio": 1.6, "effect": 14340311}], "note": "time guessed. Flies over the farthest player and falls down" },
+        { "at": 54.8, "every": 80, "skill": 4101426, "target": "far", "warn": "Stand in the lane together!", "color": "green", "note": "damage to share, 30 m long and 6 m wide" },
+        { "at": 60.7, "every": 80, "skill": 4101425, "target": "tank", "damage": 0, "warn": "Do not stand still!", "color": "yellow", "zones": [{"on": "target", "at": 2.5, "times": 8, "pause": 0.5, "follow": true, "thing": 100018, "radius": 180, "lasts": 15, "every": 2, "ratio": 0.8, "effect": 14340352}], "note": "light that follows the tank, the ground burns for 15 seconds" },
+        { "at": 72, "every": 80, "skill": 4101478, "target": "near", "warn": "Away from under it!", "note": "time guessed. Becomes a slab and falls, 16 m wide" }
+      ]
+    }
+  ]
+}

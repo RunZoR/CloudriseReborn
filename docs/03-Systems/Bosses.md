@@ -2,8 +2,8 @@
 id: SYS-BOSSES
 type: system
 implementation: partial
-reviewed_at: 2026-12-29
-source_digest: f0896541d3697faea3ecf7fa9551c7a4aa25f3d327385cd331f22841d5648298
+reviewed_at: 2026-12-31
+source_digest: 31be9a9eae86dc8031baf3b57b86809285bdcf4fb95eda5c3593cd0900f95fd0
 review_interval_days: 30
 sources: [server/Fight.BossPrograms.cs, server/Library.cs, server/Fight.Things.cs, server/Choreography.cs, server/Fight.Choreography.cs, server/Fight.Zones.cs, server/SelfTest.HeartDemon.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs]
 tests: [D03, D08, D09, D10, T51]
@@ -19,8 +19,16 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | `boss`, `name`, `modes`, `note` | NPC ID, label, difficulties, where the times come from and what is missing |
 | `basic`, `distance` | Usual attack between the steps, distance a shooter keeps (100 units are one meter) |
 | `music`, `forms`, `start` | Sound event, bodies with rider, the body to begin with |
-| `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`), `next`, `immune`, `music` |
-| step | `at` and `every` in seconds, `skill` with `target` (tank, random, far, near), `rush` with optional `away`, `spawn` with `count` and `ifAtMost`, `buff` with `lasts`, `form`, `say`, `voice`, `warn` with `color`, `breakable`, `damage`, `mark` with `markLasts` (a buff for the target of the skill, for what only a script of the original gave), `idle` (helpers only stand there), `while` (only as long as a helper of this kind is left, others come out of it) |
+| `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`), `next`, `immune`, `taken` (share of the damage it takes), `music` |
+| step | `at` and `every` in seconds, `skill` with `target` (tank, random, far, near), `rush` with optional `away`, `spawn` with `count` and `ifAtMost`, `buff` with `lasts`, `form`, `say`, `voice`, `warn` with `color`, `breakable`, `damage`, `mark` with `markLasts` (a buff for the target of the skill, for what only a script of the original gave), `idle` (helpers only stand there), `while` (only as long as a helper of this kind is left, others come out of it), `dismiss` (helpers of this kind go), `busy` (seconds the skill keeps the boss, instead of the table), `markStacks` |
+| two effects | `splits` (two buffs, each half of the players gets one), `swings` (two buffs, a hit takes 30 of the first, without it gives 30 of the second), `full` beside `basic` (a buff at its highest turns into another one) |
+| stopping a skill | `breakable` with `prepares` (seconds), `quicker` (times this after each stop) and `stopped` (a buff for the boss). Steps with `afterStop` only come then, `at` counts from there, `busy` lets it lie. `to` sends a skill to a helper |
+| plan | `cold` (`buff`, `frozen`, `fire`, `burning`, `shatters`) with `cools` in a step, `moods` (`joy`, `worry`, `others`, `strength`) with `drains`, `guard` (`skill`, `buff`, `health` in percent, `damage`, `cools`, `warn`), `rises` (a skill it lies down and gets up with once its shell is broken) |
+| more | `or` (one of these helpers instead of `spawn`, by chance), `safe` (nobody can hurt the helper), `ifAll` (only when everybody has as much of a buff as possible), `spiral` (speed, degrees a tenth of a second, how much less each time, seconds), plan `wounds` (buffs that lose a stack in full health) |
+| prisons and friends | plan `jail` (`buff`, `from` how many layers, `holds`, `npc` to destroy) with `jails` in a step, `near` (`npcs` it fights along with, `buff` for each second one is within `reach`), `steady` (with this buff nobody stops its skills), `shakes` (buffs that lose so many stacks in the air). In a step `channels` (so many seconds longer a skill can be stopped), `of` (with `afterStop`: only after this skill), `rolls` (distance, seconds: the helper named by `while` rolls at the target), `hunts` (speed, seconds: it runs after its target), `clears` (things that go), `mends` (percent of the health that helpers give unless somebody stands in between) |
+| other places | plan `rifts` (`npc`, `places`, `doors` such as `0_1`, `hurt`, `effect`, `shocks`, `lures`, `lured`), a step with `rift` takes the boss to another place |
+
+Things with `circles`, `chases` or `shoots` hurt along their whole way, looked at in pieces of 1 m, also when the server is late.
 
 The clock of a phase starts with the phase. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line, `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice` and `!music` help while building.
 
@@ -54,11 +62,22 @@ Many skills only hit through a script of the original: circles under the players
 | `sign` with `size`, `shows`, `thing` | What the client draws: an effect, a ground object as a warning, another one from the hit on |
 | `radius`, `inner`, `lasts`, `every` | The area, safe inside of `inner`, how long it stays and how often it hits |
 | `ratio`, `share`, `effect` | Strength in blows of an enemy, divided among those inside with `share`, number of the effect for the message |
+| `width`, `turns` | Lanes from the boss instead of a circle, `radius` long, turned by these degrees. `angle` makes it a sector |
+| `melts` | What `stands` there goes when somebody is this close, otherwise it becomes an enemy |
+| `sends`, `drifts` | Whoever stands there is taken to another place. `thing` floats ahead of the boss, so many units a second |
+| `circles`, `shoots`, `chases` | `thing` goes around the place of the fight, flies away from the boss for each of `turns` (below 0 back to it), or goes after a player, a tenth faster for each stack of `scent`. So many units a second |
+| `ahead`, `bound`, `push` | How far in front of the boss the `thing` appears, that it goes with the phase, how far and in how many seconds those hit are pushed (below 0 towards the boss) |
+| `has` | Only for those who have this buff |
+| `box`, `row`, `low` | Four things like walls around each place, so many that shoot side by side, whoever jumps is not hit |
+| `reacts`, `into` | The thing meets one of these: both go, and these zones come in their place |
+| `stacks`, `frees` | How much of the buff, which buffs end for those hit |
 | `buff` with `buffLasts`, `stands`, `leaves` | A buff for those hit, an NPC to destroy in time, an NPC that stays |
 
 A step also knows `with` and `by` (helpers use the skill together with the boss or in its place) and `cover` (who stands behind such a helper is safe, 12 m long and 6 m wide as in the client, and the helpers break).
 
 Area 6 of the client's tables is a ring, outer and inner radius. The server took it for a box until 2026-12-30. This also changes skills of nine other enemies, among them the three rings of Green Underworld Xie.
+
+An area can be turned or begin somewhere else (`range_offset` in the client). The server ignored this until 2026-12-31, so a skill to the back or to the sides hit in front. About 110 skills of enemies are concerned.
 
 ## Flight from the Heart Demon II (1064)
 
@@ -69,6 +88,81 @@ Files since 2026-12-30 for Yunqing, Zombie General, Que Gui and Yunqing - Desola
 - Guessed: how hard zones hit, how long the ice holds, the sign of the falling swords and where the spikes of the general rise.
 - Missing: Yunqing's flute does not count steps and hits, the general does not pass on damage or poison, Que Gui's doubles do not change places or blow up, frost does not add up and nobody has to break a block of ice. Pushing and holding by Five Poisons Wave and the vines is missing too.
 - Source: the warning files at [Sarumonin](https://www.sarumonin.com/solo/), read with the consent of the owner and not in the repository.
+
+## Wild Demon Isle (1042)
+
+Files since 2026-12-31 for Jisha, Raging Blade Demon, Stone Sand Puppet and Souleater Black Fog on difficulties 2, 3 and 7. Self-test only.
+
+- From the client: journal, skill table, scripts with areas and buffs, and the helpers 13866, 13942, 13944 and 14185.
+- First casts and some repeats come from three warning files of the same player as for Flight from the Heart Demon, one per difficulty. Skills those files do not name have guessed times, each `note` says which.
+- Jisha buries a player (2077) and frees whoever is hit when he dives. Buried lasts 20 seconds here, 55 in the original. He dives once at the place of a player, the original kept after them. His sandstorm grows until somebody interrupts it.
+- Raging Blade Demon gives demonic qi (2235). Eight lanes stand for his thrown blades, the ring after them is a guess. Which Baizhu he calls and how many is guessed too. He does not take the cores of dead Baizhu, and nothing happens at 100 qi.
+- Stone Sand Puppet stands still at half health for 46 seconds, with four stone figures. The health, the time and circles under players in place of the lanes between the figures are guesses. The floor never disappears.
+- Souleater Black Fog gives half of the group demonic qi (2104) and the other half lost memory (2105). Each kind shares its own lane, the other kind is stunned there. Two fans take or give 30, at 100 one is stunned (2106). The lanes aim at any player, whatever they have.
+- Missing on difficulty 7: two colours of sand that kill, a boss one cannot see, falling platforms and the dream of the inner demon. The inner demon itself appears and has to be destroyed within 30 seconds.
+- Source: the warning files at [Sarumonin](https://www.sarumonin.com/solo/), read on 2026-12-31 with the consent of the owner. Only their times are used, the files are not in the repository. No guide to the fights was found.
+
+## Three-Legged Sea (1049)
+
+Files since 2026-12-31 for Giant Frost Beast, Shunwang and Ye Changgeng on difficulties 2, 3 and 7. Self-test only.
+
+- From the client: journal, skill table, scripts of skills and buffs, and the helpers 13685, 13693, 13755 and 13769. First casts and some repeats come from the warning files named under Wild Demon Isle. Each `note` says what is guessed.
+- Cold: buff 1879 counts warmth from 100. It falls to 50 on its own, skills of the Frost Beast take 10. Within 3 m a warmer player passes on a fifth of the difference every half second, as in the client. At 0 one is frozen (2028) until there are 20 again. On 3 and 7 a later hit kills whoever is frozen.
+- Fires warm within 3 m and go out when the body of the beast comes that close. It stops 3 m away from its target, so without its body, 0.6 m as everywhere, a player right in a fire could have kept it burning. How fast they warm, their number and places, and that they burn again after 30 seconds are guesses.
+- Once its golden shell is gone the beast puts up a shield for its Hibernation. Broken in time it falls, otherwise everybody is hit and the shell is whole. The shield of 2 percent of its health is a guess.
+- Endless Scorched Earth of Shunwang is prepared for 7 seconds, 0.7 times as long after each stop, as in the client. One interrupt is enough here, the original asked for at least two. Stopped it loses its head, lies there for 7 seconds and leaps at the head.
+- Ye Changgeng feeds on moods. Ten seconds in full health bring joy, five wounded worry, two of his skills fear and fright. Two thirds of all moods become his strength, half a percent each.
+- On 7: ice plants to melt, black rain that stays for 60 seconds instead of for good, Shunwang without its head from 40 percent on instead of after its death, and lanterns that blow up.
+- Missing: the armour of ice, a player who carries the head, anger, sadness and longing, and lanterns that gather desires.
+
+### The hidden Jing Yao
+
+Files since 2026-12-31 for 13647 on difficulties 3 and 7. Self-test only. The client also calls this enemy Devil's Bones.
+
+- It stands at its original place now, about 100 m behind Ye Changgeng, one can walk there. Skill 4101369 names this place, three platforms above it and twelve rifts. All four have ground in the heights of the client.
+- It goes to another platform through a rift, which one is chance here. Rifts stay open. Whoever goes in comes out on the other side and loses some health, as in the client.
+- It waits 12 seconds for somebody to follow, then fetches one every 8 seconds, also whoever stayed behind for 20. The journal only says that it fetches targets that are too far away, the times are our own choice.
+- On 7 something comes out of a rift after 15 seconds beside it. The client only counts masteries with range, here everybody more than 8 m away from the boss.
+- With its shell broken it lies there for 15 seconds and gets up in a whirl.
+- A circle takes whoever stays in it for two seconds to another platform. When it comes is a guess.
+- A ball floats ahead for a minute and goes through rifts. It does not pull anybody here.
+- After the fight everybody is brought back to the ground, where the chest stands. That is our own choice, because the rifts close.
+- First casts come from the same warning files, every repeat is a guess. Missing: damage for falling from a platform, and the achievements.
+
+## Wuyu Hummock Forest (1040)
+
+Files since 2026-12-31 for the Hundred-Eyed Envoy, Miemeng and Li Xiaotang on difficulties 2, 3 and 7, and for the hidden Baie (11141) on 3 and 7. Self-test only.
+
+- From the client: journal, skill table, scripts of skills, ground objects and buffs, and the helpers 11138 to 11140, 11482, 11998 and 12110. First casts and some repeats come from the warning files named under Wild Demon Isle. Each `note` says what is guessed.
+- The Envoy calls one of three plague thralls by chance, on 7 all of them. Meanwhile it takes a fifth of the damage, on 7 none. The journal only says that it takes little, the fifth is our own choice. The preacher leaves black water, the devastator makes its blows bleed. What is left after 45 seconds, a guess, makes the Envoy stronger. Its 18 arrows fly outwards, on 7 also inwards.
+- Miemeng dyes everybody (1490, up to 10). A light from its eye goes after whoever wears most, faster with each colour, and frightens whoever it catches. With all in full colour the eye hits everybody. Its flight follows the script of 4101236, a spiral that becomes wider. The basic speed of the light, 2.5 m a second, and the place of the eye are guesses. Nobody can hurt the eye, our own choice.
+- Li Xiaotang lays circles that fade from sight after 5 seconds, others that go around the arena, and whirlwinds that push. Three phantoms hold a field that hurts until they are destroyed. On 7 everybody falls after 45 more seconds.
+- Baie stuns one and strikes nine times, everybody close shares it. Angry it stays in the middle and splits the ground. A crack kills whoever crosses it and stays for a minute, a guess. The one hit by its axe bleeds until in full health. It gets angry at half of its health, a guess, or after 106 seconds as measured.
+- Missing: Miemeng's throw and the coloured lights of 7, the silence of Li Xiaotang's circles and the skill that ends her phantoms (another one stands in), stronger thralls when one dies, Baie's chains between players on 7, and the achievements.
+
+## Jubao Residence (1041)
+
+Files since 2026-12-31 for Gui Shouchang, Long Qigong and the Zhenbao Mountain Spirit on difficulties 2, 3 and 7, and for the hidden A Leng, A Jin and A Yin (10646 to 10648) on 3 and 7. Self-test only.
+
+- From the client: journal, skill table, scripts of skills, ground objects and buffs, and the helpers 10650, 11561, 11564 and 11565. First casts and some repeats come from the warning files named under Wild Demon Isle. Each `note` says what is guessed, for A Leng all times are.
+- Gui Shouchang wets everybody (1621). With five layers, a guess, one is locked up in water (1630) until somebody destroys the prison. Four walls of water stand around a player for 15 seconds, on 7 also around him. Water spirits come by time, in the original by his health.
+- Long Qigong falls over after each skill and hits everybody. Stopped in time he does not. As a spinning top he runs after one player and cannot be hurt. On 7 he leaves cracks and later nobody can stop him (1732).
+- The Mountain Spirit fills its place with mist. A player with miasma drops it after 6 seconds. Where it meets mist both blow up and leave green water. The spirit takes in the innermost mist, on 7 all of it and gets stronger (2231).
+- The hidden three stand on a plateau of their own now, about 64 m from the last boss. Script 4101140 of the client names the place, it has ground and one can walk there. A Jin gets stronger near A Yin (1488). A mushroom mends all three unless somebody stands in between, the share is a guess.
+- Toads roll low, so whoever is 50 cm above the ground is not hit. Whether the client reports the height of a jump is open.
+- Missing: toads that chase somebody when they die or split, falls that hurt more each time, the three other mushrooms of 7, A Jin and A Yin changing places, riding and calming A Leng, slime that sticks to others, and the achievements.
+
+## Rotting Grotto (1012)
+
+Files since 2026-12-31 for the Gold-melting Spider Demon, the Obsidian Giant Mosquito and the Demonic Dung Beetle on difficulties 2, 3 and 7, and for the hidden Yao'an (11480) on 3 and 7. Self-test only.
+
+- From the client: journal, skill table, scripts of skills, ground objects and buffs, and the helpers 11481 and 12032. First casts and some repeats come from the warning files named under Wild Demon Isle. Each `note` says what is guessed.
+- The spider pulls everybody in front of it close and strikes right after. Sticky threads (1537) are pulled later, who still has one lands in silk. Silk (1619) grows to ten layers and then wraps one up. A jump takes three layers, on 7 one. Whether the client reports the height of a jump is open.
+- The mosquito has three skills to stop. Its Overlapping Sword (4101185) should not be stopped: then it leaps back and strikes again, on 7 with the deadly stroke. It calls dying guards.
+- The beetle brings a pearl that has to be destroyed before it bursts, and rolls it at somebody.
+- Yao'an leaves frost swords in the ground. Two that touch set each other off. His frost has to be stopped while it already hurts, ten layers (1622) freeze (1623).
+- Areas that lie on the ground keep hurting when somebody stops the boss. Until now they were still seen but harmless, on every map.
+- Missing: threads between players and their length, poison that jumps to others, the mosquito's leaps between players and its last words, gold that runs back to the pearl, the player Yao'an carries away, his sword in the hand, and the achievements.
 
 ## Golden shell
 

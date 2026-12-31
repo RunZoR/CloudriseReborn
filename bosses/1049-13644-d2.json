@@ -1,0 +1,22 @@
+{
+  "boss": 13644,
+  "name": "Giant Frost Beast",
+  "basic": 4101409,
+  "modes": [2],
+  "cold": {"buff": 1879, "frozen": 2028, "fire": 13685, "burning": 2016, "shatters": false},
+  "guard": {"skill": 4101414, "buff": 2032, "health": 2, "damage": 3, "cools": 10, "warn": "Break its shield!"},
+  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, moods, warmth and helpers the installed scripts. How strong zones and shields are is our own choice. On normal difficulty the jump came back after 45.1 seconds, which is used for all of them. The shield comes whenever its golden shell is gone, as the journal says. Its armour of ice is missing, a fire that went out burns again after 30 seconds.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 0, "every": 0, "spawn": 13685, "count": 4, "distance": 1400, "ifAtMost": 9, "idle": true, "warn": "Stay warm: fires and warm friends help!", "color": "yellow", "note": "places and number guessed" },
+        { "at": 8, "every": 45.1, "skill": 4101410, "target": "tank", "note": "time guessed" },
+        { "at": 16.5, "every": 45.1, "skill": 4101412, "target": "near", "cools": 10, "warn": "4 m away from it!", "color": "yellow", "note": "jumps and hits 2, 3 and 4 m around" },
+        { "at": 25, "every": 45.1, "skill": 4101410, "target": "tank", "note": "time guessed" },
+        { "at": 31.7, "every": 45.1, "skill": 4101413, "target": "random", "cools": 10, "note": "ice from its tail, 8 m long and 2 m wide" },
+        { "at": 46.6, "every": 45.1, "skill": 4101411, "target": "random", "rush": [1.5, 3], "warn": "It charges: lead it away from the fires!", "color": "yellow", "note": "and swings its pincers" }
+      ]
+    }
+  ]
+}

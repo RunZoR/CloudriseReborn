@@ -9,6 +9,8 @@ sealed partial class Fight
     // Behind a pillar one is safe for so long and so wide, as in effect 13860300 of the client.
     const double ShelterLong = 1200, ShelterWide = 600;
 
+    const double Jump = 50; // so high above the ground nothing low touches anybody, our own choice
+
     void Lay(Enemy e, long life, long target, Choreography.Step step, int late)
     {
         foreach (var z in step.Zones)
@@ -23,19 +25,25 @@ sealed partial class Fight
         lock (_lock)
         {
             if (e.Dead || e.Life != life) return;
-            var fighters = Fighters(e);
+            var fighters = Fighters(e).Where(p => z.Has == 0 || Buffs.Has(p, z.Has)).ToArray();
+            var helper = step.By != 0 ? Called(e, step.By) : null;
+            if (step.By != 0 && helper is null) return; // destroyed before it was done
+            var from = helper?.Npc ?? e.Npc;
             (long Pid, Place At)[] places = z.On switch
             {
-                "boss" => [(0, new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, 0))],
+                "boss" => [.. z.Turns.DefaultIfEmpty(0).Select(turn => (0L, new Place(e.Map, from.X, from.Y, from.Z, z.Width > 0 || z.Angle > 0 || z.Shoots != 0 || z.Ahead > 0 ? from.Face + turn : 0)))],
                 "around" => [.. Enumerable.Range(0, z.Count).Select(i => (0L, Around(e, i, z)))],
                 _ => [.. (z.On == "target" ? fighters.Where(p => p == target) : z.On == "all" ? fighters : fighters.OrderBy(_ => Random.Shared.Next()).Take(z.Count)).Select(p => (p, where(p)! with { Face = 0 }))],
             };
+            if (z.Ahead > 0 && z is { Width: 0, Angle: 0, Shoots: 0 }) places = [.. places.Select(p => (p.Pid, Before(p.At, z.Ahead)))]; // a lane begins at the boss, only its thing is ahead
+            if (z.Row > 1) places = [.. places.SelectMany(p => Enumerable.Range(0, z.Row).Select(i => (p.Pid, Before(p.At with { Face = p.At.Face + 90 }, (i - (z.Row - 1) / 2.0) * 100) with { Face = p.At.Face })))];
             foreach (var (pid, at) in places)
             {
                 if (z.Sign != "") messageToViewers(e.Scene, e.Npc.Uid, [(long)ShowEffect, e.Npc.Uid, z.Sign, 6L, (long)(Math.Max(0.5, z.After) * 1000), 17L, z.Size, 10L, at.X, 11L, at.Y, 12L, at.Z]);
                 if (z.Shows != 0) Set(e, z.Shows, at, z.Radius, Math.Max(0.5, z.After));
                 var stands = z.Stands != 0 ? Appear(e, z.Stands, at, true) : null;
                 if (z.Stands != 0 && stands is null) continue;
+                if (stands is not null && z.Melts > 0) { long until = Environment.TickCount64 + (long)(z.After * 1000); _ = Later(300, () => Grows(e, stands, z, until)); continue; }
                 _ = Later((int)(z.After * 1000), () => Burst(e, life, target, step, z, next, pid, at, stands));
             }
         }
@@ -46,8 +54,8 @@ sealed partial class Fight
     {
         double angle = 2 * Math.PI * (number + Random.Shared.NextDouble()) / z.Count;
         double far = Math.Sqrt(z.Within[0] * z.Within[0] + Random.Shared.NextDouble() * (z.Within[1] * z.Within[1] - z.Within[0] * z.Within[0]));
-        double x = e.Home.X + Math.Cos(angle) * far, y = e.Home.Y + Math.Sin(angle) * far;
-        return new(e.Map, x, y, Floor.At(e.Map, x, y, e.Home.Z), 0);
+        double x = e.Ground.X + Math.Cos(angle) * far, y = e.Ground.Y + Math.Sin(angle) * far;
+        return new(e.Map, x, y, Floor.At(e.Map, x, y, e.Ground.Z), 0);
     }
 
     void Burst(Enemy e, long life, long target, Choreography.Step step, Choreography.Zone z, Dictionary<long, long> next, long pid, Place at, Enemy? stands)
@@ -65,30 +73,47 @@ sealed partial class Fight
                 if (_fallen.ContainsKey(pid) || where(pid) is not { } now || now.Scene != e.Scene) return;
                 at = now with { Face = 0 };
             }
-            if (z.Thing != 0) Set(e, z.Thing, at, z.Radius, Math.Max(0.5, z.Lasts));
+            if (z.Drifts > 0) { _ = Drift(e, step, z); return; }
+            if (z.Circles != 0 || z.Chases > 0 || z.Shoots != 0 || z.Bound || z.Reacts.Length > 0) { _ = Roam(e, target, step, z, next, at); return; }
+            if (z.Box > 0) for (int i = 0; i < 4; i++) Set(e, z.Thing, Before(at with { Face = i * 90 }, z.Box), z.Radius, Math.Max(0.5, z.Lasts));
+            else if (z.Thing != 0) Set(e, z.Thing, z.Ahead > 0 && z.Width > 0 ? Before(at, z.Ahead) : at, z.Radius, Math.Max(0.5, z.Lasts));
             if (z.Leaves != 0) Appear(e, z.Leaves, at, true);
         }
-        Beat(e, life, target, step, z, next, at, Environment.TickCount64 + (long)(z.Lasts * 1000));
+        Beat(e, life, e.Run, target, step, z, next, at, Environment.TickCount64 + (long)(z.Lasts * 1000));
     }
 
-    void Beat(Enemy e, long life, long target, Choreography.Step step, Choreography.Zone z, Dictionary<long, long> next, Place at, long ends)
+    void Beat(Enemy e, long life, Choreography.Run? run, long target, Choreography.Step step, Choreography.Zone z, Dictionary<long, long> next, Place at, long ends)
     {
         var fell = new List<(long Pid, long Death)>();
         long now = Environment.TickCount64;
         lock (_lock)
         {
-            if (e.Dead || e.Life != life) return;
-            var struck = Struck(e, target, at, 0, z.Inner > 0 ? 6 : 2, z.Radius, z.Inner, 100).Where(p => next.GetValueOrDefault(p) <= now).ToArray();
-            foreach (long pid in struck)
-            {
-                next[pid] = now + (long)(z.Every * 1000) - 50;
-                if (z.Ratio > 0) Hurt(pid, e.Npc.Uid, Stats.EnemyBlow(e.Npc.Level) * e.Npc.Power * Buffs.AttackOf(e.Npc.Uid) * z.Ratio / (z.Share ? struck.Length : 1), false, step.Skill, z.Effect, false, fell);
-                if (z.Buff != 0 && !_fallen.ContainsKey(pid)) Bless(pid, e.Npc.Uid, [new(z.Buff, 1, (int)(z.BuffLasts * 1000))]);
-            }
+            // What lies on the ground stays when somebody stops the boss, and goes with the fight. What only the boss itself does ends with it.
+            if (e.Dead || (z.Thing != 0 && z.Lasts > 0 ? run is null || e.Run != run : e.Life != life)) return;
+            Strike(e, target, step, z, next, at, now, fell);
         }
         foreach (var (pid, death) in fell) playerDied(pid, death, true);
-        if (now + z.Every * 1000 <= ends) _ = Later((int)(z.Every * 1000), () => Beat(e, life, target, step, z, next, at, ends));
+        if (now + z.Every * 1000 <= ends) _ = Later((int)(z.Every * 1000), () => Beat(e, life, run, target, step, z, next, at, ends));
     }
+
+    /// <summary>Everybody who stands there and was not hit a moment ago. Returns how many. Called with the lock held.</summary>
+    int Strike(Enemy e, long target, Choreography.Step step, Choreography.Zone z, Dictionary<long, long> next, Place at, long now, List<(long Pid, long Death)> fell)
+    {
+        var struck = Struck(e, target, at, 0, z.Angle > 0 ? 3 : z.Width > 0 ? 4 : z.Inner > 0 ? 6 : 2, z.Radius, z.Angle > 0 ? z.Angle : z.Width > 0 ? z.Width : z.Inner, 100).Where(p => next.GetValueOrDefault(p) <= now && !(z.Low && where(p) is { } there && there.Z - Floor.At(e.Map, there.X, there.Y, at.Z) > Jump)).ToArray();
+        if (z.Has != 0) struck = [.. struck.Where(p => Buffs.Has(p, z.Has))];
+        foreach (long pid in struck)
+        {
+            next[pid] = now + (long)(z.Every * 1000) - 50;
+            if (z.Ratio > 0) Hurt(pid, e.Npc.Uid, Stats.EnemyBlow(e.Npc.Level) * e.Npc.Power * Buffs.AttackOf(e.Npc.Uid) * z.Ratio / (z.Share ? struck.Length : 1), false, step.Skill, z.Effect, false, fell);
+            if (z.Buff != 0 && !_fallen.ContainsKey(pid)) { Bless(pid, e.Npc.Uid, [new(z.Buff, z.Stacks, (int)(z.BuffLasts * 1000))]); Ripen(e, pid, z.Buff); }
+            foreach (int buff in z.Frees) Buffs.Remove(pid, buff);
+            if (z.Sends && !_fallen.ContainsKey(pid)) Send(e, pid);
+            if (z.Push.Length == 2) Shove(z.Push[0] < 0 ? Feet(e) : at, pid, new(z.Push[0], z.Push[1], false, 1));
+        }
+        return struck.Length;
+    }
+
+    static Place Before(Place at, double far) => at with { X = at.X + Math.Cos(at.Face * Math.PI / 180) * far, Y = at.Y + Math.Sin(at.Face * Math.PI / 180) * far };
 
     /// <summary>A ground object of the client. It draws it by itself, here it only comes and goes.</summary>
     void Set(Enemy e, int tid, Place at, double radius, double seconds)

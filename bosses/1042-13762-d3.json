@@ -1,0 +1,24 @@
+{
+  "boss": 13762,
+  "name": "Souleater Black Fog",
+  "basic": 4101434,
+  "modes": [3],
+  "full": {"2104": 2106, "2105": 2106},
+  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard zones hit is our own choice. On normal difficulty the fans came back after 50 seconds, which is used for all of them. The turned fans 4101440 and 4101442 are not used. In the lanes the targets are any player, whatever they have.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 3, "every": 50, "skill": 4101470, "target": "random", "splits": [2104, 2105], "warn": "Demonic qi or lost memory: look what you have!", "color": "yellow", "note": "time guessed. Everybody gets one of the two, one player is caught" },
+        { "at": 10.7, "every": 50, "skill": 4101439, "target": "random", "mark": 2104, "markStacks": 30, "warn": "Demonic qi shares the lane!", "color": "green", "note": "whoever has lost memory and stands in it is stunned" },
+        { "at": 16.8, "every": 50, "skill": 4101437, "target": "random", "mark": 2105, "markStacks": 30, "warn": "Lost memory shares the lane!", "color": "green", "note": "whoever has demonic qi and stands in it is stunned" },
+        { "at": 23.3, "every": 50, "skill": 4101438, "target": "tank", "swings": [2104, 2105], "warn": "Front and back: demonic qi in, lost memory out!", "color": "yellow", "note": "takes 30 demonic qi, gives 30 lost memory" },
+        { "at": 27.5, "every": 50, "skill": 4101443, "target": "tank", "swings": [2105, 2104], "warn": "Both sides: lost memory in, demonic qi out!", "color": "yellow", "note": "takes 30 lost memory, gives 30 demonic qi" },
+        { "at": 37, "every": 50, "skill": 4101435, "target": "tank", "note": "time guessed. Bites the tank" },
+        { "at": 41, "every": 50, "skill": 4101436, "target": "random", "rush": [1.5, 1.8], "note": "time guessed. The first of three charges" },
+        { "at": 44.3, "every": 50, "skill": 4101490, "target": "random", "rush": [1, 1.3], "note": "time guessed" },
+        { "at": 47.6, "every": 50, "skill": 4101491, "target": "random", "rush": [1, 1.3], "note": "time guessed" }
+      ]
+    }
+  ]
+}

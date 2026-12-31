@@ -50,6 +50,8 @@ sealed partial class Fight
             Note(e, now, voice == "" ? "says a line without a voice" : $"says {voice}");
         }
         if (step.Warn != "") { messageToViewers(e.Scene, e.Npc.Uid, World.Warning(step.Color, step.Warn)); Note(e, now, "warns"); }
+        if (step.Clears.Length > 0) foreach (var cloud in e.Run!.Clouds) if (step.Clears.Contains(cloud.Thing)) cloud.Gone = true;
+        if (step.Dismiss != 0) foreach (var h in Kind(e, step.Dismiss)) Dismiss(h);
         if (step.Spawn != 0 && (step.IfAtMost is not { } most || _enemies.Values.Count(o => o.CalledBy == e.Npc.Uid && !o.Dead) <= most)) Call(e, step);
     }
 
@@ -89,7 +91,7 @@ sealed partial class Fight
         double dx = aim.X - start.X, dy = aim.Y - start.Y, way = Math.Max(1, Math.Sqrt(dx * dx + dy * dy)), far = away ? -900 : Math.Clamp(way + 300, 300, 2500);
         var to = start with { X = start.X + dx / way * far, Y = start.Y + dy / way * far, Z = start.Z + (aim.Z - start.Z) * Math.Clamp(far / way, 0, 1) };
         // It stays at its place of fight.
-        if (Way(e.Home, to.X, to.Y) is > 2500 and var off) to = to with { X = e.Home.X + (to.X - e.Home.X) * 2500 / off, Y = e.Home.Y + (to.Y - e.Home.Y) * 2500 / off };
+        if (Way(e.Ground, to.X, to.Y) is > 2500 and var off) to = to with { X = e.Ground.X + (to.X - e.Ground.X) * 2500 / off, Y = e.Ground.Y + (to.Y - e.Ground.Y) * 2500 / off };
         double length = Math.Sqrt((to.X - start.X) * (to.X - start.X) + (to.Y - start.Y) * (to.Y - start.Y));
         long life = e.Life;
         Place On(double part)
@@ -132,7 +134,9 @@ sealed partial class Fight
         e.Life++; // its hits do not land any more
         e.NextAct = now + 1000;
         frameToViewers(e.Scene, e.Npc.Uid, World.MoveCombat, World.Casting(e.Npc.Uid, new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face), Plain.Skill, e.Aim, new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face)));
-        if (e.Run is not null) Note(e, now, "interrupted");
+        if (e.Run is not { } run) return;
+        Note(e, now, "interrupted");
+        if (run.Break(now, e.Sings) is > 0 and var buff) Buffs.Give(e.Npc.Uid, buff, 1, 0, e.Npc.Uid);
     }
 
     Enemy? Called(Enemy boss, int kind) => _enemies.Values.FirstOrDefault(o => o.CalledBy == boss.Npc.Uid && o.Npc.Tid == kind && !o.Dead);
@@ -143,8 +147,43 @@ sealed partial class Fight
         lock (_lock)
         {
             if (e.Dead || e.Life != life || Buffs.IsHelpless(e.Npc.Uid) || !Fighters(e).Contains(target)) return;
-            Buffs.Give(target, step.Mark, 1, (int)(step.MarkLasts * 1000), e.Npc.Uid);
+            Grow(e, target, step.Mark, step.MarkStacks, (int)(step.MarkLasts * 1000));
             Note(e, Environment.TickCount64, $"mark {step.Mark}");
+        }
+    }
+
+    /// <summary>More of a buff. The plan can name another one that comes in its place once it has grown as high as it can.</summary>
+    void Grow(Enemy e, long pid, int buff, int stacks, int lasts = 0)
+    {
+        Buffs.Give(pid, buff, stacks, lasts, e.Npc.Uid);
+        Ripen(e, pid, buff);
+    }
+
+    void Ripen(Enemy e, long pid, int buff)
+    {
+        if (e.Run?.Plan.Full.GetValueOrDefault(buff) is not (> 0 and var full) || Buffs.Find(pid, buff) is not { } now || now.Stack < Combat.BuffOf(buff)!.Stacks) return;
+        Buffs.Remove(pid, buff);
+        Bless(pid, e.Npc.Uid, [new(full, 1, 0)]);
+    }
+
+    /// <summary>Two buffs against each other: whoever has the first loses a part of it, everybody else gets more of the second.</summary>
+    void Swing(Enemy e, long pid, int falls, int grows)
+    {
+        const int Part = 30; // as in the effects 14340369 to 14340381 of the client
+        if (Buffs.Has(pid, falls)) Buffs.Lose(pid, falls, Part);
+        else Grow(e, pid, grows, Part);
+    }
+
+    /// <summary>Everybody gets one of the two, half of them this and half of them that. Whoever has one keeps it.</summary>
+    void Split(Enemy e, long life, int[] buffs)
+    {
+        lock (_lock)
+        {
+            if (e.Dead || e.Life != life || Buffs.IsHelpless(e.Npc.Uid)) return;
+            var all = Fighters(e);
+            int first = all.Count(p => Buffs.Has(p, buffs[0])), second = all.Count(p => !Buffs.Has(p, buffs[0]) && Buffs.Has(p, buffs[1]));
+            foreach (long pid in all.Where(p => !buffs.Any(b => Buffs.Has(p, b))).OrderBy(_ => Random.Shared.Next()).ToArray())
+                Grow(e, pid, first < second || first == second && Random.Shared.Next(2) == 0 ? (first++, buffs[0]).Item2 : (second++, buffs[1]).Item2, 1);
         }
     }
 
@@ -154,12 +193,14 @@ sealed partial class Fight
         for (int i = 0; i < step.Count; i++)
         {
             double angle = 2 * Math.PI * i / step.Count + Random.Shared.NextDouble() * 0.5;
-            var from = (step.While != 0 ? Called(boss, step.While)?.Npc : null) ?? boss.Home;
+            var from = (step.While != 0 ? Called(boss, step.While)?.Npc : null) ?? boss.Ground;
             var at = new Place(boss.Map, from.X, from.Y, from.Z, 0);
             at = at with { X = at.X + Math.Cos(angle) * step.Distance, Y = at.Y + Math.Sin(angle) * step.Distance };
-            if (Appear(boss, step.Spawn, at, step.Idle) is null) return;
+            int kind = step.Or.Length == 0 ? step.Spawn : step.Or.Append(step.Spawn).ElementAt(Random.Shared.Next(step.Or.Length + 1));
+            if (Appear(boss, kind, at, step.Idle) is not { } came) return;
+            came.Safe = step.Safe;
+            Note(boss, Environment.TickCount64, $"NPC {kind}");
         }
-        Note(boss, Environment.TickCount64, $"{step.Count} × NPC {step.Spawn}");
     }
 
     /// <summary>A helper of the boss comes, exactly there.</summary>
@@ -174,7 +215,11 @@ sealed partial class Fight
     }
 
     /// <summary>The fight is over, the helpers go.</summary>
-    void SendAway(Enemy boss) { foreach (var h in _enemies.Values.Where(o => o.CalledBy == boss.Npc.Uid && !o.Dead).ToArray()) Dismiss(h); }
+    void SendAway(Enemy boss)
+    {
+        foreach (var h in _enemies.Values.Where(o => o.CalledBy == boss.Npc.Uid && !o.Dead).ToArray()) Dismiss(h);
+        if (boss.Run is { } run) Unlock(run, all: true);
+    }
 
     void Dismiss(Enemy helper)
     {

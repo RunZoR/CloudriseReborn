@@ -72,7 +72,7 @@ static partial class SelfTest
             if (Path.Combine(up.FullName, "bosses") is var there && Directory.Exists(there) && Directory.GetFiles(there, "*.json").Select(f => (File: Path.GetFileName(f), Plan: Choreography.Read(File.ReadAllText(f)))).ToArray() is { Length: > 0 } shipped)
             {
                 Expect(shipped.SelectMany(s => s.Plan.Modes.Select(m => (s.Plan.Boss, m))).GroupBy(b => b).All(g => g.Count() == 1), $"{shipped.Length} mitgelieferte Bossabläufe, je Boss und Stufe höchstens einer");
-                string[] lost = [.. shipped.Where(s => !Dungeons.All.Values.Any(d => s.Plan.Modes.All(d.Modes.ContainsKey) && d.Stops.Any(o => o.Bosses.Any(b => b.Tid == s.Plan.Boss)))).Select(s => s.File)];
+                string[] lost = [.. shipped.Where(s => !Dungeons.All.Values.Any(d => s.Plan.Modes.All(d.Modes.ContainsKey) && (d.Stops.Any(o => o.Bosses.Any(b => b.Tid == s.Plan.Boss)) || d.Hidden?.Bosses.Any(b => b.Tid == s.Plan.Boss && s.Plan.Modes.All(b.Difficulties.Contains)) == true))).Select(s => s.File)];
                 Expect(lost.Length == 0, $"jeder ist für einen Boss, den es auf dieser Stufe gibt {string.Join(' ', lost)}");
                 string[] unknown = [.. shipped.SelectMany(s => s.Plan.Phases.SelectMany(p => p.Steps).Where(o => o.Skill != 0 && Combat.TimeOf(o.Skill) is null || o.Spawn != 0 && Combat.Create(o.Spawn, Place.Birth) is null).Select(o => $"{s.File}: {o.Skill + o.Spawn}"))];
                 Expect(unknown.Length == 0, $"und nennt nur Angriffe und Helfer, die der Client kennt {string.Join(", ", unknown)}");

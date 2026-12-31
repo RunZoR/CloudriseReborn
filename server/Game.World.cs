@@ -46,6 +46,7 @@ sealed partial class Game
                         await WatchStory(c, stop);
                         await WatchScenes(c, stop);
                         await WatchBiography(c, stop);
+                        await WatchWay(c, stop);
                         if (!c.InWorld) break; // it can lead to another map
                     }
                     while (c.Quests is { } mine && c.Defeated.TryDequeue(out var won))
@@ -195,6 +196,7 @@ sealed partial class Game
         c.Quests = null;
         c.Online = null;
         c.Brought = null;
+        c.Way = new();
         c.Items = null;
         c.Mall = null;
         c.Mounts = null;

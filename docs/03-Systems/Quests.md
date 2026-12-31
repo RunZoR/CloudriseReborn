@@ -5,8 +5,8 @@ implementation: partial
 reviewed_at: 2026-12-31
 source_digest: 4521cb88220753e81577ea6e9e81df34d1ad85a166c6de8b535ec144fb362274
 review_interval_days: 30
-sources: [server/Content.cs, server/OnlineTime.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Spots.cs]
-tests: [W01, W02, W10, W11, W12, W13, W14, W16]
+sources: [server/Content.cs, server/OnlineTime.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Game.StoryWays.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Walker.cs, server/SelfTest.MainStory.cs, server/SelfTest.Spots.cs]
+tests: [W01, W02, W10, W11, W12, W13, W14, W16, W17, W18]
 ---
 # Quests
 
@@ -39,13 +39,33 @@ The client table `cutscene_replay` names the quests of each story scene. 146 of 
 
 Open: about 20 scenes that are missing in this client, and the exact moments.
 
+## The main story from end to end
+
+The self-test group hauptgeschichte plays all main quests with each of the ten classes over the connection, in the order they open (`SelfTest.MainStory.cs`). It uses only the ways a player has: travel points, guides, dungeons with an entrance, and wherever the server brings somebody. A fault is noted, the step is taken by force and the story goes on, so one run finds all. `KnownStoryFaults` lists them with their classes. A new one fails the test, and so does a line that is no longer true. On 2026-12-31 it found 41, and 37 of them were repaired on the same day. What is left are 4 scenes that never play, because the client files them under another map than the one where their quest ends (1845, 2643, 4325 twice).
+
+The test prints where the story goes on another map after a quest was handed in and the player travels alone. Whether the original brought the player there is not known for most.
+
+The test starts at the highest level, puts the player next to each goal and ends the fights itself. Dungeons are entered by command. It does not know the acted talks, the levels on the way or what the client shows. See [QST-004](../05-Development/Tasks/QST-004.md).
+
+### Places without a travel point
+
+Twelve maps of the main story have no travel point: 1, 5, 20, 24, 1019, 1020, 1023, 1030, 1031, 2001, 2535 and 2550 beside the dungeons, map 5 being the first map of the older classes. `Game.StoryWays.cs` takes the player there once, as soon as the next step is there, whether it is to accept, to do or to hand in something. Scenes, fights, dungeons and the spirit realm come first. Whoever travels on before that is left alone.
+
+After signing in or with a new level there is only a hint in the chat. `!story` leads back after leaving. If the story waits in several such places, `!story 2` takes the next one.
+
+Evidence: the texts of the quests on 1019, 1030 and 1031 say that whoever leaves can touch the core of fire, metal or water on map 17 again. Those are the things 4262, 4274 and 4280, which quests 496, 464 and 470 touch right before. For 2001 they name meditation at the stone of the swordsmen (4705 on 3002) and playing for the master of class 3 (3343 on 3003). A click on them leads back while the story is there. That the server takes the player to the other maps, when it does so, the place of arrival next to the goal, the hint and the command are our own choice.
+
+Class 8 has no first map of its own in this client. The export lets it take part in everything the first six classes can do, since export 130 also in their cutscenes. With the scene after quest 2956 comes the journey to map 1.
+
+Quests the export takes out because a place is unknown used to cut the chain behind them. 27 quests, 12 of them of the main story, were therefore offered without what comes before them. They follow on the last one that is left now, and 16 of them begin on their own again, as the client says.
+
 ## Biographies
 
 Side stories apart from the main story, started in their own window (Ctrl+L, tab for biographies). The button there hands out the first quest. Only one runs at a time, starting another gives up the first. Each can be repeated, the reward comes only the first time. The client table `biography` has 121, of which 94 are released and have at least one quest here, 822 of their 902 quests. Quests that are missing here count as done with the one in front of them. The unreleased ones (version from 3000) are not offered, their quests stay ordinary ones.
 
 Conditions checked: level, class, quests and earlier biographies. Waived until BIO-001 applies them: collections, achievements, friendship with the masters, and the conditions 35, 45 and 49 have of their own (15 or 2 hours online, visiting a map). A condition on a quest that is missing here does not count either. Reputation is waived too as long as some factions have too few sources. Rewards are experience, money and up to four bound items. [Reputation](Reputation.md) comes with them.
 
-Online time is kept as milliseconds per character, apart from the quests (`OnlineTime`, database step 23), from first world entry through map loads until logout or disconnection. It is saved on logout and on position-driven checkpoints roughly 30 seconds apart. A crash can lose time since the last checkpoint, and a client that sends no positions can leave a longer gap. The client data asks for the time after a step: biography 35 for 15 hours after main quest 138 (水牢剑影), biography 45 for 2 hours after biography 44. BIO-001 therefore has to remember the counter value when that step is finished and compare against it. For a character who finished the step before that exists, the moment is unknown and counting from then on is an estimate. Play from before this counter cannot be recovered. A [player guide](https://gameskeys.net/game-basics-level-1-37-guide-swords-of-legends-online/) and a [second guide](https://massivelyop.com/2021/07/10/four-winds-massivelyops-guide-to-getting-started-in-swords-of-legends-online/) mention biographies without explaining their time conditions. W17 is open.
+Online time is kept as milliseconds per character, apart from the quests (`OnlineTime`, database step 23), from first world entry through map loads until logout or disconnection. It is saved on logout and on position-driven checkpoints roughly 30 seconds apart. A crash can lose time since the last checkpoint, and a client that sends no positions can leave a longer gap. The client data asks for the time after a step: biography 35 for 15 hours after main quest 138 (水牢剑影), biography 45 for 2 hours after biography 44. BIO-001 therefore has to remember the counter value when that step is finished and compare against it. For a character who finished the step before that exists, the moment is unknown and counting from then on is an estimate. Play from before this counter cannot be recovered. A [player guide](https://gameskeys.net/game-basics-level-1-37-guide-swords-of-legends-online/) and a [second guide](https://massivelyop.com/2021/07/10/four-winds-massivelyops-guide-to-getting-started-in-swords-of-legends-online/) mention biographies without explaining their time conditions. W18 is open.
 
 What was done before there were biographies counts in the first run, and a quest that was active stays active. If everything was done already, starting it brings the end and the reward at once.
 

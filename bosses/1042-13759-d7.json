@@ -1,0 +1,22 @@
+{
+  "boss": 13759,
+  "name": "Jisha",
+  "basic": 4101422,
+  "modes": [7],
+  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard zones hit is our own choice. On normal difficulty the sand bombs came back after 42 to 50 seconds, on the others the dive after 50.8, which is used for all of them.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 10.9, "every": 50.8, "skill": 4101444, "target": "tank", "damage": 0, "zones": [{"on": "target", "at": 2.7, "times": 3, "pause": 0.65, "follow": true, "radius": 300, "ratio": 0.9, "effect": 14340333}], "note": "three bombs at the tank, 3 m around each" },
+        { "at": 20, "every": 101.6, "skill": 4101445, "target": "tank", "note": "time guessed. Sand in front of him, 40 m, silences" },
+        { "at": 30.6, "every": 50.8, "skill": 4101448, "target": "random", "mark": 2077, "markLasts": 20, "damage": 0, "warn": "Somebody is buried: lead Jisha through!", "color": "yellow", "zones": [{"on": "target", "at": 2.7, "times": 5, "pause": 0.3, "follow": true, "radius": 300, "ratio": 0.5, "effect": 14340338}, {"on": "target", "at": 2.8, "follow": true, "radius": 5, "buff": 2078, "buffLasts": 20}], "note": "buries its target for 20 seconds, 55 in the original" },
+        { "at": 35.6, "every": 50.8, "skill": 4101447, "target": "random", "damage": 0, "busy": 6.2, "rush": [4, 6], "zones": [{"on": "boss", "at": 4, "times": 5, "pause": 0.5, "radius": 300, "ratio": 0.8, "frees": [2077, 2078], "effect": 14340323}], "note": "dives at a player, frees whom he hits on the way. The original kept after the player" },
+        { "at": 35.7, "every": 50.8, "skill": 4101468, "target": "near", "busy": 2, "note": "and leaps out of the sand" },
+        { "at": 40.5, "every": 50.8, "skill": 4101462, "target": "tank", "note": "sand of three colours. Two colours do not kill as they did in the original" },
+        { "at": 45, "every": 50.8, "skill": 4101449, "target": "random", "rush": [2, 2.4], "note": "rushes at a player" },
+        { "at": 68, "every": 101.6, "skill": 4101446, "target": "tank", "damage": 0, "breakable": true, "warn": "Interrupt the sandstorm!", "zones": [{"on": "boss", "at": 1.6, "times": 2, "pause": 0.5, "radius": 500, "ratio": 0.6, "effect": 14340340}, {"on": "boss", "at": 2.8, "times": 2, "pause": 0.75, "radius": 1100, "ratio": 0.6, "effect": 14340341}, {"on": "boss", "at": 4.3, "times": 2, "pause": 0.75, "radius": 1800, "ratio": 0.6, "effect": 14340342}, {"on": "boss", "at": 5.8, "times": 15, "pause": 0.75, "radius": 3000, "ratio": 0.4, "effect": 14340344}], "note": "time guessed. Grows from 5 to 30 m until somebody interrupts him" }
+      ]
+    }
+  ]
+}

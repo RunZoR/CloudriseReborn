@@ -148,6 +148,8 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     public void Clear(long owner, Func<int, bool>? except = null) { if (_all.TryGetValue(owner, out var list)) Take(owner, list, b => except?.Invoke(b.Tid) != true); }
 
     public void Remove(long owner, int tid) { if (_all.TryGetValue(owner, out var list)) Take(owner, list, b => b.Tid == tid); }
+    /// <summary>Its fight is over: what it gave to others and what has no end of its own goes with it.</summary>
+    public void Release(long from) { foreach (var (owner, list) in _all.ToArray()) if (owner != from) Take(owner, list, b => b.From == from && b.Time == 0); }
     /// <summary>Which buff has this uid, 0 for none.</summary>
     public int TidOf(long owner, long uid) => _all.GetValueOrDefault(owner, []).Find(b => b.Uid == uid)?.Tid ?? 0;
 

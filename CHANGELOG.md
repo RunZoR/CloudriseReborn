@@ -5,10 +5,49 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 ## 2026-12-31
 
 - New: **Character online time** Each character now keeps its time spent online.
-  - Counts after entering the world, including map loads. Earlier time is unavailable; biography conditions remain for BIO-001. Saved apart from the quests, so a second sign-in cannot touch quest progress. Self-test only, W17 open. The task also keeps findings about unreliable boss checks for BOS-001.
+  - Counts after entering the world, including map loads. Earlier time is unavailable; biography conditions remain for BIO-001. Saved apart from the quests, so a second sign-in cannot touch quest progress. Self-test only, database step 23, W18 open.
 
 - Fixed: **Server test timing** The dungeon checks now have their full time to finish.
   - The connection test keeps its 90-second limit, started after the choreography checks. The complete self-test passes.
+
+- Fixed: **Nothing jumps over you** Arrows, toads and circling things in boss fights now hurt everybody in their way, and the Giant Frost Beast puts out every fire it reaches.
+  - Moving zones were only checked at the end of each 200 ms beat, now along the whole way. The body of the boss counts at a fire. Two new checks, one steadier. BOS-001, self-test only, no export or database step.
+
+- Fixed: **Main story leads on** The story now takes you to places without a travel point, `!story` brings you back there, and archers see the scenes they were missing.
+  - QST-004 step 2, 37 of 41 known faults repaired. New `Game.StoryWays.cs`, `Story.Hidden` and `Story.Gates`. `WithHomeless` also for the scenes of the export, `Drop` keeps the order behind quests that are taken out. Export 130, no database step.
+
+- New: **Rotting Grotto** Its three bosses and the hidden Yao'an now fight in their own way, with sticky silk, a deadly stroke to interrupt, a rolling pearl and frost swords.
+  - 1012: 11479, 11477 and 11478 on 2, 3 and 7, 11480 on 3 and 7. New `channels`, `of`, `rolls`, `shakes` and zones with `has`. Times partly from warning files of a player, many guessed. Three checks of the boss group no longer depend on chance. BOS-001, self-test only, check T51. Export 129, no database step.
+
+- Fixed: **Dangerous ground stays dangerous** Areas on the ground still hurt after somebody has interrupted the boss.
+  - They were still shown but did nothing, since a stop ended everything the boss had begun. All encounter files, self-test only.
+
+- Improved: **Main story played through** The whole main story is now checked automatically with every class, which found 41 places to repair next.
+  - New self-test group `hauptgeschichte` with `KnownStoryFaults`, shared `Walker` with the biographies, `Quest.Main`. The check for a circle that takes somebody away no longer depends on the moment. QST-004 step 1, nothing repaired yet. Export 128, no database step.
+
+- New: **Jubao Residence** Its three bosses and the hidden A Leng, A Jin and A Yin now fight in their own way, with water prisons, a spinning top, exploding mist and rolling toads.
+  - 1041: 11563, 11560 and 11559 on 2, 3 and 7, 10646 to 10648 on 3 and 7, placed as skill 4101140 of the client says. New `jail`, `jails`, `near`, `steady`, `hunts`, `clears`, `mends`, zones with `box`, `row`, `low`, `reacts` and `into`. Times partly from warning files of a player, many guessed. BOS-001, self-test only, check T51. Export 127, no database step.
+
+- New: **Wuyu Hummock Forest** Its three bosses and the hidden Baie now fight in their own way, with plague thralls, a hunting light, fading circles and a ground that splits.
+  - 1040: 11137, 11455 and 11456 on 2, 3 and 7, 11141 on 3 and 7. New `or`, `safe`, `ifAll`, `spiral`, `taken`, `wounds`, zones with `circles`, `shoots`, `chases`, `ahead`, `bound` and `push`. Times partly from warning files of a player, many guessed. BOS-001, self-test only, check T51. Export 126, no database step.
+
+- Improved: **Main story under review** Missing scenes and journeys of the main story are now collected so they can be brought back step by step.
+  - New task QST-004 and client check W17. Records only, no server, export or storage change.
+
+- New: **Jing Yao** The hidden enemy of Three-Legged Sea now waits in its own arena and jumps through rifts between four platforms, and you can follow it.
+  - 1049: 13647 on 3 and 7, placed as skill 4101369 of the client says. New `rifts`, `rift`, `rises`, zones with `sends` and `drifts`. First casts from warning files of a player, repeats guessed. BOS-001, self-test only, check T51. Export 125, no database step.
+
+- New: **Three-Legged Sea** Its three bosses now fight in their own way on all three difficulties, with cold to survive, a shield to break and a head that comes off.
+  - 1049: 13644 to 13646 on 2, 3 and 7. New `cold`, `moods`, `guard`, `afterStop`, `prepares`, `quicker`, `stopped`, `to`, `cools`, `drains`, zones with `angle` and `melts`. Times partly from warning files of a player, many guessed. Jing Yao (13647) is still generic. BOS-001, self-test only, check T51. Export 124, no database step.
+
+- Fixed: **Effects after a boss fight** Effects a boss gives you now end with the fight.
+  - Buffs without a time (2104, 2105, 2235) stayed until defeat or logout. They go when their boss dies, resets or its copy closes. Self-test only.
+
+- New: **Wild Demon Isle** Its four bosses now fight in their own way on all three difficulties, with buried players to free, flying blades and effects that split the group.
+  - 1042: 13759 to 13762 on 2, 3 and 7. New fields `splits`, `swings`, `full`, `busy`, `dismiss`, `markStacks`, zones with `width`, `turns`, `stacks`, `frees`. Times partly from warning files of a player, many guessed, see the notes. BOS-001, self-test only, check T51. Export 123, no database step.
+
+- Fixed: **Attacks to the back and sides** Enemy attacks that go backwards or sideways now hit there instead of in front.
+  - `range_offset_w`, `_x` and `_y` of the client were ignored, about 110 skills of enemies. Self-test only.
 
 - Improved: **Summoner animals confirmed** Golden Feather and Spirit Beaver were seen in the game, and movement looks better.
   - Reported by the owner. Stone Pylon shares its place with the beaver and needs glyph 572 switched off, it is not seen yet. K17 and K18 are partial. Records only, no server, export or storage change.

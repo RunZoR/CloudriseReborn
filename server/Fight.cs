@@ -6,10 +6,13 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public readonly double MaxHp = Stats.EnemyHealth(npc.Level) * npc.Size;
     public Quests.Npc Npc = npc; // with its current position
     public readonly Quests.Npc Home = npc;
+    public Quests.Npc? Base; // where it fights at the moment, if not at home, see Fight.Rifts.cs
+    public Quests.Npc Ground => Base ?? Home;
     public readonly int Map = map, Scene = scene; // see Place.Scene
     public Choreography.Run? Run; // the course of the fight, if there is a file for this boss
     public long CalledBy; // the boss it helps
     public bool Idle; // it only stands there
+    public bool Safe; // and nobody can hurt it
     public Choreography.Form? Form; // its body at the moment, if it is not its own
     public Quests.Npc? Rider; // who sits on it
     public long RiderBefore; // who sat there last, to take it away
@@ -41,6 +44,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     /// <summary>The golden shell, see Fight.Shell.cs. MostShell 0: it has none.</summary>
     public double MostShell = npc.Boss || npc.Dummy ? 3000 : 0, Shell = npc.Boss || npc.Dummy ? 3000 : 0;
     public bool ShellBroken;
+    public double Guard; // what is left of the shield it put up before it falls
     public long NextStroll;
     public readonly Dictionary<long, Fight.Practice> Practised = []; // what a dummy has endured, by player
 
@@ -132,6 +136,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
                 Stride(e, now);
                 TurnCorner(e, now);
                 if (e.Attackers.Count > 0 || e.Listed.Count > 0) TellThreat(e, now);
+                if (!e.Dead) { Sense(e, now); Shifts(e, now, fell); }
                 if (e.Attackers.Count == 0 && e.Aim == 0 || e.Dead || now < e.NextAct) continue; // with an aim but no attackers left it goes home
                 e.NextAct = now + ActEvery;
                 if (e.Npc.Dummy) { Endure(e, now); continue; }
@@ -383,7 +388,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     public void Clear(int scene)
     {
         lock (_lock)
-            foreach (var e in _enemies.Values.Where(e => e.Scene == scene).ToArray()) { e.Attackers.Clear(); Buffs.Clear(e.Npc.Uid); _stage?.Leave(e.Npc.Uid); _enemies.Remove(e.Npc.Uid); }
+            foreach (var e in _enemies.Values.Where(e => e.Scene == scene).ToArray()) { e.Attackers.Clear(); Buffs.Clear(e.Npc.Uid); Buffs.Release(e.Npc.Uid); _stage?.Leave(e.Npc.Uid); _enemies.Remove(e.Npc.Uid); }
     }
 
     public Enemy Add(Quests.Npc npc, int map, int? scene = null)
