@@ -46,7 +46,7 @@ static partial class SelfTest
 
         // ---- The souls ----
         Expect(await Until(() => fight.HasBuffForTest(Player, Stolen), 6000) && fight.LifeOfTest(Player) * stats.Health < 1.5, "Seelen: der Herzdämon nimmt die Seele und lässt ihr einen Punkt Leben");
-        Expect(await Until(() => came.FirstOrDefault(h => h.Npc.Tid == Body)?.Seen.ContainsKey(Visible.AsPlayer) == true, 2000) && came.First(h => h.Npc.Tid == Body) is var body && Way(body, 9978, 7814) > 1500
+        Expect(await Until(() => came.FirstOrDefault(h => h.Npc.Tid == Body)?.Seen.ContainsKey(Visible.AsPlayer) == true, 2000) && came.First(h => h.Npc.Tid == Body) is var body && Way(body, 9978, 7814) > 1400 // the closest of the twenty places the program draws from is 1417 away
             && body.Seen.GetValueOrDefault(Visible.AsPlayer) is LuaTable looks && Equals(looks["of"], (long)Player), "Seelen: sein Körper liegt am Rand und sieht aus wie er");
         var lies = came.First(h => h.Npc.Tid == Body);
         var visited = new HashSet<(double, double)>(); long next = 0;

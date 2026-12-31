@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Fixed: **A steadier check of the Heart Demon** The server's own test no longer reports a fault when a stolen body lies at the closest of its places.
+  - 1057: skill 4003570 draws one of twenty places, one is 1417 from the boss and the check asked for more than 1500. Test only, no server, export or storage change.
+
 - New: **Collections** Books, curios and toys you find or get from quests are kept in the window for collections, and some biographies ask for them.
   - COL-001: `Collectibles`, `collections.json` (1227 entries), hidden places in `Content.Collectibles.cs`, messages 277, 558, 261 and 53, `Biographies.Allows` checks `LimitCollection`, `!collection`. Export 140, database step 27 (`character_collections`, `account_collections`). Self-test only, W72 open.
 
