@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Fixed: **Nothing jumps over you** Arrows, toads and circling things in boss fights now hurt everybody in their way, and the Giant Frost Beast puts out every fire it reaches.
+  - Moving zones were only checked at the end of each 200 ms beat, now along the whole way. The body of the boss counts at a fire. Two new checks, one steadier. BOS-001, self-test only, no export or database step.
+
 - New: **Rotting Grotto** Its three bosses and the hidden Yao'an now fight in their own way, with sticky silk, a deadly stroke to interrupt, a rolling pearl and frost swords.
   - 1012: 11479, 11477 and 11478 on 2, 3 and 7, 11480 on 3 and 7. New `channels`, `of`, `rolls`, `shakes` and zones with `has`. Times partly from warning files of a player, many guessed. Three checks of the boss group no longer depend on chance. BOS-001, self-test only, check T51. Export 129, no database step.
 

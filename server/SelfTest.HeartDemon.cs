@@ -234,14 +234,14 @@ static partial class SelfTest
     }
 
     /// <summary>A boss of its own on an empty map follows this plan, and these players stand there.</summary>
-    static async Task FoughtOn(string plan, Dictionary<long, Place> places, CancellationToken stop, Func<Fight, Enemy, ConcurrentQueue<(long Who, int Type, byte[] Frame)>, ConcurrentQueue<Enemy>, Task> then)
+    static async Task FoughtOn(string plan, Dictionary<long, Place> places, CancellationToken stop, Func<Fight, Enemy, ConcurrentQueue<(long Who, int Type, byte[] Frame)>, ConcurrentQueue<Enemy>, Task> then, double power = 0.05)
     {
         var sent = new ConcurrentQueue<(long, int, byte[])>();
         var came = new ConcurrentQueue<Enemy>();
         var fight = new Fight((_, _, type, frame) => { if (type == World.MoveToPosition) sent.Enqueue((BinaryPrimitives.ReadInt64LittleEndian(frame), type, frame)); }, (_, _, _) => { }, (_, _) => { }, pid => { lock (places) return places.GetValueOrDefault(pid); }, (_, _, _) => { },
             _ => Stats.Bare, _ => null, (_, _, _) => { }, (_, _, _) => { }, _ => { lock (places) return [.. places.Keys]; });
         fight.Returned += came.Enqueue;
-        var boss = fight.Add(new(9009, 9_900_010, 0, 0, 0, 0, []) { Boss = true, Power = 0.05 }, 99_999);
+        var boss = fight.Add(new(9009, 9_900_010, 0, 0, 0, 0, []) { Boss = true, Power = power }, 99_999);
         boss.Run = new(Choreography.Read(plan), Environment.TickCount64);
         foreach (long pid in places.Keys) boss.Attackers.Add(pid);
         boss.Threat[1] = 100;
@@ -261,7 +261,7 @@ static partial class SelfTest
         Expect(Wrong("{\"at\":1," + Blow + "\"zones\":[{\"radius\":5,\"circles\":50}]}").Contains("circles") && Wrong("{\"at\":1," + Blow + "\"zones\":[{\"radius\":5,\"chases\":50}]}").Contains("chases") && Wrong("{\"at\":1," + Blow + "\"zones\":[{\"radius\":5,\"shoots\":50}]}").Contains("shoots")
             && Wrong("{\"at\":1," + Blow + "\"zones\":[{\"radius\":5,\"push\":[0,1]}]}").Contains("push") && Wrong("{\"at\":1," + Blow + "\"spiral\":[500,1,1,9]}").Contains("spiral") && Wrong("{\"at\":1," + Blow + "\"safe\":true}").Contains("safe"), "Roams: mistakes in the new fields are named");
 
-        Task Fought(string plan, Dictionary<long, Place> places, Func<Fight, Enemy, ConcurrentQueue<(long Who, int Type, byte[] Frame)>, ConcurrentQueue<Enemy>, Task> then) => FoughtOn(plan, places, stop, then);
+        Task Fought(string plan, Dictionary<long, Place> places, Func<Fight, Enemy, ConcurrentQueue<(long Who, int Type, byte[] Frame)>, ConcurrentQueue<Enemy>, Task> then, double power = 0.05) => FoughtOn(plan, places, stop, then, power);
         async Task<bool> Soon(Func<bool> what, int ms) { for (int i = 0; i < ms / 50 && !what(); i++) await Task.Delay(50, stop); return what(); }
         string Zone(string rest) => "{\"at\":0.3," + Blow + "\"zones\":[{\"buff\":1490,\"every\":1,\"ratio\":0.1,\"thing\":332072," + rest + "}]}";
 
@@ -279,6 +279,11 @@ static partial class SelfTest
                 await Task.Delay(1500, stop);
                 Expect(!fight.HasBuffForTest(3, 1490), "Roams: only where they are aimed");
             }),
+            // So fast or so thin that it would pass somebody between two looks: nobody on its way is left out
+            Fought(Plan(Zone("\"on\":\"boss\",\"turns\":[0],\"shoots\":2000,\"radius\":50,\"lasts\":3")), Enumerable.Range(1, 8).ToDictionary(i => (long)i, i => P(i * 250)), async (fight, _, _, _) =>
+                Expect(await Soon(() => Enumerable.Range(1, 8).All(i => fight.HasBuffForTest(i, 1490)), 5000), "Roams: a fast thing jumps over nobody")),
+            Fought(Plan(Zone("\"on\":\"around\",\"within\":[1000,1000],\"circles\":1000,\"radius\":5,\"lasts\":9")), Enumerable.Range(1, 8).ToDictionary(i => (long)i, i => P(1000 * Math.Cos(i * Math.PI / 4), 1000 * Math.Sin(i * Math.PI / 4))), async (fight, _, _, _) =>
+                Expect(await Soon(() => Enumerable.Range(1, 8).All(i => fight.HasBuffForTest(i, 1490)), 11000), "Roams: nor does one that goes around")),
             // The second wears more colours
             Fought(Plan(Zone("\"on\":\"boss\",\"chases\":400,\"scent\":1489,\"radius\":150,\"lasts\":14")), new() { [1] = P(-1500), [2] = P(1500) }, async (fight, boss, _, _) =>
             {
@@ -303,7 +308,7 @@ static partial class SelfTest
                 Expect(most > 1500 && far is > 200 and < 1500, $"Roams: it flies in circles above its place ({most:0} long, {far:0} away)");
                 Expect(fight.HasBuffForTest(1, 1490), "Roams: and hits whoever is in its way");
             }),
-            // Nobody hurts the eye, and the boss itself only a fifth. The wound closes in full health. The last step waits for colours nobody wears.
+            // Nobody hurts the eye, and the boss itself only a fifth. The wound closes in full health, so the boss is too weak to scratch anybody. The last step waits for colours nobody wears.
             Fought(Plan("{\"at\":0.3,\"spawn\":11998,\"idle\":true,\"safe\":true},{\"at\":0.5,\"skill\":4101409,\"damage\":0,\"ifAll\":1490,\"zones\":[{\"on\":\"all\",\"radius\":300,\"buff\":1489}]}", "\"wounds\":[1500],", "\"taken\":0.2,"), new() { [1] = P(200) }, async (fight, boss, _, came) =>
             {
                 fight.Bestow(1, boss.Npc.Uid, 1500);
@@ -313,7 +318,7 @@ static partial class SelfTest
                 Expect(fight.BlowForTest(came.First(), 1, 1000) <= 1 && part > whole * 0.05 && part < whole * 0.5, $"Roams: and nobody does, the boss takes a part ({part:0} of {whole:0})");
                 await Task.Delay(1500, stop);
                 Expect(!fight.HasBuffForTest(1, 1489), "Roams: what waits for everybody's colours does not come without them");
-            }),
+            }, power: 0),
             Fought(Plan(Zone("\"on\":\"boss\",\"radius\":900,\"lasts\":30,\"bound\":true"), "", "\"untilSeconds\":3,"), new() { [1] = P(300) }, async (fight, _, _, _) =>
             {
                 Expect(await Soon(() => fight.HasBuffForTest(1, 1490), 3000), "Roams: a field lies there");
@@ -430,8 +435,7 @@ static partial class SelfTest
             boss.Threat[2] = 1e9; // it stays with somebody else
             lock (places) places[1] = P(fire.Npc.X, fire.Npc.Y);
             Expect(await Soon(() => !fight.HasBuffForTest(1, 2028), 5000), "Senses: a fire thaws");
-            double way = Math.Sqrt(fire.Npc.X * fire.Npc.X + fire.Npc.Y * fire.Npc.Y); // behind the fire, so that the boss comes close to it and does not just stop at the edge
-            lock (places) places[2] = P(fire.Npc.X * (1 + 200 / way), fire.Npc.Y * (1 + 200 / way));
+            lock (places) places[2] = P(fire.Npc.X, fire.Npc.Y); // right in the fire, the boss stops at the edge of it
             Expect(await Soon(() => !fight.HasBuffForTest(fire.Npc.Uid, 2016), 6000), "Senses: the boss puts it out when it comes close");
             end.Cancel();
         }

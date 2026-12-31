@@ -2,8 +2,8 @@
 id: SYS-BOSSES
 type: system
 implementation: partial
-reviewed_at: 2026-12-29
-source_digest: f0896541d3697faea3ecf7fa9551c7a4aa25f3d327385cd331f22841d5648298
+reviewed_at: 2026-12-31
+source_digest: d9fc96338224910ccf9efb21fd45759b637e53d09cdfa1c6522d97d2b234b545
 review_interval_days: 30
 sources: [server/Fight.BossPrograms.cs, server/Library.cs, server/Fight.Things.cs, server/Choreography.cs, server/Fight.Choreography.cs, server/Fight.Zones.cs, server/SelfTest.HeartDemon.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs]
 tests: [D03, D08, D09, D10, T51]
@@ -27,6 +27,8 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | more | `or` (one of these helpers instead of `spawn`, by chance), `safe` (nobody can hurt the helper), `ifAll` (only when everybody has as much of a buff as possible), `spiral` (speed, degrees a tenth of a second, how much less each time, seconds), plan `wounds` (buffs that lose a stack in full health) |
 | prisons and friends | plan `jail` (`buff`, `from` how many layers, `holds`, `npc` to destroy) with `jails` in a step, `near` (`npcs` it fights along with, `buff` for each second one is within `reach`), `steady` (with this buff nobody stops its skills), `shakes` (buffs that lose so many stacks in the air). In a step `channels` (so many seconds longer a skill can be stopped), `of` (with `afterStop`: only after this skill), `rolls` (distance, seconds: the helper named by `while` rolls at the target), `hunts` (speed, seconds: it runs after its target), `clears` (things that go), `mends` (percent of the health that helpers give unless somebody stands in between) |
 | other places | plan `rifts` (`npc`, `places`, `doors` such as `0_1`, `hurt`, `effect`, `shocks`, `lures`, `lured`), a step with `rift` takes the boss to another place |
+
+Things with `circles`, `chases` or `shoots` hurt along their whole way, looked at in pieces of 1 m, also when the server is late.
 
 The clock of a phase starts with the phase. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line, `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice` and `!music` help while building.
 
@@ -106,7 +108,7 @@ Files since 2026-12-31 for Giant Frost Beast, Shunwang and Ye Changgeng on diffi
 
 - From the client: journal, skill table, scripts of skills and buffs, and the helpers 13685, 13693, 13755 and 13769. First casts and some repeats come from the warning files named under Wild Demon Isle. Each `note` says what is guessed.
 - Cold: buff 1879 counts warmth from 100. It falls to 50 on its own, skills of the Frost Beast take 10. Within 3 m a warmer player passes on a fifth of the difference every half second, as in the client. At 0 one is frozen (2028) until there are 20 again. On 3 and 7 a later hit kills whoever is frozen.
-- Fires warm within 3 m and go out when the beast comes that close. How fast they warm, their number and places, and that they burn again after 30 seconds are guesses.
+- Fires warm within 3 m and go out when the body of the beast comes that close. It stops 3 m away from its target, so without its body, 0.6 m as everywhere, a player right in a fire could have kept it burning. How fast they warm, their number and places, and that they burn again after 30 seconds are guesses.
 - Once its golden shell is gone the beast puts up a shield for its Hibernation. Broken in time it falls, otherwise everybody is hit and the shell is whole. The shield of 2 percent of its health is a guess.
 - Endless Scorched Earth of Shunwang is prepared for 7 seconds, 0.7 times as long after each stop, as in the client. One interrupt is enough here, the original asked for at least two. Stopped it loses its head, lies there for 7 seconds and leaps at the head.
 - Ye Changgeng feeds on moods. Ten seconds in full health bring joy, five wounded worry, two of his skills fear and fright. Two thirds of all moods become his strength, half a percent each.

@@ -4,6 +4,7 @@ namespace CloudriseReborn;
 sealed partial class Fight
 {
     const int RoamBeat = 200;
+    const double RoamPiece = 100; // so far between two looks for somebody in the way, half the width of the thinnest thing with a body beside it
 
     /// <summary>A thing goes around the place of the fight, away from the boss, or after whoever smells most. The clients are told of every stretch.</summary>
     async Task Roam(Enemy e, long target, Choreography.Step step, Choreography.Zone z, Dictionary<long, long> next, Place at)
@@ -35,6 +36,7 @@ sealed partial class Fight
                 double passed = (now - last) / 1000.0, speed = Math.Abs(z.Circles + z.Shoots);
                 last = now;
                 var to = at;
+                double began = angle;
                 if (z.Circles != 0)
                 {
                     angle += z.Circles * passed / Math.Max(50, far);
@@ -55,10 +57,20 @@ sealed partial class Fight
                 }
                 to = to with { Z = Floor.At(e.Map, to.X, to.Y, at.Z) };
                 if (speed > 0) frameToViewers(e.Scene, e.Npc.Uid, World.MoveToPosition, World.MoveTo(uid, at, to, Math.Max(50, speed)));
-                cloud.At = at = to;
-                if (z.Reacts.Length > 0 && run?.Clouds.Find(c => !c.Gone && z.Reacts.Contains(c.Thing) && c.At is { } there && Way(there, at) < (c.Radius + z.Radius) * 0.7) is { } other) { other.Gone = turns = true; continue; }
-                int hit = Strike(e, target, step, z, next, at, now, fell);
-                if (z.Chases > 0) caught = hit;
+                // In short pieces: at the end of the way alone it would have jumped over somebody, the more so after a late beat
+                var left = at;
+                int parts = Math.Max(1, (int)Math.Ceiling((z.Circles != 0 ? Math.Abs(angle - began) * far : Way(left, to)) / RoamPiece));
+                for (int i = 1; i <= parts && caught == 0 && !turns; i++)
+                {
+                    double part = (double)i / parts, turn = began + (angle - began) * part;
+                    at = i == parts ? to : z.Circles != 0 ? left with { X = e.Ground.X + Math.Cos(turn) * far, Y = e.Ground.Y + Math.Sin(turn) * far }
+                        : left with { X = left.X + (to.X - left.X) * part, Y = left.Y + (to.Y - left.Y) * part };
+                    if (i < parts) at = at with { Z = Floor.At(e.Map, at.X, at.Y, left.Z) };
+                    cloud.At = at;
+                    if (z.Reacts.Length > 0 && run?.Clouds.Find(c => !c.Gone && z.Reacts.Contains(c.Thing) && c.At is { } there && Way(there, at) < (c.Radius + z.Radius) * 0.7) is { } other) { other.Gone = turns = true; break; }
+                    int hit = Strike(e, target, step, z, next, at, now, fell);
+                    if (z.Chases > 0) caught = hit;
+                }
             }
             foreach (var (pid, death) in fell) playerDied(pid, death, true);
         }
