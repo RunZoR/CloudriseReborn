@@ -50,6 +50,7 @@ sealed partial class Fight
             Note(e, now, voice == "" ? "says a line without a voice" : $"says {voice}");
         }
         if (step.Warn != "") { messageToViewers(e.Scene, e.Npc.Uid, World.Warning(step.Color, step.Warn)); Note(e, now, "warns"); }
+        if (step.Dismiss != 0) foreach (var h in Kind(e, step.Dismiss)) Dismiss(h);
         if (step.Spawn != 0 && (step.IfAtMost is not { } most || _enemies.Values.Count(o => o.CalledBy == e.Npc.Uid && !o.Dead) <= most)) Call(e, step);
     }
 
@@ -143,8 +144,38 @@ sealed partial class Fight
         lock (_lock)
         {
             if (e.Dead || e.Life != life || Buffs.IsHelpless(e.Npc.Uid) || !Fighters(e).Contains(target)) return;
-            Buffs.Give(target, step.Mark, 1, (int)(step.MarkLasts * 1000), e.Npc.Uid);
+            Grow(e, target, step.Mark, step.MarkStacks, (int)(step.MarkLasts * 1000));
             Note(e, Environment.TickCount64, $"mark {step.Mark}");
+        }
+    }
+
+    /// <summary>More of a buff. The plan can name another one that comes in its place once it has grown as high as it can.</summary>
+    void Grow(Enemy e, long pid, int buff, int stacks, int lasts = 0)
+    {
+        Buffs.Give(pid, buff, stacks, lasts, e.Npc.Uid);
+        if (e.Run?.Plan.Full.GetValueOrDefault(buff) is not (> 0 and var full) || Buffs.Find(pid, buff) is not { } now || now.Stack < Combat.BuffOf(buff)!.Stacks) return;
+        Buffs.Remove(pid, buff);
+        Bless(pid, e.Npc.Uid, [new(full, 1, 0)]);
+    }
+
+    /// <summary>Two buffs against each other: whoever has the first loses a part of it, everybody else gets more of the second.</summary>
+    void Swing(Enemy e, long pid, int falls, int grows)
+    {
+        const int Part = 30; // as in the effects 14340369 to 14340381 of the client
+        if (Buffs.Has(pid, falls)) Buffs.Lose(pid, falls, Part);
+        else Grow(e, pid, grows, Part);
+    }
+
+    /// <summary>Everybody gets one of the two, half of them this and half of them that. Whoever has one keeps it.</summary>
+    void Split(Enemy e, long life, int[] buffs)
+    {
+        lock (_lock)
+        {
+            if (e.Dead || e.Life != life || Buffs.IsHelpless(e.Npc.Uid)) return;
+            var all = Fighters(e);
+            int first = all.Count(p => Buffs.Has(p, buffs[0])), second = all.Count(p => !Buffs.Has(p, buffs[0]) && Buffs.Has(p, buffs[1]));
+            foreach (long pid in all.Where(p => !buffs.Any(b => Buffs.Has(p, b))).OrderBy(_ => Random.Shared.Next()).ToArray())
+                Grow(e, pid, first < second || first == second && Random.Shared.Next(2) == 0 ? (first++, buffs[0]).Item2 : (second++, buffs[1]).Item2, 1);
         }
     }
 

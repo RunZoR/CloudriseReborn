@@ -8,8 +8,11 @@ static partial class Content
 {
     /// <summary>The skills of the dungeons have these numbers, those of Flight from the Heart Demon the second ones.</summary>
     static bool Choreographed(int id) => id is >= 4_000_000 and < 5_000_000 or >= 3_007_216 and <= 3_007_310;
-    /// <summary>What only their scripts give: caught in a sticky web, swallowed, a shell of needles, held by claws, poison that grows.</summary>
-    static readonly int[] ScriptedBuffs = [2407, 2439, 2449, 2450, 2468];
+    /// <summary>What only their scripts give: caught in a sticky web, swallowed, a shell of needles, held by claws, poison that grows, demonic qi and lost memory.</summary>
+    static readonly int[] ScriptedBuffs = [2407, 2439, 2449, 2450, 2468, 2104, 2105];
+
+    /// <summary>Stone figures without a name, which only stand there during a fight.</summary>
+    static readonly int[] Figures = [13942, 13944];
 
     /// <summary>What the page for building boss fights shows: names in the original, English and German. The server itself does not read it.</summary>
     static void WriteChoreography(Source from)

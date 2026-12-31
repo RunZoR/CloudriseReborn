@@ -55,7 +55,7 @@ sealed partial class Fight
                 Extras(e, step, now);
                 if (step.Skill == 0) { e.NextAct = now; return; } // the next one may be due as well
                 doing = step;
-                chosen = Scripted(attacks, step.Skill) is var usual ? usual with { Strength = usual.Strength * step.Damage } : null;
+                chosen = Scripted(attacks, step.Skill) is var usual ? usual with { Strength = usual.Strength * step.Damage, Swings = step.Swings } : null;
                 target = Aimed(e, step.Target, target);
                 if (step.By != 0) { Join(e, step.By, chosen!, step, target.Pid); e.NextAct = now; return; }
             }
@@ -88,12 +88,13 @@ sealed partial class Fight
         e.Npc = e.Npc with { Face = (float)(Math.Atan2(target.At.Y - e.Npc.Y, target.At.X - e.Npc.X) * 180 / Math.PI) };
         var at = new Place(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face);
         frameToViewers(e.Scene, target.Pid, World.MoveCombat, World.Casting(e.Npc.Uid, Feet(e), attack.Skill, target.Pid, target.At));
-        e.NextAct = now + Math.Max(ActEvery, attack.Lasts + 200); // it stands still until the move is over
+        e.NextAct = now + Math.Max(ActEvery, doing is { Busy: > 0 } ? (int)(doing.Busy * 1000) + late : attack.Lasts + 200); // it stands still until the move is over
         if (e.Run is not null && attack.Skill != attacks[0].Skill) Note(e, now, $"skill {attack.Skill}");
         (e.SingsUntil, e.Sings) = (doing is { Breakable: true } ? now + attack.Sing : 0, attack.Skill);
         var rush = doing?.Rush is { } times ? Rush(e, at, target.At, [times[0] + late / 1000.0, times[1] + late / 1000.0], doing.Away) : null;
         long life = e.Life;
         if (doing is { Mark: > 0 }) _ = Later(attack.Sing, () => Mark(e, life, target.Pid, doing));
+        if (doing is { Splits.Length: > 0 }) _ = Later(attack.Sing, () => Split(e, life, doing.Splits));
         if (doing is { Zones.Length: > 0 }) Lay(e, life, target.Pid, doing, late);
         if (doing is { With: > 0 }) Join(e, doing.With, attack, doing, target.Pid);
         if (doing is { Cover: > 0 }) _ = Later(attack.Lasts, () => { lock (_lock) foreach (var o in Kind(e, doing.Cover)) Dismiss(o); });
@@ -254,16 +255,27 @@ sealed partial class Fight
             if (hit is null && give!.Self) { Bless(e.Npc.Uid, e.Npc.Uid, give.Buffs); return; }
             if (hit is null && !give!.Enemies) return; // helping other enemies is not built yet
             var (shape, a, b, most) = hit is null ? (give!.Shape, give.A, give.B, give.Max) : (hit.Shape, hit.A, hit.B, hit.Max);
+            var (turn, ahead, beside) = hit is null ? (give!.Turn, give.Ahead, give.Beside) : (hit.Turn, hit.Ahead, hit.Beside);
+            at = Shifted(at, turn, ahead, beside);
             var struck = attack.Whom == 2 && shape is not (2 or 3 or 4 or 6) ? Fighters(e) : Struck(e, target, attack.Kind == "ranged" && shape == 2 ? aim : at, attack.Reach, shape, a, b, most);
             double each = attack.Shared ? 1.0 / Math.Max(1, struck.Length) : 1;
             foreach (long pid in struck)
             {
                 if (cover != 0 && Sheltered(e, cover, pid)) continue;
                 if (hit is not null && Buffs.Allows(pid, hit.Unless)) Hurt(pid, e.Npc.Uid, Stats.EnemyBlow(e.Npc.Level) * e.Npc.Power * each * Buffs.AttackOf(e.Npc.Uid) * attack.Strength * hit.Ratio, hit.Pure, attack.Skill, hit.Id, false, fell, hit.Through);
+                if (hit is not null && attack.Swings is [var falls, var grows] && !_fallen.ContainsKey(pid)) Swing(e, pid, falls, grows);
                 if (give is { Enemies: true } && !_fallen.ContainsKey(pid) && Buffs.Allows(pid, give.Unless)) Bless(pid, e.Npc.Uid, give.Buffs);
             }
         }
         if (pending is null) foreach (var (pid, death) in fell) playerDied(pid, death, true);
+    }
+
+    /// <summary>An area does not always lie in front of the one who hits: it can be turned, or begin somewhere else.</summary>
+    public static Place Shifted(Place at, double turn, double ahead, double beside)
+    {
+        double face = at.Face * Math.PI / 180;
+        return turn == 0 && ahead == 0 && beside == 0 ? at
+            : at with { X = at.X + ahead * Math.Cos(face) - beside * Math.Sin(face), Y = at.Y + ahead * Math.Sin(face) + beside * Math.Cos(face), Face = at.Face + turn };
     }
 
     long[] Struck(Enemy e, long target, Place at, double reach, int shape, double a, double b, int most)

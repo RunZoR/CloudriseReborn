@@ -22,6 +22,8 @@ static class Choreography
         /// <summary>The skill it uses between the steps, instead of the one its body usually has, and how far from its target it stands for that. 100 is a metre, 0 close by.</summary>
         public int Basic { get; init; }
         public double Distance { get; init; }
+        /// <summary>A buff that has grown as high as it can turns into another one.</summary>
+        public Dictionary<int, int> Full { get; init; } = [];
     }
 
     /// <summary>
@@ -92,6 +94,12 @@ static class Choreography
         public int Effect { get; init; }
         public int Buff { get; init; }
         public double BuffLasts { get; init; }
+        public int Stacks { get; init; } = 1;
+        /// <summary>Whoever is hit loses these buffs: freed.</summary>
+        public int[] Frees { get; init; } = [];
+        /// <summary>Lanes from the boss instead of a circle: Radius long and so wide, turned by these degrees from where it looks.</summary>
+        public double Width { get; init; }
+        public double[] Turns { get; init; } = [];
         /// <summary>An NPC that stands there from the sign on: destroyed in time, nothing happens. Leaves: one that appears with the hit and stays.</summary>
         public int Stands { get; init; }
         public int Leaves { get; init; }
@@ -128,6 +136,15 @@ static class Choreography
         public int Mark { get; init; }
         /// <summary>How long that lasts in seconds, 0 for as long as its table says.</summary>
         public double MarkLasts { get; init; }
+        public int MarkStacks { get; init; } = 1;
+        /// <summary>Two buffs, everybody gets one of them when the skill is prepared, half of them each.</summary>
+        public int[] Splits { get; init; } = [];
+        /// <summary>Two buffs: whoever the skill hits loses 30 of the first, or without it gets 30 more of the second.</summary>
+        public int[] Swings { get; init; } = [];
+        /// <summary>How long the skill keeps the boss busy in seconds, 0 for as long as its table says.</summary>
+        public double Busy { get; init; }
+        /// <summary>The helpers of this kind go.</summary>
+        public int Dismiss { get; init; }
         /// <summary>The helpers only stand there, to be destroyed.</summary>
         public bool Idle { get; init; }
         /// <summary>Only while a helper of this kind is left. Others who are called come out of it.</summary>
@@ -176,10 +193,12 @@ static class Choreography
             foreach (var s in p.Steps)
             {
                 Check(s.At >= 0 && s.Every is 0 or >= 1, at + "a step starts at 0 or later and comes again after 1 second at the earliest");
-                Check(s is { Skill: >= 0, Spawn: >= 0, Buff: >= 0 } && !(s.Skill > 0 && s.Spawn > 0) && (s.Skill > 0 || s.Spawn > 0 || s.Buff > 0 || s.Form != "" || s.Say != "" || s.Voice != "" || s.Warn != "") && (s.Voice == "" || s.Voice.StartsWith("event:/")), at + $"the step at {s.At} needs a skill, a spawn, a form, a buff or something to say, and not a skill and a spawn at once");
+                Check(s is { Skill: >= 0, Spawn: >= 0, Buff: >= 0 } && !(s.Skill > 0 && s.Spawn > 0) && (s.Skill > 0 || s.Spawn > 0 || s.Buff > 0 || s.Form != "" || s.Say != "" || s.Voice != "" || s.Warn != "" || s.Dismiss > 0) && (s.Voice == "" || s.Voice.StartsWith("event:/")), at + $"the step at {s.At} needs a skill, a spawn, a form, a buff or something to say, and not a skill and a spawn at once");
                 Check(s is { Mark: 0, MarkLasts: 0 } || s is { Mark: > 0, Skill: > 0, MarkLasts: >= 0 and <= 600 }, at + "mark is a buff for the target of a skill, markLasts at most 600 seconds");
+                Check(s.Splits.Length is 0 or 2 && s.Swings.Length is 0 or 2 && s.Splits.Concat(s.Swings).All(b => b > 0) && (s is { Splits: [], Swings: [], Busy: 0 } || s.Skill > 0) && s.Busy is >= 0 and <= 120 && s.MarkStacks is >= 1 and <= 100,
+                    at + "splits and swings are two buffs, they and busy belong to a skill, busy is at most 120 seconds, markStacks at most 100");
                 Check(!s.Idle || s.Spawn > 0, at + "only helpers can be idle");
-                foreach (int kind in new[] { s.While, s.With, s.By, s.Cover })
+                foreach (int kind in new[] { s.While, s.With, s.By, s.Cover, s.Dismiss })
                     Check(kind == 0 || plan.Phases.Any(o => o.Steps.Any(h => h.Spawn == kind || h.Zones.Any(z => z.Stands == kind || z.Leaves == kind))), at + $"it waits for helper {kind}, which nobody calls");
                 Check(s is { With: 0, By: 0, Cover: 0, Zones: [] } || s.Skill > 0 && (s.By == 0 || s is { With: 0, Zones: [], Rush: null, Mark: 0 }), at + "with, by, cover and zones belong to a skill, and by goes with none of the others");
                 foreach (var z in s.Zones)
@@ -187,9 +206,10 @@ static class Choreography
                     string zone = at + $"a zone of the step at {s.At}: ";
                     Check(Places.Contains(z.On), zone + $"\"{z.On}\" is no place, there are {string.Join(", ", Places)}");
                     Check(z.Count is >= 1 and <= 40 && z.Within is [>= 0, <= 4000] && z.Within[0] <= z.Within[1], zone + "at most 40 places, within such as [500, 2500]");
-                    Check(z.At is >= 0 and <= 30 && z.Times is >= 1 and <= 40 && z.Pause is >= 0.05 and <= 10 && z.After is >= 0 and <= 30 && z.Lasts is >= 0 and <= 60 && z.Every is >= 0.25 and <= 10, zone + "a time is out of range");
+                    Check(z.At is >= 0 and <= 60 && z.Times is >= 1 and <= 40 && z.Pause is >= 0.05 and <= 10 && z.After is >= 0 and <= 30 && z.Lasts is >= 0 and <= 60 && z.Every is >= 0.25 and <= 10, zone + "a time is out of range");
                     Check(z.Radius is > 0 and <= 5000 && z.Inner >= 0 && z.Inner < z.Radius && z.Ratio is >= 0 and <= 20 && z.Size is > 0 and <= 20, zone + "it needs a radius, ratio is at most 20, size at most 20");
                     Check(z.Sign.Length <= 100 && z is { Shows: >= 0, Thing: >= 0, Effect: >= 0, Buff: >= 0, BuffLasts: >= 0 and <= 600, Stands: >= 0, Leaves: >= 0 }, zone + "a number is out of range");
+                    Check(z.Stacks is >= 1 and <= 100 && z.Frees.All(b => b > 0) && z.Width is >= 0 and <= 5000 && (z is { Width: 0, Turns: [] } || z is { Width: > 0, Inner: 0, On: "boss" }), zone + "lanes start at the boss and need a width, stacks is at most 100");
                     Check(!z.Follow || z.On is "all" or "target" or "random", zone + "only a place under a player can follow");
                 }
                 Check(s.Form == "" || plan.Forms.ContainsKey(s.Form), at + $"there is no form \"{s.Form}\"");

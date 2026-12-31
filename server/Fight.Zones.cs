@@ -26,7 +26,7 @@ sealed partial class Fight
             var fighters = Fighters(e);
             (long Pid, Place At)[] places = z.On switch
             {
-                "boss" => [(0, new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, 0))],
+                "boss" => [.. z.Turns.DefaultIfEmpty(0).Select(turn => (0L, new Place(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, z.Width > 0 ? e.Npc.Face + turn : 0)))],
                 "around" => [.. Enumerable.Range(0, z.Count).Select(i => (0L, Around(e, i, z)))],
                 _ => [.. (z.On == "target" ? fighters.Where(p => p == target) : z.On == "all" ? fighters : fighters.OrderBy(_ => Random.Shared.Next()).Take(z.Count)).Select(p => (p, where(p)! with { Face = 0 }))],
             };
@@ -78,12 +78,13 @@ sealed partial class Fight
         lock (_lock)
         {
             if (e.Dead || e.Life != life) return;
-            var struck = Struck(e, target, at, 0, z.Inner > 0 ? 6 : 2, z.Radius, z.Inner, 100).Where(p => next.GetValueOrDefault(p) <= now).ToArray();
+            var struck = Struck(e, target, at, 0, z.Width > 0 ? 4 : z.Inner > 0 ? 6 : 2, z.Radius, z.Width > 0 ? z.Width : z.Inner, 100).Where(p => next.GetValueOrDefault(p) <= now).ToArray();
             foreach (long pid in struck)
             {
                 next[pid] = now + (long)(z.Every * 1000) - 50;
                 if (z.Ratio > 0) Hurt(pid, e.Npc.Uid, Stats.EnemyBlow(e.Npc.Level) * e.Npc.Power * Buffs.AttackOf(e.Npc.Uid) * z.Ratio / (z.Share ? struck.Length : 1), false, step.Skill, z.Effect, false, fell);
-                if (z.Buff != 0 && !_fallen.ContainsKey(pid)) Bless(pid, e.Npc.Uid, [new(z.Buff, 1, (int)(z.BuffLasts * 1000))]);
+                if (z.Buff != 0 && !_fallen.ContainsKey(pid)) Bless(pid, e.Npc.Uid, [new(z.Buff, z.Stacks, (int)(z.BuffLasts * 1000))]);
+                foreach (int buff in z.Frees) Buffs.Remove(pid, buff);
             }
         }
         foreach (var (pid, death) in fell) playerDied(pid, death, true);

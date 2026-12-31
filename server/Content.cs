@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 122; // raise it when the exported files change, then they are created again
+    public const int Version = 123; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -1479,6 +1479,7 @@ static partial class Content
         // Everybody hostile with a name and a body: bosses call helpers no quest asks for
         foreach (var n in t["new_npcs"].Values.OfType<Table>())
             if (Int(n, "prop_npc_org") == Hostile && Str(n, "prop_base_name") != "" && Str(n, "prop_base_model_id") != "" && Int(n, "ID") is > 0 and var foe) monsters.TryAdd(foe, n);
+        foreach (int figure in Figures) if (Sub(t["new_npcs"], (long)figure) is { } stone) monsters.TryAdd(figure, stone);
         Program.Log($"{skills.Values.Sum(s => s.Length)} skills, {choices.Values.Sum(c => c.Length)} skill choices, {glyphs.Length} glyphs and {monsters.Count} enemies");
         // The bosses and the other enemies of the dungeons are not asked for by quests.
         var carriers = t["quest_target"].Values.OfType<Table>().SelectMany(q => Enumerable.Range(1, 3).SelectMany(i => Ints(Sub(q, "TargetInterNpcIDs" + i)))).Where(n => n != 0); // those who have something a quest wants
@@ -1632,13 +1633,13 @@ static partial class Content
                     if (given.Length > 0)
                         // Raising somebody works when the bar of the player is full. It shows launch_time, the effect has no time of its own.
                         give.Add(new((int)effect, given.Any(g => g.Buff == Combat.Rescue) && !(Num(whens, n) > 0) ? Math.Max(200, Int(s, "launch_time")) : When(n, e), Int(e, "IFF") != 2, Int(e, "target_relation") == 5, Int(e, "range_type"), Num(e, "range_param1"), Num(e, "range_param2"),
-                            Int(e, "max_effected"), Unless(e), given, Int(e, "target_require")));
+                            Int(e, "max_effected"), Unless(e), given, Int(e, "target_require"), Num(e, "range_offset_w"), Num(e, "range_offset_x"), Num(e, "range_offset_y")));
                 }
             if (give.Count > 0) gives[id] = [.. give];
             var list = new List<Combat.Hit>();
             foreach (var (n, v) in Sub(s, "ie_id") ?? [])
                 if (v is long effect && Sub(t["instant_effect"], effect) is { } e && Int(e, "effect_type") is >= 1 and <= 4 && Int(e, "IFF") == 1 && Num(e, "ratio1") > 0)
-                    list.Add(new((int)effect, When(n, e), Int(e, "range_type"), Num(e, "range_param1"), Num(e, "range_param2"), Num(e, "ratio1"), Int(e, "max_effected"), Num(e, "basic_value"), Int(e, "effect_type") == 4, Unless(e), DentOf(e), Int(e, "target_require"), Int(e, "ignore_invincible")));
+                    list.Add(new((int)effect, When(n, e), Int(e, "range_type"), Num(e, "range_param1"), Num(e, "range_param2"), Num(e, "ratio1"), Int(e, "max_effected"), Num(e, "basic_value"), Int(e, "effect_type") == 4, Unless(e), DentOf(e), Int(e, "target_require"), Int(e, "ignore_invincible"), Num(e, "range_offset_w"), Num(e, "range_offset_x"), Num(e, "range_offset_y")));
             // Projectiles and scripts are not evaluated yet: such a skill hits its target once.
             if (list.Count == 0 && Int(s, "cast_target_relation") == 1 && Ints(Sub(s, "ie_id")) is { Length: > 0 } any) list.Add(new(any[0], 300, 1, 0, 0, 1, 1));
             if (list.Count > 0) hits[id] = new(Int(s, "cast_distance"), [.. list]);

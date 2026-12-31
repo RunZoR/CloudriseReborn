@@ -12,11 +12,11 @@ static class Combat
     public sealed record Glyph(int Id, int Mastery, int Cost, int[] Classes, int Passive = 0);
     public sealed record Option(Skill Skill, int Level, Skill[] Adds);
     /// <summary>Range is the distance to the target. Shape, A and B: see <see cref="Fight"/>. Ratio is the share of the attack value, Amount comes on top. Pure damage ignores the defence. Unless: who has this buff is not hit again.
-    /// Where the area lies (target_require): 1 at a chosen place, 2 around the target, everything else at the attacker.</summary>
+    /// Where the area lies (target_require): 1 at a chosen place, 2 around the target, everything else at the attacker. Turn, Ahead and Beside: turned and shifted from there, seen from the attacker.</summary>
     public sealed record SkillHits(int Range, Hit[] Hits);
-    public sealed record Hit(int Id, int Time, int Shape, double A, double B, double Ratio, int Max, double Amount = 0, bool Pure = false, int Unless = 0, double? Dent = null, int Where = 0, int Through = 0);
+    public sealed record Hit(int Id, int Time, int Shape, double A, double B, double Ratio, int Max, double Amount = 0, bool Pure = false, int Unless = 0, double? Dent = null, int Where = 0, int Through = 0, double Turn = 0, double Ahead = 0, double Beside = 0);
     /// <summary>An effect of a skill gives buffs: to the enemies in the area, to the player itself or to other players. Unless: not to those who have this buff, below 0 only to those. Where: as for a hit.</summary>
-    public sealed record Give(int Id, int Time, bool Enemies, bool Self, int Shape, double A, double B, int Max, int Unless, Given[] Buffs, int Where = 0);
+    public sealed record Give(int Id, int Time, bool Enemies, bool Self, int Shape, double A, double B, int Max, int Unless, Given[] Buffs, int Where = 0, double Turn = 0, double Ahead = 0, double Beside = 0);
     /// <summary>Lasts is 0 if the buff has its usual time.</summary>
     public sealed record Given(int Buff, int Stack, int Lasts)
     {
@@ -38,7 +38,11 @@ static class Combat
     public sealed record Gain(int Id, int Time, int Resource, bool Self, int Shape, double Radius, double Amount, int Property, double Ratio, int Max, int Shield = 0);
     /// <summary>An attack of an enemy. Kind: basic, heavy, area, combo or ranged. Sing is how long it announces the attack, Lasts how long it takes with that. Strength times the ratios of the hits is what it does in blows.
     /// Only bosses have the rest. Modes: the difficulties it belongs to. Below: only with less than this share of health. Whom: 0 the current target, 1 a random one, 2 everybody. Shared: the damage is split. Rest: until it comes again.</summary>
-    public sealed record Attack(int Skill, string Kind, int Sing, int Lasts, double Reach, double Strength, int[]? Modes = null, double Below = 1, int Whom = 0, bool Shared = false, int Rest = 0);
+    public sealed record Attack(int Skill, string Kind, int Sing, int Lasts, double Reach, double Strength, int[]? Modes = null, double Below = 1, int Whom = 0, bool Shared = false, int Rest = 0)
+    {
+        /// <summary>See <see cref="Choreography.Step.Swings"/>.</summary>
+        public int[] Swings { get; init; } = [];
+    }
     /// <summary>
     /// How an enemy behaves. Sight: from how far it attacks somebody on its own, 0 if it only fights back. Range: how far it goes from its place.
     /// Angle, Pause and SkillPause (milliseconds between its actions) are read, but not used yet.

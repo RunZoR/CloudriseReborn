@@ -20,7 +20,8 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | `basic`, `distance` | Usual attack between the steps, distance a shooter keeps (100 units are one meter) |
 | `music`, `forms`, `start` | Sound event, bodies with rider, the body to begin with |
 | `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`), `next`, `immune`, `music` |
-| step | `at` and `every` in seconds, `skill` with `target` (tank, random, far, near), `rush` with optional `away`, `spawn` with `count` and `ifAtMost`, `buff` with `lasts`, `form`, `say`, `voice`, `warn` with `color`, `breakable`, `damage`, `mark` with `markLasts` (a buff for the target of the skill, for what only a script of the original gave), `idle` (helpers only stand there), `while` (only as long as a helper of this kind is left, others come out of it) |
+| step | `at` and `every` in seconds, `skill` with `target` (tank, random, far, near), `rush` with optional `away`, `spawn` with `count` and `ifAtMost`, `buff` with `lasts`, `form`, `say`, `voice`, `warn` with `color`, `breakable`, `damage`, `mark` with `markLasts` (a buff for the target of the skill, for what only a script of the original gave), `idle` (helpers only stand there), `while` (only as long as a helper of this kind is left, others come out of it), `dismiss` (helpers of this kind go), `busy` (seconds the skill keeps the boss, instead of the table), `markStacks` |
+| two effects | `splits` (two buffs, each half of the players gets one), `swings` (two buffs, a hit takes 30 of the first, without it gives 30 of the second), `full` beside `basic` (a buff at its highest turns into another one) |
 
 The clock of a phase starts with the phase. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line, `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice` and `!music` help while building.
 
@@ -54,11 +55,15 @@ Many skills only hit through a script of the original: circles under the players
 | `sign` with `size`, `shows`, `thing` | What the client draws: an effect, a ground object as a warning, another one from the hit on |
 | `radius`, `inner`, `lasts`, `every` | The area, safe inside of `inner`, how long it stays and how often it hits |
 | `ratio`, `share`, `effect` | Strength in blows of an enemy, divided among those inside with `share`, number of the effect for the message |
+| `width`, `turns` | Lanes from the boss instead of a circle, `radius` long, turned by these degrees |
+| `stacks`, `frees` | How much of the buff, which buffs end for those hit |
 | `buff` with `buffLasts`, `stands`, `leaves` | A buff for those hit, an NPC to destroy in time, an NPC that stays |
 
 A step also knows `with` and `by` (helpers use the skill together with the boss or in its place) and `cover` (who stands behind such a helper is safe, 12 m long and 6 m wide as in the client, and the helpers break).
 
 Area 6 of the client's tables is a ring, outer and inner radius. The server took it for a box until 2026-12-30. This also changes skills of nine other enemies, among them the three rings of Green Underworld Xie.
+
+An area can be turned or begin somewhere else (`range_offset` in the client). The server ignored this until 2026-12-31, so a skill to the back or to the sides hit in front. About 110 skills of enemies are concerned.
 
 ## Flight from the Heart Demon II (1064)
 
@@ -69,6 +74,19 @@ Files since 2026-12-30 for Yunqing, Zombie General, Que Gui and Yunqing - Desola
 - Guessed: how hard zones hit, how long the ice holds, the sign of the falling swords and where the spikes of the general rise.
 - Missing: Yunqing's flute does not count steps and hits, the general does not pass on damage or poison, Que Gui's doubles do not change places or blow up, frost does not add up and nobody has to break a block of ice. Pushing and holding by Five Poisons Wave and the vines is missing too.
 - Source: the warning files at [Sarumonin](https://www.sarumonin.com/solo/), read with the consent of the owner and not in the repository.
+
+## Wild Demon Isle (1042)
+
+Files since 2026-12-31 for Jisha, Raging Blade Demon, Stone Sand Puppet and Souleater Black Fog on difficulties 2, 3 and 7. Self-test only.
+
+- From the client: journal, skill table, scripts with areas and buffs, and the helpers 13866, 13942, 13944 and 14185.
+- First casts and some repeats come from three warning files of the same player as for Flight from the Heart Demon, one per difficulty. Skills those files do not name have guessed times, each `note` says which.
+- Jisha buries a player (2077) and frees whoever is hit when he dives. Buried lasts 20 seconds here, 55 in the original. He dives once at the place of a player, the original kept after them. His sandstorm grows until somebody interrupts it.
+- Raging Blade Demon gives demonic qi (2235). Eight lanes stand for his thrown blades, the ring after them is a guess. Which Baizhu he calls and how many is guessed too. He does not take the cores of dead Baizhu, and nothing happens at 100 qi.
+- Stone Sand Puppet stands still at half health for 46 seconds, with four stone figures. The health, the time and circles under players in place of the lanes between the figures are guesses. The floor never disappears.
+- Souleater Black Fog gives half of the group demonic qi (2104) and the other half lost memory (2105). Each kind shares its own lane, the other kind is stunned there. Two fans take or give 30, at 100 one is stunned (2106). The lanes aim at any player, whatever they have.
+- Missing on difficulty 7: two colours of sand that kill, a boss one cannot see, falling platforms and the dream of the inner demon. The inner demon itself appears and has to be destroyed within 30 seconds.
+- Source: the warning files at [Sarumonin](https://www.sarumonin.com/solo/), read on 2026-12-31 with the consent of the owner. Only their times are used, the files are not in the repository. No guide to the fights was found.
 
 ## Golden shell
 
