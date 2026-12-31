@@ -34,7 +34,7 @@ Where a place says so, equipment counts only up to a level (`Bag.Most`). The ori
 
 ## Set bonuses
 
-Pieces that belong together give more when enough of them are worn. This is not about the sets of [EQP-005](../05-Development/Tasks/EQP-005.md), with which a player switches outfits. The server counts since 2026-12-31 (`Suites`, `suites.json`, export 141) the way the client does for its hint (`share/item_logic/equip_common`, `modules/item/equip`):
+Pieces that belong together give more when enough of them are worn. This is not about the sets of [EQP-005](../05-Development/Tasks/EQP-005.md), with which a player switches outfits. The server counts since 2026-12-31 (`Suites`, `suites.json`, export 142) the way the client does for its hint (`share/item_logic/equip_common`, `modules/item/equip`):
 
 - `items.suite_ids` names the set of a piece in its upper 16 bits: 1066 pieces in 66 sets. The same piece twice counts twice, a completely worn out one not at all.
 - Only the last entry of `equipment_suite.bonus` counts. It lists the number of pieces needed, and every step that is reached counts.
@@ -59,7 +59,7 @@ Open:
 
 - Values against players (`pvp_reduce`, `pvp_converse`) have no effect yet, on single pieces neither.
 - The sixth piece for gatherers has a chance for a buff that shows the way. That buff does not exist here.
-- The set for fishing waits for [FSH-001](../05-Development/Tasks/FSH-001.md): `prop_num_rat_fish_no_cost`, `_extra` and `_time_reduce` are already in `Bag.OfSuites()`.
+- The set for fishing does nothing yet. Fishing exists since [FSH-001](../05-Development/Tasks/FSH-001.md), but does not ask for its values: `prop_num_rat_fish_no_cost`, `_extra` and `_time_reduce` are already in `Bag.OfSuites()`.
 - Nothing found in the client asks for passive 1260002, so it does nothing.
 - Sets 2201 to 2208 have a bonus with a level limit but no piece names them.
 - Six buffs ask the same filter (`CheckHitEvent`) with other values and stay without it, as before.

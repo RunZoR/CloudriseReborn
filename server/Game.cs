@@ -114,6 +114,9 @@ sealed partial class Game
         _fight.ToOthers = (scene, who, type, frame) => { lock (_world) foreach (var o in Viewers(who, scene)) if (o.Selected is not { } a || Pid(a) != who) o.Post(type, frame); };
         _fight.PlacesChanged = pid => _ = Task.Run(() => RenewBars(pid));
         _fight.Asks = Question;
+        _fight.Landed = (pid, it) => _ = Task.Run(async () => { try { await Land(pid, it); } catch (Exception e) when (e is not OutOfMemoryException) { Program.Log("Fishing: " + e); } });
+        _fight.TackleOf = pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Tackle; };
+        _fight.GleamingFor = pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Gleaming ?? []; };
         _fight.Caught = (pid, tid) => _ = Task.Run(() => KeepSpirit(pid, tid));
         _fight.Taught = Teach;
         _fight.Victor = pid => { lock (_world) _online.GetValueOrDefault(pid)?.Happened.Enqueue(Achievements.DuelWon); };
@@ -237,6 +240,7 @@ sealed partial class Game
             await MountMessage(c, msg, a, stop) ||
             await CollectionMessage(c, msg, a, stop) ||
             await FormMessage(c, msg, a, stop) ||
+            FishingMessage(c, msg, a) ||
             await PetMessage(c, msg, a, stop) ||
             await AstralMessage(c, msg, a, stop) ||
             await InspectMessage(c, msg, a, stop) ||

@@ -13,7 +13,7 @@ static class Crowd
 
     /// <summary>Everybody in reach of their first spot, those with the smallest number first. The ones with a known place stay where they are, unless a cutscene
     /// has put several on the same spot: then only the first keeps it, and the others step aside.</summary>
-    /// <param name="order">Among those with a known place: 0 never moves, then the smallest number first.</param>
+    /// <param name="order">Among those with a known place: 0 never moves, then the smallest number first. One with a service gives way only to those the client itself places.</param>
     /// <param name="person">Who it is, if the same person has several numbers. Those are not in each other's way, a player sees one of them.</param>
     public static Quests.Npc[] Spread(Quests.Npc[] all, Place? arrival, Func<Quests.Npc, int> rank, Func<double, double, double, double, IEnumerable<(int X, int Y, int Z)>> around,
         Func<Quests.Npc, int>? order = null, Func<Quests.Npc, string?>? person = null)

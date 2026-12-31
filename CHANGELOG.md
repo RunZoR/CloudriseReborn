@@ -4,8 +4,14 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Fixed: **A steadier check of threat** The server's own test no longer reports a fault when a busy computer starts a fight a moment late.
+  - "Bedrohung: die Werte kommen nach" struck twice after fixed waits. With the clock of the fight 2.5 seconds late the old check fails and the new one passes: it waits for the first news before the second blow. Test only, no server, export or storage change.
+
 - New: **Set bonuses** Wearing several pieces of the same equipment set now gives the bonus its description promises.
-  - EQP-051: `Suites`, `suites.json` (66 sets, 1066 pieces, 44 passives), `Bag.OfSuites`, `Game.SuiteNews`. Average item level rounded down, `Bag.Most` respected, special effects as passives up to level 72, gathering and treasure maps included, `CheckHitEvent` for passives. Export 141, no database step. Self-test only, B13 open.
+  - EQP-051: `Suites`, `suites.json` (66 sets, 1066 pieces, 44 passives), `Bag.OfSuites`, `Game.SuiteNews`. Average item level rounded down, `Bag.Most` respected, special effects as passives up to level 72, gathering and treasure maps included, `CheckHitEvent` for passives. Export 142, no database step. Self-test only, B13 open.
+
+- New: **Fishing** Buy a rod and bait in Cloudrise, cast your line and stop the ring in time to catch fish.
+  - FSH-001: programs of skill 50 and the rods, message 524, own spots with a weekly limit, water from the height data, shop 39. Chances, prices and places are estimates. Export 141, no database step, self-test only, T18 open.
 
 - Fixed: **A steadier check of ground areas** The server's own test no longer reports a fault when a busy computer lets an area strike a moment late.
   - "A ground area samples its occupants at impact" waited a fixed 350 ms for a hit due after 200 ms. It waits for the hit now, up to two seconds, and then still checks that nobody else was struck. Test only, no server, export or storage change.

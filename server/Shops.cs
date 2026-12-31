@@ -32,7 +32,7 @@ static class Shops
     /// a window this server does not have yet. With gear.sellSupplies the groceries take them. The place and one for one are our own rule.
     /// </summary>
     public static readonly IReadOnlyDictionary<int, int> Exchanges = new Dictionary<int, int> { [16789248] = 16789551, [16789249] = 16789552 };
-    static (int Currency, int Count) CoinsFor(Shop shop, int tid) => Exchanges.TryGetValue(tid, out int crystal) ? (crystal, 1) : Treasures.Boxes.TryGetValue(tid, out var box) ? (box.Price, 1) : shop.Currency == 0 ? (0, 0) : (shop.Currency, CoinPrice(tid, shop.Currency));
+    static (int Currency, int Count) CoinsFor(Shop shop, int tid) => Exchanges.TryGetValue(tid, out int crystal) ? (crystal, 1) : Treasures.Boxes.TryGetValue(tid, out var box) ? (box.Price, 1) : shop.Currency == 0 || Fishing.ForMoney(tid) ? (0, 0) : (shop.Currency, CoinPrice(tid, shop.Currency));
 
     /// <summary>Stands for the bank in the list of merchants.</summary>
     public const int Bank = 0;
@@ -68,14 +68,15 @@ static class Shops
         + (Items.UseOf(tid) is { Exterior: > 0 and var look } ? Mall.All.GetValueOrDefault(look)?.Tab == 3 ? 4 : 2 : Titles.Of(tid) != 0 ? 4 : Items.Of(tid)?.Capacity > 0 ? 3 : 1));
 
     /// <summary>The price in money. For clothes the client only has a number that stands for none, so theirs is our own.</summary>
-    static long MoneyPrice(Shop shop, int tid) => ForDuels(tid) ? EquipmentMoney(tid) : !shop.ForFriends ? Items.PriceOf(tid)
+    static long MoneyPrice(Shop shop, int tid) => ForDuels(tid) ? EquipmentMoney(tid) : Fishing.ForMoney(tid) ? Math.Max(Items.PriceOf(tid), (long)(Fishing.MoneyFor(tid) * Config.Now.Merchants.Prices)) : !shop.ForFriends ? Items.PriceOf(tid)
         : Math.Max(Items.PriceOf(tid), (long)((Items.UseOf(tid) is { Exterior: > 0 and var look } ? Mall.All.GetValueOrDefault(look)?.Tab == 3 ? 50_000 : 20_000 : Titles.Of(tid) != 0 ? 20_000 : Items.PriceOf(tid)) * Config.Now.Merchants.Prices));
 
     /// <summary>What this costs at a merchant who takes this currency.</summary>
     public static int CoinPrice(int tid, int currency)
     {
         if (ForDuels(tid)) return Math.Max(1, (int)Math.Round(EquipmentWrits(tid) * Config.Now.Merchants.Prices));
-        double price = Items.UseOf(tid) is { Mount: > 0 } ? 700
+        double price = Fishing.PriceOfRod(tid) is > 0 and var rod ? rod
+            : Items.UseOf(tid) is { Mount: > 0 } ? 700
             : Items.UseOf(tid) is { Exterior: > 0 and var look } ? Mall.All.GetValueOrDefault(look)?.Tab == 3 ? 250 : 100
             : Titles.Of(tid) != 0 ? 150
             : Items.Of(tid)?.Capacity > 0 ? 300

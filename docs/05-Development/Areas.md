@@ -79,7 +79,7 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
-| 6 | 1 | [FSH-001](Tasks/FSH-001.md) · Catch fish through the fishing interaction | backlog | — | T18 |
+| 6 | 1 | [FSH-001](Tasks/FSH-001.md) · Catch fish through the fishing interaction | review | — | T18 |
 | 6 | 2 | [DYE-001](Tasks/DYE-001.md) · Dye clothing with crafted pigments | backlog | [FSH-001](Tasks/FSH-001.md) | T21 |
 | 6 | 2 | [FSH-002](Tasks/FSH-002.md) · Record catches in the fish book | backlog | [FSH-001](Tasks/FSH-001.md), [COL-001](Tasks/COL-001.md) | T19 |
 | 6 | 2 | [PET-001](Tasks/PET-001.md) · Feed and develop companions | backlog | — | T22, W07 |

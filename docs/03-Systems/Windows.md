@@ -88,7 +88,7 @@ A comparison of all messages the scripts of the client can send with those this 
 - Collections that can be raised (53)
 - Group duels: `duelteam` (297, 299, 561). Bounties and hostility: `bounty_wanted`, `pursue`
 - Shared bank of an account (17, 421, 546)
-- Fishing (524), message bottles, statues of players, friendship with NPCs (`favorite`), card games (`consolecard`)
+- Message bottles, statues of players, friendship with NPCs (`favorite`), card games (`consolecard`)
 - Auction of loot in a raid (82, 117, 134), time cards (249, 387, 406, 431, 485)
 
 ## Titles from the old settings

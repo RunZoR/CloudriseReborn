@@ -360,6 +360,7 @@ sealed partial class Fight
             public object? Property(int n)
             {
                 if (_set.TryGetValue(n, out var set)) return set;
+                if (Gleams != 0 && n == 40) return 2L; // what the program of the cast looks for
                 if (RowKinds.TryGetValue(n, out var kind)) return new Lua.Table { Meta = new Lua.Table().With("__index", (Lua.Native)(a => [S.Row(Real.Uid, kind, (int)N(a, 1))])) };
                 if (Dummy is null && S.F.HoldOf(Uid, n) is { } held) return held;
                 if (Enemy is { } e)
@@ -407,7 +408,7 @@ sealed partial class Fight
                     case 807: return S.F.MightOf(me.Uid).CriticalHealing;
                     case 813: return Might.SeenThrough;
                     case 825 or 826 or 827: return S.F.MightOf(me.Uid).Mastery;
-                    case 1098: return 1L;
+                    case 1098 or AnglersLevel: return 1L;
                     case 1122: return S.F.Buffs.Sum(me.Uid, Buffs.Mitigation);
                     case 1325: return S.F.PaceOf(me.Uid) * 100;
                     case 1322: return S.F._legs.GetValueOrDefault(me.Uid) is { Go: true } ? 1L : 0L;
@@ -456,7 +457,7 @@ sealed partial class Fight
             object? Noted(string key) => Note(key) ?? Counted(key);
             public static double Angle(Spot from, Spot to) => (Math.Atan2(to.Y - from.Y, to.X - from.X) * 180 / Math.PI + 360) % 360;
 
-            static readonly Dictionary<string, Lua.Native> Own = Methods<Figure>(new(OfEnemies)
+            static readonly Dictionary<string, Lua.Native> Own = Methods<Figure>(new(OfEnemies.Concat(OfFishing))
             {
                 // Many programs of bosses do this too. As long as nobody has checked that they mean the right ones, only those of the classes let a player fall.
                 ["Kill"] = (f, a) => { if (!f.IsPlayer) { if (f.Dummy is null) f.Perish(); } else if (IsOfClass(f.S._program)) f.S.F.LetFall(f.Uid, (int)N(a, 1), N(a, 2)); return null; },
@@ -465,7 +466,7 @@ sealed partial class Fight
                 ["GetComputeConRatio"] = (f, a) => V(a, 1) is Figure o ? f.S.F.FocusOn(f.Real.IsPlayer ? f.S.F.MightOf(f.Real.Uid) : null, o.Real.Uid) : 1.0,
                 ["GetRank"] = (f, _) => f.Enemy is { } e ? e.Npc.Boss ? 3L : e.Npc.Rank + 1L : 1L, ["CanAnimusInArea"] = (_, _) => true,
                 ["GetUID"] = (f, _) => f.Uid, ["IsValid"] = (f, _) => f.Dummy is { } d ? !d.Over : f.Enemy is not null || !f.IsGone || f.S.F.PlaceOf(f.Uid) is not null, ["IsPlayer"] = (f, _) => f.IsPlayer, ["IsNpc"] = (f, _) => f.Enemy is not null || f.Dummy is { Beast: not null }, ["IsFightNpc"] = (_, _) => false /* a companion that fights in the place of a player, not built */,
-                ["IsDummy"] = (f, _) => f.Dummy is { Beast: null }, ["IsLocal"] = (_, _) => false, ["IsClientActor"] = (_, _) => false, ["IsDead"] = (f, _) => f.IsGone, ["IsFighting"] = (f, _) => f.Fights, ["GetTID"] = (f, _) => f.Enemy?.Npc.Tid ?? f.Dummy?.Tid ?? 0,
+                ["IsDummy"] = (f, _) => f.Dummy is { Beast: null }, ["IsLocal"] = (_, _) => false, ["IsClientActor"] = (_, _) => false, ["IsDead"] = (f, _) => f.IsGone, ["IsFighting"] = (f, _) => f.Fights, ["GetTID"] = (f, _) => f.Enemy?.Npc.Tid ?? f.Dummy?.Tid ?? f.Gleams,
                 ["GetMaster"] = (f, _) => f.Dummy is null ? null : f.Real, ["GetMasterActor"] = (f, _) => f.Real, ["GetDummyMaster"] = (f, _) => f.Dummy is null ? null : f.Real, ["GetMasterPlayer"] = (f, _) => f.Real is { IsPlayer: true } p ? p : null, ["GetMasterUID"] = (f, _) => f.Dummy is null ? f.Enemy?.CalledBy ?? 0L : f.Real.Uid,
                 ["SetMasterUID"] = (_, _) => null, ["GetCombatPetUID"] = (f, _) => f._set.GetValueOrDefault(30) ?? 0L, ["SetCombatPetUID"] = (f, a) => { f.Set(30, N(a, 1)); return null; }, ["GetBelongerUID"] = (f, _) => f.Real.Uid, ["GetProcess"] = (f, _) => f.Dummy,
                 ["GetPropertyValue"] = (f, a) => f.Property((int)N(a, 1)), ["SetPropertyValue"] = (f, a) => { f.Set((int)N(a, 1), V(a, 2)); return null; },
@@ -488,7 +489,7 @@ sealed partial class Fight
                 ["SetTarget"] = (f, a) => { if (f.Dummy is { Beast: not null } beast) beast.Aim(N(a, 2, 1), (V(a, 1) as Figure)?.Uid ?? N(a, 1)); else if (f.Dummy is { } thing) thing.AimAt((V(a, 1) as Figure)?.Uid ?? N(a, 1)); else f.AimAt(Whom(a), N(a, 2, 1)); return null; }, ["GetTeamOnlineMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]), ["GetTeamMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]),
                 // shape (2 a circle, 3 a part of it, 4 a box in front), place, length, width or angle. Everybody there, the programs sort them out. What it has put there as well:
                 // a phantom is called back that way (1023048), and a spear that stands for a boss who cannot be taken along (1013063).
-                ["GetRangeActors"] = (f, a) => (SpotOf(V(a, 2)) ?? f.Spot) is var at && N(a, 1, 2) is >= 3 and <= 4 and var shape
+                ["GetRangeActors"] = (f, a) => f.Dummy?.Tid == FloatThing ? f.S.Gleaming(f, a) : (SpotOf(V(a, 2)) ?? f.Spot) is var at && N(a, 1, 2) is >= 3 and <= 4 and var shape
                     ? Into(V(a, 10), f.S.Near(f, 3 | Creations, at, D(a, 3) + D(a, 4), 0).Where(o => o.Spot is var p && Covers(at.At(f.Map), p.X, p.Y, p.Z, (int)shape, D(a, 3), D(a, 4), body: o.Wide, tall: o.High)))
                     : Into(V(a, 10), f.S.Near(f, 3 | Creations, at, D(a, 3), 0)),
                 ["GetScene"] = (f, _) => new Stadium(f.S, f),
@@ -539,7 +540,7 @@ sealed partial class Fight
                 ["GetDummys"] = (f, _) => Lua.Table.Of([.. f.Real.Things.Where(d => d.Beast is null).Select(d => (object?)d.Body)]), ["GetDummyData"] = (f, a) => V(a, 1) is { } key ? f.Dummy?.Row[key] : null, ["SetDummyData"] = (f, a) => { if (f.Dummy is { } d && V(a, 1) is { } key) d.Row[key] = V(a, 2); return null; },
                 ["GetDummyCustomData"] = (f, _) => f.Dummy?.Custom, ["SetDelayRemoveTimeMS"] = (f, a) => { f.Vanish(Math.Max(1, D(a, 1))); return null; }, ["Remove"] = (f, _) => { f.Vanish(1); return null; }, ["GetOwner"] = (f, _) => f.Real,
                 ["GetRemainingRemoveTimeMS"] = (f, _) => f.Dummy is { } d ? Math.Max(0, d.Ends - Clock) : 1000L, ["GetDummyTrackingTarget"] = (f, _) => f.Dummy?.Prey ?? f.Real.Target, ["SetDummyCollisionInterval"] = (f, a) => { if (f.Dummy is { } d) d.Row["collision_interval"] = V(a, 1); return null; }, ["SetTimer"] = (f, a) => { if (V(a, 2) is { } does) f.Wait(D(a, 1), does, V(a, 3), V(a, 4) as string); return null; }, ["KillTimer"] = (f, a) => { f._timers.Remove(T(a, 1)); return null; },
-                ["GetChargeLayers"] = (f, a) => f.S.Charges(f.Real, (int)N(a, 1))?["curr_layer"] ?? 0L, ["GetPassiveSkillLevel"] = (f, a) => f.S.PassiveOf(f.Real.Uid, (int)N(a, 1)) is null ? 0L : 1L, ["IsOnWater"] = (_, _) => false, ["GetItemAmountInBag"] = (_, _) => 0L,
+                ["GetChargeLayers"] = (f, a) => f.S.Charges(f.Real, (int)N(a, 1))?["curr_layer"] ?? 0L, ["GetPassiveSkillLevel"] = (f, a) => f.S.PassiveOf(f.Real.Uid, (int)N(a, 1)) is null ? 0L : 1L, ["IsOnWater"] = (_, _) => false,
                 ["TryStop"] = (f, _) => { if (f.IsPlayer) f.S.F.StopSteps(f.Uid); return null; }, ["SetBindMaster"] = (f, a) => { if (f.Dummy is null) f.S.F.Tie(f.Uid, Whom(a), (int)N(a, 2), D(a, 4), Wired(V(a, 3)), Wired(V(a, 5)), Wired(V(a, 6)), Wired(V(a, 7))); return null; },
                 // who sits on him, and on a mount of his own
                 ["UnSetAllBindServerSlave"] = (f, _) => { f.S.F.UntieAll(f.Uid); return null; }, ["UnSetAllBindings"] = (f, _) => { if (f.Dummy is null) { f.S.F.UntieAll(f.Uid); f.S.F.Untie(f.Uid); } return null; }, ["UnSetBindClientMaster"] = (f, _) => { if (f.IsPlayer) f.S.F.Dismount(f.Uid); return null; },
@@ -564,7 +565,8 @@ sealed partial class Fight
             protected override Dictionary<string, Lua.Native> All => Own;
             static readonly Dictionary<string, Lua.Native> Own = Methods<Stadium>(new(OfEnemies)
             {
-                ["GetTID"] = (t, _) => t.Who.Map, ["GetSceneType"] = (t, _) => Dungeons.All.ContainsKey(t.Who.Map) ? 1L : 0L, ["IsInstance"] = (t, _) => Dungeons.All.ContainsKey(t.Who.Map), ["IsArena"] = (_, _) => false, ["IsRaid"] = (_, _) => false, 
+                ["GetTID"] = (t, _) => t.Who.Map, ["GetRealFishPosition"] = (t, a) => SpotOf(V(a, 1)) is { } at ? t.S.Afloat(t.Who, at, D(a, 2)) : null, ["IsPlayerObstructFish"] = (_, _) => false,
+                ["GetSceneType"] = (t, _) => Dungeons.All.ContainsKey(t.Who.Map) ? 1L : 0L, ["IsInstance"] = (t, _) => Dungeons.All.ContainsKey(t.Who.Map), ["IsArena"] = (_, _) => false, ["IsRaid"] = (_, _) => false, 
                 ["GetAllPlayersAndFightNpcNonwild"] = (t, _) => Lua.Table.Of([.. t.S.Near(t.Who, 3, t.Who.Spot, 5000, 0).Where(f => f.IsPlayer)]),
             });
             Figure Who => who;
@@ -955,6 +957,7 @@ sealed partial class Fight
                 if (V(a, 0) is not { } path) return null;
                 string file = Path(Lua.Show(path));
                 if (World(file) is { } known) return known[V(a, 1)];
+                if (file == FishingFile && T(a, 1) == "OnPlayerFinishFishingRod") return (Lua.Native)Bites;
                 if (file == Path(Shouts.Script)) return (Lua.Native)(v => [(V(v, 0) as Figure)?.Note(T(v, 1)) as string ?? ""]); // GetTeamShoutText
                 return Served.GetValueOrDefault((file, T(a, 1))) is { } does ? v => { does(this, v); return Lua.None; } : (Lua.Native)(_ => Lua.None);
             }
@@ -983,7 +986,7 @@ sealed partial class Fight
             Add("GetActorByUID", a => Of(N(a, 0)));
             Add("GetPlayerByUID", a => Of(N(a, 0)) is { IsPlayer: true } p ? p : null);
             Add("GetPlayerByActor", a => V(a, 0) is Figure { IsPlayer: true } p ? p : null);
-            static Figure? Npc(object? v) => v is Figure f && (f.Enemy is not null || f.Dummy is { Beast: not null }) ? f : null;
+            static Figure? Npc(object? v) => v is Figure f && (f.Gleams != 0 || f.Enemy is not null || f.Dummy is { Beast: not null }) ? f : null;
             Add("GetNpcByActor", a => Npc(V(a, 0)));
             Add("GetNpcByUID", a => Npc(Of(N(a, 0))));
             Add("LocalPosToWorldPos", a => At(V(a, 0)) is { } from && At(V(a, 1)) is { } off ? Ahead(from, off.X, off.Y, off.Z) : null);
@@ -993,6 +996,9 @@ sealed partial class Fight
             Add("GetNumberByEnum", a => Lua.Number(V(a, 0)));
             Add("GetSkillOriginalTempl", _ => new Lua.Table { Meta = new Lua.Table().With("__index", (Lua.Native)(a => [Library.Row("skill", (int)N(a, 1))])) }); // the rows without what changes them
             Add("GetTimeNow", _ => Now);
+            Add("SceneLog", _ => null);
+            // The extra values of an item: the first one is what rises from the water with a catch.
+            Add("GetItemTemplateByTID", a => new Lua.Table { ["GetExtraValue"] = (Lua.Native)(_ => [new Lua.Table { [1L] = T(a, 0).Split('_') is [var g, var n] && int.TryParse(g, out int group) && int.TryParse(n, out int number) ? Fishing.IconOf(group << 24 | number) : null }]) });
             Add("GetCurrentTimeMS", _ => Now);
             Add("GetEffectTempl", a => Library.Row("effect", (int)N(a, 0)));
             Add("GetBuffTempl", a => Library.Row("buff", (int)N(a, 0)));

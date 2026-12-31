@@ -40,7 +40,7 @@ sealed partial class Fight
             /// <summary>Nothing is left that it waits for.</summary>
             protected virtual void Idle() { }
 
-            protected double Number(string name) => Lua.Number(Row[name]) switch { long n => n, double d => d, _ => 0 };
+            public double Number(string name) => Lua.Number(Row[name]) switch { long n => n, double d => d, _ => 0 };
             /// <summary>Whether a list of the row says yes at this place.</summary>
             protected bool Flag(string list, long at) => (Row[list] as Lua.Table)?[at] is not (null or false or 0L);
             protected static double In(object? list, long at) => Lua.Number((list as Lua.Table)?[at]) switch { long n => n, double d => d, _ => 0 };
@@ -117,6 +117,7 @@ sealed partial class Fight
             (Spot From, double Pitch, long At)? _mark;
             long _turns;
             readonly Spot _from;
+            public Spot From => _from;
             long _heldSince;
             // The client starts the next skill by its own clock, a little earlier or later than this one: what is due in this moment still happens.
             const int Near = 150, MostHaste = 1000;
