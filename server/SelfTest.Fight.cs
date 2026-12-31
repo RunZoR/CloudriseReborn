@@ -6,7 +6,7 @@ namespace CloudriseReborn;
 static partial class SelfTest
 {
     /// <summary>One quest that asks to defeat an enemy: skills, damage, death.</summary>
-    static async Task Fighting(Peer c)
+    static async Task Fighting(Peer c, Fight fight)
     {
         var updates = new List<byte[]>();
         // The client takes the hostile factions from message 658 and paints every other NPC as neutral, which skills with a target refuse.
@@ -43,7 +43,6 @@ static partial class SelfTest
         await Stand();
         var cast = new byte[233];
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), 1032011); // hits everything in a box in front of the player
-        var rules = Config.Now;
         double damage = 0;
         bool back = false;
         double hurt = 1;
@@ -59,14 +58,14 @@ static partial class SelfTest
                 back = true;
                 self = (long)hit[2]!;
                 hurt = BinaryPrimitives.ReadDoubleLittleEndian((await c.Next()).AsSpan(10));
-                Config.Now = rules with { Enemies = rules.Enemies with { Damage = 0.05 } }; // without equipment the fight takes longer than the figure could bear
+                fight.OtherRules = Config.Now.Enemies with { Damage = 0.05 }; // without equipment the fight takes longer than the figure could bear. Only here: other checks run at the same time
                 continue;
             }
             if (damage == 0) Expect(Equals(hit[2], enemy.Uid) && (await c.Next()) is var f && c.LastType == 10 && BinaryPrimitives.ReadInt64LittleEndian(f) == enemy.Uid, "Treffer und neue Lebenspunkte kommen an");
             damage -= Convert.ToDouble(hit[7]);
             await Task.Delay(300);
         }
-        Config.Now = rules;
+        fight.OtherRules = null;
         await Task.Delay(50);
         await Stand();
         Expect(Equals(((LuaTable)(await Get(100))[1]!)["status"], 4L), "Gegner besiegt, Questziel erfüllt");

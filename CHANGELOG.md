@@ -4,6 +4,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Fixed: **Checks that do not disturb each other.** The server's own test no longer reports faults that are none when everything is tested at once.
+  - A complete run on Windows with export 123 passed 3786 of 3788 checks on 31 December (commit 4d0c9ab). Two deadly blows took a fifth of the health only, because the check of a first fight weakens all enemies to 5 % and every part shares the settings. Another part could put that back later on and leave it so until the end.
+  - The weaker enemies now belong to that one fight (`OtherRules`, also for `damage`), and a check only puts back the setting it has changed (`Rule`). No change for players, export or storage. Self-test only.
+
 - Improved: **Others run with fewer jerks.** Other players run evenly, forward, sideways and backward, and bosses keep up with somebody who runs away.
   - The main line up to b576877 is joined. Its way ahead on the ground (`Moved`, flag 8, the pace after each move) works together with ours: whether somebody stands on the ground still comes from the height, because the client names whole layers there (`Floor.Holds`), and heights stay five units below the layer. What is 1.4 times faster than running goes through the air.
   - What is said about a thing on the ground, such as the buff that gives an animal of a Summoner its body, goes to whoever sees its master (`_things`, `SeenWith`). Every skill of such a thing is told to the clients (`DummyAct.Casts`), also when a program orders it, and its table always has a direction.

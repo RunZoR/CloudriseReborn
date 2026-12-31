@@ -2,7 +2,7 @@
 id: SYS-COMPANIONS
 type: system
 implementation: partial
-reviewed_at: 2026-12-30
+reviewed_at: 2026-12-31
 source_digest: 73c0d4b82c5d7a26ffc42fb32bf8f0bd9407dc9efc3fac1b56124b836a0a5f71
 review_interval_days: 30
 sources: [server/Pets.cs, server/Game.Pets.cs, server/Content.Pets.cs]

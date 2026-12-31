@@ -10,11 +10,11 @@ static partial class SelfTest
     static async Task Learning(string dir, Accounts accounts, CancellationToken all)
     {
         const int Bard = 3, Second = 1043105, Healing = 1043051;
-        var before = Config.Now;
+        bool byLevel = Config.Now.SkillsByLevel;
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(all);
         try
         {
-            Config.Now = before with { SkillsByLevel = true };
+            Rule(r => r with { SkillsByLevel = true });
             Directory.CreateDirectory(dir);
             var game = new Game(dir, accounts);
             var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -76,7 +76,7 @@ static partial class SelfTest
             await Calm();
             Expect(Within(x => x.Add(490, Combat.Learned(Bard, false, null, tenth with { Level = Levels.First + 14 }))) && !frames.Any(f => f.Type == World.SyncUpdate && f.Frame.Length > 10 && f.Frame.AsSpan(8, 2).SequenceEqual(BarsMark())), "Lernen: wer seine Leiste selbst eingerichtet hat, behält sie");
         }
-        finally { stop.Cancel(); Config.Now = before; }
+        finally { stop.Cancel(); Rule(r => r with { SkillsByLevel = byLevel }); }
 
         // The number of the property and its kind, which is another one for long tables.
         static byte[] BarsMark() { var x = new Props(); x.Add(PlayerPreferences.Bars, Combat.Bars(Bard, new(Levels.First, false, new HashSet<int>(), true))); return x.ToArray()[..2]; }

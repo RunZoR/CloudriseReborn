@@ -414,7 +414,7 @@ sealed partial class Fight
         Halt(pid);
         Wake(pid);
         var p = Fighting(pid, Environment.TickCount64);
-        if (Config.Now.Enemies.Damage != 1 && _enemies.ContainsKey(from)) damage = Math.Round(damage * Config.Now.Enemies.Damage);
+        if ((OtherRules ?? Config.Now.Enemies).Damage is not 1 and var strength && _enemies.ContainsKey(from)) damage = Math.Round(damage * strength);
         var absorbed = Buffs.Absorb(pid, damage);
         damage = Math.Min(damage - absorbed.Sum(s => s.Amount), Math.Ceiling(p.Part * stats.Health));
         double was = p.Part;

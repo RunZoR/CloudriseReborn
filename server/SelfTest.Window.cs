@@ -187,10 +187,10 @@ static partial class SelfTest
             await Marks("measured", admin.X, admin.Y);
             Expect(Arenas.ShapeOf(1001, 9008) is null && (await Marks("sideways", admin.X, admin.Y)) == "This cannot be done", "Kampfplatz: und wieder wie gemessen");
             // How many the dungeon finder waits for
-            var usually = Config.Now;
+            int usually = Config.Now.Dungeons.FinderPlayers;
             await Want(new { @do = "queue", value = 2 });
             Expect(Config.Now.Dungeons.FinderPlayers == 2 && (await Look()).GetProperty("rules").GetProperty("queue").GetInt32() == 2 && (await Want(new { @do = "queue", value = 21 })) is ["This cannot be done"], "Spielleitung: die Dungeon-Suche begnügt sich mit zweien");
-            Config.Now = usually;
+            Rule(r => r with { Dungeons = r.Dungeons with { FinderPlayers = usually } });
             // Portals where somebody remembers them
             OwnPortals.Open(root);
             int near = Dungeons.All[1001].Stops.Index().Single(s => s.Item.Bosses.Any(b => b.Tid == 9008)).Index;
@@ -260,11 +260,11 @@ static partial class SelfTest
             await Want(new { @do = "item", id = 83886282, count = 2, who = new[] { second } });
             Expect(game.BagForTest(second)!.Count(83886282) == 2 && game.BagForTest(first)!.Count(83886282) == 0, "Spielleitung: ein Gegenstand für den Gast");
             Expect((await Ask("/api/game/items?" + Uri.EscapeDataString(Goods.NameOf(83886282)))).Json.GetProperty("items").GetArrayLength() > 0, "Spielleitung: Suche nach Gegenständen");
-            var usualRules = Config.Now;
+            var usualRules = Config.Now.Dungeons;
             await Want(new { @do = "limits", on = false });
             bool free = !Config.Now.Dungeons.LootLimits && !(await Look()).GetProperty("rules").GetProperty("limits").GetBoolean();
             await Want(new { @do = "limits", on = true });
-            Expect(free && Config.Now == usualRules && Config.Now.Dungeons.LootLimits, "Spielleitung: Beute einmal am Tag oder in der Woche, oder jedes Mal");
+            Expect(free && Config.Now.Dungeons == usualRules && usualRules.LootLimits, "Spielleitung: Beute einmal am Tag oder in der Woche, oder jedes Mal");
             Expect((await Want(new { @do = "line", text = "!who" })).Any(s => s.Contains("2 online")) && await Want(new { @do = "line", text = "ohne Ausrufezeichen" }) is ["This cannot be done"] && await Want(new { @do = "unsinn", who = both }) is ["This cannot be done"]
                 && (await Ask("/api/game", new { @do = "place", id = "x" })).Status == 400, "Spielleitung: Befehle gehen, Unsinn nicht");
 

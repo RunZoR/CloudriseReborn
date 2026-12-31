@@ -185,10 +185,10 @@ static partial class SelfTest
         Expect(Math.Abs(recorded.Size / Config.Now.Bosses.Health * Stats.EnemyHealth(recorded.Level) * 10 / 2_660_000 - 1) < 0.03 && Math.Abs(recorded.Foe / Stats.Fitting(73, 50) - 1) < 0.01
             && alone.Size / Config.Now.Bosses.Health * Stats.EnemyHealth(alone.Level) is > 11_000 and < 16_000 && Math.Abs(alone.Foe / 1660 - 1) < 0.1,
             $"Schwierigkeiten: Wu Yeyu ist so stark wie im Original ({recorded.Size / Config.Now.Bosses.Health * Stats.EnemyHealth(recorded.Level) * 10:0}, {recorded.Foe:0}, Story {alone.Size * Stats.EnemyHealth(alone.Level):0}, {alone.Foe:0})");
-        var before = Config.Now;
-        Config.Now = before with { Bosses = before.Bosses with { ByDifficulty = false } };
+        bool graded = Config.Now.Bosses.ByDifficulty;
+        Rule(r => r with { Bosses = r.Bosses with { ByDifficulty = false } });
         bool same = Dungeons.All.All(d => d.Value.Modes.All(m => d.Value.Stops.SelectMany(x => x.Bosses).All(b => Dungeons.Against(m.Value, m.Key, b) == (1, 0))));
-        Config.Now = before;
+        Rule(r => r with { Bosses = r.Bosses with { ByDifficulty = graded } });
         Expect(same, "Schwierigkeiten: abschaltbar");
         // Extreme forms the book of bosses leaves out have the bosses and the fights of the closest one
         var like = Dungeons.All.SelectMany(d => d.Value.Modes.Where(m => m.Value.Like != 0).Select(m => (Map: d.Key, Mode: m.Key, m.Value))).ToArray();

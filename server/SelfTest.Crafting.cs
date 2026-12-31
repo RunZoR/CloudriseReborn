@@ -37,8 +37,8 @@ static partial class SelfTest
                 item = (LuaTable)found["crt"]!;
             }
             // With the bar of the client: only true and false end it, the resource is gone until it has grown again, and moving calls the work off
-            var rules = Config.Now;
-            Config.Now = rules with { Crafting = rules.Crafting with { RegrowSeconds = 1 } };
+            var regrows = Config.Now.Crafting.RegrowSeconds;
+            Rule(r => r with { Crafting = r.Crafting with { RegrowSeconds = 1 } });
             Game.CastScale = 0.1;
             var others = Quests.On(Map).Where(n => n.Tid == Node && n.Uid != node.Uid).ToArray();
             await Ask(11, others[0].Uid);
@@ -58,7 +58,7 @@ static partial class SelfTest
             await Ask(255);
             Expect(await Get(544) is [544L, false, 0L, 0L, false], "Sammeln: wer sich bewegt, bricht ab, und der Balken geht weg");
             Game.CastScale = 0;
-            Config.Now = rules;
+            Rule(r => r with { Crafting = r.Crafting with { RegrowSeconds = regrows } });
 
             await Ask(519, item["uid"], 2, found["slot"], 1);
             var pocket = (LuaTable)(await Get(554))[1]!;
@@ -230,14 +230,14 @@ static partial class SelfTest
 
         // Scrolls of the reputation shops are sold for silver unless the owner says otherwise.
         var scrolls = Shops.ReputationScrolls;
-        var was = Config.Now;
+        bool sold = Config.Now.Crafting.ReputationRecipes;
         Expect(scrolls.Length > 20 && scrolls.All(i => Crafting.ScrollOf(i) != 0) && scrolls.All(Shops.GoodsOf(57).Contains), "Rufrezepte beim Lebensmittelhändler");
         try
         {
-            Config.Now = was with { Crafting = was.Crafting with { ReputationRecipes = false } };
+            Rule(r => r with { Crafting = r.Crafting with { ReputationRecipes = false } });
             Expect(!scrolls.Any(Shops.GoodsOf(57).Contains) && Shops.GoodsOf(57).Length > 0, "abschaltbar");
         }
-        finally { Config.Now = was; }
+        finally { Rule(r => r with { Crafting = r.Crafting with { ReputationRecipes = sold } }); }
 
         // Some scrolls come with a level of the profession.
         var climber = new Crafting.State();

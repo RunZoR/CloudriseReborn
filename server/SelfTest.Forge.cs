@@ -36,7 +36,7 @@ static partial class SelfTest
         finally { stop.Cancel(); if (Directory.Exists(dir)) try { Directory.Delete(dir, true); } catch (IOException) { } }
     }
 
-    static Config.GearRules Gear { set => Config.Now = Config.Now with { Gear = value }; }
+    static Config.GearRules Gear { set => Rule(r => r with { Gear = value }); }
 
     /// <summary>A character with a weapon that can be strengthened in slot 1 of the bag, and everything for it.</summary>
     static (Bag Bag, int Weapon, int Charm) Equipped()

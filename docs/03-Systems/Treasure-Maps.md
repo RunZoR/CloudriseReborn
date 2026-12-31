@@ -2,7 +2,7 @@
 id: SYS-TREASURE-MAPS
 type: system
 implementation: partial
-reviewed_at: 2026-12-30
+reviewed_at: 2026-12-31
 source_digest: 0eb402bf0a21832dd18c326003ba9a3b51e30456fffb6174db3620200c449dd8
 review_interval_days: 30
 sources: [server/Treasures.cs, server/Game.Treasures.cs, server/Content.Treasures.cs]

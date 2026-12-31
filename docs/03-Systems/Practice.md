@@ -2,7 +2,7 @@
 id: SYS-PRACTICE
 type: system
 implementation: implemented
-reviewed_at: 2026-12-30
+reviewed_at: 2026-12-31
 source_digest: 64aceebb1a11a87aa8b8306d520a2ca58e93a49809dc222be49aeeb032cb8c65
 review_interval_days: 30
 sources: [server/Trials.cs, server/Game.Trials.cs, server/Fight.Practice.cs, server/Fight.Tryout.cs, server/Game.Tryout.cs, server/Game.Partner.cs, server/Fight.Patients.cs, server/Game.Hints.cs, server/Game.Inspect.cs, server/Lessons.cs, server/Game.Lessons.cs, server/Content.Lessons.cs]

@@ -110,7 +110,7 @@ static partial class SelfTest
             await Places(c);
             await Mausoleum(c);
             await Scripted(c);
-            await Fighting(c);
+            await Fighting(c, game.FightForTest);
             await EnemiesAndTalents(c, (long)actor["pid"]!);
             await Carrying(c);
             await Trading(c);
@@ -140,6 +140,9 @@ static partial class SelfTest
     }
 
     static long Id(byte[] p) => (long)Pickle.Unpack(p)[0]!;
+    static readonly Lock Settings = new();
+    /// <summary>Changes one setting. All parts run at the same time and share the settings, so nobody puts back more than he has changed.</summary>
+    static void Rule(Func<Config, Config> change) { lock (Settings) Config.Now = change(Config.Now); }
     static void Expect(bool ok, string what) { Console.WriteLine((ok ? "ok   " : "FEHL ") + what); if (!ok) throw new Exception(what); }
 
     static void CheckPickle()

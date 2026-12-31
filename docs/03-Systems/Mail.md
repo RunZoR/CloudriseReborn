@@ -2,7 +2,7 @@
 id: SYS-MAIL
 type: system
 implementation: partial
-reviewed_at: 2026-12-30
+reviewed_at: 2026-12-31
 source_digest: 7706fbc438f92c9e4b42cb0b2da6bde80e44ed507315a4eca411b358d979aee8
 review_interval_days: 30
 sources: [server/Mail.cs, server/Game.Mail.cs]

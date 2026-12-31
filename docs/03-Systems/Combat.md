@@ -2,8 +2,8 @@
 id: SYS-COMBAT
 type: system
 implementation: partial
-reviewed_at: 2026-12-30
-source_digest: 52d74ff5306b84a8828a5b632bd7c8b7593acf78806fb9809f004364673f79c9
+reviewed_at: 2026-12-31
+source_digest: deab949fb4972e3f5a65db3b0e0d74a23138ae519f914766b3e7d0908846f080
 review_interval_days: 30
 sources: [server/Fight.Hearts.cs, server/Fight.Rescue.cs, server/Combat.cs, server/Fight.cs, server/Fight.Enemies.cs, server/Game.Rescue.cs, server/Game.Inspect.cs, server/Game.Fight.cs, server/Resources.cs, server/Might.cs, server/Fight.Might.cs, server/Fight.Counter.cs, server/Fight.Haste.cs, server/Fight.Dress.cs, server/Fight.Beasts.cs, server/Groundwork.cs, server/Buffs.cs, server/Cooldowns.cs, server/Talents.cs, server/Game.Talents.cs, server/Content.Attacks.cs]
 tests: [K03, K04, K05, K08, K09, K15, K17, K18, K55, K63, K64, K65, K66, K68, K69, K70, K71, K72, K75, K76, K77, K78, K81]

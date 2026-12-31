@@ -34,13 +34,13 @@ static partial class SelfTest
         Stats low = Dressed(1, 0, 50), high = Dressed(1, 0, 285), cut = Dressed(1, 0, 285, 50);
         Expect(high.Health > 5 * low.Health && Math.Abs(cut.Health / low.Health - 1) < 0.05 && Math.Abs(cut.Attack / low.Attack - 1) < 0.15 && Dressed(1, 0, 50, 285).Health is var same && Math.Abs(same / low.Health - 1) < 0.05
             && cut.Shown(331) == 50 && cut.Shown(296) == 285, $"Werte: Ausrüstung zählt höchstens so viel, wie dort gilt ({high.Health:0} auf {cut.Health:0}, {low.Health:0})");
-        var before = Config.Now;
         var story = Dungeons.All.First(d => d.Value.Modes.Any(m => m.Value.Name == Dungeons.Story) && d.Value.Modes.Any(m => m.Value.Name == Dungeons.Hard));
         int easy = story.Value.Modes.First(m => m.Value.Name == Dungeons.Story).Key, hard = story.Value.Modes.First(m => m.Value.Name == Dungeons.Hard).Key;
         bool free = Dungeons.MostGear(story.Key, hard) == 0 && Dungeons.MostGear(story.Key, easy) > 0 && Dungeons.MostGear(3, 0) == 0;
-        Config.Now = before with { Dungeons = before.Dungeons with { FitEquipment = true } };
+        bool fitted = Config.Now.Dungeons.FitEquipment;
+        Rule(r => r with { Dungeons = r.Dungeons with { FitEquipment = true } });
         Expect(free && Dungeons.MostGear(story.Key, hard) == Dungeons.GearFor(story.Key, hard) && Dungeons.GearFor(story.Key, hard) > Dungeons.GearFor(story.Key, easy),
             $"Werte: in Story zählt sie immer nur bis {Dungeons.GearFor(story.Key, easy)}, sonst nach der Einstellung ({Dungeons.GearFor(story.Key, hard)})");
-        Config.Now = before;
+        Rule(r => r with { Dungeons = r.Dungeons with { FitEquipment = fitted } });
     }
 }

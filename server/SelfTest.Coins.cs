@@ -44,15 +44,15 @@ static partial class SelfTest
         Expect(bag.Buy(scroll, 1, Shops.DewCoin, 60) && bag.Count(Shops.DewCoin) == 40 && bag.Count(scroll) == 1 && bag.Money == 5000, "Münzhändler: Münzen statt Geld");
         Expect(!bag.Buy(scroll, 999, Shops.DewCoin, 1) && bag.Count(Shops.DewCoin) == 40, "Münzhändler: ohne Platz bleiben die Münzen");
 
-        var was = Config.Now;
+        var was = Config.Now.Merchants;
         try
         {
-            Config.Now = was with { Merchants = new() { Enabled = false } };
+            Rule(r => r with { Merchants = new() { Enabled = false } });
             Expect(!Shops.On(Map).Any(m => all.ContainsKey(m.Shop)) && !Shops.Sells(Map, 2836) && Shops.Sells(Map, 2036), "Münzhändler: abschaltbar");
-            Config.Now = was with { Merchants = new() { Prices = 2 } };
+            Rule(r => r with { Merchants = new() { Prices = 2 } });
             Expect(Shops.CoinPrice(scroll, Shops.DewCoin) == 120, "Münzhändler: Preise einstellbar");
         }
-        finally { Config.Now = was; }
+        finally { Rule(r => r with { Merchants = was }); }
 
         // Over the connection
         var npc = all[51];

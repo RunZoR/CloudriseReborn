@@ -11,7 +11,7 @@ For whoever reviews or merges [pull request 7](https://github.com/RunZoR/Cloudri
 
 - Branch `classes-and-dungeons` of Titanciv/CloudriseReborn: `main` at b576877 and everything built here since 28 December. Commits are only added, never rewritten. Nothing is uncommitted.
 - Both lines had used export 122 for different content, so this is 123. The game data is read again on the first start. No database step. Titles saved by exports 118 and 119 of this line move from the settings to the bag on entering (`Honors`, `MoveTitles`).
-- A complete self-test on Windows with the installed game and export 123 passed 3781 of 3788 checks on 30 December. Of the seven others one failed by chance, the rest on a busy computer. One of those showed a fault of the server, the hearts of a group in the first second of a fight against a boss. All are changed since, and every part has passed on the same tables, one after the other. The complete run on Windows has not been repeated yet.
+- Two complete self-tests ran on Windows with the installed game and export 123. The first passed 3781 of 3788 checks and showed one fault of the server, the hearts of a group in the first second of a fight against a boss. The second, on commit 4d0c9ab, passed 3786 of 3788. The two others were checks that disturbed each other through the shared settings. Both are repaired since, and every part passes on the same tables. The run on Windows has not been repeated with the newest commit.
 - The joined version has not been played. What was seen before it is in the [test evidence](../CLIENT-TESTS.md) and nowhere else.
 
 ## How both lines fit together

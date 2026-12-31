@@ -46,10 +46,10 @@ static partial class SelfTest
         await Load(5, 2366, "Befehl !start");
         await c.Send(0xFF, Pickle.Pack(115, 1, "!karte 3"));
         await Load(3, Travel.Stations[Travel.Maps[3].Station].X, "Befehl !karte");
-        Config.Now = Config.Now with { RebuildFigure = true };
+        Rule(r => r with { RebuildFigure = true });
         await c.Send(0xFF, Pickle.Pack(115, 1, "!start"));
         await Load(5, 2366, "Befehl !start");
-        Config.Now = Config.Now with { RebuildFigure = false };
+        Rule(r => r with { RebuildFigure = false });
         await c.Send(0xFF, Pickle.Pack(115, 1, "!karte 3"));
         await Load(3, Travel.Stations[Travel.Maps[3].Station].X, "Befehl !karte");
         await c.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", -67000).Set("y", 73000).Set("z", 2369)));

@@ -2,7 +2,7 @@
 id: SYS-SPIRITS
 type: system
 implementation: partial
-reviewed_at: 2026-12-30
+reviewed_at: 2026-12-31
 source_digest: 356e49e6a0c9ed902135e3ad30b93f23e7aa050b1bd6ca66211b56d83557b215
 review_interval_days: 30
 sources: [server/Spirits.cs, server/Game.Lantern.cs, server/Content.Spirits.cs]
