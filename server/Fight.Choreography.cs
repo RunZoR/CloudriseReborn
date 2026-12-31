@@ -136,7 +136,7 @@ sealed partial class Fight
         frameToViewers(e.Scene, e.Npc.Uid, World.MoveCombat, World.Casting(e.Npc.Uid, new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face), Plain.Skill, e.Aim, new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face)));
         if (e.Run is not { } run) return;
         Note(e, now, "interrupted");
-        if (run.Break(now) is > 0 and var buff) Buffs.Give(e.Npc.Uid, buff, 1, 0, e.Npc.Uid);
+        if (run.Break(now, e.Sings) is > 0 and var buff) Buffs.Give(e.Npc.Uid, buff, 1, 0, e.Npc.Uid);
     }
 
     Enemy? Called(Enemy boss, int kind) => _enemies.Values.FirstOrDefault(o => o.CalledBy == boss.Npc.Uid && o.Npc.Tid == kind && !o.Dead);
@@ -156,6 +156,11 @@ sealed partial class Fight
     void Grow(Enemy e, long pid, int buff, int stacks, int lasts = 0)
     {
         Buffs.Give(pid, buff, stacks, lasts, e.Npc.Uid);
+        Ripen(e, pid, buff);
+    }
+
+    void Ripen(Enemy e, long pid, int buff)
+    {
         if (e.Run?.Plan.Full.GetValueOrDefault(buff) is not (> 0 and var full) || Buffs.Find(pid, buff) is not { } now || now.Stack < Combat.BuffOf(buff)!.Stacks) return;
         Buffs.Remove(pid, buff);
         Bless(pid, e.Npc.Uid, [new(full, 1, 0)]);

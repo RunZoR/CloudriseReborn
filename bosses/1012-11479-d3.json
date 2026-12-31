@@ -1,0 +1,26 @@
+{
+  "boss": 11479,
+  "name": "Gold-melting Spider Demon",
+  "basic": 4101177,
+  "modes": [3],
+  "full": {"1619": 3333118},
+  "shakes": {"1619": 3},
+  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard zones hit is our own choice. Silk that grows to ten layers wraps one up. Threads between players are not checked for their length.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 8, "every": 18, "skill": 4101178, "target": "tank", "note": "time guessed" },
+        { "at": 21.2, "every": 43.6, "skill": 4101179, "target": "random", "damage": 0, "busy": 3.9, "zones": [{"on": "boss", "at": 2.27, "times": 3, "pause": 0.4, "radius": 1000, "angle": 140, "ratio": 0.37, "effect": 13710111, "buff": 1536, "buffLasts": 4}, {"on": "boss", "at": 3.4, "radius": 1000, "angle": 140, "push": [-800, 0.3]}], "warn": "It pulls you in!", "color": "yellow", "note": "how long the thread holds is guessed" },
+        { "at": 25.1, "every": 87.2, "skill": 4101255, "target": "random", "damage": 0.3, "warn": "Stay away from everyone!", "note": "after every other pull" },
+        { "at": 37.2, "every": 46.0, "skill": 4101180, "target": "random", "damage": 0, "zones": [{"on": "boss", "at": 2.4, "radius": 1000, "angle": 140, "ratio": 1.2, "effect": 13710116, "buff": 1537, "buffLasts": 20}], "warn": "Sticky threads: free yourselves!", "color": "yellow", "note": "how long they hold is guessed" },
+        { "at": 41.8, "every": 138.0, "skill": 4101181, "target": "tank", "damage": 0, "zones": [{"thing": 332081, "radius": 150, "lasts": 10, "every": 1, "ratio": 0.24, "effect": 13710129, "buff": 1619, "on": "around", "count": 3, "within": [0, 1500], "at": 1.9, "times": 10, "pause": 0.9}], "warn": "Silk rains down, jump to shake it off!", "color": "yellow" },
+        { "at": 51.8, "every": 67.8, "skill": 4101262, "target": "random", "damage": 0, "zones": [{"on": "all", "has": 1537, "at": 1.2, "radius": 60, "ratio": 1.0, "effect": 13710128, "push": [-500, 0.3]}, {"thing": 332081, "radius": 300, "lasts": 10, "every": 1, "ratio": 0.24, "effect": 13710129, "buff": 1619, "on": "all", "has": 1537, "at": 1.7}, {"on": "all", "has": 1537, "at": 1.9, "radius": 60, "frees": [1537]}], "warn": "It pulls the threads: out of the silk!", "note": "only those with a thread" },
+        { "at": 60, "every": 45, "skill": 4101256, "target": "random", "damage": 0, "mark": 3333118, "markLasts": 5, "rush": [1.9, 2.1], "zones": [{"on": "target", "follow": true, "at": 2.2, "radius": 60, "ratio": 1.2, "effect": 13710134}], "note": "time guessed" },
+        { "at": 68.7, "every": 87.2, "skill": 4101254, "target": "tank", "damage": 0, "zones": [{"on": "boss", "at": 3.3, "radius": 600, "ratio": 3, "effect": 13710115}], "warn": "6 m away from it!", "note": "after the pulls between, first seen late in the files" },
+        { "at": 90.9, "every": 138, "skill": 4101252, "target": "random", "damage": 0, "zones": [{"on": "boss", "turns": [0], "at": 2.1, "radius": 2000, "angle": 45, "ratio": 0.8, "effect": 13710127}, {"on": "boss", "turns": [45], "at": 2.35, "radius": 2000, "angle": 45, "ratio": 0.8, "effect": 13710127}, {"on": "boss", "turns": [90], "at": 2.6, "radius": 2000, "angle": 45, "ratio": 0.8, "effect": 13710127}, {"on": "boss", "turns": [135], "at": 2.85, "radius": 2000, "angle": 45, "ratio": 0.8, "effect": 13710127}, {"on": "boss", "turns": [180], "at": 3.1, "radius": 2000, "angle": 45, "ratio": 0.8, "effect": 13710127}, {"on": "boss", "turns": [225], "at": 3.35, "radius": 2000, "angle": 45, "ratio": 0.8, "effect": 13710127}, {"on": "boss", "turns": [270], "at": 3.6, "radius": 2000, "angle": 45, "ratio": 0.8, "effect": 13710127}, {"on": "boss", "turns": [315], "at": 3.85, "radius": 2000, "angle": 45, "ratio": 0.8, "effect": 13710127}], "warn": "It turns and spits: run along!", "color": "yellow" },
+        { "at": 95.4, "every": 138, "skill": 4101253, "target": "tank", "damage": 0, "zones": [{"on": "boss", "at": 2.4, "inner": 250, "radius": 500, "ratio": 1.0, "effect": 13710120}, {"thing": 332081, "radius": 150, "lasts": 10, "every": 1, "ratio": 0.24, "effect": 13710129, "buff": 1619, "on": "around", "count": 6, "within": [250, 900], "at": 2.8}], "warn": "Close to it or far away!", "color": "yellow" }
+      ]
+    }
+  ]
+}

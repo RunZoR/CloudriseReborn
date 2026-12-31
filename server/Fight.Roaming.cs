@@ -8,7 +8,7 @@ sealed partial class Fight
     /// <summary>A thing goes around the place of the fight, away from the boss, or after whoever smells most. The clients are told of every stretch.</summary>
     async Task Roam(Enemy e, long target, Choreography.Step step, Choreography.Zone z, Dictionary<long, long> next, Place at)
     {
-        long life = e.Life, uid = Interlocked.Increment(ref _nextThing), ends = Environment.TickCount64 + (long)(z.Lasts * 1000), caught = 0;
+        long uid = Interlocked.Increment(ref _nextThing), ends = Environment.TickCount64 + (long)(z.Lasts * 1000), caught = 0;
         Choreography.Run? run;
         Choreography.Phase? phase;
         var cloud = new Choreography.Run.Cloud(z.Thing, z.Radius);
@@ -64,7 +64,46 @@ sealed partial class Fight
         }
         lock (_lock) { cloud.Gone = true; run?.Clouds.Remove(cloud); }
         frameToViewers(e.Scene, e.Npc.Uid, World.SyncLeave, World.Leave([uid]));
-        if (turns) foreach (var into in z.Into) _ = Later((int)(into.After * 1000), () => Burst(e, life, target, step, into, [], 0, at, null));
+        if (turns && e.Run == run) foreach (var into in z.Into) _ = Later((int)(into.After * 1000), () => Burst(e, e.Life, target, step, into, [], 0, at, null));
+    }
+
+    /// <summary>A helper is pushed away by the boss: to the target and on, and hurts whoever is in its way.</summary>
+    async Task Roll(Enemy e, long life, long target, Choreography.Step step)
+    {
+        const int Beat = 150;
+        var next = new Dictionary<long, long>();
+        double speed = step.Rolls[0] / step.Rolls[1], face = 0;
+        long last = Environment.TickCount64, ends = last + (long)(step.Rolls[1] * 1000);
+        Enemy? ball;
+        lock (_lock)
+        {
+            ball = Called(e, step.While);
+            if (ball is null || where(target) is not { } goal) return;
+            face = Math.Atan2(goal.Y - ball.Npc.Y, goal.X - ball.Npc.X);
+        }
+        while (last < ends)
+        {
+            await Task.Delay(Beat);
+            var fell = new List<(long Pid, long Death)>();
+            lock (_lock)
+            {
+                if (e.Dead || e.Life != life || e.Run is null || ball.Dead || !_enemies.ContainsKey(ball.Npc.Uid)) return;
+                long now = Environment.TickCount64;
+                double way = speed * (now - last) / 1000;
+                last = now;
+                var from = Feet(ball);
+                // In short pieces: after a longer beat it would jump over somebody
+                for (int i = 0, parts = (int)Math.Ceiling(way / 100); i < parts; i++)
+                {
+                    double x = ball.Npc.X + Math.Cos(face) * way / parts, y = ball.Npc.Y + Math.Sin(face) * way / parts;
+                    if (Way(e.Ground, x, y) > 2500) { last = ends; break; }
+                    ball.Npc = ball.Npc with { X = (float)x, Y = (float)y, Z = (float)Floor.At(e.Map, x, y, ball.Npc.Z) };
+                    Strike(e, target, step, step.Zones[0], next, Feet(ball) with { Face = 0 }, now, fell);
+                }
+                frameToViewers(e.Scene, ball.Npc.Uid, World.MoveToPosition, World.MoveTo(ball.Npc.Uid, from, Feet(ball), speed));
+            }
+            foreach (var (pid, death) in fell) playerDied(pid, death, true);
+        }
     }
 
     /// <summary>It runs after its target and hurts whoever is in its way. What it leaves behind is the second zone.</summary>
