@@ -110,6 +110,7 @@ static partial class Quests
         public int Vocation => vocation;
         public int Level = Levels.First;
         public int JustDone; // finished since the last look, for the tasks of the guild
+        public long OnlineMilliseconds; // accumulated time since this server began counting
         public readonly HashSet<int> Done = [];
         public readonly Dictionary<int, (int Day, int Count, bool Claimed)> Residence = [];
         public readonly Dictionary<int, int> Active = [];
@@ -123,11 +124,19 @@ static partial class Quests
         public HashSet<int>? Open;                   // the biographies the client knows to be open. Null before it was told, not saved
         public readonly Reputations.State Standing = new(vocation);
         public int Day, DayQuest;                    // for which day it was told those of the day
+        public void CountOnline(ref long? since, long now, bool end)
+        {
+            if (since is not long start) return;
+            OnlineMilliseconds += Math.Max(0, now - start);
+            since = end ? null : now;
+        }
+
         public bool Has(int id, int goal) => Active.GetValueOrDefault(id) == Ready || (Got.GetValueOrDefault(id) & 1 << goal) != 0;
 
         public static State From(LuaTable? t, int vocation)
         {
             var s = new State(vocation);
+            if (t?["online_ms"] is long online && online >= 0) s.OnlineMilliseconds = online;
             foreach (var x in (t?["done"] as LuaTable)?.Array ?? []) s.Done.Add((int)(long)x!);
             foreach (var x in (t?["seen"] as LuaTable)?.Array ?? []) s.Seen.Add((int)(long)x!);
             foreach (var row in (t?["residence"] as LuaTable)?.Array ?? [])
@@ -173,6 +182,7 @@ static partial class Quests
         }
 
         public LuaTable Save() => Standing.Save(new LuaTable())
+            .Set("online_ms", OnlineMilliseconds)
             .Set("seen", new LuaTable([.. Seen.Order().Select(x => (object?)(long)x)]))
             .Set("residence", new LuaTable([.. Residence.Select(r => (object?)new LuaTable((long)r.Key, (long)r.Value.Day, (long)r.Value.Count, r.Value.Claimed ? 1L : 0L))]))
             .Set("biographies", new LuaTable([.. Told.Keys.Append(Biography).Where(b => b != 0).Distinct().Order().Select(b => (object?)new LuaTable((long)b, (long)Told.GetValueOrDefault(b), b == Biography ? 1L : 0L))]))

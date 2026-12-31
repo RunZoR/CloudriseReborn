@@ -2,8 +2,8 @@
 id: SYS-QUESTS
 type: system
 implementation: partial
-reviewed_at: 2026-12-30
-source_digest: ff50232e9305aeefbe76d86ea5149c09b3c9f815354b284c17780a90396a6f5e
+reviewed_at: 2026-12-31
+source_digest: ab9e1f005038dc2f43509a8974aa13e29a5700f46f15da273831b9993ca74eca
 review_interval_days: 30
 sources: [server/Content.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Spots.cs]
 tests: [W01, W02, W10, W11, W12, W13, W14, W16]
@@ -43,7 +43,9 @@ Open: about 20 scenes that are missing in this client, and the exact moments.
 
 Side stories apart from the main story, started in their own window (Ctrl+L, tab for biographies). The button there hands out the first quest. Only one runs at a time, starting another gives up the first. Each can be repeated, the reward comes only the first time. The client table `biography` has 121, of which 94 are released and have at least one quest here, 822 of their 902 quests. Quests that are missing here count as done with the one in front of them. The unreleased ones (version from 3000) are not offered, their quests stay ordinary ones.
 
-Conditions checked: level, class, quests and earlier biographies. Waived, because the server has none of them: collections, achievements, friendship with the masters, and the conditions 35, 45 and 49 have of their own (15 or 2 hours online, visiting a map). A condition on a quest that is missing here does not count either. Reputation is waived too as long as some factions have too few sources. Rewards are experience, money and up to four bound items. [Reputation](Reputation.md) comes with them.
+Conditions checked: level, class, quests and earlier biographies. Waived until BIO-001 applies them: collections, achievements, friendship with the masters, and the conditions 35, 45 and 49 have of their own (15 or 2 hours online, visiting a map). A condition on a quest that is missing here does not count either. Reputation is waived too as long as some factions have too few sources. Rewards are experience, money and up to four bound items. [Reputation](Reputation.md) comes with them.
+
+Online time is kept as milliseconds per character in quest state (database step 23), from first world entry through map loads until logout or disconnection. It is saved on logout and on position-driven checkpoints roughly 30 seconds apart. A crash can lose time since the last checkpoint, and a client that sends no positions can leave a longer gap. The client data asks for the time after a step: biography 35 for 15 hours after main quest 138 (水牢剑影), biography 45 for 2 hours after biography 44. BIO-001 therefore has to remember the counter value when that step is finished and compare against it. For a character who finished the step before that exists, the moment is unknown and counting from then on is an estimate. Play from before this counter cannot be recovered. A [player guide](https://gameskeys.net/game-basics-level-1-37-guide-swords-of-legends-online/) and a [second guide](https://massivelyop.com/2021/07/10/four-winds-massivelyops-guide-to-getting-started-in-swords-of-legends-online/) mention biographies without explaining their time conditions. W17 is open.
 
 What was done before there were biographies counts in the first run, and a quest that was active stays active. If everything was done already, starting it brings the end and the reward at once.
 

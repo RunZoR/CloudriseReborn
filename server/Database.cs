@@ -23,7 +23,9 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets, DungeonClaims, Cutscenes, BiographyTables, ReputationTables, AccountBankTable];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets, DungeonClaims, Cutscenes, BiographyTables, ReputationTables, AccountBankTable, OnlineTime];
+
+    const string OnlineTime = "ALTER TABLE characters ADD COLUMN online_ms INTEGER NOT NULL DEFAULT 0 CHECK (online_ms >= 0);";
 
     // What the characters of an account share. It stays when one of them is deleted.
     const string AccountBankTable = """
@@ -1024,6 +1026,7 @@ sealed class Database : IStorage
             Do(_write, "UPDATE characters SET map = @1, x = @2, y = @3, z = @4, direction = @5 WHERE id = @0", pid, N(map), R(x), R(y), R(z), R(face));
         if (c.Quests is { } q)
         {
+            Do(_write, "UPDATE characters SET online_ms = @1 WHERE id = @0", pid, Math.Max(0, N(q["online_ms"])));
             Sync("character_residence_tasks", pid, ["task_id"], ["day_number", "progress", "claimed"],
                 List(q["residence"]).OfType<LuaTable>().Select(a => a.Array.ToArray()));
             Sync("character_cutscenes", pid, ["cutscene_id"], [], List(q["seen"]).Select(id => new object?[] { N(id) }));
@@ -1539,6 +1542,7 @@ sealed class Database : IStorage
             actor.Set(IStorage.CraftKey, new LuaTable().Set("recipes", recipes).Set("materials", materials).Set("life", new LuaTable(life)));
         return actor.Set(IStorage.PlaceKey, new LuaTable(r[8..13]))
             .Set(IStorage.QuestKey, new LuaTable()
+                .Set("online_ms", Rows(_read, "SELECT online_ms FROM characters WHERE id = @0", pid)[0][0])
                 .Set("seen", new LuaTable([.. Of("cutscene_id", "character_cutscenes").Select(row => row[0])]))
                 .Set("biographies", Lines("biography_id, finished, running", "character_biographies"))
                 .Set("round", new LuaTable([.. Of("quest_id", "character_biography_steps").Select(row => row[0])]))

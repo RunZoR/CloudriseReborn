@@ -29,6 +29,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public LuaTable? Selected;
     // State of the player: one object for each topic, please no more single fields.
     public Quests.State? Quests;
+    public long? OnlineSince; // monotonic milliseconds, including map loads after entering the world
     public World.Outfit Outfit = new(Levels.First, new(), Stats.Bare);
     public Stats Stats => Outfit.Stats;
     public Bag? Items;

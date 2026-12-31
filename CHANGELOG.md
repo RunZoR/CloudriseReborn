@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- New: **Character online time** Each character now keeps its time spent online.
+  - Counts after entering the world, including map loads. Earlier time is unavailable; biography conditions remain for BIO-001. Self-test only, W17 open.
+
 - Fixed: **Server test timing** The dungeon checks now have their full time to finish.
   - The connection test keeps its 90-second limit, started after the choreography checks. The complete self-test passes.
 

@@ -247,6 +247,7 @@ sealed partial class Game
     public void OnDisconnect(Connection c)
     {
         ClearLesson(c);
+        SaveOnline(c, end: true);
         if (c.InWorld) { SavePlace(c); _fight.Left(Pid(c.Selected!)); }
         Vanish(c);
         LetGo(c);
@@ -255,6 +256,13 @@ sealed partial class Game
         _friends.Left(c);
         _guilds.Left(c);
         c.MailTold = false;
+    }
+
+    void SaveOnline(Connection c, bool end = false)
+    {
+        if (c.OnlineSince is null || c.Quests is not { } quests) return;
+        quests.CountOnline(ref c.OnlineSince, Environment.TickCount64, end);
+        Store(c, QuestKey, quests.Save());
     }
 
     const string QuestKey = IStorage.QuestKey, PlaceKey = IStorage.PlaceKey, ItemKey = IStorage.ItemKey;
