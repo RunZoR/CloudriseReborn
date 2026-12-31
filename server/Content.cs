@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 135; // raise it when the exported files change, then they are created again
+    public const int Version = 136; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, along the dry corridor of its floor (see Game.Mausoleum), at least 3 m from the ponds beside it.
@@ -512,9 +512,9 @@ static partial class Content
             Refresh = Int(row, "dwRefreshType"), Token = token };
     }
 
-    // Where secret enemies fight, from their skills 4101369 and 4101140. The first one is where they begin, the others are platforms.
+    // Where secret enemies fight, from their skills 4101369, 4101140 and 4101270. The first one is where they begin, the others are platforms. On map 1022, where nobody can walk there, they are where one arrives and the way out, our own choice.
     static readonly Dictionary<int, float[][]> Lairs = new() { [1049] = [[72, 48053, -2680, 275], [-4462, 50157, -1390, 275], [4770, 46761, 370, 195], [380, 52449, 2020, 267]],
-        [1041] = [[-7258, 5371, 17310, 162]] };
+        [1041] = [[-7258, 5371, 17310, 162]], [1022] = [[9960, -14897, 53848, 270], [9960, -16697, 53795, 90], [10360, -16697, 53780, 135]] };
 
     static Dungeons.File DungeonContent(Source from)
     {
@@ -607,7 +607,8 @@ static partial class Content
                 var extra = Ints(Sub(row, "npcID")).Where(n => n > 0 && Sub(npcs, (long)n) is not null)
                     .Select((n, i) => new Dungeons.Boss(n, i == 0 ? spot : Beside(spot, 300, i * 90), when, Template(n))).ToArray();
                 if (when.Length == 0 || extra.Length == 0) continue;
-                hidden = new(arena.Arrive, arena.Gate, extra) { ChestAt = Beside(spot, 300, 90), RewardAt = Beside(spot, 600, 90) };
+                bool apart = Math.Abs(spot[2] - arena.Bosses[0].Place[2]) > 2000; // see Dungeons.IsApart
+                hidden = new(apart ? lair![1] : arena.Arrive, apart ? lair![2] : arena.Gate, extra) { ChestAt = Beside(spot, 300, 90), RewardAt = Beside(spot, 600, 90) };
                 foreach (var b in extra) from.Lives(id, b.Place);
                 foreach (var at in lair ?? []) from.Lives(id, at);
                 stops.Add(hidden);

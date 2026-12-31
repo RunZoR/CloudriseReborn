@@ -13,12 +13,16 @@ sealed partial class Fight
 
     void Lay(Enemy e, long life, long target, Choreography.Step step, int late)
     {
+        var run = e.Run;
         foreach (var z in step.Zones)
         {
             var next = new Dictionary<long, long>(); // several places at once hurt nobody twice
-            for (int i = 0; i < z.Times; i++) _ = Later(late + (int)((z.At + i * z.Pause) * 1000), () => Open(e, life, target, step, z, next));
+            for (int i = 0; i < z.Times; i++) _ = Later(late + (int)((z.At + i * z.Pause) * 1000), () => Open(e, LifeOf(e, life, run, z), target, step, z, next));
         }
     }
+
+    /// <summary>What stays when the boss is stopped goes on in its next life, unless the fight is another one.</summary>
+    static long LifeOf(Enemy e, long life, Choreography.Run? run, Choreography.Zone z) => z.Stays && run is not null && e.Run == run ? e.Life : life;
 
     void Open(Enemy e, long life, long target, Choreography.Step step, Choreography.Zone z, Dictionary<long, long> next)
     {
@@ -44,7 +48,8 @@ sealed partial class Fight
                 var stands = z.Stands != 0 ? Appear(e, z.Stands, at, true) : null;
                 if (z.Stands != 0 && stands is null) continue;
                 if (stands is not null && z.Melts > 0) { long until = Environment.TickCount64 + (long)(z.After * 1000); _ = Later(300, () => Grows(e, stands, z, until)); continue; }
-                _ = Later((int)(z.After * 1000), () => Burst(e, life, target, step, z, next, pid, at, stands));
+                var run = e.Run;
+                _ = Later((int)(z.After * 1000), () => Burst(e, LifeOf(e, life, run, z), target, step, z, next, pid, at, stands));
             }
         }
     }
@@ -74,7 +79,7 @@ sealed partial class Fight
                 at = now with { Face = 0 };
             }
             if (z.Drifts > 0) { _ = Drift(e, step, z); return; }
-            if (z.Circles != 0 || z.Chases > 0 || z.Shoots != 0 || z.Bound || z.Reacts.Length > 0) { _ = Roam(e, target, step, z, next, at); return; }
+            if (z.Circles != 0 || z.Chases > 0 || z.Shoots != 0 || z.Bound || z.Reacts.Length > 0 || z.Hatches.Length > 0) { _ = Roam(e, target, step, z, next, at); return; }
             if (z.Box > 0) for (int i = 0; i < 4; i++) Set(e, z.Thing, Before(at with { Face = i * 90 }, z.Box), z.Radius, Math.Max(0.5, z.Lasts));
             else if (z.Thing != 0) Set(e, z.Thing, z.Ahead > 0 && z.Width > 0 ? Before(at, z.Ahead) : at, z.Radius, Math.Max(0.5, z.Lasts));
             if (z.Leaves != 0) Appear(e, z.Leaves, at, true);
@@ -104,7 +109,7 @@ sealed partial class Fight
         foreach (long pid in struck)
         {
             next[pid] = now + (long)(z.Every * 1000) - 50;
-            if (z.Ratio > 0) Hurt(pid, e.Npc.Uid, Stats.EnemyBlow(e.Npc.Level) * e.Npc.Power * Buffs.AttackOf(e.Npc.Uid) * z.Ratio / (z.Share ? struck.Length : 1), false, step.Skill, z.Effect, false, fell);
+            if (z.Ratio > 0) Hurt(pid, e.Npc.Uid, Stats.EnemyBlow(e.Npc.Level) * e.Npc.Power * Buffs.AttackOf(e.Npc.Uid) * z.Ratio * Harder(e, z, pid) / (z.Share ? struck.Length : 1), false, step.Skill, z.Effect, false, fell);
             if (z.Buff != 0 && !_fallen.ContainsKey(pid)) { Bless(pid, e.Npc.Uid, [new(z.Buff, z.Stacks, (int)(z.BuffLasts * 1000))]); Ripen(e, pid, z.Buff); }
             foreach (int buff in z.Frees) Buffs.Remove(pid, buff);
             if (z.Sends && !_fallen.ContainsKey(pid)) Send(e, pid);
@@ -112,6 +117,11 @@ sealed partial class Fight
         }
         return struck.Length;
     }
+
+    /// <summary>Close to others or after some of these blows one is hurt more.</summary>
+    double Harder(Enemy e, Choreography.Zone z, long pid) =>
+        (z.Crowded && where(pid) is { } here ? Math.Max(1, Fighters(e).Count(o => where(o) is { } at && Way(here, at) <= z.Radius)) : 1)
+        * (z.Worse.Length == 2 ? 1 + z.Worse[1] * (Buffs.Find(pid, (int)z.Worse[0])?.Stack ?? 0) : 1);
 
     static Place Before(Place at, double far) => at with { X = at.X + Math.Cos(at.Face * Math.PI / 180) * far, Y = at.Y + Math.Sin(at.Face * Math.PI / 180) * far };
 

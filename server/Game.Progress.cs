@@ -119,7 +119,8 @@ sealed partial class Game
         if (dungeon.Finale(copy.Difficulty) is null || copy.HasSeen("finale-lost")) return;
         copy.See("finale-ready");
         float[] lair = dungeon.Hidden!.Bosses[0].Place, before = dungeon.Stops[^1].Bosses[0].Place;
-        if (Math.Abs(lair[0] - before[0]) + Math.Abs(lair[1] - before[1]) > 3000) TellCopy(copy, "A secret enemy appears further on, beyond the place of the last boss");
+        if (Dungeons.IsApart(copy.Map)) TellCopy(copy, "A secret enemy appears in another part of the dungeon. The portal beside the last boss leads to it");
+        else if (Math.Abs(lair[0] - before[0]) + Math.Abs(lair[1] - before[1]) > 3000) TellCopy(copy, "A secret enemy appears further on, beyond the place of the last boss");
         else if (last is not { Npc.Boss: true }) TellCopy(copy, "A secret enemy appears where the last boss stood");
         StartFinale(copy);
     }

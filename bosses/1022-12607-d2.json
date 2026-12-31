@@ -1,0 +1,28 @@
+{
+  "boss": 12607,
+  "name": "Yin Xiangtian",
+  "basic": 4101342,
+  "modes": [2],
+  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard zones hit is our own choice. The waves of the wine come between his usual blows instead of replacing them. Wounds that bleed do not count as a blow against his guard, our own choice.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 0.1, "afterBlow": true, "skill": 4101352, "damage": 0, "zones": [{"on": "boss", "turns": [0], "at": 3.05, "radius": 1650, "width": 800, "ratio": 3.5, "effect": 14330343}], "warn": "Out of the lane in front of him!" },
+        { "at": 12, "every": 100, "skill": 4101355, "target": "tank", "damage": 0.6, "note": "time guessed" },
+        { "at": 20.6, "every": 70, "skill": 4101356, "target": "tank", "damage": 0.5, "warn": "8 m away from him!" },
+        { "at": 29, "every": 75, "skill": 4101354, "target": "random", "damage": 0.5, "rush": [2.37, 2.8], "note": "time guessed" },
+        { "at": 35.4, "every": 100, "skill": 4101348, "target": "tank", "damage": 0, "zones": [{"on": "boss", "turns": [0], "ahead": 250, "at": 5.55, "after": 0.2, "sign": "npc/boss_hrzf_shock012", "radius": 250, "ratio": 1.0, "effect": 14330339}, {"on": "boss", "turns": [12, 36, 60, 84, 108, 132, 156, 180, 204, 228, 252, 276, 300, 324, 348], "ahead": 1750, "at": 5.55, "after": 0.2, "sign": "npc/boss_hrzf_shock012", "radius": 400, "ratio": 1.6, "effect": 14330338}], "warn": "Within 13 m of him!", "color": "green" },
+        { "at": 52.2, "every": 67.8, "skill": 4101357, "target": "tank", "damage": 0, "zones": [{"on": "boss", "turns": [0], "ahead": 250, "at": 4.55, "after": 0.2, "sign": "npc/boss_hrzf_shock012", "radius": 250, "ratio": 1.0, "effect": 14330339}, {"on": "boss", "turns": [12, 36, 60, 84, 108, 132, 156, 180, 204, 228, 252, 276, 300, 324, 348], "ahead": 1750, "at": 4.55, "after": 0.2, "sign": "npc/boss_hrzf_shock012", "radius": 400, "ratio": 1.6, "effect": 14330338}], "warn": "Within 13 m of him!", "color": "green" },
+        { "at": 58.6, "every": 78.6, "skill": 4101347, "target": "tank", "damage": 0.5, "warn": "8 m away from him!" },
+        { "at": 66.3, "every": 110, "skill": 4101351, "target": "tank", "damage": 0, "busy": 9, "parry": {"buff": 4109077, "from": 1.9, "lasts": 6, "struck": 4109078}, "warn": "Stop attacking him!" },
+        { "at": 69.3, "every": 110, "skill": 4003164, "target": "tank", "damage": 0, "buff": 4109076, "lasts": 30, "warn": "Poisoned wine: heal!", "color": "yellow" },
+        { "at": 69.4, "every": 65.2, "skill": 4101349, "target": "random", "damage": 0.5, "rush": [0.67, 1.77], "warn": "He leaps!", "color": "yellow" },
+        { "at": 75.7, "every": 110, "skill": 4101353, "target": "random", "damage": 0, "zones": [{"on": "boss", "turns": [0], "at": 0.33, "radius": 2000, "width": 200, "ratio": 0.6, "effect": 14330344}, {"on": "boss", "turns": [0], "at": 0.78, "radius": 2000, "width": 200, "ratio": 0.6, "effect": 14330344}], "note": "while the wine works, his blows send out waves" },
+        { "at": 81.7, "every": 110, "skill": 4101353, "target": "random", "damage": 0, "zones": [{"on": "boss", "turns": [0], "at": 0.33, "radius": 2000, "width": 200, "ratio": 0.6, "effect": 14330344}, {"on": "boss", "turns": [0], "at": 0.78, "radius": 2000, "width": 200, "ratio": 0.6, "effect": 14330344}], "note": "while the wine works, his blows send out waves" },
+        { "at": 87.7, "every": 110, "skill": 4101353, "target": "random", "damage": 0, "zones": [{"on": "boss", "turns": [0], "at": 0.33, "radius": 2000, "width": 200, "ratio": 0.6, "effect": 14330344}, {"on": "boss", "turns": [0], "at": 0.78, "radius": 2000, "width": 200, "ratio": 0.6, "effect": 14330344}], "note": "while the wine works, his blows send out waves" },
+        { "at": 91.4, "every": 123.0, "skill": 4101350, "target": "tank", "damage": 0, "zones": [{"on": "target", "follow": true, "at": 3.0, "radius": 60, "ratio": 2.5, "effect": 14330342, "worse": [4109160, 0.15], "buff": 4109160, "push": [600, 0.5]}], "warn": "A heavy blow at the tank!" }
+      ]
+    }
+  ]
+}
