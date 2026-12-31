@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Fixed: **Standing up at the travel point** After Unstuck or a defeat you stand up alive at the travel point instead of lying there unable to act.
+  - `Fight.Arrived` sends `World.Risen` to the own client, which keeps its figure and its state "dead" from map to map. WIN-001, self-test only, K07 open. No export or storage change.
+
 - New: **Quests talk** Quests now play their short talks after you accept, finish and hand them in, with the voices of the people around you.
   - New `Quests.Talks.cs`: message 643 for all quests, a queue for each player, property 3 as nickname of the speaker. `Quests.Acted` is gone. QST-004 step 3, self-test only except for quest 3605, no export or database step, W22 open.
 

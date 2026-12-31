@@ -105,6 +105,12 @@ static partial class SelfTest
         }
         Task Click(object? kind) => c.Send(World.ClientScript, Pickle.Pack(467, "scripts/common/player.lua", "OnPlayerClickReviveButton", new LuaTable().Set("nReviveType", kind)));
         async Task Closed() => Expect(Pickle.Unpack(await c.Next()) is [714L, "RevivePanel", "Close"], "und wieder zu");
+        // The client keeps its figure from map to map, so it has to hear after the entry that it is no longer dead
+        async Task StandsUp()
+        {
+            while (await c.Next() is var f) if (c.LastType == World.SyncUpdate && f.AsSpan().SequenceEqual(World.Risen(pid))) break;
+            Expect(true, "Revival: the own figure stands up after the way back");
+        }
         async Task FallAgain() { await c.Send(World.ClientScript, Pickle.Pack(World.Unstuck)); Expect((await c.Next()).AsSpan().SequenceEqual(fallen), "wieder schwer verletzt"); }
         double station = Travel.Stations[Travel.Maps[3].Station].X;
         Expect((await Panel())["dwCD"] is 0L, "am Ort aufstehen geht beim ersten Mal sofort");
@@ -122,6 +128,7 @@ static partial class SelfTest
         await Click(3);
         await Closed();
         await Load(3, station, "am Reisepunkt der eigenen Karte wiederbelebt");
+        await StandsUp();
         int patience = Game.LongestFall;
         Game.LongestFall = 300;
         await FallAgain();
@@ -129,6 +136,7 @@ static partial class SelfTest
         await Closed();
         Game.LongestFall = patience;
         await Load(3, station, "wer nicht wählt, steht von selbst am Reisepunkt auf");
+        await StandsUp();
     }
 
     /// <summary>A second account joins the first one, who stands on map 3.</summary>

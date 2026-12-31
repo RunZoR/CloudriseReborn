@@ -171,12 +171,14 @@ static partial class SelfTest
                 }
                 frames = await Load(() => Say(a, 115, 0, $"!map {map}"));
                 Expect(frames.Count > 2 && !Has(frames, comes), $"Wiederbelebungspunkt: auf Karte {map} unsichtbar, solange man lebt");
+                Expect(!Has(frames, World.Risen(pidA)), "Revival: whoever travels alive is not raised");
                 Expect(Has(await FallThere(), comes), "Wiederbelebungspunkt: erscheint nach dem Fall");
                 await Say(a, 115, 0, "!revive");
                 Expect(Has((await Wait(a, (s, _) => Window(s, "Close") is not null)).Frames, goes), "Wiederbelebungspunkt: verschwindet nach dem Aufstehen am Ort");
                 Expect(Has(await FallThere(), comes), "Wiederbelebungspunkt: erscheint beim nächsten Fall wieder");
                 frames = await Load(() => Say(a, 467, "scripts/common/player.lua", "OnPlayerClickReviveButton", new LuaTable().Set("nReviveType", 3)));
                 Expect(frames.Count > 2 && !Has(frames, comes), "Wiederbelebungspunkt: nach der Rückkehr zum Reisepunkt nicht mehr da");
+                Expect(Has(frames, World.Risen(pidA)), "Revival: the own figure stands up after the return to the travel point");
             }
         }
         finally { Game.OfferAfter = after; }
