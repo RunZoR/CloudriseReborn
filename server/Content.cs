@@ -205,6 +205,7 @@ static partial class Content
         WriteAgenda(from);
         WriteChapters(from);
         WriteTitles(from);
+        WriteCollections(from);
         WritePortraits(from);
         if (archive.Fault is { } fault) throw new InvalidDataException(fault);
     }
@@ -1226,8 +1227,10 @@ static partial class Content
             int title = TitleOf(t, i);
             int portrait = PortraitOf(t, i);
             var elixirs = ChargesOf(t, effects);
-            if (money != 0 || heal != 0 || gives.Length > 0 || mount != 0 || pet != 0 || gear != 0 || clothes != 0 || title != 0 || portrait != 0 || elixirs.Length > 0)
-                uses[tid] = new(Int(i, "consume_count"), money, heal, gives, mount, pet, gear, Exterior: clothes, Portrait: portrait, Title: title, Elixirs: elixirs.Length > 0 ? elixirs : null);
+            var collected = CollectionOf(t, effects);
+            if (money != 0 || heal != 0 || gives.Length > 0 || mount != 0 || pet != 0 || gear != 0 || clothes != 0 || title != 0 || portrait != 0 || elixirs.Length > 0 || collected.Id != 0)
+                uses[tid] = new(Int(i, "consume_count"), money, heal, gives, mount, pet, gear, Exterior: clothes, Portrait: portrait, Title: title, Elixirs: elixirs.Length > 0 ? elixirs : null,
+                    Collection: collected.Id, CollectionLevel: collected.Level, CollectionExperience: collected.Experience);
         }
         var rewards = new SortedDictionary<int, SortedSet<int>>();
         var common = new SortedSet<int>();
@@ -1458,7 +1461,7 @@ static partial class Content
         var effects = Sub(item, "effects");
         return IsScroll(t["items"], t["recipe"], tid) || Sub(item, "enchant") is not null || Int(item, "capacity") > 0
             || Int(item, "klass") == 6 && tid >> 24 == 4 || Fishing.IsBait(tid) || Fishing.IsRod(tid)
-            || PetLook(effects) != 0 || tid == SignIn.Bell || TitleOf(t, item) != 0 || PortraitOf(t, item) != 0
+            || PetLook(effects) != 0 || tid == SignIn.Bell || TitleOf(t, item) != 0 || PortraitOf(t, item) != 0 || CollectionOf(t, effects).Id != 0
             || int.TryParse(Str(effects, "Effect_home_recipe"), out int plan) && Sub(t["home_recipe_learn_templates"], (long)plan) is { } lesson && Int(lesson, "learn_type") != 1
             || int.TryParse(Str(effects, "Effect_mount"), out int mount) && Int(Sub(t["collection"], (long)mount), "klass") == Mounts.Kind
             || ChargesOf(t, effects).Length > 0

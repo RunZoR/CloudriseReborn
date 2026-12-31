@@ -115,6 +115,9 @@ static partial class SelfTest
     {
         s.Marks[id] = -1_000_000_000_000; // long ago
         foreach (var need in Biographies.List[id].Needs) s.Standing.Add(need.Faction, 100_000);
+        foreach (int need in Biographies.List[id].Collections)
+            if (need == Spirits.Lantern) c.Items!.LanternGift = true;
+            else if (!Collectibles.IsApart(need)) c.Collected!.Add(need);
         foreach (var need in Friendship.Data.Needs.GetValueOrDefault(id, [])) c.Items!.Claim(0, Bag.Favour, need.Npc, 100_000);
     }
 
@@ -124,7 +127,7 @@ static partial class SelfTest
         const long Hour = 3_600_000;
         var s = new Quests.State(1) { Level = Levels.Last };
         var bag = Bag.From(null, 1);
-        bool Allows(int id, long online = 0, params int[] today) => Biographies.Allows(s, bag, online, id, today);
+        bool Allows(int id, long online = 0, params int[] today) => Biographies.Allows(s, bag, online, id, today, _ => true);
         void Pay(int id) { foreach (var need in Biographies.List[id].Needs) s.Standing.Add(need.Faction, 100_000); }
         var asking = Biographies.List.Where(b => b.Value.Needs.Length > 0 && b.Key is not (Sword or Mourning or Clouds) && !Friendship.Data.Needs.ContainsKey(b.Key)).ToArray();
 
@@ -280,7 +283,7 @@ static partial class SelfTest
         Expect(One(await Do(a, 63, 1), 757) is [_, 1L, LuaTable, LuaTable, LuaTable] && One(await Do(a, 479, 1, 2), 342) is [_, 1L, 2L], "Friendship: unlock and select a picture");
         // A condition that is met while playing opens the biography at once
         var (reputed, need) = Biographies.List.Where(b => b.Value.Needs is [_] && (b.Value.Vocations & 1 << 1) != 0 && b.Value.Level <= 80 && b.Key is not (35 or 45 or 49) && !Friendship.Data.Needs.ContainsKey(b.Key)
-            && Reputations.CanEarn(b.Value.Needs[0]) && !c.Quests!.Standing.Meets(b.Value.Needs[0])).Select(b => (b.Key, b.Value.Needs[0])).First();
+            && b.Value.Collections.Length == 0 && Reputations.CanEarn(b.Value.Needs[0]) && !c.Quests!.Standing.Meets(b.Value.Needs[0])).Select(b => (b.Key, b.Value.Needs[0])).First();
         c.Quests!.Done.UnionWith(Biographies.List[reputed].Quests);
         foreach (int before2 in Biographies.List[reputed].Before) c.Quests.Told.TryAdd(before2, 1);
         var shut = await Do(a, 115, 0, "!level 80");

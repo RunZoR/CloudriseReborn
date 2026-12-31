@@ -33,6 +33,7 @@ static partial class Content
                 [.. Enumerable.Range(1, 2).SelectMany(i => GainsOf(from.Tables, b.GetValueOrDefault("RewardRepuID" + i), Int(b, "RewardRepuXP" + i)))])
             {
                 Needs = [.. Enumerable.Range(1, 2).Select(i => new Reputations.Need(Int(b, "LimitRepuID" + i), Int(b, "LimitRepuLv" + i))).Where(n => n.Faction > 0)],
+                Collections = [.. Ints(Sub(b, "LimitCollection")).Where(x => x > 0)],
             };
         }
         Write("biographies.json", all, true);

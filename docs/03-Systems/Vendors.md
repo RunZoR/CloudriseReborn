@@ -60,7 +60,7 @@ Sixteen merchants sell for money to those with enough [reputation](Reputation.md
 - The window of reputation shows the goods of a faction from anywhere. Buying needs the merchant.
 - Clothes, weapon looks, titles and companions are sold once and only to a character who can use them.
 - Shop 60 with NPC 2075 on map 14 takes 应卯签, which boxes give. It sells a home recipe, one piece of clothing and the bell of the [calendar](Windows.md#dragonstar-calendar), prices are estimates.
-- Not built: 78 sells only things for friendship, which waits for [FRI-001](../05-Development/Tasks/FRI-001.md). 539 stands on map 3007, which nobody can travel to. Music and collection books are left out as below.
+- Not built: 78 sells only things for friendship, which waits for [FRI-001](../05-Development/Tasks/FRI-001.md). 539 stands on map 3007, which nobody can travel to. Music is left out as below.
 
 ## Equipment against players
 
@@ -99,7 +99,7 @@ The client table `helper_guide` names merchant, place and currency. All five sta
 - The original also asked for reputation. That is still waived for these five.
 - Shop 39 (NPC 2328, map 14) sells bait and rods, see [Fishing](Fishing.md). Food merchant 5521 stood on the same spot after a cutscene and makes room, because the guide of the client names the place of 2328.
 - Portrait vouchers use the existing merchant currencies and gates. See [Portraits and frames](Preferences.md#portraits-and-frames).
-- Left out, because the server lacks the effect: name cards, music, collection books, the vials that last a week, 玉蕊璎珞, 五石指环 and 秘文残片·动态. Shops 513, 510 and 17 are not built. The other missing merchants are listed in [VND-001](../05-Development/Tasks/VND-001.md).
+- Left out, because the server lacks the effect: name cards, music, the vials that last a week, 玉蕊璎珞, 五石指环 and 秘文残片·动态. Shops 513, 510 and 17 are not built. The other missing merchants are listed in [VND-001](../05-Development/Tasks/VND-001.md).
 - Clothes, titles and mounts are sold once and only to a character who can use them. Clothes go to the wardrobe of the account.
 - 7589 moved from the place a cutscene shows to this one, and quests 3387 and 5682 lead there.
 

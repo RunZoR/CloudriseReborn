@@ -51,7 +51,7 @@ Away from a Dragonstar the compass only switches its pointing on and off (buff 4
 ## Not built
 
 - The weekly reward 万宝归藏, the wandering trader 沈幂尚, the mirror (buff 776) and the bonus that lets the compass follow the place.
-- Collections of hoards and pictures. They can only be sold.
+- Pictures as finds of their own. Hoards that belong to a [collection](Collections.md) can be used for it since 2026-12-31, the others can only be sold.
 - Maps from world bosses, spirits and quests, and other goods for the coins of the academy.
 
 `!compass` uses the compass if the window does not offer it, for every player. `!treasure N (player)` gives a map of this place, `!treasure go` leads next to a surveyed one.

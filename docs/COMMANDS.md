@@ -74,6 +74,7 @@ Parts in parentheses are optional.
 | `!wear PERCENT (player)` | Adds 1–100 percent wear to equipped gear for repair tests |
 | `!fly (on or off) (player)` | Allow flying without the quest for it, for good. `off` takes that back, whoever has done the quest still flies |
 | `!lantern (on, off or a spirit's ID) (player)` | Give the Underworld Lantern without its quest, take that back, or travel to a spirit. An unknown number lists them |
+| `!collection ID (player)`, `!collection find ID` | Give a collection, for example one a biography asks for. `find` travels to a hidden one, without a number it lists them |
 | `!treasure N (player)`, `!treasure go` | Give a treasure map of this place, N from 1 (green) to 5 (red). `go` travels next to a surveyed one of this place |
 | `!unlock (player)` | Everything a quest unlocks counts as unlocked: flying and levels of skills. `!fly off` takes flying back |
 | `!skills level`, `!skills all` | The skills of a class come with the level of the character and with quests, as in the original, or all of them are there from the start. Until the server stops, for good it is `skillsByLevel` in `data/server.json` |

@@ -1,7 +1,7 @@
 namespace CloudriseReborn;
 
 /// <summary>
-/// What an account has from the shop: coins, clothes and mounts, for all its characters. What a character wears is its own (<see cref="Mall.State"/>, <see cref="Mounts.State"/>).
+/// What an account has from the shop: coins, clothes, mounts and shared collections, for all its characters. What a character wears is its own (<see cref="Mall.State"/>, <see cref="Mounts.State"/>).
 /// Several characters of an account can be in the game at once and share this object, so whoever does more than one thing with it holds <see cref="Gate"/>.
 /// </summary>
 sealed class Wallet
@@ -10,6 +10,7 @@ sealed class Wallet
     readonly SortedDictionary<int, (int Price, string At)> _clothes = [];
     readonly SortedDictionary<int, string> _mounts = [];
     readonly SortedSet<int> _portraits = [];
+    readonly SortedDictionary<int, Collectibles.Owned> _collections = [];
     long _coins;
 
     public long Coins { get { lock (Gate) return _coins; } }
@@ -37,6 +38,9 @@ sealed class Wallet
     public bool HasPortrait(int id) { lock (Gate) return _portraits.Contains(id); }
     public bool AddPortrait(int id) { lock (Gate) return _portraits.Add(id); }
     public int[] PortraitIds { get { lock (Gate) return [.. _portraits]; } }
+    public Collectibles.Owned? Collection(int id) { lock (Gate) return _collections.TryGetValue(id, out var o) ? o : null; }
+    public void PutCollection(int id, Collectibles.Owned o) { lock (Gate) _collections[id] = o; }
+    public int[] CollectionIds { get { lock (Gate) return [.. _collections.Keys]; } }
 
     public LuaTable Save()
     {
@@ -44,7 +48,8 @@ sealed class Wallet
             return new LuaTable().Set("coins", _coins)
                 .Set("exteriors", new LuaTable([.. _clothes.Select(o => (object?)new LuaTable((long)o.Key, (long)o.Value.Price, o.Value.At))]))
                 .Set("mounts", new LuaTable([.. _mounts.Select(m => (object?)new LuaTable((long)m.Key, m.Value))]))
-                .Set("portraits", new LuaTable([.. _portraits.Select(id => (object?)new LuaTable((long)id))]));
+                .Set("portraits", new LuaTable([.. _portraits.Select(id => (object?)new LuaTable((long)id))]))
+                .Set("collections", new LuaTable([.. _collections.Select(o => (object?)new LuaTable(o.Value.Row(o.Key)))]));
     }
 
     public static Wallet From(LuaTable saved, int? startCoins = null)
@@ -57,6 +62,7 @@ sealed class Wallet
             if (o.Array is [long id, string at]) w._mounts[(int)id] = at;
         foreach (var p in (saved["portraits"] as LuaTable)?.Array.OfType<LuaTable>() ?? [])
             if (p.Array is [long id and > 0 and <= ushort.MaxValue]) w._portraits.Add((int)id);
+        foreach (var row in (saved["collections"] as LuaTable)?.Array ?? []) if (Collectibles.Owned.From(row) is var (collection, owned)) w._collections[collection] = owned;
         return w;
     }
 }

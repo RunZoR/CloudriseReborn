@@ -12,7 +12,7 @@ sealed partial class Game
                 await Quests.SendAcceptable(c, q, stop, a.FirstOrDefault() as long?);
                 break;
             case 11 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long uid: // talk to an NPC
-                if (await ChestTalk(c, uid, stop) || await SiteTalk(c, uid, stop) || await BarrierTalk(c, uid, stop) || await TreasureTalk(c, uid, stop) || _fight.Take(Pid(c.Selected!), uid) || !CanTalk(c, n => n.Uid == uid)) break;
+                if (await ChestTalk(c, uid, stop) || await SiteTalk(c, uid, stop) || await BarrierTalk(c, uid, stop) || await TreasureTalk(c, uid, stop) || await HiddenTalk(c, uid, stop) || _fight.Take(Pid(c.Selected!), uid) || !CanTalk(c, n => n.Uid == uid)) break;
                 if (!await DungeonTalk(c, uid, stop) && !await OwnDoorTalk(c, uid, stop) && !await HomeTalk(c, uid, stop) && !await Quests.Interact(c, q, uid, stop) && !await WayAgain(c, q, uid, stop) && !await CraftTalk(c, uid, stop) && !GuildChest(c, uid)) c.Log("This NPC has nothing for the player right now");
                 await SaveQuests(c, stop);
                 break;
@@ -90,6 +90,7 @@ sealed partial class Game
         for (; c.Quests is { JustDone: > 0 }; c.Quests.JustDone--) _guilds.QuestFinished(c);
         if (LearnToFly(c)) await c.SendFrame(World.SyncUpdate, World.MayFly(Pid(c.Selected!), c.Mounts!.MayFly), stop);
         await LearnFromQuests(c, stop);
+        await GrantCollections(c, stop, listed: arriving);
         await TitlesFromQuests(c, stop);
         if (!arriving) await LightLantern(c, stop);
         await ItemNews(c, stop); // a finished quest gives something

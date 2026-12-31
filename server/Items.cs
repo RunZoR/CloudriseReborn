@@ -13,8 +13,9 @@ static class Items
         public int[] Save() => [Slots, Storage, Stack, Sell, Vocations, Level, Discard ? 1 : 0, Capacity, Buy];
     }
 
-    /// <summary>What using an item does. Consume is how many are used up. Gear: it holds a random piece of equipment of this item level. Any: one of these items. Exterior: clothes for the wardrobe. Portrait: see <see cref="Portraits"/>, Title: <see cref="Titles"/>.</summary>
-    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0, int[]? Pool = null, int[]? Any = null, int Exterior = 0, int Portrait = 0, int Title = 0, int[][]? Elixirs = null);
+    /// <summary>What using an item does. Consume is how many are used up. Gear: it holds a random piece of equipment of this item level. Any: one of these items. Exterior: clothes for the wardrobe. Portrait: see <see cref="Portraits"/>, Title: <see cref="Titles"/>. Collection: a new one, its next level or experience for it.</summary>
+    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0, int[]? Pool = null, int[]? Any = null, int Exterior = 0, int Portrait = 0, int Title = 0, int[][]? Elixirs = null,
+        int Collection = 0, int CollectionLevel = 0, int CollectionExperience = 0);
 
     /// <summary>How long an item cannot be used again, in ms, and the shared cooldowns it starts. Potions of all kinds rest together, for instance.</summary>
     public sealed record Pause(int Time, int[] Together);
@@ -50,6 +51,7 @@ static class Items
 
     /// <summary>The items of a quest that the class can use. The client shows up to six.</summary>
     public static int[] RewardsOf(int quest, int vocation) => [.. Data.Rewards.GetValueOrDefault(quest, []).Where(i => For(i, vocation)).Take(6)];
+    public static IEnumerable<(int Quest, int Item)> QuestItems => Data.Rewards.SelectMany(r => r.Value.Select(i => (r.Key, i)));
     public static IEnumerable<int> QuestsWith(int tid) => Data.Rewards.Where(r => r.Value.Contains(tid)).Select(r => r.Key);
     /// <summary>All that enemies drop and quests give, for the self-test.</summary>
     public static IEnumerable<int> AllLoot => Data.Drops.Values.SelectMany(m => m.Values).SelectMany(e => e.Values).SelectMany(l => l);
@@ -240,6 +242,8 @@ sealed partial class Bag
     public void Miss(int tier, long count) { if (count > 0) _claims[(0, tier, 0)] = count; else _claims.TryRemove((0, tier, 0), out _); }
     /// <summary>How many claims are at least as new as the given period.</summary>
     public int ClaimsSince(long period, Func<int, int, int, bool> which) => _claims.Count(c => c.Value >= period && which(c.Key.Map, c.Key.Mode, c.Key.Source));
+    /// <summary>Whether one waits for room in the bag.</summary>
+    public bool Awaits(int tid) => _waiting.Any(w => w.Tid == tid);
     public bool Owns(int tid) => _items.Values.Any(i => i.Tid == tid);
     public bool Claimed(int map, int mode, int source, long period) =>
         period > 0 && _claims.GetValueOrDefault((map, mode, source)) >= period;

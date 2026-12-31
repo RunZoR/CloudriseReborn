@@ -47,7 +47,8 @@ static partial class SelfTest
         Shoot(0, 900402);
         fight.Move(moved.Npc.Uid, [900, 0, 0, 0]);
         var entered = Put(5_000_914, 100);
-        await Task.Delay(350);
+        for (int i = 0; i < 200 && hits.Count < 3; i++) await Task.Delay(10); // due after 200 ms, later on a busy computer
+        await Task.Delay(150); // nobody else may be hit
         Expect(hits.Count == 3 && hits.Last() == entered.Npc.Uid, "A ground area samples its occupants at impact");
         Shoot(near.Npc.Uid);
         fight.Arrived(pid);

@@ -7,6 +7,15 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - New: **Fishing** Buy a rod and bait in Cloudrise, cast your line and stop the ring in time to catch fish.
   - FSH-001: programs of skill 50 and the rods, message 524, own spots with a weekly limit, water from the height data, shop 39. Chances, prices and places are estimates. Export 141, no database step, self-test only, T18 open.
 
+- Fixed: **A steadier check of ground areas** The server's own test no longer reports a fault when a busy computer lets an area strike a moment late.
+  - "A ground area samples its occupants at impact" waited a fixed 350 ms for a hit due after 200 ms. It waits for the hit now, up to two seconds, and then still checks that nobody else was struck. Test only, no server, export or storage change.
+
+- New: **Collections** Books, curios and toys you find or get from quests are kept in the window for collections, and some biographies ask for them.
+  - COL-001: `Collectibles`, `collections.json` (1227 entries), hidden places in `Content.Collectibles.cs`, messages 277, 558, 261 and 53, `Biographies.Allows` checks `LimitCollection`, `!collection`. Export 140, database step 27 (`character_collections`, `account_collections`). Self-test only, W72 open.
+
+- Fixed: **Collected portraits kept** Players who come from the contributor's version keep the portraits and frames they had, now for all characters of their account.
+  - The rest of pull request 7 is compared and joined. Portraits were built twice: main's stay, because unlocks count for the account and restrictions and starter images come from the client tables. What the other line kept under `honors` moves on entering (`Honors.OldPortraits`, `MovePortraits`), also a shown picture that was free there. A slow check of rifts may take 28 seconds. The check of the stolen soul allows the nearest place of the body. SOC-003, self-test only, no export or database change.
+
 - Improved: **Switching equipment sets** Sets of equipment are no longer switched in a fight or while fallen and only take pieces your level allows.
   - EQP-005: check on message 127 and on set places. The plans of the gear planner stay in the client. Self-test only, T59 open, no export or database step.
 

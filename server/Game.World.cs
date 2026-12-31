@@ -132,6 +132,7 @@ sealed partial class Game
                 c.Items.CatchUp(c.Quests.Done.Where(Quests.All.ContainsKey).Select(id => Quests.All[id].Level));
                 c.Quests.Level = c.Items.Level;
                 OpenWallet(c, actor);
+                MovePortraits(c);
                 ShowSavedPortrait(actor, c.Items);
                 LearnToFly(c);
                 UseStars(c);
@@ -163,6 +164,7 @@ sealed partial class Game
                 var (daily, over) = ArrivingActivities(c);
                 var absent = Quests.DoublesFor(c.Quests, c.Place.Map, _ => false, n => !IsNotThereYet(c.Place, n)).Where(d => !d.Shown).Select(d => d.Npc.Uid).ToHashSet();
                 await Quests.Enter(c, c.Quests, stop, n => c.Place.Copy?.Site is not null || IsNotThereYet(c.Place, n) || IsPicked(pid, n.Uid) || IsOfMausoleum(c.Place.Map, n.Tid) || absent.Contains(n.Uid) || n.Tid == RespawnPoint && !UsesRespawnPoints(c), daily, over);
+                await GrantCollections(c, stop, listed: true, back: true); // before the biographies, which can ask for them
                 await Biographies.Send(c, c.Quests, stop);
                 PresentGates(c); // the last boss may have fallen while the player was still loading
                 PresentBarrier(c);
@@ -174,6 +176,7 @@ sealed partial class Game
                 PresentSite(c);
                 PresentTreasures(c);
                 PresentGleaming(c);
+                PresentThings(c);
                 ShowProgress(c);
                 if (c.Place.Copy is { } entered && Dungeons.All.ContainsKey(entered.Map) && !IsCleared(entered) && entered.See($"told/{pid}")) await Tell(c, "The way out appears after the last boss. To leave earlier use the button beside the map or type !leave", stop);
                 await c.Send(stop, ExteriorAll, c.Mall!.Wardrobe());
@@ -244,6 +247,7 @@ sealed partial class Game
         c.Items = null;
         c.Mall = null;
         c.Mounts = null;
+        c.Collected = null;
         c.Craft = null;
         c.Casting = null;
         c.Target = 0;
