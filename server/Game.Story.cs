@@ -34,6 +34,10 @@ sealed partial class Game
         if (c.Place.Map == MausoleumDoor.Map) { c.TerraceHidden = true; await ShowMausoleum(c, stop); }
         if (scene.Lands is { } at) await LiftTo(c, new(c.Place.Map, at[0], at[1], at[2], at[3]), stop);
         else if (Story.JourneyOf(quest) is { } end) await GoTo(c, end, stop);
-        else await WatchStory(c, stop); // the next one, if a quest has two
+        else
+        {
+            await WatchStory(c, stop); // the next one, if a quest has two
+            await WatchWay(c, stop);
+        }
     }
 }
