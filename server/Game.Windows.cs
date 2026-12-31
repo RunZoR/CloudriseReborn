@@ -23,6 +23,9 @@ sealed partial class Game
         [("scripts/common/dance_beili.lua", "OnPlayerDanceEnd")] = DanceButton,
         [("scripts/common/dance_beili.lua", "OnBeatSuccess")] = (_, _, _) => Task.FromResult(true), // one on the spot, the client counts them
         [("scripts/combat/zf_ride.lua", "OnInviteRide")] = RideButton,
+        [(Shouts.Script, "SetShoutType")] = (c, v, s) => ShoutButton(c, "SetShoutType", v, s), [(Shouts.Script, "SelectPlan")] = (c, v, s) => ShoutButton(c, "SelectPlan", v, s),
+        [(Shouts.Script, "SelectSkill")] = (c, v, s) => ShoutButton(c, "SelectSkill", v, s), [(Shouts.Script, "SavePlan")] = (c, v, s) => ShoutButton(c, "SavePlan", v, s),
+        [(Shouts.Script, "OnEnablePlan")] = (c, v, s) => ShoutButton(c, "OnEnablePlan", v, s), [(Shouts.Script, "TransformCVValue")] = (c, v, s) => ShoutButton(c, "TransformCVValue", v, s),
         [("scripts/combat/zf_ride.lua", "OnResponse")] = (c, v, _) => AnswerButton(c, "zf_ride", v),
         [("scripts/combat/yf_ride.lua", "OnResponse")] = (c, v, _) => AnswerButton(c, "yf_ride", v),
         [("scripts/combat/yf_pet_smsumpet.lua", "OnResponse")] = (c, v, _) => AnswerButton(c, "yf_pet_smsumpet", v),

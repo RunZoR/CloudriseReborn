@@ -3,7 +3,7 @@ id: SYS-QUESTS
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: 47a6b72ed5d96172d16c65c4570953e5f262917f76f56be7f9bbf4fe7c67279a
+source_digest: 2cc9340b9e50cf7a18e612a410563fe85b3d2a3db0a1fa6f3010a01cb1b1a8ec
 review_interval_days: 30
 sources: [server/Content.cs, server/OnlineTime.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Chapters.cs, server/Game.Chapters.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Walker.cs, server/SelfTest.MainStory.cs, server/SelfTest.Spots.cs, server/Game.Signs.cs, server/Secluded.cs, server/Game.Secluded.cs]
 tests: [W01, W02, W10, W11, W12, W13, W14, W16, W17, W18, W52, W53, W64]

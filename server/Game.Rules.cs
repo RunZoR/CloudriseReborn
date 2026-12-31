@@ -16,7 +16,7 @@ sealed partial class Game
     /// <summary>What the rules remember about a player.</summary>
     public sealed class Watch
     {
-        public readonly Bucket Steps = new(MostSpeed, MostDash), Casts = new(6, 15), Lines = new(1, 8), Work = new(10, 60), Contacts = new(1, 15), Guild = new(2, 40), Home = new(15, 90), Treasure = new(5, 60), Resync = new(0.5, 6), Addons = new(5, 30), Listings = new(40, 600); // Listings: the client asks for over a hundred goals at once
+        public readonly Bucket Steps = new(MostSpeed, MostDash), Casts = new(6, 15), Lines = new(1, 8), Work = new(10, 60), Contacts = new(1, 15), Guild = new(2, 40), Home = new(15, 90), Shouts = new(0.5, 4), Treasure = new(5, 60), Resync = new(0.5, 6), Addons = new(5, 30), Listings = new(40, 600); // Listings: the client asks for over a hundred goals at once
         public long? LostSince; // since when its positions have been impossible
         public string Said = "";
         public long SaidAt;

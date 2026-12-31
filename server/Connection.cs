@@ -66,6 +66,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public int? TriesOn;            // where the posts of !tryout stand
     public Place? Before, Arrived;  // on a map no road leads to: where the player was before, and where he has arrived, see Game.Follow
     public Game.Way? Way;           // the window that asks whether to go to one
+    public bool Greeted; // its shout for logging in has gone out
     public int LastWay;             // the map it is about if the player has asked for it: the next time comes the one after that
     public Place? Body;             // where the lantern was used, while the player is in the spirit realm
     public Game.LessonRun? Lesson;   // the lesson of the class it takes, see Game.Lessons.cs

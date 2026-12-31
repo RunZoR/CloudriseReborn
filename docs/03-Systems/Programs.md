@@ -3,7 +3,7 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: 5c3f209d447c5382b95829bce2b072d053fbf367fae82d6679e06c0337b40084
+source_digest: 413f25627cb0b6143f6a43db97c20b6307cc90a14efac80b751e7a674bf66614
 review_interval_days: 30
 sources: [server/Fight.Hearts.cs, server/Fight.Rescue.cs, server/Fight.Stealth.cs, server/Fight.Ties.cs, server/Fight.Together.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/Fight.Creatures.cs, server/TinyMt.cs, server/LuaPatterns.cs]
 tests: [K05, K09, K10, K54, K56, K57, K58, K59, K60, K70, K72, K73, K74, K77, K78, K79, K80, T03, D08, D57, K81, K18, T02, K88]

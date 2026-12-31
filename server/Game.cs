@@ -86,6 +86,9 @@ sealed partial class Game
         };
         _fight.Dragged += (pid, to) => _ = Drag(pid, to);
         _fight.Lifted += (pid, to) => _ = Lift(pid, to);
+        _fight.Shouted += (pid, channel, text) => _ = Task.Run(() => Shout(pid, channel, text));
+        _teams.Grew += (who, others) => Welcomed(who, others, Shouts.Moment.JoinsGroup, Shouts.Moment.GroupGrows);
+        _guilds.Grew += (who, others) => Welcomed(who, others, Shouts.Moment.JoinsGuild, Shouts.Moment.GuildGrows);
         _fight.Raised += (pid, by, death) => { if (!PartnerRises(pid)) _ = Offer(pid, by, death); };
         _fight.Interrupted += Stopped;
         _fight.DidNothing += NothingHappened;
@@ -280,6 +283,7 @@ sealed partial class Game
     public void OnDisconnect(Connection c)
     {
         ClearLesson(c);
+        if (c.InWorld) ShoutAt(c, Shouts.Moment.Leaves);
         SaveOnline(c, end: true);
         if (c.InWorld) { SavePlace(c); KeepEffects(c); _fight.Left(Pid(c.Selected!)); }
         Vanish(c);

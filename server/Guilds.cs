@@ -609,6 +609,9 @@ sealed partial class Guilds(IStorage store, Func<long, Connection?> playing, Fun
             }
     }
 
+    /// <summary>Somebody has come into a guild and is playing: who, and who of the others is.</summary>
+    public event Action<Connection, Connection[]>? Grew;
+
     void Join(Guild g, long pid)
     {
         var m = new Guild.Member(pid, Lowest(g).Number, "", DateTime.UtcNow);
@@ -620,7 +623,9 @@ sealed partial class Guilds(IStorage store, Func<long, Connection?> playing, Fun
         }
         var there = playing(pid) is { Guild.IsOpen: true } o ? o : null;
         if (store.People([pid]).GetValueOrDefault(pid) is { } person) TellAll(now, pid, Joined, g.Id, About(m, person, there)); // takes the application off the list too
-        if (there is not null) Arrive(there, now);
+        if (there is null) return;
+        Arrive(there, now);
+        Grew?.Invoke(there, [.. g.Members.Select(o => playing(o.Pid)).OfType<Connection>().Where(o => o != there && o.InWorld)]);
     }
 
     void Arrive(Connection c, Guild g)

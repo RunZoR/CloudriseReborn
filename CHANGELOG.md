@@ -4,6 +4,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- New: **Shouts for your skills.** In the skill window you can write lines your character says by itself, for a skill, when it falls or when somebody joins your group.
+  - K93, `addons/TeamShout`. The client still has the programs of the original server for it (450223 to 450226, 450234, 450235, 450241, 450242), they run here with what they asked for: text, names, list of skills (`Shouts`, `Fight.Shouts.cs`, `Game.Shouts.cs`, `Content.Shouts.cs`).
+  - Six moments no program waits for come from the server: logging in and out, joining a group or a guild, and others doing so. `Teams.Grew`, `Guilds.Grew`. Lines carry `[teamshout]`, so everybody can hide them in the settings of the chat.
+  - Export 134 (`shouts.json`, eight more buffs in `rows.bin`), saved among the settings of a character, no database step. Self-test only.
 - Improved: **One way to hidden places.** Cores, stones and masters that lead to a hidden part of your story now ask whether you want to go there again.
   - Joined with main up to 584907c. Main and this line had both built the way to maps without a travel point. Kept is `Secluded`, which is for all quests, with `Story.Gates` of main. `!story` asks for one place after the other.
   - From main: time online for each character, scenes of the first classes for class 8, the order behind quests that are left out, moving things in pieces of 1 m. Export 133, database step 23. Self-test only.

@@ -177,6 +177,7 @@ sealed partial class Game
                 await SendCoins(c, stop);
                 await SendMounts(c, stop);
                 await TellElixirs(c, stop);
+                await ShowShouts(c, stop);
                 await SendBounties(c, stop);
                 await SendSpirits(c, stop);
                 await SendTreasures(c, stop);
@@ -232,6 +233,7 @@ sealed partial class Game
         OnDisconnect(c);
         c.HideAll();
         c.HintsShown.Clear();
+        c.Greeted = false;
         c.Selected = null;
         c.Quests = null;
         c.Online = null;

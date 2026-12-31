@@ -3,10 +3,10 @@ id: SYS-WINDOWS
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: 4b210616c6741c08cef24ed695d7c7e0bf045f0ac3591969524c2808296c3841
+source_digest: e482aa72c17ff885531fefdb9beb41c8d735ab4a406211fb8454ba4d79328dca
 review_interval_days: 30
-sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Cards.cs, server/Visible.cs, server/Daylight.cs, server/Game.Daylight.cs, server/Agenda.cs, server/Game.Agenda.cs, server/SignIn.cs, server/Game.SignIn.cs, server/Game.Gear.cs, server/Achievements.cs, server/Game.Achievements.cs, server/Content.Achievements.cs, server/SelfTest.Achievements.cs, server/Titles.cs, server/Game.Titles.cs, server/Content.Titles.cs]
-tests: [K07, S10, T27, W58, W59, W60, W61, W62, W65, W66, W67, W68, T31]
+sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Cards.cs, server/Visible.cs, server/Daylight.cs, server/Game.Daylight.cs, server/Agenda.cs, server/Game.Agenda.cs, server/SignIn.cs, server/Game.SignIn.cs, server/Game.Gear.cs, server/Shouts.cs, server/Game.Shouts.cs, server/Fight.Shouts.cs, server/Content.Shouts.cs, server/SelfTest.Shouts.cs, server/Achievements.cs, server/Game.Achievements.cs, server/Content.Achievements.cs, server/SelfTest.Achievements.cs, server/Titles.cs, server/Game.Titles.cs, server/Content.Titles.cs]
+tests: [K07, K93, S10, T27, W58, W59, W60, W61, W62, W65, W66, W67, W68, T31]
 ---
 # Windows
 
@@ -66,6 +66,14 @@ What counts is worked out in `Content.Achievements.cs`:
 Whoever asks for more than that ("without being hit by it") waits for a script of the original server. These stay open, so nobody gets one he has not earned. A named part of a map counts within 30 m of its middle, which is our own rule. What somebody has done before counts at the next login without a word for each: quests, level, mounts, home and recipes. Enemies, bosses and places count from now on.
 
 Things go into the bag, bound, as far as the table says what they are, titles to the others. Still missing: reputation (22 of them ask for the highest level), collections (190), games, travel points and the points for collections (property 440).
+
+## Shouts
+
+The button beside the skills (K) opens a window in which a player writes lines he then says by himself (`addons/TeamShout`): six places for a skill and six for a moment, which are logging in, falling, logging out, defeating another player, joining a guild or a group, and when somebody else does. The window only sends what is wanted, message 467 with `scripts/common/teamshout.lua` and `SetShoutType`, `SelectPlan`, `SelectSkill`, `SavePlan` or `OnEnablePlan`. It shows what comes back as custom values `TeamShout.*` (744).
+
+Who speaks are programs of the client that only ever did something on the server. The buffs 450223 to 450226, 450241 and 450242 wait for the skill of the places 1 to 6, 450234 for a fall and 450235 for a victory over a player. For a skill that interrupts or drives something out the line only comes when that has worked, and names what was stopped. They ask for the text, the list of skills and the names (`Shouts`, `Fight.Shouts.cs`). No program waits for the other six moments, `Game.Shouts.cs` knows them.
+
+A line goes out like a typed one, for a skill to everybody nearby, as the window says. In front of it stands `[teamshout]`, and whoever does not want such lines switches them off in the settings of the chat. Skills and enemies have their English names, since this server speaks English; the original translated them on the server as well (`LocaleServerTraversal`). Our own choices: a line carries no marks of the client such as pictures or links, and after four at once there is one every two seconds.
 
 ## What nobody answers yet
 

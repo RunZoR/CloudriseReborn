@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-31 shouts.** The button for shouts in the skill window works: lines for six skills and six moments, spoken by the programs of the client ([Windows](03-Systems/Windows.md#shouts), [K93](CLIENT-TESTS.md)). Export 134, no database step. Self-test only.
+
 **2026-12-31 two sets of boss files.** Joined with main up to 584907c. Main built the bosses of 1012, 1040, 1041, 1042 and 1049 on the day this branch pushed its own ones for the same maps. Both sets are kept: `bosses` with the programs of the client, [`bosses/plain`](03-Systems/Bosses.md#without-the-programs-of-the-client) for a server without them. [BOS-001](05-Development/Tasks/BOS-001.md) has no open map left, please do not begin 1022 or 2525 again. From main also: areas to the back and the sides, effects of a boss end with his fight, the places of Jing Yao and of A Yin, the main story played by the self-test (QST-004), scenes for class 8 and the time online. The way to hidden places stayed ours, for all quests (`Secluded`), with the gates main found. Export 133, database step 23. Self-test only.
 
 **2026-12-31 complete self-test on Windows.** With the installed game and export 125 all 3825 checks passed (commit f762ab3), after 3794 with export 123 (commit 1e39fa3). Runs before that had shown one fault of the server, now fixed: a Reaper who heals could not raise himself in the first second of a boss fight. Two more were faults of checks that shared their settings. Everything after f762ab3, with export 126, still needs such a run. For the join of both lines read the [handover](09-Handover/ACTIVE.md) first.

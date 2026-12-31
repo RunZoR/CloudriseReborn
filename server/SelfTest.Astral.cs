@@ -83,6 +83,7 @@ static partial class SelfTest
             var serve = Program.Serve(listener, game, stop.Token);
             await StarsAndCompanions((IPEndPoint)listener.LocalEndpoint, accounts, dir, stop.Token);
             await Rescued((IPEndPoint)listener.LocalEndpoint, accounts, stop.Token);
+            await ShoutsHeard((IPEndPoint)listener.LocalEndpoint, accounts, stop.Token);
             await LearningRespawn((IPEndPoint)listener.LocalEndpoint, accounts, stop.Token);
             await practice;
             await reach;
@@ -90,6 +91,8 @@ static partial class SelfTest
             await SpiritsAndLentLives(stop.Token);
             await HealersForMany(stop.Token);
             await Hiding(stop.Token);
+            ShoutsSaved();
+            await ShoutsSpoken(stop.Token);
             await TakenAlong(stop.Token);
             await RidingTogether(stop.Token);
             await OtherNumbersBetweenPlayers(stop.Token);

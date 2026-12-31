@@ -236,6 +236,7 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
             Seat(t, host);
             Seat(t, c);
             foreach (var m in t.Members) Tell(m.Conn, Created, t.Detail());
+            Grew?.Invoke(c, [host]);
         }
     }
 
@@ -403,12 +404,16 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
         foreach (var i in _invitations.Where(i => i.To == c).ToList()) Refuse(i);
     }
 
+    /// <summary>Somebody has come into a group: who, and who was there before.</summary>
+    public event Action<Connection, Connection[]>? Grew;
+
     void Add(Team t, Connection c, long? role = null)
     {
         var before = t.Members.ToList();
         Seat(t, c, role);
         foreach (var m in before) Tell(m.Conn, Joined, t.Id, t.Members[^1].About);
         Tell(c, Detail, t.Detail()); // not 572, only this one shows the marks
+        Grew?.Invoke(c, [.. before.Select(m => m.Conn).OfType<Connection>()]);
     }
 
     void Promote(Team t, long pid)

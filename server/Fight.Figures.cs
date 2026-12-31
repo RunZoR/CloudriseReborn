@@ -461,6 +461,8 @@ sealed partial class Fight
                 ["GetMaster"] = (f, _) => f.Dummy is null ? null : f.Real, ["GetMasterActor"] = (f, _) => f.Real, ["GetDummyMaster"] = (f, _) => f.Dummy is null ? null : f.Real, ["GetMasterPlayer"] = (f, _) => f.Real is { IsPlayer: true } p ? p : null, ["GetMasterUID"] = (f, _) => f.Dummy is null ? f.Enemy?.CalledBy ?? 0L : f.Real.Uid,
                 ["SetMasterUID"] = (_, _) => null, ["GetCombatPetUID"] = (f, _) => f._set.GetValueOrDefault(30) ?? 0L, ["SetCombatPetUID"] = (f, a) => { f.Set(30, N(a, 1)); return null; }, ["GetBelongerUID"] = (f, _) => f.Real.Uid, ["GetProcess"] = (f, _) => f.Dummy,
                 ["GetPropertyValue"] = (f, a) => f.Property((int)N(a, 1)), ["SetPropertyValue"] = (f, a) => { f.Set((int)N(a, 1), V(a, 2)); return null; },
+                ["GetSimplePlayerLink"] = (f, _) => f.Real.Person?.Name ?? "", ["IsInTeam"] = (f, _) => f.S.F.TeamOf(f.Real.Uid).Length > 1,
+                ["TeamShout"] = (f, a) => { if (f.IsPlayer) f.S.F.Shouted?.Invoke(f.Uid, (int)N(a, 1), T(a, 2)); return null; }, // then for how long, and how long until the next one
                 ["GetName"] = (f, _) => f.Real.Person?.Name ?? "", ["GetLevel"] = (f, _) => f.Enemy?.Npc.Level ?? f.Real.Person?.Level ?? 1, ["GetVocation"] = (f, _) => f.Real.Person?.Vocation ?? 0, ["GetGender"] = (f, _) => f.Real.Person?.Gender ?? 0, ["GetMasteryType"] = (f, _) => Mastery(f),
                 ["GetHP"] = (f, _) => f.Health, ["GetHPMax"] = (f, _) => Math.Round(f.Most), ["GetHPRat"] = (f, _) => f.Most > 0 ? f.Health / f.Most : 0, ["SetHP"] = (f, a) => { if (f.Enemy is { Dead: false } e) f.S.F.Leaves(e, D(a, 1)); else if (f.IsPlayer) f.S.F.Leaves(f.Uid, D(a, 1)); return null; }, ["GetMP"] = (f, _) => f.Property(301), ["GetMPMax"] = (f, _) => f.Property(305), ["SetMP"] = (f, a) => { f.Set(301, V(a, 1)); return null; },
                 // places
@@ -945,6 +947,7 @@ sealed partial class Fight
                 if (V(a, 0) is not { } path) return null;
                 string file = Path(Lua.Show(path));
                 if (World(file) is { } known) return known[V(a, 1)];
+                if (file == Path(Shouts.Script)) return (Lua.Native)(v => [(V(v, 0) as Figure)?.Note(T(v, 1)) as string ?? ""]); // GetTeamShoutText
                 return Served.GetValueOrDefault((file, T(a, 1))) is { } does ? v => { does(this, v); return Lua.None; } : (Lua.Native)(_ => Lua.None);
             }
             static string Path(string file) => file.StartsWith("scripts/", StringComparison.Ordinal) ? file[8..].Replace(".luac", "").Replace(".lua", "") : file;
@@ -1007,6 +1010,8 @@ sealed partial class Fight
             Add("CopyTable", a => (V(a, 0) as Lua.Table)?.Copy(true) ?? V(a, 0));
             Add("ReadTable", a => V(a, 0));
             Add("LoadScriptFileElement", Look);
+            Add("LocaleServerTraversal", a => Shouts.Say(T(a, 0)));
+            Add("GetVocationTeamShoutSkill", a => new SkillList((int)N(a, 0)));
             Add("AddMessageBox", a => { Question(a); return null; });
             Add("ClientLoadScriptFileElement", Look);
             Add("InvokeScriptFileFunction", a => Look(a) is Lua.Function f ? Call(f, Path(T(a, 0)), a[2..]) : null);
