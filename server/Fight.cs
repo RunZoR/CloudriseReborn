@@ -9,6 +9,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public Quests.Npc? Base; // where it fights at the moment, if not at home, see Fight.Rifts.cs
     public Quests.Npc Ground => Base ?? Home;
     public readonly int Map = map, Scene = scene; // see Place.Scene
+    public (Choreography.Parry How, long Life, long Until)? Awaits; // a blow, see Choreography.Parry
     public Choreography.Run? Run; // the course of the fight, if there is a file for this boss
     public long CalledBy; // the boss it helps
     public bool Idle; // it only stands there

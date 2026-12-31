@@ -7,6 +7,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - Fixed: **Standing up at the travel point** After Unstuck or a defeat you stand up alive at the travel point instead of lying there unable to act.
   - `Fight.Arrived` sends `World.Risen` to the own client, which keeps its figure and its state "dead" from map to map. WIN-001, self-test only, K07 open. No export or storage change.
 
+- New: **Heavenly Gate Labyrinth** Its three bosses and the hidden spider now fight in their own way, with changing elements, a guard that answers blows and a trembling web.
+  - 1022: 12605, 12606 and 12607 on 2, 3 and 7, 12608 on 3 and 7. New `shifts`, `parry`, `afterBlow` and zones with `hatches`, `carries`, `stays`, `crowded` and `worse`. The portal beside the last boss leads to the web of 12608. Times partly from warning files of a player, many guessed. BOS-001, self-test only, check T51. Export 136, no database step.
+
 - New: **Quests talk** Quests now play their short talks after you accept, finish and hand them in, with the voices of the people around you.
   - New `Quests.Talks.cs`: message 643 for all quests, a queue for each player, property 3 as nickname of the speaker. `Quests.Acted` is gone. QST-004 step 3, self-test only except for quest 3605, no export or database step, W22 open.
 

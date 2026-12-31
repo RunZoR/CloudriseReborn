@@ -32,6 +32,7 @@ sealed partial class Game
         else if (Dungeons.LedBy(uid) is { } zone) await GoTo(c, zone, stop);
         else if (IsAwaited(c.Place, uid)) c.Log("A portal that is not there yet refused");
         else if (Dungeons.IsExit(map, uid)) await LeaveDungeon(c, stop);
+        else if (LeadsToLair(c.Place, uid)) await GoTo(c, Dungeons.Lair(map) with { Copy = c.Place.Copy }, stop);
         else if (Dungeons.StopOf(map, uid) is >= 0 and var at)
         {
             var stops = Dungeons.All[map].Stops;
@@ -47,7 +48,10 @@ sealed partial class Game
     }
 
     /// <summary>The portals out appear when all bosses are defeated. Whoever wants to leave before that types !leave.</summary>
-    bool IsAwaited(Place at, long uid) => at.Copy is { } copy && Dungeons.LeadsOut(copy.Map, uid) && !IsCleared(copy.Map, copy.Uid);
+    bool IsAwaited(Place at, long uid) => at.Copy is { } copy && Dungeons.LeadsOut(copy.Map, uid) && !LeadsToLair(at, uid) && !IsCleared(copy.Map, copy.Uid);
+
+    /// <summary>While the secret enemy of such a dungeon lives, the last portal leads to it instead of out.</summary>
+    static bool LeadsToLair(Place at, long uid) => at.Copy is { } copy && Dungeons.IsApart(copy.Map) && Dungeons.StopOf(copy.Map, uid) == Dungeons.All[copy.Map].Stops.Length - 1 && AtSecret(copy) && !copy.HasSeen("finale-over");
 
     bool IsCleared(int map, int scene)
     {

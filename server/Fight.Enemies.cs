@@ -107,6 +107,8 @@ sealed partial class Fight
         long life = e.Life;
         if (doing is { Mark: > 0 }) _ = Later(attack.Sing, () => Mark(e, life, target.Pid, doing));
         if (doing is { Splits.Length: > 0 }) _ = Later(attack.Sing, () => Split(e, life, doing.Splits));
+        if (doing is { Shifts.Length: > 0 }) _ = Later(attack.Sing + 300, () => Shift(e, life, run!, doing));
+        if (doing is { Parry: { } parry }) _ = Later((int)(parry.From * 1000) + late, () => Await(e, life, parry));
         if (doing is { Jails: true }) _ = Later(attack.Sing, () => Lock(e, life));
         if (doing is { Rift: true }) _ = Later(attack.Sing + 500, () => Cross(e, life));
         if (doing is { Drains: true }) _ = Later(attack.Sing, () => Drain(e, life));
@@ -446,7 +448,7 @@ sealed partial class Fight
         Menace(e, pid, damage, threat ?? Combat.ThreatOf(effect));
         messageToViewers(e.Scene, pid, World.HitMessage(pid, e.Npc.Uid, damage, source, effect, critical, buff, dent: e.ShellBroken || e.MostShell <= 0 ? 0 : dent));
         frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Health(e.Npc.Uid, e.Hp / e.MaxHp, !e.Dead));
-        if (!e.Dead) { Dent(e, dent); return; }
+        if (!e.Dead) { if (!buff && damage > 0) Answer(e); Dent(e, dent); return; }
         died.Add((e, [.. e.Attackers.Where(e.Threat.ContainsKey)])); // not those it has only noticed
         e.Life++;
         e.Deaths++;

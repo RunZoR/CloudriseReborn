@@ -22,9 +22,10 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`), `next`, `immune`, `taken` (share of the damage it takes), `music` |
 | step | `at` and `every` in seconds, `skill` with `target` (tank, random, far, near), `rush` with optional `away`, `spawn` with `count` and `ifAtMost`, `buff` with `lasts`, `form`, `say`, `voice`, `warn` with `color`, `breakable`, `damage`, `mark` with `markLasts` (a buff for the target of the skill, for what only a script of the original gave), `idle` (helpers only stand there), `while` (only as long as a helper of this kind is left, others come out of it), `dismiss` (helpers of this kind go), `busy` (seconds the skill keeps the boss, instead of the table), `markStacks` |
 | two effects | `splits` (two buffs, each half of the players gets one), `swings` (two buffs, a hit takes 30 of the first, without it gives 30 of the second), `full` beside `basic` (a buff at its highest turns into another one) |
-| stopping a skill | `breakable` with `prepares` (seconds), `quicker` (times this after each stop) and `stopped` (a buff for the boss). Steps with `afterStop` only come then, `at` counts from there, `busy` lets it lie. `to` sends a skill to a helper |
+| stopping a skill | `breakable` with `prepares` (seconds), `quicker` (times this after each stop) and `stopped` (a buff for the boss, also without `prepares`). With `shifts` a skill nobody has stopped takes the fight to the phase of that name, and the boss loses the buff from stops. Steps with `afterStop` only come then, `at` counts from there, `busy` lets it lie. `to` sends a skill to a helper |
 | plan | `cold` (`buff`, `frozen`, `fire`, `burning`, `shatters`) with `cools` in a step, `moods` (`joy`, `worry`, `others`, `strength`) with `drains`, `guard` (`skill`, `buff`, `health` in percent, `damage`, `cools`, `warn`), `rises` (a skill it lies down and gets up with once its shell is broken) |
 | more | `or` (one of these helpers instead of `spawn`, by chance), `safe` (nobody can hurt the helper), `ifAll` (only when everybody has as much of a buff as possible), `spiral` (speed, degrees a tenth of a second, how much less each time, seconds), plan `wounds` (buffs that lose a stack in full health) |
+| waiting for a blow | `parry` in a step: `buff` while it waits, `from` when on and how long it `lasts`, `struck` (the buff it gets if a player strikes it). Steps with `afterBlow` only come then, `at` counts from there |
 | prisons and friends | plan `jail` (`buff`, `from` how many layers, `holds`, `npc` to destroy) with `jails` in a step, `near` (`npcs` it fights along with, `buff` for each second one is within `reach`), `steady` (with this buff nobody stops its skills), `shakes` (buffs that lose so many stacks in the air). In a step `channels` (so many seconds longer a skill can be stopped), `of` (with `afterStop`: only after this skill), `rolls` (distance, seconds: the helper named by `while` rolls at the target), `hunts` (speed, seconds: it runs after its target), `clears` (things that go), `mends` (percent of the health that helpers give unless somebody stands in between) |
 | other places | plan `rifts` (`npc`, `places`, `doors` such as `0_1`, `hurt`, `effect`, `shocks`, `lures`, `lured`), a step with `rift` takes the boss to another place |
 
@@ -66,7 +67,11 @@ Many skills only hit through a script of the original: circles under the players
 | `melts` | What `stands` there goes when somebody is this close, otherwise it becomes an enemy |
 | `sends`, `drifts` | Whoever stands there is taken to another place. `thing` floats ahead of the boss, so many units a second |
 | `circles`, `shoots`, `chases` | `thing` goes around the place of the fight, flies away from the boss for each of `turns` (below 0 back to it), or goes after a player, a tenth faster for each stack of `scent`. So many units a second |
-| `ahead`, `bound`, `push` | How far in front of the boss the `thing` appears, that it goes with the phase, how far and in how many seconds those hit are pushed (below 0 towards the boss) |
+| `hatches` | An egg: the `thing` goes when somebody steps on it, otherwise one of these NPCs comes out when it `lasts` no longer |
+| `carries` | An effect a moving `thing` wears, as large as `size` |
+| `stays` | It goes on when somebody stops the boss |
+| `crowded`, `worse` | It hits as many times as hard as players stand within `radius` of each other. A buff and a share: so much harder for each stack somebody has |
+| `ahead`, `bound`, `push` | How far in front of the boss the `thing` or `sign` appears, that it goes with the phase, how far and in how many seconds those hit are pushed (below 0 towards the boss) |
 | `has` | Only for those who have this buff |
 | `box`, `row`, `low` | Four things like walls around each place, so many that shoot side by side, whoever jumps is not hit |
 | `reacts`, `into` | The thing meets one of these: both go, and these zones come in their place |
@@ -163,6 +168,18 @@ Files since 2026-12-31 for the Gold-melting Spider Demon, the Obsidian Giant Mos
 - Yao'an leaves frost swords in the ground. Two that touch set each other off. His frost has to be stopped while it already hurts, ten layers (1622) freeze (1623).
 - Areas that lie on the ground keep hurting when somebody stops the boss. Until now they were still seen but harmless, on every map.
 - Missing: threads between players and their length, poison that jumps to others, the mosquito's leaps between players and its last words, gold that runs back to the pearl, the player Yao'an carries away, his sword in the hand, and the achievements.
+
+## Heavenly Gate Labyrinth (1022)
+
+Files since 2026-12-31 for the Elemental Guardian, the Langren Hatemonger and Yin Xiangtian on difficulties 2, 3 and 7, and for the hidden Cloudweaving Spider Ghost (12608) on 3 and 7. Self-test only.
+
+- From the client: journal, skill table, scripts of skills, buffs and ground objects, bodies and helpers. First casts and some repeats come from the warning files named under Wild Demon Isle. A search for guides in English and Chinese on 2026-12-31 found none. Each `note` says what is guessed.
+- The guardian begins as water and turns into fire, earth, metal, wood and all five. Its change (4101308) can be interrupted: it keeps its body and gets stronger (1663). Completed, it loses that strength and everybody the wounds of the elements (1566 to 1570). Water sends waves, fire four fireballs, earth strikes under everybody, metal brings lightning for a minute, wood poisons all. On 7 it calls spirits.
+- The wolf lets go of the power of his sword (100000, three times at most) before each element. Fire is a run with whirls, thunder hits harder the closer players stand, ice on 3 and 7 hurts everybody for a minute. On 7 archers and warriors help him.
+- Yin Xiangtian waits for a blow for six seconds. Whoever strikes him gets a wide and very strong answer. Wounds that bleed do not count, our own choice. His heavy blow hurts more each time (4109160), on 7 six times as much for 100 seconds (4109104), so tanks have to take turns. Then one blow has to be shared as well.
+- The spider shakes its web, whoever jumps is safe. Three threads (1666) bind for eleven seconds (1665). Its eggs hatch after 20 seconds unless somebody steps on them. On 7 the web becomes smooth or sticky and lightning strikes it.
+- The scripts name the middle of its web, about 380 m below Yin Xiangtian, where nobody can walk. How players got there in the original is unknown. Here the portal beside him leads there once it has appeared, and one of its own leads out after its defeat. Both are our own choice.
+- Missing: that water and all five protect the golden shell, spirits that melt together, the smaller share of the cleave for tanks, lightning that is seen jumping, two of the three leaps of the spider, whoever it grabs, and the achievements.
 
 ## Golden shell
 
