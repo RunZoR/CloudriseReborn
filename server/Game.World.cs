@@ -193,6 +193,7 @@ sealed partial class Game
         c.HintsShown.Clear();
         c.Selected = null;
         c.Quests = null;
+        c.Online = null;
         c.Brought = null;
         c.Items = null;
         c.Mall = null;
@@ -261,7 +262,7 @@ sealed partial class Game
             c.Walking = false;
             (c.Motion.Held, c.Motion.Jumped, c.Motion.Landed, c.Motion.SettleAt, c.Motion.Aim, c.Motion.Course) = (false, false, false, 0, 0, null);
             c.InWorld = true;
-            c.OnlineSince ??= Environment.TickCount64;
+            (c.Online ??= OnlineTime.From(c.Selected?[IStorage.OnlineKey] as LuaTable)).Begin(Environment.TickCount64);
             return UpdateSight(c, pid, null, null);
         }
     }

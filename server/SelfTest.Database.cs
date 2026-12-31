@@ -56,16 +56,17 @@ static partial class SelfTest
         bag.NameSet(2, "Für den Boss", "B");
         int[] some = [.. Quests.All.Where(q => q.Value.Pre.Length == 0).Select(q => q.Key).Order().Take(4)]; // nothing before them that counts as done on loading
         var quests = new Quests.State(1);
-        long? since = 1000;
-        quests.CountOnline(ref since, 2500, false);
-        quests.CountOnline(ref since, 4000, true);
-        quests.CountOnline(ref since, 9000, true);
-        var online = Quests.State.From(quests.Save(), 1);
-        long? next = 10000;
-        online.CountOnline(ref next, 12000, true);
-        Expect(online.OnlineMilliseconds == 5000 && Quests.State.From(null, 1).OnlineMilliseconds == 0
-            && Quests.State.From(quests.Save(), 1).OnlineMilliseconds == 3000,
-            "Online time survives a reload, excludes offline time and stays per character");
+        var online = new OnlineTime();
+        Expect(online.Count(500, false) is null, "Online time: nothing counts before the world is entered");
+        online.Begin(1000);
+        online.Count(2500, false);
+        online.Begin(3000); // a map load
+        var time = online.Count(4000, true)!;
+        Expect(online.Count(9000, true) is null && online.Milliseconds == 3000, "Online time: map loads count, being away does not, a second end adds nothing");
+        var again = OnlineTime.From(time);
+        again.Begin(10000);
+        again.Count(12000, true);
+        Expect(again.Milliseconds == 5000 && OnlineTime.From(null).Milliseconds == 0, "Online time: goes on after a return, a new character begins at zero");
         quests.Done.UnionWith(some[..2]);
         quests.Active[some[2]] = 3;
         quests.Got[some[2]] = 1;
@@ -78,7 +79,7 @@ static partial class SelfTest
         quests.Told[Biographies.List.Keys.Last()] = 3;
         quests.Round.Add(told.Playable[0]);
         quests.Done.Add(told.Playable[0]);
-        var full = Actor("Alt", 1001).Set("prop_base_lv", 56L).Set(IStorage.QuestKey, quests.Save()).Set(IStorage.ItemKey, bag.Save()).Set(IStorage.PlaceKey, new Place(5, 1.5, -2, 3, 90).Save());
+        var full = Actor("Alt", 1001).Set("prop_base_lv", 56L).Set(IStorage.QuestKey, quests.Save()).Set(IStorage.ItemKey, bag.Save()).Set(IStorage.PlaceKey, new Place(5, 1.5, -2, 3, 90).Save()).Set(IStorage.OnlineKey, time);
         var early = Actor("Früh", 1001).Set(IStorage.QuestKey, new LuaTable().Set("done", new LuaTable([.. Quests.All.Keys.Take(40).Select(q => (object?)(long)q)])));
         SafeFile.Write(Old("local"), Pickle.Pack(new LuaTable(full)));
         File.SetCreationTimeUtc(Old("local"), DateTime.UtcNow.AddHours(-1));

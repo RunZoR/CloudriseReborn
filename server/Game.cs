@@ -260,9 +260,7 @@ sealed partial class Game
 
     void SaveOnline(Connection c, bool end = false)
     {
-        if (c.OnlineSince is null || c.Quests is not { } quests) return;
-        quests.CountOnline(ref c.OnlineSince, Environment.TickCount64, end);
-        Store(c, QuestKey, quests.Save());
+        if (c.Online?.Count(Environment.TickCount64, end) is { } time) Store(c, IStorage.OnlineKey, time);
     }
 
     const string QuestKey = IStorage.QuestKey, PlaceKey = IStorage.PlaceKey, ItemKey = IStorage.ItemKey;
