@@ -103,7 +103,20 @@ static class Dungeons
         public Stop? Hidden { get; init; }
         public Stop? Finale(int mode) => Hidden?.Bosses.Any(b => b.Difficulties.Contains(mode)) == true ? Hidden : null;
         public Chest[] Rewards { get; init; } = [];
+        /// <summary>The ways of its patrols.</summary>
+        public Round[] Rounds { get; init; } = [];
     }
+    /// <summary>
+    /// The way of a patrol (path_infos): its points, how many milliseconds somebody waits at each, and whether he walks in a circle or there and back. Kinds: who walks it, if its script says so.
+    /// Otherwise the client does not know, so the group that stands where a way begins walks along it.
+    /// </summary>
+    public sealed record Round(bool Circle, float[][] Points, int[] Waits)
+    {
+        public int[] Kinds { get; init; } = [];
+        public bool BeginsAt(float[] spot) => Math.Abs(Points[0][0] - spot[0]) < 300 && Math.Abs(Points[0][1] - spot[1]) < 300 && Math.Abs(Points[0][2] - spot[2]) < 300;
+    }
+    /// <summary>One of a patrol: its way, the number of the group, and how far beside the way he walks.</summary>
+    public sealed record Patrol(Round Round, long Band, double X, double Y);
     /// <summary>Somebody who brings players to a map without a travel point.</summary>
     public sealed record Guide(int Map, float[] Place, Dictionary<string, JsonElement> Template, int To, float[] Arrive);
     public sealed record File(SortedDictionary<int, Dungeon> Dungeons, Dictionary<string, JsonElement> Gate, Dictionary<string, JsonElement> Exit) { public Guide[] Guides { get; init; } = []; public Chance[] Chances { get; init; } = []; }
@@ -306,9 +319,15 @@ static class Dungeons
             var guarded = stop.Bosses.First(bosses.Contains);
             var (health, foe) = Against(d.Modes[difficulty], difficulty, guarded); // made for the same equipment as the boss they guard
             foreach (var pack in stop.Groups(packs))
+            {
+                var kinds = KindsOf(d, stop);
+                var round = d.Rounds.FirstOrDefault(r => r.BeginsAt(pack[0]));
+                if (round is { Kinds.Length: > 0 } && d.Ordinary.Where(k => k.TryGetValue("tid", out var tid) && round.Kinds.Contains(tid.GetInt32())).ToArray() is { Length: > 0 } walkers) kinds = walkers;
+                long band = round is null ? 0 : Interlocked.Increment(ref _nextUid);
                 foreach (var spot in pack.Take(members))
-                    yield return At(Interlocked.Increment(ref _nextUid), spot, KindsOf(d, stop) is var kinds ? kinds[kind++ % kinds.Length] : []) with { Level = level, Mode = difficulty, Size = health, Power = foe > 0 ? Fight.OfHelper : 1, Foe = foe, Party = d.Modes[difficulty].Min, Tier = health,
-                        MadeFor = guarded.Levels.GetValueOrDefault(difficulty) };
+                    yield return At(Interlocked.Increment(ref _nextUid), spot, kinds[kind++ % kinds.Length]) with { Level = level, Mode = difficulty, Size = health, Power = foe > 0 ? Fight.OfHelper : 1, Foe = foe, Party = d.Modes[difficulty].Min, Tier = health,
+                        MadeFor = guarded.Levels.GetValueOrDefault(difficulty), Walks = round is null ? null : new(round, band, spot[0] - round.Points[0][0], spot[1] - round.Points[0][1]) };
+            }
         }
     }
 }

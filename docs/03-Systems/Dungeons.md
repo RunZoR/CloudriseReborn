@@ -3,7 +3,7 @@ id: SYS-DUNGEONS
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: f2a701f67f88e61b132ede6acd6bced849edd2e813e895c80623e8d30e05c0d2
+source_digest: e685c0d932e999b1203985362aa5932548c611092c1c27d33807cb0becf5bbd3
 review_interval_days: 30
 sources: [server/Instances.cs, server/Dungeons.cs, server/Game.Dungeons.cs, server/Game.Scenes.cs, server/Story.cs, server/Content.Scenes.cs, server/Progress.cs, server/Game.Progress.cs, server/Ground.Heights.cs, server/Content.Packs.cs, server/Content.Routes.cs, server/Content.Chests.cs]
 tests: [D01, D02, D04, D12, D13, D62, D65]
@@ -43,7 +43,7 @@ Since export 98 the entrances of 1009, 1033, 1034, 1049, 1050, 1056 and 1057 use
 
 ## Ways and enemies
 
-The client holds neither the arrival nor the places of ordinary enemies. RouteContent infers them from the waypoint net (slopes up to 0.8 count as walkable), the patrols in path_infos and the bosses. One starts beyond the farthest patrol before the first boss, otherwise up to 80 meters from it, and without a usable net close to it as before. Groups stand every 17 meters or more along the way. Those on a patrol always stand, `dungeons.groups` chooses how many in total for each 100 meters. Portals stay in every dungeon, because a connected net does not prove an open way. They open five meters beside the place of the defeated boss. After a defeat or on reentry one arrives at the start, later next to the last of the bosses defeated without a gap.
+The client holds neither the arrival nor the places of ordinary enemies. RouteContent infers them from the waypoint net (slopes up to 0.8 count as walkable), the patrols in path_infos and the bosses. One starts beyond the farthest patrol before the first boss, otherwise up to 80 meters from it, and without a usable net close to it as before. Groups stand every 17 meters or more along the way. Those where a patrol begins are always there and walk its way (`Dungeon.Rounds`, `Fight.Patrols.cs`): points, waiting times and the kind of round are the client's, who walks it is ours, except for the spirits of water in 1001, whom the script of the way names. They may begin 10 m from a boss, other groups 18. `dungeons.groups` chooses how many there are in total for each 100 meters. Portals stay in every dungeon, because a connected net does not prove an open way. They open five meters beside the place of the defeated boss. After a defeat or on reentry one arrives at the start, later next to the last of the bosses defeated without a gap.
 
 The export checks every start, portal landing and group against the exact heights of the map and places what cannot be reached from the boss anew. This moved whole legs of 1012 and 1047 and single groups elsewhere, and filled legs of 1022, 1041 and 1042 that were empty. The place of the second boss (11455) of 1040 has no floor in the height data, so that leg has no groups. Raids 1009, 1021, 1050, 1056 and 1057 have no height data. Kinds of enemies belong to a dungeon by their title or number, and to a stop by a title that names its boss or area. Enemies that quests want on another map are left out. The book names 11454 in 1040, a common enemy, and the export takes 11455 with the right name.
 

@@ -8,7 +8,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public double Times = npc.Boss ? BossHealth.Of(npc.Tid) : 1;
     public int For = 1; // a boss on a copy: for how many players its health is, see Fight.Fit
     public Quests.Npc Npc = npc; // with its current position
-    public readonly Quests.Npc Home = npc;
+    public Quests.Npc Home = npc; // where it belongs. A patrol belongs where it is, see Fight.Patrols.cs
     public readonly int Map = map, Scene = scene; // see Place.Scene
     /// <summary>Half as wide as its body and as tall, for what hits it.</summary>
     public readonly double Body = npc.BodyOf(0) ?? Fight.Body, Tall = npc.BodyOf(1) ?? Fight.Tall;
@@ -164,6 +164,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             foreach (long id in Buffs.Expire()) if (!_enemies.ContainsKey(id)) Pace(id);
             EndActs();
             Watch(now);
+            March(now);
             Gather(now);
             KeepTies();
             foreach (var e in _enemies.Values.ToArray()) // a boss may call others
@@ -483,7 +484,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     {
         var e = new Enemy(npc, map, scene ?? map);
         lock (_lock) Prepare(e);
-        lock (_lock) _enemies[npc.Uid] = e;
+        lock (_lock) { _enemies[npc.Uid] = e; Enlist(e); }
         if (npc.Boss && e.Scene != map) _ = Task.Run(() => ArenaOf(e)); // measuring takes a moment, better now than when the fight begins
         return e;
     }

@@ -4,6 +4,12 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- New: **Enemies on patrol.** In the dungeons groups of enemies walk their rounds as they did in the original, and whoever attacks one has the whole group against them.
+  - The ways are the client's (`path_infos`): points, waiting times, in a circle or there and back. The export keeps them for each dungeon (`Rounds`). Who walked them it does not say, so the group that already stood where a way begins walks it. Only the script `shuiyuansu_pathall` names somebody, the spirits of water: 9012 and 9013 on five ways between the second and third boss of 1001.
+  - `Fight.Patrols.cs`: a group walks in step at 1.5 m a second while a player is within 90 m, waits for whoever is behind, fights together, comes back to where the fight began and goes on. `enemies.stroll` turns it off. That a group fights together is what the owner remembers, not proven.
+  - Patrols may begin 10 m from a boss instead of 18, so more of them have a group. 137 ways in 19 dungeons, 72 had one with the old distance.
+  - Export 124, no storage change. Self-test only, D75.
+
 - Improved: **Waking up in front of the palace.** After Wu Yeyu escapes in Yemo City everybody wakes up at the next part of the way, with the chest beside them.
   - The scene after her defeat (`cg_d55_02`) has two places now: `Wakes`, where whoever has watched or skipped it finds himself (`LiftTo`, no loading), and `Chest`, where her chest stands. From the owner's memory. The next scene, in front of the palace, begins right there. Her portal stays for whoever comes later.
   - The zone `texiao` stays hidden. The map hides it from the start, and shown its effects were a surface in the air at the last place that grew without end.

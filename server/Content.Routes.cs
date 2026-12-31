@@ -31,6 +31,17 @@ static partial class Content
         .Select(p => Sub(p, "tPosList")?.Values.OfType<Table>().FirstOrDefault()).OfType<Table>()
         .Select(p => new[] { (float)Num(p, "fX"), (float)Num(p, "fY"), (float)Num(p, "fZ") })];
 
+    /// <summary>
+    /// The ways of the patrols: in a circle (loop) or there and back. Those that end somewhere (none) belong to scenes. A script of the way says who walks it only in one case: "shuiyuansu",
+    /// the spirits of water. The scripts themselves are not in the client.
+    /// </summary>
+    internal static Dungeons.Round[] RoundsOf(Table? ways, Table? npcs, int map, int[] kinds) => [.. (Sub(ways, (long)map)?.OrderBy(p => p.Key is long n ? n : 0).Select(p => p.Value).OfType<Table>() ?? [])
+        .Select(p => (Info: Sub(p, "info"), At: (Table[])[.. Sub(p, "tPosList")?.OrderBy(x => x.Key is long n ? n : 0).Select(x => x.Value).OfType<Table>() ?? []]))
+        .Where(p => p.Info is not null && Str(p.Info, "szPathType") is "loop" or "back" && p.At.Length > 1)
+        .Select(p => new Dungeons.Round(Str(p.Info!, "szPathType") == "loop", [.. p.At.Select(x => new[] { (float)Num(x, "fX"), (float)Num(x, "fY"), (float)Num(x, "fZ") })], [.. p.At.Select(x => Math.Clamp(Int(x, "dwWaitMS"), 0, 60_000))])
+            { Kinds = Str(p.Info!, "szScripts").Contains("shuiyuansu") ? [.. kinds.Where(k => Str(Sub(npcs, (long)k), "prop_base_name").Contains("水灵"))] : [] })
+        .Where(r => Far(r.Points[0], r.Points[1]) > 100)];
+
     /// <summary>A group of three at the beginning of each patrol, side by side and looking along its way.</summary>
     static float[][][] WatchOf(Source from, int map)
     {
@@ -96,11 +107,11 @@ static partial class Content
     /// <summary>The groups on the way to a boss, and how many of them stand where the client has a patrol. Their places are added to the taken ones.</summary>
     static (float[][][] Packs, int Known) LegContent(Ground ground, float[][] path, float[][] patrols, List<float[]> taken)
     {
-        // Patrols that belong to this leg: they stand on it, or a little off it
-        var sure = patrols.Where(p => path.Min(n => Far(n, p)) < 2500 && taken.All(t => Far(t, p) >= 1800)).ToArray();
+        // Patrols that belong to this leg: they stand on it, or a little off it. They have been there for sure, so they may come closer to a boss than others.
+        var sure = patrols.Where(p => path.Min(n => Far(n, p)) < 2500 && Far(path[0], p) >= 1800 && taken.All(t => Far(t, p) >= 1000)).ToArray();
         var known = new List<float[][]>();
         foreach (var p in sure)
-            if (known.All(k => Far(k[0], p) >= 1200) && PackAt(ground, p, path) is { } pack) { known.Add(pack); taken.Add(pack[0]); }
+            if (known.All(k => Far(k[0], p) >= 800) && PackAt(ground, p, path) is { } pack) { known.Add(pack); taken.Add(pack[0]); }
         var others = new List<float[][]>();
         double since = 0;
         for (int n = 1; n < path.Length; n++)

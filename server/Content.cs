@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 123; // raise it when the exported files change, then they are created again
+    public const int Version = 124; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -727,7 +727,7 @@ static partial class Content
             }
             stops = [.. stops.Select(s => s with { Chests = Also(s.Chests) })];
             if (hidden is not null) hidden = hidden with { Chests = Also(hidden.Chests) };
-            all[id] = new(Str(d, "name"), modes, door, exit, [.. stops], [.. kinds.Select(k => Template(k))], Int(scene, "is_raid") == 1) { Rewards = Also(rewards), Hidden = hidden };
+            all[id] = new(Str(d, "name"), modes, door, exit, [.. stops], [.. kinds.Select(k => Template(k))], Int(scene, "is_raid") == 1) { Rewards = Also(rewards), Hidden = hidden, Rounds = Optional($"The patrols of dungeon {id}", [], () => RoundsOf(from.Tables["path_infos"], from.Tables["new_npcs"], id, kinds)) };
         }
         Program.Log($"{all.Count} dungeons, {all.Values.Count(d => d.Door is not null)} of them with an entrance, {all.Values.Sum(d => d.Stops.Sum(s => s.Bosses.Length))} bosses, ordinary enemies in {all.Values.Count(d => d.Stops.Any(s => s.Packs.Length > 0))} of them");
         // "Guide to the Nuowu ruins" near the entrance of the Raging River Ruins (map 6) leads into the special zone with the portals (mmos.com, 2021-08-26).

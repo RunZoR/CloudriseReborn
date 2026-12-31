@@ -10,7 +10,7 @@ For whoever reviews or merges [pull request 7](https://github.com/RunZoR/Cloudri
 ## State
 
 - Branch `classes-and-dungeons` of Titanciv/CloudriseReborn: `main` at b576877 and everything built here since 28 December. Commits are only added, never rewritten. Nothing is uncommitted.
-- Both lines had used export 122 for different content, so this is 123. The game data is read again on the first start. No database step. Titles saved by exports 118 and 119 of this line move from the settings to the bag on entering (`Honors`, `MoveTitles`).
+- Both lines had used export 122 for different content, so this went on with 123 and is 124 now. The game data is read again on the first start. No database step. Titles saved by exports 118 and 119 of this line move from the settings to the bag on entering (`Honors`, `MoveTitles`).
 - Two complete self-tests ran on Windows with the installed game and export 123. The first passed 3781 of 3788 checks and showed one fault of the server, the hearts of a group in the first second of a fight against a boss. The second, on commit 4d0c9ab, passed 3786 of 3788. The two others were checks that disturbed each other through the shared settings. Both are repaired since, and every part passes on the same tables. The run on Windows has not been repeated with the newest commit.
 - The joined version has not been played. What was seen before it is in the [test evidence](../CLIENT-TESTS.md) and nowhere else.
 
@@ -28,22 +28,21 @@ For whoever reviews or merges [pull request 7](https://github.com/RunZoR/Cloudri
 | Loot | The rules of main. `dungeons.lootLimits` switches the limits per day and week off. |
 | Releases | `$source` in `get-server.ps1` is empty here, so that no download replaces this server. In main it has to be `RunZoR/CloudriseReborn` again. |
 
-Checks and cases of this line begin at 51 (K51 to K90, D51 to D74, W51 to W69), so numbers of main never meet them.
+Checks and cases of this line begin at 51 (K51 to K90, D51 to D75, W51 to W69), so numbers of main never meet them.
 
 ## If main has moved on
 
-Conflicts come in `CHANGELOG.md`, `docs/STATUS.md`, `docs/CLIENT-TESTS.md` and the dashboard. Keep both sides, the dashboard is written anew by `sync-docs.ps1`. Raise the export above 123 only if its content changes.
+Conflicts come in `CHANGELOG.md`, `docs/STATUS.md`, `docs/CLIENT-TESTS.md` and the dashboard. Keep both sides, the dashboard is written anew by `sync-docs.ps1`. Raise the export above 124 only if its content changes.
 
 ## Worked on here next
 
 So that nobody builds it twice, in this order:
 
 1. Yemo City: stones during the fight against Mengdu, if the original had them.
-2. Enemies who walk their ways in all dungeons, from `path_infos` of the client.
-3. Chou Prison: two switches and the gate in front of the boss.
-4. Windows: elixirs in the book of skills, the ring of a second set of equipment, texts missing in the week, lessons every class has, light in the morning.
-5. A tool in the game to put together a dungeon of one's own. It changes nothing for others.
+2. Chou Prison: two switches and the gate in front of the boss.
+3. Windows: elixirs in the book of skills, the ring of a second set of equipment, texts missing in the week, lessons every class has, light in the morning.
+4. A tool in the game to put together a dungeon of one's own. It changes nothing for others.
 
 ## Next step
 
-Repeat the complete self-test on Windows, then play D71, D72, D73, D74, K90, T11, T31 and T51.
+Repeat the complete self-test on Windows, then play D71, D72, D73, D74, D75, K90, T11, T31 and T51.

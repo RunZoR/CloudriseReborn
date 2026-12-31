@@ -36,6 +36,8 @@ static partial class Quests
         /// <summary>What the client calls it: 0 ordinary, 1 elite, 2 boss. Kind is its rank for the loot lists, from 1 for ordinary ones, 0 has none.</summary>
         public int Rank { get; init; }
         public int Kind { get; init; }
+        /// <summary>The patrol it belongs to, see Fight.Patrols.cs.</summary>
+        public Dungeons.Patrol? Walks { get; init; }
         /// <summary>An enemy that stands among people. It leaves players alone until they attack it.</summary>
         public bool Meek { get; init; }
         /// <summary>

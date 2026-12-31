@@ -253,7 +253,7 @@ sealed partial class Fight
             if (e.Dead || e.Attackers.Count > 0 || !players.Contains(e.Scene)) continue;
             Fit(e);
             if (Combat.AttacksOf(e.Npc.Tid).Length == 0) continue; // a dummy to practise on has no skills of its own. Who goes home does not turn round
-            if (rules.Attack && e.Aim == 0 && !(e.Npc.Boss && e.Returns) && (e.Goal is not { } way || way.Speed == StrollSpeed))
+            if (rules.Attack && e.Aim == 0 && !(e.Npc.Boss && e.Returns) && (e.Goal is not { } way || way.Speed <= PatrolSpeed))
             {
                 // Without a sight of its own it only fights back, the client shows its name in yellow then.
                 double sight = Combat.SightOf(e.Npc) * rules.Sight, nearest = sight;
@@ -267,7 +267,7 @@ sealed partial class Fight
                     continue;
                 }
             }
-            if (!rules.Stroll || e.Npc.Boss || !Combat.Strolls(e.Npc.Tid) || e.Goal is not null || e.Aim != 0 || Buffs.IsHelpless(e.Npc.Uid)) continue;
+            if (!rules.Stroll || e.Npc.Boss || e.Npc.Walks is not null || !Combat.Strolls(e.Npc.Tid) || e.Goal is not null || e.Aim != 0 || Buffs.IsHelpless(e.Npc.Uid)) continue;
             if (e.NextStroll == 0) e.NextStroll = now + Random.Shared.Next(1000, 15000);
             if (now < e.NextStroll) continue;
             e.NextStroll = now + Random.Shared.Next(6000, 20000);

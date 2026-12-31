@@ -3,7 +3,7 @@ id: SYS-ENEMIES
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: b44c81c0d4b2c494a1436afd7427ab53b675d66d9ae0c2e90628a2906f8a8b4e
+source_digest: e3f5c6e9c58afb9f3fd8b7c5d908e7f87194bd1abd9937f2294907bc2c392fcb
 review_interval_days: 30
 sources: [server/Fight.cs, server/Fight.Enemies.cs, server/Fight.Threat.cs, server/Content.Enemies.cs, server/Content.Attacks.cs, server/Crowd.cs, server/Walkways.cs, server/Floor.cs, server/HeightMap.cs]
 tests: [K03, K11, K12, K13]
@@ -12,7 +12,7 @@ tests: [K03, K11, K12, K13]
 
 ## Who attacks
 
-An enemy notices players from as far as its `ai_data` row says. Without a row its faction decides: 15 attacks on its own, 16 and all others only fight back. Property 323 carries the same number, the client colors the name by it (red above 0, yellow at 0). Enemies standing among people never start a fight. `enemies` in `data/server.json` turns attacking and strolling off or scales the sight.
+An enemy notices players from as far as its `ai_data` row says. Without a row its faction decides: 15 attacks on its own, 16 and all others only fight back. Property 323 carries the same number, the client colors the name by it (red above 0, yellow at 0). Enemies standing among people never start a fight. `enemies` in `data/server.json` turns attacking and strolling off or scales the sight. Patrols of the dungeons walk the ways of the client in step and fight together (`Fight.Patrols.cs`), see [Dungeons](Dungeons.md). `stroll` counts for them too.
 
 ## Strength
 
