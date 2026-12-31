@@ -67,6 +67,9 @@ static class Choreography
     /// <summary>The boss prepares this skill once its golden shell is gone, behind a shield of so many percent of its health. Broken in time it falls, otherwise the skill hits and the shell is whole again.</summary>
     public sealed record Guard(int Skill, int Buff, double Health) { public double Damage { get; init; } = 1; public int Cools { get; init; } public string Warn { get; init; } = ""; }
 
+    /// <summary>While it prepares a skill the boss waits for a blow: from when on, for how many seconds, the buff it has meanwhile and the one it gets when a player strikes it. Steps with AfterBlow follow then.</summary>
+    public sealed record Parry(int Buff, double From, double Lasts) { public int Struck { get; init; } }
+
     /// <summary>
     /// A body: model, weapon in the right hand, the set of moves (monster_action), a buff the client's scripts look for while it lasts, and the usual attack.
     /// All of it stands in the client's scripts of the skills that change the body.
@@ -171,6 +174,16 @@ static class Choreography
         public bool Bound { get; init; }
         /// <summary>Whoever is hit is pushed away: how far, and in how many seconds. Below 0 towards the boss.</summary>
         public double[] Push { get; init; } = [];
+        /// <summary>It goes on when somebody stops the boss, as long as the fight lasts.</summary>
+        public bool Stays { get; init; }
+        /// <summary>An effect the moving thing wears, as large as Size, for things the client draws nothing for.</summary>
+        public string Carries { get; init; } = "";
+        /// <summary>It hits as many times as hard as players stand so close to each other.</summary>
+        public bool Crowded { get; init; }
+        /// <summary>A buff and a share: it hits so much harder for each stack somebody has.</summary>
+        public double[] Worse { get; init; } = [];
+        /// <summary>An egg: the thing goes when somebody steps on it, otherwise one of these comes out in the end.</summary>
+        public int[] Hatches { get; init; } = [];
         /// <summary>Or a sector of so many degrees.</summary>
         public double Angle { get; init; }
         /// <summary>What stands there goes as soon as somebody is so close, and becomes a real enemy if nobody came in time.</summary>
@@ -242,6 +255,11 @@ static class Choreography
         public int Stopped { get; init; }
         /// <summary>Only comes when somebody has stopped a skill, At counts from there.</summary>
         public bool AfterStop { get; init; }
+        /// <summary>A breakable skill nobody has stopped takes the fight to this phase, and the boss loses the buff it had from stops.</summary>
+        public string Shifts { get; init; } = "";
+        public Parry? Parry { get; init; }
+        /// <summary>Only comes when somebody has struck the boss while it waited for that, see Parry. At counts from there.</summary>
+        public bool AfterBlow { get; init; }
         /// <summary>And only if it was this skill.</summary>
         public int Of { get; init; }
         /// <summary>The skill goes for the place of this helper instead of a player.</summary>
@@ -318,7 +336,10 @@ static class Choreography
                 Check(s is { Mark: 0, MarkLasts: 0 } || s is { Mark: > 0, Skill: > 0, MarkLasts: >= 0 and <= 600 }, at + "mark is a buff for the target of a skill, markLasts at most 600 seconds");
                 Check(s.Splits.Length is 0 or 2 && s.Swings.Length is 0 or 2 && s.Splits.Concat(s.Swings).All(b => b > 0) && (s is { Splits: [], Swings: [] } || s.Skill > 0) && (s.Busy == 0 || s.Skill > 0 || s.AfterStop) && s.Busy is >= 0 and <= 120 && s.MarkStacks is >= 1 and <= 100,
                     at + "splits and swings are two buffs, they belong to a skill, busy to one or to what comes after a stop, busy is at most 120 seconds, markStacks at most 100");
-                Check(s is { Prepares: 0, Quicker: 1, Stopped: 0 } || s is { Breakable: true, Prepares: > 0 and <= 60, Quicker: > 0 and <= 1, Stopped: >= 0 }, at + "prepares, quicker and stopped belong to a breakable skill");
+                Check(s is { Prepares: 0, Quicker: 1, Stopped: 0 } or { Breakable: true, Prepares: 0, Quicker: 1, Stopped: > 0 } || s is { Breakable: true, Prepares: > 0 and <= 60, Quicker: > 0 and <= 1, Stopped: >= 0 }, at + "prepares, quicker and stopped belong to a breakable skill");
+                Check(s.Shifts == "" || s is { Breakable: true, Skill: > 0 } && plan.Phases.Any(o => o.Name == s.Shifts), at + "shifts names a phase and belongs to a breakable skill");
+                Check(s.Parry is null || s is { Skill: > 0, Parry: { Buff: > 0, From: >= 0 and <= 60, Lasts: > 0 and <= 60, Struck: >= 0 } }, at + "a parry belongs to a skill and needs a buff, from when on and for how long");
+                Check(!s.AfterBlow || s is { Every: 0, AfterStop: false } && p.Steps.Any(o => o.Parry is not null), at + "afterBlow needs a parry in the same phase and does not repeat");
                 Check(!s.AfterStop || s.Every == 0 && p.Steps.Any(o => o.Breakable), at + "afterStop needs a breakable skill in the same phase and does not repeat");
                 Check(s is { Cools: 0 } || s is { Cools: > 0 and <= 100, Skill: > 0 } && plan.Cold is not null, at + "cools needs a skill and cold");
                 Check(!s.Rift || s.Skill > 0 && plan.Rifts is not null, at + "rift needs a skill and rifts");
@@ -349,7 +370,11 @@ static class Choreography
                     Check(z.Circles == 0 || z is { Circles: >= -1000 and <= 1000, On: "around", Thing: > 0, Drifts: 0, Chases: 0, Times: 1, Lasts: > 0 }, zone + "circles is for things around the place of the fight that last");
                     Check(z is { Chases: 0, Scent: 0 } || z is { Chases: > 0 and <= 1000, Scent: >= 0, On: "boss", Thing: > 0, Drifts: 0, Width: 0, Angle: 0, Times: 1, Lasts: > 0 }, zone + "chases is for a thing at the boss that lasts, scent belongs to it");
                     Check(z.Shoots == 0 || z is { Shoots: >= -2000 and <= 2000, On: "boss", Thing: > 0, Drifts: 0, Chases: 0, Lasts: > 0, Turns.Length: > 0 and <= 40 } && (z.Shoots > 0 || z.Ahead > 0), zone + "shoots is for things from the boss that last, with turns, and those that come back need ahead");
-                    Check(z.Ahead == 0 || z is { Ahead: > 0 and <= 4000, On: "boss", Thing: > 0 }, zone + "ahead is for a thing at the boss");
+                    Check(z.Ahead == 0 || z is { Ahead: > 0 and <= 4000, On: "boss" } && (z.Thing > 0 || z.Sign != ""), zone + "ahead is for a thing or a sign at the boss");
+                    Check(z.Carries == "" || z.Carries.Length <= 100 && z.Thing > 0 && (z.Circles != 0 || z.Chases > 0 || z.Shoots != 0 || z.Bound || z.Hatches.Length > 0), zone + "carries is for a thing that moves, is bound or hatches");
+                    Check(z.Worse is [] or [> 0, > 0 and <= 10], zone + "worse is a buff and a share, such as [4109160, 0.15]");
+                    Check(!z.Crowded || !z.Share, zone + "crowded and share are opposites");
+                    Check(z.Hatches.All(n => n > 0) && (z.Hatches.Length == 0 || z is { Thing: > 0, Lasts: > 0, Circles: 0, Chases: 0, Shoots: 0, Drifts: 0, Box: 0 }), zone + "hatches is for a thing that stands there and lasts");
                     Check(z.Box is >= 0 and <= 2000 && (z.Box == 0 || z is { Thing: > 0, Shoots: 0, Circles: 0, Chases: 0, Drifts: 0, Bound: false, Reacts: [] }) && z.Row is >= 1 and <= 30 && (z.Row == 1 || z.Shoots != 0), zone + "box is for things that stand there, row for those that shoot, at most 30");
                     Check(z.Reacts.All(t => t > 0) && (z is { Reacts: [], Into: [] } || z is { Thing: > 0, Lasts: > 0, Reacts.Length: > 0, Into.Length: > 0 and <= 4, Drifts: 0 }) && z.Into.All(i => i is { Into: [], At: 0 }), zone + "reacts is for a thing that lasts and needs into, which has none of its own and no time to begin");
                     Check(!z.Bound || z is { Thing: > 0, Lasts: > 0, Drifts: 0 }, zone + "bound is for a thing that lasts");
@@ -431,7 +456,7 @@ static class Choreography
         bool _called; // helpers have come in this phase
         long[] _due = Begin(plan.Phases[0], now);
 
-        static long[] Begin(Phase p, long now) => [.. p.Steps.Select(s => s.AfterStop ? long.MaxValue : now + (long)(s.At * 1000))];
+        static long[] Begin(Phase p, long now) => [.. p.Steps.Select(s => s.AfterStop || s.AfterBlow ? long.MaxValue : now + (long)(s.At * 1000))];
 
         /// <summary>For cold and moods, see Fight.Senses.cs: who has been frozen since when, which fire is out until when, how somebody has felt for how many seconds.</summary>
         internal long SensesAt;
@@ -459,6 +484,19 @@ static class Choreography
             Stopped++;
             for (int i = 0; i < _due.Length; i++) if (Phase.Steps[i] is { AfterStop: true } s && (s.Of == 0 || s.Of == skill)) _due[i] = now + (long)(Phase.Steps[i].At * 1000);
             return Phase.Steps.FirstOrDefault(o => o.Stopped > 0)?.Stopped ?? 0;
+        }
+
+        /// <summary>Somebody has struck it while it waited for that.</summary>
+        public void Answer(long now)
+        {
+            for (int i = 0; i < _due.Length; i++) if (Phase.Steps[i].AfterBlow) _due[i] = now + (long)(Phase.Steps[i].At * 1000);
+        }
+
+        public bool Enter(string phase, long now)
+        {
+            int to = Array.FindIndex(Plan.Phases, p => p.Name == phase);
+            if (to >= 0) Enter(to, now);
+            return to >= 0;
         }
 
         public void Enter(int phase, long now)
