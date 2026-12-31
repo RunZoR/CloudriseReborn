@@ -15,6 +15,7 @@ sealed partial class Game
         ("story", "!story: asks whether to go to the next part of a quest no road leads to, or out of there again. Every player may use this one"),
         ("compass", "!compass: use the treasure compass. At a Dragonstar it surveys your treasure maps of this place. Every player may use this one"),
         ("biography", "!biography: back to the place of the running biography if no travel point leads there. Every player may use this one"),
+        ("story", "!story (number): back to a place of the main story if no travel point leads there. Every player may use this one"),
         ("hints", "!hints off: no more hints for beginners. !hints on: all of them again. Every player may use these"),
         ("warnings", "!warnings on: large lines say what to do against the skills of a boss. !warnings off: none of them. Every player may use these"),
         ("astral", "!astral: your Astral Points. !astral reset puts out all stars of the map in use. Every player may use these. For testing: !astral points N (player)"),

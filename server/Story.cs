@@ -31,6 +31,11 @@ static class Story
     public static Place? JourneyOf(int quest) => !Journeys.TryGetValue(quest, out int map) ? null
         : All.FirstOrDefault(s => s.Lands is not null && s.Maps.Contains(map))?.Lands is { } at ? new(map, at[0], at[1], at[2], at[3]) : Travel.Command($"!map {map}", 0);
 
+    /// <summary>
+    /// What leads back to such a map after the player has left it, by map and number. The texts of the quests name them: three cores one touches, a stone to meditate at, and the master one plays for.
+    /// </summary>
+    public static readonly Dictionary<(int Map, int Tid), int> Gates = new() { [(17, 4262)] = 1019, [(17, 4274)] = 1030, [(17, 4280)] = 1031, [(3002, 4705)] = 2001, [(3003, 3343)] = 2001 };
+
     const double Reach = 4000; // how close one has to be to what happens
 
     /// <summary>

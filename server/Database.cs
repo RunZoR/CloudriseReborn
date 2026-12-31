@@ -23,7 +23,9 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets, DungeonClaims, Cutscenes, BiographyTables, ReputationTables, AccountBankTable];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets, DungeonClaims, Cutscenes, BiographyTables, ReputationTables, AccountBankTable, OnlineTime];
+
+    const string OnlineTime = "ALTER TABLE characters ADD COLUMN online_ms INTEGER NOT NULL DEFAULT 0 CHECK (online_ms >= 0);";
 
     // What the characters of an account share. It stays when one of them is deleted.
     const string AccountBankTable = """
@@ -728,11 +730,11 @@ sealed class Database : IStorage
 
     /// <summary>What has changed for one character. Whole is a new character without its parts.</summary>
     sealed record Change(string? Account = null, LuaTable? Whole = null, bool Gone = false, LuaTable? Items = null, LuaTable? Quests = null,
-        LuaTable? Place = null, LuaTable? Mall = null, LuaTable? Mounts = null, LuaTable? Preferences = null, LuaTable? Craft = null)
+        LuaTable? Place = null, LuaTable? Mall = null, LuaTable? Mounts = null, LuaTable? Preferences = null, LuaTable? Craft = null, LuaTable? Online = null)
     {
         public Change Then(Change later) => Gone ? this : later.Gone ? later
             : new(later.Account ?? Account, later.Whole ?? Whole, false, later.Items ?? Items, later.Quests ?? Quests, later.Place ?? Place,
-                later.Mall ?? Mall, later.Mounts ?? Mounts, later.Preferences ?? Preferences, later.Craft ?? Craft);
+                later.Mall ?? Mall, later.Mounts ?? Mounts, later.Preferences ?? Preferences, later.Craft ?? Craft, later.Online ?? Online);
 
         public static Change Part(string part, LuaTable value) => part switch
         {
@@ -743,6 +745,7 @@ sealed class Database : IStorage
             IStorage.MountKey => new(Mounts: value),
             IStorage.PreferenceKey => new(Preferences: value),
             IStorage.CraftKey => new(Craft: value),
+            IStorage.OnlineKey => new(Online: value),
             _ => throw new ArgumentException(part),
         };
 
@@ -751,7 +754,7 @@ sealed class Database : IStorage
             var whole = new LuaTable();
             whole.Hash.AddRange(actor.Hash.Where(kv => !IStorage.Parts.Contains(kv.Key)));
             return new(account, whole, false, actor[IStorage.ItemKey] as LuaTable, actor[IStorage.QuestKey] as LuaTable, actor[IStorage.PlaceKey] as LuaTable,
-                actor[IStorage.MallKey] as LuaTable, actor[IStorage.MountKey] as LuaTable, actor[IStorage.PreferenceKey] as LuaTable, actor[IStorage.CraftKey] as LuaTable);
+                actor[IStorage.MallKey] as LuaTable, actor[IStorage.MountKey] as LuaTable, actor[IStorage.PreferenceKey] as LuaTable, actor[IStorage.CraftKey] as LuaTable, actor[IStorage.OnlineKey] as LuaTable);
         }
     }
 
@@ -1022,6 +1025,7 @@ sealed class Database : IStorage
         else if (c.Account is not null) Do(_write, "UPDATE characters SET account = @1 WHERE id = @0", pid, c.Account);
         if (c.Place is { Array: [var map, var x, var y, var z, var face] })
             Do(_write, "UPDATE characters SET map = @1, x = @2, y = @3, z = @4, direction = @5 WHERE id = @0", pid, N(map), R(x), R(y), R(z), R(face));
+        if (c.Online is { } online) Do(_write, "UPDATE characters SET online_ms = @1 WHERE id = @0", pid, N(online["ms"]));
         if (c.Quests is { } q)
         {
             Sync("character_residence_tasks", pid, ["task_id"], ["day_number", "progress", "claimed"],
@@ -1305,7 +1309,7 @@ sealed class Database : IStorage
             }
             if (actor is null) continue;
             foreach (var (part, value) in new[] { (IStorage.ItemKey, change.Items), (IStorage.QuestKey, change.Quests), (IStorage.PlaceKey, change.Place),
-                (IStorage.MallKey, change.Mall), (IStorage.MountKey, change.Mounts), (IStorage.PreferenceKey, change.Preferences), (IStorage.CraftKey, change.Craft) })
+                (IStorage.MallKey, change.Mall), (IStorage.MountKey, change.Mounts), (IStorage.PreferenceKey, change.Preferences), (IStorage.CraftKey, change.Craft), (IStorage.OnlineKey, change.Online) })
                 if (value is not null) Replace(actor, part, value);
             if (change.Items is { } bag) ShowLevel(actor, N(bag["level"]));
         }
@@ -1539,6 +1543,7 @@ sealed class Database : IStorage
         var life = Rows(_read, "SELECT life_level, life_exp FROM characters WHERE id = @0", pid)[0];
         if (recipes.Array.Count + materials.Array.Count > 0 || life[0] is not 1L || life[1] is not 0L)
             actor.Set(IStorage.CraftKey, new LuaTable().Set("recipes", recipes).Set("materials", materials).Set("life", new LuaTable(life)));
+        if (Rows(_read, "SELECT online_ms FROM characters WHERE id = @0", pid) is [[long and > 0 and var online, ..], ..]) actor.Set(IStorage.OnlineKey, new LuaTable().Set("ms", online));
         return actor.Set(IStorage.PlaceKey, new LuaTable(r[8..13]))
             .Set(IStorage.QuestKey, new LuaTable()
                 .Set("seen", new LuaTable([.. Of("cutscene_id", "character_cutscenes").Select(row => row[0])]))

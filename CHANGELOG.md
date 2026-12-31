@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Improved: **One way to hidden places.** Cores, stones and masters that lead to a hidden part of your story now ask whether you want to go there again.
+  - Joined with main up to 584907c. Main and this line had both built the way to maps without a travel point. Kept is `Secluded`, which is for all quests, with `Story.Gates` of main. `!story` asks for one place after the other.
+  - From main: time online for each character, scenes of the first classes for class 8, the order behind quests that are left out, moving things in pieces of 1 m. Export 133, database step 23. Self-test only.
 - Fixed: **Nothing jumps over you.** Fast things that roll or fly across the arena now hit everybody they pass, not only those near the places where the server looked.
   - `Roam` strikes at every place between two of its steps, at least once per radius. Seen with the toads of 1041, 7 m a second and 1 m wide.
   - Joined with main up to d19c306: 1012 and 1041 for a server without programs are in `bosses/plain`, the main story plays through with the 41 known faults only (`hauptgeschichte`), A Yin and the others of 1041 wait at their own place (skill 4101140). Export 132, no database step. Self-test only.
@@ -167,6 +170,18 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
   - The hearts of a fight were only counted out at the next tick, up to a second later (`PoolOf`). A check failed on a busy computer because of it.
   - Six more checks no longer depend on the speed of the computer or on chance: zones on the ground count from the moment the boss begins and he does not strike in between, the blow with which a summoned animal leaps is a certain one (`forced_state` 1), because one in five is seen through and moves nobody, as in the original (`effect_do_result` in the client's `combat/server/combat_system`).
   - A handover for the join is in [docs/09-Handover/ACTIVE.md](docs/09-Handover/ACTIVE.md). No export or storage change. Self-test only.
+
+- New: **Character online time** Each character now keeps its time spent online.
+  - Counts after entering the world, including map loads. Earlier time is unavailable; biography conditions remain for BIO-001. Saved apart from the quests, so a second sign-in cannot touch quest progress. Self-test only, database step 23, W18 open.
+
+- Fixed: **Server test timing** The dungeon checks now have their full time to finish.
+  - The connection test keeps its 90-second limit, started after the choreography checks. The complete self-test passes.
+
+- Fixed: **Nothing jumps over you** Arrows, toads and circling things in boss fights now hurt everybody in their way, and the Giant Frost Beast puts out every fire it reaches.
+  - Moving zones were only checked at the end of each 200 ms beat, now along the whole way. The body of the boss counts at a fire. Two new checks, one steadier. BOS-001, self-test only, no export or database step.
+
+- Fixed: **Main story leads on** The story now takes you to places without a travel point, `!story` brings you back there, and archers see the scenes they were missing.
+  - QST-004 step 2, 37 of 41 known faults repaired. New `Game.StoryWays.cs`, `Story.Hidden` and `Story.Gates`. `WithHomeless` also for the scenes of the export, `Drop` keeps the order behind quests that are taken out. Export 130, no database step.
 
 - New: **Rotting Grotto** Its three bosses and the hidden Yao'an now fight in their own way, with sticky silk, a deadly stroke to interrupt, a rolling pearl and frost swords.
   - 1012: 11479, 11477 and 11478 on 2, 3 and 7, 11480 on 3 and 7. New `channels`, `of`, `rolls`, `shakes` and zones with `has`. Times partly from warning files of a player, many guessed. Three checks of the boss group no longer depend on chance. BOS-001, self-test only, check T51. Export 129, no database step.

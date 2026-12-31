@@ -101,7 +101,8 @@ sealed partial class Fight
         foreach (var fire in Kind(e, cold.Fire))
         {
             bool burns = Buffs.Has(fire.Npc.Uid, cold.Burning);
-            if (burns && Way(fire.Npc, e.Npc.X, e.Npc.Y) <= WarmReach) { PutOut(run, cold, fire, now); continue; }
+            // With its body, as for every other area: it stops 300 away from its target, so whoever stood right in a fire could have kept it burning
+            if (burns && Way(fire.Npc, e.Npc.X, e.Npc.Y) <= WarmReach + Body) { PutOut(run, cold, fire, now); continue; }
             if (!burns && now >= run.Dark.GetValueOrDefault(fire.Npc.Uid)) { Buffs.Give(fire.Npc.Uid, cold.Burning, 1, 0, fire.Npc.Uid); burns = true; }
             if (burns) foreach (var (pid, at) in there) if (Way(fire.Npc, at.X, at.Y) <= WarmReach) Warm(pid, 3);
         }

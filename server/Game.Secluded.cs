@@ -75,6 +75,10 @@ sealed partial class Game
         if (Quests.On(c.Place.Map).FirstOrDefault(n => n.Uid == uid) is not { } npc) return false;
         foreach (int id in Secluded.Waiting(s, c.Place.Map).Where(id => Quests.Sends(id, npc.Tid, c.Place.Map)))
             if (Secluded.WayOf(s, id, c.Place.Map, c.Before) is { } to) { await Offer(c, id, to, stop); return true; }
+        // Or at what leads there itself: a core, a stone or a master, as the texts of the quests say.
+        if (Story.Gates.TryGetValue((c.Place.Map, npc.Tid), out int map))
+            foreach (int id in Secluded.Waiting(s, c.Place.Map))
+                if (Secluded.WayOf(s, id, c.Place.Map, c.Before) is { } to && to.Map == map) { await Offer(c, id, to, stop); return true; }
         return false;
     }
 

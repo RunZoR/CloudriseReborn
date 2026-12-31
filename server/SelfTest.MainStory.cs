@@ -13,20 +13,8 @@ static partial class SelfTest
     /// <summary>What is known to be broken and for which classes, see QST-004. Anything else fails the test, and so does a line here that is no longer true.</summary>
     static readonly string[] KnownStoryFaults =
     [
-        // Maps without a travel point. The server brings nobody there, except in a biography
-        "259 no way to map 1023 (0,1,2,3,4,5,6,7,8,9)", "450 no way to map 1019 (0,1,2,3,4,5,6,7,8,9)", "467 no way to map 1030 (0,1,2,3,4,5,6,7,8,9)",
-        "471 no way to map 1031 (0,1,2,3,4,5,6,7,8,9)", "472 no way to map 1031 (0,1,2,3,4,5,6,7,8,9)", "497 no way to map 1019 (0,1,2,3,4,5,6,7,8,9)",
-        "505 no way to map 1031 (0,1,2,3,4,5,6,7,8,9)", "516 no way to map 1030 (0,1,2,3,4,5,6,7,8,9)", "1592 no way to map 1023 (0,1,2,3,4,5,6,7,8,9)",
-        "1911 no way to map 1020 (0,1,2,3,4,5,8)", "1961 no way to map 1020 (0,1,2,3,4,5,8)", "2469 no way to map 2001 (2)", "2473 no way to map 2001 (3)",
-        "2550 no way to map 2535 (1)", "2551 no way to map 2535 (1)", "2802 no way to map 20 (5)", "3856 no way to map 24 (6,7,8,9)",
-        "4953 no way to map 2550 (0,1,2,3,4,5,6,7,8,9)",
         // Scenes on another map than the one where their quest ends
         "1845 scene cs_m62_04 (0,1,2,3,4,5,6,7,8,9)", "2643 scene cg_m35_01 (0,1,2,3,4,5,8)", "4325 scene cg_m35_01 (6,7,9)", "4325 scene cs_v07_02 (6,7,9)",
-        // Class 8 plays the story of the first six, but their scenes are not for it. With that of 2956 it also misses the journey to map 1
-        "791 no way to map 1 (8)", "791 scene cg_m13_01 (8)", "835 scene cs_m13_01_fyy (8)", "898 scene cs_m35_01_ybb (8)", "943 scene cg_m13_07 (8)",
-        "1095 scene cs_m14_01_ybb (8)", "1096 scene cs_m14_02_ybb (8)", "1098 scene cg_m14_04_male (8)", "1098 scene cs_m14_02_fyy (8)", "1102 scene cg_m14_01 (8)",
-        "1104 scene cg_m14_02 (8)", "1121 scene cg_m14_03 (8)", "1121 scene cs_m14_03_ybb (8)", "1588 scene cs_m14_03_fyy (8)", "1590 scene cg_m14_05_male (8)",
-        "2664 scene cs_m14_05_fyy_male (8)", "2938 scene cg_g10_02_male (8)", "2955 scene cg_g10_04 (8)", "2956 scene cg_g10_05 (8)",
     ];
 
     sealed class Tale
@@ -34,6 +22,7 @@ static partial class SelfTest
         public int Quests, Talks, Things, Places, Foes;
         public readonly SortedDictionary<string, SortedSet<int>> Faults = new(StringComparer.Ordinal); // with the classes that met them
         public readonly SortedSet<string> Led = new(StringComparer.Ordinal), Alone = new(StringComparer.Ordinal); // changes of the map after a quest: with the server's help and without
+        public readonly SortedSet<string> Back = new(StringComparer.Ordinal); // to hidden maps again, with !story
         public readonly SortedSet<int> Excluded = []; // the other side of a choice
         public readonly ConcurrentDictionary<long, (int Scene, int[] Tids)> Hunting = []; // who waits for which enemy. All classes come at the same time, so they share its defeat
         public void Fault(int vocation, string what) { lock (this) (Faults.TryGetValue(what, out var who) ? who : Faults[what] = []).Add(vocation); }
@@ -59,6 +48,7 @@ static partial class SelfTest
             await Task.WhenAll(classes.Select(v => Tells(game, (IPEndPoint)listener.LocalEndpoint, accounts, v, all, stop.Token)));
             Console.WriteLine($"     Hauptgeschichte: {classes.Length} Klassen, {all.Quests} Quests in {clock.Elapsed.TotalSeconds:0} s: {all.Talks} Gespräche, {all.Things} Personen oder Dinge als Ziel, {all.Places} Orte, {all.Foes} Kämpfe, {all.Excluded.Count} Quests schließt eine andere aus");
             Console.WriteLine($"     Auf eine andere Karte nach einer Abgabe: {all.Led.Count} mit Hilfe des Servers ({string.Join(", ", all.Led)}), {all.Alone.Count} allein ({string.Join(", ", all.Alone)})");
+            Console.WriteLine($"     Mit !story zurück auf eine versteckte Karte: {string.Join(", ", all.Back)}");
             var found = all.Faults.Select(f => $"{f.Key} ({string.Join(",", f.Value)})").ToHashSet();
             foreach (var fault in found.Except(KnownStoryFaults).Order(StringComparer.Ordinal)) Console.WriteLine($"     neu: {fault}");
             foreach (var fault in KnownStoryFaults.Except(found)) Console.WriteLine($"     nicht mehr so, aus KnownStoryFaults streichen: {fault}");
@@ -96,6 +86,7 @@ static partial class SelfTest
 
         int last = 0;
         var begun = new HashSet<int>();
+        var visited = new HashSet<int>();
         var waiting = new HashSet<int>(); // somebody they need is not there, because another quest needs the same person under another number first
         bool again = false, moved = false;
         while (Pick() is var quest)
@@ -151,6 +142,7 @@ static partial class SelfTest
             int status = s.Active.GetValueOrDefault(quest, -1), got = s.Got.GetValueOrDefault(quest);
             bool Moved() => s.Done.Contains(quest) || s.Active.GetValueOrDefault(quest, -1) != status || s.Got.GetValueOrDefault(quest) != got;
             bool first = begun.Add(quest);
+            visited.Add(c.Place.Map); // the server may have led here before
             if (c.Place.Map != to.Map)
             {
                 if (first && last != 0 && q.Pre.Contains(last) && c.Place.Map == Quests.All[last].SubmitMap) lock (all) all.Alone.Add($"{last}→{to.Map}");
@@ -161,6 +153,7 @@ static partial class SelfTest
                     if (!await walker.Until(() => c.InWorld && c.Place.Map == to.Map)) return $"map {to.Map} does not load";
                 }
             }
+            visited.Add(to.Map);
             var beside = Biographies.Beside(to, off == 0 ? 0 : 150);
             c.Place = c.Place with { X = beside.X, Y = beside.Y, Z = beside.Z, Face = beside.Face };
             if (status == -1) return await Speak(q.AcceptNpc, "giver");
@@ -239,7 +232,14 @@ static partial class SelfTest
                 await walker.Say(11, guide.Npc.Uid);
                 return await walker.Until(There);
             }
-            return await walker.Until(There, walker.Look, 700); // the server has to bring the player there
+            // No road leads there. The server asks whether to go, see Secluded, and with !story it asks again, for one place after the other.
+            async Task<bool> Asked() => await walker.Until(() => c.Way?.To.Map == map, walker.Look, 700);
+            bool led = await Asked();
+            for (int i = 0; i < 12 && !led; i++) { await walker.Say(115, 0, "!story"); led = await Asked(); }
+            if (!led || c.Way is not { } way) return false;
+            if (visited.Contains(map)) lock (all) all.Back.Add($"{last}→{map}"); // left before the story was done there
+            await walker.Say(24, way.Box, 0L);
+            return await walker.Until(There);
         }
     }
 }

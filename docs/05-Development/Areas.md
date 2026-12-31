@@ -99,7 +99,7 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 | 6 | 2 | [TTL-001](Tasks/TTL-001.md) · Unlock and display titles | review | — | T31 |
 | 6 | 3 | [ACT-002](Tasks/ACT-002.md) · Show upcoming activities and reset times | backlog | [ACT-001](Tasks/ACT-001.md) | T26 |
 | 6 | 3 | [BOOK-001](Tasks/BOOK-001.md) · Collect and read books | backlog | [COL-001](Tasks/COL-001.md) | T24 |
-| 6 | 3 | [ONL-001](Tasks/ONL-001.md) · Count the time online | backlog | — | W14 |
+| 6 | 3 | [ONL-001](Tasks/ONL-001.md) · Count the time online | review | — | W14, W18 |
 | 6 | 3 | [RANK-001](Tasks/RANK-001.md) · Display rankings | backlog | — | T32 |
 
 ## Social and guilds

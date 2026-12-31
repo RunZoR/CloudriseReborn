@@ -71,7 +71,7 @@ static partial class Content
         var ground = from.GroundOf((int)map);
         float[]? lands = start is { Length: 4 } && end is not null && ground is not null && Off(start, end) > Flight && !ground.Has(start) && ground.At(end[0], end[1]) is { } floor && Math.Abs(end[2] - floor[2]) < 500
             ? [floor[0], floor[1], floor[2], end[3]] : null;
-        return new(Int(row, "ID"), male, female, small, quests, Int(row, "LimitVocation"), maps, length, lands ?? (start is null ? null : [start[0], start[1], start[2], 0]), lands);
+        return new(Int(row, "ID"), male, female, small, quests, WithHomeless(t, Int(row, "LimitVocation")), maps, length, lands ?? (start is null ? null : [start[0], start[1], start[2], 0]), lands);
     }
 
     static double Off(float[] a, float[] b) => Math.Sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]));

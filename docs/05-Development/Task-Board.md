@@ -62,6 +62,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | 6 | 1 | [ACH-001](Tasks/ACH-001.md) · Build achievements | review | — | W14, W68 |
 | 6 | 2 | [SOC-003](Tasks/SOC-003.md) · Choose portraits and avatars | review | — | T39 |
 | 6 | 2 | [TTL-001](Tasks/TTL-001.md) · Unlock and display titles | review | — | T31 |
+| 6 | 3 | [ONL-001](Tasks/ONL-001.md) · Count the time online | review | — | W14, W18 |
 
 ## Ready
 
@@ -117,7 +118,6 @@ No tasks.
 | 6 | 3 | [FSH-003](Tasks/FSH-003.md) · Compete in fishing matches | backlog | [FSH-001](Tasks/FSH-001.md) | T20 |
 | 6 | 3 | [MIN-001](Tasks/MIN-001.md) · Identify playable card and leisure games | backlog | — | T25 |
 | 6 | 3 | [MNT-001](Tasks/MNT-001.md) · Improve mounts and ride together | backlog | — | T61, K02 |
-| 6 | 3 | [ONL-001](Tasks/ONL-001.md) · Count the time online | backlog | — | W14 |
 | 6 | 3 | [RANK-001](Tasks/RANK-001.md) · Display rankings | backlog | — | T32 |
 
 ## Operations
