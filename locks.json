@@ -1,12 +1,5 @@
 [
   {
-    "id": "SOC-003",
-    "owner": "NovaSOC",
-    "person": "RunZoR",
-    "since": "2026-12-31T11:44:57.240Z",
-    "key": "7dd4fdcc-9f35-4c47-a479-d20cfd5e5a86"
-  },
-  {
     "id": "FRI-001",
     "owner": "NovaFRI",
     "person": "RunZoR",
