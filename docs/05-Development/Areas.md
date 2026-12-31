@@ -21,6 +21,7 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 | 1 | 2 | [AST-001](Tasks/AST-001.md) · Switch between saved star maps | review | — | K14 |
 | 2 | 1 | [BAL-001](Tasks/BAL-001.md) · Balance damage, healing and enemy difficulty | backlog | [CMB-003](Tasks/CMB-003.md) | T04, K19, K13, D09 |
 | 2 | 3 | [WIN-001](Tasks/WIN-001.md) · Trace the green respawn marker | review | — | K07 |
+| 2 | 3 | [WIN-002](Tasks/WIN-002.md) · Let the list of rewards on the left edge disappear | review | — | W23 |
 
 ## Story and progression
 
