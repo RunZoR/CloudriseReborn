@@ -36,6 +36,7 @@ Away from a Dragonstar the compass only switches its pointing on and off (buff 4
 ## From the client
 
 - The 15 maps, how many maps of each place one can carry (5 to 12), 50 altogether, five resets a day.
+- A set of equipment for treasure hunters adds to the compass, see [Set bonuses](Equipment.md#set-bonuses).
 - The twelve levels of the compass with experience, faster survey, smaller square, better finds, more resets and more maps.
 - What the academy pays for 36 fragments, 49 hoards and 163 pictures, and how much reputation. The same table lists 856 things some merchant exchanges. The server pays that wherever they are sold, and they cannot be bought back. A test makes sure no built shop sells one of them.
 - The survey needs a Dragonstar, a reset needs a surveyed map, digging works within three meters.

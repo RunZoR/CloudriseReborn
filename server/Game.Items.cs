@@ -156,7 +156,7 @@ sealed partial class Game
         if (bag.MoneyChanged) c.Post(World.SyncUpdate, World.Purse(pid, bag.Money));
         if (bag.SetsChanged) c.Post(World.SyncUpdate, World.SetNames(pid, bag));
         if (pieces) c.Post(World.SyncUpdate, World.SetPieces(pid, bag));
-        if (bag.WornChanged) { ShowOutfit(c, bag); await TellGear(c, false, stop); }
+        if (bag.WornChanged) { ShowOutfit(c, bag); await SuiteNews(c, stop); await TellGear(c, false, stop); }
         if (bag.ExpChanged) c.Post(World.SyncUpdate, World.Experience(pid, bag));
         bool grown = bag.LevelChanged;
         bag.MoneyChanged = bag.WornChanged = bag.SetsChanged = bag.ExpChanged = bag.LevelChanged = false;

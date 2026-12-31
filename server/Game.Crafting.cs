@@ -193,6 +193,10 @@ sealed partial class Game
         }, stop);
     }
 
+    // What a set for gatherers changes, 0 and the usual time without one
+    internal static double MoreFinds(Bag bag) => bag.OfSuites().GetValueOrDefault("prop_num_rat_collect_num");
+    internal static int GatherTimeOf(Bag bag) => (int)(Config.Now.Crafting.GatherSeconds * 1000 * (1 - bag.OfSuites().GetValueOrDefault("prop_num_rat_collect_time_reduce")));
+
     /// <summary>What a player is doing right now. Broken: they have called it off.</summary>
     internal sealed class Work { public volatile bool Broken; }
 
@@ -267,9 +271,10 @@ sealed partial class Game
         if (item == 0) return true;
         // An ability of the guild gives a tenth more: of single pieces one more each tenth time.
         double more = _guilds.Has(key.Item1, GuildRules.MoreGathering) ? rule.GatherAmount * GuildRules.Abilities[GuildRules.MoreGathering].Value : 0;
-        int amount = rule.GatherAmount + (int)more + (Random.Shared.NextDouble() < more % 1 ? 1 : 0);
+        // A set for gatherers has a chance of more, how much more is not in the client: one piece is our own choice.
+        int amount = rule.GatherAmount + (int)more + (Random.Shared.NextDouble() < more % 1 ? 1 : 0) + (Random.Shared.NextDouble() < MoreFinds(bag) ? 1 : 0);
         if (!bag.CanHold([new(item, amount)])) { await Tell(c, "Your bag is full.", stop); return true; }
-        await Cast(c, (int)(rule.GatherSeconds * 1000), "Gathering", async () =>
+        await Cast(c, GatherTimeOf(bag), "Gathering", async () =>
         {
             if (c.Items is not { } now || !Holds(c)) return false;
             if (!now.CanHold([new(item, amount)])) { await Tell(c, "Your bag is full.", CancellationToken.None); return false; }

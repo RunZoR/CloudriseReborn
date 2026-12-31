@@ -213,6 +213,21 @@ static partial class SelfTest
             await Arrive(a);
             Expect(await Work(a, 85, Treasures.Compass) is { Done: true }, "Compass: the five are surveyed as well");
             Expect(await Work(a, 85, Treasures.Compass) is null, "Compass: with nothing left to survey it is only switched on and off");
+            // A set for treasure hunters: the sixth piece shows the place on the map more exactly, without one it is as before
+            await Do(guide, 115, 0, "!level 40 Schatzsucher");
+            object? Ratio(List<object?[]> said) => Values(said)?[Info(five[0], "fMapRatio")];
+            var suit = PiecesOf(Suites.Data.Sets.First(s => s.Value.Any(b => b.Gives.ContainsKey("prop_num_rat_treasure_accurate"))).Key, 1);
+            var ratios = new List<object?>();
+            (long Uid, object? Slot) sixth = default;
+            foreach (var (tid, slot) in suit)
+            {
+                await Do(guide, 115, 0, $"!item {tid} 1 Schatzsucher");
+                var made = (await Until(a)).Said.Where(m => m[0] is 12L).SelectMany(m => ((LuaTable)m[1]!).Array).OfType<LuaTable>().Last(n => n["crt"] is LuaTable t && Equals(t["tid"], (long)tid));
+                sixth = ((long)((LuaTable)made["crt"]!)["uid"]!, made["slot"]);
+                ratios.Add(Ratio((await Do(a, 258, sixth.Uid, Bag.Pack, sixth.Slot, Bag.FirstSet, slot)).Said));
+            }
+            var off = Ratio((await Do(a, 258, sixth.Uid, Bag.FirstSet, suit[^1].Slot, Bag.Pack, sixth.Slot)).Said);
+            Expect(suit.Length == 6 && ratios[..5].All(r => r is null) && ratios[5] is double or long && off is double or long && !Equals(ratios[5], off), $"Treasure: a set shows the place more exactly ({ratios[5]}, without {off})");
             tcp.Close();
             await Task.Delay(300, all);
             var (again, tcpAgain, _) = await Join("Schatzsucher", false, pid);

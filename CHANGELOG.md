@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- New: **Set bonuses** Wearing several pieces of the same equipment set now gives the bonus its description promises.
+  - EQP-051: `Suites`, `suites.json` (66 sets, 1066 pieces, 44 passives), `Bag.OfSuites`, `Game.SuiteNews`. Average item level rounded down, `Bag.Most` respected, special effects as passives up to level 72, gathering and treasure maps included, `CheckHitEvent` for passives. Export 141, no database step. Self-test only, B13 open.
+
 - Fixed: **A steadier check of ground areas** The server's own test no longer reports a fault when a busy computer lets an area strike a moment late.
   - "A ground area samples its occupants at impact" waited a fixed 350 ms for a hit due after 200 ms. It waits for the hit now, up to two seconds, and then still checks that nobody else was struck. Test only, no server, export or storage change.
 

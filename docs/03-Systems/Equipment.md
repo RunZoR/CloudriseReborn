@@ -3,10 +3,10 @@ id: SYS-EQUIPMENT
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: a9e61d2724fafefa03c909ca8299177a92fd54c4c577bb725e16f98025ad1219
+source_digest: fa45094c1408415375592aa4ed930286af104cc4b93b70d79015263c14cfd529
 review_interval_days: 30
-sources: [server/Forge.cs, server/Gems.cs, server/Game.Forge.cs, server/Equips.cs, server/Shops.cs, server/SelfTest.Forge.cs]
-tests: [B04, B05, B07, K62, D65]
+sources: [server/Suites.cs, server/Content.Suites.cs, server/SelfTest.Suites.cs, server/Forge.cs, server/Gems.cs, server/Game.Forge.cs, server/Equips.cs, server/Shops.cs, server/SelfTest.Forge.cs]
+tests: [B04, B05, B07, B13, K62, D65]
 ---
 # Equipment
 
@@ -31,6 +31,40 @@ Three independent sources agree. `fight_npc_prop` lists companions by level of e
 Some values mean something else for each kind of fighter: `prop_num_multi_11` is critical hits for damage dealers and eight times as much health for tanks. The table `prop_mastery` says what, `mastery_templ.PropType` which kind a way of fighting is (1 physical, 2 magical, 3 tank, 4 healer). A change of the way of fighting counts everything anew. Haste is described under [Combat](Combat.md#haste), what is missing in [EQP-051](../05-Development/Tasks/EQP-051.md).
 
 Where a place says so, equipment counts only up to a level (`Bag.Most`). The original had this for dungeons and battlefields: property 1084 is the highest level that counts, 331 the gear score that is left of it. Here it is so in story and, by a switch, in all dungeons (`dungeons.fitEquipment`, see [Dungeons](Dungeons.md)).
+
+## Set bonuses
+
+Pieces that belong together give more when enough of them are worn. This is not about the sets of [EQP-005](../05-Development/Tasks/EQP-005.md), with which a player switches outfits. The server counts since 2026-12-31 (`Suites`, `suites.json`, export 141) the way the client does for its hint (`share/item_logic/equip_common`, `modules/item/equip`):
+
+- `items.suite_ids` names the set of a piece in its upper 16 bits: 1066 pieces in 66 sets. The same piece twice counts twice, a completely worn out one not at all.
+- Only the last entry of `equipment_suite.bonus` counts. It lists the number of pieces needed, and every step that is reached counts.
+- The size goes by the average item level of the worn pieces of the set, rounded down. Strengthening does not change it. Where equipment only counts up to a level (`Bag.Most`), a piece counts for no more than that here as well, which is our own conclusion.
+- The bonus is added once to the values of the character, together with stars and meals. It follows putting on, taking off, another saved set, wear and signing in. Nothing about it is stored, it follows from what is worn.
+
+| Sets | Pieces | Give |
+|---|---|---|
+| Armour of item level 110 and 125, only classes 0 to 5 | 2 and 4 | A special effect each, at 110 also main attribute with 6 |
+| Jewellery of item level 10 to 100, not for every class | 2 and 3 | Main attribute, then health |
+| Item level 30, some classes | 2 | 81 health |
+| Item level 45, for all classes | 2, 4 and 6 | One set each for gathering, treasure maps and fishing |
+| Against players, 90 to 210 | 2 and more | Values against players, some with special effects |
+
+**Special effects** (`prop_num_suite_*`) are passives of the client, 44 in all, named by `prop_passive`. The server hands them out like those of a talent and tells the client (448, 72, and 310 on arrival). The hint in the client says that they do nothing from level 73 on, so they only count from the level the pieces ask for up to 72. One of them (1220002, from armour against players, 5 percent more damage to marked targets) asks a filter that is not in the client. It takes every blow of the wearer here, an estimate.
+
+**Gathering**: a chance of 5 percent for more and 15 percent less time at item level 45. The client does not say how much more, one piece is our own choice. **Treasure maps**: 5 percent more chance of an extra find, 30 percent less time to dig, and a more exact place on the map, added to what the compass gives.
+
+Where the pieces come from: of the sets only those of item level 45 have a source for certain, their recipes. The rest comes from boxes, chance or commands, if at all.
+
+Open:
+
+- Values against players (`pvp_reduce`, `pvp_converse`) have no effect yet, on single pieces neither.
+- The sixth piece for gatherers has a chance for a buff that shows the way. That buff does not exist here.
+- The set for fishing waits for [FSH-001](../05-Development/Tasks/FSH-001.md): `prop_num_rat_fish_no_cost`, `_extra` and `_time_reduce` are already in `Bag.OfSuites()`.
+- Nothing found in the client asks for passive 1260002, so it does nothing.
+- Sets 2201 to 2208 have a bonus with a level limit but no piece names them.
+- Six buffs ask the same filter (`CheckHitEvent`) with other values and stay without it, as before.
+
+No public source about set bonuses of this game was found in Chinese or English on 2026-12-31, by the summaries of three searches. The closest were a [guide to equipment](https://mein-mmo.de/en/swords-of-legends-everything-about-equipment-upgrades-and-sockets,679924) and the [page about anglers](https://wiki.biligame.com/gjqtwiki/%E9%92%93%E5%AE%A2), whose summaries do not mention them. Everything above comes from the client.
 
 ## Sockets, wear and stones
 

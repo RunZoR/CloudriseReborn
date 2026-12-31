@@ -13,6 +13,12 @@ sealed partial class Game
     static LuaTable CompassOf(Bag bag) => new((long)Treasures.Compass,
         new LuaTable().Set("clv", Treasures.LevelOf(bag.CompassExperience)).Set("exp", bag.CompassExperience).Set("count", 1).Set("stamp", 0));
 
+    // A set for treasure hunters adds to what the level of the compass gives, both are the same properties in the client
+    internal static double AccuracyOf(Bag bag) => Treasures.Skill(bag.CompassExperience).Accuracy + bag.OfSuites().GetValueOrDefault("prop_num_rat_treasure_accurate");
+
+    internal static int DigTimeOf(Bag bag) => (int)(DigTime * (1 - bag.OfSuites().GetValueOrDefault("prop_num_rat_treasure_time_reduce")));
+    internal static double ExtraOf(Bag bag) => Treasures.Skill(bag.CompassExperience).Extra + bag.OfSuites().GetValueOrDefault("prop_num_rat_treasure_extra");
+
     static string TreasureList(int scene) => "\0\0TreasureMapItemList." + scene;
 
     /// <summary>All maps of the character. New: the places it got one for, the client then tells of it.</summary>
@@ -20,7 +26,7 @@ sealed partial class Game
     {
         if (c.Items is not { } bag) return;
         var maps = bag.Maps();
-        double accuracy = Treasures.Skill(bag.CompassExperience).Accuracy;
+        double accuracy = c.Accuracy = AccuracyOf(bag);
         var values = new LuaTable().Set("\0\0TreasureMapSystem.nResetNum", (long)bag.MapResets(Loot.Period(1, DateTime.Now)));
         foreach (int scene in Treasures.Maps) values.Set(TreasureList(scene), new LuaTable([.. maps.Where(m => m.Scene == scene).Select(m => (object?)(long)m.Uid)]));
         foreach (var m in maps)
@@ -96,11 +102,11 @@ sealed partial class Game
         Treasures.Map? Buried() => c.Place.Copy is null ? bag.Maps().FirstOrDefault(m => m.ChestUid == uid && m.Open && m.Scene == c.Place.Map) : null;
         bool Close(Treasures.Map m) => Math.Pow(m.Place[0] - c.Place.X, 2) + Math.Pow(m.Place[1] - c.Place.Y, 2) < DigReach * DigReach && Math.Abs(m.Place[2] - c.Place.Z) < 300;
         if (Buried() is not { } map || !Allowed(c, Close(map), "treasure too far away")) return true;
-        await Cast(c, DigTime, "Digging", async () =>
+        await Cast(c, DigTimeOf(bag), "Digging", async () =>
         {
             if (Buried() is not { } found || !Holds(c) || !Allowed(c, Close(found), "treasure too far away")) return false;
             var skill = Treasures.Skill(bag.CompassExperience);
-            var finds = Config.Now.Rates.Drops > 0 ? Treasures.Open(found, skill.Extra, Random.Shared) : [];
+            var finds = Config.Now.Rates.Drops > 0 ? Treasures.Open(found, ExtraOf(bag), Random.Shared) : [];
             bag.DropMap(found);
             foreach (var (item, count) in finds) if (Items.Of(item) is not null && Fitting(bag, item, count) is > 0 and var fits) bag.Give(item, fits);
             bag.CompassExperience += Treasures.ExperienceOf(found.Kind.Quality);

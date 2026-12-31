@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-31 set bonuses.** [EQP-051](05-Development/Tasks/EQP-051.md): wearing enough pieces of a set now gives what the client shows, by the average level of the pieces: attributes, health, the special effects of the armour, and faster gathering and digging. 66 sets with 1066 pieces come from the client, of which only three have a source for certain, the recipes of item level 45. The special effects end at level 73 as the hint of the client says. Values against players still do nothing, the set for fishing waits for fishing. How much more gatherers find and one filter of an effect are estimates. The boxes the task names already work. Self-test only, export 141, no database step. Check [B13](CLIENT-TESTS.md), see [Equipment](03-Systems/Equipment.md#set-bonuses).
+
 **2026-12-31 check of ground areas.** "A ground area samples its occupants at impact" failed now and then in complete runs of the self-test. It waited a fixed 350 ms for a hit that is due after 200 ms, too short on a busy computer, which is our reading and was not measured. It waits for the hit itself now. No server, export or storage change.
 
 **2026-12-31 collections.** [COL-001](05-Development/Tasks/COL-001.md): curios, toys, books and tools of the client are recorded, saved and sent to its window. They come from items, quests, a few merchants and twelve hidden places. Biographies now ask for them, so some that were open and not started are locked. Started and finished ones stay, and what finished quests would have given comes on arrival. Only about 120 of 1227 have a source, their effects are missing except that the client opens books, and achievements stay waived. The hidden places come from a player wiki and were moved to ground one can walk to, 35 to 66 m for three of them. Self-test only, export 140, database step 27. Check [W72](CLIENT-TESTS.md), see [Collections](03-Systems/Collections.md).
@@ -292,7 +294,7 @@ The owner of a server has a page with buttons beside the game now ([Game master]
 
 Online play went through a rehearsal with two simulated players over login.ps1 and tunnel.ps1. The launcher fills in the address of Tailscale and joiners find their game folder by themselves ([Hosting](HOSTING.md)). Two real PCs are still missing (N51).
 
-Dungeon bosses had no loot except in some raids, because the lists of the client use numbers of their own. Export 74 connects them ([Loot](03-Systems/Loot.md)). Check D53 with `!slay`. All difficulties of a dungeon are still equally strong and set bonuses do not count, see [EQP-002](05-Development/Tasks/EQP-002.md).
+Dungeon bosses had no loot except in some raids, because the lists of the client use numbers of their own. Export 74 connects them ([Loot](03-Systems/Loot.md)). Check D53 with `!slay`. All difficulties of a dungeon are still equally strong and set bonuses count since 2026-12-31, see [Equipment](03-Systems/Equipment.md#set-bonuses).
 
 The health of dungeon bosses follows the number of players on the copy since 2026-12-29 ([Bosses](03-Systems/Bosses.md)). Alone it is what it was for the smallest group before. Check D54 with two clients. Equipment from these bosses is bound to its winner now (D55).
 
