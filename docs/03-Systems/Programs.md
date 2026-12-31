@@ -3,7 +3,7 @@ id: SYS-PROGRAMS
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: 9f5df07630e684f1b37c8c42b00b833405ce110b61181a2939bc4f065259cfaf
+source_digest: 5c3f209d447c5382b95829bce2b072d053fbf367fae82d6679e06c0337b40084
 review_interval_days: 30
 sources: [server/Fight.Hearts.cs, server/Fight.Rescue.cs, server/Fight.Stealth.cs, server/Fight.Ties.cs, server/Fight.Together.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/Fight.Creatures.cs, server/TinyMt.cs, server/LuaPatterns.cs]
 tests: [K05, K09, K10, K54, K56, K57, K58, K59, K60, K70, K72, K73, K74, K77, K78, K79, K80, T03, D08, D57, K81, K18, T02, K88]
@@ -178,7 +178,17 @@ Cloud Dragon Strike (1033011) takes one sword each 340 ms while it is charged. T
 
 ### Taking the player to a place
 
-Most movement is done by the client itself. The server moves the player only where the programs leave it to the server: the second press of 1033018 to the thrown sword (1033019), 1083018 towards a target that cannot be pulled, and the returns 1063022 and 1083514. The way ends where the known ground does (own rule). Others of this kind, 1083026, 1063038 and 1023032, are not built.
+Most movement is done by the client itself. The server moves the player only where the programs leave it to the server: the second press of 1033018 to the thrown sword (1033019), 1083018 towards a target that cannot be pulled, and the returns 1063022 and 1083514. The way ends where the known ground does (own rule).
+
+Three skills take somebody farther (`Fight.Journeys.cs`):
+
+| Skill | What happens |
+| --- | --- |
+| Reaper 1063012 | A fallen friend of the group comes to the Reaper's side and still has to be raised. Bit 32 of `target_type` stands for fallen players, 1 for those who stand |
+| Reaper 1063004, 1063005 | The first opens the map. The travel point comes with 262 and `true`, and the server begins the second with the place in its table: 3 s under the ground, not in a fight, three minutes of rest |
+| Spellsword 1033069, 1053062 | A marker, and 8 s later a formation that brings the group within 2.5 m to it |
+
+A way of up to 100 m is one step (message 15). Anything farther, and `BlinkToPositionWithBlackScreen`, changes the place like a travel point does. The limit is an own rule.
 
 ## Puppets
 

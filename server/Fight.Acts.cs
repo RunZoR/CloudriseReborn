@@ -548,7 +548,8 @@ sealed partial class Fight
             /// <summary>The effect on one of them. Null if there is none.</summary>
             Lua.Table? Count(Figure target)
             {
-                if (target.IsGone) return null;
+                bool lies = target.IsGone;
+                if (lies && !(target.IsPlayer && ((int)Number("target_type") & Lying) != 0)) return null;
                 var by = Owner.Real;
                 var r = new Lua.Table
                 {
@@ -625,7 +626,7 @@ sealed partial class Fight
                     r["hp"] = Lua.Real(blow) * (1 + extra);
                 Ask("AfterEffectBeforeCount", It, Owner, target, r);
                 foreach (int told in (int[])[12, 14]) { S.Emit(by.Uid, told, r); S.Emit(target.Uid, told + 1, r); }
-                if (target.IsGone) return null;
+                if (target.IsGone) return lies ? r : null; // it finds the fallen, but gives and takes nothing
                 // Only the first of those it hits flinch.
                 var jolt = focused && Row["IFF"] is 1L && Number("heavy_hit") is > 0 and var ms && (Number("max_heavy_hitted") is var most && most <= 0 || _shaken < most) ? S.F.Shake(target.Uid, new((int)ms, Combat.Jolt.From(Number("hit_angle")))) : null;
                 if (jolt is not null) { _shaken++; r["heavy_hit_time"] = (long)jolt.Time; }

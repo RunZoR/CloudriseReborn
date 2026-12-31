@@ -8,6 +8,7 @@ namespace CloudriseReborn;
 sealed partial class Game
 {
     const double AtGoal = 300;                  // from the travel point
+    const int Reaper = 5;
     const int LooksEvery = 500, RemindAt = 3, GiveUpAt = 8; // milliseconds between two looks. After so many of them without a step he is sent on his way again, or set down there
 
     /// <summary>Somebody who walks to a travel point by himself.</summary>
@@ -19,17 +20,28 @@ sealed partial class Game
         public double Way; // how far he has come
     }
 
-    /// <summary>The way to a travel point: on foot or on the mount if it is on this map, otherwise at once.</summary>
-    async Task TravelTo(Connection c, Travel.Station station, bool leaps, CancellationToken stop)
+    /// <summary>The way to a travel point: on foot or on the mount if it is on this map, otherwise at once. A Reaper may dive there under the ground, the client asks him first.</summary>
+    async Task TravelTo(Connection c, Travel.Station station, bool dives, CancellationToken stop)
     {
         long pid = Pid(c.Selected!);
-        bool walks = Config.Now.WalkToTravelPoints && !leaps && station.Map == c.Place.Map && c.Place.Copy is null && Flat(c.Place, station.Place) > AtGoal
+        dives &= c.Items!.Vocation == Reaper && station.Map == c.Place.Map && c.Place.Copy is null;
+        if (dives && _fight.Dive(pid, c.Place with { X = station.Place.X, Y = station.Place.Y, Z = station.Place.Z, Face = station.Place.Face })) { EndTrip(c); return; }
+        bool walks = Config.Now.WalkToTravelPoints && !dives && station.Map == c.Place.Map && c.Place.Copy is null && Flat(c.Place, station.Place) > AtGoal
             && !_fight.HasWings(pid) && _fight.DeathOf(pid) is null && _fight.Endow(pid, Mounts.Navigation);
         if (!walks) { EndTrip(c); await GoTo(c, station.Place, stop); return; }
         var trip = c.Trip = new(station.Place, c.Place);
         SetOut(c, trip);
         c.Log($"Walks to the travel point {station.Name}, {Flat(c.Place, trip.Goal):0} away");
         _ = Accompany(c, trip, stop);
+    }
+
+    /// <summary>A skill has brought a player to a place far away on his map (<see cref="Fight.Lifted"/>).</summary>
+    async Task Lift(long pid, Place to)
+    {
+        Connection? c;
+        lock (_world) c = _online.GetValueOrDefault(pid);
+        if (c is null) return;
+        await With(c, CancellationToken.None, () => c.InWorld && c.Place.Scene == to.Scene && _fight.DeathOf(pid) is null ? LiftTo(c, to, CancellationToken.None) : Task.CompletedTask);
     }
 
     static double Flat(Place a, Place b) => Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Y - b.Y, 2));

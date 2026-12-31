@@ -39,7 +39,7 @@ static partial class Content
             var tables = from.Raw.Rows([.. ScriptTables.Select(t => t.Table)]);
             var kinds = ScriptTables.ToDictionary(t => t.Kind, t => tables[t.Table]);
             var all = from.Tables["skill"].Values.OfType<Table>().Select(s => (Int(s, "ID"), Int(s, "group"))).ToArray();
-            var rows = ScriptRows(programs, kinds, all, skills, groups, passives.Concat(from.StarPassives.Values.SelectMany(p => p)), Fight.MarksOfBeasts.Concat(Fight.BuffsOfCreatures).Concat(Fight.OfShells).Concat(ElixirContent(from.Tables).Select(e => ("buff", e.Buff))));
+            var rows = ScriptRows(programs, kinds, all, skills, groups, passives.Concat(from.StarPassives.Values.SelectMany(p => p)), Fight.MarksOfBeasts.Concat(Fight.BuffsOfCreatures).Concat(Fight.OfShells).Concat(Fight.OfJourneys).Concat(ElixirContent(from.Tables).Select(e => ("buff", e.Buff))));
             File.WriteAllBytes(Path.Combine(_dir, ScriptFile), PackScripts(programs));
             File.WriteAllBytes(Path.Combine(_dir, RowFile), PackRows(rows));
             // Keep enemy rows separate from skills available to players.

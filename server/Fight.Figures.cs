@@ -627,7 +627,8 @@ sealed partial class Fight
             // A help for one meant for the enemy that is chosen goes to the player itself.
             bool help = whom is 2 or 4 or 5 or 6 or 7;
             var target = e.Target is { } chosen && help && by.Relation(chosen) < 0 ? by.Real : e.Target;
-            bool Works(Figure t) => t != e.Spared && !t.IsGone && t.Scene == by.Scene && (Suits(by, t, whom) || t == target && t.Dummy is { Stands: true } own && own.Owner == by.Real) && (whom != 7 || InSquad(target ?? by.Real, t)) && Fits(e, t);
+            bool lying = ((int)D("target_type") & Lying) != 0;
+            bool Works(Figure t) => t != e.Spared && (!t.IsGone || lying && t.IsPlayer) && t.Scene == by.Scene && (Suits(by, t, whom) || t == target && t.Dummy is { Stands: true } own && own.Owner == by.Real) && (whom != 7 || InSquad(target ?? by.Real, t)) && Fits(e, t);
             if (range <= 1) return target is not null && Works(target) ? [target] : help && target is null && Works(by.Real) ? [by.Real] : [];
             if (whom == 5) return Works(by.Real) ? [by.Real] : [];
             // As in combat/module/effect, get_effect_center_pos: around where the target is now. Only an effect that is meant for a place (1) counts from there. The client of a
@@ -660,10 +661,12 @@ sealed partial class Fight
             return o.Spot is var p && Covers(center, p.X, p.Y, p.Z, range, a, b, D("range_param3"), o.Wide, low, high, o.High);
         }
 
+        const int Lying = 32; // of target_type: players who have fallen, 1 are those who stand
+
         /// <summary>The conditions of an effect for whoever it hits and for the one who does it, its chance in percent, and which kind of figure it is for (combat_require of the client).</summary>
         bool Fits(EffectAct e, Figure t)
         {
-            if (Lua.Number(e.Row["target_type"]) is long and > 0 and var kinds && (t.IsPlayer ? kinds & 1 : t.Enemy is not null ? kinds & 66 : 1) == 0) return false;
+            if (Lua.Number(e.Row["target_type"]) is long and > 0 and var kinds && (t.IsPlayer ? kinds & (t.IsGone ? Lying : 1) : t.Enemy is not null ? kinds & 66 : 1) == 0) return false;
             if (Lua.Number(e.Row["probability"]) is { } chance && Lua.Real(chance) is > 0 and < 100 and var percent && Dice.NextDouble() * 100 >= percent) return false;
             for (int i = 1; i <= 3; i++) if (!Meets(e, t, e.Row["condition_type" + i], e.Row["condition_params" + i] as Lua.Table)) return false;
             return Meets(e, e.Owner.Real, e.Row["self_condition_type"], e.Row["self_condition_params"] as Lua.Table);

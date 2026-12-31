@@ -84,6 +84,8 @@ sealed partial class Game
             if (!IsOfMausoleum(e.Map, e.Npc.Tid)) return true;
             lock (_world) return _online.GetValueOrDefault(pid)?.Sees(e.Npc.Uid) == true;
         };
+        _fight.Dragged += (pid, to) => _ = Drag(pid, to);
+        _fight.Lifted += (pid, to) => _ = Lift(pid, to);
         _fight.Raised += (pid, by, death) => { if (!PartnerRises(pid)) _ = Offer(pid, by, death); };
         _fight.Interrupted += Stopped;
         _fight.DidNothing += NothingHappened;

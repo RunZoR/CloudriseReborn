@@ -4,6 +4,12 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Fixed: **Reapers and Spellswords take their friends along.** A Reaper brings a fallen friend to his side and dives to a travel point of the map. A Spellsword brings whoever stands around her to her marker.
+  - K91, K92, `Fight.Journeys.cs`. The big test of all skills left 26 without any effect. These three were missing, the others only need a state that test does not have, except for the merchant 1014014.
+  - 1063012: bit 32 of `target_type` stands for fallen players. Effects found only those who stand. The fallen one lies at the new place for everybody (message 15) and still has to be raised.
+  - 1063004: 262 comes with `true` when a Reaper picks a travel point. The server now begins 1063005 with the place, so its bar, its conditions and its three minutes of rest count. Before, any client that sent `true` was there at once.
+  - 1033069 and 1053062: `BlinkToPositionWithBlackScreen` for players. Whoever is farther away than 100 m or gets the black picture changes the place like with a travel point.
+  - Export 130 brings the row of 1063005. Without it a Reaper travels at once as before. Self-test only.
 - Improved: **Every dungeon was walked to its end.** A bot played all dungeons and raids on every difficulty, defeated every boss and found the chest and the way out.
   - Two parts of the self-test that only run when asked for (`SelfTest.Rounds.cs`): `--selftest rundgang` walks through all 92 combinations of dungeon and difficulty in about two minutes, `--selftest kaempfe` fights all 330 fights with the programs and files of the bosses, all of them won. Both take maps behind a colon: `rundgang:1003,1028`.
   - They tell whether something hangs, such as a boss who never comes, a phase without an end or a way out that stays away. How hard a fight is and whether it is like the original they do not know.

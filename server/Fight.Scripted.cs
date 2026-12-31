@@ -199,13 +199,7 @@ sealed partial class Fight
             {
                 // The clients do the same by themselves where the program lets them, but none does for a thing.
                 who.Dummy?.Casts(skill, whom, SpotOf(at) ?? Of(whom)?.Spot ?? who.Spot, with);
-                if (!who.IsPlayer || !Lua.OnlyHere) return Start(who, skill, whom, at as Spot, with) is null ? 1 : 0;
-                // Only the server knows of this one: the great skill that calls the sword of a player when it meets a broken shell, or a blow that follows another
-                long began = Wire.Moment;
-                var seed = (ushort)Dice.Next(1, 65536);
-                var there = SpotOf(at) ?? Of(whom)?.Spot ?? who.Spot;
-                F.Show(who.Scene, who.Uid, Wire.MoveCombat, Wire.Casting(who.Uid, who.Spot.At(who.Map), skill, whom, there.At(who.Map), began, seed, with is null ? null : Wired(with, 0)));
-                return Start(who, skill, whom, at as Spot, with, began, began, seed) is null ? 1 : 0;
+                return who.IsPlayer && Lua.OnlyHere ? Told(who, skill, whom, at, with) : Start(who, skill, whom, at as Spot, with) is null ? 1 : 0;
             }
             if (boss.Dead) return 1;
             var attack = Scripted(Combat.AttacksOf(boss.Npc.Tid), skill);
@@ -224,6 +218,19 @@ sealed partial class Fight
             }
             Perform(who, attack, 1, whom, aim, with, aside: aside);
             return 0;
+        }
+
+        /// <summary>
+        /// A player begins a skill only the server knows of, so his client is told as well: the great skill that calls his sword when it meets a broken shell, a blow that follows another, the
+        /// way under the ground. 0 if it begins.
+        /// </summary>
+        long Told(Figure who, int skill, long whom, object? at, Lua.Table? with)
+        {
+            long began = Wire.Moment;
+            var seed = (ushort)Dice.Next(1, 65536);
+            var there = SpotOf(at) ?? Of(whom)?.Spot ?? who.Spot;
+            F.Show(who.Scene, who.Uid, Wire.MoveCombat, Wire.Casting(who.Uid, who.Spot.At(who.Map), skill, whom, there.At(who.Map), began, seed, with is null ? null : Wired(with, 0)));
+            return Start(who, skill, whom, at as Spot, with, began, began, seed) is null ? 1 : 0;
         }
 
         /// <summary>The skill an enemy uses ends early: 2 somebody has broken it off, 3 something else comes in between.</summary>
@@ -612,7 +619,8 @@ sealed partial class Fight
                 ["JumpToPos"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to) f.Go(to, f.Spot.Way(to) / Math.Max(0.05, D(a, 2, 1000) / 1000), null); return null; },
                 ["BlinkToPositionWithDelayTimeMs"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to) if (f.Dummy is { Beast: not null } beast) beast.Put(to); else if (f.Enemy is { } e) f.S.F.Slide(e, to.At(e.Map), 1);
                     // The client leaves this to the server, also for its own figure: back to a phantom (1063022) and to where one came from (1083514)
-                    else if (f.IsPlayer) f.S.F.Carry(f.Uid, to.X, to.Y, to.Z, f.Spot.Way(to) / 0.05); return null; },
+                    else if (f.IsPlayer) f.S.F.Blink(f.Uid, to.X, to.Y, to.Z); return null; },
+                ["BlinkToPositionWithBlackScreen"] = (f, a) => { if (f.IsPlayer && SpotOf(V(a, 1)) is { } to) f.S.F.Blink(f.Uid, to.X, to.Y, to.Z, dark: true); return null; },
                 // to somebody: with so many degrees in a second, or in so many ms. To an angle: in so many ms, and whether to where the angles get smaller
                 ["RotateToActorBySpeed"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to && f.Enemy is { } e) f.S.F.SwingTo(e, to.X, to.Y, far => far / Math.Max(1, D(a, 2, 360)) * 1000); return null; },
                 ["SetAngleToActor"] = (f, a) => { if (SpotOf(V(a, 1)) is { } to && f.Enemy is { } e) f.S.F.SwingTo(e, to.X, to.Y, _ => D(a, 2)); return null; },
