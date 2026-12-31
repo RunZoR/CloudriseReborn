@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Fixed: **The practice friend comes along.** Trying out your skills on another map brings the posts and the friend to heal to where you stand.
+  - `!tryout` stays on until `!tryout off`, but posts and friend stayed on the map where it had begun, and typing it again only told what was left. It sets them up again now (`SetUpTryout`) if the friend is not within 30 m. No export or storage change. Self-test only, K82.
+
 - New: **Two switches in Chou Prison.** A gate keeps you from Li Xiaotang until both switches of the prison are pulled, and stronger patrols guard them.
   - `Barriers.cs` and `Game.Barriers.cs`: switch 364 and iron gate 365 are the client's, their places are the owner's (30 December 2026) and the stair into the round hall of the boss. While the gate is shut nobody gets past it (`HoldAtGate` sets him down in front of it), the boss cannot be hit and notices nobody (`Fight.Shut`). A switch takes two seconds and counts for the whole copy.
   - Three patrols of the client walk right beside the switches, on floors where nobody stood before. They have half as much health again, because the owner remembers them as harder. How much is a guess.

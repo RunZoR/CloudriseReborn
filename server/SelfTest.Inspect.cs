@@ -73,6 +73,10 @@ static partial class SelfTest
         async Task<bool> Until(Func<bool> done) { for (int i = 0; i < 300 && !done(); i++) await Task.Delay(10); return done(); }
         string[] Tried() => Directory.Exists(Path.Combine(dir, "tryout")) ? [.. Directory.GetFiles(Path.Combine(dir, "tryout"), "class*.txt").Order()] : [];
         Expect(await Until(() => Tried().Length == 1) && File.ReadAllText(Tried()[0]).Contains($"  {Combat.AnyHeal} ", StringComparison.Ordinal), "Ausprobieren: beim Wechsel der Kampfart steht schon da, was die Fähigkeiten getan haben");
+        await Do(a, 115, 0, "!partner off"); // as after a journey: he stays behind
+        var again = await send(a, [115, 0, "!tryout"]);
+        Expect(again.Frames.Any(f => Whose(f) > 940_000_000) && Lines(again.Said).Any(l => l.Contains("are here again", StringComparison.Ordinal)) && !Lines(await Do(a, 115, 0, "!tryout")).Any(l => l.Contains("are here again", StringComparison.Ordinal)),
+            "Ausprobieren: an einem anderen Ort kommt der Freund wieder dazu");
         Expect(Lines(await Do(a, 115, 0, "!tryoff")).Any(l => l.Contains("data/tryout/class", StringComparison.Ordinal)) && Tried().Length == 2, "Ausprobieren: jede Kampfart hat ihre eigene Datei");
         await Do(a, Combat.ChangeMastery, (long)way);
 

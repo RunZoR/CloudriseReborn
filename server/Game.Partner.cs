@@ -43,6 +43,9 @@ sealed partial class Game
         await Tell(c, "A friend with little health stands beside you. Heal him, shield him and drive out what he carries. Some time later he needs it again. !partner fall: he has to be raised. !partner off: he goes", stop);
     }
 
+    /// <summary>Whether the partner stands close enough to practise with. He goes when his owner changes the map.</summary>
+    bool HasPartnerHere(Connection c) { lock (_world) return _partners.TryGetValue(Pid(c.Selected!), out var p) && p.At.Scene == c.Place.Scene && Math.Pow(p.At.X - c.Place.X, 2) + Math.Pow(p.At.Y - c.Place.Y, 2) < 3000.0 * 3000; }
+
     /// <summary>Somebody appears to the left of the player and looks at him.</summary>
     void BringPartner(Connection c)
     {

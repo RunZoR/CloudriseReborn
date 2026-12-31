@@ -33,7 +33,8 @@ sealed partial class Game
         {
             if (Report(c) is not { } file) { await Say("Nothing is being tried out. !tryout begins"); return; }
             _fight.TryOut(pid, false);
-            _fight.TakeAway(c.Place.Scene);
+            _fight.TakeAway(c.TriesOn ?? c.Place.Scene);
+            c.TriesOn = null;
             SendPartnerOff(pid);
             await Say($"Done, the result is in {file}");
             return;
@@ -41,20 +42,17 @@ sealed partial class Game
         if (_fight.Tries(pid, t => t) is null)
         {
             _fight.TryOut(pid, true);
-            // One in front of him and two beside it, for what hits several.
-            double turn = c.Place.Face * Math.PI / 180;
-            foreach (double side in (double[])[0, -350, 350])
-                if (Combat.Post(Levels.Last, c.Place with { X = c.Place.X + 350 * Math.Cos(turn) - side * Math.Sin(turn), Y = c.Place.Y + 350 * Math.Sin(turn) + side * Math.Cos(turn) }) is { } post)
-                {
-                    var standing = _fight.Add(post, c.Place.Map, c.Place.Scene);
-                    foreach (var o in OnScene(standing.Scene)) Present(o, standing);
-                }
-            BringPartner(c);
+            SetUpTryout(c);
             c.Log("Tryout begins");
             await Say("Press every skill on your bars once, also those on the mouse, and hold the ones that can be held. Your energy fills up by itself and you stay wounded, so that healing shows.");
             await Say("The friend beside you has little health and carries something bad: heal him, shield him, drive it out. !partner fall: he has to be raised.");
             await Say("!tryout tells what is left, !tryout off ends it. The server writes down what each skill has done by itself.");
             return;
+        }
+        if (!HasPartnerHere(c)) // he has gone elsewhere since
+        {
+            SetUpTryout(c);
+            await Say("The posts and your friend are here again.");
         }
         var used = _fight.Tries(pid, t => t.Skills.Where(s => s.Value.Begun > 0).Select(s => s.Key).ToHashSet()) ?? [];
         var buttons = KeysOf(c);
@@ -63,6 +61,21 @@ sealed partial class Game
         foreach (var b in left.Take(MostNames)) Name(c, b[0]);
         if (left.Length > MostNames) await Say($"and {left.Length - MostNames} more");
         Report(c); // what there is so far, in case the game ends before
+    }
+
+    /// <summary>One post in front of him and two beside it, for what hits several, and a friend to heal. Those of the place before go.</summary>
+    void SetUpTryout(Connection c)
+    {
+        if (c.TriesOn is { } before) _fight.TakeAway(before);
+        c.TriesOn = c.Place.Scene;
+        double turn = c.Place.Face * Math.PI / 180;
+        foreach (double side in (double[])[0, -350, 350])
+            if (Combat.Post(Levels.Last, c.Place with { X = c.Place.X + 350 * Math.Cos(turn) - side * Math.Sin(turn), Y = c.Place.Y + 350 * Math.Sin(turn) + side * Math.Cos(turn) }) is { } post)
+            {
+                var standing = _fight.Add(post, c.Place.Map, c.Place.Scene);
+                foreach (var o in OnScene(standing.Scene)) Present(o, standing);
+            }
+        BringPartner(c);
     }
 
     /// <summary>A line with nothing but the name of a skill, in the language of the player.</summary>
