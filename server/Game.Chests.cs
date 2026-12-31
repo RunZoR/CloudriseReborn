@@ -39,7 +39,7 @@ sealed partial class Game
         }
         var own = Dungeons.ChestAt(stop.Chests, mode, copy.Map);
         if ((own?.Tid ?? stop.Direct) is > 0 and var from && copy.See($"sharing/{from}")) ShareGear(copy, from, shares);
-        if (own is not null) PutChest(copy, own, stop.ChestAt, after, enemy.Npc.Level, crowd);
+        if (own is not null) PutChest(copy, own, ChestPlace(copy.Map, stop), after, enemy.Npc.Level, crowd);
         else if (stop.Direct > 0) Direct(stop.Direct);
         if (Loot.Now.Enemies.ContainsKey(enemy.Npc.Tid)) Direct(enemy.Npc.Tid);
     }

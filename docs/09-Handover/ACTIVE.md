@@ -28,7 +28,7 @@ For whoever reviews or merges [pull request 7](https://github.com/RunZoR/Cloudri
 | Loot | The rules of main. `dungeons.lootLimits` switches the limits per day and week off. |
 | Releases | `$source` in `get-server.ps1` is empty here, so that no download replaces this server. In main it has to be `RunZoR/CloudriseReborn` again. |
 
-Checks and cases of this line begin at 51 (K51 to K90, D51 to D73, W51 to W69), so numbers of main never meet them.
+Checks and cases of this line begin at 51 (K51 to K90, D51 to D74, W51 to W69), so numbers of main never meet them.
 
 ## If main has moved on
 
@@ -38,7 +38,7 @@ Conflicts come in `CHANGELOG.md`, `docs/STATUS.md`, `docs/CLIENT-TESTS.md` and t
 
 So that nobody builds it twice, in this order:
 
-1. Yemo City: waking up after the film of Wu Yeyu, stones during the fight against Mengdu if the original had them.
+1. Yemo City: stones during the fight against Mengdu, if the original had them.
 2. Enemies who walk their ways in all dungeons, from `path_infos` of the client.
 3. Chou Prison: two switches and the gate in front of the boss.
 4. Windows: elixirs in the book of skills, the ring of a second set of equipment, texts missing in the week, lessons every class has, light in the morning.
@@ -46,4 +46,4 @@ So that nobody builds it twice, in this order:
 
 ## Next step
 
-Repeat the complete self-test on Windows, then play D71, D72, D73, K90, T11, T31 and T51.
+Repeat the complete self-test on Windows, then play D71, D72, D73, D74, K90, T11, T31 and T51.

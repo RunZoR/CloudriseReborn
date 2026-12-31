@@ -8,9 +8,10 @@ sealed partial class Game
 {
     /// <summary>
     /// One cutscene. Every: each player sees it once, on coming near. Otherwise the whole copy sees it together: when the first comes near the place, or without
-    /// a radius, when the bosses of this stop are defeated. Secret: when the hidden enemy at the end appears.
+    /// a radius, when the bosses of this stop are defeated. Secret: when the hidden enemy at the end appears. Wakes: where whoever has seen it finds himself afterwards, and Chest: what the
+    /// bosses leave behind stands there as well.
     /// </summary>
-    internal sealed record Scene(string Name, int Stop, float[]? Near = null, double Radius = 0, bool Every = false, bool Secret = false)
+    internal sealed record Scene(string Name, int Stop, float[]? Near = null, double Radius = 0, bool Every = false, bool Secret = false, float[]? Wakes = null, float[]? Chest = null)
     {
         public Story.Film Film => Story.Films[Name];
     }
@@ -32,7 +33,8 @@ sealed partial class Game
         [1028] =
         [
             new("cg_d55_01", 0, [16861, 22035, 9990], 3500),       // Wu Yeyu rides in
-            new("cg_d55_02", 0),                                   // the evil sword awakens, she escapes
+            // The evil sword awakens, she escapes. Everybody wakes up in front of the palace, with the chest beside him (the owner, 30 December 2026)
+            new("cg_d55_02", 0, Wakes: [23855, 2924, 8518, 225], Chest: [23600, 2680, 8522, 45]),
             new("cg_d55_03", 1, [23855, 2924, 8518], 1500, true),  // in front of the palace
             new("cg_d55_04", 2),                                   // Wu Yeyu changes, the dragon falls
         ],
@@ -57,16 +59,20 @@ sealed partial class Game
 
     /// <summary>
     /// What stands on the map after these cutscenes. The banners of Hezhao (bai) and of Wuzhao (hei) hang in the same places, and the client would show both.
-    /// The floor diban, which the second cutscene breaks, always comes back: the portal and the chests stand there.
+    /// The floor diban, which the second cutscene breaks, always comes back: the portal and the chests stand there. texiao are three effects at the dragon, one of them twenty times its size.
+    /// The map hides them from the start, and shown they are a surface in the air that grows and grows (the owner, 30 December 2026), so they stay hidden.
     /// </summary>
     internal static LuaTable? ZonesOf(Instance copy)
     {
         if (copy.Map != 1028) return null;
         bool free = copy.HasSeen("cg_d55_02"), fallen = copy.HasSeen("cg_d55_04");
-        return new LuaTable().Set("bai", !free).Set("hei", free).Set("diban", true).Set("binglong", !fallen).Set("texiao", !fallen).Set("binglong01", fallen);
+        return new LuaTable().Set("bai", !free).Set("hei", free).Set("diban", true).Set("binglong", !fallen).Set("texiao", false).Set("binglong01", fallen);
     }
 
-    static string? DefeatScene(int map, int index) => Scenes.GetValueOrDefault(map)?.FirstOrDefault(s => s.Stop == index && s.Near is null)?.Name;
+    static Scene? SceneAfter(int map, int index) => Scenes.GetValueOrDefault(map)?.FirstOrDefault(s => s.Stop == index && s.Near is null);
+    static string? DefeatScene(int map, int index) => SceneAfter(map, index)?.Name;
+    /// <summary>Where the chest of these bosses stands.</summary>
+    internal static float[] ChestPlace(int map, Dungeons.Stop stop) => SceneAfter(map, Array.IndexOf(Dungeons.All[map].Stops, stop))?.Chest ?? stop.ChestAt;
     static bool Released(Instance copy, string? scene) => scene is null || copy.HasSeen("released/" + scene);
 
     void ReleaseScene(Instance copy, string name)
@@ -150,6 +156,8 @@ sealed partial class Game
         await EndStory(c, stop);
         if (c.Place.Copy is { } copy && watching is { } played)
         {
+            if (Scenes.GetValueOrDefault(copy.Map)?.FirstOrDefault(s => s.Name == played.Scene)?.Wakes is { } bed)
+                await LiftTo(c, c.Place with { X = bed[0], Y = bed[1], Z = bed[2], Face = bed[3] }, stop);
             if (copy.Ready.ContainsKey(played.Scene)) ReleaseScene(copy, played.Scene);
             else PresentChests(c);
         }

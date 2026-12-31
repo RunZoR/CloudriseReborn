@@ -4,6 +4,11 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Improved: **Waking up in front of the palace.** After Wu Yeyu escapes in Yemo City everybody wakes up at the next part of the way, with the chest beside them.
+  - The scene after her defeat (`cg_d55_02`) has two places now: `Wakes`, where whoever has watched or skipped it finds himself (`LiftTo`, no loading), and `Chest`, where her chest stands. From the owner's memory. The next scene, in front of the palace, begins right there. Her portal stays for whoever comes later.
+  - The zone `texiao` stays hidden. The map hides it from the start, and shown its effects were a surface in the air at the last place that grew without end.
+  - No export or storage change. Self-test only, D74.
+
 - New: **The water of the Yin Spring.** In the last part of Yemo City the lake hurts whoever steps into it and washes off the rage of the last fight.
   - `Haunts` has a second place: the lake around the last fight of 1028. Whoever has his feet below its surface (5732 in `maps/d55/elems.xml`, the dry floor is 5740) carries 4210060. The client's program does the rest: a twentieth of the health and twenty stacks of the Five Clouds of Evil (4210061) each second. Wu Yeyu gives those with every blow, at a hundred the player loses his mind.
   - The dungeon journal says that only this water weakens them. The surface comes from the map of the client. The water is reachable inside the ring, 15 to 40 m from its middle. No export or storage change. Self-test only, D73.
