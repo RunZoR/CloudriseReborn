@@ -71,6 +71,14 @@ Whoever asks for more than that ("without being hit by it") waits for a script o
 
 Things go into the bag, bound, as far as the table says what they are, titles to the others. Still missing: reputation (22 of them ask for the highest level), collections (190), games, travel points and the points for collections (property 440).
 
+Collections are the cheapest of these to add: the table names the collection (`activate_collection_tid`), so it takes a key in `Content.Achievements.cs`, a call where a collection is gained, a replay of the owned ones at login, a case in `Achievements.CanEarn` that asks whether the collection has a source, a test and a new export. A guess from the code, not built. Only about 120 of 1227 collections have a source.
+
+### Achievements for biographies
+
+[Biographies](Quests.md#biographies) name an achievement in `LimitAchieve`. The window checks it itself (`ACHIEVE.IsAchieveComplete`, the time in message 339), so it needs nothing beyond 339. The server therefore loads and sends the achievements before the list of biographies, and refreshes the biographies when one is earned.
+
+The server only checks an achievement that the class can earn here (`Achievements.CanEarn`). This is worked out from the data: a key or parts that reach the total, a map with a travel point or a dungeon with a door, known ground within 30 m of a named area, a bounty boss, a quest that can be had without the biography in question. A kind without such a check, such as crafting or gathering, which no biography asks for, counts as not earnable until somebody adds one. That known ground means somebody can walk there is an assumption.
+
 ## Shouts
 
 The button beside the skills (K) opens a window in which a player writes lines he then says by himself (`addons/TeamShout`): six places for a skill and six for a moment, which are logging in, falling, logging out, defeating another player, joining a guild or a group, and when somebody else does. The window only sends what is wanted, message 467 with `scripts/common/teamshout.lua` and `SetShoutType`, `SelectPlan`, `SelectSkill`, `SavePlan` or `OnEnablePlan`. It shows what comes back as custom values `TeamShout.*` (744).

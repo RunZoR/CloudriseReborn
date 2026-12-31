@@ -33,7 +33,7 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 | 2 | 1 | [QST-004](Tasks/QST-004.md) · Restore missing scenes and journeys of the main story | in-progress | — | W17, W20, W22, W12, W13 |
 | 2 | 2 | [SKL-001](Tasks/SKL-001.md) · Teach the classes through lessons | review | — | T60 |
 | 2 | 2 | [TUT-001](Tasks/TUT-001.md) · Remember tutorial progress | review | — | T34, W01, W08 |
-| 6 | 2 | [BIO-001](Tasks/BIO-001.md) · Apply the missing conditions to biographies | backlog | [REP-001](Tasks/REP-001.md), [COL-001](Tasks/COL-001.md), [ACH-001](Tasks/ACH-001.md), [FRI-001](Tasks/FRI-001.md), [ONL-001](Tasks/ONL-001.md) | W14, W21 |
+| 6 | 2 | [BIO-001](Tasks/BIO-001.md) · Apply the missing conditions to biographies | review | [REP-001](Tasks/REP-001.md), [COL-001](Tasks/COL-001.md), [ACH-001](Tasks/ACH-001.md), [FRI-001](Tasks/FRI-001.md), [ONL-001](Tasks/ONL-001.md) | W14, W21 |
 
 ## Open world
 
@@ -150,3 +150,4 @@ No tasks.
 | 3 | 1 | [OPS-003](Tasks/OPS-003.md) · Report and mute players | review | — | T63, W06 |
 | 3 | 2 | [OPS-002](Tasks/OPS-002.md) · Install and join from other computers | backlog | — | N04, N02, N03 |
 | 3 | 2 | [OPS-005](Tasks/OPS-005.md) · Give servers without the game their data | review | — | N05 |
+| 3 | 2 | [OPS-006](Tasks/OPS-006.md) · Keep the self-test steady on a busy computer | ready | — | N04 |

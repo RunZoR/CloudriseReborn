@@ -229,8 +229,8 @@ static partial class SelfTest
         Expect(Caught(late.Said) is [var junk] && Fishing.List(20).Contains(junk) && await Saved(Fishing.Worm, 18), "Fishing: a ring stopped at an impossible time is a missed one" + string.Concat(Caught(late.Said).Select(i => " " + i)));
         await Rest();
 
+        // A full bag loses neither bait nor fish. The spot stays. What was caught before has to go: the same thing again would still fit on its stack
         Expect(game.PlayerForTest(pid)!.Items!.Remove(Caught(late.Said)[0], 1), "Fishing: the bag is empty of the last catch");
-        // A full bag loses neither bait nor fish. The spot stays
         var next = await GoTo(spots[1].X - 700, spots[1].Y, spots[1].Z);
         Expect(!Seen(next.Frames, World.SyncEnter).Contains(Fishing.UidOf(0)) && Seen(next.Frames, World.SyncEnter).Contains(Fishing.UidOf(1)), "Fishing: the emptied spot does not come back on the next arrival" + string.Concat(Seen(next.Frames, World.SyncEnter).Where(u => Fishing.IndexOf(u) >= 0).Select(u => " " + Fishing.IndexOf(u))));
         await Ready();

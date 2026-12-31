@@ -89,7 +89,7 @@ static partial class SelfTest
         // The conditions: one collection, two of them, and none for one of the day
         var reader = new Quests.State(1) { Level = Levels.Last };
         var had = new HashSet<int>();
-        bool Allows(int id, params int[] today) => Biographies.Allows(reader, Bag.From(null, 1), 0, id, today, had.Contains);
+        bool Allows(int id, params int[] today) => Biographies.Allows(reader, Bag.From(null, 1), 0, id, today, had.Contains, _ => true);
         foreach (int id in new[] { 15, 29 }) foreach (var need in Biographies.List[id].Needs) reader.Standing.Add(need.Faction, 100_000);
         Expect(!Allows(15) && Allows(15, 15), "Collections: a biography stays shut without its book, except as one of the day");
         had.UnionWith([292, 27]);

@@ -14,6 +14,8 @@ static class Biographies
         public Reputations.Need[] Needs { get; init; } = [];
         /// <summary>The collections it asks for, all of them.</summary>
         public int[] Collections { get; init; } = [];
+        /// <summary>The achievement it asks for, 0 for none.</summary>
+        public int Achievement { get; init; }
     }
 
     // To the client
@@ -60,17 +62,24 @@ static class Biographies
 
     static bool Waited(Quests.State s, int id, long online) => !Waits.TryGetValue(id, out long wait) || s.Marks.TryGetValue(id, out long since) && online - since >= wait;
 
+    /// <summary>Whether the achievement it asks for is checked: only one that can be earned here, without this biography or one that comes later.</summary>
+    public static bool AsksFor(int id, int vocation) => List[id].Achievement is > 0 and var deed && Achievements.CanEarn(deed, vocation, q => Of(q) is var other && (other == 0 || Free(other, id)));
+
+    /// <summary>Whether a biography can be played while another one is still shut. Those with an achievement in front of them do not count, so no two can wait for each other.</summary>
+    static bool Free(int id, int shut) => id != shut && List[id].Achievement == 0 && List[id].Before.All(p => !List.ContainsKey(p) || Free(p, shut));
+
     /// <summary>
-    /// Reputation, the friendship with the masters, collections and the own conditions. What runs or was played to the end stays open. Reputation counts only where the server
-    /// can give enough of it again and again, otherwise the biography could never open. Achievements are not checked, the server has none.
+    /// Reputation, the friendship with the masters, collections, achievements and the own conditions. What runs or was played to the end stays open. Reputation and achievements
+    /// count only where the server can give them, otherwise the biography could never open.
     /// </summary>
-    public static bool Allows(Quests.State s, Bag? bag, long online, int id, int[] today, Func<int, bool> owns) => id == s.Biography || s.Told.ContainsKey(id)
+    public static bool Allows(Quests.State s, Bag? bag, long online, int id, int[] today, Func<int, bool> owns, Func<int, bool> has) => id == s.Biography || s.Told.ContainsKey(id)
         || Waited(s, id, online) && (today.Contains(id) // the client asks for none of these then
-            || List[id].Needs.All(n => !Reputations.CanEarn(n) || s.Standing.Meets(n)) && (bag is null ? !Friendship.Data.Needs.ContainsKey(id) : Friendship.Meets(bag, s, id)) && List[id].Collections.All(owns));
+            || List[id].Needs.All(n => !Reputations.CanEarn(n) || s.Standing.Meets(n)) && (bag is null ? !Friendship.Data.Needs.ContainsKey(id) : Friendship.Meets(bag, s, id)) && List[id].Collections.All(owns)
+                && (!AsksFor(id, s.Vocation) || has(List[id].Achievement)));
 
     static long Online(Connection c) => c.Online?.At(Environment.TickCount64) ?? 0;
 
-    static bool Open(Connection c, Quests.State s, int id, int[] today) => IsOpen(s, id, today) && Allows(s, c.Items, Online(c), id, today, x => Game.HasCollection(c, x));
+    static bool Open(Connection c, Quests.State s, int id, int[] today) => IsOpen(s, id, today) && Allows(s, c.Items, Online(c), id, today, x => Game.HasCollection(c, x), x => c.Deeds?.Has(x) == true);
 
     /// <summary>As the client reads it: 1 open, 2 played to the end, and above that how many times.</summary>
     static long StateOf(Connection c, Quests.State s, int id, int[] today) => (Open(c, s, id, today) ? 1L : 0L) | (s.Told.TryGetValue(id, out int times) ? 2L | (long)times << 32 : 0L);

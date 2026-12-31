@@ -165,6 +165,7 @@ sealed partial class Game
                 var absent = Quests.DoublesFor(c.Quests, c.Place.Map, _ => false, n => !IsNotThereYet(c.Place, n)).Where(d => !d.Shown).Select(d => d.Npc.Uid).ToHashSet();
                 await Quests.Enter(c, c.Quests, stop, n => c.Place.Copy?.Site is not null || IsNotThereYet(c.Place, n) || IsPicked(pid, n.Uid) || IsOfMausoleum(c.Place.Map, n.Tid) || absent.Contains(n.Uid) || n.Tid == RespawnPoint && !UsesRespawnPoints(c), daily, over);
                 await GrantCollections(c, stop, listed: true, back: true); // before the biographies, which can ask for them
+                await ShowDeeds(c, stop); // these too
                 await Biographies.Send(c, c.Quests, stop);
                 PresentGates(c); // the last boss may have fallen while the player was still loading
                 PresentBarrier(c);
@@ -201,7 +202,6 @@ sealed partial class Game
                 UnpackEffects(c);
                 await ArriveAtCalendar(c, stop);
                 await TellGear(c, true, stop);
-                await ShowDeeds(c, stop);
                 await SendPracticeList(c, stop);
                 if (_cooldowns.Of(Pid(c.Selected!)) is { Hash.Count: > 0 } resting) await c.Send(stop, Cooldowns.All, resting);
                 if (_cooldowns.ChargesOf(pid) is { Hash.Count: > 0 } used) await c.Send(stop, Cooldowns.AllCharges, used);

@@ -7,6 +7,18 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - New: **Fish book** Your catches and their weights now appear in the fish book, and the fishing equipment set gives its bonuses.
   - FSH-002: `Game.FishBook.cs`, custom values 744, weekly record by click, set values of EQP-051 (bait kept, second catch, shorter wait through property 887). Weights are estimates. No export or database step. Self-test only, check T19.
 
+- Improved: **A plan for steadier tests** The checks that fail now and then on a busy computer are to be found and corrected together.
+  - OPS-006 is on the task board. Documentation only, no server, export or storage change.
+
+- Fixed: **A steadier check of a full bag** The server's own test of fishing no longer depends on which fish bites.
+  - "Fishing: a full bag costs neither bait nor spot" failed when chance drew the same item twice, which rightly went onto its stack in the full bag. The first one is taken out before. Test only, no server, export or storage change.
+
+- Fixed: **A steadier check of warmth** The server's own test no longer reports a fault when a busy computer looks away for a moment in a boss fight.
+  - "Senses: everybody begins warm" looked every 50 ms for a value that lasts half a second. With all groups starting, it came after 1258 of 1500 allowed ms and up to 1054 ms passed between two looks. The check reads what the clients are told first now. Test only, no server, export or storage change.
+
+- Improved: **Biographies ask for achievements** Some side stories now open only after you have earned the achievement they name.
+  - BIO-001: biographies 47, 53, 77, 85 and 92 check theirs. One that cannot be earned on this server stays waived, worked out from the data. Running and finished biographies stay open. Export 143, no database step, self-test only, W21 open.
+
 - Fixed: **A steadier check of threat** The server's own test no longer reports a fault when a busy computer starts a fight a moment late.
   - "Bedrohung: die Werte kommen nach" struck twice after fixed waits. With the clock of the fight 2.5 seconds late the old check fails and the new one passes: it waits for the first news before the second blow. Test only, no server, export or storage change.
 
