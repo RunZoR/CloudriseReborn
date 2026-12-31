@@ -5,7 +5,13 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 ## 2026-12-31
 
 - Fixed: **Main story leads on** The story now takes you to places without a travel point, `!story` brings you back there, and archers see the scenes they were missing.
-  - QST-004 step 2, 37 of 41 known faults repaired. New `Game.StoryWays.cs`, `Story.Hidden` and `Story.Gates`. `WithHomeless` also for the scenes of the export, `Drop` keeps the order behind quests that are taken out. Export 129, no database step.
+  - QST-004 step 2, 37 of 41 known faults repaired. New `Game.StoryWays.cs`, `Story.Hidden` and `Story.Gates`. `WithHomeless` also for the scenes of the export, `Drop` keeps the order behind quests that are taken out. Export 130, no database step.
+
+- New: **Rotting Grotto** Its three bosses and the hidden Yao'an now fight in their own way, with sticky silk, a deadly stroke to interrupt, a rolling pearl and frost swords.
+  - 1012: 11479, 11477 and 11478 on 2, 3 and 7, 11480 on 3 and 7. New `channels`, `of`, `rolls`, `shakes` and zones with `has`. Times partly from warning files of a player, many guessed. Three checks of the boss group no longer depend on chance. BOS-001, self-test only, check T51. Export 129, no database step.
+
+- Fixed: **Dangerous ground stays dangerous** Areas on the ground still hurt after somebody has interrupted the boss.
+  - They were still shown but did nothing, since a stop ended everything the boss had begun. All encounter files, self-test only.
 
 - Improved: **Main story played through** The whole main story is now checked automatically with every class, which found 41 places to repair next.
   - New self-test group `hauptgeschichte` with `KnownStoryFaults`, shared `Walker` with the biographies, `Quest.Main`. The check for a circle that takes somebody away no longer depends on the moment. QST-004 step 1, nothing repaired yet. Export 128, no database step.

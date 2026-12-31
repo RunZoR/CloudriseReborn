@@ -102,7 +102,7 @@ sealed partial class Fight
         frameToViewers(e.Scene, target.Pid, World.MoveCombat, World.Casting(e.Npc.Uid, Feet(e), attack.Skill, target.Pid, target.At));
         e.NextAct = now + Math.Max(ActEvery, doing is { Busy: > 0 } ? (int)(doing.Busy * 1000) + late : attack.Lasts + 200); // it stands still until the move is over
         if (e.Run is not null && attack.Skill != attacks[0].Skill) Note(e, now, $"skill {attack.Skill}");
-        (e.SingsUntil, e.Sings) = (doing is { Breakable: true } && !(run!.Plan.Steady is > 0 and var steady && Buffs.Has(e.Npc.Uid, steady)) ? now + attack.Sing : 0, attack.Skill);
+        (e.SingsUntil, e.Sings) = (doing is { Breakable: true } && !(run!.Plan.Steady is > 0 and var steady && Buffs.Has(e.Npc.Uid, steady)) ? now + attack.Sing + (int)(doing!.Channels * 1000) : 0, attack.Skill);
         var rush = doing?.Rush is { } times ? Rush(e, at, target.At, [times[0] + late / 1000.0, times[1] + late / 1000.0], doing.Away) : null;
         long life = e.Life;
         if (doing is { Mark: > 0 }) _ = Later(attack.Sing, () => Mark(e, life, target.Pid, doing));
@@ -112,6 +112,7 @@ sealed partial class Fight
         if (doing is { Drains: true }) _ = Later(attack.Sing, () => Drain(e, life));
         if (doing is { Spiral.Length: > 0 }) _ = Later(attack.Sing, () => _ = Soar(e, life, target.Pid, doing));
         else if (doing is { Hunts.Length: > 0 }) _ = Later(attack.Sing, () => _ = Chase(e, life, target.Pid, doing));
+        else if (doing is { Rolls.Length: > 0 }) _ = Later(attack.Sing, () => _ = Roll(e, life, target.Pid, doing));
         else if (doing is { Zones.Length: > 0 }) Lay(e, life, target.Pid, doing, late);
         if (doing is { With: > 0 }) Join(e, doing.With, attack, doing, target.Pid);
         if (doing is { Cover: > 0 }) _ = Later(attack.Lasts, () => { lock (_lock) foreach (var o in Kind(e, doing.Cover)) Dismiss(o); });

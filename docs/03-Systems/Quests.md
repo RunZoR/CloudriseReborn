@@ -55,7 +55,7 @@ After signing in or with a new level there is only a hint in the chat. `!story` 
 
 Evidence: the texts of the quests on 1019, 1030 and 1031 say that whoever leaves can touch the core of fire, metal or water on map 17 again. Those are the things 4262, 4274 and 4280, which quests 496, 464 and 470 touch right before. For 2001 they name meditation at the stone of the swordsmen (4705 on 3002) and playing for the master of class 3 (3343 on 3003). A click on them leads back while the story is there. That the server takes the player to the other maps, when it does so, the place of arrival next to the goal, the hint and the command are our own choice.
 
-Class 8 has no first map of its own in this client. The export lets it take part in everything the first six classes can do, since export 129 also in their cutscenes. With the scene after quest 2956 comes the journey to map 1.
+Class 8 has no first map of its own in this client. The export lets it take part in everything the first six classes can do, since export 130 also in their cutscenes. With the scene after quest 2956 comes the journey to map 1.
 
 Quests the export takes out because a place is unknown used to cut the chain behind them. 27 quests, 12 of them of the main story, were therefore offered without what comes before them. They follow on the last one that is left now, and 16 of them begin on their own again, as the client says.
 

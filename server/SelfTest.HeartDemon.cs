@@ -13,7 +13,7 @@ static partial class SelfTest
         {
             await Task.WhenAll(HeartDemon(1047, [14811, 14812, 14813, 14814], [2, 3], stop.Token), HeartDemon(1064, [14619, 14815, 14816, 14620], [2, 3], stop.Token),
                 HeartDemon(1042, [13759, 13760, 13761, 13762], [2, 3, 7], stop.Token), Turned(stop.Token),
-                HeartDemon(1049, [13644, 13645, 13646, 13647], [2, 3, 7], stop.Token), HeartDemon(1040, [11137, 11455, 11456, 11141], [2, 3, 7], stop.Token), HeartDemon(1041, [11563, 11560, 11559, 10646, 10647, 10648], [2, 3, 7], stop.Token), Senses(stop.Token), Rifts(stop.Token), Jails(stop.Token), Roams(stop.Token), Zones(stop.Token));
+                HeartDemon(1049, [13644, 13645, 13646, 13647], [2, 3, 7], stop.Token), HeartDemon(1040, [11137, 11455, 11456, 11141], [2, 3, 7], stop.Token), HeartDemon(1041, [11563, 11560, 11559, 10646, 10647, 10648], [2, 3, 7], stop.Token), HeartDemon(1012, [11479, 11477, 11478, 11480], [2, 3, 7], stop.Token), Senses(stop.Token), Rifts(stop.Token), Jails(stop.Token), Stops(stop.Token), Roams(stop.Token), Zones(stop.Token));
             return true;
         }
         catch (Exception e) { Console.WriteLine("Teil Bosse FEHLGESCHLAGEN: " + e); return false; }
@@ -26,7 +26,7 @@ static partial class SelfTest
             if (Directory.Exists(Path.Combine(up.FullName, "bosses")) && Directory.GetFiles(Path.Combine(up.FullName, "bosses"), $"{Map}-*.json").Length > 0) folder = Path.Combine(up.FullName, "bosses");
         if (folder is null) return; // a server without the shipped files
         var plans = Directory.GetFiles(folder, $"{Map}-*.json").Select(f => Choreography.Read(File.ReadAllText(f))).ToArray();
-        Expect(plans.SelectMany(p => p.Modes.Select(m => (p.Boss, m))).Order().SequenceEqual(bosses.Order().SelectMany(b => modes.Where(m => b is not (13647 or 11141 or 10646 or 10647 or 10648) || m != 2).Select(m => (b, m)))), "Heart Demon: every boss on both difficulties");
+        Expect(plans.SelectMany(p => p.Modes.Select(m => (p.Boss, m))).Order().SequenceEqual(bosses.Order().SelectMany(b => modes.Where(m => b is not (13647 or 11141 or 10646 or 10647 or 10648 or 11480) || m != 2).Select(m => (b, m)))), "Heart Demon: every boss on both difficulties");
         Expect(plans.All(p => p.Phases.SelectMany(o => o.Steps).Where(s => s.Mark > 0 && s.MarkLasts == 0 && Combat.BuffOf(s.Mark) is { Time: 0, Beats.Length: > 0 }).All(s => p.Wounds.Contains(s.Mark))), "Heart Demon: what bleeds without an end can be healed");
         var steps = plans.SelectMany(p => p.Phases).SelectMany(p => p.Steps).ToArray();
         Expect(steps.Where(s => s is { Skill: > 0, Damage: > 0 }).All(s => Combat.HitsOf(s.Skill)?.Hits.Length > 0 || s.Mark > 0 || s.Zones.Length > 0), "Heart Demon: every skill hits or does something to its target");
@@ -50,7 +50,8 @@ static partial class SelfTest
             var place = new Place(Map, 200, 0, 0, 0) { Copy = new Instance(500 + number, Map, plan.Modes[0], "test", new(5, 0, 0, 0, 0)) };
             places[number] = place;
             var boss = fight.Add(new(plan.Boss, 880_000 + number, 0, 0, 0, 0, []) { Boss = true, Size = 1000, Power = 0.0001, Mode = plan.Modes[0] }, Map, place.Scene);
-            boss.Run = new(plan with { Phases = [.. plan.Phases.Select(p => p with { Steps = [.. p.Steps.Select((s, i) => s with { At = i * 0.01, Every = 0 })] })] }, Environment.TickCount64);
+            // A wound could be healed again before anybody has looked, the player is in full health
+            boss.Run = new(plan with { Wounds = [], Phases = [.. plan.Phases.Select(p => p with { Steps = [.. p.Steps.OrderBy(s => s.Dismiss > 0).Select((s, i) => s with { At = i * 0.01, Every = 0 })] })] }, Environment.TickCount64);
             boss.Attackers.Add(number); boss.Threat[number] = 100;
             fights.Add((plan, boss, number));
         }
@@ -90,6 +91,61 @@ static partial class SelfTest
         Expect(cocoons.Length == 3 && cocoons.All(k => k.Npc.X == k.Home.X && k.Npc.Y == k.Home.Y && casts.All(c => c.Who != k.Npc.Uid)), "Heart Demon: cocoons only lie there");
         Expect(came.Where(h => h.Npc.Tid is 14906 or 15218).All(h => cocoons.Any(k => k.Scene == h.Scene && Math.Abs(k.Home.X - h.Home.X) + Math.Abs(k.Home.Y - h.Home.Y) < 500)), "Heart Demon: larvae and moths come out of one");
         Expect(came.All(h => h.Scene != fights[^1].Boss.Scene), "Heart Demon: and without one none come");
+    }
+
+    /// <summary>What the Rotting Grotto brought: skills to stop while they already hurt, steps for one stopped skill only, threads, silk to shake off and a pearl that rolls.</summary>
+    static async Task Stops(CancellationToken stop)
+    {
+        Place P(double x, double y = 0, double z = 0) => new(99_999, x, y, z, 0);
+        string Plan(string steps, string top = "") => "{\"boss\":9009,\"name\":\"x\"," + top + "\"phases\":[{\"name\":\"A\",\"steps\":[" + steps + "]}]}";
+        string Wrong(string step, string top = "") { try { Choreography.Read(Plan(step, top)); return ""; } catch (InvalidDataException e) { return e.Message; } }
+        const string Blow = "\"skill\":4101409,\"damage\":0,", Hits = "\"buff\":1490,\"ratio\":0.1,";
+        async Task<bool> Soon(Func<bool> what, int ms) { for (int i = 0; i < ms / 50 && !what(); i++) await Task.Delay(50, stop); return what(); }
+        Expect(Wrong("{\"at\":1," + Blow + "\"channels\":5}").Contains("channels") && Wrong("{\"at\":1," + Blow + "\"breakable\":true},{\"at\":1,\"afterStop\":true,\"of\":5,\"buff\":1488}").Contains("of names")
+            && Wrong("{\"at\":1," + Blow + "\"rolls\":[500,2]}").Contains("rolls") && Wrong("{\"at\":1," + Blow + "\"zones\":[]}", "\"shakes\":{\"1619\":0},").Contains("shakes"), "Stops: mistakes in the new fields are named");
+
+        await Task.WhenAll(
+            FoughtOn(Plan("{\"at\":0.3," + Blow + "\"breakable\":true,\"prepares\":0.5,\"channels\":8,\"busy\":9,\"zones\":[{" + Hits + "\"buffLasts\":1,\"on\":\"boss\",\"at\":1,\"times\":25,\"pause\":0.3,\"every\":0.25,\"radius\":1000},{\"buff\":1489,\"buffLasts\":1.5,\"on\":\"target\",\"at\":0.8,\"thing\":332072,\"radius\":200,\"lasts\":30}]},"
+                + "{\"at\":0.1,\"afterStop\":true,\"of\":4101409,\"buff\":1488},{\"at\":60,\"skill\":4101183,\"breakable\":true},{\"at\":0.1,\"afterStop\":true,\"of\":4101183,\"buff\":1445}"), new() { [1] = P(300) }, stop, async (fight, boss, _, _) =>
+            {
+                Expect(await Soon(() => fight.HasBuffForTest(1, 1490) && fight.HasBuffForTest(1, 1489), 6000), "Stops: a long skill hurts while it goes on");
+                fight.BreakForTest(boss);
+                Expect(await Soon(() => fight.HasBuffForTest(boss.Npc.Uid, 1488), 4000) && !fight.HasBuffForTest(boss.Npc.Uid, 1445), "Stops: stopped then, only what belongs to this skill follows");
+                await Task.Delay(2500, stop);
+                Expect(!fight.HasBuffForTest(1, 1490) && fight.HasBuffForTest(1, 1489), "Stops: it ends, and what lies on the ground stays");
+            }),
+            FoughtOn(Plan("{\"at\":0.3," + Blow + "\"zones\":[{" + Hits + "\"on\":\"all\",\"has\":1537,\"at\":1,\"radius\":2000},{\"on\":\"boss\",\"has\":1490,\"at\":1.5,\"radius\":2000,\"buff\":1619,\"stacks\":10}]}", "\"full\":{\"1619\":3333118},"), new() { [1] = P(300), [2] = P(350) }, stop, async (fight, boss, _, _) =>
+            {
+                fight.Bestow(1, boss.Npc.Uid, 1537);
+                Expect(await Soon(() => fight.HasBuffForTest(1, 3333118), 6000) && !fight.HasBuffForTest(1, 1619), "Stops: a buff that a place gives turns into another one as well");
+                Expect(!fight.HasBuffForTest(2, 1490) && !fight.HasBuffForTest(2, 3333118), "Stops: and only those with the thread are meant");
+            }),
+            FoughtOn(Plan("{\"at\":60," + Blow + "\"zones\":[]}", "\"shakes\":{\"1619\":3},"), new() { [1] = P(300, 0, 150), [2] = P(300) }, stop, async (fight, boss, _, _) =>
+            {
+                for (int i = 0; i < 7; i++) { fight.Bestow(1, boss.Npc.Uid, 1619); fight.Bestow(2, boss.Npc.Uid, 1619); }
+                Expect(await Soon(() => !fight.HasBuffForTest(1, 1619), 5000) && fight.StackForTest(2, 1619) == 7, "Stops: silk is shaken off in the air, not on the ground");
+            }),
+            // The pearl stands close by, wherever chance puts it, and rolls at whoever is farther from the boss by then
+            FoughtOn(Plan("{\"at\":0.2,\"spawn\":11481,\"distance\":400,\"idle\":true},{\"at\":1.5," + Blow + "\"target\":\"far\",\"while\":11481,\"rolls\":[2200,2],\"zones\":[{" + Hits + "\"on\":\"boss\",\"radius\":150}]}"), new() { [1] = P(1400), [2] = P(0, 100) }, stop, async (fight, _, _, came) =>
+            {
+                Expect(await Soon(() => fight.HasBuffForTest(1, 1490) || fight.HasBuffForTest(2, 1490), 9000), "Stops: the pearl rolls over somebody");
+                var pearl = came.First(h => h.Npc.Tid == 11481);
+                Expect(await Soon(() => Math.Sqrt(Math.Pow(pearl.Npc.X - pearl.Home.X, 2) + Math.Pow(pearl.Npc.Y - pearl.Home.Y, 2)) > 800, 3000), "Stops: and goes on");
+            }),
+            Burst(false), Burst(true));
+
+        async Task Burst(bool destroyed) => await FoughtOn(Plan("{\"at\":0.2,\"spawn\":11481,\"distance\":400,\"idle\":true},{\"at\":1.5,\"skill\":4101370,\"by\":11481,\"damage\":0,\"zones\":[{" + Hits + "\"on\":\"boss\",\"at\":3,\"radius\":2500}]}"), new() { [1] = P(300) }, stop, async (fight, _, _, came) =>
+        {
+            Expect(await Soon(() => came.Count > 0, 4000), "Stops: the pearl is there");
+            if (destroyed)
+            {
+                await Task.Delay(1800, stop);
+                fight.LoseForTest(came.First(), 1, 1e9);
+                await Task.Delay(4500, stop);
+                Expect(!fight.HasBuffForTest(1, 1490), "Stops: destroyed in time it does not burst");
+            }
+            else Expect(await Soon(() => fight.HasBuffForTest(1, 1490), 8000), "Stops: left alone it bursts");
+        });
     }
 
     /// <summary>What Jubao Residence brought: prisons, walls, clouds that react, a boss who runs after somebody, helpers who mend and friends who make stronger.</summary>
@@ -374,7 +430,8 @@ static partial class SelfTest
             boss.Threat[2] = 1e9; // it stays with somebody else
             lock (places) places[1] = P(fire.Npc.X, fire.Npc.Y);
             Expect(await Soon(() => !fight.HasBuffForTest(1, 2028), 5000), "Senses: a fire thaws");
-            lock (places) places[2] = P(fire.Npc.X, fire.Npc.Y);
+            double way = Math.Sqrt(fire.Npc.X * fire.Npc.X + fire.Npc.Y * fire.Npc.Y); // behind the fire, so that the boss comes close to it and does not just stop at the edge
+            lock (places) places[2] = P(fire.Npc.X * (1 + 200 / way), fire.Npc.Y * (1 + 200 / way));
             Expect(await Soon(() => !fight.HasBuffForTest(fire.Npc.Uid, 2016), 6000), "Senses: the boss puts it out when it comes close");
             end.Cancel();
         }

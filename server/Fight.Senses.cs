@@ -10,12 +10,14 @@ sealed partial class Fight
     /// <summary>Called for each boss in a fight, does something twice a second.</summary>
     void Sense(Enemy e, long now)
     {
-        if (e.Run is not { } run || now < run.SensesAt || run.Plan is { Cold: null, Moods: null, Wounds: [], Jail: null, Near: null }) return;
+        if (e.Run is not { } run || now < run.SensesAt || run.Plan is { Cold: null, Moods: null, Wounds: [], Jail: null, Near: null, Shakes.Count: 0 }) return;
         run.SensesAt = now + 500;
         run.Senses++;
         var there = Fighters(e).Select(pid => (Pid: pid, At: where(pid)!)).ToArray();
         if (run.Plan.Cold is { } cold) Chill(e, run, cold, there, now);
         if (run.Senses % 2 == 0) foreach (var (pid, _) in there) if (LifeOf(pid) >= 0.999) foreach (int wound in run.Plan.Wounds) if (Buffs.Has(pid, wound)) Buffs.Lose(pid, wound, 1);
+        foreach (var (buff, falls) in run.Plan.Shakes)
+            foreach (var (pid, at) in there) if (Buffs.Has(pid, buff) && at.Z - Floor.At(e.Map, at.X, at.Y, e.Ground.Z) > Jump) Buffs.Lose(pid, buff, falls);
         if (run.Held.Count > 0) Unlock(run);
         if (run.Senses % 2 == 0 && run.Plan.Near is { Buff: > 0 } near && Friends(e).Any(o => Way(e.Npc, o.Npc.X, o.Npc.Y) <= near.Reach)) Buffs.Give(e.Npc.Uid, near.Buff, 1, 0, e.Npc.Uid);
         if (run.Plan.Moods is { } moods && run.Senses % 2 == 0) Feel(e, run, moods, there);

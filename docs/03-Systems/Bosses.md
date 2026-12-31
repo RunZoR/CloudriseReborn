@@ -25,7 +25,7 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | stopping a skill | `breakable` with `prepares` (seconds), `quicker` (times this after each stop) and `stopped` (a buff for the boss). Steps with `afterStop` only come then, `at` counts from there, `busy` lets it lie. `to` sends a skill to a helper |
 | plan | `cold` (`buff`, `frozen`, `fire`, `burning`, `shatters`) with `cools` in a step, `moods` (`joy`, `worry`, `others`, `strength`) with `drains`, `guard` (`skill`, `buff`, `health` in percent, `damage`, `cools`, `warn`), `rises` (a skill it lies down and gets up with once its shell is broken) |
 | more | `or` (one of these helpers instead of `spawn`, by chance), `safe` (nobody can hurt the helper), `ifAll` (only when everybody has as much of a buff as possible), `spiral` (speed, degrees a tenth of a second, how much less each time, seconds), plan `wounds` (buffs that lose a stack in full health) |
-| prisons and friends | plan `jail` (`buff`, `from` how many layers, `holds`, `npc` to destroy) with `jails` in a step, `near` (`npcs` it fights along with, `buff` for each second one is within `reach`), `steady` (with this buff nobody stops its skills). In a step `hunts` (speed, seconds: it runs after its target), `clears` (things that go), `mends` (percent of the health that helpers give unless somebody stands in between) |
+| prisons and friends | plan `jail` (`buff`, `from` how many layers, `holds`, `npc` to destroy) with `jails` in a step, `near` (`npcs` it fights along with, `buff` for each second one is within `reach`), `steady` (with this buff nobody stops its skills), `shakes` (buffs that lose so many stacks in the air). In a step `channels` (so many seconds longer a skill can be stopped), `of` (with `afterStop`: only after this skill), `rolls` (distance, seconds: the helper named by `while` rolls at the target), `hunts` (speed, seconds: it runs after its target), `clears` (things that go), `mends` (percent of the health that helpers give unless somebody stands in between) |
 | other places | plan `rifts` (`npc`, `places`, `doors` such as `0_1`, `hurt`, `effect`, `shocks`, `lures`, `lured`), a step with `rift` takes the boss to another place |
 
 The clock of a phase starts with the phase. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line, `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice` and `!music` help while building.
@@ -65,6 +65,7 @@ Many skills only hit through a script of the original: circles under the players
 | `sends`, `drifts` | Whoever stands there is taken to another place. `thing` floats ahead of the boss, so many units a second |
 | `circles`, `shoots`, `chases` | `thing` goes around the place of the fight, flies away from the boss for each of `turns` (below 0 back to it), or goes after a player, a tenth faster for each stack of `scent`. So many units a second |
 | `ahead`, `bound`, `push` | How far in front of the boss the `thing` appears, that it goes with the phase, how far and in how many seconds those hit are pushed (below 0 towards the boss) |
+| `has` | Only for those who have this buff |
 | `box`, `row`, `low` | Four things like walls around each place, so many that shoot side by side, whoever jumps is not hit |
 | `reacts`, `into` | The thing meets one of these: both go, and these zones come in their place |
 | `stacks`, `frees` | How much of the buff, which buffs end for those hit |
@@ -148,6 +149,18 @@ Files since 2026-12-31 for Gui Shouchang, Long Qigong and the Zhenbao Mountain S
 - The hidden three stand on a plateau of their own now, about 64 m from the last boss. Script 4101140 of the client names the place, it has ground and one can walk there. A Jin gets stronger near A Yin (1488). A mushroom mends all three unless somebody stands in between, the share is a guess.
 - Toads roll low, so whoever is 50 cm above the ground is not hit. Whether the client reports the height of a jump is open.
 - Missing: toads that chase somebody when they die or split, falls that hurt more each time, the three other mushrooms of 7, A Jin and A Yin changing places, riding and calming A Leng, slime that sticks to others, and the achievements.
+
+## Rotting Grotto (1012)
+
+Files since 2026-12-31 for the Gold-melting Spider Demon, the Obsidian Giant Mosquito and the Demonic Dung Beetle on difficulties 2, 3 and 7, and for the hidden Yao'an (11480) on 3 and 7. Self-test only.
+
+- From the client: journal, skill table, scripts of skills, ground objects and buffs, and the helpers 11481 and 12032. First casts and some repeats come from the warning files named under Wild Demon Isle. Each `note` says what is guessed.
+- The spider pulls everybody in front of it close and strikes right after. Sticky threads (1537) are pulled later, who still has one lands in silk. Silk (1619) grows to ten layers and then wraps one up. A jump takes three layers, on 7 one. Whether the client reports the height of a jump is open.
+- The mosquito has three skills to stop. Its Overlapping Sword (4101185) should not be stopped: then it leaps back and strikes again, on 7 with the deadly stroke. It calls dying guards.
+- The beetle brings a pearl that has to be destroyed before it bursts, and rolls it at somebody.
+- Yao'an leaves frost swords in the ground. Two that touch set each other off. His frost has to be stopped while it already hurts, ten layers (1622) freeze (1623).
+- Areas that lie on the ground keep hurting when somebody stops the boss. Until now they were still seen but harmless, on every map.
+- Missing: threads between players and their length, poison that jumps to others, the mosquito's leaps between players and its last words, gold that runs back to the pearl, the player Yao'an carries away, his sword in the hand, and the achievements.
 
 ## Golden shell
 
