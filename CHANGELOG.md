@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Improved: **Quieter server log** The server no longer fills its log with harmless requests of the game.
+  - Client frames 5 (sync filter), 6 (places of distant actors, every 1.6 s) and 7 (their moves) are checked in `World.IsSightRequest` and accepted without an answer. Self-test only, no export or storage change.
+
 - Fixed: **Blossoming Flowers** The Eternal Army Phantom and two enemies of the vision no longer stand in the water, so the main story goes on.
   - Places in `Content.InMausoleum` moved to the dry corridor, goals of 2946 and 2947 moved to their enemies. The height data counts water surfaces as floors. QST-003, self-test only, export 135, W11 open. The owner saw the acted talk of quest 3605 in the client (W20).
 

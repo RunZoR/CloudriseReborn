@@ -181,7 +181,7 @@ sealed partial class Game
                 if (c.InWorld && Travel.Face(p) is { } face) c.Place = c.Place with { Face = face };
                 break;
             default:
-                return false;
+                return World.IsSightRequest(type, p);
         }
         return true;
     }
