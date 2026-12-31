@@ -2,6 +2,11 @@
 
 Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
+## 2026-12-31
+
+- Improved: **Summoner animals confirmed** Golden Feather and Spirit Beaver were seen in the game, and movement looks better.
+  - Reported by the owner. Stone Pylon shares its place with the beaver and needs glyph 572 switched off, it is not seen yet. K17 and K18 are partial. Records only, no server, export or storage change.
+
 ## 2026-12-30
 
 - Fixed: **Animals of the summoners** Golden Feather, Stone Pylon and Spirit Beaver now send their animal and its attacks to the players.
