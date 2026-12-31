@@ -242,7 +242,9 @@ static partial class SelfTest
         await c.Send(0xFF, Pickle.Pack(115, 0, "!npc 5612")); await Get(772); await c.Send(3, new byte[21]); await Get(546); await Task.Delay(600);
         await c.Send(0xFF, Pickle.Pack(307, 2938, 105612)); await Begins(2938);
         Expect(c.Parts!["huangling"] is false && c.Parts["danmutai"] is null, "vor den Quests ist das Mausoleum verborgen");
-        var shade = Quests.On(5).Single(n => n.Tid == 5637);
+        var shade = Quests.Enemies[5].Single(n => n.Tid == 5637);
+        Expect(!Quests.On(5).Any(n => n.Tid == 5637), "das Phantom ist ein Gegner, niemand zum Reden");
+        Expect(new[] { 5630, 5637, 5651 }.All(tid => World.EnterNpc(Quests.Enemies[5].Single(n => n.Tid == tid), 1.0).AsSpan().IndexOf<byte>([23, 1 << 4, 67, 2 << 4]) >= 0), "Gegner lassen sich anvisieren"); // properties 23: no, 67: yes
         // Places where the owner swam on 2026-12-31. The heights have a floor there too, the surface of the pond.
         Expect(Content.InMausoleum.Values.All(p => new[] { (23468, -66887), (23363, -67281), (22653, -68181) }.All(w => Math.Pow(p[0] - w.Item1, 2) + Math.Pow(p[1] - w.Item2, 2) > 1200 * 1200)), "niemand aus der Vision steht im Teich");
         Expect(new[] { (2946, 5651), (2947, 5652) }.All(q => Quests.All[q.Item1].Goals.Single(g => g.Kind == "TargetRegion").Place is { } at && at.SequenceEqual(Content.InMausoleum[(5, q.Item2)])), "das Ziel liegt weiter vorn, nicht an der Tür");
@@ -284,36 +286,53 @@ static partial class SelfTest
             }
         }
         Expect(Game.AtMausoleum(new(5, shade.X, shade.Y, shade.Z, 0)) && !Game.AtMausoleum(new(5, 2366, -71735, 64854, 0)), "die Vision beginnt auch beim Phantom, aber nicht am Anfang der Karte");
-        Expect(hall.Length == 6 && hall.All(c.Around.Contains) && !c.Around.Contains(shade.Uid), "die Gegner der Vision sind da, das Phantom noch nicht");
+        Expect(hall.Length == 7 && hall.All(c.Around.Contains), "die Gegner der Vision und das Phantom sind da");
         await Defeat(5630, 2941); await Defeat(5631, 2942); await Defeat(5632, 2943);
-        Expect(c.Around.Contains(shade.Uid), "das Phantom erscheint mit seiner Quest");
-        await Task.Delay(600);
-        await Stand(shade.X - 200, shade.Y, shade.Z);
-        await c.Send(0xFF, Pickle.Pack(11, shade.Uid)); await Begins(2946);
-        await c.Send(2, new byte[13]);
-        do await c.Next(); while (c.LastType != World.TimeSync);
-        Expect(!c.Around.Contains(shade.Uid), "nach der Berührung verschwindet das Phantom");
+        await Defeat(5637, 2944); // the client calls the goal a scripted one, it counts by the defeat
         foreach (var (tid, quest) in new[] { (5651, 2946), (5652, 2947) })
         {
             await Task.Delay(600);
             await Defeat(tid, quest);
         }
         await Defeat(5633, 2948);
-        await Task.Delay(600);
+        // On foot through the hall to the swords. Nobody may be put back to the door, and the terrace returns behind the roof.
+        async Task<double?> Walk(double x, double y, double z)
+        {
+            await Task.Delay(600);
+            await Stand(x, y, z);
+            await c.Send(2, new byte[13]);
+            double? moved = null;
+            do if (await c.Next() is var f && c.LastType == 0 && Pickle.Unpack(f) is [772L, _, _, LuaTable at, ..]) moved = Convert.ToDouble(at.Array[0]); while (c.LastType != World.TimeSync);
+            return moved;
+        }
+        await c.Send(0xFF, Pickle.Pack(115, 0, "!npc 5615")); await Get(772); await c.Send(3, new byte[21]); await Get(546); await Task.Delay(600);
         await Stand(door.X + 100, door.Y, door.Z);
         parts = await Told();
-        Expect(parts["huangling"] is false && parts["danmutai"] is null, "nach den Quests ist das Mausoleum wieder verborgen");
-        Expect(!hall.Any(c.Around.Contains) && !c.Around.Contains(shade.Uid), "auf der Terrasse steht niemand aus der Vision");
-
+        Expect(parts["huangling"] is true, "auch wer die Halle verlassen hat, kommt mit der Quest bei den Schwertern wieder hinein");
+        foreach (var (x, y, z) in Game.Hall)
+        {
+            Expect(await Walk(x, y, z) is null, $"niemand wird auf dem Weg durch die Halle versetzt ({x}, {y})");
+            bool roofed = x < 41000;
+            Expect(c.Parts!["huangling"] is true && c.Parts["danmutai"] is bool shown && shown != roofed, $"die Terrasse kommt erst hinter dem Dach zurück ({x}, {y})");
+        }
         // On from there: a sword wakes, monsters attack, and the journey to the next map
         async Task Visit(int tid) { await c.Send(0xFF, Pickle.Pack(115, 0, "!npc " + tid)); await Get(772); await c.Send(3, new byte[21]); await Get(546); await Task.Delay(600); }
         async Task Give(int quest) { await c.Send(0xFF, Pickle.Pack(172, quest, 0, 0)); while (!Equals((await Get(480))[1], (long)quest)) { } }
         var sword = Quests.All[2952].Goals[0].Tids[0];
-        await Visit(sword);
+        var blade = Quests.On(5).Single(n => n.Tid == sword);
+        Expect(await Walk(blade.X + 100, blade.Y, blade.Z) is null, "die Schwerter sind zu Fuß erreicht");
         await c.Send(0xFF, Pickle.Pack(11, 100000 + sword)); await Begins(2955);
-        await Visit(5613);
+        var friend = Quests.On(5).Single(n => n.Tid == 5613);
+        Expect(await Walk(friend.X + 100, friend.Y, friend.Z) is null, "niemand wird von den Schwertern zurück an den Eingang versetzt");
         await Give(2955);
-        await Visit(5615);
+        // The story goes on far below, where nothing but a fall leads
+        var guardian = Quests.On(5).Single(n => n.Tid == 5615);
+        double? landing;
+        while ((landing = await Walk(friend.X + 100, friend.Y, friend.Z)) is null) { }
+        await c.Send(3, new byte[21]);
+        Expect(Math.Abs(landing.Value - guardian.X) < 500 && c.Films.Any(f => f.StartsWith("cg_g10_04")), "nach der Szene des Gesprächs geht es unten beim Wächter weiter");
+        Expect(c.Parts!["huangling"] is false && c.Parts["danmutai"] is true, "nach den Quests ist das Mausoleum wieder verborgen");
+        Expect(!hall.Any(c.Around.Contains), "auf der Terrasse steht niemand aus der Vision");
         await c.Send(0xFF, Pickle.Pack(307, 2956, 105615)); await Begins(2956);
         foreach (int tid in Quests.All[2956].Goals.Select(g => g.Tids[0]))
         {

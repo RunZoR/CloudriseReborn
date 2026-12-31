@@ -214,6 +214,8 @@ static class World
         bool enemy = enemyHealth is not null;
         p.Add(42, Faction(n.Int("prop_npc_org"), enemy));
         if (enemy) p.Add(323, Combat.SightOf(n));          // prop_ai_alert_range, for the colour of the name
+        // prop_base_out_of_combat: the client takes it from its own table where nothing is sent. The enemies of quests 2941 to 2944 have it there, and nobody could target them.
+        if (enemy) p.Add(23, false);
         if (enemy) { p.Add(67, true); p.Add(1221, -1); }   // health bar, prop_sys_relation: hostile. The client works it out again from the faction, see Factions
         p.Add(51, !enemy);                                  // prop_npc_interactable, also for the quest objects
         p.Add(58, true); p.Add(59, true);                  // selectable, hover

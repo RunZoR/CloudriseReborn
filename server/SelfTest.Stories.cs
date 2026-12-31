@@ -163,7 +163,7 @@ static partial class SelfTest
                 {
                     var goal = q.Goals.Index().First(g => !s.Has(quest, g.Index)).Item;
                     if (goal.Tids.Length == 0) { count.Places++; if (!await Until(Moved, Look)) { fault = $"quest {quest}: the place does not count"; break; } }
-                    else if (goal.Kind != "TargetMonster") { count.Things++; await Say(11, Quests.On(to.Map).First(n => goal.Tids.Contains(n.Tid)).Uid); }
+                    else if (!goal.Hunt) { count.Things++; await Say(11, Quests.On(to.Map).First(n => goal.Tids.Contains(n.Tid)).Uid); }
                     else
                     {
                         int scene = c.Place.Scene;

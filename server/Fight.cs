@@ -589,7 +589,12 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     {
         lock (_lock)
         {
-            if (_fallen.Remove(pid)) Buffs.Lose(pid, Combat.Rescue, 0);
+            if (_fallen.Remove(pid))
+            {
+                // The client keeps its own figure from map to map, and that one lies there until it is told otherwise. The entry says nothing about it.
+                frameToPlayer(pid, World.SyncUpdate, World.Risen(pid));
+                Buffs.Lose(pid, Combat.Rescue, 0);
+            }
             _spared[pid] = Environment.TickCount64 + SpareFor;
             if (where(pid) is not { } at) return;
             Brake(pid);

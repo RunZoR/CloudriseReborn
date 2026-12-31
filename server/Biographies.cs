@@ -258,7 +258,7 @@ static class Biographies
             {
                 if (s.Has(id, i)) continue;
                 if (g.Tids.Length == 0) { if (g.Place is { } p) return (new(g.Map, p[0], p[1], p[2], 0), 0); }
-                else if (On(g.Kind == "TargetMonster" ? Quests.Enemies.GetValueOrDefault(g.Map, []) : Quests.On(g.Map), g.Map, g.Tids) is { } at) return (at, g.Kind == "TargetMonster" ? Foe : Friend);
+                else if (On(g.Hunt ? Quests.Enemies.GetValueOrDefault(g.Map, []) : Quests.On(g.Map), g.Map, g.Tids) is { } at) return (at, g.Hunt ? Foe : Friend);
             }
         }
         else if (q.AcceptNpc != 0 && s.CanAccept(id) && On(Quests.On(q.Map), q.Map, [q.AcceptNpc]) is { } giver) return (giver, Friend);

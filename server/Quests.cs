@@ -16,8 +16,12 @@ static partial class Quests
     public sealed record Acts(string? Accepted, string? Finished, string? Submitted);
 
     /// <summary>Something to do for a quest. Kind is the client's name for it, Tids are the NPCs or objects, any of them will do. A region has only a place.
-    /// TargetCustom had a script on the original server: here it is done by talking to the NPC or by reaching the place. Step is its number.</summary>
-    public sealed record Goal(string Kind, int[] Tids, int Map, float[]? Place = null, int Step = 0);
+    /// TargetCustom had a script on the original server: here it is done by talking to the NPC, by reaching the place or by defeating a figure the client has among the hostile ones. Step is its number.</summary>
+    public sealed record Goal(string Kind, int[] Tids, int Map, float[]? Place = null, int Step = 0)
+    {
+        /// <summary>Done by defeating somebody. The phantom of the mausoleum (5637) is an elite enemy without any words, but the client calls its goal a scripted one.</summary>
+        [System.Text.Json.Serialization.JsonIgnore] public bool Hunt => Kind == "TargetMonster" || Kind == "TargetCustom" && Map == 5 && Tids is [5637];
+    }
 
     public sealed record Npc(int Tid, long Uid, float X, float Y, float Z, float Face, Dictionary<string, JsonElement> Template, int Level = Levels.First, string From = "")
     {
@@ -298,7 +302,7 @@ static partial class Quests
         bool any = false;
         foreach (int id in s.Active.Where(a => a.Value == Accepted).Select(a => a.Key).ToArray())
             foreach (var (i, g) in All[id].Goals.Index())
-                if (g.Kind == "TargetMonster" && g.Tids.Contains(tid) && s.Active.GetValueOrDefault(id) == Accepted && !s.Has(id, i)) { await Reached(c, s, id, i, stop); any = true; }
+                if (g.Hunt && g.Tids.Contains(tid) && s.Active.GetValueOrDefault(id) == Accepted && !s.Has(id, i)) { await Reached(c, s, id, i, stop); any = true; }
         return any;
     }
 
@@ -474,8 +478,8 @@ static partial class Quests
         if (!All.TryGetValue(id, out var q)) return Task.CompletedTask;
         bool ready = s.Active.GetValueOrDefault(id) == Ready;
         var open = ready ? [] : q.Goals.Where((g, i) => g.Map == scene && !s.Has(id, i)).ToArray();
-        var goals = On((int)scene).Where(n => ready ? scene == q.SubmitMap && n.Tid == q.SubmitNpc : open.Any(g => g.Kind != "TargetMonster" && g.Tids.Contains(n.Tid)))
-            .Concat(Enemies.GetValueOrDefault((int)scene, []).Where(n => open.Any(g => g.Kind == "TargetMonster" && g.Tids.Contains(n.Tid)))).ToArray();
+        var goals = On((int)scene).Where(n => ready ? scene == q.SubmitMap && n.Tid == q.SubmitNpc : open.Any(g => !g.Hunt && g.Tids.Contains(n.Tid)))
+            .Concat(Enemies.GetValueOrDefault((int)scene, []).Where(n => open.Any(g => g.Hunt && g.Tids.Contains(n.Tid)))).ToArray();
         static object? Point(float x, float y, float z, long uid, int tid) => new LuaTable().Set("fX", (double)x).Set("fY", (double)y).Set("fZ", (double)z).Set("area", 0).Set("uid", uid).Set("tid", tid);
         LuaTable Points() => new([.. goals.Select(n => Point(n.X, n.Y, n.Z, n.Uid, n.Tid)),
             .. open.Where(g => g.Tids.Length == 0 && g.Place is not null).Select(g => Point(g.Place![0], g.Place[1], g.Place[2], 0, 0))]);

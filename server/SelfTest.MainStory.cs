@@ -308,7 +308,7 @@ static partial class SelfTest
                 Interlocked.Increment(ref all.Places);
                 return await walker.Until(Moved, walker.Look) ? null : "place";
             }
-            if (goal.Kind != "TargetMonster")
+            if (!goal.Hunt)
             {
                 Interlocked.Increment(ref all.Things);
                 var thing = Quests.On(to.Map).First(n => goal.Tids.Contains(n.Tid));

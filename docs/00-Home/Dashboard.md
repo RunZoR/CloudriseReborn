@@ -18,7 +18,7 @@ Content export **138** · SQLite schema **26** · No active handover
 - open (115) H04, H06, H07, H08, K15, K16, K19, K20, K04, K11, K12, K13, K08, D01, D02, D04, D05, D06, D07, D09, D11, D12, D14, D15, B01, B03, B08, B09, B10, B11, B12, B05, B07, S01, S05, S08, S09, W09, W11, W12, W13, W18, W21, W22, W14, W15, W16, W17, W19, N02, N03, N04, N06, T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27, T28, T29, T30, T31, T32, T33, T34, T35, T36, T37, T38, T39, T40, T41, T42, T43, T44, T45, T46, T47, T48, T49, T50, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63
 - partial (39) H01, H02, H03, H05, H09, K01, K02, K03, K17, K18, K05, K06, K07, K09, K10, K14, D03, D08, D10, B02, B04, B06, S02, S04, S06, S07, S10, W01, W02, W03, W04, W05, W06, W07, W08, W10, N01, N05, T51
 - failed (2) D13, S03
-- client-verified (1) W20
+- client-verified (2) W20, W23
 
 ## Systems
 
@@ -58,7 +58,7 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 | [Trading](../03-Systems/Trading.md) | partial | S06 |
 | [Treasure-Maps](../03-Systems/Treasure-Maps.md) | partial | T11 |
 | [Vendors](../03-Systems/Vendors.md) | partial | B05, B09, B10, B11, B12, W02 |
-| [Windows](../03-Systems/Windows.md) | partial | K07, S10, T27, T31 |
+| [Windows](../03-Systems/Windows.md) | partial | K07, S10, T27, T31, W23 |
 
 ## Documentation health
 
