@@ -94,7 +94,7 @@ static partial class SelfTest
 
     static async Task Completing(string dir, Accounts accounts, CancellationToken all)
     {
-        const int Small = 1001, Raid = 1010;
+        const int Small = 1001, Raid = 1010, Apart = 1022;
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(all);
         var game = new Game(dir, accounts);
         var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -281,6 +281,34 @@ static partial class SelfTest
                 "Progress: too late there is no secret encounter, but the way out");
         }
         finally { Game.SecretTime = null; }
+
+        // The secret enemy lives far below the last arena: the last portal leads there
+        foreach (var p in new[] { a, b }) { await Say(p, 115, 0, "!leave"); await Arrive(p); }
+        await Before(Apart);
+        await Say(a, Go(Apart, 3));
+        ia = await Arrive(a);
+        var labyrinth = Dungeons.All[Apart];
+        long lower = Quests.On(Apart).First(n => Dungeons.StopOf(Apart, n.Uid) == labyrinth.Stops.Length - 1).Uid, up = Quests.On(Apart).First(n => Dungeons.IsExit(Apart, n.Uid) && Math.Abs(n.Z - labyrinth.Hidden!.Gate[2]) < 1).Uid;
+        Beat(ia.Copy, e => !e.Npc.Boss);
+        Beat(ia.Copy, e => e.Npc.Boss);
+        var shown = new List<(int Type, long Id)>();
+        for (int i = 0; i < 100 && !shown.Contains((World.SyncEnter, lower)); i++) { await Task.Delay(100, all); shown.AddRange((await Until(a)).Frames); }
+        Expect(shown.Contains((World.SyncEnter, lower)) && !shown.Contains((World.SyncEnter, up)) && game.FightForTest.On((int)ia.Copy).Count(e => e.Npc.Boss) == 1, "Lair: the way to the secret enemy opens, not yet the one out");
+        async Task Near(float[] spot) { await Say(a, 97, new LuaTable().Set("x", (double)spot[0]).Set("y", (double)spot[1]).Set("z", (double)spot[2])); await Until(a); }
+        await Near(labyrinth.Stops[^1].Gate);
+        await Say(a, 11, lower);
+        ib = await Arrive(a);
+        Expect(ib.Copy == ia.Copy && Math.Abs(game.PlayerForTest(pidA)!.Place.Z - labyrinth.Hidden!.Arrive[2]) < 50, "Lair: the last portal leads to it");
+        Beat(ia.Copy, e => e.Npc.Boss);
+        shown.Clear();
+        for (int i = 0; i < 50 && !shown.Contains((World.SyncEnter, up)); i++) { await Task.Delay(100, all); shown.AddRange((await Until(a)).Frames); }
+        Expect(shown.Contains((World.SyncEnter, up)), "Lair: afterwards a portal of its own leads out");
+        await Near(labyrinth.Hidden!.Gate);
+        await Say(a, 11, up);
+        await Arrive(a);
+        Expect(game.PlayerForTest(pidA)!.Place.Map != Apart, "Lair: and one gets out");
+        await Before(Small);
+        foreach (var p in new[] { a, b }) { await Say(p, Go(Small, 3)); await Arrive(p); }
 
         // A raid that rolls for the equipment
         foreach (var p in new[] { a, b }) { await Say(p, 115, 0, "!leave"); await Arrive(p); }

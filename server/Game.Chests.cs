@@ -94,7 +94,7 @@ sealed partial class Game
     static void Present(Connection to, Quests.Npc chest)
     {
         if (!to.Show(chest.Uid)) return;
-        to.Post(World.SyncEnter, World.EnterNpc(chest));
+        to.Post(World.SyncEnter, World.EnterNpc(chest, nick: Quests.Nickname(to, chest)));
         to.Post(World.SyncEnterFinish, World.EnterFinish(chest.Uid));
     }
 

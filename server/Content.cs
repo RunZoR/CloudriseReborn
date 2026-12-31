@@ -12,14 +12,15 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 135; // raise it when the exported files change, then they are created again
+    public const int Version = 137; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
-    /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
+    /// <summary>Set by hand: who appears in the vision of the mausoleum, along the dry corridor of its floor (see Game.Mausoleum), at least 3 m from the ponds beside it.
+    /// Left to chance they stood on mounds and stairs of the terrace. The heights count the surface of the ponds as a floor as well, so a floor there is no proof.</summary>
     internal static readonly Dictionary<(int Map, int Tid), float[]> InMausoleum = new()
     {
-        [(5, 5630)] = [23200, -65300, 77660, 143], [(5, 5631)] = [23800, -66000, 77660, 139], [(5, 5632)] = [22900, -66800, 77650, 116], [(5, 5637)] = [22600, -68400, 77650, 103],
-        [(5, 5651)] = [23600, -68600, 77650, 114], [(5, 5652)] = [29200, -66400, 77660, 163], [(5, 5633)] = [29000, -63400, 77660, 185],
+        [(5, 5630)] = [23200, -65300, 77660, 143], [(5, 5631)] = [24000, -65700, 77660, 146], [(5, 5632)] = [25200, -66800, 77660, 137], [(5, 5637)] = [25800, -67600, 77660, 127],
+        [(5, 5651)] = [27000, -68000, 77660, 162], [(5, 5652)] = [28800, -66300, 77660, 223], [(5, 5633)] = [29000, -63400, 77660, 185],
     };
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -582,6 +583,9 @@ static partial class Content
     /// <summary>More places of theirs, so that the server knows the ground there.</summary>
     static readonly Dictionary<int, float[][]> Lairs = new() { [13647] = [[-4462, 50157, -1390, 275], [4770, 46761, 370, 195], [380, 52449, 2020, 267]] };
 
+    /// <summary>Where one arrives at a secret enemy and the way out, for those whose place nobody can walk away from: the web of the spider of map 1022 hangs far below the last arena. Our own choice.</summary>
+    static readonly Dictionary<int, float[][]> SecretWays = new() { [12608] = [[9960, -16697, 53795, 90], [10360, -16697, 53780, 135]] };
+
     // Practice and extreme have no entrance gear level. Their numeric difficulty varies by map.
     static Dungeons.Mode DungeonMode(Table? row, int level, int min, int max, Dungeons.Search? search)
     {
@@ -709,8 +713,9 @@ static partial class Content
                 var spot = Hidden.GetValueOrDefault(who[0]) ?? Beside(arena.Bosses[0].Place, 900, 180);
                 hidden = new(arena.Arrive, arena.Gate, [.. who.Select((n, i) => new Dungeons.Boss(n, i == 0 ? spot : Beside(spot, 300, i * 90), when, Template(n)))]);
                 if (Dungeons.IsApart(hidden, arena)) hidden = Beside(spot, 1500) is var arrive ? new(arrive, Beside(arrive, 400, 90), hidden.Bosses) : hidden;
+                if (SecretWays.GetValueOrDefault(who[0]) is { } way) hidden = new(way[0], way[1], hidden.Bosses);
                 hidden = WithChests(hidden, spot);
-                foreach (var b in hidden.Bosses) { from.Lives(id, b.Place); foreach (var at in Lairs.GetValueOrDefault(b.Tid, [])) from.Lives(id, at); }
+                foreach (var b in hidden.Bosses) { from.Lives(id, b.Place); foreach (var at in Lairs.GetValueOrDefault(b.Tid, []).Concat(SecretWays.GetValueOrDefault(b.Tid, []))) from.Lives(id, at); }
                 stops.Add(hidden);
                 break;
             }
@@ -2062,6 +2067,10 @@ static partial class Content
             return groundOf(map)?.Near([x, y, quest[2]], 300, side) is { } p ? [.. p, Towards(p, quest)] : null;
         }
         static float Towards(float[] at, float[] target) => (float)((Math.Atan2(target[1] - at[1], target[0] - at[0]) * 180 / Math.PI + 360) % 360);
+        // In the vision one is told to go on. The scene of these quests is at the door, so a place to reach is where their enemy waits.
+        foreach (var (id, q) in quests.ToArray())
+            if (q.Goals.FirstOrDefault(g => g.Tids is [var foe] && InMausoleum.ContainsKey((g.Map, foe))) is { } prey && q.Goals.Any(g => g.Kind == "TargetRegion" && g.Map == prey.Map))
+                quests[id] = q with { Goals = [.. q.Goals.Select(g => g.Kind == "TargetRegion" && g.Map == prey.Map ? g with { Place = InMausoleum[(prey.Map, prey.Tids[0])] } : g)] };
         // The owner's rule: ordinary merchants without a known place stand next to the guild manager, if his is known.
         foreach (int map in guided.Keys.Select(g => g.Map).Distinct())
             if (GuildPlace(t, map) is not null && stationOf(map) is { } station)

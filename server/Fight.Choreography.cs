@@ -223,6 +223,42 @@ sealed partial class Fight
         if (run.Break(now, e.Sings) is > 0 and var buff) Buffs.Give(e.Npc.Uid, buff, 1, 0, e.Npc.Uid);
     }
 
+    /// <summary>Nobody has stopped it: the fight goes on in another phase.</summary>
+    void Shift(Enemy e, long life, Choreography.Run run, Choreography.Step step)
+    {
+        lock (_lock)
+        {
+            if (e.Dead || e.Life != life || e.Run != run) return;
+            if (step.Stopped > 0) Buffs.Remove(e.Npc.Uid, step.Stopped);
+            if (run.Enter(step.Shifts, Environment.TickCount64)) Note(e, Environment.TickCount64, $"phase \"{run.Phase.Name}\", not stopped");
+        }
+    }
+
+    /// <summary>From now on the boss waits for a blow.</summary>
+    void Await(Enemy e, long life, Choreography.Parry parry)
+    {
+        lock (_lock)
+        {
+            if (e.Dead || e.Life != life || e.Run is null) return;
+            Buffs.Give(e.Npc.Uid, parry.Buff, 1, (int)(parry.Lasts * 1000), e.Npc.Uid);
+            e.Awaits = (parry, life, Environment.TickCount64 + (long)(parry.Lasts * 1000));
+        }
+    }
+
+    /// <summary>A player has struck the boss itself, wounds that bleed do not count. Called with the lock held.</summary>
+    void Answer(Enemy e)
+    {
+        if (e.Awaits is not { } waits) return;
+        e.Awaits = null;
+        long now = Environment.TickCount64;
+        if (e.Life != waits.Life || now > waits.Until || e.Run is not { } run) return;
+        Buffs.Remove(e.Npc.Uid, waits.How.Buff);
+        if (waits.How.Struck > 0) Buffs.Give(e.Npc.Uid, waits.How.Struck, 1, 5000, e.Npc.Uid);
+        run.Answer(now);
+        e.NextAct = now;
+        Note(e, now, "struck while it waited for that");
+    }
+
     Enemy? Called(Enemy boss, int kind) => _enemies.Values.FirstOrDefault(o => o.CalledBy == boss.Npc.Uid && o.Npc.Tid == kind && !o.Dead);
 
     /// <summary>What a script of the original gave to the target of a skill. Nobody gets it who has fallen or left, or if the boss was stopped.</summary>

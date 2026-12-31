@@ -10,6 +10,25 @@ static partial class SelfTest
     static int There(int map) => Quests.On(map).Length + Quests.Enemies.GetValueOrDefault(map, []).Count(n => !n.Rival) + WorldBosses.Standing.Count(b => b.Map == map)
         - Content.InMausoleum.Keys.Count(k => k.Map == map); // those only come with their vision
 
+    /// <summary>What the client asks about the sight of others, in the shapes a real one sent. The time sync after it shows that the connection goes on.</summary>
+    static async Task SightRequests(Peer c)
+    {
+        (int Type, string Body)[] real =
+        [
+            (World.ClientFilter, "24851E000000000020000000010000000000"),
+            (World.ClientAskPlaces, "000000000200000023A6010000000000329C010000000000"),
+            (World.ClientAskMoves, "0200000067AB01000000000068AB010000000000")
+        ];
+        foreach (var (type, body) in real)
+        {
+            var p = Convert.FromHexString(body);
+            Expect(World.IsSightRequest(type, p), $"Sight: request {type} is known");
+            Expect(!World.IsSightRequest(type, p[..^1]) && !World.IsSightRequest(type, []) && !World.IsSightRequest(type, [.. p, 0]), $"Sight: request {type} of a wrong length is not");
+            await c.Send(type, p);
+        }
+        Expect(!World.IsSightRequest(World.ClientAskMoves, [0xFF, 0xFF, 0xFF, 0xFF]) && !World.IsSightRequest(11, new byte[18]), "Sight: a false count and other frames are not");
+    }
+
     /// <summary>Those with a golden shell: the posts to practise on and the bosses.</summary>
     static int Shells(int map) => Quests.On(map).Count(n => n.Dummy) + WorldBosses.Standing.Count(b => b.Map == map);
 

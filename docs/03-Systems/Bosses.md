@@ -38,6 +38,8 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | step, helpers | `spawn` with `count`, `distance` or an exact `place` (x, y, z), `ifAtMost`, `health` (percent of the boss, they hit 0.6 times as hard), `named` (`stone#` is stone1, stone2 …), `unseen` (with `idle` and `named`: only a place the programs look for, no client hears of it), `by` (skill whose program calls these helpers, then the step does not) |
 | step, new | `mark` with `markLasts` (a buff for the target of a skill, for what only a script of the original gave), `idle` (this helper only stands there), `while` (only as long as this helper lives, others come out of it) |
 | step, rest | `buff` for the boss with `lasts` and `stacks`, `ends` (buffs of the boss that end), `loses` (percent of its health that a step costs the boss, it never dies of it), `gives` (a buff for every player; without `lasts` also for those who join later or have been raised), `effect` (a single effect), `form`, `say`, `voice`, `warn` with `color` |
+| stopping a skill | `breakable` with `prepares` (seconds), `quicker` (times this after each stop) and `stopped` (a buff for the boss, also without `prepares`). With `shifts` a skill nobody has stopped takes the fight to the phase of that name, and the boss loses the buff from stops. Steps with `afterStop` only come then, `at` counts from there, `busy` lets it lie. `to` sends a skill to a helper |
+| waiting for a blow | `parry` in a step: `buff` while it waits, `from` when on and how long it `lasts`, `struck` (the buff it gets if a player strikes it). Steps with `afterBlow` only come then, `at` counts from there |
 
 Things with `circles`, `chases` or `shoots` hurt along their whole way, looked at in pieces of 1 m, also when the server is late.
 
@@ -169,7 +171,11 @@ They count where the server does not run the program of a skill. With `enemies.p
 | `melts` | What `stands` there goes when somebody is this close, otherwise it becomes an enemy |
 | `sends`, `drifts` | Whoever stands there is taken to another place. `thing` floats ahead of the boss, so many units a second |
 | `circles`, `shoots`, `chases` | `thing` goes around the place of the fight, flies away from the boss for each of `turns` (below 0 back to it), or goes after a player, a tenth faster for each stack of `scent`. So many units a second |
-| `ahead`, `bound`, `push` | How far in front of the boss the `thing` appears, that it goes with the phase, how far and in how many seconds those hit are pushed (below 0 towards the boss) |
+| `hatches` | An egg: the `thing` goes when somebody steps on it, otherwise one of these NPCs comes out when it `lasts` no longer |
+| `carries` | An effect a moving `thing` wears, as large as `size` |
+| `stays` | It goes on when somebody stops the boss |
+| `crowded`, `worse` | It hits as many times as hard as players stand within `radius` of each other. A buff and a share: so much harder for each stack somebody has |
+| `ahead`, `bound`, `push` | How far in front of the boss the `thing` or `sign` appears, that it goes with the phase, how far and in how many seconds those hit are pushed (below 0 towards the boss) |
 | `has` | Only for those who have this buff |
 | `box`, `row`, `low` | Four things like walls around each place, so many that shoot side by side, whoever jumps is not hit |
 | `reacts`, `into` | The thing meets one of these: both go, and these zones come in their place |
@@ -195,7 +201,7 @@ Files since 2026-12-30 for Yunqing, Zombie General, Que Gui and Yunqing - Desola
 
 ## Without the programs of the client
 
-`bosses/plain` holds a second set of files. The main line wrote them on 2026-12-31 for 1012, 1040, 1041, 1042 and 1049, while the branch `classes-and-dungeons` already let the same bosses run their own programs. A server with `enemies.programs` off takes them first, every other server the files in `bosses`. Where only one of the two exists it counts for both. A file in `data/bosses/plain` wins over a shipped one.
+`bosses/plain` holds a second set of files. The main line wrote them on 2026-12-31 for 1012, 1040, 1041, 1042 and 1049, while the branch `classes-and-dungeons` already let the same bosses run their own programs. A server with `enemies.programs` off takes them first, every other server the files in `bosses`. Where only one of the two exists it counts for both. A file in `data/bosses/plain` wins over a shipped one. One difference in meaning: in a `plain` file the `lasts` of a step with a `buff` is the time of that buff, elsewhere `lasts` with a skill is also how long the boss stays busy.
 
 They do by hand what a program does otherwise, so they also describe these fights best. The fields of the table above work in them too. These are only for them, because a program would do the same a second time:
 
@@ -285,6 +291,18 @@ Files since 2026-12-31 for the Gold-melting Spider Demon, the Obsidian Giant Mos
 - Yao'an leaves frost swords in the ground. Two that touch set each other off. His frost has to be stopped while it already hurts, ten layers (1622) freeze (1623).
 - Areas that lie on the ground keep hurting when somebody stops the boss. Until now they were still seen but harmless, on every map.
 - Missing: threads between players and their length, poison that jumps to others, the mosquito's leaps between players and its last words, gold that runs back to the pearl, the player Yao'an carries away, his sword in the hand, and the achievements.
+
+## Heavenly Gate Labyrinth (1022)
+
+Files since 2026-12-31 for the Elemental Guardian, the Langren Hatemonger and Yin Xiangtian on difficulties 2, 3 and 7, and for the hidden Cloudweaving Spider Ghost (12608) on 3 and 7. Self-test only.
+
+- From the client: journal, skill table, scripts of skills, buffs and ground objects, bodies and helpers. First casts and some repeats come from the warning files named under Wild Demon Isle. A search for guides in English and Chinese on 2026-12-31 found none. Each `note` says what is guessed.
+- The guardian begins as water and turns into fire, earth, metal, wood and all five. Its change (4101308) can be interrupted: it keeps its body and gets stronger (1663). Completed, it loses that strength and everybody the wounds of the elements (1566 to 1570). Water sends waves, fire four fireballs, earth strikes under everybody, metal brings lightning for a minute, wood poisons all. On 7 it calls spirits.
+- The wolf lets go of the power of his sword (100000, three times at most) before each element. Fire is a run with whirls, thunder hits harder the closer players stand, ice on 3 and 7 hurts everybody for a minute. On 7 archers and warriors help him.
+- Yin Xiangtian waits for a blow for six seconds. Whoever strikes him gets a wide and very strong answer. Wounds that bleed do not count, our own choice. His heavy blow hurts more each time (4109160), on 7 six times as much for 100 seconds (4109104), so tanks have to take turns. Then one blow has to be shared as well.
+- The spider shakes its web, whoever jumps is safe. Three threads (1666) bind for eleven seconds (1665). Its eggs hatch after 20 seconds unless somebody steps on them. On 7 the web becomes smooth or sticky and lightning strikes it.
+- The scripts name the middle of its web, about 380 m below Yin Xiangtian, where nobody can walk. How players got there in the original is unknown. Here the portal beside him leads there once it has appeared, and one of its own leads out after its defeat. Both are our own choice.
+- Missing: that water and all five protect the golden shell, spirits that melt together, the smaller share of the cleave for tanks, lightning that is seen jumping, two of the three leaps of the spider, whoever it grabs, and the achievements.
 
 ## Golden shell
 

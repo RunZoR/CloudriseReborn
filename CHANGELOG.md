@@ -5,7 +5,19 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 ## 2026-12-31
 
 - Improved: **Classes, bosses and dungeons** A contributor's work on class skills, boss fights, dungeons and new windows is now part of the server.
-  - Pull request 7 joined. Portraits and the choice for grocers, movement of players and downloads stay as before. Fixed on the way: a player who is being moved can only go about that far, `trustPlayers` counts for nobody in internet mode, a kick from the window of the game master names its reason, quest places far below the fall limit of their map can be stayed at. Export 135, database step 26. Self-test only.
+  - Pull request 7 joined. Portraits and the choice for grocers, movement of players and downloads stay as before. Fixed on the way: a player who is being moved can only go about that far, `trustPlayers` counts for nobody in internet mode, a kick from the window of the game master names its reason, quest places far below the fall limit of their map can be stayed at, and a boss without the programs no longer stands still for a minute after a skill that leaves an effect. Export 137, database step 26. Self-test only.
+
+- New: **Heavenly Gate Labyrinth** Its three bosses and the hidden spider now fight in their own way, with changing elements, a guard that answers blows and a trembling web.
+  - 1022: 12605, 12606 and 12607 on 2, 3 and 7, 12608 on 3 and 7. New `shifts`, `parry`, `afterBlow` and zones with `hatches`, `carries`, `stays`, `crowded` and `worse`. The portal beside the last boss leads to the web of 12608. Times partly from warning files of a player, many guessed. BOS-001, self-test only, check T51. Export 136, no database step.
+
+- New: **Quests talk** Quests now play their short talks after you accept, finish and hand them in, with the voices of the people around you.
+  - New `Quests.Talks.cs`: message 643 for all quests, a queue for each player, property 3 as nickname of the speaker. `Quests.Acted` is gone. QST-004 step 3, self-test only except for quest 3605, no export or database step, W22 open.
+
+- Improved: **Quieter server log** The server no longer fills its log with harmless requests of the game.
+  - Client frames 5 (sync filter), 6 (places of distant actors, every 1.6 s) and 7 (their moves) are checked in `World.IsSightRequest` and accepted without an answer. Self-test only, no export or storage change.
+
+- Fixed: **Blossoming Flowers** The Eternal Army Phantom and two enemies of the vision no longer stand in the water, so the main story goes on.
+  - Places in `Content.InMausoleum` moved to the dry corridor, goals of 2946 and 2947 moved to their enemies. The height data counts water surfaces as floors. QST-003, self-test only, export 135, W11 open. The owner saw the acted talk of quest 3605 in the client (W20).
 
 - Improved: **Biography requirements** Some side stories now ask for reputation, friendship, time played or a visit to a place before they start.
   - BIO-001 without collections and achievements. Factions 30, 47 and 49 stay waived. Self-test only, W21 open. Export 134, database step 26. One dungeon stroll check failed once in a complete run.

@@ -17,6 +17,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public readonly int Map = map, Scene = scene; // see Place.Scene
     /// <summary>Half as wide as its body and as tall, for what hits it.</summary>
     public readonly double Body = npc.BodyOf(0) ?? Fight.Body, Tall = npc.BodyOf(1) ?? Fight.Tall;
+    public (Choreography.Parry How, long Life, long Until)? Awaits; // a blow, see Choreography.Parry
     public Choreography.Run? Run; // the course of the fight, if there is a file for this boss
     public long CalledBy; // the boss it helps
     public Choreography.Plan? Role; // of a helper: what its own file says about it, if it has one

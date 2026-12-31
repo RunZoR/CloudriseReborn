@@ -40,7 +40,7 @@ sealed class HeightMap
     /// One block. u16 tiles in x and in y, u32 the size it has in memory, u32 the size of the pictures, u32 that of the marks, pictures, marks, then the tiles row by row:
     /// u32 its size in memory, u8 leaves (0 is 256), u32 where its picture begins, for each leaf u16 where its floors are in units of 8 bytes, with the top bit if they are borrowed.
     /// Then the floors of each place that has not come yet. Borrowed: u32, 12 bits x and 12 bits y of a tile of this block and 8 bits for the cell.
-    /// Otherwise u8 how many, u16 marks, and for each u8 mask, i16 top, i16 bottom, u8 direction, i8 slope. At the end of a tile 0x3C8B.
+    /// Otherwise u8 how many, u16 marks, and for each u8 mask (bit 1 ground, bit 2 without it filled space such as water, whose top is the surface), i16 top, i16 bottom, u8 direction, i8 slope. At the end of a tile 0x3C8B.
     /// </summary>
     static Tile[] Read(byte[] b, int wide, int high)
     {

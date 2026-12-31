@@ -160,6 +160,7 @@ static class Dungeons
             {
                 if (d.Door is { } door) yield return (door.Map, At(FirstDoor + id, door.Place, door.Template));
                 for (int i = 0; i < d.Stops.Length; i++) if (GateOf(id, i) is { } gate) yield return (id, gate);
+                if (IsApart(id)) yield return (id, At(GateUid(id, d.Stops.Length), d.Hidden!.Gate, Data.Exit));
                 yield return (id, At(GateUid(id, Out), d.Exit, Data.Exit));
             }
         }
@@ -198,7 +199,10 @@ static class Dungeons
     public static int Behind(long uid) => uid is > FirstDoor and < FirstGate && All.ContainsKey((int)(uid - FirstDoor)) ? (int)(uid - FirstDoor) : 0;
     /// <summary>Where a guide leads, null if it is none.</summary>
     public static Place? LedBy(long uid) => uid - FirstGuide is >= 0 and var i && i < Data.Guides.Length ? At(Data.Guides[i].To, Data.Guides[i].Arrive) : null;
-    public static bool IsExit(int map, long uid) => uid == GateUid(map, Out);
+    public static bool IsExit(int map, long uid) => uid == GateUid(map, Out) || IsApart(map) && uid == GateUid(map, All[map].Stops.Length);
+
+    /// <summary>The secret enemy lives far above or below the last arena, where nobody can walk: the portal beside the last boss leads there and one of its own out again.</summary>
+    public static bool IsApart(int map) => All.TryGetValue(map, out var d) && d.Hidden is { } h && Math.Abs(h.Bosses[0].Place[2] - d.Stops[^1].Bosses[0].Place[2]) > 2000;
     /// <summary>Which stop a gate belongs to, -1 if it is none.</summary>
     public static int StopOf(int map, long uid) => All.TryGetValue(map, out var d) && uid - GateUid(map, 0) is >= 0 and var i && i < d.Stops.Length ? (int)i : -1;
 

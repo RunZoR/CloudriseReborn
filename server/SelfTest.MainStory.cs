@@ -69,33 +69,76 @@ static partial class SelfTest
     /// <summary>The texts that are played without a window: they come once, right after their step, and only with the quests they are tried with.</summary>
     static async Task ActedTalks(Game game, IPEndPoint at, Accounts accounts, CancellationToken stop)
     {
-        const int Tried = 3605, Other = 2290; // both have such a text, the second one is not tried yet
-        string?[] texts = [.. Quests.All.Values.SelectMany(q => new[] { q.Acts?.Accepted, q.Acts?.Finished, q.Acts?.Submitted }).Where(t => t is not null)];
-        Expect(texts.Length > 1000 && texts.All(t => t!.StartsWith("L(\"") && t.Split('\n').All(line => line.Contains("[d_perform type="))), $"Gespielte Gespräche: {texts.Length} Texte, die der Client Zeile für Zeile lesen kann");
+        const int Tried = 3605; // seen in the client: a line after accepting, one at its goal
+        string[] texts = [.. Quests.All.Values.SelectMany(q => new[] { q.Acts?.Accepted, q.Acts?.Finished, q.Acts?.Submitted }).OfType<string>()];
+        Expect(texts.Length > 1000 && texts.All(t => t.StartsWith("L(\"") && t.Split('\n').All(line => line.Contains("[d_perform type="))), $"Gespielte Gespräche: {texts.Length} Texte, die der Client Zeile für Zeile lesen kann");
+        var read = texts.Select(Quests.TalkOf).ToArray();
+        Expect(read.All(t => t.Length is > 1000 and < 200_000) && read.Count(t => t.Speakers.Length > 0) > 100, $"Gespielte Gespräche: jedes hat eine Dauer, {read.Count(t => t.Speakers.Length > 0)} haben Figuren mit Spitznamen");
         var (p, tcp, _) = await Enter(at, accounts.Issue(accounts.Find("Listener")!, IPAddress.Loopback), "Listener", stop);
         using var closing = tcp;
         var walker = new Walker(game, p, stop);
         var c = await walker.Arrive("Listener", 0);
         var s = c.Quests!;
-        // The step has to be told before the text: the client shows the quest first
-        bool Heard(int step, string? text) => walker.Said.FindIndex(m => m is [long id, ..] && id == step) is >= 0 and var told && walker.Said.FindIndex(m => m is [643L, ..]) > told && walker.Said.Count(m => m is [643L, LText t] && t.Code == text) == 1 && walker.Said.Count(m => m is [643L, ..]) == 1;
+        string[] Heard() => [.. walker.Said.Where(m => m is [643L, LText]).Select(m => ((LText)m[1]!).Code)];
         async Task Beside(int map, int tid)
         {
             var npc = Quests.On(map).First(n => n.Tid == tid);
             await game.GoForTest(c, new(map, npc.X + 100, npc.Y, npc.Z, 0), stop);
             await walker.Until(() => c.InWorld && c.Place.Map == map);
+            c.Talks.Waiting.Clear();
             walker.Said.Clear();
         }
-        var (q, other) = (Quests.All[Tried], Quests.All[Other]);
-        Expect(q.Acts is { Accepted: not null, Finished: not null } && other.Acts?.Accepted is not null, "Gespielte Gespräche: die Quests dafür haben ihre Texte");
+        var q = Quests.All[Tried];
+        Expect(q.Acts is { Accepted: not null, Finished: not null }, "Gespielte Gespräche: die Quest dafür hat ihre Texte");
         await Beside(q.Map, q.AcceptNpc);
+        c.Talks.Until = 0;
         await walker.Say(307, Tried, 0);
-        Expect(await walker.Until(() => s.Active.ContainsKey(Tried)) && Heard(636, q.Acts!.Accepted), "Gespielte Gespräche: nach dem Annehmen kommt der erste Text");
-        await Beside(q.SubmitMap, q.SubmitNpc);
-        Expect(await walker.Until(() => s.Active.GetValueOrDefault(Tried) == Quests.Ready, walker.Look) && Heard(100, q.Acts!.Finished), "Gespielte Gespräche: am Ziel kommt der zweite");
-        await Beside(other.Map, other.AcceptNpc);
-        await walker.Say(307, Other, 0);
-        Expect(await walker.Until(() => s.Active.ContainsKey(Other)) && !walker.Said.Any(m => m is [643L, ..]), "Gespielte Gespräche: eine andere Quest bleibt noch stumm");
+        Expect(await walker.Until(() => Heard().Length > 0, walker.Look) && Heard() is [var first] && first == q.Acts!.Accepted && s.Active.ContainsKey(Tried)
+            && walker.Said.FindIndex(m => m is [636L, ..]) is >= 0 and var told && told < walker.Said.FindIndex(m => m is [643L, ..]), "Gespielte Gespräche: nach dem Annehmen kommt der erste Text");
+        long over = c.Talks.Until, length = Quests.TalkOf(q.Acts!.Accepted!).Length;
+        Expect(length == 5000 && over - Environment.TickCount64 is > 3000 and < 5600, "Gespielte Gespräche: der Server weiß, wann der erste vorbei ist");
+        var goal = Quests.On(q.SubmitMap).First(n => n.Tid == q.SubmitNpc);
+        c.Place = c.Place with { X = goal.X + 100, Y = goal.Y, Z = goal.Z };
+        walker.Said.Clear();
+        Expect(await walker.Until(() => s.Active.GetValueOrDefault(Tried) == Quests.Ready, walker.Look) && Environment.TickCount64 < over && Heard().Length == 0 && c.Talks.Waiting.Count == 1, "Gespielte Gespräche: am Ziel wartet der zweite, bis der erste vorbei ist");
+        Expect(await walker.Until(() => Heard().Length > 0, walker.Look) && Environment.TickCount64 >= over && Heard() is [var second] && second == q.Acts.Finished, "Gespielte Gespräche: danach kommt er");
+
+        // Nothing to do in it: ready at once, and both texts of it follow on each other
+        var (id, idle) = Quests.All.First(x => x.Value is { Goals.Length: 0, AcceptNpc: > 0, Acts.Finished: not null } && Biographies.Of(x.Key) == 0 && s.ForMe(x.Value) && x.Value.Mutex.Length == 0 && !s.Done.Contains(x.Key)
+            && Quests.On(x.Value.Map).Any(n => n.Tid == x.Value.AcceptNpc));
+        s.Done.UnionWith(idle.Pre);
+        await Beside(idle.Map, idle.AcceptNpc);
+        c.Talks.Until = 0;
+        await walker.Say(307, id, 0);
+        Expect(await walker.Until(() => Heard().Contains(idle.Acts!.Finished) || c.Talks.Waiting.Any(t => t.Text == idle.Acts!.Finished), walker.Look), $"Gespielte Gespräche: auch ohne Ziel kommt der zweite Text (Quest {id})");
+
+        // A figure the client looks up by its nickname
+        const int Named = 4;
+        var speakers = Quests.TalkOf(Quests.All[Named].Acts!.Finished!).Speakers;
+        var (name, nick) = speakers.Single(x => x.Nick == "scene_58_14");
+        var taker = Quests.On(3).Single(n => n.Tid == Quests.All[Named].SubmitNpc);
+        Expect(World.EnterNpc(taker, nick: nick).AsSpan().IndexOf(System.Text.Encoding.UTF8.GetBytes(nick)) > 0 && World.EnterNpc(taker).AsSpan().IndexOf(System.Text.Encoding.UTF8.GetBytes("scene_")) < 0, "Gespielte Gespräche: der Spitzname reist mit der Figur");
+        s.Done.UnionWith(Quests.All.Keys.Where(k => k < Named));
+        s.Active[Named] = Quests.Accepted;
+        await Beside(3, taker.Tid);
+        Expect(await walker.Until(() => c.Sees(taker.Uid), walker.Look) && c.Talks.Nicks.GetValueOrDefault(taker.Uid) == nick, $"Gespielte Gespräche: {name} hat den Spitznamen der laufenden Quest schon beim Betreten der Karte");
+        Expect(c.Talks.Nicks.Values.Distinct().Count() == c.Talks.Nicks.Count, "Gespielte Gespräche: niemand teilt sich einen Spitznamen");
+        var (later, needs) = Quests.All.SelectMany(x => new[] { x.Value.Acts?.Submitted }.OfType<string>().Select(t => (x.Key, t))).First(x => Quests.All[x.Key].SubmitMap == 3 && Quests.TalkOf(x.t).Speakers.Any(r => r.Name == name && r.Nick != nick));
+        await walker.Sync();
+        (c.Watching, c.Talks.Until) = (("test", Environment.TickCount64 + 60_000), 0);
+        c.Talks.Waiting.Clear();
+        c.Talks.Waiting.Enqueue((later, needs, 3));
+        walker.Said.Clear();
+        await walker.Until(() => false, walker.Look, 700);
+        Expect(Heard().Length == 0 && c.Talks.Waiting.Count == 1, "Gespielte Gespräche: während einer Szene bleibt es still");
+        c.Watching = null;
+        Expect(await walker.Until(() => Heard().Length > 0, walker.Look) && c.Sees(taker.Uid) && Quests.TalkOf(needs).Speakers.Where(r => r.Name == name).Any(r => c.Talks.Nicks.ContainsValue(r.Nick)), $"Gespielte Gespräche: für eine andere Quest ({later}) wechselt er vorher");
+        c.Talks.Waiting.Enqueue((later, needs, 3));
+        walker.Said.Clear();
+        var away = Quests.On(q.Map).First(n => n.Tid == q.AcceptNpc);
+        await game.GoForTest(c, new(q.Map, away.X + 100, away.Y, away.Z, 0), stop);
+        c.Talks.Until = 0;
+        Expect(await walker.Until(() => c.InWorld && c.Place.Map == q.Map && !c.Talks.Waiting.Any(t => t.Map == 3), walker.Look) && !Heard().Contains(needs), "Gespielte Gespräche: auf einer anderen Karte wartet keines mehr");
     }
 
     const string OutOfSight = "hidden";

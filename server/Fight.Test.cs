@@ -118,4 +118,6 @@ sealed partial class Fight
         Bury(died);
         return died.Count;
     }
+    internal double HarderForTest(Enemy e, Choreography.Zone z, long pid) { lock (_lock) return Harder(e, z, pid); }
+    internal int StackForTest(long uid, int tid) { lock (_lock) return Buffs.Find(uid, tid)?.Stack ?? 0; }
 }

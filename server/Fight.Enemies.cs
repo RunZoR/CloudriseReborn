@@ -76,7 +76,7 @@ sealed partial class Fight
                 if (step.Effect != 0) _stage?.Spark(e, step.Effect, goal.Pid, goal.At);
                 if (step.Skill == 0) { if (step.Busy > 0) Stand(e, now); e.NextAct = now + (long)(step.Busy * 1000); return; } // the next one may be due as well
                 var usual = Scripted(attacks, step.Skill);
-                chosen = usual with { Strength = usual.Strength * step.Damage, Part = step.Damage, Lasts = step.Lasts > 0 ? usual.Sing + (int)(step.Lasts * 1000) : usual.Lasts, Swings = step.Swings, Cools = step.Cools };
+                chosen = usual with { Strength = usual.Strength * step.Damage, Part = step.Damage, Lasts = step.Lasts > 0 && (step.Buff == 0 || !run.Plan.ByHand) ? usual.Sing + (int)(step.Lasts * 1000) : usual.Lasts, Swings = step.Swings, Cools = step.Cools };
                 if (step.Aside)
                 {
                     Accompany(e, step, usual, goal, now);
@@ -152,6 +152,8 @@ sealed partial class Fight
         long life = e.Life;
         if (doing is { Mark: > 0 }) _ = Later(attack.Sing, () => Mark(e, life, target.Pid, doing));
         if (doing is { Splits.Length: > 0 }) _ = Later(attack.Sing, () => Split(e, life, doing.Splits));
+        if (doing is { Shifts.Length: > 0 }) _ = Later(attack.Sing + 300, () => Shift(e, life, e.Run!, doing));
+        if (doing is { Parry: { } parry }) _ = Later((int)(parry.From * 1000) + late, () => Await(e, life, parry));
         if (doing is { Jails: true }) _ = Later(attack.Sing, () => Lock(e, life));
         if (doing is { Rift: true }) _ = Later(attack.Sing + 500, () => Cross(e, life));
         if (doing is { Drains: true }) _ = Later(attack.Sing, () => Drain(e, life));
@@ -582,7 +584,7 @@ sealed partial class Fight
         messageToViewers(e.Scene, pid, World.HitMessage(pid, e.Npc.Uid, damage, source, effect, critical, buff, dent: e.ShellBroken || e.MostShell <= 0 ? 0 : dent, kind: kind, jolt: jolt, focused: focused, broken: broken));
         frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Health(e.Npc.Uid, e.Hp / e.MaxHp, !e.Dead));
         if (!buff) StrikeBack(e, pid, damage);
-        if (!e.Dead) { Dent(e, dent); return; }
+        if (!e.Dead) { if (!buff && damage > 0) Answer(e); Dent(e, dent); return; }
         died.Add((e, [.. e.Attackers.Where(e.Threat.ContainsKey)])); // not those it has only noticed
         e.Life++;
         if (e.Role is { } role && _enemies.GetValueOrDefault(e.CalledBy) is { Dead: false } master)
