@@ -3,7 +3,8 @@ namespace CloudriseReborn;
 /// <summary>
 /// The companion that follows a character, in the client "pet". Everybody has one, and it can take on different looks: a body and up to three things it wears.
 /// Which looks there are and which item brings one comes from the client's table "pets". The client moves it on its own, it only has to hear how each player's companion looks.
-/// Food for it, also equipment, becomes energy up to a limit. Its skills are not built, so the energy has no use yet.
+/// Food for it, also equipment, becomes energy up to a limit. Version 2.0.5 of the game took feeding, energy and
+/// skills away again and the window of 2.1 has no page for them. What the skills gave is in a collection, see <see cref="Collectibles.Pearl"/>. The energy players have is kept.
 /// </summary>
 static class Pets
 {
@@ -11,7 +12,7 @@ static class Pets
     public const int Open = 264, Create = 529, Change = 452, Look = 465;
     /// <summary>Also from the client: feeding (kind of item, number, whether the player agreed to more than fits), taking one piece apart (uid, whether it is clothing). The button of the bag sends the same.</summary>
     public const int Feed = 234, FeedGear = 550;
-    /// <summary>Not built: raising a skill and switching it on.</summary>
+    /// <summary>Raising a skill and switching it on, which this version of the client has no button for any more. Refused.</summary>
     public const int Raise = 189, Apply = 527;
     /// <summary>To the client: everything, the companion after one of the two messages above, the answer to a new look, a look somebody has now, the companion of somebody else.</summary>
     public const int Whole = 383, Created = 367, Changed = 397, News = 442, Got = 455, Theirs = 593, Fed = 421;

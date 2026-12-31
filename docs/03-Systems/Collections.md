@@ -3,10 +3,10 @@ id: SYS-COLLECTIONS
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: b0bc4d9ebcb9a53e870294d76d6db133e5e8fd38b05829bca888505af9b370e4
+source_digest: 972931e22809d2e707d4eda04dc0c4c96fe42a0338e1194ad593672212ff7e0a
 review_interval_days: 30
 sources: [server/Collectibles.cs, server/Game.Collectibles.cs, server/Content.Collectibles.cs]
-tests: [W72]
+tests: [W72, T22]
 ---
 # Collections
 
@@ -22,6 +22,7 @@ About 120 have a source here so far:
 - Items that raise a collection by a level or give it experience. Some collections grow by themselves, others wait for the button of the window.
 - Twelve lie hidden in the world, those the biographies ask for. Only whoever lacks one sees it. The compass points at it while the player has it switched on, a click within 3.5 m takes it after three seconds.
 - The mirror 95 comes with the quest of the class that carries its name, the token 1348 with quest 3629, the brush 2001 with the client's level 73 (shown as 37).
+- The [pearl](Companions.md#the-pearl) 1796 comes with the quest about companions and is the only one of these with a lasting effect here.
 
 ## Which ones biographies ask for
 
@@ -29,7 +30,7 @@ About 120 have a source here so far:
 
 ## Characters from before
 
-On arrival a character gets what its finished quests would have given, if the item is no longer in its bag, bank or waiting. Whoever still has the item uses it. The mirror, the token and the brush come the same way. Collections from merchants, drops and hidden places were never recorded and have to be found. A biography that was open but not started can therefore be locked now.
+On arrival a character gets what its finished quests would have given, if the item is no longer in its bag, bank or waiting. Whoever still has the item uses it. The mirror, the token, the brush and the pearl come the same way. Collections from merchants, drops and hidden places were never recorded and have to be found. A biography that was open but not started can therefore be locked now.
 
 ## Estimates
 
@@ -43,7 +44,7 @@ On arrival a character gets what its finished quests would have given, if the it
 
 ## Not built
 
-- What using a collection does, beyond opening books, which the client does itself. The server says that it has no effect yet.
+- What using a collection does, beyond opening books, which the client does itself, and the pearl, which works by itself. The server says that it has no effect yet.
 - Values a collection adds. Only six of the shown ones have any.
 - The other hidden places, and sources of about 1100 collections: events, achievements, fishing, the store.
 - Music, cards and the other kinds of the table.

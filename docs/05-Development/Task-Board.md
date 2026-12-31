@@ -68,6 +68,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | 6 | 2 | [EXP-002](Tasks/EXP-002.md) · Show exploration progress and area rewards | review | — | T12 |
 | 6 | 2 | [FRI-001](Tasks/FRI-001.md) · Build friendship with the masters | review | — | W14, W19 |
 | 6 | 2 | [FSH-002](Tasks/FSH-002.md) · Record catches in the fish book | review | [FSH-001](Tasks/FSH-001.md), [COL-001](Tasks/COL-001.md) | T19 |
+| 6 | 2 | [PET-001](Tasks/PET-001.md) · Feed and develop companions | review | — | T22, W07 |
 | 6 | 2 | [SOC-003](Tasks/SOC-003.md) · Choose portraits and avatars | review | — | T39 |
 | 6 | 2 | [TTL-001](Tasks/TTL-001.md) · Unlock and display titles | review | — | T31 |
 | 6 | 3 | [ONL-001](Tasks/ONL-001.md) · Count the time online | review | — | W14, W18 |
@@ -106,7 +107,6 @@ No tasks.
 | 6 | 2 | [EVT-002](Tasks/EVT-002.md) · Complete a parkour course | backlog | — | T48, K01 |
 | 6 | 2 | [EXP-004](Tasks/EXP-004.md) · Join public area quests | backlog | — | T14 |
 | 6 | 2 | [EXP-005](Tasks/EXP-005.md) · Discover encounters while exploring | backlog | — | T15 |
-| 6 | 2 | [PET-001](Tasks/PET-001.md) · Feed and develop companions | backlog | — | T22, W07 |
 | 6 | 2 | [PET-002](Tasks/PET-002.md) · Name companions and use their skills | backlog | [PET-001](Tasks/PET-001.md) | T23, W07 |
 | 6 | 2 | [SOC-001](Tasks/SOC-001.md) · Connect player mentors and apprentices | backlog | — | T37 |
 | 6 | 2 | [SOC-002](Tasks/SOC-002.md) · Customize a visiting card | backlog | — | T38, W09 |

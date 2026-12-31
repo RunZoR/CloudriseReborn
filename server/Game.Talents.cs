@@ -107,7 +107,7 @@ sealed partial class Game
         var special = Astral.Specials(stars).ToArray();
         _fight.Know(Pid(c.Selected), new(NameOf(c), c.Items.Vocation, (int)Combat.MasteryOf(preferences), c.Items.Level, c.Selected["prop_base_skeleton"] is null or 1L ? 0 : 1,
             Combat.PicksOf(preferences), Combat.Variants(c.Items.Vocation, preferences, GrowthOf(c)), Combat.LevelsOf(c.Items.Vocation, GrowthOf(c)), special.ToDictionary(s => s.Property, s => s.Value)) { Body = c.Selected["prop_base_skeleton"] is long and >= 1 and <= 3 and var body ? (int)body : 1, Caught = preferences?[SpiritKey] is long and > 0 and <= int.MaxValue and var caught ? (int)caught : 0 });
-        _fight.Learn(Pid(c.Selected), c.Perks = new([.. c.Passives, .. special.SelectMany(s => s.Passives).Distinct()], [.. stars.Select(s => new Combat.Change(s.Key, s.Value, []))]));
+        _fight.Learn(Pid(c.Selected), c.Perks = new([.. c.Passives, .. special.SelectMany(s => s.Passives).Distinct()], [.. stars.Select(s => new Combat.Change(s.Key, s.Value, [])), .. c.Collected?.Has(Collectibles.Pearl) == true ? Collectibles.PearlGives : []]));
         return c.Passives;
     }
 

@@ -17,6 +17,7 @@ sealed partial class Game
                 if (id == Treasures.Compass) { await UseCompass(c, stop); break; }
                 if (id == WorldBosses.Seal) { await Tell(c, "The bosses with a bounty stand in the open here. The seal shows them on the map.", stop); break; }
                 if (!Allowed(c, c.Watch.Casts.Take(), "too many skills at once")) break;
+                if (id == Collectibles.Pearl && c.Collected?.Has(Collectibles.Pearl) == true) { await Tell(c, "This collection works by itself.", stop); break; }
                 if (id <= int.MaxValue && c.Collected?.Has((int)id) == true) { await Tell(c, "This collection has no effect on this server yet.", stop); break; } // the client opens books itself
                 // The mount key sends one of the favourites at random, also to get off.
                 if (_fight.Dismount(pid)) break;

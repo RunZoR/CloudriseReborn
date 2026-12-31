@@ -112,6 +112,6 @@ sealed partial class Game
         return true;
     }
 
-    /// <summary>The chance of personal loot, with the blessing for more of it.</summary>
-    double DropsFor(Connection c) => Config.Now.Rates.Drops * (1 + _fight.Bonus(Pid(c.Selected!), SignIn.MoreLoot));
+    /// <summary>The chance of personal loot, with the blessing for more of it and the pearl of the companion.</summary>
+    internal double DropsFor(Connection c) => Config.Now.Rates.Drops * (1 + _fight.Bonus(Pid(c.Selected!), SignIn.MoreLoot) + (c.Collected?.Has(Collectibles.Pearl) == true ? Collectibles.PearlFortune : 0));
 }

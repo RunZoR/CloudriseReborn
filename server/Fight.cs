@@ -726,7 +726,8 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             frameToViewers(here.Scene, pid, World.SyncUpdate, World.Falls(pid, light));
         }
         Conceal(pid);
-        double speed = Buffs.SpeedOf(pid) + (Buffs.Has(pid, Mounts.Boost) ? BoostSpeed : 0);
+        double speed = Buffs.SpeedOf(pid) + (Buffs.Has(pid, Mounts.Boost) ? BoostSpeed : 0)
+            + (Buffs.Has(pid, Combat.SprintBuff) ? Buffs.Sum(pid, Collectibles.Sprinting) : 0) + (Buffs.Has(pid, Mounts.Navigation) ? Buffs.Sum(pid, Collectibles.Travelling) : 0);
         if (speed == _pace.GetValueOrDefault(pid, 1)) return;
         if (speed == 1) _pace.Remove(pid); else _pace[pid] = speed;
         if (where(pid) is { } at) frameToViewers(at.Scene, pid, World.SyncUpdate, World.Pace(pid, speed));

@@ -34,7 +34,7 @@ sealed partial class Game
                 await Feed(c, (int)food, (int)count, a.ElementAtOrDefault(2) is true, stop);
                 break;
             case Pets.Raise or Pets.Apply:
-                await Tell(c, "The skills of companions are not built yet", stop); // nothing is used up
+                await Tell(c, "Companions have no skills in this version of the game. The pearl from the quest about companions gives what they gave. No energy was used", stop);
                 break;
         }
         return true;

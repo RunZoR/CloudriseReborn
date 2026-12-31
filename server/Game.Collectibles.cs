@@ -49,6 +49,7 @@ sealed partial class Game
     {
         if (!listed) await c.Send(stop, CollectionNew, id, c.Collected!.Record(id), reason);
         HideThing(c, id);
+        if (id == Collectibles.Pearl && !listed) await Relearn(c, stop); // on arrival that comes later
         foreach (var o in Sharing(c, id))
         {
             o.Post(World.ScriptFrame, Pickle.Pack(CollectionNew, id, o.Collected!.Record(id), 0));

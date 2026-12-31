@@ -30,6 +30,18 @@ static class Collectibles
     public const int Curio = 1, Toy = 2, Book = 3, Tool = 7;
     /// <summary>The mirror that shows memories, and the brush, which the client gives at this level.</summary>
     public const int Mirror = 95, Brush = 2001, BrushLevel = 73;
+    /// <summary>
+    /// The pearl of the companion (修影灵珠). Version 2.0.5 took the skills of companions away and put what five of them gave at their highest level into this one, see docs/03-Systems/Companions.md.
+    /// It comes with the quest about companions, one for each group of classes, as the client's own change of that version says (PetChangeVersion), and the Bard has a
+    /// quest of the same name. Class 10 came later and has none: it gets the pearl with the level the notes of that version name, 15 on the screen. That is our choice.
+    /// </summary>
+    public const int Pearl = 1796, PearlLevel = 51;
+    public static readonly int[] PearlQuests = [1123, 940, 626, 5567];
+    /// <summary>What the pearl adds: chance of loot, and speed while sprinting and while walking to a travel point by oneself. 1 is the normal speed.</summary>
+    public const double PearlFortune = 0.05, PearlSpeed = 0.05;
+    public const string Sprinting = "pearl sprint", Travelling = "pearl travel";
+    public static readonly Combat.Change[] PearlGives = [new(Sprinting, PearlSpeed, []), new(Travelling, PearlSpeed, [])];
+
     /// <summary>The three with a file of their own: compass, seal and lantern.</summary>
     public static bool IsApart(int id) => id is Treasures.Compass or WorldBosses.Seal or Spirits.Lantern;
 
@@ -52,6 +64,7 @@ static class Collectibles
     public static IEnumerable<int> Earned(Quests.State s, Bag bag, bool back)
     {
         if (bag.Level >= BrushLevel) yield return Brush;
+        if (PearlQuests.Any(s.Done.Contains) || bag.Level >= PearlLevel && !PearlQuests.Any(q => Quests.All.TryGetValue(q, out var x) && s.ForMe(x))) yield return Pearl;
         foreach (var (id, quests) in Taught)
             if (quests.Any(s.Done.Contains) || id == Mirror && !quests.Any(q => Quests.All.TryGetValue(q, out var x) && s.ForMe(x))) yield return id;
         if (back)
