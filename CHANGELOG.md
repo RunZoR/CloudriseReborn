@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Fixed: **Server test timing** The dungeon checks now have their full time to finish.
+  - The connection test keeps its 90-second limit, started after the choreography checks. The complete self-test passes.
+
 - Improved: **Summoner animals confirmed** Golden Feather and Spirit Beaver were seen in the game, and movement looks better.
   - Reported by the owner. Stone Pylon shares its place with the beaver and needs glyph 572 switched off, it is not seen yet. K17 and K18 are partial. Records only, no server, export or storage change.
 
