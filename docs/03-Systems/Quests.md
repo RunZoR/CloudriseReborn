@@ -5,8 +5,8 @@ implementation: partial
 reviewed_at: 2026-12-31
 source_digest: db0f58dbd4baa00fb9ad09d99ab08c00cd4a983ad5b4cc4dd16b35e5fd24d9e7
 review_interval_days: 30
-sources: [server/Content.cs, server/OnlineTime.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Game.StoryWays.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Walker.cs, server/SelfTest.MainStory.cs, server/SelfTest.Spots.cs, server/Content.Friendship.cs, server/Friendship.cs, server/Game.Friendship.cs, server/SelfTest.Friendship.cs, server/Items.cs]
-tests: [W01, W02, W10, W11, W12, W13, W14, W16, W17, W18, W19, W21]
+sources: [server/Content.cs, server/OnlineTime.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Quests.Talks.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Game.StoryWays.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Walker.cs, server/SelfTest.MainStory.cs, server/SelfTest.Spots.cs, server/Content.Friendship.cs, server/Friendship.cs, server/Game.Friendship.cs, server/SelfTest.Friendship.cs, server/Items.cs]
+tests: [W01, W02, W10, W11, W12, W13, W14, W16, W17, W18, W19, W20, W21, W22]
 ---
 # Quests
 
@@ -49,11 +49,13 @@ The test starts at the highest level, puts the player next to each goal and ends
 
 ### Acted talks
 
-The client table `quest_dialog` has short talks that play without a window, 2026 in all: 782 after accepting, 786 after the last goal and 458 after handing in. The export has them for the loaded quests (`Quest.Acts`), except texts with a line the client cannot read. The server sends them with [message 643](../04-Protocol/Quests.md), for now only those of quest 3605 (`Quests.Acted`). The owner saw both of its lines in the client on 2026-12-31.
+The client table `quest_dialog` has short talks that play without a window, 2026 in all: 782 after accepting, 786 after the last goal and 458 after handing in. The export has 1544 of them for the loaded quests (`Quest.Acts`), except texts with a line the client cannot read. `Quests.Talks.cs` sends them with [message 643](../04-Protocol/Quests.md). On 2026-12-31 the owner saw both lines of side quest 3605 right above the skill bar and in the chat.
 
-Quest 3605 is a side quest on map 6, from level 37 on (the client counts it as 73), without anything before it. It has a line after accepting and one at its goal, both spoken by the player, without a voice. The self-test checks both and that another quest stays silent.
+The client starts each text at once, so two would run into each other. Each player therefore has a queue: a text begins with the next look around, once the one before and any scene are over. Its length is the sum of its times and waits, plus half a second. A voice that lasts longer than its line is not counted. Whoever leaves the map misses what waited there. A quest without a goal plays its first two texts one after the other.
 
-About 670 lines belong to figures that are looked up by a nickname, which needs property 3. Two texts right after each other, such as the end of one quest and the start of the next, would play at the same time. A quest without a goal does not play its second text yet. All three are open and come before the other quests.
+About 540 lines belong to a figure the client looks up by its nickname (property 3). Which figure had which one is lost, so it is the one with the name the line gives on the map of the quest: giver or taker first, then the nearest. That fits 450 lines. 69 name somebody who is not there and 24 give no name, the client leaves those out and waits as long. A figure gets its nickname when the player sees it, for a running quest or else the next one not done. 98 figures need several, so one that needs another now leaves and comes again with it right before the talk.
+
+The queue, the choice of the figure and the order with scenes are our own choice. The self-test covers all of it for a few quests, figures that speak have not been seen in the client.
 
 ### Places without a travel point
 

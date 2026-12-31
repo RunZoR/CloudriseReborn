@@ -237,7 +237,7 @@ sealed partial class Game
                 await FightFrame(c, type, p, stop);
         }
         finally { c.Gate.Release(); }
-        if (!handled) c.Log($"← Type {type} (still unknown), {p.Length} bytes: {Convert.ToHexString(p.AsSpan(0, Math.Min(type == 6 ? 48 : 400, p.Length)))}");
+        if (!handled) c.Log($"← Type {type} (still unknown), {p.Length} bytes: {Convert.ToHexString(p.AsSpan(0, Math.Min(400, p.Length)))}");
     }
 
     // Players on loaded maps. Game.Sight keeps the cells under the same lock.

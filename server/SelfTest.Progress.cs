@@ -283,7 +283,7 @@ static partial class SelfTest
         shown.Clear();
         for (int i = 0; i < 50 && !shown.Contains((World.SyncEnter, up)); i++) { await Task.Delay(100, all); shown.AddRange((await Until(a)).Frames); }
         Expect(shown.Contains((World.SyncEnter, up)), "Lair: afterwards a portal of its own leads out");
-        await Near(labyrinth.Hidden.Gate);
+        await Near(labyrinth.Hidden!.Gate);
         await Say(a, 11, up);
         await Arrive(a);
         Expect(game.PlayerForTest(pidA)!.Place.Map != Apart, "Lair: and one gets out");

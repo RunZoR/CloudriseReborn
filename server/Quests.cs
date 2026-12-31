@@ -308,7 +308,7 @@ static partial class Quests
         int got = s.Got[id] = s.Got.GetValueOrDefault(id) | 1 << goal;
         if (got == (1 << q.Goals.Length) - 1) s.Active[id] = Ready;
         await c.Send(stop, 100, new LuaTable().Set("ID", id).Set("status", s.Active[id]).Set("progress", Progress(s, id)));
-        if (s.Active[id] == Ready) await Play(c, id, q.Acts?.Finished, stop);
+        if (s.Active[id] == Ready) Tell(c, id, q.Acts?.Finished);
         if (s.Active[id] == Ready && q.SubmitNpc == 0) await Finish(c, s, id, stop);
     }
 
@@ -317,9 +317,10 @@ static partial class Quests
     {
         var here = On(c.Place.Map);
         if (shown is not null) here = [.. here.Where(shown)];
+        c.Talks.Nicks.Clear();
         foreach (var n in here)
         {
-            await c.SendFrame(World.SyncEnter, World.EnterNpc(n), stop);
+            await c.SendFrame(World.SyncEnter, World.EnterNpc(n, nick: Nickname(c, n)), stop);
             await c.SendFrame(World.SyncEnterFinish, World.EnterFinish(n.Uid), stop);
             c.Show(n.Uid);
         }
@@ -409,14 +410,6 @@ static partial class Quests
         return await Shops.Show(c, uid, stop); // false: nothing for quests or goods here
     }
 
-    /// <summary>To the client: play such a text line by line (DialogPlay in modules/dialog/sequence.lua). The client asks for nothing and answers nothing.</summary>
-    public const int Act = 643;
-
-    /// <summary>The quests whose texts are played. Nobody has seen message 643 in the client yet, so it is tried with one of them first, see QST-004.</summary>
-    public static readonly HashSet<int> Acted = [3605];
-
-    static Task Play(Connection c, int id, string? text, CancellationToken stop) => text is null || !Acted.Contains(id) ? Task.CompletedTask : c.Send(stop, Act, new LText(text));
-
     static Task Dialog(Connection c, State s, string action, int id, string? text, Npc npc, CancellationToken stop) =>
         c.Send(stop, 356, action, id, new LText(All[id].Name), 1, npc.Uid, npc.Tid, text is null ? "" : new LText(text), Reward(id, s), null, null);
 
@@ -426,7 +419,8 @@ static partial class Quests
         var q = All[id];
         int status = s.Active[id] = q.Goals.Length > 0 ? Accepted : Ready;
         await c.Send(stop, 636, Record(s, id));
-        await Play(c, id, q.Acts?.Accepted, stop);
+        Tell(c, id, q.Acts?.Accepted);
+        if (status == Ready) Tell(c, id, q.Acts?.Finished); // nothing to do in it
         if (status == Ready && q.SubmitNpc == 0) await Finish(c, s, id, stop);
         else await SendAcceptable(c, s, stop);
     }
@@ -453,7 +447,7 @@ static partial class Quests
         await c.Send(stop, 480, id);
         if (Biographies.Of(id) is not 0 and var story && story == s.Biography) await Biographies.StepDone(c, s, id, stop);
         else await c.Send(stop, 231, id, true);
-        await Play(c, id, All[id].Acts?.Submitted, stop);
+        Tell(c, id, All[id].Acts?.Submitted);
         foreach (var (next, q) in All) // quests without a giver begin on their own
             if (q.AcceptNpc == 0 && q.Pre.Contains(id) && s.CanAccept(next)) await Accept(c, s, next, stop);
         await SendAcceptable(c, s, stop);

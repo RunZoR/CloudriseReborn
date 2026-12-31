@@ -11,7 +11,7 @@ static class World
 {
     // Frame types (names from the client's own protocol list)
     public const int ScriptFrame = 0, TimeSync = 2, SyncEnter = 7, SyncEnterFinish = 8, SyncLeave = 9, SyncUpdate = 10, MoveToPosition = 14, MoveCombat = 15, MoveChargeEnd = 19;
-    public const int ClientScript = 0, ClientTimeSync = 2, ClientEnter = 3, ClientLeave = 4, ClientCast = 9, ClientChargeEnd = 10, ClientGateScript = 0xFF;
+    public const int ClientScript = 0, ClientTimeSync = 2, ClientEnter = 3, ClientLeave = 4, ClientFilter = 5, ClientAskPlaces = 6, ClientAskMoves = 7, ClientCast = 9, ClientChargeEnd = 10, ClientGateScript = 0xFF;
 
     public const int LoadSceneMessage = 772, LogoutMessage = 330, CutsceneStart = 289, CutsceneEnded = 303, ChatMessage = 378, CombatResult = 348;
     public const int Unstuck = 352;
@@ -203,11 +203,12 @@ static class World
     const int MayWalk = 974;
 
     /// <summary>An NPC: same frame as for the player, with actor type 2 and the template id as last number.</summary>
-    public static byte[] EnterNpc(Quests.Npc n, double? enemyHealth = null)
+    public static byte[] EnterNpc(Quests.Npc n, double? enemyHealth = null, string nick = "")
     {
         var p = new Props();
         p.Add(1098, 2);                                    // prop_base_type: NPC
         if (n.Text("prop_base_model_id") is var model && model != "nil") p.Add(2, model);
+        if (nick != "") p.Add(3, nick);                    // prop_base_uuid, the scripts of the client find somebody by it, see Quests.Talks
         p.AddVector(16, n.X, n.Y, n.Z, n.Face);
         p.Add(38, n.Int("prop_npc_race"));
         bool enemy = enemyHealth is not null;
@@ -665,6 +666,25 @@ static class World
         int o = 0;
         foreach (long id in ids) { BinaryPrimitives.WriteInt64LittleEndian(f.AsSpan(o), id); o += 8; }
         return f;
+    }
+
+    /// <summary>
+    /// Requests of the client about what it hears of others, none needs an answer here:
+    /// 5 how much it wants to hear of one actor (i64 id, i32 filter, 6 bytes about its own state), only a way to save traffic.
+    /// 6 where the listed actors are (i32 kind, i32 count, i64 ids). It asks every 1.6 s for all that are more than 100 m away.
+    /// 7 how the listed actors move (i32 count, i64 ids), once for each that has come closer than that.
+    /// The server tells everybody who sees an actor about each of its moves, however far away, so the client knows both already.
+    /// </summary>
+    public static bool IsSightRequest(int type, ReadOnlySpan<byte> p)
+    {
+        static bool Lists(ReadOnlySpan<byte> p, int at) => p.Length >= at + 4 && p.Length == at + 4 + 8L * BinaryPrimitives.ReadUInt32LittleEndian(p[at..]);
+        return type switch
+        {
+            ClientFilter => p.Length == 18,
+            ClientAskPlaces => Lists(p, 4),
+            ClientAskMoves => Lists(p, 0),
+            _ => false
+        };
     }
 
     /// <summary>The client's own clock value back, then the server time in milliseconds.</summary>
