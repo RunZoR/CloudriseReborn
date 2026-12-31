@@ -38,6 +38,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public readonly Dictionary<int, long> Rested = []; // when it may use a special attack again, by skill
     public readonly Dictionary<long, double> Threat = []; // by player, see Fight.Menace. It goes for the most
     public (long By, long Until) Provoked; // who has taunted it, and until when nobody else counts
+    public long Busy; // until when a long skill keeps it, see Fight.Linger
     public long Locked; // whom one of its programs lets it hunt, until the program lets go of him
     public readonly Dictionary<long, long> Listed = []; // the threat by player as the clients know it
     public long ListedAt;

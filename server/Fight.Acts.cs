@@ -112,6 +112,7 @@ sealed partial class Fight
             public Blow? Blow { get; init; }   // of an enemy: how strong it is
             public bool Aside { get; init; }   // the clients do not know of the skill, so they have to hear of its effects
             public Spot? Kept { get; private set; } // where the target was when the enemy stopped turning to it
+            public (Spot From, double Length, double Ends)? Rushed; // where an enemy has begun to rush, how far it goes and until when
             int _marks, _shots;
             (Spot From, double Pitch, long At)? _mark;
             long _turns;
@@ -364,6 +365,7 @@ sealed partial class Fight
             {
                 if (Over || State == 7) return;
                 State = 7;
+                if (Owner.Enemy is { Busy: > 0 } busy) { if (busy.NextAct == busy.Busy) busy.NextAct = Environment.TickCount64 + 200; busy.Busy = 0; }
                 Counted(false);
                 S.Ask(Owner, 1, Tid, "BeforeSkillEnd", this, It, Owner, S.Of(Target), Aim, (long)how);
                 Says("OnSkillEnd", this, It, Owner, (long)how);

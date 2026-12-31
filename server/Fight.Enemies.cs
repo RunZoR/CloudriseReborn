@@ -124,6 +124,7 @@ sealed partial class Fight
         var at = new Place(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face);
         if (stage is null) frameToViewers(e.Scene, target.Pid, World.MoveCombat, World.Casting(e.Npc.Uid, Feet(e), attack.Skill, target.Pid, target.At));
         e.NextAct = now + Math.Max(ActEvery, attack.Lasts + 200); // it stands still until the move is over
+        if (stage is not null && doing is not { Lasts: > 0 }) Linger(e, attack, now);
         if (e.Run is not null && special) Note(e, now, $"skill {attack.Skill}");
         (e.SingsUntil, e.Sings) = (doing is { Breakable: true } ? now + attack.Sing : 0, attack.Skill);
         if (stage is not null)
@@ -531,6 +532,17 @@ sealed partial class Fight
             Finish(e, parting, pid);
             return;
         }
+        if (damage >= e.Hp && e.Role is { Shatters: > 0 and var pieces } && _stage is { ForEnemies: true } owner)
+        {
+            // It is in pieces, but the programs count on it: the next time the boss needs it he gives it health again.
+            damage = Math.Max(0, e.Hp - 1);
+            Missed(e);
+            e.Airy = true;
+            messageToViewers(e.Scene, pid, World.HitMessage(pid, e.Npc.Uid, damage, source, effect, critical, buff, kind: kind, focused: focused));
+            Leaves(e, 1);
+            owner.Take(e, pieces, 0, 1);
+            return;
+        }
         if (damage >= e.Hp) _stage?.Saves(e.Npc.Uid, 2, pid, damage); // the programs hear of it, but no enemy is saved: only the original server would know when to let it die
         e.Hp -= damage;
         _stage?.Changes(e.Npc.Uid, 1458, Math.Round(e.Hp + damage), Math.Round(e.Hp));
@@ -543,6 +555,7 @@ sealed partial class Fight
         if (e.Role is { } role && _enemies.GetValueOrDefault(e.CalledBy) is { Dead: false } master)
         {
             foreach (int id in role.Falls) _stage?.Leave(master, id, new(e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face));
+            if (role.Clears > 0) foreach (var o in _enemies.Values.Where(o => o.CalledBy == e.CalledBy && o != e && !o.Dead && Way(o.Npc, e.Npc.X, e.Npc.Y) < 250).ToArray()) Buffs.Remove(o.Npc.Uid, role.Clears);
             if (role.Becomes > 0) Appear(master, role.Becomes, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face);
         }
         _stage?.Fell(e.Npc.Uid, pid);

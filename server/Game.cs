@@ -115,6 +115,7 @@ sealed partial class Game
         _fight.AimOf = pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Target ?? 0; };
         _fight.SquadOf = pid => { lock (_world) return _online.GetValueOrDefault(PartnerOf(pid)?.Owner ?? pid)?.Squad ?? 1; };
         _fight.TeamOf = pid => { lock (_world) return MatesOf(pid); };
+        _fight.LooksOf = pid => { lock (_world) return _online.GetValueOrDefault(pid) is { Selected: { } actor, Outfit: { } outfit } ? Visible.Of(actor, outfit.Worn) : null; };
         if (Config.Now is var set && (set.SkillPrograms || set.Enemies.Programs))
             Program.Log(_fight.UsePrograms(set.SkillPrograms, enemies: set.Enemies.Programs) ? $"The skills of {(!set.SkillPrograms ? "the enemies" : set.Enemies.Programs ? "players and enemies" : "the players")} follow the programs of the client"
                 : "The programs of the client are not there, the skills go by the tables");

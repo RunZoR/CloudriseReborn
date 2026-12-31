@@ -12,8 +12,10 @@
       "immune": true,
       "untilHelpersGone": true,
       "steps": [
-        { "at": 1.5, "spawn": 1391, "count": 2, "distance": 700, "health": 6 },
-        { "at": 5, "skill": 4106022, "note": "time guessed. Feeds her tendrils" },
+        { "at": 0.2, "spawn": 1392, "idle": true, "named": "zuoshou", "place": [-126618, 31801, 9635], "ifAtMost": 0, "note": "the branch at her left, place guessed" },
+        { "at": 0.4, "spawn": 1392, "idle": true, "named": "youshou", "place": [-127276, 30565, 9635], "ifAtMost": 1, "note": "and the one at her right" },
+        { "at": 3, "spawn": 1391, "by": 4106022, "count": 2, "distance": 700, "health": 6, "note": "the program lets them grow on the branches" },
+        { "at": 2, "skill": 4106022, "note": "time guessed. Sends a seed to each branch that carries nothing" },
         { "at": 12.6, "every": 34, "skill": 4106020, "target": "random", "warn": "Pollen: away from the others!", "color": "yellow", "note": "time guessed" },
         { "at": 24, "every": 45, "skill": 4106021, "note": "time guessed" },
         { "at": 26, "every": 45, "spawn": 1393, "count": 3, "distance": 900, "by": 4106021, "ifAtMost": 3 },

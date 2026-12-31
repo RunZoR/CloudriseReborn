@@ -4,6 +4,24 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- New: **The Heart Demon plays his three games.** He steals your soul, sends a claw after each of you, and calls a blood moon.
+  - Map 1057, D84. One game after each quarter of his health, in the order of the dungeon journal. Soul: 4003570 (hard 4003735) leaves everybody one point of life while his body lies at the edge. Ten fragments fill Full Soul Power (4109371), then it finds back into the body. Claws: 4003571 gives everybody two skills for a minute. Concentration parries the claw, only Consciousness Ward helps against Baizu, who takes all health otherwise (14340460). Moon: four mutants (4003601, hard 4003666).
+  - What the programs needed for it: `SetHP` for players, their body as property 6, the looks and the name of a player for his copy (`CloneEquips`, property 223 with the table the client makes of a player), and a helper called on behalf of a player hunts that one.
+  - Helpers a program calls are as strong as those of a file. In raids they had the health of an ordinary dungeon.
+  - Missing: the puddle each mutant leaves and what the moon takes from those outside. Self-test only.
+- New: **Shunwang loses his head.** Interrupt his great spell and it falls off. Pick it up and carry it away from him while he bleeds.
+  - Map 1049, D85. The program of 4101405 throws the head (13769) somewhere, he lies there for seven seconds, runs to it (4101403) and has it back when he lands on it. The part without a head begins and ends with buff 2036 (`untilWith`, `untilWithout`) in place of a guessed time. Whoever uses the head carries it (`carried`, buff 1802) and can throw it to somebody or put it down.
+- New: **The giant's slabs rise as a ring.** Break one of the eight slabs that fall from the sky. Its gap is the only place the storm spares.
+  - Map 2525, third boss, D87. 4101104 lets eight slabs (1487) fall, 4101105 raises those still whole half a minute later, and each blows everybody in its direction away. The programs count all eight, so a broken one stays hidden (`shatters`, buff 3324016) until the next fall gives it health again.
+  - `Random` with two whole numbers gave a fraction to the programs, so names such as wanhuo_stone3 were looked up as wanhuo_stone3.0 and nobody was found. An enemy also answers for its place now (property 16), things that circle need it.
+- Improved: **Tendrils grow where a seed falls.** The Rain Flower sends seeds to the branches beside her, and a new tendril grows on each empty one.
+  - Map 1009, first boss, D88. The program of 4106022 needs two branches (1392) called zuoshou and youshou. They stand at her sides, where exactly is guessed. When a tendril falls its branch is free again (`clears`, buff 4109005). A phase that waits for helpers no longer counts those who only stand there (`idle`) or whom a program has yet to call (`by`).
+  - Those who run at the group in the fight against Madam Bei Li (1048) come at the recorded time, 50.7 seconds and every 61.3 (1165). Its row comes with export 128.
+- Fixed: **Bosses finish what they have begun.** Turning beams, storms and other long spells no longer break off after eight seconds.
+  - A boss without `lasts` in its file went on after eight seconds and so ended the program of the skill. Now he waits for its end, up to two minutes, unless the next part of the fight begins. Recorded fights show the same gaps.
+  - A rush strikes everybody on its way. Its box counted from where the boss was in the middle of it, so those in front of him were missed (4003692, 4003373, 4003291, 4003467 and others). D86.
+  - Haocang (1034) ends his charges with Airstrike and Overcoming (4003193, 4003194).
+
 - Improved: **The Undead Daoist fights with his two slaves.** Whoever his dark ball hits is hunted, and the Slave of Fire bursts into flames after three dark puddles.
   - His four skills were in the client all along (3002067 to 3002070), the old note said they were not. The programs of the three know each other by name, so the files give them their names. Charred Bones, protection, puddles and the skills of the Slave of Darkness come at recorded times. Map 1010, D83.
   - The same for Fei Chi, Shi Dao, Ismael, Huo Dou, Chiya and the Mistblade Demon beside Eyang: of Huo Dou and Chiya the healthier one gets angry when the other falls ten percent behind.

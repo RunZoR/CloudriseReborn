@@ -131,7 +131,7 @@ static partial class SelfTest
         await Closed();
         await Chased();
         await Guards();
-        try { await Souls(); await Dreams(); await Slaves(); }
+        try { await Souls(); await Dreams(); await Slaves(); await Stolen(); await Pieces(); }
         finally { Choreography.Open(Path.Combine(Path.GetTempPath(), "none-" + Guid.NewGuid().ToString("N"), "data")); } // what follows counts who stands in a dungeon, without riders and helpers
     }
 

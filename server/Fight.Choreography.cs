@@ -13,8 +13,23 @@ sealed partial class Fight
             e.Run = new(plan, now);
             Note(e, now, $"phase \"{e.Run.Phase.Name}\", {e.MaxHp:0} health for {e.For}");
         }
-        if (e.Run.Advance(e.Hp / e.MaxHp, _enemies.Values.Any(o => o.CalledBy == e.Npc.Uid && !o.Dead && !o.Airy), now, skill => _stage?.Knows(skill) == true, buff => Buffs.Has(e.Npc.Uid, buff))) Note(e, now, $"phase \"{e.Run.Phase.Name}\" at {e.Hp / e.MaxHp:P0}");
+        if (e.Run.Advance(e.Hp / e.MaxHp, _enemies.Values.Any(o => o.CalledBy == e.Npc.Uid && !o.Dead && !o.Airy), now, skill => _stage?.Knows(skill) == true, buff => Buffs.Has(e.Npc.Uid, buff)))
+        {
+            if (e.Busy > now + 5000 && e.NextAct == e.Busy) _stage?.Interrupt(e.Npc.Uid, 3);
+            Note(e, now, $"phase \"{e.Run.Phase.Name}\" at {e.Hp / e.MaxHp:P0}");
+        }
         return e.Run;
+    }
+
+    const int LongSkill = 8000;
+
+    /// <summary>
+    /// Some skills go on for half a minute or longer: a boss draws something together, or beams turn around him. He does nothing else until their program ends, whatever he began in between
+    /// would break them off. Recorded fights show the same gap. The file can say otherwise (lasts), and the next part of the fight does not wait for them.
+    /// </summary>
+    static void Linger(Enemy e, Combat.Attack attack, long now)
+    {
+        if (Combat.TimeOf(attack.Skill) is var (sing, launch) && Math.Max(sing, launch) > LongSkill) e.NextAct = e.Busy = now + attack.Sing + Math.Min(launch, 120_000) + 200;
     }
 
     // The same times as in a video, to compare them.
@@ -233,12 +248,16 @@ sealed partial class Fight
         Note(by, Environment.TickCount64, $"{step.Count} × NPC {step.Spawn}");
     }
 
+    /// <summary>As strong as this difficulty asks for. Health: in percent of the boss, 0 for an ordinary enemy.</summary>
+    static Quests.Npc AsHelper(Enemy boss, Quests.Npc npc, double health) =>
+        (health > 0 ? npc with { Size = boss.Npc.Size * boss.For * health / 100, Power = boss.Npc.Power * InPlace } : npc with { Size = npc.Size * boss.For * boss.Npc.Tier, Power = boss.Npc.Foe > 0 ? OfHelper : npc.Power })
+        with { Foe = boss.Npc.Foe, Party = boss.Npc.Party, Tier = boss.Npc.Tier, MadeFor = boss.Npc.MadeFor };
+
     /// <summary>Somebody who fights for a boss appears at a place. Health: in percent of the boss, 0 for an ordinary enemy.</summary>
     Enemy? Appear(Enemy boss, int tid, double x, double y, double z, double face, double health = 0)
     {
         if (Combat.Create(tid, new(boss.Map, x, y, z, face)) is not { } npc) { Program.Log($"Boss {boss.Npc.Tid}: there is no NPC {tid} to call"); return null; }
-        npc = health > 0 ? npc with { Size = boss.Npc.Size * boss.For * health / 100, Power = boss.Npc.Power * InPlace } : npc with { Size = npc.Size * boss.For * boss.Npc.Tier, Power = boss.Npc.Foe > 0 ? OfHelper : npc.Power };
-        npc = npc with { Foe = boss.Npc.Foe, Party = boss.Npc.Party, Tier = boss.Npc.Tier, MadeFor = boss.Npc.MadeFor };
+        npc = AsHelper(boss, npc, health);
         var helper = new Enemy(npc with { X = (float)x, Y = (float)y, Z = (float)z, Face = (float)face, Level = boss.Npc.Level, Mode = boss.Npc.Mode, Like = boss.Npc.Like }, boss.Map, boss.Scene) { CalledBy = boss.Npc.Uid, NextAct = Environment.TickCount64 + 2000 };
         if ((helper.Role = Choreography.Of(tid, boss.Npc.Fights)) is { Airy: true })
         {

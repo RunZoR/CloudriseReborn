@@ -355,7 +355,7 @@ sealed partial class Fight
                 if (RowKinds.TryGetValue(n, out var kind)) return new Lua.Table { Meta = new Lua.Table().With("__index", (Lua.Native)(a => [S.Row(Real.Uid, kind, (int)N(a, 1))])) };
                 if (Dummy is null && S.F.HoldOf(Uid, n) is { } held) return held;
                 if (Enemy is { } e)
-                    return n switch { 282 => e.MostShell > 0 && !e.ShellBroken, 283 => e.MostShell > 0, 284 => Math.Round(e.Shell), 285 => Math.Round(e.MostShell), 1379 => e.ShellBroken ? 5L : 0L, 304 => Math.Round(e.MaxHp), 1458 => Math.Round(e.Hp), 300 => e.Hp / e.MaxHp, 88 => (long)e.Npc.Mode, 1099 => (long)e.Npc.Tid, 322 => Math.Max(1L, S.F.PlayersOn(e.Scene).Count()), 9 => (long)e.Npc.Level, 63 => e.Npc.Boss ? 3L : 0L, 15 => e.Dead ? 1L : 0L, 253 => Fights, 185 => e.Aim, 308 or 309 or 1463 => S.F.Worth(e, 303) * S.F.Buffs.AttackOf(Uid), 1461 or 1462 => S.F.Worth(e, Tanks) * S.F.Buffs.AttackOf(Uid), 2148 or 2150 => S.F.Worth(e, 4000), 2149 or 2151 => S.F.Worth(e, 4001), 218 => Girth, 216 => 1.0, 1098 => 2L, _ => Other(n) };
+                    return n switch { 16 => Spot, 282 => e.MostShell > 0 && !e.ShellBroken, 283 => e.MostShell > 0, 284 => Math.Round(e.Shell), 285 => Math.Round(e.MostShell), 1379 => e.ShellBroken ? 5L : 0L, 304 => Math.Round(e.MaxHp), 1458 => Math.Round(e.Hp), 300 => e.Hp / e.MaxHp, 88 => (long)e.Npc.Mode, 1099 => (long)e.Npc.Tid, 322 => Math.Max(1L, S.F.PlayersOn(e.Scene).Count()), 9 => (long)e.Npc.Level, 63 => e.Npc.Boss ? 3L : 0L, 15 => e.Dead ? 1L : 0L, 253 => Fights, 185 => e.Aim, 308 or 309 or 1463 => S.F.Worth(e, 303) * S.F.Buffs.AttackOf(Uid), 1461 or 1462 => S.F.Worth(e, Tanks) * S.F.Buffs.AttackOf(Uid), 2148 or 2150 => S.F.Worth(e, 4000), 2149 or 2151 => S.F.Worth(e, 4001), 218 => Girth, 216 => 1.0, 1098 => 2L, _ => Other(n) };
                 var me = Real;
                 if (Dummy is not null && n is 28) return me.Uid;
                 if (Dummy is { Stands: true } doll && n is 304 or 1458) return Math.Round(n == 304 ? doll.Most : doll.Health);
@@ -364,6 +364,7 @@ sealed partial class Fight
                 switch (n)
                 {
                     case 5: return (long)(me.Person?.Vocation ?? 0);
+                    case 6: return (long)(me.Person?.Body ?? 1);
                     case 7: return (long)(me.Person?.Mastery ?? 0);
                     case 9: return (long)(me.Person?.Level ?? 1);
                     case 4: return (long)(me.Person?.Gender ?? 0);
@@ -442,7 +443,7 @@ sealed partial class Fight
             }
 
             public static string Key(object?[] a, int from, int to) => string.Join('.', a[from..to].Select(Lua.Show));
-            static double Angle(Spot from, Spot to) => (Math.Atan2(to.Y - from.Y, to.X - from.X) * 180 / Math.PI + 360) % 360;
+            public static double Angle(Spot from, Spot to) => (Math.Atan2(to.Y - from.Y, to.X - from.X) * 180 / Math.PI + 360) % 360;
 
             static readonly Dictionary<string, Lua.Native> Own = Methods<Figure>(new(OfEnemies)
             {
@@ -458,7 +459,7 @@ sealed partial class Fight
                 ["SetMasterUID"] = (_, _) => null, ["GetCombatPetUID"] = (f, _) => f._set.GetValueOrDefault(30) ?? 0L, ["SetCombatPetUID"] = (f, a) => { f.Set(30, N(a, 1)); return null; }, ["GetBelongerUID"] = (f, _) => f.Real.Uid, ["GetProcess"] = (f, _) => f.Dummy,
                 ["GetPropertyValue"] = (f, a) => f.Property((int)N(a, 1)), ["SetPropertyValue"] = (f, a) => { f.Set((int)N(a, 1), V(a, 2)); return null; },
                 ["GetName"] = (f, _) => f.Real.Person?.Name ?? "", ["GetLevel"] = (f, _) => f.Enemy?.Npc.Level ?? f.Real.Person?.Level ?? 1, ["GetVocation"] = (f, _) => f.Real.Person?.Vocation ?? 0, ["GetGender"] = (f, _) => f.Real.Person?.Gender ?? 0, ["GetMasteryType"] = (f, _) => Mastery(f),
-                ["GetHP"] = (f, _) => f.Health, ["GetHPMax"] = (f, _) => Math.Round(f.Most), ["GetHPRat"] = (f, _) => f.Most > 0 ? f.Health / f.Most : 0, ["SetHP"] = (f, a) => { if (f.Enemy is { Dead: false } e) f.S.F.Leaves(e, D(a, 1)); return null; }, ["GetMP"] = (f, _) => f.Property(301), ["GetMPMax"] = (f, _) => f.Property(305), ["SetMP"] = (f, a) => { f.Set(301, V(a, 1)); return null; },
+                ["GetHP"] = (f, _) => f.Health, ["GetHPMax"] = (f, _) => Math.Round(f.Most), ["GetHPRat"] = (f, _) => f.Most > 0 ? f.Health / f.Most : 0, ["SetHP"] = (f, a) => { if (f.Enemy is { Dead: false } e) f.S.F.Leaves(e, D(a, 1)); else if (f.IsPlayer) f.S.F.Leaves(f.Uid, D(a, 1)); return null; }, ["GetMP"] = (f, _) => f.Property(301), ["GetMPMax"] = (f, _) => f.Property(305), ["SetMP"] = (f, a) => { f.Set(301, V(a, 1)); return null; },
                 // places
                 ["GetPosition"] = (f, _) => f.Spot, ["GetSmoothedPosition"] = (f, _) => f.Spot, ["GetCenterPos"] = (f, _) => f.Spot, ["GetRotationAngle"] = (f, _) => f.Spot.W, ["GetYaw"] = (f, _) => f.Spot.W, ["GetHeight"] = (_, _) => 180.0, ["IsGround"] = (_, _) => true, ["IsInAir"] = (f, _) => f.Dummy is null && f.S.F.TumbleOf(f.Uid) is 1 or 2 or 3 or 7,
                 ["GetDistance"] = (f, a) => f.DistanceTo(a), ["GetDistanceToPosition"] = (f, a) => SpotOf(V(a, 1)) is { } to ? f.Spot.Way(to) : 0,
@@ -500,7 +501,7 @@ sealed partial class Fight
                 ["GetPassiveSkillTempl"] = (f, a) => f.S.Row(f.Real.Uid, "passive", (int)N(a, 1)), ["GetSkillTempl"] = (f, a) => f.S.Row(f.Real.Uid, "skill", (int)N(a, 1)), ["GetEffectTempl"] = (f, a) => f.S.Row(f.Real.Uid, "effect", (int)N(a, 1)),
                 ["GetBuffTempl"] = (f, a) => f.S.Row(f.Real.Uid, "buff", (int)N(a, 1)), ["GetDummyTempl"] = (f, a) => f.S.Row(f.Real.Uid, "dummy", (int)N(a, 1)), ["GetActiveSkillLevel"] = (f, a) => f.S.Library.Row("skill", (int)N(a, 1)) is null ? 0L : 1L,
                 ["StudySkill"] = (f, a) => { f.S.F.Taught?.Invoke(f.Real.Uid, (int)N(a, 1), true); return null; }, ["ForgetSkill"] = (f, a) => { f.S.F.Taught?.Invoke(f.Real.Uid, (int)N(a, 1), false); return null; }, ["StudyPassiveSkill"] = (f, a) => { f.S.Teach(f.Real, (int)N(a, 1)); return null; }, ["ForgetPassiveSkill"] = (f, a) => { f.S.Unteach(f.Real, (int)N(a, 1)); return null; },
-                ["CanRushInArea"] = (_, _) => true, ["SendErrorCode"] = (_, _) => null, ["GetSkeleton"] = (f, _) => (long)(f.Real.Person?.Gender ?? 0) + 1, ["GetSkillChoiceSelection"] = (f, a) => f.Real.Person?.Picks.GetValueOrDefault(N(a, 1)) is > 0 and var pick ? (long)pick : null,
+                ["CanRushInArea"] = (_, _) => true, ["SendErrorCode"] = (_, _) => null, ["GetSkeleton"] = (f, _) => (long)(f.Real.Person?.Body ?? 1), ["GetSkillChoiceSelection"] = (f, a) => f.Real.Person?.Picks.GetValueOrDefault(N(a, 1)) is > 0 and var pick ? (long)pick : null,
                 ["GetItemListOfLocation"] = (f, a) => f.S.PiecesOf(f.Real.Uid, N(a, 1)),
                 // when it is ready again, by the clock
                 ["SetSkillCD"] = (f, a) => { f.S.Shift(f.Real, (int)N(a, 1), N(a, 2) - Now - f.S.F.Cooling.Left(f.Real.Uid, (int)N(a, 1)), true); return null; },
@@ -563,7 +564,7 @@ sealed partial class Fight
             return Lua.Number(V(a, first)) is double || Lua.Number(V(a, first + 1)) is double ? same.Between(D(a, first), D(a, first + 1)) : same.Between(N(a, first), N(a, first + 1));
         }
 
-        object Roll(object?[] a, int first) => a.Length <= first ? Dice.NextDouble() : Dice.NextInt64(N(a, first), Math.Max(N(a, first), N(a, first + 1)) + 1);
+        object Roll(object?[] a, int first) => a.Length <= first ? (object)Dice.NextDouble() : Dice.NextInt64(N(a, first), Math.Max(N(a, first), N(a, first + 1)) + 1);
 
         static Spot Polar(Spot from, double angle, double way) => new(from.X + Math.Cos(angle * Math.PI / 180) * way, from.Y + Math.Sin(angle * Math.PI / 180) * way, from.Z, from.W);
         /// <summary>So far ahead, to the left and up from a place, seen in its direction.</summary>

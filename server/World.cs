@@ -616,6 +616,8 @@ static class World
             case bool yes: p.Add(property, yes); break;
             case string text: p.Add(property, text); break;
             case double size: p.Add(property, size); break;
+            case LuaTable table: p.Add(property, table); break;
+            case LText words: p.Add(property, words); break;
             default: p.Add(property, Convert.ToInt64(value, System.Globalization.CultureInfo.InvariantCulture)); break;
         }
     }

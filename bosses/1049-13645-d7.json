@@ -3,30 +3,29 @@
   "name": "Shunwang",
   "basic": 4101397,
   "modes": [7],
-  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed.",
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. Whoever interrupts Endless Scorched Earth knocks his head off: its program throws it somewhere and he bleeds (2036). After lying there for a while he runs to it (4101403) and has it back as soon as he lands on it. Players can pick it up and throw it to each other, see 13769. The cast becomes shorter each time.",
   "phases": [
     {
       "name": "Fight",
-      "untilSeconds": 57,
+      "untilWith": 2036,
       "steps": [
         { "at": 6.4, "every": 19.9, "skill": 4101399, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "recorded" },
-        { "at": 9.8, "skill": 4101376, "target": "random", "warn": "Away from his sides!", "color": "yellow", "note": "time guessed" },
-        { "at": 19.3, "skill": 4101400, "target": "near", "note": "time guessed" },
-        { "at": 29.7, "skill": 4101402, "target": "tank", "warn": "Do not stand behind him!", "color": "yellow", "note": "time guessed" },
-        { "at": 35.8, "skill": 4101401, "target": "near", "note": "time guessed" },
-        { "at": 46.6, "skill": 4101405, "breakable": true, "warn": "Interrupt!", "note": "recorded" }
+        { "at": 9.8, "every": 66, "skill": 4101376, "target": "random", "warn": "Away from his sides!", "color": "yellow", "note": "time guessed" },
+        { "at": 19.3, "every": 66, "skill": 4101400, "target": "near", "note": "time guessed" },
+        { "at": 29.7, "every": 66, "skill": 4101402, "target": "tank", "warn": "Do not stand behind him!", "color": "yellow", "note": "time guessed" },
+        { "at": 35.8, "every": 66, "skill": 4101401, "target": "near", "note": "time guessed" },
+        { "at": 46.6, "every": 68.8, "skill": 4101405, "breakable": true, "warn": "Interrupt!", "note": "recorded" }
       ]
     },
     {
       "name": "Without a head",
-      "untilSeconds": 22,
+      "untilWithout": 2036,
       "next": "Fight",
-      "note": "The game with his head is missing",
       "steps": [
-        { "at": 1, "skill": 4101407, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed" },
-        { "at": 8, "skill": 4101408, "target": "random", "warn": "Away from his sides!", "color": "yellow", "note": "time guessed" },
-        { "at": 13, "skill": 4101406, "aside": true, "note": "time guessed" },
-        { "at": 18, "skill": 4101404, "target": "far", "note": "recorded. Leaps at his head" }
+        { "at": 0.5, "every": 4, "skill": 4101403, "warn": "He is after his head: carry it away!", "note": "recorded. Its program finds the head, also when somebody carries it" },
+        { "at": 11, "every": 24, "skill": 4101407, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed" },
+        { "at": 19, "every": 24, "skill": 4101408, "target": "random", "warn": "Away from his sides!", "color": "yellow", "note": "time guessed" },
+        { "at": 13, "every": 30, "skill": 4101406, "aside": true, "note": "time guessed" }
       ]
     }
   ]

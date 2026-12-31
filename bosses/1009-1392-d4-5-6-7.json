@@ -1,0 +1,11 @@
+{
+  "boss": 1392,
+  "name": "Everlasting Branch",
+  "airy": true,
+  "stays": true,
+  "modes": [4, 5, 6, 7],
+  "note": "Stands beside the Rain Flower. Her seeds (4106022) let a Praying Tendril grow on each branch that carries none (buff 4109005). Where the branches stood is guessed.",
+  "phases": [
+    { "name": "Branch", "waits": true, "steps": [] }
+  ]
+}

@@ -37,8 +37,19 @@ sealed partial class Fight
     {
         double was = e.Hp;
         e.Hp = Math.Clamp(health, 1, e.MaxHp);
+        if (e.Hp > 1 && e.Role is { Shatters: > 0 }) e.Airy = false; // whole again
         _stage?.Changes(e.Npc.Uid, 1458, Math.Round(was), Math.Round(e.Hp));
         frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Health(e.Npc.Uid, e.Hp / e.MaxHp, true));
+    }
+
+    /// <summary>The same for a player: a boss takes his soul and leaves him a single point, for one. Nobody falls or gets up by it.</summary>
+    void Leaves(long pid, double health)
+    {
+        if (!_players.TryGetValue(pid, out var p) || p.Part <= 0 || _fallen.ContainsKey(pid) || where(pid) is not { } at) return;
+        double most = statsOf(pid).Health, was = p.Part;
+        p.Part = Math.Clamp(health, 1, most) / most;
+        _stage?.Changes(pid, 1458, Math.Round(was * most), Math.Round(p.Part * most));
+        frameToViewers(at.Scene, pid, World.SyncUpdate, World.Health(pid, p.Part, true));
     }
 
     /// <summary>Whether an enemy may hit this player: those it fights and those who fight nearby.</summary>
@@ -209,6 +220,7 @@ sealed partial class Fight
                 if (whom != own.Npc.Uid) who.LookAt(aim);
                 F.Stand(own, Environment.TickCount64);
                 own.NextAct = Math.Max(own.NextAct, Environment.TickCount64 + attack.Lasts + 200);
+                Linger(own, attack, Environment.TickCount64);
             }
             Perform(who, attack, 1, whom, aim, with, aside: aside);
             return 0;
@@ -245,6 +257,8 @@ sealed partial class Fight
 
         // ---- Whom an effect of an enemy hits ----
 
+        const double LongWay = 800;
+
         /// <summary>As in combat/module/effect, get_effect_center_pos: it counts from where its target is now, which can be the enemy itself, or from the place it is meant for.</summary>
         List<Figure> ReachOf(Enemy from, EffectAct e, Func<string, double> D)
         {
@@ -267,6 +281,8 @@ sealed partial class Fight
                 at = e.Front.Spot.Copy();
                 (at.W, a) = (Math.Atan2(far2.Spot.Y - at.Y, far2.Spot.X - at.X) * 180 / Math.PI, at.Way(far2.Spot));
             }
+            // A rush strikes everybody on its way. Its box is as long as the way and counts from where it began, whenever it comes: most come in the middle of it or at its end.
+            if (range == 4 && needs == 3 && e.Root is SkillAct { Rushed: { } rush } && Clock <= rush.Ends + 100 && rush.Length >= LongWay && Math.Abs(a - rush.Length) <= rush.Length * 0.35) at = rush.From.Copy();
             var center = Ahead(at, D("range_offset_x"), D("range_offset_y"), D("range_offset_z"));
             center.W = (at.W + D("range_offset_w") + 720) % 360;
             var here = center.At(by.Map);
@@ -311,7 +327,11 @@ sealed partial class Fight
             int ms = atOnce ? 1 : (int)Math.Clamp(time <= 10 ? time * 1000 : way / time * 1000, 1, 10_000);
             Note(() => $"  {by.Enemy?.Npc.Tid ?? by.Uid} leaps {way:0} in {ms} ms");
             if (by.Dummy is { } thing) thing.Go(to, way / Math.Max(1, ms) * 1000, null);
-            else if (by.Enemy is { } enemy) F.Slide(enemy, to.At(enemy.Map), ms);
+            else if (by.Enemy is { } enemy)
+            {
+                if (e.Root is SkillAct rushing && !atOnce) { own.W = way > 1 ? Figure.Angle(own, to) : own.W; rushing.Rushed = (own, way, Clock + ms); }
+                F.Slide(enemy, to.At(enemy.Map), ms);
+            }
             else if (Clear(own.At(by.Map), to.At(by.Map)) is var clear) F.Carry(by.Uid, own.X + (to.X - own.X) * clear, own.Y + (to.Y - own.Y) * clear, to.Z, way * clear / ms * 1000, to.W);
         }
 
@@ -355,13 +375,16 @@ sealed partial class Fight
             var boss = from.CalledBy != 0 && F._enemies.GetValueOrDefault(from.CalledBy) is { } first ? first : from;
             if (boss.Run?.Plan.Forms.Values.Any(f => f.Rider?.Npc == tid) == true || F._enemies.Values.Count(o => o.CalledBy == boss.Npc.Uid) >= MostCalled) return null;
             if (Combat.Create(tid, new Place(boss.Map, at.X, at.Y, at.Z, face)) is not { } npc) { Tell($"there is no NPC {tid} to call"); return null; }
-            var helper = new Enemy(npc with { X = (float)at.X, Y = (float)at.Y, Z = (float)Floor.At(boss.Map, at.X, at.Y, at.Z), Face = (float)face, Level = boss.Npc.Level, Mode = boss.Npc.Mode, Like = boss.Npc.Like, Size = npc.Size * boss.For }, boss.Map, boss.Scene)
+            // The file says how much health they have if it names the skill whose program calls them.
+            npc = AsHelper(boss, npc, boss.Run?.Plan.Phases.SelectMany(p => p.Steps).FirstOrDefault(s => s.Spawn == tid && s.By != 0)?.Health ?? 0);
+            var helper = new Enemy(npc with { X = (float)at.X, Y = (float)at.Y, Z = (float)Floor.At(boss.Map, at.X, at.Y, at.Z), Face = (float)face, Level = boss.Npc.Level, Mode = boss.Npc.Mode, Like = boss.Npc.Like }, boss.Map, boss.Scene)
                 { CalledBy = boss.Npc.Uid, NextAct = Environment.TickCount64 + 1000 };
             bool No(string what) => npc.Template.TryGetValue(what, out var set) && set.ValueKind is System.Text.Json.JsonValueKind.Number or System.Text.Json.JsonValueKind.False;
             foreach (var (what, property) in new[] { ("prop_npc_selectable", 58), ("prop_npc_hover", 59), ("prop_npc_show_bar", 67), ("prop_npc_show_name", 68) }) if (No(what)) helper.Seen[property] = false;
             helper.Airy = No("prop_npc_selectable");
             helper.Role = Choreography.Of(tid, boss.Npc.Fights);
             if (helper.Role is { Airy: true }) (helper.Airy, helper.Seen[58]) = (true, false);
+            if (helper.Role is { Carried: > 0 }) helper.Seen[51] = true; // the clients offer to use it
             helper.Puppet = helper.Airy || Combat.AttacksOf(tid).Length == 0;
             helper.Attackers.UnionWith(boss.Attackers);
             if (_speaks is BuffAct { Owner: { IsPlayer: true } caught } cage && Buffs.KindOf(cage.Tid) is { Control: not 0 }) helper.Holds = (caught.Uid, cage.Tid);
@@ -478,6 +501,8 @@ sealed partial class Fight
                     if (t.Who.IsPlayer && Creatures.ContainsKey((int)N(a, 1))) return t.S.CallCreature(t.Who, (int)N(a, 1), SpotOf(V(a, 3)) ?? t.Who.Spot, D(a, 4), D(a, 5));
                     if (t.Who.IsPlayer && IsBeast(N(a, 1))) return t.S.CallBeast(t.Who, (int)N(a, 1), SpotOf(V(a, 3)) ?? t.Who.Spot, D(a, 4));
                     if (t.S.Summon(t.Who, (int)N(a, 1), SpotOf(V(a, 3)) ?? t.Who.Spot, D(a, 4), D(a, 5)) is not { } called) return null;
+                    // Called on behalf of a player it is his own tormentor (the claws of the Heart Demon, one for each).
+                    if (called.Enemy is { } his && t.S.Of(V(a, 2) is Figure whose ? whose.Real.Uid : N(a, 2)) is { IsPlayer: true } victim) his.Locked = victim.Uid;
                     if (T(a, 11) is { Length: > 0 } nick) t.S._names[(t.Who.Scene, nick)] = called.Uid;
                     return called;
                 },
@@ -603,10 +628,14 @@ sealed partial class Fight
                 ["Say"] = (f, a) => { f.S.Speak(f, a); return null; }, ["GetAnimLength"] = (_, _) => 0L, ["DelayCall"] = (f, a) => { if (V(a, 2) is { } does) f.Wait(D(a, 1), does, null, null); return null; },
                 ["SetDummyTrackingTarget"] = (f, a) => { f.Dummy?.Hunt(Whom(a)); return null; },
                 ["SetDelayKillTimeMS"] = (f, a) => { if (f.Dummy is null) f.Vanish(Math.Max(1, D(a, 1))); return null; }, ["Kill"] = (f, _) => { if (f.Dummy is null) f.Perish(); return null; },
+                // A copy of a player: the programs hand his looks over as a table, here it only says whose they are.
+                ["GetPlayerEquips"] = (f, _) => new Lua.Table { ["of"] = f.Real.Uid },
+                ["CloneEquips"] = (f, a) => { f.DressAs(Lua.Number((V(a, 1) as Lua.Table)?["of"]) is long pid ? pid : 0); return null; },
+                ["AI_SetForceAttack"] = (_, _) => null, // whoever has been called fights anyway
                 ["SetNickName"] = (f, a) => { if (T(a, 1) is { Length: > 0 } nick) f.S._names[(f.Scene, nick)] = f.Uid; return null; }, ["GetNickName"] = (f, _) => f.S._names.FirstOrDefault(n => n.Value == f.Uid).Key.Item2 ?? f.Enemy?.Run?.Plan.Names.FirstOrDefault() ?? "",
                 // Its body and its set of moves come from the file of the encounter, see Choreography.Form.
                 ["SetNewModel"] = (_, _) => null, ["SetActionStateTID"] = (_, _) => null, ["SetCombatActionStateTID"] = (_, _) => null, ["SetNamePos"] = (_, _) => null, ["EnableClientFastSync"] = (_, _) => null, ["SetSpanMask"] = (_, _) => null,
-                ["UnSetSpanMask"] = (_, _) => null, ["SetInvincibleLevel"] = (f, a) => { f.S.F.Buffs.Shelter(f.Real.Uid, D(a, 1)); return null; }, ["SetCampOverlapID"] = (_, _) => null, ["RemoveCampOverlapID"] = (_, _) => null, ["SetInteractable"] = (_, _) => null, ["SetOrientation"] = (_, _) => null,
+                ["UnSetSpanMask"] = (_, _) => null, ["SetInvincibleLevel"] = (f, a) => { f.S.F.Buffs.Shelter(f.Real.Uid, D(a, 1)); return null; }, ["SetCampOverlapID"] = (_, _) => null, ["SetCampCoverID"] = (_, _) => null, ["DelayAdjustCamera"] = (_, _) => null, ["RemoveCampOverlapID"] = (_, _) => null, ["SetInteractable"] = (_, _) => null, ["SetOrientation"] = (_, _) => null,
             };
 
             /// <summary>It goes to a place. A player is carried there, whatever he does himself.</summary>
@@ -661,11 +690,26 @@ sealed partial class Fight
                 }
                 if (IsPlayer && n == 30) S.F.Show(Uid, Wire.SyncUpdate, Wire.Look(Uid, 30, Lua.Number(value) is long pet ? pet : 0L));
                 if (IsPlayer && n is InPeace or InFight && IsOfClass(S._program) && Lua.Number(value) is { } moves && Lua.Real(moves) > 0) S.F.Show(Uid, Wire.SyncUpdate, Wire.Look(Uid, n, Shown('i', value)));
+                if (n == 1 && Enemy is { } called && value is string { Length: > 0 and < 80 } name)
+                {
+                    // A copy of a player has his name. What the program names itself is in the words of the original, the client translates those.
+                    object shown = name.Any(c => c >= 0x2E80) ? new LText($"L(\"{name}\")") : name;
+                    called.Seen[1] = shown;
+                    S.F.Show(called.Scene, Uid, Wire.SyncUpdate, Wire.Look(Uid, 1, shown));
+                    return value;
+                }
                 if (Dummy is not null || Stands is not null || !Seen.TryGetValue(n, out char kind) || IsPlayer && n != 456) return value;
                 object now = Shown(kind, value);
                 if (Enemy is { } e) { e.Seen[n] = now; S.F.Show(e.Scene, Uid, Wire.SyncUpdate, Wire.Look(Uid, n, now)); }
                 else S.F.Send(Uid, Wire.SyncUpdate, Wire.Look(Uid, n, now));
                 return now;
+            }
+
+            void DressAs(long pid)
+            {
+                if (Enemy is not { } e || S.F.LooksOf(pid) is not { } looks) return;
+                e.Seen[Visible.AsPlayer] = looks;
+                S.F.Show(e.Scene, Uid, Wire.SyncUpdate, Wire.Look(Uid, Visible.AsPlayer, looks));
             }
 
             // How a player stands and runs in peace and in a fight, rows of monster_action. The client knows those of a class by itself. Some programs of the Fox Mage and the archers put others
@@ -686,7 +730,7 @@ sealed partial class Fight
                     object was = n switch
                     {
                         2 => e.Form?.Model is { Length: > 0 } body ? body : e.Home.Text("prop_base_model_id"), 72 => e.Form?.Weapon is { Length: > 0 } arm ? arm : e.Home.Text("prop_npc_weapon_right"), 73 => e.Home.Text("prop_npc_weapon_left"),
-                        216 => 1.0, 224 => (long)(e.Form?.Moves ?? 0), 53 or 58 or 59 or 67 or 68 => true, 51 => false, _ => 0L,
+                        216 => 1.0, 224 => (long)(e.Form?.Moves ?? 0), 53 or 58 or 59 or 67 or 68 => true, 51 => false, Visible.AsPlayer => new LuaTable(), 1 => new LText(e.Home.Text("prop_base_name")), _ => 0L,
                     };
                     S.F.Show(e.Scene, Uid, Wire.SyncUpdate, Wire.Look(Uid, n, was));
                 }

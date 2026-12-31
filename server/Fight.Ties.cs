@@ -27,8 +27,8 @@ sealed partial class Fight
     {
         if (who == carrier || CarrierOf(carrier) == who || Whereabouts(who) is not { } from || Whereabouts(carrier) is not { } to || !SameScene(who, carrier)) return;
         var e = _enemies.GetValueOrDefault(who);
-        // Our own rule: a player lifts nobody whom a blow could not move either.
-        if (e is not null && !_enemies.ContainsKey(carrier) && IsFirm(who)) return;
+        // Our own rule: a player lifts nobody whom a blow could not move either, unless it lies there to be carried.
+        if (e is { Role: not { Carried: > 0 } } && !_enemies.ContainsKey(carrier) && IsFirm(who)) return;
         object?[] told = [484L, who, carrier, (long)seat, exactly.ElementAtOrDefault(0), true, exactly.ElementAtOrDefault(1), exactly.ElementAtOrDefault(2), null, exactly.ElementAtOrDefault(3)];
         var bond = _bonds[who] = new(carrier, seat, told);
         if (e is not null) Stand(e, Environment.TickCount64); else { Halt(who); StopActing(who); }

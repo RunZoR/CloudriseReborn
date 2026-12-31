@@ -3,6 +3,7 @@
   "name": "Praying Tendril",
   "basic": 4106010,
   "stays": true,
+  "clears": 4109005,
   "far": 4106017,
   "modes": [4, 5, 6, 7],
   "note": "Skills and targets follow the dungeon journal, the times are guessed. For one who fights beside a boss.",

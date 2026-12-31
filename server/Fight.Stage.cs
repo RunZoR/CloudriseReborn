@@ -17,6 +17,8 @@ sealed partial class Fight
     {
         /// <summary>The creature a Fox Mage has caught last, see Fight.Beasts.cs.</summary>
         public int Caught { get; init; }
+        /// <summary>His body as the rows of the moves count them: 1 a man, 2 a woman, 3 the small one.</summary>
+        public int Body { get => field > 0 ? field : Gender + 1; init; }
     }
     readonly Dictionary<long, Person> _people = [];
     readonly HashSet<long> _picked = []; // who has other talents since his passives were learned last
@@ -43,6 +45,8 @@ sealed partial class Fight
     public Func<long, long[]> TeamOf { get; set; } = pid => [pid];
     /// <summary>Which five of a raid a player belongs to. Some heals only reach those.</summary>
     public Func<long, int> SquadOf { get; set; } = _ => 1;
+    /// <summary>How a player looks, for somebody who takes his shape. Null if he is not here.</summary>
+    public Func<long, LuaTable?> LooksOf { get; set; } = _ => null;
     public Cooldowns Cooling { get; set; } = new();
     /// <summary>A program has put another skill in a place of the bars. The client has heard it, its bars have to be built anew.</summary>
     public Action<long>? PlacesChanged { get; set; }

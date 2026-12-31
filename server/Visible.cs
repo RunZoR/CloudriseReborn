@@ -46,4 +46,22 @@ static class Visible
     }
 
     static bool? Wish(LuaTable? preferences, int property) => preferences?[(long)property] as bool?;
+
+    /// <summary>The property of an NPC that makes the clients dress it as a player (modules/model/npc_model_handle, refresh_equips_as_player).</summary>
+    public const int AsPlayer = 223;
+
+    /// <summary>How a player looks, for an NPC that takes his shape: the same table the client makes of a player (GetPlayerEquips in modules/player/player), and what of it is to be seen.</summary>
+    public static LuaTable Of(LuaTable actor, LuaTable worn)
+    {
+        long Int(string key, long usual) => actor[key] is long n ? n : usual;
+        long body = Int("prop_base_skeleton", 1);
+        var preferences = actor[IStorage.PreferenceKey] as LuaTable;
+        var (looks, shown) = (new LuaTable(), new LuaTable());
+        foreach (var (slot, item) in worn.Hash) looks.Set(slot, item);
+        for (int i = 0; i < worn.Array.Count; i++) looks.Set(i + 1L, worn.Array[i]);
+        foreach (var (slot, property) in Slots) shown.Set(slot, Wish(preferences, property) ?? (property != Head || worn[25L] is not null));
+        return looks.Set("base_face", Int("prop_sys_avatar_feature", 0)).Set("feature_face", actor["prop_sys_avatar_feature_face"] as string ?? "").Set("gender", body == 1 ? 0 : 1).Set("skl_name", body)
+            .Set("role_skel", body).Set("vocation", Int("prop_base_vocation", 0)).Set("show_ears", Wish(preferences, Ears) ?? true).Set("show_tail", Wish(preferences, Tail) ?? true)
+            .Set("show_exterior", Wish(preferences, Wardrobe) ?? true).Set("hide_hair", 0).Set("is_other", true).Set("show_equips", shown);
+    }
 }

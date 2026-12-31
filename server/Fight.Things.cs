@@ -19,11 +19,19 @@ sealed partial class Fight
     sealed record Helper(long Uid, int Tid, long Master, Place At);
     readonly Dictionary<long, Helper> _helpers = [];
 
+    const double InReach = 600;
+
     /// <summary>Somebody clicks on a helper. False if it is none.</summary>
     public bool Take(long pid, long uid)
     {
         lock (_lock)
         {
+            // Something that belongs to a boss and can be carried away, such as the head Shunwang has lost.
+            if (_enemies.TryGetValue(uid, out var e) && e.Role is { Carried: > 0 and var carried })
+            {
+                if (!e.Dead && !_fallen.ContainsKey(pid) && where(pid) is { } near && near.Scene == e.Scene && Way(e.Npc, near.X, near.Y) < InReach) _stage?.Give(pid, carried, e.CalledBy, 0);
+                return true;
+            }
             if (!_helpers.TryGetValue(uid, out var h)) return false;
             if (Pills.TryGetValue(h.Tid, out int pill) && where(pid) is { } at && at.Scene == h.At.Scene && Math.Abs(at.X - h.At.X) + Math.Abs(at.Y - h.At.Y) < 1500
                 && (pid == h.Master || TeamOf(h.Master).Contains(pid))) Bless(pid, h.Master, [new(pill, 1, 0)]);

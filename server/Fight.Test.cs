@@ -48,6 +48,18 @@ sealed partial class Fight
 
     /// <summary>Posts to practise on cannot be thrown. This supplies just the target the opening effect would have noted.</summary>
     internal bool HasBuffForTest(long uid, int tid) { lock (_lock) return Buffs.Has(uid, tid); }
+    internal int StacksForTest(long uid, int tid) { lock (_lock) return Buffs.Find(uid, tid)?.Stack ?? 0; }
+    internal bool HasThingForTest(long uid, int tid) { lock (_lock) return _stage!.Of(uid)!.Things.Any(d => d.Tid == tid && !d.Over); }
+    /// <summary>A blow that takes a share of the health, with all that follows from it.</summary>
+    internal void BlowForTest(long pid, Enemy e, double share)
+    {
+        var died = new List<(Enemy Enemy, long[] By)>();
+        lock (_lock) Lose(e, pid, e.MaxHp * share, false, 1, 0, false, died);
+        Bury(died);
+        Settle();
+    }
+    /// <summary>Where the projectiles of one kind are that somebody has sent off.</summary>
+    internal (double X, double Y)[] ShotsForTest(long uid, int tid) { lock (_lock) return [.. _stage!.Of(uid)!.Shots.Where(s => s.Tid == tid).Select(s => s.Spot).Select(s => (s.X, s.Y))]; }
     internal void SetThrownTargetForTest(long pid, long target) { lock (_lock) _stage!.Of(pid)!.Remember("Combat.Vocation.qwTgUpTargetUID", target); }
     internal bool HasThrownForTest(long pid) { lock (_lock) return _stage!.Of(pid)!.Note("Combat.Vocation.qwTgUpTargetUID") is long and > 0; }
     /// <summary>Whether an enemy, or a thing a player has put in its place, has this buff.</summary>
