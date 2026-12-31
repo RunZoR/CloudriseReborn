@@ -4,7 +4,7 @@
   "basic": 4003424,
   "combo": [4003425, 4003426, 4003427],
   "names": ["cenying"],
-  "modes": [4, 5, 7],
+  "modes": [4, 5, 6, 7],
   "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The stones one can travel between are missing.",
   "phases": [
     {

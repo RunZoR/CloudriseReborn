@@ -80,6 +80,10 @@ static partial class SelfTest
                     || Fights(o.Plan.Boss, m, file.Split('-')[0]) && Combat.Create(plan.Boss, Place.Birth) is not null)));
                 string[] lost = [.. shipped.Where(s => !s.Plan.Modes.All(m => Fights(s.Plan.Boss, m, "")) && !Called(s.File, s.Plan)).Select(s => s.File)];
                 Expect(lost.Length == 0, $"jeder ist für einen Boss, den es auf dieser Stufe gibt, oder für jemanden, den er ruft {string.Join(' ', lost)}");
+                // The other way round. A boss whose number or difficulty no file names falls back to a pattern of his own, without a word.
+                string[] bare = [.. Dungeons.All.SelectMany(d => d.Value.Modes.Keys.SelectMany(m => Dungeons.StopsOf(d.Key, m).Concat(d.Value.Finale(m) is { } secret ? [secret] : []).SelectMany(s => s.Bosses).Select(b => (d.Key, b.Tid, m)))).Distinct()
+                    .Where(b => !shipped.Any(s => (s.Plan.Boss == b.Tid || s.Plan.Also.Contains(b.Tid)) && (s.Plan.Modes.Length == 0 || s.Plan.Modes.Contains(b.m)))).Select(b => $"{b.Key}/{b.Tid} auf {b.m}")];
+                Expect(bare.Length == 0, $"und jeder Boss hat auf jeder Stufe einen {string.Join(", ", bare)}");
                 string[] unknown = [.. shipped.SelectMany(s => s.Plan.Phases.SelectMany(p => p.Steps).Where(o => o.Skill != 0 && Combat.TimeOf(o.Skill) is null && !Combat.AttacksOf(s.Plan.Boss).Any(a => a.Skill == o.Skill) || o.Spawn != 0 && Combat.Create(o.Spawn, Place.Birth) is null).Select(o => $"{s.File}: {o.Skill + o.Spawn}"))];
                 Expect(unknown.Length == 0, $"und nennt nur Angriffe und Helfer, die der Client kennt {string.Join(", ", unknown)}");
                 break;

@@ -3,7 +3,7 @@
   "name": "Phantom Yun Wuyue",
   "basic": 4003325,
   "combo": [4003328, 4003329],
-  "modes": [4, 5, 7],
+  "modes": [4, 5, 6, 7],
   "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The health at which a phase ends is guessed. Her dream world is missing.",
   "phases": [
     {

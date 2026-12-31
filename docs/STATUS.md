@@ -4,7 +4,7 @@
 
 **2026-12-31 complete self-test on Windows.** With the installed game and export 125 all 3825 checks passed (commit f762ab3), after 3794 with export 123 (commit 1e39fa3). Runs before that had shown one fault of the server, now fixed: a Reaper who heals could not raise himself in the first second of a boss fight. Two more were faults of checks that shared their settings. Everything after f762ab3, with export 126, still needs such a run. For the join of both lines read the [handover](09-Handover/ACTIVE.md) first.
 
-**2026-12-31 fights of the bosses.** All bosses of the dungeon book but five have files here, also those of the raids. [BOS-001](05-Development/Tasks/BOS-001.md) and [BOS-002](05-Development/Tasks/BOS-002.md) name them, nobody has to begin them again. Guessed times are being replaced by recorded ones. Self-test only.
+**2026-12-31 fights of the bosses.** Every boss of the dungeon book has a file on every difficulty, also those of the raids. [BOS-001](05-Development/Tasks/BOS-001.md) and [BOS-002](05-Development/Tasks/BOS-002.md) name them, nobody has to begin them again. Until today the highest difficulty of eight raids and four bosses of 1048 had none and fell back to a pattern. No export or storage change. Self-test only.
 
 **2026-12-31 two raids with their own rules.** [Horror of Huaixiu and Waves in a Tempest](03-Systems/Bosses.md#horror-of-huaixiu-1007-1008) are fought in the parts of the original: a shell that holds while ghosts live, souls that walk to the boss, a cold that grows. Helpers and warnings of all bosses come at their time even while a long skill runs. Export 126, no storage change. Self-test only, retest [D77 and D78](CLIENT-TESTS.md).
 

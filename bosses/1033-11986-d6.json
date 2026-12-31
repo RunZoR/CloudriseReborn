@@ -1,0 +1,34 @@
+{
+  "boss": 11986,
+  "name": "Yuanji",
+  "basic": 501,
+  "modes": [6],
+  "note": "Skills and targets follow the dungeon journal. Her world behind the mirror is missing. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 40,
+      "steps": [
+        { "at": 7.2, "every": 60, "skill": 502, "target": "tank", "warn": "Leave the beams of light!", "color": "yellow", "note": "recorded" },
+        { "at": 26.2, "every": 60.5, "skill": 500, "target": "random", "warn": "Light from the ground: keep moving!", "note": "recorded" },
+        { "at": 39, "every": 60, "skill": 502, "target": "tank", "warn": "Leave the beams of light!", "color": "yellow", "note": "recorded" },
+        { "at": 48.7, "every": 133.3, "skill": 503, "target": "random", "warn": "Out of the line of her mirror!", "note": "recorded" },
+        { "at": 55.8, "every": 122.9, "skill": 624, "warn": "The oracle: do what the sign over you says!", "note": "recorded. Each player gets a sign: stand still, keep moving, go to her, to somebody or away from everybody" },
+        { "at": 63.3, "every": 122.9, "skill": 506, "warn": "She reads the stars: find the safe part before she lands!", "note": "recorded. Whoever stands in the wrong part dies" },
+        { "at": 113.8, "every": 228.6, "skill": 504, "target": "tank", "warn": "Behind her!", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 7.2, "every": 60, "skill": 502, "target": "tank", "warn": "Leave the beams of light!", "color": "yellow", "note": "recorded" },
+        { "at": 16, "every": 72, "skill": 505, "warn": "Damage for everybody: heal!", "note": "recorded" },
+        { "at": 26.2, "every": 60.5, "skill": 500, "target": "random", "warn": "Light from the ground: keep moving!", "note": "recorded" },
+        { "at": 48.7, "every": 133.3, "skill": 503, "target": "random", "warn": "Out of the line of her mirror!", "note": "recorded" },
+        { "at": 55.8, "every": 122.9, "skill": 624, "warn": "The oracle: do what the sign over you says!", "note": "recorded. Each player gets a sign: stand still, keep moving, go to her, to somebody or away from everybody" },
+        { "at": 63.3, "every": 122.9, "skill": 506, "warn": "She reads the stars: find the safe part before she lands!", "note": "recorded. Whoever stands in the wrong part dies" },
+        { "at": 82, "every": 122.9, "skill": 504, "target": "tank", "warn": "Behind her!", "note": "recorded" }
+      ]
+    }
+  ]
+}

@@ -3,7 +3,7 @@
   "name": "Phantom Beiluo",
   "basic": 4003536,
   "combo": [4003537, 4003538, 4003539, 4003540, 4003541],
-  "modes": [4, 5, 7],
+  "modes": [4, 5, 6, 7],
   "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The health at which a phase ends is guessed.",
   "phases": [
     {

@@ -3,7 +3,7 @@
   "name": "Phantom Yulin",
   "basic": 4003513,
   "combo": [4003514, 4003515, 4003516, 4003517],
-  "modes": [4, 5, 7],
+  "modes": [4, 5, 6, 7],
   "note": "Skills and targets follow the dungeon journal, the times are guessed. For one who fights beside a boss.",
   "phases": [
     {

@@ -2,7 +2,7 @@
   "boss": 13929,
   "name": "Eyang",
   "basic": 4003471,
-  "modes": [4, 5, 7],
+  "modes": [4, 5, 6, 7],
   "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The health at which a phase ends is guessed.",
   "phases": [
     {

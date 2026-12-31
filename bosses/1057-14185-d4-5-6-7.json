@@ -2,7 +2,7 @@
   "boss": 14185,
   "name": "Heart Demon",
   "basic": 4003568,
-  "modes": [4, 5, 7],
+  "modes": [4, 5, 6, 7],
   "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The health at which a phase ends is guessed. The balls of thoughts and the game with the barrier are missing.",
   "phases": [
     {

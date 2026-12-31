@@ -1,0 +1,63 @@
+{
+  "boss": 12046,
+  "name": "Xingzhi",
+  "basic": 625,
+  "modes": [6],
+  "note": "Skills and targets follow the dungeon journal. He stays on the ground, and his four banners are missing. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilSeconds": 38,
+      "steps": [
+        { "at": 2, "every": 45, "skill": 629, "warn": "Rain of arrows: leave the area!", "color": "yellow", "note": "time guessed" },
+        { "at": 15.5, "every": 45, "skill": 626, "target": "tank", "warn": "Tank: reduce damage, the others behind him!", "note": "time guessed" },
+        { "at": 24, "every": 45, "skill": 637, "warn": "Damage for everybody: heal!", "note": "time guessed" },
+        { "at": 31, "every": 45, "skill": 631, "target": "random", "warn": "Dodge the tornadoes!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "In the air",
+      "untilHelpersGone": true,
+      "steps": [
+        { "at": 1, "skill": 637, "warn": "Damage for everybody: heal!", "note": "time guessed" },
+        { "at": 3, "spawn": 11944, "count": 1, "distance": 700, "note": "time guessed" },
+        { "at": 3.5, "spawn": 11945, "count": 1, "distance": 700, "note": "time guessed" },
+        { "at": 4, "spawn": 11946, "count": 1, "distance": 700, "note": "time guessed" },
+        { "at": 4.5, "spawn": 11947, "count": 1, "distance": 700, "note": "time guessed" },
+        { "at": 14.3, "every": 30, "skill": 632, "target": "random", "warn": "Feathers follow you: keep moving!", "note": "recorded" },
+        { "at": 17.3, "every": 37.6, "skill": 647, "target": "random", "warn": "He grabs somebody: share the blow!", "note": "recorded. A healer if he can" },
+        { "at": 26, "every": 34, "skill": 630, "target": "random", "warn": "Dodge the tornadoes!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Landing",
+      "untilHealth": 20,
+      "steps": [
+        { "at": 6, "every": 50, "skill": 626, "target": "tank", "warn": "Tank: reduce damage, the others behind him!", "note": "time guessed" },
+        { "at": 15, "every": 50, "skill": 629, "warn": "Rain of arrows: leave the area!", "color": "yellow", "note": "time guessed" },
+        { "at": 24, "every": 50, "skill": 631, "target": "random", "warn": "Dodge the tornadoes!", "color": "yellow", "note": "time guessed" },
+        { "at": 34, "every": 49.9, "skill": 637, "warn": "Damage for everybody: heal!", "note": "recorded" },
+        { "at": 42, "every": 41.7, "skill": 644, "target": "random", "warn": "Mark of dismissal: heal him!", "note": "recorded" },
+        { "at": 50, "every": 50, "skill": 632, "target": "random", "warn": "Feathers follow you: keep moving!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Violent nature",
+      "untilSeconds": 4,
+      "steps": [
+        { "at": 1, "skill": 646, "note": "time guessed. Violent nature" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 45, "skill": 626, "target": "tank", "warn": "Tank: reduce damage, the others behind him!", "note": "time guessed" },
+        { "at": 12, "every": 41.7, "skill": 644, "target": "random", "warn": "Mark of dismissal: heal him!", "note": "recorded" },
+        { "at": 14, "every": 45, "skill": 629, "warn": "Rain of arrows: leave the area!", "color": "yellow", "note": "time guessed" },
+        { "at": 22, "every": 45, "skill": 631, "target": "random", "warn": "Dodge the tornadoes!", "color": "yellow", "note": "time guessed" },
+        { "at": 31, "every": 49.9, "skill": 637, "warn": "Damage for everybody: heal!", "note": "recorded" },
+        { "at": 40, "every": 45, "skill": 632, "target": "random", "warn": "Feathers follow you: keep moving!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

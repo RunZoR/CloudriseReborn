@@ -38,10 +38,9 @@ Conflicts come in `CHANGELOG.md`, `docs/STATUS.md`, `docs/CLIENT-TESTS.md` and t
 
 So that nobody builds it twice, in this order:
 
-1. The fights of [BOS-001](../05-Development/Tasks/BOS-001.md) and [BOS-002](../05-Development/Tasks/BOS-002.md) have files for all bosses but five. Their guessed times are being replaced by those recorded in public warning profiles of 2021 and 2022, map by map, then Horror of Huaixiu and Waves in a Tempest follow their guides.
-2. Files for the last five: 14923, 14909, 14891 and 14892 on 1048, 11455 on 1040.
-3. Windows: elixirs in the book of skills, texts missing for activities without a quest here, the four lessons for everybody.
-4. A tool in the game to put together a dungeon of one's own. It changes nothing for others.
+1. The course of a fight as the client knows it: some buffs nothing in the client gives, so the original server gave them, and their programs decide when a part begins, see [Bosses](../03-Systems/Bosses.md#where-the-course-of-a-fight-is). The fights of [BOS-001](../05-Development/Tasks/BOS-001.md) and [BOS-002](../05-Development/Tasks/BOS-002.md) all have files, with recorded times wherever public warning files name them.
+2. Windows: elixirs in the book of skills, texts missing for activities without a quest here, the four lessons for everybody.
+3. A tool in the game to put together a dungeon of one's own. It changes nothing for others.
 
 ## Next step
 

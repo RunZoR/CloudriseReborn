@@ -4,6 +4,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- New: **Every boss has his own fight.** On the highest difficulty of the raids, and in Clash over Divine Waters, all bosses use their own skills now.
+  - Without a file for its number and difficulty a boss falls back to a pattern, without a word. That was so on difficulty 6 of 1033, 1034, 1050, 1056 and 1057 and on 5 of 1007, 1016 and 1017. The second boss of 1040 is 11455 (Miemeng) since the export takes him from the dungeon book, his file still had the number of his minion 11454.
+  - New files for 14923, 14909, 14891 and 14892. The self-test fails if a boss has no file on one of its difficulties. No export or storage change. T51, T52.
+
 - New: **Ghosts, souls and a growing cold.** Horror of Huaixiu and Waves in a Tempest have the parts of the original fights.
   - Horror of Huaixiu (1007, 1008): her golden shell holds while her ghosts live, then she calls the souls from the middle of the place for a minute, loses a quarter of her health and takes twice as much. Twice, then she rages. Ghost 313, vampire 320, soul 323 and talisman 322 have files of their own.
   - Waves in a Tempest (1013, 1017): the shared cold from 70 % of his health on, thorns and a cold that grows from 40 % on, a blow that breaks the armour of the tank, frost when he gets up again on hard and extreme.

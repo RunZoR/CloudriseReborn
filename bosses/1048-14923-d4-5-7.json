@@ -1,0 +1,33 @@
+{
+  "boss": 14923,
+  "name": "Chiya",
+  "basic": 1186,
+  "modes": [4, 5, 7],
+  "note": "Skills and targets follow the dungeon journal. The two begin together and keep the same clock. The last part, in which he rides the hound (15012), and what their fields of fire do to the shell of the hound are missing. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilSeconds": 253,
+      "steps": [
+        { "at": 2, "every": 62.1, "skill": 1220, "warn": "Tank: flames ahead of him, nobody else there!", "color": "yellow", "note": "recorded" },
+        { "at": 10.7, "every": 62.1, "skill": 1188, "note": "recorded. Cuts across" },
+        { "at": 27, "every": 62.1, "skill": 1188, "note": "time guessed. Cuts across" },
+        { "at": 38.2, "every": 45.9, "skill": 1260, "warn": "He turns around: away from him!", "note": "recorded" },
+        { "at": 43.3, "every": 45.9, "skill": 1190, "target": "near", "warn": "Flames around him: leave the fire!", "color": "yellow", "note": "recorded" },
+        { "at": 49.3, "every": 45.9, "skill": 1191, "target": "near", "warn": "Come together and share his blow!", "note": "recorded" },
+        { "at": 70, "every": 91.8, "skill": 1301, "warn": "The fire on the ground blows up!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Hunt",
+      "steps": [
+        { "at": 0.4, "skill": 1218, "warn": "He sends the hound to hunt: gather behind him!", "note": "recorded. Flames over the whole field, the hunt begins" },
+        { "at": 12, "every": 45.9, "skill": 1260, "warn": "He turns around: away from him!", "note": "recorded" },
+        { "at": 17, "every": 45.9, "skill": 1190, "target": "near", "warn": "Flames around him: leave the fire!", "color": "yellow", "note": "recorded" },
+        { "at": 23, "every": 45.9, "skill": 1191, "target": "near", "warn": "Come together and share his blow!", "note": "recorded" },
+        { "at": 31, "every": 62.1, "skill": 1220, "warn": "Tank: flames ahead of him, nobody else there!", "color": "yellow", "note": "recorded" },
+        { "at": 40, "every": 62.1, "skill": 1188, "note": "recorded. Cuts across" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "boss": 11554,
+  "name": "Si Luan",
+  "basic": 4003195,
+  "distance": 1500,
+  "modes": [6],
+  "note": "Skills and targets follow the dungeon journal. The former students fight at the same time, so each of them takes his time. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 35,
+      "steps": [
+        { "at": 8, "every": 45, "skill": 4003199, "warn": "A moluo: defeat it!", "color": "yellow", "note": "time guessed" },
+        { "at": 32.6, "every": 90, "skill": 4003196, "breakable": true, "warn": "Interrupt Si Luan!", "note": "recorded" },
+        { "at": 48.1, "every": 61.1, "skill": 4003202, "warn": "Leave the weasels alone!", "color": "yellow", "note": "recorded" },
+        { "at": 59.5, "every": 57.5, "skill": 4003200, "warn": "A spirit bear: tank!", "color": "yellow", "note": "recorded" },
+        { "at": 78, "every": 90, "skill": 4003197, "breakable": true, "warn": "Interrupt Si Luan!", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "Resonance",
+      "untilSeconds": 42,
+      "steps": [
+        { "at": 1, "skill": 4003270, "warn": "Resonance: dodge the birds!", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 8, "every": 45, "skill": 4003199, "warn": "A moluo: defeat it!", "color": "yellow", "note": "time guessed" },
+        { "at": 32.6, "every": 90, "skill": 4003196, "breakable": true, "warn": "Interrupt Si Luan!", "note": "recorded" },
+        { "at": 48.1, "every": 61.1, "skill": 4003202, "warn": "Leave the weasels alone!", "color": "yellow", "note": "recorded" },
+        { "at": 59.5, "every": 57.5, "skill": 4003200, "warn": "A spirit bear: tank!", "color": "yellow", "note": "recorded" },
+        { "at": 78, "every": 90, "skill": 4003197, "breakable": true, "warn": "Interrupt Si Luan!", "note": "recorded" }
+      ]
+    }
+  ]
+}

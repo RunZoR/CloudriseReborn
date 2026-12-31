@@ -3,7 +3,7 @@
   "name": "Blade Demon: Burning",
   "basic": 4003366,
   "combo": [4003367],
-  "modes": [5],
+  "modes": [5, 6],
   "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The health at which a phase ends is guessed.",
   "phases": [
     {

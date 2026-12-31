@@ -39,7 +39,7 @@ The clock of a phase starts with the phase. A step without a move of the boss (h
 
 ## Shipped encounters
 
-All 31 dungeons have encounter files for all their bosses except Chiya and Huo Dou (14923, 14909) and the Qigong pair (14891, 14892) of 1048, whose skills only export 73 brings. Times come from recordings of real fights for 40 of 104 bosses, the others are guessed: skills and targets follow the dungeon journal, the order follows what the skills do. The health at which a phase ends is guessed everywhere except for 5663. Each file says so in `note` and names the parts of a fight that are missing, each step says `recorded` or `time guessed`. The files hold our own timings and skill numbers, no text or data of the client.
+All 31 dungeons have encounter files for all their bosses on every difficulty. The self-test fails if one is missing, because such a boss falls back to a pattern without a word. Times come from recordings of real fights for 40 of 108 bosses, the others are guessed: skills and targets follow the dungeon journal, the order follows what the skills do. The health at which a phase ends is guessed everywhere except for 5663. Each file says so in `note` and names the parts of a fight that are missing, each step says `recorded` or `time guessed`. The files hold our own timings and skill numbers, no text or data of the client.
 
 Every file was played on the server with five standing or circling players without equipment. Except for mechanics they did not answer (sharing a charge, breaking a shield, fire and ice) nobody fell.
 
@@ -52,6 +52,25 @@ Skills follow the dungeon journal, the parts public guides of 2021. Recorded are
 ## Waves in a Tempest (1013, 1017)
 
 Jiagong (203) has three parts, by public guides at 70 and 40 % of his health. In the second everybody carries the cold (4001004) until the end. It is shared, so it hurts more the fewer are left. In the third it grows by a twentieth every three seconds (4001052). 4002003 breaks the armour of the tank for 25 seconds, up to a change of tanks. On hard and extreme frost breaks out of him when he gets up again (4002013). Whoever stays more than 15 m away gets 4002006.
+
+## Where the course of a fight is
+
+The scripts of the original AI are not in the client, but a good part of what they did is. A buff that no program and no table of the client gives, and whose program uses skills of a boss, watches his health or counts its own stacks, was given by the original server when the fight or a part of it began. The program then does the rest. Found so far, most of it is not built yet:
+
+| Boss | Buff | What its program does |
+|---|---|---|
+| 203 (1013, 1017) | 4001042 | Ten seconds after his shell broke 4002013, again every 35 seconds while he lies there |
+| 1290 (1009) | 4108082, 4108083, 4108081 | Nightmare, dream and anger follow each other: the end of one gives the next. In the nightmare 4108140 protects her until the eggs (1285) are smashed, the dream lasts 121 seconds at most |
+| 2699 (1034) | 4109023 with 8 stacks | Eight pieces of armour, NPCs of their own fixed to him, one falls for every twelfth of his health |
+| 11267 (1034) | 4109125 | Three quick blows, each one of 4003139, 4003298 and 4003299 |
+| 13644 (1049) | 2029 | 4101414 when his shell falls below a tenth, not at a share of his health |
+| 13647 (1049) | 2072 with 5 stacks, 7 on extreme | Runs to the edge and changes the platform (4101369) at shares of his health, from 80 or 85 % on. Portals (13035) let the players follow |
+| 13687 (1056) | 4109248 | 4003410 once below half of his health |
+| 13840 (1050) | 4109375 | Block: whoever hits him with a weapon gets 4003549, after five times 4003550 |
+| 13863 (1050) | 4109312 | 4003534 after five seconds and then every 15 |
+| 14892 (1048) | 3333350 | Below 30 % the part with the crossbows of the engineers (3333349, 3333503) |
+
+A skill that such a program or another skill uses by itself must not stand in the steps of a file as well, or it comes twice. 3333342 and 4109001 set property 456 of all players at shares of the health of a boss: which part of the fight it is, probably for the music.
 
 ## What helpers do
 
