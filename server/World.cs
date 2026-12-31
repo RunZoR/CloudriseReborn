@@ -239,6 +239,8 @@ static class World
         bool enemy = enemyHealth is not null;
         p.Add(42, Faction(n.Int("prop_npc_org"), enemy));
         if (enemy) p.Add(323, Combat.SightOf(n));          // prop_ai_alert_range, for the colour of the name
+        // prop_base_out_of_combat: the client takes it from its own table where nothing is sent. The enemies of quests 2941 to 2944 have it there, and nobody could target them.
+        if (enemy) p.Add(23, false);
         if (enemy) { p.Add(67, true); p.Add(1221, -1); }   // health bar, prop_sys_relation: hostile. The client works it out again from the faction, see Factions
         // Its rank (3 a boss): from 1 on the client warns of a charge with a line on the ground (combat/client/skill_range_alert), and a boss can be heard from further away.
         if (n.Int("prop_npc_rank") is var rank && (rank > 0 || n.Boss)) p.Add(63, rank > 0 ? rank : 3);

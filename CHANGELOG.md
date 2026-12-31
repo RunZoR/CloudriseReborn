@@ -5,7 +5,19 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 ## 2026-12-31
 
 - Improved: **Classes, bosses and dungeons** A contributor's work on class skills, boss fights, dungeons and new windows is now part of the server.
-  - Pull request 7 joined. Portraits and the choice for grocers, movement of players and downloads stay as before. Fixed on the way: a player who is being moved can only go about that far, `trustPlayers` counts for nobody in internet mode, a kick from the window of the game master names its reason, quest places far below the fall limit of their map can be stayed at, and a boss without the programs no longer stands still for a minute after a skill that leaves an effect. Export 137, database step 26. Self-test only.
+  - Pull request 7 joined. Portraits and the choice for grocers, movement of players and downloads stay as before. Fixed on the way: a player who is being moved can only go about that far, `trustPlayers` counts for nobody in internet mode, a kick from the window of the game master names its reason, quest places far below the fall limit of their map can be stayed at, and a boss without the programs no longer stands still for a minute after a skill that leaves an effect. Export 138, database step 26. Self-test only.
+
+- Fixed: **Way through the mausoleum** The enemies of the vision can be targeted, the phantom is a fight, and the hall now leads on to the swords.
+  - QST-003, export 137, self-test only, W11 open. Property 23 is sent as false for enemies, `Goal.Hunt` for the phantom 5637, the vision lasts until 2955, `Game.Hall` is the way by the height map, and after 2955 the server takes the player to NPC 5615.
+
+- Fixed: **Standing up at the travel point** After Unstuck or a defeat you stand up alive at the travel point instead of lying there unable to act.
+  - `Fight.Arrived` sends `World.Risen` to the own client, which keeps its figure and its state "dead" from map to map. WIN-001, self-test only, K07 open. No export or storage change.
+
+- Improved: **Closing the list of rewards** A left click on the small square below the list at the left edge closes it, confirmed in the game.
+  - WIN-002 done, W23 client-verified for closing only. Documentation only.
+
+- Improved: **List of rewards** The list at the left edge has settings of its own, right-click the small square below it to choose how far it fades.
+  - WIN-002 records the owner's report. Default of `addons/Acquirement`: half visibility after 10 s. Documentation only, not tried in the client, W23 open.
 
 - New: **Heavenly Gate Labyrinth** Its three bosses and the hidden spider now fight in their own way, with changing elements, a guard that answers blows and a trembling web.
   - 1022: 12605, 12606 and 12607 on 2, 3 and 7, 12608 on 3 and 7. New `shifts`, `parry`, `afterBlow` and zones with `hatches`, `carries`, `stays`, `crowded` and `worse`. The portal beside the last boss leads to the web of 12608. Times partly from warning files of a player, many guessed. BOS-001, self-test only, check T51. Export 136, no database step.

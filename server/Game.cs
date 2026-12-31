@@ -78,7 +78,7 @@ sealed partial class Game
         foreach (var (map, here) in Quests.Enemies) foreach (var npc in here) if (!npc.Rival) _fight.Add(npc, map);
         foreach (var (map, boss) in WorldBosses.Standing) _fight.Add(boss, map);
         foreach (var (map, spirit) in Spirits.Standing) _fight.Add(spirit, map);
-        _fight.Returned += e => { foreach (var o in OnScene(e.Scene)) if (SeesFigure(o, e.Npc)) Present(o, e); };
+        _fight.Returned += e => { foreach (var o in OnScene(e.Scene)) if (SeesFigure(o, e.Npc.Tid)) Present(o, e); };
         _fight.Meets = (pid, e) =>
         {
             if (!IsOfMausoleum(e.Map, e.Npc.Tid)) return true;

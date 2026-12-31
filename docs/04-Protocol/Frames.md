@@ -62,6 +62,7 @@ Each u16 combines ID with type shifted left 12 bits. Types 1 false, 2 true, 3–
 | 490, 493 | Active and passive skill levels |
 | 7, 491, 492, 494, 496 | Mastery, glyph pages, points, choices and configuration names |
 | 1015, 1386 | Mastery switch and selected configurations |
+| 23 | `prop_base_out_of_combat`, sent as false for enemies. Without it the client takes the value of its own table, which is true for five of our enemies (5630, 5631, 5632, 5896, 18892) and the phantom 5637. That this kept players from targeting them is inferred from a log |
 | 1221, 1098, 1099, 1325 | Relation (−1 hostile), actor type, template, run speed percent |
 | 88, 42, 323, 974 | Difficulty, faction, sight of an enemy, may walk |
 | 232, 1321 | Flying, state of movement (3 in the air). Both are needed for the moves of flying and for the boost |

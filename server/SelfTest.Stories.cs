@@ -163,7 +163,7 @@ static partial class SelfTest
                 {
                     var goal = q.Goals.Index().First(g => !s.Has(quest, g.Index)).Item;
                     if (goal.Tids.Length == 0) { count.Places++; if (!await Until(Moved, Look)) { fault = $"quest {quest}: the place does not count"; break; } }
-                    else if (goal.Kind != "TargetMonster")
+                    else if (!goal.Hunt)
                     {
                         count.Things++;
                         var thing = Quests.On(to.Map).First(n => goal.Tids.Contains(n.Tid));
