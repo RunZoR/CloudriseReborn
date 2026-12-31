@@ -26,6 +26,8 @@ sealed partial class Fight
             SendAway(e);
             Calmed(e);
             Buffs.Clear(e.Npc.Uid);
+            Buffs.Release(e.Npc.Uid);
+            e.Guard = 0;
             TurnTo(e, 0);
             e.Hp = e.MaxHp;
             Prepare(e);
@@ -53,10 +55,11 @@ sealed partial class Fight
             {
                 if (step.While != 0 && Called(e, step.While) is null) { e.NextAct = now; return; }
                 Extras(e, step, now);
-                if (step.Skill == 0) { e.NextAct = now; return; } // the next one may be due as well
+                if (step.Skill == 0) { if (step.Busy > 0) Stand(e, now); e.NextAct = now + (long)(step.Busy * 1000); return; } // the next one may be due as well
                 doing = step;
-                chosen = Scripted(attacks, step.Skill) is var usual ? usual with { Strength = usual.Strength * step.Damage, Swings = step.Swings } : null;
+                chosen = Scripted(attacks, step.Skill) is var usual ? usual with { Strength = usual.Strength * step.Damage, Swings = step.Swings, Cools = step.Cools } : null;
                 target = Aimed(e, step.Target, target);
+                if (step.To != 0 && Called(e, step.To)?.Npc is { } goal) target = (target.Pid, new(e.Map, goal.X, goal.Y, goal.Z, 0), Way(e.Npc, goal.X, goal.Y));
                 if (step.By != 0) { Join(e, step.By, chosen!, step, target.Pid); e.NextAct = now; return; }
             }
             else
@@ -80,6 +83,11 @@ sealed partial class Fight
         (e.Goal, e.Then) = (null, null); // the skill says where it stands
         int late = Combat.SingAt(attack.Skill, attack.Sing, e.Npc.Mode, Dungeons.IsRaid(e.Map)) - attack.Sing;
         if (late != 0) attack = attack with { Sing = attack.Sing + late, Lasts = attack.Lasts + late };
+        if (doing is { Prepares: > 0 } && run is not null)
+        {
+            int sing = (int)(doing.Prepares * 1000 * Math.Pow(doing.Quicker, run.Stopped));
+            attack = attack with { Sing = sing, Lasts = attack.Lasts - attack.Sing + sing };
+        }
         if (attack.Whom == 1)
         {
             var all = Fighters(e);
@@ -95,6 +103,7 @@ sealed partial class Fight
         long life = e.Life;
         if (doing is { Mark: > 0 }) _ = Later(attack.Sing, () => Mark(e, life, target.Pid, doing));
         if (doing is { Splits.Length: > 0 }) _ = Later(attack.Sing, () => Split(e, life, doing.Splits));
+        if (doing is { Drains: true }) _ = Later(attack.Sing, () => Drain(e, life));
         if (doing is { Zones.Length: > 0 }) Lay(e, life, target.Pid, doing, late);
         if (doing is { With: > 0 }) Join(e, doing.With, attack, doing, target.Pid);
         if (doing is { Cover: > 0 }) _ = Later(attack.Lasts, () => { lock (_lock) foreach (var o in Kind(e, doing.Cover)) Dismiss(o); });
@@ -264,6 +273,7 @@ sealed partial class Fight
                 if (cover != 0 && Sheltered(e, cover, pid)) continue;
                 if (hit is not null && Buffs.Allows(pid, hit.Unless)) Hurt(pid, e.Npc.Uid, Stats.EnemyBlow(e.Npc.Level) * e.Npc.Power * each * Buffs.AttackOf(e.Npc.Uid) * attack.Strength * hit.Ratio, hit.Pure, attack.Skill, hit.Id, false, fell, hit.Through);
                 if (hit is not null && attack.Swings is [var falls, var grows] && !_fallen.ContainsKey(pid)) Swing(e, pid, falls, grows);
+                if (hit is not null && !_fallen.ContainsKey(pid)) Cool(e, pid, attack.Cools, fell);
                 if (give is { Enemies: true } && !_fallen.ContainsKey(pid) && Buffs.Allows(pid, give.Unless)) Bless(pid, e.Npc.Uid, give.Buffs);
             }
         }
@@ -420,6 +430,7 @@ sealed partial class Fight
     void Lose(Enemy e, long pid, double damage, bool critical, int source, int effect, bool buff, List<(Enemy, long[])> died, (double, double)? threat = null, double dent = 0)
     {
         if (e.Npc.Dummy) damage = Count(e, pid, damage, critical);
+        if (e.Guard > 0) damage = AgainstGuard(e, damage);
         damage = Math.Min(damage, e.Hp);
         e.Hp -= damage;
         Menace(e, pid, damage, threat ?? Combat.ThreatOf(effect));
@@ -433,6 +444,7 @@ sealed partial class Fight
         Calmed(e);
         TurnTo(e, 0);
         Buffs.Clear(e.Npc.Uid);
+        Buffs.Release(e.Npc.Uid);
     }
 
     void Bury(List<(Enemy Enemy, long[] By)> died)

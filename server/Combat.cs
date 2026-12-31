@@ -42,6 +42,8 @@ static class Combat
     {
         /// <summary>See <see cref="Choreography.Step.Swings"/>.</summary>
         public int[] Swings { get; init; } = [];
+        /// <summary>See <see cref="Choreography.Step.Cools"/>.</summary>
+        public int Cools { get; init; }
     }
     /// <summary>
     /// How an enemy behaves. Sight: from how far it attacks somebody on its own, 0 if it only fights back. Range: how far it goes from its place.

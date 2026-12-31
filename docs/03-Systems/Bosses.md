@@ -22,6 +22,8 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`), `next`, `immune`, `music` |
 | step | `at` and `every` in seconds, `skill` with `target` (tank, random, far, near), `rush` with optional `away`, `spawn` with `count` and `ifAtMost`, `buff` with `lasts`, `form`, `say`, `voice`, `warn` with `color`, `breakable`, `damage`, `mark` with `markLasts` (a buff for the target of the skill, for what only a script of the original gave), `idle` (helpers only stand there), `while` (only as long as a helper of this kind is left, others come out of it), `dismiss` (helpers of this kind go), `busy` (seconds the skill keeps the boss, instead of the table), `markStacks` |
 | two effects | `splits` (two buffs, each half of the players gets one), `swings` (two buffs, a hit takes 30 of the first, without it gives 30 of the second), `full` beside `basic` (a buff at its highest turns into another one) |
+| stopping a skill | `breakable` with `prepares` (seconds), `quicker` (times this after each stop) and `stopped` (a buff for the boss). Steps with `afterStop` only come then, `at` counts from there, `busy` lets it lie. `to` sends a skill to a helper |
+| plan | `cold` (`buff`, `frozen`, `fire`, `burning`, `shatters`) with `cools` in a step, `moods` (`joy`, `worry`, `others`, `strength`) with `drains`, `guard` (`skill`, `buff`, `health` in percent, `damage`, `cools`, `warn`) |
 
 The clock of a phase starts with the phase. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line, `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice` and `!music` help while building.
 
@@ -55,7 +57,8 @@ Many skills only hit through a script of the original: circles under the players
 | `sign` with `size`, `shows`, `thing` | What the client draws: an effect, a ground object as a warning, another one from the hit on |
 | `radius`, `inner`, `lasts`, `every` | The area, safe inside of `inner`, how long it stays and how often it hits |
 | `ratio`, `share`, `effect` | Strength in blows of an enemy, divided among those inside with `share`, number of the effect for the message |
-| `width`, `turns` | Lanes from the boss instead of a circle, `radius` long, turned by these degrees |
+| `width`, `turns` | Lanes from the boss instead of a circle, `radius` long, turned by these degrees. `angle` makes it a sector |
+| `melts` | What `stands` there goes when somebody is this close, otherwise it becomes an enemy |
 | `stacks`, `frees` | How much of the buff, which buffs end for those hit |
 | `buff` with `buffLasts`, `stands`, `leaves` | A buff for those hit, an NPC to destroy in time, an NPC that stays |
 
@@ -87,6 +90,19 @@ Files since 2026-12-31 for Jisha, Raging Blade Demon, Stone Sand Puppet and Soul
 - Souleater Black Fog gives half of the group demonic qi (2104) and the other half lost memory (2105). Each kind shares its own lane, the other kind is stunned there. Two fans take or give 30, at 100 one is stunned (2106). The lanes aim at any player, whatever they have.
 - Missing on difficulty 7: two colours of sand that kill, a boss one cannot see, falling platforms and the dream of the inner demon. The inner demon itself appears and has to be destroyed within 30 seconds.
 - Source: the warning files at [Sarumonin](https://www.sarumonin.com/solo/), read on 2026-12-31 with the consent of the owner. Only their times are used, the files are not in the repository. No guide to the fights was found.
+
+## Three-Legged Sea (1049)
+
+Files since 2026-12-31 for Giant Frost Beast, Shunwang and Ye Changgeng on difficulties 2, 3 and 7. Self-test only.
+
+- From the client: journal, skill table, scripts of skills and buffs, and the helpers 13685, 13693, 13755 and 13769. First casts and some repeats come from the warning files named under Wild Demon Isle. Each `note` says what is guessed.
+- Cold: buff 1879 counts warmth from 100. It falls to 50 on its own, skills of the Frost Beast take 10. Within 3 m a warmer player passes on a fifth of the difference every half second, as in the client. At 0 one is frozen (2028) until there are 20 again. On 3 and 7 a later hit kills whoever is frozen.
+- Fires warm within 3 m and go out when the beast comes that close. How fast they warm, their number and places, and that they burn again after 30 seconds are guesses.
+- Once its golden shell is gone the beast puts up a shield for its Hibernation. Broken in time it falls, otherwise everybody is hit and the shell is whole. The shield of 2 percent of its health is a guess.
+- Endless Scorched Earth of Shunwang is prepared for 7 seconds, 0.7 times as long after each stop, as in the client. One interrupt is enough here, the original asked for at least two. Stopped it loses its head, lies there for 7 seconds and leaps at the head.
+- Ye Changgeng feeds on moods. Ten seconds in full health bring joy, five wounded worry, two of his skills fear and fright. Two thirds of all moods become his strength, half a percent each.
+- On 7: ice plants to melt, black rain that stays for 60 seconds instead of for good, Shunwang without its head from 40 percent on instead of after its death, and lanterns that blow up.
+- Missing: the armour of ice, a player who carries the head, anger, sadness and longing, and lanterns that gather desires. The hidden fourth enemy Jing Yao (13647, difficulties 3 and 7) keeps the generic pattern, his times are in the same files.
 
 ## Golden shell
 

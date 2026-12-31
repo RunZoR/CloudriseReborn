@@ -4,6 +4,12 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- New: **Three-Legged Sea** Its three bosses now fight in their own way on all three difficulties, with cold to survive, a shield to break and a head that comes off.
+  - 1049: 13644 to 13646 on 2, 3 and 7. New `cold`, `moods`, `guard`, `afterStop`, `prepares`, `quicker`, `stopped`, `to`, `cools`, `drains`, zones with `angle` and `melts`. Times partly from warning files of a player, many guessed. Jing Yao (13647) is still generic. BOS-001, self-test only, check T51. Export 124, no database step.
+
+- Fixed: **Effects after a boss fight** Effects a boss gives you now end with the fight.
+  - Buffs without a time (2104, 2105, 2235) stayed until defeat or logout. They go when their boss dies, resets or its copy closes. Self-test only.
+
 - New: **Wild Demon Isle** Its four bosses now fight in their own way on all three difficulties, with buried players to free, flying blades and effects that split the group.
   - 1042: 13759 to 13762 on 2, 3 and 7. New fields `splits`, `swings`, `full`, `busy`, `dismiss`, `markStacks`, zones with `width`, `turns`, `stacks`, `frees`. Times partly from warning files of a player, many guessed, see the notes. BOS-001, self-test only, check T51. Export 123, no database step.
 

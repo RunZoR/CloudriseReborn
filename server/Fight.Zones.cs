@@ -26,7 +26,7 @@ sealed partial class Fight
             var fighters = Fighters(e);
             (long Pid, Place At)[] places = z.On switch
             {
-                "boss" => [.. z.Turns.DefaultIfEmpty(0).Select(turn => (0L, new Place(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, z.Width > 0 ? e.Npc.Face + turn : 0)))],
+                "boss" => [.. z.Turns.DefaultIfEmpty(0).Select(turn => (0L, new Place(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, z.Width > 0 || z.Angle > 0 ? e.Npc.Face + turn : 0)))],
                 "around" => [.. Enumerable.Range(0, z.Count).Select(i => (0L, Around(e, i, z)))],
                 _ => [.. (z.On == "target" ? fighters.Where(p => p == target) : z.On == "all" ? fighters : fighters.OrderBy(_ => Random.Shared.Next()).Take(z.Count)).Select(p => (p, where(p)! with { Face = 0 }))],
             };
@@ -36,6 +36,7 @@ sealed partial class Fight
                 if (z.Shows != 0) Set(e, z.Shows, at, z.Radius, Math.Max(0.5, z.After));
                 var stands = z.Stands != 0 ? Appear(e, z.Stands, at, true) : null;
                 if (z.Stands != 0 && stands is null) continue;
+                if (stands is not null && z.Melts > 0) { long until = Environment.TickCount64 + (long)(z.After * 1000); _ = Later(300, () => Grows(e, stands, z, until)); continue; }
                 _ = Later((int)(z.After * 1000), () => Burst(e, life, target, step, z, next, pid, at, stands));
             }
         }
@@ -78,7 +79,7 @@ sealed partial class Fight
         lock (_lock)
         {
             if (e.Dead || e.Life != life) return;
-            var struck = Struck(e, target, at, 0, z.Width > 0 ? 4 : z.Inner > 0 ? 6 : 2, z.Radius, z.Width > 0 ? z.Width : z.Inner, 100).Where(p => next.GetValueOrDefault(p) <= now).ToArray();
+            var struck = Struck(e, target, at, 0, z.Angle > 0 ? 3 : z.Width > 0 ? 4 : z.Inner > 0 ? 6 : 2, z.Radius, z.Angle > 0 ? z.Angle : z.Width > 0 ? z.Width : z.Inner, 100).Where(p => next.GetValueOrDefault(p) <= now).ToArray();
             foreach (long pid in struck)
             {
                 next[pid] = now + (long)(z.Every * 1000) - 50;

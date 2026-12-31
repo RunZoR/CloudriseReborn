@@ -3,7 +3,7 @@ using System.Buffers.Binary;
 
 namespace CloudriseReborn;
 
-/// <summary>The fights of Flight from the Heart Demon I and II and of Wild Demon Isle, with everything they do once, one step right after the other. All at the same time, each on a copy of its own.</summary>
+/// <summary>The fights of Flight from the Heart Demon I and II of Wild Demon Isle and of Three-Legged Sea, with everything they do once, one step right after the other. All at the same time, each on a copy of its own.</summary>
 static partial class SelfTest
 {
     static async Task<bool> HeartDemonPart()
@@ -12,7 +12,8 @@ static partial class SelfTest
         try
         {
             await Task.WhenAll(HeartDemon(1047, [14811, 14812, 14813, 14814], [2, 3], stop.Token), HeartDemon(1064, [14619, 14815, 14816, 14620], [2, 3], stop.Token),
-                HeartDemon(1042, [13759, 13760, 13761, 13762], [2, 3, 7], stop.Token), Turned(stop.Token), Zones(stop.Token));
+                HeartDemon(1042, [13759, 13760, 13761, 13762], [2, 3, 7], stop.Token), Turned(stop.Token),
+                HeartDemon(1049, [13644, 13645, 13646], [2, 3, 7], stop.Token), Senses(stop.Token), Zones(stop.Token));
             return true;
         }
         catch (Exception e) { Console.WriteLine("Teil Bosse FEHLGESCHLAGEN: " + e); return false; }
@@ -53,7 +54,7 @@ static partial class SelfTest
             fights.Add((plan, boss, number));
         }
         // Every step once, whichever phase it belongs to, and nothing keeps the boss busy for longer than its move
-        foreach (var (i, plan) in plans.Select(p => p with { Phases = [p.Phases[0] with { UntilHealth = null, Steps = [.. p.Phases.SelectMany(o => o.Steps).Select(s => s with { Busy = 0 })] }] }).Index())
+        foreach (var (i, plan) in plans.Select(p => p with { Phases = [p.Phases[0] with { UntilHealth = null, Steps = [.. p.Phases.SelectMany(o => o.Steps).Select(s => s with { Busy = 0, AfterStop = false })] }] }).Index())
         {
             // The same skill at another time needs no second look. Where no step waits for another one, two halves run side by side.
             var all = plan.Phases.Single().Steps;
@@ -146,6 +147,131 @@ static partial class SelfTest
         Expect(loses.Result.Seen.SequenceEqual(["1 ", " "]), $"Turned: whoever has the first loses it ({string.Join('|', loses.Result.Seen)})");
         Expect(full.Result.Seen[0] == " 1", $"Turned: as high as it can grow it turns into another one ({full.Result.Seen[0]})");
         Expect(goes.Result.Came == 3, $"Turned: helpers go when the plan says so, and new ones come ({goes.Result.Came})");
+    }
+
+    /// <summary>What Three-Legged Sea brought: cold and fires, moods, a shield before it falls, what follows a stopped skill, plants to melt. And nothing of a fight stays with a player.</summary>
+    static async Task Senses(CancellationToken stop)
+    {
+        Place P(double x, double y = 0) => new(5, x, y, 0, 0);
+        const string Cold = "\"cold\":{\"buff\":1879,\"frozen\":2028,\"fire\":13685,\"burning\":2016},";
+        string Plan(string steps, string top = "") => "{\"boss\":9009,\"name\":\"x\"," + top + "\"phases\":[{\"name\":\"A\",\"steps\":[" + steps + "]}]}";
+        string Wrong(string step) { try { Choreography.Read(Plan(step)); return ""; } catch (InvalidDataException e) { return e.Message; } }
+        Expect(Wrong("{\"at\":1,\"skill\":5,\"cools\":10}").Contains("cold") && Wrong("{\"at\":1,\"skill\":5,\"drains\":true}").Contains("moods") && Wrong("{\"at\":1,\"say\":\"x\",\"afterStop\":true}").Contains("afterStop")
+            && Wrong("{\"at\":1,\"skill\":5,\"prepares\":5}").Contains("breakable") && Wrong("{\"at\":1,\"skill\":5,\"zones\":[{\"radius\":5,\"melts\":50}]}").Contains("melts"), "Senses: mistakes in the new fields are named");
+
+        (Fight Fight, Enemy Boss, ConcurrentQueue<Enemy> Came, CancellationTokenSource End) Start(string plan, Dictionary<long, Place> places)
+        {
+            var came = new ConcurrentQueue<Enemy>();
+            var fight = new Fight((_, _, _, _) => { }, (_, _, _) => { }, (_, _) => { }, pid => { lock (places) return places.GetValueOrDefault(pid); }, (_, _, _) => { }, _ => Stats.Bare, _ => null, (_, _, _) => { }, (_, _, _) => { }, _ => { lock (places) return [.. places.Keys]; });
+            fight.Returned += came.Enqueue;
+            var boss = fight.Add(new(9009, 9_900_009, 0, 0, 0, 0, []) { Boss = true, Power = 0.05 }, 5);
+            boss.Run = new(Choreography.Read(plan), Environment.TickCount64);
+            foreach (long pid in places.Keys) boss.Attackers.Add(pid);
+            boss.Threat[1] = 100;
+            var end = CancellationTokenSource.CreateLinkedTokenSource(stop);
+            _ = fight.Run(end.Token);
+            return (fight, boss, came, end);
+        }
+        async Task<bool> Soon(Func<bool> what, int ms) { for (int i = 0; i < ms / 50 && !what(); i++) await Task.Delay(50, stop); return what(); }
+        const string Bite = "\"skill\":4101409,";
+
+        async Task Friend()
+        {
+            // 1 freezes at the first bite, 2 stands beside, 3 far away
+            var (fight, _, _, end) = Start(Plan("{\"at\":2," + Bite + "\"cools\":100}", Cold), new() { [1] = P(200), [2] = P(300), [3] = P(2000) });
+            Expect(await Soon(() => fight.StackForTest(3, 1879) == 100, 1500), "Senses: everybody begins warm");
+            Expect(await Soon(() => fight.HasBuffForTest(1, 2028), 6000), "Senses: without warmth one freezes");
+            Expect(await Soon(() => !fight.HasBuffForTest(1, 2028) && fight.StackForTest(1, 1879) >= 20, 3000) && fight.StackForTest(2, 1879) < 85, "Senses: a friend beside gives warmth and loses it");
+            Expect(fight.StackForTest(3, 1879) is > 85 and < 100, "Senses: far away it only cools down slowly");
+            end.Cancel();
+        }
+        async Task Fire()
+        {
+            var places = new Dictionary<long, Place> { [1] = P(200), [2] = P(-200) };
+            var (fight, boss, came, end) = Start(Plan("{\"at\":0,\"spawn\":13685,\"count\":1,\"distance\":1500,\"idle\":true},{\"at\":1.5," + Bite + "\"cools\":100}", Cold), places);
+            Expect(await Soon(() => came.Count == 1 && fight.HasBuffForTest(came.First().Npc.Uid, 2016), 3000), "Senses: a fire burns");
+            Expect(await Soon(() => fight.HasBuffForTest(1, 2028), 6000), "Senses: alone one freezes");
+            await Task.Delay(1500, stop);
+            Expect(fight.HasBuffForTest(1, 2028), "Senses: and stays frozen");
+            var fire = came.First();
+            boss.Threat[2] = 1e9; // it stays with somebody else
+            lock (places) places[1] = P(fire.Npc.X, fire.Npc.Y);
+            Expect(await Soon(() => !fight.HasBuffForTest(1, 2028), 5000), "Senses: a fire thaws");
+            lock (places) places[2] = P(fire.Npc.X, fire.Npc.Y);
+            Expect(await Soon(() => !fight.HasBuffForTest(fire.Npc.Uid, 2016), 6000), "Senses: the boss puts it out when it comes close");
+            end.Cancel();
+        }
+        async Task Shatter()
+        {
+            var (fight, _, _, end) = Start(Plan("{\"at\":0.5," + Bite + "\"cools\":100}", Cold.Replace("},", ",\"shatters\":true},") + "\"basic\":4101409,"), new() { [1] = P(200) });
+            Expect(await Soon(() => fight.HasBuffForTest(1, 2028), 5000) && fight.LifeOf(1) > 0.5, "Senses: freezing itself does not kill");
+            Expect(await Soon(() => fight.LifeOf(1) == 0, 9000), "Senses: a later hit does on hard difficulty");
+            end.Cancel();
+        }
+        async Task Stopped()
+        {
+            var (fight, boss, came, end) = Start(Plan("{\"at\":0,\"every\":7,\"skill\":4101405,\"breakable\":true,\"prepares\":5,\"quicker\":0.4,\"stopped\":2014},{\"at\":0.2,\"afterStop\":true,\"spawn\":13769,\"distance\":900,\"idle\":true,\"busy\":2},{\"at\":2.5,\"afterStop\":true,\"skill\":4101404,\"to\":13769,\"rush\":[0,1]}"), new() { [1] = P(200) });
+            Expect(await Soon(() => boss.SingsUntil > 0, 3000), "Senses: it prepares");
+            await Task.Delay(1000, stop);
+            Expect(came.IsEmpty, "Senses: nothing falls before it is stopped");
+            fight.BreakForTest(boss);
+            Expect(await Soon(() => came.Count == 1, 2500) && fight.StackForTest(boss.Npc.Uid, 2014) == 1, "Senses: stopped it loses its head");
+            var head = came.First().Npc;
+            Expect(await Soon(() => Math.Abs(boss.Npc.X - head.X) + Math.Abs(boss.Npc.Y - head.Y) < 600, 6000), "Senses: and runs to it");
+            Expect(await Soon(() => boss.SingsUntil > Environment.TickCount64, 6000) && boss.SingsUntil - Environment.TickCount64 is > 1000 and < 2500, "Senses: the next time it is faster");
+            end.Cancel();
+        }
+        async Task Guard(bool broken)
+        {
+            var (fight, boss, _, end) = Start(Plan("{\"at\":60,\"say\":\"x\"}", "\"guard\":{\"skill\":4101414,\"buff\":2032,\"health\":10,\"damage\":3},"), new() { [1] = P(200), [2] = P(2500) });
+            await Task.Delay(500, stop);
+            double whole = boss.Hp;
+            fight.DentForTest(boss, 1e9);
+            Expect(boss.Guard > 0 && !boss.ShellBroken && fight.HasBuffForTest(boss.Npc.Uid, 2032), "Senses: it puts up a shield before it falls");
+            fight.LoseForTest(boss, 1, boss.MaxHp * 0.06);
+            Expect(boss.Hp == whole, "Senses: the shield takes the damage");
+            if (broken)
+            {
+                fight.LoseForTest(boss, 1, boss.MaxHp * 0.06);
+                Expect(boss.ShellBroken && boss.Hp < whole && boss.Hp > whole * 0.97 && !fight.HasBuffForTest(boss.Npc.Uid, 2032), "Senses: broken in time it falls");
+                await Task.Delay(2000, stop);
+                Expect(fight.LifeOf(2) == 1, "Senses: and hurts nobody");
+            }
+            else Expect(await Soon(() => fight.LifeOf(2) < 1, 13000) && !boss.ShellBroken && boss.Shell > 0 && boss.Guard == 0, "Senses: otherwise it hits everybody and its shell is whole again");
+            end.Cancel();
+        }
+        async Task Feelings()
+        {
+            const string Moods = "\"moods\":{\"joy\":2045,\"worry\":2047,\"strength\":2055,\"others\":[2050]},";
+            var (fight, boss, _, end) = Start(Plan("{\"at\":0,\"skill\":3007228,\"damage\":0,\"mark\":2050,\"markStacks\":30},{\"at\":14,\"skill\":4101392,\"damage\":0,\"drains\":true}", Moods), new() { [1] = P(200), [2] = P(2500) });
+            Expect(await Soon(() => fight.HasBuffForTest(1, 2047), 13000), "Senses: wounds bring worry");
+            Expect(await Soon(() => fight.HasBuffForTest(2, 2045), 13000), "Senses: health brings joy");
+            Expect(await Soon(() => fight.StackForTest(boss.Npc.Uid, 2055) >= 20, 9000) && !fight.HasBuffForTest(1, 2050), "Senses: it feeds on them");
+            end.Cancel();
+        }
+        async Task Plants(bool near)
+        {
+            var (_, _, came, end) = Start(Plan("{\"at\":0,\"skill\":3007228,\"damage\":0,\"zones\":[{\"on\":\"around\",\"within\":[600,600],\"at\":0.1,\"after\":2,\"stands\":13693,\"radius\":50,\"melts\":" + (near ? 1500 : 50) + "}]}"), new() { [1] = P(200) });
+            await Task.Delay(5000, stop);
+            Expect(near ? came.Count == 1 : came.Count == 2 && came.First().Idle && !came.Last().Idle, $"Senses: a plant {(near ? "melts when somebody is close" : "hatches when nobody is")} ({came.Count})");
+            end.Cancel();
+        }
+        async Task Gone()
+        {
+            var places = new Dictionary<long, Place> { [1] = P(200) };
+            var (fight, _, _, end) = Start(Plan("{\"at\":0,\"skill\":3007228,\"damage\":0,\"mark\":2104,\"markStacks\":30}"), places);
+            Expect(await Soon(() => fight.HasBuffForTest(1, 2104), 4000), "Senses: an effect without an end");
+            lock (places) places.Remove(1);
+            Expect(await Soon(() => !fight.HasBuffForTest(1, 2104), 5000), "Senses: goes with the fight");
+            end.Cancel();
+        }
+        async Task Sector()
+        {
+            var (fight, _, _, end) = Start(Plan("{\"at\":0,\"skill\":3007228,\"damage\":0,\"zones\":[{\"on\":\"boss\",\"at\":0.2,\"turns\":[90],\"angle\":60,\"radius\":2000,\"ratio\":5}]}"), new() { [1] = P(200), [2] = P(0, 1500), [3] = P(0, -1500) });
+            Expect(await Soon(() => fight.LifeOf(2) < 1, 5000) && fight.LifeOf(3) == 1, "Senses: a sector to one side only");
+            end.Cancel();
+        }
+        await Task.WhenAll(Friend(), Fire(), Shatter(), Stopped(), Guard(true), Guard(false), Feelings(), Plants(true), Plants(false), Gone(), Sector());
     }
 
     /// <summary>Places on the ground, the shelter behind a pillar and helpers who join in, each with players who stand right and wrong.</summary>

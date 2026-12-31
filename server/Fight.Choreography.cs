@@ -133,7 +133,9 @@ sealed partial class Fight
         e.Life++; // its hits do not land any more
         e.NextAct = now + 1000;
         frameToViewers(e.Scene, e.Npc.Uid, World.MoveCombat, World.Casting(e.Npc.Uid, new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face), Plain.Skill, e.Aim, new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face)));
-        if (e.Run is not null) Note(e, now, "interrupted");
+        if (e.Run is not { } run) return;
+        Note(e, now, "interrupted");
+        if (run.Break(now) is > 0 and var buff) Buffs.Give(e.Npc.Uid, buff, 1, 0, e.Npc.Uid);
     }
 
     Enemy? Called(Enemy boss, int kind) => _enemies.Values.FirstOrDefault(o => o.CalledBy == boss.Npc.Uid && o.Npc.Tid == kind && !o.Dead);
