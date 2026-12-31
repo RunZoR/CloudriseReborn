@@ -14,7 +14,7 @@ Allow only registered script/function pairs for 467. Unstuck enters death and op
 
 ## List of rewards
 
-The list of received items, reputation and collections at the left edge belongs to the client (`addons/Acquirement`). By default it fades to half visibility after ten seconds and stays, with up to eight entries. The square below it closes the list with a left click and opens its settings with a right click. Read from the script, not tried in the client. See [WIN-002](../05-Development/Tasks/WIN-002.md).
+The list of received items, reputation and collections at the left edge belongs to the client (`addons/Acquirement`). By default it fades to half visibility after ten seconds and stays, with up to eight entries. The square below it closes the list with a left click and opens its settings with a right click. The owner saw the closing in the client on 2026-12-31, the rest is read from the script. See [WIN-002](../05-Development/Tasks/WIN-002.md).
 
 ## Dragonstar Calendar
 

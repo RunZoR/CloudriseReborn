@@ -46,7 +46,6 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | 2 | 2 | [SKL-001](Tasks/SKL-001.md) · Teach the classes through lessons | review | — | T60 |
 | 2 | 2 | [TUT-001](Tasks/TUT-001.md) · Remember tutorial progress | review | — | T34, W01, W08 |
 | 2 | 3 | [WIN-001](Tasks/WIN-001.md) · Trace the green respawn marker | review | — | K07 |
-| 2 | 3 | [WIN-002](Tasks/WIN-002.md) · Let the list of rewards on the left edge disappear | review | — | W23 |
 | 3 | 1 | [GRP-002](Tasks/GRP-002.md) · Advertise parties and accept applicants | review | — | T35, D05 |
 | 4 | 1 | [ACT-001](Tasks/ACT-001.md) · Track daily and weekly activities | review | — | T10 |
 | 4 | 1 | [BNT-001](Tasks/BNT-001.md) · Follow bounties through the client window | review | — | T17, K20 |

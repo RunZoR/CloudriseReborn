@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Improved: **Closing the list of rewards** A left click on the small square below the list at the left edge closes it, confirmed in the game.
+  - WIN-002 done, W23 client-verified for closing only. Documentation only.
+
 - Improved: **List of rewards** The list at the left edge has settings of its own, right-click the small square below it to choose how far it fades.
   - WIN-002 records the owner's report. Default of `addons/Acquirement`: half visibility after 10 s. Documentation only, not tried in the client, W23 open.
 
