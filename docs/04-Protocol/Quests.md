@@ -12,14 +12,20 @@
 | 100 | Server | Progress |
 | 172 → 480, 231 | Client | Submit and rewards |
 | 382 → 528 | Client | Waypoints |
+| 397 → 372, 546 | Client | Gives a quest up. The button is there while `CanGiveup` is not false, a 0 counts as yes |
+| 265 | Server | Rewards of chapters that were taken, `{[chapter] = true}`, plus 1024 for the one of the quests. Sets the class for the whole window, so it has to come on every entry |
+| 511 → 761 | Client | Takes the reward of a chapter, with true the one for its quests |
+| 244 → 547 | Client | A quest named in the chat: the same fields as in 636 with its ID, without a state |
+| 343 → 307 | Client | Where an enemy of a quest is: `{tid, dead, pos, revive_pos, revive_timestamp}` or nil |
 | 345 | Client | Close dialog |
 | 323 → 42 | Client | Sign above one NPC that appears |
-| 305 → 596 | Client | The same for a list, after every change of a quest. Answer `{[uid]=sign}` |
+| 305 → 596 | Client | The same for a list, after every change of a quest. Answer `{[uid]=sign}`. The server also sends 596 alone while the player walks: the client has room for 36 signs, so only the 16 nearest NPCs get one |
+| 656 → 24 | Server | A window that asks "Enter ...?" (addons/MsgBox). List of `{msg_id, tag="scene", timeout, func=true, pinfo={player, map}}`. The answer 24 has the number and 0 for yes, nothing after it for no. 569 with the number takes the window away |
 | 643 | Server | A text of `quest_dialog` as LString, played line by line without a window. No answer. Sent only for quest 3605 so far, never seen in the client |
 | 73, 625 | Server | Templates that are only there for quests (property 1253). They glow while needed |
 | 87 | Server | Biographies on entry and on a new day: running one, `{[id]=state}`, `{[id]=conditions met}`, quest and list of the day |
 | 490 → 226, 636 | Client | Start a biography. 228 → 372, 419 gives it up |
-| 467 → 67, 744, 714 | Client | The window for practice opens: `activity_recommend.lua` `SendTableToClient` without values. Answer: `{[quest id]=templ}`, the number of world bosses as `PracticeRoute.Activity.world_boss.nFinishNumber`, then `PracticeRouteNew` `SetActivitiesTables` with `{[scheme]={quest ids}}` |
+| 467 → 67, 744, 714 | Client | The window for practice asks after a new day: `activity_recommend.lua` `SendTableToClient` without values. The server also sends all this by itself: `{[quest id]=templ}`, the number of world bosses as `PracticeRoute.Activity.world_boss.nFinishNumber`, then `PracticeRouteNew` `SetActivitiesTables` with `{[scheme]={quest ids}}`. It breaks if one of the schemes 187, 254, 263, 274, 446 and 453 is missing, even an empty one. `UpdateActivityDate` tells the window of a new day, `UpdateDateChangeTime` sets the clock that counts down to six |
 | 152, 335, 488, 730 | Server | Biography unlocked, changed, finished, other ones of the day |
 
 State of a biography: 1 unlocked, 2 finished, the number of times in the upper 32 bits. Bits 1, 2 and 4 say which of its own conditions are met, the server's three waits use bit 1. 335 tells when one has ended. 231 with false opens a quest again for another run. While one is running the window shows its steps by the completion bits. `IconType` and `icon_type` 3 mark its quests, signs 51 and 52 stand for a new and a finished one.

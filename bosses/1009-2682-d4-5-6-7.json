@@ -1,0 +1,16 @@
+{
+  "boss": 2682,
+  "name": "Awakener Assassin",
+  "basic": 4210045,
+  "modes": [4, 5, 6, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. For one who fights beside a boss.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 28, "skill": 4210048, "target": "random", "note": "time guessed. Behind somebody" },
+        { "at": 16.1, "every": 28, "skill": 4210047, "target": "tank", "warn": "Away from the assassin!", "color": "yellow", "note": "time guessed" }
+      ]
+    }
+  ]
+}

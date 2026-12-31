@@ -1,0 +1,75 @@
+{
+  "boss": 13830,
+  "name": "Blade Demon: Burning",
+  "basic": 4003366,
+  "combo": [4003367],
+  "modes": [5, 6],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "Flames",
+      "untilHealth": 70,
+      "steps": [
+        { "at": 9, "every": 31, "skill": 4003368, "target": "tank", "note": "time guessed. Two hard blows" },
+        { "at": 25.8, "every": 61.5, "skill": 4003372, "warn": "Away: blades all around him!", "note": "recorded" },
+        { "at": 33.7, "every": 65.7, "skill": 4003369, "target": "tank", "warn": "Change tanks!", "note": "recorded" },
+        { "at": 41, "every": 40.9, "skill": 4003371, "target": "random", "warn": "Run from the blades!", "color": "yellow", "note": "recorded" },
+        { "at": 50, "every": 61.5, "skill": 4003370, "target": "random", "warn": "He throws his blade from the shadows!", "color": "yellow", "note": "recorded" },
+        { "at": 56, "every": 61.5, "skill": 4003373, "target": "random", "warn": "Out of his line!", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "Boundless flames",
+      "untilSeconds": 21,
+      "steps": [
+        { "at": 1, "skill": 4003374, "warn": "Flames everywhere: heal!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Ice",
+      "untilHealth": 40,
+      "basic": 4003377,
+      "combo": [4003378],
+      "steps": [
+        { "at": 9, "every": 31, "skill": 4003379, "target": "tank", "note": "time guessed. Two hard blows" },
+        { "at": 14, "every": 33.7, "skill": 4003381, "target": "random", "warn": "Leave the ice!", "color": "yellow", "note": "recorded" },
+        { "at": 18.5, "every": 65.7, "skill": 4003383, "warn": "Away: blades all around him!", "note": "recorded" },
+        { "at": 29.5, "every": 65.7, "skill": 4003380, "target": "tank", "warn": "Do not stand in front of him!", "note": "recorded" },
+        { "at": 40, "every": 65.7, "skill": 4003384, "target": "random", "warn": "Dodge his leap!", "color": "yellow", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "Frozen realm",
+      "untilSeconds": 23,
+      "basic": 4003377,
+      "combo": [4003378],
+      "steps": [
+        { "at": 1, "skill": 4003385, "warn": "Ice everywhere: heal!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Flames 2",
+      "untilHealth": 15,
+      "steps": [
+        { "at": 9, "every": 31, "skill": 4003368, "target": "tank", "note": "time guessed. Two hard blows" },
+        { "at": 25.8, "every": 61.5, "skill": 4003372, "warn": "Away: blades all around him!", "note": "recorded" },
+        { "at": 33.7, "every": 65.7, "skill": 4003369, "target": "tank", "warn": "Change tanks!", "note": "recorded" },
+        { "at": 41, "every": 40.9, "skill": 4003371, "target": "random", "warn": "Run from the blades!", "color": "yellow", "note": "recorded" },
+        { "at": 50, "every": 61.5, "skill": 4003370, "target": "random", "warn": "He throws his blade from the shadows!", "color": "yellow", "note": "recorded" },
+        { "at": 56, "every": 61.5, "skill": 4003373, "target": "random", "warn": "Out of his line!", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "Ice 2",
+      "basic": 4003377,
+      "combo": [4003378],
+      "steps": [
+        { "at": 9, "every": 31, "skill": 4003379, "target": "tank", "note": "time guessed. Two hard blows" },
+        { "at": 14, "every": 33.7, "skill": 4003381, "target": "random", "warn": "Leave the ice!", "color": "yellow", "note": "recorded" },
+        { "at": 18.5, "every": 65.7, "skill": 4003383, "warn": "Away: blades all around him!", "note": "recorded" },
+        { "at": 29.5, "every": 65.7, "skill": 4003380, "target": "tank", "warn": "Do not stand in front of him!", "note": "recorded" },
+        { "at": 40, "every": 65.7, "skill": 4003384, "target": "random", "warn": "Dodge his leap!", "color": "yellow", "note": "recorded" }
+      ]
+    }
+  ]
+}

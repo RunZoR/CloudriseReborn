@@ -2,18 +2,7 @@ namespace CloudriseReborn;
 
 sealed partial class Fight
 {
-    // Practice posts cannot be thrown. Supply just the target recorded by the opening effect.
-    internal void SetThrownTargetForTest(long pid, long target) { lock (_lock) _stage!.Of(pid)!.Remember("Combat.Vocation.qwTgUpTargetUID", target); }
-    internal bool HasThrownForTest(long pid) { lock (_lock) return _stage!.Of(pid)!.Note("Combat.Vocation.qwTgUpTargetUID") is long and > 0; }
-    internal int StackForTest(long uid, int tid) { lock (_lock) return Buffs.Find(uid, tid)?.Stack ?? 0; }
-    internal void DentForTest(Enemy e, double by) { lock (_lock) Dent(e, by); }
-    internal void LoseForTest(Enemy e, long pid, double damage) { lock (_lock) Lose(e, pid, damage, false, 0, 0, false, []); }
-    internal void BreakForTest(Enemy e) { lock (_lock) Break(e); }
-    /// <summary>How hard a blow of this strength would hit an enemy.</summary>
-    internal double BlowForTest(Enemy e, long pid, double mean) { lock (_lock) return Blow(e, pid, Stats.Bare, mean, true).Damage; }
-    internal bool HasBuffForTest(long uid, int tid) { lock (_lock) return Buffs.Has(uid, tid); }
-    internal bool HasMarkerForTest(long pid) { lock (_lock) return _stage!.Of(pid)!.Things.Any(d => d.Tid == 1030011 && d.Spot.X == 2000 && d.Spot.Y == 0); }
-
+    /// <summary>How long something flies to this place.</summary>
     internal void InterruptForTest(long pid) { lock (_lock) _stage!.Interrupt(pid); }
 
     internal double ProbeFlight(long pid, double speed, double x, double y, double z, Lua.Table? offsets = null)
@@ -22,23 +11,6 @@ sealed partial class Fight
         {
             var row = new Lua.Table { ["fly_speed"] = speed, ["fly_gfx_params"] = offsets };
             return new Stage.EffectAct(_stage!, _stage!.Of(pid)!, 0, row, null, new(x, y, z), null, null).FlightTime();
-        }
-    }
-
-    internal double ProbeCast(long pid, double ms, bool ignore = false)
-    {
-        lock (_lock) return _stage!.ProbeCast(pid, ms, ignore);
-    }
-
-    sealed partial class Stage
-    {
-        public double ProbeCast(long pid, double ms, bool ignore)
-        {
-            var owner = Player(pid);
-            var row = new Lua.Table { ["cast_time"] = ms, ["ignore_cast_acc"] = ignore };
-            var act = new SkillAct(this, owner, 0, row, 0, owner.Spot, new());
-            Safely("cast test", () => { act.Begin(); act.Finish(3); });
-            return Lua.Real(row["cast_time"]);
         }
     }
 
@@ -51,18 +23,86 @@ sealed partial class Fight
     /// <summary>As if this player had scratched the enemy.</summary>
     internal void Provoke(Enemy e, long pid) { lock (_lock) if (!e.Dead) { e.Attackers.Add(pid); Fighting(pid, Environment.TickCount64); } }
 
-    /// <summary>An enemy strikes a player this hard.</summary>
-    internal void HurtForTest(long pid, long from, double damage) { lock (_lock) Hurt(pid, from, damage, true, 0, 0, false, _fell); }
-
-    /// <summary>A buff from somebody else, as its effect would give it.</summary>
-    internal bool Bestow(long owner, long from, int buff) { lock (_lock) { Bless(owner, from, [new(buff, 1, 0)]); return Buffs.Has(owner, buff); } }
-    internal void Strip(long owner, int buff) { lock (_lock) { Buffs.Remove(owner, buff); if (!_enemies.ContainsKey(owner)) Pace(owner); } }
-
-    /// <summary>An enemy hits a player. Returns how much of its health the player has left.</summary>
-    internal double Smite(long pid, long from, int through = 0) { lock (_lock) { Hurt(pid, from, 100, true, 1, 1, false, [], through); return LifeOf(pid); } }
+    /// <summary>Wears the golden shell of an enemy down.</summary>
+    internal void DentForTest(Enemy e, double by) { lock (_lock) Dent(e, by); }
+    internal void LoseForTest(Enemy e, long pid, double damage) { lock (_lock) Lose(e, pid, damage, false, 0, 0, false, []); }
+    internal void BreakForTest(Enemy e) { lock (_lock) Break(e); }
+    /// <summary>What is left of a hit that goes through any armour.</summary>
+    internal double BlowForTest(Enemy e, long pid, double mean) { lock (_lock) return Blow(e, MightOf(pid), mean, new(1)).Damage; }
 
     /// <summary>Nobody fights this player any more, and it is calm at once.</summary>
     internal void Appease(long pid) { lock (_lock) { foreach (var e in _enemies.Values) if (e.Attackers.Remove(pid)) e.Threat.Remove(pid); _players.Remove(pid); } }
+
+    /// <summary>A blow that takes so much of a player, by an enemy.</summary>
+    internal void StrikeForTest(long pid, long from, double damage)
+    {
+        lock (_lock) Hurt(pid, from, damage * 3, false, 0, 0, false, _fell); // three times as much, armour takes its part
+        Settle();
+    }
+
+    /// <summary>What a row says for somebody at the moment, with all that his passives and buffs change.</summary>
+    internal double NumberForTest(long who, string kind, int id, string name) { lock (_lock) return Lua.Number(_stage?.Row(who, kind, id)?[name]) is { } n ? Lua.Real(n) : double.NaN; }
+
+    /// <summary>How much of his health a player has left.</summary>
+    internal double LifeOfTest(long pid) { lock (_lock) return _fallen.ContainsKey(pid) ? 0 : _players.TryGetValue(pid, out var p) ? p.Part : 1; }
+
+    /// <summary>So much of his health a player has from now on.</summary>
+    internal void LifeForTest(long pid, double part) { lock (_lock) if (_players.TryGetValue(pid, out var p)) p.Part = part; }
+
+    internal int HeartsForTest(int scene) { lock (_lock) return HeartsOn(scene); }
+    /// <summary>So many stacks of a buff at once, from somebody.</summary>
+    internal void GiveForTest(long who, int buff, long from, int stacks) { lock (_lock) Buffs.Give(who, buff, stacks, 0, from); }
+
+    /// <summary>Posts to practise on cannot be thrown. This supplies just the target the opening effect would have noted.</summary>
+    internal bool HasBuffForTest(long uid, int tid) { lock (_lock) return Buffs.Has(uid, tid); }
+    internal int StacksForTest(long uid, int tid) { lock (_lock) return Buffs.Find(uid, tid)?.Stack ?? 0; }
+    internal bool HasThingForTest(long uid, int tid) { lock (_lock) return _stage!.Of(uid)!.Things.Any(d => d.Tid == tid && !d.Over); }
+    /// <summary>A blow that takes a share of the health, with all that follows from it.</summary>
+    internal void BlowForTest(long pid, Enemy e, double share)
+    {
+        var died = new List<(Enemy Enemy, long[] By)>();
+        lock (_lock) Lose(e, pid, e.MaxHp * share, false, 1, 0, false, died);
+        Bury(died);
+        Settle();
+    }
+    /// <summary>The same kind of blow, but with all that protects an enemy. Says what became of it.</summary>
+    internal string StruckForTest(long pid, Enemy e, double share)
+    {
+        var died = new List<(Enemy Enemy, long[] By)>();
+        lock (_lock)
+        {
+            if (e.Dead || !_enemies.ContainsKey(e.Npc.Uid)) return "dead";
+            if (e.Airy) return "not there";
+            if (IsGuarded(e)) return "guarded";
+            if (IsImmune(e.Npc.Uid, 0)) return "immune";
+            double through = Buffs.Through(e.Npc.Uid);
+            if (through <= 0) return "protected";
+            Lose(e, pid, e.MaxHp * share * Math.Min(3, through), false, 1, 0, false, died);
+            Dent(e, e.MostShell * share * 5);
+        }
+        Bury(died);
+        Settle();
+        return "hit";
+    }
+    /// <summary>Where the projectiles of one kind are that somebody has sent off.</summary>
+    internal (double X, double Y)[] ShotsForTest(long uid, int tid) { lock (_lock) return [.. _stage!.Of(uid)!.Shots.Where(s => s.Tid == tid).Select(s => s.Spot).Select(s => (s.X, s.Y))]; }
+    internal void SetThrownTargetForTest(long pid, long target) { lock (_lock) _stage!.Of(pid)!.Remember("Combat.Vocation.qwTgUpTargetUID", target); }
+    internal bool HasThrownForTest(long pid) { lock (_lock) return _stage!.Of(pid)!.Note("Combat.Vocation.qwTgUpTargetUID") is long and > 0; }
+    /// <summary>Whether an enemy, or a thing a player has put in its place, has this buff.</summary>
+    internal bool HasMarkForTest(long pid, long uid, int tid) { lock (_lock) return Buffs.Has(uid, tid) || _stage!.Of(pid)!.Things.Any(d => Buffs.Has(d.Body.Uid, tid)); }
+    internal bool HasMarkerForTest(long pid) { lock (_lock) return _stage!.Of(pid)!.Things.Any(d => d.Tid == 1030011 && d.Spot.X == 2000 && d.Spot.Y == 0); }
+    /// <summary>An enemy strikes a player this hard.</summary>
+    internal void HurtForTest(long pid, long from, double damage) { lock (_lock) Hurt(pid, from, damage, true, 0, 0, false, _fell); }
+
+    /// <summary>Somebody gets an effect, from whomever. False if he is protected from it.</summary>
+    internal bool Bestow(long owner, long from, int buff) { lock (_lock) { Bless(owner, from, [new(buff, 1, 0)]); return Buffs.Has(owner, buff); } }
+
+    /// <summary>A buff ends as if its time were over.</summary>
+    internal void EndForTest(long who, int buff)
+    {
+        lock (_lock) foreach (var b in Buffs.AllOf(who).Where(b => b.Tid == buff).ToArray()) Buffs.Alter(who, b.Uid, stack: 0);
+        Settle();
+    }
 
     /// <summary>Ends enemies of a map at once, as if these players had fought them. Only for the self-test.</summary>
     internal int Finish(int scene, Func<Enemy, bool> which, params long[] by)

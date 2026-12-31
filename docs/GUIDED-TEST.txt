@@ -82,6 +82,33 @@ Walk to Wu Yeyu, defeat her, wait a moment for the cutscene and take the portal.
 Walk to the first boss and fight for a while. Also hit until her golden bar is empty.
 ? Does she stay close to you, and does she fall when the bar is empty? Does she get up again after about eight seconds?
 
+# Bubbles, arrows and helpers of bosses
+!level 73
+!dungeon 1001 2
+Go to Gua Dazhuang and hit him once. Then type !cast 4105014 a few times and stay where you are.
+? Do you see bubbles, and do they hurt where they are? Is there a red mark on the ground before he strikes?
+
+# Thrown around
+!dungeon 1001 2
+Let the bosses hit you for a while without moving away.
+? Do some blows push you, lift you up or throw you down, and can you move normally afterwards? If mouse buttons appear in the middle, press left and right in turn. Does that free you?
+
+# Weapons and marks
+!dungeon 1028 1
+Look at Wu Yeyu before and during the fight.
+? Does she hold her weapon, and are the red marks on the ground where her attacks land?
+
+# Stunned enemies
+!map 2
+Stun or freeze an ordinary enemy with one of your skills, then hit it hard.
+? Can you see that it is stunned, and does it stop attacking for that time?
+
+# Blade Heart
+!level 73
+!dungeon 1001 1
+Use the skill of your class that strengthens the group in the first way of fighting. For the Bard it is Power of Melody.
+? Do you get a buff for half a minute, and are there swords beside the picture of your group?
+
 # Bosses of Frostbitten Path
 !dungeon 1001 1
 Fight Huang Chenshui, Gui Langjun and Gua Dazhuang.
@@ -97,6 +124,62 @@ Defeat a boss, then click the chest beside the place where it stood.
 !dungeon 1003 2
 Fight Zi Sanqian and then Li Xiaotang. If it takes too long, !phase 2 jumps to the second phase.
 ? Do both use different skills that fit their moves, and do the large warnings come in time? Add what looks wrong.
+
+# A button against the webs
+!level 73
+!dungeon 1047 2
+Type !boss 1 to get to the Spiny Spider. Hit it and stay in its webs until you are wrapped up.
+? Does a button appear beside your skill bars, and do the webs come off while you hold it down?
+
+# Bosses of other dungeons
+!level 73
+!dungeon 1034 5
+!boss shows who is there, !boss 1 leads to the first one. Fight as many as you like, here or in !dungeon 1033 4, 1009 4, 1050 4 and 1064 3.
+? Do they use different skills that fit their moves, and do the large warnings come in time? Add which boss it was and what looks wrong.
+
+# A hidden boss
+!level 73
+!dungeon 1001 3
+Type !boss 3 and defeat Gua Dazhuang, or type !slay next to him. Then wait ten seconds.
+? Does Han Yi appear at his place, and does he fight you?
+
+# Loot of bosses
+!level 73
+!dungeon 1012 3
+Type !boss 1 and then !slay. Do the same in a large dungeon with !dungeon 1009 4.
+? Do you get three stones for strengthening (Runestone or Sealstone) from each, and two pieces of equipment you can wear from the second one?
+
+# Quest signs
+!level 73
+!npc 8465
+Look at Gu Mingzhu, then walk through the town for a while.
+? Does he show an exclamation mark, and do others show theirs as you come closer?
+
+# Bound loot
+!level 73
+!dungeon 1009 4
+!boss 1
+!slay
+Take a step, open your bag and hold the mouse over the new equipment and over the new stones.
+? Does the equipment say that it is bound, and do the stones not?
+
+# A place without a road
+!quest 259
+Talk to the woman in front of you and accept her quest. A window should ask whether you want to go to another place. Say yes. Do the next two quests there, then type !leave
+? Did the window appear, did you arrive safely, could you go on there, and did !leave bring you back?
+
+# Skills one by one
+!level 5
+!skills level
+!level 13
+!level 15
+Open the skill book and look at the bars. Then type !skills all and !level 73
+? Did new skills appear with a light, a sound and an icon, does the book show the others as not learned yet, and was everything back at the end?
+
+# Sets of stars
+!level 73
+Open the star map, light a few stars and choose another set in the list at the top. Then go back to the first one.
+? Does the list have five entries, is the other set empty at first, and are your stars there again afterwards?
 
 # Own house
 !home
@@ -128,9 +211,38 @@ The other player shows an item from his bag in the chat, you click it.
 Hit enemies together and open the damage meter.
 ? Are both in it, and do the numbers roughly fit?
 
+# Things of a boss on the ground
+!level 73
+!dungeon 1028 2
+!boss 1
+Let Wu Yeyu fight you and stand in what he leaves on the ground.
+? Do pools and flames on the ground hurt, and does a mark on you burst around you and not around him?
+# Helpers of the bosses
+!level 73
+!dungeon 1021 2
+!boss 4
+Ismael calls phantoms. Only one of them is real. !phase 2 jumps ahead if it takes too long. Then !dungeon 1026 2 and !phase 4: cocoons come after a minute, break them.
+? Do phantoms and cocoons appear, move and vanish in a way that fits the fight? Add what looks wrong.
+# Boss health for two
++
+!level 73
+!dungeon 1028 2
+Select Wu Yeyu while only you are in the dungeon and remember his health. Then type !together 1028 2, and the other one comes in as well.
+? Does his health double when the second player arrives, and does it stay like that during the fight?
+
+# Ready in one step
++
+!ready
+Type !ready NAME for the other player as well. Look at your equipment, your bag and your values.
+? Do both of you wear a complete new outfit, does the figure show it, is the old one in the bag, and do the values fit it?
+# Together into a dungeon
++
+!together 1001 2
+Fight a boss together, then type !again.
+? Are you in one group and in the same dungeon, does !again bring both of you back in front of the same boss, and is it whole again?
 # A tank holds the boss
 +
-!dungeon 1028 1
+!together 1028 2
 One plays a class that protects, with its second way of fighting. He attacks the boss first, the other one does damage. The tank also uses his taunt.
 ? Does the boss stay with the tank, and does the taunt bring it back?
 

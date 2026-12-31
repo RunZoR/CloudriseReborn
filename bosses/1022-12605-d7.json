@@ -1,0 +1,21 @@
+{
+  "boss": 12605,
+  "name": "Elemental Guardian",
+  "basic": 4101287,
+  "modes": [7],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 71, "skill": 4101302, "warn": "Do not touch the flames!", "color": "yellow", "note": "time guessed" },
+        { "at": 16, "every": 43.5, "skill": 4101303, "target": "random", "warn": "Dodge the waves!", "color": "yellow", "note": "recorded" },
+        { "at": 22.7, "every": 71, "skill": 4101304, "target": "random", "warn": "Leave the marks on the ground!", "color": "yellow", "note": "time guessed" },
+        { "at": 34.9, "every": 61, "skill": 4101307, "warn": "Out of the red circles!", "note": "recorded. Three blasts, the last one is the largest" },
+        { "at": 43.3, "every": 71, "skill": 4101301, "note": "time guessed. Miasma on everybody" },
+        { "at": 52.1, "every": 71, "skill": 4101299, "target": "random", "warn": "Dodge the balls of lightning!", "color": "yellow", "note": "time guessed" },
+        { "at": 66.2, "every": 71, "skill": 4101308, "breakable": true, "warn": "Interrupt!", "color": "yellow", "note": "time guessed. Changes its element" }
+      ]
+    }
+  ]
+}

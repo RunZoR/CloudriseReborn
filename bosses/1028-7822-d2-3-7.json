@@ -1,0 +1,14 @@
+{
+  "boss": 7822,
+  "name": "Mutated Servant",
+  "modes": [2, 3, 7],
+  "note": "Fights like any other enemy until Mona gives the order to explode (buff 4210070). The end of the buff is the end of the servant.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 0, "every": 5, "skill": 4210209, "when": 4210070 }
+      ]
+    }
+  ]
+}

@@ -1,9 +1,11 @@
+using System.Buffers.Binary;
+
 namespace CloudriseReborn;
 
 static partial class SelfTest
 {
     /// <summary>One player looks at another: the card, the equipment, the glyphs, the configuration, and an item in the chat.</summary>
-    static async Task Inspected(Peer a, long pidA, Peer b, Func<Peer, object?[], Task<(List<object?[]> Said, List<byte[]> Frames)>> send)
+    static async Task Inspected(string dir, Peer a, long pidA, Peer b, Func<Peer, object?[], Task<(List<object?[]> Said, List<byte[]> Frames)>> send)
     {
         async Task<List<object?[]>> Do(Peer p, params object?[] m) => (await send(p, m)).Said;
         static object?[]? The(List<object?[]> said, int id) => said.LastOrDefault(m => Equals(m[0], (long)id));
@@ -44,5 +46,42 @@ static partial class SelfTest
         var put = await send(a, [115, 0, "!dummy 5"]);
         Expect(Lines(put.Said).Any(l => l.Contains("level 5", StringComparison.Ordinal)) && put.Frames.Count > 0, "Übungspfosten: er steht da");
         Expect(Lines(await Do(a, 115, 0, "!dummy off")).Any(l => l.Contains("1 taken away", StringComparison.Ordinal)) && Lines(await Do(a, 115, 0, "!dummy off")).Any(l => l.Contains("0 taken away", StringComparison.Ordinal)), "Übungspfosten: und ist wieder weg");
+
+        // A friend to practise healing on: he has little health, can be healed, falls and is gone again
+        var called = await send(a, [115, 0, "!partner"]);
+        static long Whose(byte[] f) => f.Length >= 8 ? BinaryPrimitives.ReadInt64LittleEndian(f) : 0;
+        long friend = called.Frames.Select(Whose).FirstOrDefault(id => id is > 940_000_000 and < 941_000_000);
+        Expect(friend != 0 && called.Frames.Any(f => f.AsSpan().SequenceEqual(World.Health(friend, 0.35, true))) && Lines(called.Said).Any(l => l.Contains("little health", StringComparison.Ordinal)), "Übungsfreund: er steht mit wenig Leben da");
+        Expect(called.Said.Any(m => Equals(m[0], (long)Buffs.Begin) && Equals(m[1], friend)), "Übungsfreund: er trägt etwas, das man vertreiben kann");
+        var heal = new byte[233];
+        BinaryPrimitives.WriteInt32LittleEndian(heal.AsSpan(165), Combat.AnyHeal);
+        BinaryPrimitives.WriteInt64LittleEndian(heal.AsSpan(169), friend);
+        await a.Send(9, heal);
+        await Task.Delay(3500); // the skill takes its time
+        var fallen = await send(a, [115, 0, "!partner fall"]);
+        Expect(fallen.Said.Any(m => Equals(m[0], 348L) && Equals(m[1], pidA) && Equals(m[2], friend) && Convert.ToDouble(m[7], System.Globalization.CultureInfo.InvariantCulture) >= 1), "Übungsfreund: er lässt sich heilen");
+        Expect(fallen.Frames.Any(f => Whose(f) == friend) && Lines(fallen.Said).Any(l => l.Contains("has fallen", StringComparison.Ordinal)), "Übungsfreund: er fällt, wenn man ihn darum bittet");
+        Expect(Lines(await Do(a, 115, 0, "!partner off")).Any(l => l.Contains("has gone", StringComparison.Ordinal)) && Lines(await Do(a, 115, 0, "!partner off")).Any(l => l.Contains("Nobody", StringComparison.Ordinal)), "Übungsfreund: und er geht wieder");
+
+        // Whoever tries out his class has a file about it, one for each way of fighting, and need not ask for it: it is written when he takes the other way too
+        await Do(a, 115, 0, "!tryout");
+        BinaryPrimitives.WriteInt64LittleEndian(heal.AsSpan(169), pidA);
+        await a.Send(9, heal);
+        await Task.Delay(2500);
+        int way = (int)Combat.MasteryOf(null) + 1;
+        await Do(a, Combat.ChangeMastery, 3L - way);
+        async Task<bool> Until(Func<bool> done) { for (int i = 0; i < 300 && !done(); i++) await Task.Delay(10); return done(); }
+        string[] Tried() => Directory.Exists(Path.Combine(dir, "tryout")) ? [.. Directory.GetFiles(Path.Combine(dir, "tryout"), "class*.txt").Order()] : [];
+        Expect(await Until(() => Tried().Length == 1) && File.ReadAllText(Tried()[0]).Contains($"  {Combat.AnyHeal} ", StringComparison.Ordinal), "Ausprobieren: beim Wechsel der Kampfart steht schon da, was die Fähigkeiten getan haben");
+        await Do(a, 115, 0, "!partner off"); // as after a journey: he stays behind
+        var again = await send(a, [115, 0, "!tryout"]);
+        Expect(again.Frames.Any(f => Whose(f) > 940_000_000) && Lines(again.Said).Any(l => l.Contains("are here again", StringComparison.Ordinal)) && !Lines(await Do(a, 115, 0, "!tryout")).Any(l => l.Contains("are here again", StringComparison.Ordinal)),
+            "Ausprobieren: an einem anderen Ort kommt der Freund wieder dazu");
+        Expect(Lines(await Do(a, 115, 0, "!tryoff")).Any(l => l.Contains("data/tryout/class", StringComparison.Ordinal)) && Tried().Length == 2, "Ausprobieren: jede Kampfart hat ihre eigene Datei");
+        await Do(a, Combat.ChangeMastery, (long)way);
+
+        // Titles were kept with the settings for two days
+        var kept = new LuaTable().Set("honors", new LuaTable().Set("titles", new LuaTable().Set(7L, true).Set(9L, true)).Set("worn", new LuaTable().Set(1L, 9L)));
+        Expect(Honors.OldTitles(null) is null && Honors.OldTitles(kept) is var (titles, wore, without) && titles.Order().SequenceEqual([7, 9]) && wore is [9] && Honors.OldTitles(without) is null, "Titel: was mit den Einstellungen gespeichert war, wandert zu den Gegenständen");
     }
 }

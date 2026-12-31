@@ -1,0 +1,17 @@
+{
+  "boss": 14231,
+  "name": "Baizu",
+  "names": ["zhuamo1"],
+  "stays": true,
+  "modes": [4, 5, 6, 7],
+  "note": "Comes with the claws (4003571). Below its name stands that nobody can parry it. Its rush costs whoever has not raised Consciousness Ward all of his health, with the ward one percent (14340460). How often it rushes is guessed: the ward is ready again after eight seconds.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 5, "every": 11, "skill": 4003693, "target": "random", "modes": [4, 7], "note": "time guessed" },
+        { "at": 5, "every": 9, "skill": 4003732, "target": "random", "modes": [5, 6], "note": "time guessed" }
+      ]
+    }
+  ]
+}

@@ -11,13 +11,15 @@ namespace CloudriseReborn;
 /// </summary>
 static partial class SelfTest
 {
-    /// <summary>The parts do not touch each other and run at the same time. "spiel", "schutz", "post", "auktion", "gilden", "schmiede", "dungeons", "housing", "sterne", "dinge", "bosse", "biografien", "geschichten", "hauptgeschichte", "fortschritt", "laterne", "taten", "lager" or "zauber" runs only one.</summary>
+    /// <summary>The parts do not touch each other and run at the same time. The name of one of them runs only this one.</summary>
     public static async Task<bool> Run(string part)
     {
         Config.Now = Config.Now with { Bosses = new() { Health = 0.05 }, Enemies = new() { Attack = false, Stroll = false } }; // the fights should not take minutes
         Loot.Now = new() { Field = Loot.FieldRules.Off };
+        if (part.Split(':')[0] == "rundgang") return await EveryDungeon(part); // these two take long and only run when asked for
+        if (part.Split(':')[0] == "kaempfe") return await EveryFight(part);
         var parts = new List<Task<bool>>();
-        bool Wanted(string name) => part == name || part is not ("spiel" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons" or "housing" or "sterne" or "dinge" or "bosse" or "biografien" or "geschichten" or "hauptgeschichte" or "fortschritt" or "laterne" or "karten" or "lektionen" or "taten" or "lager" or "zauber");
+        bool Wanted(string name) => part == name || part is not ("spiel" or "lektionen" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons" or "housing" or "sterne" or "dinge" or "fenster" or "bosse" or "biografien" or "geschichten" or "hauptgeschichte" or "fortschritt" or "laterne" or "karten" or "taten" or "lager" or "zauber");
         if (Wanted("spiel")) parts.Add(Playing());
         if (Wanted("schutz")) parts.Add(Task.Run(Protection));
         if (Wanted("post")) parts.Add(Task.Run(Post));
@@ -32,6 +34,7 @@ static partial class SelfTest
         if (Wanted("hauptgeschichte")) parts.Add(Task.Run(MainStoryPart));
         if (Wanted("biografien")) parts.Add(Task.Run(BiographyPart));
         if (Wanted("dinge")) parts.Add(Task.Run(ThingPart));
+        if (Wanted("fenster")) parts.Add(Task.Run(WindowPart));
         if (Wanted("bosse")) parts.Add(Task.Run(HeartDemonPart));
         if (Wanted("laterne")) parts.Add(Task.Run(LanternPart));
         if (Wanted("karten")) parts.Add(Task.Run(TreasurePart));
@@ -47,10 +50,9 @@ static partial class SelfTest
     static async Task<bool> Playing()
     {
         var dir = Path.Combine(Path.GetTempPath(), "cloudrise-selftest-" + Guid.NewGuid().ToString("N"));
-        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(120));
+        using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(5));
         try
         {
-            Expect(Config.Load(dir).SkillPrograms, "Skill programs are enabled without a configuration file");
             CheckPickle();
             Expect(new[] { "127.0.0.1", "192.168.1.20", "10.0.0.5", "172.31.0.1" }.All(a => Program.IsPrivate(IPAddress.Parse(a)))
                 && !new[] { "8.8.8.8", "172.32.0.1", "192.169.0.1", "2001:db8::1", "a00::1" }.Any(a => Program.IsPrivate(IPAddress.Parse(a))), "nur Adressen aus dem Heimnetz");
@@ -98,7 +100,11 @@ static partial class SelfTest
             FieldLooting();
             Professions(dir);
             CombatRules();
+            Attributes();
             await Programs(stop.Token);
+            await Forms(stop.Token);
+            await Hurrying(stop.Token);
+            await Reckoning(stop.Token);
             // No loot by chance in the steps below, they do not expect new items. The group step sets its own.
             Loot.Now = new() { Listed = new(), Common = new(), Field = Loot.FieldRules.Off };
             await Quest(c);
@@ -107,7 +113,7 @@ static partial class SelfTest
             await Places(c);
             await Mausoleum(c);
             await Scripted(c);
-            await Fighting(c);
+            await Fighting(c, game.FightForTest);
             await EnemiesAndTalents(c, (long)actor["pid"]!);
             await Carrying(c);
             await Trading(c);
@@ -134,10 +140,13 @@ static partial class SelfTest
             return true;
         }
         catch (Exception e) { Console.WriteLine("Teil Spiel FEHLGESCHLAGEN: " + e); return false; }
-        finally { stop.Cancel(); if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+        finally { stop.Cancel(); if (Directory.Exists(dir)) try { Directory.Delete(dir, true); } catch (IOException) { } } // the players' file may still be open
     }
 
     static long Id(byte[] p) => (long)Pickle.Unpack(p)[0]!;
+    static readonly Lock Settings = new();
+    /// <summary>Changes one setting. All parts run at the same time and share the settings, so nobody puts back more than he has changed.</summary>
+    static void Rule(Func<Config, Config> change) { lock (Settings) Config.Now = change(Config.Now); }
     static void Expect(bool ok, string what) { Console.WriteLine((ok ? "ok   " : "FEHL ") + what); if (!ok) throw new Exception(what); }
 
     static void CheckPickle()

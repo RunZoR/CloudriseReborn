@@ -87,7 +87,7 @@ static partial class Content
         }
         // The steps have the weapon behind their name or nothing, the other endings belong to skills.
         from.Steps = Optional("The steps of the enemies", from.Steps, () => StepContent(t["new_npcs"], t["monster_action"], tids, npc => moves.TryGetValue(BodyOf(npc), out var has) ? name => has.Contains(name) || WeaponOf(npc) is { Length: > 0 } weapon && has.Contains(name + weapon) : null));
-        AddBosses(t, all, (npc, animation) => animation != "" && moves.TryGetValue(BodyOf(npc), out var has) && has.Any(m => m == animation || m.StartsWith(animation + "_", StringComparison.Ordinal)));
+        from.Partings = AddBosses(t, all, (npc, animation) => animation != "" && moves.TryGetValue(BodyOf(npc), out var has) && has.Any(m => m == animation || m.StartsWith(animation + "_", StringComparison.Ordinal)));
         Program.Log($"{all.Count} of {tids.Distinct().Count()} enemies with attacks of their own, {all.Values.SelectMany(a => a).Select(a => a.Skill).Distinct().Count()} different skills");
         return all;
     }

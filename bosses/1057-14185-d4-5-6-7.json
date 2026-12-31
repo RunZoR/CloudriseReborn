@@ -1,0 +1,87 @@
+{
+  "boss": 14185,
+  "name": "Heart Demon",
+  "names": ["boss_7"],
+  "basic": 4003568,
+  "modes": [4, 5, 6, 7],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The three great skills come in the order of the dungeon journal, one after each quarter of its health: recorded are the game with the claws after 180 to 210 seconds and the blood moon 75 to 85 seconds after its end. Which skill belongs to which difficulty comes from the programs. What the moon takes from those outside of a puddle is missing.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 75,
+      "steps": [
+        { "at": 10.7, "every": 51, "skill": 4003581, "target": "far", "warn": "A claw goes for the one furthest away!", "note": "recorded" },
+        { "at": 16, "every": 61, "skill": 4003579, "target": "near", "warn": "Melee: away from it!", "note": "recorded" },
+        { "at": 20.9, "every": 41.8, "skill": 4003582, "target": "random", "warn": "Out of the lines!", "color": "yellow", "note": "recorded" },
+        { "at": 30.5, "every": 76, "skill": 4003569, "target": "tank", "warn": "Tank: reduce damage, then change tanks!", "note": "recorded" },
+        { "at": 46.7, "every": 49, "skill": 4003575, "target": "random", "note": "recorded. Taints somebody" },
+        { "at": 55, "every": 51, "skill": 4003580, "target": "random", "warn": "Out of its breath!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Stolen souls",
+      "untilWithout": 4109378,
+      "untilSeconds": 62,
+      "steps": [
+        { "at": 0.5, "skill": 4003570, "modes": [4, 7], "warn": "Gather ten fragments, then go into your own body!", "note": "its program ends as soon as everybody is back, and the boss strikes at once" },
+        { "at": 0.5, "skill": 4003735, "modes": [5, 6], "warn": "Gather ten fragments, then go into your own body!", "note": "here a fragment is gone when somebody has taken it" }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 50,
+      "steps": [
+        { "at": 10.7, "every": 51, "skill": 4003581, "target": "far", "warn": "A claw goes for the one furthest away!", "note": "recorded" },
+        { "at": 16, "every": 61, "skill": 4003579, "target": "near", "warn": "Melee: away from it!", "note": "recorded" },
+        { "at": 20.9, "every": 41.8, "skill": 4003582, "target": "random", "warn": "Out of the lines!", "color": "yellow", "note": "recorded" },
+        { "at": 30.5, "every": 76, "skill": 4003569, "target": "tank", "warn": "Tank: reduce damage, then change tanks!", "note": "recorded" },
+        { "at": 46.7, "every": 49, "skill": 4003575, "target": "random", "note": "recorded. Taints somebody" },
+        { "at": 55, "every": 51, "skill": 4003580, "target": "random", "warn": "Out of its breath!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Demon din",
+      "untilSeconds": 64,
+      "steps": [
+        { "at": 0.5, "skill": 4003571, "warn": "Parry the claw, raise the shield against Baizu!", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "Fight 3",
+      "untilHealth": 25,
+      "steps": [
+        { "at": 10.7, "every": 51, "skill": 4003581, "target": "far", "warn": "A claw goes for the one furthest away!", "note": "recorded" },
+        { "at": 16, "every": 61, "skill": 4003579, "target": "near", "warn": "Melee: away from it!", "note": "recorded" },
+        { "at": 20.9, "every": 41.8, "skill": 4003582, "target": "random", "warn": "Out of the lines!", "color": "yellow", "note": "recorded" },
+        { "at": 30.5, "every": 76, "skill": 4003569, "target": "tank", "warn": "Tank: reduce damage, then change tanks!", "note": "recorded" },
+        { "at": 46.7, "every": 49, "skill": 4003575, "target": "random", "note": "recorded. Taints somebody" },
+        { "at": 55, "every": 51, "skill": 4003580, "target": "random", "warn": "Out of its breath!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Blood moon",
+      "untilFallen": 4,
+      "untilSeconds": 85,
+      "steps": [
+        { "at": 1, "skill": 4003601, "modes": [4, 7], "warn": "Blood moon: defeat the four mutants!", "note": "recorded" },
+        { "at": 1, "skill": 4003666, "modes": [5, 6], "warn": "Blood moon: defeat the four mutants!", "note": "recorded" },
+        { "at": 2, "spawn": 14240, "by": 4003601, "count": 4, "distance": 1200, "health": 6, "modes": [4, 7], "note": "the program calls them" },
+        { "at": 2, "spawn": 14491, "by": 4003666, "count": 4, "distance": 1200, "health": 6, "modes": [5, 6], "note": "the program calls them" },
+        { "at": 10, "every": 24, "skill": 4003579, "target": "near", "warn": "Melee: away from it!", "note": "recorded" },
+        { "at": 18, "every": 24, "skill": 4003580, "target": "random", "warn": "Out of its breath!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 1, "skill": 4003652, "note": "its row says that it makes an end of the mutants. Time guessed" },
+        { "at": 10.7, "every": 51, "skill": 4003581, "target": "far", "warn": "A claw goes for the one furthest away!", "note": "recorded" },
+        { "at": 16, "every": 61, "skill": 4003579, "target": "near", "warn": "Melee: away from it!", "note": "recorded" },
+        { "at": 20.9, "every": 41.8, "skill": 4003582, "target": "random", "warn": "Out of the lines!", "color": "yellow", "note": "recorded" },
+        { "at": 30.5, "every": 76, "skill": 4003569, "target": "tank", "warn": "Tank: reduce damage, then change tanks!", "note": "recorded" },
+        { "at": 46.7, "every": 49, "skill": 4003575, "target": "random", "note": "recorded. Taints somebody" },
+        { "at": 55, "every": 51, "skill": 4003580, "target": "random", "warn": "Out of its breath!", "color": "yellow", "note": "time guessed" }
+      ]
+    }
+  ]
+}

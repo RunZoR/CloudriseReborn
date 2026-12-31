@@ -15,11 +15,14 @@
 | 283 | Client | Resend party |
 | 356 | Client | Member position |
 | 506 | Client | Party role |
+| 405 | Client | The groups that look for others for an activity |
+| 139 | Client | Apply to a group of that list, with a text |
+| 349 | Server | The list: true, activity, tables with `team_id`, `leader_id`, `leader_name`, `max_num`, `desc`, `tag_check`, `auto_team`, `equip_limit`, `timestamp` and for each member its id with class * 2^32 + way of fighting |
 | 656 / 569 | Server | Show or close invitation, func must be true |
 | 572 / 580 | Server | Created or snapshot |
 | 183, 739, 288 | Server | Joined, left or removed |
 | 702, 759 | Server | Leader changed or dissolved |
-| 557, 424 | Server | Join request and response |
+| 557, 424 | Server | Join request and response. `is_asker` for the menu of a player, `is_recruit` and `msg` for the list |
 | 559 | Server | Rejected |
 | 241 | Server | Incremental member update |
 | 747 | Server | Position |
@@ -30,7 +33,8 @@
 | 405 → 349 | Client | All listings of one goal: true, goal, list. The client sends it through its gateway function, once per goal |
 | 139 | Client | Apply: party, text or nil, role 0/1 or nil for the current one |
 | 654 | Server | Listing changed: party, goal or nil, size, text, filters, open, least equipment, server time in ms |
-| 473 → 601 | Client | An extra window sends something to the party (name, table), so far the warnings of `CombatEventMonitor` |
+| 473 → 113 | Client | An extra window sends something to the party (name, table), so far the warnings of `CombatEventMonitor`. The answer has the group and the sender first |
+| 377 → 601 | Client | A click on the map: a table with mapID, subMapID, sceneX and sceneY, which everybody in the party gets as it is and sees as a bell for five seconds |
 
 572 and 580 carry the listing as `tag`, `max_num`, `desc`, `tag_check`, `auto_team`, `timestamp`, and for the leader `askers`. In 349 each entry has the same fields plus party, leader, `disp` and `drop_type`. Its numeric keys are the members with `voc`, `team_mastery` and `skill_mastery`. In 557 `is_recruit` puts somebody into the list of applicants and `is_asker` into the ordinary one. Position 8 of the card is the role, 9 the equipment as `"PvE#PvP"`, `msg` the text. 559 with the party also ends the client's wait of 60 seconds before another application.
 

@@ -106,7 +106,7 @@ static partial class SelfTest
         var (a, tcpA, pidA) = await Join("Sucherin", true);
         var (b, tcpB, pidB) = await Join("Zuschauer");
         using var closingB = tcpB;
-        a.WithBounties = a.WithMall = a.WithActivities = true;
+        a.WithBounties = a.WithMall = a.WithActivities = a.WithLight = true; // the countdown is told with the message of the light
         var first = await Arrive(a);
         await Arrive(b);
         static bool Lists(List<object?[]> said) => said.Any(m => m is [587L, LuaTable all, ..] && all.Array.Any(x => x is LuaTable t && t.Array is [long id, ..] && id == Spirits.Lantern));
@@ -153,7 +153,7 @@ static partial class SelfTest
         int Counts(string what) => heard.Count(m => m is [744L, _, LuaTable v, ..] && v[$"\0\0JambuSystem.tRewardRecord.{prey.Tid}.{what}"] is long);
         var cast = new byte[233];
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), 1032011);
-        for (int i = 0; i < 300 && Counts("nCoreCount") < 3; i++)
+        for (int i = 0; i < 900 && Counts("nCoreCount") < 3; i++) // a strong spirit stands longer
         {
             await Say(a, 97, new LuaTable().Set("x", (double)prey.Place[0] - 150).Set("y", (double)prey.Place[1]).Set("z", (double)prey.Place[2]));
             await a.Send(8, new byte[27]);

@@ -27,7 +27,7 @@ sealed partial class Game
         c.Brought = (quest, at.Map);
         c.Log($"→ Biography {s.Biography} goes on on map {at.Map}");
         await Tell(c, "Your biography goes on in a place without a travel point. You can leave with the map, !biography brings you back", stop);
-        await GoTo(c, Biographies.Beside(at, off), stop);
+        await Follow(c, Biographies.Beside(at, off), stop);
     }
 
     /// <summary>
@@ -35,12 +35,12 @@ sealed partial class Game
     /// </summary>
     void BringWanted(Connection c, Instance copy)
     {
-        if (c.Quests is not { } s || !Dungeons.All.TryGetValue(copy.Map, out var dungeon) || dungeon.Hidden is not { } hidden || dungeon.Finale(copy.Difficulty) is not null) return;
+        if (c.Quests is not { } s || !Dungeons.All.TryGetValue(copy.Book, out var dungeon) || dungeon.Hidden is not { } hidden || dungeon.Finale(copy.Difficulty) is not null) return;
         foreach (var (id, status) in s.Active.ToArray())
         {
             if (status != Quests.Accepted || !Quests.All.TryGetValue(id, out var q)) continue;
             foreach (var (i, g) in q.Goals.Index())
-                if (g.Kind == "TargetMonster" && g.Map == copy.Map && !s.Has(id, i) && Quests.Enemies.GetValueOrDefault(g.Map, []).FirstOrDefault(n => g.Tids.Contains(n.Tid) && hidden.Bosses.Any(b => b.Tid == n.Tid)) is { } wanted
+                if (g.Kind == "TargetMonster" && g.Map == copy.Book && !s.Has(id, i) && Quests.Enemies.GetValueOrDefault(g.Map, []).FirstOrDefault(n => g.Tids.Contains(n.Tid) && hidden.Bosses.Any(b => b.Tid == n.Tid)) is { } wanted
                     && _fight.On(copy.Uid).All(e => e.Npc.Tid != wanted.Tid))
                 {
                     var enemy = _fight.Add(Dungeons.Wanted(wanted, copy.Difficulty), copy.Map, copy.Uid);

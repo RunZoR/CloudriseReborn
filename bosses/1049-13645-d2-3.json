@@ -1,0 +1,29 @@
+{
+  "boss": 13645,
+  "name": "Shunwang",
+  "basic": 4101397,
+  "modes": [2, 3],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. Whoever interrupts Endless Scorched Earth knocks his head off: its program throws it somewhere and he bleeds (2036). After lying there for a while he runs to it (4101403) and has it back as soon as he lands on it. Players can pick it up and throw it to each other, see 13769. The cast becomes shorter each time.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilWith": 2036,
+      "steps": [
+        { "at": 6.4, "every": 19.9, "skill": 4101399, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "recorded" },
+        { "at": 9.8, "every": 66, "skill": 4101376, "target": "random", "warn": "Away from his sides!", "color": "yellow", "note": "time guessed" },
+        { "at": 19.3, "every": 66, "skill": 4101400, "target": "near", "note": "time guessed" },
+        { "at": 29.7, "every": 66, "skill": 4101402, "target": "tank", "warn": "Do not stand behind him!", "color": "yellow", "note": "time guessed" },
+        { "at": 35.8, "every": 66, "skill": 4101401, "target": "near", "note": "time guessed" },
+        { "at": 46.6, "every": 68.8, "skill": 4101405, "breakable": true, "warn": "Interrupt!", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "Without a head",
+      "untilWithout": 2036,
+      "next": "Fight",
+      "steps": [
+        { "at": 0.5, "every": 4, "skill": 4101403, "warn": "He is after his head: carry it away!", "note": "recorded. Its program finds the head, also when somebody carries it" }
+      ]
+    }
+  ]
+}

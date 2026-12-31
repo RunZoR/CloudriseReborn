@@ -1,0 +1,27 @@
+{
+  "boss": 11555,
+  "name": "Haocang",
+  "basic": 4003149,
+  "strengths": { "14330153": 0.05 },
+  "combo": [4003150],
+  "modes": [4, 5, 6, 7],
+  "note": "The journal knows his skills only from the hardest difficulty. Their order follows public warning files of that difficulty from 2022, counted from the moment he came. Times marked \"recorded\" come from there, the others are guessed. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 10, "every": 148, "skill": 4003184, "target": "random", "warn": "Out of his line!", "note": "recorded" },
+        { "at": 29, "every": 148, "skill": 4003182, "target": "near", "warn": "Away from Haocang!", "note": "recorded" },
+        { "at": 39, "every": 148, "skill": 4003183, "target": "far", "warn": "Close to Haocang!", "note": "recorded" },
+        { "at": 55, "every": 148, "skill": 4003311, "target": "tank", "note": "time guessed. Leaps at the tank" },
+        { "at": 71, "every": 148, "skill": 4003185, "warn": "Damage for everybody: heal!", "note": "recorded" },
+        { "at": 86, "every": 148, "skill": 4003312, "target": "random", "warn": "Share the blow!", "note": "time guessed" },
+        { "at": 104, "every": 148, "skill": 4003192, "warn": "Dodge the dragon souls!", "note": "recorded" },
+        { "at": 109, "every": 148, "skill": 4003190, "target": "random", "warn": "He charges again and again in another shape: stay healthy!", "note": "recorded. One hit after the other at several places" },
+        { "at": 116.1, "every": 148, "skill": 4003193, "target": "tank", "warn": "Tank: reduce damage!", "note": "recorded" },
+        { "at": 118.6, "every": 148, "skill": 4003194, "target": "tank", "note": "recorded. The last of its blows is twenty times as strong as the one before, see strengths" },
+        { "at": 124, "every": 148, "skill": 4003191, "target": "random", "warn": "Out of the way of his spear!", "color": "yellow", "note": "recorded" }
+      ]
+    }
+  ]
+}

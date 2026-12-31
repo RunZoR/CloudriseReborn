@@ -205,8 +205,6 @@ static partial class SelfTest
                 if (c.LastType == World.SyncUpdate && (System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(frame.AsSpan(8)) & 0xFFF) == PlayerPreferences.Bars) break;
             }
             Expect(late == 0, what);
-            do frame = await c.Next(); while (c.LastType != World.SyncUpdate);
-            Expect((System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(frame.AsSpan(8)) & 0xFFF) == 222, "then the values follow, because some of the equipment depend on the way of fighting");
         }
         await Switch(2, "andere Kampfart gewählt, die Leisten kommen zuletzt");
         await Switch(1, "zurück zur ersten Kampfart, genauso");

@@ -46,6 +46,7 @@ sealed partial class Game
                 Show(after, IslandLevel, after.Level);
                 TellResources(after);
                 TellOwner(after, HomeLog, new LuaTable(2, Milliseconds, after.Level));
+                HomeGrown(after);
                 break;
             }
             case RaiseLand:

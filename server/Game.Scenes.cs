@@ -8,9 +8,10 @@ sealed partial class Game
 {
     /// <summary>
     /// One cutscene. Every: each player sees it once, on coming near. Otherwise the whole copy sees it together: when the first comes near the place, or without
-    /// a radius, when the bosses of this stop are defeated. Secret: when the hidden enemy at the end appears.
+    /// a radius, when the bosses of this stop are defeated. Secret: when the hidden enemy at the end appears. Wakes: where whoever has seen it finds himself afterwards, and Chest: what the
+    /// bosses leave behind stands there as well.
     /// </summary>
-    internal sealed record Scene(string Name, int Stop, float[]? Near = null, double Radius = 0, bool Every = false, bool Secret = false)
+    internal sealed record Scene(string Name, int Stop, float[]? Near = null, double Radius = 0, bool Every = false, bool Secret = false, float[]? Wakes = null, float[]? Chest = null)
     {
         public Story.Film Film => Story.Films[Name];
     }
@@ -32,7 +33,8 @@ sealed partial class Game
         [1028] =
         [
             new("cg_d55_01", 0, [16861, 22035, 9990], 3500),       // Wu Yeyu rides in
-            new("cg_d55_02", 0),                                   // the evil sword awakens, she escapes
+            // The evil sword awakens, she escapes. Everybody wakes up in front of the palace, with the chest beside him (the owner, 30 December 2026)
+            new("cg_d55_02", 0, Wakes: [23855, 2924, 8518, 225], Chest: [23600, 2680, 8522, 45]),
             new("cg_d55_03", 1, [23855, 2924, 8518], 1500, true),  // in front of the palace
             new("cg_d55_04", 2),                                   // Wu Yeyu changes, the dragon falls
         ],
@@ -57,27 +59,28 @@ sealed partial class Game
 
     /// <summary>
     /// What stands on the map after these cutscenes. The banners of Hezhao (bai) and of Wuzhao (hei) hang in the same places, and the client would show both.
-    /// The floor diban, which the second cutscene breaks, always comes back: the portal and the chests stand there.
+    /// The floor diban, which the second cutscene breaks, always comes back: the portal and the chests stand there. texiao are three effects at the dragon, one of them twenty times its size.
+    /// The map hides them from the start, and shown they are a surface in the air that grows and grows (the owner, 30 December 2026), so they stay hidden.
     /// </summary>
     internal static LuaTable? ZonesOf(Instance copy)
     {
-        if (copy.Map != 1028) return null;
+        if (copy.Book != 1028) return null;
         bool free = copy.HasSeen("cg_d55_02"), fallen = copy.HasSeen("cg_d55_04");
-        return new LuaTable().Set("bai", !free).Set("hei", free).Set("diban", true).Set("binglong", !fallen).Set("texiao", !fallen).Set("binglong01", fallen);
+        return new LuaTable().Set("bai", !free).Set("hei", free).Set("diban", true).Set("binglong", !fallen).Set("texiao", false).Set("binglong01", fallen);
     }
 
-    static string? DefeatScene(int map, int index) => Scenes.GetValueOrDefault(map)?.FirstOrDefault(s => s.Stop == index && s.Near is null)?.Name;
+    static Scene? SceneAfter(int map, int index) => Scenes.GetValueOrDefault(map)?.FirstOrDefault(s => s.Stop == index && s.Near is null);
+    static string? DefeatScene(int map, int index) => SceneAfter(map, index)?.Name;
+    /// <summary>Where the chest of these bosses stands.</summary>
+    internal static float[] ChestPlace(int map, Dungeons.Stop stop) => SceneAfter(map, Array.IndexOf(Dungeons.All[map].Stops, stop))?.Chest ?? stop.ChestAt;
     static bool Released(Instance copy, string? scene) => scene is null || copy.HasSeen("released/" + scene);
 
     void ReleaseScene(Instance copy, string name)
     {
         copy.See("released/" + name);
-        foreach (var player in Inside(copy).Where(o => o.InWorld && o.Watching is null))
-        {
-            PresentChests(player);
-            PresentExits(player);
-        }
+        foreach (var player in Inside(copy).Where(o => o.InWorld && o.Watching is null)) PresentChests(player);
         StartFinale(copy);
+        OpenGates(copy);
     }
 
     const int AfterDefeat = 3000, SceneGrace = 3000; // milliseconds: until the scene begins, and until the enemies notice a player again
@@ -89,7 +92,7 @@ sealed partial class Game
     /// <summary>Called while a player walks in a dungeon.</summary>
     async Task WatchScenes(Connection c, CancellationToken stop)
     {
-        if (c.Place.Copy is not { } copy || !Scenes.TryGetValue(copy.Map, out var scenes)) return;
+        if (c.Place.Copy is not { } copy || !Scenes.TryGetValue(copy.Book, out var scenes)) return;
         long now = Environment.TickCount64;
         if (c.Watching is var (_, until) && now > until) await EndScene(c, stop); // a client that cannot play it never reports the end
         long pid = Pid(c.Selected!);
@@ -101,21 +104,22 @@ sealed partial class Game
             if (scene.Near is { } spot)
             {
                 if (spot.Length < 3 || Far(spot, c.Place) > scene.Radius) continue;
+                if (!scene.Secret && ShutOn(copy)?.Stop == scene.Stop) continue; // nobody meets a boss through a shut gate
                 if (scene.Secret ? !copy.HasSeen("finale-started") || !IsHiddenAlive(copy) : !scene.Every && (!IsAlive(copy, scene.Stop) || scene.Stop > 0 && IsAlive(copy, scene.Stop - 1))) continue;
                 if (_fight.IsFighting(pid)) continue; // the enemies on the way come first
             }
             else
             {
-                if (!Dungeons.All[copy.Map].Stops[scene.Stop].Bosses.Any(b => b.Difficulties.Contains(copy.Difficulty))) { if (copy.See(key)) ReleaseScene(copy, scene.Name); continue; } // nobody to defeat in this mode
+                if (!Dungeons.All[copy.Book].Stops[scene.Stop].Bosses.Any(b => b.Difficulties.Contains(copy.Difficulty))) { if (copy.See(key)) ReleaseScene(copy, scene.Name); continue; } // nobody to defeat in this mode
                 if (IsAlive(copy, scene.Stop)) { copy.Ready.TryRemove(key, out _); continue; }
                 if (now - copy.Ready.GetOrAdd(key, now) < AfterDefeat) continue;
             }
             // A distant peer must not skip the sequence for the players still at the boss.
-            if (scene.Near is null && Far(Dungeons.All[copy.Map].Stops[scene.Stop].Bosses[0].Place, c.Place) > SceneReach
-                && Inside(copy).Any(o => o.InWorld && Far(Dungeons.All[copy.Map].Stops[scene.Stop].Bosses[0].Place, o.Place) <= SceneReach)) continue;
+            if (scene.Near is null && Far(Dungeons.All[copy.Book].Stops[scene.Stop].Bosses[0].Place, c.Place) > SceneReach
+                && Inside(copy).Any(o => o.InWorld && Far(Dungeons.All[copy.Book].Stops[scene.Stop].Bosses[0].Place, o.Place) <= SceneReach)) continue;
             if (!copy.See(key)) continue;
             // Everybody went on by the portal before it began: only the map changes
-            if (scene.Near is null && Far(Dungeons.All[copy.Map].Stops[scene.Stop].Bosses[0].Place, c.Place) > SceneReach) { await ShowZones(c, stop); ReleaseScene(copy, scene.Name); continue; }
+            if (scene.Near is null && Far(Dungeons.All[copy.Book].Stops[scene.Stop].Bosses[0].Place, c.Place) > SceneReach) { await ShowZones(c, stop); ReleaseScene(copy, scene.Name); continue; }
             foreach (var o in scene.Every ? [c] : Inside(copy).Where(o => o.InWorld && (o == c || Far([(float)c.Place.X, (float)c.Place.Y, (float)c.Place.Z], o.Place) < SceneReach))) Play(o, scene);
             if (scene.Near is null) copy.Ready["playing/" + scene.Name] = now + scene.Film.Length + 5000;
             return;
@@ -126,11 +130,11 @@ sealed partial class Game
 
     bool IsAlive(Instance copy, int stop)
     {
-        var bosses = Dungeons.All[copy.Map].Stops[stop].Bosses;
-        return _fight.On(copy.Uid).Any(e => bosses.Any(b => b.Tid == e.Npc.Tid));
+        var standing = Standing(copy);
+        return Dungeons.All[copy.Book].Stops[stop].Bosses.Any(b => standing.Contains(b.Tid));
     }
 
-    bool IsHiddenAlive(Instance copy) => Dungeons.All[copy.Map].Hidden is { } hidden && _fight.On(copy.Uid).Any(e => hidden.Bosses.Any(b => b.Tid == e.Npc.Tid));
+    bool IsHiddenAlive(Instance copy) => Dungeons.All[copy.Book].Hidden is { } hidden && _fight.On(copy.Uid).Any(e => hidden.Bosses.Any(b => b.Tid == e.Npc.Tid));
 
     /// <summary>Nobody notices the player as long as it runs.</summary>
     void Play(Connection c, Scene scene)
@@ -153,6 +157,8 @@ sealed partial class Game
         await EndStory(c, stop);
         if (c.Place.Copy is { } copy && watching is { } played)
         {
+            if (Scenes.GetValueOrDefault(copy.Book)?.FirstOrDefault(s => s.Name == played.Scene)?.Wakes is { } bed)
+                await LiftTo(c, c.Place with { X = bed[0], Y = bed[1], Z = bed[2], Face = bed[3] }, stop);
             if (copy.Ready.ContainsKey(played.Scene)) ReleaseScene(copy, played.Scene);
             else PresentChests(c);
         }

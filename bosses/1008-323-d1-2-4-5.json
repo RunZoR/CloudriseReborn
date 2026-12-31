@@ -1,0 +1,14 @@
+{
+  "boss": 323,
+  "name": "Escaped Tormented Soul",
+  "airy": true,
+  "seeks": { "to": "boss", "speed": 170, "touch": 170, "skill": 4001033, "feeds": 8 },
+  "modes": [1, 2, 4, 5],
+  "note": "Walks to Qiu Ying and mends her shell. Whoever of the players stands in its way sets it off. How fast it walks and how much it mends is guessed.",
+  "phases": [
+    {
+      "name": "Walks",
+      "steps": []
+    }
+  ]
+}

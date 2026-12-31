@@ -1,0 +1,24 @@
+{
+  "boss": 11559,
+  "name": "Zhenbao Mountain Spirit",
+  "basic": 4101224,
+  "modes": [7],
+  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard zones hit is our own choice. Mist and miasma that meet blow up and leave green water. Toads do not chase anybody when they die.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 12.1, "every": 25.9, "skill": 4101247, "target": "random", "zones": [{"on": "around", "count": 3, "within": [600, 1500], "at": 1, "after": 1.3, "shows": 100011, "radius": 150, "ratio": 1.2, "effect": 12400168}], "warn": "Away from the others!", "color": "yellow" },
+        { "at": 22, "every": 77, "skill": 4101248, "target": "tank", "damage": 0, "zones": [{"on": "around", "count": 6, "within": [300, 500], "at": 2, "thing": 332086, "radius": 300, "lasts": 60, "every": 2, "ratio": 0.15, "effect": 12400167, "bound": true}, {"on": "around", "count": 8, "within": [500, 1000], "at": 2, "thing": 332087, "radius": 400, "lasts": 60, "every": 2, "ratio": 0.15, "effect": 12400167, "bound": true}, {"on": "around", "count": 6, "within": [1200, 1500], "at": 2, "thing": 332088, "radius": 450, "lasts": 60, "every": 2, "ratio": 0.15, "effect": 12400167, "bound": true}], "note": "time guessed, mist around it" },
+        { "at": 31, "every": 38, "skill": 4101250, "target": "random", "zones": [{"on": "target", "follow": true, "at": 2.1, "after": 6, "thing": 332093, "radius": 300, "lasts": 60, "every": 1, "ratio": 0.35, "effect": 12400180, "reacts": [332086, 332087, 332088], "into": [{"on": "boss", "radius": 300, "ratio": 1.6, "effect": 12400181}, {"on": "boss", "thing": 332089, "radius": 300, "lasts": 30, "every": 1, "ratio": 0.5, "effect": 12400170}]}], "warn": "Miasma: carry it into the mist!", "color": "green", "note": "time guessed. Six seconds later the miasma drops where one stands" },
+        { "at": 38, "every": 60, "skill": 4101251, "target": "tank", "damage": 0, "zones": [{"on": "boss", "at": 4, "thing": 332090, "radius": 600, "lasts": 30, "every": 1, "ratio": 0.6, "effect": 12400171}], "warn": "Out of the green water!", "color": "yellow", "note": "time guessed" },
+        { "at": 43, "every": 40, "skill": 4101258, "target": "far", "damage": 0, "zones": [{"on": "target", "follow": true, "at": 2, "after": 2.9, "thing": 332093, "radius": 300, "lasts": 60, "every": 1, "ratio": 0.35, "effect": 12400180, "reacts": [332086, 332087, 332088], "into": [{"on": "boss", "radius": 300, "ratio": 1.6, "effect": 12400181}, {"on": "boss", "thing": 332089, "radius": 300, "lasts": 30, "every": 1, "ratio": 0.5, "effect": 12400170}]}], "note": "time guessed, for whoever is farthest away" },
+        { "at": 51.5, "every": 77, "skill": 4101316, "damage": 0, "warn": "Defeat the toad!" },
+        { "at": 52.0, "every": 77, "spawn": 11561, "distance": 400, "ifAtMost": 3 },
+        { "at": 58, "every": 20, "skill": 4101305, "target": "random", "by": 11561, "damage": 0, "zones": [{"on": "target", "follow": true, "at": 1.6, "after": 6, "thing": 332093, "radius": 300, "lasts": 60, "every": 1, "ratio": 0.35, "effect": 12400180, "reacts": [332086, 332087, 332088], "into": [{"on": "boss", "radius": 300, "ratio": 1.6, "effect": 12400181}, {"on": "boss", "thing": 332089, "radius": 300, "lasts": 30, "every": 1, "ratio": 0.5, "effect": 12400170}]}], "note": "only while a toad is left, time guessed" },
+        { "at": 66, "every": 77, "skill": 4101257, "target": "tank", "damage": 0, "zones": [{"on": "boss", "at": 2.5, "thing": 332092, "radius": 2500, "lasts": 5, "every": 1, "ratio": 0.4, "effect": 12400173}], "note": "time guessed, rocks hit everybody" },
+        { "at": 76, "every": 77, "skill": 4101249, "damage": 0, "clears": [332086, 332087, 332088], "buff": 2231, "note": "time guessed. It takes in all of the mist and gets stronger" }
+      ]
+    }
+  ]
+}

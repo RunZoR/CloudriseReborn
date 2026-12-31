@@ -9,7 +9,7 @@ static class Trials
     public sealed record Trial(string Title, string[] Commands, string[] Words, string Question, bool Together);
     public sealed record Result(string Answer, string Note, DateTime At);
 
-    const string OwnList = "tests.txt", Usual = "GUIDED-TEST.txt", ResultFile = "test-results.txt";
+    const string OwnList = "tests.txt", Usual = "GUIDED-TEST.txt", ResultFile = "test-results.txt", OtherFile = "test-results.log";
     static readonly Lock Gate = new();
     static string _dir = "";
 
@@ -60,21 +60,29 @@ static class Trials
     {
         var r = new Dictionary<string, Result>();
         lock (Gate)
-            try
-            {
-                if (_dir != "" && File.Exists(Path.Combine(_dir, ResultFile)))
-                    foreach (var line in File.ReadLines(Path.Combine(_dir, ResultFile)))
-                        if (line.Split(" | ") is [var at, var answer, var title, .. var rest])
-                            r[title] = new(answer, string.Join(" | ", rest), DateTime.TryParse(at, System.Globalization.CultureInfo.InvariantCulture, out var time) ? time : DateTime.MinValue);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            foreach (var file in new[] { ResultFile, OtherFile })
+                try
+                {
+                    if (_dir != "" && File.Exists(Path.Combine(_dir, file)))
+                        foreach (var line in File.ReadLines(Path.Combine(_dir, file)))
+                            if (line.Split(" | ") is [var at, var answer, var title, .. var rest]
+                                && (DateTime.TryParse(at, System.Globalization.CultureInfo.InvariantCulture, out var time) ? time : DateTime.MinValue) is var when && !(r.TryGetValue(title, out var known) && known.At > when))
+                                r[title] = new(answer, string.Join(" | ", rest), when);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         return r;
     }
 
     public static void Note(string title, string answer, string note)
     {
+        string line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} | {answer} | {title} | {string.Concat(note.Where(c => !char.IsControl(c)))}{Environment.NewLine}";
         lock (Gate)
-            try { File.AppendAllText(Path.Combine(_dir, ResultFile), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} | {answer} | {title} | {string.Concat(note.Where(c => !char.IsControl(c)))}{Environment.NewLine}"); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Program.Log("The answer to a test cannot be saved: " + e.Message); }
+            try { File.AppendAllText(Path.Combine(_dir, ResultFile), line); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // Some programs against blackmail let nobody unknown write to text files on the desktop. They leave logs alone.
+                try { File.AppendAllText(Path.Combine(_dir, OtherFile), line); Program.Log($"The answer to a test is in data/{OtherFile}: {e.Message}"); }
+                catch (Exception x) when (x is IOException or UnauthorizedAccessException) { Program.Log("The answer to a test cannot be saved: " + x.Message); }
+            }
     }
 }

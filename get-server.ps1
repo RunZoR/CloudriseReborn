@@ -1,10 +1,12 @@
 # Makes sure the server program is there and returns its path. start.ps1 and shop.ps1 use it.
-# A download from the releases brings it. With the sources and the .NET SDK it is built. With the sources alone the newest release is fetched.
+# A download from the releases brings it. With the sources and the .NET SDK it is built. With the sources alone the newest release of $source is fetched,
+# if one is named. A version of one's own names none: it would be replaced by another server without a word.
 param(
     [string]$Output = '',      # build into another folder, because a running server holds the files of the normal one
     [switch]$Quiet             # started by the launcher: put the reason of a failed build into the error
 )
 $ErrorActionPreference = 'Stop'
+$source = 'RunZoR/CloudriseReborn' # a version of one's own empties this, or it would be replaced by another server
 $folder = Join-Path $PSScriptRoot 'server\bin\Release\net10.0'
 $exe = Join-Path $folder 'CloudriseReborn.exe'
 $note = Join-Path $folder 'release.txt'       # only a fetched server has it, a build of one's own replaces nothing by itself
@@ -30,6 +32,11 @@ if ($sdk) {
     return $exe
 }
 
+if (-not $source) {
+    if (-not (Test-Path -LiteralPath $exe)) { throw 'The .NET 10 SDK is missing: https://dotnet.microsoft.com/download/dotnet/10.0' }
+    Write-Warning 'The .NET 10 SDK is missing. Using the server that is already here.'
+    return $exe
+}
 $have = if ((Test-Path -LiteralPath $exe) -and (Test-Path -LiteralPath $note)) { [IO.File]::ReadAllText($note).Trim() } else { '' }
 # The shop next to a running server uses the same files, they cannot be replaced now.
 if ($Output -and (Test-Path -LiteralPath $exe)) { return $exe }
@@ -38,7 +45,7 @@ try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     $ProgressPreference = 'SilentlyContinue'  # Windows PowerShell 5 loads many times slower with it
     $agent = @{ UseBasicParsing = $true; UserAgent = 'CloudriseReborn-launcher' }
-    $latest = Invoke-RestMethod 'https://api.github.com/repos/RunZoR/CloudriseReborn/releases/latest' -TimeoutSec 20 @agent
+    $latest = Invoke-RestMethod "https://api.github.com/repos/$source/releases/latest" -TimeoutSec 20 @agent
     if ($have -eq $latest.tag_name) { return $exe }
     $file = $latest.assets | Where-Object name -eq 'CloudriseReborn-windows-x64.zip'
     if (-not $file -or $file.digest -notmatch '\Asha256:([0-9a-f]{64})\z') { throw 'The newest release has no download for Windows.' }

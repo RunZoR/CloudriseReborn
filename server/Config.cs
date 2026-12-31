@@ -57,7 +57,9 @@ sealed record Config
     public sealed record BossRules
     {
         public double Health { get; init; } = 1; // factor
+        public bool ByDifficulty { get; init; } = true; // each form of a dungeon as strong as in the original, by the levels of the client
         public bool World { get; init; } = true; // whether there are bosses in the open world
+        public bool Walls { get; init; } = true; // whether a wall of light shows how far the place of a boss fight reaches, see Fight.Arena.cs
         public int ReturnMinutes { get; init; } = 20; // as players of the original wrote. Only those come back by themselves
         public string Music { get; init; } = ""; // for the fights whose file names none, such as "event:/bgm/2_2/bgm_temp_swhx_judabosszhandou". Without it the music of the area plays
     }
@@ -66,16 +68,32 @@ sealed record Config
 
     /// <summary>Whether skills, buffs and passives follow the programs of the client, see Fight.Stage.cs. Without that they only do what its tables say.</summary>
     public bool SkillPrograms { get; init; } = true;
+    /// <summary>Whether the clients hear how the programs change their skills: time, cost, cooldown. Without it they show and check what is in their tables.</summary>
+    public bool ShareRows { get; init; } = true;
+
+    /// <summary>Whether a click on a travel point of the same map lets the player walk or ride there by himself, as in the original. Without it he is there at once.</summary>
+    public bool WalkToTravelPoints { get; init; } = true;
+
+    /// <summary>Whether the skills of a class come one after the other with the level of the character and with quests, as in the original. Without it all of them are there from the start.</summary>
+    public bool SkillsByLevel { get; init; }
+
+    /// <summary>What the rules find wrong with a player is only written into the log, as for administrators. For an evening with people one knows, and to find rules that are too strict for the real game.</summary>
+    public bool TrustPlayers { get; init; }
 
     /// <summary>The way a map changed before 27 December 2026: the client loses its own character and gets a new one. A way back in case the new one (<see cref="World.NextScene"/>) causes trouble.</summary>
     public bool RebuildFigure { get; init; }
 
-    /// <summary>Whether ordinary enemies attack those who come near, how far they see compared with the usual, and whether they walk about.</summary>
+    /// <summary>Whether ordinary enemies attack those who come near, how far they see compared with the usual, whether they walk about, and whether their skills follow the
+    /// programs of the client (see <see cref="Fight.UsePrograms"/>). Damage: how hard they and the bosses hit compared with the usual.</summary>
     public sealed record EnemyRules
     {
+        public double Damage { get; init; } = 1;
         public bool Attack { get; init; } = true;
         public double Sight { get; init; } = 1;
         public bool Stroll { get; init; } = true;
+        public bool Programs { get; init; } = true;
+        /// <summary>Whether players who have not chosen themselves see the lines of the encounter files that say what to do, see Game.Warnings.cs.</summary>
+        public bool Warnings { get; init; }
         public double Elite { get; init; } = 3; // health of those the client calls elite or boss, compared with ordinary ones. Our own numbers, and only outside of dungeons
         public double Boss { get; init; } = 10;
         public double HealthOf(int rank) => rank switch { 2 => Boss, 1 => Elite, _ => 1 };
@@ -93,6 +111,10 @@ sealed record Config
         public int GroupSize { get; init; } = 3;
         /// <summary>How many players the group finder puts together. 0 takes the numbers of the client (10, or 20 for the large dungeons), a small server may want fewer.</summary>
         public int FinderPlayers { get; init; }
+        /// <summary>Everybody gets the loot of a dungeon boss once in the time the client names for it: a day or a week. Off: every time.</summary>
+        public bool LootLimits { get; init; } = true;
+        /// <summary>Whether equipment counts only up to the level the dungeon is made for. In story it always does.</summary>
+        public bool FitEquipment { get; init; }
     }
 
     /// <summary>Gathering. These are our own rules, the original ones ran on the server of the game.</summary>
@@ -164,7 +186,9 @@ sealed record Config
         public double WearOnDeath { get; init; } = 5;
         /// <summary>Whether pieces that are strengthened, enchanted or get a gem are bound to the character.</summary>
         public bool BindOnUpgrade { get; init; } = true;
-        /// <summary>Whether grocers sell simple gems and stones for strengthening.</summary>
+        /// <summary>Whether equipment from the bosses of dungeons is bound to whoever gets it.</summary>
+        public bool BindBossLoot { get; init; } = true;
+        /// <summary>Whether grocers sell simple gems and stones for strengthening, and take the crystals of hard dungeons. No merchant of the original did, but without it they have no other source.</summary>
         public bool SellSupplies { get; init; } = true;
     }
 
@@ -218,7 +242,7 @@ sealed record Config
             "crafting needs gatherSeconds 0 to 60, gatherAmount 1 to 99, regrowSeconds 0 to 86400, rarePercent 0 to 100 and nodesPerKind 1 to 6");
         Need(Housing is { FirstPrice: >= 0 and <= 1_000_000_000, NextPrice: >= 0 and <= 1_000_000_000 }, "housing needs firstPrice and nextPrice between 0 and 1000000000");
         Need(Dungeons is { KeepMinutes: >= 1 and <= 1440, LeaveSeconds: >= 0 and <= 3600, MostCopies: >= 1 and <= 5000, Groups: >= 0 and <= 6, GroupSize: >= 1 and <= 5, FinderPlayers: >= 0 and <= 20 }, "dungeons needs keepMinutes 1 to 1440, leaveSeconds 0 to 3600, mostCopies 1 to 5000, groups 0 to 6, groupSize 1 to 5 and finderPlayers 0 to 20");
-        Need(Enemies is { Sight: >= 0.1 and <= 5, Elite: >= 0.1 and <= 100, Boss: >= 0.1 and <= 100 }, "enemies needs sight 0.1 to 5, elite and boss 0.1 to 100");
+        Need(Enemies is { Sight: >= 0.1 and <= 5, Damage: >= 0 and <= 100, Elite: >= 0.1 and <= 100, Boss: >= 0.1 and <= 100 }, "enemies needs sight 0.1 to 5, damage 0 to 100, elite and boss 0.1 to 100");
         Need(Merchants is { Prices: >= 0.01 and <= 100 }, "merchants needs prices between 0.01 and 100");
         Need(Bosses is { Health: >= 0.01 and <= 100, ReturnMinutes: >= 1 and <= 1440 }, "bosses needs health 0.01 to 100 and returnMinutes 1 to 1440");
         Need(Bosses.Music == "" || Choreography.IsMusic(Bosses.Music), "the music of the bosses is the name of a sound, such as event:/bgm/...");

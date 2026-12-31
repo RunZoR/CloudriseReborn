@@ -134,7 +134,7 @@ static partial class SelfTest
                 async Task<bool> Speak(int tid, string action) // the window opens and names the quest
                 {
                     var npc = Quests.On(to.Map).First(n => n.Tid == tid);
-                    if (!await Until(() => c.Sees(npc.Uid))) return false; // one of several numbers of a person has to come when a quest needs it
+                    if (!await Until(() => c.Sees(npc.Uid) || Dungeons.ComesAfter(to.Map, npc) >= 0)) return false; // one of several numbers of a person has to come when a quest needs it. Here nobody defeats the bosses others wait for
                     said.Clear();
                     await Say(11, npc.Uid);
                     // The same person may have more to say. The client answers that first and asks again
@@ -163,7 +163,13 @@ static partial class SelfTest
                 {
                     var goal = q.Goals.Index().First(g => !s.Has(quest, g.Index)).Item;
                     if (goal.Tids.Length == 0) { count.Places++; if (!await Until(Moved, Look)) { fault = $"quest {quest}: the place does not count"; break; } }
-                    else if (goal.Kind != "TargetMonster") { count.Things++; await Say(11, Quests.On(to.Map).First(n => goal.Tids.Contains(n.Tid)).Uid); }
+                    else if (goal.Kind != "TargetMonster")
+                    {
+                        count.Things++;
+                        var thing = Quests.On(to.Map).First(n => goal.Tids.Contains(n.Tid));
+                        if (Dungeons.IsExit(to.Map, thing.Uid) || Dungeons.StopOf(to.Map, thing.Uid) >= 0) c.Place.Copy?.See("way-out"); // the way out of a dungeon (2995), as if the others there were defeated as well
+                        await Say(11, thing.Uid);
+                    }
                     else
                     {
                         int scene = c.Place.Scene;

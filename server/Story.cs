@@ -31,16 +31,6 @@ static class Story
     public static Place? JourneyOf(int quest) => !Journeys.TryGetValue(quest, out int map) ? null
         : All.FirstOrDefault(s => s.Lands is not null && s.Maps.Contains(map))?.Lands is { } at ? new(map, at[0], at[1], at[2], at[3]) : Travel.Command($"!map {map}", 0);
 
-    static readonly int[] HiddenGivers = [.. Quests.All.Where(q => IsMain(q.Key) && q.Value.AcceptNpc != 0 && Biographies.IsHidden(q.Value.Map)).Select(q => q.Key)];
-
-    static bool IsMain(int quest) => Quests.All.TryGetValue(quest, out var q) && q.Main && Biographies.Of(quest) == 0;
-
-    /// <summary>The next steps of the main story that are on maps without a travel point. A script of the original brought the player there. What comes last in the story is first.</summary>
-    public static (int Quest, Place At, double Off)[] Hidden(Quests.State s) =>
-        [.. s.Active.Keys.Where(IsMain).Concat(HiddenGivers.Where(s.CanAccept)).Distinct()
-            .Select(id => (Quest: id, Step: Biographies.StepOf(s, id))).Where(x => x.Step is var (at, _) && Biographies.IsHidden(at.Map))
-            .OrderByDescending(x => Quests.All[x.Quest].Level).ThenByDescending(x => x.Quest).Select(x => (x.Quest, x.Step!.Value.At, x.Step.Value.Off))];
-
     /// <summary>
     /// What leads back to such a map after the player has left it, by map and number. The texts of the quests name them: three cores one touches, a stone to meditate at, and the master one plays for.
     /// </summary>

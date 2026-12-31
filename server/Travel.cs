@@ -29,7 +29,28 @@ static class Travel
     {
         [System.Text.Json.Serialization.JsonIgnore] public Place Place => new(Map, X, Y, Z, Face);
     }
-    public sealed record MapInfo(string Name, int Type, int Station);
+    /// <param name="Bottom">Whoever is below this height has fallen out of the world. Null if the client's table does not say it.</param>
+    public sealed record MapInfo(string Name, int Type, int Station, double? Bottom = null);
+
+    /// <summary>
+    /// The map of a game such as the snowball fight (type 6) or the fight of the ducks (a copy like a dungeon, but none). Some have travel points of their own. The client shows
+    /// the windows of the game as long as one is there, after the next login too, so it is no place to be sent to or to stay.
+    /// </summary>
+    public static bool IsPlayground(int map) => Maps.GetValueOrDefault(map) is { } m && (m.Type == 6 || m.Type == 1 && m.Station != 0 && !Dungeons.All.ContainsKey(map));
+
+    /// <summary>
+    /// Below this height nobody lives on: what the table says, but never above somebody who stands on the map or a place a quest leads to (map 25 has such places far below the table).
+    /// In a dungeon also far below everything that is known of it. There the sky under it can be something to stand on.
+    /// </summary>
+    public static double BottomOf(int map) => Bottoms.GetOrAdd(map, id =>
+    {
+        double said = Maps.GetValueOrDefault(id)?.Bottom ?? double.MinValue;
+        if (!Dungeons.All.TryGetValue(id, out var dungeon)) return Math.Min(said, Quests.LowestOn(id) - 3000);
+        double known = dungeon.Stops.SelectMany(s => s.Bosses.Select(b => (double)b.Place[2]).Append(s.Arrive[2])).DefaultIfEmpty(double.MaxValue).Min();
+        double? ground = Floor.Lowest(id);
+        return known == double.MaxValue ? said : Math.Max(said, Math.Min(known, ground ?? known) - (ground is null ? 6000 : 3000));
+    });
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<int, double> Bottoms = [];
 
     /// <summary>A spot from which a quest takes the player to a place one cannot walk to.</summary>
     public sealed record Lift(int Quest, Place From, Place To, string Cutscene);
@@ -41,12 +62,19 @@ static class Travel
 
     public static Lift? LiftAt(Place at) => Array.Find(Lifts, l => l.From.Map == at.Map && Math.Abs(at.Z - l.From.Z) < 1000
         && Math.Pow(at.X - l.From.X, 2) + Math.Pow(at.Y - l.From.Y, 2) < 1500 * 1500);
-    sealed record File(Dictionary<int, Station> Stations, Dictionary<int, MapInfo> Maps, Dictionary<int, Place> Births, Dictionary<int, string[]> Names);
+    sealed record File(Dictionary<int, Station> Stations, Dictionary<int, MapInfo> Maps, Dictionary<int, Place> Births, Dictionary<int, string[]> Names,
+        Dictionary<int, string[]>? Titles = null, Dictionary<int, string[]>? Spots = null);
     static readonly ILookup<string, int> Destinations;
     static string Key(string name) => string.Concat(name.Where(char.IsLetterOrDigit)).ToUpperInvariant();
     public static int[] Named(string name) => Destinations[Key(name)].Distinct().Order().ToArray();
 
     static readonly Dictionary<int, Place> Births;
+
+    static readonly Dictionary<int, string[]> Titles, Spots;
+    /// <summary>The names of a map or of a travel point in Chinese, English and German, as far as the client has them.</summary>
+    public static string[] TitleOf(int map) => Titles.GetValueOrDefault(map) ?? [Plain(Maps.GetValueOrDefault(map)?.Name), "", ""];
+    public static string[] SpotOf(int station) => Spots.GetValueOrDefault(station) ?? [Plain(Stations.GetValueOrDefault(station)?.Name), "", ""];
+    static string Plain(string? name) => name is null ? "" : name.StartsWith("L(\"", StringComparison.Ordinal) && name.EndsWith("\")", StringComparison.Ordinal) ? name[3..^2] : name;
 
     /// <summary>Where a new character of this class appears. The newer classes have a first map of their own.</summary>
     public static Place BirthOf(int vocation) => Births.GetValueOrDefault(vocation, Place.Birth);
@@ -60,6 +88,8 @@ static class Travel
         Stations = c.Stations;
         Maps = c.Maps;
         Births = c.Births;
+        Titles = c.Titles ?? c.Names;
+        Spots = c.Spots ?? [];
         Destinations = c.Names.SelectMany(m => m.Value.Select(n => (Name: Key(n), Id: m.Key)))
             .Where(m => m.Name.Length > 0).ToLookup(m => m.Name, m => m.Id);
     }

@@ -15,8 +15,11 @@ sealed partial class Game
     readonly Accounts? accounts;
     public bool HasPasswords => accounts is not null;
 
+    readonly string _dataDir;
+
     public Game(string dataDir, Accounts? accounts = null)
     {
+        _dataDir = dataDir;
         _store = new Database(dataDir);
         _mall = new(dataDir);
         _banners = new(dataDir);
@@ -36,9 +39,9 @@ sealed partial class Game
                 var shares = _teams!.Share(by);
                 lock (_world) foreach (var (pid, share) in shares) if (_online.TryGetValue(pid, out var o)) o.Defeated.Enqueue((enemy.Npc.Tid, enemy.Npc.Level, share * worth));
                 Spoils(enemy, shares);
-                OpenExits(enemy);
+                if (enemy.Npc.Boss && _instances.ByUid(enemy.Scene) is { } copy) { _ = Unveil(copy, enemy); OpenGates(copy); }
             },
-            pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Place; },
+            pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Place ?? PartnerOf(pid)?.At; },
             (pid, death, defeated) =>
             {
                 Connection? c;
@@ -48,7 +51,7 @@ sealed partial class Game
                 _ = Fallen(c, pid, death);
                 if (defeated) _ = WearOut(c);
             },
-            pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Stats ?? Stats.Bare; },
+            pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Stats ?? PartnerOf(pid)?.Outfit.Stats ?? Stats.Bare; },
             pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Resources; },
             (pid, type, frame) => { Connection? c; lock (_world) c = _online.GetValueOrDefault(pid); c?.Post(type, frame); },
             (pid, owner, frames) =>
@@ -59,7 +62,7 @@ sealed partial class Game
                     foreach (var (type, frame) in frames) c.Post(type, frame);
                 }
             },
-            scene => { lock (_world) return [.. _online.Where(o => scene is null || o.Value.Place.Scene == scene).Select(o => o.Key)]; });
+            scene => { lock (_world) return [.. _online.Where(o => scene is null || o.Value.Place.Scene == scene).Select(o => o.Key), .. PartnersOn(scene)]; });
         _teams = new(
             pid => { lock (_world) return _online.GetValueOrDefault(pid); },
             _fight.LifeOf,
@@ -72,7 +75,7 @@ sealed partial class Game
         _shared = new(_store, Keep, account => SignedIn().Where(o => o.Account.Equals(account, StringComparison.OrdinalIgnoreCase)));
         _guilds = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep,
             (pid, guild, name) => { var frame = World.Guild(pid, guild, name); lock (_world) foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, frame); });
-        foreach (var (map, here) in Quests.Enemies) foreach (var npc in here) _fight.Add(npc, map);
+        foreach (var (map, here) in Quests.Enemies) foreach (var npc in here) if (!npc.Rival) _fight.Add(npc, map);
         foreach (var (map, boss) in WorldBosses.Standing) _fight.Add(boss, map);
         foreach (var (map, spirit) in Spirits.Standing) _fight.Add(spirit, map);
         _fight.Returned += e => { foreach (var o in OnScene(e.Scene)) if (SeesFigure(o, e.Npc)) Present(o, e); };
@@ -81,7 +84,15 @@ sealed partial class Game
             if (!IsOfMausoleum(e.Map, e.Npc.Tid)) return true;
             lock (_world) return _online.GetValueOrDefault(pid)?.Sees(e.Npc.Uid) == true;
         };
-        _fight.Raised += (pid, by, death) => _ = Offer(pid, by, death);
+        _fight.Dragged += (pid, to) => _ = Drag(pid, to);
+        _fight.Lifted += (pid, to) => _ = Lift(pid, to);
+        _fight.Shouted += (pid, channel, text) => _ = Task.Run(() => Shout(pid, channel, text));
+        _teams.Grew += (who, others) => Welcomed(who, others, Shouts.Moment.JoinsGroup, Shouts.Moment.GroupGrows);
+        _guilds.Grew += (who, others) => Welcomed(who, others, Shouts.Moment.JoinsGuild, Shouts.Moment.GuildGrows);
+        _fight.Raised += (pid, by, death) => { if (!PartnerRises(pid)) _ = Offer(pid, by, death); };
+        _fight.Interrupted += Stopped;
+        _fight.DidNothing += NothingHappened;
+        _fight.HasTried += pid => _ = Task.Run(() => WriteTryout(pid));
         _fight.Practised += (pid, done) =>
         {
             Connection? c;
@@ -89,8 +100,9 @@ sealed partial class Game
             if (c?.Selected is { } actor) c.Post(World.ScriptFrame, Pickle.Pack(World.ChatMessage, 0L, World.PlayerLink(actor), "Server: " + done, null));
         };
         _fight.Dressed += e => { foreach (var o in OnScene(e.Scene)) Dress(o, e); };
+        _fight.Warns = Warn;
         _fight.Flagged += Flag;
-        _fight.Taught += LessonNews;
+        _fight.Learnt += LessonNews;
         _fight.Strays += (pid, seconds) =>
         {
             Connection? c;
@@ -99,10 +111,19 @@ sealed partial class Game
         };
         _fight.Cooling = _cooldowns;
         _fight.MealEnded = pid => _ = Task.Run(() => MealOver(pid));
+        _fight.ToOthers = (scene, who, type, frame) => { lock (_world) foreach (var o in Viewers(who, scene)) if (o.Selected is not { } a || Pid(a) != who) o.Post(type, frame); };
         _fight.PlacesChanged = pid => _ = Task.Run(() => RenewBars(pid));
+        _fight.Asks = Question;
+        _fight.Caught = (pid, tid) => _ = Task.Run(() => KeepSpirit(pid, tid));
+        _fight.Taught = Teach;
+        _fight.Victor = pid => { lock (_world) _online.GetValueOrDefault(pid)?.Happened.Enqueue(Achievements.DuelWon); };
         _fight.AimOf = pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Target ?? 0; };
-        _fight.TeamOf = pid => { lock (_world) return _online.GetValueOrDefault(pid) is { Team: not 0 } c ? [.. _online.Where(o => o.Value.Team == c.Team).Select(o => o.Key)] : [pid]; };
-        if (Config.Now.SkillPrograms) Program.Log(_fight.UsePrograms(true) ? "The skills follow the programs of the client" : "skillPrograms: the programs of the client are not there, the skills go by its tables");
+        _fight.SquadOf = pid => { lock (_world) return _online.GetValueOrDefault(PartnerOf(pid)?.Owner ?? pid)?.Squad ?? 1; };
+        _fight.TeamOf = pid => { lock (_world) return MatesOf(pid); };
+        _fight.LooksOf = pid => { lock (_world) return _online.GetValueOrDefault(pid) is { Selected: { } actor, Outfit: { } outfit } ? Visible.Of(actor, outfit.Worn) : null; };
+        if (Config.Now is var set && (set.SkillPrograms || set.Enemies.Programs))
+            Program.Log(_fight.UsePrograms(set.SkillPrograms, enemies: set.Enemies.Programs) ? $"The skills of {(!set.SkillPrograms ? "the enemies" : set.Enemies.Programs ? "players and enemies" : "the players")} follow the programs of the client"
+                : "The programs of the client are not there, the skills go by the tables");
         _homes = new(_store);
         _moderation = new(dataDir);
         OldSaves.Import(dataDir, _store);
@@ -123,6 +144,9 @@ sealed partial class Game
         await SaveQuests(c, stop);
     });
     readonly Fight _fight;
+    internal Bag? BagForTest(long pid) { lock (_world) return _online.GetValueOrDefault(pid)?.Items; }
+    internal bool KnowsForTest(long pid, int skill) { Connection? c; lock (_world) c = _online.GetValueOrDefault(pid); return c is not null && KnowsSkill(c, skill); }
+    internal Place? PlaceForTest(long pid) { lock (_world) return _online.GetValueOrDefault(pid)?.Place; }
     readonly Teams _teams;
     readonly Trades _trades;
     readonly Friends _friends;
@@ -131,7 +155,7 @@ sealed partial class Game
     readonly SharedBank _shared;
     readonly AuctionHouse _auction;
     readonly Cooldowns _cooldowns = new();
-    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop), RunLessons(stop), RunMail(stop), RunGuilds(stop), RunAuction(stop), RunDungeons(stop), RunReports(stop));
+    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop), RunLessons(stop), RunMail(stop), RunGuilds(stop), RunDaylight(stop), RunAuction(stop), RunDungeons(stop), RunReports(stop));
 
     readonly HashSet<Task> _playing = [];
 
@@ -168,8 +192,8 @@ sealed partial class Game
 
     /// <summary>Messages that read or write files. One player asking for them without end would hold up everybody.</summary>
     static bool IsHeavy(int msg) => msg is 292 or 304 or 166 or 10 or 262 or World.Unstuck // characters, travelling
-        or 11 or 307 or 172 or Biographies.Start or Biographies.Stop or 27 or 188 or 63 or 479 // quests and friendship
-        or 258 or 198 or 434 or 395 or 127 or 298 or 222 or 140 or 502 // items
+        or 11 or 307 or 172 or Biographies.Start or Biographies.Stop or 27 or 188 or 63 or 479 or Chapters.Take // quests and friendship
+        or 258 or 198 or 434 or 395 or 127 or 298 or Bag.ShareSet or Bag.OrderSet or 222 or 140 or 502 // items
         or 29 or 158 or 287 or 243 // shops, trading
         or Forge.Strengthen or Forge.Enchanting or Forge.Repair
         or 177 or 34 or 429 or 322 // shop window, wardrobe
@@ -198,15 +222,19 @@ sealed partial class Game
             await QuestMessage(c, msg, a, stop) ||
             await BiographyMessage(c, msg, a, stop) ||
             await FriendshipMessage(c, msg, a, stop) ||
+            await ChapterMessage(c, msg, a, stop) ||
             await ItemMessage(c, msg, a, stop) ||
             await ShopMessage(c, msg, a, stop) ||
             await SharedBankMessage(c, msg, a, stop) ||
             await ForgeMessage(c, msg, a, stop) ||
             await MallMessage(c, msg, a, stop) ||
             await WindowMessage(c, msg, a, stop) ||
+            await AgendaMessage(c, msg, a, stop) ||
             await HintMessage(c, msg, a, stop) ||
             await GestureMessage(c, msg, a, stop) || // before the mounts, both use 85
+            await ExitMessage(c, msg, stop) ||
             await MountMessage(c, msg, a, stop) ||
+            await FormMessage(c, msg, a, stop) ||
             await PetMessage(c, msg, a, stop) ||
             await AstralMessage(c, msg, a, stop) ||
             await InspectMessage(c, msg, a, stop) ||
@@ -257,8 +285,9 @@ sealed partial class Game
     public void OnDisconnect(Connection c)
     {
         ClearLesson(c);
+        if (c.InWorld) ShoutAt(c, Shouts.Moment.Leaves);
         SaveOnline(c, end: true);
-        if (c.InWorld) { SavePlace(c); _fight.Left(Pid(c.Selected!)); }
+        if (c.InWorld) { SavePlace(c); KeepEffects(c); _fight.Left(Pid(c.Selected!)); }
         Vanish(c);
         LetGo(c);
         _finder.Left(c); // before the group, it tells the others
@@ -280,7 +309,14 @@ sealed partial class Game
         if (c.Selected?["pid"] is not long pid) return;
         lock (_lock)
         {
-            if (Holds(c)) _store.Save(pid, part, value); // otherwise somebody else plays it now
+            if (!Holds(c)) return; // somebody else plays it now
+            _store.Save(pid, part, value);
+            if (part != ItemKey || c.Items is not { } bag) return;
+            var (settings, rest) = (c.Selected[IStorage.PreferenceKey] as LuaTable, bag.Rest());
+            if (Pickle.Pack(rest).AsSpan().SequenceEqual(Pickle.Pack(settings?[Bag.RestKey] as LuaTable ?? new()))) return;
+            var next = PlayerPreferences.With(settings, Bag.RestKey, rest.Hash.Count == 0 ? null : rest);
+            c.Selected = PlayerPreferences.With(c.Selected, IStorage.PreferenceKey, next);
+            _store.Save(pid, IStorage.PreferenceKey, next);
         }
     }
 

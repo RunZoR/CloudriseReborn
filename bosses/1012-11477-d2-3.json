@@ -1,0 +1,43 @@
+{
+  "boss": 11477,
+  "name": "Obsidian Giant Mosquito",
+  "basic": 4101182,
+  "modes": [2, 3],
+  "note": "Skills and targets follow the dungeon journal. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 40,
+      "steps": [
+        { "at": 5, "every": 32, "skill": 4101186, "target": "tank", "note": "time guessed" },
+        { "at": 20.8, "every": 32, "skill": 4101214, "target": "far", "warn": "Away from where he lands!", "color": "yellow", "note": "recorded" },
+        { "at": 34, "every": 64, "skill": 4101187, "target": "random", "warn": "He strikes at everybody in turn!", "note": "time guessed" },
+        { "at": 47.5, "every": 47.2, "skill": 4101215, "target": "random", "breakable": true, "warn": "It grabs somebody: interrupt!", "note": "recorded" },
+        { "at": 60.6, "every": 48.4, "skill": 4101184, "target": "tank", "warn": "Death sword: tank, reduce damage!", "note": "recorded" },
+        { "at": 65.7, "every": 46.8, "skill": 4101185, "target": "tank", "warn": "Tank: step away from his sword!", "color": "yellow", "note": "recorded" },
+        { "at": 76, "every": 64, "skill": 4101338, "warn": "He holds his breath: hit him before he strikes!", "color": "yellow", "note": "time guessed. Every blow takes from his calm (1444), with none left he leaps back. At a hundred he strikes" }
+      ]
+    },
+    {
+      "name": "To the finish",
+      "untilSeconds": 30,
+      "steps": [
+        { "at": 1, "skill": 4101212, "note": "time guessed. Calls two sword guardians" },
+        { "at": 1.5, "spawn": 12032, "count": 2, "distance": 500, "by": 4101212, "note": "time guessed" },
+        { "at": 16, "skill": 4101339, "breakable": true, "warn": "Interrupt or he grows much stronger!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 5, "every": 32, "skill": 4101186, "target": "tank", "note": "time guessed" },
+        { "at": 12, "every": 32, "skill": 4101214, "target": "far", "warn": "Away from where he lands!", "color": "yellow", "note": "recorded" },
+        { "at": 25, "every": 64, "skill": 4101187, "target": "random", "warn": "He strikes at everybody in turn!", "note": "time guessed" },
+        { "at": 36, "every": 47.2, "skill": 4101215, "target": "random", "breakable": true, "warn": "It grabs somebody: interrupt!", "note": "recorded" },
+        { "at": 48, "every": 48.4, "skill": 4101184, "target": "tank", "warn": "Death sword: tank, reduce damage!", "note": "recorded" },
+        { "at": 53, "every": 46.8, "skill": 4101185, "target": "tank", "warn": "Tank: step away from his sword!", "color": "yellow", "note": "recorded" },
+        { "at": 63, "every": 64, "skill": 4101338, "warn": "He holds his breath: hit him before he strikes!", "color": "yellow", "note": "time guessed. Every blow takes from his calm (1444), with none left he leaps back. At a hundred he strikes" }
+      ]
+    }
+  ]
+}

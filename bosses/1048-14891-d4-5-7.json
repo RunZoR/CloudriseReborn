@@ -1,0 +1,19 @@
+{
+  "boss": 14891,
+  "name": "General Ramleh",
+  "basic": 1170,
+  "modes": [4, 5, 7],
+  "note": "Skills and targets follow the dungeon journal. What each number does was matched to the journal by the warnings of that file. In the original their armour turns nine tenths of all damage away and only ballistas get through, that is missing, and so are the soldiers. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 21.7, "every": 33.3, "skill": 1173, "warn": "Out of the fan ahead of him!", "color": "yellow", "note": "recorded" },
+        { "at": 36.2, "every": 32.6, "skill": 1174, "target": "random", "warn": "Mines: do not step on them!", "color": "yellow", "note": "recorded" },
+        { "at": 51, "every": 33.6, "skill": 1175, "warn": "He storms at the tank: off his way!", "note": "recorded" },
+        { "at": 57.5, "every": 33.3, "skill": 1177, "warn": "Three blows, the third stuns: away from him!", "note": "recorded" },
+        { "at": 61.3, "every": 33.3, "skill": 1176, "warn": "He throws the tank: nobody near the landing place!", "color": "yellow", "note": "recorded" }
+      ]
+    }
+  ]
+}

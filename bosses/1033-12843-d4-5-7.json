@@ -1,0 +1,43 @@
+{
+  "boss": 12843,
+  "name": "Raging Flame Yanhuo!",
+  "basic": 604,
+  "modes": [4, 5, 7],
+  "note": "Skills and targets follow the dungeon journal. The spirit of the formation that holds him is missing. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "In chains",
+      "untilHealth": 60,
+      "steps": [
+        { "at": 6, "every": 55, "skill": 606, "target": "random", "warn": "Fire under you: move!", "note": "time guessed" },
+        { "at": 8, "every": 30, "spawn": 13047, "count": 2, "distance": 1200, "ifAtMost": 4, "note": "time guessed" },
+        { "at": 21.2, "every": 55, "skill": 686, "target": "random", "warn": "Do not stand behind him!", "color": "yellow", "note": "recorded" },
+        { "at": 34, "every": 59, "skill": 607, "target": "random", "warn": "Out of the line of fire!", "color": "yellow", "note": "time guessed" },
+        { "at": 47.3, "every": 59, "skill": 700, "target": "tank", "warn": "He throws the tank: change!", "note": "recorded" },
+        { "at": 58, "every": 59, "skill": 688, "target": "tank", "warn": "His chains sweep around: follow the gap behind him!", "note": "time guessed" },
+        { "at": 66, "every": 59, "skill": 767, "target": "tank", "warn": "Out of the line of fire!", "color": "yellow", "note": "time guessed" },
+        { "at": 83, "every": 59, "skill": 613, "target": "far", "warn": "His chain gets whoever is too far away!", "color": "yellow", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "Rage",
+      "untilSeconds": 13,
+      "steps": [
+        { "at": 0.5, "skill": 759, "warn": "He breaks his chains!", "note": "recorded" },
+        { "at": 6, "skill": 761, "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Free",
+      "steps": [
+        { "at": 4.5, "every": 31.2, "skill": 745, "warn": "He leaps up: away from where he lands!", "note": "recorded" },
+        { "at": 11, "every": 60, "skill": 611, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 22, "every": 60, "skill": 606, "target": "random", "warn": "Fire under you: move!", "note": "time guessed" },
+        { "at": 37.3, "every": 60.8, "skill": 688, "target": "tank", "warn": "His chains sweep around: follow the gap behind him!", "note": "recorded" },
+        { "at": 47, "every": 60, "skill": 607, "target": "random", "warn": "Out of the line of fire!", "color": "yellow", "note": "time guessed" },
+        { "at": 56, "every": 60, "skill": 767, "target": "tank", "warn": "Out of the line of fire!", "color": "yellow", "note": "time guessed" },
+        { "at": 63, "every": 60, "skill": 700, "target": "tank", "warn": "He throws the tank: change!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "boss": 12608,
+  "name": "Cloudweaving Spider Ghost",
+  "basic": 4101263,
+  "modes": [2, 3],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 28, "skill": 4101271, "warn": "Destroy the eggs!", "color": "yellow", "note": "time guessed" },
+        { "at": 14.2, "every": 25.3, "skill": 4101264, "target": "tank", "note": "recorded. Tank: reduce damage" },
+        { "at": 19.5, "every": 28, "skill": 4101265, "target": "near", "warn": "Away from it!", "color": "yellow", "note": "time guessed" },
+        { "at": 27.2, "every": 39.1, "skill": 4101268, "target": "far", "warn": "Cleanse the silk!", "color": "yellow", "note": "recorded" },
+        { "at": 32.1, "every": 104.2, "skill": 4101269, "warn": "Jump!", "note": "recorded. Shakes the web" },
+        { "at": 45.9, "every": 104.2, "skill": 4101273, "target": "random", "lasts": 12.4, "warn": "Out of its way!", "note": "recorded" }
+      ]
+    }
+  ]
+}

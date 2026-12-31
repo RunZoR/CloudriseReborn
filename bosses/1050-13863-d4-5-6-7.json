@@ -1,0 +1,61 @@
+{
+  "boss": 13863,
+  "name": "Phantom Ji Xuanyuan",
+  "basic": 4003387,
+  "combo": [4003388],
+  "modes": [4, 5, 6, 7],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The health at which a phase ends is guessed. The demon core that drinks from the players is missing.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 45,
+      "steps": [
+        { "at": 1, "spawn": 14157, "distance": 0, "note": "The core of demonic qi in the middle, see 14157" },
+        { "at": 9, "every": 34, "skill": 4003389, "target": "tank", "warn": "Tank: his strongest arrow!", "color": "yellow", "note": "time guessed" },
+        { "at": 12.6, "every": 29, "skill": 4003390, "target": "near", "warn": "Away from him: he leaps back!", "color": "yellow", "note": "time guessed" },
+        { "at": 20, "every": 60, "skill": 4003391, "warn": "Pull him out of his circle!", "color": "yellow", "note": "time guessed. Grows stronger in it" },
+        { "at": 23.7, "every": 29, "skill": 4003394, "target": "random", "warn": "Leave the circle: arrows!", "color": "yellow", "note": "time guessed" },
+        { "at": 30, "every": 75, "spawn": 13864, "count": 3, "distance": 1500, "ifAtMost": 6 },
+        { "at": 41.5, "every": 50.9, "skill": 4003395, "target": "far", "lasts": 1, "warn": "Do not move! Everybody else: away!", "note": "recorded" },
+        { "at": 60, "every": 75, "spawn": 13865, "count": 2, "distance": 1500, "ifAtMost": 6 },
+        { "at": 90, "every": 75, "spawn": 13866, "count": 2, "distance": 1500, "ifAtMost": 6 },
+        { "at": 99.6, "every": 52.9, "skill": 4003393, "warn": "Rain of arrows: dodge!", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "Possessed",
+      "untilSeconds": 48,
+      "steps": [
+        { "at": 1, "every": 24, "skill": 4003396, "warn": "Damage for everybody: heal!", "note": "time guessed" },
+        { "at": 8, "every": 24, "skill": 4003392, "warn": "Pull him out of the circle, do not touch it!", "note": "time guessed" },
+        { "at": 14, "every": 24, "skill": 4003389, "target": "tank", "warn": "Tank: his strongest arrow!", "color": "yellow", "note": "time guessed" },
+        { "at": 19, "every": 24, "skill": 4003394, "target": "random", "warn": "Leave the circle: arrows!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 15,
+      "steps": [
+        { "at": 9, "every": 34, "skill": 4003389, "target": "tank", "warn": "Tank: his strongest arrow!", "color": "yellow", "note": "time guessed" },
+        { "at": 12.6, "every": 28, "skill": 4003390, "target": "near", "warn": "Away from him: he leaps back!", "color": "yellow", "note": "time guessed" },
+        { "at": 20, "every": 60, "skill": 4003391, "warn": "Pull him out of his circle!", "color": "yellow", "note": "time guessed. Grows stronger in it" },
+        { "at": 23.7, "every": 28, "skill": 4003394, "target": "random", "warn": "Leave the circle: arrows!", "color": "yellow", "note": "time guessed" },
+        { "at": 30, "every": 75, "spawn": 13864, "count": 3, "distance": 1500, "ifAtMost": 6 },
+        { "at": 41.5, "every": 50.9, "skill": 4003395, "target": "far", "lasts": 1, "warn": "Do not move! Everybody else: away!", "note": "recorded" },
+        { "at": 60, "every": 75, "spawn": 13865, "count": 2, "distance": 1500, "ifAtMost": 6 },
+        { "at": 90, "every": 75, "spawn": 13866, "count": 2, "distance": 1500, "ifAtMost": 6 },
+        { "at": 99.6, "every": 52.9, "skill": 4003393, "warn": "Rain of arrows: dodge!", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "Possessed for good",
+      "steps": [
+        { "at": 1, "every": 24, "skill": 4003396, "warn": "Damage for everybody: heal!", "note": "time guessed" },
+        { "at": 8, "every": 24, "skill": 4003392, "warn": "Pull him out of the circle, do not touch it!", "note": "time guessed" },
+        { "at": 14, "every": 24, "skill": 4003389, "target": "tank", "warn": "Tank: his strongest arrow!", "color": "yellow", "note": "time guessed" },
+        { "at": 19, "every": 24, "skill": 4003394, "target": "random", "warn": "Leave the circle: arrows!", "color": "yellow", "note": "time guessed" },
+        { "at": 11, "every": 19.9, "skill": 4003616, "target": "tank", "warn": "Out of the line of his arrow!", "note": "recorded, the first time is guessed" }
+      ]
+    }
+  ]
+}

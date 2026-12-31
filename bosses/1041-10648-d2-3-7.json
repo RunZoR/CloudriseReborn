@@ -1,0 +1,18 @@
+{
+  "boss": 10648,
+  "name": "Ayin",
+  "basic": 4101222,
+  "distance": 1200,
+  "modes": [2, 3, 7],
+  "note": "Skills and targets follow the dungeon journal. The three fight together; what happens when one of them flees is missing. They come where the mountain ghost has fallen. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 8.5, "every": 10.4, "skill": 4101141, "target": "random", "warn": "Spread out: the lotion jumps!", "color": "yellow", "note": "recorded. Bounces off to those near" },
+        { "at": 30.7, "every": 35.8, "skill": 4101220, "target": "random", "warn": "Goo on somebody", "color": "yellow", "note": "recorded" },
+        { "at": 45.4, "every": 50.3, "skill": 4101223, "target": "random", "warn": "Out of the green water!", "note": "recorded" }
+      ]
+    }
+  ]
+}

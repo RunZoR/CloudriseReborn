@@ -36,11 +36,12 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public Mall.State? Mall; // shop coins and wardrobe
     public Mounts.State? Mounts;
     public Crafting.State? Craft;
-    public object? Casting; // what is being gathered or made right now
+    public Game.Work? Casting; // what is being gathered or made right now
     public Resources? Resources;
     public int[] Passives = [];
     /// <summary>What the client was last told about the levels of its skills, see Game.SkillNews. Empty before it is in the world.</summary>
     public string Skills = "";
+    public Dictionary<(int Id, bool Passive), int> SkillLevels = [];
     public Perks Perks = Perks.None; // what the passives of the character change
     public (int All, int Used, int FromBosses) AstralTold; // the Astral Points the client knows of
     public readonly HashSet<long> HintsShown = []; // hints for beginners the client shows now
@@ -48,14 +49,25 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public long HintUntil;  // when the hint about the list of quests has been there long enough, in ticks
     public string Trial = ""; // the title of the test that is running, see Trials
     public long Team; // id of the group, 0 for none
+    public int Squad = 1; // which five of a raid, see Teams
     public readonly Friends.State Friends = new();
     public readonly Guilds.State Guild = new();
     public bool MailTold; // the character has heard of its new letters, belongs to the lock of Mail
     public bool Ignores(long pid) => Friends.Ignored.Contains(pid);
+    public System.Net.IPAddress From => from;
+    /// <summary>The language of the game, "en" or "de".</summary>
+    public string Language { get; private set; } = "";
+    /// <summary>What the server answers to a command, for the window of the game master while it waits.</summary>
+    public volatile System.Collections.Concurrent.ConcurrentQueue<string>? Heard;
     public readonly SemaphoreSlim Gate = new(1, 1); // held while something changes the player's things
     public int Id => id;
     public Place Place = Place.Birth;
     public Place? Outside;          // where a player on a copy of a map came from, and gets back to
+    public int? TriesOn;            // where the posts of !tryout stand
+    public Place? Before, Arrived;  // on a map no road leads to: where the player was before, and where he has arrived, see Game.Follow
+    public Game.Way? Way;           // the window that asks whether to go to one
+    public bool Greeted; // its shout for logging in has gone out
+    public int LastWay;             // the map it is about if the player has asked for it: the next time comes the one after that
     public Place? Body;             // where the lantern was used, while the player is in the spirit realm
     public Game.LessonRun? Lesson;   // the lesson of the class it takes, see Game.Lessons.cs
     public bool CompassOff;         // the player switched the treasure compass off
@@ -69,17 +81,27 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public Place Shown = Place.Birth; // what the other players were told last
     public long Target; // whom the player has chosen, as the client says. 0 for nobody
     public int Area; // the part of the map the client was last told
+    public Game.SignsTold? SignsTold; // above which NPCs the client shows a sign
     public long ShownAt, LookedAround;
+    public Instance? Cleared; // a dungeon has just reached 100 percent, see Game.Agenda.cs
+    public int[] Taught = []; // skills that his passives have taught him
+    public bool Unpacked; // the character has its long effects back, see Game.UnpackEffects
+    public Achievements.State? Deeds; // how far the character is with the achievements
+    public bool AgendaTold; // the client knows how far the player is with the goals of the season
+    public Game.Trip? Trip; // on the way to a travel point, see Game.Traffic.cs
+    public Game.Heels? Heels; // going after another player, see Game.Traffic.cs
     public (Travel.Lift Lift, long Since)? Lifting; // a cutscene is running, then the player is taken up
     public (string Scene, long Until)? Watching; // a cutscene of a dungeon, see Game.Scenes
     public (Story.Scene Scene, int Quest)? Telling; // the one that is playing belongs to a quest, see Game.Story
     public (int Quest, int Map)? Brought; // the last hidden place of a biography the player was taken to, see Game.Biographies
-    public Game.StoryWay Way = new(); // to places of the main story without a travel point, see Game.StoryWays
     public bool InMausoleum, KeepTerrace, TerraceHidden; // see Game.Mausoleum
+    public volatile int[] Foes = []; // whom the quests want to fight on this map, see Game.Rivals.cs
     public readonly System.Collections.Concurrent.ConcurrentQueue<(int Tid, int Level, double Share)> Defeated = []; // enemies whose defeat the quests do not know yet
+    public readonly System.Collections.Concurrent.ConcurrentQueue<string> Happened = []; // what achievements may wait for, from wherever it was done
+    public readonly System.Collections.Concurrent.ConcurrentQueue<(int Tid, int Count, bool Bound)> Looted = []; // loot that is not in the bag yet
     public readonly System.Collections.Concurrent.ConcurrentQueue<(string Kind, int What)> Achieved = []; // what the activities do not know yet
     public readonly Dictionary<int, (int Quest, int Bits)> ActivitiesTold = []; // the activities as the client knows them
-    public readonly System.Collections.Concurrent.ConcurrentQueue<(int Tid, int Count)> Looted = []; // loot that is not in the bag yet
+    public string? PracticeTold;   // and what the list of its window was filled with
     public bool Walking;
     public readonly Game.Motion Motion = new();
     public DateTime PlaceSaved;
@@ -292,23 +314,34 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
 
     public Task SendFrame(int type, byte[] payload, CancellationToken stop) { Post(type, payload); return Task.CompletedTask; }
 
+    const int MostTogether = 32_768; // bytes that leave in one go
+
+    /// <summary>Whatever waits in the queue leaves together. In a raid each player hears hundreds of short messages a second, and every packet of its own costs more than what is in it.</summary>
     async Task Write(CancellationToken stop)
     {
+        var together = new MemoryStream();
         try
         {
-            await foreach (var (type, payload) in _out.Reader.ReadAllAsync(stop))
+            while (await _out.Reader.WaitToReadAsync(stop))
             {
-                Interlocked.Add(ref _waiting, -payload.Length);
-                if (type != PingReply) { await WriteFrame(type, payload, stop); continue; }
-                for (int i = 0; i < payload.Length; i += 2) XorWord(payload, i, _sendCtr);
-                _sendCtr += 0xD736;
-                await _net.WriteAsync(payload, stop);
+                together.SetLength(0);
+                while (together.Length < MostTogether && _out.Reader.TryRead(out var next))
+                {
+                    var (type, payload) = next;
+                    Interlocked.Add(ref _waiting, -payload.Length);
+                    if (type != PingReply) { WriteFrame(type, payload, together); continue; }
+                    for (int i = 0; i < payload.Length; i += 2) XorWord(payload, i, _sendCtr);
+                    _sendCtr += 0xD736;
+                    together.Write(payload);
+                }
+                await _net.WriteAsync(together.GetBuffer().AsMemory(0, (int)together.Length), stop);
+                if (together.Capacity > 4 * MostTogether) together = new(); // a large list was in it, such as all items
             }
         }
         catch (Exception e) when (e is IOException or OperationCanceledException or ObjectDisposedException) { _closed.Cancel(); }
     }
 
-    async Task WriteFrame(int type, byte[] payload, CancellationToken stop)
+    void WriteFrame(int type, byte[] payload, MemoryStream to)
     {
         var frame = Frame(type, payload);
         for (int o = 0; o < frame.Length; o += 0x1000) // small enough that the u16 length always fits
@@ -323,7 +356,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
             comp.CopyTo(chunk, 2 + prefix.Length);
             _cipher.Encrypt(chunk.AsSpan(2));
             _sendCtr += 0xD736;
-            await _net.WriteAsync(chunk, stop);
+            to.Write(chunk);
         }
     }
 
@@ -367,6 +400,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
         }
         (Account, Admin) = (account, admin);
         OwnNumber = a.ElementAtOrDefault(3) is long own ? own : 0;
+        Language = a.ElementAtOrDefault(9) as string ?? "";
         Log($"Login: account {Account}, group {Pickle.Dump(a.ElementAtOrDefault(4))}, Client {Pickle.Dump(a.ElementAtOrDefault(5))}, language {Pickle.Dump(a.ElementAtOrDefault(9))}");
         _authed = true;
         await SendFrame(0, "ok"u8.ToArray(), stop);

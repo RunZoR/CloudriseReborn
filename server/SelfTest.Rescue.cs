@@ -48,6 +48,7 @@ static partial class SelfTest
             static bool Within(List<byte[]> frames, Action<Props> what) { var p = new Props(); what(p); var part = p.ToArray(); return frames.Any(f => f.AsSpan().IndexOf(part) >= 0); }
             static bool Has(List<byte[]> frames, byte[] wanted) => frames.Any(f => f.AsSpan().SequenceEqual(wanted));
             Expect(Within(entered, p => { p.Add(World.Rescues, World.MostRescues); p.Add(248, World.MostRescues); }), "Aufhelfen: der Client weiß beim Betreten der Welt, dass es noch geht");
+            Expect(Within(entered, p => { p.Add(245, false); p.Add(246, false); }), "Aufhelfen: draußen zeigt er nicht an, wie oft noch");
             await Say(a, 195, pidB);
             LuaTable? box = null;
             while (box is null) box = (await Until(b)).Said.Find(m => m[0] is 656L) is [_, LuaTable { Array: [LuaTable asked, ..] }] ? asked : null;
@@ -131,7 +132,7 @@ static partial class SelfTest
             Expect(!Has((await Until(b)).Frames, World.Risen(pidB)), "!revive: der Knopf am Ort ist noch gesperrt");
             await Command(b, "!revive");
             await Command(b, $"!revive {Patient}");
-            Expect(!Has((await Until(b)).Frames, World.Risen(pidB)) && Told(await Command(a, $"!heal {Patient}"), "has fallen"), "!revive: nur für Verwalter, und !heal hilft Gefallenen nicht");
+            Expect(!Has((await Until(b)).Frames, World.Risen(pidB)), "!revive: nur für Verwalter");
             Expect(Told(await Command(a, $"!revive {Patient.ToLowerInvariant()}"), "back on their feet"), "!revive: der Verwalter bekommt eine Antwort");
             (heard, frames) = await Wait(b, (s, _) => Window(s, "Close") is not null);
             Expect(Has(frames, World.Risen(pidB)) && Window(heard, "Close") is not null && heard.All(m => m[0] is not 772L), "!revive: er steht trotz der Sperre am Ort auf, und das Fenster geht zu");
@@ -144,6 +145,10 @@ static partial class SelfTest
                 (heard, frames) = await Wait(a, (s, _) => Window(s, "Close") is not null);
                 Expect(Has(frames, World.Risen(pidA)) && Window(heard, "Close") is not null, "!revive: ein gefallener Verwalter steht selbst auf, auch mehrmals");
             }
+            await Fall();
+            await Command(a, $"!heal {Patient}");
+            (heard, frames) = await Wait(b, (s, _) => Window(s, "Close") is not null);
+            Expect(Has(frames, World.Risen(pidB)), "!heal: wer gefallen ist, steht auch damit wieder auf");
             await Fall();
             await a.Send(World.ClientScript, Pickle.Pack(World.Unstuck));
             await Wait(a, (s, _) => Window(s, "Open") is not null);

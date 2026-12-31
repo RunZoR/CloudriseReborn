@@ -1,0 +1,73 @@
+{
+  "boss": 5693,
+  "name": "Plaguebringer",
+  "basic": 3002101,
+  "modes": [5],
+  "note": "The first parting is recorded (3:11), the order of the parts follows Chinese guides, the other times are guessed. In the original only the clock led to the next part.",
+  "phases": [
+    {
+      "name": "Soul and dark qi",
+      "untilSeconds": 191.2,
+      "untilHealth": 68,
+      "note": "The end by time is recorded, the end by health our own: a strong group would never see the rest.",
+      "steps": [
+        {"at": 0, "buff": 3333099, "note": "how she looks before she draws on the dark qi"},
+        {"at": 10, "every": 55, "skill": 3002097, "target": "tank", "breakable": true, "warn": "Stop her, and change the tank after four stacks!", "color": "yellow", "note": "time guessed"},
+        {"at": 16, "every": 30, "buff": 3333085, "lasts": 7, "warn": "Winds: whoever has an arrow keeps the way free!", "note": "time guessed"},
+        {"at": 27, "every": 55, "skill": 3002100, "target": "random", "warn": "Seeds: carry the puddles to the edge!", "color": "yellow", "note": "time guessed"},
+        {"at": 35, "every": 55, "skill": 3002098, "target": "random", "warn": "Out of the circles!", "note": "time guessed"},
+        {"at": 50, "every": 55, "skill": 3002118, "target": "random", "warn": "Inner dark qi: spread out!", "note": "time guessed"}
+      ]
+    },
+    {
+      "name": "World's Creation",
+      "immune": true,
+      "untilSeconds": 8,
+      "steps": [
+        {"at": 0, "skill": 3002114, "target": "home", "rush": [0, 0.5], "warn": "Off the middle, half of you to each side!", "note": "recorded"}
+      ]
+    },
+    {
+      "name": "Two halves",
+      "note": "After the ground has parted she only strikes for half a minute.",
+      "untilSeconds": 170,
+      "untilHealth": 48,
+      "steps": [
+        {"at": 40, "every": 55, "skill": 3002097, "target": "tank", "breakable": true, "warn": "Stop her, and change the tank after four stacks!", "color": "yellow", "note": "time guessed"},
+        {"at": 46, "every": 30, "buff": 3333085, "lasts": 7, "warn": "Winds: whoever has an arrow keeps the way free!", "note": "time guessed"},
+        {"at": 57, "every": 55, "skill": 3002100, "target": "random", "warn": "Seeds: carry the puddles to the edge!", "color": "yellow", "note": "time guessed"},
+        {"at": 65, "every": 55, "skill": 3002098, "target": "random", "warn": "Out of the circles!", "note": "time guessed"},
+        {"at": 80, "every": 55, "skill": 3002118, "target": "random", "warn": "Inner dark qi: spread out!", "note": "time guessed"}
+      ]
+    },
+    {
+      "name": "Poisonous winds",
+      "untilSeconds": 175,
+      "untilHealth": 25,
+      "note": "Now the winds leave puddles, unless somebody invulnerable stops them.",
+      "steps": [
+        {"at": 10, "every": 55, "skill": 3002097, "target": "tank", "breakable": true, "warn": "Stop her, and change the tank after four stacks!", "color": "yellow", "note": "time guessed"},
+        {"at": 16, "every": 30, "buff": 3333086, "lasts": 7, "warn": "Winds: whoever has an arrow keeps the way free!", "note": "time guessed"},
+        {"at": 27, "every": 55, "skill": 3002100, "target": "random", "warn": "Seeds: carry the puddles to the edge!", "color": "yellow", "note": "time guessed"},
+        {"at": 35, "every": 55, "skill": 3002098, "target": "random", "warn": "Out of the circles!", "note": "time guessed"},
+        {"at": 50, "every": 55, "skill": 3002118, "target": "random", "warn": "Inner dark qi: spread out!", "note": "time guessed"},
+        {"at": 60, "every": 60, "skill": 3002099, "warn": "Break the cocoons, or stun what is inside!", "note": "minutes 7 and 8 in a guide"}
+      ]
+    },
+    {
+      "name": "The wild god",
+      "basic": 3002107,
+      "steps": [
+        {"at": 0, "skill": 3002117, "target": "home", "rush": [0, 0.5], "warn": "She draws in all the qi!", "note": "time guessed"},
+        {"at": 14, "every": 92, "skill": 3002108, "target": "tank", "warn": "Tank: reduce damage, then change!", "color": "yellow", "note": "time guessed"},
+        {"at": 20, "every": 30, "buff": 3333085, "lasts": 7, "warn": "Winds: whoever has an arrow keeps the way free!", "note": "time guessed"},
+        {"at": 25, "every": 92, "skill": 3002109, "target": "tank", "warn": "All behind the tank, share the harvest!", "note": "time guessed"},
+        {"at": 39, "every": 92, "skill": 3002110, "target": "random", "warn": "Bound: heal them!", "color": "yellow", "note": "time guessed"},
+        {"at": 51, "every": 92, "skill": 3002111, "target": "tank", "warn": "Tank: she charges, reduce damage!", "color": "yellow", "note": "time guessed"},
+        {"at": 63, "every": 92, "skill": 3002112, "target": "far", "warn": "Out of the way of the scythe!", "note": "time guessed"},
+        {"at": 70, "every": 92, "skill": 3002112, "target": "random", "note": "time guessed"},
+        {"at": 80, "every": 92, "skill": 3002115, "target": "tank", "warn": "Heal everybody, she takes from all of you!", "note": "time guessed"}
+      ]
+    }
+  ]
+}

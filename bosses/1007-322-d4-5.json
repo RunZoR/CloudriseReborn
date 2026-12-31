@@ -1,0 +1,16 @@
+{
+  "boss": 322,
+  "name": "Lightning Talisman",
+  "stays": true,
+  "airy": true,
+  "modes": [4, 5],
+  "note": "Stands where the lightning has struck and draws more of it until the fight is over. How often is guessed.",
+  "phases": [
+    {
+      "name": "Draws lightning",
+      "steps": [
+        { "at": 3, "every": 7, "skill": 4001048, "note": "time guessed" }
+      ]
+    }
+  ]
+}

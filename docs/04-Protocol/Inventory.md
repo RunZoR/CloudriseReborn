@@ -14,7 +14,14 @@
 | 434, 395 | Client | Equip or unequip |
 | 222, 198, 140, 502 | Client | Split, merge, discard and use |
 | 127, 298 | Client | Switch or name set |
+| 231 | Client | A click on the tick of a set for a worn piece: place, set, and whether the tick was there before. False puts it into the set too, true takes it out. Property 417 has all sets with the numbers of their items |
+| 337 | Client | A set goes up or down in the list: its place, true for up. Property 416 has the list in its order |
+| 450 | Server | An item rests: template, how long, from when |
+| 454 | Server | The same for a collection, such as an [elixir](../03-Systems/Elixirs.md) |
+| 780 | Server | A shared pause: its number in `public_cd`, from when, until when. The same as for skills |
+| 281 | Server | Everything that rests, after entering a map: `{[shared] = end}`, `{[template] = {from when, how long}}`, the same again for collections |
 | 69 | Client | Identify gear (research) |
+| 456, 344 → 618 | Client | Puts a lock on an item or takes it off: item, place, slot. The answer changes `mplock` of the item |
 | 748, 411 | Server, client | A person asks: text, options, answers with text and data, "npc", uid. The answer names "npc" and the data |
 | 45, 536 | Server | Shared storage: contents (zone_bank, global_bank by slot), then open it by NPC uid. 635 would open the global bank |
 | 98 | Server | One slot of the shared storage: bank, slot, item or nothing. Mail uses 98 from the client |

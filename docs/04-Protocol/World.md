@@ -8,7 +8,8 @@
 | 92 | Server | Own character moves to another map or place, before 772: loaded (true), map, `{x, y, z, facing}`. Not on the first entry |
 | 330 | Server | Logged out |
 | 97 | Client | Position x/y/z each frame |
-| 262 | Client | First argument is the travel point ID. Unknown points are logged without a 190 reply |
+| 262 | Client | Travel point ID, and true for the dive of a Reaper (1063004, then 1063005 from the server, see [Programs](../03-Systems/Programs.md)). From anybody else true changes nothing. The original server walked the player there: buff 10201 with the program that finds the way, any key of movement ends it with message 96, Alt+G begins again. On the same map the server does it too, with frame 14 to the own character and way 1, see [Movement](../03-Systems/Movement.md). Unknown points are logged without a 190 reply |
+| 163 | Client | The button to leave one of the games (snowball fight, fight of the ducks) |
 | 352 | Client | Unstuck, no arguments |
 | 115 | Client | Chat channel, text, target. Only a whisper has a target: `{pid, name}` after a click on a player, `{name}` when typed, name as `Name@Server`. The player link in 378 also has guildID and guildName, 0 and empty without a guild, because the menu of the name offers a guild invitation only for guildID 0 |
 | 159 | Client | Mode 1 and target ID update the selection. Hover mode 2 is ignored |

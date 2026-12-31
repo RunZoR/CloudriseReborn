@@ -2,11 +2,11 @@
 id: SYS-PARTIES
 type: system
 implementation: partial
-reviewed_at: 2026-12-30
-source_digest: cd64f08fb7ed4aa32ac5be77bfab5505fbfe4932cb9ef08cd4e6af2e42f2d7ec
+reviewed_at: 2026-12-31
+source_digest: 9ccb907dc2cca438286b5ad534ac2bd17e7d6e63329e3bdd74d84f8a11f3a4d9
 review_interval_days: 30
 sources: [server/Teams.cs, server/Teams.Listings.cs, server/Game.Teams.cs, server/Game.Chat.cs, server/Game.World.cs]
-tests: [S06, S07, K08, T35]
+tests: [S06, S07, S52, K08, S53, T35]
 ---
 # Parties
 
@@ -31,8 +31,17 @@ Our own rules, all estimates:
 - Texts end after 80 letters, those of applicants after 32. At most 50 applicants wait and 100 groups are listed per goal.
 - The leader sees the average item level of an applicant, weighted by place as in the client's own calculation, without strengthening.
 
-Left out: the minimum equipment. The client compares it with `Equip.PVEHistoryMaxEval`, which its server set and ours does not send yet. The button would be locked for everybody, so listings go out without it.
+The least equipment a leader asks for is compared with the best a player has ever worn (`Equip.PVEHistoryMaxEval`, see [Windows](Windows.md#the-best-equipment-so-far)). The client locks its button below that, and the server says why.
+
+The client lets only characters above its internal level 73 begin a listing.
 
 Public sources: the [wiki page on groups](https://wiki.biligame.com/gjqtwiki/组队系统) (Chinese, 2021) only tells that the size depends on the activity, mostly 20. Nothing was found about posting, applying or durations.
+
+Each class present in the group gives everybody in it a buff of its own (1556 to 1561, `Buffs.OfCompany`): 1 % physical attack, 1 % magic attack and healing, 3 % health, 1 % critical chance, 3 % critical damage or 3 % received healing. Who gives what and how much stands in the group window of the client (RaidGrid), which lights up the six signs while the buffs are there. The leader sets a mark on the ground with skill 8, the mark itself comes with 331.
+
+The symbol of a role in the group window is what the member chose for the group (`team_mastery`, 506), otherwise the way of fighting of the character it sees (property 7), otherwise `skill_mastery` of the member. A change of the way of fighting changes all three (`Teams.WayChanged`).
+
+
+A click on the open map reaches the whole group as a bell (377 to 601), the client shows it for five seconds with a sound.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Parties.md)

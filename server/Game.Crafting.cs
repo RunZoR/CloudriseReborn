@@ -5,13 +5,13 @@ sealed partial class Game
 {
     // From the client
     const int AskRecipes = 16, AskMaterials = 137, MakeRecipe = 38, StudyRecipe = 481, RefineMaterial = 469, ExtractFromSlot = 519, ExtractByItem = 329, CookIngredients = 525;
-    const int CookRecipe = 88;
+    const int CookRecipe = 88, CallOff = 255; // the client sends the second one as soon as the player moves, turns or presses escape while the figure works (property 1223)
     // To the client. 519 means something else in this direction.
     const int Recipes = 150, RecipeLearned = 447, RecipeMade = 565, CraftFailed = 290, OpenStudy = 159, OpenCraft = 468,
         MaterialList = 673, MaterialChanged = 554, CastStart = 519, CastStop = 544, OpenCooking = 400, DishCooked = 88, CookRecipeMade = 717;
     const int CookingCast = 7, FurnitureCast = 8;
 
-    const double StationReach = 800, CastDrift = 150; // the client looks for the table within 5 metres
+    const double StationReach = 800, CastDrift = 100; // the client looks for the table within 5 metres. A metre is left for somebody who has just come to a stop
     /// <summary>The self-test does not want to wait for the cast bars.</summary>
     internal static double CastScale = 1;
 
@@ -20,6 +20,7 @@ sealed partial class Game
 
     async Task<bool> CraftMessage(Connection c, int msg, object?[] a, CancellationToken stop)
     {
+        if (msg == CallOff) { if (c.Casting is { } work) work.Broken = true; return true; }
         if (msg is not (AskRecipes or AskMaterials or MakeRecipe or StudyRecipe or RefineMaterial or ExtractFromSlot or ExtractByItem or CookIngredients or CookRecipe)) return false;
         if (c.Selected is null || c.Items is not { } bag || !Holds(c)) return true;
         var craft = Craft(c);
@@ -113,6 +114,8 @@ sealed partial class Game
             var known = craft.Learned[id];
             await c.Send(CancellationToken.None, cooking ? CookRecipeMade : RecipeMade, id, known.Crafted, known.Next);
             await LifeNews(c, craft, CancellationToken.None);
+            await Achieve(c, d => d.Count(Achievements.Made(id)), CancellationToken.None);
+            await Achieve(c, d => d.Count(cooking ? Achievements.Cooked : Achievements.Making), CancellationToken.None);
             return true;
         }, stop, cooking ? (CookingCast, id) : default);
     }
@@ -138,14 +141,17 @@ sealed partial class Game
     }
 
     /// <summary>The profession level and its experience, which the client shows in its window for professions, and the rewards of new levels.</summary>
-    Task LifeNews(Connection c, Crafting.State craft, CancellationToken stop)
+    async Task LifeNews(Connection c, Crafting.State craft, CancellationToken stop)
     {
         long pid = Pid(c.Selected!);
         foreach (int level in craft.Reached)
             foreach (int scroll in Crafting.GiftsOf(level))
                 _mail.FromServer(pid, Config.Now.ServerName, $"Profession level {level}", "A recipe for your new profession level.", 0, [Bag.Parcel.New(scroll, 1)]);
         craft.Reached.Clear();
-        return c.InWorld ? c.SendFrame(World.SyncUpdate, World.Life(pid, craft.Level, craft.Exp), stop) : Task.CompletedTask;
+        if (!c.InWorld) return;
+        await c.SendFrame(World.SyncUpdate, World.Life(pid, craft.Level, craft.Exp), stop);
+        foreach (bool cooking in new[] { false, true })
+            await Achieve(c, d => d.Reach(cooking ? Achievements.Dishes : Achievements.Recipes, craft.Learned.Keys.Count(id => Crafting.Of(id)?.Cooking == cooking)), stop);
     }
 
     static LuaTable Pocket(int material, int count) => new LuaTable().Set("tid", material).Set("num", count).Set("waiting_num", 0).Set("capacity_add", 0);
@@ -187,34 +193,36 @@ sealed partial class Game
         }, stop);
     }
 
+    /// <summary>What a player is doing right now. Broken: they have called it off.</summary>
+    internal sealed class Work { public volatile bool Broken; }
+
     /// <summary>
-    /// Something that takes a while, with the cast bar of the client. One at a time. It is called off if the player walks away,
-    /// falls or leaves the map, then nothing is taken and nothing is given.
+    /// Something that takes a while, with the cast bar of the client. One at a time. It is called off as soon as the player walks away,
+    /// falls or leaves the map, then nothing is taken and nothing is given. The bar only goes when the end says true or false.
     /// </summary>
     async Task Cast(Connection c, int time, string text, Func<Task<bool>> then, CancellationToken stop, (int Type, int Recipe) progress = default)
     {
         if (c.Casting is not null) { c.Log("Something else is still being done"); return; }
-        var token = c.Casting = new object();
+        var work = c.Casting = new Work();
         var from = c.Place;
         var character = c.Selected;
         time = (int)(Math.Clamp(time, 0, 600_000) * CastScale);
         if (time > 0) await c.Send(stop, CastStart, progress.Type, progress.Recipe, time, text, false, false, false);
-        bool Stays() => c.InWorld && c.Selected == character && c.Place.Scene == from.Scene && _fight.DeathOf(Pid(character!)) is null
+        bool Stays() => !work.Broken && c.Casting == work && c.InWorld && c.Selected == character && c.Place.Scene == from.Scene && _fight.DeathOf(Pid(character!)) is null
             && Math.Pow(c.Place.X - from.X, 2) + Math.Pow(c.Place.Y - from.Y, 2) <= CastDrift * CastDrift;
         async Task Finish()
         {
             // Whoever walks away or falls does not have to wait for the end.
-            bool stayed = true;
-            for (long end = Environment.TickCount64 + time; end - Environment.TickCount64 is > 0 and var left && c.Casting == token && (stayed = Stays());) await Task.Delay((int)Math.Min(left, 200));
+            for (long until = Environment.TickCount64 + time; until - Environment.TickCount64 is > 0 and var left && Stays();) await Task.Delay((int)Math.Min(left, 100));
             await c.Gate.WaitAsync();
             try
             {
-                if (c.Casting != token) return;
+                if (c.Casting != work) return; // on another map, or back in the character list
+                bool made = false, stayed = Stays();
                 c.Casting = null;
-                bool made = false;
                 try
                 {
-                    if (stayed && Stays()) made = await then();
+                    if (stayed) made = await then();
                     else c.Log($"{text} was called off");
                 }
                 // The client only closes its bar for true (done) or false (interrupted), and only for the kind it was opened with.
@@ -228,6 +236,21 @@ sealed partial class Game
 
     readonly System.Collections.Concurrent.ConcurrentDictionary<(long Player, long Node), long> _used = []; // in ticks
 
+    /// <summary>What a player has gathered is gone for them alone, until it has grown again.</summary>
+    bool IsPicked(long pid, long node) => _used.TryGetValue((pid, node), out long again) && Environment.TickCount64 < again;
+
+    void Regrow()
+    {
+        long now = Environment.TickCount64;
+        foreach (var (key, again) in _used)
+        {
+            if (now < again || !_used.TryRemove(new(key, again))) continue;
+            Connection? c;
+            lock (_world) c = _online.GetValueOrDefault(key.Player);
+            if (c is { InWorld: true } && Quests.On(c.Place.Map).FirstOrDefault(n => n.Uid == key.Node) is { } node) Present(c, node);
+        }
+    }
+
     /// <summary>The player clicks a node, a crafting table or a trainer. False if the NPC is none of them.</summary>
     async Task<bool> CraftTalk(Connection c, long uid, CancellationToken stop)
     {
@@ -239,7 +262,7 @@ sealed partial class Game
         if (!Crafting.IsNode(map, npc.Tid)) return false;
         var rule = Config.Now.Crafting;
         var key = (Pid(c.Selected), uid);
-        if (_used.TryGetValue(key, out long again) && Environment.TickCount64 < again) { await Tell(c, "Nothing to gather here yet.", stop); return true; }
+        if (IsPicked(key.Item1, uid)) { await Tell(c, "Nothing to gather here yet.", stop); return true; }
         int item = Crafting.Yield(map, npc.Tid, Random.Shared, rule.RarePercent);
         if (item == 0) return true;
         // An ability of the guild gives a tenth more: of single pieces one more each tenth time.
@@ -251,8 +274,12 @@ sealed partial class Game
             if (c.Items is not { } now || !Holds(c)) return false;
             if (!now.CanHold([new(item, amount)])) { await Tell(c, "Your bag is full.", CancellationToken.None); return false; }
             _used[key] = Environment.TickCount64 + (long)(rule.RegrowSeconds * 1000);
+            if (c.Hide(uid)) c.Post(World.SyncLeave, World.Leave([uid]));
             now.Give(item, amount);
             await ItemNews(c, CancellationToken.None);
+            await Achieve(c, d => d.Count(Achievements.Gathering), CancellationToken.None);
+            await Achieve(c, d => d.Count(Achievements.Gathered(npc.Called)), CancellationToken.None);
+            if (Goods.NamesOf(item) is [var called, ..]) await Achieve(c, d => d.Count(Achievements.Harvest(called), amount), CancellationToken.None);
             return true;
         }, stop);
         return true;

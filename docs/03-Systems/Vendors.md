@@ -2,15 +2,15 @@
 id: SYS-VENDORS
 type: system
 implementation: partial
-reviewed_at: 2026-12-30
-source_digest: bad5e52a5c55bdce6684901b947637a2a17646bc262eb855e66089eeb79d765a
+reviewed_at: 2026-12-31
+source_digest: e499732c8d167e16ad6d2cb215ce2b5908189df554e3fdbf4cee911b5098783a
 review_interval_days: 30
 sources: [server/Shops.cs, server/Game.Shops.cs, server/SelfTest.Coins.cs]
 tests: [B05, B09, B10, B11, B12, W02]
 ---
 # Vendors
 
-Map 14 trading, selling and repurchasing were observed. Buyback is session-only. NPC to shop assignments are inferred. Grocers also sell simple gems and stones for strengthening, see [Equipment](Equipment.md), and take the crystals of the hard dungeons for a box with equipment. Event and arena shops need further work. The merchants of the academy are described under [Treasure maps](Treasure-Maps.md). The food merchants still offer the recipe scrolls of the shops 37, 39, 51 and 1267 for money (`crafting.reputationRecipes`). Those of the shops 47, 48 and 61 are sold by their own merchants again.
+Map 14 trading, selling and repurchasing were observed. Buyback is session-only. NPC to shop assignments are inferred. With `gear.sellSupplies`, on by default, grocers also sell simple gems and stones for strengthening, see [Equipment](Equipment.md). They always take the crystals of the hard dungeons for a box with equipment. No merchant of the original did. Event and arena shops need further work. The food merchants still offer the recipe scrolls of the shops 37, 39, 51 and 1267 for money (`crafting.reputationRecipes`). Those of the shops 47, 48 and 61 are sold by their own merchants again.
 
 Merchants stand at their original place wherever the client tells it, the owner's rule since 2026-12-30. Its table `helper_guide` names map and coordinates of about 160 people, and many of them match the cutscenes to the point. On map 14 that gives eight of the ten ordinary merchants: guild 2019, groceries 2036, auction 2039, mail 2040, weapons 2041, smith 2044, food 2047 and bank 2048, on maps 2 and 13 the armour merchants 3507 and 4566. The groceries of map 14 are far out, about 375 meters from the merchants for coins. No place is known for the armour merchant 2046 and the chest of the guild bank 7753, so they stand next to the guild manager 2019 at the owner's wish. On other maps the rest stays around the travel point. Where somebody looks is not in the table, unless a cutscene shows it. The same table also corrected five other people whose place had been a guess.
 

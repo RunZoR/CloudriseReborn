@@ -12,8 +12,8 @@ sealed partial class Game
                 await Quests.SendAcceptable(c, q, stop, a.FirstOrDefault() as long?);
                 break;
             case 11 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long uid: // talk to an NPC
-                if (await ChestTalk(c, uid, stop) || await TreasureTalk(c, uid, stop) || _fight.Take(Pid(c.Selected!), uid) || !CanTalk(c, n => n.Uid == uid)) break;
-                if (!await DungeonTalk(c, uid, stop) && !await HomeTalk(c, uid, stop) && !await Quests.Interact(c, q, uid, stop) && !await CraftTalk(c, uid, stop) && !await WayTalk(c, uid, stop) && !GuildChest(c, uid)) c.Log("This NPC has nothing for the player right now");
+                if (await ChestTalk(c, uid, stop) || await SiteTalk(c, uid, stop) || await BarrierTalk(c, uid, stop) || await TreasureTalk(c, uid, stop) || _fight.Take(Pid(c.Selected!), uid) || !CanTalk(c, n => n.Uid == uid)) break;
+                if (!await DungeonTalk(c, uid, stop) && !await OwnDoorTalk(c, uid, stop) && !await HomeTalk(c, uid, stop) && !await Quests.Interact(c, q, uid, stop) && !await WayAgain(c, q, uid, stop) && !await CraftTalk(c, uid, stop) && !GuildChest(c, uid)) c.Log("This NPC has nothing for the player right now");
                 await SaveQuests(c, stop);
                 break;
             case 307 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long id: // accept a quest
@@ -32,6 +32,9 @@ sealed partial class Game
                 if (intro && q.Done.Contains(4877)) await HomeIntro(c, stop);
                 await SaveQuests(c, stop);
                 break;
+            case 24 when a.FirstOrDefault() is long box && box > FirstWay:
+                await WayAnswer(c, box, a.ElementAtOrDefault(1) is 0L, stop);
+                break;
             case 382 when a.Length > 1 && a[0] is long activity && a[1] is long place && Activities.Knows(activity):
                 await TraceActivity(c, (int)activity, place, stop);
                 break;
@@ -39,10 +42,20 @@ sealed partial class Game
                 await Quests.Trace(c, q, (int)id, scene, stop);
                 break;
             case 323 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long uid: // an NPC has appeared: which sign is above it?
-                if (Quests.SignsAbove(q, c.Place.Map, [uid])[uid] is long and not 0 and var sign) await c.Send(stop, Quests.Sign, uid, sign);
+                if (LookForSigns(c, q).Signs.TryGetValue(uid, out int sign)) await c.Send(stop, Quests.Sign, uid, sign);
                 break;
             case 305 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is LuaTable { Array: var all }: // something about the quests has changed: the signs above all of them
-                if (Quests.SignsAbove(q, c.Place.Map, all.OfType<long>()) is { Hash.Count: > 0 } signs) await c.Send(stop, Quests.Signs, signs);
+                if (Quests.SignsAbove(c.Place.Map, NewSigns(c, q).Signs, all.OfType<long>()) is { Hash.Count: > 0 } signs) await c.Send(stop, Quests.Signs, signs);
+                break;
+            case 397 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long id: // give a quest up
+                await Quests.GiveUp(c, q, (int)id, stop);
+                await SaveQuests(c, stop, arriving: true);
+                break;
+            case 244 when c.Quests is { } q && a.FirstOrDefault() is long id: // the name of a quest in the chat
+                await Quests.Tell(c, q, (int)id, stop);
+                break;
+            case 343 when c.InWorld && a.FirstOrDefault() is long uid: // where somebody is a quest is after
+                await Quests.Find(c, uid, _fight.Whereabouts(uid, c.Place.Scene), stop);
                 break;
             default:
                 return false;
@@ -51,10 +64,10 @@ sealed partial class Game
     }
 
     /// <summary>Another number of the same person may be needed now. The new one comes first, so nobody is gone for a moment.</summary>
-    static void ShowDoubles(Connection c)
+    void ShowDoubles(Connection c)
     {
         if (!c.InWorld || c.Quests is not { } s) return;
-        var all = Quests.DoublesFor(s, c.Place.Map, c.Sees).ToArray();
+        var all = Quests.DoublesFor(s, c.Place.Map, c.Sees, n => !IsNotThereYet(c.Place, n)).ToArray();
         foreach (var (npc, shown) in all) if (shown && !c.Sees(npc.Uid)) Present(c, npc);
         var gone = all.Where(d => !d.Shown && c.Hide(d.Npc.Uid)).Select(d => d.Npc.Uid).ToArray();
         if (gone.Length > 0) c.Post(World.SyncLeave, World.Leave(gone));
@@ -69,17 +82,20 @@ sealed partial class Game
             Store(c, QuestKey, c.Quests.Save());
             await RefreshFriendship(c, arriving, stop);
         }
-        if (c.Quests is { JustDone: > 0 }) await SkillNews(c, stop);
+        if (c.Quests is { JustDone: > 0 } finished)
+        {
+            await SkillNews(c, stop);
+            foreach (int id in finished.Done.Where(id => Achievements.For(Achievements.Quest(id)).Count > 0)) await Achieve(c, d => d.Reach(Achievements.Quest(id), 1), stop);
+        }
         for (; c.Quests is { JustDone: > 0 }; c.Quests.JustDone--) _guilds.QuestFinished(c);
         if (LearnToFly(c)) await c.SendFrame(World.SyncUpdate, World.MayFly(Pid(c.Selected!), c.Mounts!.MayFly), stop);
         await LearnFromQuests(c, stop);
         await TitlesFromQuests(c, stop);
         if (!arriving) await LightLantern(c, stop);
         await ItemNews(c, stop); // a finished quest gives something
-        if (!arriving) ShowRespawnPoints(c); // a quest may need one, or no longer
+        if (!arriving) { await OfferWay(c, stop); ShowRespawnPoints(c); } // a quest may need a respawn point, or no longer
         ShowDoubles(c);
         if (!arriving) ShowFigures(c);
         await WatchStory(c, stop);
-        if (!arriving) await WatchWay(c, stop);
     }
 }

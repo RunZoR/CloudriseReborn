@@ -46,6 +46,7 @@ if ($Server) {
     if (-not $LoginPort) { $LoginPort = $Port + 100 }
     if ($Account -eq 'local') { Stop-WithMessage 'Please give an account name of your own: start.cmd -Server <address> -Account <name>' }
     $known = Join-Path $PSScriptRoot 'data\client-path.txt'
+    if (-not $Client -and -not (Test-Path -LiteralPath $known)) { $Client = [string](& (Join-Path $PSScriptRoot 'find-game.ps1')) }
     if (-not $Client -and -not (Test-Path -LiteralPath $known)) {
         if ($Fenster) { throw 'Please choose the game folder.' }
         $Client = (Read-Host 'Please enter the folder "Swords of Legends Online"').Trim('"', ' ')
@@ -54,6 +55,8 @@ if ($Server) {
         $gate = Get-Gate $login $Server $Port }
     catch { Stop-WithMessage $_.Exception.Message }
     & (Join-Path $PSScriptRoot 'start-client.ps1') -Client $Client -Gate $gate -Account $Account -Ticket $login.Ticket -ServerName $login.ServerName
+    # Beim eigenen Server merkt sich das Programm den Ordner. Wer nur beitritt, soll ihn auch nicht jedes Mal suchen.
+    if ($Client) { try { [IO.File]::WriteAllText($known, $Client) } catch { } }
     if ($Fenster) { 'StartOK' }
     exit
 }
@@ -173,7 +176,7 @@ if ($Internet) {
     Write-Host "  $command"
     $code = "cloudrise:<address>:${Port}:${LoginPort}:$Fingerprint"
     Write-Host "Invitation for the launcher (launcher.cmd), replace <address> with your internet address:`n  $code"
-    if ($Fenster) { [pscustomobject]@{ Invite = $code; Hint = "For players to get in from outside, TCP $Port and TCP $LoginPort must be open in your router and firewall. If the invitation says <address>, replace it with your internet address." } }
+    if ($Fenster) { [pscustomobject]@{ Invite = $code; Hint = "For players to get in from outside, TCP $Port and TCP $LoginPort must be open in your router and firewall. With Tailscale the router stays as it is. If the invitation says <address>, replace it with your address." } }
 }
 if (-not $NurServer) {
     $extra = @{ ServerName = $serverName }

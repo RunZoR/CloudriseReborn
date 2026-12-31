@@ -13,13 +13,13 @@ static partial class Content
 {
     public const string ScriptFile = "scripts.bin", RowFile = "rows.bin", BossRowFile = "rows-bosses.bin";
     /// <summary>The kinds of rows and where they come from. A program of the kind "skill" is called combat/skill/ID.</summary>
-    static readonly (string Kind, string Table)[] ScriptTables = [("skill", "skill"), ("effect", "instant_effect"), ("buff", "buff"), ("passive", "passive_skill"), ("dummy", "dummy"), ("projectile", "projectile"), ("charge", "skill_combo"), ("level", "instant_effect_level_info")];
+    static readonly (string Kind, string Table)[] ScriptTables = [("skill", "skill"), ("effect", "instant_effect"), ("buff", "buff"), ("passive", "passive_skill"), ("dummy", "dummy"), ("projectile", "projectile"), ("charge", "skill_combo"), ("bar", "skill_transform"), ("level", "instant_effect_level_info")];
     // What a program does with the number behind it
     static readonly Dictionary<string, string> Mentions = new()
     {
         ["AddBuff"] = "buff", ["RemoveBuffByTID"] = "buff", ["HasBuff"] = "buff", ["GetBuffByTID"] = "buff", ["GetBuffTempl"] = "buff", ["LaunchEffect"] = "effect", ["LaunchAimedEffect"] = "effect", ["GetEffectTempl"] = "effect",
         ["HasPassiveSkill"] = "passive", ["GetPassiveSkillTempl"] = "passive", ["AddPassiveSkill"] = "passive", ["GetPassiveSkill"] = "passive", ["CreateDummy"] = "dummy", ["GetDummyTempl"] = "dummy", ["CastSkillByTID"] = "skill",
-        ["GetSkillTempl"] = "skill", ["LaunchAimedProjectile"] = "projectile", ["DelayLaunchProjectile"] = "projectile", ["DelayLaunchProjectileWithTarget"] = "projectile", ["GetProjectileTempl"] = "projectile", ["LaunchProjectile"] = "projectile",
+        ["CreateNpc"] = "npc", ["GetSkillTempl"] = "skill", ["LaunchAimedProjectile"] = "projectile", ["DelayLaunchProjectile"] = "projectile", ["DelayLaunchProjectileWithTarget"] = "projectile", ["GetProjectileTempl"] = "projectile", ["LaunchProjectile"] = "projectile",
     };
     const int MostRows = 30000;
 
@@ -31,19 +31,21 @@ static partial class Content
         {
             if (from.Client == "" || from.Raw is null) return [];
             if (from.Archive.GameProgram() is not { } game) { Program.Log("The programs of the skills are not read: bin64/gujianol.exe is not there"); return []; }
-            var programs = ClientScripts.Read(game, n => n.StartsWith("combat/", StringComparison.Ordinal) && n.Split('/') is [_, "skill" or "effect" or "buff" or "passive" or "dummy" or "projectile" or "utils", _]);
+            var programs = ClientScripts.Read(game, n => n.StartsWith("combat/", StringComparison.Ordinal) && (n.Split('/') is [_, "skill" or "effect" or "buff" or "passive" or "dummy" or "projectile" or "utils", _]
+                || n is "combat/yf_ride.luac" or "combat/zf_ride.luac" or "combat/yf_pet_smsumpet.luac")); // these three ask a second player, see Fight.Together
             from.StarPassives = StarPassivesOf(programs);
             foreach (var program in programs.Values) MusicNames(program, from.Music);
+            from.Helpers = [.. programs.Values.SelectMany(p => Called(Lua.Load(p)))];
             var tables = from.Raw.Rows([.. ScriptTables.Select(t => t.Table)]);
             var kinds = ScriptTables.ToDictionary(t => t.Kind, t => tables[t.Table]);
             var all = from.Tables["skill"].Values.OfType<Table>().Select(s => (Int(s, "ID"), Int(s, "group"))).ToArray();
-            var rows = ScriptRows(programs, kinds, all, skills, groups, passives.Concat(from.StarPassives.Values.SelectMany(p => p)));
+            var rows = ScriptRows(programs, kinds, all, skills, groups, passives.Concat(from.StarPassives.Values.SelectMany(p => p)), Fight.MarksOfBeasts.Concat(Shouts.Programs).Concat(Fight.BuffsOfCreatures).Concat(Fight.OfShells).Concat(Fight.OfJourneys).Concat(ElixirContent(from.Tables).Select(e => ("buff", e.Buff))));
             File.WriteAllBytes(Path.Combine(_dir, ScriptFile), PackScripts(programs));
             File.WriteAllBytes(Path.Combine(_dir, RowFile), PackRows(rows));
             // Keep enemy rows separate from skills available to players.
             try
             {
-                var theirs = ScriptRows(programs, kinds, all, ofEnemies, new HashSet<int>(), []);
+                var theirs = ScriptRows(programs, kinds, all, ofEnemies, new HashSet<int>(), [], Choreography.Named().Concat(Fight.OfWaters));
                 File.WriteAllBytes(Path.Combine(_dir, BossRowFile), PackRows(theirs));
                 Program.Log($"The skills of the enemies know {string.Join(", ", theirs.Select(r => $"{r.Value.Count} {r.Key}"))} rows");
             }
@@ -56,7 +58,7 @@ static partial class Content
 
     /// <summary>Everything the classes can reach: from skill to effect to buff and so on, by the tables and by what the programs mention.</summary>
     public static SortedDictionary<string, SortedDictionary<int, Table>> ScriptRows(SortedDictionary<string, byte[]> programs, Dictionary<string, (IReadOnlyCollection<long> Keys, Func<long, Table?> Row)> tables,
-        IEnumerable<(int Id, int Group)> all, IEnumerable<int> skills, IReadOnlySet<int> groups, IEnumerable<int> passives)
+        IEnumerable<(int Id, int Group)> all, IEnumerable<int> skills, IReadOnlySet<int> groups, IEnumerable<int> passives, IEnumerable<(string Kind, int Id)>? more = null)
     {
         var has = tables.ToDictionary(t => t.Key, t => t.Value.Keys.ToHashSet());
         var need = new SortedDictionary<string, SortedDictionary<int, Table>>(StringComparer.Ordinal);
@@ -74,6 +76,7 @@ static partial class Content
         foreach (int s in skills) Want("skill", s);
         foreach (int g in groups) { Want("charge", g); foreach (int s in ofGroup[g]) Want("skill", s); }
         foreach (int p in passives) Want("passive", p);
+        foreach (var (kind, id) in more ?? []) Want(kind, id);
         while (todo.TryDequeue(out var next))
         {
             var row = need[next.Kind][next.Id];
@@ -89,13 +92,20 @@ static partial class Content
                     for (int i = 1; i <= 4; i++) if (Int(row, "addition_result" + i) == 6 && Sub(row, "addition_params" + i) is { } thing) Want("dummy", (int)Num(thing, 1L));
                     Want("buff", Int(row, "shield_buff_tid"));
                     break;
-                case "buff": foreach (long e in Numbers(row.GetValueOrDefault("duration_effect"))) Want("effect", e); break;
+                case "buff":
+                    foreach (long e in Numbers(row.GetValueOrDefault("duration_effect"))) Want("effect", e);
+                    if (Sub(row, "action_bar_params") is { } bars) Want("bar", (long)Num(bars, 1L)); // another body has a bar of its own, see Fight.Forms.cs
+                    break;
+                case "bar": foreach (long s in (Sub(row, "skill_list") ?? []).Where(s => s.Key is long and >= 1 and <= 12).Select(s => s.Value).OfType<long>()) Want("skill", s); break;
                 case "passive":
                     for (int i = 1; i <= 7; i++) if (Str(row, "imp_type" + i) is { Length: > 0 } type) Want(type == "ie" ? "effect" : need.ContainsKey(type) ? type : "skill", Int(row, "imp_id" + i));
                     foreach (long s in Numbers(row.GetValueOrDefault("modify_skill_id")).Concat(Numbers(row.GetValueOrDefault("interested_skills")))) Want("skill", s);
                     foreach (long b in Numbers(row.GetValueOrDefault("interested_buffs"))) Want("buff", b);
                     break;
-                case "dummy" or "projectile": foreach (long n in Numbers(row).Where(n => n > 10000)) { Want("effect", n); Want("skill", n); Want("buff", n); } break;
+                case "dummy" or "projectile":
+                    foreach (long n in Numbers(row).Where(n => n > 10000)) { Want("effect", n); Want("skill", n); Want("buff", n); }
+                    Want("skill", Int(row, "invoke_skill"));
+                    break;
             }
             // The parameters of the programs name skills, effects and buffs too. Small numbers are times and shares.
             foreach (long n in Numbers(row.GetValueOrDefault("custom_params")).Where(n => n > 100_000)) foreach (var (kind, _) in tables) if (kind != "level") Want(kind, n);
@@ -117,6 +127,16 @@ static partial class Content
         _ => [],
     };
 
+    /// <summary>
+    /// Whom a program calls. Many keep the number in a list or a variable of the whole file, the companion of the summoner for example, so there every number may be one.
+    /// Those that are none are sorted out by the table later.
+    /// </summary>
+    public static IEnumerable<int> Called(Lua.Proto p)
+    {
+        static bool Calls(Lua.Proto p) => p.K.Any(k => k is "CreateNpc") || p.Protos.Any(Calls);
+        return Mentioned(p).Where(m => m.Kind == "npc").Select(m => m.Id).Concat(Calls(p) ? Constants(p).Where(n => n is > 100 and <= int.MaxValue).Select(n => (int)n) : []);
+    }
+
     static IEnumerable<long> Constants(Lua.Proto p) => p.K.OfType<long>().Concat(p.Protos.SelectMany(Constants));
 
     /// <summary>The numbers a program hands to calls that take a number of something.</summary>
@@ -132,6 +152,8 @@ static partial class Content
                 // The first value behind the object it is called on, with a delay the second
                 if (held[a] is string name && Mentions.TryGetValue(name.TrimStart(':'), out var kind) && a + (name[0] == ':' ? 2 : 1) + (name.Contains("Delay") ? 1 : 0) is < 256 and var at && (b == 0 || at < a + b) && held[at] is long and > 0 and <= int.MaxValue and var id)
                     yield return (kind, (int)id);
+                // A button for an extra skill: SHORTCUTS, SetSpecialShortcuts, 1 for a skill, its number
+                if (held[a] is ":RemoteInvokeToClient" && a + 5 < 256 && held[a + 3] is "SetSpecialShortcuts" && held[a + 4] is 1L && held[a + 5] is long and > 0 and <= int.MaxValue and var button) yield return ("skill", (int)button);
                 for (int k = a; k < 256; k++) held[k] = null;
                 continue;
             }

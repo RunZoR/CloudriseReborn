@@ -45,53 +45,31 @@ static partial class SelfTest
 
     static async Task<bool> ThingPart()
     {
-        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(5));
         try
         {
-            await BossPrograms();
-            await BladeHearts();
+            await GreenHearts(stop.Token);
             Ways();
             RoomForAll();
             await AroundTheWall(stop.Token);
+            await Hearts(stop.Token);
             await Things(stop.Token);
+            await Beasts(stop.Token);
+            await Listening(stop.Token);
+            await Laws(stop.Token);
+            Wardrobe();
+            StoryChapters();
+            Pauses();
             await GoldenShell(stop.Token);
+            if (Library.Open() is { } library) await CalledSword(library, stop.Token);
+            await Grown(stop.Token);
+            await EnemyPrograms(stop.Token);
+            await ControlPart(stop.Token);
+            await PlacesPart(stop.Token);
+            await Patrols(stop.Token);
             return true;
         }
         catch (Exception e) { Console.WriteLine("Teil Dinge FEHLGESCHLAGEN: " + e); return false; }
-    }
-
-    static async Task BossPrograms()
-    {
-        if (Library.Open() is not { Bosses: not null } library) return;
-        var at = new Place(5, 1200, 0, 0, 0);
-        int entered = 0, left = 0, moves = 0, hits = 0, voices = 0;
-        var fight = new Fight((_, _, type, frame) =>
-        {
-            if (type == World.SyncEnter) Interlocked.Increment(ref entered);
-            if (type == World.SyncLeave) Interlocked.Increment(ref left);
-            if (type == World.MoveToPosition) Interlocked.Increment(ref moves);
-        }, (_, _, m) => { if (Convert.ToInt32(m[0]) == 348) Interlocked.Increment(ref hits); if (Convert.ToInt32(m[0]) == 630) Interlocked.Increment(ref voices); }, (_, _) => { }, id => id == 1 ? at : null, (_, _, _) => { },
-            _ => Stats.Bare, _ => null, (_, _, _) => { }, (_, _, _) => { }, _ => [1]);
-        var boss = fight.Add(new(9009, 9009, 0, 0, 0, 0, []) { Boss = true }, 5);
-        boss.Run = new(Choreography.Read("""{"boss":9009,"name":"Test","phases":[{"name":"A","steps":[{"at":0,"skill":4105014}]}]}"""), 0);
-        boss.Attackers.Add(1);
-        var bubble = Combat.AttacksOf(9009).First(a => a.Skill == 4105014) with { Sing = 10 };
-        Expect(!fight.BossSkill(boss, bubble, 1, at), "Boss programs off");
-        fight.UsePrograms(true, new Library(_ => null, (_, _) => null));
-        Expect(!fight.BossSkill(boss, bubble, 1, at), "Missing boss rows keep table behavior");
-        fight.UsePrograms(true, library);
-        var sweep = bubble with { Skill = 4105011, Lasts = 5000 };
-        Expect(!fight.BossSkill(boss, sweep, 1, at), "Sweep keeps the table hits");
-        boss.SingsUntil = Environment.TickCount64 + 5000;
-        fight.Break(boss);
-        Expect(voices == 1, "Sweep plays the interruption line");
-        Expect(fight.BossSkill(boss, bubble with { Sing = 100 }, 1, at), "Bubble begins casting");
-        boss.Life++;
-        Expect(fight.BossSkill(boss, bubble, 1, at), "Bubble uses the installed program");
-        for (int i = 0; i < 300 && Volatile.Read(ref left) < 3; i++) await Task.Delay(10);
-        Expect(entered == 3 && moves > 3 && left == 3, "Three moving bubbles disappear on impact");
-        Expect(hits == 3 && fight.LifeOf(1) < 1, "Each bubble can hit once without the fallback hit");
-        fight.UsePrograms(false);
     }
 
     static async Task Things(CancellationToken stop)
@@ -119,6 +97,13 @@ static partial class SelfTest
             ("dummy", 900501) => Row(("life_time", 900L), ("collision_param1", 500L), ("collision_interval", 100L), ("run_script_on_client", true)),
             ("dummy", 900502) => Row(("life_time", 300L), ("run_script_on_client", true), ("speed", 100L), ("motion_type", 0L)),
             ("buff", 1090001) => Row(("duration", 5000L), ("max_stack", 1L)),
+            // Calls an animal beside the player that leaps at the target, such as the golden bird of the Summoner (dummy with skill 1054005)
+            ("skill", 900313) => Row(("launch_time", 20L), ("cast_distance", 2000L), ("ie_id", Lua.Table.Of(900113L)), ("ie_time", Lua.Table.Of(0L))),
+            ("effect", 900113) => Row(("IFF", 1L), ("range_type", 1L), ("addition_result1", 6L), ("addition_params1", Set((1, 900503L), (3, 100L), (4, "相对自己"), (5, "面对目标")))),
+            // A blow that is seen through moves nobody, so this one is certain (forced_state 1)
+            ("dummy", 900503) => Row(("life_time", 900L), ("run_script_on_client", true), ("invoke_skill", 900314L)),
+            ("skill", 900314) => Row(("launch_time", 20L), ("cast_distance", 3000L), ("ie_id", Lua.Table.Of(900114L)), ("ie_time", Lua.Table.Of(0L))),
+            ("effect", 900114) => Row(("IFF", 1L), ("forced_state", 1L), ("target_require", 2L), ("target_relation", 1L), ("range_type", 1L), ("addition_result1", 4L), ("addition_params1", Set((1, 50L), (3, "目标到自己"), (4, "面对目标"), (5, 0.08), (7, 1L)))),
             _ => null,
         };
         var mine = new Dictionary<string, string> { ["combat/skill/900311"] = PutsThing, ["combat/dummy/900501"] = AThing, ["combat/buff/1090001"] = ThingBuff };
@@ -145,9 +130,47 @@ static partial class SelfTest
         Expect(await Until(() => Left(lies) && Left(flies)) && !Left(stands), "Dinge: nach ihrer Zeit verschwinden sie, der Kessel bleibt");
         Expect(!fight.Take(pid, 12345) && fight.Take(mate, stands) && !Given(mate, 1041023), "Dinge: wer nicht zur Gruppe gehört, bekommt nichts aus dem Kessel");
         Expect(fight.Take(pid, stands) && Given(pid, 1041023), "Dinge: ein Klick auf den Kessel gibt die Pille");
+        // An animal leaps at the enemy, and its master stays where he is
+        bool Moves(long who) { lock (sent) return frames.Any(f => f.Type == World.MoveToPosition && BinaryPrimitives.ReadInt64LittleEndian(f.Frame) == who); }
+        lock (sent) frames.Clear();
+        BinaryPrimitives.WriteInt32LittleEndian(body, 900313);
+        for (int i = 0; i < 3 && Came(900503).Length == 0; i++) { fight.Cast(pid, at, new World.Cast(900313, enemy.Npc.Uid, body)); await Until(() => Came(900503).Length > 0, 1000); } // the skill before may still be going on
+        // Any of them: a second try can end the skill of the first one
+        bool leaps = await Until(() => Came(900503).Any(f => Moves(BinaryPrimitives.ReadInt64LittleEndian(f))));
+        Expect(leaps && !Moves(pid), $"Dinge: ein gerufenes Tier springt zum Gegner, und sein Herr bleibt, wo er ist ({Came(900503).Length} gerufen, gesprungen: {leaps}, der Herr: {Moves(pid)})");
         fight.Abandon(pid);
         Expect(Left(stands) && !fight.Take(pid, stands), "Dinge: verlässt der Spieler die Karte, geht der Kessel mit");
         fight.UsePrograms(false);
+    }
+
+    /// <summary>With the programs of the client: the great skill of a class calls its sword when it meets a broken shell. Only the server knows, so the player's own client has to hear of it too.</summary>
+    static async Task CalledSword(Library library, CancellationToken stop)
+    {
+        const long pid = 79, foe = 990_079;
+        var at = new Place(5, 200, 0, 0, 180);
+        foreach (var (vocation, calls, sword) in new[] { (3, 1043118, 1043119), (1, 1023025, 1023026) })
+        {
+            var begun = new System.Collections.Concurrent.ConcurrentQueue<(long Who, int Skill, long Began)>();
+            var purse = new Resources(vocation, false); purse.Fill();
+            var fight = new Fight((_, _, type, frame) => { if (type == World.MoveCombat) begun.Enqueue((BinaryPrimitives.ReadInt64LittleEndian(frame), BinaryPrimitives.ReadInt32LittleEndian(frame.AsSpan(31)), BinaryPrimitives.ReadInt64LittleEndian(frame.AsSpan(9)))); },
+                (_, _, _) => { }, (_, _) => { }, id => id == pid ? at : null, (_, _, _) => { }, _ => Stats.Bare, _ => purse, (_, _, _) => { }, (_, _, _) => { }, _ => [pid]) { AimOf = _ => foe, ShellReturns = 20_000 };
+            if (!fight.UsePrograms(true, library) || library.Row("skill", calls) is null) return;
+            fight.Know(pid, new("x", vocation, 0, Levels.Last, 0, new Dictionary<long, int>(), new LuaTable(), new Dictionary<(int, bool), int>()));
+            var enemy = fight.Add(new(615, foe, 0, 0, 0, 0, []) { Size = 1e6, Boss = true, Level = Levels.Last }, 5);
+            using var end = CancellationTokenSource.CreateLinkedTokenSource(stop);
+            var running = fight.Run(end.Token);
+            async Task<bool> Until(Func<bool> done, int ms) { for (int i = 0; i < ms / 20 && !done(); i++) await Task.Delay(20, stop); return done(); }
+            void Cast() { var body = new byte[68]; BinaryPrimitives.WriteInt32LittleEndian(body, calls); BinaryPrimitives.WriteInt64LittleEndian(body.AsSpan(4), foe); fight.Cast(pid, at, new(calls, foe, body)); }
+            Cast();
+            bool early = await Until(() => begun.Any(b => b.Skill == sword), 2500);
+            fight.DentForTest(enemy, 1e9);
+            fight.Restore(pid); purse.Fill();
+            Cast();
+            bool comes = await Until(() => begun.Any(b => b == (pid, sword, b.Began)), 4000);
+            Expect(!early && comes && begun.Count(b => b.Who == pid && b.Skill == sword) == 1 && begun.All(b => b.Who != pid || b.Skill != calls), $"Goldkörper: {calls} ruft bei einem zerbrochenen {sword}, und der Spieler sieht es selbst ({early}, {comes})");
+            await end.CancelAsync();
+            await running;
+        }
     }
 
     /// <summary>The golden shell: every blow dents it. Broken, the boss falls, does nothing and gets up with a new one.</summary>
@@ -157,7 +180,7 @@ static partial class SelfTest
         var at = new Place(5, 150, 0, 0, 180);
         var (sent, frames) = (new List<object?[]>(), new List<(long Uid, int Type, byte[] Frame)>());
         var fight = new Fight((_, who, type, frame) => { lock (sent) frames.Add((who, type, frame)); }, (_, _, m) => { lock (sent) sent.Add(m); }, (_, _) => { }, id => id == pid ? at : null, (_, _, _) => { },
-            _ => Stats.Bare, _ => null, (_, _, _) => { }, (_, _, _) => { }, _ => [pid]) { ShellReturns = 1200 };
+            _ => Stats.Bare, _ => null, (_, type, frame) => { if (type == World.ScriptFrame) lock (sent) sent.Add(Pickle.Unpack(frame)); }, (_, _, _) => { }, _ => [pid]) { ShellReturns = 1200 };
         var boss = fight.Add(new(990020, 990020, 0, 0, 0, 0, []) { Boss = true, Size = 1000, Level = Levels.Last }, 5);
         boss.Hp = boss.MaxHp;
         async Task<bool> Until(Func<bool> done, int ms = 3000) { for (int i = 0; i < ms / 10 && !done(); i++) await Task.Delay(10, stop); return done(); }
@@ -177,13 +200,57 @@ static partial class SelfTest
         long life = boss.Life;
         boss.Shell = 1;
         Blow();
-        Expect(await Until(() => boss.ShellBroken) && Shows(World.Shell(boss.Npc.Uid, 0, boss.MostShell, false)), "Goldkörper: er zerbricht");
-        Expect(Lies(5) && Told(m => m is [694L, long who, 3L] && who == boss.Npc.Uid) && boss.Life > life && boss.NextAct > Environment.TickCount64 + 1500, "Goldkörper: der Boss bricht ab, was er tut, und fällt um");
+        Expect(await Until(() => boss.ShellBroken && Shows(World.Shell(boss.Npc.Uid, 0, boss.MostShell, false))), "Goldkörper: er zerbricht");
+        Expect(await Until(() => Lies(5)) && Told(m => m is [694L, long who, 3L] && who == boss.Npc.Uid) && boss.Life > life && boss.NextAct > Environment.TickCount64 + 1200, "Goldkörper: der Boss bricht ab, was er tut, und fällt um");
         Expect(await Until(() => boss.Shell > boss.MostShell * 0.4) && boss.ShellBroken, "Goldkörper: im Liegen füllt er sich wieder");
-        Expect(await Until(() => !boss.ShellBroken) && boss.Shell == boss.MostShell && Lies(6) && await Until(() => Lies(0)), "Goldkörper: ist er voll, steht der Boss wieder auf");
+        Expect(await Until(() => !boss.ShellBroken && Lies(6)) && boss.Shell == boss.MostShell && await Until(() => Lies(0)), "Goldkörper: ist er voll, steht der Boss wieder auf");
         bool Told(Func<object?[], bool> what) { lock (sent) return sent.Any(what); }
+
+        // As long as it is broken the great skill of whoever fights the boss has a mark on the bar, a Bard's is Yin and Yang
+        bool Marks(bool on) => Told(m => m is [714L, "ActionBar", "Recommend", 1043118L, bool is_] && is_ == on);
+        fight.Know(pid, new("x", 3, 0, Levels.Last, 0, new Dictionary<long, int>(), new LuaTable(), new Dictionary<(int, bool), int>()));
+        fight.Provoke(boss, pid);
+        fight.DentForTest(boss, 1);
+        Expect(!Marks(true), "Goldkörper: solange er hält, leuchtet nichts");
+        fight.DentForTest(boss, boss.MostShell);
+        Expect(boss.ShellBroken && Marks(true) && !Marks(false), "Goldkörper: ist er zerbrochen, leuchtet die große Fähigkeit in der Leiste auf");
+        Expect(await Until(() => !boss.ShellBroken && Marks(false)), "Goldkörper: und mit dem neuen erlischt sie");
         var post = fight.Add(new(615, 5_000_998, 0, 0, 0, 0, []) { Dummy = true, Size = 1 }, 5);
         Expect(post.MostShell > 0 && fight.Add(new(615, 990021, 0, 0, 0, 0, []), 5).MostShell == 0, "Goldkörper: ein Übungspfosten hat auch einen, ein gewöhnlicher Gegner nicht");
+    }
+
+    /// <summary>A boss on a copy has health for as many players as are there. While it is whole it follows their number both ways, once it is hurt only upwards.</summary>
+    static async Task Grown(CancellationToken stop)
+    {
+        const int scene = 900;
+        var at = new Place(5, 150, 0, 0, 180);
+        at = at with { Copy = new(scene, 5, 2, "player:81", at) };
+        long[] there = [81];
+        var frames = new List<(long Uid, int Type, byte[] Frame)>();
+        var fight = new Fight((_, who, type, frame) => { lock (frames) frames.Add((who, type, frame)); }, (_, _, _) => { }, (_, _) => { }, id => there.Contains(id) ? at : null, (_, _, _) => { },
+            _ => Stats.Bare, _ => null, (_, _, _) => { }, (_, _, _) => { }, _ => there);
+        var boss = fight.Add(new(990030, 990030, 0, 0, 0, 0, []) { Boss = true, Size = 60, Power = 0.01, Level = Levels.Last }, 5, scene);
+        var outside = fight.Add(new(990031, 990031, 0, 0, 0, 0, []) { Boss = true, Size = 60, Level = Levels.Last }, 5);
+        double one = boss.MaxHp;
+        async Task<bool> Until(Func<bool> done, int ms = 3000) { for (int i = 0; i < ms / 10 && !done(); i++) await Task.Delay(10, stop); return done(); }
+        bool Told(double most, double part) { lock (frames) return frames.Any(f => f.Uid == boss.Npc.Uid && f.Type == World.SyncUpdate && f.Frame.SequenceEqual(World.Vigour(boss.Npc.Uid, most, part))); }
+        using var end = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        var running = fight.Run(end.Token);
+        there = [81, 82, 83, 84, 85];
+        Expect(await Until(() => boss.For == 5) && boss.MaxHp == one * 5 && boss.Hp == boss.MaxHp && Told(one * 5, 1), $"Bossleben: für fünf Spieler fünfmal so viel ({one:0} → {boss.MaxHp:0})");
+        there = [81, 82];
+        Expect(await Until(() => boss.For == 2) && boss.Hp == one * 2 && Told(one * 2, 1), "Bossleben: gehen vor dem Kampf welche, ist es wieder weniger");
+        boss.Hp = one; // half
+        there = [81];
+        fight.Taunt(boss.Npc.Uid, 81, 3000);
+        await Task.Delay(700, stop);
+        Expect(boss.For == 2 && boss.Hp == one, "Bossleben: im Kampf wird es nicht weniger");
+        there = [81, 82, 83, 84];
+        fight.Taunt(boss.Npc.Uid, 83, 3000);
+        Expect(boss.For == 4 && Math.Abs(boss.Hp - one * 2) < 1 && Told(one * 4, 0.5), "Bossleben: kommt im Kampf jemand dazu, wächst es, und die Hälfte bleibt die Hälfte");
+        Expect(outside.For == 1, "Bossleben: in der offenen Welt bleibt es gleich");
+        end.Cancel();
+        await running;
     }
 
     /// <summary>Ways around a wall, made up: a field of 2000 x 2000 with a wall that has one gap, and a platform nobody gets up to.</summary>
@@ -205,6 +272,19 @@ static partial class SelfTest
         var below = back.Route(1300, 100, 100, 1800, 100, 400)?[^1];
         Expect(below is (_, _, 100) && Math.Sqrt(Math.Pow(below.Value.X - 1800, 2) + Math.Pow(below.Value.Y - 100, 2)) is > 200 and < 300, $"Wege: wo keiner hinaufführt, geht es bis darunter ({below})");
         Expect(back.Route(1550, 100, 100, 1800, 100, 400) is { Count: 0 } && back.Route(2000, 1900, 100, 5000, 1900, 100) is null, "Wege: näher geht es nicht, und über unbekanntes Gelände wird nichts behauptet");
+    }
+
+    /// <summary>Blade Heart: one of a group makes everybody on its map stronger, and only once in eight minutes.</summary>
+    static async Task Hearts(CancellationToken stop)
+    {
+        if (Combat.AnyHeart(true) is not { } skill) return; // exported by an older version
+        var places = new Dictionary<long, Place> { [1] = new(5, 0, 0, 0, 0), [2] = new(5, 9000, 0, 0, 0), [3] = new(2, 0, 0, 0, 0) };
+        var fight = new Fight((_, _, _, _) => { }, (_, _, _) => { }, (_, _) => { }, places.GetValueOrDefault, (_, _, _) => { }, _ => Stats.Bare, _ => null, (_, _, _) => { }, (_, _, _) => { }, scene => [.. places.Where(p => p.Value.Scene == scene).Select(p => p.Key)]);
+        fight.Cast(1, places[1], new World.Cast(skill, 0, new byte[233]));
+        Expect(!fight.Carries(1, Combat.Heartened), "Schwertherz: erst nach dem Singen");
+        for (int i = 0; i < 80 && !fight.Carries(2, Combat.Heartened); i++) await Task.Delay(50, stop);
+        Expect(new long[] { 1, 2 }.All(p => fight.Carries(p, Combat.Heartened) && fight.Carries(p, Combat.HeartSpent) && fight.Adds(p, "prop_num_rat_pd") > 0.05 && fight.Adds(p, Buffs.CriticalChance) > 0.05) && !fight.Carries(3, Combat.Heartened),
+            "Schwertherz: alle auf der Karte werden stärker, und keiner kann es so bald noch einmal");
     }
 
     /// <summary>An enemy with a wall between itself and its target goes around it.</summary>

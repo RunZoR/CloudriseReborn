@@ -7,7 +7,7 @@ namespace CloudriseReborn;
 sealed partial class Game
 {
     const string CalendarScript = "scripts/common/shedule/play_somethings_scheduler.lua", RewardScript = "scripts/activities/activity_run.lua";
-    const string CalendarWindow = "ActivityRun", CalendarNews = "AR_SignUpdate";
+    internal const string CalendarWindow = "ActivityRun", CalendarIcon = "SignDaily", CalendarNews = "AR_SignUpdate";
     static readonly string RoundName = $"DailySign_{SignIn.Round}", RoundValue = $"\0\0ActivityRun.{RoundName}.";
 
     static long Clock => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -29,9 +29,10 @@ sealed partial class Game
     {
         if (c.Items is not { } bag) return;
         await SendCalendar(c, stop);
+        if (bag.Level >= SignIn.FirstLevel) await c.Send(stop, World.InvokeClient, Agenda.Icons, "SetIconVisible", CalendarIcon, true); // beside the small map
         long left = bag.BlessedAt + SignIn.LuckTime - Clock;
-        if (bag.Blessing != 0 && left > 0) _fight.Blessed(Pid(c.Selected!), bag.Blessing, (int)Math.Min(left, SignIn.LuckTime));
-        if (c.CalendarShown || bag.Level < SignIn.FirstLevel || bag.SignedOn >= SignIn.Today(DateTime.Now)) return;
+        _fight.Blessed(Pid(c.Selected!), left > 0 ? bag.Blessing : 0, (int)Math.Clamp(left, 0, SignIn.LuckTime));
+        if (c.CalendarShown || c.Place.Copy is not null || bag.Level < SignIn.FirstLevel || bag.SignedOn >= SignIn.Today(DateTime.Now)) return;
         c.CalendarShown = true;
         await SendCalendarList(c, stop);
         await c.Send(stop, World.InvokeClient, CalendarWindow, "OpenUI", 1);
@@ -69,6 +70,7 @@ sealed partial class Game
         await SendCalendar(c, stop);
         await ItemNews(c, stop);
         c.Log($"Signed in, day {bag.SignCount} of the round, blessing {bag.Blessing}");
+        if (bag.Blessing == SignIn.Fortune) await Achieve(c, d => d.Reach(Achievements.Fortune, 1), stop);
         return true;
     }
 

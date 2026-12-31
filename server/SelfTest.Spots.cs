@@ -33,7 +33,7 @@ static partial class SelfTest
             var first = Quests.DoublesFor(new Quests.State(0), map, _ => false).ToArray();
             var away = first.Where(d => !d.Shown).Select(d => d.Npc.Uid).ToHashSet();
             hidden += away.Count;
-            var here = Quests.On(map).Where(n => !away.Contains(n.Uid) && !Dungeons.LeadsOut(map, n.Uid) && Dungeons.Behind(n.Uid) == 0).ToArray();
+            var here = Quests.On(map).Where(n => !away.Contains(n.Uid) && !Dungeons.LeadsOut(map, n.Uid, 1) && Dungeons.Behind(n.Uid) == 0).ToArray();
             if (here.Select(n => (Npc: n, Count: here.Count(o => Off(n, o) < Around))).MaxBy(x => x.Count) is var heap && heap.Count > densest.Count) densest = (heap.Count, map, heap.Npc.Tid);
             if (heap.Count > Most) heaps.Add($"{heap.Count} on map {map} around {heap.Npc.Tid} ({heap.Npc.X:0}, {heap.Npc.Y:0})");
             foreach (var (i, a) in here.Index()) foreach (var b in here.Skip(i + 1)) if (Off(a, b) < 100) inside.Add($"{map}: {a.Tid} {a.From} and {b.Tid} {b.From}, {Off(a, b):0} cm");

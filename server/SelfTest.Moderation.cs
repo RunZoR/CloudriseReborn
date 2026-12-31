@@ -90,6 +90,7 @@ static partial class SelfTest
         Expect((await answer("!mute")).Contains("0 muted") && (await answer("!mute 5m")).Contains("Use:") && (await answer("!mute Opfer")).Contains("Use:") && (await answer("!mute 0m Opfer")).Contains("Use:")
             && (await answer("!mute 5m Niemand")).Contains("No matching") && (await answer("!mute 5m Meister")).Contains("administrator"), "!mute explains what is missing");
         Expect((await answer("!mute 2h mit leerzeichen")).Contains("Account Opfer is muted for 2 h"), "!mute by the name of the character");
+        await until(boss); // the command tells the muted player after its answer
         Expect((await until(guest)).Any(m => Equals(m[0], 378L) && ((string)m[3]!).Contains("may not write in the chat for 2 h")), "the muted player is told");
 
         async Task Silent(string when, params long[] channels)

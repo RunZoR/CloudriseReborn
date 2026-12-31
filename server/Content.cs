@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 134; // raise it when the exported files change, then they are created again
+    public const int Version = 135; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -94,21 +94,22 @@ static partial class Content
         ["scene"] = 3, ["traffic"] = 6, ["biography"] = 5,
         ["npcfav_lv"] = 3, ["npcfav_templ"] = 4, ["npclvup_reward"] = 4, ["favor_reward"] = 3,
         ["quest_name"] = 5, ["quest"] = 6, ["quest_dialog"] = 4, ["quest_target"] = 5, ["new_npcs"] = 5, ["quest_camera"] = 10, ["quest_level"] = 3, ["cutscene"] = 2, ["cutscene_replay"] = 3,
-        ["skill_book_by_vocation"] = 4, ["skill_choice"] = 4, ["skill_upgrade"] = 5, ["skill_group_set"] = 3, ["remnant_page"] = 3, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
+        ["skill_book_by_vocation"] = 4, ["prop_mastery"] = 3, ["skill_choice"] = 4, ["skill_upgrade"] = 5, ["skill_group_set"] = 3, ["remnant_page"] = 3, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["public_cd"] = 1, ["skill_pub_cd_info"] = 2, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["vocation_skill_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
         ["model_avatar_configs"] = 2, ["weapon_avatar_configs"] = 2, ["passive_skill"] = 3,
         ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6, ["cook_recipe"] = 5, ["pocket_upgrade"] = 3, ["cook_pool"] = 9,
-        ["equip_pool"] = 8, ["prop_mastery"] = 4, ["equip_rand_mother"] = 12, ["gems"] = 10,
+        ["equip_pool"] = 8, ["equip_rand_mother"] = 12, ["gems"] = 10,
         ["shops"] = 3, ["helper_guide"] = 2, ["npcs"] = 3, ["npc_function"] = 2,
         ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 12,
         ["player_course_lv"] = 3, ["tutorials"] = 2, ["recruitment"] = 3, ["reputation"] = 3, ["npcorg"] = 2, ["repute_levelup"] = 2, ["quest_chapter"] = 5,
-        ["exteriors"] = 4, ["title"] = 4, ["achieve_list"] = 3, ["portraits"] = 2, ["vocation_skel_templ"] = 4,
-        ["collection"] = 5, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
+        ["exteriors"] = 4, ["portraits"] = 2, ["vocation_skel_templ"] = 4, ["title"] = 4, ["achieve_list"] = 5, ["achieve_tree"] = 2,
+        ["collection"] = 5, ["medicine"] = 3, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
         ["submaps"] = 3, ["areas"] = 3, ["path_infos"] = 5,
-        ["dungeons"] = 3, ["dungeon_process"] = 2, ["pubquest_target"] = 2, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2, ["daily_practice"] = 3, ["chiyujinling_bosses"] = 7, ["jambu_bosses"] = 7,
+        ["dungeons"] = 3, ["dungeon_process"] = 2, ["lv_templates"] = 2, ["pubquest_target"] = 2, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2, ["daily_practice"] = 3, ["chiyujinling_bosses"] = 7, ["jambu_bosses"] = 7,
         ["home_templates"] = 4, ["facility_templates"] = 5, ["homeland_templates"] = 4, ["seed_templates"] = 4, ["seed_extra_templates"] = 3, ["prefab_limit_templates"] = 3,
         ["galaxy"] = 8, ["lesson"] = 10, ["pets"] = 5, ["equip_breakinfo"] = 1, ["ai_data"] = 2,
         ["home_objects"] = 3, ["home_recipe_templates"] = 5, ["home_recipe_learn_templates"] = 5, ["model_binds_home"] = 2, ["quest_templates"] = 5,
+        ["model_avatar_configs"] = 2,
     };
 
     /// <summary>What the files are made from. Each file has its own method below, a new one also gets a line in <see cref="Export"/>.</summary>
@@ -123,7 +124,10 @@ static partial class Content
         public ClientTables? Raw;
         public readonly SortedSet<string> Music = new(StringComparer.Ordinal); // see WriteMusic
         public Dictionary<string, int[]> StarPassives = []; // see StarPassivesOf, known once the programs are read
+        public SortedDictionary<int, Combat.Buff> OtherBuffs = []; // those with a name that no skill gives, known once the fight is written
+        public SortedSet<int> Helpers = []; // whom the programs of the skills call, known then too
         public (int[] Still, SortedDictionary<int, int> Stances) Steps = ([], []); // see StepContent, known once the attacks are
+        public SortedDictionary<int, Combat.Attack[]> Partings = []; // what somebody does when he falls, see AddBosses, known then too
         public SortedDictionary<int, Travel.Station> Stations = [];
         public SortedDictionary<int, Travel.MapInfo> Maps = [];
         public readonly SortedDictionary<int, SortedDictionary<int, int>> Merchants = []; // by map, known once the quests are written
@@ -149,7 +153,8 @@ static partial class Content
     {
         using var archive = new ClientArchive(client);
         var raw = new ClientTables(archive.Read("data/caches/all_tables.new_cache"));
-        var t = raw.Load(Depths, "skill_group_set", "galaxy", "pets", "ai_data", "npc_function");
+        var t = raw.Load(Depths, "skill_group_set", "galaxy", "pets", "ai_data", "npc_function", "model_avatar_configs");
+        _boxes = t.GetValueOrDefault("model_avatar_configs") ?? [];
         // Some maps are only left in the table (map "test" or a folder that is gone). The client shows nothing but sky there.
         var present = archive.Maps();
         foreach (var k in t["scene"].Where(s => s.Value is not Table m || !present.Contains(Str(m, "map").Split('#')[0])).Select(s => s.Key).ToArray()) t["scene"].Remove(k);
@@ -158,6 +163,7 @@ static partial class Content
         WriteTravel(from); // first: the others need the travel points
         WriteCombat(from);
         WriteItems(from);
+        WriteElixirs(from);
         WriteEquips(from);
         from.Story = StoryScenes(from);
         WriteQuests(from);
@@ -166,6 +172,7 @@ static partial class Content
         WriteHints(from);
         WriteRecruitment(from);
         WriteExteriors(from);
+        WriteAchievements(from);
         WriteShops(from); // after the quests, which place the merchants
         WriteAreas(from);
         WriteMounts(from);
@@ -180,6 +187,8 @@ static partial class Content
         WriteTreasures(from);
         WriteChoreography(from);
         WriteVoices(from);
+        WriteBuffNames(from); // after the fight, which knows the buffs
+        WriteShouts(from);
         WriteMusic(from); // after the fight, which reads the programs
         WriteAuction(from);
         WriteForge(from);
@@ -189,10 +198,77 @@ static partial class Content
         WriteFloor(from);
         WriteAstral(from); // after the fight, which reads the programs
         WritePets(from);
+        WriteCards(from);
+        WriteLights(from);
+        WriteAgenda(from);
+        WriteChapters(from);
         WriteTitles(from);
         WritePortraits(from);
         if (archive.Fault is { } fault) throw new InvalidDataException(fault);
     }
+
+    /// <summary>A thing is named by its group and number in some tables: 1_22100.</summary>
+    static int Thing(string? name) => name?.Split('_') is [var g, var n] && int.TryParse(g, out int group) && int.TryParse(n, out int number) ? group << 24 | number : 0;
+
+    /// <summary>What the chapters of the story ask for and what they give, see <see cref="Chapters"/>. The table counts the classes from 1.</summary>
+    static void WriteChapters(Source from) => Write("chapters.json", Optional<SortedDictionary<int, SortedDictionary<int, Chapters.Chapter>>>("The chapters of the story", [], () =>
+    {
+        const string Name = "quest_chapter";
+        var all = from.Raw!.Rows(Name)[Name];
+        static int[][] Gifts(Table c, string kind) => [.. Enumerable.Range(1, 4).Select(i => (int[])[Thing(c.GetValueOrDefault($"{kind}RewardItemIDs{i}") as string), Math.Max(1, Int(c, $"{kind}RewardItemNum{i}")),
+            c.GetValueOrDefault($"{kind}RewardItemBind{i}") is 1L ? 0 : 1]).Where(g => g[0] > 0)];
+        static Chapters.Chapter Of(Table c) => new(Int(c, "LimitLevel"), Ints(Sub(c, "LimitQuest")), Ints(Sub(c, "LimitCamp")).Length > 0, (long)Num(c, "LimitTime"), Ints(Sub(c, "QuestByAnd")), Ints(Sub(c, "QuestByOr")),
+            Ints(Sub(c, "Biography")), new[] { "Reputation", "AreaReputation", "AchieveID" }.Any(n => Ints(Sub(c, n)).Length > 0), Gifts(c, ""), Gifts(c, "Quest"));
+        return new(all.Keys.Where(v => v is >= 1 and <= 20).ToDictionary(v => (int)v - 1, v => new SortedDictionary<int, Chapters.Chapter>((all.Row(v) ?? []).Where(c => c is { Key: long and > 0 and < 1024, Value: Table })
+            .ToDictionary(c => (int)(long)c.Key, c => Of((Table)c.Value!)))));
+    }));
+
+    /// <summary>What there is to do in each dungeon, the goals of the season and their rewards, see <see cref="Agenda"/>.</summary>
+    static void WriteAgenda(Source from) => Write("agenda.json", Optional<Agenda.File>("The goals of the season", new([], [], [], []), () =>
+    {
+        const string Lines = "equipment_route_process", Goals = "first_completion", Guides = "practiceroute_guide", Prizes = "seasongoal_reward";
+        var all = from.Raw!.Rows(Lines, Goals, Guides, Prizes);
+        static SortedDictionary<int, object?> Numbered(Table? t) => new((t ?? []).Where(x => x.Key is long and >= 0 and < int.MaxValue).ToDictionary(x => (int)(long)x.Key, x => (object?)x.Value));
+        static SortedDictionary<int, T> Each<T>(IEnumerable<(int Key, T? Value)> list) where T : class => new(list.Where(x => x.Value is not null).ToDictionary(x => x.Key, x => x.Value!));
+        string[]? LinesOf(Table? mode)
+        {
+            var list = Numbered(mode).Where(l => l.Value is string).ToDictionary(l => l.Key, l => (string)l.Value!);
+            return list.Count == 0 ? null : [.. Enumerable.Range(1, Math.Min(62, list.Keys.Max())).Select(i => list.GetValueOrDefault(i, ""))];
+        }
+        var lines = Each(all[Lines].Keys.Select(map => ((int)map, Each(Numbered(all[Lines].Row(map)).Select(m => (m.Key, LinesOf(m.Value as Table)))) is { Count: > 0 } modes ? modes : null)));
+        Agenda.Goal? GoalOf(Table? g)
+        {
+            var mark = Sub(g, "tSceneMark");
+            int At(long i) => mark?.GetValueOrDefault(i) switch { string s when int.TryParse(s, out int n) => n, long n => (int)n, double n => (int)n, _ => 0 };
+            int[][] gifts = [.. (Sub(g, "tReward") ?? []).Select(x => (Tid: Thing(x.Key as string), Count: x.Value is long n ? (int)n : 0)).Where(x => x is { Tid: > 0, Count: > 0 }).Select(x => (int[])[x.Tid, x.Count])];
+            return g?.GetValueOrDefault("bShow") is true && At(1) > 0 && At(2) > 0 && At(3) > 0 ? new(At(2), At(3), At(1), Int(g, "dwDifficulty"), Int(g, "dwScore"), gifts) : null;
+        }
+        Agenda.Prize PrizeOf(Table? p) => new(Int(p ?? [], "dwNeedScore"), [.. Numbered(p).Values.OfType<Table>().Select(x => (int[])[Thing(Str(x, "szItemTID")), Math.Max(1, Int(x, "dwCount"))]).Where(x => x[0] > 0)]);
+        return new(lines, Each(all[Goals].Keys.Select(id => ((int)id, GoalOf(all[Goals].Row(id))))), [.. all[Guides].Keys.Where(id => all[Guides].Row(id)?.GetValueOrDefault("bShow") is true).Select(id => (int)id).Order()],
+            Each(all[Prizes].Keys.Select(v => ((int)v, Enumerable.Range(1, 3).Select(tier => Numbered(all[Prizes].Row(v)).GetValueOrDefault(tier) as Table).ToArray() is var tiers && tiers.All(x => x is not null) ? tiers.Select(PrizeOf).ToArray() : null))));
+    }));
+
+    /// <summary>The names of the light by day and at night on each map, see <see cref="Daylight"/>.</summary>
+    static void WriteLights(Source from) => Write("lights.json", Optional<SortedDictionary<int, Daylight.Lights>>("The lights of the maps", [], () =>
+    {
+        const string Sets = "areagroups";
+        var all = from.Raw!.Rows(Sets)[Sets];
+        var lights = new SortedDictionary<int, Daylight.Lights>();
+        foreach (long map in all.Keys)
+            if ((all.Row(map) ?? []).Where(s => s is { Key: string, Value: Table }).Select(s => (Name: (string)s.Key, Kind: Int((Table)s.Value!, "eType"))).ToArray() is var sets && Daylight.Of(sets) is { } both)
+                lights[(int)map] = both with { All = [.. sets.Select(s => s.Name).Order(StringComparer.Ordinal)] };
+        return lights;
+    }));
+
+    /// <summary>What everybody can put on his card from the start, see <see cref="Cards"/>.</summary>
+    static void WriteCards(Source from) => Write("cards.json", Optional<Cards.File>("The cards of the players", new([], [], []), () =>
+    {
+        const string Figure = "visiting_card_facade", Background = "visiting_card_background", Labels = "visiting_card_tag";
+        var all = from.Raw!.Rows(Figure, Background, Labels);
+        IEnumerable<Table> Own(string table) => all[table].Keys.Order().Select(all[table].Row).OfType<Table>().Where(x => x.GetValueOrDefault("Init") is true);
+        Cards.Piece[] Pieces(string table) => [.. Own(table).Select(x => new Cards.Piece(Int(x, "ID"), Int(x, "Part"), Int(x, "Skeleton")))];
+        return new(Pieces(Figure), Pieces(Background), [.. Own(Labels).Select(x => Int(x, "ID"))]);
+    }));
 
     /// <summary>Levels, prices and furniture of the homes. Where things stand on an island is mostly our own choice, see <see cref="HomeRules.Spots"/>. Here they get the height of the ground.</summary>
     static void WriteHomes(Source from)
@@ -222,7 +298,7 @@ static partial class Content
         void Put(int map, int island, int tid, double x, double y, double z, double face)
         {
             if (Sub(t["new_npcs"], (long)tid) is not { } npc) return;
-            var fields = NpcFields.Where(npc.ContainsKey).ToDictionary(f => f, f => JsonSerializer.SerializeToElement(npc[f]));
+            var fields = LookOf(npc).ToDictionary(f => f.Key, f => JsonSerializer.SerializeToElement(f.Value));
             fields["tid"] = JsonSerializer.SerializeToElement(tid);
             if (map == HomeRules.Map && tid == HomeRules.WorldPortal)
                 fields["prop_base_name"] = JsonSerializer.SerializeToElement("L(\"Cloudrise\")");
@@ -403,7 +479,7 @@ static partial class Content
                 spot ??= [at[0] + (float)(distance * Math.Cos(degrees * Math.PI / 180)), at[1] + (float)(distance * Math.Sin(degrees * Math.PI / 180)), at[2]];
                 taken.Add(spot);
                 float face = (float)((Math.Atan2(at[1] - spot[1], at[0] - spot[0]) * 180 / Math.PI + 360) % 360);
-                here.Add(new { tid, place = new[] { spot[0], spot[1], spot[2], face }, template = NpcFields.Where(all.ContainsKey).ToDictionary(f => f, f => all[f]) });
+                here.Add(new { tid, place = new[] { spot[0], spot[1], spot[2], face }, template = LookOf(all) });
             }
             foreach (var (i, tid) in stations.Concat(trainers).Index()) Put(tid, 700, 10 + 40 * i);
             Put(Cooking.Kitchen, 650, 200);
@@ -497,6 +573,15 @@ static partial class Content
 
     static void WriteDungeons(Source from) => Write("dungeons.json", DungeonContent(from), true);
 
+    /// <summary>Where secret bosses fight: the middle of the places that their skills mark, throw things at or go to.</summary>
+    static readonly Dictionary<int, float[]> Hidden = new()
+    {
+        [205] = [-13180, 10880, 1030, 90], [2637] = [7946, 30072, -10657, 90], [12608] = [9960, -14897, 53848, 90], [13647] = [72, 48053, -2680, 275], // skill 4101369 names it, and three platforms above
+        [10646] = [-7258, 5371, 17310, 162], // skill 4101140 lets mushrooms come around it
+    };
+    /// <summary>More places of theirs, so that the server knows the ground there.</summary>
+    static readonly Dictionary<int, float[][]> Lairs = new() { [13647] = [[-4462, 50157, -1390, 275], [4770, 46761, 370, 195], [380, 52449, 2020, 267]] };
+
     // Practice and extreme have no entrance gear level. Their numeric difficulty varies by map.
     static Dungeons.Mode DungeonMode(Table? row, int level, int min, int max, Dungeons.Search? search)
     {
@@ -507,23 +592,25 @@ static partial class Content
             2 => Int(row, "dwSceneTID") is 1042 or 1049 ? 33554525 : 33554594,
             _ => 0
         };
-        return new(level, min, max) { Search = search, Grade = GradeOf(Str(row, "szDifficultyText")), Gear = Int(row, "nDropInfo"), Practice = practice,
+        return new(level, min, max) { Search = search, Gear = Int(row, "nDropInfo"), Practice = practice, Name = Math.Max(0, Array.FindIndex(Dungeons.Mode.Names, 1, n => Str(row, "szDifficultyText").Contains(n))),
             Refresh = Int(row, "dwRefreshType"), Token = token };
     }
 
-    // Where secret enemies fight, from their skills 4101369 and 4101140. The first one is where they begin, the others are platforms.
-    static readonly Dictionary<int, float[][]> Lairs = new() { [1049] = [[72, 48053, -2680, 275], [-4462, 50157, -1390, 275], [4770, 46761, 370, 195], [380, 52449, 2020, 267]],
-        [1041] = [[-7258, 5371, 17310, 162]] };
-
+    /// <summary>
+    /// Levels, group sizes and which difficulties were open come from `dungeons`, the entrances and the places of the bosses from the client's
+    /// book of bosses, `catalog_boss_list`. The secret ones have no place there. For some of them the middle of the places their skills name is known, the others come
+    /// where the last bosses have fallen. Where players arrived is not in the client: see RouteContent. A portal leads to some 15 meters from the next boss,
+    /// which is our own choice.
+    /// </summary>
     static Dungeons.File DungeonContent(Source from)
     {
-        const int Entrance = 89, Passage = 148, Exit = 156; // new_npcs: a dungeon's entrance, a portal circle, a portal
+        const int Entrance = 89, Passage = 148; // new_npcs: a dungeon's entrance, a portal circle
         var npcs = from.Tables["new_npcs"];
         var byModel = npcs.Values.OfType<Table>().GroupBy(n => Str(n, "prop_base_model_id")).ToDictionary(g => g.Key, g => Int(g.First(), "ID"));
         Dictionary<string, JsonElement> Template(long tid, string? name = null)
         {
             var t = Sub(npcs, tid)!;
-            var fields = NpcFields.Where(t.ContainsKey).ToDictionary(f => f, f => JsonSerializer.SerializeToElement(t[f]));
+            var fields = LookOf(t).ToDictionary(f => f.Key, f => JsonSerializer.SerializeToElement(f.Value));
             fields["tid"] = JsonSerializer.SerializeToElement(tid);
             if (name is not null) fields["prop_base_name"] = JsonSerializer.SerializeToElement(name);
             return fields;
@@ -538,6 +625,11 @@ static partial class Content
         var searches = from.Tables["arena_queue"].Values.OfType<Table>().Where(q => Int(q, "queue_type") is 3 or 6).OrderBy(q => Int(q, "id"))
             .GroupBy(q => (Int(q, "scene_tid"), Int(q, "scene_lv"))).ToDictionary(g => g.Key, g => new Dungeons.Search(Int(g.First(), "id"), Int(g.First(), "max_num"), Int(g.First(), "commit_time")));
         var process = from.Tables["dungeon_process"].Values.OfType<Table>().ToLookup(r => (Int(r, "dwSceneTID"), Int(r, "nDifficulty")));
+        // The level of everybody for each difficulty, and which one is the normal one. Raids with a map of their own for the hard forms have it on the other map.
+        int LevelOf(int tid, int difficulty) => Int(Sub(from.Tables["lv_templates"], ((long)difficulty << 32) + tid), "prop_num_result_tpl_lv");
+        var usual = rows.SelectMany(r => Ints(Sub(r, "npcID")).SelectMany(n => Ints(Sub(r, "difficulty")).Select(m => (Tid: n, Mode: m, Map: Int(r, "sceneID")))))
+            .Where(x => x.Tid > 0 && Str(process[(x.Map, x.Mode)].FirstOrDefault(), "szDifficultyText").Contains(Dungeons.Mode.Names[Dungeons.Normal]) && LevelOf(x.Tid, x.Mode) > 0)
+            .GroupBy(x => x.Tid).ToDictionary(g => g.Key, g => LevelOf(g.Key, g.First().Mode));
         foreach (var d in from.Tables["dungeons"].Values.OfType<Table>())
         {
             int id = Int(d, "ID");
@@ -556,13 +648,14 @@ static partial class Content
 
             var ground = from.GroundOf(id);
             // Without a waypoint net nearby a few steps to the side have to do.
-            float[] Beside(float[] at, double distance, double toward = 0)
+            float[] Beside(float[] at, double distance, double toward = 0, float[]? taken = null)
             {
                 for (int turn = 0; turn < 12; turn++)
-                    if (ground?.Near(at, distance, (at[3] + toward + 30 * (turn % 2 == 0 ? turn / 2 : -(turn + 1) / 2)) * Math.PI / 180) is { } p)
+                    if (ground?.Near(at, distance, (at[3] + toward + 30 * (turn % 2 == 0 ? turn / 2 : -(turn + 1) / 2)) * Math.PI / 180, taken) is { } p)
                         return [p[0], p[1], p[2], (float)((Math.Atan2(at[1] - p[1], at[0] - p[0]) * 180 / Math.PI + 360) % 360)];
-                double way = (at[3] + toward) * Math.PI / 180;
-                return [at[0] + (float)(400 * Math.Cos(way)), at[1] + (float)(400 * Math.Sin(way)), at[2], (float)((at[3] + toward + 180) % 360)];
+                // Nobody knows how far the floor goes there, so not too far. But two things beside the same place have to stay apart.
+                double way = (at[3] + toward) * Math.PI / 180, few = distance > 600 ? 400 : distance;
+                return [at[0] + (float)(few * Math.Cos(way)), at[1] + (float)(few * Math.Sin(way)), at[2], (float)((at[3] + toward + 180) % 360)];
             }
             var stops = new List<Dungeons.Stop>();
             foreach (var r in rows.Where(r => Int(r, "sceneID") == id && r.GetValueOrDefault("isBoss") is not true && (int)Num(Sub(r, "MapID"), 1L) == id))
@@ -580,8 +673,17 @@ static partial class Content
                 var arrive = Beside(at, 1500);
                 stops.Add(new(arrive, Beside(arrive, 400, 90), [.. tids.Select((n, i) => new Dungeons.Boss(n, i == 0 ? at : [.. Beside(at, 250 + 150 * i)[..3], at[3]], when, Template(n)))]));
             }
-            // The most difficult ones of some have no bosses in the book. There would be nothing to do.
-            foreach (int empty in modes.Keys.Where(m => !stops.Any(s => s.Bosses.Any(b => b.Difficulties.Contains(m)))).ToArray()) modes.Remove(empty);
+            // The most difficult ones of some have no bosses in the book, although the lists of the dungeons have the difficulty. They are those of the closest one.
+            bool Known(int mode) => stops.Any(s => s.Bosses.Any(b => b.Difficulties.Contains(mode)));
+            foreach (int empty in modes.Keys.Where(m => !Known(m)).ToArray())
+            {
+                int like = process[(id, empty)].Any() ? modes.Keys.Where(m => modes[m].Like == 0 && Known(m)).OrderBy(m => Math.Abs(m - empty)).ThenBy(m => m).FirstOrDefault() : 0;
+                if (like == 0) { modes.Remove(empty); continue; }
+                modes[empty] = modes[empty] with { Like = like };
+                if (modes[empty].Targets.Length == 0) modes[empty] = modes[empty] with { Borrows = true, Targets = modes[like].Targets, Secret = modes[like].Secret };
+                stops = [.. stops.Select(s => s with { Bosses = [.. s.Bosses.Select(b => b.Difficulties.Contains(like) ? b with { Difficulties = [.. b.Difficulties, empty] } : b)] })];
+                Program.Log($"Dungeon {id}: difficulty {empty} is not in the book of bosses, they are those of {like}");
+            }
             if (stops.Count == 0) continue;
 
             Dungeons.Stand? door = null;
@@ -595,28 +697,44 @@ static partial class Content
             for (int i = 0; i < stops.Count && i < before.Length; i++) stops[i] = stops[i] with { Ordinary = [.. before[i].Where(kinds.Contains).Select(k => Template(k))] };
             var exit = Beside(start, 400, 180);
             foreach (var at in stops.SelectMany(s => s.Bosses.Select(b => b.Place).Append(s.Enter).Concat(s.Packs.SelectMany(p => p)))) from.Lives(id, at);
-            // The book gives no coordinates for the secret encounter. Reuse the last arena after it clears, unless a script of the client names another one.
+            // The secret encounter comes after the last bosses. Where its place is known and elsewhere, a portal leads there.
             var catalogue = rows.Where(r => Int(r, "sceneID") == id).ToArray();
             Dungeons.Stop? hidden = null;
             foreach (var row in catalogue.Where(r => r.GetValueOrDefault("isBoss") is not true && At(r) is null && (int)Num(Sub(r, "MapID"), 1L) == id))
             {
-                int[] when = [.. Ints(Sub(row, "difficulty")).Where(modes.ContainsKey)];
+                int[] listed = [.. Ints(Sub(row, "difficulty")).Where(modes.ContainsKey)], when = [.. listed, .. modes.Where(m => m.Value.Like != 0 && listed.Contains(m.Value.Like) && !listed.Contains(m.Key)).Select(m => m.Key)];
+                int[] who = [.. Ints(Sub(row, "npcID")).Where(n => n > 0 && Sub(npcs, (long)n) is not null)];
+                if (when.Length == 0 || who.Length == 0) continue;
                 var arena = stops[^1];
-                var spot = Lairs.TryGetValue(id, out var lair) ? lair[0] : Beside(arena.Bosses[0].Place, 900, 180);
-                var extra = Ints(Sub(row, "npcID")).Where(n => n > 0 && Sub(npcs, (long)n) is not null)
-                    .Select((n, i) => new Dungeons.Boss(n, i == 0 ? spot : Beside(spot, 300, i * 90), when, Template(n))).ToArray();
-                if (when.Length == 0 || extra.Length == 0) continue;
-                hidden = new(arena.Arrive, arena.Gate, extra) { ChestAt = Beside(spot, 300, 90), RewardAt = Beside(spot, 600, 90) };
-                foreach (var b in extra) from.Lives(id, b.Place);
-                foreach (var at in lair ?? []) from.Lives(id, at);
+                var spot = Hidden.GetValueOrDefault(who[0]) ?? Beside(arena.Bosses[0].Place, 900, 180);
+                hidden = new(arena.Arrive, arena.Gate, [.. who.Select((n, i) => new Dungeons.Boss(n, i == 0 ? spot : Beside(spot, 300, i * 90), when, Template(n)))]);
+                if (Dungeons.IsApart(hidden, arena)) hidden = Beside(spot, 1500) is var arrive ? new(arrive, Beside(arrive, 400, 90), hidden.Bosses) : hidden;
+                hidden = WithChests(hidden, spot);
+                foreach (var b in hidden.Bosses) { from.Lives(id, b.Place); foreach (var at in Lairs.GetValueOrDefault(b.Tid, [])) from.Lives(id, at); }
                 stops.Add(hidden);
                 break;
             }
             var rewards = ChestContent(from, catalogue, stops, tid => Template(tid));
             if (hidden is not null) { hidden = stops[^1]; stops.RemoveAt(stops.Count - 1); }
             for (int i = 0; i < stops.Count; i++)
-                stops[i] = stops[i] with { ChestAt = Beside(stops[i].Bosses[0].Place, 300, 90), RewardAt = Beside(stops[i].Bosses[0].Place, 600, 90) };
-            all[id] = new(Str(d, "name"), modes, door, exit, [.. stops], [.. kinds.Select(k => Template(k))], Int(scene, "is_raid") == 1) { Rewards = rewards, Hidden = hidden };
+                stops[i] = WithChests(stops[i], stops[i].Bosses[0].Place);
+            // The net has a point every two meters at most, and the closest one was often the same for both
+            Dungeons.Stop WithChests(Dungeons.Stop s, float[] boss) => Beside(boss, 300, 90) is var chest ? s with { ChestAt = chest, RewardAt = Beside(boss, 600, 90, chest) } : s;
+            Dungeons.Boss Rated(Dungeons.Boss b) => b with { Usual = usual.GetValueOrDefault(b.Tid), Levels = b.Difficulties.Select(m => (Mode: m, Level: LevelOf(b.Tid, m) is > 0 and var known ? known : Guessed(b.Tid, m))).Where(x => x.Level > 0).ToDictionary(x => x.Mode, x => x.Level) };
+            // Where the client has no level for an extreme form: raids ask for 5 to 10 more than for the hard one, small dungeons for 25 to 30
+            int Guessed(int tid, int mode) => modes[mode] is { Name: Dungeons.Extreme, Like: > 0 and var like } && LevelOf(tid, like) is > 0 and var hard ? hard + (modes[like].Name == Dungeons.Hard ? 0 : usual.GetValueOrDefault(tid) - hard + 15) + (Int(scene, "is_raid") == 1 ? 10 : 25) : 0;
+            stops = [.. stops.Select(s => s with { Bosses = [.. s.Bosses.Select(Rated)] })];
+            if (hidden is not null) hidden = hidden with { Bosses = [.. hidden.Bosses.Select(Rated)] };
+            // A difficulty the book leaves out has no chest there either, so it is the one of the closest form with the finds of its own
+            Dungeons.Chest[] Also(Dungeons.Chest[] chests)
+            {
+                foreach (var (mode, m) in modes)
+                    if (m.Like != 0 && !chests.Any(c => c.Difficulties.Contains(mode))) chests = [.. chests.Select(c => c.Difficulties.Contains(m.Like) ? c with { Difficulties = [.. c.Difficulties, mode] } : c)];
+                return chests;
+            }
+            stops = [.. stops.Select(s => s with { Chests = Also(s.Chests) })];
+            if (hidden is not null) hidden = hidden with { Chests = Also(hidden.Chests) };
+            all[id] = new(Str(d, "name"), modes, door, exit, [.. stops], [.. kinds.Select(k => Template(k))], Int(scene, "is_raid") == 1) { Rewards = Also(rewards), Hidden = hidden, Rounds = Optional($"The patrols of dungeon {id}", [], () => RoundsOf(from.Tables["path_infos"], from.Tables["new_npcs"], id, kinds)), Pieces = Optional($"The gate of dungeon {id}", [], () => Barriers.PiecesOf(id).ToDictionary(k => k, k => Template(k))) };
         }
         Program.Log($"{all.Count} dungeons, {all.Values.Count(d => d.Door is not null)} of them with an entrance, {all.Values.Sum(d => d.Stops.Sum(s => s.Bosses.Length))} bosses, ordinary enemies in {all.Values.Count(d => d.Stops.Any(s => s.Packs.Length > 0))} of them");
         // "Guide to the Nuowu ruins" near the entrance of the Raging River Ruins (map 6) leads into the special zone with the portals (mmos.com, 2021-08-26).
@@ -625,7 +743,11 @@ static partial class Content
         List<Dungeons.Guide> guides = [];
         if (from.Tables["traffic"].Values.OfType<Table>().SelectMany(g => g.Values).OfType<Table>().FirstOrDefault(s => Int(s, "map_id") == Grassland && Str(s, "name").Contains("江流堙虚")) is { } ruins && Sub(npcs, NuowuGuide) is not null)
             guides.Add(new(Grassland, Ahead([(float)Num(ruins, "fX"), (float)Num(ruins, "fY"), (float)Num(ruins, "fZ"), (float)Num(ruins, "fYaw")], 300, 60), Template(NuowuGuide), NuowuZone, NuowuArrival));
-        return new(all, Template(Passage), Template(Exit)) { Guides = [.. guides] };
+        // 10 is the search for the dungeon of the day. The entrance window shows it as a dungeon of its own without a map, and it ends in one of those named here.
+        int[] Open(Table q) => [.. Ints(Sub(q, "scene_tid_list")).Where(m => all.TryGetValue(m, out var d) && d.Modes.ContainsKey(Int(q, "scene_lv")))];
+        var chances = from.Tables["arena_queue"].Values.OfType<Table>().Where(q => Int(q, "queue_type") == 10 && Open(q).Length > 1).OrderBy(q => Int(q, "id"))
+            .Select(q => new Dungeons.Chance(Int(q, "id"), Open(q), Int(q, "scene_lv"), Math.Max(Int(q, "level_limit"), Open(q).Max(m => all[m].Modes[Int(q, "scene_lv")].Level)), Int(q, "max_num"), Int(q, "commit_time")));
+        return new(all, Template(Passage), Template(LeavesMap)) { Guides = [.. guides], Chances = [.. chances] };
     }
 
     /// <summary>A place so far away in a direction, seen from another one, facing it. For short ways on level ground.</summary>
@@ -835,10 +957,12 @@ static partial class Content
         // Where each class begins. A class whose own map the client no longer has begins with the first ones.
         var births = Vocations(from.Tables).Where(v => Sub(from.Tables["scene"], (long)Int(v.Value, "BornScendTID")) is not null)
             .ToDictionary(v => v.Key, v => new Place(Int(v.Value, "BornScendTID"), Num(v.Value, "Bornfx"), Num(v.Value, "Bornfy"), Num(v.Value, "Bornfz"), (Num(v.Value, "BornFaceDegree") + 360) % 360));
-        var names = LocalNames(from, from.Maps.Where(m => from.Stations.ContainsKey(m.Value.Station)
-            && m.Value.Name.StartsWith("L(\"", StringComparison.Ordinal) && m.Value.Name.EndsWith("\")", StringComparison.Ordinal))
-            .ToDictionary(m => m.Key, m => m.Value.Name[3..^2]));
-        Write("travel.json", new { stations = from.Stations, maps = from.Maps, births, names });
+        static bool IsText(string name) => name.StartsWith("L(\"", StringComparison.Ordinal) && name.EndsWith("\")", StringComparison.Ordinal);
+        var names = LocalNames(from, from.Maps.Where(m => from.Stations.ContainsKey(m.Value.Station) && IsText(m.Value.Name)).ToDictionary(m => m.Key, m => m.Value.Name[3..^2]));
+        // For people to choose from: the names of the dungeons, too, and of the travel points.
+        var titles = LocalNames(from, from.Maps.Where(m => IsText(m.Value.Name)).ToDictionary(m => m.Key, m => m.Value.Name[3..^2]));
+        var spots = LocalNames(from, from.Stations.Where(s => s.Value.Shown && IsText(s.Value.Name)).ToDictionary(s => s.Key, s => s.Value.Name[3..^2]));
+        Write("travel.json", new { stations = from.Stations, maps = from.Maps, births, names, titles, spots });
     }
 
     static void WriteCombat(Source from) => Write("combat.json", CombatContent(from));
@@ -851,34 +975,41 @@ static partial class Content
 
     static void WriteEquips(Source from) => Write("equips.json", EquipContent(from.Tables), true);
 
+    const int LeavesMap = 80; // new_npcs: "Leave Map", the white door the original put behind the last boss of a dungeon
+
     static void WriteQuests(Source from)
     {
-        Write("quests.json", QuestContent(from.Tables, from.Story, from.GroundOf, from.StationOf, put =>
+        Write("quests.json", QuestContent(from.Tables, from.Story, from.GroundOf, from.StationOf, (put, here) =>
         {
             foreach (var (map, m) in from.Maps)
+            {
                 if (from.StationOf(map) is { } at)
                 {
                     from.Merchants[map] = [];
                     foreach (var one in PlaceMerchants(from.Tables, map, m.Name, at, from.GroundOf(map))) { put(map, one.Tid, one.Place); from.Merchants[map][one.Tid] = one.Shop; }
                 }
+                // Whoever else stands there with such a title sells it as well.
+                foreach (int tid in here(map))
+                    if (TradeOf(Sub(from.Tables["npcs"], (long)tid)) is { } shop) (from.Merchants.TryGetValue(map, out var known) ? known : from.Merchants[map] = []).TryAdd(tid, shop);
+            }
             foreach (var coin in CoinPlaces(from.Tables))
             {
                 put(coin.Map, coin.Npc, coin.Place);
-                if (!from.Merchants.TryGetValue(coin.Map, out var here)) from.Merchants[coin.Map] = here = [];
-                here[coin.Npc] = coin.Shop;
+                if (!from.Merchants.TryGetValue(coin.Map, out var sells)) from.Merchants[coin.Map] = sells = [];
+                sells[coin.Npc] = coin.Shop;
             }
             var places = GuidePlaces(from.Tables);
             foreach (var one in Sellers(from.Tables))
             {
                 put(one.Map, one.Npc, places[(one.Map, one.Npc)]); // the guide has already put them there
-                if (!from.Merchants.TryGetValue(one.Map, out var here)) from.Merchants[one.Map] = here = [];
-                here[one.Npc] = one.Shop;
+                if (!from.Merchants.TryGetValue(one.Map, out var goods)) from.Merchants[one.Map] = goods = [];
+                goods[one.Npc] = one.Shop;
             }
             foreach (var (map, npc, place) in AcademyMerchants(from))
             {
                 put(map, npc, place);
-                if (!from.Merchants.TryGetValue(map, out var here)) from.Merchants[map] = here = [];
-                here[npc] = Treasures.Shop;
+                if (!from.Merchants.TryGetValue(map, out var sold)) from.Merchants[map] = sold = [];
+                sold[npc] = Treasures.Shop;
             }
         }, from.Lives, out var quests));
         WriteBiographies(from, quests);
@@ -1048,7 +1179,8 @@ static partial class Content
             if (k is not long id || v is not Table m) continue;
             // Arrival point: the first one the client shows on its map, otherwise the first one at all
             var here = stations.Where(s => s.Value.Map == id).ToArray();
-            maps[(int)id] = new(Str(m, "name"), Int(m, "type"), here.FirstOrDefault(s => s.Value.Shown, here.FirstOrDefault()).Key);
+            // How deep it goes. With -99999 the game means that it has no bottom.
+            maps[(int)id] = new(Str(m, "name"), Int(m, "type"), here.FirstOrDefault(s => s.Value.Shown, here.FirstOrDefault()).Key, Sub(m, "zlimit") is { } deep && Num(deep, 1L) is > -90_000 and var bottom ? bottom : null);
         }
         return (stations, maps);
     }
@@ -1062,6 +1194,7 @@ static partial class Content
         static int[] Numbers(string s) => [.. s.Split(',').Select(x => int.TryParse(x, out int n) ? n : 0).Where(n => n != 0)];
         var items = new SortedDictionary<int, int[]>();
         var uses = new SortedDictionary<int, Items.Use>();
+        var pauses = new SortedDictionary<int, Items.Pause>();
         var boxNames = new Dictionary<int, string>();
         var wearable = t["exteriors"].Values.OfType<Table>().Where(IsClothing).Select(x => Int(x, "tid")).ToHashSet();
         foreach (var i in t["items"].Values.OfType<Table>())
@@ -1069,6 +1202,8 @@ static partial class Content
             int tid = Int(i, "tid");
             items[tid] = new Items.Template(Int(i, "part_restriction"), Int(i, "storage"), Int(i, "max_stack"), Int(i, "sell_price"),
                 Int(i, "vocation_restriction"), Int(i, "level_restriction"), i.GetValueOrDefault("discard") is true, Int(i, "capacity"), Int(i, "buy_price")).Save();
+            // Kinds from 2 on count uses by the day or the week, those are not here yet.
+            if (Int(i, "usable") != 0 && new Items.Pause(Int(i, "cd_type") is 0 or 1 ? Int(i, "cd") : 0, [.. Ints(Sub(i, "pub_cd")).Where(n => Num(t["public_cd"], (long)n) > 0)]) is var pause && (pause.Time > 0 || pause.Together.Length > 0)) pauses[tid] = pause;
             var effects = Sub(i, "effects");
             long money = long.TryParse(Str(effects, "Effect_money"), out long m) ? m : 0;
             // "10000", or three numbers of which the last one is the amount
@@ -1084,12 +1219,11 @@ static partial class Content
             int clothes = int.TryParse(Str(effects, "Effect_exterior"), out int e) && wearable.Contains(e) ? e : 0;
             int title = TitleOf(t, i);
             int portrait = PortraitOf(t, i);
-            if (money != 0 || heal != 0 || gives.Length > 0 || mount != 0 || pet != 0 || gear != 0 || clothes != 0 || title != 0 || portrait != 0)
-                uses[tid] = new(Int(i, "consume_count"), money, heal, gives, mount, pet, gear, Exterior: clothes, Title: title, Portrait: portrait);
+            var elixirs = ChargesOf(t, effects);
+            if (money != 0 || heal != 0 || gives.Length > 0 || mount != 0 || pet != 0 || gear != 0 || clothes != 0 || title != 0 || portrait != 0 || elixirs.Length > 0)
+                uses[tid] = new(Int(i, "consume_count"), money, heal, gives, mount, pet, gear, Exterior: clothes, Portrait: portrait, Title: title, Elixirs: elixirs.Length > 0 ? elixirs : null);
         }
         var rewards = new SortedDictionary<int, SortedSet<int>>();
-        // The client lists the loot of an enemy for every difficulty of its map, with the numbers its dungeons use.
-        var listed = new SortedDictionary<(int Map, int Npc), SortedDictionary<int, SortedSet<int>>>();
         var common = new SortedSet<int>();
         foreach (var s in t["item_source"].Values.OfType<Table>())
         {
@@ -1097,20 +1231,11 @@ static partial class Content
             if (!items.ContainsKey(tid)) continue;
             foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(Str(s, "quest_source"), @"quest:\{([\d,]+)\}"))
                 foreach (int quest in Numbers(m.Groups[1].Value)) { if (!rewards.TryGetValue(quest, out var list)) rewards[quest] = list = []; list.Add(tid); }
-            // "1009*4:npc_id={1390,2677}": map, difficulty, enemies
-            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(Str(s, "scene_source"), @"(\d+)\*(\d+):npc_id=\{([\d,]+)\}"))
-                foreach (int npc in Numbers(m.Groups[3].Value))
-                {
-                    var key = (int.Parse(m.Groups[1].Value), npc);
-                    if (!listed.TryGetValue(key, out var difficulties)) listed[key] = difficulties = [];
-                    int difficulty = int.Parse(m.Groups[2].Value);
-                    if (!difficulties.TryGetValue(difficulty, out var list)) difficulties[difficulty] = list = [];
-                    list.Add(tid);
-                }
         }
         // Our own rule for enemies the client lists nothing for: the ordinary healing potions (class 3, up to quality 3).
         foreach (var i in t["items"].Values.OfType<Table>())
             if (Int(i, "tid") is var potion && uses.GetValueOrDefault(potion) is { Heal: > 0 } && Int(i, "klass") == 3 && Int(i, "quality") <= 3) common.Add(potion);
+        var listed = LootLines(t["item_source"], t["items"]);
         var drops = listed.GroupBy(l => l.Key.Map).ToDictionary(m => m.Key, m => m.ToDictionary(l => l.Key.Npc, l => l.Value));
         Program.Log($"{items.Count} items, {rewards.Count} quests with rewards, drops for {listed.Count} enemies, {common.Count} common items");
         // A named box draws only from matching book entries at its own equipment tier.
@@ -1131,7 +1256,9 @@ static partial class Content
         foreach (var (box, inside) in contents) uses[box] = new(1, 0, 0, [], Any: inside);
         foreach (var (box, inside) in GemBoxes(t, items.Keys.ToHashSet())) uses[box] = new(1, 0, 0, [], Any: inside);
         var most = t["items"].Values.OfType<Table>().Where(i => Int(i, "max_own") > 0 && Int(i, "tid") >> 24 is not (5 or 6 or 7)).ToDictionary(i => Int(i, "tid"), i => Int(i, "max_own"));
-        return new { items, uses, rewards, drops, common, finds, most };
+        var shared = pauses.Values.SelectMany(p => p.Together).Distinct().Order().ToDictionary(id => id, id => (int)Num(t["public_cd"], (long)id));
+        Program.Log($"{pauses.Count} items that rest after their use, {shared.Count} cooldowns they share");
+        return new { items, uses, rewards, drops, common, finds, most, pauses, shared };
     }
 
     /// <summary>
@@ -1248,6 +1375,7 @@ static partial class Content
         return shops;
     }
 
+    static int? TradeOf(Table? npc) => npc is not null && Plain(Str(npc, "npc_title")) is { Length: > 0 } title && Trades.FirstOrDefault(k => k.Titles.Any(title.StartsWith)) is { Shops: not null } trade ? trade.Shops[0] : null;
     /// <summary>
     /// The shops for Dew coins and the currencies of the world bosses. Currency: for the one whose text in the client names none, the text of the
     /// item does. More: goods public guides and the texts of the client name, for shops whose goods are missing in the client.
@@ -1302,6 +1430,7 @@ static partial class Content
         return [.. found];
     }
 
+    /// <summary>The number of the portrait or title an item gives, 0 if it gives none the client knows.</summary>
     /// <summary>Where the guide of the client says that somebody stands: about 160 people, most of them merchants. The last number, where they look, is not in there.</summary>
     static Dictionary<(int Map, int Tid), float[]> GuidePlaces(Dictionary<string, Table> t)
     {
@@ -1325,6 +1454,7 @@ static partial class Content
             || PetLook(effects) != 0 || tid == SignIn.Bell || TitleOf(t, item) != 0 || PortraitOf(t, item) != 0
             || int.TryParse(Str(effects, "Effect_home_recipe"), out int plan) && Sub(t["home_recipe_learn_templates"], (long)plan) is { } lesson && Int(lesson, "learn_type") != 1
             || int.TryParse(Str(effects, "Effect_mount"), out int mount) && Int(Sub(t["collection"], (long)mount), "klass") == Mounts.Kind
+            || ChargesOf(t, effects).Length > 0
             || int.TryParse(Str(effects, "Effect_exterior"), out int clothes) && t["exteriors"].Values.OfType<Table>().Any(x => Int(x, "tid") == clothes && IsClothing(x));
     }
 
@@ -1368,9 +1498,6 @@ static partial class Content
         return result;
     }
 
-    /// <summary>The rows of a class in mastery_templ, one for each way of fighting. One class has only the first.</summary>
-    static IEnumerable<Table> Masteries(Table? of) => new[] { Sub(of, 0L), Sub(of, 1L) }.OfType<Table>();
-
     /// <summary>What the client's script needs to draw the values of equipment, see <see cref="Equips"/>.</summary>
     static object EquipContent(Dictionary<string, Table> t)
     {
@@ -1378,7 +1505,7 @@ static partial class Content
         var kinds = new SortedDictionary<int, Equips.Kind>();
         foreach (var i in t["items"].Values.OfType<Table>())
             if (Int(i, "tid") is var tid && Items.IsEquip(tid))
-                kinds[tid] = new(Int(i, "klass"), Int(i, "quality"), i.GetValueOrDefault("is_pvp") is true, Int(i, "templ_lv"), Int(i, "vocation_restriction"), Keys(Sub(i, "key_basic")), Keys(Sub(i, "key_hyper")));
+                kinds[tid] = new(Int(i, "klass"), Int(i, "quality"), i.GetValueOrDefault("is_pvp") is true, Int(i, "templ_lv"), Int(i, "vocation_restriction"), Keys(Sub(i, "key_basic")), Keys(Sub(i, "key_hyper")), Int(i, "recommend_mastery"));
         var levels = kinds.Values.Select(k => k.Level).ToHashSet();
 
         // The pool is the same for every level.
@@ -1414,15 +1541,7 @@ static partial class Content
             pools[pool] = new(Int(p, "mode_priority") == 0, groups);
         }
         Program.Log($"{kinds.Count} pieces of equipment with stats from {pools.Count} lists and {curves.Count} curves");
-        // Values that are another one for each kind of fighter. The client calls the real ones prop_num_mastery_*, on a piece they are prop_num_add_*.
-        var mixed = new SortedDictionary<string, SortedDictionary<int, SortedDictionary<string, double>>>(StringComparer.Ordinal);
-        foreach (var (prop, v) in t["prop_mastery"])
-            mixed[prop.ToString()!] = new(((Table)v!).Where(k => k.Value is Table).ToDictionary(k => int.Parse(k.Key.ToString()!),
-                k => new SortedDictionary<string, double>(((Table)k.Value!).ToDictionary(p => p.Key.ToString()!.Replace("prop_num_mastery_", "prop_num_add_"), p => Num((Table)k.Value!, p.Key)), StringComparer.Ordinal)));
-        var fighters = new SortedDictionary<int, int[]>();
-        foreach (var (voc, v) in t["mastery_templ"])
-            if (int.TryParse(voc.ToString(), out int m)) fighters[m] = [.. Masteries(v as Table).Select(w => Int(w, "PropType"))];
-        return new { kinds, mothers, pools, curves, mixed, fighters };
+        return new { kinds, mothers, pools, curves };
     }
 
     /// <summary>The skills in the skill book of each class, and the monsters quests ask for.</summary>
@@ -1487,7 +1606,7 @@ static partial class Content
         static Combat.Mod[] Modded(Table p) => [.. Enumerable.Range(1, 6).Where(i => Str(p, "imp_type" + i) is "skill" or "ie" && Str(p, "imp_val_str" + i) == "" && Str(p, "imp_func" + i) is "abs" or "per" or "overwrite")
             .Select(i => new Combat.Mod(Str(p, "imp_type" + i) == "ie", Int(p, "imp_id" + i), Str(p, "imp_prop" + i), Str(p, "imp_func" + i), Num(p, "imp_val" + i)))];
         var passives = new SortedDictionary<int, Combat.Passive>();
-        foreach (int id in skills.Values.SelectMany(s => s).Concat(choices.Values.SelectMany(c => c).SelectMany(c => c.Options).Select(o => o.Skill)).Where(s => s.Passive).Select(s => s.Id).Concat(glyphs.Select(g => g.Passive)).Concat(levels.SelectMany(s => s.More.Append(s.Passive))).Distinct())
+        foreach (int id in skills.Values.SelectMany(s => s).Concat(choices.Values.SelectMany(c => c).SelectMany(c => c.Options).Select(o => o.Skill)).Where(s => s.Passive).Select(s => s.Id).Concat(glyphs.Select(g => g.Passive)).Concat(Groundwork.All).Concat(levels.SelectMany(s => s.More.Append(s.Passive))).Distinct())
             if (Sub(t["passive_skill"], (long)id) is { } p) passives[id] = new(Changed(p, "duration_effects_type", "duration_effects_params", 4), Modded(p));
         var monsters = new SortedDictionary<int, Table>();
         foreach (var target in t["quest_target"].Values.OfType<Table>())
@@ -1498,6 +1617,8 @@ static partial class Content
         foreach (var n in t["new_npcs"].Values.OfType<Table>())
             if (Int(n, "prop_npc_org") == Hostile && Str(n, "prop_base_name") != "" && Str(n, "prop_base_model_id") != "" && Int(n, "ID") is > 0 and var foe) monsters.TryAdd(foe, n);
         foreach (int figure in Figures) if (Sub(t["new_npcs"], (long)figure) is { } stone) monsters.TryAdd(figure, stone);
+        var sizes = t["new_npcs"].Values.OfType<Table>().Select(n => (Id: Int(n, "ID"), Boss: Str(n, "prop_npc_intensity") == "BOSS", Scale: ScaleOf(n))).Where(n => n.Scale is not null).ToArray();
+        Program.Log($"{sizes.Length} NPCs are larger or smaller than their model, {sizes.Count(n => n.Boss)} of them bosses: {string.Join(", ", sizes.Where(n => n.Boss).Take(12).Select(n => FormattableString.Invariant($"{n.Id} {n.Scale![0]}-{n.Scale[1]}")))}");
         Program.Log($"{skills.Values.Sum(s => s.Length)} skills, {choices.Values.Sum(c => c.Length)} skill choices, {glyphs.Length} glyphs and {monsters.Count} enemies");
         // The bosses and the other enemies of the dungeons are not asked for by quests.
         var carriers = t["quest_target"].Values.OfType<Table>().SelectMany(q => Enumerable.Range(1, 3).SelectMany(i => Ints(Sub(q, "TargetInterNpcIDs" + i)))).Where(n => n != 0); // those who have something a quest wants
@@ -1517,15 +1638,19 @@ static partial class Content
             if (int.TryParse(key.ToString(), out int set) && Ints(Sub(v as Table, "groups")) is { Length: > 1 } all && all.Any(groups.Contains)) places[set] = all;
         foreach (var all in places.Values) groups.UnionWith(all.Where(g => g != 0));
         Program.Log($"{places.Count} places for one of several skills");
-        var enemies = attacks.Values.SelectMany(a => a).Select(a => a.Skill).ToHashSet();
-        // For the files in data/bosses: also the skills the dungeon book does not name
+        // Also what the files of the boss fights name. Some of it stands neither in the tables of the enemies nor in the dungeon book.
+        var enemies = attacks.Values.Concat(from.Partings.Values).SelectMany(a => a).Select(a => a.Skill).Concat(Choreography.Named().Where(n => n.Kind == "skill").Select(n => n.Id)).ToHashSet();
+        // For the files in data/bosses: every skill of an enemy, also those the dungeon book does not name
+        var booked = Booked(t);
+        Program.Log($"{booked.Count} skills outside the usual range are in the dungeon book");
         var times = new SortedDictionary<int, int[]>();
-        foreach (var s in t["skill"].Values.OfType<Table>()) if (Choreographed(Int(s, "ID"))) times[Int(s, "ID")] = [Math.Max(0, Int(s, "sing_time")), Math.Max(0, Int(s, "launch_time"))];
-        int[] paced = Optional("How long skills are prepared at other difficulties", [], () => PacedContent(t["skill"], id => Choreographed(id) || enemies.Contains(id)));
+        foreach (var s in t["skill"].Values.OfType<Table>()) if (Choreographed(Int(s, "ID")) || booked.Contains(Int(s, "ID")) || enemies.Contains(Int(s, "ID"))) times[Int(s, "ID")] = [Math.Max(0, Int(s, "sing_time")), Math.Max(0, Int(s, "launch_time"))];
+        int[] paced = Optional("How long skills are prepared at other difficulties", [], () => PacedContent(t["skill"], id => Choreographed(id) || enemies.Contains(id) || booked.Contains(id)));
         Program.Log($"{paced.Length} skills of enemies take longer or shorter at other difficulties");
         var minds = Optional("The behaviour of the enemies", [], () => MindContent(t.GetValueOrDefault("ai_data"), attacks.Keys.Concat(monsters.Keys)));
         var hits = new SortedDictionary<int, Combat.SkillHits>();
         var cooldowns = new SortedDictionary<int, int>();
+        var sharedBy = new SortedDictionary<int, List<int>>();
         var charges = new SortedDictionary<int, Combat.Charge>();
         var costs = new SortedDictionary<int, Combat.Cost[]>();
         var hearts = new SortedDictionary<int, Combat.HeartCost>();
@@ -1536,6 +1661,7 @@ static partial class Content
         static int Whole(Table? p, long n) => p?.GetValueOrDefault(n) switch { string s => int.TryParse(s, out int i) ? i : 0, _ => (int)Num(p, n) };
         // Condition 6: only those who do not have the buff yet. 2: only those who have it, written as a negative number. The others are not evaluated.
         // How much a hit breaks of a golden shell, see Fight.Shell.cs.
+        static Combat.Jolt? JoltOf(Table e) => Int(e, "heavy_hit") is > 0 and var ms ? new(ms, Combat.Jolt.From(Num(e, "hit_angle"))) : null;
         static double? DentOf(Table e) => Num(e, "extra_endure_compute_time") * 0.1 + Num(e, "endure_cost") * 10 is > 0 and var dent ? Math.Round(dent, 1) : null;
         static int Unless(Table e) => Whole(Sub(e, "condition_params1"), 1) * Int(e, "condition_type1") switch { 6 => 1, 2 => -1, _ => 0 };
         // What an effect adds: 2 gives a buff, 13 holds somebody
@@ -1564,42 +1690,22 @@ static partial class Content
             {
                 if (v is not long id || Sub(t["instant_effect"], id) is not { } e || Int(e, "range_type") > 1) continue;
                 bool worth = Num(e, "basic_value") > 0 || Num(e, "ratio1") > 0 && Int(e, "property1") != 0;
-                int resource = Int(e, "effect_type") switch { >= 1 and <= 4 when worth && Int(e, "IFF") == 1 => 0, 5 or 9 when worth && Int(e, "resource") is 1 or 4 or 5 => Int(e, "resource"), _ => -1 };
+                int resource = Int(e, "effect_type") switch { >= 1 and <= 4 when worth && Int(e, "IFF") == 1 => 0, 5 or 9 when worth && Int(e, "resource") is 1 or 4 or 5 or 6 or 8 => Int(e, "resource"), _ => -1 };
                 var added = Added(e);
                 if (resource >= 0 || added.Length > 0)
                     beats.Add(new((int)id, (int)Num(Sub(b, "duration_effect_first"), n), (int)Num(Sub(b, "duration_effect_interval"), n), resource, Num(e, "basic_value"), Int(e, "property1"), Num(e, "ratio1"), Int(e, "effect_type") == 4, added));
             }
             return [.. beats];
         }
-        // Effect 11 changes a property, by its name. The others stand for one property each (default/duration_effect.share): 1 to 6 and 18 protect from one kind of control up to a level,
-        // 8 from being pushed, 9 from all control, 10 from everything, 12 hides, 16 takes all the damage away.
-        static Combat.Change[] Changed(Table b, string type, string values, int most)
-        {
-            var changes = new List<Combat.Change>();
-            // Without an end or for many minutes such protection is meant for helpers and scenes. Nobody could be hurt any more if it stayed on somebody.
-            bool brief = Int(b, "duration") is > 0 and <= 60_000;
-            for (int k = 1; k <= most; k++)
-            {
-                var p = Sub(b, values + k);
-                double level = p?.GetValueOrDefault(1L) is string or null ? 0 : Num(p, 1L);
-                void Level(string prop, double usual) => changes.Add(new(prop, level > 0 ? level : usual, [1]));
-                switch (Int(b, type + k))
-                {
-                    case 11 when p?.GetValueOrDefault(1L) is string prop:
-                        changes.Add(new(prop, Num(p, 2L), [.. (Sub(p, 3L) ?? []).OrderBy(x => x.Key is long at ? at : 0).Select(x => Num(Sub(p, 3L), x.Key))])); break;
-                    case >= 1 and <= 6 and var kind: Level(Buffs.Immunities[kind - 1].Prop, 1); break;
-                    case 18: Level(Buffs.Immunities[6].Prop, 1); break;
-                    case 8: Level(Buffs.Enduring, 1); break;
-                    case 9: Level(Buffs.Unstoppable, 1); break;
-                    case 10 when brief: Level(Buffs.Invincible, 9); break;
-                    case 12: Level(Buffs.Hidden, 1); break;
-                    case 16 when brief: changes.Add(new(Buffs.Guard, 1, [1])); break;
-                }
-            }
-            return [.. changes];
-        }
+        // Effect 11 changes a property, by its name. Others stand for one, see Buffs.EffectOf.
+        static Combat.Change[] Changed(Table b, string type, string values, int most) => [.. Enumerable.Range(1, most).Where(k => Int(b, type + k) == 11).Select(k => Sub(b, values + k)).OfType<Table>()
+            .Where(p => p.GetValueOrDefault(1L) is string).Select(p => new Combat.Change((string)p[1L]!, Num(p, 2L), [.. (Sub(p, 3L) ?? []).OrderBy(x => x.Key is long at ? at : 0).Select(x => Num(Sub(p, 3L), x.Key))])),
+            .. Enumerable.Range(1, most).Select(k => (Kind: Buffs.EffectOf(Int(b, type + k)), Level: Num(Sub(b, values + k), 1L))).Where(k => k.Kind is not null)
+                .Select(k => new Combat.Change(k.Kind!.Value.Prop, k.Level > 0 && k.Kind.Value.Prop != Buffs.Guard ? k.Level : k.Kind.Value.Usual, []))];
         static Combat.Buff Kept(Table b, bool shown) => new(Int(b, "duration"), Int(b, "max_stack"), Int(b, "crowd_controls"), shown,
-            Changed(b, "duration_effects_type", "duration_effects_params", 8), b.GetValueOrDefault("run_script_on_client") is true, Level: Math.Max(1, Int(b, "crowd_control_level")));
+            Changed(b, "duration_effects_type", "duration_effects_params", 8), b.GetValueOrDefault("run_script_on_client") is true, null, Int(b, "stack_type"), Int(b, "is_resetable") == 0,
+            Sub(b, "mutex_group")?.GetValueOrDefault(1L) is string { Length: > 0 } only ? only : null, (int)Num(Sub(b, "mutex_group"), 2L), Sub(b, "mutex_group")?.GetValueOrDefault(3L) is false,
+            Sub(b, "buff_restrict_list_black") is { Count: > 0 } never ? [.. never.Keys.OfType<long>().Select(n => (int)n)] : null, Math.Max(1, Int(b, "crowd_control_level")), Int(b, "die_clean") != 1, b.GetValueOrDefault("time_type") is long away ? (int)away : 2);
         // The scripts of the dungeon skills give and look for buffs no table connects with them.
         foreach (var b in t["buff"].Keys.OfType<long>().Where(b => Choreographed((int)b)).ToArray()) Keep((int)b);
         foreach (int b in ScriptedBuffs) Keep(b);
@@ -1612,11 +1718,13 @@ static partial class Content
         foreach (var s in t["skill"].Values.OfType<Table>())
         {
             int id = Int(s, "ID");
-            if (!ids.Contains(id) && !groups.Contains(Int(s, "group")) && !enemies.Contains(id) && !Choreographed(id)) continue;
-            // Skills with charges come back by the rule of their group. Below 0 only other skills give the charges back, that is not built.
-            if (Int(s, "charge_cost") > 0 && Sub(t["skill_combo"], (long)Int(s, "group")) is { } combo && Int(combo, "max_layer_num") > 0 && Int(combo, "layer_charge_time") > 0)
+            if (!ids.Contains(id) && !groups.Contains(Int(s, "group")) && !enemies.Contains(id) && !Choreographed(id) && !booked.Contains(id)) continue;
+            // Skills with charges come back by the rule of their group. Below 0 only other skills give the charges back.
+            if (Int(s, "charge_cost") > 0 && Sub(t["skill_combo"], (long)Int(s, "group")) is { } combo && Int(combo, "max_layer_num") > 0 && Int(combo, "layer_charge_time") != 0)
                 charges[id] = new(Int(s, "group"), Int(combo, "max_layer_num"), Int(combo, "layer_charge_time"), Int(s, "charge_cost"));
-            if (Int(s, "cd") > 0 && Int(s, "charge_cost") == 0) cooldowns[id] = Int(s, "cd");
+            if (Int(s, "cd") > 0) cooldowns[id] = Int(s, "cd"); // also with charges: both have to be there
+            // The boost of a mount shares one as well.
+            if (ids.Contains(id) || groups.Contains(Int(s, "group")) || Mounts.IsRidersSkill(id)) foreach (int with in Numbers(s.GetValueOrDefault("pub_cd_id")).Select(n => (int)n).Distinct()) (sharedBy.TryGetValue(with, out var by) ? by : sharedBy[with] = []).Add(id);
             var whens = Sub(s, "ie_time");
             // When an effect comes. The times count from the launch, and before that comes the swing (sing_time). An effect can take a moment more (fly_speed below 0).
             // Without a time a program starts it, as far as measured at the launch. The announcing of enemies is counted in Combat.Attack, and a held skill is launched by the player.
@@ -1631,13 +1739,13 @@ static partial class Content
             foreach (var (slot, kind) in Sub(s, "cost_property") ?? [])
                 if (kind is "LB_POINT" or "LB_DPS_POINT" && Num(Sub(s, "cost_point_type"), slot) == 1 && Num(Sub(s, "cost_point_value"), slot) is > 0 and var price)
                     hearts[id] = new(kind is "LB_DPS_POINT", (int)Math.Ceiling(price));
-            var cost = (Sub(s, "cost_property") ?? []).Where(c => c.Value is "MP" or "KP")
-                .Select(c => new Combat.Cost(c.Value is "KP", (int)Num(Sub(s, "cost_point_type"), c.Key), Num(Sub(s, "cost_point_value"), c.Key))).Where(c => c.Value > 0).ToArray();
+            var cost = (Sub(s, "cost_property") ?? []).Where(c => Resources.Named(c.Value as string) != 0)
+                .Select(c => new Combat.Cost(Resources.Named(c.Value as string), (int)Num(Sub(s, "cost_point_type"), c.Key), Num(Sub(s, "cost_point_value"), c.Key))).Where(c => c.Value > 0).ToArray();
             if (cost.Length > 0) costs[id] = cost;
-            // What helps: healing (5) and getting qi or points (9). Resource 1 is health, 4 qi, 5 points, 12 a shield.
+            // What helps: healing (5) and getting qi or points (9). Resource 1 is health, 4 qi, 5, 6 and 8 the kinds of points, 12 a shield.
             var gain = new List<Combat.Gain>();
             foreach (var (n, v) in Sub(s, "ie_id") ?? [])
-                if (v is long good && Sub(t["instant_effect"], good) is { } h && Int(h, "effect_type") is 5 or 9 && Int(h, "IFF") == 2 && (Int(h, "resource") is 1 or 4 or 5 || Int(h, "resource") == 12 && Keep(Int(h, "shield_buff_tid"))))
+                if (v is long good && Sub(t["instant_effect"], good) is { } h && Int(h, "effect_type") is 5 or 9 && Int(h, "IFF") == 2 && (Int(h, "resource") is 1 or 4 or 5 or 6 or 8 || Int(h, "resource") == 12 && Keep(Int(h, "shield_buff_tid"))))
                     gain.Add(new((int)good, When(n, h), Int(h, "resource"), Int(h, "target_relation") == 5, Int(h, "range_type"), Num(h, "range_param1"),
                         Num(h, "basic_value"), Int(h, "property1"), Num(h, "ratio1"), Int(h, "max_effected"), Int(h, "resource") == 12 ? Int(h, "shield_buff_tid") : 0));
             if (gain.Count > 0) gains[id] = [.. gain];
@@ -1657,7 +1765,7 @@ static partial class Content
             var list = new List<Combat.Hit>();
             foreach (var (n, v) in Sub(s, "ie_id") ?? [])
                 if (v is long effect && Sub(t["instant_effect"], effect) is { } e && Int(e, "effect_type") is >= 1 and <= 4 && Int(e, "IFF") == 1 && Num(e, "ratio1") > 0)
-                    list.Add(new((int)effect, When(n, e), Int(e, "range_type"), Num(e, "range_param1"), Num(e, "range_param2"), Num(e, "ratio1"), Int(e, "max_effected"), Num(e, "basic_value"), Int(e, "effect_type") == 4, Unless(e), DentOf(e), Int(e, "target_require"), Int(e, "ignore_invincible"), Num(e, "range_offset_w"), Num(e, "range_offset_x"), Num(e, "range_offset_y")));
+                    list.Add(new((int)effect, When(n, e), Int(e, "range_type"), Num(e, "range_param1"), Num(e, "range_param2"), Num(e, "ratio1"), Int(e, "max_effected"), Num(e, "basic_value"), Int(e, "effect_type") == 4, Unless(e), DentOf(e), JoltOf(e), Int(e, "target_require"), Num(e, "range_offset_w"), Num(e, "range_offset_x"), Num(e, "range_offset_y")));
             // Projectiles and scripts are not evaluated yet: such a skill hits its target once.
             if (list.Count == 0 && Int(s, "cast_target_relation") == 1 && Ints(Sub(s, "ie_id")) is { Length: > 0 } any) list.Add(new(any[0], 300, 1, 0, 0, 1, 1));
             if (list.Count > 0) hits[id] = new(Int(s, "cast_distance"), [.. list]);
@@ -1668,7 +1776,13 @@ static partial class Content
                 gives[taunt] = [.. gives.GetValueOrDefault(taunt, []), new(0, 200, true, false, 1, 0, 0, 1, 0, [new(Combat.Taunt, 1, 3000)])];
         Program.Log($"{gives.Count(g => g.Value.Any(x => x.Buffs.Any(b => b.Buff == Combat.Taunt)))} skills that taunt");
         // Buffs that no table connects with a skill, only the programs do.
-        foreach (int b in ScriptContent(from, ids, groups, passives.Keys, enemies.Concat(times.Keys))) Keep(b);
+        foreach (int b in ScriptContent(from, ids, groups, passives.Keys, times.Keys)) Keep(b);
+        // Its program adds a tenth to several properties. Two of them count here: critical hits as they are, and the damage in place of the others (custom rule).
+        if (Keep(Combat.Heartened) && Keep(Combat.HeartSpent) && buffs[Combat.Heartened] is { Changes.Length: 0 } heart) buffs[Combat.Heartened] = heart with { Changes = [new(Buffs.CriticalChance, 0.1, []), new("prop_num_rat_pd", 0.1, [])] };
+        foreach (var (b, _, changes) in Buffs.OfCompany) if (Keep(b) && buffs[b] is { Changes.Length: 0 } band) buffs[b] = band with { Changes = changes };
+        foreach (var (id, b) in t["buff"]) if (id is long n && n > 0 && b is Table other && Str(other, "name") != "" && !buffs.ContainsKey((int)n)) from.OtherBuffs[(int)n] = Kept(other, true);
+        // Whom the programs of the skills call: many of them have no name, some are only there to be seen or to mark a place
+        foreach (int n in from.Helpers.Concat(Fight.Pills.Keys)) if (Sub(t["new_npcs"], (long)n) is { } helper && Str(helper, "prop_base_model_id") != "") monsters.TryAdd(n, helper);
         Program.Log($"{hits.Count} skills with hits, {gives.Count} with {buffs.Count} buffs");
         // How much threat an effect makes, where it is not simply as much as the damage
         var threats = new SortedDictionary<int, double[]>();
@@ -1678,12 +1792,25 @@ static partial class Content
         var fighters = new SortedDictionary<int, double[]>();
         foreach (var (level, v) in t["fight_npc_prop"])
             if (int.TryParse(level.ToString(), out int l) && v is Table f) fighters[l] = [Num(f, "prop_num_fight_npc_damage_0"), Num(f, "prop_num_fight_npc_hp_max_0"), Num(f, "prop_num_fight_npc_hp_max_1"), Num(f, "prop_num_fight_npc_def_0")];
-        // The main attribute of each class, for each of its ways of fighting
-        var mains = new SortedDictionary<int, string[]>();
+        // Of each class and way of fighting the main attribute and the kind of fighter: 1 physical, 2 magical, 3 tank, 4 healer. Some values of equipment mean something else for each kind.
+        var ways = new SortedDictionary<int, object[]>();
+        foreach (var (voc, v) in t["mastery_templ"])
+            if (int.TryParse(voc.ToString(), out int job) && Sub(v as Table, 0L) is not null)
+                ways[job] = [.. new[] { 0L, 1L }.Select(w => Sub(v as Table, w)).OfType<Table>().Select(w => (object)new { main = Str(w, "MainProps"), kind = Int(w, "PropType") })];
+        const string For = "prop_num_mastery_";
+        var meanings = new SortedDictionary<string, object>(StringComparer.Ordinal);
+        foreach (var (prop, v) in t["prop_mastery"])
+            if (v is Table kinds) meanings[prop.ToString()!] = kinds.Where(k => k.Value is Table && int.TryParse(k.Key.ToString(), out _)).ToDictionary(k => k.Key.ToString()!,
+                k => ((Table)k.Value!).Where(p => p.Key.ToString()!.StartsWith(For, StringComparison.Ordinal)).ToDictionary(p => "prop_num_add_" + p.Key.ToString()![For.Length..], p => Num((Table)k.Value!, p.Key.ToString()!)));
+        // The main attribute of each class, for its first way of fighting
+        var mains = new SortedDictionary<int, string>();
         var points = new SortedDictionary<int, int[]>();
         foreach (var (voc, v) in t["mastery_templ"])
-            if (int.TryParse(voc.ToString(), out int m) && Sub(v as Table, 0L) is { } first) { mains[m] = [.. Masteries(v as Table).Select(w => Str(w, "MainProps"))]; points[m] = [Int(first, "KpExchange"), Int(Sub(v as Table, 1L), "KpExchange")]; }
-        return new { attacks, passives, fighters, mains, skills, choices, glyphs, hits, threats, cooldowns, charges, costs, hearts, gains, points, gives, buffs, equips, weapons, times, paced, minds, still = from.Steps.Still, stances = from.Steps.Stances, upgrades = upgrades.Active, passiveUpgrades = upgrades.Passive, sets = places, monsters = monsters.ToDictionary(m => m.Key, m => NpcFields.Where(m.Value.ContainsKey).ToDictionary(f => f, f => m.Value[f])) };
+            if (int.TryParse(voc.ToString(), out int m) && Sub(v as Table, 0L) is { } first) { mains[m] = Str(first, "MainProps"); points[m] = [Int(first, "KpExchange"), Int(Sub(v as Table, 1L), "KpExchange")]; }
+        // Skills that rest together. The table says which ones wait, the skills themselves which of them start it.
+        var shared = sharedBy.Where(s => Num(t["public_cd"], (long)s.Key) > 0)
+            .ToDictionary(s => s.Key, s => new Combat.CommonRest((int)Num(t["public_cd"], (long)s.Key), [.. Numbers(Sub(t["skill_pub_cd_info"], (long)s.Key)).Select(n => (int)n).Union(s.Value).Order()], [.. s.Value.Order()]));
+        return new { attacks, partings = from.Partings, passives, fighters, mains, ways, meanings, skills, choices, glyphs, hits, threats, cooldowns, shared, charges, costs, gains, points, gives, buffs, equips, weapons, times, paced, minds, hearts, still = from.Steps.Still, stances = from.Steps.Stances, upgrades = upgrades.Active, passiveUpgrades = upgrades.Passive, sets = places, monsters = monsters.ToDictionary(m => m.Key, m => LookOf(m.Value, called: true)) };
     }
 
     /// <summary>The developers have left some quests in the tables that say so in their name: "deprecated", "out of use for now", "placeholder", or that have none.</summary>
@@ -1694,7 +1821,7 @@ static partial class Content
     /// on the server, those where the client says whom or which place each step leads to.
     /// NPCs stand where the cutscenes of the quests show them; actor template 1 is the player.
     /// </summary>
-    static object QuestContent(Dictionary<string, Table> t, Story.Scene[] story, Func<int, Ground?> groundOf, Func<int, float[]?> stationOf, Action<Action<int, int, float[]>> merchants, Action<int, float[]> lives,
+    static object QuestContent(Dictionary<string, Table> t, Story.Scene[] story, Func<int, Ground?> groundOf, Func<int, float[]?> stationOf, Action<Action<int, int, float[]>, Func<int, int[]>> merchants, Action<int, float[]> lives,
         out SortedDictionary<int, Quests.Quest> loaded)
     {
         var names = t["quest_name"].Values.OfType<Table>().ToDictionary(q => Int(q, "ID"));
@@ -1811,8 +1938,9 @@ static partial class Content
         void Put(int map, int tid, float[] at, string? source = null)
         {
             if (tid <= 1 || Sub(t["new_npcs"], (long)tid) is not { } all) return;
+            if (tid == LeavesMap && t.GetValueOrDefault("dungeons")?.ContainsKey((long)map) == true) return; // the portal behind the last boss, see Dungeons.GateOf
             if (!npcs.TryGetValue(map, out var here)) npcs[map] = here = [];
-            if (here.TryAdd(tid, new { place = at, from = source ?? From(map, tid), template = NpcFields.Where(all.ContainsKey).ToDictionary(f => f, f => all[f]) }))
+            if (here.TryAdd(tid, new { place = at, from = source ?? From(map, tid), template = LookOf(all) }))
                 (people.TryGetValue(map, out var known) ? known : people[map] = []).Add(at);
         }
         foreach (int id in StartQuests)
@@ -1839,7 +1967,7 @@ static partial class Content
             if (here.ContainsKey(tid)) return;
             lives(map, at);
             (camps.TryGetValue(map, out var others) ? others : camps[map] = []).Add(at);
-            here.Add(tid, new { place = at, from = source, level = EnemyLevel(map, tid), rank = RankOf(Sub(t["new_npcs"], (long)tid)!), kind = Int(Sub(t["new_npcs"], (long)tid)!, "prop_npc_rank"), template = NpcFields.Where(Sub(t["new_npcs"], (long)tid)!.ContainsKey).ToDictionary(f => f, f => Sub(t["new_npcs"], (long)tid)![f]) });
+            here.Add(tid, new { place = at, from = source, level = EnemyLevel(map, tid), rank = RankOf(Sub(t["new_npcs"], (long)tid)!), kind = Int(Sub(t["new_npcs"], (long)tid)!, "prop_npc_rank"), template = LookOf(Sub(t["new_npcs"], (long)tid)!) });
         }
         foreach (var ((map, tid), bounty) in wanted) PutEnemy(map, tid, bounty.Place, "bounty");
         int staged = 0, named = 0, reached = 0; // goals placed by a cutscene or by a name, and those one can walk to from the NPCs of the quest
@@ -1946,7 +2074,8 @@ static partial class Content
                         if (q.Goals.Any(g => g.Map == map && g.Tids.Contains(tid))) quests[id] = q with { Goals = [.. q.Goals.Select(g => g.Map == map && g.Tids.Contains(tid) ? g with { Place = at } : g)] };
                 }
         // A merchant a cutscene shows stands there
-        merchants((map, tid, at) => Put(map, tid, actors.TryGetValue((map, tid), out var places) ? places.First().Value : at, actors.ContainsKey((map, tid)) ? null : "guess")); // last: an NPC with a known place stays there
+        merchants((map, tid, at) => Put(map, tid, actors.TryGetValue((map, tid), out var places) ? places.First().Value : at, actors.ContainsKey((map, tid)) ? null : "guess"),
+            map => npcs.TryGetValue(map, out var here) ? [.. here.Keys] : []); // last: an NPC with a known place stays there
         // Now it is known where everybody is, and the enemies can stand away from them.
         foreach (var (map, tid, at) in outside)
         {
@@ -2063,7 +2192,40 @@ static partial class Content
     /// <summary>How strong the client calls an enemy: 0 ordinary, 1 elite, 2 boss. By how much is not in the client.</summary>
     static int RankOf(Table npc) => Str(npc, "prop_npc_intensity") switch { "BOSS" => 2, "精英" or "大精英" => 1, _ => 0 };
 
-    static readonly string[] NpcFields = ["prop_base_model_id", "prop_npc_race", "prop_npc_org", "prop_base_name", "prop_npc_title", "prop_ai_alert_range"];
+    static readonly string[] NpcFields = ["prop_base_model_id", "prop_npc_race", "prop_npc_org", "prop_base_name", "prop_npc_title", "prop_npc_pre_title", "prop_npc_post_title", "prop_ai_alert_range", "prop_npc_rank", "prop_npc_intensity", "prop_npc_form", "prop_npc_energy_type",
+        "prop_npc_weapon_right", "prop_npc_weapon_left", "prop_npc_action_born", "prop_npc_action_born_time"];
+    // Nearly everybody has these. Only for those the programs of the skills call it matters who has not.
+    static readonly string[] NpcYes = ["prop_npc_selectable", "prop_npc_hover", "prop_npc_show_bar", "prop_npc_show_name"];
+
+    /// <summary>What is kept of the row of an NPC: how it looks and what the client shows of it. What is nothing is left out.</summary>
+    static Dictionary<string, object?> LookOf(Table npc, bool called = false)
+    {
+        var look = NpcFields.Where(f => npc.GetValueOrDefault(f) is not (null or "" or 0L or 0.0 or false)).Concat(called ? NpcYes.Where(f => npc.GetValueOrDefault(f) is 0L or 0.0 or false) : []).ToDictionary(f => f, f => npc[f]);
+        // How large it is for what hits it: half the width and the height, from the box of its body
+        if (ScaleOf(npc) is { } scale) look["scale"] = scale;
+        if (_boxes.GetValueOrDefault(Str(npc, "prop_base_model_id")) is Table box && Num(box, "length") + Num(box, "width") is > 0 and var wide && Num(box, "height") is > 0 and var tall) look["body"] = new[] { Math.Round(wide / 4), Math.Round(tall) };
+        return look;
+    }
+    static Table _boxes = []; // see combat/combat_system, update_avatar_box_base
+
+    /// <summary>
+    /// Between which two numbers an NPC is drawn larger or smaller than its model. The original server chose one of them (prop_base_scale_range, "scale随机范围") and told the client
+    /// with prop_sys_avatar_scale. Null if it is as large as the model.
+    /// </summary>
+    internal static double[]? ScaleOf(Table npc)
+    {
+        double[] range = npc.GetValueOrDefault("prop_base_scale_range") switch
+        {
+            string text => [.. System.Text.RegularExpressions.Regex.Matches(text, @"\d+(?:\.\d+)?").Select(m => double.Parse(m.Value, System.Globalization.CultureInfo.InvariantCulture))],
+            Table t => [.. t.Values.Select(v => v is long l ? l : v is double d ? d : 0)],
+            long l => [l],
+            double d => [d],
+            _ => [],
+        };
+        if (range.Length == 0) range = [Num(npc, "prop_sys_avatar_scale")];
+        double low = Math.Min(range[0], range[^1]), high = Math.Max(range[0], range[^1]);
+        return low < 0.05 || high > 50 || low == 1 && high == 1 ? null : [low, high];
+    }
 
     // The client stores a map as "map << 4 | part".
     static int Map(Table q, string field) => (Int(q, field) is var packed and not 0 ? packed : Int(q, "scene_id")) >> 4;

@@ -1,0 +1,23 @@
+{
+  "boss": 12545,
+  "name": "Wuling",
+  "basic": 4003286,
+  "names": ["wuling"],
+  "modes": [5],
+  "note": "Skills and targets follow the dungeon journal. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 2, "every": 34.1, "skill": 4003290, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "recorded" },
+        { "at": 12.1, "every": 82.4, "skill": 4003294, "lasts": 5, "warn": "He pushes everybody back!", "note": "recorded" },
+        { "at": 14.1, "every": 82.4, "spawn": 12546, "count": 3, "distance": 900, "ifAtMost": 3, "note": "time guessed" },
+        { "at": 20.4, "every": 60.6, "skill": 4003293, "target": "random", "warn": "Three strikes on one of you: share them!", "note": "recorded" },
+        { "at": 42.1, "every": 57, "skill": 4003287, "target": "tank", "warn": "Out of the lightning, mind the balls!", "color": "yellow", "note": "recorded" },
+        { "at": 51.8, "every": 84.3, "skill": 4003291, "target": "random", "warn": "Out of his line!", "note": "recorded" },
+        { "at": 66, "every": 60, "skill": 4003300, "target": "near", "warn": "Away from his formation!", "note": "time guessed" },
+        { "at": 169, "every": 80.4, "skill": 4003301, "warn": "Feathers from the sky: leave the marks!", "color": "yellow", "note": "recorded" }
+      ]
+    }
+  ]
+}

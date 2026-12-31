@@ -30,6 +30,16 @@ static partial class SelfTest
         Expect(Equals((await Get(35))[1], 10L) && (await c.Next()).Length > 0 && c.LastType == 10, "zweites Ausrüstungsset");
         await Ask(127, 9);
         Expect(Equals((await Get(35))[1], 9L), "zurück zum ersten Set");
+        // The tick beside a worn piece. The client sends what it was before the click.
+        await Ask(Bag.ShareSet, 11, 10, false); await Ask(127, 10);
+        Expect(Moved(await Get(611), 9, 11, 10, 11) && Equals((await Get(35))[1], 10L), "ein Häkchen nimmt die Waffe ins zweite Set mit");
+        await Ask(127, 9);
+        Expect(Moved(await Get(611), 10, 11, 9, 11) && Equals((await Get(35))[1], 9L), "und wieder zurück");
+        await Ask(Bag.ShareSet, 11, 10, true); await Ask(127, 10);
+        object?[] then; do then = await c.Next() is var p && c.LastType == 0 ? Pickle.Unpack(p) : []; while (then is not [611L or 35L, ..]);
+        Expect(then[0] is 35L, "ohne Häkchen bleibt sie liegen");
+        await Ask(127, 9);
+        Expect(Equals((await Get(35))[1], 9L), "das erste Set liegt wieder an");
         const int Potion = 17077317; // heals, stacks
         int stack = Items.Of(Potion)!.Stack;
         await Ask(115, 0, $"!item {Potion} {stack + 2}");
@@ -74,7 +84,6 @@ static partial class SelfTest
         // Two weapons of level 180: one for attack, one for health
         var better = new Stats(1, Levels.First, [(11, 83888111, Equips.Draw(83888111).Basic), (18, 83888112, Equips.Draw(83888112).Basic)]);
         Expect(better.Attack > Stats.Bare.Attack && better.Health > Stats.Bare.Health, "bessere Ausrüstung macht stärker");
-        MixedValues();
         // A quest with items, in memory: the bag keeps everything over saving and never loses what does not fit
         var bag = Bag.From(null, 1);
         for (int i = 0; i < 30; i++) bag.Give(83886282, 1);
@@ -84,37 +93,13 @@ static partial class SelfTest
         Expect(bag.At(2, 6) is not null && bag.News().Length == 12, "Wartendes kommt nach, wenn Platz ist");
     }
 
-    /// <summary>Many pieces carry one value that is attack for one kind of fighter and healing or vitality for another.</summary>
-    static void MixedValues()
-    {
-        static Stats With(int vocation, int mastery, string prop, double amount) => new(vocation, 100, [(11, 0, [new(prop, amount, 1, "", "", "", 0, 0)])], null, mastery);
-        const string Both = "prop_num_multi_d_weapon_mh"; // attack for magical fighters, healing for healers
-        Expect(Equips.FighterOf(3, 0) == 2 && Equips.FighterOf(3, 1) == 4 && Equips.FighterOf(0, 1) == 3 && Combat.MainOf(3) == "prop_num_add_tech" && Combat.MainOf(3, 1) == "prop_num_add_spi", "Values: kinds of fighter by class and mastery");
-        var (mage, healer, bare) = (With(3, 0, Both, 100), With(3, 1, Both, 100), new Stats(3, 100, [], null, 1));
-        Expect(mage.Attack == bare.Attack + 200 && healer.Attack == bare.Attack && healer.Healing == bare.Healing + Math.Round(100 * 0.888 * 2 / 1.333) && mage.Healing == mage.Attack, "Values: a weapon gives attack or healing");
-        Expect(With(0, 1, "prop_num_multi_d_pt", 100).Health == new Stats(0, 100, []).Health + 853 && With(1, 0, "prop_num_multi_8", 500).Critical > Stats.Bare.Critical && With(1, 0, "prop_num_multi_2", 500).Power > 1
-            && With(3, 1, "prop_num_enchant_main", 50).Attack == bare.Attack + 50, "Values: vitality for tanks, critical hits, penetration and the enchantment for the main attribute");
-        Expect(Forge.Charms.Values.All(e => Equips.Stats(e.Prop) || !e.Prop.StartsWith("prop_num_enchant_", StringComparison.Ordinal) || int.TryParse(e.Prop["prop_num_enchant_".Length..], out _)), "Values: every enchantment for a fight counts");
-        // Every weapon of a class makes it stronger with at least one of its masteries, in what that one is there for
-        var (weapons, weak) = (0, new List<int>());
-        foreach (int tid in Equips.All.Where(k => Items.Of(k) is { } t && (t.Slots & 1 << 11) != 0 && Equips.Of(k)!.Level <= 315))
-        {
-            if (Equips.Draw(tid).Basic is not { Length: > 0 } values) continue;
-            weapons++;
-            if (!Enumerable.Range(0, 10).Where(v => Items.For(tid, v)).Any(v => Enumerable.Range(0, 2).Any(m => new Stats(v, 100, [(11, tid, values)], null, m) is var s && new Stats(v, 100, [], null, m) is var none
-                && (Equips.FighterOf(v, m) switch { 4 => s.Healing > none.Healing, 3 => s.Attack > none.Attack || s.Health > none.Health, _ => s.Attack > none.Attack })))) weak.Add(tid);
-        }
-        Program.Log($"{weapons} weapons checked for attack, healing or vitality");
-        Expect(weapons > 1000 && weak.Count == 0, $"Values: no weapon is without use{(weak.Count == 0 ? "" : $", but {weak.Count}: {string.Join(", ", weak.Take(10))}")}");
-    }
-
     /// <summary>A merchant: goods, buying, selling, buying back.</summary>
     static async Task Trading(Peer c)
     {
         async Task<object?[]> Get(long id) { while (true) if (await c.Next() is var p && c.LastType == 0 && Pickle.Unpack(p) is var m && Equals(m[0], id)) return m; }
         async Task<LuaTable> Change() => (LuaTable)((LuaTable)(await Get(12))[1]!).Array[0]!;
         Task Ask(params object?[] m) => c.Send(0xFF, Pickle.Pack(m));
-        Expect(Travel.Maps.Where(m => m.Value.Station != 0).All(m => Shops.On(m.Key).Count(s => Shops.CurrencyOf(s.Shop) == 0 && Shops.FactionOf(s.Shop) == 0) == 10), "vier Händler, ein Lager, ein Bote, ein Auktionator, ein Gildenverwalter, eine Gildenbank und ein Schmied auf jeder Karte mit Reisepunkt");
+        Expect(Travel.Maps.Where(m => m.Value.Station != 0).All(m => Shops.On(m.Key).Where(s => Shops.CurrencyOf(s.Shop) == 0 && Shops.FactionOf(s.Shop) == 0).Select(s => s.Shop).ToArray() is { Length: >= 10 and <= 14 } there && there.Distinct().Count() == 10), "vier Händler, ein Lager, ein Bote, ein Auktionator, ein Gildenverwalter, eine Gildenbank und ein Schmied auf jeder Karte mit Reisepunkt");
         var (npc, _) = Shops.On(3).First(m => m.Shop == 3);
         await Ask(115, 0, $"!npc {npc.Tid}"); await Get(772); await c.Send(3, new byte[21]); await Get(546);
         await Ask(219, 3);

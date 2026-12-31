@@ -1,0 +1,55 @@
+{
+  "boss": 1290,
+  "name": "Tao Pianxian",
+  "basic": 4109026,
+  "stays": true,
+  "names": ["GirlTpx"],
+  "modes": [6],
+  "note": "The nightmare, the dream and the anger are run by the programs of buffs 4108082, 4108083 and 4108081, one gives the next. Only the health at which they begin and the times of her own skills stand here. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 70,
+      "steps": [
+        { "at": 0.2, "spawn": 1291, "distance": 0, "ifAtMost": 9, "note": "Her left snake, see 1291" },
+        { "at": 0.3, "spawn": 1292, "distance": 0, "ifAtMost": 9, "note": "Her right snake, see 1292" },
+        { "at": 2, "every": 28.3, "skill": 4109032, "warn": "Damage for everybody: heal!", "note": "recorded" },
+        { "at": 12, "every": 69.9, "skill": 4109061, "target": "random", "warn": "Run from the ice, then free whoever is in it!", "note": "recorded" },
+        { "at": 20, "every": 42, "skill": 4109033, "target": "tank", "warn": "Do not stand in front of her!", "note": "time guessed" },
+        { "at": 34, "every": 56, "skill": 4109060, "warn": "Ice from the ground: keep moving!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Insect nightmare",
+      "untilHealth": 40,
+      "waits": true,
+      "note": "Her snakes spit eggs (1285), each smashed takes a stack of what protects her (4108140). With both gone she can be hurt",
+      "steps": [
+        { "at": 0.5, "skill": 4109037, "warn": "She sinks into her memories", "color": "yellow", "note": "time guessed" },
+        { "at": 4.5, "skill": 4109034, "warn": "Defeat the swarm!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Nostalgic dream",
+      "untilSeconds": 125,
+      "waits": true,
+      "untilWithout": 4108083,
+      "note": "Ends with the dream: a ghoul has reached her (4109064) or its time is over. Then she is angry (4108081): she does twice as much and takes twice as much, and shoots by herself",
+      "steps": [
+        { "at": 0, "ends": [4108082], "note": "The end of the nightmare begins the dream (4108083), at most 121 seconds long. Nothing hurts her in it" },
+        { "at": 4, "spawn": 1295, "count": 1, "distance": 700 },
+        { "at": 8, "every": 20, "spawn": 1296, "count": 3, "distance": 3000, "ifAtMost": 5, "note": "time guessed. They walk to her and wake her, see 1296" }
+      ]
+    },
+    {
+      "name": "Wake up",
+      "steps": [
+        { "at": 8, "every": 28.3, "skill": 4109032, "warn": "Damage for everybody: heal!", "note": "recorded" },
+        { "at": 18, "every": 27.8, "skill": 4109040, "target": "random", "warn": "Out of the beam!", "note": "recorded" },
+        { "at": 30, "every": 42, "skill": 4109033, "target": "tank", "warn": "Do not stand in front of her!", "note": "time guessed" },
+        { "at": 46, "every": 56, "skill": 4109060, "warn": "Ice from the ground: keep moving!", "color": "yellow", "note": "time guessed" },
+        { "at": 64, "every": 120, "skill": 4109065, "warn": "Two beams turn around her: walk with them!", "note": "time guessed. For one minute" }
+      ]
+    }
+  ]
+}

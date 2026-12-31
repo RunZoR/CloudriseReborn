@@ -2,15 +2,36 @@
 id: SYS-WINDOWS
 type: system
 implementation: partial
-reviewed_at: 2026-12-30
-source_digest: 73fa9cccef04a06355663f46721545e816ecff40112e5e2f1dd178ebd652c083
+reviewed_at: 2026-12-31
+source_digest: e482aa72c17ff885531fefdb9beb41c8d735ab4a406211fb8454ba4d79328dca
 review_interval_days: 30
-sources: [server/Game.Windows.cs, server/Game.SignIn.cs, server/SignIn.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Titles.cs, server/Game.Titles.cs, server/Content.Titles.cs]
-tests: [K07, S10, T27, T31]
+sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Cards.cs, server/Visible.cs, server/Daylight.cs, server/Game.Daylight.cs, server/Agenda.cs, server/Game.Agenda.cs, server/SignIn.cs, server/Game.SignIn.cs, server/Game.Gear.cs, server/Shouts.cs, server/Game.Shouts.cs, server/Fight.Shouts.cs, server/Content.Shouts.cs, server/SelfTest.Shouts.cs, server/Achievements.cs, server/Game.Achievements.cs, server/Content.Achievements.cs, server/SelfTest.Achievements.cs, server/Titles.cs, server/Game.Titles.cs, server/Content.Titles.cs]
+tests: [K07, K93, S10, T27, W58, W59, W60, W61, W62, W65, W66, W67, W68, T31]
 ---
 # Windows
 
 Allow only registered script/function pairs for 467. Unstuck enters death and opens the revive selector. Type 1 revives at full health on the spot with a 180-second cooldown (90 with guild skill 105). Type 3 or a 60-second timeout returns the player to the instance entrance inside a dungeon, or to the map travel point with a class starting location as fallback elsewhere. Type 5 leaves the dungeon. With a party in a dungeon the window waits five minutes. Administrators raise a fallen player, themselves or their group on the spot with `!revive`, at full health, without checking or restarting the cooldown. Respawn points (NPC 88, maps 2 and 14) are shown only to the fallen and to players whose quest asks them to use one, because the client puts its green marker on every one that appears. Raising by a healer is described under [Combat](Combat.md). Paid and camp options are incomplete. Hints for beginners and looking at other players are described under [Practice](Practice.md). Check 29 gestures plus rock-paper-scissors with two players within 10 m. Invitation expires in 20 s. Once both have chosen, everybody who sees one of the two reads the choices and the winner or a draw in the chat. The wording is our own, the original let both characters speak a phrase.
+
+## The card of a player
+
+The menu of a player shows it, the own one is designed in the main menu under Social (`Cards`). A figure is put together from 13 parts, behind it lie a base, a background and a frame. What everybody has from the start is marked in the client's tables (`visiting_card_*`, Init) and exported to `cards.json`: one or two pieces for each part. The rest was sold or earned and is not given out here. Without a colour (`frame_color`) the window of the client stops halfway, so everybody starts with the first one. Labels, colour and figure are kept with the settings of the character, stickers and the friend on the card are not. The line about oneself (property 108) is seen by everybody nearby.
+
+## What of the outfit is seen
+
+The small eyes in the character window hide a piece, the wardrobe has one switch for all clothes, a Fox Mage can hide ears and tail (`Visible`). For each slot there is a property with the wish and another one, 19 higher, with what is seen in the end. The equipment on the head stays hidden until the player wants to see it, as before.
+
+## Day and night
+
+A map holds several sets of lights (table `areagroups`), message 402 says which one shines. A day of the client lasts twelve hours: six parts of 100 minutes with light and six of 20 minutes without, the tenth part begins at six in the morning (share/design_env, GetDayNightLoopPhaseInfo). Maps with a set for the night follow it, among them 4, 14, 15, 17, 26, 31, 33 and 100. Copies of dungeons keep the usual light. The part of the day (490, `Scene.AreaGroup.nDayNightPhase`) is told on every map, recordings of dungeons show it there too. Without it the client writes "Specific Time". `!light` switches between the sets of a map. Weather is left out: only two maps have chances for it in the table.
+
+## Bosses of the week and goals of the season
+
+The window `addons/PracticeRouteNew` of the client belongs to everybody who has an activity, its goals and bosses to the characters of the highest level (`Agenda`). Its icon beside the small map is switched on by the server, and a click on it comes to the server as well, which opens the window. All of its contents come from tables of the client, written to `agenda.json`.
+
+- **Progress:** 45 dungeons with their lines for each difficulty (`equipment_route_process`). Property 458 has one number for each dungeon and difficulty, a bit for each line that is done. A line is done with its boss, the one without a boss with the ordinary enemies at 100 percent. It ends with the same reset as the loot of that dungeon and is kept beside it.
+- **Goals:** 59 of them ask for one line of a dungeon each (`first_completion`), in three tiers. Whoever does it for the first time gets a gift, and with enough points of a tier a prize for his class (`seasongoal_reward`). The dungeons alone give 23 to 26 of the 40 points. Which other goals counted in the original is not known, they are hidden in the table.
+- **Lessons:** they unlocked the rest of the window step by step. Here everybody has them behind him.
+- **Activities:** the second page lists what there is to do today and this week, see [Quests](Quests.md#daily-and-weekly-activities). Texts, times and ways come from the client table `daily_practice`.
 
 ## Dragonstar Calendar
 
@@ -23,6 +44,56 @@ The window ActivityRun with its page DailySign. The server decides, the window r
 - Estimates: the extra rewards (`SignIn.Extras`), the level needed to sign in, equal chances for the blessings, and that a drawn blessing keeps the remaining time.
 - Four of twelve blessings are given: 5 percent more healing received, a 10 percent chance of one more dish, 5 or 2 percent more of the chance for personal loot from bosses. What the original counted with this last value is not known. The others need fishing, friendship, identifying or treasure maps. The prayer between two blessings is not built.
 - A blessing outlasts a defeat and a new login.
+- The icon beside the small map is switched on by the server, a click on it comes to the server as well (118). The window does not open by itself inside a dungeon. Drawing 6000010 counts for its achievement.
+- The other tabs belong to a battle pass and a theme of the month: the western client hides the first one, the second needs tables.
+
+## The best equipment so far
+
+The client keeps values of a player that only the server can set (message 744). Among the most used ones are the best average item levels somebody has ever worn, against enemies and against players: `Equip.PVEHistoryMaxEval` and `Equip.PVPHistoryMaxEval`. The card, the window of the dungeon queue and the list of groups read them, and `addons/EquipChange` tells the player when one has risen. The original worked them out in `share/item_logic/equipment_evaluate`, `Bag.GearLevels` follows it without the values of strengthening. `Game.TellGear` keeps the highest and looks again whenever something else is worn. What was worn before this existed is unknown, the first login counts what is on.
+
+Still missing among these values: `RandomDungeonInfo.Count` (how many of the four random dungeons of the day are done) and those of the fights between players (`PVPSelf`, `PVPAll`).
+
+## Achievements
+
+The client has the table (`achieve_list`, `achieve_tree`) and asks the server only how far somebody is and since when he has one: message 339 with everything after a login, later with what has changed, which makes it show its picture. Property 1061 opens the page, 439 has the points.
+
+What counts is worked out in `Content.Achievements.cs`:
+
+- The table names a quest, an enemy, a named part of a map, a whole dungeon (`finish_pub_quest_tid` is the number of its list of goals) or other achievements. Of those either the counts are added up or the finished ones are counted.
+- A few plain sentences are understood as well: a boss at one difficulty, the first visit of a map, mounts, the level of a home or of a piece of equipment, crafting by kind, gathering by name, the first word on the world channel, the first friend, the lucky day of the calendar.
+- Hidden counters are told apart by their name in the table (`Achievements.Counters`): levels, gathering, crafting, cooking, recipes, charms, duels, bounties. The export needs these names before the file exists, so the list itself is only read with the first question for an achievement.
+
+Whoever asks for more than that ("without being hit by it") waits for a script of the original server. These stay open, so nobody gets one he has not earned. A named part of a map counts within 30 m of its middle, which is our own rule. What somebody has done before counts at the next login without a word for each: quests, level, mounts, home and recipes. Enemies, bosses and places count from now on.
+
+Things go into the bag, bound, as far as the table says what they are, titles to the others. Still missing: reputation (22 of them ask for the highest level), collections (190), games, travel points and the points for collections (property 440).
+
+## Shouts
+
+The button beside the skills (K) opens a window in which a player writes lines he then says by himself (`addons/TeamShout`): six places for a skill and six for a moment, which are logging in, falling, logging out, defeating another player, joining a guild or a group, and when somebody else does. The window only sends what is wanted, message 467 with `scripts/common/teamshout.lua` and `SetShoutType`, `SelectPlan`, `SelectSkill`, `SavePlan` or `OnEnablePlan`. It shows what comes back as custom values `TeamShout.*` (744).
+
+Who speaks are programs of the client that only ever did something on the server. The buffs 450223 to 450226, 450241 and 450242 wait for the skill of the places 1 to 6, 450234 for a fall and 450235 for a victory over a player. For a skill that interrupts or drives something out the line only comes when that has worked, and names what was stopped. They ask for the text, the list of skills and the names (`Shouts`, `Fight.Shouts.cs`). No program waits for the other six moments, `Game.Shouts.cs` knows them.
+
+A line goes out like a typed one, for a skill to everybody nearby, as the window says. In front of it stands `[teamshout]`, and whoever does not want such lines switches them off in the settings of the chat. Skills and enemies have their English names, since this server speaks English; the original translated them on the server as well (`LocaleServerTraversal`). Our own choices: a line carries no marks of the client such as pictures or links, and after four at once there is one every two seconds.
+
+## What nobody answers yet
+
+A comparison of all messages the scripts of the client can send with those this server handles, 2026-12-30. The log names such a message with "is not answered yet".
+
+- Master and pupil, bonds between two players, calling friends: `social` (83, 153, 161, 207, 216, 233, 365, 372, 380, 384, 424, 453)
+- Small circles and war bands: `party` (101, 169, 192, 209, 250, 254, 371, 545), `commando` (70, 180, 476)
+- Collections that can be raised (53)
+- Group duels: `duelteam` (297, 299, 561). Bounties and hostility: `bounty_wanted`, `pursue`
+- Shared bank of an account (17, 421, 546)
+- Fishing (524), message bottles, statues of players, friendship with NPCs (`favorite`), card games (`consolecard`)
+- Auction of loot in a raid (82, 117, 134), time cards (249, 387, 406, 431, 485)
+
+## Titles from the old settings
+
+Titles are told after a login (461) and one by one (242), property 175 holds those somebody wears by number: one before the name, one as a line of its own. A version of this server kept them with the settings of the character (`honors`) for two days, on entering they move to the bag (`Honors`, `MoveTitles`). Portraits are described in [Preferences](Preferences.md#portraits-and-frames).
+
+## What opens the entries of the menu
+
+`addons/SystemMenu/MenuConfig` shows most entries always. These need a property above 0, which stands for a whole system: 1023 star map, 1024 companions, 963 dungeon finder (all three are on), 1014 collections (on), 1057 reputation (on), 1061 achievements (on), 1060 the book of the open world, 964 arena, 965 battlefields, 1062 bounties (all off). The codex of the bosses and friendship with NPCs ask their own modules.
 
 ## Titles
 

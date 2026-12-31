@@ -1,0 +1,95 @@
+{
+  "boss": 324,
+  "name": "Qiu Ying",
+  "basic": 4001026,
+  "far": 4001047,
+  "farFrom": 1200,
+  "modes": [1],
+  "note": "The course follows the dungeon journal and public guides of 2021: her shell holds while her ghosts live, then she calls the souls from the middle of the place, loses a quarter of her health and can be brought down. Twice, then she rages. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
+  "phases": [
+    {
+      "name": "Hatred",
+      "untilFallen": 3,
+      "steps": [
+        { "at": 0, "ends": [4001026], "buff": 3009010, "lasts": 900, "note": "Nothing wears her shell down while her ghosts live" },
+        { "at": 8, "every": 60.4, "skill": 4001027, "target": "tank", "warn": "Three swords: stand in the gap between them!", "color": "yellow", "note": "time guessed" },
+        { "at": 17, "every": 60.4, "skill": 4001029, "target": "tank", "warn": "Three cuts: ahead, all around, ahead!", "color": "yellow", "note": "time guessed" },
+        { "at": 29, "every": 60.4, "skill": 4001031, "target": "random", "warn": "Spread out: lightning on everybody!", "color": "red", "note": "time guessed" },
+        { "at": 43.3, "every": 60.4, "skill": 4001049, "target": "random", "warn": "Lightning on one of you: run to the edge!", "note": "recorded" },
+        { "at": 48.6, "every": 60.4, "skill": 4001040, "target": "random", "warn": "Three thrusts: out of her line!", "note": "time guessed. Three thrusts and a lift, one after the other" },
+        { "at": 52.6, "every": 60.4, "skill": 4001041, "target": "random", "note": "time guessed" },
+        { "at": 55.6, "every": 60.4, "skill": 4001042, "target": "random", "note": "time guessed" },
+        { "at": 58.6, "every": 60.4, "skill": 4001043, "target": "random", "note": "time guessed. Throws up" },
+        { "at": 60.4, "every": 60.4, "skill": 4001045, "target": "random", "warn": "She comes out of the ground: away, then the ghost!", "color": "yellow", "note": "recorded" },
+        { "at": 67, "spawn": 313, "count": 1, "distance": 900, "health": 5, "note": "time guessed. The ghost comes with her out of the ground" },
+        { "at": 68, "spawn": 320, "distance": 1200, "note": "time guessed. Follows somebody, see 320" },
+        { "at": 127.4, "spawn": 313, "count": 1, "distance": 900, "health": 5, "note": "time guessed. The ghost comes with her out of the ground" },
+        { "at": 128.4, "spawn": 320, "distance": 1200, "note": "time guessed. Follows somebody, see 320" },
+        { "at": 187.8, "spawn": 313, "count": 1, "distance": 900, "health": 5, "note": "time guessed. The ghost comes with her out of the ground" },
+        { "at": 188.8, "spawn": 320, "distance": 1200, "note": "time guessed. Follows somebody, see 320" }
+      ]
+    },
+    {
+      "name": "Souls",
+      "untilSeconds": 68,
+      "untilBroken": true,
+      "steps": [
+        { "at": 0, "ends": [3009010] },
+        { "at": 0, "buff": 4001026, "lasts": 900, "note": "Without her armour of souls every blow does twice as much" },
+        { "at": 0.2, "skill": 4001032, "target": "home", "rush": [0, 0.4], "warn": "She calls the souls: under her feet, tanks catch the souls outside, break her shell!", "note": "time guessed" },
+        { "at": 0.4, "loses": 25, "note": "What the call costs her" },
+        { "at": 5, "every": 8, "spawn": 323, "count": 3, "distance": 2200, "note": "time guessed. Souls on their way to her, see 323" }
+      ]
+    },
+    {
+      "name": "Hatred 2",
+      "untilFallen": 3,
+      "steps": [
+        { "at": 0, "ends": [4001026], "buff": 3009010, "lasts": 900, "note": "Nothing wears her shell down while her ghosts live" },
+        { "at": 8, "every": 60.4, "skill": 4001027, "target": "tank", "warn": "Three swords: stand in the gap between them!", "color": "yellow", "note": "time guessed" },
+        { "at": 17, "every": 60.4, "skill": 4001029, "target": "tank", "warn": "Three cuts: ahead, all around, ahead!", "color": "yellow", "note": "time guessed" },
+        { "at": 29, "every": 60.4, "skill": 4001031, "target": "random", "warn": "Spread out: lightning on everybody!", "color": "red", "note": "time guessed" },
+        { "at": 43.3, "every": 60.4, "skill": 4001049, "target": "random", "warn": "Lightning on one of you: run to the edge!", "note": "recorded" },
+        { "at": 48.6, "every": 60.4, "skill": 4001040, "target": "random", "warn": "Three thrusts: out of her line!", "note": "time guessed. Three thrusts and a lift, one after the other" },
+        { "at": 52.6, "every": 60.4, "skill": 4001041, "target": "random", "note": "time guessed" },
+        { "at": 55.6, "every": 60.4, "skill": 4001042, "target": "random", "note": "time guessed" },
+        { "at": 58.6, "every": 60.4, "skill": 4001043, "target": "random", "note": "time guessed. Throws up" },
+        { "at": 60.4, "every": 60.4, "skill": 4001045, "target": "random", "warn": "She comes out of the ground: away, then the ghost!", "color": "yellow", "note": "recorded" },
+        { "at": 67, "spawn": 313, "count": 1, "distance": 900, "health": 5, "note": "time guessed. The ghost comes with her out of the ground" },
+        { "at": 68, "spawn": 320, "distance": 1200, "note": "time guessed. Follows somebody, see 320" },
+        { "at": 127.4, "spawn": 313, "count": 1, "distance": 900, "health": 5, "note": "time guessed. The ghost comes with her out of the ground" },
+        { "at": 128.4, "spawn": 320, "distance": 1200, "note": "time guessed. Follows somebody, see 320" },
+        { "at": 187.8, "spawn": 313, "count": 1, "distance": 900, "health": 5, "note": "time guessed. The ghost comes with her out of the ground" },
+        { "at": 188.8, "spawn": 320, "distance": 1200, "note": "time guessed. Follows somebody, see 320" }
+      ]
+    },
+    {
+      "name": "Souls 2",
+      "untilSeconds": 68,
+      "untilBroken": true,
+      "steps": [
+        { "at": 0, "ends": [3009010] },
+        { "at": 0, "buff": 4001026, "lasts": 900, "note": "Without her armour of souls every blow does twice as much" },
+        { "at": 0.2, "skill": 4001032, "target": "home", "rush": [0, 0.4], "warn": "She calls the souls: under her feet, tanks catch the souls outside, break her shell!", "note": "time guessed" },
+        { "at": 0.4, "loses": 25, "note": "What the call costs her" },
+        { "at": 5, "every": 8, "spawn": 323, "count": 3, "distance": 2200, "note": "time guessed. Souls on their way to her, see 323" }
+      ]
+    },
+    {
+      "name": "Rage",
+      "steps": [
+        { "at": 0, "ends": [4001026], "buff": 4001028, "lasts": 900, "note": "She does six times as much and is faster" },
+        { "at": 0.3, "skill": 4001044, "warn": "She rages: defeat her now!", "note": "time guessed" },
+        { "at": 8, "every": 60.4, "skill": 4001027, "target": "tank", "warn": "Three swords: stand in the gap between them!", "color": "yellow", "note": "time guessed" },
+        { "at": 17, "every": 60.4, "skill": 4001029, "target": "tank", "warn": "Three cuts: ahead, all around, ahead!", "color": "yellow", "note": "time guessed" },
+        { "at": 29, "every": 60.4, "skill": 4001031, "target": "random", "warn": "Spread out: lightning on everybody!", "color": "red", "note": "time guessed" },
+        { "at": 43.3, "every": 60.4, "skill": 4001049, "target": "random", "warn": "Lightning on one of you: run to the edge!", "note": "recorded" },
+        { "at": 48.6, "every": 60.4, "skill": 4001040, "target": "random", "warn": "Three thrusts: out of her line!", "note": "time guessed. Three thrusts and a lift, one after the other" },
+        { "at": 52.6, "every": 60.4, "skill": 4001041, "target": "random", "note": "time guessed" },
+        { "at": 55.6, "every": 60.4, "skill": 4001042, "target": "random", "note": "time guessed" },
+        { "at": 58.6, "every": 60.4, "skill": 4001043, "target": "random", "note": "time guessed. Throws up" },
+        { "at": 60.4, "every": 60.4, "skill": 4001045, "target": "random", "warn": "She comes out of the ground: away, then the ghost!", "color": "yellow", "note": "recorded" }
+      ]
+    }
+  ]
+}

@@ -121,8 +121,12 @@ sealed partial class Game
     }
 
     /// <summary>What a character wears that is not in the game right now.</summary>
-    static World.Outfit SavedOutfit(LuaTable actor, Wallet wallet) =>
-        World.Outfit.From(Bag.From(actor[ItemKey] as LuaTable, actor["prop_base_vocation"] is long v ? (int)v : 0), MallOf(wallet, actor));
+    static World.Outfit SavedOutfit(LuaTable actor, Wallet wallet)
+    {
+        var bag = Bag.From(actor[ItemKey] as LuaTable, actor["prop_base_vocation"] is long v ? (int)v : 0);
+        bag.Way = (int)Combat.MasteryOf(actor[IStorage.PreferenceKey] as LuaTable);
+        return World.Outfit.From(bag, MallOf(wallet, actor));
+    }
 
     async Task Create(Connection c, LuaTable? wish, CancellationToken stop)
     {
@@ -200,6 +204,7 @@ sealed partial class Game
     static Place StartingPlace(LuaTable actor)
     {
         var saved = Place.From(actor[PlaceKey] as LuaTable);
+        if (Travel.IsPlayground(saved.Map)) return Secluded.WayOut(null, null); // saved by a version that let him stay there
         int vocation = actor["prop_base_vocation"] is long v ? (int)v : 0;
         var quests = Quests.State.From(actor[QuestKey] as LuaTable, vocation);
         return saved.Map == Place.Birth.Map && quests.Done.Count == 0 && quests.Active.Count == 0 ? Travel.BirthOf(vocation) is var home && home.Map != saved.Map ? home : saved : saved;

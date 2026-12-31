@@ -35,6 +35,9 @@ static partial class SelfTest
         Expect(Equals((await Get(a, 559))[2], pidB), "Ablehnung kommt zurück");
 
         long team = await Form();
+        // Both are of class 1, which makes everybody in its group hit harder: its sign lights up for both. Unknown to what an older version has exported.
+        if (Combat.BuffOf(1557) is not null)
+            foreach (var p in (Peer[])[a, b]) Expect((await Get(p, Buffs.Begin, m => Equals(m[10], 1557L)))[8] is long, "Klassen in der Gruppe stärken alle");
         await Say(a, 115, 2, "Gruppenchat", null);
         Expect((await Get(a, 378))[3] is "Gruppenchat" && (await Get(b, 378))[3] is "Gruppenchat", "Gruppenchat");
         await Say(b, 356, 300, pidB, pidA);
@@ -123,7 +126,12 @@ static partial class SelfTest
         await Say(boss, 473, "", new LuaTable());
         await Say(boss, 473, "CEN", new LuaTable().Set("szMessage", new string('x', 3000)));
         await Say(boss, 473, "CEN", new LuaTable().Set("eEffect", 3).Set("szMessage", "Away from him!"), false);
-        Expect(await Script(other, 601) is [601L, long group, long sender, "CEN", LuaTable warning] && group > 0 && sender == chief && warning["szMessage"] is "Away from him!" && warning["eEffect"] is 3L, "Warnungen aus der Kampfüberwachung erreichen die Gruppe");
+        Expect(await Script(other, 113) is [113L, long group, long sender, "CEN", LuaTable warning] && group > 0 && sender == chief && warning["szMessage"] is "Away from him!" && warning["eEffect"] is 3L, "Warnungen aus der Kampfüberwachung erreichen die Gruppe");
+        // A click on the map: a bell for everybody in the group
+        await Say(boss, 377, new LuaTable().Set("mapID", "x").Set("sceneX", 1.0).Set("sceneY", 2.0));
+        await Say(boss, 377, new LuaTable().Set("mapID", 5L).Set("subMapID", 0L).Set("sceneX", double.NaN).Set("sceneY", 2.0));
+        await Say(boss, 377, new LuaTable().Set("mapID", 5L).Set("subMapID", 0L).Set("sceneX", 12.5).Set("sceneY", -2.0).Set("more", "x"), false);
+        Expect(await Script(other, 601) is [601L, LuaTable bell] && bell["mapID"] is 5L && bell["sceneX"] is 12.5 && bell["more"] is null, "ein Klick auf die Karte zeigt der Gruppe die Stelle");
         var offer = (LuaTable)(await Slay(a, 37))[1]!;
         long uid = (long)offer["uid"]!;
         Expect((long)offer["tid"]! == Potion && offer["roll_end"] is long, "das Würfelfenster nennt Gegenstand und Ende");
@@ -149,6 +157,20 @@ static partial class SelfTest
         await Script(boss, 55);
         await Say(boss, 181, 1);
         Loot.Now = new() { Listed = new(), Common = new(), Field = Loot.FieldRules.Off };
+
+        // The symbol in the group follows the way of fighting, also if somebody had chosen one for the way of before
+        await Say(b, 506, 0);
+        await Get(a, 241, m => m[2] is "mem" && ((LuaTable)m[3]!)["team_mastery"] is 0L);
+        await Say(b, Combat.ChangeMastery, 2);
+        bool seen = false;
+        LuaTable? sign = null;
+        while (sign is null)
+        {
+            var f = await a.Next();
+            seen |= a.LastType == World.SyncUpdate && f.AsSpan().SequenceEqual(World.Fights(pidB, 1));
+            if (a.LastType == World.ScriptFrame && Is(f, 241) && Pickle.Unpack(f) is [_, _, "mem", LuaTable news, ..] && news["skill_mastery"] is not null) sign = news;
+        }
+        Expect(seen && Equals(sign["pid"], pidB) && sign["skill_mastery"] is 1L && sign["team_mastery"] is 1L, "wechselt jemand die Kampfweise, ändert sich sein Zeichen in der Gruppe");
 
         // map change: the group stays, the player hears about it again
         await Say(b, 115, 0, "!start");

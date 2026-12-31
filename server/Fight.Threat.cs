@@ -3,7 +3,7 @@ namespace CloudriseReborn;
 /// <summary>
 /// Whom an enemy goes for, and how the clients hear of it (modules/threatlist). They show it as a list in percent of the first one, paint names and bars of those
 /// who fight the player, and warn whoever is about to draw an enemy to itself. What damage and healing count follows the client's own formula (closure 37 of
-/// combat/compute_result_system), a taunt the program of its buff. How much more it is for a tank only the original server knew.
+/// combat/compute_result_system), a taunt the program of its buff. A tank makes four times as much (passive 2), without the programs five times.
 /// </summary>
 sealed partial class Fight
 {
@@ -19,7 +19,8 @@ sealed partial class Fight
     void Menace(Enemy e, long pid, double amount, (double Rate, double Own) of)
     {
         double threat = amount * Math.Max(Least, of.Rate);
-        if (IsTank(pid)) threat = threat * OfTank + (of.Own > 0 && statsOf(pid) is var stats ? stats.Attack * stats.Power * of.Own : 0);
+        threat *= Math.Max(Least, 1 + Buffs.Sum(pid, Buffs.ThreatShare)) * Math.Max(Least, 1 + Buffs.Sum(pid, "prop_combat_threat_mul_rat")); // healers a quarter less
+        if (IsTank(pid)) threat = threat * (Buffs.Sum(pid, Buffs.TanksThreat) is > 0 and var more ? 1 + more : OfTank) + (of.Own > 0 ? MightOf(pid).Attack * Mastered(statsOf(pid)) * of.Own : 0);
         e.Threat[pid] = e.Threat.GetValueOrDefault(pid) + threat;
     }
 
@@ -42,7 +43,7 @@ sealed partial class Fight
         if (!e.Attackers.Contains(pid)) Engage(e, pid);
         var stats = statsOf(pid);
         double top = e.Threat.Values.DefaultIfEmpty().Max();
-        e.Threat[pid] = Math.Max(e.Threat.GetValueOrDefault(pid), top + stats.Attack * stats.Power);
+        e.Threat[pid] = Math.Max(e.Threat.GetValueOrDefault(pid), top + stats.Attack * Mastered(stats));
         e.Provoked = (pid, Environment.TickCount64 + Math.Clamp(lasts, 1000, 10_000));
         TurnTo(e, pid);
     }
@@ -50,10 +51,10 @@ sealed partial class Fight
     /// <summary>Only for the self-test.</summary>
     internal void Taunt(long uid, long pid, int lasts) { lock (_lock) Provoke(_enemies[uid], pid, lasts); }
 
-    /// <summary>Whom it goes for: the one who has taunted it, then the one with the most threat, then the nearest. Nobody who has run too far away.</summary>
+    /// <summary>Whom it goes for: the one its programs let it hunt or who has taunted it, then the one with the most threat, then the nearest. Nobody who has run too far away.</summary>
     (long Pid, Place At, double Way) Foremost(Enemy e, long now)
     {
-        long taunt = now < e.Provoked.Until ? e.Provoked.By : 0;
+        long taunt = e.Attackers.Contains(e.Locked) ? e.Locked : now < e.Provoked.Until ? e.Provoked.By : 0;
         return e.Attackers.Select(pid => (Pid: pid, At: where(pid))).Where(t => t.At is { } at && at.Scene == e.Scene && Within(e, at))
             .Select(t => (t.Pid, At: t.At!, Way: Way(e.Npc, t.At!.X, t.At.Y))).OrderByDescending(t => Here(e, t.At)).ThenByDescending(t => t.Pid == taunt)
             .ThenByDescending(t => e.Threat.GetValueOrDefault(t.Pid) * (t.Pid == e.Aim ? Overtake : 1)).ThenBy(t => t.Way).FirstOrDefault();
@@ -99,5 +100,5 @@ sealed partial class Fight
     }
 
     /// <summary>The fight is over for this enemy, and the clients hear it at once.</summary>
-    void Calmed(Enemy e) { _stage?.Abandon(e.Npc.Uid); if (!e.Dead) Restore(e); e.Calm(); TellThreat(e, Environment.TickCount64); }
+    void Calmed(Enemy e) { if (!e.Dead) Restore(e); e.Calm(); TellThreat(e, Environment.TickCount64); }
 }

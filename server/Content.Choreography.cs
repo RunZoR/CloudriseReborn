@@ -19,6 +19,21 @@ static partial class Content
     /// <summary>Stone figures without a name, a fire, a head, a lantern and a rift, which only stand there during a fight.</summary>
     static readonly int[] Figures = [13942, 13944, 13685, 13769, 13755, 13035];
 
+    /// <summary>
+    /// The other skills the dungeon book tells of. It only has their names, sometimes with the one who uses them in front ("赤岩：横砍"), so everything with such a name counts that
+    /// no class can learn. A name that many skills have, such as a usual attack, says nothing.
+    /// </summary>
+    static HashSet<int> Booked(Dictionary<string, Table> t)
+    {
+        var names = (t.GetValueOrDefault("catalog_skill_list") ?? []).Values.OfType<Table>().Select(k => Plain(Str(k, "name"))).SelectMany(n => new[] { n, Own(n) }).Where(n => n.Length > 1).ToHashSet();
+        return [.. t["skill"].Values.OfType<Table>().Where(s => !Choreographed(Int(s, "ID")) && Int(s, "mastery") == 0 && Str(s, "desc") == "" && names.Contains(Plain(Str(s, "name"))))
+            .GroupBy(s => Str(s, "name")).Where(g => g.Count() <= MostNamesakes).SelectMany(g => g).Select(s => Int(s, "ID"))];
+    }
+    const int MostNamesakes = 12;
+    static string Plain(string text) => text.StartsWith("L(\"", StringComparison.Ordinal) && text.EndsWith("\")", StringComparison.Ordinal) ? text[3..^2] : text;
+    /// <summary>The name of a skill without the one who uses it.</summary>
+    static string Own(string name) => name[(name.LastIndexOfAny(['：', ':']) + 1)..].Trim();
+
     /// <summary>What the page for building boss fights shows: names in the original, English and German. The server itself does not read it.</summary>
     static void WriteChoreography(Source from)
     {
@@ -40,16 +55,16 @@ static partial class Content
 
     static object ChoreographyContent(Dictionary<string, Table> t, Func<string, string> locale)
     {
-        static string Plain(string text) => text.StartsWith("L(\"", StringComparison.Ordinal) && text.EndsWith("\")", StringComparison.Ordinal) ? text[3..^2] : text;
         var words = new Dictionary<string, string[]>();
         string[] Say(string text) { text = Plain(text); return words.TryGetValue(text, out var w) ? w : words[text] = [text, "", ""]; }
 
         var skills = new SortedDictionary<int, object>();
         var named = new Dictionary<string, List<int>>();
+        var booked = Booked(t);
         foreach (var s in t["skill"].Values.OfType<Table>())
         {
             int id = Int(s, "ID");
-            if (!Choreographed(id)) continue;
+            if (!Choreographed(id) && !booked.Contains(id)) continue;
             // The first area that hits players: 2 a circle, 3 a sector (radius, angle), 4 a box (length, width), 6 a ring (outer and inner radius)
             var hit = Ints(Sub(s, "ie_id")).Select(i => Sub(t["instant_effect"], (long)i)).OfType<Table>().Where(e => Int(e, "effect_type") is >= 1 and <= 4 && Int(e, "IFF") == 1)
                 .OrderByDescending(e => Int(e, "range_type") is 2 or 3 or 4 or 6).FirstOrDefault();
@@ -69,7 +84,7 @@ static partial class Content
                     {
                         name = Say(Str(npc, "prop_base_name")), map = Int(b, "sceneID"), model = Str(npc, "prop_base_model_id"),
                         book = Ints(Sub(b, "skills")).Distinct().Select(k => Sub(t["catalog_skill_list"], (long)k)).OfType<Table>()
-                            .Select(k => new { name = Say(Str(k, "name")), text = Say(Str(k, "desc")), modes = Ints(Sub(k, "difficulty")).Where(m => m != 0).ToArray(), skills = named.GetValueOrDefault(Plain(Str(k, "name")), []) }).ToArray(),
+                            .Select(k => new { name = Say(Str(k, "name")), text = Say(Str(k, "desc")), modes = Ints(Sub(k, "difficulty")).Where(m => m != 0).ToArray(), skills = named.GetValueOrDefault(Plain(Str(k, "name"))) ?? named.GetValueOrDefault(Own(Plain(Str(k, "name"))), []) }).ToArray(),
                     };
         // Lines of "number, original, translation"
         foreach (var (language, at) in new[] { ("en", 1), ("de", 2) })

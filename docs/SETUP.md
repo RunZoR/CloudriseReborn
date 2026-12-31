@@ -22,7 +22,7 @@ The [releases](https://github.com/RunZoR/CloudriseReborn/releases/latest) bring 
 git clone https://github.com/RunZoR/CloudriseReborn.git
 ```
 
-Then open `launcher.cmd` as usual. It builds the server before the start. Without the SDK it downloads the server of the newest release from GitHub instead and looks for a newer one on each start. Run `git pull` from time to time, so that the scripts fit. Everything below works the same in both.
+Then open `launcher.cmd` as usual. It builds the server before the start. Without the SDK it uses the server that is already there. It fetches none by itself, because the releases hold the main line and not this version (`$source` in `get-server.ps1`). Run `git pull` from time to time, so that the scripts fit. Everything below works the same in both.
 
 ## Command line
 
@@ -70,6 +70,18 @@ The page is only reachable on the PC it runs on, also with an open internet game
 Names and pictures come from your own game folder. On Linux run `./CloudriseReborn --shop-admin --data data --no-browser`, see [HOSTING.md](HOSTING.md).
 The goods are kept in `data/shop.json`.
 
+## The window of the game master
+
+Next to the shop management there is a page with buttons for everything one needs to try things out: get players ready (level, equipment, potions, flying), go into a dungeon together,
+travel, jump to each other, heal, begin a boss again or let it fall, search and give items and buffs, make bosses larger or smaller, build dungeons of your own, and the guided test. "Game master" in the launcher, `gamemaster.cmd` or `!master` in the
+chat opens it. The buttons appear as soon as your character is in the world. In Chrome and Edge "Keep above the game" holds it as a small window in front of the game, if that runs in
+a window or without borders. The same rules hold as for the shop management: only on this PC, only with its key.
+
+`enemies.damage` in `data/server.json` says how hard enemies and bosses hit. 1 is the usual, with 0.25 two players can manage a large dungeon. `enemies.warnings` set to true shows everybody the large lines that say what to do against a boss, otherwise each player decides with `!warnings on`.
+
+The server stops players who are not administrators when something looks like cheating, a leap that is too far for example. If that hits somebody by mistake, the window shows it.
+With `"trustPlayers": true` in `data/server.json` or "only write them down" in the window it only goes into `data/server.log`. Only for rounds with people you know.
+
 ## Server settings
 
 The running server decides how to log in. The starter reads its mode and ports. From the project folder run `.\server\bin\Release\net10.0\CloudriseReborn.exe --status` to see the current mode. `local` is for testing locally, `accounts` requires passwords locally, `lan` requires passwords on the home network and `internet` requires passwords and encryption for everyone. The command returns exit code 3 when no server is running.
@@ -99,8 +111,11 @@ no longer match its numbers.
 Gathering is set under `crafting`: how long it takes, how much it gives, when the same player can use a spot again, how often the rarer finds
 come and how many spots of a kind a map has. These are rules of this server. Recipes, materials and prices come from the game.
 
-Equipment is set under `gear`: the chance when strengthening, how much durability a defeat costs and whether upgraded pieces are bound to the
-character. These are rules of this server. Prices, materials and limits come from the game.
+`skillsByLevel` decides when the skills of a class come: with `true` one after the other with the level of the character and with some quests, as in
+the original. With `false`, the default, all of them are there from the start.
+
+Equipment is set under `gear`: the chance when strengthening, how much durability a defeat costs, whether upgraded pieces are bound to the
+character and whether what the bosses of dungeons leave is bound to whoever gets it (`bindBossLoot`). These are rules of this server. Prices, materials and limits come from the game.
 
 The merchants who take Dew coins and the currencies of the world bosses are set under `merchants`: `enabled` and `prices`, a factor for all their
 prices. Goods and places come from the game, the prices are estimates. The factor also counts for the merchants of the factions, but never below the
@@ -115,11 +130,12 @@ puts together: 0 means the numbers of the game (10, or 20 for the large dungeons
 
 Enemies are set under `enemies`: `attack` and `stroll` say whether they attack on their own and walk about, `sight` is a factor for how far they see. `elite` (3) and `boss` (10) say how many times the health of an ordinary enemy those have outside of dungeons.
 
-Bosses are set under `bosses`: `health` is a factor for all of them, `world` turns the bosses of the open world on or off and `returnMinutes` is how long
+The health of a dungeon boss follows the number of players in the dungeon, from one player on. With equipment far above a dungeon its bosses fall quickly: `fitEquipment` under `dungeons` lets equipment count only up to the level the dungeon is made for. In story it is always like that.
+Bosses are set under `bosses`: `health` is a factor for all of them, `byDifficulty` (on by default) makes each form of a dungeon as strong as in the original, by the level of equipment the tables of the game have for it, `world` turns the bosses of the open world on or off and `returnMinutes` is how long
 those stay away after a defeat (20). `music` is played in the fights whose file in `data\bosses` names none, for example `event:/bgm/2_2/bgm_temp_swhx_judabosszhandou`.
-`!music` in the game lists more names.
+`!music` in the game lists more names. `walls` (on by default) shows a wall of light around the place of a boss fight.
 
-The server creates `data\loot.json` on first start. Dungeon rewards are personal. Every eligible player opens their own chest. A boss can drop a material or token (`boss`, 100%), listed gear or a box (`gear`, 50%) and another item (`extra`, 5%). The completion chest uses `completion` (100%) instead of the gear roll. Under `progress` stands what counts for 100 percent of a dungeon and how long the secret enemy can be reached and when missing enemies come to the last boss's place, under `fairness` the raids with certain equipment, the guarantee after bad luck, the class limits and the preference for new pieces, under `tokens` the number of tokens. Defaults are estimates, one item per successful roll where listed. Existing settings override them. Claims reset at 06:00 server time daily, Thursday or Sunday depending on the difficulty. Resetting a dungeon leaves the claims in place.
+The server creates `data\loot.json` on first start. Dungeon rewards are personal. Every eligible player opens their own chest. A boss can drop a material or token (`boss`, 100%), listed gear or a box (`gear`, 50%) and another item (`extra`, 5%). The completion chest uses `completion` (100%) instead of the gear roll. Under `progress` stands what counts for 100 percent of a dungeon and how long the secret enemy can be reached and after how many minutes missing enemies come to the last boss's place (`gatherMinutes`, 0 switches that off), under `fairness` the raids with certain equipment, the guarantee after bad luck, the class limits and the preference for new pieces, under `tokens` the number of tokens. Defaults are estimates, one item per successful roll where listed. Existing settings override them. Claims reset at 06:00 server time daily, Thursday or Sunday depending on the difficulty. Resetting a dungeon leaves the claims in place. `lootLimits` under `dungeons` in `server.json` switches these limits off, then every chest and every world boss gives something each time.
 
 Other enemies use `listed` or `common` (healing potions from level 5). For shared loot, `rollSeconds` (60) and `assignSeconds` (120) control need before greed and leader assignment. Under `field` stands what enemies outside of dungeons leave: the chances of `packages` and `gear` for ordinary enemies, elites and bosses, `specials`, `mostItemLevel`, the factors `worthElite` and `worthBoss` for experience and money, and `worldRare`, `worldGear` and `worldItemLevel` for world bosses. Custom lists override the rules for their source. `rates.drops` in `server.json` multiplies all chances. Restart after a change.
 

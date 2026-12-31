@@ -7,7 +7,8 @@ namespace CloudriseReborn;
 /// </summary>
 sealed partial class Game
 {
-    const int InvokeServer = 467, TargetChosen = 159;
+    internal const int InvokeServer = 467;
+    const int TargetChosen = 159;
     const string DungeonScript = "scripts/system_modules/system_utilities/dungeon_enter.lua";
 
     /// <summary>False if the values are not what the button sends.</summary>
@@ -19,10 +20,24 @@ sealed partial class Game
         [("scripts/common/player.lua", "OnPlayerClickReviveButton")] = ReviveButton,
         [(ComplaintScript, "Complaint")] = ComplaintButton,
         [("scripts/emotionaction/finger_guess.lua", "EmotionChooseResponse")] = GuessButton,
-        [("scripts/common/shedule/activity_recommend.lua", "SendTableToClient")] = PracticeButton,
+        [("scripts/combat/buff/2015.lua", "OnFollowPlayer")] = FollowButton,
+        [("scripts/common/dance_beili.lua", "OnPlayerDanceEnd")] = DanceButton,
+        [("scripts/common/dance_beili.lua", "OnBeatSuccess")] = (_, _, _) => Task.FromResult(true), // one on the spot, the client counts them
+        [("scripts/combat/zf_ride.lua", "OnInviteRide")] = RideButton,
+        [(Shouts.Script, "SetShoutType")] = (c, v, s) => ShoutButton(c, "SetShoutType", v, s), [(Shouts.Script, "SelectPlan")] = (c, v, s) => ShoutButton(c, "SelectPlan", v, s),
+        [(Shouts.Script, "SelectSkill")] = (c, v, s) => ShoutButton(c, "SelectSkill", v, s), [(Shouts.Script, "SavePlan")] = (c, v, s) => ShoutButton(c, "SavePlan", v, s),
+        [(Shouts.Script, "OnEnablePlan")] = (c, v, s) => ShoutButton(c, "OnEnablePlan", v, s), [(Shouts.Script, "TransformCVValue")] = (c, v, s) => ShoutButton(c, "TransformCVValue", v, s),
+        [("scripts/combat/zf_ride.lua", "OnResponse")] = (c, v, _) => AnswerButton(c, "zf_ride", v),
+        [("scripts/combat/yf_ride.lua", "OnResponse")] = (c, v, _) => AnswerButton(c, "yf_ride", v),
+        [("scripts/combat/yf_pet_smsumpet.lua", "OnResponse")] = (c, v, _) => AnswerButton(c, "yf_pet_smsumpet", v),
+        [(Agenda.Script, "SendTableToClient")] = PracticeButton,
         [(CalendarScript, "RefreshRewardItem")] = CalendarListButton,
         [(CalendarScript, "OnPlaySomethingsSigninRequesting")] = SignInButton,
         [(RewardScript, "GetActivityRunReward")] = SignExtraButton,
+        [(Agenda.Script, "SendSeosonGoalReward")] = GoalButton,
+        [(Agenda.Script, "SendSeasonGoalProgress")] = PrizeButton,
+        [(Agenda.Script, "SendSeasonGoalRewardTotal")] = PrizeButton,
+        [(Agenda.Script, "SetExtendRedPoint")] = (_, _, _) => Task.FromResult(true),
         [(DungeonScript, "PlayerEnterDungens")] = EnterDungeonButton,
         [(DungeonScript, "PlayerResetDungens")] = ResetDungeonButton,
         [(LessonScript, "StartLesson")] = StartLessonButton,
@@ -59,7 +74,12 @@ sealed partial class Game
                 c.Log("Window button without a name");
                 break;
             case TargetChosen: // 1: the chosen target, 2: what is under the mouse
-                if (a is [1L, long target, ..]) c.Target = target;
+                if (a is [1L, long target, ..] && target != c.Target)
+                {
+                    long before = c.Target;
+                    c.Target = target;
+                    if (c.InWorld) _fight.Chose(Pid(c.Selected!), before, target);
+                }
                 break;
             default:
                 return false;
@@ -101,22 +121,36 @@ sealed partial class Game
     async Task Fallen(Connection c, long pid, long death)
     {
         int patience = LongestFall;
-        bool copy;
-        await c.Gate.WaitAsync();
-        try
+        bool copy = c.Place.Copy is { Map: not HomeRules.Map };
+        // Holds the gate, so that a late message does not open the window again after the player has risen.
+        async Task<bool> Offer(bool free, bool again = false)
         {
-            if (!StillFallen(c, pid, death)) return;
-            ShowRespawnPoints(c);
-            double rest = Math.Max(0, _hereAgain.GetValueOrDefault(pid) - Environment.TickCount64);
-            copy = c.Place.Copy is { Map: not HomeRules.Map };
-            var choice = new LuaTable().Set("szNotice", "You are badly hurt.")
-                .Set("tSelfRevive", new LuaTable().Set("bIsEnable", true).Set("szText", "Revive here").Set("dwCD", (long)Math.Ceiling(rest / 1000)))
-                .Set("tCampRevive", new LuaTable().Set("bIsEnable", true).Set("szText", copy ? "Return to the beginning" : "Return to the travel point"));
-            if (copy) choice.Set("tExitRevive", new LuaTable().Set("bIsEnable", true).Set("szText", "Leave the dungeon"));
-            await c.Send(CancellationToken.None, World.InvokeClient, "RevivePanel", "Open", choice);
-            await ShowHint(c, Hints.Revival, CancellationToken.None);
+            await c.Gate.WaitAsync();
+            try
+            {
+                if (!StillFallen(c, pid, death)) return false;
+                if (!again) ShowRespawnPoints(c);
+                else if (_offers.TryGetValue(pid, out var raised) && raised.Death == death && raised.Until > Environment.TickCount64) return true; // somebody helps already
+                else await CloseRevivePanel(c, CancellationToken.None);
+                double rest = Math.Max(0, _hereAgain.GetValueOrDefault(pid) - Environment.TickCount64);
+                var choice = new LuaTable().Set("szNotice", free ? "You are badly hurt." : "You are badly hurt. Your group can raise you.")
+                    .Set("tSelfRevive", new LuaTable().Set("bIsEnable", free).Set("szText", "Revive here").Set("dwCD", (long)Math.Ceiling(rest / 1000)))
+                    .Set("tCampRevive", new LuaTable().Set("bIsEnable", free).Set("szText", copy ? "Return to the beginning" : "Return to the travel point"));
+                if (copy) choice.Set("tExitRevive", new LuaTable().Set("bIsEnable", true).Set("szText", "Leave the dungeon"));
+                await c.Send(CancellationToken.None, World.InvokeClient, "RevivePanel", "Open", choice);
+                if (!again) await ShowHint(c, Hints.Revival, CancellationToken.None);
+                return true;
+            }
+            finally { c.Gate.Release(); }
         }
-        finally { c.Gate.Release(); }
+        // While the others fight a boss, only they can help. When that is over, everything is offered.
+        bool battle = copy && _fight.IsBattle(c.Place.Scene);
+        if (!await Offer(!battle)) return;
+        if (battle)
+        {
+            while (StillFallen(c, pid, death) && _fight.IsBattle(c.Place.Scene)) await Task.Delay(500);
+            if (!await Offer(true, again: true)) return;
+        }
         await Task.Delay(copy && _teams.SizeOf(pid) > 1 ? patience * 5 : patience); // the others may still win, or raise it
         while (_offers.TryGetValue(pid, out var offer) && offer.Death == death && offer.Until - Environment.TickCount64 is > 0 and var left) await Task.Delay((int)left);
         await c.Gate.WaitAsync();
@@ -129,8 +163,9 @@ sealed partial class Game
     async Task ReviveAway(Connection c, CancellationToken stop)
     {
         await CloseRevivePanel(c, stop);
-        await GoTo(c, c.Place.Copy is { } copy ? BackTo(copy) : RealmStart(c.Place.Map) ?? Travel.Command($"!karte {c.Place.Map}", 0) ?? Travel.BirthOf(c.Items!.Vocation), stop);
+        await GoTo(c, c.Place.Copy is { } copy ? BackTo(copy) : RealmStart(c.Place.Map) ?? CampOf(c) ?? Travel.Command($"!karte {c.Place.Map}", 0) ?? Travel.BirthOf(c.Items!.Vocation), stop);
         SavePlace(c);
+        await RefillElixirs(c, stop);
     }
 
     static Task CloseRevivePanel(Connection c, CancellationToken stop) => c.Send(stop, World.InvokeClient, "RevivePanel", "Close");
@@ -163,11 +198,27 @@ sealed partial class Game
         return true;
     }
 
+    const int DanceLeast = 4000; // ms. The first beat that counts comes later than this
+
+    /// <summary>The window of a dance says how it ended (Fight.Dance.cs). The client counts the points, so there is only the time to go by.</summary>
+    Task<bool> DanceButton(Connection c, object?[] values, CancellationToken stop)
+    {
+        if (values is not [LuaTable end, ..] || end["bResult"] is not bool well) return Task.FromResult(false);
+        long me = Pid(c.Selected!);
+        if (Allowed(c, !well || _fight.DancesFor(me) is null or >= DanceLeast, "a dance that is over too soon")) _fight.DanceOver(me, well);
+        return Task.FromResult(true);
+    }
+
     async Task<bool> ReviveButton(Connection c, object?[] values, CancellationToken stop)
     {
         if (values is not [LuaTable choice] || choice["nReviveType"] is not long kind) return false;
         long pid = Pid(c.Selected!), now = Environment.TickCount64;
         if (_fight.DeathOf(pid) is null) return true; // a second click
+        if (kind is ReviveHere or ReviveAtStation && c.Place.Copy is { Map: not HomeRules.Map } && _fight.IsBattle(c.Place.Scene))
+        {
+            await Tell(c, "Only your group can raise you while the boss fights", stop);
+            return true;
+        }
         switch (kind)
         {
             case ReviveHere:

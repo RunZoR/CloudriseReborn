@@ -208,13 +208,16 @@ static partial class SelfTest
         static bool Less(List<byte[]> all, long pid) => Enumerable.Range(80, 19).Any(left => all.Any(f => f.AsSpan().SequenceEqual(World.Breath(pid, left))));
         Expect(Of(brake.Said, 612) is not null && Of(brake.Said, 548) is [_, _, long rests, long, ..] && rests == Mounts.BoostSkill && Of(brake.Said, 542) is null && Less(brake.Updates, pid), "Mounts: der Boost kostet Ausdauer, endet von Hand und braucht eine Pause");
         soar = await Cast(Mounts.BoostSkill);
-        Expect(Begun(soar.Item1) is null && Of(soar.Item1, 548) is not null, "Mounts: kein neuer Boost in der Pause");
-        await Task.Delay(3000, stop);
+        static string Seen(List<object?[]> said, List<byte[]> updates) => $"{string.Join(" ", said.Select(m => m[0]))} | {string.Join(' ', updates.Where(f => f.Length > 9).Select(f => BinaryPrimitives.ReadInt64LittleEndian(f) + ":" + (BinaryPrimitives.ReadUInt16LittleEndian(f.AsSpan(8)) & 0xFFF)))}";
+        Expect(Begun(soar.Item1) is null && Of(soar.Item1, 548) is not null, $"Mounts: kein neuer Boost in der Pause ({Seen(soar.Item1, soar.Item2)})");
+        await Task.Delay(Combat.SharedBy(Mounts.BoostSkill).Select(s => s.Time - 500).Append(3200).Max(), stop); // three seconds from the end of the first one, and it shares a cooldown that began with it
         Expect(Begun((await Cast(Mounts.BoostSkill)).Item1) is not null && Of((await Cast(Mounts.BrakeSkill)).Item1, 612) is not null, "Mounts: Boost nach der Pause, Bremsen beendet ihn");
         Expect(Down(await Cast(1020001), 3), "Mounts: eine andere Fähigkeit wirft ab");
 
         static bool Favourite((List<object?[]> Said, List<byte[]> Updates) w, long pid, params long[] ids) { var p = new Props(); p.Add(466, new LuaTable([.. ids.Cast<object?>()])); return w.Updates.Any(f => f.AsSpan(8).SequenceEqual(p.ToArray())); }
-        Expect(Favourite(await Ask(167, fish), pid, fox, fish) && Favourite(await Ask(167, fox), pid, fish) && (await Ask(167, fish)).Updates.Count == 0, "Mounts: Favoriten für die Reittaste");
+        bool liked = Favourite(await Ask(167, fish), pid, fox, fish) && Favourite(await Ask(167, fox), pid, fish);
+        var third = await Ask(167, fish);
+        Expect(liked && third.Updates.Count == 0, $"Mounts: Favoriten für die Reittaste ({liked}, {Seen(third.Said, third.Updates)})");
 
         // The shop
         await rider.Send(0xFF, Pickle.Pack(177, 0));

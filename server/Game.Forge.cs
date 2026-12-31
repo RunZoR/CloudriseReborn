@@ -18,10 +18,13 @@ sealed partial class Game
                 if (result is null) c.Log("Strengthening refused");
                 await ItemNews(c, stop); // money, material and the piece are saved together, before the client hears of it
                 await c.Send(stop, result == true ? Forge.Strengthened : Forge.NotStrengthened);
+                if (result == true && Where(0) is { } hard && bag.UpgradeAt(hard.Place, hard.Slot) is { } now)
+                    for (int level = 1; level <= now.Strength; level++) await Achieve(c, d => d.Reach(Achievements.Strengthened(level), 1), stop);
                 break;
             }
             case Forge.Enchanting: // the piece, then the charm, each with place and slot
                 if (Where(0) is not { } piece || Where(2) is not { } charm || !bag.Enchant(piece.Place, piece.Slot, charm.Place, charm.Slot)) c.Log("Enchanting refused");
+                else c.Happened.Enqueue(Achievements.Enchanted);
                 await ItemNews(c, stop);
                 break;
             case Gems.Insert: // place, slot, {[socket]={loc=, slot=, ...}}: one gem or several at once

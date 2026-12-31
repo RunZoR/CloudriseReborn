@@ -1,0 +1,19 @@
+{
+  "boss": 2690,
+  "name": "Raging Male Yin Beast",
+  "basic": 4210057,
+  "modes": [4, 5, 6, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. For one who fights beside a boss.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 62, "skill": 4210059, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 15.0, "every": 62, "skill": 4210060, "target": "random", "warn": "It tears at somebody: heal!", "note": "time guessed" },
+        { "at": 25.4, "every": 62, "skill": 4210058, "target": "random", "warn": "It comes through the ground: out of its way!", "note": "time guessed" },
+        { "at": 41.7, "every": 62, "skill": 4210059, "target": "tank", "note": "time guessed" },
+        { "at": 50.7, "every": 62, "skill": 4210152, "target": "random", "warn": "It comes through the ground: out of its way!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

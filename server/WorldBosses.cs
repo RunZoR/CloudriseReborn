@@ -40,12 +40,17 @@ static class WorldBosses
     const long FirstUid = 7_000_000;
     // Our own rule: made for about five players.
     const double Health = 40;
+    /// <summary>The level of equipment those of the last maps are made for (activity_world_boss in the client's level_define). They are as strong as the bosses of dungeons.</summary>
+    public const int LastGear = 195;
 
     /// <summary>As strong as the strongest enemy the quests of the map ask for.</summary>
     public static int LevelOf(Boss b) => Quests.Enemies.GetValueOrDefault(b.Map, []).Select(e => e.Level).DefaultIfEmpty(Levels.First).Max();
 
     public static IEnumerable<(int Map, Quests.Npc Npc)> Standing => !Config.Now.Bosses.World ? [] : All.Select(b => (b.Map,
-        new Quests.Npc(b.Tid, FirstUid + b.Number, b.Place[0], b.Place[1], b.Place[2], b.Place[3], b.Template, LevelOf(b), "table") { Boss = true, Size = Health * Config.Now.Bosses.Health }));
+        Strong(new Quests.Npc(b.Tid, FirstUid + b.Number, b.Place[0], b.Place[1], b.Place[2], b.Place[3], b.Template, LevelOf(b), "table") { Boss = true, Size = Health * Config.Now.Bosses.Health })));
+
+    static Quests.Npc Strong(Quests.Npc n) => n.Level < Levels.Last ? n
+        : n with { Size = Dungeons.GroupHealth * Config.Now.Bosses.Health * Combat.Fighter(LastGear)[1] / Stats.EnemyHealth(n.Level), Foe = Stats.Fitting(n.Level, LastGear) };
 
     /// <summary>What everybody who fought it gets.</summary>
     public static Gift[] GiftsOf(long uid) => ByUid(uid)?.Gifts.Where(g => Items.Of(g.Item) is not null).ToArray() ?? [];

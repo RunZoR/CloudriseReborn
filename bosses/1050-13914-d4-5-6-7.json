@@ -1,0 +1,45 @@
+{
+  "boss": 13914,
+  "name": "Phantom Cen Ying",
+  "basic": 4003424,
+  "combo": [4003425, 4003426, 4003427],
+  "names": ["cenying"],
+  "modes": [4, 5, 6, 7],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The program of 4003437 calls a sign at each of the eight formation stones and gives her the blessing of one of them, on hard of more. The stones themselves (called 阵石1 to 阵石8) have a number we do not know, so places nobody sees stand in for them, and players cannot travel between them yet.",
+  "swaps": { "14169": 4109274, "14170": 4109275, "14171": 4109280, "14172": 4109277, "14173": 4109278, "14174": 4109279, "14175": 4109276, "14176": 4109281 },
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 0.1, "spawn": 14169, "idle": true, "unseen": true, "named": "阵石1", "place": [-9517, -17543, -280] },
+        { "at": 0.1, "spawn": 14169, "idle": true, "unseen": true, "named": "阵石2", "place": [-10569, -15783, -300] },
+        { "at": 0.1, "spawn": 14169, "idle": true, "unseen": true, "named": "阵石3", "place": [-12329, -14630, -260] },
+        { "at": 0.1, "spawn": 14169, "idle": true, "unseen": true, "named": "阵石4", "place": [-14576, -15242, -290] },
+        { "at": 0.1, "spawn": 14169, "idle": true, "unseen": true, "named": "阵石5", "place": [-15578, -17599, 0] },
+        { "at": 0.1, "spawn": 14169, "idle": true, "unseen": true, "named": "阵石6", "place": [-15135, -20327, -60] },
+        { "at": 0.1, "spawn": 14169, "idle": true, "unseen": true, "named": "阵石7", "place": [-12413, -21018, -300] },
+        { "at": 0.1, "spawn": 14169, "idle": true, "unseen": true, "named": "阵石8", "place": [-10052, -19831, -120] },
+        { "at": 0.5, "buff": 4109283, "note": "looks every second whether she is faster at her target through the stones, then she carries 4109356" },
+        { "at": 2, "every": 121.4, "skill": 4003437, "warn": "She changes the trigram: destroy only the stone of her blessing!", "color": "yellow", "note": "recorded. Pushes everybody away" },
+        { "at": 5, "every": 121.4, "spawn": 14169, "by": 4003437, "health": 2.5, "note": "Qian. Health guessed" },
+        { "at": 5, "every": 121.4, "spawn": 14170, "by": 4003437, "health": 2.5, "note": "Zhen. Health guessed" },
+        { "at": 5, "every": 121.4, "spawn": 14171, "by": 4003437, "health": 2.5, "note": "Kan. Health guessed" },
+        { "at": 5, "every": 121.4, "spawn": 14172, "by": 4003437, "health": 2.5, "note": "Gen. Health guessed" },
+        { "at": 5, "every": 121.4, "spawn": 14173, "by": 4003437, "health": 2.5, "note": "Kun. Health guessed" },
+        { "at": 5, "every": 121.4, "spawn": 14174, "by": 4003437, "health": 2.5, "note": "Xun. Health guessed" },
+        { "at": 5, "every": 121.4, "spawn": 14175, "by": 4003437, "health": 2.5, "note": "Li. Health guessed" },
+        { "at": 5, "every": 121.4, "spawn": 14176, "by": 4003437, "health": 2.5, "note": "Dui. Health guessed" },
+        { "at": 14, "every": 10, "skill": 4003649, "target": "far", "when": 4109356, "note": "travels from stone to stone" },
+        { "at": 8.2, "every": 63, "skill": 4003428, "target": "tank", "note": "time guessed. Damage reduction stops the throw" },
+        { "at": 15.5, "every": 63, "skill": 4003430, "target": "random", "warn": "Dodge the blast!", "color": "yellow", "note": "time guessed" },
+        { "at": 23.1, "every": 63, "skill": 4003429, "target": "tank", "note": "time guessed" },
+        { "at": 30.8, "every": 32.2, "skill": 4003434, "target": "tank", "warn": "Tank: reduce damage, then change tanks!", "note": "recorded" },
+        { "at": 34.5, "every": 48.6, "skill": 4003432, "target": "random", "warn": "Out of her way!", "color": "yellow", "note": "recorded" },
+        { "at": 38.6, "every": 63, "skill": 4003431, "target": "random", "warn": "Dodge the blast!", "color": "yellow", "note": "time guessed" },
+        { "at": 46.8, "every": 49.4, "skill": 4003433, "target": "near", "warn": "Leave the ring around her!", "note": "recorded" },
+        { "at": 50.7, "every": 63, "skill": 4003435, "target": "tank", "note": "time guessed" },
+        { "at": 58.5, "every": 63, "skill": 4003436, "target": "random", "warn": "She jumps behind somebody!", "color": "yellow", "note": "time guessed" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "boss": 12606,
+  "name": "Langren Hatemonger",
+  "basic": 4101274,
+  "modes": [2],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 28, "skill": 4101275, "target": "tank", "note": "time guessed" },
+        { "at": 12.5, "every": 55.5, "skill": 4101277, "target": "random", "warn": "Away from the spinning sword!", "color": "yellow", "note": "recorded" },
+        { "at": 25.4, "every": 47.1, "skill": 4101279, "target": "random", "warn": "Get out of the line!", "color": "yellow", "note": "recorded" },
+        { "at": 33.2, "every": 47.7, "skill": 4101281, "target": "random", "warn": "Step out of the line!", "color": "yellow", "note": "recorded" },
+        { "at": 45.3, "every": 102, "skill": 4101284, "target": "far", "warn": "Out of his way, beware of the whirls of fire!", "note": "recorded" },
+        { "at": 51.9, "every": 62.6, "skill": 4101278, "target": "random", "note": "recorded" },
+        { "at": 100.4, "every": 102, "skill": 4101285, "target": "random", "lasts": 6, "warn": "Lightning: spread out and heal!", "note": "recorded" }
+      ]
+    }
+  ]
+}

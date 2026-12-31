@@ -1,34 +1,31 @@
 {
   "boss": 13645,
   "name": "Shunwang",
-  "basic": 4101398,
+  "basic": 4101397,
   "modes": [7],
-  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, moods, warmth and helpers the installed scripts. How strong zones and shields are is our own choice. Only the tail to the back has a measured repeat on hard difficulty, 63.2 seconds, used for all of them. Four skills were not measured on normal and take the times of hard. One interrupt is enough, the original asked for more with more players. Nobody can carry the head. In the original it died and came back without its head, here that begins at 40 percent.",
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. Whoever interrupts Endless Scorched Earth knocks his head off: its program throws it somewhere and he bleeds (2036). After lying there for a while he runs to it (4101403) and has it back as soon as he lands on it. Players can pick it up and throw it to each other, see 13769. The cast becomes shorter each time.",
   "phases": [
     {
       "name": "Fight",
-      "untilHealth": 40,
+      "untilWith": 2036,
       "steps": [
-        { "at": 0.1, "every": 0, "afterStop": true, "spawn": 13769, "count": 1, "distance": 1100, "ifAtMost": 9, "idle": true, "buff": 2008, "lasts": 7, "busy": 7, "warn": "Its head is off!", "color": "green", "note": "lies there for seven seconds" },
-        { "at": 5.5, "every": 63.2, "skill": 4101399, "target": "tank", "warn": "Out of its front!", "color": "yellow", "note": "steps back and butts forward" },
-        { "at": 8, "every": 0, "skill": 4101404, "target": "near", "afterStop": true, "to": 13769, "rush": [0, 1], "note": "leaps at its head" },
-        { "at": 9.5, "every": 0, "afterStop": true, "dismiss": 13769 },
-        { "at": 13.4, "every": 47.7, "skill": 4101406, "target": "near", "zones": [{"on": "boss", "at": 6, "after": 3, "thing": 100010, "radius": 1000, "lasts": 60, "every": 1, "ratio": 0.8, "effect": 13170375}], "warn": "Lead it out of the black rain!", "color": "yellow", "note": "stays for 60 seconds, for good in the original" },
-        { "at": 21.7, "every": 63.2, "skill": 4101402, "target": "near", "note": "tail to the back, twice" },
-        { "at": 26.6, "every": 63.2, "skill": 4101399, "target": "tank" },
-        { "at": 43, "every": 63.2, "skill": 4101401, "target": "near", "warn": "To its left!", "color": "green", "note": "tail over the whole right side" },
-        { "at": 46.2, "every": 63.2, "skill": 4101405, "target": "near", "breakable": true, "prepares": 7, "quicker": 0.7, "stopped": 2014, "warn": "Interrupt Endless Scorched Earth!", "note": "kills nearly everybody. Each time it is stopped the next one comes faster" },
-        { "at": 62.6, "every": 63.2, "skill": 4101376, "target": "near", "damage": 0, "zones": [{"on": "boss", "at": 2.52, "turns": [90, -90], "angle": 50, "radius": 1000, "ratio": 1.6, "effect": 13170350}, {"on": "boss", "at": 3.22, "turns": [90, -90], "angle": 50, "radius": 1000, "ratio": 1.6, "effect": 13170350}, {"on": "boss", "at": 4.72, "turns": [90, -90], "angle": 50, "radius": 1000, "ratio": 1.6, "effect": 13170350}], "warn": "Not beside it!", "color": "yellow", "note": "eyes along both sides. How the beams fan out is guessed" },
-        { "at": 68.8, "every": 63.2, "skill": 4101400, "target": "near", "warn": "To its right!", "color": "green", "note": "tail over the whole left side" }
+        { "at": 6.4, "every": 19.9, "skill": 4101399, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "recorded" },
+        { "at": 9.8, "every": 66, "skill": 4101376, "target": "random", "warn": "Away from his sides!", "color": "yellow", "note": "time guessed" },
+        { "at": 19.3, "every": 66, "skill": 4101400, "target": "near", "note": "time guessed" },
+        { "at": 29.7, "every": 66, "skill": 4101402, "target": "tank", "warn": "Do not stand behind him!", "color": "yellow", "note": "time guessed" },
+        { "at": 35.8, "every": 66, "skill": 4101401, "target": "near", "note": "time guessed" },
+        { "at": 46.6, "every": 68.8, "skill": 4101405, "breakable": true, "warn": "Interrupt!", "note": "recorded" }
       ]
     },
     {
-      "name": "Without its head",
+      "name": "Without a head",
+      "untilWithout": 2036,
+      "next": "Fight",
       "steps": [
-        { "at": 0, "every": 0, "buff": 2036, "warn": "Now it fights without its head!" },
-        { "at": 5, "every": 25.9, "skill": 4101407, "target": "random", "warn": "Out of its front!", "color": "yellow", "note": "sprays blood in front of it" },
-        { "at": 16, "every": 25.9, "skill": 4101408, "target": "near", "damage": 0, "zones": [{"on": "boss", "at": 2.5, "turns": [90, -90], "angle": 90, "radius": 1000, "ratio": 3, "effect": 13170350}], "warn": "Not beside it!", "color": "yellow", "note": "time guessed. All eyes at once" },
-        { "at": 30, "every": 47.7, "skill": 4101406, "target": "near", "zones": [{"on": "boss", "at": 6, "after": 3, "thing": 100010, "radius": 1000, "lasts": 60, "every": 1, "ratio": 0.8, "effect": 13170375}], "warn": "Lead it out of the black rain!", "color": "yellow", "note": "stays for 60 seconds, for good in the original" }
+        { "at": 0.5, "every": 4, "skill": 4101403, "warn": "He is after his head: carry it away!", "note": "recorded. Its program finds the head, also when somebody carries it" },
+        { "at": 11, "every": 24, "skill": 4101407, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed" },
+        { "at": 19, "every": 24, "skill": 4101408, "target": "random", "warn": "Away from his sides!", "color": "yellow", "note": "time guessed" },
+        { "at": 13, "every": 30, "skill": 4101406, "aside": true, "note": "time guessed" }
       ]
     }
   ]

@@ -1,0 +1,15 @@
+{
+  "boss": 12461,
+  "also": [12462, 12463, 12464, 12465, 12466, 12467, 12468],
+  "name": "Phantom in the Mirror",
+  "basic": 3007005,
+  "takes": 3333154,
+  "modes": [4, 5, 6, 7],
+  "note": "The phantom of a player in the mirror of Yuanji (1033-11986), one for each class. It carries the name of its owner and throws his blows back at him (3333146). When it falls she loses a stack of 3333154 and health with it. After a minute it grows stronger. What it hits with is guessed.",
+  "phases": [
+    {
+      "name": "Phantom",
+      "steps": []
+    }
+  ]
+}

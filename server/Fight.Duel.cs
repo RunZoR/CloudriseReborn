@@ -15,7 +15,7 @@ sealed partial class Fight
     const int MayStray = 5_000;              // outside of the circle, before it counts as lost
     const double DuelRange = 3500, AskRange = 3000;
     /// <summary>Skills are made for enemies, who have little health. This much of damage, healing and shields is left between two players, so a duel takes about half a minute.</summary>
-    const double DuelStrength = 0.15, MostAtOnce = 0.12; // and one hit takes at most this share of the health
+    const double DuelStrength = 0.4, MostAtOnce = 0.12; // and one hit takes at most this share of the health
     static readonly int[] Flags = [13120, 13121, 13122, 13123]; // banners of the client. Which one the original had is not known
 
     sealed class Duel((long Pid, string Name) a, (long Pid, string Name) b, Quests.Npc flag, int scene, long starts)
@@ -38,6 +38,9 @@ sealed partial class Fight
 
     long? FoeOf(long pid) => _duels.TryGetValue(pid, out var d) && d.Runs ? d.Other(pid).Pid : null;
     bool Foes(long a, long b) => FoeOf(a) == b;
+    /// <summary>Whether somebody fights against players at the moment (property 24). Many skills and passives have other numbers then.</summary>
+    bool IsRival(long pid) => FoeOf(pid) is not null;
+    public bool IsFoe(long a, long b) { lock (_lock) return Foes(a, b); }
     double StrengthOn(long pid) => FoeOf(pid) is null ? 1 : DuelStrength;
     /// <summary>Whether a player has nothing to do with another one, because that one duels: neither helps it nor hits it.</summary>
     bool Apart(long pid, long other) => pid != other && FoeOf(other) is not null;
@@ -48,8 +51,7 @@ sealed partial class Fight
         if (FoeOf(pid) is not { } foe || where(foe) is not { } p || !Buffs.Allows(foe, hit.Unless)) return null;
         if (Aimed(at, cast, range, hit) is not { } aimed) return null;
         (at, hit) = aimed;
-        bool area = hit.Shape is 2 or 3 or 4 or 6;
-        return (area ? Covers(at, p.X, p.Y, p.Z, hit.Shape, hit.A, hit.B) : cast.Target != 0 ? cast.Target == foe && Covers(at, p.X, p.Y, p.Z, 2, range, 0) : Covers(at, p.X, p.Y, p.Z, 3, range, 60)) ? foe : null;
+        return (IsArea(hit.Shape) ? Covers(at, p.X, p.Y, p.Z, hit.Shape, hit.A, hit.B, body: PlayerBody) : cast.Target != 0 ? cast.Target == foe && Covers(at, p.X, p.Y, p.Z, 2, range, 0) : Covers(at, p.X, p.Y, p.Z, 3, range, 60)) ? foe : null;
     }
 
     public Quests.Npc[] FlagsOn(int scene) { lock (_lock) return [.. _duels.Values.Where(d => d.Scene == scene).Distinct().Select(d => d.Flag)]; }
@@ -118,7 +120,11 @@ sealed partial class Fight
         }
         // The other one comes first: the client makes that actor an enemy and takes away the ghost it has shown of it
         foreach (var (pid, _) in d.Both) TellDuelist(pid, DuelBegun, d.Other(pid).Pid, d.Flag.Uid);
+        foreach (var (pid, _) in d.Both) _stage?.Changes(pid, 24, 0L, 1L);
     }
+
+    /// <summary>Whoever has won a duel.</summary>
+    public Action<long>? Victor { get; set; }
 
     /// <summary>It is over. Without a winner it does not count, for example if somebody goes before it has begun.</summary>
     void Decide(Duel d, long winner)
@@ -127,6 +133,7 @@ sealed partial class Fight
         {
             long other = d.Other(pid).Pid;
             _duels.Remove(pid);
+            if (d.Runs) _stage?.Changes(pid, 24, 1L, 0L);
             foreach (var b in Buffs.AllOf(pid)) if (b.From == other) Buffs.Alter(pid, b.Uid, stack: 0);
             if (where(pid) is not { } at) continue;
             Pace(pid);
@@ -134,6 +141,7 @@ sealed partial class Fight
             if (winner != 0) TellDuelist(pid, DuelDone, other, pid == winner ? 1 : 0); else TellDuelist(pid, DuelOff, other, d.Other(pid).Name);
         }
         Flagged?.Invoke(d.Scene, d.Flag, false);
+        if (winner != 0) Victor?.Invoke(winner);
         Program.Log($"Duel of {d.Both[0].Pid} and {d.Both[1].Pid}: {(winner == 0 ? "nobody has won" : $"{winner} has won")}");
     }
 }

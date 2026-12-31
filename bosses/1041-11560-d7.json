@@ -3,19 +3,34 @@
   "name": "Long Qigong",
   "basic": 4101310,
   "modes": [7],
-  "steady": 1732,
-  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard zones hit is our own choice. After each skill he falls over and hits everybody, stopped in time he does not. That each fall hurts more than the one before is missing.",
+  "note": "Skills and targets follow the dungeon journal. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
   "phases": [
     {
       "name": "Fight",
+      "untilHealth": 60,
       "steps": [
-        { "at": 10.3, "every": 24.1, "skill": 4101311, "target": "tank", "zones": [{"on": "boss", "at": 6.1, "turns": [-180], "ahead": 400, "thing": 332128, "radius": 300, "lasts": 60, "every": 1, "ratio": 0.5, "effect": 12400283}], "breakable": true, "warn": "Interrupt him!", "color": "yellow" },
-        { "at": 23, "every": 45, "skill": 4101312, "target": "tank", "zones": [{"on": "boss", "at": 5.2, "turns": [90], "ahead": 400, "thing": 332128, "radius": 300, "lasts": 60, "every": 1, "ratio": 0.5, "effect": 12400283}], "breakable": true, "note": "time guessed" },
-        { "at": 46.5, "every": 56.0, "skill": 4101313, "target": "random", "rush": [1.2, 1.6], "zones": [{"on": "boss", "at": 5.2, "turns": [-90], "ahead": 400, "thing": 332128, "radius": 300, "lasts": 60, "every": 1, "ratio": 0.5, "effect": 12400283}], "breakable": true, "warn": "Interrupt him!", "color": "yellow" },
-        { "at": 62, "every": 56, "skill": 4101314, "target": "random", "zones": [{"on": "boss", "at": 7.2, "turns": [0], "ahead": 400, "thing": 332128, "radius": 300, "lasts": 60, "every": 1, "ratio": 0.5, "effect": 12400283}], "breakable": true, "note": "time guessed" },
-        { "at": 81.3, "every": 98.0, "skill": 4101317, "target": "random", "damage": 0, "mark": 1625, "rush": [2.2, 3.1], "zones": [{"on": "target", "follow": true, "at": 3.2, "radius": 250, "ratio": 7, "share": true, "effect": 12400193}, {"on": "boss", "at": 7, "radius": 2500, "ratio": 1.0, "effect": 12400185}, {"on": "boss", "at": 7, "turns": [-90], "ahead": 400, "thing": 332128, "radius": 300, "lasts": 60, "every": 1, "ratio": 0.5, "effect": 12400283}], "warn": "Stand together and share the blow!", "color": "green" },
-        { "at": 121.5, "every": 120, "skill": 4101315, "target": "random", "damage": 0, "busy": 22.6, "buff": 1886, "lasts": 20, "hunts": [500, 16], "zones": [{"on": "boss", "radius": 200, "every": 1, "ratio": 1.0, "effect": 12400194}, {"on": "boss", "thing": 332095, "radius": 150, "lasts": 5, "every": 1, "ratio": 0.6, "effect": 12400195}, {"on": "boss", "after": 2.1, "radius": 2500, "ratio": 1.0, "effect": 12400185}], "warn": "Run from the spinning top!", "note": "the repeat is guessed" },
-        { "at": 150, "every": 0, "skill": 4101318, "target": "tank", "buff": 1732, "zones": [{"on": "boss", "at": 7.9, "turns": [0], "ahead": 400, "thing": 332128, "radius": 300, "lasts": 60, "every": 1, "ratio": 0.5, "effect": 12400283}], "warn": "From now on nothing stops him!", "note": "time guessed" }
+        { "at": 6, "every": 40, "skill": 4101311, "target": "tank", "warn": "Tank: reduce damage! Then he falls down", "note": "time guessed" },
+        { "at": 17, "every": 80, "skill": 4101312, "target": "near", "warn": "Away from him!", "color": "yellow", "note": "time guessed" },
+        { "at": 27, "every": 80, "skill": 4101313, "target": "random", "warn": "He leaps at somebody!", "color": "yellow", "note": "time guessed" },
+        { "at": 60, "every": 80, "skill": 4101314, "target": "random", "warn": "Away from his axes!", "note": "time guessed" },
+        { "at": 80, "every": 80, "skill": 4101317, "target": "far", "warn": "He throws his axes at somebody!", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "Spinning top",
+      "untilSeconds": 24,
+      "steps": [
+        { "at": 1, "skill": 4101315, "target": "random", "lasts": 8, "warn": "A spinning top: run, do not step into the rifts!", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 40, "skill": 4101311, "target": "tank", "warn": "Tank: reduce damage! Then he falls down", "note": "time guessed" },
+        { "at": 17, "every": 80, "skill": 4101312, "target": "near", "warn": "Away from him!", "color": "yellow", "note": "time guessed" },
+        { "at": 27, "every": 80, "skill": 4101313, "target": "random", "warn": "He leaps at somebody!", "color": "yellow", "note": "time guessed" },
+        { "at": 60, "every": 80, "skill": 4101314, "target": "random", "warn": "Away from his axes!", "note": "time guessed" },
+        { "at": 80, "every": 80, "skill": 4101317, "target": "far", "warn": "He throws his axes at somebody!", "note": "recorded" }
       ]
     }
   ]

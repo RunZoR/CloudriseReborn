@@ -182,17 +182,18 @@ sealed partial class Game
         if (c.Items is { } bag && c.InWorld) ShowOutfit(c, bag);
     }
 
+    static int MostGear(Connection c) => c.Place.Copy is { } copy ? Dungeons.MostGear(copy.Book, copy.Difficulty) : 0;
+
     void ShowOutfit(Connection c, Bag bag)
     {
         long pid = Pid(c.Selected!);
-        var outfit = World.Outfit.From(bag, c.Mall);
+        var outfit = World.Outfit.From(bag, c.Mall, c.Selected?[IStorage.PreferenceKey] as LuaTable);
         var frame = World.Worn(pid, outfit, false);
         lock (_world)
         {
             c.Outfit = outfit;
             foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, o == c ? World.Worn(pid, outfit, true) : frame);
         }
-        _fight.StatsChanged(pid);
     }
 
     static Mall.State MallOf(Wallet wallet, LuaTable actor) => Mall.State.From(wallet, actor[IStorage.MallKey] as LuaTable,

@@ -1,0 +1,31 @@
+{
+  "boss": 14912,
+  "name": "White Dragon Bin Luo",
+  "stays": true,
+  "modes": [4, 5, 7],
+  "note": "Skills and targets follow the dungeon journal. The journal of this dragon is not in the client. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilSeconds": 245,
+      "steps": [
+        { "at": 2, "every": 104, "skill": 1000169, "warn": "White circles: out of them!", "note": "time guessed. Stamps again and again for twenty seconds" },
+        { "at": 37.3, "every": 104, "skill": 1000166, "warn": "He draws breath: onto the ice!", "note": "recorded. His breath covers the whole field" },
+        { "at": 46, "every": 43.3, "skill": 1000172, "warn": "Far away from him: his tail!", "note": "recorded" },
+        { "at": 53, "every": 43.3, "skill": 1000167, "target": "random", "warn": "Out of the stream of water!", "note": "recorded" },
+        { "at": 87.5, "every": 104, "skill": 1000177, "warn": "He roars: defeat what he calls!", "note": "recorded" },
+        { "at": 106.2, "every": 99, "skill": 1000168, "target": "random", "warn": "Icicles hold somebody: destroy them!", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "Chaos",
+      "steps": [
+        { "at": 3.7, "every": 15.4, "skill": 1000179, "target": "random", "warn": "Chaos: free whoever is caught!", "color": "yellow", "note": "recorded" },
+        { "at": 9, "every": 46, "skill": 1000178, "target": "random", "warn": "Chaos: free whoever is caught!", "color": "yellow", "note": "time guessed" },
+        { "at": 14, "every": 43.3, "skill": 1000172, "warn": "Far away from him: his tail!", "note": "recorded" },
+        { "at": 27, "every": 43.3, "skill": 1000167, "target": "random", "warn": "Out of the stream of water!", "note": "recorded" },
+        { "at": 38, "every": 104, "skill": 1000177, "warn": "He roars: defeat what he calls!", "note": "recorded" }
+      ]
+    }
+  ]
+}

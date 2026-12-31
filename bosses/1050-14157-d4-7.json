@@ -1,0 +1,17 @@
+{
+  "boss": 14157,
+  "name": "Demon Core Cluster",
+  "airy": true,
+  "stays": true,
+  "modes": [4, 7],
+  "note": "Takes the infection from players who come near. With fifty stacks it bursts (4003534).",
+  "phases": [
+    {
+      "name": "Takes in",
+      "waits": true,
+      "steps": [
+        { "at": 2, "every": 1, "effect": 12400386, "note": "time guessed" }
+      ]
+    }
+  ]
+}

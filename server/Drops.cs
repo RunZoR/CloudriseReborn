@@ -13,6 +13,8 @@ sealed class Drops
         public required long Uid { get; init; }
         public required int Tid { get; init; }
         public required int Count { get; init; }
+        /// <summary>Whoever gets it cannot pass it on.</summary>
+        public bool Bound { get; init; }
         /// <summary>Who took part in the defeat.</summary>
         public required long[] Looters { get; init; }
         /// <summary>Those of them whose class can use the item. Only they can roll "need" or get it by chance.</summary>

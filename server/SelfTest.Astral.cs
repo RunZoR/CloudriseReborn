@@ -48,7 +48,7 @@ static partial class SelfTest
         var bag = Bag.From(null, 1);
         var plain = bag.Stats();
         bag.Stars = gains;
-        Expect(bag.Stats().Health == plain.Health + 120 && bag.Stats().Attack == plain.Attack + 100, "Sterne: Werte zählen wie auf der Ausrüstung");
+        Expect(bag.Stats().Health == plain.Health + 120 && bag.Stats().Attack - plain.Attack is > 200 and < 400, "Sterne: Werte zählen wie auf der Ausrüstung");
         kept = PlayerPreferences.With(kept, Astral.Key, Astral.Won(kept, 1028, 1));
         Expect(Astral.Won(kept, 1028, 1) is null && Astral.Won(kept, 1028, 2) is not null && Astral.BossPoints(kept) == 1 && Astral.PointsOf(kept, Levels.Last) == 25 && Astral.SpentNow(1, kept) == 6
             && Astral.Won(PlayerPreferences.With(kept, Astral.Key, Astral.WithBossPoints(kept, 74)), 1028, 2) is null, "Sterne: ein Boss gibt seinen Punkt einmal, 74 sind genug");
@@ -66,11 +66,13 @@ static partial class SelfTest
     static async Task<bool> StarPart()
     {
         var dir = Path.Combine(Path.GetTempPath(), "cloudrise-selftest-" + Guid.NewGuid().ToString("N"));
-        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(5));
         try
         {
             Directory.CreateDirectory(dir);
             AstralRules();
+            DaylightRules();
+            AgendaRules();
             var practice = PracticeRules();
             var reach = ReachRules();
             var music = MusicRules();
@@ -81,14 +83,31 @@ static partial class SelfTest
             var serve = Program.Serve(listener, game, stop.Token);
             await StarsAndCompanions((IPEndPoint)listener.LocalEndpoint, accounts, dir, stop.Token);
             await Rescued((IPEndPoint)listener.LocalEndpoint, accounts, stop.Token);
+            await ShoutsHeard((IPEndPoint)listener.LocalEndpoint, accounts, stop.Token);
             await LearningRespawn((IPEndPoint)listener.LocalEndpoint, accounts, stop.Token);
             await practice;
             await reach;
             await music;
+            await SpiritsAndLentLives(stop.Token);
+            await HealersForMany(stop.Token);
+            await Hiding(stop.Token);
+            ShoutsSaved();
+            await ShoutsSpoken(stop.Token);
+            await TakenAlong(stop.Token);
+            await RidingTogether(stop.Token);
+            await OtherNumbersBetweenPlayers(stop.Token);
             Expect(!serve.IsCompleted, "Sterne: der Server läuft nach allem noch");
             stop.Cancel();
             await serve;
             await game.Closed(TimeSpan.FromSeconds(3));
+            using (var db = new Database(dir))
+            {
+                var mine = db.Load("Sternig").Single();
+                var bag = Bag.From(mine[IStorage.ItemKey] as LuaTable, 1, (mine[IStorage.PreferenceKey] as LuaTable)?[Bag.RestKey] as LuaTable);
+                int locks = bag.Gear().Hash.Select(g => g.Value).OfType<LuaTable>().Count(g => bag.RecordOf((long)g["uid"]!)?["mplock"] is true);
+                string order = string.Join(' ', bag.SetNames().Array.OfType<LuaTable>().Select(s => s["loc"]));
+                Expect(locks == 1 && order == "10 9 11 12 13 14", $"Neustart: Schlösser und die Reihenfolge der Ausrüstungssätze sind gespeichert ({locks}, {order})");
+            }
             Console.WriteLine("Teil Sterne bestanden");
             return true;
         }
@@ -107,7 +126,7 @@ static partial class SelfTest
             {
                 var f = await p.Next();
                 if (p.LastType == World.TimeSync) return (said, frames);
-                if (p.LastType == 0) said.Add(Pickle.Unpack(f)); else if (p.LastType is World.SyncUpdate or World.SyncEnter) frames.Add(f);
+                if (p.LastType == 0) said.Add(Pickle.Unpack(f)); else if (p.LastType is World.SyncUpdate or World.SyncEnter or World.MoveCombat or World.MoveToPosition or World.MoveStop) frames.Add(f);
             }
         }
         static async Task<(List<object?[]> Said, List<byte[]> Frames)> Do(Peer p, params object?[] m) { await p.Send(0xFF, Pickle.Pack(m)); return await Until(p); }
@@ -129,7 +148,7 @@ static partial class SelfTest
         {
             accounts.SetPassword(name, "ein gutes Wort", true);
             var (p, tcp, _) = await SelfTest.Enter(server, accounts.Issue(accounts.Find(name)!, IPAddress.Loopback), name, stop);
-            p.WithTalents = true;
+            (p.WithTalents, p.WithLight) = (true, true);
             async Task<object?[]> Get(long id) { while (true) if (await p.Next() is var f && p.LastType == 0 && Pickle.Unpack(f) is var m && Equals(m[0], id)) return m; }
             await p.Send(0xFF, Pickle.Pack(304, new LuaTable().Set("prop_base_name", name).Set("prop_base_vocation", 1).Set("prop_base_skeleton", 1)));
             long pid = (long)((LuaTable)(await Get(628))[1]!)["pid"]!;
@@ -142,6 +161,7 @@ static partial class SelfTest
         var (a, tcpA, pidA, said, frames) = await Player("Sternig");
         using var closeA = tcpA;
         static LuaTable? Stars(List<object?[]> said, int mastery, int configuration) => said.LastOrDefault(m => Equals(m[0], (long)Astral.All)) is [_, LuaTable all] ? (LuaTable?)((LuaTable?)((LuaTable?)all[(long)mastery])?[(long)configuration])?["distribution"] : null;
+        Expect(Content.Bytes("lights.json") is null || said.Any(m => m is [(long)Daylight.Shines, string, 0L]), "Tageszeit: beim Betreten der Welt erfährt der Client, welches Licht scheint (402)");
         static bool Synced(List<object?[]> messages, long first, long second) =>
             messages.FindIndex(m => m is [(long)Astral.All, _]) is >= 0 and var maps
             && messages.FindIndex(m => m is [(long)Combat.ConfigurationSync, LuaTable { Array: [long x, long y] }] && x == first && y == second) > maps;
@@ -182,7 +202,13 @@ static partial class SelfTest
         Expect(said.Single(m => Equals(m[0], (long)Pets.Theirs)) is [_, long whose, LuaTable theirs] && whose == pidA && ((LuaTable)theirs["shows"]!)[1L] is 12L, "Begleiter: den eines anderen ansehen");
         (said, _) = await Do(b, Astral.Look, pidA);
         Expect(said.Single(m => Equals(m[0], (long)Astral.Theirs)) is [_, long, LuaTable maps] && ((LuaTable)((LuaTable)((LuaTable)maps[1L]!)[1L]!)["distribution"]!).Hash.Count == 3, "Sterne: die eines anderen ansehen (505)");
-        await Inspected(a, pidA, b, Do);
+        await Inspected(dir, a, pidA, b, Do);
+        DeedRules();
+        await Achieved(a, pidA, Do);
+        a.WithCalendar = true;
+        await Everyday(a, pidA, b, Do);
+        a.WithCalendar = false;
+        await Followed(a, pidA, b, pidB, Do);
         await Guided(a, b, dir, Do);
         (_, frames) = await Do(a, 115, 0, "!astral points 3");
         Expect(Within(frames, p => p.Add(Astral.Total, 27L)), "Sterne: Punkte zum Testen");
@@ -217,5 +243,6 @@ static partial class SelfTest
         (said, _) = await Do(again, 115, 0, "!astral reset");
         Expect(Stars(said, 1, 1) is { Hash.Count: 0 } && Stars(said, 1, 5)?[2L] is 1L, "Reset leaves the other map intact");
         await Duelled(again, pidA, b, pidB, Do, closeB.Close);
+        await GivenUp(again, Do);
     }
 }

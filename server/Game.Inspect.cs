@@ -4,6 +4,7 @@ namespace CloudriseReborn;
 
 /// <summary>
 /// Looking at another player. The menu of a player opens a card (addons/AvatarCard) with equipment, chosen skills, glyphs and stars, and an item in a line of the chat shows its hint.
+/// The card itself is in <see cref="Cards"/>.
 /// The choices are answered in Game.Talents.cs, the stars in Game.Astral.cs.
 /// </summary>
 sealed partial class Game
@@ -13,8 +14,9 @@ sealed partial class Game
 
     async Task<bool> InspectMessage(Connection c, int msg, object?[] a, CancellationToken stop)
     {
-        if (msg is not (AskCard or AskGear or AskGlyphs or AskConfiguration or AskLinked)) return false;
+        if (msg is not (AskCard or AskGear or AskGlyphs or AskConfiguration or AskLinked or Cards.Open or Cards.Save or Cards.Mood)) return false;
         if (!c.InWorld || !Holds(c)) return true;
+        if (msg is Cards.Open or Cards.Save or Cards.Mood) { await OwnCard(c, msg, a, stop); return true; }
         if (msg == AskLinked)
         {
             // From the text of a link, so it may be a number in quotation marks. Without an answer the client shows nothing.
@@ -34,7 +36,7 @@ sealed partial class Game
         var saved = actor[IStorage.PreferenceKey] as LuaTable;
         await (msg switch
         {
-            AskCard => c.Send(stop, TheirCard, CardOf(actor, outfit.Level)),
+            AskCard => c.Send(stop, TheirCard, Cards.Of(actor, outfit.Level, outfit.Stats.Shown(331) ?? 0)),
             AskGear => c.Send(stop, TheirGear, whom, vocation, outfit.Level, outfit.Gear ?? new()),
             AskGlyphs => c.Send(stop, TheirGlyphs, whom, Combat.Pages(vocation, saved)),
             _ => c.Send(stop, TheirConfiguration, whom, Combat.ConfigurationsOf(saved)),
@@ -42,16 +44,34 @@ sealed partial class Game
         return true;
     }
 
-    /// <summary>
-    /// The card: about the player, the picture, the background and the stickers. In the original everybody could design it, here all are alike.
-    /// A sticker with the number 0 says where the picture lies between the others, without it the client stops.
-    /// </summary>
-    static LuaTable CardOf(LuaTable actor, int level) => new(
-        new LuaTable()
-            .Set("player_info", new LuaTable().Set("name", actor["prop_base_name"] as string ?? "").Set("portrait", actor["prop_sys_portrait"] as long? ?? 0L).Set("server", 1L)
-                .Set("vocation", actor["prop_base_vocation"] as long? ?? 0L).Set("level", (long)level).Set("camp", 0L).Set("desc", "").Set("is_online", true))
-            .Set("score_info", new LuaTable()).Set("relation_info", new LuaTable().Set("target_pid", 0L)).Set("tag_list", new LuaTable()),
-        new LuaTable(), new LuaTable(), new LuaTable(new LuaTable().Set("ID", 0L)));
+    /// <summary>The own card: opens the window for it, keeps what has been changed there, and the line about oneself that others read as well.</summary>
+    async Task OwnCard(Connection c, int msg, object?[] a, CancellationToken stop)
+    {
+        var actor = c.Selected!;
+        var preferences = actor[IStorage.PreferenceKey] as LuaTable;
+        void Keep(LuaTable next)
+        {
+            c.Selected = actor = PlayerPreferences.With(actor, IStorage.PreferenceKey, next);
+            Store(c, IStorage.PreferenceKey, next);
+        }
+        LuaTable Card() => Cards.Of(actor, c.Outfit.Level, c.Outfit.Stats.Shown(331) ?? 0);
+        switch (msg)
+        {
+            case Cards.Open:
+                await c.Send(stop, Cards.Mine, Card(), Cards.Owned(actor), false);
+                await c.Send(stop, Cards.Window, Card());
+                break;
+            case Cards.Save when a.ElementAtOrDefault(0) is LuaTable sent:
+                Keep(Cards.With(preferences, Cards.Checked(actor, sent)));
+                await c.Send(stop, Cards.Mine, Card(), null, true);
+                break;
+            case Cards.Mood when Cards.MoodFrom(a.ElementAtOrDefault(0)) is { } mood:
+                Keep(PlayerPreferences.With(preferences, (long)Cards.MoodOf, mood));
+                var said = World.Preference(Pid(actor), Cards.MoodOf, mood);
+                lock (_world) foreach (var o in Viewers(Pid(actor))) o.Post(World.SyncUpdate, said);
+                break;
+        }
+    }
 
     // ---- items in the chat
 

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CloudriseReborn · Game master</title>
+<link rel="stylesheet" href="/master.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 data-t="title"></h1>
+    <button id="pin" class="quiet" hidden></button>
+    <select id="language" aria-label="Language"><option value="en">English</option><option value="de">Deutsch</option></select>
+  </header>
+  <p id="notice" role="status" hidden></p>
+
+  <div id="desk" hidden>
+    <div id="live">
+      <section aria-labelledby="whoTitle">
+        <h2 id="whoTitle" data-t="who"></h2>
+        <ul id="players"></ul>
+        <div class="buttons" id="care"></div>
+        <p id="rule" class="hint" hidden></p>
+      </section>
+      <section id="fight" hidden>
+        <h2 id="fightTitle"></h2>
+        <ul id="bosses"></ul>
+        <div id="walls" class="walls"></div>
+        <div class="buttons" id="fightButtons"></div>
+        <h3 data-t="strength"></h3>
+        <div class="switch" id="strengths" role="group"></div>
+        <h3 data-t="portals"></h3>
+        <p class="hint" id="portalHint"></p>
+      </section>
+    </div>
+    <div id="work">
+      <nav id="tabs" role="tablist"></nav>
+      <div id="panes"></div>
+    </div>
+  </div>
+  <ol id="log" aria-live="polite"></ol>
+</div>
+<p id="away" hidden></p>
+<script src="/master.js"></script>
+</body>
+</html>

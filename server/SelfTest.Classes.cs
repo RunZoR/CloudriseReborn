@@ -15,30 +15,30 @@ static partial class SelfTest
         static Resources Empty(int vocation, bool second)
         {
             var r = new Resources(vocation, second);
-            r.Put(Resources.FirstPoints, 0);
-            r.Put(Resources.SecondPoints, 0);
+            r.Put(Resources.OfPoints, 0);
+            r.Put(Resources.OfPoints2, 0);
             return r;
         }
         var swords = Empty(2, false);
-        swords.Rest(20000, true);
+        swords.Rest(20000, new(true));
         Check(swords.Points == 0, "the swords of a Sword Artist do not come back by themselves in a fight");
-        swords.Rest(5000, false);
+        swords.Rest(5000, new(false));
         Check(swords.Points == 1, "outside of a fight one comes back in five seconds");
         swords = Empty(2, true);
-        swords.Rest(5000, true);
+        swords.Rest(5000, new(true));
         Check(swords.Points == 1, "those of a Bladestorm come back in a fight as well");
-        swords.Rest(3750, true, 0.75);
+        swords.Rest(3750, new(true, Slow: 0.75));
         Check(swords.Points == 2, "and faster with what shortens the pause");
         var fox = Empty(7, false);
-        fox.Rest(5000, true, 1, true);
-        Check(fox.Points > 0 && fox.Spirit == 0, "class 7 regains in a fight the points of the form it is not in");
+        fox.Rest(5000, new(true, Buff: b => b == 1080003));
+        Check(fox.Points > 0 && fox.Has(Resources.OfPoints2) == 0, "class 7 regains in a fight the points of the form it is not in");
         fox = Empty(7, false);
-        fox.Rest(5000, true);
-        Check(fox.Points == 0 && fox.Spirit > 0, "and the others in the other form");
-        fox.Rest(5000, false);
+        fox.Rest(5000, new(true));
+        Check(fox.Points == 0 && fox.Has(Resources.OfPoints2) > 0, "and the others in the other form");
+        fox.Rest(5000, new(false));
         Check(fox.Points > 0, "outside of a fight both");
         var (inside, outside) = (Empty(7, true), Empty(7, true));
-        inside.Rest(5000, true); outside.Rest(5000, false);
+        inside.Rest(5000, new(true)); outside.Rest(5000, new(false));
         Check(Math.Abs(inside.Points - inside.MaxPoints * 0.1) < 0.01 && Math.Abs(outside.Points - outside.MaxPoints * 0.2) < 0.01, "the healer of class 7 gets a tenth, outside of a fight a fifth");
 
         var walked = new Dictionary<int, double>();
@@ -49,7 +49,7 @@ static partial class SelfTest
             var purse = new Resources(vocation, mastery == 1);
             purse.Fill();
             var frames = new List<(long, int, byte[])>();
-            var fight = new Fight((_, who, type, frame) => { lock (frames) frames.Add((who, type, frame)); }, (_, _, _) => { }, (_, _) => { }, id => id == pid ? Now() : null, (_, _, _) => { }, _ => Stats.Bare, _ => purse, (_, _, _) => { }, (_, _, _) => { }, _ => [pid]) { AimOf = _ => 5_000_952, OtherRules = new() { Attack = false, Stroll = false } };
+            var fight = new Fight((_, who, type, frame) => { lock (frames) frames.Add((who, type, frame)); }, (_, _, _) => { }, (_, _) => { }, id => id == pid ? Now() : null, (_, _, _) => { }, _ => Stats.Bare, _ => purse, (who, type, frame) => { lock (frames) frames.Add((who, type, frame)); }, (_, _, _) => { }, _ => [pid]) { AimOf = _ => 5_000_952, OtherRules = new() { Attack = false, Stroll = false } };
             fight.UsePrograms(true, library);
             fight.Know(pid, new("T", vocation, mastery, 100, 0, new Dictionary<long, int>(), new LuaTable(), new Dictionary<(int, bool), int>()));
             fight.Learn(pid, new Perks([.. Combat.PassivesOf(vocation, new LuaTable().Set((long)Combat.Mastery, (long)mastery))]));
@@ -113,9 +113,9 @@ static partial class SelfTest
         }), Play(7, 0, true, async (fight, _, purse, _, cast) =>
         {
             fight.Give(pid, 1080003);
-            double spirit = purse.Spirit;
+            double spirit = purse.Has(Resources.OfPoints2);
             cast(1081004);
-            Check(await Until(() => purse.Spirit < spirit, 3000), $"the attacks of its other form cost the second kind of points: {spirit} to {purse.Spirit}");
+            Check(await Until(() => purse.Has(Resources.OfPoints2) < spirit, 3000), $"the attacks of its other form cost the second kind of points: {spirit} to {purse.Has(Resources.OfPoints2)}");
         }), Back(5, 0, 1063021, 1063022, "class 5 returns to its phantom"), Back(7, 1, 1083509, 1083514, "the healer of class 7 returns to where it came from"));
         return all;
 

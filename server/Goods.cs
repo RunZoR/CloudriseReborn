@@ -16,15 +16,17 @@ static class Goods
     public static string NameOf(int tid) => NamesOf(tid) is [var chinese, var english, ..] ? english.Length > 0 ? english : chinese : $"Item {tid}";
 
     /// <summary>Items with all of these words in one of their names, those that fit best first, and how many there are.</summary>
-    public static (int[] Best, int All) Find(string text, int most)
+    public static (int[] Best, int All) Find(string text, int most) => Ranked(Data.Names.Where(n => Items.Of(n.Key) is not null).Select(n => (n.Key, n.Value)), text, most);
+
+    /// <summary>The same for anything that has a number and names in several languages.</summary>
+    public static (int[] Best, int All) Ranked(IEnumerable<(int Id, string[] Names)> all, string text, int most)
     {
         var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (words.Length == 0) return ([], 0);
         string whole = string.Join(' ', words);
         const StringComparison Alike = StringComparison.OrdinalIgnoreCase;
-        var found = Data.Names.Where(n => Items.Of(n.Key) is not null)
-            .Select(n => (n.Key, Name: n.Value.Where(name => words.All(w => name.Contains(w, Alike))).OrderBy(name => name.Length).FirstOrDefault())).Where(n => n.Name is not null).ToArray();
-        return ([.. found.OrderBy(n => n.Name!.Equals(whole, Alike) ? 0 : n.Name.StartsWith(whole, Alike) ? 1 : n.Name.Contains(whole, Alike) ? 2 : 3).ThenBy(n => n.Name!.Length).ThenBy(n => n.Key).Take(most).Select(n => n.Key)], found.Length);
+        var found = all.Select(n => (n.Id, Name: n.Names.Where(name => words.All(w => name.Contains(w, Alike))).OrderBy(name => name.Length).FirstOrDefault())).Where(n => n.Name is not null).ToArray();
+        return ([.. found.OrderBy(n => n.Name!.Equals(whole, Alike) ? 0 : n.Name.StartsWith(whole, Alike) ? 1 : n.Name.Contains(whole, Alike) ? 2 : 3).ThenBy(n => n.Name!.Length).ThenBy(n => n.Id).Take(most).Select(n => n.Id)], found.Length);
     }
 
     /// <summary>
