@@ -61,6 +61,7 @@ static partial class SelfTest
             StoryChapters();
             Pauses();
             await GoldenShell(stop.Token);
+            if (Library.Open() is { } library) await CalledSword(library, stop.Token);
             await Grown(stop.Token);
             await EnemyPrograms(stop.Token);
             await ControlPart(stop.Token);
@@ -142,6 +143,36 @@ static partial class SelfTest
         fight.UsePrograms(false);
     }
 
+    /// <summary>With the programs of the client: the great skill of a class calls its sword when it meets a broken shell. Only the server knows, so the player's own client has to hear of it too.</summary>
+    static async Task CalledSword(Library library, CancellationToken stop)
+    {
+        const long pid = 79, foe = 990_079;
+        var at = new Place(5, 200, 0, 0, 180);
+        foreach (var (vocation, calls, sword) in new[] { (3, 1043118, 1043119), (1, 1023025, 1023026) })
+        {
+            var begun = new System.Collections.Concurrent.ConcurrentQueue<(long Who, int Skill, long Began)>();
+            var purse = new Resources(vocation, false); purse.Fill();
+            var fight = new Fight((_, _, type, frame) => { if (type == World.MoveCombat) begun.Enqueue((BinaryPrimitives.ReadInt64LittleEndian(frame), BinaryPrimitives.ReadInt32LittleEndian(frame.AsSpan(31)), BinaryPrimitives.ReadInt64LittleEndian(frame.AsSpan(9)))); },
+                (_, _, _) => { }, (_, _) => { }, id => id == pid ? at : null, (_, _, _) => { }, _ => Stats.Bare, _ => purse, (_, _, _) => { }, (_, _, _) => { }, _ => [pid]) { AimOf = _ => foe, ShellReturns = 20_000 };
+            if (!fight.UsePrograms(true, library) || library.Row("skill", calls) is null) return;
+            fight.Know(pid, new("x", vocation, 0, Levels.Last, 0, new Dictionary<long, int>(), new LuaTable(), new Dictionary<(int, bool), int>()));
+            var enemy = fight.Add(new(615, foe, 0, 0, 0, 0, []) { Size = 1e6, Boss = true, Level = Levels.Last }, 5);
+            using var end = CancellationTokenSource.CreateLinkedTokenSource(stop);
+            var running = fight.Run(end.Token);
+            async Task<bool> Until(Func<bool> done, int ms) { for (int i = 0; i < ms / 20 && !done(); i++) await Task.Delay(20, stop); return done(); }
+            void Cast() { var body = new byte[68]; BinaryPrimitives.WriteInt32LittleEndian(body, calls); BinaryPrimitives.WriteInt64LittleEndian(body.AsSpan(4), foe); fight.Cast(pid, at, new(calls, foe, body)); }
+            Cast();
+            bool early = await Until(() => begun.Any(b => b.Skill == sword), 2500);
+            fight.DentForTest(enemy, 1e9);
+            fight.Restore(pid); purse.Fill();
+            Cast();
+            bool comes = await Until(() => begun.Any(b => b == (pid, sword, b.Began)), 4000);
+            Expect(!early && comes && begun.Count(b => b.Who == pid && b.Skill == sword) == 1 && begun.All(b => b.Who != pid || b.Skill != calls), $"Goldkörper: {calls} ruft bei einem zerbrochenen {sword}, und der Spieler sieht es selbst ({early}, {comes})");
+            await end.CancelAsync();
+            await running;
+        }
+    }
+
     /// <summary>The golden shell: every blow dents it. Broken, the boss falls, does nothing and gets up with a new one.</summary>
     static async Task GoldenShell(CancellationToken stop)
     {
@@ -149,7 +180,7 @@ static partial class SelfTest
         var at = new Place(5, 150, 0, 0, 180);
         var (sent, frames) = (new List<object?[]>(), new List<(long Uid, int Type, byte[] Frame)>());
         var fight = new Fight((_, who, type, frame) => { lock (sent) frames.Add((who, type, frame)); }, (_, _, m) => { lock (sent) sent.Add(m); }, (_, _) => { }, id => id == pid ? at : null, (_, _, _) => { },
-            _ => Stats.Bare, _ => null, (_, _, _) => { }, (_, _, _) => { }, _ => [pid]) { ShellReturns = 1200 };
+            _ => Stats.Bare, _ => null, (_, type, frame) => { if (type == World.ScriptFrame) lock (sent) sent.Add(Pickle.Unpack(frame)); }, (_, _, _) => { }, _ => [pid]) { ShellReturns = 1200 };
         var boss = fight.Add(new(990020, 990020, 0, 0, 0, 0, []) { Boss = true, Size = 1000, Level = Levels.Last }, 5);
         boss.Hp = boss.MaxHp;
         async Task<bool> Until(Func<bool> done, int ms = 3000) { for (int i = 0; i < ms / 10 && !done(); i++) await Task.Delay(10, stop); return done(); }
@@ -175,16 +206,15 @@ static partial class SelfTest
         Expect(await Until(() => !boss.ShellBroken) && boss.Shell == boss.MostShell && Lies(6) && await Until(() => Lies(0)), "Goldkörper: ist er voll, steht der Boss wieder auf");
         bool Told(Func<object?[], bool> what) { lock (sent) return sent.Any(what); }
 
-        // As long as it is broken the great skill of whoever fights the boss lights up (buff 4190), and only of those
-        const int Opening = 4190;
-        var row = new Lua.Table { ["ID"] = (long)Opening, ["max_stack"] = 1L, ["sync_type"] = 1L };
-        fight.UsePrograms(true, new Library(_ => null, (kind, id) => (kind, id) == ("buff", Opening) ? row : null));
+        // As long as it is broken the great skill of whoever fights the boss has a mark on the bar, a Bard's is Yin and Yang
+        bool Marks(bool on) => Told(m => m is [714L, "ActionBar", "Recommend", 1043118L, bool is_] && is_ == on);
+        fight.Know(pid, new("x", 3, 0, Levels.Last, 0, new Dictionary<long, int>(), new LuaTable(), new Dictionary<(int, bool), int>()));
         fight.Provoke(boss, pid);
         fight.DentForTest(boss, 1);
-        Expect(fight.StacksOf(pid, Opening) == 0, "Goldkörper: solange er hält, leuchtet nichts");
+        Expect(!Marks(true), "Goldkörper: solange er hält, leuchtet nichts");
         fight.DentForTest(boss, boss.MostShell);
-        Expect(boss.ShellBroken && fight.StacksOf(pid, Opening) > 0 && fight.StacksOf(pid + 1, Opening) == 0, "Goldkörper: ist er zerbrochen, leuchtet die große Fähigkeit auf");
-        Expect(await Until(() => !boss.ShellBroken) && fight.StacksOf(pid, Opening) == 0, "Goldkörper: und mit dem neuen erlischt sie");
+        Expect(boss.ShellBroken && Marks(true) && !Marks(false), "Goldkörper: ist er zerbrochen, leuchtet die große Fähigkeit in der Leiste auf");
+        Expect(await Until(() => !boss.ShellBroken) && Marks(false), "Goldkörper: und mit dem neuen erlischt sie");
         var post = fight.Add(new(615, 5_000_998, 0, 0, 0, 0, []) { Dummy = true, Size = 1 }, 5);
         Expect(post.MostShell > 0 && fight.Add(new(615, 990021, 0, 0, 0, 0, []), 5).MostShell == 0, "Goldkörper: ein Übungspfosten hat auch einen, ein gewöhnlicher Gegner nicht");
     }

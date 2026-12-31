@@ -52,6 +52,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     /// <summary>The golden shell, see Fight.Shell.cs. MostShell 0: it has none.</summary>
     public double MostShell = npc.Boss || npc.Dummy ? 3000 : 0, Shell = npc.Boss || npc.Dummy ? 3000 : 0;
     public bool ShellBroken;
+    public readonly HashSet<long> Lit = []; // players who see on their bar that it lies there, see Fight.Shell.cs
     public long ShellTurn; // counts how often it broke and was mended
     public long Slides, Swings; // count its leaps and turns, a new one ends the one before
     public (long Pid, int Buff)? Holds; // it is the ice or the cocoon around a player, and the buff that made it ends with it

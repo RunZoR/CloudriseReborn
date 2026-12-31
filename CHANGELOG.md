@@ -4,6 +4,11 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Fixed: **The sword skill plays its scene.** When your great skill meets a broken golden body, you see your character call the sword, for about five seconds and with its own view.
+  - The program of the great skill lets the player use the sword skill of his class only on the server (`effect/6630093` starts 1043119 for the Bard). The server did it, with its damage, but told nobody. It now sends frame 15 to everybody who sees him, himself included. That covers the sword skills of Spearmaster, Berserker, Bard, Summoner, Reaper, class 6 and class 10, and other skills only the server starts, such as the follow-up of the Berserker (1023005).
+  - Which calls only the server makes is found in the programs themselves (`Lua.Sides.cs`): the server follows each function as a client would, where `IsServer` says no and `IsClient` yes. A skill the client starts by itself is not announced, or it would begin twice. 409 of 938 such calls are for the server alone.
+  - The mark for the great skill is on the bar only (`ActionBar`, `Recommend`). Buff 4190, which also shook the screen and showed the skill in its middle, belongs to the Emperor's Sword and is not given any more. No export or storage change. Self-test only, K83.
+
 - Fixed: **The practice friend comes along.** Trying out your skills on another map brings the posts and the friend to heal to where you stand.
   - `!tryout` stays on until `!tryout off`, but posts and friend stayed on the map where it had begun, and typing it again only told what was left. It sets them up again now (`SetUpTryout`) if the friend is not within 30 m. No export or storage change. Self-test only, K82.
 

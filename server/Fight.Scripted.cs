@@ -182,9 +182,15 @@ sealed partial class Fight
             if (who.Dummy is { Beast: not null } beast) return beast.Use(skill, true, whom, with) ? 0 : 1;
             if (who.Real.Enemy is not { } boss)
             {
-                // The client of a player does the same by itself, but none does for a thing.
+                // The clients do the same by themselves where the program lets them, but none does for a thing.
                 who.Dummy?.Casts(skill, whom, SpotOf(at) ?? Of(whom)?.Spot ?? who.Spot, with);
-                return Start(who, skill, whom, at as Spot, with) is null ? 1 : 0;
+                if (!who.IsPlayer || !Lua.OnlyHere) return Start(who, skill, whom, at as Spot, with) is null ? 1 : 0;
+                // Only the server knows of this one: the great skill that calls the sword of a player when it meets a broken shell, or a blow that follows another
+                long began = Wire.Moment;
+                var seed = (ushort)Dice.Next(1, 65536);
+                var there = SpotOf(at) ?? Of(whom)?.Spot ?? who.Spot;
+                F.Show(who.Scene, who.Uid, Wire.MoveCombat, Wire.Casting(who.Uid, who.Spot.At(who.Map), skill, whom, there.At(who.Map), began, seed, with is null ? null : Wired(with, 0)));
+                return Start(who, skill, whom, at as Spot, with, began, began, seed) is null ? 1 : 0;
             }
             if (boss.Dead) return 1;
             var attack = Scripted(Combat.AttacksOf(boss.Npc.Tid), skill);

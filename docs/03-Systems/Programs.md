@@ -86,7 +86,7 @@ A buff of type 10 changes the body of a player (`transform_params`: 1 the model,
 
 ## Skills the client asks for
 
-The client begins most skills by itself and tells the server. On a mount, with the buffs 1025065 (wolf) and 1081032 (fox) and for the few rows with `no_preview` it sends message 112 instead and does nothing before frame 15 comes back, which the caster gets like everybody else. The number of such a skill is the moment the server began it, for the caster too.
+The client begins most skills by itself and tells the server. On a mount, with the buffs 1025065 (wolf) and 1081032 (fox) and for the few rows with `no_preview` it sends message 112 instead and does nothing before frame 15 comes back, which the caster gets like everybody else. The number of such a skill is the moment the server began it, for the caster too. Frame 15 also goes to the caster when a program lets him use a skill in a part that only the server runs: the sword skills at a broken shell, for example. `Lua.Sides.cs` finds those parts by following `IsServer` and `IsClient` through the compiled function.
 
 ## Driving out
 

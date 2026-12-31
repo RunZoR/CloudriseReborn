@@ -70,7 +70,8 @@ sealed partial class Fight
         Learnt?.Invoke(e, Lessons.Shell);
         TellShell(e);
         _stage?.Changes(e.Npc.Uid, 282, true, false);
-        LightUp(e, ShellReturns);
+        LightUp(e, true);
+        _ = Later(ShellReturns + 500, () => { lock (_lock) LightUp(e, false); }); // also when it dies or goes home meanwhile
         Stand(e, now);
         e.Life++; // what it has begun does not land any more
         _stage?.Interrupt(e.Npc.Uid, 3);
@@ -91,17 +92,20 @@ sealed partial class Fight
     }
 
     /// <summary>
-    /// Each class has a skill that calls its sword when it meets an enemy whose shell is broken ("Yin and Yang" of the Bard, combat/effect/6630093). As long as one lies there that skill lights up on the bars of those
-    /// who fight it: the program of this buff tells the client which skill it is. When the original server gave it is not in the client.
+    /// Each class has a skill that calls its sword when it meets an enemy whose shell is broken: "Yin and Yang" of the Bard becomes 1043119 then (combat/effect/6630093). As long as one lies there that skill
+    /// has a mark on the bars of those who fight it, the same the client puts on a skill that is ready (Recommend of its ActionBar). The numbers by class stand in the program of buff 4190. The buff itself
+    /// belongs to the Emperor's Sword: it shakes the screen and shows the skill in the middle of it, and the owner remembers the mark on the bar alone.
     /// </summary>
     const int Opening = 4190;
     public static readonly (string Kind, int Id)[] OfShells = [("buff", Opening)];
-    void LightUp(Enemy e, int time)
+    static readonly int[][] CallsSword = [[1013050], [1023025], [1033024, 1033067], [1043118], [1053058], [1063039], [1073014], [1083028], [1093014], [1103007], [1113017]]; // two: one for each way of fighting
+    void LightUp(Enemy e, bool on)
     {
-        if (_stage?.Library.Row("buff", Opening) is null) return;
-        foreach (long pid in e.Attackers)
-            if (time == 0) Buffs.Lose(pid, Opening, 0, e.Npc.Uid);
-            else if (!_fallen.ContainsKey(pid) && !_enemies.ContainsKey(pid)) _stage.Give(pid, Opening, e.Npc.Uid, time);
+        long[] who = on ? [.. e.Attackers.Where(pid => !_fallen.ContainsKey(pid) && !_enemies.ContainsKey(pid))] : [.. e.Lit];
+        if (on) e.Lit.UnionWith(who); else e.Lit.Clear();
+        foreach (long pid in who)
+            if (_people.GetValueOrDefault(pid) is { } p && p.Vocation >= 0 && p.Vocation < CallsSword.Length && CallsSword[p.Vocation] is var own)
+                frameToPlayer(pid, World.ScriptFrame, Pickle.Pack(World.InvokeClient, "ActionBar", "Recommend", (long)own[Math.Clamp(p.Mastery, 0, own.Length - 1)], on));
     }
 
     /// <summary>The shell is whole again, and a boss gets up.</summary>
@@ -112,7 +116,7 @@ sealed partial class Fight
         (e.Shell, e.ShellBroken) = (e.MostShell, false);
         TellShell(e);
         _stage?.Changes(e.Npc.Uid, 282, false, true);
-        LightUp(e, 0);
+        LightUp(e, false);
         if (!lay) return;
         Pose(e, 6);
         long turn = ++e.ShellTurn;

@@ -8,7 +8,7 @@ namespace CloudriseReborn;
 /// A small machine for compiled Lua 5.3 programs in the form the client has them. Values are null, bool, long, double, string, <see cref="Table"/>,
 /// <see cref="Function"/>, <see cref="Native"/> or an object of the server (<see cref="IThing"/>). A program has no way out of it: it only reaches what it is given.
 /// </summary>
-static class Lua
+static partial class Lua
 {
     public delegate object?[] Native(object?[] a);
     /// <summary>A program cannot go on at the moment and will be asked again. Nothing is wrong with it.</summary>
@@ -170,6 +170,8 @@ static class Lua
         public (bool InStack, int Index)[] Ups = [];
         public Proto[] Protos = [];
         public int[] Lines = [];
+        public Proto? Within; // the function it is written in
+        internal bool[]? OnBothSides; // which of its steps a client takes as well, see Lua.Sides.cs
     }
 
     /// <summary>A variable that functions share. It lives in the registers of its function as long as that runs.</summary>
@@ -229,7 +231,7 @@ static class Lua
         p.Ups = new (bool, int)[Count(d, ref at, 2)];
         for (int i = 0; i < p.Ups.Length; i++, at += 2) p.Ups[i] = (d[at] != 0, d[at + 1]);
         p.Protos = new Proto[Count(d, ref at, 1)];
-        for (int i = 0; i < p.Protos.Length; i++) p.Protos[i] = Read(d, ref at, p.Source, depth + 1);
+        for (int i = 0; i < p.Protos.Length; i++) (p.Protos[i] = Read(d, ref at, p.Source, depth + 1)).Within = p;
         p.Lines = new int[Count(d, ref at, 4)];
         for (int i = 0; i < p.Lines.Length; i++) p.Lines[i] = Int(d, ref at);
         for (int n = Count(d, ref at, 9); n > 0; n--) { Text(d, ref at); at += 8; }
@@ -391,6 +393,7 @@ static class Lua
                         if (r[A] is null && Missing is { } missing) { missing(NameOf(p, pc - 1, A)); back = None; }
                         else
                         {
+                            if (r[A] is not Function) _site = (p, pc - 1);
                             try { back = Call(r[A], values); }
                             catch (Error e) when (r[A] is not (Function or Native or IThing)) { throw new Error($"{e.Message} ({NameOf(p, pc - 1, A)})"); }
                         }
