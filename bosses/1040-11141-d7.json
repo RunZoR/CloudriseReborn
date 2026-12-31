@@ -3,18 +3,19 @@
   "name": "Baie",
   "basic": 4101146,
   "modes": [7],
-  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed. He comes where Li Xiaotang has fallen.",
+  "note": "Skills and targets follow the dungeon journal. He comes where Li Xiaotang has fallen. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
   "phases": [
     {
       "name": "Fight",
       "untilHealth": 50,
       "steps": [
-        { "at": 6, "every": 53, "skill": 4101147, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed. Throws him down otherwise" },
-        { "at": 14.3, "every": 53, "skill": 4101148, "target": "near", "warn": "Away from him!", "color": "yellow", "note": "time guessed" },
-        { "at": 23.2, "every": 53, "skill": 4101149, "target": "far", "warn": "Out of the light of his axes!", "color": "yellow", "note": "time guessed" },
-        { "at": 31.7, "every": 53, "skill": 4101150, "target": "near", "warn": "Leave the lava!", "color": "yellow", "note": "time guessed" },
-        { "at": 39.8, "every": 53, "skill": 4101155, "target": "random", "warn": "Run from the axe!", "color": "yellow", "note": "time guessed" },
-        { "at": 48.0, "every": 53, "skill": 4101218, "target": "random", "warn": "The ground cracks: do not cross!", "note": "time guessed" }
+        { "at": 9.2, "every": 31.8, "skill": 4101155, "target": "random", "warn": "Run from the axe!", "color": "yellow", "note": "recorded" },
+        { "at": 11.9, "every": 28, "skill": 4101147, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "recorded. Throws him down otherwise" },
+        { "at": 18, "every": 47, "skill": 4101148, "target": "near", "warn": "Away from him!", "color": "yellow", "note": "time guessed" },
+        { "at": 25, "every": 31.8, "skill": 4101155, "target": "random", "warn": "Run from the axe!", "color": "yellow", "note": "recorded" },
+        { "at": 30, "every": 47, "skill": 4101149, "target": "far", "warn": "Out of the light of his axes!", "color": "yellow", "note": "time guessed" },
+        { "at": 35.7, "every": 20.3, "skill": 4101218, "target": "random", "warn": "The ground cracks: do not cross!", "note": "recorded" },
+        { "at": 53.4, "every": 39.2, "skill": 4101150, "target": "near", "warn": "Leave the lava!", "color": "yellow", "note": "recorded" }
       ]
     },
     {
@@ -23,21 +24,20 @@
       "steps": [
         { "at": 0.5, "skill": 4101217, "note": "time guessed. Grows" },
         { "at": 6, "skill": 4101153, "warn": "His roar pushes everybody away!", "note": "time guessed" },
-        { "at": 11, "skill": 4101154, "note": "time guessed" }
+        { "at": 11, "skill": 4101154, "note": "recorded" }
       ]
     },
     {
       "name": "Rage",
       "steps": [
-        { "at": 6, "every": 64, "skill": 4101147, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed. Throws him down otherwise" },
-        { "at": 12.8, "every": 64, "skill": 4101148, "target": "near", "warn": "Away from him!", "color": "yellow", "note": "time guessed" },
-        { "at": 20.2, "every": 64, "skill": 4101149, "target": "far", "warn": "Out of the light of his axes!", "color": "yellow", "note": "time guessed" },
-        { "at": 27.2, "every": 64, "skill": 4101150, "target": "near", "warn": "Leave the lava!", "color": "yellow", "note": "time guessed" },
-        { "at": 33.8, "every": 64, "skill": 4101151, "target": "tank", "warn": "His roar: away from him!", "note": "time guessed" },
-        { "at": 37.2, "every": 64, "skill": 4101152, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
-        { "at": 46.8, "every": 64, "skill": 4101155, "target": "random", "warn": "Run from the axe!", "color": "yellow", "note": "time guessed" },
-        { "at": 53.4, "every": 64, "skill": 4101218, "target": "random", "warn": "The ground cracks: do not cross!", "note": "time guessed" },
-        { "at": 60.9, "every": 64, "skill": 4101153, "warn": "His roar pushes everybody away!", "note": "time guessed" }
+        { "at": 5, "every": 40.8, "skill": 4101218, "target": "random", "warn": "The ground cracks: do not cross!", "note": "recorded" },
+        { "at": 9, "every": 40.8, "skill": 4101218, "target": "random", "warn": "The ground cracks: do not cross!", "note": "recorded" },
+        { "at": 13, "every": 40.8, "skill": 4101218, "target": "random", "warn": "The ground cracks: do not cross!", "note": "recorded" },
+        { "at": 19, "every": 28.6, "skill": 4101155, "target": "random", "warn": "Run from the axe!", "color": "yellow", "note": "recorded" },
+        { "at": 28, "every": 39.2, "skill": 4101150, "target": "near", "warn": "Leave the lava!", "color": "yellow", "note": "recorded" },
+        { "at": 35, "every": 47, "skill": 4101152, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 43, "every": 68, "skill": 4101151, "target": "tank", "warn": "His roar: away from him!", "note": "time guessed" },
+        { "at": 66, "every": 68, "skill": 4101153, "warn": "His roar pushes everybody away!", "note": "time guessed" }
       ]
     }
   ]

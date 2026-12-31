@@ -3,20 +3,21 @@
   "name": "Gold-melting Spider Demon",
   "basic": 4101177,
   "modes": [7],
-  "note": "Skills and targets follow the dungeon journal, the times are guessed.",
+  "note": "Skills and targets follow the dungeon journal. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
   "phases": [
     {
       "name": "Fight",
       "steps": [
-        { "at": 6, "every": 77, "skill": 4101178, "target": "tank", "warn": "Do not stand in front of it!", "color": "yellow", "note": "time guessed" },
-        { "at": 15.2, "every": 77, "skill": 4101469, "target": "far", "note": "time guessed. Sticky silk" },
-        { "at": 24.2, "every": 77, "skill": 4101262, "target": "far", "warn": "Out of the silk!", "color": "yellow", "note": "time guessed" },
-        { "at": 30.7, "every": 77, "skill": 4101256, "target": "random", "note": "time guessed. Binds somebody" },
-        { "at": 39.6, "every": 77, "skill": 4101252, "target": "tank", "warn": "Dodge the silk!", "color": "yellow", "note": "time guessed" },
-        { "at": 48.5, "every": 77, "skill": 4101181, "warn": "Silk falls from above!", "color": "yellow", "note": "time guessed" },
-        { "at": 55.6, "every": 77, "skill": 4101179, "target": "far", "warn": "It pulls you closer: get away!", "note": "time guessed" },
-        { "at": 61.1, "every": 77, "skill": 4101255, "target": "tank", "note": "time guessed. Heavy blows after the pull" },
-        { "at": 72.8, "every": 77, "skill": 4101253, "warn": "Dodge the cocoons!", "color": "yellow", "note": "time guessed" }
+        { "at": 6, "every": 44, "skill": 4101178, "target": "tank", "warn": "Do not stand in front of it!", "color": "yellow", "note": "time guessed" },
+        { "at": 21.8, "every": 43.6, "skill": 4101179, "target": "far", "warn": "It pulls you closer: get away!", "note": "recorded" },
+        { "at": 25.7, "every": 90, "skill": 4101255, "target": "tank", "note": "recorded. Heavy blows after the pull" },
+        { "at": 37.7, "every": 43.6, "skill": 4101469, "target": "far", "note": "recorded. Sticky silk" },
+        { "at": 42.4, "every": 90, "skill": 4101181, "warn": "Silk falls from above!", "color": "yellow", "note": "recorded" },
+        { "at": 45.1, "every": 90, "skill": 4101256, "target": "random", "note": "recorded. Binds somebody" },
+        { "at": 54, "every": 90, "skill": 4101252, "target": "tank", "warn": "Dodge the silk!", "color": "yellow", "note": "time guessed" },
+        { "at": 69.4, "every": 90, "skill": 4101254, "warn": "The great hammer: 12 metres away from her!", "note": "recorded. After she has drawn somebody to her side" },
+        { "at": 75, "every": 90, "skill": 4101262, "target": "far", "warn": "Out of the silk!", "color": "yellow", "note": "time guessed" },
+        { "at": 79, "every": 90, "skill": 4101253, "warn": "Dodge the cocoons!", "color": "yellow", "note": "time guessed" }
       ]
     }
   ]

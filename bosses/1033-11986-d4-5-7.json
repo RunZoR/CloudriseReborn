@@ -3,27 +3,30 @@
   "name": "Yuanji",
   "basic": 501,
   "modes": [4, 5, 7],
-  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed. Her world behind the mirror is missing.",
+  "note": "Skills and targets follow the dungeon journal. Her world behind the mirror is missing. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
   "phases": [
     {
       "name": "Fight",
       "untilHealth": 40,
       "steps": [
-        { "at": 6, "every": 61, "skill": 502, "target": "tank", "warn": "Leave the beams of light!", "color": "yellow", "note": "time guessed" },
-        { "at": 16.6, "every": 61, "skill": 500, "target": "random", "warn": "Light from the ground: keep moving!", "note": "time guessed" },
-        { "at": 28.1, "every": 61, "skill": 504, "target": "tank", "warn": "Behind her!", "note": "time guessed" },
-        { "at": 40.3, "every": 61, "skill": 503, "target": "random", "warn": "Out of the line of her mirror!", "note": "time guessed" },
-        { "at": 52.4, "every": 61, "skill": 505, "warn": "Damage for everybody: heal!", "note": "time guessed" }
+        { "at": 7.2, "every": 31.7, "skill": 502, "target": "tank", "warn": "Leave the beams of light!", "color": "yellow", "note": "recorded" },
+        { "at": 26, "every": 63.2, "skill": 500, "target": "random", "warn": "Light from the ground: keep moving!", "note": "recorded" },
+        { "at": 49.3, "every": 243.6, "modes": [4, 7], "skill": 504, "target": "tank", "warn": "Behind her!", "note": "recorded" },
+        { "at": 51.6, "every": 92.8, "modes": [5], "skill": 624, "warn": "The oracle: do what the sign over you says!", "note": "recorded. Each player gets a sign: stand still, keep moving, go to her, to somebody or away from everybody" },
+        { "at": 59, "every": 143.2, "modes": [5], "skill": 503, "target": "random", "warn": "Out of the line of her mirror!", "note": "recorded" },
+        { "at": 111.5, "every": 121.4, "modes": [4, 7], "skill": 503, "target": "random", "warn": "Out of the line of her mirror!", "note": "recorded" },
+        { "at": 163.4, "every": 242.2, "modes": [5], "skill": 504, "target": "tank", "warn": "Behind her!", "note": "recorded" }
       ]
     },
     {
       "name": "End",
       "steps": [
-        { "at": 6, "every": 54, "skill": 502, "target": "tank", "warn": "Leave the beams of light!", "color": "yellow", "note": "time guessed" },
-        { "at": 15.1, "every": 54, "skill": 500, "target": "random", "warn": "Light from the ground: keep moving!", "note": "time guessed" },
-        { "at": 25.1, "every": 54, "skill": 504, "target": "tank", "warn": "Behind her!", "note": "time guessed" },
-        { "at": 35.8, "every": 54, "skill": 503, "target": "random", "warn": "Out of the line of her mirror!", "note": "time guessed" },
-        { "at": 46.4, "every": 54, "skill": 505, "warn": "Damage for everybody: heal!", "note": "time guessed" }
+        { "at": 7.2, "every": 31.7, "skill": 502, "target": "tank", "warn": "Leave the beams of light!", "color": "yellow", "note": "recorded" },
+        { "at": 16, "every": 62, "skill": 505, "warn": "Damage for everybody: heal!", "note": "recorded" },
+        { "at": 26, "every": 63.2, "skill": 500, "target": "random", "warn": "Light from the ground: keep moving!", "note": "recorded" },
+        { "at": 42, "every": 92.8, "modes": [5], "skill": 624, "warn": "The oracle: do what the sign over you says!", "note": "recorded. Each player gets a sign: stand still, keep moving, go to her, to somebody or away from everybody" },
+        { "at": 49.3, "every": 124, "skill": 504, "target": "tank", "warn": "Behind her!", "note": "time guessed" },
+        { "at": 111.5, "every": 124, "skill": 503, "target": "random", "warn": "Out of the line of her mirror!", "note": "recorded" }
       ]
     }
   ]

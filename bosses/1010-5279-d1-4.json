@@ -3,58 +3,35 @@
   "name": "Changli",
   "basic": 4104019,
   "modes": [1, 4],
-  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed.",
+  "note": "Skills and targets follow the dungeon journal. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
   "phases": [
     {
       "name": "Fight",
-      "untilHealth": 65,
+      "untilHealth": 90,
       "steps": [
-        { "at": 6, "every": 58, "skill": 4104020, "target": "tank", "note": "time guessed. Stuns" },
-        { "at": 14.2, "every": 58, "skill": 4104021, "target": "tank", "warn": "Dodge the axes!", "color": "yellow", "note": "time guessed" },
-        { "at": 25.7, "every": 58, "skill": 4104023, "target": "far", "warn": "He leaps after his axes!", "color": "yellow", "note": "time guessed" },
-        { "at": 35.2, "every": 58, "skill": 4104022, "warn": "The axes circle around him: mind the gap!", "note": "time guessed" },
-        { "at": 51.2, "every": 58, "skill": 4104028, "target": "random", "warn": "The axes hunt two of you: run!", "note": "time guessed" }
+        { "at": 4, "every": 36, "skill": 4104020, "target": "tank", "note": "time guessed. Stuns" },
+        { "at": 7.5, "every": 36, "skill": 4104021, "target": "tank", "warn": "Dodge the axes!", "color": "yellow", "note": "time guessed" },
+        { "at": 11.4, "every": 36.4, "skill": 4104022, "warn": "The axes circle around him: mind the gap!", "note": "recorded" }
       ]
     },
     {
       "name": "Guards",
       "untilSeconds": 9,
       "steps": [
-        { "at": 1, "skill": 4104024, "warn": "Guards: defeat them!", "color": "yellow", "note": "time guessed" },
-        { "at": 2, "spawn": 5248, "count": 2, "distance": 600, "by": 4104024 },
-        { "at": 2, "spawn": 5249, "count": 1, "distance": 600, "by": 4104024 },
-        { "at": 2, "spawn": 5250, "count": 1, "distance": 600, "by": 4104024 }
-      ]
-    },
-    {
-      "name": "Fight 2",
-      "untilHealth": 30,
-      "steps": [
-        { "at": 6, "every": 58, "skill": 4104020, "target": "tank", "note": "time guessed. Stuns" },
-        { "at": 14.2, "every": 58, "skill": 4104021, "target": "tank", "warn": "Dodge the axes!", "color": "yellow", "note": "time guessed" },
-        { "at": 25.7, "every": 58, "skill": 4104023, "target": "far", "warn": "He leaps after his axes!", "color": "yellow", "note": "time guessed" },
-        { "at": 35.2, "every": 58, "skill": 4104022, "warn": "The axes circle around him: mind the gap!", "note": "time guessed" },
-        { "at": 51.2, "every": 58, "skill": 4104028, "target": "random", "warn": "The axes hunt two of you: run!", "note": "time guessed" }
-      ]
-    },
-    {
-      "name": "Guards 2",
-      "untilSeconds": 9,
-      "steps": [
-        { "at": 1, "skill": 4104024, "warn": "Guards: defeat them!", "color": "yellow", "note": "time guessed" },
-        { "at": 2, "spawn": 5248, "count": 2, "distance": 600, "by": 4104024 },
-        { "at": 2, "spawn": 5249, "count": 1, "distance": 600, "by": 4104024 },
-        { "at": 2, "spawn": 5250, "count": 1, "distance": 600, "by": 4104024 }
+        { "at": 0.5, "skill": 4104024, "warn": "Guards: defeat them!", "color": "yellow", "note": "recorded" },
+        { "at": 2, "spawn": 5248, "count": 2, "distance": 600, "by": 4104024, "note": "time guessed" },
+        { "at": 2, "spawn": 5249, "count": 1, "distance": 600, "by": 4104024, "note": "time guessed" },
+        { "at": 2, "spawn": 5250, "count": 1, "distance": 600, "by": 4104024, "note": "time guessed" }
       ]
     },
     {
       "name": "End",
       "steps": [
-        { "at": 6, "every": 53, "skill": 4104020, "target": "tank", "note": "time guessed. Stuns" },
-        { "at": 13.2, "every": 53, "skill": 4104021, "target": "tank", "warn": "Dodge the axes!", "color": "yellow", "note": "time guessed" },
-        { "at": 23.7, "every": 53, "skill": 4104023, "target": "far", "warn": "He leaps after his axes!", "color": "yellow", "note": "time guessed" },
-        { "at": 32.2, "every": 53, "skill": 4104022, "warn": "The axes circle around him: mind the gap!", "note": "time guessed" },
-        { "at": 47.2, "every": 53, "skill": 4104028, "target": "random", "warn": "The axes hunt two of you: run!", "note": "time guessed" }
+        { "at": 3.5, "every": 36.1, "skill": 4104020, "target": "tank", "note": "recorded. Stuns" },
+        { "at": 6.7, "every": 36.1, "skill": 4104021, "target": "tank", "warn": "Dodge the axes!", "color": "yellow", "note": "recorded" },
+        { "at": 26.3, "every": 38.3, "skill": 4104022, "warn": "The axes circle around him: mind the gap!", "note": "recorded" },
+        { "at": 35, "every": 58, "skill": 4104028, "target": "random", "warn": "The axes hunt two of you: run!", "note": "recorded" },
+        { "at": 43, "every": 58, "skill": 4104023, "target": "far", "warn": "He leaps after his axes!", "color": "yellow", "note": "time guessed" }
       ]
     }
   ]

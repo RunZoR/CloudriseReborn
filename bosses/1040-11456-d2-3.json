@@ -3,7 +3,7 @@
   "name": "Li Xiaotang",
   "basic": 4101159,
   "modes": [2, 3],
-  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed.",
+  "note": "Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
   "phases": [
     {
       "name": "Fight",
@@ -11,12 +11,12 @@
         { "at": 6, "every": 30, "skill": 4101160, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed. Stuns otherwise" },
         { "at": 15.9, "every": 30, "skill": 4101161, "target": "near", "warn": "Away from her!", "color": "yellow", "note": "time guessed" },
         { "at": 24.5, "every": 30, "skill": 4101162, "target": "far", "warn": "She leaps at the one furthest away!", "color": "yellow", "note": "time guessed" },
-        { "at": 32.4, "every": 120, "skill": 4101165, "warn": "Do not step on the white circles!", "color": "yellow", "note": "recorded" },
-        { "at": 64.1, "every": 120, "skill": 4101164, "warn": "The circles move: keep away!", "note": "recorded. Silence and frost" },
-        { "at": 92.5, "every": 120, "skill": 4101163, "warn": "Dodge the tornadoes!", "note": "recorded" },
-        { "at": 125, "every": 120, "skill": 4101172, "note": "time guessed. Back to the middle" },
-        { "at": 128.5, "every": 120, "skill": 4101173, "warn": "Swords from the sky: heal!", "note": "time guessed" },
-        { "at": 137.8, "every": 120, "skill": 4101166, "warn": "Destroy the phantoms!", "note": "recorded" }
+        { "at": 33.3, "every": 101.4, "skill": 4101165, "warn": "Do not step on the white circles!", "color": "yellow", "note": "recorded" },
+        { "at": 62, "every": 101.4, "skill": 4101164, "warn": "The circles move: keep away!", "note": "recorded. Silence and frost" },
+        { "at": 92.6, "every": 101.4, "skill": 4101163, "warn": "Dodge the tornadoes!", "note": "recorded" },
+        { "at": 125, "every": 202.8, "skill": 4101172, "note": "time guessed. Back to the middle" },
+        { "at": 128.5, "every": 202.8, "skill": 4101173, "warn": "Swords from the sky: heal!", "note": "time guessed" },
+        { "at": 137.8, "every": 202.8, "skill": 4101166, "warn": "Destroy the phantoms!", "note": "recorded" }
       ]
     }
   ]

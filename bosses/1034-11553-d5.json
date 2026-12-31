@@ -5,36 +5,36 @@
   "combo": [4003232, 4003233],
   "distance": 1500,
   "modes": [5],
-  "note": "Skills and targets follow the dungeon journal, the times are guessed. The former students fight at the same time, so each of them takes his time.",
+  "note": "Skills and targets follow the dungeon journal. The former students fight at the same time, so each of them takes his time. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
   "phases": [
     {
       "name": "Fight",
       "untilHealth": 35,
       "steps": [
-        { "at": 17, "every": 117, "skill": 4003244, "target": "tank", "warn": "Out of the lightning!", "color": "yellow", "note": "time guessed" },
-        { "at": 34.4, "every": 117, "skill": 4003245, "target": "random", "warn": "Spread out: thunder!", "color": "yellow", "note": "time guessed" },
-        { "at": 51.9, "every": 117, "skill": 4003246, "warn": "Dodge the ball lightning!", "color": "yellow", "note": "time guessed" },
-        { "at": 73.8, "every": 117, "skill": 4003251, "target": "random", "warn": "Miasma: away from the others!", "color": "yellow", "note": "time guessed" },
-        { "at": 91.1, "every": 117, "skill": 4003250, "warn": "Damage for everybody: heal!", "note": "time guessed" },
-        { "at": 109.3, "every": 117, "skill": 4003249, "warn": "Away from the core!", "note": "time guessed" }
+        { "at": 6.6, "every": 27, "skill": 4003245, "target": "random", "warn": "Spread out: thunder!", "color": "yellow", "note": "recorded" },
+        { "at": 11.2, "every": 44.6, "skill": 4003244, "target": "tank", "warn": "Out of the lightning!", "color": "yellow", "note": "recorded" },
+        { "at": 23.6, "every": 32, "skill": 4003250, "warn": "Damage for everybody: heal!", "note": "recorded" },
+        { "at": 29.8, "every": 32, "skill": 4003251, "target": "random", "warn": "Miasma: away from the others!", "color": "yellow", "note": "recorded" },
+        { "at": 60.3, "every": 80, "skill": 4003246, "warn": "Dodge the ball lightning!", "color": "yellow", "note": "recorded" },
+        { "at": 80.9, "every": 80, "skill": 4003249, "warn": "Away from the core!", "note": "recorded" }
       ]
     },
     {
       "name": "Resonance",
       "untilSeconds": 37,
       "steps": [
-        { "at": 1, "skill": 4003253, "breakable": true, "warn": "Resonance: destroy the snow memorial!", "note": "time guessed" }
+        { "at": 1, "skill": 4003253, "breakable": true, "warn": "Resonance: destroy the snow memorial!", "note": "recorded" }
       ]
     },
     {
       "name": "End",
       "steps": [
-        { "at": 6, "every": 105, "skill": 4003244, "target": "tank", "warn": "Out of the lightning!", "color": "yellow", "note": "time guessed" },
-        { "at": 21.4, "every": 105, "skill": 4003245, "target": "random", "warn": "Spread out: thunder!", "color": "yellow", "note": "time guessed" },
-        { "at": 36.9, "every": 105, "skill": 4003246, "warn": "Dodge the ball lightning!", "color": "yellow", "note": "time guessed" },
-        { "at": 56.8, "every": 105, "skill": 4003251, "target": "random", "warn": "Miasma: away from the others!", "color": "yellow", "note": "time guessed" },
-        { "at": 72.1, "every": 105, "skill": 4003250, "warn": "Damage for everybody: heal!", "note": "time guessed" },
-        { "at": 88.3, "every": 105, "skill": 4003249, "warn": "Away from the core!", "note": "time guessed" }
+        { "at": 6.6, "every": 27, "skill": 4003245, "target": "random", "warn": "Spread out: thunder!", "color": "yellow", "note": "recorded" },
+        { "at": 11.2, "every": 44.6, "skill": 4003244, "target": "tank", "warn": "Out of the lightning!", "color": "yellow", "note": "recorded" },
+        { "at": 23.6, "every": 32, "skill": 4003250, "warn": "Damage for everybody: heal!", "note": "recorded" },
+        { "at": 29.8, "every": 32, "skill": 4003251, "target": "random", "warn": "Miasma: away from the others!", "color": "yellow", "note": "recorded" },
+        { "at": 60.3, "every": 80, "skill": 4003246, "warn": "Dodge the ball lightning!", "color": "yellow", "note": "recorded" },
+        { "at": 80.9, "every": 80, "skill": 4003249, "warn": "Away from the core!", "note": "recorded" }
       ]
     }
   ]

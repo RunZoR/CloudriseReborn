@@ -4,17 +4,17 @@
   "basic": 4101423,
   "combo": [4101500],
   "modes": [7],
-  "note": "Skills and targets follow the dungeon journal, the times are guessed.",
+  "note": "Skills and targets follow the dungeon journal. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
   "phases": [
     {
       "name": "Fight",
       "steps": [
-        { "at": 6, "every": 49, "skill": 4101501, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed. Two hard blows" },
-        { "at": 13.8, "every": 49, "skill": 4101502, "target": "tank", "warn": "Do not stand in front of him: ice!", "note": "time guessed" },
-        { "at": 20, "every": 50, "spawn": 13772, "count": 2, "distance": 900, "ifAtMost": 3 },
-        { "at": 22.4, "every": 49, "skill": 4101503, "target": "random", "warn": "Leave the ice!", "color": "yellow", "note": "time guessed" },
-        { "at": 33.3, "every": 49, "skill": 4101505, "warn": "Away: blades all around him!", "note": "time guessed" },
-        { "at": 43.2, "every": 49, "skill": 4101506, "target": "random", "warn": "He comes from the shadows: leave the circle!", "note": "time guessed" }
+        { "at": 6, "every": 32, "skill": 4101501, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed. Two hard blows" },
+        { "at": 20, "every": 50, "spawn": 13772, "count": 2, "distance": 900, "ifAtMost": 3, "note": "time guessed" },
+        { "at": 22, "every": 45, "skill": 4101505, "warn": "Away: blades all around him!", "note": "time guessed" },
+        { "at": 30, "every": 64, "skill": 4101506, "target": "random", "warn": "He comes from the shadows: leave the circle!", "note": "time guessed" },
+        { "at": 41.4, "every": 45.4, "skill": 4101503, "target": "random", "warn": "Leave the ice!", "color": "yellow", "note": "recorded" },
+        { "at": 48, "every": 64, "skill": 4101502, "target": "tank", "warn": "Do not stand in front of him: ice!", "note": "recorded" }
       ]
     }
   ]

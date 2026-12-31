@@ -4,6 +4,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Improved: **Bosses keep the times of the original.** In most dungeons and raids they use their skills in the order and at the times of recorded fights.
+  - First casts and repeats come from public warning files of 2021 and 2022 for the Captain's Assistant of the client, one for each difficulty, by one player (hkurosagi). Only their times are used, the files are not in the repository. 98 of 108 bosses have some, each step says `recorded` or `time guessed`.
+  - Phases that turned out to follow the clock do so now: the lightning of 11267 after two minutes, horses and arrows of 331, frenzy of 378, sand and stones, the tremor of Wu Yeyu. A repeat is the average of what was measured, the original drew from groups of skills. Self-test only. No export or storage change. T51, T52.
+
 - New: **Every boss has his own fight.** On the highest difficulty of the raids, and in Clash over Divine Waters, all bosses use their own skills now.
   - Without a file for its number and difficulty a boss falls back to a pattern, without a word. That was so on difficulty 6 of 1033, 1034, 1050, 1056 and 1057 and on 5 of 1007, 1016 and 1017. The second boss of 1040 is 11455 (Miemeng) since the export takes him from the dungeon book, his file still had the number of his minion 11454.
   - New files for 14923, 14909, 14891 and 14892. The self-test fails if a boss has no file on one of its difficulties. No export or storage change. T51, T52.

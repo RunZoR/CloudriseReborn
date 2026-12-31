@@ -3,18 +3,16 @@
   "name": "Yao'an",
   "basic": 4101193,
   "modes": [2, 3],
-  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed. He comes where the beetle has fallen.",
+  "note": "Skills and targets follow the dungeon journal. He comes where the beetle has fallen. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
   "phases": [
     {
       "name": "Fight",
       "untilHealth": 50,
       "steps": [
-        { "at": 6, "every": 54, "skill": 4101195, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed" },
-        { "at": 16.1, "every": 54, "skill": 4101196, "target": "tank", "warn": "Leave the swords of ice!", "color": "yellow", "note": "time guessed" },
-        { "at": 24.4, "every": 54, "skill": 4101211, "target": "random", "note": "time guessed. Slows" },
-        { "at": 32.9, "every": 54, "skill": 4101232, "target": "random", "warn": "Dodge the river of ice!", "color": "yellow", "note": "time guessed" },
-        { "at": 39.5, "every": 54, "skill": 4101194, "target": "far", "lasts": 6, "warn": "Out of his way!", "color": "yellow", "note": "time guessed" },
-        { "at": 50.0, "every": 54, "skill": 4101196, "target": "random", "note": "time guessed" }
+        { "at": 6, "every": 42, "skill": 4101195, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed" },
+        { "at": 12.5, "every": 42, "skill": 4101196, "target": "tank", "warn": "A sword of ice: lead him 16 metres away from the others!", "color": "yellow", "note": "time guessed. The sword stays until the end. Two that stand closer to each other shoot with 4101232, which their program does by itself" },
+        { "at": 19.9, "every": 41.9, "skill": 4101211, "target": "random", "note": "recorded. Slows" },
+        { "at": 32, "every": 42, "skill": 4101194, "target": "far", "lasts": 6, "warn": "Out of his way!", "color": "yellow", "note": "time guessed" }
       ]
     },
     {
@@ -22,18 +20,16 @@
       "untilSeconds": 32,
       "steps": [
         { "at": 1, "skill": 4101197, "lasts": 15, "warn": "Ice for everybody: heal!", "note": "time guessed" },
-        { "at": 22, "skill": 4101240, "target": "far", "warn": "He tries to flee with somebody!", "color": "yellow", "note": "time guessed" }
+        { "at": 22, "skill": 4101240, "target": "far", "warn": "He tries to flee with somebody!", "color": "yellow", "note": "recorded" }
       ]
     },
     {
       "name": "End",
       "steps": [
-        { "at": 6, "every": 51, "skill": 4101195, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed" },
-        { "at": 15.6, "every": 51, "skill": 4101196, "target": "tank", "warn": "Leave the swords of ice!", "color": "yellow", "note": "time guessed" },
-        { "at": 23.4, "every": 51, "skill": 4101211, "target": "random", "note": "time guessed. Slows" },
-        { "at": 31.4, "every": 51, "skill": 4101232, "target": "random", "warn": "Dodge the river of ice!", "color": "yellow", "note": "time guessed" },
-        { "at": 37.5, "every": 51, "skill": 4101194, "target": "far", "lasts": 6, "warn": "Out of his way!", "color": "yellow", "note": "time guessed" },
-        { "at": 47.5, "every": 51, "skill": 4101196, "target": "random", "note": "time guessed" }
+        { "at": 6, "every": 42, "skill": 4101195, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed" },
+        { "at": 12.5, "every": 42, "skill": 4101196, "target": "tank", "warn": "A sword of ice: lead him 16 metres away from the others!", "color": "yellow", "note": "time guessed. The sword stays until the end. Two that stand closer to each other shoot with 4101232, which their program does by itself" },
+        { "at": 19.9, "every": 41.9, "skill": 4101211, "target": "random", "note": "recorded. Slows" },
+        { "at": 32, "every": 42, "skill": 4101194, "target": "far", "lasts": 6, "warn": "Out of his way!", "color": "yellow", "note": "time guessed" }
       ]
     }
   ]

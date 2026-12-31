@@ -3,16 +3,17 @@
   "name": "Jisha",
   "basic": 4101422,
   "modes": [2, 3],
-  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed.",
+  "note": "Skills and targets follow the dungeon journal. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
   "phases": [
     {
       "name": "Fight",
       "untilHealth": 60,
       "steps": [
-        { "at": 6, "every": 47, "skill": 4101444, "target": "tank", "warn": "Out of the sand bombs!", "color": "yellow", "note": "time guessed" },
-        { "at": 16.2, "every": 47, "skill": 4101445, "target": "random", "warn": "Do not stand in front of him!", "note": "time guessed. Draws in and silences" },
-        { "at": 25.8, "every": 47, "skill": 4101449, "target": "random", "warn": "He leaps at somebody!", "color": "yellow", "note": "time guessed" },
-        { "at": 35.4, "every": 47, "skill": 4101447, "target": "random", "lasts": 7, "warn": "He burrows after somebody: run!", "note": "time guessed" }
+        { "at": 11.2, "every": 46.1, "skill": 4101444, "target": "tank", "warn": "Out of the sand bombs!", "color": "yellow", "note": "recorded" },
+        { "at": 20, "every": 49.4, "skill": 4101445, "target": "random", "warn": "Do not stand in front of him!", "note": "time guessed. Draws in and silences" },
+        { "at": 31.1, "every": 49.4, "skill": 4101448, "warn": "Away from the sand!", "color": "yellow", "note": "recorded" },
+        { "at": 36.5, "every": 49.4, "skill": 4101447, "target": "random", "lasts": 7, "warn": "He burrows after somebody: run!", "note": "recorded" },
+        { "at": 48, "every": 49.5, "skill": 4101449, "target": "random", "warn": "He leaps at somebody!", "color": "yellow", "note": "recorded" }
       ]
     },
     {
@@ -26,10 +27,11 @@
       "name": "Fight 2",
       "untilHealth": 25,
       "steps": [
-        { "at": 6, "every": 47, "skill": 4101444, "target": "tank", "warn": "Out of the sand bombs!", "color": "yellow", "note": "time guessed" },
-        { "at": 16.2, "every": 47, "skill": 4101445, "target": "random", "warn": "Do not stand in front of him!", "note": "time guessed. Draws in and silences" },
-        { "at": 25.8, "every": 47, "skill": 4101449, "target": "random", "warn": "He leaps at somebody!", "color": "yellow", "note": "time guessed" },
-        { "at": 35.4, "every": 47, "skill": 4101447, "target": "random", "lasts": 7, "warn": "He burrows after somebody: run!", "note": "time guessed" }
+        { "at": 11.2, "every": 46.1, "skill": 4101444, "target": "tank", "warn": "Out of the sand bombs!", "color": "yellow", "note": "recorded" },
+        { "at": 20, "every": 49.4, "skill": 4101445, "target": "random", "warn": "Do not stand in front of him!", "note": "time guessed. Draws in and silences" },
+        { "at": 31.1, "every": 49.4, "skill": 4101448, "warn": "Away from the sand!", "color": "yellow", "note": "recorded" },
+        { "at": 36.5, "every": 49.4, "skill": 4101447, "target": "random", "lasts": 7, "warn": "He burrows after somebody: run!", "note": "recorded" },
+        { "at": 48, "every": 49.5, "skill": 4101449, "target": "random", "warn": "He leaps at somebody!", "color": "yellow", "note": "recorded" }
       ]
     },
     {
@@ -42,10 +44,11 @@
     {
       "name": "End",
       "steps": [
-        { "at": 6, "every": 43, "skill": 4101444, "target": "tank", "warn": "Out of the sand bombs!", "color": "yellow", "note": "time guessed" },
-        { "at": 15.2, "every": 43, "skill": 4101445, "target": "random", "warn": "Do not stand in front of him!", "note": "time guessed. Draws in and silences" },
-        { "at": 23.8, "every": 43, "skill": 4101449, "target": "random", "warn": "He leaps at somebody!", "color": "yellow", "note": "time guessed" },
-        { "at": 32.4, "every": 43, "skill": 4101447, "target": "random", "lasts": 7, "warn": "He burrows after somebody: run!", "note": "time guessed" }
+        { "at": 11.2, "every": 46.1, "skill": 4101444, "target": "tank", "warn": "Out of the sand bombs!", "color": "yellow", "note": "recorded" },
+        { "at": 20, "every": 49.4, "skill": 4101445, "target": "random", "warn": "Do not stand in front of him!", "note": "time guessed. Draws in and silences" },
+        { "at": 31.1, "every": 49.4, "skill": 4101448, "warn": "Away from the sand!", "color": "yellow", "note": "recorded" },
+        { "at": 36.5, "every": 49.4, "skill": 4101447, "target": "random", "lasts": 7, "warn": "He burrows after somebody: run!", "note": "recorded" },
+        { "at": 48, "every": 49.5, "skill": 4101449, "target": "random", "warn": "He leaps at somebody!", "color": "yellow", "note": "recorded" }
       ]
     }
   ]

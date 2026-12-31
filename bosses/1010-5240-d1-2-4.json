@@ -3,52 +3,37 @@
   "name": "Fei Chi",
   "basic": 3002086,
   "modes": [1, 2, 4],
-  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed.",
+  "note": "Skills and targets follow the dungeon journal. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
   "phases": [
     {
       "name": "Fight",
-      "untilHealth": 60,
+      "untilHealth": 80,
       "steps": [
-        { "at": 6, "every": 61, "skill": 3002087, "target": "random", "warn": "Out of the line!", "note": "time guessed" },
-        { "at": 15.9, "every": 61, "skill": 3002094, "target": "far", "warn": "He leaps at somebody far away!", "color": "yellow", "note": "time guessed" },
-        { "at": 26.0, "every": 61, "skill": 3002092, "target": "random", "warn": "Two of you are thrown up: share the landing!", "note": "time guessed" },
-        { "at": 36.3, "every": 61, "skill": 3002090, "target": "near", "warn": "Away from the polearm!", "color": "yellow", "note": "time guessed" },
-        { "at": 51.3, "every": 61, "skill": 3002089, "target": "tank", "warn": "Share the landing with the tank!", "note": "time guessed" }
+        { "at": 2, "every": 46, "skill": 3002086, "warn": "Tank: stand still and take the hammer!", "color": "yellow", "note": "recorded. Three of them stun, then he throws whoever is stunned" },
+        { "at": 6.9, "every": 46, "skill": 3002086, "warn": "Tank: stand still and take the hammer!", "color": "yellow", "note": "recorded. Three of them stun, then he throws whoever is stunned" },
+        { "at": 11.8, "every": 46, "skill": 3002086, "warn": "Tank: stand still and take the hammer!", "color": "yellow", "note": "recorded. Three of them stun, then he throws whoever is stunned" },
+        { "at": 16.8, "every": 46, "skill": 3002089, "target": "tank", "warn": "Share the landing with the tank!", "note": "recorded" },
+        { "at": 26, "every": 46, "skill": 3002094, "target": "far", "warn": "He leaps at somebody far away!", "color": "yellow", "note": "time guessed" },
+        { "at": 32, "every": 50.9, "skill": 3002087, "target": "random", "warn": "Out of the line!", "note": "recorded" }
       ]
     },
     {
       "name": "Angry water",
-      "untilSeconds": 21,
+      "untilSeconds": 12,
       "steps": [
         { "at": 1, "skill": 3002091, "lasts": 8, "warn": "Angry water everywhere: dodge the jets!", "note": "time guessed" }
       ]
     },
     {
-      "name": "Fight 2",
-      "untilHealth": 25,
+      "name": "Angry",
       "steps": [
-        { "at": 6, "every": 61, "skill": 3002087, "target": "random", "warn": "Out of the line!", "note": "time guessed" },
-        { "at": 15.9, "every": 61, "skill": 3002094, "target": "far", "warn": "He leaps at somebody far away!", "color": "yellow", "note": "time guessed" },
-        { "at": 26.0, "every": 61, "skill": 3002092, "target": "random", "warn": "Two of you are thrown up: share the landing!", "note": "time guessed" },
-        { "at": 36.3, "every": 61, "skill": 3002090, "target": "near", "warn": "Away from the polearm!", "color": "yellow", "note": "time guessed" },
-        { "at": 51.3, "every": 61, "skill": 3002089, "target": "tank", "warn": "Share the landing with the tank!", "note": "time guessed" }
-      ]
-    },
-    {
-      "name": "Angry water 2",
-      "untilSeconds": 21,
-      "steps": [
-        { "at": 1, "skill": 3002091, "lasts": 8, "warn": "Angry water everywhere: dodge the jets!", "note": "time guessed" }
-      ]
-    },
-    {
-      "name": "End",
-      "steps": [
-        { "at": 6, "every": 56, "skill": 3002087, "target": "random", "warn": "Out of the line!", "note": "time guessed" },
-        { "at": 14.9, "every": 56, "skill": 3002094, "target": "far", "warn": "He leaps at somebody far away!", "color": "yellow", "note": "time guessed" },
-        { "at": 24.0, "every": 56, "skill": 3002092, "target": "random", "warn": "Two of you are thrown up: share the landing!", "note": "time guessed" },
-        { "at": 33.3, "every": 56, "skill": 3002090, "target": "near", "warn": "Away from the polearm!", "color": "yellow", "note": "time guessed" },
-        { "at": 47.3, "every": 56, "skill": 3002089, "target": "tank", "warn": "Share the landing with the tank!", "note": "time guessed" }
+        { "at": 2, "every": 61.5, "skill": 3002086, "warn": "Tank: stand still and take the hammer!", "color": "yellow", "note": "recorded. Three of them stun, then he throws whoever is stunned" },
+        { "at": 6.9, "every": 61.5, "skill": 3002086, "warn": "Tank: stand still and take the hammer!", "color": "yellow", "note": "recorded. Three of them stun, then he throws whoever is stunned" },
+        { "at": 11.8, "every": 61.5, "skill": 3002089, "target": "tank", "warn": "Share the landing with the tank!", "note": "recorded" },
+        { "at": 21.5, "every": 61.5, "skill": 3002093, "warn": "He throws everybody up: spread out!", "note": "recorded. Whoever lands hurts those near" },
+        { "at": 32.5, "every": 61.5, "skill": 3002087, "target": "random", "warn": "Out of the line!", "note": "recorded" },
+        { "at": 38, "every": 61.5, "skill": 3002092, "target": "random", "warn": "Two of you are thrown up: share the landing!", "note": "recorded" },
+        { "at": 44, "every": 61.5, "skill": 3002090, "target": "near", "warn": "Away from the polearm!", "color": "yellow", "note": "time guessed" }
       ]
     }
   ]

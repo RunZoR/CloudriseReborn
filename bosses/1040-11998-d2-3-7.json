@@ -5,13 +5,15 @@
   "airy": true,
   "stays": true,
   "height": 1000,
-  "note": "The eye above the nest. It looks for players and follows the colour of the feathers on them (buff 1490). Whoever has ten stacks is caught by its light. Its light has a radius of 2 m (effect 12400160) and widens by 0.2 for each metre (program 4101238), so it hangs 10 m high. Place and times are guessed.",
+  "note": "The eye above the nest. It looks for players and follows the colour of the feathers on them (buff 1490). Whoever has ten stacks is caught by its light. Its light has a radius of 2 m (effect 12400160) and widens by 0.2 for each metre (program 4101238), so it hangs 10 m high. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
   "phases": [
     {
       "name": "Watches",
       "waits": true,
       "steps": [
-        { "at": 3, "every": 30, "skill": 4101238, "target": "random", "note": "time guessed" }
+        { "at": 10.4, "every": 30.2, "modes": [2, 3], "skill": 4101238, "target": "random", "note": "recorded" },
+        { "at": 10.5, "every": 55.2, "modes": [7], "skill": 4101359, "target": "random", "warn": "The eye looks at one of you: run, and never into the others!", "note": "recorded" },
+        { "at": 45.6, "every": 55.2, "modes": [7], "skill": 4101358, "target": "random", "warn": "A wheel of light: keep the boss out of it!", "color": "yellow", "note": "recorded" }
       ]
     }
   ]

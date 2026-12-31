@@ -4,47 +4,54 @@
   "basic": 3008003,
   "modes": [4, 5, 7],
   "strengths": { "4003067": 0.06 },
-  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed. 4003067 kills at once in the original unless a piece of armour stands in the way. They do not fall yet, so it is weaker here.",
+  "note": "Skills and targets follow the dungeon journal. 4003067 kills at once in the original unless a piece of armour stands in the way. They do not fall yet, so it is weaker here. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
   "phases": [
     {
       "name": "Fight",
       "untilHealth": 60,
       "steps": [
-        { "at": 6, "every": 49, "skill": 4003060, "target": "tank", "note": "time guessed. Leaps at the tank" },
-        { "at": 13.8, "every": 49, "skill": 4003062, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
-        { "at": 24.3, "every": 49, "skill": 4003064, "target": "random", "warn": "Out of the line!", "note": "time guessed" },
-        { "at": 34.5, "every": 49, "skill": 4003063, "target": "random", "warn": "He leaps: the further away the better!", "color": "yellow", "note": "time guessed" },
-        { "at": 44.0, "every": 49, "skill": 4003066, "target": "far", "warn": "Share the charge!", "note": "time guessed" }
+        { "at": 4, "every": 49, "skill": 4003060, "target": "tank", "note": "time guessed. Leaps at the tank" },
+        { "at": 10, "every": 49, "skill": 4003062, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "recorded" },
+        { "at": 19, "every": 47.8, "skill": 4003064, "target": "random", "warn": "Out of the line!", "note": "recorded" },
+        { "at": 31.1, "every": 50, "skill": 4003066, "target": "far", "warn": "Share the charge!", "note": "recorded" },
+        { "at": 41, "every": 49, "skill": 4003063, "target": "random", "warn": "He leaps: the further away the better!", "color": "yellow", "note": "time guessed" },
+        { "at": 50.3, "every": 55.7, "skill": 4003067, "target": "random", "lasts": 4, "warn": "Pull him into the pieces of armour!", "note": "recorded" }
       ]
     },
     {
       "name": "Riot",
-      "untilSeconds": 33,
+      "untilSeconds": 48,
       "steps": [
         { "at": 0.5, "skill": 4003069, "note": "time guessed. Raging" },
-        { "at": 3, "skill": 4003071, "warn": "His howl freezes: heal!", "note": "time guessed" },
-        { "at": 9, "every": 38, "skill": 4003065, "target": "random", "warn": "Run in a circle ahead of the beam!", "note": "time guessed" },
-        { "at": 23, "every": 38, "skill": 4003067, "target": "random", "lasts": 4, "warn": "Pull him into the pieces of armour!", "note": "time guessed" }
+        { "at": 3, "every": 39.5, "skill": 4003071, "warn": "His howl freezes: heal!", "note": "recorded" },
+        { "at": 12, "every": 51, "skill": 4003073, "target": "random", "warn": "The bear leaps: get away from the mark!", "color": "yellow", "note": "recorded. The further away, the weaker" },
+        { "at": 19.6, "every": 51, "skill": 4003073, "target": "random", "warn": "The bear leaps: get away from the mark!", "color": "yellow", "note": "recorded. The further away, the weaker" },
+        { "at": 27.2, "every": 51, "skill": 4003073, "target": "random", "warn": "The bear leaps: get away from the mark!", "color": "yellow", "note": "recorded. The further away, the weaker" },
+        { "at": 34, "skill": 4003065, "target": "random", "warn": "Run in a circle ahead of the beam!", "note": "time guessed" }
       ]
     },
     {
       "name": "Fight 2",
       "untilHealth": 25,
       "steps": [
-        { "at": 6, "every": 49, "skill": 4003060, "target": "tank", "note": "time guessed. Leaps at the tank" },
-        { "at": 13.8, "every": 49, "skill": 4003062, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
-        { "at": 24.3, "every": 49, "skill": 4003064, "target": "random", "warn": "Out of the line!", "note": "time guessed" },
-        { "at": 34.5, "every": 49, "skill": 4003063, "target": "random", "warn": "He leaps: the further away the better!", "color": "yellow", "note": "time guessed" },
-        { "at": 44.0, "every": 49, "skill": 4003066, "target": "far", "warn": "Share the charge!", "note": "time guessed" }
+        { "at": 4, "every": 49, "skill": 4003060, "target": "tank", "note": "time guessed. Leaps at the tank" },
+        { "at": 10, "every": 49, "skill": 4003062, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "recorded" },
+        { "at": 19, "every": 47.8, "skill": 4003064, "target": "random", "warn": "Out of the line!", "note": "recorded" },
+        { "at": 31.1, "every": 50, "skill": 4003066, "target": "far", "warn": "Share the charge!", "note": "recorded" },
+        { "at": 41, "every": 49, "skill": 4003063, "target": "random", "warn": "He leaps: the further away the better!", "color": "yellow", "note": "time guessed" },
+        { "at": 50.3, "every": 55.7, "skill": 4003067, "target": "random", "lasts": 4, "warn": "Pull him into the pieces of armour!", "note": "recorded" }
       ]
     },
     {
       "name": "Riot for good",
       "steps": [
         { "at": 0.5, "skill": 4003069, "note": "time guessed. Raging" },
-        { "at": 3, "skill": 4003071, "warn": "His howl freezes: heal!", "note": "time guessed" },
-        { "at": 9, "every": 38, "skill": 4003065, "target": "random", "warn": "Run in a circle ahead of the beam!", "note": "time guessed" },
-        { "at": 23, "every": 38, "skill": 4003067, "target": "random", "lasts": 4, "warn": "Pull him into the pieces of armour!", "note": "time guessed" }
+        { "at": 3, "every": 39.5, "skill": 4003071, "warn": "His howl freezes: heal!", "note": "recorded" },
+        { "at": 12, "every": 51, "skill": 4003073, "target": "random", "warn": "The bear leaps: get away from the mark!", "color": "yellow", "note": "recorded. The further away, the weaker" },
+        { "at": 19.6, "every": 51, "skill": 4003073, "target": "random", "warn": "The bear leaps: get away from the mark!", "color": "yellow", "note": "recorded. The further away, the weaker" },
+        { "at": 27.2, "every": 51, "skill": 4003073, "target": "random", "warn": "The bear leaps: get away from the mark!", "color": "yellow", "note": "recorded. The further away, the weaker" },
+        { "at": 34, "every": 51, "skill": 4003065, "target": "random", "warn": "Run in a circle ahead of the beam!", "note": "time guessed" },
+        { "at": 46, "every": 51, "skill": 4003067, "target": "random", "lasts": 4, "warn": "Pull him into the pieces of armour!", "note": "time guessed" }
       ]
     }
   ]

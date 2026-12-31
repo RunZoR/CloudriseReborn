@@ -3,15 +3,15 @@
   "name": "Ajin",
   "basic": 4101143,
   "modes": [2, 3, 7],
-  "note": "Skills and targets follow the dungeon journal, the times are guessed. The three fight together; what happens when one of them flees is missing. They come where the mountain ghost has fallen.",
+  "note": "Skills and targets follow the dungeon journal. The three fight together; what happens when one of them flees is missing. They come where the mountain ghost has fallen. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
   "phases": [
     {
       "name": "Fight",
       "steps": [
-        { "at": 11, "every": 60, "skill": 4101144, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
-        { "at": 26.3, "every": 60, "skill": 4101145, "target": "near", "warn": "Away from Ajin!", "color": "yellow", "note": "time guessed" },
-        { "at": 41.7, "every": 60, "skill": 4101208, "note": "time guessed. Splits into many" },
-        { "at": 56.0, "every": 60, "skill": 4101209, "target": "random", "warn": "Dodge the rolling chanchu!", "note": "time guessed" }
+        { "at": 11.5, "every": 24.2, "skill": 4101144, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "recorded" },
+        { "at": 22.1, "every": 37.5, "skill": 4101145, "target": "near", "warn": "Away from Ajin!", "color": "yellow", "note": "recorded" },
+        { "at": 30.7, "every": 62, "skill": 4101209, "target": "random", "warn": "Dodge the rolling chanchu!", "note": "recorded" },
+        { "at": 47.1, "every": 62, "skill": 4101208, "note": "recorded. Splits into many" }
       ]
     }
   ]

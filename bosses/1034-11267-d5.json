@@ -3,36 +3,38 @@
   "name": "Paiyun Guardian",
   "basic": 4003139,
   "modes": [5],
-  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed.",
+  "note": "Skills and targets follow the dungeon journal. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
   "phases": [
     {
       "name": "Fight",
-      "untilHealth": 50,
+      "untilSeconds": 122,
       "steps": [
-        { "at": 6, "every": 49, "skill": 4003091, "target": "tank", "warn": "Out of the line!", "color": "yellow", "note": "time guessed" },
-        { "at": 14.5, "every": 49, "skill": 4003092, "warn": "Lightning from the ground: leave the marks!", "note": "time guessed" },
-        { "at": 24.8, "every": 49, "skill": 4003259, "warn": "He pushes everybody away!", "note": "time guessed" },
-        { "at": 28.9, "every": 49, "skill": 4003093, "target": "far", "warn": "He pulls the one furthest away!", "color": "yellow", "note": "time guessed" },
-        { "at": 32.4, "every": 49, "skill": 4003099, "target": "far", "warn": "Out of the rockfall!", "note": "time guessed" },
-        { "at": 42.6, "every": 49, "skill": 4003096, "target": "far", "warn": "Out of his way!", "note": "time guessed" }
+        { "at": 9, "every": 72.2, "skill": 4003259, "warn": "He pushes everybody away!", "note": "recorded" },
+        { "at": 15.4, "every": 72.2, "skill": 4003099, "target": "far", "warn": "Out of the rockfall!", "note": "recorded" },
+        { "at": 21.2, "every": 18, "skill": 4003091, "target": "tank", "warn": "Out of the line!", "color": "yellow", "note": "recorded" },
+        { "at": 42.5, "every": 63.5, "skill": 4003092, "warn": "Lightning from the ground: leave the marks!", "note": "recorded" },
+        { "at": 48.4, "every": 63.5, "skill": 4003096, "target": "far", "warn": "Out of his way!", "note": "recorded" },
+        { "at": 56, "every": 63.5, "skill": 4003093, "target": "far", "warn": "He pulls the one furthest away!", "color": "yellow", "note": "time guessed" },
+        { "at": 65.6, "every": 63.5, "skill": 4003260, "warn": "Three bolts on each of you: spread out!", "note": "recorded" }
       ]
     },
     {
       "name": "Misfortune",
-      "untilSeconds": 60,
+      "untilSeconds": 80,
       "steps": [
-        { "at": 1, "skill": 4003094, "lasts": 2, "warn": "Defeat the ghost of Lei Tu!", "note": "time guessed" }
+        { "at": 1, "skill": 4003295, "warn": "Lightning gathers: defeat the spirit that guards him!", "note": "recorded. Everybody becomes a spirit of thunder and helps to break him" }
       ]
     },
     {
       "name": "End",
       "steps": [
-        { "at": 6, "every": 47, "skill": 4003091, "target": "tank", "warn": "Out of the line!", "color": "yellow", "note": "time guessed" },
-        { "at": 14.0, "every": 47, "skill": 4003092, "warn": "Lightning from the ground: leave the marks!", "note": "time guessed" },
-        { "at": 23.8, "every": 47, "skill": 4003259, "warn": "He pushes everybody away!", "note": "time guessed" },
-        { "at": 27.9, "every": 47, "skill": 4003093, "target": "far", "warn": "He pulls the one furthest away!", "color": "yellow", "note": "time guessed" },
-        { "at": 31.4, "every": 47, "skill": 4003099, "target": "far", "warn": "Out of the rockfall!", "note": "time guessed" },
-        { "at": 41.1, "every": 47, "skill": 4003096, "target": "far", "warn": "Out of his way!", "note": "time guessed" }
+        { "at": 9, "every": 72.2, "skill": 4003259, "warn": "He pushes everybody away!", "note": "recorded" },
+        { "at": 15.4, "every": 72.2, "skill": 4003099, "target": "far", "warn": "Out of the rockfall!", "note": "recorded" },
+        { "at": 21.2, "every": 18, "skill": 4003091, "target": "tank", "warn": "Out of the line!", "color": "yellow", "note": "recorded" },
+        { "at": 42.5, "every": 63.5, "skill": 4003092, "warn": "Lightning from the ground: leave the marks!", "note": "recorded" },
+        { "at": 48.4, "every": 63.5, "skill": 4003096, "target": "far", "warn": "Out of his way!", "note": "recorded" },
+        { "at": 56, "every": 63.5, "skill": 4003093, "target": "far", "warn": "He pulls the one furthest away!", "color": "yellow", "note": "time guessed" },
+        { "at": 65.6, "every": 63.5, "skill": 4003260, "warn": "Three bolts on each of you: spread out!", "note": "recorded" }
       ]
     }
   ]

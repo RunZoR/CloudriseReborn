@@ -3,18 +3,18 @@
   "name": "Demonic Dung Beetle",
   "basic": 4101188,
   "modes": [2, 3],
-  "note": "Skills and targets follow the dungeon journal, the times are guessed.",
+  "note": "Skills and targets follow the dungeon journal. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
   "phases": [
     {
       "name": "Fight",
       "steps": [
-        { "at": 6, "every": 59, "skill": 4101190, "note": "time guessed. Brings an Essence Pearl" },
-        { "at": 14.3, "every": 59, "spawn": 11481, "count": 1, "distance": 500, "by": 4101190, "ifAtMost": 1 },
-        { "at": 19.4, "every": 59, "skill": 4101371, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed" },
-        { "at": 28.7, "every": 59, "skill": 4101372, "target": "tank", "warn": "Leave the golden water!", "color": "yellow", "note": "time guessed" },
-        { "at": 36.5, "every": 59, "skill": 4101375, "target": "random", "warn": "Dodge the orbs!", "color": "yellow", "note": "time guessed" },
-        { "at": 44.5, "every": 59, "skill": 4101373, "target": "far", "warn": "Away from where he lands!", "color": "yellow", "note": "time guessed" },
-        { "at": 53.8, "every": 59, "skill": 4101189, "target": "random", "note": "time guessed. Pushes the pearl" }
+        { "at": 5, "every": 59, "skill": 4101190, "note": "time guessed. Brings an Essence Pearl" },
+        { "at": 10, "every": 59, "skill": 4101371, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed" },
+        { "at": 16, "every": 59, "spawn": 11481, "count": 1, "distance": 500, "ifAtMost": 1, "by": 4101190, "note": "time guessed" },
+        { "at": 23.4, "every": 59, "skill": 4101372, "target": "tank", "warn": "Leave the golden water!", "color": "yellow", "note": "recorded" },
+        { "at": 35.5, "every": 59, "skill": 4101375, "target": "random", "warn": "Dodge the orbs!", "color": "yellow", "note": "recorded" },
+        { "at": 44, "every": 59, "skill": 4101373, "target": "far", "warn": "Away from where he lands!", "color": "yellow", "note": "time guessed" },
+        { "at": 52, "every": 59, "skill": 4101189, "target": "random", "note": "time guessed. Pushes the pearl" }
       ]
     }
   ]

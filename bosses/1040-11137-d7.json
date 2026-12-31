@@ -3,21 +3,21 @@
   "name": "Hundred-Eyed Envoy",
   "basic": 4101094,
   "modes": [7],
-  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed.",
+  "note": "Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
   "phases": [
     {
       "name": "Fight",
       "steps": [
-        { "at": 6, "every": 28, "skill": 4101095, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
-        { "at": 13.8, "every": 28, "skill": 4101096, "target": "near", "warn": "Away from him!", "color": "yellow", "note": "time guessed" },
-        { "at": 21.5, "every": 28, "skill": 4101097, "target": "far", "warn": "He goes for the one furthest away!", "color": "yellow", "note": "time guessed" },
-        { "at": 45.5, "every": 53.1, "skill": 4101098, "target": "tank", "warn": "Spread out, stand in the gaps!", "note": "recorded" },
+        { "at": 6, "every": 29, "skill": 4101095, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 14.4, "every": 29, "skill": 4101096, "target": "near", "warn": "Away from him!", "color": "yellow", "note": "time guessed" },
+        { "at": 22.6, "every": 29, "skill": 4101097, "target": "far", "warn": "He goes for the one furthest away!", "color": "yellow", "note": "time guessed" },
+        { "at": 46, "every": 53.1, "skill": 4101098, "target": "tank", "warn": "Spread out, stand in the gaps!", "note": "recorded" },
         { "at": 60.4, "every": 65.5, "skill": 4101137, "warn": "Defeat the thrall first!", "note": "recorded" },
-        { "at": 62.5, "every": 196.5, "spawn": 11138, "count": 1, "distance": 600, "by": 4101137 },
+        { "at": 62.5, "every": 196.5, "spawn": 11138, "count": 1, "distance": 600, "by": 4101137, "note": "time guessed" },
         { "at": 80, "every": 65.5, "skill": 4101138, "warn": "He drinks the power of the thrall!", "color": "yellow", "note": "time guessed" },
         { "at": 86, "every": 65.5, "skill": 4101136, "target": "random", "warn": "Out of the black water!", "color": "yellow", "note": "time guessed" },
-        { "at": 128, "every": 196.5, "spawn": 11140, "count": 1, "distance": 600, "by": 4101137 },
-        { "at": 193.5, "every": 196.5, "spawn": 11139, "count": 1, "distance": 600, "by": 4101137 }
+        { "at": 128, "every": 196.5, "spawn": 11140, "count": 1, "distance": 600, "by": 4101137, "note": "time guessed" },
+        { "at": 193.5, "every": 196.5, "spawn": 11139, "count": 1, "distance": 600, "by": 4101137, "note": "time guessed" }
       ]
     }
   ]

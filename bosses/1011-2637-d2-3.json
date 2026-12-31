@@ -3,56 +3,34 @@
   "name": "Spring Plague General",
   "basic": 3360007,
   "modes": [2, 3],
-  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed.",
+  "note": "Skills and targets follow the dungeon journal. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
   "phases": [
     {
       "name": "Fight",
       "untilHealth": 60,
       "steps": [
-        { "at": 6, "every": 47, "skill": 4201042, "target": "tank", "note": "time guessed. Lifts the tank" },
-        { "at": 13.4, "every": 47, "skill": 4201043, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed" },
-        { "at": 23.1, "every": 47, "skill": 4201045, "target": "random", "warn": "Step out of the line, then defeat the small ones!", "color": "yellow", "note": "time guessed" },
-        { "at": 33.6, "every": 47, "skill": 4201044, "target": "near", "warn": "Away from him!", "color": "yellow", "note": "time guessed" },
-        { "at": 43.8, "every": 47, "skill": 4201042, "target": "tank", "note": "time guessed" }
+        { "at": 6, "every": 21.1, "skill": 4201042, "target": "tank", "note": "time guessed. Lifts the tank" },
+        { "at": 12.5, "every": 21.1, "skill": 4201043, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "recorded" },
+        { "at": 30.6, "every": 31.3, "skill": 4201045, "target": "random", "warn": "Step out of the line, then defeat the small ones!", "color": "yellow", "note": "recorded" },
+        { "at": 41.2, "every": 31.2, "skill": 4201044, "target": "near", "warn": "Away from him!", "color": "yellow", "note": "recorded" }
       ]
     },
     {
       "name": "Plague",
       "untilSeconds": 60,
       "steps": [
-        { "at": 1, "skill": 4201046, "warn": "Everybody is left with a breath of life: heal!", "note": "time guessed" },
-        { "at": 12, "skill": 4201047, "target": "tank", "breakable": true, "warn": "Interrupt!", "note": "time guessed" },
-        { "at": 36, "skill": 4201047, "target": "tank", "breakable": true, "warn": "Interrupt!", "note": "time guessed" }
-      ]
-    },
-    {
-      "name": "Fight 2",
-      "untilHealth": 25,
-      "steps": [
-        { "at": 6, "every": 47, "skill": 4201042, "target": "tank", "note": "time guessed. Lifts the tank" },
-        { "at": 13.4, "every": 47, "skill": 4201043, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed" },
-        { "at": 23.1, "every": 47, "skill": 4201045, "target": "random", "warn": "Step out of the line, then defeat the small ones!", "color": "yellow", "note": "time guessed" },
-        { "at": 33.6, "every": 47, "skill": 4201044, "target": "near", "warn": "Away from him!", "color": "yellow", "note": "time guessed" },
-        { "at": 43.8, "every": 47, "skill": 4201042, "target": "tank", "note": "time guessed" }
-      ]
-    },
-    {
-      "name": "Plague 2",
-      "untilSeconds": 60,
-      "steps": [
-        { "at": 1, "skill": 4201046, "warn": "Everybody is left with a breath of life: heal!", "note": "time guessed" },
-        { "at": 12, "skill": 4201047, "target": "tank", "breakable": true, "warn": "Interrupt!", "note": "time guessed" },
-        { "at": 36, "skill": 4201047, "target": "tank", "breakable": true, "warn": "Interrupt!", "note": "time guessed" }
+        { "at": 1, "skill": 4201046, "warn": "Everybody is left with a breath of life: heal!", "note": "recorded" },
+        { "at": 6.4, "skill": 4201047, "target": "tank", "breakable": true, "warn": "Interrupt!", "note": "recorded" },
+        { "at": 30, "skill": 4201047, "target": "tank", "breakable": true, "warn": "Interrupt!", "note": "time guessed" }
       ]
     },
     {
       "name": "End",
       "steps": [
-        { "at": 6, "every": 47, "skill": 4201042, "target": "tank", "note": "time guessed. Lifts the tank" },
-        { "at": 13.4, "every": 47, "skill": 4201043, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed" },
-        { "at": 23.1, "every": 47, "skill": 4201045, "target": "random", "warn": "Step out of the line, then defeat the small ones!", "color": "yellow", "note": "time guessed" },
-        { "at": 33.6, "every": 47, "skill": 4201044, "target": "near", "warn": "Away from him!", "color": "yellow", "note": "time guessed" },
-        { "at": 43.8, "every": 47, "skill": 4201042, "target": "tank", "note": "time guessed" }
+        { "at": 6, "every": 21.1, "skill": 4201042, "target": "tank", "note": "time guessed. Lifts the tank" },
+        { "at": 12.5, "every": 21.1, "skill": 4201043, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "recorded" },
+        { "at": 30.6, "every": 31.3, "skill": 4201045, "target": "random", "warn": "Step out of the line, then defeat the small ones!", "color": "yellow", "note": "recorded" },
+        { "at": 41.2, "every": 31.2, "skill": 4201044, "target": "near", "warn": "Away from him!", "color": "yellow", "note": "recorded" }
       ]
     }
   ]
