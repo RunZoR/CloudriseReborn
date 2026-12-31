@@ -1277,6 +1277,18 @@ sealed class Database : IStorage
 
     public List<string> Names() { lock (_reading) return [.. Rows(_read, "SELECT name FROM characters").Select(r => (string)r[0]!)]; }
 
+    public (string Name, string Account)? OwnerOf(long pid)
+    {
+        Change?[] open; // older first. Taken before reading: what is written in between is found in the file
+        lock (_gate) open = [_writing.GetValueOrDefault(pid), _pending.GetValueOrDefault(pid)];
+        (string Name, string Account)? found;
+        lock (_reading) found = Rows(_read, "SELECT name, account FROM characters WHERE id = @0", pid).Select(r => ((string, string)?)((string)r[0]!, (string)r[1]!)).FirstOrDefault();
+        foreach (var change in open.OfType<Change>())
+            if (change.Gone) found = null;
+            else if (change.Account is { } account && (change.Whole?["prop_base_name"] as string ?? found?.Name) is { } name) found = (name, account);
+        return found;
+    }
+
     public IEnumerable<string> CharacterAccounts(string name)
     {
         KeyValuePair<long, Change>[] open;

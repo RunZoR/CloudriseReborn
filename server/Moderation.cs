@@ -63,15 +63,15 @@ sealed partial class Moderation
 
     // ---- reports
 
-    public (Filing Result, long Id, string Target) File(long by, string byName, string byAccount, long target, string reason, string text, DateTime? at = null)
+    /// <summary>Who the target is comes from the storage, never from the client. Null if there is no such character.</summary>
+    public (Filing Result, long Id, string Target) File(long by, string byName, string byAccount, long target, (string Name, string Account)? who, string reason, string text, DateTime? at = null)
     {
+        if (who is not var (name, account)) return (Filing.NotFound, 0, "");
         text = Clean(text);
         var now = at ?? DateTime.UtcNow;
         var day = Text(now.AddDays(-1));
         return Use(c =>
         {
-            // The name and the account come from here, never from the client
-            if (Database.Rows(c, "SELECT name, account FROM characters WHERE id = @0", target).FirstOrDefault() is not [string name, string account]) return (Filing.NotFound, 0L, "");
             if (account.Equals(byAccount, StringComparison.OrdinalIgnoreCase)) return (Filing.Myself, 0L, name);
             if (Database.Number(c, "SELECT count(*) FROM player_reports WHERE reporter_account = @0 AND target_id = @1 AND reason = @2 AND content = @3 AND reported_at > @4", byAccount, target, reason, text, day) > 0)
                 return (Filing.Repeated, 0L, name);

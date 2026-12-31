@@ -18,15 +18,20 @@ static partial class SelfTest
         {
             foreach (var (account, name, pid) in new[] { ("Ada", "Anna", 1001L), ("Ada", "Zweite", 1002L), ("Ben", "Bernd", 1003L) })
                 db.Add(account, new LuaTable().Set("prop_base_name", name).Set("prop_base_vocation", 1L).Set("pid", pid).Set("slot", pid - 1000));
+            db.Add("Ben", new LuaTable().Set("prop_base_name", "Kurz").Set("prop_base_vocation", 1L).Set("pid", 1004L).Set("slot", 2L));
+            Expect(db.OwnerOf(1004) is ("Kurz", "Ben") && db.OwnerOf(1001) is ("Anna", "Ada") && db.OwnerOf(77) is null, "Reports: a character made just now is known before it is written");
+            db.Delete(1004);
+            Expect(db.OwnerOf(1004) is null, "Reports: a deleted one is not");
             Expect(db.Flush(TimeSpan.FromSeconds(5)), "Reports: characters are saved");
+            Expect(db.OwnerOf(1004) is null && db.OwnerOf(1003) is ("Bernd", "Ben"), "Reports: the same after writing");
             var m = new Moderation(dir);
             var now = DateTime.UtcNow;
-            Expect(m.File(1001, "Anna", "Ada", 1003, "rude", "Unfug\nund mehr", now) is (Moderation.Filing.Filed, 1, "Bernd")
+            Expect(m.File(1001, "Anna", "Ada", 1003, db.OwnerOf(1003), "rude", "Unfug\nund mehr", now) is (Moderation.Filing.Filed, 1, "Bernd")
                 && m.Reports() is [{ Id: 1, By: "Anna", ByAccount: "Ada", TargetId: 1003, Target: "Bernd", TargetAccount: "Ben", Reason: "rude", Text: "Unfug und mehr", ClosedBy: null }], "Reports: saved with name and account of the server");
-            Expect(m.File(1002, "Zweite", "ADA", 1003, "rude", "Unfug und mehr", now).Result == Moderation.Filing.Repeated, "Reports: the same one of the same account counts once a day");
-            Expect(m.File(1001, "Anna", "Ada", 1002, "afk", "", now).Result == Moderation.Filing.Myself && m.File(1001, "Anna", "Ada", 77, "afk", "", now).Result == Moderation.Filing.NotFound, "Reports: not about oneself, not about nobody");
-            for (int i = 1; i < Moderation.MostADay; i++) Expect(m.File(1001, "Anna", "Ada", 1003, "custom", "Text " + i, now).Result == Moderation.Filing.Filed, "Reports: up to the limit of a day");
-            Expect(m.File(1001, "Anna", "Ada", 1003, "custom", "zu viel", now).Result == Moderation.Filing.TooMany && m.File(1003, "Bernd", "Ben", 1001, "afk", new string('x', 5000), now).Result == Moderation.Filing.Filed
+            Expect(m.File(1002, "Zweite", "ADA", 1003, db.OwnerOf(1003), "rude", "Unfug und mehr", now).Result == Moderation.Filing.Repeated, "Reports: the same one of the same account counts once a day");
+            Expect(m.File(1001, "Anna", "Ada", 1002, db.OwnerOf(1002), "afk", "", now).Result == Moderation.Filing.Myself && m.File(1001, "Anna", "Ada", 77, db.OwnerOf(77), "afk", "", now).Result == Moderation.Filing.NotFound, "Reports: not about oneself, not about nobody");
+            for (int i = 1; i < Moderation.MostADay; i++) Expect(m.File(1001, "Anna", "Ada", 1003, db.OwnerOf(1003), "custom", "Text " + i, now).Result == Moderation.Filing.Filed, "Reports: up to the limit of a day");
+            Expect(m.File(1001, "Anna", "Ada", 1003, db.OwnerOf(1003), "custom", "zu viel", now).Result == Moderation.Filing.TooMany && m.File(1003, "Bernd", "Ben", 1001, db.OwnerOf(1001), "afk", new string('x', 5000), now).Result == Moderation.Filing.Filed
                 && m.Reports()[0].Text.Length == Moderation.LongestText, "Reports: the limit counts per account, long texts are cut");
             Expect(m.Close(1, "Chef") && !m.Close(1, "Chef") && !m.Close(999, "Chef") && m.Reports().All(r => r.Id != 1) && m.Reports(closedToo: true).Last() is { Id: 1, ClosedBy: "Chef" }, "Reports: closed ones only on request");
 

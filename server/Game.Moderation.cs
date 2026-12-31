@@ -26,7 +26,7 @@ sealed partial class Game
         if (reason == "custom" && text.Trim().Length == 0) return false;
         if (!Allowed(c, c.Watch.Contacts.Take(), "too many reports at once")) return true;
         (Moderation.Filing Result, long Id, string Target) filed;
-        try { filed = _moderation.File(Pid(c.Selected!), NameOf(c), c.Account, target, reason, text); }
+        try { filed = _moderation.File(Pid(c.Selected!), NameOf(c), c.Account, target, _store.OwnerOf(target), reason, text); }
         catch (IOException e)
         {
             c.Log("Report not saved: " + e.Message);
