@@ -10,7 +10,7 @@ static partial class SelfTest
     static async Task<bool> DungeonPart()
     {
         var dir = Path.Combine(Path.GetTempPath(), "cloudrise-selftest-" + Guid.NewGuid().ToString("N"));
-        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+        using var stop = new CancellationTokenSource();
         try
         {
             Directory.CreateDirectory(dir);
@@ -20,6 +20,7 @@ static partial class SelfTest
             await ChoreographyRules();
             await threat;
             var accounts = new Accounts(dir);
+            stop.CancelAfter(TimeSpan.FromSeconds(90)); // The connection test gets its own budget after the choreography checks.
             await Exploring(dir, accounts, stop.Token);
             Console.WriteLine("Teil Dungeons bestanden");
             return true;

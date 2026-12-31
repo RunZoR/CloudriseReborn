@@ -5,7 +5,13 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 ## 2026-12-31
 
 - New: **Report and mute players** You can report a player from the menu of a name, and administrators can read the reports and mute somebody for a time.
-  - New `Moderation.cs` and `Game.Moderation.cs`, commands `!reports`, `!mute` and `!unmute`, 467 `complaint.lua`, error -3797719970702283149. Reports go after 90 days and stay out of the log. OPS-003, self-test only, check T63. Database step 23, no export change.
+  - New `Moderation.cs` and `Game.Moderation.cs`, commands `!reports`, `!mute` and `!unmute`, 467 `complaint.lua`, error -3797719970702283149. Reports go after 90 days and stay out of the log. OPS-003, self-test only, check T63. Database step 24, no export change.
+
+- New: **Character online time** Each character now keeps its time spent online.
+  - Counts after entering the world, including map loads. Earlier time is unavailable; biography conditions remain for BIO-001. Saved apart from the quests, so a second sign-in cannot touch quest progress. Self-test only, database step 23, W18 open.
+
+- Fixed: **Server test timing** The dungeon checks now have their full time to finish.
+  - The connection test keeps its 90-second limit, started after the choreography checks. The complete self-test passes.
 
 - Fixed: **Nothing jumps over you** Arrows, toads and circling things in boss fights now hurt everybody in their way, and the Giant Frost Beast puts out every fire it reaches.
   - Moving zones were only checked at the end of each 200 ms beat, now along the whole way. The body of the boss counts at a fire. Two new checks, one steadier. BOS-001, self-test only, no export or database step.

@@ -64,7 +64,7 @@ sealed partial class Game
                     await TakeLoot(c, stop);
                     if (c.BountyDay != Loot.Period(1, DateTime.Now)) { await SendBounties(c, stop); await SendSpirits(c, stop); await SendWorldBosses(c, stop); await SendActivities(c, stop); await SendCalendar(c, stop); await SendTreasures(c, stop); } // some can be hunted again
                     await ItemNews(c, stop);
-                    if (DateTime.UtcNow - c.PlaceSaved > TimeSpan.FromSeconds(30)) SavePlace(c);
+                    if (DateTime.UtcNow - c.PlaceSaved > TimeSpan.FromSeconds(30)) { SaveOnline(c); SavePlace(c); }
                 }
                 break;
             case World.CutsceneEnded when c.InWorld && c.Lifting is var (up, _): // watched or skipped
@@ -194,6 +194,7 @@ sealed partial class Game
         c.HintsShown.Clear();
         c.Selected = null;
         c.Quests = null;
+        c.Online = null;
         c.Brought = null;
         c.Way = new();
         c.Items = null;
@@ -263,6 +264,7 @@ sealed partial class Game
             c.Walking = false;
             (c.Motion.Held, c.Motion.Jumped, c.Motion.Landed, c.Motion.SettleAt, c.Motion.Aim, c.Motion.Course) = (false, false, false, 0, 0, null);
             c.InWorld = true;
+            (c.Online ??= OnlineTime.From(c.Selected?[IStorage.OnlineKey] as LuaTable)).Begin(Environment.TickCount64);
             return UpdateSight(c, pid, null, null);
         }
     }

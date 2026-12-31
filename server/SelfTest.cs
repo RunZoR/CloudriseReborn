@@ -123,6 +123,7 @@ static partial class SelfTest
             await game.Closed(TimeSpan.FromSeconds(3));
             using (var reopened = new Database(dir))
             {
+                Expect(OnlineTime.From(reopened.Load("tester").Single(t => Equals(t["pid"], actor["pid"]))[IStorage.OnlineKey] as LuaTable).Milliseconds is > 0 and < 600_000, "Online time: saved when the character signs in a second time");
                 var saved = (LuaTable)reopened.Load("tester").Single(t => Equals(t["pid"], actor["pid"]))[IStorage.PreferenceKey]!;
                 Expect(saved[(long)PlayerPreferences.Game] is LuaTable gameSettings && gameSettings["CameraSensX"] is 64L
                     && saved[(long)PlayerPreferences.HudSelected] is true && saved[(long)PlayerPreferences.Bars] is LuaTable,
