@@ -5,7 +5,7 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 ## 2026-12-31
 
 - Fixed: **Collected portraits kept** Players who come from the contributor's version keep the portraits and frames they had, now for all characters of their account.
-  - The rest of pull request 7 is compared and joined. Portraits were built twice: main's stay, because unlocks count for the account and restrictions and starter images come from the client tables. What the other line kept under `honors` moves on entering (`Honors.OldPortraits`, `MovePortraits`), also a shown picture that was free there. A slow check of rifts may take 28 seconds. SOC-003, self-test only, no export or database change.
+  - The rest of pull request 7 is compared and joined. Portraits were built twice: main's stay, because unlocks count for the account and restrictions and starter images come from the client tables. What the other line kept under `honors` moves on entering (`Honors.OldPortraits`, `MovePortraits`), also a shown picture that was free there. A slow check of rifts may take 28 seconds. The check of the stolen soul allows the nearest place of the body. SOC-003, self-test only, no export or database change.
 
 - Improved: **Switching equipment sets** Sets of equipment are no longer switched in a fight or while fallen and only take pieces your level allows.
   - EQP-005: check on message 127 and on set places. The plans of the gear planner stay in the client. Self-test only, T59 open, no export or database step.
