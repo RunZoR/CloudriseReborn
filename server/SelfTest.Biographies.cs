@@ -15,6 +15,7 @@ static partial class SelfTest
             Directory.CreateDirectory(dir);
             BiographyRules();
             BiographyConditionRules();
+            BiographyDeedRules();
             FriendshipRules();
             ReputationRules();
             await OneBiography(dir, new Accounts(dir), stop.Token);
@@ -110,6 +111,25 @@ static partial class SelfTest
         Expect(Biographies.Today(new Quests.State(1), monday).Quest == 0, "Biografien: am Anfang gibt es noch keine");
     }
 
+    /// <summary>Earns an achievement the way the server counts it: what counts for it happens as often as it takes, its parts first. No quest is touched.</summary>
+    static void Earn(Achievements.State deeds, int id, int vocation, long need = 0)
+    {
+        if (!Achievements.All.TryGetValue(id, out var d) || deeds.Has(id) || !d.IsFor(vocation)) return;
+        foreach (int part in d.Parts)
+        {
+            if (!d.Whole && deeds.NowOf(id) >= d.Total) return;
+            Earn(deeds, part, vocation, d.Whole ? 0 : d.Total - deeds.NowOf(id));
+        }
+        foreach (string key in d.Keys.SelectMany(Achievements.Resolved))
+        {
+            string[] words = key.Split(' ');
+            long often = need > 0 ? Math.Min(need, d.Total) : d.Total;
+            if (words[0] is Achievements.Bounties or "bounty" or "enemy" or Achievements.DuelWon) deeds.Count(key, often);
+            else if (words[0] == "place" && d.Spot is { } at) deeds.Walk(int.Parse(words[1]), at[0], at[1]);
+            else if (words[0] != "quest") deeds.Reach(key, words[0] == Achievements.Level ? d.Total : 1);
+        }
+    }
+
     /// <summary>Gives what a biography asks for beyond level and quests.</summary>
     static void Fulfil(Connection c, Quests.State s, int id)
     {
@@ -119,6 +139,49 @@ static partial class SelfTest
             if (need == Spirits.Lantern) c.Items!.LanternGift = true;
             else if (!Collectibles.IsApart(need)) c.Collected!.Add(need);
         foreach (var need in Friendship.Data.Needs.GetValueOrDefault(id, [])) c.Items!.Claim(0, Bag.Favour, need.Npc, 100_000);
+        if (Biographies.AsksFor(id, s.Vocation)) Earn(c.Deeds!, Biographies.List[id].Achievement, s.Vocation);
+    }
+
+    /// <summary>Achievements open biographies, but only those one can get here.</summary>
+    static void BiographyDeedRules()
+    {
+        var asking = Biographies.List.Where(b => b.Value.Achievement > 0).Select(b => b.Key).ToArray();
+        if (Achievements.All.Count == 0 || asking.Length == 0) { Program.Log("Biografien: diese Ausgabe fragt nach keinem Erfolg"); return; }
+        var classes = Enumerable.Range(0, 11).Where(v => Combat.IsClass(v)).ToArray();
+        var waived = new SortedDictionary<int, List<int>>(); // biography to the classes
+        var asked = new SortedSet<int>();
+        foreach (int id in asking)
+            foreach (int vocation in classes.Where(v => (Biographies.List[id].Vocations & 1 << v) != 0))
+            {
+                int deed = Biographies.List[id].Achievement;
+                bool asks = Biographies.AsksFor(id, vocation);
+                if (asks) asked.Add(id);
+                else (waived.TryGetValue(id, out var whom) ? whom : waived[id] = []).Add(vocation);
+                var deeds = new Achievements.State(vocation);
+                var s = new Quests.State(vocation) { Level = Levels.Last };
+                // Only the achievement is left to decide
+                s.Marks[id] = -1_000_000_000_000;
+                foreach (var need in Biographies.List[id].Needs) s.Standing.Add(need.Faction, 100_000);
+                var bag = Bag.From(null, vocation);
+                foreach (var need in Friendship.Data.Needs.GetValueOrDefault(id, [])) bag.Claim(0, Bag.Favour, need.Npc, 100_000);
+                bool Allows(params int[] today) => Biographies.Allows(s, bag, 0, id, today, _ => true, deeds.Has);
+                if (Allows() == asks || !Allows(id)) throw new Exception($"Biography {id}, class {vocation}: locked without achievement {deed} exactly if it is checked, never as one of the day");
+                if (!asks) continue;
+                Earn(deeds, deed, vocation);
+                if (!deeds.Has(deed) || !Allows()) throw new Exception($"Biography {id}, class {vocation}: achievement {deed} cannot be earned, the biography would stay shut for good");
+                var running = new Quests.State(vocation) { Biography = id };
+                if (!Biographies.Allows(running, bag, 0, id, [], _ => true, _ => false)) throw new Exception($"Biography {id}: a running one has to stay open");
+                (running.Biography, running.Told[id]) = (0, 1);
+                if (!Biographies.Allows(running, bag, 0, id, [], _ => true, _ => false)) throw new Exception($"Biography {id}: a finished one has to stay open");
+            }
+        Program.Log($"Biographies that ask for an achievement: {string.Join(", ", asked.Select(id => $"{id} ({Biographies.List[id].Achievement})"))}");
+        Program.Log($"Waived: {string.Join(", ", waived.Select(w => $"{w.Key} ({Biographies.List[w.Key].Achievement}) for classes {string.Join("/", w.Value)}"))}");
+        Expect(asked.Count > 0 && waived.Count > 0, "Biografien: Erfolge zählen, wo man sie hier bekommen kann, und jeder davon ist zu schaffen");
+
+        // What only a quest gives hangs on whether that quest can be had
+        var (quest, one) = Achievements.All.First(d => d.Value is { Parts: [], Total: 1, Keys: [var key] } && d.Value.IsFor(1) && key.StartsWith("quest ", StringComparison.Ordinal)
+            && Quests.All.TryGetValue(int.Parse(key[6..]), out var q) && (q.Vocations & 1 << 1) != 0);
+        Expect(Achievements.CanEarn(quest, 1, _ => true) && !Achievements.CanEarn(quest, 1, _ => false), "Biografien: ohne seine Aufgabe gilt ein Erfolg nicht als erreichbar");
     }
 
     static void BiographyConditionRules()
@@ -127,7 +190,7 @@ static partial class SelfTest
         const long Hour = 3_600_000;
         var s = new Quests.State(1) { Level = Levels.Last };
         var bag = Bag.From(null, 1);
-        bool Allows(int id, long online = 0, params int[] today) => Biographies.Allows(s, bag, online, id, today, _ => true);
+        bool Allows(int id, long online = 0, params int[] today) => Biographies.Allows(s, bag, online, id, today, _ => true, _ => true);
         void Pay(int id) { foreach (var need in Biographies.List[id].Needs) s.Standing.Add(need.Faction, 100_000); }
         var asking = Biographies.List.Where(b => b.Value.Needs.Length > 0 && b.Key is not (Sword or Mourning or Clouds) && !Friendship.Data.Needs.ContainsKey(b.Key)).ToArray();
 
@@ -290,6 +353,32 @@ static partial class SelfTest
         Expect(!shut.Any(m => m is [152L, long id, _] && id == reputed), "Biografien: ohne Ruf bleibt sie zu");
         var earned = await Do(a, 115, 0, $"!reputation {need.Faction} 100000");
         Expect(earned.Any(m => m is [152L, long id, 1L] && id == reputed), "Biografien: mit dem Ruf geht sie gleich auf");
+
+        // An achievement that is earned while playing opens its biography at once, and it is still open after the next login
+        var (deeded, asking) = Biographies.List.FirstOrDefault(b => (b.Value.Vocations & 1 << 1) != 0 && Biographies.AsksFor(b.Key, 1)
+            && Achievements.All[b.Value.Achievement].Parts is [var part] && Achievements.All[part].Keys is [Achievements.Bounties]);
+        if (asking is not null)
+        {
+            var mine = c.Quests!;
+            mine.Done.UnionWith(asking.Quests);
+            foreach (int earlier in asking.Before) mine.Told.TryAdd(earlier, 1);
+            foreach (var wanted in asking.Needs) await Do(a, 115, 0, $"!reputation {wanted.Faction} 100000"); // this saves the quests as well
+            object?[] Walking() => [97, new LuaTable().Set("x", c.Place.X).Set("y", c.Place.Y).Set("z", c.Place.Z)];
+            bool Opens(object?[] m) => m is [152L, long id, 1L] && id == deeded;
+            Expect(!(await Do(a, 115, 0, "!level 80")).Any(Opens), $"Biografien: {deeded} bleibt ohne Erfolg zu");
+            for (long i = 0; i < Achievements.All[asking.Achievement].Total; i++) c.Happened.Enqueue(Achievements.Bounties);
+            a.WithDeeds = true;
+            var news = new List<object?[]>();
+            // The server looks at what has happened while somebody walks, a moment apart
+            for (var until = DateTime.UtcNow.AddSeconds(10); !news.Any(Opens) && DateTime.UtcNow < until; await Task.Delay(50, all)) news.AddRange(await Do(a, Walking()));
+            a.WithDeeds = false;
+            int heard = news.FindIndex(m => m is [(long)Achievements.Told, LuaTable t, true] && t[(long)asking.Achievement] is LuaTable done && done["time"] is long);
+            Expect(heard >= 0 && news.FindIndex(m => Opens(m)) > heard, "Biografien: mit dem Erfolg geht sie gleich auf, und das Fenster kennt ihn");
+            await a.Send(World.ClientLeave, []);
+            while (await a.Next() is var f && !(a.LastType == 0 && Pickle.Unpack(f) is [(long)World.LogoutMessage, ..])) { }
+            await Say(a, 10, pid);
+            Expect(One((await Arrive(a)).Said, Biographies.All) is [_, _, LuaTable open, _, _, _] && open[(long)deeded] is 1L, "Biografien: nach dem Anmelden ist sie von Anfang an offen");
+        }
 
         stop.Cancel();
         await serve;

@@ -34,7 +34,9 @@ sealed partial class Game
         if (news.Done.Count > 0) await Reward(c, news.Done, true, stop);
         KeepDeeds(c);
         await c.Send(stop, Achievements.Told, deeds.Table(news.Moved), true);
-        if (news.Done.Count > 0) await ItemNews(c, stop);
+        if (news.Done.Count == 0) return;
+        await ItemNews(c, stop);
+        if (c.Quests is { } s) await Biographies.Refresh(c, s, stop); // one of them can open a biography
     }
 
     /// <summary>A home is new or has a higher level: everybody of its account who is there hears of it in his own turn.</summary>

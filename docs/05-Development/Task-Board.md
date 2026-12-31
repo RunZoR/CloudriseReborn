@@ -63,6 +63,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | 6 | 1 | [ACH-001](Tasks/ACH-001.md) · Build achievements | review | — | W14, W68 |
 | 6 | 1 | [COL-001](Tasks/COL-001.md) · Build collections | review | — | W72, W21 |
 | 6 | 1 | [FSH-001](Tasks/FSH-001.md) · Catch fish through the fishing interaction | review | — | T18 |
+| 6 | 2 | [BIO-001](Tasks/BIO-001.md) · Apply the missing conditions to biographies | review | [REP-001](Tasks/REP-001.md), [COL-001](Tasks/COL-001.md), [ACH-001](Tasks/ACH-001.md), [FRI-001](Tasks/FRI-001.md), [ONL-001](Tasks/ONL-001.md) | W14, W21 |
 | 6 | 2 | [FRI-001](Tasks/FRI-001.md) · Build friendship with the masters | review | — | W14, W19 |
 | 6 | 2 | [SOC-003](Tasks/SOC-003.md) · Choose portraits and avatars | review | — | T39 |
 | 6 | 2 | [TTL-001](Tasks/TTL-001.md) · Unlock and display titles | review | — | T31 |
@@ -98,7 +99,6 @@ No tasks.
 | 5 | 3 | [GRP-004](Tasks/GRP-004.md) · Keep a fixed team | backlog | [GRP-002](Tasks/GRP-002.md) | T57 |
 | 5 | 3 | [PVP-005](Tasks/PVP-005.md) · Track PvP records and weekly awards | backlog | [PVP-003](Tasks/PVP-003.md) | T46 |
 | 5 | 3 | [PVP-006](Tasks/PVP-006.md) · Watch matches | backlog | [PVP-003](Tasks/PVP-003.md) | T58 |
-| 6 | 2 | [BIO-001](Tasks/BIO-001.md) · Apply the missing conditions to biographies | backlog | [REP-001](Tasks/REP-001.md), [COL-001](Tasks/COL-001.md), [ACH-001](Tasks/ACH-001.md), [FRI-001](Tasks/FRI-001.md), [ONL-001](Tasks/ONL-001.md) | W14, W21 |
 | 6 | 2 | [DYE-001](Tasks/DYE-001.md) · Dye clothing with crafted pigments | backlog | [FSH-001](Tasks/FSH-001.md) | T21 |
 | 6 | 2 | [EVT-001](Tasks/EVT-001.md) · Race along a flight course | backlog | [MOV-001](Tasks/MOV-001.md) | T47, K02 |
 | 6 | 2 | [EVT-002](Tasks/EVT-002.md) · Complete a parkour course | backlog | — | T48, K01 |

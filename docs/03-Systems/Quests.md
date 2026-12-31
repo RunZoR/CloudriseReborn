@@ -63,7 +63,7 @@ Open: about 20 scenes that are missing in this client, and the exact moments.
 
 ## Chapters
 
-The window with the storyline (`addons/QuestChapter`) has the chapters of the story for each class, from the client table `quest_chapter`. The client works out the progress by itself, but it shows nothing before it knows which rewards were taken. A chapter can have one reward for its quests and one for everything it asks for: level, quests, biographies. The server checks the same conditions (`Chapters`). What asks for reputation, an achievement or one of the two camps stays closed, because nobody has them here. Reputation as a reward is left out.
+The window with the storyline (`addons/QuestChapter`) has the chapters of the story for each class, from the client table `quest_chapter`. The client works out the progress by itself, but it shows nothing before it knows which rewards were taken. A chapter can have one reward for its quests and one for everything it asks for: level, quests, biographies. The server checks the same conditions (`Chapters`). What asks for reputation, an achievement or one of the two camps stays closed, because the server does not check these for chapters. Reputation as a reward is left out.
 
 ## The main story from end to end
 
@@ -103,10 +103,27 @@ Conditions checked: level, class, quests and earlier biographies, and since 2026
 
 - [Reputation](Reputation.md), only with factions that bosses of dungeons give again and again (`Reputations.CanEarn`). Factions 30, 47 and 49 are paid once by chapters and biographies, so asking for them could lock a biography for good. They stay waived.
 - [Collections](Collections.md#which-ones-biographies-ask-for), all it names.
+- [Achievements](Windows.md#achievements-for-biographies), only one the character can earn on this server. Twelve biographies name one.
 - [Friendship with the masters](#friendship-with-the-masters), biography 103.
 - The own conditions, whose text the client has but no rule: 15 hours online after quest 138 for biography 35, 2 hours after biography 44 for biography 45, and a visit to the map 渭川塬 (16) for biography 49. The server notes the counter value at that step (`character_biography_marks`, database step 26). For a step taken before, the wait begins when the server first sees it, an earlier visit of the map is not known. Which map the text means is inferred from its name.
 
-A biography that runs or was played to the end stays open. One of the day needs neither reputation, friendship nor collections, because the client's script (`modules/biography`, `GetBiographyLimit`) leaves them out then. The own conditions still count. Achievements stay waived until [BIO-001](../05-Development/Tasks/BIO-001.md), as does a condition on a quest that is missing here. Rewards are experience, money and up to four bound items. Reputation comes with them. Self-test only, W21 is open.
+| Biography | Achievement | Here |
+| --- | --- | --- |
+| 47 | 902, all goals of the dungeon on map 1001, difficulty 2 (level 73, five players) | checked |
+| 53 | 58, all 19 named areas of map 3 | checked |
+| 77 | 352, 15 bounties for one player or a group | checked |
+| 85 | 871, the boss of the raid on map 1026, difficulty 1 (ten players) | checked |
+| 92 | 108, all 13 named areas of map 2526 | checked |
+| 25, 34 | 250, first visit of 长安城 | waived: the map is called differently (长安城区), so nothing counts it |
+| 58 | 251, first visit of 江都城 | waived for the same reason |
+| 59 | 136, all 19 named areas of map 4 | waived: no walkable ground is known within 30 m of the middle of one area (13614) |
+| 62 | 27, four star arrays | waived: a script of the original server |
+| 78 | 827, eating charcoal | waived: a script of the original server |
+| 82 | 41633, reading a book of the collections (320) | waived: collections do not count for achievements yet |
+
+Class 10 is in no achievement's list of classes in the client table, so 53, 77 and 85 are waived for it. The [client's window](Windows.md#achievements-for-biographies) still shows a waived condition as missing, while the server lets the biography start. That has not been seen.
+
+A biography that runs or was played to the end stays open. One of the day needs neither reputation, friendship, collections nor achievements, because the client's script (`modules/biography`, `GetBiographyLimit`) leaves them out then. The own conditions still count. A condition on a quest that is missing here stays waived. Rewards are experience, money and up to four bound items. Reputation comes with them. Self-test only, W21 is open.
 
 Online time is kept as milliseconds per character, apart from the quests (`OnlineTime`, database step 23), from first world entry through map loads until logout or disconnection. It is saved on logout and on position-driven checkpoints roughly 30 seconds apart. A crash can lose time since the last checkpoint, and a client that sends no positions can leave a longer gap. The client data asks for the time after a step: biography 35 for 15 hours after main quest 138 (水牢剑影), biography 45 for 2 hours after biography 44. Play from before this counter cannot be recovered. A [player guide](https://gameskeys.net/game-basics-level-1-37-guide-swords-of-legends-online/) and a [second guide](https://massivelyop.com/2021/07/10/four-winds-massivelyops-guide-to-getting-started-in-swords-of-legends-online/) mention biographies without explaining their time conditions. W18 is open.
 

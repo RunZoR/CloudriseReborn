@@ -34,6 +34,7 @@ static partial class Content
             {
                 Needs = [.. Enumerable.Range(1, 2).Select(i => new Reputations.Need(Int(b, "LimitRepuID" + i), Int(b, "LimitRepuLv" + i))).Where(n => n.Faction > 0)],
                 Collections = [.. Ints(Sub(b, "LimitCollection")).Where(x => x > 0)],
+                Achievement = Int(b, "LimitAchieve"),
             };
         }
         Write("biographies.json", all, true);

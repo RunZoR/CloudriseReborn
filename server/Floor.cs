@@ -47,6 +47,16 @@ static class Floor
             return near.OrderBy(n => n.Way).Select(n => n.At);
         }
 
+        /// <summary>Whether there is ground so near, at any height.</summary>
+        public bool HasNear(double x, double y, double far)
+        {
+            var ((ax, ay), (bx, by)) = (In(x - far, y - far), In(x + far, y + far));
+            for (int cx = ax; cx <= bx; cx++)
+                for (int cy = ay; cy <= by; cy++)
+                    if (_in.TryGetValue((cx, cy), out var here) && here.Any(s => (s.X - x) * (s.X - x) + (s.Y - y) * (s.Y - y) < far * far)) return true;
+            return false;
+        }
+
         /// <summary>The height of a place, about as high as somebody is there. Null without a spot nearby.</summary>
         public double? At(double x, double y, double z)
         {
@@ -116,6 +126,8 @@ static class Floor
 
     /// <summary>The known spots around a place, the closest first. None that is much higher or lower: that is another storey, or a cliff.</summary>
     public static IEnumerable<(int X, int Y, int Z)> Around(int map, double x, double y, double z, double far) => Maps.Value.TryGetValue(map, out var spots) ? spots.Around(x, y, z, far) : [];
+
+    public static bool HasNear(int map, double x, double y, double far) => Maps.Value.TryGetValue(map, out var spots) && spots.HasNear(x, y, far);
 
     /// <summary>The lowest known ground of a map, null if none is known.</summary>
     public static double? Lowest(int map) => Maps.Value.TryGetValue(map, out var spots) && spots.Count > 0 ? spots.All.Min(s => s.Z) : null;

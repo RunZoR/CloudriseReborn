@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Improved: **Biographies ask for achievements** Some side stories now open only after you have earned the achievement they name.
+  - BIO-001: biographies 47, 53, 77, 85 and 92 check theirs. One that cannot be earned on this server stays waived, worked out from the data. Running and finished biographies stay open. Export 142, no database step, self-test only, W21 open.
+
 - New: **Fishing** Buy a rod and bait in Cloudrise, cast your line and stop the ring in time to catch fish.
   - FSH-001: programs of skill 50 and the rods, message 524, own spots with a weekly limit, water from the height data, shop 39. Chances, prices and places are estimates. Export 141, no database step, self-test only, T18 open.
 
