@@ -9,7 +9,7 @@ For whoever reviews or merges [pull request 7](https://github.com/RunZoR/Cloudri
 
 ## State
 
-- Branch `classes-and-dungeons` of Titanciv/CloudriseReborn: `main` at b576877 and everything built here since 28 December. Commits are only added, never rewritten. Nothing is uncommitted.
+- Branch `classes-and-dungeons` of Titanciv/CloudriseReborn: `main` at c46ffeb and everything built here since 28 December. Commits are only added, never rewritten. Nothing is uncommitted.
 - Both lines had used export 122 for different content, so this went on with 123 and is 130 now. The game data is read again on the first start. No database step. Titles saved by exports 118 and 119 of this line move from the settings to the bag on entering (`Honors`, `MoveTitles`).
 - A complete self-test on Windows with the installed game and export 125 passed all 3825 checks on 31 December (commit f762ab3). The commits after it, with exports up to 130, have passed part by part on tables made for them, not yet with the installed game.
 - The joined version has not been played. What was seen before it is in the [test evidence](../CLIENT-TESTS.md) and nowhere else.
