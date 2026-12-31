@@ -90,7 +90,7 @@ sealed partial class Fight
         double dx = aim.X - start.X, dy = aim.Y - start.Y, way = Math.Max(1, Math.Sqrt(dx * dx + dy * dy)), far = away ? -900 : Math.Clamp(way + 300, 300, 2500);
         var to = start with { X = start.X + dx / way * far, Y = start.Y + dy / way * far, Z = start.Z + (aim.Z - start.Z) * Math.Clamp(far / way, 0, 1) };
         // It stays at its place of fight.
-        if (Way(e.Home, to.X, to.Y) is > 2500 and var off) to = to with { X = e.Home.X + (to.X - e.Home.X) * 2500 / off, Y = e.Home.Y + (to.Y - e.Home.Y) * 2500 / off };
+        if (Way(e.Ground, to.X, to.Y) is > 2500 and var off) to = to with { X = e.Ground.X + (to.X - e.Ground.X) * 2500 / off, Y = e.Ground.Y + (to.Y - e.Ground.Y) * 2500 / off };
         double length = Math.Sqrt((to.X - start.X) * (to.X - start.X) + (to.Y - start.Y) * (to.Y - start.Y));
         long life = e.Life;
         Place On(double part)
@@ -187,7 +187,7 @@ sealed partial class Fight
         for (int i = 0; i < step.Count; i++)
         {
             double angle = 2 * Math.PI * i / step.Count + Random.Shared.NextDouble() * 0.5;
-            var from = (step.While != 0 ? Called(boss, step.While)?.Npc : null) ?? boss.Home;
+            var from = (step.While != 0 ? Called(boss, step.While)?.Npc : null) ?? boss.Ground;
             var at = new Place(boss.Map, from.X, from.Y, from.Z, 0);
             at = at with { X = at.X + Math.Cos(angle) * step.Distance, Y = at.Y + Math.Sin(angle) * step.Distance };
             if (Appear(boss, step.Spawn, at, step.Idle) is null) return;

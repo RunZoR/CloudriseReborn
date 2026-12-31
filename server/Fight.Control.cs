@@ -107,13 +107,13 @@ sealed partial class Fight
     const double FarthestCarry = 6000;
 
     /// <summary>A player is taken to a place in that many seconds. Its client moves the figure and reports where it is, like after every step.</summary>
-    internal bool Carry(long pid, Place to, double seconds)
+    internal bool Carry(long pid, Place to, double seconds, double farthest = FarthestCarry)
     {
         lock (_lock)
         {
             if (_fallen.ContainsKey(pid) || where(pid) is not { } at || at.Map != to.Map) return false;
             double way = Math.Sqrt((to.X - at.X) * (to.X - at.X) + (to.Y - at.Y) * (to.Y - at.Y) + (to.Z - at.Z) * (to.Z - at.Z));
-            if (way < 1 || way > FarthestCarry) return false;
+            if (way < 1 || way > farthest) return false;
             Halt(pid);
             frameToViewers(at.Scene, pid, World.MoveToPosition, World.MoveTo(pid, at, at with { X = to.X, Y = to.Y, Z = to.Z }, Math.Clamp(way / Math.Max(0.05, seconds), SlowestPush, short.MaxValue)));
             return true;

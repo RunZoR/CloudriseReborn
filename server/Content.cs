@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 124; // raise it when the exported files change, then they are created again
+    public const int Version = 125; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -509,6 +509,9 @@ static partial class Content
             Refresh = Int(row, "dwRefreshType"), Token = token };
     }
 
+    // Where a secret enemy fights, from its skill 4101369. The first one is where it begins, the others are platforms.
+    static readonly Dictionary<int, float[][]> Lairs = new() { [1049] = [[72, 48053, -2680, 275], [-4462, 50157, -1390, 275], [4770, 46761, 370, 195], [380, 52449, 2020, 267]] };
+
     static Dungeons.File DungeonContent(Source from)
     {
         const int Entrance = 89, Passage = 148, Exit = 156; // new_npcs: a dungeon's entrance, a portal circle, a portal
@@ -589,19 +592,20 @@ static partial class Content
             for (int i = 0; i < stops.Count && i < before.Length; i++) stops[i] = stops[i] with { Ordinary = [.. before[i].Where(kinds.Contains).Select(k => Template(k))] };
             var exit = Beside(start, 400, 180);
             foreach (var at in stops.SelectMany(s => s.Bosses.Select(b => b.Place).Append(s.Enter).Concat(s.Packs.SelectMany(p => p)))) from.Lives(id, at);
-            // The book gives no coordinates for the secret encounter. Reuse the last arena after it clears.
+            // The book gives no coordinates for the secret encounter. Reuse the last arena after it clears, unless a script of the client names another one.
             var catalogue = rows.Where(r => Int(r, "sceneID") == id).ToArray();
             Dungeons.Stop? hidden = null;
             foreach (var row in catalogue.Where(r => r.GetValueOrDefault("isBoss") is not true && At(r) is null && (int)Num(Sub(r, "MapID"), 1L) == id))
             {
                 int[] when = [.. Ints(Sub(row, "difficulty")).Where(modes.ContainsKey)];
                 var arena = stops[^1];
-                var spot = Beside(arena.Bosses[0].Place, 900, 180);
+                var spot = Lairs.TryGetValue(id, out var lair) ? lair[0] : Beside(arena.Bosses[0].Place, 900, 180);
                 var extra = Ints(Sub(row, "npcID")).Where(n => n > 0 && Sub(npcs, (long)n) is not null)
                     .Select((n, i) => new Dungeons.Boss(n, i == 0 ? spot : Beside(spot, 300, i * 90), when, Template(n))).ToArray();
                 if (when.Length == 0 || extra.Length == 0) continue;
                 hidden = new(arena.Arrive, arena.Gate, extra) { ChestAt = Beside(spot, 300, 90), RewardAt = Beside(spot, 600, 90) };
                 foreach (var b in extra) from.Lives(id, b.Place);
+                foreach (var at in lair ?? []) from.Lives(id, at);
                 stops.Add(hidden);
                 break;
             }

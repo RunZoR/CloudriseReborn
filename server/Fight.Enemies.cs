@@ -23,6 +23,7 @@ sealed partial class Fight
         if (target.At is null) // nobody left to fight: home, healed
         {
             if (e.CalledBy != 0) { Dismiss(e); return; }
+            Gather(e, false);
             SendAway(e);
             Calmed(e);
             Buffs.Clear(e.Npc.Uid);
@@ -47,6 +48,7 @@ sealed partial class Fight
         double off = run?.Plan.Distance ?? 0; // some shoot, and want to stand away from their target
         if ((e.Form is { Basic: > 0 } form ? form.Basic : run?.Plan.Basic ?? 0) is > 0 and var basic)
             attacks = [Scripted(attacks, basic) with { Kind = "basic", Reach = off > 0 ? off * 1.4 : MeleeOf(basic) }, .. attacks[1..]];
+        if (run is not null && !Here(e, target.At)) { Stand(e, now); run.Hold(500); e.NextAct = now + 500; return; } // on another platform, see Shifts
         Choreography.Step? doing = null;
         Combat.Attack? chosen;
         if (run is not null)
@@ -103,6 +105,7 @@ sealed partial class Fight
         long life = e.Life;
         if (doing is { Mark: > 0 }) _ = Later(attack.Sing, () => Mark(e, life, target.Pid, doing));
         if (doing is { Splits.Length: > 0 }) _ = Later(attack.Sing, () => Split(e, life, doing.Splits));
+        if (doing is { Rift: true }) _ = Later(attack.Sing + 500, () => Cross(e, life));
         if (doing is { Drains: true }) _ = Later(attack.Sing, () => Drain(e, life));
         if (doing is { Zones.Length: > 0 }) Lay(e, life, target.Pid, doing, late);
         if (doing is { With: > 0 }) Join(e, doing.With, attack, doing, target.Pid);
@@ -237,7 +240,7 @@ sealed partial class Fight
     }
 
     /// <summary>Everybody the enemy fights.</summary>
-    long[] Fighters(Enemy e) => [.. e.Attackers.Where(pid => !_fallen.ContainsKey(pid) && where(pid) is { } p && p.Scene == e.Scene && Way(e.Home, p.X, p.Y) <= LeashOf(e))];
+    long[] Fighters(Enemy e, bool everywhere = false) => [.. e.Attackers.Where(pid => !_fallen.ContainsKey(pid) && where(pid) is { } p && p.Scene == e.Scene && Within(e, p) && (everywhere || Here(e, p)))];
 
     /// <summary>The players see whom an enemy goes for.</summary>
     void TurnTo(Enemy e, long pid)
@@ -440,6 +443,7 @@ sealed partial class Fight
         died.Add((e, [.. e.Attackers.Where(e.Threat.ContainsKey)])); // not those it has only noticed
         e.Life++;
         e.Deaths++;
+        Gather(e, true);
         SendAway(e);
         Calmed(e);
         TurnTo(e, 0);

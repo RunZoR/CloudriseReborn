@@ -1,0 +1,23 @@
+{
+  "boss": 13647,
+  "name": "Jing Yao",
+  "basic": 4101450,
+  "modes": [3],
+  "rises": 4101455,
+  "rifts": {"npc": 13035, "places": [[72, 48053, -2680, 275], [-4462, 50157, -1390, 275], [4770, 46761, 370, 195], [380, 52449, 2020, 267]], "doors": {"0_1": [-1941, 47502, -2450, -178], "1_0": [-4479, 51282, -1190, 90], "1_2": [-4437, 49018, -1200, -89], "2_1": [5389, 46283, 560, -40], "2_3": [4677, 47633, 560, 94], "3_2": [3675, 52236, 2060, 0], "0_3": [261, 50031, -2480, 84], "3_0": [304, 50655, 2160, -88], "0_2": [2671, 47354, -2450, -7], "2_0": [3825, 46371, 560, -160], "1_3": [-3856, 50180, -1221, -2], "3_1": [-3409, 52507, 2260, 174]}, "hurt": 0.2, "effect": 13170451, "shocks": {"1809": 500, "1724": 1000}},
+  "note": "First casts follow a player's warning files of 2022, hard and extreme share them. Skills, rifts and their places follow the installed scripts and the dungeon journal. All repeats are guessed, 61 seconds for the usual skills and 91.5 for the rifts. It waits 12 seconds for somebody to follow, then fetches one every 8 seconds, also whoever stayed behind for 20: our own choice.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6.6, "every": 61, "skill": 4101456, "target": "random", "warn": "Out of its front!", "color": "yellow", "note": "leaps and whips its tail, 5 m long and 3 m wide" },
+        { "at": 16.4, "every": 61, "skill": 4101454, "target": "random", "rush": [1.9, 2.6], "warn": "It charges: away from the others!", "color": "yellow" },
+        { "at": 30.8, "every": 61, "skill": 4101451, "target": "near", "warn": "8 m away from it!", "note": "roars five times" },
+        { "at": 45.9, "every": 61, "skill": 4101452, "target": "random", "damage": 0, "zones": [{"on": "boss", "at": 2.7, "after": 0.2, "thing": 100014, "drifts": 100, "radius": 200, "lasts": 60, "every": 0.5, "ratio": 1.162, "effect": 13170421}], "warn": "Lead the ball into a rift!", "color": "yellow", "note": "a ball that floats ahead slowly. It does not pull anybody here" },
+        { "at": 58, "every": 61, "skill": 4101456, "target": "random", "zones": [{"on": "random", "at": 0.5, "after": 2, "shows": 100011, "radius": 300, "sends": true}], "note": "time guessed. A circle that takes whoever stays in it to another platform" },
+        { "at": 137.4, "every": 91.5, "skill": 4101369, "target": "near", "damage": 0, "rift": true, "warn": "Follow it through the rift!", "color": "green", "note": "to a platform by chance" },
+        { "at": 146.6, "every": 91.5, "skill": 4101453, "target": "near", "warn": "Close to it or 10 m away!", "color": "yellow", "note": "its tail all around, not within 5 m" }
+      ]
+    }
+  ]
+}

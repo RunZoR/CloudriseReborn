@@ -23,7 +23,8 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | step | `at` and `every` in seconds, `skill` with `target` (tank, random, far, near), `rush` with optional `away`, `spawn` with `count` and `ifAtMost`, `buff` with `lasts`, `form`, `say`, `voice`, `warn` with `color`, `breakable`, `damage`, `mark` with `markLasts` (a buff for the target of the skill, for what only a script of the original gave), `idle` (helpers only stand there), `while` (only as long as a helper of this kind is left, others come out of it), `dismiss` (helpers of this kind go), `busy` (seconds the skill keeps the boss, instead of the table), `markStacks` |
 | two effects | `splits` (two buffs, each half of the players gets one), `swings` (two buffs, a hit takes 30 of the first, without it gives 30 of the second), `full` beside `basic` (a buff at its highest turns into another one) |
 | stopping a skill | `breakable` with `prepares` (seconds), `quicker` (times this after each stop) and `stopped` (a buff for the boss). Steps with `afterStop` only come then, `at` counts from there, `busy` lets it lie. `to` sends a skill to a helper |
-| plan | `cold` (`buff`, `frozen`, `fire`, `burning`, `shatters`) with `cools` in a step, `moods` (`joy`, `worry`, `others`, `strength`) with `drains`, `guard` (`skill`, `buff`, `health` in percent, `damage`, `cools`, `warn`) |
+| plan | `cold` (`buff`, `frozen`, `fire`, `burning`, `shatters`) with `cools` in a step, `moods` (`joy`, `worry`, `others`, `strength`) with `drains`, `guard` (`skill`, `buff`, `health` in percent, `damage`, `cools`, `warn`), `rises` (a skill it lies down and gets up with once its shell is broken) |
+| other places | plan `rifts` (`npc`, `places`, `doors` such as `0_1`, `hurt`, `effect`, `shocks`, `lures`, `lured`), a step with `rift` takes the boss to another place |
 
 The clock of a phase starts with the phase. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line, `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice` and `!music` help while building.
 
@@ -59,6 +60,7 @@ Many skills only hit through a script of the original: circles under the players
 | `ratio`, `share`, `effect` | Strength in blows of an enemy, divided among those inside with `share`, number of the effect for the message |
 | `width`, `turns` | Lanes from the boss instead of a circle, `radius` long, turned by these degrees. `angle` makes it a sector |
 | `melts` | What `stands` there goes when somebody is this close, otherwise it becomes an enemy |
+| `sends`, `drifts` | Whoever stands there is taken to another place. `thing` floats ahead of the boss, so many units a second |
 | `stacks`, `frees` | How much of the buff, which buffs end for those hit |
 | `buff` with `buffLasts`, `stands`, `leaves` | A buff for those hit, an NPC to destroy in time, an NPC that stays |
 
@@ -102,7 +104,21 @@ Files since 2026-12-31 for Giant Frost Beast, Shunwang and Ye Changgeng on diffi
 - Endless Scorched Earth of Shunwang is prepared for 7 seconds, 0.7 times as long after each stop, as in the client. One interrupt is enough here, the original asked for at least two. Stopped it loses its head, lies there for 7 seconds and leaps at the head.
 - Ye Changgeng feeds on moods. Ten seconds in full health bring joy, five wounded worry, two of his skills fear and fright. Two thirds of all moods become his strength, half a percent each.
 - On 7: ice plants to melt, black rain that stays for 60 seconds instead of for good, Shunwang without its head from 40 percent on instead of after its death, and lanterns that blow up.
-- Missing: the armour of ice, a player who carries the head, anger, sadness and longing, and lanterns that gather desires. The hidden fourth enemy Jing Yao (13647, difficulties 3 and 7) keeps the generic pattern, his times are in the same files.
+- Missing: the armour of ice, a player who carries the head, anger, sadness and longing, and lanterns that gather desires.
+
+### The hidden Jing Yao
+
+Files since 2026-12-31 for 13647 on difficulties 3 and 7. Self-test only. The client also calls this enemy Devil's Bones.
+
+- It stands at its original place now, about 100 m behind Ye Changgeng, one can walk there. Skill 4101369 names this place, three platforms above it and twelve rifts. All four have ground in the heights of the client.
+- It goes to another platform through a rift, which one is chance here. Rifts stay open. Whoever goes in comes out on the other side and loses some health, as in the client.
+- It waits 12 seconds for somebody to follow, then fetches one every 8 seconds, also whoever stayed behind for 20. The journal only says that it fetches targets that are too far away, the times are our own choice.
+- On 7 something comes out of a rift after 15 seconds beside it. The client only counts masteries with range, here everybody more than 8 m away from the boss.
+- With its shell broken it lies there for 15 seconds and gets up in a whirl.
+- A circle takes whoever stays in it for two seconds to another platform. When it comes is a guess.
+- A ball floats ahead for a minute and goes through rifts. It does not pull anybody here.
+- After the fight everybody is brought back to the ground, where the chest stands. That is our own choice, because the rifts close.
+- First casts come from the same warning files, every repeat is a guess. Missing: damage for falling from a platform, and the achievements.
 
 ## Golden shell
 

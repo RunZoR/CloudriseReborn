@@ -6,6 +6,8 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public readonly double MaxHp = Stats.EnemyHealth(npc.Level) * npc.Size;
     public Quests.Npc Npc = npc; // with its current position
     public readonly Quests.Npc Home = npc;
+    public Quests.Npc? Base; // where it fights at the moment, if not at home, see Fight.Rifts.cs
+    public Quests.Npc Ground => Base ?? Home;
     public readonly int Map = map, Scene = scene; // see Place.Scene
     public Choreography.Run? Run; // the course of the fight, if there is a file for this boss
     public long CalledBy; // the boss it helps
@@ -133,7 +135,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
                 Stride(e, now);
                 TurnCorner(e, now);
                 if (e.Attackers.Count > 0 || e.Listed.Count > 0) TellThreat(e, now);
-                if (!e.Dead) Sense(e, now);
+                if (!e.Dead) { Sense(e, now); Shifts(e, now, fell); }
                 if (e.Attackers.Count == 0 && e.Aim == 0 || e.Dead || now < e.NextAct) continue; // with an aim but no attackers left it goes home
                 e.NextAct = now + ActEvery;
                 if (e.Npc.Dummy) { Endure(e, now); continue; }

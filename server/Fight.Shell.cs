@@ -35,6 +35,7 @@ sealed partial class Fight
     void Shatter(Enemy e)
     {
         long now = Environment.TickCount64;
+        int lies = ShellReturns;
         e.ShellBroken = true;
         Taught?.Invoke(e, Lessons.Shell);
         TellShell(e);
@@ -46,17 +47,17 @@ sealed partial class Fight
             e.SingsUntil = 0;
             e.NextAct = now + ShellReturns + GetsUp;
             e.NextSpecial = Math.Max(e.NextSpecial, e.NextAct + 1000);
-            if (e.Run is { } run) { run.Hold(ShellReturns + GetsUp); Note(e, now, "the shell breaks"); }
-            Pose(e, 5);
+            if (e.Run is { } run) { if (run.Plan.Rises == 0) run.Hold(ShellReturns + GetsUp); Note(e, now, "the shell breaks"); }
+            if (e.Run?.Plan.Rises is > 0 and var rises) lies = Collapse(e, rises); else Pose(e, 5);
         }
         long life = e.Life;
         void Then(int ms, Action does) => _ = Later(ms, () => { lock (_lock) if (e.Life == life && !e.Dead && e.ShellBroken) does(); });
         for (int i = 1; i < 8; i++)
         {
             double part = i / 8.0;
-            Then(i * ShellReturns / 8, () => { e.Shell = e.MostShell * part; TellShell(e); });
+            Then(i * lies / 8, () => { e.Shell = e.MostShell * part; TellShell(e); });
         }
-        Then(ShellReturns, () => Restore(e));
+        Then(lies, () => Restore(e));
     }
 
     /// <summary>The shell is whole again, and a boss gets up.</summary>
@@ -67,7 +68,7 @@ sealed partial class Fight
         (e.Shell, e.ShellBroken) = (e.MostShell, false);
         TellShell(e);
         _stage?.Changes(e.Npc.Uid, 282, false, true);
-        if (!lay) return;
+        if (!lay || e.Run is { Plan.Rises: > 0 }) return; // its skill gets it up
         Pose(e, 6);
         long life = e.Life;
         _ = Later(GetsUp, () => { lock (_lock) if (e.Life == life && !e.Dead && !e.ShellBroken) Pose(e, 0); });

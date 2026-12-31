@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- New: **Jing Yao** The hidden enemy of Three-Legged Sea now waits in its own arena and jumps through rifts between four platforms, and you can follow it.
+  - 1049: 13647 on 3 and 7, placed as skill 4101369 of the client says. New `rifts`, `rift`, `rises`, zones with `sends` and `drifts`. First casts from warning files of a player, repeats guessed. BOS-001, self-test only, check T51. Export 125, no database step.
+
 - New: **Three-Legged Sea** Its three bosses now fight in their own way on all three difficulties, with cold to survive, a shield to break and a head that comes off.
   - 1049: 13644 to 13646 on 2, 3 and 7. New `cold`, `moods`, `guard`, `afterStop`, `prepares`, `quicker`, `stopped`, `to`, `cools`, `drains`, zones with `angle` and `melts`. Times partly from warning files of a player, many guessed. Jing Yao (13647) is still generic. BOS-001, self-test only, check T51. Export 124, no database step.
 

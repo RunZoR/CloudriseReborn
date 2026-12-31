@@ -27,6 +27,21 @@ static class Choreography
         public Cold? Cold { get; init; }
         public Moods? Moods { get; init; }
         public Guard? Guard { get; init; }
+        public Rifts? Rifts { get; init; }
+        /// <summary>With its shell broken the boss does this instead of falling: it lies there as long as the skill is prepared, then its hits come.</summary>
+        public int Rises { get; init; }
+    }
+
+    /// <summary>The boss fights on several places, each [x, y, z, face], the first is where it begins. A step with Rift takes it to another one. Doors are the rifts, "0_1" stands on place 0 and leads to 1. Npc is what such a rift looks like.</summary>
+    public sealed record Rifts(int Npc, double[][] Places, Dictionary<string, double[]> Doors)
+    {
+        /// <summary>What going through costs, and its effect and buffs with their milliseconds.</summary>
+        public double Hurt { get; init; } = 0.2;
+        public int Effect { get; init; }
+        public Dictionary<int, int> Shocks { get; init; } = [];
+        /// <summary>What comes out of a rift if somebody stays beside it, and the buff that counts the seconds.</summary>
+        public int Lures { get; init; }
+        public int Lured { get; init; }
     }
 
     /// <summary>It is cold here. Buff counts the warmth of everybody, Frozen is for those without any. Fire is the helper to warm oneself at, as long as it has the buff Burning. Shatters: a hit kills whoever is frozen.</summary>
@@ -112,6 +127,10 @@ static class Choreography
         /// <summary>Lanes from the boss instead of a circle: Radius long and so wide, turned by these degrees from where it looks.</summary>
         public double Width { get; init; }
         public double[] Turns { get; init; } = [];
+        /// <summary>Whoever stands there is taken to another platform, see Rifts.</summary>
+        public bool Sends { get; init; }
+        /// <summary>The thing goes ahead of the boss, so far in a second, and hurts whoever it touches.</summary>
+        public double Drifts { get; init; }
         /// <summary>Or a sector of so many degrees.</summary>
         public double Angle { get; init; }
         /// <summary>What stands there goes as soon as somebody is so close, and becomes a real enemy if nobody came in time.</summary>
@@ -171,6 +190,8 @@ static class Choreography
         public int Cools { get; init; }
         /// <summary>The boss feeds on the moods of everybody, see Moods.</summary>
         public bool Drains { get; init; }
+        /// <summary>The boss leaves for another place, see Rifts.</summary>
+        public bool Rift { get; init; }
         /// <summary>The helpers of this kind go.</summary>
         public int Dismiss { get; init; }
         /// <summary>The helpers only stand there, to be destroyed.</summary>
@@ -209,6 +230,9 @@ static class Choreography
         Check(plan.Basic >= 0 && plan.Distance is >= 0 and <= 3000, "basic is the number of a skill, distance at most 3000");
         Check(plan.Cold is null or { Buff: > 0, Frozen: > 0, Fire: >= 0, Burning: >= 0 }, "cold needs two buffs");
         Check(plan.Moods is null or { Joy: > 0, Worry: > 0, Strength: > 0 }, "moods need three buffs");
+        Check(plan.Rises >= 0, "rises is a skill");
+        Check(plan.Rifts is null or { Npc: > 0, Places.Length: >= 2 and <= 9, Hurt: >= 0 and <= 5, Lures: >= 0 } && plan.Rifts?.Places.Concat(plan.Rifts.Doors.Values).All(p => p.Length == 4) != false && (plan.Rifts is not { Lures: > 0 } || plan.Rifts.Lured > 0)
+            && plan.Rifts?.Doors.Keys.All(k => k.Length == 3 && k[1] == '_' && k[0] - '0' is var a && k[2] - '0' is var b && a != b && a >= 0 && b >= 0 && a < plan.Rifts.Places.Length && b < plan.Rifts.Places.Length) != false, "rifts need an NPC, places and doors such as \"0_1\", each with four numbers, and lures a buff");
         Check(plan.Guard is null or { Skill: > 0, Buff: > 0, Health: > 0 and <= 50, Damage: >= 0 and <= 20, Cools: >= 0 }, "a guard needs a skill, a buff and at most 50 percent of the health");
         Check(plan.Forms.Values.All(x => x.Model != "" && x.Rider is null or { Npc: > 0, Bind: > 0 }), "a form needs a model, and its rider an NPC and a bind");
         Check(plan.Phases.Select(p => p.Name).Distinct().Count() == plan.Phases.Length, "two phases have the same name");
@@ -231,6 +255,7 @@ static class Choreography
                 Check(s is { Prepares: 0, Quicker: 1, Stopped: 0 } || s is { Breakable: true, Prepares: > 0 and <= 60, Quicker: > 0 and <= 1, Stopped: >= 0 }, at + "prepares, quicker and stopped belong to a breakable skill");
                 Check(!s.AfterStop || s.Every == 0 && p.Steps.Any(o => o.Breakable), at + "afterStop needs a breakable skill in the same phase and does not repeat");
                 Check(s is { Cools: 0 } || s is { Cools: > 0 and <= 100, Skill: > 0 } && plan.Cold is not null, at + "cools needs a skill and cold");
+                Check(!s.Rift || s.Skill > 0 && plan.Rifts is not null, at + "rift needs a skill and rifts");
                 Check(!s.Drains || s.Skill > 0 && plan.Moods is not null, at + "drains needs a skill and moods");
                 Check(!s.Idle || s.Spawn > 0, at + "only helpers can be idle");
                 foreach (int kind in new[] { s.While, s.With, s.By, s.Cover, s.Dismiss, s.To })
@@ -245,6 +270,7 @@ static class Choreography
                     Check(z.Radius is > 0 and <= 5000 && z.Inner >= 0 && z.Inner < z.Radius && z.Ratio is >= 0 and <= 20 && z.Size is > 0 and <= 20, zone + "it needs a radius, ratio is at most 20, size at most 20");
                     Check(z.Sign.Length <= 100 && z is { Shows: >= 0, Thing: >= 0, Effect: >= 0, Buff: >= 0, BuffLasts: >= 0 and <= 600, Stands: >= 0, Leaves: >= 0 }, zone + "a number is out of range");
                     Check(z.Stacks is >= 1 and <= 100 && z.Frees.All(b => b > 0) && z.Width is >= 0 and <= 5000 && (z is { Width: 0, Angle: 0, Turns: [] } || z is { Inner: 0, On: "boss" } && z.Width > 0 != z.Angle > 0) && z.Angle is >= 0 and <= 360 && z.Melts is >= 0 and <= 2000 && (z.Melts == 0 || z.Stands > 0), zone + "lanes and sectors start at the boss and need a width or an angle, stacks is at most 100, melts needs stands");
+                    Check((!z.Sends || plan.Rifts is not null) && (z.Drifts == 0 || z is { Drifts: > 0 and <= 1000, On: "boss", Thing: > 0, Width: 0, Angle: 0, Times: 1 }), zone + "sends needs rifts, drifts is for a thing at the boss");
                     Check(!z.Follow || z.On is "all" or "target" or "random", zone + "only a place under a player can follow");
                 }
                 Check(s.Form == "" || plan.Forms.ContainsKey(s.Form), at + $"there is no form \"{s.Form}\"");
@@ -329,6 +355,12 @@ static class Choreography
         internal int Senses;
         internal readonly Dictionary<long, long> Frozen = [], Dark = [];
         internal readonly Dictionary<long, (bool Well, int Seconds)> Felt = [];
+
+        /// <summary>For rifts, see Fight.Rifts.cs: where it is, which are open, when it may fetch somebody, who has just gone through until when and who stayed behind since when.</summary>
+        internal int Platform;
+        internal long FetchAt, LureAt;
+        internal readonly Dictionary<string, Enemy> Open = [];
+        internal readonly Dictionary<long, long> Passed = [], Behind = [];
 
         /// <summary>How often somebody has stopped a skill.</summary>
         public int Stopped { get; private set; }

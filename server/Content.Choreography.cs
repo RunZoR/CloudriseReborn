@@ -10,10 +10,11 @@ static partial class Content
     static bool Choreographed(int id) => id is >= 4_000_000 and < 5_000_000 or >= 3_007_216 and <= 3_007_310;
     /// <summary>What only their scripts give: caught in a sticky web, swallowed, a shell of needles, held by claws, poison that grows, demonic qi and lost memory, warmth, a burning fire, a shield, a lost head, moods.</summary>
     static readonly int[] ScriptedBuffs = [2407, 2439, 2449, 2450, 2468, 2104, 2105,
-        1879, 2028, 2016, 2032, 2008, 2014, 2036, 2045, 2046, 2047, 2048, 2049, 2050, 2051, 2055];
+        1879, 2028, 2016, 2032, 2008, 2014, 2036, 2045, 2046, 2047, 2048, 2049, 2050, 2051, 2055,
+        1724, 1809, 2310];
 
-    /// <summary>Stone figures without a name, a fire, a head and a lantern, which only stand there during a fight.</summary>
-    static readonly int[] Figures = [13942, 13944, 13685, 13769, 13755];
+    /// <summary>Stone figures without a name, a fire, a head, a lantern and a rift, which only stand there during a fight.</summary>
+    static readonly int[] Figures = [13942, 13944, 13685, 13769, 13755, 13035];
 
     /// <summary>What the page for building boss fights shows: names in the original, English and German. The server itself does not read it.</summary>
     static void WriteChoreography(Source from)

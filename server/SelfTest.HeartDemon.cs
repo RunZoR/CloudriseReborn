@@ -13,7 +13,7 @@ static partial class SelfTest
         {
             await Task.WhenAll(HeartDemon(1047, [14811, 14812, 14813, 14814], [2, 3], stop.Token), HeartDemon(1064, [14619, 14815, 14816, 14620], [2, 3], stop.Token),
                 HeartDemon(1042, [13759, 13760, 13761, 13762], [2, 3, 7], stop.Token), Turned(stop.Token),
-                HeartDemon(1049, [13644, 13645, 13646], [2, 3, 7], stop.Token), Senses(stop.Token), Zones(stop.Token));
+                HeartDemon(1049, [13644, 13645, 13646, 13647], [2, 3, 7], stop.Token), Senses(stop.Token), Rifts(stop.Token), Zones(stop.Token));
             return true;
         }
         catch (Exception e) { Console.WriteLine("Teil Bosse FEHLGESCHLAGEN: " + e); return false; }
@@ -26,7 +26,7 @@ static partial class SelfTest
             if (Directory.Exists(Path.Combine(up.FullName, "bosses")) && Directory.GetFiles(Path.Combine(up.FullName, "bosses"), $"{Map}-*.json").Length > 0) folder = Path.Combine(up.FullName, "bosses");
         if (folder is null) return; // a server without the shipped files
         var plans = Directory.GetFiles(folder, $"{Map}-*.json").Select(f => Choreography.Read(File.ReadAllText(f))).ToArray();
-        Expect(plans.SelectMany(p => p.Modes.Select(m => (p.Boss, m))).Order().SequenceEqual(bosses.Order().SelectMany(b => modes.Select(m => (b, m)))), "Heart Demon: every boss on both difficulties");
+        Expect(plans.SelectMany(p => p.Modes.Select(m => (p.Boss, m))).Order().SequenceEqual(bosses.Order().SelectMany(b => modes.Where(m => b != 13647 || m != 2).Select(m => (b, m)))), "Heart Demon: every boss on both difficulties");
         var steps = plans.SelectMany(p => p.Phases).SelectMany(p => p.Steps).ToArray();
         Expect(steps.Where(s => s is { Skill: > 0, Damage: > 0 }).All(s => Combat.HitsOf(s.Skill)?.Hits.Length > 0 || s.Mark > 0 || s.Zones.Length > 0), "Heart Demon: every skill hits or does something to its target");
         Expect(steps.Where(s => s.Mark > 0).All(s => Combat.BuffOf(s.Mark) is not null) && steps.Where(s => s.Buff > 0).All(s => Combat.BuffOf(s.Buff) is not null) && steps.SelectMany(s => s.Zones).All(z => (z.Buff == 0 || Combat.BuffOf(z.Buff) is not null) && new[] { z.Stands, z.Leaves }.All(n => n == 0 || Combat.Create(n, new(Map, 0, 0, 0, 0)) is not null)), "Heart Demon: the server knows what they give");
@@ -272,6 +272,105 @@ static partial class SelfTest
             end.Cancel();
         }
         await Task.WhenAll(Friend(), Fire(), Shatter(), Stopped(), Guard(true), Guard(false), Feelings(), Plants(true), Plants(false), Gone(), Sector());
+    }
+
+    /// <summary>A boss who goes to other platforms: whoever follows, whoever does not, what comes out of a rift, a ball that floats through and the way back.</summary>
+    static async Task Rifts(CancellationToken stop)
+    {
+        const int Empty = 99_999; // no map, so its floor is where the plan says
+        const string Doors = "\"rifts\":{\"npc\":13035,\"places\":[[0,0,0,0],[4000,0,2000,180]],\"doors\":{\"0_1\":[1000,0,200,0],\"1_0\":[3000,0,2200,180]},\"hurt\":0.2,\"shocks\":{\"1809\":500},\"lures\":14178,\"lured\":2310},";
+        string Plan(string steps, string top = "") => "{\"boss\":9009,\"name\":\"x\"," + top + "\"phases\":[{\"name\":\"A\",\"steps\":[" + steps + "]}]}";
+        string Wrong(string step, string top = "") { try { Choreography.Read(Plan(step, top)); return ""; } catch (InvalidDataException e) { return e.Message; } }
+        Expect(Wrong("{\"at\":1,\"skill\":5,\"rift\":true}").Contains("rift") && Wrong("{\"at\":1,\"skill\":5,\"zones\":[{\"radius\":5,\"sends\":true}]}").Contains("sends")
+            && Wrong("{\"at\":1,\"say\":\"x\"}", Doors.Replace("1_0", "1_5")).Contains("0_1"), "Rifts: mistakes in the new fields are named");
+
+        (Fight Fight, Enemy Boss, ConcurrentQueue<Enemy> Came, CancellationTokenSource End) Start(string plan, Dictionary<long, Place> places, bool goes = true, ConcurrentQueue<string>? told = null)
+        {
+            var came = new ConcurrentQueue<Enemy>();
+            // The client of a player goes where it is told and reports that
+            var fight = new Fight((_, who, type, frame) => { if (type == World.MoveToPosition && goes) lock (places) if (places.TryGetValue(who, out var at) && Carried(frame) is { } to) { places[who] = at with { X = to.X, Y = to.Y, Z = to.Z }; } },
+                (_, _, m) => told?.Enqueue(string.Join(' ', m) + " "), (_, _) => { }, pid => { lock (places) return places.GetValueOrDefault(pid); }, (_, _, _) => { }, _ => Stats.Bare, _ => null, (_, _, _) => { }, (_, _, _) => { }, _ => { lock (places) return [.. places.Keys]; });
+            fight.Returned += came.Enqueue;
+            var boss = fight.Add(new(9009, 9_900_010, 0, 0, 0, 0, []) { Boss = true, Power = 0.05 }, Empty);
+            boss.Run = new(Choreography.Read(plan), Environment.TickCount64);
+            foreach (long pid in places.Keys) boss.Attackers.Add(pid);
+            boss.Threat[1] = 100;
+            var end = CancellationTokenSource.CreateLinkedTokenSource(stop);
+            _ = fight.Run(end.Token);
+            return (fight, boss, came, end);
+        }
+        static (float X, float Y, float Z)? Carried(byte[] f) => (BinaryPrimitives.ReadInt64LittleEndian(f.AsSpan(31)), BinaryPrimitives.ReadInt64LittleEndian(f.AsSpan(39)), BinaryPrimitives.ReadInt64LittleEndian(f.AsSpan(47)));
+        async Task<bool> Soon(Func<bool> what, int ms) { for (int i = 0; i < ms / 50 && !what(); i++) await Task.Delay(50, stop); return what(); }
+        const string Leaves = "{\"at\":0,\"skill\":4101369,\"damage\":0,\"rift\":true}";
+        Place P(double x, double z = 0) => new(Empty, x, 0, z, 0);
+
+        async Task Through()
+        {
+            var places = new Dictionary<long, Place> { [1] = P(200), [2] = P(-300) };
+            var (fight, boss, came, end) = Start(Plan(Leaves, Doors), places);
+            Expect(await Soon(() => boss.Npc.X > 3900 && boss.Npc.Z > 1900, 6000) && came.Count(h => h.Npc.Tid == 13035) == 2, "Rifts: it leaves and two rifts stand there");
+            lock (places) places[1] = P(1000);
+            Expect(await Soon(() => { lock (places) return places[1].X > 3100 && places[1].Z > 1900; }, 2000), "Rifts: whoever goes in comes out on the other side");
+            Expect(fight.LifeOf(1) < 1 && fight.LifeOf(2) == 1, "Rifts: and is hurt");
+            await Task.Delay(2500, stop);
+            lock (places) Expect(places[1].Z > 1900, "Rifts: and does not go back at once");
+            // the other one stays behind
+            Expect(await Soon(() => { lock (places) return places[2].Z > 1900; }, 24000), "Rifts: whoever stays behind is fetched after a while");
+            fight.LoseForTest(boss, 1, 1e12);
+            Expect(boss.Dead && await Soon(() => { lock (places) return places.Values.All(p => p.Z < 100); }, 5000), "Rifts: after its defeat everybody comes back to the ground");
+            end.Cancel();
+        }
+        async Task Alone()
+        {
+            var places = new Dictionary<long, Place> { [1] = P(200) };
+            var (fight, boss, _, end) = Start(Plan(Leaves, Doors), places);
+            Expect(await Soon(() => boss.Npc.X > 3900, 6000), "Rifts: it leaves");
+            await Task.Delay(3000, stop);
+            Expect(boss.Npc.X > 3900 && fight.LifeOf(1) == 1, "Rifts: it does not walk through the air to its target");
+            Expect(await Soon(() => { lock (places) return places[1].Z > 1900; }, 12000), "Rifts: if nobody follows it fetches somebody");
+            lock (places) places.Remove(1);
+            Expect(await Soon(() => boss.Npc.X == 0 && boss.Npc.Z == 0 && boss.Base is null, 4000), "Rifts: with nobody left it is back where it began");
+            end.Cancel();
+        }
+        async Task Lured()
+        {
+            var places = new Dictionary<long, Place> { [1] = P(200), [2] = P(1400) };
+            var (fight, boss, came, end) = Start(Plan(Leaves, Doors), places);
+            Expect(await Soon(() => boss.Npc.X > 3900, 6000), "Rifts: open");
+            Expect(await Soon(() => came.Any(h => h.Npc.Tid == 14178 && !h.Idle), 19000), "Rifts: beside a rift for long something comes out");
+            end.Cancel();
+        }
+        async Task Ball()
+        {
+            // Ahead of the boss, into the rift and out on the other side
+            var struck = new ConcurrentQueue<string>();
+            var (_, _, _, end) = Start(Plan("{\"at\":0,\"skill\":3007228,\"damage\":0,\"zones\":[{\"on\":\"boss\",\"at\":0.1,\"thing\":100014,\"drifts\":100,\"radius\":200,\"lasts\":30,\"every\":0.5,\"ratio\":1}]},{\"at\":0.1,\"skill\":4101369,\"damage\":0,\"rift\":true}", Doors), new() { [1] = P(200), [2] = P(3700, 2000) }, false, struck);
+            Expect(await Soon(() => struck.Any(m => m.StartsWith("348 ") && m.Contains(" 2 ") && m.Contains(" 3007228 ")), 22000), "Rifts: a ball floats through");
+            end.Cancel();
+            var (still, boss, _, over) = Start(Plan("{\"at\":0,\"skill\":3007228,\"damage\":0,\"zones\":[{\"on\":\"boss\",\"at\":0.1,\"thing\":100014,\"drifts\":600,\"radius\":200,\"lasts\":20,\"every\":0.5,\"ratio\":1}]}"), new() { [1] = P(200), [2] = new(Empty, 1500, 0, 0, 0), [3] = new(Empty, 1500, 900, 0, 0) }, false);
+            Expect(await Soon(() => still.LifeOf(2) < 1, 6000) && still.LifeOf(3) == 1 && boss.Npc.X < 700, "Rifts: a ball floats ahead and only hurts who is in its way");
+            over.Cancel();
+        }
+        async Task Sent()
+        {
+            var places = new Dictionary<long, Place> { [1] = P(200) };
+            var (_, boss, _, end) = Start(Plan("{\"at\":0,\"skill\":3007228,\"damage\":0,\"zones\":[{\"on\":\"random\",\"after\":1,\"radius\":300,\"sends\":true}]}", Doors), places);
+            Expect(await Soon(() => { lock (places) return places[1].Z > 1900; }, 6000) && boss.Npc.X < 1000, "Rifts: a circle takes somebody away");
+            end.Cancel();
+        }
+        async Task Whirl()
+        {
+            var (fight, boss, _, end) = Start(Plan("{\"at\":60,\"say\":\"x\"}", "\"rises\":4101455,"), new() { [1] = P(100), [2] = P(900) });
+            await Task.Delay(300, stop);
+            fight.DentForTest(boss, 1e9);
+            double before = fight.LifeOf(1);
+            Expect(boss.ShellBroken, "Rifts: with its shell broken it falls apart");
+            await Task.Delay(12000, stop);
+            Expect(boss.ShellBroken && fight.LifeOf(1) >= before, "Rifts: and lies there for long");
+            Expect(await Soon(() => !boss.ShellBroken && fight.LifeOf(1) < 1, 8000) && fight.LifeOf(2) == 1, "Rifts: it gets up in a whirl");
+            end.Cancel();
+        }
+        await Task.WhenAll(Through(), Alone(), Lured(), Ball(), Sent(), Whirl());
     }
 
     /// <summary>Places on the ground, the shelter behind a pillar and helpers who join in, each with players who stand right and wrong.</summary>

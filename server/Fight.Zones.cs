@@ -47,8 +47,8 @@ sealed partial class Fight
     {
         double angle = 2 * Math.PI * (number + Random.Shared.NextDouble()) / z.Count;
         double far = Math.Sqrt(z.Within[0] * z.Within[0] + Random.Shared.NextDouble() * (z.Within[1] * z.Within[1] - z.Within[0] * z.Within[0]));
-        double x = e.Home.X + Math.Cos(angle) * far, y = e.Home.Y + Math.Sin(angle) * far;
-        return new(e.Map, x, y, Floor.At(e.Map, x, y, e.Home.Z), 0);
+        double x = e.Ground.X + Math.Cos(angle) * far, y = e.Ground.Y + Math.Sin(angle) * far;
+        return new(e.Map, x, y, Floor.At(e.Map, x, y, e.Ground.Z), 0);
     }
 
     void Burst(Enemy e, long life, long target, Choreography.Step step, Choreography.Zone z, Dictionary<long, long> next, long pid, Place at, Enemy? stands)
@@ -66,6 +66,7 @@ sealed partial class Fight
                 if (_fallen.ContainsKey(pid) || where(pid) is not { } now || now.Scene != e.Scene) return;
                 at = now with { Face = 0 };
             }
+            if (z.Drifts > 0) { _ = Drift(e, step, z); return; }
             if (z.Thing != 0) Set(e, z.Thing, at, z.Radius, Math.Max(0.5, z.Lasts));
             if (z.Leaves != 0) Appear(e, z.Leaves, at, true);
         }
@@ -86,6 +87,7 @@ sealed partial class Fight
                 if (z.Ratio > 0) Hurt(pid, e.Npc.Uid, Stats.EnemyBlow(e.Npc.Level) * e.Npc.Power * Buffs.AttackOf(e.Npc.Uid) * z.Ratio / (z.Share ? struck.Length : 1), false, step.Skill, z.Effect, false, fell);
                 if (z.Buff != 0 && !_fallen.ContainsKey(pid)) Bless(pid, e.Npc.Uid, [new(z.Buff, z.Stacks, (int)(z.BuffLasts * 1000))]);
                 foreach (int buff in z.Frees) Buffs.Remove(pid, buff);
+                if (z.Sends && !_fallen.ContainsKey(pid)) Send(e, pid);
             }
         }
         foreach (var (pid, death) in fell) playerDied(pid, death, true);
