@@ -23,7 +23,7 @@ Everything that is built but not confirmed in the client, bundled into evenings.
 | Start here: one dungeon together | T08, K08, K17, K13, S09, D11, D04, D01 |
 | Fighting together | S08, K16, D10, T02, T03 |
 | Trade, mail before auctions | S02, S03, T09, S06 |
-| Contacts | S01, S04, S07, S10, W07, W09, W06 |
+| Contacts | S01, S04, S07, S10, W07, W09, W06, T63 |
 
 ## Group
 

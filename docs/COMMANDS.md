@@ -93,6 +93,10 @@ Parts in parentheses are optional.
 | `!kick player` | Disconnect a player |
 | `!ban player-or-account` | Lock the account and disconnect it. A player who is offline has to be named by the account. Needs accounts with passwords |
 | `!unban account` | Unlock the account |
+| `!mute TIME player-or-account` | No chat for that time on any channel, for all characters of the account: `30m`, `2h` or `7d`, up to a year. Works offline too, a new time replaces the old one. Use `account:NAME` or `character:NAME` if a name is ambiguous. `!mute` alone lists who is muted. Needs accounts with passwords |
+| `!unmute player-or-account` | May write in the chat again |
+| `!reports`, `!reports NUMBER`, `!reports player` | Open reports of players, one of them in full, or all about a player, closed ones too |
+| `!reports done NUMBER` | Close a report |
 | `!grantadmin name` | Grant administrator rights to the account or the character's account |
 | `!revokeadmin name` | Remove administrator rights from the account or the character's account |
 | `!enemy (ID)` | Put an enemy at your position, for testing (default 615) |
@@ -111,5 +115,7 @@ If several maps share a name, choose one of the numbers shown with `!map`.
 
 - Item, NPC and enemy IDs are the numbers of the client's own tables. Items can be found with `!find`, the others have no search by name yet.
 - Without `!revive` a fallen character chooses in a window where to stand up, and returns to the travel point by itself after one minute, or after five with a party in a dungeon. A healer can raise it there with a skill.
-- Administrators cannot be banned. Take the role away first.
+- Administrators cannot be banned or muted. Take the role away first.
+- Players report others in the menu of a name. Administrators in the game are told at once. Reports are deleted after 90 days. The text in a report comes from the player who sent it and is not checked.
+- A mute stops the chat only. Letters and player commands still work.
 - A ban locks the account, not the person: with open registration they can create a new account.

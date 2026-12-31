@@ -68,7 +68,7 @@ static class World
     }
 
     /// <summary>Id, actor type 1 (player), 255, a number that is 0 here, then the property block.</summary>
-    public static byte[] Enter(long pid, LuaTable actor, Place at, Outfit outfit, Bag? bag = null, Resources? resources = null, long team = 0, Mounts.State? mounts = null, Guilds.Badge? guild = null, Combat.Growth? growth = null, LuaTable? titles = null)
+    public static byte[] Enter(long pid, LuaTable actor, Place at, Outfit outfit, Bag? bag = null, Resources? resources = null, long team = 0, Mounts.State? mounts = null, Guilds.Badge? guild = null, Combat.Growth? growth = null, LuaTable? titles = null, Wallet? wallet = null)
     {
         long Int(string key, long fallback) => actor[key] is long n ? n : fallback;
         long skeleton = Int("prop_base_skeleton", 1);
@@ -80,7 +80,7 @@ static class World
         p.Add(5, Int("prop_base_vocation", 0));
         p.Add(6, skeleton);
         p.AddVector(16, (float)at.X, (float)at.Y, (float)at.Z, (float)at.Face); // prop_base_position
-        p.Add(105, Int("prop_sys_portrait", 0));
+        p.Add(Portraits.Active, Int(Portraits.Property, 0));
         p.Add(214, Int("prop_sys_avatar_feature", 0));
         // Face, hair and colors as the client's creation wrote them: "v:5;1:…;2:…|…". '|' separates the parts of a hairstyle
         // (share/face_verification). Without it in this list the others, and the player in the world, saw a black bald head.
@@ -175,7 +175,13 @@ static class World
             foreach (int window in (int[])[963, 1020, 1022, Astral.Switch, Pets.Switch]) p.Add(window, 1);
         }
         p.Add(CloudriseReborn.Titles.Worn, titles ?? new());
-        if (bag is not null) p.Add(CloudriseReborn.Titles.Owned, CloudriseReborn.Titles.OwnedBy(bag));
+        if (bag is not null)
+        {
+            p.Add(CloudriseReborn.Titles.Owned, CloudriseReborn.Titles.OwnedBy(bag));
+            p.Add(Portraits.Owned, Portraits.List(actor, wallet));
+            p.Add(Portraits.Switch, 1L);
+            p.Add(Portraits.AddSwitch, 1L);
+        }
 
         return Frame(pid, 1, 0, p);
     }
@@ -426,6 +432,8 @@ static class World
     /// <summary>The guild of a player, 0 and no name for none.</summary>
     /// <summary>The titles a player wears, for everybody who sees it. Owned only for the player itself.</summary>
     public static byte[] Titled(long id, LuaTable worn, LuaTable? owned = null) { var p = new Props(); p.Add(CloudriseReborn.Titles.Worn, worn); if (owned is not null) p.Add(CloudriseReborn.Titles.Owned, owned); return Update(id, p); }
+    public static byte[] Portrait(long id, long value) { var p = new Props(); p.Add(Portraits.Active, value); return Update(id, p); }
+    public static byte[] PortraitList(long id, LuaTable owned) { var p = new Props(); p.Add(Portraits.Owned, owned); return Update(id, p); }
     public static byte[] Guild(long id, long guild, string name) { var p = new Props(); p.Add(106, guild); p.Add(107, name); return Update(id, p); }
 
     public static byte[] Resource(long id, Resources r) { var p = new Props(); r.Add(p); return Update(id, p); }

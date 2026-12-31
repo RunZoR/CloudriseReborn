@@ -107,6 +107,7 @@ sealed partial class Game
                 c.Items.CatchUp(c.Quests.Done.Where(Quests.All.ContainsKey).Select(id => Quests.All[id].Level));
                 c.Quests.Level = c.Items.Level;
                 OpenWallet(c, actor);
+                ShowSavedPortrait(actor, c.Items);
                 LearnToFly(c);
                 UseStars(c);
                 c.AstralTold = AstralNow(c);
@@ -118,7 +119,7 @@ sealed partial class Game
                 c.Team = _teams.IdOf(pid);
                 _guilds.Prepare(c);
                 c.Area = Areas.At(c.Place.Map, c.Place.X, c.Place.Y);
-                await c.SendFrame(World.SyncEnter, World.Enter(pid, actor, c.Place, c.Outfit, c.Items, c.Resources, c.Team, c.Mounts, c.Guild.Entered, GrowthOf(c), c.Titles), stop);
+                await c.SendFrame(World.SyncEnter, World.Enter(pid, actor, c.Place, c.Outfit, c.Items, c.Resources, c.Team, c.Mounts, c.Guild.Entered, GrowthOf(c), c.Titles, c.Mall?.Wallet), stop);
                 await c.SendFrame(World.SyncEnterFinish, World.EnterFinish(pid), stop);
                 c.Show(pid);
                 _friends.Open(c); // from here on others can reach the player

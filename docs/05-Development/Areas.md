@@ -113,7 +113,7 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 | 5 | 3 | [GRP-004](Tasks/GRP-004.md) · Keep a fixed team | backlog | [GRP-002](Tasks/GRP-002.md) | T57 |
 | 6 | 2 | [SOC-001](Tasks/SOC-001.md) · Connect player mentors and apprentices | backlog | — | T37 |
 | 6 | 2 | [SOC-002](Tasks/SOC-002.md) · Customize a visiting card | backlog | — | T38, W09 |
-| 6 | 2 | [SOC-003](Tasks/SOC-003.md) · Choose portraits and avatars | backlog | — | T39 |
+| 6 | 2 | [SOC-003](Tasks/SOC-003.md) · Choose portraits and avatars | review | — | T39 |
 
 ## PvP
 
@@ -146,6 +146,6 @@ No tasks.
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
 | 3 | 1 | [OPS-001](Tasks/OPS-001.md) · Carry many players at once | backlog | — | T62 |
-| 3 | 1 | [OPS-003](Tasks/OPS-003.md) · Report and mute players | backlog | — | T63, W06 |
+| 3 | 1 | [OPS-003](Tasks/OPS-003.md) · Report and mute players | review | — | T63, W06 |
 | 3 | 2 | [OPS-002](Tasks/OPS-002.md) · Install and join from other computers | backlog | — | N04, N02, N03 |
 | 3 | 2 | [OPS-005](Tasks/OPS-005.md) · Give servers without the game their data | review | — | N05 |

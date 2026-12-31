@@ -5,7 +5,13 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 ## 2026-12-31
 
 - New: **First acted talk** One side quest in the open world now plays its short talk after you accept it and when you reach its goal.
-  - Message 643 for quest 3605 only, as a try. `Quest.Acts` from `quest_dialog`, `Quests.Acted`. QST-004 step 3, self-test only, W19 open. Export 131, no database step.
+  - Message 643 for quest 3605 only, as a try. `Quest.Acts` from `quest_dialog`, `Quests.Acted`. QST-004 step 3, self-test only, W19 open. Export 132, no database step.
+
+- New: **Report and mute players** You can report a player from the menu of a name, and administrators can read the reports and mute somebody for a time.
+  - New `Moderation.cs` and `Game.Moderation.cs`, commands `!reports`, `!mute` and `!unmute`, 467 `complaint.lua`, error -3797719970702283149. Reports go after 90 days and stay out of the log. `IStorage.OwnerOf` also knows a character that is not written yet. OPS-003, self-test only, check T63. Database step 25, no export change.
+
+- New: **Portraits and frames** Unlock portraits and frames from vouchers and choose how your character appears to other players.
+  - SOC-003. Account-wide unlocks and per-character choices. Export 131, database step 24. Server self-test only, real-client check T39 remains open.
 
 - New: **Character online time** Each character now keeps its time spent online.
   - Counts after entering the world, including map loads. Earlier time is unavailable; biography conditions remain for BIO-001. Saved apart from the quests, so a second sign-in cannot touch quest progress. Self-test only, database step 23, W18 open.

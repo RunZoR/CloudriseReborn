@@ -15,6 +15,8 @@ interface IStorage : IDisposable
     List<string> Names();
     /// <summary>Accounts of characters with this exact name, including pending additions and deletions.</summary>
     IEnumerable<string> CharacterAccounts(string name);
+    /// <summary>Name and account of a character, also one that is not written yet. Null if there is none.</summary>
+    (string Name, string Account)? OwnerOf(long pid);
     /// <summary>The highest id of a character, 0 if there is none.</summary>
     long LastId();
     bool HasCharacters(string account);

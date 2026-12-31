@@ -104,6 +104,7 @@ sealed partial class Game
         _fight.TeamOf = pid => { lock (_world) return _online.GetValueOrDefault(pid) is { Team: not 0 } c ? [.. _online.Where(o => o.Value.Team == c.Team).Select(o => o.Key)] : [pid]; };
         if (Config.Now.SkillPrograms) Program.Log(_fight.UsePrograms(true) ? "The skills follow the programs of the client" : "skillPrograms: the programs of the client are not there, the skills go by its tables");
         _homes = new(_store);
+        _moderation = new(dataDir);
         OldSaves.Import(dataDir, _store);
         _lastPid = Math.Max(1000, _store.LastId());
         foreach (var name in _store.Names()) CountName(name, 1);
@@ -130,7 +131,7 @@ sealed partial class Game
     readonly SharedBank _shared;
     readonly AuctionHouse _auction;
     readonly Cooldowns _cooldowns = new();
-    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop), RunLessons(stop), RunMail(stop), RunGuilds(stop), RunAuction(stop), RunDungeons(stop));
+    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop), RunLessons(stop), RunMail(stop), RunGuilds(stop), RunAuction(stop), RunDungeons(stop), RunReports(stop));
 
     readonly HashSet<Task> _playing = [];
 
@@ -184,7 +185,7 @@ sealed partial class Game
         or MakeRecipe or CookRecipe or StudyRecipe or RefineMaterial or ExtractFromSlot or ExtractByItem or CookIngredients
         or BuyHome or BuyFreeHome or MoveHome or ReturnHome or HomesOfPlanet or SavePlan or LoadPlan or KeepPrefab
         or Combat.Choose or Combat.ChangeMastery or Combat.ChangeConfiguration or Combat.SwitchGlyph
-        or Pets.Change or Pets.Feed or Pets.FeedGear or Astral.Light or Titles.Wear or Titles.TakeOff
+        or Pets.Change or Pets.Feed or Pets.FeedGear or Astral.Light or Titles.Wear or Titles.TakeOff or Portraits.Select
         or 167; // mounts
 
     async Task Dispatch(Connection c, int msg, object?[] a, CancellationToken stop)
@@ -209,6 +210,7 @@ sealed partial class Game
             await AstralMessage(c, msg, a, stop) ||
             await InspectMessage(c, msg, a, stop) ||
             await TitleMessage(c, msg, a, stop) ||
+            PortraitMessage(c, msg, a) ||
             await TeamMessage(c, msg, a, stop) ||
             c.InWorld && DropMessage(c, msg, a) ||
             c.InWorld && FinderMessage(c, msg, a) ||
