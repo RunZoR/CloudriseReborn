@@ -15,7 +15,7 @@
 | 345 | Client | Close dialog |
 | 323 → 42 | Client | Sign above one NPC that appears |
 | 305 → 596 | Client | The same for a list, after every change of a quest. Answer `{[uid]=sign}` |
-| 643 | Server | A text of `quest_dialog` as LString, played line by line without a window. No answer. Sent only for quest 3605 so far, never seen in the client |
+| 643 | Server | A text of `quest_dialog` as LString, played line by line without a window. No answer. Sent only for quest 3605 so far, both of its lines seen in the client on 2026-12-31 |
 | 73, 625 | Server | Templates that are only there for quests (property 1253). They glow while needed |
 | 87 | Server | Biographies on entry and on a new day: running one, `{[id]=state}`, `{[id]=conditions met}`, quest and list of the day |
 | 490 → 226, 636 | Client | Start a biography. 228 → 372, 419 gives it up |

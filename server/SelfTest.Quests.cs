@@ -243,6 +243,9 @@ static partial class SelfTest
         await c.Send(0xFF, Pickle.Pack(307, 2938, 105612)); await Begins(2938);
         Expect(c.Parts!["huangling"] is false && c.Parts["danmutai"] is null, "vor den Quests ist das Mausoleum verborgen");
         var shade = Quests.On(5).Single(n => n.Tid == 5637);
+        // Places where the owner swam on 2026-12-31. The heights have a floor there too, the surface of the pond.
+        Expect(Content.InMausoleum.Values.All(p => new[] { (23468, -66887), (23363, -67281), (22653, -68181) }.All(w => Math.Pow(p[0] - w.Item1, 2) + Math.Pow(p[1] - w.Item2, 2) > 1200 * 1200)), "niemand aus der Vision steht im Teich");
+        Expect(new[] { (2946, 5651), (2947, 5652) }.All(q => Quests.All[q.Item1].Goals.Single(g => g.Kind == "TargetRegion").Place is { } at && at.SequenceEqual(Content.InMausoleum[(5, q.Item2)])), "das Ziel liegt weiter vorn, nicht an der Tür");
         var hall = Quests.Enemies[5].Where(n => Content.InMausoleum.ContainsKey((5, n.Tid))).Select(n => n.Uid).ToArray();
         Expect(!c.Around.Contains(shade.Uid) && !hall.Any(c.Around.Contains), "vor den Quests ist niemand aus der Vision zu sehen");
         await c.Send(0xFF, Pickle.Pack(11, 105629)); await Begins(2939);
@@ -293,7 +296,6 @@ static partial class SelfTest
         foreach (var (tid, quest) in new[] { (5651, 2946), (5652, 2947) })
         {
             await Task.Delay(600);
-            await Stand(door.X, door.Y, door.Z); // the place the quest wants to be reached
             await Defeat(tid, quest);
         }
         await Defeat(5633, 2948);
