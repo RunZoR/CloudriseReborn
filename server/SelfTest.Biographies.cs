@@ -214,7 +214,7 @@ static partial class SelfTest
                 if (q.AcceptNpc != 0) { await Say(a, 115, 0, $"!npc {q.AcceptNpc}"); await Arrive(a); said.AddRange(await Do(a, 11, uid(q.AcceptNpc))); said.AddRange(await Do(a, 307, id, uid(q.AcceptNpc))); }
                 Expect(c.Quests!.Active.ContainsKey(id), $"Biografien: Aufgabe {id} ist angenommen");
                 foreach (var g in q.Goals)
-                    if (g.Kind == "TargetMonster") { c.Defeated.Enqueue((g.Tids[0], 46, 1)); said.AddRange(await Do(a, 97, new LuaTable().Set("x", c.Place.X).Set("y", c.Place.Y).Set("z", c.Place.Z))); }
+                    if (g.Hunt) { c.Defeated.Enqueue((g.Tids[0], 46, 1)); said.AddRange(await Do(a, 97, new LuaTable().Set("x", c.Place.X).Set("y", c.Place.Y).Set("z", c.Place.Z))); }
                     else if (g.Tids.Length > 0) { await Say(a, 115, 0, $"!npc {g.Tids[0]}"); await Arrive(a); said.AddRange(await Do(a, 11, uid(g.Tids[0]))); }
                     else { c.Place = c.Place with { X = g.Place![0], Y = g.Place[1], Z = g.Place[2] }; await Task.Delay(600, all); said.AddRange(await Do(a, 97, new LuaTable().Set("x", c.Place.X).Set("y", c.Place.Y).Set("z", c.Place.Z))); }
                 await Say(a, 115, 0, $"!npc {q.SubmitNpc}");

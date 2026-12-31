@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 135; // raise it when the exported files change, then they are created again
+    public const int Version = 136; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, along the dry corridor of its floor (see Game.Mausoleum), at least 3 m from the ponds beside it.
@@ -1833,7 +1833,7 @@ static partial class Content
         var camps = new Dictionary<int, List<float[]>>();
         var outside = new List<(int Map, int Tid, float[] At)>(); // those whose place nothing tells
         // The level of the enemies is not in the client. They get the one of the first quest that asks for them.
-        int EnemyLevel(int map, int tid) => wanted.TryGetValue((map, tid), out var bounty) ? bounty.Level : Math.Max(Levels.First, quests.Values.Where(q => q.Goals.Any(g => g.Kind == "TargetMonster" && g.Map == map && g.Tids.Contains(tid))).Min(q => q.Level));
+        int EnemyLevel(int map, int tid) => wanted.TryGetValue((map, tid), out var bounty) ? bounty.Level : Math.Max(Levels.First, quests.Values.Where(q => q.Goals.Any(g => g.Hunt && g.Map == map && g.Tids.Contains(tid))).Min(q => q.Level));
         void PutEnemy(int map, int tid, float[] at, string source)
         {
             if (!enemies.TryGetValue(map, out var here)) enemies[map] = here = [];
@@ -1876,9 +1876,9 @@ static partial class Content
                 if (Spot(g.Map) is { } home && groundOf(g.Map)?.Joins(g.Place!, home) is { } joined) { if (joined) reached++; else cut.Add(id); }
             int n = 0;
             foreach (var g in goals)
-                foreach (int tid in g.Kind == "TargetMonster" ? g.Tids.Take(EnemyKinds) : g.Tids)
+                foreach (int tid in g.Hunt ? g.Tids.Take(EnemyKinds) : g.Tids)
                 {
-                    if (g.Kind == "TargetMonster")
+                    if (g.Hunt)
                     {
                         if (InMausoleum.TryGetValue((g.Map, tid), out var vision)) { PutEnemy(g.Map, tid, vision, "hand"); continue; }
                         // Best is where a cutscene shows this kind, then the named place the client files it under
@@ -1890,7 +1890,6 @@ static partial class Content
                         outside.Add((g.Map, tid, stand));
                         continue;
                     }
-                    if (InMausoleum.TryGetValue((g.Map, tid), out var hall)) { Put(g.Map, tid, hall, "hand"); continue; }
                     double angle = (tid * 40 + 60 * n++) % 360 * Math.PI / 180;
                     var at = g.Place!;
                     if (actors.TryGetValue((g.Map, tid), out var places)) Put(g.Map, tid, places.First().Value);
