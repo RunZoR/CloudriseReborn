@@ -8,8 +8,14 @@ sealed class Team(int id)
     public sealed class Member(long pid, int index)
     {
         public readonly long Pid = pid;
-        public int Index = index; // place in the group window, from 1
-        public Connection? Conn;  // null while the player is not in the world
+        int _index = index;
+        Connection? _conn;
+        /// <summary>Place in the group window, from 1.</summary>
+        public int Index { get => _index; set { _index = value; if (_conn is not null) _conn.Squad = Squad; } }
+        /// <summary>Null while the player is not in the world.</summary>
+        public Connection? Conn { get => _conn; set { _conn = value; if (value is not null) value.Squad = Squad; } }
+        /// <summary>Which five of a raid the player belongs to, from 1 (GetSquadID in modules/team of the client).</summary>
+        public int Squad => (_index - 1) / 5 + 1;
         public long? Role;        // damage, healing ... as the player has chosen it
         public LuaTable About = new(); // everything the client wants to know, also when the player is gone
     }
@@ -20,11 +26,10 @@ sealed class Team(int id)
         public bool Applied => Card["is_recruit"] is true;
     }
 
-    /// <summary>The group looks for members. Tag: for what, see <see cref="Recruitment"/>. Open: whoever wants to can join. Since: server time in milliseconds.</summary>
-    public sealed record Advert(int Tag, int Size, string Text, long Filters, bool Open, long Since)
+    /// <summary>The group looks for members. Tag: for what, see <see cref="Recruitment"/>. Open: whoever wants to can join. Gear: the least item level, 0 for none. Since: server time in milliseconds.</summary>
+    public sealed record Advert(int Tag, int Size, string Text, long Filters, bool Open, int Gear, long Since)
     {
-        // Without "equip_limit": the client compares it with the best equipment of the player, which the server does not tell it yet, and would lock its button for everybody.
-        public LuaTable Into(LuaTable t) => t.Set("tag", (long)Tag).Set("max_num", (long)Size).Set("desc", Text).Set("tag_check", Filters).Set("auto_team", Open).Set("timestamp", Since);
+        public LuaTable Into(LuaTable t) => t.Set("tag", (long)Tag).Set("max_num", (long)Size).Set("desc", Text).Set("tag_check", Filters).Set("auto_team", Open).Set("equip_limit", (long)Gear).Set("timestamp", Since);
     }
 
     public readonly int Id = id;
@@ -71,7 +76,7 @@ sealed class Team(int id)
 sealed partial class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Action<long, long> moved)
 {
     const int Created = 572, Refused = 559, Dissolved = 759, Kicked = 288, Exited = 739, Sync = 241, Detail = 580, Joined = 183, Asked = 557,
-        LeaderChanged = 702, AskerGone = 424, ReadyAsk = 93, ReadyAnswer = 189, Marked = 25, Position = 747, Box = 656, BoxGone = 569, AddonNews = 601;
+        LeaderChanged = 702, AskerGone = 424, ReadyAsk = 93, ReadyAnswer = 189, Marked = 25, Position = 747, Box = 656, BoxGone = 569, AddonNews = 113, Bell = 601;
     const int Patience = 60_000, KeepEmpty = 600_000, MostBoxes = 5;
     const double ShareRange = 8000, ShareBonus = 0.1; // 80 meters, and 10 % more for every companion: our own rule
 
@@ -108,6 +113,8 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
         }
     }
 
+    /// <summary>The classes of everybody in the group who is in the game. None without a group.</summary>
+    public HashSet<int> Classes(long pid) { lock (_lock) return [.. (_of.GetValueOrDefault(pid)?.Members ?? []).Select(m => m.Conn?.Items?.Vocation).OfType<int>()]; }
     public bool Leads(long pid) { lock (_lock) return _of.GetValueOrDefault(pid)?.Leader == pid; }
 
     /// <summary>How many are in the group, also those who are not in the world. 0 without a group.</summary>
@@ -238,6 +245,7 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
             Seat(t, host);
             Seat(t, c);
             foreach (var m in t.Members) Tell(m.Conn, Created, t.Detail());
+            Grew?.Invoke(c, [host]);
         }
     }
 
@@ -308,6 +316,21 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
             if (_of.GetValueOrDefault(PidOf(c)) is { } t && t.Find(PidOf(c)) is { } m) { m.Role = role; Refresh(t, m); }
     }
 
+    /// <summary>
+    /// The player fights in the other way now. The symbol in the group goes by what somebody has chosen to be there, then by this. Whoever had chosen something had done
+    /// so for the way of before.
+    /// </summary>
+    public void WayChanged(Connection c)
+    {
+        lock (_lock)
+        {
+            if (_of.GetValueOrDefault(PidOf(c)) is not { } t || t.Find(PidOf(c)) is not { } m) return;
+            if (m.Role is not null) m.Role = WayOf(c);
+            Refresh(t, m);
+        }
+    }
+    static long WayOf(Connection c) => Combat.MasteryOf(c.Selected?[IStorage.PreferenceKey] as LuaTable);
+
     /// <summary>The leader asks whether all are ready.</summary>
     public void AskReady(Connection c) { lock (_lock) if (Led(c) is { } t) TellAll(t, ReadyAsk, t.Id, NameOf(c.Selected)); }
 
@@ -322,6 +345,14 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
     public void Relay(Connection c, string addon, LuaTable what)
     {
         lock (_lock) if (_of.GetValueOrDefault(PidOf(c)) is { } t) TellAll(t, AddonNews, t.Id, PidOf(c), addon, what);
+    }
+
+    /// <summary>A click on the map shows everybody in the group a bell at that place for five seconds. The scale is that of the client, only its own window reads it.</summary>
+    public void Ring(Connection c, LuaTable at)
+    {
+        if (at["mapID"] is not long map || at["subMapID"] is not (null or long) || Lua.Number(at["sceneX"]) is not { } x || Lua.Number(at["sceneY"]) is not { } y || !double.IsFinite(Lua.Real(x)) || !double.IsFinite(Lua.Real(y))) return;
+        var place = new LuaTable().Set("mapID", map).Set("subMapID", at["subMapID"] ?? 0L).Set("sceneX", x).Set("sceneY", y);
+        lock (_lock) if (_of.GetValueOrDefault(PidOf(c)) is { } t) TellAll(t, Bell, place);
     }
 
     /// <summary>A sign over an actor or on the ground, null takes it away.</summary>
@@ -382,12 +413,16 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
         foreach (var i in _invitations.Where(i => i.To == c).ToList()) Refuse(i);
     }
 
+    /// <summary>Somebody has come into a group: who, and who was there before.</summary>
+    public event Action<Connection, Connection[]>? Grew;
+
     void Add(Team t, Connection c, long? role = null)
     {
         var before = t.Members.ToList();
         Seat(t, c, role);
         foreach (var m in before) Tell(m.Conn, Joined, t.Id, t.Members[^1].About);
         Tell(c, Detail, t.Detail()); // not 572, only this one shows the marks
+        Grew?.Invoke(c, [.. before.Select(m => m.Conn).OfType<Connection>()]);
     }
 
     void Promote(Team t, long pid)
@@ -447,8 +482,8 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
             double life = Math.Clamp(lifeOf(m.Pid), 0, 1), most = c.Stats.Health;
             var card = Card(c).Array;
             now.AddRange([("name", card[1]), ("lv", card[2]), ("voc", card[3]), ("portrait", card[4]), ("pve_lv", card[5]), ("pvp_lv", card[6]), ("group_id", card[9]),
-                ("skill_mastery", 0L), ("guild_id", 0L), ("dead", life <= 0 ? 1L : 0L), ("hp", Math.Ceiling(life * most)), ("hp_max", most),
-                ("mp", (long)(c.Resources?.Qi ?? Resources.MaxQi)), ("mp_max", (long)Resources.MaxQi)]);
+                ("skill_mastery", WayOf(c)), ("guild_id", 0L), ("dead", life <= 0 ? 1L : 0L), ("hp", Math.Ceiling(life * most)), ("hp_max", most),
+                ("mp", (long)(c.Resources?.Qi ?? 100)), ("mp_max", (long)(c.Resources?.MaxQi ?? 100))]);
             if ((m.About["scene"] as LuaTable)?.Array[0] is not long scene || scene != c.Place.Scene) now.Add(("scene", new LuaTable((long)c.Place.Scene, (long)c.Place.Map, (long)(c.Place.Copy?.Difficulty ?? 1))));
             pos = new(c.Place.X, c.Place.Y, c.Place.Z, c.Place.Face);
         }

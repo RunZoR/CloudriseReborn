@@ -3,66 +3,24 @@
   "name": "Nightmare Wu Rui",
   "basic": 4102016,
   "modes": [2, 3],
-  "note": "Times guessed, no recording exists. Skills and targets from the dungeon journal. Three chains of three blows, the third hits hard. The health at which he goes to the middle is guessed.",
+  "note": "Skills and targets from the dungeon journal. Three chains of three blows, the third hits hard. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
   "phases": [
     {
       "name": "Fight",
-      "untilHealth": 70,
       "steps": [
-        { "at": 4, "every": 42, "skill": 4102016, "target": "tank", "note": "first chain, on the tank: blow" },
-        { "at": 6.2, "every": 42, "skill": 4102025, "target": "tank", "note": "thrust ahead" },
-        { "at": 8.8, "every": 42, "skill": 4102039, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "strong blow, the third hits hard" },
-        { "at": 17, "every": 42, "skill": 4102017, "target": "near", "note": "second chain, on the nearest" },
-        { "at": 20.8, "every": 42, "skill": 4102019, "target": "near" },
-        { "at": 23.8, "every": 42, "skill": 4102045, "target": "near", "warn": "Away from him!", "note": "the third hits hard, 8 m" },
-        { "at": 31, "every": 42, "skill": 4102023, "target": "far", "note": "third chain, on the farthest" },
-        { "at": 34.4, "every": 42, "skill": 4102020, "target": "far" },
-        { "at": 37.4, "every": 42, "skill": 4102044, "target": "far", "warn": "Away from him!", "note": "the third hits hard, 10 m" }
-      ]
-    },
-    {
-      "name": "Frenzy",
-      "untilSeconds": 18,
-      "steps": [
-        { "at": 0.5, "skill": 4102043, "note": "goes to the middle" },
-        { "at": 4, "skill": 4102018, "warn": "Heavy damage for everybody in 10 seconds: stay together and heal!", "note": "charges for 10 s, hits the whole room" }
-      ]
-    },
-    {
-      "name": "Fight 2",
-      "untilHealth": 35,
-      "steps": [
-        { "at": 4, "every": 42, "skill": 4102016, "target": "tank", "note": "first chain, on the tank: blow" },
-        { "at": 6.2, "every": 42, "skill": 4102025, "target": "tank", "note": "thrust ahead" },
-        { "at": 8.8, "every": 42, "skill": 4102039, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "strong blow, the third hits hard" },
-        { "at": 17, "every": 42, "skill": 4102017, "target": "near", "note": "second chain, on the nearest" },
-        { "at": 20.8, "every": 42, "skill": 4102019, "target": "near" },
-        { "at": 23.8, "every": 42, "skill": 4102045, "target": "near", "warn": "Away from him!", "note": "the third hits hard, 8 m" },
-        { "at": 31, "every": 42, "skill": 4102023, "target": "far", "note": "third chain, on the farthest" },
-        { "at": 34.4, "every": 42, "skill": 4102020, "target": "far" },
-        { "at": 37.4, "every": 42, "skill": 4102044, "target": "far", "warn": "Away from him!", "note": "the third hits hard, 10 m" }
-      ]
-    },
-    {
-      "name": "Frenzy 2",
-      "untilSeconds": 18,
-      "steps": [
-        { "at": 0.5, "skill": 4102043, "note": "goes to the middle" },
-        { "at": 4, "skill": 4102018, "warn": "Heavy damage for everybody in 10 seconds: stay together and heal!", "note": "charges for 10 s, hits the whole room" }
-      ]
-    },
-    {
-      "name": "End",
-      "steps": [
-        { "at": 4, "every": 42, "skill": 4102016, "target": "tank", "note": "first chain, on the tank: blow" },
-        { "at": 6.2, "every": 42, "skill": 4102025, "target": "tank", "note": "thrust ahead" },
-        { "at": 8.8, "every": 42, "skill": 4102039, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "strong blow, the third hits hard" },
-        { "at": 17, "every": 42, "skill": 4102017, "target": "near", "note": "second chain, on the nearest" },
-        { "at": 20.8, "every": 42, "skill": 4102019, "target": "near" },
-        { "at": 23.8, "every": 42, "skill": 4102045, "target": "near", "warn": "Away from him!", "note": "the third hits hard, 8 m" },
-        { "at": 31, "every": 42, "skill": 4102023, "target": "far", "note": "third chain, on the farthest" },
-        { "at": 34.4, "every": 42, "skill": 4102020, "target": "far" },
-        { "at": 37.4, "every": 42, "skill": 4102044, "target": "far", "warn": "Away from him!", "note": "the third hits hard, 10 m" }
+        { "at": 14.5, "every": 31, "skill": 4102021, "note": "recorded. First of three" },
+        { "at": 16.5, "every": 31, "skill": 4102025, "target": "tank", "note": "recorded. Thrust ahead" },
+        { "at": 17.8, "every": 31, "skill": 4102039, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "recorded. Strong blow, the third hits hard" },
+        { "at": 22.8, "every": 70.1, "modes": [3], "skill": 4102043, "note": "time guessed. Goes to the middle" },
+        { "at": 26.9, "every": 70.1, "modes": [3], "skill": 4102018, "warn": "Heavy damage for everybody in 10 seconds: stay together and heal!", "note": "recorded. Charges for 10 s, hits the whole room" },
+        { "at": 31.4, "every": 68.2, "skill": 4102017, "target": "near", "note": "recorded. Second chain, on the nearest" },
+        { "at": 32.9, "every": 68.2, "skill": 4102019, "target": "near", "note": "recorded" },
+        { "at": 35, "every": 68.2, "skill": 4102045, "target": "near", "warn": "Away from him!", "note": "recorded. The third hits hard, 8 m" },
+        { "at": 65.4, "every": 61.3, "skill": 4102023, "target": "far", "note": "recorded. Third chain, on the farthest" },
+        { "at": 66.9, "every": 61.3, "skill": 4102020, "target": "far", "note": "recorded" },
+        { "at": 68.4, "every": 61.3, "skill": 4102044, "target": "far", "warn": "Away from him!", "note": "recorded. The third hits hard, 10 m" },
+        { "at": 361.5, "modes": [2], "skill": 4102043, "note": "time guessed. Goes to the middle" },
+        { "at": 365.6, "modes": [2], "skill": 4102018, "warn": "Heavy damage for everybody in 10 seconds: stay together and heal!", "note": "recorded. Charges for 10 s, hits the whole room" }
       ]
     }
   ]

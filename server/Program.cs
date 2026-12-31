@@ -70,6 +70,10 @@ static class Program
             config = Config.Load(data);
             Choreography.Open(data);
             Trials.Open(data);
+            Sizes.Open(data);
+            BossHealth.Open(data);
+            Arenas.Open(data);
+            OwnPortals.Open(data);
             if (int.TryParse(Opt("--port", ""), out int wanted)) config = config with { Port = wanted };
             if (int.TryParse(Opt("--login-port", ""), out int wantedLogin)) config = config with { LoginPort = wantedLogin };
             if (config.Lan && !args.Contains("--lan") && !args.Contains("--internet") && !args.Any(a => a is "--check-config" or "--start-info" or "--find-client" or "--selftest" or "--bot"))
@@ -143,6 +147,7 @@ static class Program
         Log($"Server \"{config.ServerName}\", realm \"{config.RealmName}\", rates: experience {config.Rates.Experience}, money {config.Rates.Money}, drops {config.Rates.Drops}");
         // Whoever lets other computers in has to use passwords. There is no switch to do without.
         var accounts = config.Lan || config.Internet || config.Passwords ? new Accounts(data) : null;
+        OwnDungeons.Open(data); // after the game data, it asks for bosses and enemies
         var game = new Game(data, accounts);
         var login = Task.CompletedTask;
         using var certificate = accounts is null ? null : LoginServer.Certificate(data);
@@ -150,6 +155,7 @@ static class Program
         if (config.Internet)
         {
             Log("INTERNET MODE: anyone may connect. The game only runs over TLS, and a password is always required.");
+            if (config.TrustPlayers) Log("trustPlayers is ignored in internet mode: the rules against cheating stay on.");
             if (!accounts!.List().Any(a => a.Admin)) Log("There is no admin account yet: --create-admin <name>");
             Log(config.Registration ? "Anyone may create an account (registration in server.json)." : "Only the host creates new accounts.");
         }
@@ -158,9 +164,10 @@ static class Program
         else login = new LoginServer(accounts, certificate!, game.HasCharacters).Serve(new TcpListener(config.ListenOn, config.LoginAt), stop.Token);
         var play = Serve(new TcpListener(config.ListenOn, config.Port), game, stop.Token, config.Internet ? certificate : null);
         if (!play.IsCompleted && !login.IsFaulted) ServerStatus.Of(config).Publish(session);
+        if (client is not null && !play.IsCompleted) _ = Task.Run(() => Content.WatchQuestions(client, data, stop.Token));
         // Beside the game, and whatever happens to it the game runs on. The address carries the key, so it goes to a window only, never into a log.
         if (config.ShopPage && !play.IsCompleted)
-            _ = Task.Run(() => ShopAdmin.Beside(data, client, config.ShopPageAt, Console.Out, !Console.IsOutputRedirected, TimeSpan.FromSeconds(15), stop.Token));
+            _ = Task.Run(() => ShopAdmin.Beside(data, client, config.ShopPageAt, Console.Out, !Console.IsOutputRedirected, TimeSpan.FromSeconds(15), stop.Token, game));
         var ended = await Task.WhenAny(login == Task.CompletedTask ? Task.Delay(Timeout.Infinite, stop.Token) : login, play);
         stop.Cancel();
         await ended.ContinueWith(t => { if (t.Exception is { } e) Log("Server stopped: " + e.GetBaseException().Message); }, TaskScheduler.Default);

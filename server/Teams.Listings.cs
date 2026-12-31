@@ -19,6 +19,7 @@ sealed partial class Teams
     const int ListingSync = 654, ListingList = 349;
     // Our own limits. The client allows 40 and 16, but does not count every letter as one.
     const int LongestText = 80, LongestWish = 32, MostListed = 100, MostApplicants = 50, ApplicantPatience = 300_000;
+    const int MostGear = 9999;
     const long AllFilters = 15; // four bits: newcomers welcome, asks for help, a challenge, daily quests
 
     static long Clock => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -33,7 +34,7 @@ sealed partial class Teams
     /// The leader advertises the group or changes the listing. Somebody without a group gets one of its own. Tag null ends the listing.
     /// Returns what to tell the player if it is refused.
     /// </summary>
-    public string? List(Connection c, long? tag, long? size, string? text, long filters, bool open, Func<Connection, int, bool> levelOk)
+    public string? List(Connection c, long? tag, long? size, string? text, long filters, bool open, long gear, Func<Connection, int, bool> levelOk)
     {
         lock (_lock)
         {
@@ -48,7 +49,7 @@ sealed partial class Teams
             bool made = t is null;
             if (t is null) Seat(t = new(++_lastTeam) { Leader = pid }, c);
             long since = t.Listing is { } old && old.Tag == wanted ? old.Since : Clock; // changing the text neither renews a listing nor lifts it to the top
-            t.Listing = new((int)wanted, Math.Max(most, t.Members.Count), Short(text, LongestText), filters & AllFilters, open, since);
+            t.Listing = new((int)wanted, Math.Max(most, t.Members.Count), Short(text, LongestText), filters & AllFilters, open, (int)Math.Clamp(gear, 0, MostGear), since);
             if (made) Tell(c, Created, t.Detail()); else TellListing(t);
             return null;
         }
@@ -77,6 +78,7 @@ sealed partial class Teams
                 return null;
             }
             if (!levelOk(c, Recruitment.Of(t.Listing!.Tag)!.MemberLevel)) return $"You need level {Recruitment.Of(t.Listing.Tag)!.MemberLevel - Levels.First + 1} for this group";
+            if (Game.BestGear(c.Selected![IStorage.PreferenceKey] as LuaTable).Pve < t.Listing.Gear) return $"This group wants equipment of level {t.Listing.Gear}"; // the client locks its button then
             if (t.Listing.Open) { Add(t, c, role); return null; }
             bool again = t.Askers.ContainsKey(pid);
             if (!again && t.Askers.Count >= MostApplicants) return "Too many players want to join this group at the moment";
@@ -114,7 +116,7 @@ sealed partial class Teams
     static void TellListing(Team t)
     {
         var l = t.Listing;
-        TellAll(t, ListingSync, t.Id, (long?)l?.Tag, (long?)l?.Size, l?.Text, l?.Filters, l?.Open ?? false, null, l?.Since);
+        TellAll(t, ListingSync, t.Id, (long?)l?.Tag, (long?)l?.Size, l?.Text, l?.Filters, l?.Open ?? false, (long?)l?.Gear, l?.Since);
     }
 
     /// <summary>Ends the listing. A group of one was only there for it.</summary>

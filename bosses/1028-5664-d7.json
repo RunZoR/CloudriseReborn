@@ -1,0 +1,16 @@
+{
+  "boss": 5664,
+  "name": "White Tiger",
+  "modes": [7],
+  "airy": true,
+  "note": "The tiger of Wu Yeyu while she is on foot. It hides until the programs of her skills let it appear, roar and pounce.",
+  "phases": [
+    {
+      "name": "Hidden",
+      "waits": true,
+      "steps": [
+        { "at": 0, "buff": 3333036 }
+      ]
+    }
+  ]
+}

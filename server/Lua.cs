@@ -8,9 +8,11 @@ namespace CloudriseReborn;
 /// A small machine for compiled Lua 5.3 programs in the form the client has them. Values are null, bool, long, double, string, <see cref="Table"/>,
 /// <see cref="Function"/>, <see cref="Native"/> or an object of the server (<see cref="IThing"/>). A program has no way out of it: it only reaches what it is given.
 /// </summary>
-static class Lua
+static partial class Lua
 {
     public delegate object?[] Native(object?[] a);
+    /// <summary>A program cannot go on at the moment and will be asked again. Nothing is wrong with it.</summary>
+    public sealed class Pause : Exception;
     public sealed class Error(string text) : Exception(text)
     {
         public string? Place; // file and line of the program
@@ -168,6 +170,8 @@ static class Lua
         public (bool InStack, int Index)[] Ups = [];
         public Proto[] Protos = [];
         public int[] Lines = [];
+        public Proto? Within; // the function it is written in
+        internal bool[]? OnBothSides; // which of its steps a client takes as well, see Lua.Sides.cs
     }
 
     /// <summary>A variable that functions share. It lives in the registers of its function as long as that runs.</summary>
@@ -227,7 +231,7 @@ static class Lua
         p.Ups = new (bool, int)[Count(d, ref at, 2)];
         for (int i = 0; i < p.Ups.Length; i++, at += 2) p.Ups[i] = (d[at] != 0, d[at + 1]);
         p.Protos = new Proto[Count(d, ref at, 1)];
-        for (int i = 0; i < p.Protos.Length; i++) p.Protos[i] = Read(d, ref at, p.Source, depth + 1);
+        for (int i = 0; i < p.Protos.Length; i++) (p.Protos[i] = Read(d, ref at, p.Source, depth + 1)).Within = p;
         p.Lines = new int[Count(d, ref at, 4)];
         for (int i = 0; i < p.Lines.Length; i++) p.Lines[i] = Int(d, ref at);
         for (int n = Count(d, ref at, 9); n > 0; n--) { Text(d, ref at); at += 8; }
@@ -389,6 +393,7 @@ static class Lua
                         if (r[A] is null && Missing is { } missing) { missing(NameOf(p, pc - 1, A)); back = None; }
                         else
                         {
+                            if (r[A] is not Function) _site = (p, pc - 1);
                             try { back = Call(r[A], values); }
                             catch (Error e) when (r[A] is not (Function or Native or IThing)) { throw new Error($"{e.Message} ({NameOf(p, pc - 1, A)})"); }
                         }
@@ -632,8 +637,10 @@ static class Lua
 
     static readonly Table StringLibrary = Library(
         ("format", a => One(Format(Show(At(a, 0)), a))),
-        ("find", a => Find(a)),
-        ("match", a => Find(a, true)),
+        ("find", a => LuaPatterns.Find(Show(At(a, 0)), Show(At(a, 1)), (long)Real(At(a, 2) ?? 1L), True(At(a, 3)))),
+        ("match", a => LuaPatterns.Match(Show(At(a, 0)), Show(At(a, 1)), (long)Real(At(a, 2) ?? 1L))),
+        ("gmatch", a => One(LuaPatterns.Each(Show(At(a, 0)), Show(At(a, 1))))),
+        ("gsub", a => LuaPatterns.Replace(Show(At(a, 0)), Show(At(a, 1)), At(a, 2), (long)Real(At(a, 3) ?? 1e15), (does, with) => First(Call(does, with)))),
         ("sub", a => One(Sub(Show(At(a, 0)), (long)Real(At(a, 1) ?? 1L), (long)Real(At(a, 2) ?? -1L)))),
         ("len", a => One((long)Show(At(a, 0)).Length)),
         ("lower", a => One(Show(At(a, 0)).ToLowerInvariant())),
@@ -683,6 +690,7 @@ static class Lua
                 ("atan", a => One(Math.Atan2(Real(At(a, 0)), Real(At(a, 1) ?? 1L)))),
                 ("deg", a => One(Real(At(a, 0)) * 180 / Math.PI)), ("rad", a => One(Real(At(a, 0)) * Math.PI / 180)),
                 ("fmod", a => One(At(a, 0) is long m && At(a, 1) is long n and not 0 ? (object)(m % n) : Real(At(a, 0)) % Real(At(a, 1)))),
+                ("modf", a => [Math.Truncate(Real(At(a, 0))), Real(At(a, 0)) - Math.Truncate(Real(At(a, 0)))]),
                 ("pow", a => One(Math.Pow(Real(At(a, 0)), Real(At(a, 1))))),
                 ("exp", a => One(Math.Exp(Real(At(a, 0))))), ("log", a => One(a.Length > 1 ? Math.Log(Real(a[0]), Real(a[1])) : Math.Log(Real(At(a, 0))))),
                 ("random", a =>
@@ -712,22 +720,6 @@ static class Lua
     }
 
     // Only plain texts and numbers (%d+) are looked for, not the patterns of Lua.
-    static object?[] Find(object?[] a, bool match = false)
-    {
-        string s = Show(At(a, 0)), what = Show(At(a, 1));
-        int from = Math.Clamp((int)Real(At(a, 2) ?? 1L) - 1, 0, s.Length);
-        if (what is "%d+" or "(%d+)")
-        {
-            int first = s.AsSpan(from).IndexOfAnyInRange('0', '9'), end;
-            if (first < 0) return [null];
-            for (first += from, end = first; end < s.Length && char.IsAsciiDigit(s[end]);) end++;
-            return match ? [s[first..end]] : [(long)first + 1, (long)end];
-        }
-        what = what.Replace("%", "");
-        int at = s.IndexOf(what, from, StringComparison.Ordinal);
-        return at < 0 ? [null] : match ? [what] : [(long)at + 1, (long)(at + what.Length)];
-    }
-
     static string Format(string how, object?[] a)
     {
         var s = new StringBuilder();

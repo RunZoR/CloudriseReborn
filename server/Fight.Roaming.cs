@@ -4,7 +4,7 @@ namespace CloudriseReborn;
 sealed partial class Fight
 {
     const int RoamBeat = 200;
-    const double RoamPiece = 100; // so far between two looks for somebody in the way, half the width of the thinnest thing with a body beside it
+    const double RoamPiece = 100; // so far at most between two looks for somebody in the way, less for a thin thing: a player is 50 wide
 
     /// <summary>A thing goes around the place of the fight, away from the boss, or after whoever smells most. The clients are told of every stretch.</summary>
     async Task Roam(Enemy e, long target, Choreography.Step step, Choreography.Zone z, Dictionary<long, long> next, Place at)
@@ -70,7 +70,7 @@ sealed partial class Fight
                 if (speed > 0) frameToViewers(e.Scene, e.Npc.Uid, World.MoveToPosition, World.MoveTo(uid, at, to, Math.Max(50, speed)));
                 // In short pieces: at the end of the way alone it would have jumped over somebody, the more so after a late beat
                 var left = at;
-                int parts = Math.Max(1, (int)Math.Ceiling((z.Circles != 0 ? Math.Abs(angle - began) * far : Way(left, to)) / RoamPiece));
+                int parts = Math.Max(1, (int)Math.Ceiling((z.Circles != 0 ? Math.Abs(angle - began) * far : Way(left, to)) / Math.Min(RoamPiece, z.Radius + PlayerBody)));
                 for (int i = 1; i <= parts && caught == 0 && !turns; i++)
                 {
                     double part = (double)i / parts, turn = began + (angle - began) * part;

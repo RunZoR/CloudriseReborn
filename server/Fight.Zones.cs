@@ -2,7 +2,10 @@ using System.Collections.Generic;
 
 namespace CloudriseReborn;
 
-/// <summary>Places on the ground where a boss hits a moment later, and helpers who fight along with it. See <see cref="Choreography.Zone"/>.</summary>
+/// <summary>
+/// Places on the ground where a boss hits a moment later, and helpers who fight along with it. See <see cref="Choreography.Zone"/>.
+/// Where the server has the program of a skill from the client, the program lays its places itself, see Fight.Scripted.cs.
+/// </summary>
 sealed partial class Fight
 {
     const int ShowEffect = 469; // an effect at a place: 6 its duration, 17 its size, 10 to 12 the place
@@ -46,7 +49,7 @@ sealed partial class Fight
             {
                 if (z.Sign != "") messageToViewers(e.Scene, e.Npc.Uid, [(long)ShowEffect, e.Npc.Uid, z.Sign, 6L, (long)(Math.Max(0.5, z.After) * 1000), 17L, z.Size, 10L, at.X, 11L, at.Y, 12L, at.Z]);
                 if (z.Shows != 0) Set(e, z.Shows, at, z.Radius, Math.Max(0.5, z.After));
-                var stands = z.Stands != 0 ? Appear(e, z.Stands, at, true) : null;
+                var stands = z.Stands != 0 ? Put(e, z.Stands, at) : null;
                 if (z.Stands != 0 && stands is null) continue;
                 if (stands is not null && z.Melts > 0) { long until = Environment.TickCount64 + (long)(z.After * 1000); _ = Later(300, () => Grows(e, stands, z, until)); continue; }
                 var run = e.Run;
@@ -80,13 +83,13 @@ sealed partial class Fight
                 at = now with { Face = 0 };
             }
             if (z.Wakes > 0) foreach (var c in e.Run?.Clouds ?? []) if (c.Bursts && c.At is { } lies && Way(lies, at) < z.Wakes) c.SetOff = true;
-            if (z.Grows > 0) { _ = Wall(e, target, step, z, next, at); return; }
+            if (z.Grows > 0) { _ = FireWall(e, target, step, z, next, at); return; }
             if (z.Swells > 0) { _ = Swell(e, target, step, z, next, at); return; }
             if (z.Drifts > 0) { _ = Drift(e, step, z); return; }
             if (z.Circles != 0 || z.Chases > 0 || z.Shoots != 0 || z.Bound || z.Reacts.Length > 0 || z.Hatches.Length > 0) { _ = Roam(e, target, step, z, next, at); return; }
             if (z.Box > 0) for (int i = 0; i < 4; i++) Set(e, z.Thing, Before(at with { Face = i * 90 }, z.Box), z.Radius, Math.Max(0.5, z.Lasts));
             else if (z.Thing != 0) Set(e, z.Thing, z.Ahead > 0 && z.Width > 0 ? Before(at, z.Ahead) : at, z.Radius, Math.Max(0.5, z.Lasts));
-            if (z.Leaves != 0) Appear(e, z.Leaves, at, true);
+            if (z.Leaves != 0) Put(e, z.Leaves, at);
             if (z.Calls != 0) Appear(e, z.Calls, at, false);
         }
         Beat(e, life, e.Run, target, step, z, next, at, Environment.TickCount64 + (long)(z.Lasts * 1000));
@@ -114,11 +117,11 @@ sealed partial class Fight
         foreach (long pid in struck)
         {
             next[pid] = now + (long)(z.Every * 1000) - 50;
-            if (z.Ratio > 0) Hurt(pid, e.Npc.Uid, Stats.EnemyBlow(e.Npc.Level) * e.Npc.Power * Buffs.AttackOf(e.Npc.Uid) * z.Ratio * Harder(e, z, pid) / (z.Share ? struck.Length : 1), false, step.Skill != 0 ? step.Skill : step.As, z.Effect, false, fell);
+            if (z.Ratio > 0) Hurt(pid, e.Npc.Uid, Worth(e, 0) * Buffs.AttackOf(e.Npc.Uid) * z.Ratio * Harder(e, z, pid) / (z.Share ? struck.Length : 1), false, step.Skill != 0 ? step.Skill : step.As, z.Effect, false, fell);
             if (z.Buff != 0 && !_fallen.ContainsKey(pid)) { Bless(pid, e.Npc.Uid, [new(z.Buff, z.Stacks, (int)(z.BuffLasts * 1000))]); Ripen(e, pid, z.Buff); }
             foreach (int buff in z.Frees) Buffs.Remove(pid, buff);
             if (z.Sends && !_fallen.ContainsKey(pid)) Send(e, pid);
-            if (z.Push.Length == 2) Shove(z.Push[0] < 0 ? Feet(e) : at, pid, new(z.Push[0], z.Push[1], false, 1));
+            if (z.Push is [var far, var pace]) Push(pid, far < 0 ? Feet(e) : at, far, pace, false, 1);
         }
         return struck.Length;
     }
@@ -141,25 +144,27 @@ sealed partial class Fight
 
     Enemy[] Kind(Enemy boss, int tid) => [.. _enemies.Values.Where(o => o.CalledBy == boss.Npc.Uid && o.Npc.Tid == tid && !o.Dead)];
 
+    /// <summary>Somebody who stands still comes, exactly there.</summary>
+    Enemy? Put(Enemy boss, int tid, Place at)
+    {
+        var helper = Appear(boss, tid, at.X, at.Y, at.Z, at.Face);
+        if (helper is not null) helper.Idle = true;
+        return helper;
+    }
+
     /// <summary>Helpers use a skill, each from its own place. A target at random is another one for each of them.</summary>
     void Join(Enemy boss, int tid, Combat.Attack attack, Choreography.Step step, long target)
     {
         long now = Environment.TickCount64;
+        var own = step with { With = 0, By = 0, Cover = 0, Zones = [], Rush = null, Mark = 0 };
         foreach (var h in Kind(boss, tid))
         {
             long aim = step.Target == "random" ? Fighters(boss).OrderBy(_ => Random.Shared.Next()).FirstOrDefault(target) : target;
-            if (where(aim) is not { } to || to.Scene != h.Scene) continue;
-            h.Npc = h.Npc with { Face = (float)(Math.Atan2(to.Y - h.Npc.Y, to.X - h.Npc.X) * 180 / Math.PI) };
-            var at = new Place(h.Map, h.Npc.X, h.Npc.Y, h.Npc.Z, h.Npc.Face);
-            frameToViewers(h.Scene, h.Npc.Uid, World.MoveCombat, World.Casting(h.Npc.Uid, Feet(h), attack.Skill, aim, to));
-            h.NextAct = Math.Max(h.NextAct, now + attack.Lasts + 200);
-            long life = h.Life;
-            foreach (var hit in step.Damage == 0 ? [] : Combat.HitsOf(attack.Skill)?.Hits ?? [])
-                _ = Later(attack.Sing + Math.Clamp(hit.Time, 0, 10000), () => Land(h, life, aim, at, to, attack, hit, null));
+            if (where(aim) is { } to && to.Scene == h.Scene) Use(h, attack, own, (aim, to, Way(h.Npc, to.X, to.Y)), now, true);
         }
     }
 
     /// <summary>Somebody stands behind a pillar, seen from the boss.</summary>
-    bool Sheltered(Enemy boss, int tid, long pid) => where(pid) is { } p && Kind(boss, tid).Any(o =>
+    bool Hides(Enemy boss, int tid, long pid) => where(pid) is { } p && Kind(boss, tid).Any(o =>
         Covers(new(boss.Map, o.Npc.X, o.Npc.Y, o.Npc.Z, Math.Atan2(o.Npc.Y - boss.Npc.Y, o.Npc.X - boss.Npc.X) * 180 / Math.PI), p.X, p.Y, p.Z, 4, ShelterLong, ShelterWide));
 }

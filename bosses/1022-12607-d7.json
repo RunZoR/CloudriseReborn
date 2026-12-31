@@ -3,27 +3,24 @@
   "name": "Yin Xiangtian",
   "basic": 4101342,
   "modes": [7],
-  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard zones hit is our own choice. The waves of the wine come between his usual blows instead of replacing them. Wounds that bleed do not count as a blow against his guard, our own choice.",
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The order of the waves after the first minute is guessed.",
   "phases": [
     {
       "name": "Fight",
       "steps": [
-        { "at": 0.1, "afterBlow": true, "skill": 4101352, "damage": 0, "zones": [{"on": "boss", "turns": [0], "at": 3.05, "radius": 1650, "width": 800, "ratio": 3.5, "effect": 14330343}], "warn": "Out of the lane in front of him!" },
-        { "at": 12, "every": 100, "skill": 4101355, "target": "tank", "damage": 0.6, "note": "time guessed" },
-        { "at": 20.6, "every": 70, "skill": 4101356, "target": "tank", "damage": 0.5, "warn": "8 m away from him!" },
-        { "at": 29, "every": 75, "skill": 4101354, "target": "random", "damage": 0.5, "rush": [2.37, 2.8], "note": "time guessed" },
-        { "at": 36.8, "every": 100, "skill": 4101348, "target": "tank", "damage": 0, "zones": [{"on": "boss", "turns": [0], "ahead": 250, "at": 5.55, "after": 0.2, "sign": "npc/boss_hrzf_shock012", "radius": 250, "ratio": 1.0, "effect": 14330339}, {"on": "boss", "turns": [12, 36, 60, 84, 108, 132, 156, 180, 204, 228, 252, 276, 300, 324, 348], "ahead": 1750, "at": 5.55, "after": 0.2, "sign": "npc/boss_hrzf_shock012", "radius": 400, "ratio": 1.6, "effect": 14330338}], "warn": "Within 13 m of him!", "color": "green" },
-        { "at": 47.8, "every": 62.4, "skill": 4101349, "target": "random", "damage": 0.5, "rush": [0.67, 1.77], "warn": "He leaps!", "color": "yellow" },
-        { "at": 55.9, "every": 62.5, "skill": 4101357, "target": "tank", "damage": 0, "zones": [{"on": "boss", "turns": [0], "ahead": 250, "at": 4.55, "after": 0.2, "sign": "npc/boss_hrzf_shock012", "radius": 250, "ratio": 1.0, "effect": 14330339}, {"on": "boss", "turns": [12, 36, 60, 84, 108, 132, 156, 180, 204, 228, 252, 276, 300, 324, 348], "ahead": 1750, "at": 4.55, "after": 0.2, "sign": "npc/boss_hrzf_shock012", "radius": 400, "ratio": 1.6, "effect": 14330338}], "warn": "Within 13 m of him!", "color": "green" },
-        { "at": 62.3, "every": 110, "skill": 4101351, "target": "tank", "damage": 0, "busy": 9, "parry": {"buff": 4109077, "from": 1.9, "lasts": 6, "struck": 4109078}, "warn": "Stop attacking him!" },
-        { "at": 69.9, "every": 110, "skill": 4003164, "target": "tank", "damage": 0, "buff": 4109076, "lasts": 30, "warn": "Poisoned wine: heal!", "color": "yellow" },
-        { "at": 76.3, "every": 110, "skill": 4101353, "target": "random", "damage": 0, "zones": [{"on": "boss", "turns": [0], "at": 0.33, "radius": 2000, "width": 200, "ratio": 0.6, "effect": 14330344}, {"on": "boss", "turns": [0], "at": 0.78, "radius": 2000, "width": 200, "ratio": 0.6, "effect": 14330344}], "note": "while the wine works, his blows send out waves" },
-        { "at": 82.3, "every": 110, "skill": 4101353, "target": "random", "damage": 0, "zones": [{"on": "boss", "turns": [0], "at": 0.33, "radius": 2000, "width": 200, "ratio": 0.6, "effect": 14330344}, {"on": "boss", "turns": [0], "at": 0.78, "radius": 2000, "width": 200, "ratio": 0.6, "effect": 14330344}], "note": "while the wine works, his blows send out waves" },
-        { "at": 86, "every": 90, "skill": 4101480, "target": "random", "damage": 0, "zones": [{"on": "boss", "turns": [0], "at": 3.72, "radius": 2150, "width": 550, "ratio": 6, "share": true, "effect": 14330543, "worse": [4109103, 0.2], "buff": 4109103}], "warn": "Share the blow, stand together in front of him!", "note": "time guessed" },
-        { "at": 88.3, "every": 110, "skill": 4101353, "target": "random", "damage": 0, "zones": [{"on": "boss", "turns": [0], "at": 0.33, "radius": 2000, "width": 200, "ratio": 0.6, "effect": 14330344}, {"on": "boss", "turns": [0], "at": 0.78, "radius": 2000, "width": 200, "ratio": 0.6, "effect": 14330344}], "note": "while the wine works, his blows send out waves" },
-        { "at": 94.3, "every": 110, "skill": 4101353, "target": "random", "damage": 0, "zones": [{"on": "boss", "turns": [0], "at": 0.33, "radius": 2000, "width": 200, "ratio": 0.6, "effect": 14330344}, {"on": "boss", "turns": [0], "at": 0.78, "radius": 2000, "width": 200, "ratio": 0.6, "effect": 14330344}], "note": "while the wine works, his blows send out waves" },
-        { "at": 105.2, "every": 123.0, "skill": 4101350, "target": "tank", "damage": 0, "zones": [{"on": "target", "follow": true, "at": 3.0, "radius": 60, "ratio": 2.5, "effect": 14330342, "worse": [4109104, 5], "buff": 4109104, "push": [600, 0.5]}], "warn": "A heavy blow at the tank!" },
-        { "at": 125.3, "every": 78.6, "skill": 4101347, "target": "tank", "damage": 0.5, "warn": "8 m away from him!" }
+        { "at": 5, "every": 74.2, "skill": 4003153, "target": "tank", "note": "time guessed" },
+        { "at": 12, "every": 74.2, "skill": 4101354, "target": "random", "note": "time guessed" },
+        { "at": 20.7, "skill": 4101356, "target": "near", "warn": "Away from him, at least 8 m!", "note": "recorded" },
+        { "at": 30.8, "every": 79.1, "skill": 4101480, "target": "random", "warn": "Share the damage!", "note": "recorded" },
+        { "at": 41.6, "every": 74.1, "skill": 4101349, "target": "far", "warn": "Dodge his leap!", "color": "yellow", "note": "recorded" },
+        { "at": 49.5, "every": 74.2, "skill": 4101357, "target": "far", "warn": "Close to him, within 15 m!", "note": "recorded" },
+        { "at": 55.7, "every": 74.2, "skill": 4101347, "target": "near", "warn": "Away from him, at least 8 m!", "note": "recorded" },
+        { "at": 61.8, "every": 74.2, "skill": 4101351, "lasts": 0.5, "warn": "Stop attacking!", "note": "recorded. Answers every blow" },
+        { "at": 84, "every": 74.2, "skill": 4101353, "target": "random", "warn": "Away from him!", "color": "yellow", "note": "recorded" },
+        { "at": 87.2, "every": 74.2, "skill": 4101353, "target": "random", "note": "recorded" },
+        { "at": 90.4, "every": 74.2, "skill": 4101353, "target": "random", "note": "recorded" },
+        { "at": 104.8, "every": 74.2, "skill": 4101350, "target": "tank", "note": "recorded. Tank: reduce damage" },
+        { "at": 96.2, "every": 74.2, "skill": 4003164, "note": "recorded. He drinks" }
       ]
     }
   ]

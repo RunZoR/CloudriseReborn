@@ -1,0 +1,62 @@
+{
+  "boss": 13761,
+  "name": "Stone Sand Puppet",
+  "basic": 4101424,
+  "modes": [2, 3],
+  "note": "Skills and targets follow the dungeon journal. The game with the stones is missing. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 60,
+      "steps": [
+        { "at": 10.4, "every": 70, "skill": 4101429, "warn": "Not in front of it, not behind it!", "color": "yellow", "note": "recorded" },
+        { "at": 14.8, "every": 70, "skill": 4101428, "warn": "Away from it!", "note": "recorded" },
+        { "at": 27, "every": 70, "skill": 4101432, "target": "random", "warn": "Out of its way!", "color": "yellow", "note": "recorded" },
+        { "at": 43.4, "every": 70, "skill": 4101425, "target": "tank", "lasts": 4, "warn": "Pull the light away: it melts the ground!", "color": "yellow", "note": "recorded" },
+        { "at": 54, "every": 70, "skill": 4101426, "target": "far", "warn": "Share the blow!", "note": "time guessed" },
+        { "at": 61, "every": 70, "skill": 4101427, "target": "far", "lasts": 4, "warn": "It falls on somebody: leave the circle!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Raid",
+      "untilSeconds": 23,
+      "steps": [
+        { "at": 1, "skill": 4101486, "warn": "It falls down: out of the square!", "note": "time guessed" },
+        { "at": 8, "skill": 4101478, "target": "random", "warn": "Again: out of the square!", "note": "time guessed" },
+        { "at": 17, "skill": 4101486, "warn": "It falls down: out of the square!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 25,
+      "steps": [
+        { "at": 10.4, "every": 70, "skill": 4101429, "warn": "Not in front of it, not behind it!", "color": "yellow", "note": "recorded" },
+        { "at": 14.8, "every": 70, "skill": 4101428, "warn": "Away from it!", "note": "recorded" },
+        { "at": 27, "every": 70, "skill": 4101432, "target": "random", "warn": "Out of its way!", "color": "yellow", "note": "recorded" },
+        { "at": 43.4, "every": 70, "skill": 4101425, "target": "tank", "lasts": 4, "warn": "Pull the light away: it melts the ground!", "color": "yellow", "note": "recorded" },
+        { "at": 54, "every": 70, "skill": 4101426, "target": "far", "warn": "Share the blow!", "note": "time guessed" },
+        { "at": 61, "every": 70, "skill": 4101427, "target": "far", "lasts": 4, "warn": "It falls on somebody: leave the circle!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Raid 2",
+      "untilSeconds": 23,
+      "steps": [
+        { "at": 1, "skill": 4101486, "warn": "It falls down: out of the square!", "note": "time guessed" },
+        { "at": 8, "skill": 4101478, "target": "random", "warn": "Again: out of the square!", "note": "time guessed" },
+        { "at": 17, "skill": 4101486, "warn": "It falls down: out of the square!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 10.4, "every": 70, "skill": 4101429, "warn": "Not in front of it, not behind it!", "color": "yellow", "note": "recorded" },
+        { "at": 14.8, "every": 70, "skill": 4101428, "warn": "Away from it!", "note": "recorded" },
+        { "at": 27, "every": 70, "skill": 4101432, "target": "random", "warn": "Out of its way!", "color": "yellow", "note": "recorded" },
+        { "at": 43.4, "every": 70, "skill": 4101425, "target": "tank", "lasts": 4, "warn": "Pull the light away: it melts the ground!", "color": "yellow", "note": "recorded" },
+        { "at": 54, "every": 70, "skill": 4101426, "target": "far", "warn": "Share the blow!", "note": "time guessed" },
+        { "at": 61, "every": 70, "skill": 4101427, "target": "far", "lasts": 4, "warn": "It falls on somebody: leave the circle!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

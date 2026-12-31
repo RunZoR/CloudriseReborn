@@ -1,0 +1,15 @@
+{
+  "boss": 2686,
+  "name": "Scorpion of the Floral Palace",
+  "basic": 4210063,
+  "modes": [4, 5, 6, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. For one who fights beside a boss.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 28, "skill": 4210062, "target": "tank", "note": "time guessed" }
+      ]
+    }
+  ]
+}

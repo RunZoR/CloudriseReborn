@@ -7,7 +7,7 @@ namespace CloudriseReborn;
 /// <summary>Travelling, and two players on one map.</summary>
 static partial class SelfTest
 {
-    static int There(int map) => Quests.On(map).Length + Quests.Enemies.GetValueOrDefault(map, []).Length + WorldBosses.Standing.Count(b => b.Map == map)
+    static int There(int map) => Quests.On(map).Length + Quests.Enemies.GetValueOrDefault(map, []).Count(n => !n.Rival) + WorldBosses.Standing.Count(b => b.Map == map)
         - Content.InMausoleum.Keys.Count(k => k.Map == map); // those only come with their vision
 
     /// <summary>What the client asks about the sight of others, in the shapes a real one sent. The time sync after it shows that the connection goes on.</summary>
@@ -65,10 +65,10 @@ static partial class SelfTest
         await Load(5, 2366, "Befehl !start");
         await c.Send(0xFF, Pickle.Pack(115, 1, "!karte 3"));
         await Load(3, Travel.Stations[Travel.Maps[3].Station].X, "Befehl !karte");
-        Config.Now = Config.Now with { RebuildFigure = true };
+        Rule(r => r with { RebuildFigure = true });
         await c.Send(0xFF, Pickle.Pack(115, 1, "!start"));
         await Load(5, 2366, "Befehl !start");
-        Config.Now = Config.Now with { RebuildFigure = false };
+        Rule(r => r with { RebuildFigure = false });
         await c.Send(0xFF, Pickle.Pack(115, 1, "!karte 3"));
         await Load(3, Travel.Stations[Travel.Maps[3].Station].X, "Befehl !karte");
         await c.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", -67000).Set("y", 73000).Set("z", 2369)));
@@ -142,7 +142,9 @@ static partial class SelfTest
     /// <summary>A second account joins the first one, who stands on map 3.</summary>
     static async Task Together(Peer a, long pidA, IPEndPoint server, CancellationToken stop)
     {
-        async Task<byte[]> FromA() { while (true) if (await a.Next() is var f && a.LastType != World.SyncUpdate && !(a.LastType == 0 && Id(f) == Buffs.End)) return f; } // its qi still comes back, its buff ends
+        // What may come at any time: qi that comes back, the end of a buff, and what the programs of somebody's passives change
+        static bool Aside(Peer p, byte[] f) => p.LastType == World.SyncUpdate || p.LastType == 0 && Id(f) is Buffs.End or 523 or 711;
+        async Task<byte[]> FromA() { while (true) if (await a.Next() is var f && !Aside(a, f)) return f; }
         async Task<Peer> Login(TcpClient tcp, string account)
         {
             await tcp.ConnectAsync(server, stop);
@@ -155,6 +157,7 @@ static partial class SelfTest
         static long Who(byte[] f) => BinaryPrimitives.ReadInt64LittleEndian(f);
         using var tcpB = new TcpClient();
         var b = await Login(tcpB, "tester2");
+        async Task<byte[]> FromB() { while (true) if (await b.Next() is var f && !Aside(b, f)) return f; }
         Task Create(string name) => b.Send(0xFF, Pickle.Pack(304, new LuaTable().Set("prop_base_name", name).Set("prop_base_vocation", 3)));
         await Create("  tESTER ");
         Expect(Pickle.Unpack(await b.Next()) is [270L, 5391046069930669593L], "vergebener Name auf anderem Konto (270)");
@@ -174,17 +177,21 @@ static partial class SelfTest
         await b.Send(3, new byte[21]);
         while (true) if (await b.Next() is var f && b.LastType == 0 && Id(f) == 546) break;
         await b.Send(0xFF, Pickle.Pack(115, 0, "!karte 3"));
-        await b.Next(); await b.Next();
+        await FromB(); await FromB();
         await b.Send(3, new byte[21]);
-        Expect(Who(await b.Next()) == pidB && (await b.Next()).Length == 8, "zweiter Spieler tritt ein");
-        Expect(Who(await b.Next()) == pidA && b.LastType == 7 && Who(await b.Next()) == pidA, "er sieht den ersten");
+        byte[] first = await FromB();
+        int kind = b.LastType; byte[] second = await b.Next();
+        Expect(Who(first) == pidB && second.Length == 8, $"zweiter Spieler tritt ein ({kind} {first.Length}, {b.LastType} {second.Length}, {(kind == 0 ? Id(first) : Who(first))})");
+        Expect(Who(await FromB()) == pidA && b.LastType == 7 && Who(await FromB()) == pidA, "er sieht den ersten");
         Expect(Who(await FromA()) == pidB && a.LastType == 7 && Who(await FromA()) == pidB, "der erste sieht ihn");
         while (true) if (await b.Next() is var f && b.LastType == 0 && Id(f) == 546) break;
 
-        Expect(Pickle.Unpack(await b.Next()) is [567L, long whose, ..] && whose == pidA && (await b.Next()).AsSpan().SequenceEqual(World.Pace(pidA, 1.3)), "er erfährt vom Buff des ersten");
+        Expect(Pickle.Unpack(await FromB()) is [567L, long whose, ..] && whose == pidA, "er erfährt vom Buff des ersten");
+        while (!(await b.Next()).AsSpan().SequenceEqual(World.Pace(pidA, 1.3))) { }
+        Expect(b.LastType == World.SyncUpdate, "und dass er ihn schneller macht");
         var (merchant, _) = Shops.On(3).First(m => m.Shop == 3);
         var origin = Travel.Command($"!npc {merchant.Tid}", 3)!; // where Trading left the first player
-        async Task Step(int offset, int height = 0)
+        async Task Step(int offset, double height = 0)
         {
             await Task.Delay(130, stop);
             await b.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", origin.X + offset).Set("y", origin.Y).Set("z", origin.Z + height)));
@@ -192,6 +199,17 @@ static partial class SelfTest
         await Step(500);
         var move = await FromA();
         Expect(a.LastType == 14 && move.Length == 75 && Who(move) == pidB && BinaryPrimitives.ReadInt32LittleEndian(move.AsSpan(17)) == (int)origin.X + 500 && (move[9] & 15) == 0, "Bewegung kommt beim anderen an");
+        // The client names whole tens as long as it stands on something
+        double tens = Math.Round(origin.Z / 10) * 10 - origin.Z;
+        async Task<(int Flags, long Z)> Walks(int offset, double height)
+        {
+            await Task.Delay(130, stop);
+            await b.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", origin.X + offset).Set("y", origin.Y).Set("z", origin.Z + height)));
+            var f = await FromA();
+            return (BinaryPrimitives.ReadUInt16LittleEndian(f.AsSpan(67)), BinaryPrimitives.ReadInt64LittleEndian(f.AsSpan(47)));
+        }
+        Expect(await Walks(460, tens) is (2 | 4 | 8, var low) && low == (long)Math.Round(origin.Z / 10) * 10 - 5, "auf dem Boden sehen die anderen ihn laufen, in der Mitte der obersten Schicht");
+        Expect(await Walks(500, tens + 3.5) is (0x20, _), "in der Luft nicht");
         var turn = new byte[200];
         BinaryPrimitives.WriteInt16LittleEndian(turn.AsSpan(25), 75);
         await b.Send(8, turn);
@@ -202,17 +220,23 @@ static partial class SelfTest
         await b.Send(8, turn);
         await Step(500);
         Expect(BinaryPrimitives.ReadInt64LittleEndian((await FromA()).AsSpan(55)) == -45 && a.LastType == 14, "Drehen im Stand");
-        await Step(530);
-        var walks = await FromA();
-        Expect(a.LastType == 14 && BinaryPrimitives.ReadInt64LittleEndian(walks.AsSpan(31)) - BinaryPrimitives.ReadInt32LittleEndian(walks.AsSpan(17)) is >= 149 and <= 151, "a runner sets off at the usual speed and does not stop before the next report");
+        // Back on the ground, only there does anybody walk ahead, and at rest again
+        async Task<byte[]> Seen() { while (true) if (await FromA() is var f && a.LastType == 14) return f; }
+        await Step(490, tens); await Seen();
+        await Step(490, tens); await Seen();
+        await Step(530, tens);
+        var walks = await Seen();
         Expect(BinaryPrimitives.ReadUInt16LittleEndian(walks.AsSpan(67)) == (2 | 4 | 8), "on the ground and with a direction, without them the client shows no steps");
         var legs = await a.Next();
         while (a.LastType != World.SyncUpdate || Who(legs) != pidB) legs = await a.Next();
-        Expect(legs.AsSpan().SequenceEqual(World.Pace(pidB, 1)), "its pace comes with the walk");
+        // What a class has learned can make somebody a little faster
+        double pace = legs[^1] / 100.0, stretch = BinaryPrimitives.ReadInt64LittleEndian(walks.AsSpan(31)) - BinaryPrimitives.ReadInt32LittleEndian(walks.AsSpan(17));
+        Expect(pace is >= 1 and <= 1.27 && legs.AsSpan().SequenceEqual(World.Pace(pidB, pace)), $"its pace comes with the walk: {pace}");
+        Expect(Math.Abs(stretch - 150 * pace) <= 1, $"a runner sets off at the usual speed and does not stop before the next report: {stretch}");
         // Out and back at a steady speed: hardly anything to tell.
         int told = 0;
         var began = System.Diagnostics.Stopwatch.StartNew();
-        async Task Stand(double x) => await b.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", origin.X + x).Set("y", origin.Y).Set("z", origin.Z)));
+        async Task Stand(double x) => await b.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", origin.X + x).Set("y", origin.Y).Set("z", origin.Z + tens)));
         while (began.ElapsedMilliseconds is var passed && passed < 1600)
         {
             await Stand(530 + (passed < 800 ? passed : 1600 - passed) * 0.5);
@@ -242,9 +266,7 @@ static partial class SelfTest
         Expect(styled.AsSpan().IndexOf(System.Text.Encoding.ASCII.GetBytes(Look)) >= 0, "Frisur aus mehreren Teilen kommt in der Welt an");
         var entered = World.Enter(1, new LuaTable(), new Place(3, 0, 0, 0, 0), World.Outfit.From(newcomer), newcomer);
         var shown = World.Enter(1, new LuaTable(), new Place(3, 0, 0, 0, 0), World.Outfit.From(newcomer));
-        byte[] symbol = [973 & 255, 973 >> 8 | 0x20];
-        Expect(entered.AsSpan().IndexOf(symbol) >= 0 && shown.AsSpan().IndexOf(symbol) < 0, "the own figure shows the symbol of its class");
-        foreach (int gate in new[] { 975, 976, 977, 978, 979, 980, 981, 982, 1022 })
+        foreach (int gate in new[] { World.ClassDisplay, 975, 976, 977, 978, 979, 980, 981, 982, 1022 })
         {
             byte[] on = [(byte)gate, (byte)(gate >> 8 | 0x30), 1];
             Expect(entered.AsSpan().IndexOf(on) >= 0 && shown.AsSpan().IndexOf(on) < 0, $"Schalter {gate} für die eigene Figur an");
@@ -281,7 +303,7 @@ static partial class SelfTest
         var rests = System.Diagnostics.Stopwatch.StartNew();
         for (int i = 0; i < 5; i++) await Step(500); // the client reports its place all the time
         var rest = await FromA();
-        Expect(a.LastType == 14 && BinaryPrimitives.ReadInt64LittleEndian(rest.AsSpan(47)) == (long)origin.Z && rests.ElapsedMilliseconds > 500, "der Landeplatz kommt nach dem Sprung noch einmal");
+        Expect(a.LastType == 14 && Math.Abs(BinaryPrimitives.ReadInt64LittleEndian(rest.AsSpan(47)) - (long)origin.Z) <= 5 && rests.ElapsedMilliseconds > 500, "der Landeplatz kommt nach dem Sprung noch einmal");
 
         // Whom a player has chosen: only what it can see
         async Task Chooses(long whom) { await b.Send(0xFF, Pickle.Pack(159, 1, whom)); await Task.Delay(100, stop); await Step(500); }
@@ -293,7 +315,6 @@ static partial class SelfTest
         await Chooses(pidB);
         await Aims(pidB, "auch sich selbst kann man wählen");
 
-        async Task<byte[]> FromB() { while (true) if (await b.Next() is var f && b.LastType != World.SyncUpdate) return f; } // qi may arrive in between
         await b.Send(0xFF, Pickle.Pack(115, 0, "Hallo", null));
         foreach (var from in new Func<Task<byte[]>>[] { FromA, FromB })
         {

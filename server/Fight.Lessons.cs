@@ -4,7 +4,7 @@ namespace CloudriseReborn;
 sealed partial class Fight
 {
     /// <summary>Somebody has interrupted an enemy, broken its shell or been attacked by it: the enemy and the kind of goal. Called with the lock held.</summary>
-    public event Action<Enemy, string>? Taught;
+    public event Action<Enemy, string>? Learnt;
 
     /// <summary>An enemy that only stands there begins a skill that can be interrupted.</summary>
     public void Sing(Enemy e, int skill, int time, long pid)

@@ -31,7 +31,7 @@ sealed class Loot
 
     /// <summary>Enemies for which the client lists loot: one item of the list.</summary>
     public Rule Listed { get; init; } = new() { Chance = 30 };
-    /// <summary>The bosses of dungeons and their chests: one item of the list. A file from before this rule has it too.</summary>
+    /// <summary>The bosses of dungeons and their chests: one of the materials or tokens of the list. A file from before this rule has it too.</summary>
     public Rule Boss { get; init; } = new() { Chance = 100 };
     // Estimates, per eligible player. Completion rewards have a separate roll.
     public Rule Gear { get; init; } = new() { Chance = 50 };
@@ -47,8 +47,8 @@ sealed class Loot
         /// <summary>The secret encounter only appears if everything is done in this time after the first fight began. 0 is without a limit.</summary>
         public int SecretMinutes { get; init; } = 30;
         public Dictionary<int, int> SecretMinutesByMap { get; init; } = new() { [1001] = 45, [1011] = 45 };
-        /// <summary>If only ordinary enemies are missing and nobody has defeated one for so long, some of them come to the place of the last boss.</summary>
-        public int GatherMinutes { get; init; } = 3;
+        /// <summary>If only ordinary enemies are missing and nobody has defeated one for so long, some of them come to the place of the last boss. The original had nothing like it, so 0 is the default: they never come.</summary>
+        public int GatherMinutes { get; init; }
         public int MinutesFor(int map) => SecretMinutesByMap.GetValueOrDefault(map, SecretMinutes);
     }
     public Steps Progress { get; init; } = new();
@@ -74,6 +74,14 @@ sealed class Loot
     }
     public Amounts Tokens { get; init; } = new();
 
+    /// <summary>From a version in between, whose reward chests were shared by the group. Read so that such a file still works, the rules above take its place.</summary>
+    public sealed record Shared
+    {
+        public int Equipment { get; init; }
+        public int Stones { get; init; }
+        public double Other { get; init; }
+    }
+    public Shared? Bosses { get; init; }
     /// <summary>
     /// Outside of dungeons. What there is comes from the client (packages, materials of a map, bounties, gifts of the world bosses) or from notes on the original (green and blue equipment).
     /// How often it falls is our own rule, except for the times when a boss has something again.
@@ -202,16 +210,24 @@ sealed class Loot
     /// <summary>Whether the next piece should be one the player does not have.</summary>
     public bool WantsNew => Random.Shared.NextDouble() * 100 < Fairness.NewPieces;
 
-    /// <summary>A piece of equipment of this source for a class, or the box with one. 0 if it has none.</summary>
-    public int GearOf(int map, int mode, int source, int vocation, Func<int, bool>? owned = null)
+    /// <summary>A piece of equipment of this source for a class, or the box with one. One for the way of fighting comes first, players remember it so. 0 if it has none.</summary>
+    public int GearOf(int map, int mode, int source, int vocation, Func<int, bool>? owned = null, Func<int, bool>? suits = null)
     {
         int tier = Dungeons.All[map].Modes[mode].Gear;
         if (tier == 0) return 0;
         var pool = Items.ExactLoot(map, source, mode).Where(id => Items.For(id, vocation)).ToArray();
         if (Pick([.. pool.Where(id => Items.UseOf(id)?.Gear == tier || id is 16789551 or 16789552)]) is not 0 and var box) return box;
         var pieces = pool.Where(Items.IsEquip).ToArray();
-        if (owned is not null && WantsNew && Equips.FromPool(pieces.Where(id => !owned(id)), vocation, tier) is not 0 and var fresh) return fresh;
-        return Equips.FromPool(pieces, vocation, tier);
+        return Choose(fits => Equips.FromPool(pieces.Where(fits), vocation, tier), WantsNew ? owned : null, suits);
+    }
+
+    /// <summary>The first that finds something: new and for the way of fighting, only that, only new, any.</summary>
+    public static int Choose(Func<Func<int, bool>, int> find, Func<int, bool>? owned, Func<int, bool>? suits)
+    {
+        if (suits is not null && owned is not null && find(id => suits(id) && !owned(id)) is not 0 and var best) return best;
+        if (suits is not null && find(suits) is not 0 and var fitting) return fitting;
+        if (owned is not null && find(id => !owned(id)) is not 0 and var fresh) return fresh;
+        return find(_ => true);
     }
 
     /// <summary>How many pieces a raid boss has for a group that shares them. The numbers from ten players on are the client's, below that ours.</summary>
@@ -234,7 +250,7 @@ sealed class Loot
     // One personal draw. The book supplies the source and item_source the candidates.
     // Keep equipment, upgrade materials and optional finds independent.
     // crowd lowers the chance of equipment, gear is false if the group has shared it already, sure makes up for bad luck.
-    public List<(int Tid, int Count)> Personal(int map, int mode, int source, int vocation, double factor, double crowd = 1, bool gear = true, bool sure = false, Func<int, bool>? owned = null)
+    public List<(int Tid, int Count)> Personal(int map, int mode, int source, int vocation, double factor, double crowd = 1, bool gear = true, bool sure = false, Func<int, bool>? owned = null, Func<int, bool>? suits = null)
     {
         var dungeon = Dungeons.All[map];
         var rules = dungeon.Modes[mode];
@@ -253,7 +269,7 @@ sealed class Loot
             if (Happens(Boss.Chance, factor)) result.Add((rules.Token, dungeon.Raid ? Tokens.Raid : Tokens.Dungeon));
         }
         else if (!rules.Practice) Add(Pick([.. pool.Where(Material)]), Boss);
-        if (gear && GearOf(map, mode, source, vocation, owned) is not 0 and var award)
+        if (gear && GearOf(map, mode, source, vocation, owned, suits) is not 0 and var award)
         {
             if (completion) Add(award, Completion);
             else Add(award, sure && factor > 0 ? Gear with { Chance = 100 / Math.Min(1, factor) } : Gear with { Chance = (Fairness.SureGear.Contains(map) ? 100 : Gear.Chance) * crowd });
@@ -280,8 +296,8 @@ sealed class Loot
             || loot.Extra is not { } extra || !Fine(extra.Chance, extra.Min, extra.Max) || loot.Enemies is null || !Fine(a.Chance, a.Min, a.Max) || !Fine(b.Chance, b.Min, b.Max)
             || loot.Enemies.Values.Any(l => l is null || l.Any(e => e is null || !Fine(e.Chance, e.Min, e.Max))))
             throw new InvalidDataException($"{FileName}: chance must be between 0 and 100, min at least 1 and max between min and 1000, for gear at most 20");
-        if (loot.Progress is not { SecretMinutesByMap: { } times } steps || steps.BossWeight is < 1 or > 100 || steps.EnemyShare is < 0 or > 100 || times.Values.Append(steps.SecretMinutes).Any(m => m is < 0 or > 1440) || steps.GatherMinutes is < 1 or > 60)
-            throw new InvalidDataException($"{FileName}: under progress bossWeight must be between 1 and 100, enemyShare between 0 and 100 and minutes between 0 and 1440, gatherMinutes between 1 and 60");
+        if (loot.Progress is not { SecretMinutesByMap: { } times } steps || steps.BossWeight is < 1 or > 100 || steps.EnemyShare is < 0 or > 100 || times.Values.Append(steps.SecretMinutes).Any(m => m is < 0 or > 1440) || steps.GatherMinutes is < 0 or > 60)
+            throw new InvalidDataException($"{FileName}: under progress bossWeight must be between 1 and 100, enemyShare between 0 and 100 and minutes between 0 and 1440, gatherMinutes between 0 and 60");
         if (loot.Fairness is not { SureGear: not null } luck || luck.SureAfter is < 0 or > 100 || luck.NewPieces is not (>= 0 and <= 100))
             throw new InvalidDataException($"{FileName}: under fairness sureAfter and newPieces must be between 0 and 100");
         static bool Percent(params double[] all) => all.All(p => p is >= 0 and <= 100);
@@ -318,8 +334,9 @@ sealed class Loot
             // When a dungeon is at 100 percent, which opens the reward chest for the whole dungeon. Estimates, the client only has the lines of the list.
             // bossWeight: percent for each boss, the ordinary enemies are the rest. enemyShare: how many percent of them have to be defeated.
             // secretMinutes: the secret encounter only appears if everything is done in this time after the first fight began, 0 is without a limit.
-            // gatherMinutes: if all bosses are defeated and nobody finds the missing enemies for so long, some of them come to the place of the last boss.
-            "progress": { "bossWeight": 18, "enemyShare": 80, "secretMinutes": 30, "secretMinutesByMap": { "1001": 45, "1011": 45 }, "gatherMinutes": 3 },
+            // gatherMinutes: if all bosses are defeated and nobody finds the missing enemies for so long, some of them come to the place of the last boss. The original had
+            // nothing like it, 0 switches it off.
+            "progress": { "bossWeight": 18, "enemyShare": 80, "secretMinutes": 30, "secretMinutesByMap": { "1001": 45, "1011": 45 }, "gatherMinutes": 0 },
 
             // sureGear: raids where every boss has equipment for everybody, whatever the chance under gear.
             // sureAfter: in the other raids, after so many bosses without equipment the next one has some for certain. 0 switches it off. The number is an estimate.

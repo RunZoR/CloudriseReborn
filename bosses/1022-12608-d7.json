@@ -3,20 +3,17 @@
   "name": "Cloudweaving Spider Ghost",
   "basic": 4101263,
   "modes": [7],
-  "full": {"1666": 1665},
-  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard zones hit is our own choice. Of its three leaps in the hunt only the first is seen, but all three hit.",
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed.",
   "phases": [
     {
       "name": "Fight",
       "steps": [
-        { "at": 9, "every": 31, "skill": 4101264, "target": "tank", "damage": 0, "mark": 1652, "zones": [{"on": "target", "follow": true, "at": 2.63, "radius": 60, "ratio": 1.6, "effect": 14330271}, {"on": "boss", "at": 2.63, "radius": 500, "angle": 120, "ratio": 1.0, "effect": 14330270}], "note": "time guessed" },
-        { "at": 18, "every": 34, "skill": 4101265, "target": "tank", "damage": 0.35, "warn": "It whirls: 5 m away!", "color": "yellow", "note": "time guessed" },
-        { "at": 27.0, "every": 50.4, "skill": 4101268, "target": "far", "damage": 0, "zones": [{"on": "target", "follow": true, "at": 1.9, "radius": 60, "ratio": 0.9, "effect": 14330283, "buff": 1666}] },
-        { "at": 32.1, "every": 62.7, "skill": 4101269, "target": "tank", "damage": 0, "zones": [{"on": "boss", "at": 2.4, "radius": 5000, "low": true, "ratio": 1.4, "effect": 14330329, "buff": 1666}], "warn": "The web shakes: jump!" },
-        { "at": 42, "every": 130, "skill": 4101270, "target": "tank", "damage": 0, "busy": 12.5, "buff": 1660, "lasts": 60, "zones": [{"on": "boss", "at": 3.4, "radius": 5000, "buff": 1659, "buffLasts": 60}, {"on": "around", "count": 6, "within": [0, 2500], "at": 6.3, "times": 18, "pause": 3, "after": 2, "stays": true, "sign": "npc/boss_hrhmf_charge006", "radius": 300, "ratio": 0.7, "effect": 14330306}, {"on": "boss", "turns": [45, 135, 225, 315], "at": 3.6, "shoots": 750, "thing": 100007, "carries": "npc/boss_xjzz_thunder001", "radius": 100, "lasts": 8, "every": 2, "ratio": 0.6, "effect": 14330307}], "warn": "The web changes, lightning strikes it!", "color": "yellow", "note": "time guessed" },
-        { "at": 60.4, "every": 90.4, "skill": 4101271, "target": "tank", "damage": 0, "zones": [{"on": "around", "count": 6, "within": [500, 2500], "at": 3.3, "thing": 100009, "carries": "npc/boss_xjzz_egg001", "size": 0.4, "radius": 50, "lasts": 20, "every": 1, "ratio": 0.2, "effect": 14330311, "hatches": [12597, 12598, 12599, 12600, 12601]}], "warn": "Eggs: step on them!", "color": "yellow" },
-        { "at": 75, "every": 90.4, "skill": 4101273, "target": "random", "damage": 0, "busy": 13, "rush": [3.6, 4.7], "zones": [{"on": "random", "follow": true, "at": 3.6, "times": 3, "pause": 3.33, "after": 1.1, "radius": 350, "ratio": 1.2, "effect": 14330285}], "warn": "It hunts: away from each other!", "note": "time guessed" },
-        { "at": 107, "every": 130, "skill": 4101331, "target": "tank", "damage": 0, "busy": 12.5, "buff": 1661, "lasts": 60, "zones": [{"on": "boss", "at": 3.4, "radius": 5000, "buff": 1658, "buffLasts": 60}, {"on": "around", "count": 6, "within": [0, 2500], "at": 6.3, "times": 18, "pause": 3, "after": 2, "stays": true, "sign": "npc/boss_hrhmf_charge006", "radius": 300, "ratio": 0.7, "effect": 14330306}, {"on": "around", "count": 2, "within": [1500, 1500], "at": 3.6, "circles": -500, "thing": 100006, "carries": "npc/boss_xjzz_thunder001", "radius": 100, "lasts": 12, "every": 2, "ratio": 0.9, "effect": 14330331}], "warn": "The web changes, lightning strikes it!", "color": "yellow", "note": "time guessed" }
+        { "at": 6, "every": 28, "skill": 4101271, "warn": "Destroy the eggs!", "color": "yellow", "note": "time guessed" },
+        { "at": 14.2, "every": 25.3, "skill": 4101264, "target": "tank", "note": "recorded. Tank: reduce damage" },
+        { "at": 18.9, "every": 28, "skill": 4101265, "target": "near", "warn": "Away from it!", "color": "yellow", "note": "time guessed" },
+        { "at": 27.2, "every": 39.1, "skill": 4101268, "target": "far", "warn": "Cleanse the silk!", "color": "yellow", "note": "recorded" },
+        { "at": 32.1, "every": 104.2, "skill": 4101269, "warn": "Jump!", "note": "recorded. Shakes the web" },
+        { "at": 45.9, "every": 104.2, "skill": 4101273, "target": "random", "lasts": 12.4, "warn": "Out of its way!", "note": "recorded" }
       ]
     }
   ]

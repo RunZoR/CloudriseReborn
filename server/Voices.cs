@@ -32,8 +32,6 @@ static partial class Voices
         return (line, "");
     }
 
-    public static string? Event(string line) => Tag().Match(line) is { Success: true } match ? match.Groups[1].Value : null;
-
     static string Letters(string text) => new([.. text.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant)]);
 
     /// <summary>For !voice: the sounds with this in their name or their words.</summary>

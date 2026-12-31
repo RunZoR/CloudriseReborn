@@ -1,0 +1,18 @@
+{
+  "boss": 10436,
+  "name": "Nightmare Heart",
+  "modes": [7],
+  "stays": true,
+  "guardedBy": [10435],
+  "note": "What an officer leaves behind. Nobody can hurt it while the other officer stands, and after a while it turns back into one. The time is guessed.",
+  "phases": [
+    {
+      "name": "Core",
+      "waits": true,
+      "steps": [
+        { "at": 0.5, "warn": "Fell the other officer, then destroy the cores!", "color": "yellow" },
+        { "at": 30, "turns": 10435, "note": "time guessed" }
+      ]
+    }
+  ]
+}

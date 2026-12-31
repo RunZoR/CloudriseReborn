@@ -38,7 +38,6 @@ sealed partial class Game
         {
             await WatchMausoleum(c, stop); // it can take the player away from here
             await WatchStory(c, stop); // the next one, if a quest has two
-            await WatchWay(c, stop);
         }
     }
 }

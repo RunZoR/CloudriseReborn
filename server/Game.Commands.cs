@@ -12,10 +12,12 @@ sealed partial class Game
         ("help", "!help (command): lists the commands"),
         ("guild", "!guild disband NAME: end your own guild for good. Every player may use this one"),
         ("leave", "!leave: leave the dungeon or the planet with the homes. Every player may use this one"),
+        ("story", "!story: asks whether to go to the next part of a quest no road leads to, or out of there again. Every player may use this one"),
         ("compass", "!compass: use the treasure compass. At a Dragonstar it surveys your treasure maps of this place. Every player may use this one"),
         ("biography", "!biography: back to the place of the running biography if no travel point leads there. Every player may use this one"),
         ("story", "!story (number): back to a place of the main story if no travel point leads there. Every player may use this one"),
         ("hints", "!hints off: no more hints for beginners. !hints on: all of them again. Every player may use these"),
+        ("warnings", "!warnings on: large lines say what to do against the skills of a boss. !warnings off: none of them. Every player may use these"),
         ("astral", "!astral: your Astral Points. !astral reset puts out all stars of the map in use. Every player may use these. For testing: !astral points N (player)"),
         ("build", "!build: open build mode on your own plot"),
         ("blueprint", "!blueprint: list slots, or use !blueprint save N, load N or name N TITLE on your plot"),
@@ -28,8 +30,15 @@ sealed partial class Game
         ("gift", "!gift ID COUNT player: send items by letter, also to somebody who is offline"),
         ("money", "!money AMOUNT (player): give silver, a negative amount takes it away"),
         ("coins", "!coins AMOUNT (player): give shop coins, a negative amount takes them away"),
-        ("heal", "!heal (player): full health, qi and class points"),
+        ("heal", "!heal (player): full health, qi and class points, also for somebody who has fallen"),
         ("revive", "!revive (player or all): get up again on the spot, also in a dungeon, without the wait. all: you and your group"),
+        ("master", "!master: open the window of the game master in the browser, with buttons for most of these commands"),
+        ("ready", "!ready (player): level 73, a complete outfit, potions, silver and flying, everything a new character needs to come along"),
+        ("gear", "!gear (LEVEL) (player): a complete outfit for the class and the chosen way of fighting, put on at once. LEVEL is that of the equipment, 10 to 285"),
+        ("together", "!together ID DIFFICULTY: one group for everybody online and all of you into this dungeon"),
+        ("again", "!again: the dungeon you are in begins again for everybody in it, in front of the same boss"),
+        ("safe", "!safe (on or off) (player): whoever would fall gets the whole health back instead, for testing"),
+        ("strength", "!strength PERCENT: how hard enemies and bosses hit, for small groups in large dungeons, until the server stops. For good it is enemies.damage in data/server.json"),
         ("kit", "!kit (player): what it takes to strengthen and enchant the weapon that is worn"),
         ("gems", "!gems (player): gems for the worn equipment with sockets, or a piece with sockets and gems for it"),
         ("wear", "!wear PERCENT (player): wear out what is worn, to try repairs"),
@@ -38,13 +47,14 @@ sealed partial class Game
         ("treasure", "!treasure N (player): a treasure map of this place, N from 1 to 5. !treasure go: next to a surveyed one of this place"),
         ("pet", "!pet all, NUMBER or off (player): looks for the companion. Without a word it lists them"),
         ("unlock", "!unlock (player): everything a quest unlocks counts as unlocked, flying and levels of skills. !fly off takes it back"),
+        ("quest", "!quest ID (player): everything before this quest counts as done and you stand in front of whoever gives it, for testing"),
         ("tp", "!tp player or city: online players take priority"),
         ("summon", "!summon player: bring a player to you"),
         ("map", "!map number or name: travel to a map, e.g. !map Cloudrise"),
         ("start", "!start: travel to the starting point"),
         ("npc", "!npc ID: travel to an NPC"),
         ("dungeon", "!dungeon (ID) (difficulty): list the dungeons, travel to an entrance, or enter at once"),
-        ("boss", "!boss (NUMBER): list the bosses of the open world, or travel to one"),
+        ("boss", "!boss (NUMBER): list the bosses of the open world, or travel to one. Inside a dungeon those who stand there"),
         ("home", "!home: travel to your home, or to the planet where plots are sold. For testing: !home resources (N), furniture, recipes, level N, facilities N, grow"),
         ("announce", "!announce text: message to everybody"),
         ("kick", "!kick player: disconnect a player"),
@@ -57,12 +67,20 @@ sealed partial class Game
         ("revokeadmin", "!revokeadmin account or character: remove administrator rights. You can specify account:NAME or character:NAME"),
         ("test", "!test: a guided test of what is new. It prepares everything, says what to do and asks. Answer with !yes, !no WHAT HAPPENED or !skip. !test list shows all, !test NUMBER a certain one"),
         ("enemy", "!enemy ID: put an enemy here, for testing"),
+        ("partner", "!partner: a friend with little health to practise healing, shields and driving out on. !partner fall: he has to be raised. !partner off: he goes"),
+        ("tryout", "!tryout: posts to press every skill of your class at once, the server writes down what each one does. Again: what is left. !tryout off ends it"),
+        ("own", "!own: the dungeons somebody has built himself. !own NAME: play one with your group. They are built in the window of the game master"),
+        ("portal", "!portal: inside a dungeon, the portal after the closest boss opens where you stand from now on. !portal begin: the way to this boss begins here. !portal off: both as before"),
         ("dummy", "!dummy (LEVEL): put a post here to practise on, it tells the damage per second. !dummy off takes away everything you put on this map"),
         ("phase", "!phase NUMBER or NAME: let the boss you fight jump to a phase of its file, for testing"),
+        ("cast", "!cast ID: the nearest enemy uses this skill against you at once, for testing"),
+        ("slay", "!slay: the boss nearby, or else the nearest enemy, falls at once and leaves its loot, for testing"),
         ("voice", "!voice TEXT or event:/…: play a spoken line and list the others that fit, for testing"),
         ("music", "!music TEXT or event:/…: play music from the client and list the others that fit, for a boss file. !music off stops it"),
-        ("buff", "!buff ID: give yourself a buff, for testing"),
-        ("scripts", "!scripts on, quiet or off: skills, buffs and passives follow the programs of the game, for everybody and until the server stops. on also writes to the log what they do"),
+        ("buff", "!buff ID (SECONDS or off): give yourself a buff or take it away, for testing. !buff NAME lists those with this name"),
+        ("light", "!light (NAME): the sets of light of this map, or switch everybody on it to one of them, for testing. !light off: the usual one"),
+        ("scripts", "!scripts on, quiet, enemies or off: skills, buffs and passives of everybody (on, quiet), only those of the enemies or none follow the programs of the game, until the server stops. on and enemies also write to the log what they do"),
+        ("skills", "!skills level or all: the skills of a class come with the level of the character as in the original, or all are there from the start, until the server stops. For good it is skillsByLevel in data/server.json"),
         ("learn", "!learn ID or all (player): learn a recipe, for testing"),
         ("material", "!material ID COUNT (player): put pocket materials, for testing"),
         ("reputation", "!reputation (FACTION POINTS) (player): your reputation, or give points with a faction, for testing. A negative number takes them away"),
@@ -72,7 +90,7 @@ sealed partial class Game
     /// <summary>Whether there is a command with this name, for the list of the guided test.</summary>
     internal static bool Knows(string command) => Help.Any(h => command.TrimStart('!').Split(' ')[0].Equals(h.Name, StringComparison.OrdinalIgnoreCase));
 
-    const int MostGiven = 1000;
+    const int MostGiven = 1000, LongestBuff = 86_400; // seconds
     const long MostMoney = 1_000_000_000;
 
     /// <summary>The role counts as it is now, not as it was at the login.</summary>
@@ -80,7 +98,7 @@ sealed partial class Game
 
     async Task Command(Connection c, string line, CancellationToken stop)
     {
-        if (await GuildCommand(c, line, stop) || await LeaveCommand(c, line, stop) || await CompassCommand(c, line, stop) || await BiographyCommand(c, line, stop) || await StoryCommand(c, line, stop) || await AstralCommand(c, line, stop) || await HintCommand(c, line, stop) || await TrialCommand(c, line, stop) || await ResidenceCommand(c, line, stop)) return;
+        if (await GuildCommand(c, line, stop) || await LeaveCommand(c, line, stop) || await CompassCommand(c, line, stop) || await StoryCommand(c, line, stop) || await BiographyCommand(c, line, stop) || await AstralCommand(c, line, stop) || await HintCommand(c, line, stop) || await WarningCommand(c, line, stop) || await TrialCommand(c, line, stop) || await ResidenceCommand(c, line, stop)) return;
         if (!MayCommand(c)) { c.Log("Command refused, the account is not an administrator"); return; }
         if (!c.InWorld || c.Selected is null || line.Length > 500) return;
         var w = line[1..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -100,6 +118,7 @@ sealed partial class Game
                 await With(c, stop, () => GoTo(c, place, stop));
         }
 
+        if (await MasterCommand(c, w, stop)) return;
         switch (w[0].ToLowerInvariant())
         {
             case "help" or "hilfe":
@@ -123,8 +142,7 @@ sealed partial class Game
                 if (!Number(1, out int level) || level < 1 || level > Levels.Last - Levels.First + 1) { await Usage("level"); break; }
                 await OnTarget(c, From(2), stop, async t =>
                 {
-                    t.Items!.SetLevel(Levels.First - 1 + level);
-                    await ItemNews(t, stop);
+                    await Lift(t, level, stop);
                     if (t != c) await Say($"{NameOf(t)} is now level {level}");
                 });
                 break;
@@ -139,6 +157,35 @@ sealed partial class Game
                     t.Items!.Give(kind, count);
                     await ItemNews(t, stop);
                     if (t != c) await Say($"{NameOf(t)} got {count} of item {kind}");
+                });
+                break;
+            }
+            case "skills":
+            {
+                if (w.Length < 2 || w[1].ToLowerInvariant() is not ("level" or "all")) { await Usage("skills"); break; }
+                Config.Now = Config.Now with { SkillsByLevel = w[1].Equals("level", StringComparison.OrdinalIgnoreCase) };
+                foreach (var o in SignedIn().Where(o => o.InWorld))
+                    await With(o, stop, async () =>
+                    {
+                        if (!o.InWorld || o.Selected is not { } them || o.Items is not { } theirs) return;
+                        await SkillNews(o, stop);
+                        o.Post(World.SyncUpdate, World.Bars(Pid(them), theirs.Vocation, them[IStorage.PreferenceKey] as LuaTable, GrowthOf(o)));
+                    });
+                await Say(Config.Now.SkillsByLevel ? "Skills come with the level of the character and with quests now" : "All skills of a class are there from the start now");
+                break;
+            }
+            case "quest":
+            {
+                if (!Number(1, out int wantedQuest) || !Quests.All.TryGetValue(wantedQuest, out var opened)) { await (w.Length < 2 ? Usage("quest") : Say("There is no quest with this ID")); break; }
+                await OnTarget(c, From(2), stop, async t =>
+                {
+                    if (t.Quests is not { } s || !s.Renew(wantedQuest)) { await Say("This quest belongs to another class"); return; }
+                    if (t.Items!.Level < s.Level) t.Items.SetLevel(s.Level);
+                    await SaveQuests(t, stop, arriving: true);
+                    // One without a giver begins by itself on arrival, where the one before it ends.
+                    var last = opened.Pre.Select(Quests.All.GetValueOrDefault).FirstOrDefault(q => q is { SubmitNpc: not 0 });
+                    var giver = opened.AcceptNpc != 0 || last is null ? (opened.Map, Tid: opened.AcceptNpc) : (last.SubmitMap, Tid: last.SubmitNpc);
+                    await GoTo(t, Secluded.Arrival(new(giver.Item1, [giver.Tid], opened.Goals.FirstOrDefault(g => g.Map == giver.Item1)?.Place, false)), stop);
                 });
                 break;
             }
@@ -249,8 +296,7 @@ sealed partial class Game
             case "heal":
                 await OnTarget(c, From(1), stop, async t =>
                 {
-                    if (_fight.DeathOf(Pid(t.Selected!)) is not null) { await Say($"{NameOf(t)} has fallen. Use !revive"); return; }
-                    _fight.Restore(Pid(t.Selected!));
+                    Heal(t);
                     await Say($"{NameOf(t)} is healed");
                 });
                 break;
@@ -304,11 +350,8 @@ sealed partial class Game
                 bool on = word != "off";
                 await OnTarget(c, From(word is "on" or "off" ? 2 : 1), stop, async t =>
                 {
-                    t.Mounts!.Gift = on;
-                    SaveMounts(t);
-                    await SkillNews(t, stop);
-                    if (LearnToFly(t)) await t.SendFrame(World.SyncUpdate, World.MayFly(Pid(t.Selected!), t.Mounts.MayFly), stop);
-                    await Say(on ? $"{NameOf(t)} can fly now, on mounts and maps that allow it" : t.Mounts.MayFly ? $"{NameOf(t)} still flies, the quest for it is done" : $"{NameOf(t)} needs the quest to fly again");
+                    await AllowFlying(t, on, stop);
+                    await Say(on ? $"{NameOf(t)} can fly now, on mounts and maps that allow it" : t.Mounts!.MayFly ? $"{NameOf(t)} still flies, the quest for it is done" : $"{NameOf(t)} needs the quest to fly again");
                 });
                 break;
             }
@@ -393,13 +436,22 @@ sealed partial class Game
                 if (w.Length < 2)
                 {
                     foreach (var some in Dungeons.All.Chunk(4))
-                        await Say(string.Join(", ", some.Select(d => $"{d.Key} (level {d.Value.Modes.Values.Min(m => m.Level) - Levels.First + 1}, difficulty {string.Join("/", d.Value.Modes.Keys)})")));
+                        await Say(string.Join(", ", some.Select(d => $"{d.Key} (level {d.Value.Modes.Values.Min(m => m.Level) - Levels.First + 1}, difficulty {string.Join("/", d.Value.Modes.Select(m => Dungeons.Called(m.Key, m.Value)))})")));
                 }
                 else if (!Number(1, out int dungeon) || !Dungeons.All.TryGetValue(dungeon, out var wantedDungeon)) await Say("There is no dungeon with this ID. !dungeon lists all");
                 else if (Number(2, out int difficulty)) await With(c, stop, () => EnterDungeon(c, dungeon, difficulty, stop, change: true)); // from one straight to the next
                 else if (wantedDungeon.Door is not { } door) await Say("The entrance of this dungeon is not known. Add a difficulty to enter at once");
                 else await With(c, stop, () => GoTo(c, new(door.Map, door.Place[0] + 150, door.Place[1], door.Place[2] + 20, 180), stop));
                 break;
+            case "boss" when Dungeons.All.ContainsKey(c.Place.Map): // inside a dungeon those who stand there, to look at a single fight
+            {
+                var bosses = _fight.On(c.Place.Scene).Where(e => e.Npc.Boss && e.CalledBy == 0).OrderBy(e => e.Npc.Uid).ToArray();
+                if (bosses.Length == 0) await Say("No boss is left here");
+                else if (!Number(1, out int chosen) || chosen < 1 || chosen > bosses.Length)
+                    await Say(string.Join(", ", bosses.Select((e, i) => $"{i + 1}: {Choreography.Of(e.Npc.Tid, e.Npc.Fights)?.Name ?? $"NPC {e.Npc.Tid}"}")));
+                else await With(c, stop, () => LiftTo(c, Visiting(c.Place, bosses[chosen - 1].Npc), stop));
+                break;
+            }
             case "boss":
                 if (!Number(1, out int number))
                 {
@@ -465,8 +517,30 @@ sealed partial class Game
                 foreach (var o in OnScene(standing.Scene)) Present(o, standing);
                 await Say($"A post of level {strong}. It tells your damage when you have stopped for a while");
                 break;
+            case "own":
+                if (w.Length < 2) { await Say(OwnDungeons.All is { Count: > 0 } own ? $"Own dungeons: {string.Join(", ", own.Select(p => p.Name))}" : "Nobody has built a dungeon yet"); break; }
+                if (await EnterSite([c, .. _teams.Mates(Pid(c.Selected!)).Where(m => m != c && m.InWorld && m.Selected is not null)], string.Join(' ', w[1..]), false, false, stop) is { Length: > 0 } why) await Say(why);
+                break;
+            case "portal":
+                await Say(PlacePortal(c, w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? ""));
+                break;
+            case "partner":
+                await CallPartner(c, w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "", stop);
+                break;
+            case "tryout":
+                await Tryout(c, w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "", stop);
+                break;
+            case "tryoff" or "tryoutoff": // what people type for !tryout off
+                await Tryout(c, "off", stop);
+                break;
             case "phase":
                 await Say(_fight.Skip(c.Place.Scene, From(1)) ?? "No boss with a file in data/bosses is fighting here");
+                break;
+            case "cast":
+                if (Number(1, out int move)) await Say(_fight.Let(Pid(c.Selected!), move)); else await Usage("cast");
+                break;
+            case "slay":
+                await Say(_fight.Slay(Pid(c.Selected!)));
                 break;
             case "voice":
                 if (From(1) is not { Length: > 2 } part) { await Usage("voice"); break; }
@@ -492,14 +566,34 @@ sealed partial class Game
                 break;
             }
             case "buff":
-                if (Number(1, out int buff)) _fight.Give(Pid(c.Selected!), buff);
-                else await Usage("buff");
+                if (Number(1, out int buff))
+                {
+                    if (w.ElementAtOrDefault(2)?.Equals("off", StringComparison.OrdinalIgnoreCase) == true) _fight.Strip(Pid(c.Selected!), buff);
+                    else if (!_fight.Endow(Pid(c.Selected!), buff, time: Number(2, out int seconds) ? Math.Clamp(seconds, 0, LongestBuff) * 1000 : 0)) await Say("There is no buff with this ID, or something keeps it away");
+                    break;
+                }
+                if (w.Length < 2) { await Usage("buff"); break; }
+                var (called, howMany) = BuffNames.Find(From(1), 12);
+                await Say(howMany == 0 ? "No buff has this name" : $"{howMany} buffs with this name{(howMany > called.Length ? $", the first {called.Length}" : "")}:");
+                foreach (int one in called) await Say($"{one} {BuffNames.Of(one)!.Name}{(BuffNames.Of(one)!.Says is [{ Length: > 0 } says, ..] ? ": " + says : "")}");
+                break;
+            case "light":
+                string[] lamps = Daylight.On(c.Place.Map)?.All ?? [];
+                string lamp = w.ElementAtOrDefault(1)?.Equals("off", StringComparison.OrdinalIgnoreCase) == true ? Daylight.On(c.Place.Map)?.Day ?? "" : lamps.FirstOrDefault(l => l.Equals(From(1), StringComparison.OrdinalIgnoreCase)) ?? "";
+                if (lamp == "") { await Say(lamps.Length == 0 ? "This map has a single light" : "The sets of light of this map: " + string.Join(", ", lamps)); break; }
+                foreach (var o in OnScene(c.Place.Scene)) o.Post(World.ScriptFrame, Pickle.Pack(Daylight.Shines, lamp, Daylight.Fades));
+                await Say($"The light is {lamp} now");
                 break;
             case "scripts":
                 string mode = w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "";
-                if (mode is not ("on" or "quiet" or "off")) { await Say($"The programs of the skills are {(_fight.HasPrograms ? "on" : "off")}. {Help.First(h => h.Name == "scripts").Text}"); break; }
-                if (!_fight.UsePrograms(mode != "off", trace: mode == "on")) { await Say("The programs are not there. They are read from the game when the server starts, server.log says why that failed"); break; }
-                await Say(mode == "off" ? "The skills only do what the tables say" : "Skills, buffs and passives follow the programs of the game now");
+                bool players = mode is "on" or "quiet", enemies = mode is "on" or "quiet" or "enemies";
+                if (!enemies && mode != "off")
+                {
+                    await Say($"The skills of the players follow {(_fight.HasPrograms ? "their programs" : "the tables")}, those of the enemies {(_fight.HasEnemyPrograms ? "their programs" : "the tables")}. {Help.First(h => h.Name == "scripts").Text}");
+                    break;
+                }
+                if (!_fight.UsePrograms(players, trace: mode is "on" or "enemies", enemies: enemies)) { await Say("The programs are not there. They are read from the game when the server starts, server.log says why that failed"); break; }
+                await Say(mode == "off" ? "The skills only do what the tables say" : players ? "Skills, buffs and passives of players and enemies follow the programs of the game now" : "Only the skills of the enemies follow the programs of the game now");
                 break;
             default:
                 await Say("Unknown command. !help lists all.");
@@ -594,6 +688,18 @@ sealed partial class Game
         });
     }
 
+    /// <summary>A place some metres in front of a boss, closer if the ground ends there.</summary>
+    static Place BeforeIt(Place now, Quests.Npc boss)
+    {
+        double way = boss.Face * Math.PI / 180;
+        Place At(double far)
+        {
+            double x = boss.X + Math.Cos(way) * far, y = boss.Y + Math.Sin(way) * far;
+            return now with { X = x, Y = y, Z = Floor.At(now.Map, x, y, boss.Z) + 20, Face = (boss.Face + 180) % 360 };
+        }
+        return new[] { 1200.0, 800, 500 }.Select(At).FirstOrDefault(p => Math.Abs(p.Z - boss.Z) < 300) ?? At(300);
+    }
+
     static async Task With(Connection t, CancellationToken stop, Func<Task> act)
     {
         await t.Gate.WaitAsync(stop);
@@ -602,6 +708,9 @@ sealed partial class Game
     }
 
     /// <summary>An answer that only the administrator sees. Sent on the nearby channel, which the real client is known to show.</summary>
-    static Task Tell(Connection c, string text, CancellationToken stop) =>
-        c.Selected is { } me ? c.Send(stop, World.ChatMessage, 0L, World.PlayerLink(me), "Server: " + text, null) : Task.CompletedTask;
+    static Task Tell(Connection c, string text, CancellationToken stop)
+    {
+        c.Heard?.Enqueue(text);
+        return c.Selected is { } me ? c.Send(stop, World.ChatMessage, 0L, World.PlayerLink(me), "Server: " + text, null) : Task.CompletedTask;
+    }
 }

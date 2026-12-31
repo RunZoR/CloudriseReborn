@@ -91,11 +91,13 @@
     //   strengthenChance: in percent. If it fails, silver and material are used up and the piece stays as it was.
     //   wearOnDeath: how much durability everything worn loses when an enemy defeats the player, in percent. 0: nothing wears out.
     //   bindOnUpgrade: strengthened and enchanted pieces and those with a gem are bound to the character, as the client tells the players.
-    //   sellSupplies: grocers also sell simple gems and stones for strengthening that have no other source, for the prices of the client.
+    //   bindBossLoot: equipment from the bosses of dungeons is bound to whoever gets it. Stones and materials can always be passed on.
+    //   sellSupplies: grocers also sell simple gems and stones for strengthening that have no other source, and take the crystals of hard dungeons for a box. No merchant of the original did.
     "gear": {
         "strengthenChance": 100,
         "wearOnDeath": 5,
         "bindOnUpgrade": true,
+        "bindBossLoot": true,
         "sellSupplies": true
     },
 
@@ -111,6 +113,8 @@
     //   mostCopies: at the same time on the whole server. fullGroups: ask for the smallest group size the game names.
     //   groups, groupSize: ordinary enemies, 0 to 6 groups of 1 to 5 on each 100 meters of the way to a boss.
     //   finderPlayers: how many players the group finder brings together, 0 takes the numbers of the game (10 or 20).
+    //   lootLimits: everybody gets the loot of each boss once a day or a week, as the game names it for the difficulty, and of each world boss once a week. false: every time.
+    //   fitEquipment: equipment counts only up to the level the dungeon is made for, so that old bosses last as long as they did. In story it is always like that.
     "dungeons": {
         "keepMinutes": 10,
         "leaveSeconds": 60,
@@ -118,26 +122,48 @@
         "fullGroups": true,
         "groups": 3,
         "groupSize": 3,
-        "finderPlayers": 0
+        "finderPlayers": 0,
+        "lootLimits": true,
+        "fitEquipment": false
     },
 
     // Ordinary enemies. attack: they attack players who come near, except for those with a yellow name. sight: how far they notice them, 1 is as in the original, 0.1 to 5.
-    //   stroll: they walk about a little while nothing happens.
+    //   stroll: they walk about a little while nothing happens. programs: they and the bosses use their skills the way the game describes it, with bubbles, arrows and helpers.
+    //   damage: how hard they and the bosses hit, 1 is the usual. Less makes large dungeons possible for a few players.
+    //   warnings: large lines say what to do against the skills of a boss, for everybody who has not chosen with !warnings on or !warnings off.
+    //   elite, boss: how many times the health of an ordinary enemy those have outside of dungeons, 0.1 to 100. Estimates.
     "enemies": {
         "attack": true,
         "sight": 1,
-        "stroll": true
+        "damage": 1,
+        "elite": 3,
+        "boss": 10,
+        "stroll": true,
+        "programs": true,
+        "warnings": false
     },
-    // Skills, buffs and passives use the installed programs by default. Use !scripts on for detailed logging.
+    // A click on a travel point of the same map lets the player walk or ride there by himself, as in the original. false: he is there at once.
+    "walkToTravelPoints": true,
+    // true: the skills of a class come one after the other, with the level of the character and with some quests, as in the original. false: all of them are there from the start.
+    "skillsByLevel": false,
+    // true: what the rules against cheating find wrong with a player is only written into the log and allowed all the same. For a test evening with people you know. Ignored in internet mode.
+    "trustPlayers": false,
+    // Skills, buffs and passives follow the programs the game carries inside its exe, as on the original server. false: only what is in its tables.
+    //   !scripts off and !scripts quiet do the same until the server stops, !scripts on also writes down what they do.
     "skillPrograms": true,
+    // The clients hear when a passive or buff makes a skill faster, cheaper or ready at once, and show it. false: they show and check only what is in their tables.
+    "shareRows": true,
     // Only if the game hangs when the map changes: true takes your own character away and builds it again, as before. Icons of skills may then stand still until the next login.
     "rebuildFigure": false,
     // Bosses, rules of this server. health: a factor for all of them. world: bosses in the open world.
+    //   byDifficulty: each form of a dungeon is as strong as in the original, by the level of equipment the tables of the game have for it. false: all forms alike and much weaker in the late raids.
     //   returnMinutes: how long those stay away after a defeat. music: for the fights whose file names none, such as "event:/bgm/2_2/bgm_temp_swhx_judabosszhandou". !music lists more.
     "bosses": {
         "health": 1,
+        "byDifficulty": true,
         "world": true,
-        "returnMinutes": 30,
+        "returnMinutes": 20,
+        "walls": true,
         "music": ""
     },
     // Homes. Silver for the first plot of an account, and for the next one after giving a plot back. The game shows these two prices

@@ -8,6 +8,12 @@ sealed partial class Game
     {
         public bool Held;       // a skill was used whose end the client has not reported yet
         public bool Jumped;     // the last skill was a jump
+        public long JumpedAt;
+        /// <summary>Where the player has stood last with ground under the feet, and the height told before, see <see cref="OutOfTheWorld"/>.</summary>
+        public Place? Firm;
+        public double Told;
+        public Place? Put;      // where a fall out of the world has ended, until the client is there
+        public long FellAt = -1_000_000;
         public long SettleAt;   // when to tell the place after a jump once more, 0 for not at all
         public bool Landed;     // the client has reported the end of that jump
         public (double X, double Y, double Vx, double Vy, double Face, long At, int For)? Course; // the walk the others see at the moment
@@ -113,8 +119,8 @@ sealed partial class Game
                 {
                     o.Hide(pid);
                     c.Hide(id);
-                    o.Post(World.SyncLeave, World.Leave([pid]));
-                    c.Post(World.SyncLeave, World.Leave([id]));
+                    o.Post(World.SyncLeave, World.Leave([pid, .. _fight.BeastsOf(pid)]));
+                    c.Post(World.SyncLeave, World.Leave([id, .. _fight.BeastsOf(id)]));
                 }
                 else if (move != null) o.Post(World.MoveToPosition, move);
             }

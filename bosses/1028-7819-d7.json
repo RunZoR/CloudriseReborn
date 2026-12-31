@@ -1,0 +1,9 @@
+{
+  "boss": 7819,
+  "name": "Yi Jiatuo",
+  "modes": [7],
+  "airy": true,
+  "stays": true,
+  "note": "Stands at the side while Mona fights, and only does what the skills of that boss tell it.",
+  "phases": [{ "name": "Watches", "waits": true, "steps": [] }]
+}

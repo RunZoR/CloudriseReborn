@@ -4,8 +4,11 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
-- New: **Sorting equipment sets** The sets of equipment can now be moved up and down, are no longer switched in a fight and only take pieces your level allows.
-  - EQP-005: message 337, order kept among the claims, level check for set places. The plans of the gear planner stay in the client. Self-test only, T59 open, no export or database step.
+- Improved: **Switching equipment sets** Sets of equipment are no longer switched in a fight or while fallen and only take pieces your level allows.
+  - EQP-005: check on message 127 and on set places. The plans of the gear planner stay in the client. Self-test only, T59 open, no export or database step.
+
+- Improved: **Classes, bosses and dungeons** A contributor's work on class skills, boss fights, dungeons and new windows is now part of the server.
+  - Pull request 7 joined. Portraits and the choice for grocers, movement of players and downloads stay as before. Fixed on the way: a player who is being moved can only go about that far, `trustPlayers` counts for nobody in internet mode, a kick from the window of the game master names its reason, quest places far below the fall limit of their map can be stayed at, and a boss without the programs no longer stands still for a minute after a skill that leaves an effect. Export 139, database step 26. Self-test only.
 
 - New: **Firestone Grave of Dreams** Its four bosses now fight in their own way, with darkness, burning lines, stone slabs to break through and firestones that explode.
   - 2525: 1472, 1473, 1474 and 1475 on 2, 3 and 7. New phases with `quiet`, `wears`, `found` and `gloom`, `rooted`, steps with `alone`, `together`, `ring` and `as`, zones with `pair`, `grows`, `swells`, `first`, `meets`, `bursts`, `wakes`, `feeds` and `calls`. `prop_num_erat_ad` counts as attack now. Times partly from warning files of a player, many guessed. BOS-001, self-test only, check T51. Export 138, no database step.
@@ -48,6 +51,177 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - New: **Portraits and frames** Unlock portraits and frames from vouchers and choose how your character appears to other players.
   - SOC-003. Account-wide unlocks and per-character choices. Export 131, database step 24. Server self-test only, real-client check T39 remains open.
+
+- New: **Shouts for your skills.** In the skill window you can write lines your character says by itself, for a skill, when it falls or when somebody joins your group.
+  - K93, `addons/TeamShout`. The client still has the programs of the original server for it (450223 to 450226, 450234, 450235, 450241, 450242), they run here with what they asked for: text, names, list of skills (`Shouts`, `Fight.Shouts.cs`, `Game.Shouts.cs`, `Content.Shouts.cs`).
+  - Six moments no program waits for come from the server: logging in and out, joining a group or a guild, and others doing so. `Teams.Grew`, `Guilds.Grew`. Lines carry `[teamshout]`, so everybody can hide them in the settings of the chat.
+  - Export 134 (`shouts.json`, eight more buffs in `rows.bin`), saved among the settings of a character, no database step. Self-test only.
+- Improved: **One way to hidden places.** Cores, stones and masters that lead to a hidden part of your story now ask whether you want to go there again.
+  - Joined with main up to 584907c. Main and this line had both built the way to maps without a travel point. Kept is `Secluded`, which is for all quests, with `Story.Gates` of main. `!story` asks for one place after the other.
+  - From main: time online for each character, scenes of the first classes for class 8, the order behind quests that are left out, moving things in pieces of 1 m. Export 133, database step 23. Self-test only.
+- Fixed: **Nothing jumps over you.** Fast things that roll or fly across the arena now hit everybody they pass, not only those near the places where the server looked.
+  - `Roam` strikes at every place between two of its steps, at least once per radius. Seen with the toads of 1041, 7 m a second and 1 m wide.
+  - Joined with main up to d19c306: 1012 and 1041 for a server without programs are in `bosses/plain`, the main story plays through with the 41 known faults only (`hauptgeschichte`), A Yin and the others of 1041 wait at their own place (skill 4101140). Export 132, no database step. Self-test only.
+- Improved: **Boss fights without programs** A server that runs without the skill programs of the game now has full fights in three more dungeons.
+  - Joined with main up to ab17c9d. Its files for 1040, 1042 and 1049 are in `bosses/plain` and count where `enemies.programs` is off, the files in `bosses` count everywhere else. `rises` of those files is `breaks` here, because `rises` already meant something else.
+  - Kept from main for every server: areas that are turned or shifted (`range_offset`), effects without an end go when the fight of their boss is over, the place of 13647 behind the last arena, and the fields of the three dungeons (`Fight.Rifts.cs`, `Fight.Senses.cs`, `Fight.Roaming.cs`).
+  - Whoever is alone and sent to another platform is fetched after 12 seconds, not at once. Export 131, no database step. `SelfTest.Plain.cs`, self-test only.
+- Improved: **Less traffic with many players.** Messages that wait leave together. With twenty players in a raid the server needs about a third less upload.
+  - `Connection.Write`. Every frame was a packet of its own, and most of them are shorter than what a packet costs. Nothing waits longer than before, only what is in the queue already goes along.
+  - Measured with 20 bots who run and strike without a pause on map 1048: 1091 to 710 kB a second over the loopback for all of them in both directions, a third of one processor core, 480 messages a second for each client. No export or storage change. Self-test and bots only.
+- New: **Build dungeons of your own.** In the window of the game master you put bosses, enemies, walls, portals and chests where you stand, and play the result with your group.
+  - W71, tab "Own dungeons", `!own` in the chat. `OwnDungeons`, `Game.Builder.cs` and `Fight.Lines.cs`. Asked for by a player who tests here. The original had nothing like it, and nothing changes for whoever does not use it.
+  - A dungeon has parts. When all enemies of one have fallen and its switches are pulled its walls of light open, its portal and its chests appear, and the next begins. Groups can walk to and fro or come only when their part begins. It can begin empty on any map or with everything a dungeon has on this server.
+  - Bosses and enemies are as strong as in their own dungeon at the chosen difficulty, a chest has the loot and the limits of its boss. No daily task, achievement or progress counts there.
+  - "Entrance here" puts a portal with the name of the dungeon into the open world. Everybody can go in through it, each group into a copy of its own.
+  - Each is one file in `data/dungeons`, which can be given to others. Whoever builds stands on a copy where nothing fights, every step is saved at once. A deleted one keeps its file with the ending `.removed`.
+  - What the rules of the original dungeons ask for goes by `Instance.Book` now, which is 0 on such a copy. No export or storage change. Self-test only, the page was tried in Chrome.
+- Fixed: **Reapers and Spellswords take their friends along.** A Reaper brings a fallen friend to his side and dives to a travel point of the map. A Spellsword brings whoever stands around her to her marker.
+  - K91, K92, `Fight.Journeys.cs`. The big test of all skills left 26 without any effect. These three were missing, the others only need a state that test does not have, except for the merchant 1014014.
+  - 1063012: bit 32 of `target_type` stands for fallen players. Effects found only those who stand. The fallen one lies at the new place for everybody (message 15) and still has to be raised.
+  - 1063004: 262 comes with `true` when a Reaper picks a travel point. The server now begins 1063005 with the place, so its bar, its conditions and its three minutes of rest count. Before, any client that sent `true` was there at once.
+  - 1033069 and 1053062: `BlinkToPositionWithBlackScreen` for players. Whoever is farther away than 100 m or gets the black picture changes the place like with a travel point.
+  - Export 130 brings the row of 1063005. Without it a Reaper travels at once as before. Self-test only.
+- Improved: **Every dungeon was walked to its end.** A bot played all dungeons and raids on every difficulty, defeated every boss and found the chest and the way out.
+  - Two parts of the self-test that only run when asked for (`SelfTest.Rounds.cs`): `--selftest rundgang` walks through all 92 combinations of dungeon and difficulty in about two minutes, `--selftest kaempfe` fights all 330 fights with the programs and files of the bosses, all of them won. Both take maps behind a colon: `rundgang:1003,1028`.
+  - They tell whether something hangs, such as a boss who never comes, a phase without an end or a way out that stays away. How hard a fight is and whether it is like the original they do not know.
+- Fixed: **Whoever Madam Bei Li charms can dance free.** The window with the arrows opens, and a few rounds on the beat break her spell. Before, nobody could stop dancing.
+  - Map 1048, D96, `Fight.Dance.cs`. The program of 3333283 calls two functions of `scripts/common/dance_beili.lua`, which only the original server had. The buff has no end of its own, so everybody stayed charmed and her deadly song could not be stopped.
+  - 714 `MoreThanDance_beili.StartNewGameDance` starts it, the client counts the points itself and answers with 467 `OnPlayerDanceEnd`. Six points are enough (guessed). Whoever fails goes over to her side (3333284), as the journal says, and healers get a button to wake others (1314).
+  - `Stage.Served` names what the programs ask of scripts of the original server. No export or storage change. Self-test only.
+- Fixed: **The giant's slabs wait for him.** They no longer vanish just before the storm when a broken shell has held him up.
+  - Map 2525, D87. A program gives them 80 seconds, and our bosses fall behind the recorded times by a broken shell. Those a program needs again (`shatters`) stay half as long again.
+  - On extreme Yi Jiatuo really takes in his pools now, 15 % more damage for each (4210254 also asks for Mona, who is gone by then). Counters for achievements that a program keeps on the boss himself begin at 0 as well (4101283).
+  - All 108 bosses of dungeons and raids were played on each of their difficulties, 330 fights against five players who strike without a pause and never fall. Every boss can be defeated. Only Cen Ying on hard and extreme stays out of reach when somebody destroys every sign.
+- Improved: **Que Gui's doubles strike together with him.** They change places with him and attack when he does, and one that falls hurts everybody. Find the real one.
+  - Map 1064, D93. The programs know him and the doubles as quegui_1, quegui_2 and so on and keep a list of nine places. 3007283 calls them, 3007289, 3007290, 3007292 and 3007293 send all to the edge or to the middle and give each double the buff that says which blow comes next, 3007288 sends them back. The blow of their death (3007284) is half as strong as in the table, our own choice.
+  - A step that waits for a buff (`when`) and is done beside something else (`aside`) comes the moment the buff is there, also while its owner is busy.
+- Improved: **The thralls protect their master.** As long as a Plague Thrall stands the Hundred-Eyed Envoy is hard to hurt.
+  - Map 1040, D94. The program of 4101137 gives him 1364, 1365 or 1366 from a list, so the export had never taken these three along. The file names them now (`shelteredBy`), and he loses the one of a thrall that falls. How much they protect shows with the next export (129).
+  - Counters for achievements in the programs begin at 0.
+- Fixed: **Two attacks that never came.** The Silver Scorpion Envoy fires orbs from a ball of dark qi again, and Stone Faces send fire across the arena.
+  - Maps 1010 and 2525, D95. The programs of 4104016 and 4101113 look for a ball and four faces by name and do nothing without them. Places nobody sees carry these names now (`unseen`), where they really stood is guessed.
+- Fixed: **Nobody protects the last of three.** Once both slaves have fallen the Undead Daoist loses the protection that let nothing through.
+  - Map 1010, D83. The protection (3002069, 3333313) goes to the weakest of the three every half minute and takes 99 % of the damage. Alone he was always the weakest. The fight has a second part now that begins without it. Found by playing every raid and dungeon boss on every difficulty.
+- New: **Yuanji takes everybody into her mirror.** Half of you lose a phantom there. Strike those of the others, your own throws every blow back.
+  - Map 1033, second boss, D91. 510 hides her, 512 takes the phantoms (12461 to 12468, one for each class), and with each that falls she loses health: from 70 % to 40 %, on hard and extreme twice, from 75 % and from 52.5 %. 511 brings everybody back, on hard and extreme with mirrors that repeat her beams. The numbers stand in the program of 3333154.
+  - A boss can now step out of reach himself. A buff that holds somebody and makes him invulnerable drove itself out at once.
+- Improved: **Mona strikes back.** The more of her servants stand, the more of your damage comes back to you.
+  - Map 1028, D92. New field `thorns`, 2 % for each servant and at most 3 % of all health with one blow, both guessed. On extreme Yi Jiatuo takes in his pools (4210254).
+- New: **Xingzhi plants four banners.** Once his vanguards have fallen, four banners hunt, draw, curse and burn the group until they are destroyed.
+  - Map 1033, last boss, D90. 643 calls 13120 to 13123 around the middle, each uses its own skill (792, 794, 793, 861). The curse of the soul takes life for 40 seconds, and if the cursed one falls everybody else is hit. After the landing he has the curse and the beam himself (870, 694).
+  - He leaves the ground at 80 % of his health, as the journal says, no longer after 38 seconds. Export 129 for the row of 643, no storage change. Self-test only.
+- New: **Eight signs stand around Cen Ying.** Destroy the one that belongs to her blessing and she loses it. A wrong one gives her another.
+  - Map 1050, D89. The program of 4003437 calls a sign (14169 to 14176) at each of the eight formation stones and gives her a blessing, on hard two at once. There each one also takes 40 % of the damage she suffers, so without the signs nobody could hurt her after the second change. Which sign belongs to which blessing stands in the file (`swaps`).
+  - The programs look for the stones by their names. Their number is not known yet, so places no client hears of stand in for them (`unseen`). Players cannot travel from stone to stone yet, she can.
+  - Three more functions for programs: `UnSetAllBindings` (somebody lets go of everybody), `IsInTriggers` and `IsJumping`. Self-test only.
+- New: **The Heart Demon plays his three games.** He steals your soul, sends a claw after each of you, and calls a blood moon.
+  - Map 1057, D84. One game after each quarter of his health, in the order of the dungeon journal. Soul: 4003570 (hard 4003735) leaves everybody one point of life while his body lies at the edge. Ten fragments fill Full Soul Power (4109371), then it finds back into the body. Claws: 4003571 gives everybody two skills for a minute. Concentration parries the claw, only Consciousness Ward helps against Baizu, who takes all health otherwise (14340460). Moon: four mutants (4003601, hard 4003666).
+  - What the programs needed for it: `SetHP` for players, their body as property 6, the looks and the name of a player for his copy (`CloneEquips`, property 223 with the table the client makes of a player), and a helper called on behalf of a player hunts that one.
+  - Helpers a program calls are as strong as those of a file. In raids they had the health of an ordinary dungeon.
+  - Missing: the puddle each mutant leaves and what the moon takes from those outside. Self-test only.
+- New: **Shunwang loses his head.** Interrupt his great spell and it falls off. Pick it up and carry it away from him while he bleeds.
+  - Map 1049, D85. The program of 4101405 throws the head (13769) somewhere, he lies there for seven seconds, runs to it (4101403) and has it back when he lands on it. The part without a head begins and ends with buff 2036 (`untilWith`, `untilWithout`) in place of a guessed time. Whoever uses the head carries it (`carried`, buff 1802) and can throw it to somebody or put it down.
+- New: **The giant's slabs rise as a ring.** Break one of the eight slabs that fall from the sky. Its gap is the only place the storm spares.
+  - Map 2525, third boss, D87. 4101104 lets eight slabs (1487) fall, 4101105 raises those still whole half a minute later, and each blows everybody in its direction away. The programs count all eight, so a broken one stays hidden (`shatters`, buff 3324016) until the next fall gives it health again.
+  - `Random` with two whole numbers gave a fraction to the programs, so names such as wanhuo_stone3 were looked up as wanhuo_stone3.0 and nobody was found. An enemy also answers for its place now (property 16), things that circle need it.
+- Improved: **Tendrils grow where a seed falls.** The Rain Flower sends seeds to the branches beside her, and a new tendril grows on each empty one.
+  - Map 1009, first boss, D88. The program of 4106022 needs two branches (1392) called zuoshou and youshou. They stand at her sides, where exactly is guessed. When a tendril falls its branch is free again (`clears`, buff 4109005). A phase that waits for helpers no longer counts those who only stand there (`idle`) or whom a program has yet to call (`by`).
+  - Those who run at the group in the fight against Madam Bei Li (1048) come at the recorded time, 50.7 seconds and every 61.3 (1165). Its row comes with export 128.
+- Fixed: **Bosses finish what they have begun.** Turning beams, storms and other long spells no longer break off after eight seconds.
+  - A boss without `lasts` in its file went on after eight seconds and so ended the program of the skill. Now he waits for its end, up to two minutes, unless the next part of the fight begins. Recorded fights show the same gaps.
+  - A rush strikes everybody on its way. Its box counted from where the boss was in the middle of it, so those in front of him were missed (4003692, 4003373, 4003291, 4003467 and others). D86.
+  - Haocang (1034) ends his charges with Airstrike and Overcoming (4003193, 4003194).
+
+- Improved: **The Undead Daoist fights with his two slaves.** Whoever his dark ball hits is hunted, and the Slave of Fire bursts into flames after three dark puddles.
+  - His four skills were in the client all along (3002067 to 3002070), the old note said they were not. The programs of the three know each other by name, so the files give them their names. Charred Bones, protection, puddles and the skills of the Slave of Darkness come at recorded times. Map 1010, D83.
+  - The same for Fei Chi, Shi Dao, Ismael, Huo Dou, Chiya and the Mistblade Demon beside Eyang: of Huo Dou and Chiya the healthier one gets angry when the other falls ten percent behind.
+  - A program can aim a skill at somebody without turning the enemy to him (slot 3 of `SetTarget` and `GetTarget`), and let an enemy hunt somebody until it lets go (slot 4). The server knew only one target, so a protection for a friend reached nobody and a hunt ended after two seconds. `target` of a step can also be "of" and the number of a helper: whom that one goes for.
+  - Recordings showed skills some files did not have: the Dark Plume Demon carries somebody away (4003351) and lies on the ground in his own way while his shell is broken (4003339, new field `breaks`), Tao Pianxian turns two beams around her (4109065) and her snakes send one each, the phantoms of map 1050 call warriors, Eyang strikes the ground (4003477). The names still missing are listed in Bosses. No storage change. Self-test only.
+
+- New: **Helpers and enemies of dungeons use their own skills.** Spiders, priests, scorpions and many more fight as the dungeon book describes them, some burst when they fall.
+  - The book names a skill of a helper or an ordinary enemy as "somebody: skill". The export now looks for that name in the same folder of the table `npcs` and joins the skill by its short name (`Content.AddBosses`). In the tables at hand that gives 81 of them skills of their own, before they had those any body can make. What the book calls the usual attack is their usual attack.
+  - A skill for the moment of their death comes with the last blow, then they fall (`Combat.PartingOf`, `partings` in `combat.json`). Export 127, no storage change. Self-test only. D82.
+
+- New: **Elixirs heal and strengthen.** The page Elixirs of the skill book has a healing elixir for everybody that fills up at a Dragonstar, and the items for the others fill them.
+  - `Elixirs`, `Game.Elixirs.cs`, `Content.Elixirs.cs`. The supply is property 407, a use is message 85 with the collection of the elixir (17xx) and rests by message 454, the items name theirs in `Effect_medicine_charge`. What each does is a buff with a program of the client (10001 to 10053), which hears how strong it is (`GetMedicineBuffCoef` in `combat/extra_global_interface.share`).
+  - The supply is kept among the preferences of a character, no storage change. Export 127, new file `elixirs.json`. Self-test only. W70.
+
+- Improved: **The week's activities say what they are about.** The arenas, Battle of the Continents, Hidden Treasures, the Cloudrise Knight and five others show their description in the window.
+  - The window takes the text from the first quest of an activity, and for those the server has nothing for it got none. They come as templates only, without a quest for the character and without a reward (`Activities.OnlyDescribed`). Export 127, no storage change. W65.
+
+- Fixed: **Two bosses can be defeated again.** Tao Pianxian and the Firestarter Grave Guardian no longer stay out of reach for good, and her dreams follow the original.
+  - The end of buff 4108082 gives her 4108083 at once. The file had put an ordinary part between them, in which nothing could hurt her for two minutes. Now the parts follow the programs, and her snakes (1291, 1292), eggs (1285) and ghouls (1296) have files of their own.
+  - 1472 on map 2525 hid in the darkness (3333035, 3333025) and never came out of it. Without the fires, which are not built, it ends by the clock.
+  - New fields of a boss file: `stacks`, `untilWithout`, `takes`, and `wakes` and `passes` in `seeks`. All 205 fights were played to the end by five bots with the programs of the client, these two were the only ones that hung. No storage change. D79.
+
+- New: **Bosses curl up, block and change the place.** The Giant Frost Beast hibernates before its shell breaks, Devil's Bones moves between four platforms, Beiluo strikes back.
+  - The programs of the client decide it, the files only give the buff that carries them: 2029, 2072, 4109375, 4109248, 4109312, 3333140, 1444. They hear now when a boss loses health or shell (properties 1458 and 284) and can set the shell (282, 284). What had stood in the steps as well is gone, so nothing comes twice: 4101185, 4101189, 4101211, 4101240, 4101369, 4101414, 1150.
+  - A skill marked `instant_skill` that a program lets a boss use runs beside what he does. A part of a fight can end while he is busy. Self-test only. Export 126, no storage change. D80, D81.
+
+- Fixed: **A breath of life stays a breath of life.** The Spring Plague General in map 1011 leaves everybody one point of health instead of killing the whole group.
+  - An amount that a program puts into an effect without a property was added to a full blow (4201046, effect 620065). No export or storage change. D81.
+
+- Improved: **Bosses keep the times of the original.** In most dungeons and raids they use their skills in the order and at the times of recorded fights.
+  - First casts and repeats come from public warning files of 2021 and 2022 for the Captain's Assistant of the client, one for each difficulty, by one player (hkurosagi). Only their times are used, the files are not in the repository. 98 of 108 bosses have some, each step says `recorded` or `time guessed`.
+  - Phases that turned out to follow the clock do so now: the lightning of 11267 after two minutes, horses and arrows of 331, frenzy of 378, sand and stones, the tremor of Wu Yeyu. A repeat is the average of what was measured, the original drew from groups of skills. Self-test only. No export or storage change. T51, T52.
+
+- New: **Every boss has his own fight.** On the highest difficulty of the raids, and in Clash over Divine Waters, all bosses use their own skills now.
+  - Without a file for its number and difficulty a boss falls back to a pattern, without a word. That was so on difficulty 6 of 1033, 1034, 1050, 1056 and 1057 and on 5 of 1007, 1016 and 1017. The second boss of 1040 is 11455 (Miemeng) since the export takes him from the dungeon book, his file still had the number of his minion 11454.
+  - New files for 14923, 14909, 14891 and 14892. The self-test fails if a boss has no file on one of its difficulties. No export or storage change. T51, T52.
+
+- New: **Ghosts, souls and a growing cold.** Horror of Huaixiu and Waves in a Tempest have the parts of the original fights.
+  - Horror of Huaixiu (1007, 1008): her golden shell holds while her ghosts live, then she calls the souls from the middle of the place for a minute, loses a quarter of her health and takes twice as much. Twice, then she rages. Ghost 313, vampire 320, soul 323 and talisman 322 have files of their own.
+  - Waves in a Tempest (1013, 1017): the shared cold from 70 % of his health on, thorns and a cold that grows from 40 % on, a blow that breaks the armour of the tank, frost when he gets up again on hard and extreme.
+  - New fields of a boss file: `farFrom`, `rises`, `seeks`, `untilFallen`, `untilBroken`, `loses`. What asks for no move of a boss (helpers, buffs, warnings, `aside`) no longer waits until a long skill of his is over, in all fights.
+  - A program can reach what its effect has put down (`GetAdditionDummy`, `GetAdditionNpc`), so the balls of the second boss of 1010 (4104012) jump at somebody instead of at himself.
+  - The course follows the dungeon journal and public guides of 2021, times say `recorded` or `time guessed`. The lantern of 1007 on extreme is missing. Self-test only. Export 126, no storage change. D77, D78.
+
+- Fixed: **A piece in several sets.** The tick beside a worn ring or weapon puts it into the other set of equipment, where it used to do the opposite.
+  - The third value of message 231 says what the tick was before the click (`addons/Avatar/EquipSolution`), so false adds and true removes. The log of an evening showed seven clicks with false and nothing kept. Now tested over the wire (`Carrying`). No export or storage change. B51.
+
+- Fixed: **The sword skill plays its scene.** When your great skill meets a broken golden body, you see your character call the sword, for about five seconds and with its own view.
+  - The program of the great skill lets the player use the sword skill of his class only on the server (`effect/6630093` starts 1043119 for the Bard). The server did it, with its damage, but told nobody. It now sends frame 15 to everybody who sees him, himself included. That covers the sword skills of Spearmaster, Berserker, Bard, Summoner, Reaper, class 6 and class 10, and other skills only the server starts, such as the follow-up of the Berserker (1023005).
+  - Which calls only the server makes is found in the programs themselves (`Lua.Sides.cs`): the server follows each function as a client would, where `IsServer` says no and `IsClient` yes. A skill the client starts by itself is not announced, or it would begin twice. 409 of 938 such calls are for the server alone.
+  - The mark for the great skill is on the bar only (`ActionBar`, `Recommend`). Buff 4190, which also shook the screen and showed the skill in its middle, belongs to the Emperor's Sword and is not given any more. No export or storage change. Self-test only, K83.
+
+- Fixed: **The practice friend comes along.** Trying out your skills on another map brings the posts and the friend to heal to where you stand.
+  - `!tryout` stays on until `!tryout off`, but posts and friend stayed on the map where it had begun, and typing it again only told what was left. It sets them up again now (`SetUpTryout`) if the friend is not within 30 m. No export or storage change. Self-test only, K82.
+
+- New: **Two switches in Chou Prison.** A gate keeps you from Li Xiaotang until both switches of the prison are pulled, and stronger patrols guard them.
+  - `Barriers.cs` and `Game.Barriers.cs`: switch 364 and iron gate 365 are the client's, their places are the owner's (30 December 2026) and the stair into the round hall of the boss. While the gate is shut nobody gets past it (`HoldAtGate` sets him down in front of it), the boss cannot be hit and notices nobody (`Fight.Shut`). A switch takes two seconds and counts for the whole copy.
+  - Three patrols of the client walk right beside the switches, on floors where nobody stood before. They have half as much health again, because the owner remembers them as harder. How much is a guess.
+  - The portal after Zi Sanqian leads into the corridor in front of the gate, no longer behind the boss. `!boss`, `!again` and the window of the game master open the gate by themselves.
+  - Export 125 (`Pieces`), no storage change. Without the pieces in the export there is no gate. Self-test only, D76.
+
+- New: **Enemies on patrol.** In the dungeons groups of enemies walk their rounds as they did in the original, and whoever attacks one has the whole group against them.
+  - The ways are the client's (`path_infos`): points, waiting times, in a circle or there and back. The export keeps them for each dungeon (`Rounds`). Who walked them it does not say, so the group that already stood where a way begins walks it. Only the script `shuiyuansu_pathall` names somebody, the spirits of water: 9012 and 9013 on five ways between the second and third boss of 1001.
+  - `Fight.Patrols.cs`: a group walks in step at 1.5 m a second while a player is within 90 m, waits for whoever is behind, fights together, comes back to where the fight began and goes on. `enemies.stroll` turns it off. That a group fights together is what the owner remembers, not proven.
+  - Patrols may begin 10 m from a boss instead of 18, so more of them have a group. 137 ways in 19 dungeons, 72 had one with the old distance.
+  - Export 124, no storage change. Self-test only, D75.
+
+- Improved: **Waking up in front of the palace.** After Wu Yeyu escapes in Yemo City everybody wakes up at the next part of the way, with the chest beside them.
+  - The scene after her defeat (`cg_d55_02`) has two places now: `Wakes`, where whoever has watched or skipped it finds himself (`LiftTo`, no loading), and `Chest`, where her chest stands. From the owner's memory. The next scene, in front of the palace, begins right there. Her portal stays for whoever comes later.
+  - The zone `texiao` stays hidden. The map hides it from the start, and shown its effects were a surface in the air at the last place that grew without end.
+  - No export or storage change. Self-test only, D74.
+
+- New: **The water of the Yin Spring.** In the last part of Yemo City the lake hurts whoever steps into it and washes off the rage of the last fight.
+  - `Haunts` has a second place: the lake around the last fight of 1028. Whoever has his feet below its surface (5732 in `maps/d55/elems.xml`, the dry floor is 5740) carries 4210060. The client's program does the rest: a twentieth of the health and twenty stacks of the Five Clouds of Evil (4210061) each second. Wu Yeyu gives those with every blow, at a hundred the player loses his mind.
+  - The dungeon journal says that only this water weakens them. The surface comes from the map of the client. The water is reachable inside the ring, 15 to 40 m from its middle. No export or storage change. Self-test only, D73.
+
+- Fixed: **Checks that do not disturb each other.** The server's own test no longer reports faults that are none when everything is tested at once.
+  - A complete run on Windows with export 123 passed 3786 of 3788 checks on 31 December (commit 4d0c9ab). Two deadly blows took a fifth of the health only, because the check of a first fight weakens all enemies to 5 % and every part shares the settings. Another part could put that back later on and leave it so until the end.
+  - The weaker enemies now belong to that one fight (`OtherRules`, also for `damage`), and a check only puts back the setting it has changed (`Rule`). No change for players, export or storage. Self-test only.
+
+- Improved: **Others run with fewer jerks.** Other players run evenly, forward, sideways and backward, and bosses keep up with somebody who runs away.
+  - The main line up to b576877 is joined. Its way ahead on the ground (`Moved`, flag 8, the pace after each move) works together with ours: whether somebody stands on the ground still comes from the height, because the client names whole layers there (`Floor.Holds`), and heights stay five units below the layer. What is 1.4 times faster than running goes through the air.
+  - What is said about a thing on the ground, such as the buff that gives an animal of a Summoner its body, goes to whoever sees its master (`_things`, `SeenWith`). Every skill of such a thing is told to the clients (`DummyAct.Casts`), also when a program orders it, and its table always has a direction.
+  - No export or storage change. Self-test only.
+
+- Fixed: **Self-rescue from the first second.** A Reaper who heals can raise themselves with a heart of the group even right after a boss fight has begun.
+  - The hearts of a fight were only counted out at the next tick, up to a second later (`PoolOf`). A check failed on a busy computer because of it.
+  - Six more checks no longer depend on the speed of the computer or on chance: zones on the ground count from the moment the boss begins and he does not strike in between, the blow with which a summoned animal leaps is a certain one (`forced_state` 1), because one in five is seen through and moves nobody, as in the original (`effect_do_result` in the client's `combat/server/combat_system`).
+  - No export or storage change. Self-test only.
 
 - New: **Character online time** Each character now keeps its time spent online.
   - Counts after entering the world, including map loads. Earlier time is unavailable; biography conditions remain for BIO-001. Saved apart from the quests, so a second sign-in cannot touch quest progress. Self-test only, database step 23, W18 open.
@@ -99,6 +273,17 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-30
 
+- Improved: **Pace of the original for the Heart Demon.** The bosses of both Flights from the Heart Demon attack at the times of the main line, with everything their skills do in the game.
+  - The main line up to 621d6e3 is joined. Its sixteen encounter files for 1047 and 1064 replace ours and keep the button to struggle free (2405) with weaker webs for 14811.
+  - Where the server has the program of a skill from the client, the program lays its places on the ground, moves the boss and gives the buffs itself. There `zones`, `cover` and `mark` of a step do nothing, and `damage: 0` beside `zones` does not weaken the skill. Without the program they work as in the main line.
+  - `by` with `spawn` stays the skill that calls the helpers, `by` with `skill` is the kind of helper who uses it. Helpers who join in use the programs too.
+  - Export 123, because both lines had used 122 for different content.
+
+- Improved: **Titles in one place.** The titles your character has already earned are kept when you change to this version.
+  - The main line up to c04712f is joined. Its titles replace ours: they can end, belong to a kind of body and also come from quests, and those of achievements go the same way (`GiveTitle`). What two versions of ours had saved with the settings moves to the bag on entering (`MoveTitles`). Portraits stay as they were.
+  - Its new steps `mark`, `markLasts`, `idle` and `while` work in every encounter file. The four bosses of 1047 keep our files, which leave the webs on the ground and give the button to struggle free. Our own way of taking a player along (`Leap`) stays, with its list of what only the server starts, and passes its checks: the thrown sword (1033019), 1083018, the phantom (1063022) and 1083514.
+  - Export 122.
+
 - Fixed: **Animals of the summoners** Golden Feather, Stone Pylon and Spirit Beaver now send their animal and its attacks to the players.
   - The buff that carries the model went out under the number of the animal, which no client was registered to see, so it was dropped. The skills an animal uses are announced now, with the values their program needs. A test with the same rule of sight covers all three and fails without the fix. CMB-006, self-test only, retest K18. No export or storage change.
 
@@ -141,6 +326,158 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - New: **Treasure maps** Buy a treasure map, survey it with your compass at a Dragonstar and dig up the chest only you can see.
   - Shop 36 of the academy on 15 maps, collection 1508, script mysterious_treasure_map_event. Limits, compass levels and sale prices from the client, other prices, places and part of the contents are estimates. Maps are kept with the claims of the bag, export 119, no database step. Self-test only.
 
+- New: **Stones on the way to Mengdu.** On the way from the palace to Mengdu in Yemo City a red arrow and a red circle show where a stone comes down, and you have to get out of it.
+  - Buff 4210116 of the client ("a target which can be stoned", only for map 1028) does all of it: the first stone after one to five seconds, then one every 30 seconds for each player. It takes a twentieth of the health within 3.3 m and throws down. The server gives it between the arrival and his place as long as Mengdu lives (`Fight.Haunts`). Where the original drew the line is not known, the owner remembers the whole way.
+  - Export 121.
+
+- Fixed: **The first part of Frostbitten Path.** You now arrive at the real beginning of the dungeon, with enemies on the way to Huang Chenshui.
+  - Both beginnings, of 1001 and 1028, are the places where the owner stood (`Content.Routes`, `Starts`). Until now 1001 began beside the first boss, so there was no way for enemies.
+
+- Improved: **Each boss has buttons for portals.** The game master chooses the boss a portal belongs to, and it counts for every difficulty.
+  - Before it was always the boss closest as the crow flies. At the entrance of a dungeon that could be the last one. `!portal begin` now means the first who still stands, `!portal` the one beside you or the last who fell.
+
+- Improved: **Square boss places.** A place can be a square of the size you type, turned like the ground the boss stands on.
+  - `Arenas.Square` looks at everything one can walk to without passing a narrow spot. Remembered by the owner and built in: Huang Chenshui on his square platform of 36 m, Gua Dazhuang with 30 m around the middle of his clearing, Gui Langjun with 30 m. The first and the last are 1.5 times as large as their model.
+
+- Fixed: **Bosses show their real level.** A boss has his level, his full health and a red bar again.
+  - Since export 119 a boss carried property 1380 in the message with which it enters. The client reads nothing behind it there, so level, health and the number of bars were missing: "Mortal 1", an empty or grey bar. The message is again as in export 113, and what came later follows in up to three updates as soon as the enemy stands there (`World.Plate`), the doubtful one last but one, then level and health once more.
+  - The check compares both parts with what the client of the test reads.
+
+- New: **Walls drawn by hand.** The game master walks to the middle and the edge of a boss place, or to two corners and the side opposite, and the wall goes there.
+  - `Arenas.Shape`, a circle or a rectangle that may stand at an angle, kept in `data/arena-shapes.json` by map and boss. Everything that asks for the place of a fight uses it: who is in, who is set back, how far a boss follows, where the wall stands.
+  - 31 looks of the client to choose from for the wall, and none (`data/arena-look.txt`).
+
+- Improved: **Numbers to type in.** Size, health and place of a boss can be typed into the window of the game master, with a comma as well.
+  - Zi Sanqian and Mengdu begin at 1.5 times their size, Tongpi at 3. Places of 35 m (Zi Sanqian), 20 m (Tongpi, Li Xiaotang) and 40 m (Mengdu), all as the owner remembers them.
+
+- Improved: **Guided tests wait longer.** After a loading screen the next step begins eight seconds later, not three.
+  - A journey right after an arrival left the client in its loading screen for good.
+
+- Fixed: **Bosses stay where they are.** The charge of a Spearmaster and a few other skills no longer push a boss across the arena, you run up to him instead.
+  - The programs of 33 skills and effects ask for property 1380 (`prop_combat_immune_hitback`), and neither the client nor the server had it from bosses and posts to practise on. The original gives those skills another way for whoever cannot be moved: the charge 1013042 ends at the boss, and 1013058 leaves a spear in his place that 1013063 needs.
+  - The test of all skills now has every passive of the last level, and sees to it that nothing moves a post. `GetRangeActors` tells a program of the things it has put there.
+
+- Improved: **Files nobody has a description for.** Whoever repairs the server can look at a few bytes of one of the game's files to find out how it is built.
+  - `bytes FROM COUNT TEXT` in `data/questions.txt`, at most 2048.
+
+- New: **See what was in the chest.** When you open a chest of a dungeon, everything you found appears on the screen, one line after the other.
+  - The client has a display of its own for this (message 170, `modules/drop/item_assort`, `addons/DropItemShow`): "Loot of ...", followed by the lines. The chests of its tables carry the names of their bosses. World bosses and bounties outside use it as well. Asked for by a player on export 113.
+
+- Fixed: **Leave Map comes last.** The white portal in Yemo City that leads out no longer stands there from the start, and a click on it works.
+  - NPC 80 was put on the map because quest 2995 asks for it, and nobody knew what to do with a click. It is the way out of the original, so it now stands behind the last boss of every dungeon and at the start instead of circle and portal. In Yemo City it has the place that quest names. In Yemo City it waits for the secret boss, and so do those who mourn there (5761, 5812 to 5814).
+
+- Improved: **The plate over a boss.** Beside the name of a boss you see the equipment the fight is made for, a second name such as Demonsword Emissary, and how many bars of health are left.
+  - Properties 317 (`prop_num_result_tpl_lv`), 46 and 47 (names before and behind), 44 (number of bars). A recording of the original shows 10 on practice and 50 on hard for Wu Yeyu, the same numbers as `lv_templates`. Three bars in dungeons and six in raids are estimates from three recordings.
+  - The plate was grey, as if somebody else had tagged the boss. It asks for 86 (`prop_npc_valid_type`), 1 stands for everybody (GetKillRewardType in `client/actor_interface`). In the recordings it is red.
+
+- Improved: **Goals with a bar and gifts.** In the list beside the map the ordinary enemies of a dungeon are counted in percent with a bar, and a small gift marks each goal with a chest.
+  - `IsBar` and `RewardNpc` of the list (582), as a recording of the original shows them. Before it was "(60/60)" in broken lines.
+
+- Fixed: **The phantom answers.** A Berserker who left a phantom behind can strike together with it again.
+  - Skill 1023048 looks for the phantom (NPC 10000114) with `GetRangeActors`, which only told of players and enemies. It now tells a program of its own creatures as well.
+
+- Improved: **What time it is in a dungeon.** The clock beside the small map tells the hour of the day everywhere, not only on maps that get dark.
+  - Message 490 with the part of the day alone. Recordings of dungeons at 14:25, 13:19 and 21:07 show the very part our reckoning gives. The light of a dungeon stays the first one. `!light` lists the sets of light of a map and switches between them, for testing.
+
+- Improved: **Questions to the game while it runs.** Whoever repairs the server can look at single lines of large files and at the ground of a map without stopping it.
+  - `lines 2-20 WORD TEXT` and `ground MAP X Y FAR` in `data/questions.txt`, answers in `answers-live.json`.
+
+- Improved: **Reaching the enemy.** The enemy you have chosen is hit even when it stands one step further away than your skill reaches.
+  - The client lets a skill begin from 4 metres whose area is 3 metres deep and takes the player there, what it tells of his way comes later. The chosen target counts 60 units further away, an estimate of the main line. A skill without a chosen place counts from where its target stands (`new_skill` of the client), not from its player. `--selftest zauber` of the main line runs all 823 attacks from three distances with our programs.
+- Fixed: **Animals leap, not their master.** When a called animal of the Summoner jumped at an enemy, the player was thrown there instead.
+  - An effect that moves whoever starts it (addition 3 and 4) went by the player behind the animal. It broke when players began to be moved by effects as well, on the same day. The golden bird (`dummy` with skill 1054005) did it every few seconds. Seen by the owner on export 113.
+
+- Fixed: **Skills that came to nothing.** A skill used shortly after a step or a leap no longer fails without a word.
+  - The server took a skill back when its player had moved more than 80 units while casting. That was a guess: the client decides about it by itself and says so (461), 30 times in the log of the owner. Whoever was still on his way when he pressed the key lost the skill, seen with 1073005 after 1073006.
+
+- Fixed: **What rains from the sky.** A big skill for a place on the ground now hits whoever stands there, also far away from you.
+  - 1083029 of the Fox Mage and 1093015 of the archers put a thing five metres above the place. It used its own skill on the player who had called it, so only what stood beside him was hit. A thing meant for a place now knows that place (`Fight.Things`).
+
+- Improved: **Trying out writes itself down.** The server notes what your skills do while you play, and you need not end it for that.
+  - Every ten seconds, on leaving, and before another way of fighting begins. Each try has a file of its own in `data/tryout`. What programs start by themselves for a thing on the ground is no longer listed as refused.
+
+- Improved: **Ending a try-out.** The short word many people type for it works as well now.
+  - `!tryoff` is `!tryout off`. The owner typed it and was told that there is no such command.
+
+- New: **A friend to practise on.** Somebody with little health stands beside you while you try out your class, so that you can heal, shield and raise him.
+  - `!tryout` brings him, `!partner` calls him alone, `!partner fall` lets him fall and `!partner off` sends him away (`server/Game.Partner.cs`). For the clients he is a player in the looks of whoever called him, for the fight a member of that group. Nothing of him is saved.
+  - He stays in the fight, has 35 percent health again 12 seconds after a heal, and carries state 1034110, which does nothing and can be driven out (`server/Fight.Patients.cs`). A sprint is no longer reported as refused by `!tryout`.
+
+- Improved: **Your great skill lights up.** When the golden body of your enemy breaks, the skill that becomes stronger by it glows on your bar until the body is whole again.
+  - Buff 4190 tells the client which skill of a class that is, such as Yin and Yang of the Bard. It was in no export, so nobody ever got it. Export 114. When the original server gave it is not in the client, the time between breaking and rising again is taken.
+
+- Fixed: **How a Fox Mage stands as a fox.** In a fight she takes another pose while she has the nature of a fox, and she walks through the air when she floats.
+  - The programs of these states change properties 26 and 27, the sets of moves in peace and in a fight. For players the server kept that to itself. Set 1025 has the same steps as 1023 and another pose for standing, set 1035 is for floating (1080001), set 1162 for a leap of the archers (class 8, 1090201). Her body stays the same, the row of the state has no other model.
+
+- Fixed: **Two talents of the Spearmaster.** They did nothing, because the server did not know a calculation they need.
+  - `math.modf` was missing in the library for the programs (`server/Lua.cs`). It stopped `combat/passive/1011002` and `combat/buff/1011040`, and four programs of enemies use it as well. Found by a run in which every class has all its talents at once.
+
+- Fixed: **Logging in after a first start.** A server that had just read the game for the first time let nobody in, because it could not read its achievements.
+  - `Achievements` read `achievements.json` as soon as the export asked for the name of a counter, and at that moment the file is not there yet. The export wrote an empty list, and every login of the same run stopped with a `TypeInitializationException`. It did not show where an older file lay in `data/content`.
+  - The list now lies in a class of its own that is read with the first question for an achievement. Found by the trial run on the owner's PC with export 113.
+
+- Improved: **Boxes for your way of fighting.** Boxes with equipment and the bosses of dungeons give something that suits your class and how you fight.
+  - The client recommends most pieces for one kind of fighter (`recommend_mastery`, such as magical damage or healing), and players remember boxes that way. A piece that is new to the player comes next, as before. Pieces of enemies outside of dungeons and shared pieces of a raid that somebody else wins stay by class. No export or storage change.
+
+- Improved: **Food at the food merchant.** Grocers no longer sell gems and stones or take crystals, because no merchant of the original did.
+  - `gear.sellSupplies` in server.json brings them back. The crystals of hard dungeons wait for the window of the Arcane Codex, where the client says they are exchanged.
+
+- Improved: **Only your own server starts.** Without the .NET SDK the launcher uses the server that is there and does not swap it for a download.
+  - The releases hold the main line. `$source` in `get-server.ps1` names whose release to fetch, here none. The workflow that publishes releases only runs in the repository of the main line.
+
+- New: **The window of the collections.** It shows how you stand with each faction, what you have collected and an overview of everything.
+  - Properties 1057 and 1014 lock these pages and their entries in the menu, and nobody had set them. Reputation was counted since export 108. The Underworld Lantern can be dragged to a bar from there. The pages were opened with the scripts of the client against the server without an error.
+
+- New: **Search for the dungeon of the day.** Its button in the window of activities finds a group for one of two dungeons by chance.
+  - The entrance "a random small dungeon" (1069) and its search 165, kind 10 in `arena_queue`. It also fills up groups that search for one of the two. Export 113. `RandomDungeonInfo.Count` tells the window of the queue how many of four there were.
+
+- Fixed: **A full list of activities.** The window with the daily and weekly activities really lists them now, and they no longer fill the list of your quests.
+  - The client asks for the list only after it was told of a new day (`UpdateActivityDate`), so nothing ever filled it. It gets it on arrival, with a new level and at six, with every group it looks for. `Repeat` 2 is its own mark for quests that only show there. The icon of the window appears for everybody who has an activity. Found by running the scripts of the client against the server.
+
+- New: **Achievements.** The window for achievements is there. Quests, places, bosses, crafting and much more count, also what you did before.
+  - Message 339, properties 439, 440 and 1061, export 111. About 430 of the 1,640 listed ones count by themselves and 360 more add up others: quests, enemies, named places, whole dungeons, bosses named in a plain sentence, mounts, levels, homes, strengthening, crafting, gathering, duels and bounties. The others waited for scripts of the original server ("without being hit once") and stay open. Points, things and titles come from the table of the client. ACH-001.
+
+- New: **Your best equipment.** The game says when your best item level rises and shows it on your card and in the dungeon queue. Leaders can ask for a least level.
+  - The client asks for `Equip.PVEHistoryMaxEval` and `Equip.PVPHistoryMaxEval` in 28 and 16 places and never works them out itself. The server keeps the highest of both in the settings of the character and sends them with 744, a rise with the events `MaxEvalChange` and `MaxPVPEvalChange`. With them the sixth value of 425 and 269 counts, the least equipment of a listing. No export or storage change.
+
+- Fixed: **Dead is dead.** After a deadly blow a player sometimes stood there without any health. Now he falls, or whoever guards him saves him.
+  - The health of players is a share, and share minus damage missed 0 by a hair in about one of ten cases. Neither the fall nor the programs that prevent it (event 16, such as the tiger of the Summoner) noticed.
+
+- New: **Portraits and titles.** Choose a portrait and a frame in the menu. Items that give a portrait or a title work, and everybody sees the title you wear.
+  - Messages 4, 500 and 184, answered with 423, 461 and 242, properties 105, 175, 394 and 1049. The pictures of a class and the plain frames belong to everybody, which is a guess. Export 101 reads both tables and which items give what (`Effect_portrait`, `Effect_title`), so the merchants for coins sell them as well. SOC-003, TTL-001.
+
+- Fixed: **The boost takes its rest.** The boost of a flying mount shares its rest of six seconds again.
+  - Export 98 only wrote down the shared cooldowns of skills in the skill book, 29 of the boost (1000115, 1000118) was lost. A trial on the owner's PC found it.
+
+- Fixed: **The song that heals all.** The long healing song of the Bard did nothing. It heals the whole group again and keeps healing for a while.
+  - Skill 1043062, effect 6630029 with buff 1041062. Its time in the table is -1, which means that somebody else starts it, and no program of the client does. The server starts it now.
+
+- Fixed: **Heals for one party.** In a raid some heals and helps reach only the five of the one they are meant for, as their descriptions say.
+  - Effects with `target_relation` 6 and 7 (own five, five of the target) went to the whole raid or to every friend: 1063072, 1063075, 1053024, 1053025 and 1083512 among others.
+
+- Improved: **A fairer test ground.** `!tryout` no longer complains about rolls, knockdowns, orders to animals and skills that only end a state.
+  - All 420 skills of the eight classes were pressed once in both ways of fighting without a client. Except for those that need something first, such as a corpse or a phantom, each of them does something.
+
+- Improved: **Other numbers in a duel.** Skills and passives the original made different between players are different in a duel now.
+  - About 180 programs ask for it with `IsInPvpState` or property 24, change number 114 tells passives when it begins and ends.
+
+- New: **Inside the enemy.** A Reaper can hide in the body of an enemy for five seconds. Nothing hurts him there, and when he comes out he reaps.
+  - Skills 1063037 and 1063038. They tie one actor to another one (`SetBindMaster`, message 484), which only did something for the riders of bosses. The place of somebody who is tied follows the other one (`Fight.Ties`).
+
+- New: **On the spear.** The Spearmaster takes his enemy along on his spear and throws him off again.
+  - Skills 1012010 and 1012014. Bosses and whoever has a golden shell stay where they are, our own rule.
+
+- New: **Riding together.** A Fox Mage in the shape of a fox can sit on the head of a friend, a wolf can carry somebody on his back. The other one is asked first.
+  - Skill 1083522 and the menu of another player. The questions come from combat/yf_ride and zf_ride of the client, which the export takes along now (98). The same way a Fox Mage can ask a Summoner for the looks of her beast (skill 1083037).
+
+- Fixed: **Gone in the smoke.** A Reaper can hide now. Whoever fights him alone lets go of him, and in his smoke the enemies are no longer angry with him.
+  - Skill 1063003 with buff 1060001, buffs 1060030, 1060097 and 1060099. Hiding is effect 12 of a buff, taken from the main line. The threat list of a player is the enemies who are after him, it was always empty, so his smoke took no anger away. Export 98.
+
+- Fixed: **Heals for everybody.** The big heal of the Bard also reaches the hurt friends around its target.
+  - Skill 1043052 with effect 630586 asks for the five of the group it belongs to (`GetSquadOnlineMembersList`). The server did not know that and stopped the whole program. With passive 1473 only the own five of a raid are healed.
+
+- Fixed: **The tiger keeps watch.** The tiger of a Summoner saves the friend it guards from one deadly blow, as long as the group has a green heart.
+  - Skill 1001205, buff 1050056. It reads and changes the hearts itself (property 247) and only comes to help in a dungeon (`GetSceneType`).
 - New: **Daily sign-in at the Dragonstar Calendar** From level 15 you can sign in once a day for a box, a blessing and extra rewards.
   - The window's own messages now have answers: the list of rewards, the sign-in, the extra rewards after 3, 5, 7, 10 and 14 days and the bell for another blessing, which the merchant for attendance slips now sells. The blessings raise healing, cooking or personal loot. Export 118, no database step. Self-test only.
 
@@ -285,6 +622,165 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - Improved: **Spell timing** Haste shortens eligible casts and repeating a spell no longer makes the first hit land early.
 
+- Fixed: **Even healers fall.** A healing Reaper goes on as a spirit for twelve seconds after a deadly blow and then falls. Before, every deadly blow gave him his whole health back.
+  - Passive 14 asks before a death (event 16) with what kind of end it is, who does it, the damage and that it is meant. The last one was missing, so it filled the health and gave no buff 1060052. `Kill` lets a player fall now, for programs of the classes only (`Fight.LetFall`).
+
+- Improved: **A borrowed life.** When a Fox Mage calls somebody back from death with her long cast, it lasts for half a minute and heals the friends around him.
+  - Skill 1083506, buffs 1081026, 1081028 and 1081006. It raised people for good, and at once instead of after its bar.
+
+- Improved: **Hearts for the whole group.** The green hearts beside the group show how many of you can still be raised in this fight, and a spirit can take one for himself.
+  - The rule of the main line, one to three by the size of the group for each attempt. The panel stays while the gold heart rests: 245 and 246 only show the two halves of it (addons/RaidGrid, RaidGrid_LimitBreakSkill), the client counts the eight minutes by buff 1090045.
+
+- Fixed: **The whole card.** The card of a player opens completely, also when nobody has chosen a colour for it.
+  - `VisitingCard` of the client stops while it opens when `frame_color` is missing. Every card has the first colour from the start now.
+
+- New: **Two are enough.** The game master chooses how many players the dungeon finder waits for, so a few friends can use it.
+  - Switch in the tab with the dungeons for `finderPlayers`, which only the settings file had. As in the original it waits for 10 or 20.
+
+- New: **It was over there.** A game master who remembers where a portal inside a dungeon stood puts it there, and where it leads as well.
+  - `!portal`, `!portal begin`, `!portal off` and three buttons (`OwnPortals`, `data/portals.json`). The client has the shapes of these portals, their places were on the original server only.
+
+- New: **A wall of light.** While a boss fights you see where his place ends, and it is only as large as his hall or platform.
+  - The original drew eight pieces of `misc/special_wall509` around one of its bosses (combat/buff/3334324), message 469. How far the place reaches is measured on the ground (`Arenas`): up to the door, the bridge or the edge, 23 to 53 m, 35 m in the open. Before it was 55 m everywhere. Two buttons of the game master change it for one boss (`data/arenas.json`), `bosses.walls` hides the wall.
+
+- New: **A fortune for the day.** Sign in once a day in a window that opens by itself, draw the fortune of the day and collect gifts for several days.
+  - Addon ActivityRun, from shown level 15 on, the day begins at six (`Almanac`). The rules are those of the original, the amounts are estimates: one token and 500 silver a day, gifts for 3, 5, 7, 10 and 14 days. The merchant for the tokens is not there yet. Of the twelve fortunes only the one with more healing does something.
+
+- Improved: **Still full after a break.** A meal, a potion and other long effects are still there when you log in again.
+  - Everything that lasts a minute or longer, by `time_type` as in `combat_save_buffs` of the original (`Fight.Carried`). For most of them the time stands still while you are away.
+
+- Fixed: **Still locked tomorrow.** Locks on items, the order of your sets and pieces in several sets are kept when the server starts again.
+  - The tables of the database have no column for them, nor for the last meal and for waiting items that are bound. They lie with the settings of the character now (`Bag.Rest`), without a database step.
+
+- New: **Chapter by chapter.** The window with the storyline shows the chapters of the story with your progress, and a finished chapter has a reward.
+  - The client shows none before message 265, which was never sent. Rewards by 511 and 761 (`Chapters`), `chapters.json` in export 97. Chapters that ask for reputation or achievements cannot be finished yet.
+
+- New: **What to do today.** The window with the bosses of the week lists the activities of the day, with their rewards and the way to them.
+  - 467 `SendTableToClient`, answered by 714 `SetActivitiesTables`. The daily quests behind the list are not there yet, so nothing can be claimed.
+
+- New: **One ring for two sets.** A piece of equipment can belong to several of your sets and comes along when you change them.
+  - Property 417 and message 231 (`Bag.Sets`). Without 417 the list of sets beside a worn piece ended in an error of the client.
+
+- Improved: **Sets in your order.** The list of your equipment sets can be sorted.
+  - Message 337.
+
+- New: **One sip at a time.** Potions and other items rest after you use them, and their icons show how long.
+  - `cd` and `pub_cd` of the items, messages 450, 780 and 281 (`Items.Pause`). Uses per day or week are not counted yet.
+
+- Fixed: **One rune at a time.** Runes, shadows and other stacks are used up one by one and come back after a while, so Summoners no longer run dry after a single skill.
+  - `RemoveBuffByTID`, `RemoveBuffByUID` and `RemoveBuffByType` take one stack unless they are told another number, below 0 all (combat/combat_interface). The reason a buff ends with reached its program as 1, for good, instead of 0, taken: runes and shadows only return after 0. A Summoner in the test does 40 to 100 % more damage with the rotation of the developers.
+
+- Fixed: **Taking turns.** Skills that belong together wait for each other, as they did in the original.
+  - Shared cooldowns (`public_cd`, `skill_pub_cd_info`) and message 780, which was never sent. Passives change them through property 1394.
+
+- Fixed: **No harm done.** A cast you break off no longer costs you its cooldown.
+  - The cooldown and the time of a charge begin with a full bar (`Cooldowns.Filled`).
+
+- Fixed: **Charged by hand.** Some strong skills have to be charged with other skills and no longer fill up by themselves.
+  - A `charge_time` of -1 counted as half a second. Skills with charges keep their own cooldown as well.
+
+- Fixed: **Yours to keep.** Runes, stances and marks of your class stay with you when you fall.
+  - Only buffs with `die_clean` 1 end with their owner.
+
+- New: **Company in a fight.** The phantoms of the Berserker, the flower of the Fox Mage and the doll of the Reaper stand where they are put and do their work.
+  - `Fight.Creatures`: NPCs 10000114, 8186, 10000115 with buffs 1025022 and 1081002. Enemies cannot hurt them.
+
+- New: **Sharp again.** A Warrior can put up a table that sharpens the weapons of the group.
+  - NPC 17088, three seconds, buffs 1111007 and 1111067.
+
+- Improved: **Nothing stops me.** Skills protect you while they run, if their description says so.
+  - `duration_effects_type1` to 4 of a skill (`Stage.Lasts`).
+
+- New: **Immune!** The word appears over the head of whoever cannot be stunned, pushed or slowed.
+  - Message 33 with the reason of combat/module/buff, event 30 for programs.
+
+- Fixed: **Friend or foe.** The skills of healing Summoners change with the target, healing for friends and harm for enemies.
+  - Event 275 when property 185 changes, `AddPassiveSkill` and `RemovePassiveSkill` (59, 60) keep a taught passive as long as its teacher.
+
+- Improved: **Seen on the post.** Stuns and other short effects stay on a practice post, so you can see them work.
+  - `Fight.Practice.Endure` took them away within a second.
+
+- Fixed: **Shield up.** Berserkers who protect take 6 % less damage behind a shield of their own.
+  - Passive 1020090 has no program, its text is all there is.
+
+- New: **What is left this week.** An icon beside the small map opens a window with the bosses you have beaten this week, and with goals of the season that have rewards.
+  - Addon PracticeRouteNew. Icon by 714 ActivityIcons.SetIconVisible, click 118, beaten lines in property 458, goals by 744, rewards by 467 (`Agenda`). `agenda.json` in export 97. The tasks of the day in the same window are not there yet.
+
+- New: **Right behind you.** "Follow" in the menu of a player lets you walk after a friend until you press a key.
+  - 467 `OnFollowPlayer` of buff 2015. Begins within 10 m, ends beyond 30 m. The walking key ends it on the side of the client with message 96.
+
+- New: **A friend of your own making.** Fox Mages catch a creature and call its spirit, which heals friends or harms enemies around it.
+  - NPC 13265 in the shape of the caught one (`Fight.Beasts`): 1083012 catches, 1083011 calls, 1083036 dismisses, 1083013 sends it. Its waves come from buff 1080007 once passive 1082003 is there. Before, the call put a helper on the side of the boss.
+
+- Fixed: **Nothing comes for free.** Skills use up the petals, blessings and other effects they need, so strong ones can no longer be pressed again and again.
+  - `cost_buff_id` and `cost_buff_number` were never read (`Stage.PayInBuffs`). The client took them away on its side only.
+
+- Improved: **Why not?** When a skill cannot begin because of its target, the game tells you the reason.
+  - `Say` of a player's own program goes to him as message 378 on lines 59 to 69, in the language of his client.
+
+- Fixed: **Measured by its health.** Skills that take a share of an enemy's health take the right amount.
+  - `property1` 1001 counted as attack for enemies (1033006, 1083012).
+
+- Fixed: **The heart of your class.** The display between health and energy shows again what your class has gathered: stars, notes, blades or the dragon.
+  - `prop_switch_kp` (973) was never sent, so the client only showed the sign of the class there (addons/KpHUD, OnDefaultKPSwitch).
+
+- New: **Day and night.** Some maps get dark for two hours twice a day, and the clock beside the small map tells when.
+  - Message 402 names the set of lights of a map, 490 the values for the clock (`Daylight`). Without 402 the client got no set at all, which may be why Cloudrise was too bright. Names from the table areagroups, `lights.json` in export 97.
+
+- New: **Your card.** Everybody has a figure and a background on the card, you can change yours, and a line about you is there for others to read.
+  - `Cards`: messages 410, 251, 458, answers 651, 716, property 108. What was sold or earned in the original is not given out. `cards.json` in export 97.
+
+- New: **Second thoughts.** You can give up a quest in the quest window and take it again later.
+  - Message 397, answer 372. The client had shown the button all along because a 0 is a yes for it. Names of quests in the chat can be clicked (244), and the list beside the map knows where an enemy is (343).
+
+- New: **Hidden or shown.** The small eyes in the character window hide parts of your outfit, and Fox Mages have ears and a tail again.
+  - Messages 510, 147, 358 and 79, kept with the settings by their property (`Visible`). 126 and 127 were missing for everybody.
+
+- New: **Under lock and key.** The lock in the bag protects an item from being sold or thrown away by mistake.
+  - Messages 456 and 344, `mplock` of the item.
+
+- New: **Let the dice decide.** `/roll` or `/roll 1 50` in the chat rolls a number that your whole group reads.
+  - Message 105.
+
+- New: **Try out your class.** Type `!tryout`, press every skill once and see which ones work.
+  - Three posts, energy that fills up, a wounded player. What each skill did is counted where its effects land (`Fight.Tryout`) and written to `data/tryout`.
+
+- Improved: **Blows as they were.** Focus, buffs and passives count in every blow and heal the way the original reckoned, and the numbers on the screen have their right colours.
+  - Layers of the properties, `forced_state`, `temp_prop1`, `target_type`, conditions, `resource_recover_*` from `combat/compute_result_system` (`Might`, `Fight.Might`). Value 6 of message 348 is focus, it was always false. Heals tell all of their number and what was too much.
+
+- New: **Stop right there.** Skills that break off what an enemy prepares do that now, and your group reads who it was.
+  - `is_counter`, `counter_level`, gaps between `flaw_start_time` and `flaw_end_time` (`Fight.Counter`).
+
+- Fixed: **Healers can heal.** One heal no longer empties the whole bar, and every class gets its energy back the way it did in the original.
+  - Rhythm and conditions from `combat/recovery`, sizes from the costs (`Resources`). KP2 and KP3 are paid, gained and sent. Shields a boss gives himself count towards the blows that break them.
+
+- New: **Quick hands.** Haste shortens your cooldowns, casts and lasting effects, and heals can be critical.
+  - The four factors 244, 1366, 487 and 488 of the client, told by frame 10 and message 711, and the same number for the cooldowns of the server (`Fight.Haste`). Rows of the client say what goes by it.
+
+- Fixed: **Every class has its basics.** Tanks hold their enemies again and healers get stronger with equipment made for them.
+  - The passives of each way of fighting (`Groundwork`, combat/server/mastery) and what the equipment gives by the pieces worn (`Fight.Dress`). Export 97.
+
+- Fixed: **Two chests, two keys.** The chest for a completed dungeon no longer stands inside that of the last boss.
+  - 33 places, moved by 200 on export (`Content.WithChests`).
+
+- Fixed: **Side stories on demand.** A game master can open any chapter of a biography to try it.
+  - `!quest` with a quest of a biography lets that biography begin there (`Quests.State.Renew`).
+
+- Fixed: **A clean first start.** Setting up a new server reads the dungeons again.
+  - The export asked `Dungeons.Names`, and the class loads dungeons.json at the first touch, which is not written yet at that moment. The words stand in `Dungeons.Mode` now. Existing servers would have kept their old dungeons until the second start.
+
+- Improved: **Real numbers.** Health, attack and healing come from your equipment the way they did in the original, so fights take as long as you remember.
+  - 20 health for a point of constitution, 5 attack for one of attack, 2 for one of the main attribute, ratings by percent (`Stats` in Equips.cs). Measured by Chinese players, confirmed by `fight_npc_prop` and a recording. Enemies outside of dungeons follow the level of equipment their level stands for, world bosses of the last maps that of 195. Duels at 40 percent, critical hits at 160. Export 96.
+
+- Fixed: **One armour, two meanings.** Many pieces give a tank or a healer something else than a damage dealer. That counts now, and changes with your way of fighting.
+  - `prop_num_multi_*` and `prop_num_enchant_*` by `prop_mastery` and `mastery_templ.PropType`, up to now they gave nothing at all. Neither did enchantments for the main attribute.
+
+- New: **An old raid, new again.** In the window of the game master equipment can count only as much as the dungeon asks for. Old bosses then show everything they can.
+  - `dungeons.fitEquipment`, always so in story. The original had the property for it (1084, 331). Outfits begin at level 10 instead of 180 (`!gear`).
+
+- Fixed: **Out of breath.** Boosting in flight needs its rest again before the next time.
+  - A part of the merge of 2026-12-29 was lost: skills for sprint and mounts keep their own handling although programs run (`Stage.Cast`).
+
 - Fixed: **Astral Essence selections** Your saved star map selections and names now load when you enter the world.
 
 - Fixed: **Mastery changes** Switching paths now uses the new resource pool and keeps selected abilities on their own page.
@@ -295,6 +791,179 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - New: **Blade Heart in boss fights** Your group can boost its critical chance without spending a revival.
 
+- Improved: **As strong as they were.** Bosses in dungeons and raids last and hit as in the original, each difficulty made for its own level of equipment.
+  - Health 60 times and blows a tenth per share of what `fight_npc_prop` and the pools of the equipment give for the level in `lv_templates`, measured in two recordings of the western version (`Fight.Blows.cs`). Tanks take 35 percent. The window of the game master still lowers the blows, `bosses.byDifficulty` false brings back the old way.
+
+- Fixed: **Shared pain.** Blows that a group should share are shared by everybody they hit, and skills on very many enemies give each of them less, as in the original.
+  - `shared_damage_min` of the effects, the client reckons with it as well (`get_share_num`).
+
+- New: **The ground parts.** The boss of the Ruins of Nuowu has her whole fight now: winds, poisonous seeds, geysers, and the arena that splits into a clear and a dark half.
+  - The programs of the client lay the 168 fields, the file of the fight says when. `target: home` lets a boss leap back to its place first, `strengths` also takes effects, `SetInvincibleLevel` makes invulnerable (`Buffs.Shelter`). The next part also begins at a share of her health, in the original only the clock counted.
+
+- Improved: **Patient checks.** The automatic checks also pass on a computer that is busy with the game.
+  - Each part of the self-test may take five minutes.
+
+- New: **A bell on the map.** Click a place on the map, and everybody in your group sees and hears where you mean.
+  - Message 377 was not answered. The answer is 601, which the server had used for the warnings of the fight monitor by mistake.
+
+- Fixed: **Warnings reach the group.** What the fight monitor of one player warns of now appears for the others in the group as well.
+  - `TEAM_ADDON_MESSAGE` is 113 (modules/team, `SetStub`), not 601.
+
+- Fixed: **Second thoughts.** Whoever breaks off a cast does not hit any more, and everybody nearby sees that he has stopped.
+  - The client reports it with message 461, which was not answered. It only counts before the launch, afterwards the client merely cuts the end of the movement short.
+
+- New: **The true extreme.** Raids have their extreme form again, and what our window called extreme there now has its right name: easy, the form for practice.
+  - The names come from `dungeon_process.szDifficultyText` (`Mode.Name`). The book of bosses leaves the extreme form of twelve dungeons out, it gets the bosses and fights of the closest one (`Mode.Like`). Export 95, unseen, see D62.
+
+- Improved: **Harder means harder.** The easy form of a dungeon is weaker than normal, hard and extreme are stronger, each boss by the numbers of the game.
+  - Ratios of `fight_npc_prop` between the levels of `lv_templates`. `bosses.byDifficulty` in server.json switches it off.
+
+- Improved: **Two ways become one.** Progress, chests and stories of the main line now work together with the bosses, forms and helpers of our evenings.
+  - Merge of the main line up to export 94, export 95. Its loot rules count, equipment of bosses is still bound and `dungeons.lootLimits` in server.json switches the limits per day and week off. `progress.gatherMinutes` is 0 now: enemies who come to you by themselves did not exist in the original. A biography takes the way there and back that quests take, so nobody gets stuck. Test cases of this line begin at 51, its task about the ladder of equipment is EQP-051.
+
+- New: **The little fox.** A Fox Mage who turns into the fox looks like one now and has the three skills of that form, one of them to turn back.
+  - Any buff that changes the body of a player or gives him a bar of its own does so now, as the common program of all buffs did on the original server (`combat/default/buff_default`, Transform and ActionBarChange): model 2, moves 224, bar 421 with its skills 423. Export 87 adds the bars (`skill_transform`) and their skills. Bosses who hand out such a bar profit too.
+
+- Fixed: **Skills from the saddle.** A skill used on a mount or in another body works with the first press.
+  - The client does not begin these by itself, it asks for them (message 112) and waits for the frame everybody gets. The message was not answered, 427 casts of one evening were lost that way. A right click ends every buff the client's table lets the player end.
+  - The peers of the self-test for duels keep the frames of a fight as well now, so they see that the one who asks gets the same frame as the others.
+
+- Fixed: **Healers cleanse again.** Skills that free an ally of harmful effects do that now, for every class.
+  - Effects with the addition 9 drive out what `stack_lose_on_driven_out` of the buff allows, the program of the buff hears the reason 2 and event 35 follows.
+
+- New: **Keep those two apart.** Shi Dao hits harder and heals as long as he stands beside Vixen Yuzao, so tank them away from each other.
+  - The dungeon journal says that her rosemary heals and strengthens him. `strongerBeside` in the file of a fight, how near and how much is guessed.
+
+- New: **More health for one boss.** The game master gives a single boss more or less health, also in the middle of the fight.
+  - `data/bosshealth.json`, from a twentieth to a hundred times. The share it has lost stays.
+
+- Fixed: **Symbols follow the way of fighting.** Whoever changes the way of fighting inside a group or a dungeon carries the right symbol at once.
+  - The group window shows what was chosen for the group first (506), then property 7. Both follow a change now, and everybody nearby hears of it.
+
+- Fixed: **Where you aim.** A skill set on a place on the ground happens at that place.
+  - With a chosen place the client sends it first and the place of the player behind it. The programs got the second one.
+
+- New: **Walk there by yourself.** Click a travel point on the map you are on, and your character walks or rides there. Any key for walking stops it, Alt+G goes on.
+  - As the program of buff 10201 describes it. The client looks for the way itself (frame 14, way 1), `Game.Traffic` follows and sets a player down there who gets no further for four seconds. Other maps are still reached at once. `walkToTravelPoints` in server.json or the window of the game master switch it off.
+
+- Fixed: **Masters in peace.** The masters on Cloudrise and other people of the story can no longer be attacked. They only fight whoever has come to them with a quest for it.
+  - 22 enemies carry the name of somebody who stands on the same map in peace, and a single step of a single quest wants to fight them. The script of that quest called them, here `Game.Rivals` does while somebody with that step is on the map (`Quests.Npc.Rival`). They stand where the quest leads.
+
+- New: **Buffs by name.** The window of the game master finds every buff by its name, gives it to you, your friends or your target, and takes it away again.
+  - Export 86 writes `buffs.json` with the names and descriptions in the languages of the client. `!buff NAME` lists the numbers in the chat, `!buff ID SECONDS` and `!buff ID off` are new. Those no skill gives work as well.
+
+- New: **As large as you remember.** The game master makes a boss or an NPC larger or smaller with two buttons, and everybody sees it at once.
+  - The tables of the client do not say how large anything was: `prop_base_scale_range` is known by name only, so the entry about sizes below was wrong about its source. `data/sizes.json` keeps what is set, Tongpi and Zhi Fengbiao begin larger.
+
+- Fixed: **Quick casts look quick.** When a passive or a buff makes a skill faster, cheaper or ready at once, the game shows it too, such as Black River after Autumn Water.
+  - Messages 523 (changes of a row for one actor) and 711 (casting haste), `Fight.Rows`. Others see the shorter cast as well. `shareRows` in server.json switches it off.
+
+- Fixed: **Out of the games again.** The snowball fight and the fight of the ducks hold nobody any more, and their button to leave works.
+  - The maps 2018 and 2547 open the windows of these games. They are no travel goals now, 163 leads back to where one was before, a login does not end there.
+
+- Fixed: **Golden shells mend.** The shell of a boss comes back after eight seconds even when he is stunned meanwhile, and practice posts fall over as well.
+
+- Fixed: **One fall is enough.** Whoever falls below the world lies where the ground was, and is not thrown back again and again.
+  - The sky far below an island counted as ground. The last steps the client still reports of its fall count as one with it.
+
+- Fixed: **Tongpi waits his turn.** In Chou Prison and two raids the hidden boss only comes when the one at the same place has fallen.
+
+- Fixed: **An eye in the sky.** The Destroyer's Eye hangs above the nest of the Niao Minion instead of sticking in the ground, and its light falls on you from there.
+  - `height` in a boss file. Ten metres follow from its light: 2 m wide by the effect, 0.2 per metre by the program.
+
+- Fixed: **The window for private talks shows them.** What you whisper and hear appears in the window of its own.
+  - Message 169 has the line in the second place, the function of the client leaves the first one alone.
+
+- Improved: **Answers without a restart.** Whoever helps building can ask for tables of the game while the server runs.
+  - A change of data/questions.txt is answered in data/content/answers-live.json a little later.
+
+- Fixed: **The button to struggle free reaches everybody.** What all players of a boss fight carry now also reaches those who join later or have been raised.
+  - Only whoever had struck the Spiny Spider first got it. Buffs of a boss file (`gives`) without an end are handed out once a second to whoever lacks them.
+
+- Fixed: **As large as they were.** Bosses, monsters and things that skills call are drawn in the size the game gives them, no longer all in that of their model.
+  - The client only knows the model, the size came from the server (`prop_base_scale_range` of the NPC table, property 216). Export 85, `Npc.Scale`. The bodies that blows hit grow along. Suspected by two players who knew the original, the numbers have not been seen yet.
+
+- Fixed: **Gathering ends when it ends.** The bar goes away as soon as you are done or walk off, and what you have gathered is gone until it has grown again.
+  - Message 544 has to say true or false, a zero leaves the bar standing. 255 is the client calling it off. The node goes for this one player and comes back after `crafting.regrowSeconds`. The same bar opens chests.
+
+- Fixed: **One after another in Yemo City.** The three last bosses come one after the other instead of all at once, and the royal family only appears after the fight.
+  - The programs of the client call them sboss1 to sboss3 and those who watch act_sboss, guides speak of three fights in a row. On extreme the next one stands at the side and joins in. `place` in a boss file puts a helper at an exact spot.
+
+- New: **Boss fights close their doors.** Once a boss fights, everybody near it stays in the fight, nobody walks in or out, and only your group can raise you.
+  - Our own rule for raids and dungeons, 55 m around the boss (`Fight.Arena`), as two players remember the original. The buttons to get up alone are off until the fight is over.
+
+- New: **Strength in company.** Each class in your group makes everybody a little stronger, and the signs over the group window light up.
+  - Buffs 1556 to 1561, who gives what comes from the client's group window. More health and more healing by buffs count now, so the pill of the cauldron does what it says.
+
+- Fixed: **Spells find their target.** Skills that burst around the target hit it again when you stand far away from it.
+  - The aim in the message of the client is the place of the caster for these skills. The server took it for the middle of the area, so a Summoner 18 m away hit nothing.
+
+- Fixed: **Quick casts keep their hits.** Pressing the next skill early no longer swallows the last hits of the one before.
+  - The server lets time pass by the two starts the client reports, at most a second, instead of by the arrival of the messages.
+
+- Fixed: **Skills that leap.** Skills whose program moves you do so now, such as the second press of Desert Ice.
+
+- Fixed: **The right skills on the mouse.** Both mouse buttons begin with the attacks of your class, and more skills lie on the bars.
+  - Some classes had Blade Heart there, whose skill rests for eight minutes. What an older version has put there is replaced, what you have chosen yourself stays.
+
+- Fixed: **Marks on the ground.** The leader of a group can place the numbered marks again.
+  - Skill 8 belongs to everybody now, before the client refused it as not learned.
+
+- Fixed: **No walking on the sky.** Whoever falls below the map dies there and lies where the ground was last.
+
+- Fixed: **Gear score over the name.** Other players show their gear score instead of 0.
+
+- Fixed: **Fast flight lasts.** The sprint in the air goes on until the breath is used up.
+  - The program asks every moment whether the player moves (properties 1322 and 1321), the server never told it.
+
+- Fixed: **Friends have legs.** Other players walk and run on the ground instead of gliding in the pose for flying.
+
+- New: **Beasts of the Summoner.** The tiger fights and the healing spirit heals, both follow their master.
+  - `Fight.Beasts`, buffs 1050041 and 1050042. How they walk and choose is our own.
+
+- Fixed: **Flying blades.** Skills that send out several blades or arrows in a fan do so now, such as the spinning sword of the Angry Wild Spectre.
+
+- Fixed: **Ghosts take steps.** Enemies that rise from the ground walk afterwards instead of jumping from place to place.
+
+- Fixed: **Hops for the others.** The jumps of Gua Dazhuang go for somebody else than the tank.
+  - New target `other` in boss files.
+
+- New: **A window for private talks.** Whispers open in the window of the client as well, and the channels for languages and beginners work.
+
+- Improved: **Portals where the boss fell.** The way on opens right beside the defeated boss, and the chat says so.
+  - The chests of two bosses at one place stand apart now.
+
+- New: **Company on the way in raids.** Groups of enemies stand where the patrols of three raids begin.
+  - 1009, 1021 and 1057. The map itself gives no way there.
+
+- Fixed: **More merchants open their shop.** Merchants with a shop of their own number answer again, such as the food trader Mu Wei.
+
+- Improved: **Whole tables on request.** Whoever helps building can ask for a table as a whole and for the text of files.
+  - `TABLE *` and `text TEXT` in data/questions.txt, see docs/TOOLS.md. Answers of the guided test go into a second file when the first one cannot be written.
+
+- Fixed: **Enemies walk again.** Bosses, helpers and monsters no longer jump from place to place while they follow you.
+  - The client counts heights in layers of 10 units and lets an enemy walk only inside the layers of the floor. The server put them 12 units below it, which left the lowest layer wherever the floor is thin. Now every height lies in the highest layer (`Floor.Stand`). Found in the video of a player. Checked against the client's data for all enemies of four dungeons, not seen in the real client yet, see K12 and D08.
+
+- Fixed: **Bosses stay in their arena.** Charges and leaps now end where the ground ends, and dungeon bosses follow you farther before they give up.
+  - `Walkways.Clear`, 60 m for dungeon bosses. Reported for Blight Beast (11262), whose charge led 45 m past the wall and below the map.
+
+- Fixed: **Sweeping beams hit.** The beam of the Blackstone Destroyer and of other bosses that turn now hits whoever it passes.
+  - The server turned the boss at once and told nobody. It now turns over the time the program gives and sends frame 18. The pieces of armour that should fall in this fight are still missing.
+
+- Fixed: **Deadly attacks are deadly.** Attacks that take a share of your health, such as the stab of Ismael, now do so however good your equipment is.
+  - Property 1001 is `TARGET_HP_MAX` in the client's scripts. 16 hits in the tables take at least five times the whole health, a kill. The stab of Ismael took a tenth before.
+
+- Fixed: **Stacks count from the start.** An effect that comes with several stacks at once now does so for your skills as well, such as the instant Black River of the Bard.
+  - The client calls `OnStackNumChanged` with 0 and the first number, the server did not.
+
+- Improved: **Warnings of bosses on request.** The large lines that say what to do are hidden now, `!warnings on` or a button of the game master shows them to you.
+  - For each character, `enemies.warnings` sets what counts for everybody who has not chosen.
+
+- Improved: **Better questions to the game data.** Whoever helps building can now search the tables of the game for a text.
+  - `npcs ~TEXT` in data/questions.txt gives the rows that contain it, at most 200.
+
+- Fixed: **Gems stay after a restart.** Some pieces lost their gems and their strength when the server started again, now they keep both.
+  - Pieces for which the tables have no values of their own were loaded without the columns behind them. The check for it failed with the content of export 84.
 - Improved: **Skill programs on by default** Skills and boss attacks now use their installed programs automatically when available.
 
 - Improved: **Gua Dazhuang’s bubbles** With skill programs enabled, three bubbles fly toward you and the boss speaks when you interrupt his sweep.
@@ -413,7 +1082,94 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - New: **Admin roles in chat.** Administrators can grant and revoke admin rights by account or character name.
 
+- New: **Buttons for the game master.** Whoever runs the server gets a page that equips players, starts a dungeon together, travels, heals and begins a boss again.
+  It stands next to the shop management (`/master`), only on the server's own computer and only with its key. `!master`, `gamemaster.cmd` or the launcher opens it. English and German, names as the game shows them. In Chrome and Edge it can stay above the game. It shows the health and phase of the bosses and runs the guided test. A command that needs more than ten seconds answers in the chat. Export 75 adds the names of dungeons and travel points. Played with two simulated players and a real browser, not beside the real game yet.
+
+- New: **Relaxed rules for a test evening.** The owner can let the rules against cheating only take notes, so that they do not stop a friend by mistake.
+  `trustPlayers` in server.json or "Rules for players" in the window of the game master until the server stops. The window says when a rule has stopped somebody, and why. Strict stays the default.
+
+- New: **Ready in one step.** `!ready` gives a new character level 73, a complete outfit, potions, silver and flying, `!gear` only the outfit.
+  15 pieces of one level (180 to 285) for the class and the chosen way of fighting (`Outfits`). What was worn goes into the bag.
+
+- New: **Into a dungeon together.** `!together` forms one group of everybody online and takes all of you into the same dungeon, `!again` begins it anew at the same boss.
+  `!safe` keeps a player from falling, `!strength` and `enemies.damage` in server.json set how hard enemies hit, so that two players can look at the large dungeons.
+
+- Improved: **Joining finds the game.** Players who join the server of somebody else no longer have to look for their game folder.
+  `find-game.ps1` reads the Steam libraries as the server does, and the folder that worked is kept. In a folder without the server the launcher begins with "Join".
+
+- Improved: **Online play without router settings.** With Tailscale on both computers the invitation of the launcher already has the right address in it.
+  The field for the internet address takes the address of the Tailscale adapter. Two simulated players went through an evening over login.ps1 and tunnel.ps1 with answers of 70 to 700 ms: chat, group, trade, a dungeon with a boss, a lost connection and a second login. Not tried between two real PCs yet.
+
+- Fixed: **Ground hazards of bosses hurt.** Pools, flames and shadows that a boss leaves on the ground now hit everybody who stands in them.
+  What an enemy put on the ground counted as standing on no map, so its area never met anybody. Client verification pending.
+
+- Fixed: **Effects start at the marked player.** When a boss puts something on a player, it now bursts around that player instead of around the boss.
+  An effect that a buff starts has the carrier of the buff as its middle and whoever gave the buff as its author. Message 151 names the carrier. Client verification pending.
+
+- New: **More boss mechanics.** Officers leave cores behind, mushrooms explode in the fire wave, and phantoms, trials, cocoons and a tiger join their fights.
+  Twelve helpers have encounter files of their own. New fields: `also`, `airy`, `protects`, `guardedBy`, `becomes`, `falls`, `last`, `dying`, a phase `by` a skill, and steps with `modes`, `when`, `turns`, `noted` and `last`. Helpers far from every player no longer vanish while their boss fights. Client verification pending.
+
+- New: **Learn skills one by one.** The owner can let the skills of a class come with your level and some quests, as in the original.
+  `skillsByLevel` in server.json, off by default, or `!skills level` until the server stops. The levels are those of the client's table for upgrades. A new character begins with 3 to 5 skills, new ones go onto bars nobody has arranged yet. Client verification pending.
+
+- Improved: **New skill levels are shown.** When a skill reaches a new level, the game now shows its light, sound and icon.
+  The client only does that if messages 537 and 284 name the level before the list changes. After a jump over many levels it stays quiet. Client verification pending.
+
+- New: **The story goes on everywhere.** When a quest continues at a place no road leads to, the game now asks whether to take you there, and later back again.
+  37 maps such as visions, memories and hidden caves had no travel point, so 108 quests of each class ended in a dead end and 680 more behind them were out of reach. The client's own window for a change of scene (656 with the tag `scene`) asks after accepting. `!story` asks again, `!leave` leads back, and talking to the giver works too. Client verification pending. Checked on 2026-12-29 with simulated players of all ten classes: level 73 and more than 2100 quests each, only those inside dungeons for groups were left over.
+
+- New: **Jump to a quest.** Administrators can type `!quest ID`: everything before it counts as done and they stand in front of whoever gives it.
+
+- Improved: **Boss equipment is bound.** Equipment from the bosses of dungeons now belongs to whoever gets it, stones and materials can still be passed on.
+  A recording of the original shows that pieces of a raid boss bind when obtained. `gear.bindBossLoot` in server.json turns it off. Bound loot keeps this while it waits for room, also in the save. Client verification pending.
+
+- Improved: **Boss health follows your group.** The more of you enter a dungeon, the more health its bosses have, as in the original.
+  60 times the health the client's table gives a fighter of that level for each player on the copy, counted from one (`Fight.Fit`). Before, it was fixed for the smallest group the game names. A recording of the original shows 61 for each of ten players. During a fight it only grows. Helpers grow along. Client verification pending.
+
 ## 2026-12-28
+
+- Fixed: **Loot of dungeon bosses.** Every boss now leaves what the game lists for it, with equipment in raids and stones for strengthening in most dungeons.
+  Export 74 reads the owner of each list from the book of bosses. Amounts are a rule of ours, `bosses` in `data/loot.json`. Bosses who fight together leave one loot, the dungeon adds its own at the end, and a hidden boss comes only once when two fall at the same time. Client verification pending.
+
+- New: **Defeat a boss at once.** Administrators can type `!slay` to try what comes after a fight.
+
+- New: **Bosses of all dungeons.** Almost every boss now uses its own skills in order, calls its helpers, changes phases and warns before dangerous moves.
+  198 encounter files for 100 of 104 dungeon bosses, 40 with times from recorded fights. New fields: `combo`, `far`, `stays`, `strengths`, `names`, `values`, `waits`, `aside`, `effect`, `gives`, `ends`, `health`, `named`. Client verification pending.
+
+- New: **Hidden last bosses.** Twelve bosses that were missing now appear, some of them only after the others have fallen.
+  Han Yi, Mosheng Sword, the second form of Wu Yeyu and others. Client verification pending.
+
+- New: **Buttons for special moves.** Some bosses now lend you a skill of your own, such as tearing off the webs of the Spiny Spider.
+  Message 714 calls `SHORTCUTS.SetSpecialShortcuts`. Client verification pending.
+
+- New: **Breaking friends out of ice.** Ice and cocoons around a player now break when the others destroy them, or when the player struggles free.
+  A hold without an end of its own ends after eight seconds.
+
+- New: **Blade Heart in dungeons.** Skills such as Power of Melody now strengthen the whole group for half a minute, once every eight minutes.
+  They only work in dungeons, as the client demands. Client verification pending.
+
+- Fixed: **Quest signs above heads.** In busy places every quest giver close to you now shows its exclamation mark.
+  The client has room for 36 signs and Cloudrise has more. The 16 nearest NPCs get one, exchanged while the player walks.
+
+- New: **Travel to a dungeon boss.** `!boss` inside a dungeon lists its bosses and leads administrators to one of them.
+
+- New: **Bosses and monsters use their full skills.** They now throw bubbles and arrows, leave moving areas on the ground and call helpers the way the game describes it.
+  The programs of their skills run on the server and draw the same random numbers as the client. On by default (`enemies.programs`), `!cast SKILL` shows a single one. Client verification pending.
+
+- New: **Being stunned, pushed and thrown.** Strong attacks can now stun you, push or pull you, lift you up and throw you down, and both mouse buttons in turn set you free.
+  The same works on ordinary enemies, whose skills are interrupted by hard blows. Client verification pending.
+
+- New: **Skills that protect completely.** Buffs that make you invulnerable or unstoppable now do what they say.
+  Lasting effects 1 to 10, 16, 18 and 19 of the buff tables are read. Export 73.
+
+- New: **Warnings on the ground.** The game now marks where an attack of an enemy will land.
+  Property 970 and the rank of enemies are sent. Client verification pending.
+
+- Improved: **Exact hits.** Rings, parts of a circle, heights and the size of a body now count the way your game draws them.
+
+- Improved: **How buffs stack.** Buffs of several players now add up, replace each other or stay separate as their description says.
+
+- Improved: **Weapons of bosses.** Bosses and other enemies now hold their weapons.
 
 - Improved: **Respawn marker checks.** The checks now cover when the marker should appear and disappear.
 

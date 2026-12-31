@@ -1,0 +1,22 @@
+{
+  "boss": 13930,
+  "name": "Flying Demon",
+  "basic": 4003451,
+  "distance": 1200,
+  "modes": [4, 5, 6, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. For one who fights beside a boss.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 45, "skill": 4003452, "warn": "Feathers for everybody: heal!", "color": "yellow", "note": "time guessed" },
+        { "at": 14.3, "every": 45, "skill": 4003453, "target": "random", "warn": "Leave the circles: eggs!", "color": "yellow", "note": "recorded" },
+        { "at": 23.1, "every": 45, "skill": 4003456, "target": "random", "warn": "It looks at you", "color": "yellow", "note": "time guessed" },
+        { "at": 32.3, "every": 45, "skill": 4003457, "target": "random", "warn": "Feathers follow whoever it has seen!", "note": "time guessed" },
+        { "at": 40.1, "every": 45, "skill": 4003458, "target": "random", "note": "time guessed" },
+        { "at": 11, "every": 62.1, "skill": 4003454, "note": "recorded. It lies down, the Mistblade Demon loses its mist" },
+        { "at": 43.7, "every": 62, "skill": 4003455, "warn": "It takes off: mist covers the Mistblade Demon!", "color": "yellow", "note": "recorded" }
+      ]
+    }
+  ]
+}

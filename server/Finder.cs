@@ -22,7 +22,7 @@ sealed class Finder(Func<long, IReadOnlyList<Connection>> mates, Func<long, int>
     [Flags] public enum Role { None = 0, Tank = 1, Healer = 2, Damage = 4 }
 
     /// <summary>A complete group: the leader first.</summary>
-    public sealed record Found(int Map, int Difficulty, Connection[] Players);
+    public sealed record Found(int Map, int Difficulty, Connection[] Players, bool ByChance = false);
 
     sealed class Party(Dungeons.Queue queue, Connection[] players, long team)
     {
@@ -36,14 +36,18 @@ sealed class Finder(Func<long, IReadOnlyList<Connection>> mates, Func<long, int>
         public bool Ready => Until == 0 && Match is null && Players.All(c => c.InWorld && c.Place.Copy is null);
     }
 
-    sealed class Match(int id, Party[] parties, long until)
+    sealed class Match(int id, Dungeons.Queue goal, Party[] parties, long until)
     {
         public readonly int Id = id;
+        public readonly int Map = goal.Maps[Random.Shared.Next(goal.Maps.Length)]; // nobody is told before all have accepted
+        public readonly int Difficulty = goal.Difficulty;
         public readonly Party[] Parties = parties;
         public readonly long Until = until;
         public readonly HashSet<long> Accepted = [];
         public Dictionary<long, Role> Places = [];
         public IEnumerable<Connection> Players => Parties.SelectMany(p => p.Players);
+        /// <summary>Everybody with the number of the search they know.</summary>
+        public IEnumerable<(Connection C, int Search)> Told => Parties.SelectMany(p => p.Players.Select(c => (c, p.Queue.Id)));
         public int Size => Parties.Sum(p => p.Players.Length);
     }
 
@@ -105,8 +109,9 @@ sealed class Finder(Func<long, IReadOnlyList<Connection>> mates, Func<long, int>
                 else if (p.Until != 0 && p.Until < Now) Drop(p, "Not everybody in the group has chosen a role");
             foreach (var m in _parties.Select(p => p.Match).OfType<Match>().Distinct().Where(m => m.Until < Now).ToArray())
                 Undo(m, [.. m.Parties.Where(p => p.Players.Any(c => !m.Accepted.Contains(PidOf(c))))]);
-            foreach (var waiting in _parties.Where(p => p.Ready).GroupBy(p => p.Queue).ToArray())
-                while (Pick([.. waiting.Where(p => p.Ready)], Needed(waiting.Key)) is { } chosen) Propose(chosen);
+            // Those who go anywhere also fill up the groups for a certain dungeon.
+            foreach (var goal in _parties.Where(p => p.Ready).Select(p => p.Queue).Distinct().OrderBy(q => q.Mixed).ToArray())
+                while (Pick([.. _parties.Where(p => p.Ready && p.Queue.Suits(goal))], Needed(goal)) is { } chosen) Propose(goal, chosen);
         }
     }
 
@@ -192,11 +197,10 @@ sealed class Finder(Func<long, IReadOnlyList<Connection>> mates, Func<long, int>
         return null;
     }
 
-    void Propose(Party[] parties)
+    void Propose(Dungeons.Queue goal, Party[] parties)
     {
-        var queue = parties[0].Queue;
-        int patience = Test?.Patience ?? queue.Patience;
-        var m = new Match(++_lastMatch, parties, Now + patience);
+        int patience = Test?.Patience ?? goal.Patience;
+        var m = new Match(++_lastMatch, goal, parties, Now + patience);
         m.Places = Seats(parties);
         var members = new LuaTable();
         int i = 0;
@@ -207,10 +211,10 @@ sealed class Finder(Func<long, IReadOnlyList<Connection>> mates, Func<long, int>
                 .Set("extra", new LuaTable().Set("bIsTank", role == Role.Tank).Set("bIsHealer", role == Role.Healer).Set("bIsDamager", role == Role.Damage)).Set("name", NameOf(c)));
         }
         foreach (var p in parties) p.Match = m;
-        foreach (var c in m.Players) Tell(c, Matched, queue.Id, m.Id, About(m, c), patience, new LuaTable().Set("team1", members));
+        foreach (var (c, search) in m.Told) Tell(c, Matched, search, m.Id, About(m, c, search), patience, new LuaTable().Set("team1", members));
     }
 
-    static LuaTable About(Match m, Connection c) => new LuaTable().Set("queue_id", m.Parties[0].Queue.Id)
+    static LuaTable About(Match m, Connection c, int search) => new LuaTable().Set("queue_id", search)
         .Set("match_info", m.Places[PidOf(c)] switch { Role.Tank => "T", Role.Healer => "N", _ => "DPS" });
 
     /// <summary>One tank and one healer if anybody offers, the others do damage if they can. Our own rule, the client does not say how many it takes.</summary>
@@ -231,17 +235,17 @@ sealed class Finder(Func<long, IReadOnlyList<Connection>> mates, Func<long, int>
         if (Of(c) is not { Match: { } m } p || p.Queue.Id != id || m.Id != match) return;
         if (!yes) { Decline(m, c); return; }
         if (!m.Accepted.Add(PidOf(c))) return;
-        foreach (var o in m.Players) Tell(o, Operated, id, PidOf(c), Accept, m.Accepted.Count, m.Size);
+        foreach (var (o, search) in m.Told) Tell(o, Operated, search, PidOf(c), Accept, m.Accepted.Count, m.Size);
         if (m.Accepted.Count < m.Size) return;
         foreach (var done in m.Parties) _parties.Remove(done);
-        foreach (var o in m.Players) Tell(o, State, id, 0L, false); // the sign at the small map would stay for ever, the client asks only while its window is open
+        foreach (var (o, search) in m.Told) Tell(o, State, search, 0L, false); // the sign at the small map would stay for ever, the client asks only while its window is open
         // The largest group brings the leader
-        found(new(p.Queue.Map, p.Queue.Difficulty, [.. m.Parties.OrderByDescending(x => x.Players.Length).SelectMany(x => x.Players)]));
+        found(new(m.Map, m.Difficulty, [.. m.Parties.OrderByDescending(x => x.Players.Length).SelectMany(x => x.Players)], m.Parties.All(x => x.Queue.Mixed)));
     }
 
     void Decline(Match m, Connection by)
     {
-        foreach (var o in m.Players) Tell(o, Operated, m.Parties[0].Queue.Id, PidOf(by), Refuse, m.Accepted.Count, m.Size);
+        foreach (var (o, search) in m.Told) Tell(o, Operated, search, PidOf(by), Refuse, m.Accepted.Count, m.Size);
         Undo(m, [.. m.Parties.Where(p => p.Players.Contains(by))]);
     }
 
@@ -262,7 +266,7 @@ sealed class Finder(Func<long, IReadOnlyList<Connection>> mates, Func<long, int>
     {
         if (Of(c) is not { Until: 0 } p || p.Queue.Id != id) { Tell(c, State, id, 0L, false); return; }
         var about = p.Match is { } m
-            ? About(m, c).Set("state", m.Accepted.Contains(PidOf(c)) ? 3L : 1L).Set("timeout", Clock + Math.Max(0, m.Until - Now))
+            ? About(m, c, p.Queue.Id).Set("state", m.Accepted.Contains(PidOf(c)) ? 3L : 1L).Set("timeout", Clock + Math.Max(0, m.Until - Now))
             : new LuaTable().Set("state", 0L);
         Tell(c, State, id, 0L, true, 0L, about, p.Since, p.Match?.Id, p.Match?.Accepted.Count, p.Match?.Size);
     }

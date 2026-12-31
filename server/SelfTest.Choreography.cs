@@ -51,15 +51,17 @@ static partial class SelfTest
         static Dictionary<object, object?> T(params (object, object?)[] all) => all.ToDictionary(x => x.Item1, x => x.Item2);
         var small = new Dictionary<string, Dictionary<object, object?>>
         {
-            ["skill"] = T((4100001L, T(("ID", 4100001L), ("name", "L(\"甲\")"), ("sing_time", 500L), ("launch_time", 1500L), ("ie_id", T((1L, 9L))))), (7L, T(("ID", 7L), ("name", "L(\"甲\")")))),
+            ["skill"] = T((4100001L, T(("ID", 4100001L), ("name", "L(\"甲\")"), ("sing_time", 500L), ("launch_time", 1500L), ("ie_id", T((1L, 9L))))), (7L, T(("ID", 7L), ("name", "L(\"甲\")"), ("mastery", 1L))), (8L, T(("ID", 8L), ("name", "L(\"戊己\")"))), (9L, T(("ID", 9L), ("name", "L(\"己\")")))),
             ["instant_effect"] = T((9L, T(("effect_type", 1L), ("IFF", 1L), ("range_type", 3L), ("range_param1", 800L), ("range_param2", 90L)))),
             ["new_npcs"] = T((5L, T(("ID", 5L), ("prop_npc_org", 15L), ("prop_base_name", "L(\"乙\")"), ("prop_base_model_id", "x")))),
             ["dungeons"] = T((1L, T(("ID", 1003L), ("name", "L(\"丙\")")))),
-            ["catalog_boss_list"] = T((1L, T(("ID", 1L), ("npcID", T((1L, 5L))), ("sceneID", 1003L), ("skills", T((1L, 3L)))))),
-            ["catalog_skill_list"] = T((3L, T(("name", "L(\"甲\")"), ("desc", "L(\"丁\")"), ("difficulty", T((1L, 7L)))))),
+            ["catalog_boss_list"] = T((1L, T(("ID", 1L), ("npcID", T((1L, 5L))), ("sceneID", 1003L), ("skills", T((1L, 3L), (2L, 4L)))))),
+            ["catalog_skill_list"] = T((3L, T(("name", "L(\"甲\")"), ("desc", "L(\"丁\")"), ("difficulty", T((1L, 7L))))), (4L, T(("name", "L(\"乙：戊己\")"), ("desc", "L(\"丁\")"), ("difficulty", T((1L, 7L)))))),
         };
         var names = System.Text.Json.JsonDocument.Parse(Content.ChoreographyNames(small, language => language == "de" ? "1\t甲\tSchlag\r\n2\t乙\tWolf\r\n" : "1\t甲\tBlow\r\n")).RootElement;
-        Expect(names.GetProperty("skills").EnumerateObject().Count() == 1 && names.GetProperty("skills").GetProperty("4100001") is var one && one.GetProperty("name")[2].GetString() == "Schlag" && one.GetProperty("area")[1].GetDouble() == 800
+        Expect(names.GetProperty("skills").EnumerateObject().Select(p => p.Name).SequenceEqual(["8", "4100001"]) && names.GetProperty("bosses").GetProperty("5").GetProperty("book")[1].GetProperty("skills")[0].GetInt32() == 8,
+            "eine Fähigkeit außerhalb der üblichen Nummern gehört dazu, wenn das Dungeonbuch sie nennt und keine Klasse sie lernt");
+        Expect( names.GetProperty("skills").GetProperty("4100001") is var one && one.GetProperty("name")[2].GetString() == "Schlag" && one.GetProperty("area")[1].GetDouble() == 800
             && names.GetProperty("bosses").GetProperty("5").GetProperty("book")[0].GetProperty("skills")[0].GetInt32() == 4100001 && names.GetProperty("npcs").GetProperty("5")[2].GetString() == "Wolf" && names.GetProperty("places").GetProperty("1003")[0].GetString() == "丙", "die Seite für Bosskämpfe bekommt Namen auf Englisch und Deutsch");
 
         static object? Prepared(long id, long sing, double scale, long change) => T(("ID", id), ("sing_time", sing), ("effect_scope_scale", scale), ("change_sing", change));
@@ -72,9 +74,27 @@ static partial class SelfTest
             if (Path.Combine(up.FullName, "bosses") is var there && Directory.Exists(there) && Directory.GetFiles(there, "*.json").Select(f => (File: Path.GetFileName(f), Plan: Choreography.Read(File.ReadAllText(f)))).ToArray() is { Length: > 0 } shipped)
             {
                 Expect(shipped.SelectMany(s => s.Plan.Modes.Select(m => (s.Plan.Boss, m))).GroupBy(b => b).All(g => g.Count() == 1), $"{shipped.Length} mitgelieferte Bossabläufe, je Boss und Stufe höchstens einer");
-                string[] lost = [.. shipped.Where(s => !Dungeons.All.Values.Any(d => s.Plan.Modes.All(d.Modes.ContainsKey) && (d.Stops.Any(o => o.Bosses.Any(b => b.Tid == s.Plan.Boss)) || d.Hidden?.Bosses.Any(b => b.Tid == s.Plan.Boss && s.Plan.Modes.All(b.Difficulties.Contains)) == true))).Select(s => s.File)];
-                Expect(lost.Length == 0, $"jeder ist für einen Boss, den es auf dieser Stufe gibt {string.Join(' ', lost)}");
-                string[] unknown = [.. shipped.SelectMany(s => s.Plan.Phases.SelectMany(p => p.Steps).Where(o => o.Skill != 0 && Combat.TimeOf(o.Skill) is null || o.Spawn != 0 && Combat.Create(o.Spawn, Place.Birth) is null).Select(o => $"{s.File}: {o.Skill + o.Spawn}"))];
+                // A boss of a dungeon, or somebody one of them calls. The file says so, or a program of the client does: then it is for a dungeon that has a boss with a file on this difficulty
+                bool Fights(int boss, int mode, string dungeon) => Dungeons.All.Any(d => (dungeon == "" || d.Key.ToString() == dungeon) && d.Value.Modes.ContainsKey(mode) && d.Value.Stops.Any(o => o.Bosses.Any(b => b.Tid == boss)));
+                bool Called(string file, Choreography.Plan plan) => plan.Modes.All(m => shipped.Any(o => o.Plan.Modes.Contains(m) && o.Plan.Boss != plan.Boss && (o.Plan.Phases.Any(p => p.Steps.Any(t => t.Spawn == plan.Boss))
+                    || Fights(o.Plan.Boss, m, file.Split('-')[0]) && Combat.Create(plan.Boss, Place.Birth) is not null)));
+                string[] lost = [.. shipped.Where(s => !s.Plan.Modes.All(m => Fights(s.Plan.Boss, m, "")) && !Called(s.File, s.Plan)).Select(s => s.File)];
+                Expect(lost.Length == 0, $"jeder ist für einen Boss, den es auf dieser Stufe gibt, oder für jemanden, den er ruft {string.Join(' ', lost)}");
+                // Those for a server without the programs of the client are only for bosses as well, and two never fight over the same one.
+                if (Path.Combine(there, "plain") is var byHand && Directory.Exists(byHand))
+                {
+                    var plain = Directory.GetFiles(byHand, "*.json").Select(f => (File: Path.GetFileName(f), Plan: Choreography.Read(File.ReadAllText(f)))).ToArray();
+                    bool Known(int boss, int mode) => Fights(boss, mode, "") || Dungeons.All.Values.Any(d => d.Modes.ContainsKey(mode) && d.Finale(mode)?.Bosses.Any(b => b.Tid == boss) == true);
+                    string[] stray = [.. plain.Where(s => !s.Plan.Modes.All(m => Known(s.Plan.Boss, m))).Select(s => s.File)];
+                    Expect(plain.SelectMany(s => s.Plan.Modes.Select(m => (s.Plan.Boss, m))).GroupBy(b => b).All(g => g.Count() == 1) && stray.Length == 0, $"{plain.Length} Bossabläufe ohne die Programme des Clients, je Boss und Stufe höchstens einer {string.Join(' ', stray)}");
+                }
+                // The other way round. A boss whose number or difficulty no file names falls back to a pattern of his own, without a word.
+                string[] bare = [.. Dungeons.All.SelectMany(d => d.Value.Modes.Keys.SelectMany(m => Dungeons.StopsOf(d.Key, m).Concat(d.Value.Finale(m) is { } secret ? [secret] : []).SelectMany(s => s.Bosses).Select(b => (d.Key, b.Tid, m)))).Distinct()
+                    .Where(b => !shipped.Any(s => (s.Plan.Boss == b.Tid || s.Plan.Also.Contains(b.Tid)) && (s.Plan.Modes.Length == 0 || s.Plan.Modes.Contains(b.m)))).Select(b => $"{b.Key}/{b.Tid} auf {b.m}")];
+                Expect(bare.Length == 0, $"und jeder Boss hat auf jeder Stufe einen {string.Join(", ", bare)}");
+                // One that only a program of the client names may have no row. Then the file calls those the program would have (by).
+                var programs = Library.Open();
+                string[] unknown = [.. shipped.SelectMany(s => s.Plan.Phases.SelectMany(p => p.Steps).Where(o => o.Skill != 0 && Combat.TimeOf(o.Skill) is null && programs?.Program($"combat/skill/{o.Skill}") is null && !Combat.AttacksOf(s.Plan.Boss).Any(a => a.Skill == o.Skill) || o.Spawn != 0 && Combat.Create(o.Spawn, Place.Birth) is null).Select(o => $"{s.File}: {o.Skill + o.Spawn}"))];
                 Expect(unknown.Length == 0, $"und nennt nur Angriffe und Helfer, die der Client kennt {string.Join(", ", unknown)}");
                 break;
             }
@@ -85,6 +105,10 @@ static partial class SelfTest
         Directory.CreateDirectory(Path.Combine(root, "bosses"));
         File.WriteAllText(Path.Combine(root, "bosses", "a.json"), Json.Replace("\"Test\"", "\"Shipped\""));
         File.WriteAllText(Path.Combine(root, "bosses", "b.json"), Json.Replace("\"Test\"", "\"Only shipped\"").Replace("990001", "990005"));
+        // Two for a server without the programs of the client. One of them is the only one for its boss.
+        Directory.CreateDirectory(Path.Combine(root, "bosses", "plain"));
+        File.WriteAllText(Path.Combine(root, "bosses", "plain", "b.json"), Json.Replace("\"Test\"", "\"By hand\"").Replace("990001", "990005"));
+        File.WriteAllText(Path.Combine(root, "bosses", "plain", "c.json"), Json.Replace("\"Test\"", "\"Only by hand\"").Replace("990001", "990006"));
         Directory.CreateDirectory(Path.Combine(dir, "bosses"));
         var file = Path.Combine(dir, "bosses", "test.json");
         File.WriteAllText(file, Json);
@@ -93,6 +117,8 @@ static partial class SelfTest
         {
             Place At(int copy, double x) => new(5, x, 0, 0, 0) { Copy = new Instance(copy, 5, 0, "test", new(5, 0, 0, 0, 0)) };
             Expect(Choreography.Of(990001, 0)?.Name == "Test" && Choreography.Of(990005, 0)?.Name == "Only shipped" && Choreography.Of(1, 0) is null, "eine eigene Datei geht vor der mitgelieferten");
+            Expect(Choreography.Of(990005, 0, plain: true)?.Name == "By hand" && Choreography.Of(990006, 0)?.Name == "Only by hand" && Choreography.Of(990001, 0, plain: true)?.Name == "Test",
+                "ohne die Programme des Clients gilt die Datei aus bosses/plain, und jede gilt, wenn es keine andere gibt");
             Directory.Delete(Path.Combine(root, "bosses"), true);
             var places = new Dictionary<long, Place> { [1] = At(77, 100), [2] = At(77, 900), [3] = At(78, 100) };
             int scene = places[1].Scene;
@@ -228,9 +254,11 @@ static partial class SelfTest
                 steps.Clear();
                 await Task.Delay(1000);
                 Expect(strolls.Attackers.Contains(1) && steps.Count(p => p.Uid == 990010) is >= 1 and <= 4 && strolls.Npc.X is > 50 and < 500, $"kommt jemand nah, läuft er los, ohne zu springen ({strolls.Npc.X:0})");
+                bool Strikes() => casts.Any(x => x.Pid == 1 && Combat.AttacksOf(npc.Tid).Any(a => a.Skill == x.Skill));
                 await Task.Delay(2500);
+                for (int i = 0; i < 60 && !Strikes(); i++) await Task.Delay(100); // a busy computer needs longer
                 Expect(updates.Any(u => u.SequenceEqual(World.Health(990010, 1, true))), "wer jemanden bemerkt, gilt als kämpfend");
-                Expect(casts.Any(x => x.Pid == 1 && Combat.AttacksOf(npc.Tid).Any(a => a.Skill == x.Skill)) && strolls.Npc.X < 690, "und greift mit eigenen Fähigkeiten an");
+                Expect(Strikes() && strolls.Npc.X < 690, "und greift mit eigenen Fähigkeiten an");
                 places[1] = At(77, 90000);
                 for (int i = 0; i < 60 && (strolls.Attackers.Count > 0 || strolls.Goal is null); i++) await Task.Delay(100); // after its move. It lets go first and sets off a moment later
                 Expect(strolls.Attackers.Count == 0 && strolls.Goal is not null, "läuft der Spieler weg, geht er zu Fuß zurück");

@@ -1,0 +1,20 @@
+{
+  "boss": 5276,
+  "name": "Shi Dao",
+  "names": ["Boss_shidao"],
+  "basic": 4104054,
+  "modes": [1, 2, 4],
+  "note": "Skills and targets follow the dungeon journal. He fights together with Vixen Yuzao. Her rosemary heals and strengthens him when he touches it, and the journal tells the tank to keep the two apart. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
+  "strongerBeside": { "npc": 5297, "within": 800, "damage": 0.4, "heals": 0.004, "warn": "Pull the two apart!" },
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 12.5, "every": 33.3, "skill": 4104055, "target": "random", "warn": "Out of the line of his sword!", "color": "yellow", "note": "recorded" },
+        { "at": 21, "every": 71.9, "skill": 4104058, "note": "time guessed. Slows everybody" },
+        { "at": 30.4, "every": 71.9, "skill": 4104056, "target": "random", "warn": "Talisman: away from the others!", "note": "recorded" },
+        { "at": 52, "every": 71.9, "skill": 4104059, "target": "near", "warn": "Away from his swords!", "color": "yellow", "note": "time guessed" }
+      ]
+    }
+  ]
+}

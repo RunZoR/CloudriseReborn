@@ -16,7 +16,7 @@
         { "at": 26.7, "every": 40, "skill": 4101029, "target": "near", "rush": [ 0.2, 1.1 ], "away": true, "note": "and leaps away again" },
         { "at": 30, "every": 40, "skill": 4101046, "target": "random", "note": "hail of arrows" },
         { "at": 38, "every": 60, "skill": 4101033, "note": "calls two bodyguards" },
-        { "at": 40, "every": 60, "spawn": 9014, "count": 2, "distance": 600, "ifAtMost": 2 }
+        { "at": 40, "every": 60, "spawn": 9014, "by": 4101033, "count": 2, "distance": 600, "ifAtMost": 2 }
       ]
     }
   ]

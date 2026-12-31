@@ -1,0 +1,15 @@
+{
+  "boss": 14230,
+  "name": "Demon Eyes Claw",
+  "modes": [4, 5, 6, 7],
+  "note": "Each player has one of his own while the Heart Demon seduces them (4003571, buff 4109419). It rushes through him again and again, and its program sets the pause after each rush: up to ten seconds, on the hard difficulties up to two. Concentration parries it.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 3, "every": 5.2, "skill": 4003692, "modes": [4, 7], "note": "begins when it has risen" },
+        { "at": 3, "every": 5.2, "skill": 4003731, "modes": [5, 6], "note": "begins when it has risen" }
+      ]
+    }
+  ]
+}

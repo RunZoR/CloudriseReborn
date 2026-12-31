@@ -13,7 +13,7 @@
         { "at": 8.7, "every": 22.6, "skill": 4101016, "target": "tank", "note": "recorded. Tank: reduce damage" },
         { "at": 14.2, "every": 21.6, "skill": 4101014, "target": "far", "warn": "Take the ring to the edge!", "color": "yellow", "note": "recorded" },
         { "at": 61.9, "every": 60.1, "skill": 4101017, "note": "recorded. Calls two grandchildren, the tank takes them" },
-        { "at": 63.5, "every": 60.1, "spawn": 182, "count": 2, "distance": 700, "ifAtMost": 2 }
+        { "at": 63.5, "every": 60.1, "spawn": 182, "by": 4101017, "count": 2, "distance": 700, "ifAtMost": 2 }
       ]
     },
     {
@@ -32,7 +32,7 @@
         { "at": 8.7, "every": 22.6, "skill": 4101016, "target": "tank", "note": "recorded. Tank: reduce damage" },
         { "at": 14.2, "every": 21.6, "skill": 4101014, "target": "far", "warn": "Take the ring to the edge!", "color": "yellow", "note": "recorded" },
         { "at": 61.9, "every": 60.1, "skill": 4101017, "note": "recorded. Calls two grandchildren, the tank takes them" },
-        { "at": 63.5, "every": 60.1, "spawn": 182, "count": 2, "distance": 700, "ifAtMost": 2 }
+        { "at": 63.5, "every": 60.1, "spawn": 182, "by": 4101017, "count": 2, "distance": 700, "ifAtMost": 2 }
       ]
     },
     {
@@ -50,7 +50,7 @@
         { "at": 8.7, "every": 22.6, "skill": 4101016, "target": "tank", "note": "recorded. Tank: reduce damage" },
         { "at": 14.2, "every": 21.6, "skill": 4101014, "target": "far", "warn": "Take the ring to the edge!", "color": "yellow", "note": "recorded" },
         { "at": 61.9, "every": 60.1, "skill": 4101017, "note": "recorded. Calls two grandchildren, the tank takes them" },
-        { "at": 63.5, "every": 60.1, "spawn": 182, "count": 2, "distance": 700, "ifAtMost": 2 }
+        { "at": 63.5, "every": 60.1, "spawn": 182, "by": 4101017, "count": 2, "distance": 700, "ifAtMost": 2 }
       ]
     }
   ]

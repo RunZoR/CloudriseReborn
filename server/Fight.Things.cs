@@ -11,19 +11,38 @@ sealed partial class Fight
     static long _nextThing = 9_000_000_000;
 
     /// <summary>What somebody gets who takes something out of a cauldron: 6 % more health for half an hour. The second one is its other look.</summary>
-    static readonly Dictionary<int, int> Pills = new() { [5810] = 1041023, [18760] = 1041030 };
-    const int HelperStays = 180_000, OtherHelperStays = 10_000; // nothing in the client says how long
+    internal static readonly Dictionary<int, int> Pills = new() { [5810] = 1041023, [18760] = 1041030 };
+    /// <summary>The table on which the equipment is sharpened. For its master it also fills the points and lets them come back later on.</summary>
+    const int Table = 17088, Sharpened = 1111007, SharpenedByMaster = 1111067;
+    // From combat/server/npc of the client: mf_stove, mf_stove_m1 and ly_forgingtable
+    static int StaysFor(int helper) => Pills.ContainsKey(helper) ? 120_000 : helper == Table ? 90_000 : 10_000;
     sealed record Helper(long Uid, int Tid, long Master, Place At);
     readonly Dictionary<long, Helper> _helpers = [];
+
+    const double InReach = 600;
 
     /// <summary>Somebody clicks on a helper. False if it is none.</summary>
     public bool Take(long pid, long uid)
     {
         lock (_lock)
         {
+            // Something that belongs to a boss and can be carried away, such as the head Shunwang has lost.
+            if (_enemies.TryGetValue(uid, out var e) && e.Role is { Carried: > 0 and var carried })
+            {
+                if (!e.Dead && !_fallen.ContainsKey(pid) && where(pid) is { } near && near.Scene == e.Scene && Way(e.Npc, near.X, near.Y) < InReach) _stage?.Give(pid, carried, e.CalledBy, 0);
+                return true;
+            }
             if (!_helpers.TryGetValue(uid, out var h)) return false;
             if (Pills.TryGetValue(h.Tid, out int pill) && where(pid) is { } at && at.Scene == h.At.Scene && Math.Abs(at.X - h.At.X) + Math.Abs(at.Y - h.At.Y) < 1500
                 && (pid == h.Master || TeamOf(h.Master).Contains(pid))) Bless(pid, h.Master, [new(pill, 1, 0)]);
+            if (h.Tid == Table && where(pid) is { } here && here.Scene == h.At.Scene && Math.Abs(here.X - h.At.X) + Math.Abs(here.Y - h.At.Y) < 1500 && !_players.ContainsKey(pid)
+                && (pid == h.Master || TeamOf(h.Master).Contains(pid)))
+            {
+                Bless(pid, h.Master, [new(Sharpened, 1, 0)]);
+                if (pid != h.Master) return true;
+                if (resourcesOf(pid) is { } r) { r.Put(Resources.OfPoints, r.MaxPoints); frameToPlayer(pid, Wire.SyncUpdate, Wire.Resource(pid, r)); }
+                Bless(pid, pid, [new(SharpenedByMaster, 1, 0)]);
+            }
             return true;
         }
     }
@@ -36,7 +55,7 @@ sealed partial class Fight
         _helpers[uid] = new(uid, tid, master, at);
         frameToViewers(at.Scene, master, Wire.SyncEnter, Wire.EnterHelper(uid, tid, at, master, _people.GetValueOrDefault(master)?.Level ?? 1));
         frameToViewers(at.Scene, master, Wire.SyncEnterFinish, Wire.EnterFinish(uid));
-        _ = Later(Pills.ContainsKey(tid) ? HelperStays : OtherHelperStays, () => { lock (_lock) SendOff(uid); });
+        _ = Later(StaysFor(tid), () => { lock (_lock) SendOff(uid); });
     }
 
     /// <summary>Somebody leaves the map. What he has put there goes with him.</summary>
@@ -54,32 +73,22 @@ sealed partial class Fight
     sealed partial class Stage
     {
         /// <summary>Something put somewhere: it can fight as if it were the player.</summary>
-        public sealed class DummyAct : Act
+        public sealed partial class DummyAct : Act
         {
             public readonly Figure Body;
             readonly Spot _at;
-            readonly long _born = Clock, _aim;
+            readonly long _born = Clock;
+            long _aim;
+            /// <summary>The place it is meant for, if it is not for anybody: what it does happens there, even if it hangs high above.</summary>
+            public Spot? Meant { get; init; }
+            Spot? _to;                              // where it goes, if a program has sent it there
+            (long At, double Face) _told;
             public readonly bool Shown;            // whether the clients have a program to draw it
             readonly int _scene, _map;
             long _moves, _until;                    // since when it is on its way, and until when
             Figure? _follows;                       // whom it goes after
             HashSet<long> _inside = [];             // who was in its range the last time
-
-            /// <summary>Somebody a program has called, for the clients an NPC. It has health of its own and does only what its buffs say: the puppets of class 5.</summary>
-            public bool Puppet { get; init; }
-            double _harmed;
-            public double Most => Lua.Number(Body.Property(MostHealth)) is { } own && Lua.Real(own) >= 1 ? Lua.Real(own) : Owner.Real.Most;
-            public double Health => Math.Max(0, Most - _harmed);
-
-            /// <summary>Something hurts a puppet.</summary>
-            public void Suffer(long from, double damage, int source, int effect, bool critical, bool buff)
-            {
-                if (Over || !Puppet) return;
-                _harmed += damage;
-                S.F.Say(_scene, Owner.Real.Uid, Wire.HitMessage(from, Body.Uid, damage, source, effect, critical, buff));
-                Tell(Wire.SyncUpdate, Wire.Health(Body.Uid, Health / Most, true));
-                if (Health <= 0) Last(10);
-            }
+            bool? _touches;
 
             public DummyAct(Stage s, Figure master, int tid, Lua.Table row, Spot at, Lua.Table? custom, long aim, Act? source) : base(s, master, 3, tid, row, source, master.Real.Uid)
             {
@@ -94,12 +103,19 @@ sealed partial class Fight
 
             public long Ends { get; private set; } = Clock + 60_000;
             public Figure? Prey => S.Of(_aim);
+            /// <summary>Whom the skill it uses in the end is meant for.</summary>
+            public void AimAt(long uid) => _aim = uid;
 
             public Spot Spot
             {
                 get
                 {
                     if (_moves == 0 || _follows is not null) return _at;
+                    if (_to is { } to)
+                    {
+                        double part = _until <= _moves ? 1 : Math.Min(1, (Clock - _moves) / (double)(_until - _moves));
+                        return new(_at.X + (to.X - _at.X) * part, _at.Y + (to.Y - _at.Y) * part, _at.Z + (to.Z - _at.Z) * part, _at.W);
+                    }
                     double way = Number("speed") * (Math.Min(Clock, _until) - _moves) / 1000, face = _at.W * Math.PI / 180;
                     return new(_at.X + Math.Cos(face) * way, _at.Y + Math.Sin(face) * way, _at.Z, _at.W);
                 }
@@ -108,38 +124,41 @@ sealed partial class Fight
             Place Here(Spot at) => S.F.PlaceOf(Owner.Real.Uid) is { } p && p.Scene == _scene ? p with { X = at.X, Y = at.Y, Z = at.Z, Face = at.W } : new(_map, at.X, at.Y, at.Z, at.W);
             void Tell(int type, byte[] frame) { if (Shown) S.F.Show(_scene, Owner.Real.Uid, type, frame); }
 
-            public void Move(object?[] args)
-            {
-                if (Owner.Enemy is null || args is not [_, _, _, Spot to, ..]) return;
-                var from = Spot;
-                double speed = Number("speed"), way = from.Way(to);
-                if (speed <= 0 || way < 1) return;
-                (_at.X, _at.Y, _at.Z) = (from.X, from.Y, from.Z);
-                _at.W = Math.Atan2(to.Y - from.Y, to.X - from.X) * 180 / Math.PI;
-                _moves = Clock;
-                _until = _moves + (long)Math.Ceiling(way * 1000 / speed);
-                Tell(Wire.MoveToPosition, Wire.MoveTo(Body.Uid, Here(from), Here(to), speed));
-            }
-
             public void Put(Spot to)
             {
                 (_at.X, _at.Y, _at.Z, _at.W, _moves) = (to.X, to.Y, to.Z, to.W, 0);
                 Tell(Wire.MoveToPosition, Wire.MoveTo(Body.Uid, Here(_at), Here(_at), 100));
             }
 
+            /// <summary>It goes to a place. Some programs say so fifty times in a second: the clients hear it when the way changes, and now and then.</summary>
+            public void Go(Spot to, double speed, Action? there)
+            {
+                var here = Spot.Copy();
+                double way = here.Way(to), face = way > 1 ? Math.Atan2(to.Y - here.Y, to.X - here.X) * 180 / Math.PI : here.W;
+                (_at.X, _at.Y, _at.Z, _at.W, _to, _follows) = (here.X, here.Y, here.Z, face, to.Copy(), null);
+                _moves = Clock;
+                _until = Clock + (long)Math.Max(1, way / Math.Max(1, speed) * 1000);
+                if (Clock - _told.At > 250 || Math.Abs(((face - _told.Face) % 360 + 540) % 360 - 180) > 4) { _told = (Clock, face); Tell(Wire.MoveToPosition, Wire.MoveTo(Body.Uid, Here(_at), Here(to), speed)); }
+                if (there is not null) Wait(_until - Clock, there, null, "there");
+            }
+
+            /// <summary>It goes after somebody from now on.</summary>
+            public void Hunt(long uid) { _aim = uid; if (S.Of(uid) is { } prey && Number("speed") is > 0 and var speed) { Put(Spot.Copy()); _follows = prey; Chase(speed, null); } }
+
             public override void Begin()
             {
+                if (Beast is not null) { Appear(); return; }
                 S._figures[Body.Uid] = Body;
+                S.F._things[Body.Uid] = Owner.Real.Uid;
                 Owner.Real.Things.Add(this);
+                if (S.Watched(Owner.Real.Uid)?.Now is { } tried) tried.Things = true;
                 if (Number("max_num") is > 0 and var most)
                     foreach (var old in Owner.Real.Things.Where(d => d.Tid == Tid).SkipLast((int)most).ToArray()) old.Finish();
                 S.Note(() => $"  thing {Tid} of {Owner.Real.Uid} at {_at.X:0} {_at.Y:0} {_at.Z:0}{(Shown ? "" : ", not shown")}");
-                if (Puppet) Tell(Wire.SyncEnter, Wire.EnterHelper(Body.Uid, Tid, Here(_at), Owner.Real.Uid, Owner.Real.Person?.Level ?? 1, false));
-                else Tell(Wire.SyncEnter, Wire.EnterDummy(Body.Uid, Tid, Here(_at), Owner.Real.Uid, _aim, Number("collision_param1"), Lua.True(Row["ignore_gravity"]),
+                Tell(Wire.SyncEnter, Wire.EnterDummy(Body.Uid, Tid, Here(_at), Owner.Real.Uid, _aim, Number("collision_param1"), Lua.True(Row["ignore_gravity"]),
                     Lua.Show(Row["AvatarID"]) is { Length: > 3 } model ? model : ""));
                 Tell(Wire.SyncEnterFinish, Wire.EnterFinish(Body.Uid));
                 Last(Number("life_time") is > 0 and var life ? Math.Min(life, 600_000) : 60_000);
-                if (Puppet) return; // its buffs come next
                 bool plain = Says("OnDummyStart", this, It, Owner);
                 if (Over) return;
                 if (plain) Wait(Math.Max(1, Number("delay")), (Action)Usual, null, "usual");
@@ -147,7 +166,7 @@ sealed partial class Fight
                 if (Number("collision_param1") > 0) Look();
             }
 
-            // The kinds of motion: 0 straight on, 3 after its target, 4 round its master. The two others (circles) stand still here.
+            // As in default/dummy_default. The kinds of motion: 0 straight on, 1 and 2 in a circle, 3 after its target, 4 round its master.
             void Usual()
             {
                 double speed = Number("speed");
@@ -160,20 +179,39 @@ sealed partial class Fight
                     var to = new Spot(from.X + Math.Cos(face) * way, from.Y + Math.Sin(face) * way, from.Z, from.W);
                     Tell(Wire.MoveToPosition, Wire.MoveTo(Body.Uid, Here(from), Here(to), speed));
                 }
+                else if (speed > 0 && Number("motion_type") is 1 or 2 or 4 && Number("circular_motion_radius") is > 0 and var radius)
+                {
+                    bool ahead = Number("motion_type") == 1, round = Number("motion_type") == 4; // 1: the middle is in front of it. 2: it begins in the middle and winds outwards. 4: the middle walks
+                    double face = _at.W * Math.PI / 180, turn = speed / radius * (Lua.True(Row["clock_wise"]) ? -1 : 1);
+                    var middle = ahead ? new Spot(_at.X + Math.Cos(face) * radius, _at.Y + Math.Sin(face) * radius, _at.Z) : _at.Copy();
+                    double begins = ahead ? face + Math.PI : round && Owner.Spot.Way(_at) > 1 ? Math.Atan2(_at.Y - Owner.Spot.Y, _at.X - Owner.Spot.X) : face;
+                    Circle(() => round ? Owner.Spot : middle, begins, turn, radius, speed, Clock);
+                }
                 else if (speed > 0 && Number("motion_type") == 3 && (S.Of(_aim) ?? Owner.Real.Target) is { } prey) { _follows = prey; Chase(speed, null); }
                 if (Lua.Number(Row["invoke_skill"]) is long and > 0 and var skill)
                 {
-                    var target = S.Of(_aim) ?? Owner.Real.Target;
+                    var target = S.Of(_aim) ?? (Meant is null ? Owner.Real.Target : null);
                     long uid = target?.Uid ?? 0;
-                    var aim = target?.Spot ?? Spot;
+                    var aim = target?.Spot ?? Meant ?? Spot;
                     Casts((int)skill, uid, aim, null);
                     S.Start(Body, (int)skill, uid, aim);
                 }
             }
 
+            /// <summary>It goes after a point that moves in a circle, as fast as that one. The clients hear in short steps where to.</summary>
+            void Circle(Func<Spot> middle, double begins, double turn, double radius, double speed, long since)
+            {
+                const int Every = 150;
+                double angle = begins + turn * (Clock - since + Every * 2) / 1000;
+                var m = middle();
+                _told = default;
+                Go(new(m.X + Math.Cos(angle) * radius, m.Y + Math.Sin(angle) * radius, _at.Z), speed, null);
+                Wait(Every, () => Circle(middle, begins, turn, radius, speed, since), null, "circle");
+            }
+
             /// <summary>The clients do not begin its skills by themselves, so they hear of each. Without that a summoned beast never moves.</summary>
             public void Casts(int skill, long target, Spot aim, Lua.Table? with) =>
-                Tell(Wire.MoveCombat, Wire.Casting(Body.Uid, Here(Spot), skill, target, Here(aim), with is null ? null : Wired(with, 0)));
+                Tell(Wire.MoveCombat, Wire.Casting(Body.Uid, Here(Spot), skill, target, Here(aim), with: with is null ? null : Wired(with, 0)));
 
             /// <summary>It goes after somebody until its time is over.</summary>
             void Chase(double speed, Spot? told)
@@ -196,12 +234,12 @@ sealed partial class Fight
                     (a, b) = (a + (Number("collision_param3") - a) * Math.Min(1, since / lasts), b + (Number("collision_param4") - b) * Math.Min(1, since / lasts));
                 var at = Spot;
                 int kind = (int)Number("collision_type");
-                var found = S.Near(Body, 3, at, kind == 2 ? a + b : a, 0).Where(f => kind switch
-                {
-                    2 => Covers(at.At(_map), f.Spot.X, f.Spot.Y, f.Spot.Z, 4, a, b),
-                    4 => at.Way(f.Spot) >= b - Fight.Body,
-                    _ => true,
-                }).ToList();
+                // Two things can touch each other too, if a program does something with that.
+                _touches ??= S.World(Program)?["OnDummyCollision"] is not null;
+                // The kinds of ranges: a circle, a box, a part of a circle, a ring. They begin at the ground and are as high as the thing (process/base_dummy).
+                int shape = kind switch { 2 => 4, 3 => 3, 4 => 6, _ => 2 };
+                double high = Number("height") is > 0 and var tall ? tall : Fight.Tall;
+                var found = S.Near(Body, _touches == true ? 7 : 3, at, kind == 2 ? a + b : a, 0).Where(f => Covers(at.At(_map), f.Spot.X, f.Spot.Y, f.Spot.Z, shape, a, b, body: f.Wide, low: -10, high: high, tall: f.High)).ToList();
                 if (Lua.True(Row["one_collision_per_cross"])) { var now = found.Select(f => f.Uid).ToHashSet(); found.RemoveAll(f => _inside.Contains(f.Uid)); _inside = now; }
                 // The programs can change it, so it is read every time. Below 0 it looks only once.
                 double every = Number("collision_interval");
@@ -219,50 +257,37 @@ sealed partial class Fight
             public void Finish()
             {
                 if (Over) return;
-                if (!Puppet) Says("OnDummyEnd", this, It, Owner);
+                Says("OnDummyEnd", this, It, Owner);
                 End();
             }
 
             public override void End()
             {
                 if (Over) return;
-                S._bubbles.Remove(this);
                 Body.Using?.End();
                 Owner.Real.Things.Remove(this);
-                S.F.Buffs.Clear(Body.Uid);
+                if (Beast is not null) Depart();
                 S._figures.Remove(Body.Uid);
-                S._listeners.Remove(Body.Uid);
+                S.F._things.TryRemove(Body.Uid, out _);
                 Tell(Wire.SyncLeave, Wire.Leave([Body.Uid]));
                 base.End();
             }
         }
 
-        const int MostThings = 50; // of one player
-        const int MostHealth = 2171; // prop_num_prior_hp_max, what a program gives a puppet instead of the health of its master
+        const int MostThings = 50, MostOfEnemies = 250;
 
-        /// <summary>A program calls an NPC. It stays until a buff of it ends, a minute at most.</summary>
-        Figure? CallPuppet(Figure master, int tid, Spot at)
+        public void Abandon(long pid)
         {
-            if (master.Real is not { IsPlayer: true } player || player.Things.Count >= MostThings) return null;
-            var act = new DummyAct(this, player, tid, new Lua.Table { ["ID"] = (long)tid, ["run_script_on_client"] = true }, at, null, 0, null) { Puppet = true };
-            act.Begin();
-            return act.Body;
+            if (!_figures.TryGetValue(pid, out var who)) return;
+            foreach (var thing in who.Things.ToArray()) Safely(thing.Program, thing.Finish);
+            foreach (var shot in who.Shots.ToArray()) Safely(shot.Program, shot.End);
         }
 
-        /// <summary>The map on which a thing lies that a program has put there.</summary>
-        public int? SceneOf(long uid) => _figures.GetValueOrDefault(uid) is { Dummy: not null } thing ? thing.Scene : null;
-
-        /// <summary>Whose a thing is. The clients got to know it as one of its master, so whatever is said about it goes to those who see the master.</summary>
-        public long MasterOf(long uid) => _figures.GetValueOrDefault(uid) is { Dummy: not null } thing ? thing.Real.Uid : uid;
-
-        public void Abandon(long pid) { if (_figures.TryGetValue(pid, out var who)) foreach (var thing in who.Things.ToArray()) Safely(thing.Program, thing.Finish); }
-
-        public DummyAct? Put(Figure master, int tid, Spot at, Lua.Table? custom, long aim = 0, Act? source = null)
+        public DummyAct? Put(Figure master, int tid, Spot at, Lua.Table? custom, long aim = 0, Act? source = null, Spot? meant = null)
         {
-            if (master.Real.Enemy is not null && (source is not EffectAct { Source: SkillAct } || tid != 4105001)) return null;
-            if ((master.Real.Enemy is null ? Row(master.Real.Uid, "dummy", tid) : Library.Bosses?.Row("dummy", tid)) is not { } row) { Tell($"thing {tid} has no row"); return null; }
-            if (master.Real.Things.Count >= MostThings) return null;
-            var act = new DummyAct(this, master, tid, row.Copy(true), at, custom, aim, source);
+            if (Row(master.Real.Uid, "dummy", tid) is not { } row) { Tell($"thing {tid} has no row"); return null; }
+            if (master.Real.Things.Count >= (master.Real.IsPlayer ? MostThings : MostOfEnemies)) return null;
+            var act = new DummyAct(this, master, tid, row.Copy(true), at, custom, aim, source) { Meant = meant?.Copy() };
             act.Begin();
             return act;
         }
@@ -271,40 +296,25 @@ sealed partial class Fight
         /// Where an effect puts something, as in combat/default/instant_effect_result_addition: so far ahead (2), to the side (3) and up (6), seen from the player, from the
         /// target, or on the line between them (4). It looks where the player does, at the target or back (5), turned by (7). Null if the table names no such place.
         /// </summary>
-        static Spot? Beside(Lua.Table p, Figure by, Spot target)
+        static Spot? Beside(Lua.Table p, Spot own, Spot other)
         {
             double Of(long n) => Lua.Number(p[n]) switch { long l => l, double d => d, _ => 0 };
-            var (own, other) = (by.Spot, target);
-            double turn = own.W * Math.PI / 180, there = other.W * Math.PI / 180;
-            (Spot From, double X, double Y)? line = Lua.Show(p[4L]) switch
-            {
-                "相对自己" => (own, Math.Cos(turn), Math.Sin(turn)),
-                "相对目标" => (other, Math.Cos(there), Math.Sin(there)),
-                "目标到自己" => (other, own.X - other.X, own.Y - other.Y),
-                "自己到目标" => (own, other.X - own.X, other.Y - own.Y),
-                _ => null,
-            };
-            if (line is not { } l) return null;
-            double length = Math.Sqrt(l.X * l.X + l.Y * l.Y), ahead = Of(2), side = Of(3);
-            var at = length < 0.01 ? l.From.Copy() : new Spot(l.From.X + (l.X * ahead - l.Y * side) / length, l.From.Y + (l.Y * ahead + l.X * side) / length, l.From.Z + Of(6));
-            double Towards(Spot to) => at.Way(to) < 1 ? own.W : Math.Atan2(to.Y - at.Y, to.X - at.X) * 180 / Math.PI;
-            at.W = Lua.Show(p[5L]) switch { "同自己" => own.W, "面对目标" => Towards(other), "面对自己" => Towards(own), _ => other.W } + Of(7);
+            if (Line(Lua.Show(p[4L]), own, other) is not { } line) return null;
+            var at = Along(line, Of(2), Of(3), Of(6));
+            at.W = Facing(Lua.Show(p[5L]), own, other, at, other.W) + Of(7);
             at.W = (at.W % 360 + 360) % 360;
             return at;
         }
 
-        /// <summary>An effect leaves a thing on the ground (addition 6) or calls somebody (7).</summary>
-        void Leaves(EffectAct e, Figure by, Figure target, Lua.Table p, bool helper)
+        /// <summary>An effect leaves a thing on the ground (addition 6) or calls somebody (7). Some effects are meant for a place and not for anybody.</summary>
+        void Leaves(EffectAct e, Figure by, Figure target, Lua.Table p, bool helper, Spot? place)
         {
-            if (Lua.Number(p[1L]) is not (long and > 0 and var tid) ) return;
-            // What helps is counted on the player, but it lies where the skill is aimed: at the chosen place (1) or at the target (2).
-            double Of(string name) => Lua.Number(e.Row[name]) is { } n ? Lua.Real(n) : 0;
-            var aimed = target == by && Of("target_require") == 2 && e.Target is { IsGone: false } chosen && chosen.Scene == by.Scene ? chosen : target;
-            if (Beside(p, by, Of("target_require") == 1 && Of("range_type") <= 1 ? e.At : aimed.Spot) is not { } at) return;
+            if (Lua.Number(p[1L]) is not (long and > 0 and var tid) || Beside(p, e.Front.Spot, place ?? target.Spot) is not { } at) return;
             if (Lua.Number(p[11L]) is 1L || helper) at.Z = Floor.At(by.Map, at.X, at.Y, at.Z);
-            if (helper && tid == 10000114) CallPuppet(by, (int)tid, at);
-            else if (helper) { if (F.PlaceOf(by.Real.Uid) is { } here) F.CallHelper(by.Real.Uid, (int)tid, here with { X = at.X, Y = at.Y, Z = at.Z, Face = at.W }); }
-            else Put(by, (int)tid, at, null, aimed.Uid, e);
+            if (!helper) e.Brought = Put(by, (int)tid, at, null, place is null ? target.Uid : 0, e, place)?.Body; // target is the player himself if it is for a place
+            else if (by.Real.Enemy is not null) e.Brought = Summon(by, (int)tid, at, at.W, 0);
+            else if (Creatures.ContainsKey((int)tid)) CallCreature(by.Real, (int)tid, at, at.W);
+            else if (F.PlaceOf(by.Real.Uid) is { } here) F.CallHelper(by.Real.Uid, (int)tid, here with { X = at.X, Y = at.Y, Z = at.Z, Face = at.W });
         }
     }
 }

@@ -1,0 +1,17 @@
+{
+  "boss": 13121,
+  "name": "Windhowler Banner",
+  "stays": true,
+  "names": ["flag_move"],
+  "modes": [4, 5, 6, 7],
+  "note": "One of the four banners of Xingzhi (1033-12046). It draws everybody to it for half a minute. When somebody interrupts it the wind stops for ten seconds (3333244).",
+  "phases": [
+    {
+      "name": "Banner",
+      "waits": true,
+      "steps": [
+        { "at": 2, "every": 32, "skill": 794, "breakable": true, "warn": "Interrupt the Windhowler Banner!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

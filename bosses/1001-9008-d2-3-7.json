@@ -3,12 +3,13 @@
   "name": "Gui Langjun",
   "basic": 4105027,
   "modes": [2, 3, 7],
-  "note": "Times from a recorded fight (difficulty 7). The fury came after two minutes there, half health is guessed. Zhaoli is missing on difficulty 7.",
+  "note": "Times from a recorded fight (difficulty 7). The fury came after two minutes there, half health is guessed. On difficulty 7 the programs of the client let Zhaoli appear, see 10446 and 10447.",
   "phases": [
     {
       "name": "Fight",
       "untilHealth": 50,
       "steps": [
+        { "at": 0.5, "modes": [7], "buff": 4105017, "note": "calls Zhaoli every 25 and every 65 s, says its program" },
         { "at": 10.5, "every": 35.9, "skill": 4105025, "target": "tank", "note": "recorded. Hits behind him: stand with the tank or 5 m away" },
         { "at": 14, "every": 36.1, "skill": 4105024, "target": "tank", "note": "recorded. Tank: reduce damage" },
         { "at": 18.9, "every": 40.7, "skill": 4105026, "target": "far", "warn": "Step out of his line!", "color": "yellow", "note": "recorded. Thrust across the room" },

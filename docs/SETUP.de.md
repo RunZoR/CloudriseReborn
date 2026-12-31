@@ -22,7 +22,7 @@ Die [Releases](https://github.com/RunZoR/CloudriseReborn/releases/latest) bringe
 git clone https://github.com/RunZoR/CloudriseReborn.git
 ```
 
-Danach wie gewohnt `launcher.cmd` öffnen. Es baut den Server vor dem Start. Ohne das SDK lädt es stattdessen den Server des neuesten Releases von GitHub und sieht bei jedem Start nach einem neueren. Führe ab und zu `git pull` aus, damit die Skripte dazu passen. Alles Weitere gilt für beide Wege.
+Danach wie gewohnt `launcher.cmd` öffnen. Es baut den Server vor dem Start. Ohne das SDK nimmt es den Server, der schon da ist. Von selbst lädt es keinen, denn die Releases enthalten die Hauptlinie und nicht diese Fassung (`$source` in `get-server.ps1`). Führe ab und zu `git pull` aus, damit die Skripte dazu passen. Alles Weitere gilt für beide Wege.
 
 ## Kommandozeile
 
@@ -70,6 +70,18 @@ Die Seite ist nur auf dem PC erreichbar, auf dem sie läuft, auch bei offenem In
 Namen und Bilder kommen aus deinem eigenen Spielordner. Unter Linux: `./CloudriseReborn --shop-admin --data data --no-browser`, siehe [HOSTING.de.md](HOSTING.de.md).
 Die Waren stehen in `data/shop.json`.
 
+## Das Fenster der Spielleitung
+
+Neben der Shop-Verwaltung gibt es eine Seite mit Knöpfen für alles, was man zum Ausprobieren braucht: Mitspieler startklar machen (Stufe, Ausrüstung, Tränke, Fliegen),
+zusammen in einen Dungeon gehen, reisen, zueinander springen, heilen, einen Boss neu beginnen oder umfallen lassen, Gegenstände und Buffs suchen und geben, Bosse größer oder kleiner machen, eigene Dungeons bauen und den geführten Test. Sie öffnet
+sich mit „Game master“ im Startfenster, mit `gamemaster.cmd` oder mit `!master` im Chat. Die Knöpfe erscheinen, sobald deine Figur in der Welt ist. In Chrome und Edge hält
+„Über dem Spiel halten“ sie als kleines Fenster vor dem Spiel, wenn dieses im Fenster oder randlos läuft. Für die Seite gilt dasselbe wie für die Shop-Verwaltung: nur auf diesem PC, nur mit ihrem Schlüssel.
+
+`enemies.damage` in `data/server.json` sagt, wie stark Gegner und Bosse zuschlagen. 1 ist das Übliche, mit 0.25 schaffen auch zwei Spieler einen großen Dungeon. `enemies.warnings` auf true zeigt allen die großen Zeilen, die sagen, was gegen einen Boss zu tun ist, sonst entscheidet jeder selbst mit `!warnings on`.
+
+Mitspieler ohne Verwalterrechte bremst der Server, wenn etwas nach Schummeln aussieht, zum Beispiel ein zu weiter Sprung. Trifft das jemanden zu Unrecht, zeigt es das Fenster an.
+Mit `"trustPlayers": true` in `data/server.json` oder „nur mitschreiben“ im Fenster steht es dann nur noch in `data/server.log`. Nur für Runden mit Leuten, die du kennst.
+
 ## Den Server einstellen
 
 Der laufende Server entscheidet über die Anmeldung. `start.cmd` fragt seinen Modus ab und übernimmt auch die Ports. Du kannst den Stand im Projektordner mit `.\server\bin\Release\net10.0\CloudriseReborn.exe --status` ansehen. `local` bedeutet lokaler Testbetrieb, `accounts` lokal mit Passwort, `lan` Heimnetz mit Passwort und `internet` für alle, mit Passwort und Verschlüsselung. Ohne laufenden Server liefert die Abfrage den Rückgabewert 3.
@@ -100,8 +112,11 @@ Das Sammeln steht unter `crafting`: wie lange es dauert, wie viel es gibt, wann 
 seltene Funde kommen und wie viele Sammelpunkte einer Art eine Karte hat. Das sind Regeln dieses Servers. Rezepte, Materialien und Preise kommen
 aus dem Spiel.
 
-Ausrüstung steht unter `gear`: die Chance beim Verstärken, wie viel Haltbarkeit eine Niederlage kostet und ob aufgewertete Stücke an die Figur
-gebunden sind. Das sind Regeln dieses Servers. Preise, Material und Grenzen kommen aus dem Spiel.
+`skillsByLevel` bestimmt, wann die Fähigkeiten einer Klasse kommen: mit `true` nach und nach mit der Stufe der Figur und mit manchen Aufträgen, wie im
+Original. Mit `false`, der Voreinstellung, sind alle von Anfang an da.
+
+Ausrüstung steht unter `gear`: die Chance beim Verstärken, wie viel Haltbarkeit eine Niederlage kostet, ob aufgewertete Stücke an die Figur
+gebunden sind und ob Beute von Dungeonbossen an den gebunden ist, der sie bekommt (`bindBossLoot`). Das sind Regeln dieses Servers. Preise, Material und Grenzen kommen aus dem Spiel.
 
 Die Händler für Taumünzen und die Währungen der Weltbosse stehen unter `merchants`: `enabled` und `prices`, ein Faktor für alle ihre Preise.
 Waren und Plätze kommen aus dem Spiel, die Preise sind Schätzungen. Der Faktor gilt auch für die Händler der Fraktionen, aber nie
@@ -116,11 +131,12 @@ die Gruppensuche zusammenbringt: 0 heißt wie im Spiel (10, große Dungeons 20),
 
 Gegner stehen unter `enemies`: `attack` und `stroll` sagen, ob sie von selbst angreifen und umherlaufen, `sight` ist ein Faktor für ihre Sichtweite. `elite` (3) und `boss` (10) sagen, wie viel mal so viel Leben diese außerhalb der Dungeons haben wie normale Gegner.
 
-Bosse stehen unter `bosses`: `health` ist ein Faktor für die Lebenspunkte aller Bosse, `world` schaltet die Bosse der offenen Welt an oder aus und
+Die Lebenspunkte eines Dungeonbosses richten sich nach der Zahl der Spieler im Dungeon, schon ab einem Spieler. Mit viel besserer Ausrüstung fallen seine Bosse schnell: `fitEquipment` unter `dungeons` lässt Ausrüstung nur bis zu der Stufe zählen, für die der Dungeon gemacht ist. In Story ist das immer so.
+Bosse stehen unter `bosses`: `health` ist ein Faktor für die Lebenspunkte aller Bosse, `byDifficulty` (an als Vorgabe) macht jede Form eines Dungeons so stark wie im Original, nach der Ausrüstungsstufe, die in den Tabellen des Spiels für sie steht, `world` schaltet die Bosse der offenen Welt an oder aus und
 `returnMinutes` sagt, wie lange diese nach einer Niederlage wegbleiben (20). `music` spielt in allen Kämpfen, deren Datei in `data\bosses` keine nennt, zum
-Beispiel `event:/bgm/2_2/bgm_temp_swhx_judabosszhandou`. Weitere Namen nennt im Spiel `!music`.
+Beispiel `event:/bgm/2_2/bgm_temp_swhx_judabosszhandou`. Weitere Namen nennt im Spiel `!music`. `walls` (an als Vorgabe) zeigt rund um den Platz eines Bosskampfs eine Wand aus Licht.
 
-Der Server erstellt beim ersten Start `data\loot.json`. Im Dungeon öffnet jeder berechtigte Spieler seine eigene Truhe. Pro Boss gibt es eine Chance auf Material oder Marken (`boss`, 100 %), auf gelistete Ausrüstung oder eine Kiste (`gear`, 50 %) und auf einen weiteren Gegenstand (`extra`, 5 %). Für die Abschlusstruhe gilt statt der Ausrüstungschance `completion` (100 %). Unter `progress` steht, was für 100 Prozent eines Dungeons zählt und wie lange der versteckte Gegner erreichbar ist und wann fehlende Gegner zum Platz des letzten Bosses kommen, unter `fairness` die Raids mit sicherer Ausrüstung, die Garantie nach Pech, die Klassengrenzen und der Vorzug für neue Teile, unter `tokens` die Zahl der Marken. Die Standardwerte sind Schätzungen. Pro erfolgreichem Wurf gibt es einen Gegenstand, sofern die Liste ihn vorsieht. Vorhandene Einstellungen haben Vorrang. Je nach Schwierigkeit gibt es täglich, donnerstags oder sonntags um 6 Uhr Serverzeit erneut Beute. Ein Zurücksetzen des Dungeons ändert daran nichts.
+Der Server erstellt beim ersten Start `data\loot.json`. Im Dungeon öffnet jeder berechtigte Spieler seine eigene Truhe. Pro Boss gibt es eine Chance auf Material oder Marken (`boss`, 100 %), auf gelistete Ausrüstung oder eine Kiste (`gear`, 50 %) und auf einen weiteren Gegenstand (`extra`, 5 %). Für die Abschlusstruhe gilt statt der Ausrüstungschance `completion` (100 %). Unter `progress` steht, was für 100 Prozent eines Dungeons zählt und wie lange der versteckte Gegner erreichbar ist und nach wie vielen Minuten fehlende Gegner zum Platz des letzten Bosses kommen (`gatherMinutes`, 0 schaltet das aus), unter `fairness` die Raids mit sicherer Ausrüstung, die Garantie nach Pech, die Klassengrenzen und der Vorzug für neue Teile, unter `tokens` die Zahl der Marken. Die Standardwerte sind Schätzungen. Pro erfolgreichem Wurf gibt es einen Gegenstand, sofern die Liste ihn vorsieht. Vorhandene Einstellungen haben Vorrang. Je nach Schwierigkeit gibt es täglich, donnerstags oder sonntags um 6 Uhr Serverzeit erneut Beute. Ein Zurücksetzen des Dungeons ändert daran nichts. `lootLimits` unter `dungeons` in `server.json` schaltet diese Grenzen ab, dann gibt jede Truhe und jeder Weltboss jedes Mal etwas.
 
 Für andere Gegner gelten `listed` und `common` (Heiltränke ab Stufe 5). Bei gemeinsamer Beute bestimmen `rollSeconds` (60) und `assignSeconds` (120) die Dauer für „Bedarf vor Gier“ und „Leiter verteilt“. Unter `field` steht, was Gegner außerhalb der Dungeons hinterlassen: die Chancen für `packages` und `gear` bei normalen Gegnern, Elite und Bossen, `specials`, `mostItemLevel`, die Faktoren `worthElite` und `worthBoss` für Erfahrung und Geld sowie `worldRare`, `worldGear` und `worldItemLevel` für Weltbosse. Eigene Listen ersetzen die Regeln der jeweiligen Quelle. `rates.drops` in `server.json` multipliziert alle Chancen. Nach Änderungen den Server neu starten.
 

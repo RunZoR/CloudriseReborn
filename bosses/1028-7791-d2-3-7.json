@@ -3,17 +3,22 @@
   "name": "Mona",
   "basic": 4210223,
   "modes": [2, 3, 7],
-  "note": "Times from a recorded fight (difficulty 2). Fights together with Yi Siwen and Yi Jiatuo. Her shield of servants and their explosion are missing, those skills are only visible.",
+  "names": ["sboss2"],
+  "thorns": { "npcs": [7822, 7823], "share": 0.02 },
+  "note": "The second of three who take turns, see 7790. Times from a recorded fight (difficulty 2). The servants explode by themselves when her program tells them to, see 7822 and 7823. The more servants stand, the more of the damage she takes comes back to whoever deals it (thorns). How much is guessed.",
   "phases": [
     {
       "name": "Fight",
       "steps": [
         { "at": 2, "every": 16.3, "skill": 4210216, "target": "random", "note": "recorded. Dodge the lines" },
         { "at": 4.5, "every": 21.3, "skill": 4210217, "target": "random", "note": "recorded. Dodge the lines" },
-        { "at": 9, "every": 45, "spawn": 7822, "count": 2, "distance": 600, "ifAtMost": 2, "note": "servants. Time guessed" },
+        { "at": 9, "every": 45, "spawn": 7822, "distance": 600, "ifAtMost": 2, "noted": "Dungeon.D55.xb#", "note": "servants. Time guessed" },
+        { "at": 9.5, "every": 45, "spawn": 7823, "distance": 600, "ifAtMost": 3, "noted": "Dungeon.D55.xb#", "note": "servants. Time guessed" },
         { "at": 11.2, "every": 42.8, "skill": 4210207, "note": "recorded. Damage over time on everybody" },
         { "at": 14.6, "every": 18.2, "skill": 4210218, "target": "random", "note": "recorded. Dodge the circles" },
-        { "at": 61.3, "every": 90, "skill": 4210208, "warn": "The servants explode!", "color": "yellow", "note": "recorded, the distance is guessed" }
+        { "at": 61.3, "every": 90, "skill": 4210208, "warn": "The servants explode!", "color": "yellow", "note": "recorded, the distance is guessed" },
+        { "at": 0, "spawn": 7819, "place": [-10367, -10999, 5740], "named": "act_sboss3_7", "modes": [7], "note": "Yi Jiatuo at the side, where Mona stood before. Place guessed" },
+        { "at": 25, "every": 30, "skill": 4210252, "target": "random", "modes": [7], "note": "Yi Jiatuo joins in with his dark Qi. Time guessed" }
       ]
     }
   ]

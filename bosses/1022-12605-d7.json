@@ -1,82 +1,20 @@
 {
   "boss": 12605,
   "name": "Elemental Guardian",
-  "basic": 4101289,
+  "basic": 4101287,
   "modes": [7],
-  "forms": {"water": {"model": "elemental_002_l1_boss", "buff": 1573, "basic": 4101289}, "fire": {"model": "elemental_003_l1_boss", "buff": 1574, "basic": 4101290}, "earth": {"model": "elemental_005_l1_boss", "buff": 1575, "basic": 4101291}, "metal": {"model": "elemental_000_l1_boss", "buff": 1576, "basic": 4101287}, "wood": {"model": "elemental_001_l1_boss", "buff": 1577, "basic": 4101288}, "five": {"model": "elemental_000_l1_superboss", "buff": 1578, "basic": 4101292}},
-  "start": "water",
-  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard zones hit is our own choice. That water and all five together protect its golden shell is missing. In the last body the specials come in turn instead of by chance, and its spirits do not melt together.",
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed.",
   "phases": [
     {
-      "name": "Water",
-      "note": "measured, apart from the blast",
+      "name": "Fight",
       "steps": [
-        { "at": 9, "every": 53.4, "skill": 4101295, "target": "random", "damage": 0.45, "note": "time guessed" },
-        { "at": 16.7, "every": 44.5, "skill": 4101303, "target": "tank", "damage": 0, "zones": [{"on": "boss", "turns": [0, 90, 180, 270], "ahead": 400, "at": 3.4, "after": 0.2, "sign": "npc/boss_hjyssw_water002", "size": 0.5, "radius": 100, "ratio": 1.2, "effect": 14330256, "buff": 1566}, {"on": "boss", "turns": [10, 100, 190, 280], "ahead": 800, "at": 3.8, "after": 0.2, "sign": "npc/boss_hjyssw_water002", "size": 0.75, "radius": 150, "ratio": 1.2, "effect": 14330256, "buff": 1566}, {"on": "boss", "turns": [20, 110, 200, 290], "ahead": 1200, "at": 4.2, "after": 0.2, "sign": "npc/boss_hjyssw_water002", "size": 1, "radius": 200, "ratio": 1.2, "effect": 14330256, "buff": 1566}, {"on": "boss", "turns": [30, 120, 210, 300], "ahead": 1600, "at": 4.6, "after": 0.2, "sign": "npc/boss_hjyssw_water002", "size": 1, "radius": 250, "ratio": 1.2, "effect": 14330256, "buff": 1566}, {"on": "boss", "turns": [40, 130, 220, 310], "ahead": 2000, "at": 5.0, "after": 0.2, "sign": "npc/boss_hjyssw_water002", "size": 1.25, "radius": 275, "ratio": 1.2, "effect": 14330256, "buff": 1566}, {"on": "boss", "turns": [45, 135, 225, 315], "ahead": 2400, "at": 5.4, "after": 0.2, "sign": "npc/boss_hjyssw_water002", "size": 1.25, "radius": 300, "ratio": 1.2, "effect": 14330256, "buff": 1566}, {"on": "boss", "turns": [50, 140, 230, 320], "ahead": 2800, "at": 5.8, "after": 0.2, "sign": "npc/boss_hjyssw_water002", "size": 1.5, "radius": 325, "ratio": 1.2, "effect": 14330256, "buff": 1566}, {"on": "boss", "turns": [55, 145, 235, 325], "ahead": 3200, "at": 6.2, "after": 0.2, "sign": "npc/boss_hjyssw_water002", "size": 1.5, "radius": 350, "ratio": 1.2, "effect": 14330256, "buff": 1566}], "warn": "Waves run outwards: dodge them!", "color": "yellow" },
-        { "at": 34.8, "every": 64.0, "skill": 4101307, "target": "tank", "damage": 0, "zones": [{"on": "boss", "at": 4.2, "times": 2, "pause": 0.52, "every": 0.5, "radius": 900, "ratio": 0.5, "effect": 14330257, "push": [400, 0.3]}, {"on": "boss", "at": 6.33, "radius": 5000, "ratio": 1.2, "effect": 14330258, "push": [800, 0.4]}], "warn": "Stay away from it!" },
-        { "at": 42.3, "every": 64.0, "spawn": 14500, "count": 2, "distance": 600, "ifAtMost": 4, "note": "in the original one for everybody the blow has hit" },
-        { "at": 47.0, "every": 26.7, "skill": 4101308, "target": "tank", "damage": 0, "breakable": true, "stopped": 1663, "shifts": "Fire", "zones": [{"on": "boss", "at": 2.6, "radius": 5000, "frees": [1566, 1567, 1568, 1569, 1570]}], "warn": "Interrupt it to keep it in this element!", "color": "yellow" }
-      ]
-    },
-    {
-      "name": "Fire",
-      "note": "times in this element are guessed",
-      "steps": [
-        { "at": 0, "form": "fire" },
-        { "at": 0.5, "spawn": 14503, "distance": 700 },
-        { "at": 4, "every": 61, "skill": 4101302, "target": "tank", "damage": 0, "zones": [{"on": "around", "count": 4, "within": [500, 2000], "at": 3.2, "circles": -350, "thing": 100003, "carries": "npc/boss_hjyssw_firebullet001", "size": 2, "radius": 200, "lasts": 55, "every": 2, "ratio": 0.5, "effect": 14330253, "buff": 1567}], "warn": "Fireballs circle around: keep out of their way!", "color": "yellow" },
-        { "at": 13, "every": 26.7, "skill": 4101296, "target": "random", "damage": 0.45, "note": "time guessed" },
-        { "at": 24.1, "every": 26.7, "skill": 4101308, "target": "tank", "damage": 0, "breakable": true, "stopped": 1663, "shifts": "Earth", "zones": [{"on": "boss", "at": 2.6, "radius": 5000, "frees": [1566, 1567, 1568, 1569, 1570]}], "warn": "Interrupt it to keep it in this element!", "color": "yellow" }
-      ]
-    },
-    {
-      "name": "Earth",
-      "note": "times in this element are guessed",
-      "steps": [
-        { "at": 0, "form": "earth" },
-        { "at": 0.5, "spawn": 14505, "distance": 700 },
-        { "at": 3, "every": 26.7, "skill": 4101304, "target": "tank", "damage": 0, "zones": [{"on": "all", "at": 3.0, "after": 0.2, "sign": "npc/boss_hjyssw_earth002", "radius": 300, "ratio": 0.9, "effect": 14330255, "buff": 1570}] },
-        { "at": 12, "every": 64.0, "skill": 4101307, "target": "tank", "damage": 0, "zones": [{"on": "boss", "at": 4.2, "times": 2, "pause": 0.52, "every": 0.5, "radius": 900, "ratio": 0.5, "effect": 14330257, "push": [400, 0.3]}, {"on": "boss", "at": 6.33, "radius": 5000, "ratio": 1.2, "effect": 14330258, "push": [800, 0.4]}], "warn": "Stay away from it!", "note": "time guessed" },
-        { "at": 19.5, "every": 64.0, "spawn": 14504, "count": 2, "distance": 600, "ifAtMost": 4, "note": "in the original one for everybody the blow has hit" },
-        { "at": 24.1, "every": 26.7, "skill": 4101308, "target": "tank", "damage": 0, "breakable": true, "stopped": 1663, "shifts": "Metal", "zones": [{"on": "boss", "at": 2.6, "radius": 5000, "frees": [1566, 1567, 1568, 1569, 1570]}], "warn": "Interrupt it to keep it in this element!", "color": "yellow" }
-      ]
-    },
-    {
-      "name": "Metal",
-      "note": "times in this element are guessed",
-      "steps": [
-        { "at": 0, "form": "metal" },
-        { "at": 0.5, "spawn": 14497, "distance": 700 },
-        { "at": 4, "every": 61, "skill": 4101299, "target": "tank", "damage": 0, "buff": 1565, "lasts": 60, "zones": [{"on": "around", "count": 6, "within": [0, 2500], "at": 6.2, "times": 19, "pause": 3, "after": 2, "stays": true, "sign": "npc/boss_hjyssw_thunderspell001", "size": 2.5, "radius": 375, "ratio": 0.6, "effect": 14330251, "buff": 1568}], "warn": "Lightning for a minute: out of the marks!", "color": "yellow" },
-        { "at": 13, "every": 26.7, "skill": 4101293, "target": "random", "damage": 0.45, "note": "time guessed" },
-        { "at": 24.1, "every": 26.7, "skill": 4101308, "target": "tank", "damage": 0, "breakable": true, "stopped": 1663, "shifts": "Wood", "zones": [{"on": "boss", "at": 2.6, "radius": 5000, "frees": [1566, 1567, 1568, 1569, 1570]}], "warn": "Interrupt it to keep it in this element!", "color": "yellow" }
-      ]
-    },
-    {
-      "name": "Wood",
-      "note": "times in this element are guessed",
-      "steps": [
-        { "at": 0, "form": "wood" },
-        { "at": 0.5, "spawn": 14499, "distance": 700 },
-        { "at": 4, "every": 26.7, "skill": 4101301, "target": "tank", "damage": 0, "zones": [{"on": "boss", "at": 4, "radius": 5000, "ratio": 0.7, "effect": 14330252, "buff": 1569}] },
-        { "at": 13, "every": 26.7, "skill": 4101294, "target": "random", "damage": 0.45, "note": "time guessed" },
-        { "at": 24.1, "every": 26.7, "skill": 4101308, "target": "tank", "damage": 0, "breakable": true, "stopped": 1663, "shifts": "Five", "zones": [{"on": "boss", "at": 2.6, "radius": 5000, "frees": [1566, 1567, 1568, 1569, 1570]}], "warn": "Interrupt it to keep it in this element!", "color": "yellow" }
-      ]
-    },
-    {
-      "name": "Five",
-      "note": "times in this element are guessed",
-      "steps": [
-        { "at": 0, "form": "five" },
-        { "at": 2.5, "every": 64.0, "skill": 4101307, "target": "tank", "damage": 0, "zones": [{"on": "boss", "at": 4.2, "times": 2, "pause": 0.52, "every": 0.5, "radius": 900, "ratio": 0.5, "effect": 14330257, "push": [400, 0.3]}, {"on": "boss", "at": 6.33, "radius": 5000, "ratio": 1.2, "effect": 14330258, "push": [800, 0.4]}], "warn": "Stay away from it!", "note": "time guessed" },
-        { "at": 10.0, "every": 64.0, "spawn": 12573, "count": 2, "distance": 600, "ifAtMost": 4, "note": "in the original one for everybody the blow has hit" },
-        { "at": 16, "every": 26.7, "skill": 4101298, "target": "random", "damage": 0.45, "note": "time guessed" },
-        { "at": 24.1, "every": 26.7, "skill": 4101308, "target": "tank", "damage": 0, "buff": 1663, "zones": [{"on": "boss", "at": 2.6, "radius": 5000, "frees": [1566, 1567, 1568, 1569, 1570]}], "note": "with all five there is nothing left to change to, it only grows" },
-        { "at": 34.0, "every": 133.5, "skill": 4101303, "target": "tank", "damage": 0, "zones": [{"on": "boss", "turns": [0, 90, 180, 270], "ahead": 400, "at": 3.4, "after": 0.2, "sign": "npc/boss_hjyssw_water002", "size": 0.5, "radius": 100, "ratio": 1.2, "effect": 14330256, "buff": 1566}, {"on": "boss", "turns": [10, 100, 190, 280], "ahead": 800, "at": 3.8, "after": 0.2, "sign": "npc/boss_hjyssw_water002", "size": 0.75, "radius": 150, "ratio": 1.2, "effect": 14330256, "buff": 1566}, {"on": "boss", "turns": [20, 110, 200, 290], "ahead": 1200, "at": 4.2, "after": 0.2, "sign": "npc/boss_hjyssw_water002", "size": 1, "radius": 200, "ratio": 1.2, "effect": 14330256, "buff": 1566}, {"on": "boss", "turns": [30, 120, 210, 300], "ahead": 1600, "at": 4.6, "after": 0.2, "sign": "npc/boss_hjyssw_water002", "size": 1, "radius": 250, "ratio": 1.2, "effect": 14330256, "buff": 1566}, {"on": "boss", "turns": [40, 130, 220, 310], "ahead": 2000, "at": 5.0, "after": 0.2, "sign": "npc/boss_hjyssw_water002", "size": 1.25, "radius": 275, "ratio": 1.2, "effect": 14330256, "buff": 1566}, {"on": "boss", "turns": [45, 135, 225, 315], "ahead": 2400, "at": 5.4, "after": 0.2, "sign": "npc/boss_hjyssw_water002", "size": 1.25, "radius": 300, "ratio": 1.2, "effect": 14330256, "buff": 1566}, {"on": "boss", "turns": [50, 140, 230, 320], "ahead": 2800, "at": 5.8, "after": 0.2, "sign": "npc/boss_hjyssw_water002", "size": 1.5, "radius": 325, "ratio": 1.2, "effect": 14330256, "buff": 1566}, {"on": "boss", "turns": [55, 145, 235, 325], "ahead": 3200, "at": 6.2, "after": 0.2, "sign": "npc/boss_hjyssw_water002", "size": 1.5, "radius": 350, "ratio": 1.2, "effect": 14330256, "buff": 1566}], "warn": "Waves run outwards: dodge them!", "color": "yellow" },
-        { "at": 60.7, "every": 133.5, "skill": 4101302, "target": "tank", "damage": 0, "zones": [{"on": "around", "count": 4, "within": [500, 2000], "at": 3.2, "circles": -350, "thing": 100003, "carries": "npc/boss_hjyssw_firebullet001", "size": 2, "radius": 200, "lasts": 55, "every": 2, "ratio": 0.5, "effect": 14330253, "buff": 1567}], "warn": "Fireballs circle around: keep out of their way!", "color": "yellow" },
-        { "at": 87.4, "every": 133.5, "skill": 4101304, "target": "tank", "damage": 0, "zones": [{"on": "all", "at": 3.0, "after": 0.2, "sign": "npc/boss_hjyssw_earth002", "radius": 300, "ratio": 0.9, "effect": 14330255, "buff": 1570}] },
-        { "at": 114.1, "every": 133.5, "skill": 4101299, "target": "tank", "damage": 0, "buff": 1565, "lasts": 60, "zones": [{"on": "around", "count": 6, "within": [0, 2500], "at": 6.2, "times": 19, "pause": 3, "after": 2, "stays": true, "sign": "npc/boss_hjyssw_thunderspell001", "size": 2.5, "radius": 375, "ratio": 0.6, "effect": 14330251, "buff": 1568}], "warn": "Lightning for a minute: out of the marks!", "color": "yellow" },
-        { "at": 140.8, "every": 133.5, "skill": 4101301, "target": "tank", "damage": 0, "zones": [{"on": "boss", "at": 4, "radius": 5000, "ratio": 0.7, "effect": 14330252, "buff": 1569}] }
+        { "at": 6, "every": 71, "skill": 4101302, "warn": "Do not touch the flames!", "color": "yellow", "note": "time guessed" },
+        { "at": 16, "every": 43.5, "skill": 4101303, "target": "random", "warn": "Dodge the waves!", "color": "yellow", "note": "recorded" },
+        { "at": 22.7, "every": 71, "skill": 4101304, "target": "random", "warn": "Leave the marks on the ground!", "color": "yellow", "note": "time guessed" },
+        { "at": 34.9, "every": 61, "skill": 4101307, "warn": "Out of the red circles!", "note": "recorded. Three blasts, the last one is the largest" },
+        { "at": 43.3, "every": 71, "skill": 4101301, "note": "time guessed. Miasma on everybody" },
+        { "at": 52.1, "every": 71, "skill": 4101299, "target": "random", "warn": "Dodge the balls of lightning!", "color": "yellow", "note": "time guessed" },
+        { "at": 66.2, "every": 71, "skill": 4101308, "breakable": true, "warn": "Interrupt!", "color": "yellow", "note": "time guessed. Changes its element" }
       ]
     }
   ]

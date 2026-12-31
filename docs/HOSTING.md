@@ -6,7 +6,8 @@ This is for a server that anyone on the internet can reach. For your own PC or a
 Without `-Internet` (start script) or `--internet` (server) nobody from outside can connect. That does not change by itself.
 
 **What has been tested:** the self-test on Windows and on Ubuntu 24.04 (in WSL2), and a server on Ubuntu that a test player joined from
-Windows on the same PC, through the encrypted connection. **Not tested yet:** the real game through that connection, two PCs in different
+Windows on the same PC, through the encrypted connection. Two simulated players spent a whole evening over the scripts for login and connection, with answers of 70 to
+700 ms: chat, group, trade, a dungeon with a boss, a lost connection and a new login. **Not tested yet:** the real game through that connection, two PCs in different
 networks, a rented server, and many players over a long time. Start small, with people you know.
 
 ## What is protected and what is not
@@ -31,7 +32,20 @@ networks, a rented server, and many players over a long time. Start small, with 
 Open only these two. You can change them in `data\server.json` with `port` and `loginPort`.
 
 At home, forward both in your router to the PC with the server. The server uses IPv4. If your connection has no public IPv4 address
-(often called DS-Lite or CGNAT), people cannot reach you, and you need a rented server instead.
+(often called DS-Lite or CGNAT), people cannot reach you. Then the next section helps, or a rented server.
+
+### At home without router settings
+
+A free program such as Tailscale builds a network of its own between your PC and those of your players. The router stays as it is, and it also works without a public IPv4
+address. The server still runs with `-Internet`, with passwords and TLS.
+
+1. Everybody installs [Tailscale](https://tailscale.com/download) and signs in, each with an own account.
+2. On the page [Machines](https://console.tailscale.com/admin/machines) you share only your PC: "Share" in the menu next to it, copy the link and send it to your player,
+   who opens and accepts it. Nothing but this one PC becomes visible.
+3. `launcher.cmd`, "Host internet". The address of your PC in Tailscale (it begins with `100.`) is in the field already and therefore in the invitation.
+4. If Windows asks about the firewall, "Private networks" is enough.
+
+Every player has an own address there, so the limits for each address still work.
 
 ## Windows
 

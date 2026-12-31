@@ -1,0 +1,22 @@
+{
+  "boss": 5278,
+  "name": "Awakener Silver Scorpion Envoy",
+  "basic": 4104009,
+  "distance": 1300,
+  "names": ["yinxieshizhe"],
+  "modes": [2],
+  "note": "Skills and targets follow the dungeon journal. The program of 4104016 looks for a ball called ball_yinxie, whose place and number only the original server knew. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 0.1, "spawn": 5264, "idle": true, "unseen": true, "named": "ball_yinxie", "place": [20126, -16855, 10800], "note": "4104016 fires its orbs from there. Place guessed" },
+        { "at": 14.3, "every": 48.6, "skill": 4104015, "warn": "Dodge the beams!", "note": "recorded" },
+        { "at": 18.8, "every": 33.2, "skill": 4104012, "warn": "The balls jump at somebody: spread out!", "color": "yellow", "note": "recorded" },
+        { "at": 30, "every": 48.6, "skill": 4104016, "target": "random", "warn": "Dodge the ball: it bursts!", "note": "time guessed" },
+        { "at": 42, "every": 48.6, "skill": 4104010, "note": "time guessed" },
+        { "at": 45, "every": 48.6, "spawn": 5264, "count": 3, "distance": 700, "ifAtMost": 3, "by": 4104010, "note": "time guessed" }
+      ]
+    }
+  ]
+}

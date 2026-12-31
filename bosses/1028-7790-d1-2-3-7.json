@@ -3,7 +3,8 @@
   "name": "Yi Siwen",
   "basic": 4210211,
   "modes": [1, 2, 3, 7],
-  "note": "Times from a recorded fight (difficulty 2). Fights together with Mona and Yi Jiatuo.",
+  "names": ["sboss1"],
+  "note": "The first of three who take turns: when he has fallen Mona comes, after her Yi Jiatuo. Times from a recorded fight (difficulty 2). On extreme Mona already stands at the side and joins in.",
   "phases": [
     {
       "name": "Fight",
@@ -11,7 +12,10 @@
         { "at": 6.8, "every": 12, "skill": 4210206, "target": "random", "note": "recorded" },
         { "at": 12.8, "every": 34.5, "skill": 4210219, "target": "near", "note": "recorded. Dodge the lines" },
         { "at": 21.4, "every": 22.4, "skill": 4210205, "target": "random", "note": "recorded. Sets the helpers on one player, keep moving" },
-        { "at": 36.7, "every": 30.9, "skill": 4210220, "target": "tank", "note": "recorded. Tank: reduce, dodge to the side" }
+        { "at": 36.7, "every": 30.9, "skill": 4210220, "target": "tank", "note": "recorded. Tank: reduce, dodge to the side" },
+        { "at": 0, "spawn": 7818, "place": [-10367, -10999, 5740], "named": "act_sboss2_7", "modes": [7], "note": "Mona at the side, the place is in the program of 4210240" },
+        { "at": 17, "every": 30, "skill": 4210240, "target": "random", "modes": [7], "note": "Mona joins in with her lines. Time guessed" },
+        { "at": 29, "every": 30, "skill": 4210241, "target": "random", "modes": [7], "note": "Mona joins in with her circles. Time guessed" }
       ]
     }
   ]

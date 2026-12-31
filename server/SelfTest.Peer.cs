@@ -21,11 +21,14 @@ static partial class SelfTest
         public bool WithTalents; // the list of passives at each entry
         public bool WithThings; // and that of the things for quests
         public bool WithHints; // and the hints for beginners
-        public bool WithWays; // that the story goes on in a hidden place
         public bool WithActivities; // and the quests of the daily and weekly activities
+        public bool WithPlates; // what the clients hear of an enemy as soon as it stands there
         public bool WithCalendar; // and the window of the calendar, which opens by itself
         public bool WithTitles; // and the list of titles, which comes with every arrival
+        public bool WithElixirs; // and how full the elixirs are
         public bool WithBiographies; // and which of the biographies are open
+        const long RowsChange = 523; // what the passives change comes at any moment, the tests of the programs look at it without a client
+        public bool WithLight; // and which light a map has
 
         public async Task Start()
         {
@@ -59,6 +62,8 @@ static partial class SelfTest
         }
 
         public int Reputations; // how often the list of the factions came
+        public int Chapters; // and the rewards of the chapters that were taken
+        public bool WithDeeds; // and what counts for achievements
         public readonly List<string> Films = []; // the cutscenes of quests it was shown. It watches none of them to the end
         public LuaTable? Parts; // which parts of the first map it was last told to show or hide
         public readonly HashSet<long> Around = []; // who is there for this client: players, NPCs and enemies
@@ -83,7 +88,13 @@ static partial class SelfTest
                             Around.Add(who);
                         }
                         if (LastType == World.SyncLeave) for (int i = 0; i + 8 <= p.Length; i += 8) Around.Remove(BinaryPrimitives.ReadInt64LittleEndian(p.AsSpan(i)));
+                        // What is told of an enemy as soon as it stands there: the number over it, whether it can be pushed, and its level and health once more
+                        if (!WithPlates && LastType == World.SyncUpdate && p.Length >= 10 && BinaryPrimitives.ReadInt64LittleEndian(p) > 100_000 && (BinaryPrimitives.ReadUInt16LittleEndian(p.AsSpan(8)) & 0xFFF) is 86 or World.PushProof or 9) continue;
+                        if (!WithElixirs && LastType == World.SyncUpdate && p.Length >= 10 && (BinaryPrimitives.ReadUInt16LittleEndian(p.AsSpan(8)) & 0xFFF) == Elixirs.Supply) continue;
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.Reputations) { Reputations++; continue; }
+                        if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == CloudriseReborn.Chapters.Taken) { Chapters++; if (!WithCalendar) continue; }
+                        if (!WithCalendar && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is World.InvokeClient or Agenda.Values
+                            && Pickle.Unpack(p) is [_, Game.CalendarWindow, ..] or [_, Agenda.Icons, "SetIconVisible", Game.CalendarIcon, ..] or [(long)Agenda.Values, _, LuaTable { Hash: [{ Key: "\0\0SignDaily.bTodaySign" }, ..] }, ..]) continue;
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.InvokeClient && Pickle.Unpack(p) is [_, "DesignFunction", "SetSceneZoneListVisible", LuaTable parts]) { Parts = parts; continue; }
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.CutsceneStart && Pickle.Unpack(p) is [_, string film, ..] && Story.All.Any(s => film == s.Male || film == s.Female || film == s.Small))
                         {
@@ -93,16 +104,20 @@ static partial class SelfTest
                         }
                         if (!WithBounties && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == 490) continue; // values of the map
                         if (!WithBounties && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == 744 && Pickle.Unpack(p) is [_, _, LuaTable, false, LuaTable]) continue;
+                        if (!WithDeeds && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == Achievements.Told) continue;
                         if (!WithCalendar && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.InvokeClient && Pickle.Unpack(p) is [_, "ActivityRun", ..]) continue;
                         if (!WithTitles && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == Titles.Whole) continue;
                         if (!WithMall && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 102 or 368 or 713 or 587 or 471) continue;
-                        if (!WithTalents && LastType == 0 && p is [_, 3 or 4, ..] or [0xFF, ..] && Id(p) is Talents.All or Astral.All or Combat.ConfigurationSync or Fight.CastChanged) continue;
+                        if (!WithTalents && LastType == 0 && p is [_, 3 or 4, ..] or [0xFF, ..] && Id(p) is Talents.All or Astral.All or Combat.ConfigurationSync) continue;
+                        if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == RowsChange) continue;
+                        if (!WithLight && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Daylight.Shines or Daylight.Values) continue;
                         if (!WithThings && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == Quests.QuestThings) continue;
                         if (!WithHints && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Hints.Started or Hints.Ended) continue;
-                        if (!WithWays && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.ChatMessage && Pickle.Unpack(p) is [_, _, _, string told, ..] && told.StartsWith("Server: " + Game.StoryWaits)) continue;
                         if (!WithActivities && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 636 or 100 or 480 or 231 or 372 && Pickle.Unpack(p) is [_, var quest, ..]
                             && Activities.Knows((quest is LuaTable of ? of["ID"] : quest) as long? ?? 0)) continue;
                         if (!WithBiographies && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 168 or 784 or 719) continue;
+                        if (!WithActivities && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 67 or World.InvokeClient
+                            && Pickle.Unpack(p) is [67L, ..] or [_, Agenda.Window, "SetActivitiesTables" or "UpdateActivityDate" or "UpdateDateChangeTime", ..]) continue;
                         if (!WithBiographies && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Biographies.All or Biographies.Unlocked or Biographies.Changed or Biographies.Daily) continue;
                         if (!WithFriends && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Friends.About or Friends.FriendList or Friends.IgnoredList or Friends.Change) continue;
                         return p;

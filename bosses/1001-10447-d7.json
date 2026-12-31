@@ -1,0 +1,15 @@
+{
+  "boss": 10447,
+  "name": "Zhaoli Phantom",
+  "modes": [7],
+  "stays": true,
+  "note": "Her shadow flies past in a line. A buff of Gui Langjun calls her, everything else is in the programs of the client. The time is guessed.",
+  "phases": [
+    {
+      "name": "Shadow",
+      "steps": [
+        { "at": 0.2, "skill": 4101085, "target": "random", "note": "time guessed" }
+      ]
+    }
+  ]
+}

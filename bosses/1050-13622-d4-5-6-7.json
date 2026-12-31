@@ -1,0 +1,37 @@
+{
+  "boss": 13622,
+  "name": "Phantom Yun Wuyue",
+  "basic": 4003325,
+  "combo": [4003328, 4003329],
+  "modes": [4, 5, 6, 7],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The health at which a phase ends is guessed. Her dream world is missing.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 40,
+      "steps": [
+        { "at": 6, "every": 50, "skill": 4003331, "target": "random", "warn": "Out of the stream!", "color": "yellow", "note": "time guessed" },
+        { "at": 15.9, "every": 36.4, "skill": 4003327, "warn": "Away from her, stay within 12 m!", "note": "recorded" },
+        { "at": 21.2, "every": 50, "skill": 4003332, "note": "time guessed. Weakens some of you" },
+        { "at": 26, "every": 45, "skill": 4003326, "target": "tank", "note": "time guessed. Lifts the tank" },
+        { "at": 31.4, "every": 50, "skill": 4003357, "target": "random", "warn": "Leave the marks!", "color": "yellow", "note": "time guessed" },
+        { "at": 39.4, "every": 50, "skill": 4003353, "warn": "Away from the one you are bound to!", "color": "yellow", "note": "time guessed" },
+        { "at": 46.9, "every": 50, "skill": 4003333, "target": "random", "warn": "Do not stand in front of her!", "color": "yellow", "note": "time guessed" },
+        { "at": 63.7, "every": 45.6, "skill": 4003354, "target": "tank", "warn": "Do not heal the tank now!", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "End of the cold",
+      "steps": [
+        { "at": 6, "every": 42, "skill": 4003331, "target": "random", "warn": "Out of the stream!", "color": "yellow", "note": "time guessed" },
+        { "at": 12, "every": 32.2, "skill": 4003360, "target": "tank", "warn": "Share the ice!", "note": "recorded" },
+        { "at": 15.9, "every": 36.4, "skill": 4003327, "warn": "Away from her, stay within 12 m!", "note": "recorded" },
+        { "at": 21.2, "every": 42, "skill": 4003357, "target": "random", "warn": "Leave the marks!", "color": "yellow", "note": "time guessed" },
+        { "at": 26, "every": 45, "skill": 4003326, "target": "tank", "note": "time guessed. Lifts the tank" },
+        { "at": 31.4, "every": 42, "skill": 4003353, "warn": "Away from the one you are bound to!", "color": "yellow", "note": "time guessed" },
+        { "at": 39.0, "every": 42, "skill": 4003333, "target": "random", "warn": "Do not stand in front of her!", "color": "yellow", "note": "time guessed" },
+        { "at": 63.7, "every": 45.6, "skill": 4003354, "target": "tank", "warn": "Do not heal the tank now!", "note": "recorded" }
+      ]
+    }
+  ]
+}

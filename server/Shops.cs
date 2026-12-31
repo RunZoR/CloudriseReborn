@@ -24,12 +24,12 @@ static class Shops
 
     /// <summary>The shop that also has <see cref="Supplies"/>: the groceries.</summary>
     public const int SupplyShop = 3;
-    /// <summary>Simple gems and stones for strengthening for which the client knows no other source. That merchants sell them is our own rule, the prices are the client's.</summary>
+    /// <summary>Simple gems and stones for strengthening for which the client knows no other source. That merchants sell them is our own rule (gear.sellSupplies), the prices are the client's.</summary>
     public static int[] Supplies => Data.Supplies;
 
     /// <summary>
     /// The crystals of the hard dungeons and the box with equipment that each is exchanged for. The client says so at the crystal and names the shop of the Arcane Codex,
-    /// a window this server does not have yet. Until then the groceries take them. The place and one for one are our own rule.
+    /// a window this server does not have yet. With gear.sellSupplies the groceries take them. The place and one for one are our own rule.
     /// </summary>
     public static readonly IReadOnlyDictionary<int, int> Exchanges = new Dictionary<int, int> { [16789248] = 16789551, [16789249] = 16789552 };
     static (int Currency, int Count) CoinsFor(Shop shop, int tid) => Exchanges.TryGetValue(tid, out int crystal) ? (crystal, 1) : Treasures.Boxes.TryGetValue(tid, out var box) ? (box.Price, 1) : shop.Currency == 0 ? (0, 0) : (shop.Currency, CoinPrice(tid, shop.Currency));

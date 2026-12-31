@@ -1,0 +1,19 @@
+{
+  "boss": 14241,
+  "name": "Blood Moon",
+  "names": ["xueyue"],
+  "airy": true,
+  "stays": true,
+  "modes": [4, 5, 6, 7],
+  "note": "Rises at the beginning and lands when its time is over. From then on it burns whoever comes near (4109410). On the hard difficulties it breaks out again and again. Times guessed.",
+  "phases": [
+    {
+      "name": "Moon",
+      "steps": [
+        { "at": 0.5, "skill": 4003610, "note": "it rises" },
+        { "at": 12, "every": 20, "skill": 4003602, "modes": [5, 6], "warn": "The moon breaks out: away from the lines!", "note": "time guessed" },
+        { "at": 84, "skill": 4003650, "note": "it lands" }
+      ]
+    }
+  ]
+}

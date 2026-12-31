@@ -1,0 +1,58 @@
+{
+  "boss": 4243,
+  "name": "Jade Blade Mantis",
+  "basic": 4210001,
+  "modes": [1, 4],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 60,
+      "steps": [
+        { "at": 6, "every": 55, "skill": 4210002, "target": "tank", "warn": "Do not stand in front of it!", "color": "yellow", "note": "time guessed" },
+        { "at": 15.7, "every": 55, "skill": 4210003, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 24.9, "every": 55, "skill": 4210007, "target": "random", "warn": "Dodge the flying blades!", "note": "time guessed" },
+        { "at": 36.0, "every": 55, "skill": 4210004, "target": "far", "warn": "It leaps at the one furthest away!", "color": "yellow", "note": "time guessed" },
+        { "at": 40.4, "every": 55, "skill": 4210005, "target": "tank", "note": "time guessed" },
+        { "at": 49.2, "every": 55, "skill": 4210002, "target": "tank", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Counter-attack",
+      "untilSeconds": 13,
+      "steps": [
+        { "at": 1, "skill": 4210006, "lasts": 1, "warn": "Stop attacking until its shield is gone!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 25,
+      "steps": [
+        { "at": 6, "every": 55, "skill": 4210002, "target": "tank", "warn": "Do not stand in front of it!", "color": "yellow", "note": "time guessed" },
+        { "at": 15.7, "every": 55, "skill": 4210003, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 24.9, "every": 55, "skill": 4210007, "target": "random", "warn": "Dodge the flying blades!", "note": "time guessed" },
+        { "at": 36.0, "every": 55, "skill": 4210004, "target": "far", "warn": "It leaps at the one furthest away!", "color": "yellow", "note": "time guessed" },
+        { "at": 40.4, "every": 55, "skill": 4210005, "target": "tank", "note": "time guessed" },
+        { "at": 49.2, "every": 55, "skill": 4210002, "target": "tank", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Counter-attack 2",
+      "untilSeconds": 13,
+      "steps": [
+        { "at": 1, "skill": 4210006, "lasts": 1, "warn": "Stop attacking until its shield is gone!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 50, "skill": 4210002, "target": "tank", "warn": "Do not stand in front of it!", "color": "yellow", "note": "time guessed" },
+        { "at": 14.7, "every": 50, "skill": 4210003, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 22.9, "every": 50, "skill": 4210007, "target": "random", "warn": "Dodge the flying blades!", "note": "time guessed" },
+        { "at": 33.0, "every": 50, "skill": 4210004, "target": "far", "warn": "It leaps at the one furthest away!", "color": "yellow", "note": "time guessed" },
+        { "at": 37.4, "every": 50, "skill": 4210005, "target": "tank", "note": "time guessed" },
+        { "at": 45.2, "every": 50, "skill": 4210002, "target": "tank", "note": "time guessed" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "boss": 9010,
+  "name": "Han Yi",
+  "basic": 4105017,
+  "modes": [1, 2, 3],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The health at which a phase ends is guessed. Where she stood is not in the client, so she comes where Gua Dazhuang has fallen.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 30,
+      "steps": [
+        { "at": 13.3, "every": 23, "skill": 4105018, "target": "tank", "note": "recorded. Tank: reduce damage" },
+        { "at": 17.2, "every": 34.5, "skill": 4105020, "target": "far", "warn": "Dodge the poison!", "color": "yellow", "note": "recorded" },
+        { "at": 20.7, "every": 33.5, "skill": 4105019, "target": "tank", "warn": "Away from her!", "color": "yellow", "note": "recorded. Safe from 3 m" },
+        { "at": 35.4, "every": 50.2, "skill": 4105021, "target": "tank", "warn": "Away from her!", "color": "yellow", "note": "recorded. Safe from 3 m" },
+        { "at": 83, "every": 64.6, "skill": 4105023, "target": "far", "note": "recorded. Appears beside somebody far away" }
+      ]
+    },
+    {
+      "name": "Rage",
+      "steps": [
+        { "at": 3, "every": 50, "skill": 4105022, "target": "random", "lasts": 4, "warn": "Webs on everybody: keep moving!", "note": "recorded" },
+        { "at": 13.3, "every": 23, "skill": 4105018, "target": "tank", "note": "recorded. Tank: reduce damage" },
+        { "at": 17.2, "every": 34.5, "skill": 4105020, "target": "far", "warn": "Dodge the poison!", "color": "yellow", "note": "recorded" },
+        { "at": 20.7, "every": 33.5, "skill": 4105019, "target": "tank", "warn": "Away from her!", "color": "yellow", "note": "recorded. Safe from 3 m" }
+      ]
+    }
+  ]
+}

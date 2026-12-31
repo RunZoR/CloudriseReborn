@@ -10,6 +10,15 @@ powershell -STA -ExecutionPolicy Bypass -File launcher.ps1 -Selbsttest
 
 If the executable is locked, build to a fresh temporary folder with -o and run CloudriseReborn.exe --selftest there. Never replace a live server or clear player data. Individual diagnostic selectors are spiel, schutz, post, auktion, gilden, schmiede, dungeons, housing, sterne, dinge, bosse, biografien, geschichten, hauptgeschichte, fortschritt, laterne, taten, lager and zauber. The group geschichten plays every biography over the connection and names each step that cannot be done. The group hauptgeschichte does the same for the main story with all ten classes and compares the faults with `KnownStoryFaults`. Whoever repairs one removes its line. The complete run is required after server edits. A bot verifies our interpretation only.
 
+Two long parts run only when asked for. Use them after changes to dungeons, bosses or the programs:
+
+| Selector | What it does | Time |
+|---|---|---|
+| `rundgang` | One player walks through every dungeon on every difficulty, defeats the ordinary enemies, then the bosses in their order and the secret one. It fails without 100 percent, a chest or a way out | about 2 minutes |
+| `kaempfe` | Five players who never fall fight every boss with his programs and his file until he is down, eight fights at a time for each processor. It fails if one still stands after seven minutes | an hour on two processors |
+
+Both take maps behind a colon: `--selftest rundgang:1003,1028`. They show what hangs, not how hard a fight is.
+
 ## Real client
 
 Use a fresh isolated checkout and disposable data. Before storage changes or destructive testing, stop your own server cleanly after notice and verify an external backup of data/. Check actual build and server mode. Launch start.cmd -Account TestA and optionally TestB. The default password-free mode grants administrator privileges. For negative permission tests, use N01 with an ordinary registered account. In particular, H07 requires an ordinary visitor because Allowed can let an administrator enter a closed home. Direct placement requires the owning account even for administrators. Check the server's Rule log and verify ownership independently. Admin commands prepare fixtures only. Exercise the normal UI. Run destructive cases last. Never open ports for routine testing.

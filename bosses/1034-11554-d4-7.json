@@ -1,0 +1,36 @@
+{
+  "boss": 11554,
+  "name": "Si Luan",
+  "basic": 4003195,
+  "distance": 1500,
+  "modes": [4, 7],
+  "note": "Skills and targets follow the dungeon journal. The former students fight at the same time, so each of them takes his time. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 35,
+      "steps": [
+        { "at": 6, "every": 45, "skill": 4003198, "warn": "A moluo: defeat it!", "color": "yellow", "note": "time guessed" },
+        { "at": 20, "every": 45, "skill": 4003203, "warn": "Destroy the pylons!", "color": "yellow", "note": "time guessed" },
+        { "at": 31.3, "every": 45.2, "skill": 4003196, "breakable": true, "warn": "Interrupt Si Luan!", "note": "recorded" },
+        { "at": 46, "every": 61, "skill": 4003201, "warn": "A spirit tiger: keep moving!", "color": "yellow", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Resonance",
+      "untilSeconds": 42,
+      "steps": [
+        { "at": 1, "skill": 4003270, "warn": "Resonance: dodge the birds!", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 45, "skill": 4003198, "warn": "A moluo: defeat it!", "color": "yellow", "note": "time guessed" },
+        { "at": 20, "every": 45, "skill": 4003203, "warn": "Destroy the pylons!", "color": "yellow", "note": "time guessed" },
+        { "at": 31.3, "every": 45.2, "skill": 4003196, "breakable": true, "warn": "Interrupt Si Luan!", "note": "recorded" },
+        { "at": 46, "every": 61, "skill": 4003201, "warn": "A spirit tiger: keep moving!", "color": "yellow", "note": "time guessed" }
+      ]
+    }
+  ]
+}

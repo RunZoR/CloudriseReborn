@@ -1,0 +1,19 @@
+{
+  "boss": 13931,
+  "name": "Mistblade Demon",
+  "names": ["boss8_xwrm"],
+  "basic": 4003465,
+  "combo": [4003464],
+  "modes": [4, 5, 6, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are from warning files of players. For one who fights beside Eyang. The Flying Demon gives it a cover of mist when it takes off and takes it away when it lands, for that the programs know it by its name.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 8.1, "every": 39.1, "skill": 4003467, "target": "random", "warn": "Out of its way!", "note": "recorded" },
+        { "at": 26.5, "every": 29.4, "skill": 4003469, "target": "other", "modes": [5, 6], "warn": "The other tank: share the blades!", "note": "recorded" },
+        { "at": 40.5, "every": 60.8, "skill": 4003466, "target": "random", "warn": "Blades follow somebody: run!", "note": "recorded" }
+      ]
+    }
+  ]
+}

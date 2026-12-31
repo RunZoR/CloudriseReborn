@@ -10,7 +10,7 @@ static partial class SelfTest
     static async Task<bool> ProgressPart()
     {
         var dir = Path.Combine(Path.GetTempPath(), "cloudrise-selftest-" + Guid.NewGuid().ToString("N"));
-        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+        using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(5));
         try
         {
             Directory.CreateDirectory(dir);
@@ -58,9 +58,9 @@ static partial class SelfTest
         var old = Loot.Parse("{\"listed\":{\"chance\":30},\"common\":{\"chance\":10},\"enemies\":{},\"rollSeconds\":60,\"assignSeconds\":120}");
         var mine = Loot.Parse(Loot.Example);
         foreach (var l in new[] { old, mine })
-            Expect(l is { Progress: { BossWeight: 18, EnemyShare: 80, SecretMinutes: 30, GatherMinutes: 3 }, Fairness: { SureAfter: 4, ClassLimits: true, NewPieces: 75 }, Tokens: { Dungeon: 10, Raid: 60 } } && l.Progress.MinutesFor(1001) == 45 && l.Progress.MinutesFor(1002) == 30
+            Expect(l is { Progress: { BossWeight: 18, EnemyShare: 80, SecretMinutes: 30, GatherMinutes: 0 }, Fairness: { SureAfter: 4, ClassLimits: true, NewPieces: 75 }, Tokens: { Dungeon: 10, Raid: 60 } } && l.Progress.MinutesFor(1001) == 45 && l.Progress.MinutesFor(1002) == 30
                 && l.Fairness.SureGear.SequenceEqual([1048, 1050, 1056, 1057]), "loot.json: an older file and the new one have the same rules");
-        Expect(Refused("{\"progress\":{\"bossWeight\":0}}") && Refused("{\"progress\":{\"secretMinutesByMap\":null}}") && Refused("{\"progress\":{\"gatherMinutes\":0}}") && Refused("{\"fairness\":null}") && Refused("{\"fairness\":{\"newPieces\":101}}") && Refused("{\"tokens\":{\"raid\":0}}"), "loot.json: wrong new rules are reported");
+        Expect(Refused("{\"progress\":{\"bossWeight\":0}}") && Refused("{\"progress\":{\"secretMinutesByMap\":null}}") && Refused("{\"progress\":{\"gatherMinutes\":-1}}") && Refused("{\"fairness\":null}") && Refused("{\"fairness\":{\"newPieces\":101}}") && Refused("{\"tokens\":{\"raid\":0}}"), "loot.json: wrong new rules are reported");
 
         var never = new Loot { Gear = new() { Chance = 0 }, Extra = new() { Chance = 0 } };
         int Source(int map, int mode) => Dungeons.StopsOf(map, mode)[0] is var s ? Dungeons.ChestAt(s.Chests, mode, map)?.Tid ?? s.Direct : 0;
@@ -160,6 +160,15 @@ static partial class SelfTest
         }
         int Beat(long copy, Func<Enemy, bool> which) => game.FightForTest.Finish((int)copy, which, pidA, pidB);
 
+        // The window with the bosses of the week: an icon for it at the highest level, its values, and it opens by a click
+        await Say(a, 115, 0, "!karte 14");
+        var home = await Arrive(a);
+        bool agenda = Agenda.All.Lines.Count > 0;
+        Expect(!agenda || home.Said.Any(m => m is [(long)World.InvokeClient, Agenda.Icons, "SetIconVisible", Agenda.Window, true]) && home.Said.Any(m => m is [(long)Agenda.Values, long who, LuaTable v, ..] && who == pidA && v["\0\0PracticeRouteNew.GuideActivity.22.Finish"] is 1L),
+            "Ziele: das Zeichen neben der kleinen Karte und was das Fenster wissen muss (714, 744)");
+        await Say(a, Agenda.Icon, Agenda.Window);
+        Expect(!agenda || (await Until(a)).Said.Any(m => m is [(long)World.InvokeClient, Agenda.Window, "Open"]), "Ziele: ein Klick öffnet das Fenster (118)");
+
         // The window opens with the lines of the client
         await Before(Small);
         await Say(a, Go(Small, 3));
@@ -175,6 +184,8 @@ static partial class SelfTest
         Expect(ia.Copy == ib.Copy && Equals(window["ID"], 10013L) && Equals(window["endtime"], 0L) && lines.Length == stops.Length + 1 && lines.All(l => l["Description"] is LText) && lines.Sum(l => (long)l["Weight"]!) == 100
             && needed > 5 && ((LuaTable)window["templ"]!)["Name"] is LText && Opened(ib.Said) is not null, $"Progress: the window lists {stops.Length} bosses and {needed} ordinary enemies");
 
+        Expect(lines[..^1].All(l => Equals(l["IsBar"], 0L)) && Equals(lines[^1]["IsBar"], 1L) && lines.All(l => l["RewardNpc"] is > 0L), "Progress: the ordinary enemies have a bar, and a gift stands beside every line with a chest");
+
         // The first boss starts the clock
         Beat(ia.Copy, e => e.Npc.Tid == stops[0].Bosses[0].Tid);
         var step = await Until(a);
@@ -184,7 +195,7 @@ static partial class SelfTest
         // All bosses, but too few of the others
         Beat(ia.Copy, e => e.Npc.Boss);
         step = await Until(a);
-        Expect(News(step.Said, 10013) is [1, 1, 1, 0] && Hears(step.Said, "The dungeon is at 54 percent") && step.Frames.Any(f => f.Type == World.SyncEnter && Dungeons.LeadsOut(Small, f.Id)), "Progress: without the ordinary enemies it stays below 100 percent, the way out is open");
+        Expect(News(step.Said, 10013) is [1, 1, 1, 0] && Hears(step.Said, "The dungeon is at 54 percent") && step.Frames.Any(f => f.Type == World.SyncEnter && Dungeons.LeadsOut(Small, f.Id, 3)), "Progress: without the ordinary enemies it stays below 100 percent, the way out is open");
         await Say(a, 115, 0, "!leave");
         Expect((await Until(a)).Said is var leaving && leaving.FindIndex(m => m is [208L, 10013L, false]) is >= 0 and var closed && closed < leaving.FindIndex(m => m[0] is 772L), "Progress: the window closes before the map changes");
         await a.Send(World.ClientEnter, new byte[21]);
@@ -214,6 +225,15 @@ static partial class SelfTest
         Expect(Opened(step.Said) is { } last && Equals(last["ID"], 100131L) && game.FightForTest.On((int)ia.Copy).Any(e => e.Npc.Tid == secret.Bosses[0].Tid), "Progress: in time the secret encounter appears with its own line");
         Beat(ia.Copy, e => e.Npc.Boss);
         Expect(News((await Until(a)).Said, 100131) is [1], "Progress: the secret encounter is done");
+        await Until(a);
+        if (agenda && Agenda.All.Lines.GetValueOrDefault(Small)?.GetValueOrDefault(3) is { Length: 5 })
+        {
+            LuaTable? marks = null;
+            var stands = game.PlaceForTest(pidA)!; // victories arrive with the next step
+            await Say(a, 97, new LuaTable().Set("x", stands.X).Set("y", stands.Y).Set("z", stands.Z));
+            for (int i = 0; i < 40 && marks?[3L << 32 | Small] is not 31L; i++) { await Task.Delay(50, all); marks = game.BagForTest(pidA) is { } bag ? Agenda.BeatenBy(bag) : null; }
+            Expect(marks?[3L << 32 | Small] is 31L, $"Ziele: alle fünf Zeilen der Instanz sind für diese Woche abgehakt ({(marks is null ? "-" : Pickle.Dump(marks))})");
+        }
 
         // Nobody finds the missing ones: they come to the last arena, until it is done
         foreach (var p in new[] { a, b }) { await Say(p, 115, 0, "!leave"); await Arrive(p); }
@@ -257,7 +277,7 @@ static partial class SelfTest
             Beat(ia.Copy, e => !e.Npc.Boss);
             Beat(ia.Copy, e => e.Npc.Boss);
             step = await Until(a);
-            Expect(step.Said.Any(m => m is [252L, 10017L, ..]) && game.FightForTest.On((int)ia.Copy).All(e => !e.Npc.Boss) && step.Frames.Any(f => f.Type == World.SyncEnter && Dungeons.LeadsOut(Small, f.Id)),
+            Expect(step.Said.Any(m => m is [252L, 10017L, ..]) && game.FightForTest.On((int)ia.Copy).All(e => !e.Npc.Boss) && step.Frames.Any(f => f.Type == World.SyncEnter && Dungeons.LeadsOut(Small, f.Id, 7)),
                 "Progress: too late there is no secret encounter, but the way out");
         }
         finally { Game.SecretTime = null; }

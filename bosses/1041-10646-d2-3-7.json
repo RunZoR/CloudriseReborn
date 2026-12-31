@@ -1,0 +1,19 @@
+{
+  "boss": 10646,
+  "name": "Smart Aleck A-Leng",
+  "basic": 4101089,
+  "modes": [2, 3, 7],
+  "note": "Skills and targets follow the dungeon journal. The three fight together; what happens when one of them flees is missing. They come where the mountain ghost has fallen. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 12.4, "every": 22.6, "skill": 4101090, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "recorded" },
+        { "at": 18, "every": 45, "skill": 4101091, "target": "near", "warn": "Away from its tail!", "color": "yellow", "note": "time guessed" },
+        { "at": 27, "every": 45, "skill": 4101092, "target": "random", "warn": "Out of its way!", "note": "time guessed" },
+        { "at": 63, "every": 72, "skill": 4101093, "warn": "Damage for everybody: heal!", "note": "recorded" },
+        { "at": 73, "every": 72, "skill": 4101099, "warn": "It leaps around: spread out!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

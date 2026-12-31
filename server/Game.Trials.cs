@@ -44,19 +44,35 @@ sealed partial class Game
         }
         c.Trial = trial.Title;
         c.Log($"Test {NumberOf(trial)} \"{trial.Title}\" begins");
-        foreach (var command in trial.Commands) await Command(c, command, stop);
-        _ = ShowTrial(c, trial, NumberOf(trial), all.Length);
+        // A command may lead to another map. What comes after it waits until the player is there.
+        var left = new Queue<string>(trial.Commands);
+        while (c.InWorld && left.TryDequeue(out var command)) await Command(c, command, stop);
+        _ = ShowTrial(c, trial, NumberOf(trial), all.Length, left);
         return true;
     }
 
-    /// <summary>What to do and the question. A command may have led to another map, then it waits until the player is there.</summary>
-    static async Task ShowTrial(Connection c, Trials.Trial trial, int number, int all)
+    /// <summary>The commands that had to wait, then what to do and the question.</summary>
+    async Task ShowTrial(Connection c, Trials.Trial trial, int number, int all, Queue<string> left)
     {
-        await Task.Delay(300);
-        bool away = !c.InWorld;
-        for (int i = 0; i < 240 && !c.InWorld; i++) await Task.Delay(500);
-        if (away) await Task.Delay(3000); // the windows of the client come a moment later
-        if (!c.InWorld || c.Selected is not { } me || c.Trial != trial.Title) return;
+        async Task<bool> There()
+        {
+            await Task.Delay(300);
+            bool away = !c.InWorld;
+            for (int i = 0; i < 240 && !c.InWorld; i++) await Task.Delay(500);
+            if (away) await Task.Delay(8000); // the windows of the client come a moment later, and a journey right after the loading screen never ended (30 December)
+            return c.InWorld && c.Selected is not null && c.Trial == trial.Title;
+        }
+        try
+        {
+            if (!await There()) return;
+            while (left.TryDequeue(out var command))
+            {
+                await Command(c, command, CancellationToken.None);
+                if (!await There()) return;
+            }
+        }
+        catch (Exception e) when (e is OperationCanceledException or IOException or ObjectDisposedException) { return; } // the player has left
+        if (c.Selected is not { } me) return;
         void Line(string text) => c.Post(World.ScriptFrame, Pickle.Pack(World.ChatMessage, 0L, World.PlayerLink(me), text, null));
         Line($"Test {number} of {all}: {trial.Title}");
         foreach (var words in trial.Words) Line(words);

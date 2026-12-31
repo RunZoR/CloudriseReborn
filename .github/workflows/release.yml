@@ -14,6 +14,7 @@ permissions:
   contents: read
 jobs:
   due:
+    if: github.repository == 'RunZoR/CloudriseReborn' # a fork publishes nothing by itself
     runs-on: ubuntu-24.04
     outputs:
       due: ${{ steps.due.outputs.due }}

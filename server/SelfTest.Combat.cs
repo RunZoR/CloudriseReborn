@@ -14,17 +14,13 @@ static partial class SelfTest
             var mouse = Combat.MouseSkills(v);
             for (int m = 1; m <= 2; m++)
             {
-                var bar = (LuaTable)((LuaTable)((LuaTable)bars[(long)m - 1]!).Array[0]!).Array[0]!;
+                var bar = ((LuaTable)((LuaTable)bars[(long)m - 1]!).Array[0]!).Array.Cast<LuaTable>().SelectMany(b => b.Array).Cast<LuaTable>().Select(slot => (long)(int)slot["id"]!).ToArray();
                 var keys = (LuaTable)((LuaTable)mouse.Array[m - 1]!).Array[0]!;
-                if (!Combat.HasMastery(v, m))
-                {
-                    Expect(v == 8 && m == 2 && bar.Array.Count == 0 && keys.Array.Count == 0, "No invented second mastery for class 8");
-                    continue;
-                }
+                if (!Combat.HasMastery(v, m)) { Expect(v == 8 && m == 2, "Only class 8 has a single way of fighting"); continue; }
                 tested++;
-                var book = Combat.AllOf(v).Where(s => !s.Passive && !s.Extra && s.Group != 0 && (s.Mastery == m || v == 8 && s.Mastery == 0)).ToArray();
-                Expect(bar.Array.Cast<LuaTable>().Select(slot => (int)slot["id"]!).SequenceEqual(book.Take(12).Select(s => s.Group))
-                    && keys.Array.Count == 2 && keys.Array.All(key => book.Any(s => s.Group == (long)key!)), $"Class {v}/{m}: bar and mouse groups");
+                var book = Combat.AllOf(v).Where(s => !s.Passive && !s.Extra && s.Group != 0 && (s.Mastery == m || s.Mastery == 0)).ToArray();
+                Expect(bar.Length > 0 && bar.All(id => book.Any(s => s.Group == id)) && keys.Array.Count == 2 && keys.Array.All(key => book.Any(s => s.Group == (long)key!) && !bar.Contains((long)key!)),
+                    $"Class {v}/{m}: bar and mouse groups");
                 var glyph = Combat.GlyphsOf(v).First(g => g.Passive != 0 && (g.Mastery == 0 || g.Mastery == m));
                 var saved = new LuaTable().Set((long)Combat.Mastery, (long)m - 1)
                     .Set((long)Combat.GlyphPages, Combat.WithGlyph(null, v, glyph.Id, true, m, 1));
@@ -42,9 +38,8 @@ static partial class SelfTest
                     pool.Pay(costs);
                     if (costs is [{ Kind: 1 } cost])
                     {
-                        double before = cost.Points ? pool.MaxPoints : Resources.MaxQi;
-                        double after = cost.Points ? pool.Points : pool.Qi;
-                        valid &= after == Math.Clamp(before - cost.Value, 0, before);
+                        double before = pool.Most(cost.Of);
+                        valid &= cost.Of == Resources.OfHealth || pool.Has(cost.Of) == Math.Clamp(before - cost.Value, 0, before);
                     }
                     valid &= perks.Cooldown(s.Id) >= 0;
                 }
@@ -89,8 +84,8 @@ static partial class SelfTest
 
         Expect(b.Allows(7, 0) && !b.Allows(7, 1060070) && b.Allows(7, -1060070) && b.Allows(8, 1060070) && !b.Allows(8, -1060070), "eine Wirkung nur für die mit oder ohne Buff");
         var purse = new Resources(1, false);
-        purse.Pay([new(false, 1, 80)]);
-        Expect(purse.Affords([new(false, 1, 25)]) && !purse.Affords([new(false, 1, 40)]), "ohne genug Qi geht eine Fähigkeit nicht, kleine Unterschiede zählen nicht");
+        purse.Pay([new(Resources.OfQi, 1, 80)]);
+        Expect(purse.Affords([new(Resources.OfQi, 1, 25)]) && !purse.Affords([new(Resources.OfQi, 1, 40)]), "ohne genug Qi geht eine Fähigkeit nicht, kleine Unterschiede zählen nicht");
 
         b.Protect(8, 1011098, 300, 1000, 8); b.Protect(8, 1025061, 900, 1000, 8);
         Expect(b.ShieldOf(8) == 1000, "Schilde zusammen höchstens so viel wie die Lebenspunkte");
@@ -122,6 +117,32 @@ static partial class SelfTest
         }
         Expect(Grow(37).SequenceEqual([1, 1, 1, 0]) && Grow(45).SequenceEqual([2, 2, 1, 0]) && Grow(109).SequenceEqual([3, 2, 1, 3]), "Fähigkeiten steigen mit der Stufe der Figur und bringen andere mit");
         Expect(Grow(37, false, 900).SequenceEqual([2, 2, 1, 0]) && Grow(37, true).SequenceEqual([2, 2, 1, 0]) && Grow(37, false, 901).SequenceEqual([1, 1, 1, 0]), "oder mit einer Quest, auch mit !unlock");
+        // As in the original: 4 comes with level 45 or quest 900, 5 along with the third level of 1, and 3 without levels is always there
+        ups[(4, false)] = new(1, [Lv(45, 900)]);
+        int[] Known(int level, Combat.Skill[] book, params int[] done) => [.. Combat.LevelsOf(book, (id, passive) => ups.GetValueOrDefault((id, passive)), new(level, false, done.ToHashSet(), true)).Keys.Where(k => !k.Passive).Select(k => k.Id).Order()];
+        Combat.Skill[] shelf = [Sk(1), Sk(2, true), Sk(3), Sk(4), Sk(5, false, true)];
+        Expect(Known(37, shelf).SequenceEqual([1, 3]) && Known(45, shelf).SequenceEqual([1, 3, 4]) && Known(37, shelf, 900).SequenceEqual([1, 3, 4]) && Known(60, shelf).SequenceEqual([1, 3, 4, 5]), "auf Wunsch kommt eine Fähigkeit wie im Original erst mit ihrer Stufe oder ihrer Quest");
+        Expect(Known(37, [Sk(4)]).SequenceEqual([4]), "wessen Klasse erst später beginnt, hat trotzdem ihre ersten Fähigkeiten");
+        var everyQuest = Quests.All.Keys.ToHashSet();
+        foreach (int way in Enumerable.Range(0, 11))
+        {
+            var least = Combat.LevelsOf(way, new(Levels.First, false, new HashSet<int>(), true)).Keys.Where(k => !k.Passive).Select(k => k.Id).ToArray();
+            var (whole, usual) = (Combat.LevelsOf(way, new(Levels.Last, true, everyQuest, true)), Combat.LevelsOf(way, new(Levels.Last, true, everyQuest)));
+            var bar = ((LuaTable)((LuaTable)((LuaTable)Combat.Bars(way, new(Levels.First, false, new HashSet<int>(), true))[0L]!).Array[0]!).Array[0]!).Array;
+            Expect(least.Any(id => Combat.HitsOf(id) is not null) && least.Length < usual.Count / 3 && whole.Count == usual.Count && whole.All(w => usual[w.Key] == w.Value) && bar.Count is > 0 and <= 10
+                && !Combat.IsStillLocked(way, least[0], new(Levels.First, false, new HashSet<int>(), true)), $"Klasse {way}: beginnt mit {least.Length} Fähigkeiten, {bar.Count} auf der Leiste, und hat am Ende alle {usual.Count}");
+        }
+
+        // On the mouse buttons lie the attacks of the class and never a skill of Blade Heart, which one click would use up for the whole group.
+        static long?[] Clicks(LuaTable all, int way) => [.. ((LuaTable)((LuaTable)all.Array[way]!).Array[0]!).Array.Select(g => g as long?)];
+        Expect(Clicks(Combat.MouseSkills(0), 0).SequenceEqual([1011001, 1012008]) && Clicks(Combat.MouseSkills(0), 1).SequenceEqual([1011001, 1012008]) && Clicks(Combat.MouseSkills(1), 0).SequenceEqual([1021001, 1022007]), "Maustasten: die Angriffe der Klasse");
+        Expect(Enumerable.Range(0, 11).All(way => new[] { 0, 1 }.All(m => Clicks(Combat.MouseSkills(way), m) is [long left, long right] && left != right && !Combat.Resonates((int)left) && !Combat.Resonates((int)right))), "Maustasten: keine Klasse löst mit einem Klick ein Schwertherz aus");
+        var kept = new LuaTable().Set((long)PlayerPreferences.MouseSkills, Combat.FormerMouseSkills(0));
+        Expect(Clicks(PlayerPreferences.MouseLayout(kept, 0), 0).SequenceEqual([1011001, 1012008]) && Pickle.Pack(PlayerPreferences.MouseLayout(kept, 0)).AsSpan().SequenceEqual(Pickle.Pack(Combat.MouseSkills(0))), "Maustasten: was eine ältere Version gespeichert hat, wird ersetzt");
+        var chosen = PlayerPreferences.WithMouseSkill(Combat.FormerMouseSkills(3), 1, 2, 1043061);
+        Expect(Clicks(PlayerPreferences.MouseLayout(new LuaTable().Set((long)PlayerPreferences.MouseSkills, chosen), 3), 1)[1] == 1043061, "Maustasten: die eigene Wahl bleibt");
+        var places = ((LuaTable)((LuaTable)Combat.Bars(0)[0L]!).Array[0]!).Array.OfType<LuaTable>().SelectMany(b => b.Array).OfType<LuaTable>().Select(s => Convert.ToInt32(s["id"])).ToArray();
+        Expect(places.Length is > 8 and <= 16 && places.Contains(1013017) && !places.Contains(1011001) && places.Distinct().Count() == places.Length, $"Leisten: auch die Fähigkeiten beider Kampfarten, ohne die auf der Maus ({places.Length})");
 
         // 1010047: three skills 48 % stronger, one effect 0.1 more
         var perks = new Perks([1010047]);
@@ -151,7 +172,28 @@ static partial class SelfTest
         int own = bosses.Count(b => Combat.AttacksOf(b.Tid).Any(a => a.Modes is not null && a.Modes.Contains(b.Mode)));
         Expect(own > bosses.Length * 3 / 4, $"{own} von {bosses.Length} Bossen haben Fähigkeiten aus dem Buch der Dungeons");
         var solo = Dungeons.All.SelectMany(d => d.Value.Modes.Select(m => (d.Key, Mode: m.Key, m.Value.Min))).ToArray();
-        Expect(solo.All(s => Dungeons.Enemies(s.Key, s.Mode, 0, 0).Where(n => n.Boss).All(n => Math.Abs(n.Size - 12 * Math.Max(1, s.Min) * Config.Now.Bosses.Health) < 1e-9 && n.Mode == s.Mode)), "Bosse haben mehr Lebenspunkte, je größer die Gruppe sein muss");
+        (double Health, double Foe) Form(int map, int mode, int tid) => Dungeons.Against(Dungeons.All[map].Modes[mode], mode, Dungeons.All[map].Stops.SelectMany(x => x.Bosses).First(b => b.Tid == tid));
+        Expect(solo.All(s => Dungeons.Enemies(s.Key, s.Mode, 0, 0).Where(n => n.Boss).All(n => Math.Abs(n.Size - (s.Min > 1 ? 60 : 12) * Config.Now.Bosses.Health * Form(s.Key, s.Mode, n.Tid).Health) < 1e-9 && n.Mode == s.Mode)), "Bosse für eine Gruppe haben je Spieler mehr Lebenspunkte als die für einen allein");
+        // What the client calls easy is easier, hard and extreme are harder, by its own levels
+        var forms = Dungeons.All.SelectMany(d => d.Value.Modes.SelectMany(m => d.Value.Stops.SelectMany(x => x.Bosses).Where(b => b.Difficulties.Contains(m.Key) && b.Levels.ContainsKey(m.Key))
+            .Select(b => (b.Tid, m.Value.Name, m.Value.Level, Is: Dungeons.Against(m.Value, m.Key, b))))).Where(f => f.Is.Foe > 0).ToArray();
+        static int Rank(int name) => name switch { Dungeons.Story => 0, Dungeons.Practice => 1, Dungeons.Normal => 2, Dungeons.Hard => 3, _ => 4 };
+        Expect(forms.Length > 150 && forms.GroupBy(f => f.Tid).All(g => g.OrderBy(f => Rank(f.Name)).ToArray() is var all && all.Zip(all.Skip(1)).All(p => p.First.Is.Foe <= p.Second.Is.Foe
+            && Stats.EnemyHealth(p.First.Level) * p.First.Is.Health <= Stats.EnemyHealth(p.Second.Level) * p.Second.Is.Health + 1)), $"Schwierigkeiten: leicht ist leichter, schwer und extrem sind schwerer ({forms.Length} Bosse)");
+        // The recording of the original: ten players against Wu Yeyu on hard, 2.66 million. In story 29984 for one player with three helpers, who had 1660 himself
+        Quests.Npc recorded = Dungeons.Enemies(1028, 3, 0, 0).First(n => n.Tid == 5663), alone = Dungeons.Enemies(1028, 1, 0, 0).First(n => n.Tid == 5663);
+        Expect(Math.Abs(recorded.Size / Config.Now.Bosses.Health * Stats.EnemyHealth(recorded.Level) * 10 / 2_660_000 - 1) < 0.03 && Math.Abs(recorded.Foe / Stats.Fitting(73, 50) - 1) < 0.01
+            && alone.Size / Config.Now.Bosses.Health * Stats.EnemyHealth(alone.Level) is > 11_000 and < 16_000 && Math.Abs(alone.Foe / 1660 - 1) < 0.1,
+            $"Schwierigkeiten: Wu Yeyu ist so stark wie im Original ({recorded.Size / Config.Now.Bosses.Health * Stats.EnemyHealth(recorded.Level) * 10:0}, {recorded.Foe:0}, Story {alone.Size * Stats.EnemyHealth(alone.Level):0}, {alone.Foe:0})");
+        bool graded = Config.Now.Bosses.ByDifficulty;
+        Rule(r => r with { Bosses = r.Bosses with { ByDifficulty = false } });
+        bool same = Dungeons.All.All(d => d.Value.Modes.All(m => d.Value.Stops.SelectMany(x => x.Bosses).All(b => Dungeons.Against(m.Value, m.Key, b) == (1, 0))));
+        Rule(r => r with { Bosses = r.Bosses with { ByDifficulty = graded } });
+        Expect(same, "Schwierigkeiten: abschaltbar");
+        // Extreme forms the book of bosses leaves out have the bosses and the fights of the closest one
+        var like = Dungeons.All.SelectMany(d => d.Value.Modes.Where(m => m.Value.Like != 0).Select(m => (Map: d.Key, Mode: m.Key, m.Value))).ToArray();
+        Expect(like.All(l => Dungeons.StopsOf(l.Map, l.Mode).Length == Dungeons.StopsOf(l.Map, l.Value.Like).Length && Dungeons.Enemies(l.Map, l.Mode, 0, 0).Where(n => n.Boss).All(n => n.Mode == l.Mode && n.Fights == l.Value.Like)),
+            $"Schwierigkeiten: {like.Length} stehen nicht im Buch und haben Bosse und Kämpfe der nächsten");
 
         // A whole fight without a server: every quarter of a second the boss may choose
         HashSet<int> Fought(Quests.Npc npc, double part, double way)

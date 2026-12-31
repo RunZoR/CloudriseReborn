@@ -1,0 +1,16 @@
+{
+  "boss": 183,
+  "name": "Slave of Darkness",
+  "names": ["XiaoHeiTongXue"],
+  "modes": [1, 2, 4],
+  "note": "Skills follow the dungeon journal and the programs of the client, times from warning files of players. For one who fights beside a boss.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 2.8, "every": 5.7, "skill": 3500031, "note": "recorded. Three puddles where its target stands, whoever carries Inner Fire puts them out" },
+        { "at": 32.7, "every": 30, "skill": 3500032, "warn": "Dark balls everywhere!", "note": "recorded once" }
+      ]
+    }
+  ]
+}

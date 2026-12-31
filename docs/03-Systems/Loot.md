@@ -2,11 +2,11 @@
 id: SYS-LOOT
 type: system
 implementation: partial
-reviewed_at: 2026-12-30
-source_digest: 830cfd80c5fbce047b57cbad6fd1c0c4359ab38375ea616eff421c9b63b7bcff
+reviewed_at: 2026-12-31
+source_digest: 3503fbccc499af1b2bd178cf58a9a2a1ffa3dab9428a325ac98c33b600ba0837
 review_interval_days: 30
-sources: [server/Loot.cs, server/Drops.cs, server/Game.Loot.cs, server/Game.Chests.cs, server/Content.Chests.cs, server/Teams.cs, server/Items.cs, server/Equips.cs, server/Content.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Game.WorldBosses.cs, server/Game.Bounties.cs, server/Database.cs, server/SelfTest.FieldLoot.cs]
-tests: [D06, D11, D13, D14, K20, T16, T17]
+sources: [server/Loot.cs, server/Drops.cs, server/Game.Loot.cs, server/Game.Chests.cs, server/Content.Chests.cs, server/Teams.cs, server/Items.cs, server/Equips.cs, server/Content.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Game.WorldBosses.cs, server/Game.Bounties.cs, server/Database.cs, server/SelfTest.FieldLoot.cs, server/Content.Loot.cs]
+tests: [D06, D11, D13, D14, D55, K20, T16, T17]
 ---
 # Loot
 
@@ -32,7 +32,7 @@ At normal rates each eligible character gets up to one of each row. Estimates ar
 |---|---|---|
 | boss | 100% | One listed material or recruitment order, or extreme boss tokens (`tokens`: 10 in dungeons, 60 in raids) |
 | gear | 50% | A listed class-compatible piece at the entrance tier or a listed equipment box |
-| completion | 100% | Replaces the gear roll in the completion chest, including Lucky Soul Crystals where listed. Grocers exchange them, see [Equipment](Equipment.md#from-the-first-piece-to-the-best) |
+| completion | 100% | Replaces the gear roll in the completion chest, including Lucky Soul Crystals where listed. The Arcane Codex exchanged them, see [Equipment](Equipment.md#from-the-first-piece-to-the-best) |
 | extra | 5% | One other listed item such as an incarnation, song or recipe |
 
 The sources and client tiers constrain each draw. A missing category gives nothing. For example Yemo Normal lists level 50 boxes on bosses and completion. Hard lists a level 60 box on completion only. Practice and Extreme have no automatic gear. A named equipment box uses a matching book pool when available (97 of 189 descriptions in export 89). Unresolved boxes retain the class and tier fallback. A matched box with no valid piece stays in the bag.
@@ -44,12 +44,21 @@ The sources and client tiers constrain each draw. A missing category gives nothi
 | `fairness.sureGear` | 1048, 1050, 1056, 1057 | Public notes for the 2.1 raids: a piece for every player from every boss |
 | `fairness.sureAfter` | 4 | The client promises equipment after a number of bosses of one tier and calls the number random. The count is an estimate. It is kept per character and equipment tier in the claims under map 0 |
 | `fairness.classLimits` | on | The client names the limits: up to 13, 17 or 20 players more than 3, 4 or 5 of one specialisation, or 5, 6 or 8 of one class. The loss (limit divided by number) is an estimate |
+| way of fighting | always first | Players remember that a box gave something for class and way of fighting. The client recommends most pieces for one kind of fighter (`recommend_mastery`). If a list has nothing of that kind, any piece for the class |
 | `fairness.newPieces` | 75 | So often only pieces the character does not own come into question, for chests and boxes. The percentage is an estimate |
 | `tokens.raid`, `tokens.dungeon` | 60, 10 | 60 is documented for the first extreme raids, 10 is an estimate |
 
 In raids a group can set need before greed or leader assignment. Then the equipment of a boss is shared in pieces, 3 from 10 players, 4 from 14, 5 from 17 and 6 for 20 as in the client, below that 1 or 2 as our own rule. Everything else stays personal. Groups of the finder, and groups with somebody who has had this boss in the period, always get personal equipment. A shared boss is claimed at once under the negative source number, so resetting the copy gives no second roll.
 
-The completion chest needs 100 percent progress, see [Dungeons](Dungeons.md).
+The completion chest needs 100 percent progress, see [Dungeons](Dungeons.md). The client places it where the last boss drops his in 33 dungeons. The export moves it two metres aside, so both can be opened.
+
+## Binding and the ladder
+
+Equipment from bosses is bound to whoever gets it (`gear.bindBossLoot`, on by default), as the hint of a raid piece in a recording of the original says. Stones, materials and boxes stay free. The windows for rolling and assigning carry `bind` 2 then. The client's templates have a field of their own for this (0 free, 1 binds when worn, 2 when obtained, 3 and 4 for the account), it is not read yet.
+
+`dungeons.lootLimits` in server.json (on by default, as in the original) switches the claims off for a server among friends: then every chest and every world boss gives something each time.
+
+The lists hold the ladder of equipment of the original. Dungeons for level 37 give equipment of level 75, 90, 105 and 120, those for level 73 180 to 270 in steps of 15. Each step has something for all 13 places of every class. The stones that strengthen a step come from the dungeons of the same step. What is still missing for that ladder is in [EQP-051](../05-Development/Tasks/EQP-051.md).
 
 ## Outside of dungeons
 

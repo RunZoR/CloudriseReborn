@@ -1,138 +1,73 @@
-using System.Net;
-using System.Net.Sockets;
-
 namespace CloudriseReborn;
 
-/// <summary>The sets of equipment of the character window. With a server of its own.</summary>
 static partial class SelfTest
 {
-    static async Task<bool> SetPart()
+    /// <summary>The sets of equipment: a piece in several of them, and their order.</summary>
+    static void Wardrobe()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "cloudrise-selftest-" + Guid.NewGuid().ToString("N"));
-        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-        try
-        {
-            Directory.CreateDirectory(dir);
-            var accounts = new Accounts(dir);
-            var game = new Game(dir, accounts);
-            var listener = new TcpListener(IPAddress.Loopback, 0);
-            var serve = Program.Serve(listener, game, stop.Token);
-            var bag = await Changing(game, (IPEndPoint)listener.LocalEndpoint, accounts, stop.Token);
-            Expect(!serve.IsCompleted, "Sets: der Server läuft nach allem noch");
-            stop.Cancel();
-            await serve;
-            await game.Closed(TimeSpan.FromSeconds(3));
-            using (var saved = new Database(dir))
-            {
-                var kept = Bag.From((LuaTable)saved.Load("Sets").Single()[IStorage.ItemKey]!, 1);
-                Expect(Pickle.Dump(kept.SetNames()) == Pickle.Dump(bag.SetNames()), "Sets: Namen und Reihenfolge stehen in der Datenbank");
-            }
-            Console.WriteLine("Teil Sets bestanden");
-            return true;
-        }
-        catch (Exception e) { Console.WriteLine("Teil Sets FEHLGESCHLAGEN: " + e); return false; }
-        finally { stop.Cancel(); if (Directory.Exists(dir)) try { Directory.Delete(dir, true); } catch (IOException) { } }
+        var bag = Bag.From(null, 0);
+        int[] places = [.. Enumerable.Range(1, 22).Where(s => bag.At(Bag.FirstSet, s) is not null)];
+        if (places.Length < 2) { Console.WriteLine("     ohne Ausrüstung am Anfang: die Sätze werden übersprungen"); return; }
+        LuaTable Of(int set) => (LuaTable)bag.Pieces()[(long)(Bag.FirstSet + set - 1)]!;
+        long Uid(int set, int slot) => Of(set)[(long)slot] as long? ?? 0;
+        var (one, two) = (places[0], places[1]);
+        long first = Uid(1, one), second = Uid(1, two);
+        Expect(first > 0 && second > 0 && Uid(2, one) == 0 && bag.PiecesChanged() && !bag.PiecesChanged(), "der Client erfährt, was zu jedem Satz gehört (417), und nur wenn sich etwas ändert");
+        Expect(bag.Share(one, Bag.FirstSet + 1, true) && !bag.Share(one, Bag.FirstSet, true) && !bag.Share(one, 3, true) && Uid(1, one) == first && Uid(2, one) == first && bag.PiecesChanged(),
+            "ein Stück gehört auf Wunsch zu zwei Sätzen");
+        bag.News();
+        bag.WearSet(Bag.FirstSet + 1);
+        var news = bag.News();
+        Expect(bag.At(Bag.FirstSet + 1, one) is not null && bag.At(Bag.FirstSet, one) is null && bag.At(Bag.FirstSet, two) is not null && Uid(1, one) == first && Uid(2, one) == first && news.Length == 2 && Equals(news[^1][0], 35),
+            $"beim Wechsel kommt es mit, der Rest bleibt liegen ({news.Length})");
+        Expect(bag.TakeOff(one, Bag.Pack, null) && Uid(2, one) == 0 && Uid(1, one) == first, "abgelegt gehört es weiter zum anderen Satz");
+        bag.WearSet(Bag.FirstSet);
+        Expect(bag.At(Bag.FirstSet, one) is not null && Uid(1, one) == first && Uid(2, one) == 0, "und kommt von dort wieder aus der Tasche");
+        bag.Share(one, Bag.FirstSet + 1, true); bag.Share(two, Bag.FirstSet + 2, true);
+        Expect(bag.Share(one, Bag.FirstSet + 1, false) && Uid(2, one) == 0 && Uid(1, one) == first && Uid(3, two) == second, "das Häkchen nimmt es auch wieder heraus");
+        bag.NameSet(1, "Heilen", "H");
+        bag.OrderSets(1, false);
+        string Names(Bag b) => string.Join(' ', b.SetNames().Array.Cast<LuaTable>().Select(s => $"{s["loc"]}{s["simpleName"]}"));
+        Expect(Names(bag) == "102 9H 113 124 135 146", $"ein Satz rückt in der Liste nach unten ({Names(bag)})");
+        bag.NameSet(1, "Raid", "R");
+        bag.OrderSets(6, false); bag.OrderSets(1, true);
+        var again = Bag.From(bag.Save(), 0, bag.Rest());
+        Expect(Names(bag) == "10R 9H 113 124 135 146" && Names(again) == Names(bag) && ((LuaTable)again.Pieces()[(long)(Bag.FirstSet + 2)]!)[(long)two] is long kept && kept == second, "Namen, Reihenfolge und Zugehörigkeit bleiben gespeichert");
     }
 
-    static async Task<Bag> Changing(Game game, IPEndPoint address, Accounts accounts, CancellationToken stop)
+    /// <summary>Potions and other things rest after their use, some of them together.</summary>
+    static void Pauses()
     {
-        const int Hand = 11, First = Bag.FirstSet, Second = First + 1, Third = First + 2, Pack = Bag.Pack;
-        accounts.SetPassword("Sets", "ein gutes Wort", true);
-        async Task<object?[]> Get(Peer p, long id) { while (true) if (await p.Next() is var f && p.LastType == 0 && Pickle.Unpack(f) is var m && Equals(m[0], id)) return m; }
-        async Task<(List<object?[]> Said, List<byte[]> Updates)> Until(Peer p)
-        {
-            var (said, updates) = (new List<object?[]>(), new List<byte[]>());
-            await p.Send(2, new byte[13]);
-            while (true)
-            {
-                var f = await p.Next();
-                if (p.LastType == World.TimeSync) return (said, updates);
-                if (p.LastType == 0) said.Add(Pickle.Unpack(f));
-                if (p.LastType == World.SyncUpdate) updates.Add(f);
-            }
-        }
-        async Task<(List<object?[]> Said, List<byte[]> Updates)> Do(Peer p, params object?[] m) { await p.Send(0xFF, Pickle.Pack(m)); return await Until(p); }
-        async Task<(Peer P, TcpClient Tcp, long Pid, LuaTable All)> Join(long pid = 0)
-        {
-            var (p, tcp, _) = await Enter(address, accounts.Issue(accounts.Find("Sets")!, IPAddress.Loopback), "Sets", stop);
-            if (pid == 0)
-            {
-                await p.Send(0xFF, Pickle.Pack(304, new LuaTable().Set("prop_base_name", "Wechsel").Set("prop_base_vocation", 1).Set("prop_base_skeleton", 1)));
-                pid = (long)((LuaTable)(await Get(p, 628))[1]!)["pid"]!;
-            }
-            await p.Send(0xFF, Pickle.Pack(10, pid));
-            await Get(p, 772);
-            await p.Send(3, new byte[21]);
-            return (p, tcp, pid, (LuaTable)(await Get(p, 399))[1]!);
-        }
-        static object?[]? Of(List<object?[]> all, long id) => all.LastOrDefault(m => Equals(m[0], id));
-        static Dictionary<int, LuaTable> In(LuaTable all, int place) => all[(long)place] is LuaTable t
-            ? t.Array.Select((x, i) => (Slot: i + 1L, x)).Concat(t.Hash.Select(h => (Slot: (long)h.Key, x: h.Value))).Where(e => e.x is LuaTable).ToDictionary(e => (int)e.Slot, e => (LuaTable)e.x!) : [];
-        static Dictionary<int, LuaTable> Bagged(LuaTable all) => all["pack"] is LuaTable t ? In(new LuaTable().Set((long)Bag.Pack, t), Bag.Pack) : [];
+        const int Potion = 1 << 24 | 5, Other = 1 << 24 | 6, Kind = 7, Elixir = 1721;
+        var cool = new Cooldowns();
+        Items.Pause potion = new(1500, [Kind]), other = new(0, [Kind]);
+        Expect(!cool.Rests(1, Potion, potion) && cool.ItemsOf(1) is null, "ein Trank ist am Anfang bereit");
+        var told = cool.Used(1, Potion, potion);
+        Expect(told is [[Cooldowns.Together, Kind, ..], [Cooldowns.Item, Potion, 1500, long]] && cool.Rests(1, Potion, potion) && !cool.Rests(2, Potion, potion), "danach ruht er (450), aber nur bei dem, der ihn getrunken hat");
+        Expect(!cool.Rests(1, Other, other), "ein anderer Trank ruht erst mit, wenn beide eine gemeinsame Pause haben");
+        cool.Share(1, Kind, 3000);
+        Expect(cool.Rests(1, Other, other) && cool.ItemsOf(1) is [Cooldowns.AllItems, LuaTable { Hash.Count: 1 }, LuaTable { Hash.Count: 1 } items, LuaTable { Hash.Count: 0 }] && items[(long)Potion] is LuaTable { Array: [long, 1500L] } && cool.ItemsOf(2) is null,
+            "und auf der nächsten Karte erfährt der Client beides (281)");
+        Expect(cool.Used(1, Elixir, new(2000, [])) is [[Cooldowns.Collection, Elixir, 2000, long]] && cool.ItemsOf(1) is [_, _, LuaTable { Hash.Count: 1 }, LuaTable { Hash.Count: 1 } drunk] && drunk[(long)Elixir] is LuaTable { Array: [long, 2000L] },
+            "ein Elixier ist eine Sammlung und ruht in einer eigenen Liste (454)");
+    }
 
-        var (player, tcp, pid, before) = await Join();
-        await Until(player);
-        int weapon = (int)(long)In(before, First)[Hand]["tid"]!;
-        long mine = (long)In(before, First)[Hand]["uid"]!;
-
-        // A second set with a weapon of its own and nothing else: every other piece is missing there
-        var (said, _) = await Do(player, 115, 0, $"!item {weapon} 1");
-        var made = (LuaTable)((LuaTable)Of(said, 12)![1]!).Array[0]!;
-        long spare = (long)((LuaTable)made["crt"]!)["uid"]!, at = (long)made["slot"]!;
-        (said, _) = await Do(player, 258, spare, Pack, at, Second, Hand);
-        Expect(Of(said, 611) is not null, "Sets: ein Teil in das zweite Set gelegt");
-
-        // A piece above the character's level is refused
-        int high = Equips.All.First(k => k >> 24 == 5 && Items.For(k, 1) && Items.Of(k) is { } t && t.Level > Levels.First && (t.Slots & 1 << Hand) != 0);
-        (said, _) = await Do(player, 115, 0, $"!item {high} 1");
-        made = (LuaTable)((LuaTable)Of(said, 12)![1]!).Array[0]!;
-        long strong = (long)((LuaTable)made["crt"]!)["uid"]!, where = (long)made["slot"]!;
-        (said, _) = await Do(player, 258, strong, Pack, where, Third, Hand);
-        Expect(Of(said, 611) is null && Of(said, 12) is not null, "Sets: was die Stufe noch nicht erlaubt, kommt in kein Set");
-
-        // Names and order. The list is what the window shows, its positions are the numbers in the messages
-        var bag = Bag.From(null, 1);
-        bag.NameSet(1, "Alltag", "A");
-        bag.NameSet(2, "Kampf", "K");
-        await Do(player, 298, 1, "Alltag", "A");
-        var (_, updates) = await Do(player, 298, 2, "Kampf", "K");
-        Expect(updates.Any(u => u.AsSpan().SequenceEqual(World.SetNames(pid, bag))), "Sets: zwei Sets benannt");
-        bag.MoveSet(2, true);
-        (_, updates) = await Do(player, 337, 2, true);
-        Expect(updates.Any(u => u.AsSpan().SequenceEqual(World.SetNames(pid, bag))) && Convert.ToInt64(((LuaTable)bag.SetNames().Array[0]!)["loc"]) == Second, "Sets: das zweite steht jetzt oben");
-        bag.NameSet(1, "Boss", "B");
-        (_, updates) = await Do(player, 298, 1, "Boss", "B");
-        Expect(updates.Any(u => u.AsSpan().SequenceEqual(World.SetNames(pid, bag))) && Convert.ToInt64(((LuaTable)bag.SetNames().Array[0]!)["loc"]) == Second, "Sets: Umbenennen trifft das Set an dieser Stelle der Liste");
-        Expect((await Do(player, 337, 1, true)).Updates.Count == 0 && (await Do(player, 337, 6, false)).Updates.Count == 0 && (await Do(player, 337, 99, false)).Updates.Count == 0, "Sets: über das Ende der Liste hinaus passiert nichts");
-
-        // Switching moves nothing, so a full bag does not matter
-        (said, _) = await Do(player, 115, 0, $"!item {weapon} 30");
-        (said, _) = await Do(player, 127, Second);
-        Expect(Of(said, 35)?[1] is (long)Second && Of(said, 12) is null && Of(said, 611) is null, "Sets: Wechsel bei voller Tasche, kein Gegenstand bewegt sich");
-        (said, _) = await Do(player, 127, Third);
-        Expect(Of(said, 35)?[1] is (long)Third, "Sets: ein leeres Set lässt sich anlegen");
-        await Do(player, 127, Second);
-
-        // In a fight and after a defeat the set stays
-        var foe = game.FightForTest.Add(new Quests.Npc(615, 900_005_001, 0, 0, 0, 0, [], Levels.First), 3);
-        game.FightForTest.Provoke(foe, pid);
-        (said, _) = await Do(player, 127, First);
-        Expect(Of(said, 35) is null, "Sets: kein Wechsel im Kampf");
-        game.FightForTest.Appease(pid);
-        game.FightForTest.Fall(pid);
-        (said, _) = await Do(player, 127, First);
-        Expect(Of(said, 35) is null, "Sets: kein Wechsel am Boden");
-        game.FightForTest.Rise(pid);
-
-        // Everything is there again after signing in once more, each thing exactly once
-        tcp.Dispose();
-        var (again, tcpAgain, _, after) = await Join(pid);
-        using var closing = tcpAgain;
-        Expect(after["cur_loc"] is (long)Second && In(after, Second) is { Count: 1 } two && (long)two[Hand]["uid"]! == spare && (long)In(after, First)[Hand]["uid"]! == mine,
-            "Sets: getragenes Set und beide Waffen nach dem Neuanmelden");
-        var uids = Enumerable.Range(First, Bag.Sets).SelectMany(n => In(after, n).Values).Concat(Bagged(after).Values).Select(i => (long)i["uid"]!).ToArray();
-        Expect(uids.Distinct().Count() == uids.Length && uids.Count(u => u == mine || u == spare || u == strong) == 3, "Sets: nichts verdoppelt, nichts verloren");
-        await Until(again);
-        return bag;
+    /// <summary>The rewards of the chapters of the story.</summary>
+    static void StoryChapters()
+    {
+        var now = DateTimeOffset.UtcNow;
+        int[] some = [.. Quests.All.Where(q => q.Value.Vocations == Quests.All.Values.Max(o => o.Vocations)).Select(q => q.Key).Take(4)];
+        if (some.Length < 4) { Console.WriteLine("     ohne Quests: die Kapitel werden übersprungen"); return; }
+        var s = new Quests.State(0) { Level = 40 };
+        var chapter = new Chapters.Chapter(30, [], false, 0, [some[0], some[1]], [some[2], some[3]], [], false, [[1, 2, 1]], [[2, 1, 0]]);
+        LuaTable? kept = null;
+        bool Take(bool forQuests, Chapters.Chapter? other = null) { if (Chapters.Claim(kept, s, 5, other ?? chapter, forQuests, now) is not var (next, _)) return false; kept = next; return true; }
+        Expect(!Take(true) && !Take(false), "ein Kapitel gibt nichts, solange seine Quests offen sind");
+        foreach (int q in new[] { some[0], some[1], some[3] }) s.Done.Add(q);
+        Expect(!Take(true, chapter with { Level = 50 }) && !Take(true, chapter with { Camp = true }) && !Take(true, chapter with { Before = [some[2]] }) && !Take(false, chapter with { Others = true }) && !Take(false, chapter with { Biographies = [1] }),
+            "Stufe, Lager, Ansehen und Biografien zählen");
+        Expect(Take(true) && !Take(true) && Take(false) && !Take(false), "danach gibt es beide Belohnungen, jede einmal");
+        var told = Chapters.TakenBy(kept);
+        Expect(told.Hash.Count == 2 && told[5L] is true && told[1029L] is true && Chapters.TakenBy(null).Hash.Count == 0, "und der Client erfährt, welche schon weg sind (265)");
     }
 }

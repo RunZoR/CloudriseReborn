@@ -147,6 +147,7 @@ static partial class SelfTest
         got = await Use(Weekly);
         long ends = c.Items.TitleEnds(OfWeekly);
         Expect(got.Said.Any(m => m is [(long)Titles.Added, (long)OfWeekly, LuaTable about] && about["start_time"] is long from && about["exist_time"] is long lasts && from + lasts == ends) && Math.Abs(ends - now - week) < 30_000, "Titles: one for a week says until when");
+        await Task.Delay((Items.PauseOf(Weekly)?.Time ?? 0) + 200, all);
         got = await Use(Weekly);
         Expect(got.Said.Any(m => m is [(long)Titles.Changed, (long)OfWeekly, LuaTable]) && c.Items.TitleEnds(OfWeekly) == ends + week, "Titles: a second one makes it last longer");
         await Do(a, Titles.Wear, OfWeekly);

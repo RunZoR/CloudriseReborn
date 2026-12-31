@@ -1,0 +1,15 @@
+{
+  "boss": 13035,
+  "name": "Air Rift",
+  "airy": true,
+  "stays": true,
+  "modes": [2, 3, 7],
+  "note": "One of two portals between the platforms. The program of 1725 takes whoever steps into it to the other one.",
+  "phases": [
+    {
+      "name": "Open",
+      "waits": true,
+      "steps": []
+    }
+  ]
+}

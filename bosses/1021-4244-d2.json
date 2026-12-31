@@ -1,0 +1,21 @@
+{
+  "boss": 4244,
+  "name": "Shirenchang of the Plant Spirit",
+  "basic": 4210030,
+  "strengths": { "4210014": 0.4 },
+  "modes": [2],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 59, "skill": 4210031, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 14.7, "every": 59, "skill": 4210032, "target": "near", "warn": "Leave the poison around it!", "color": "yellow", "note": "time guessed" },
+        { "at": 23.3, "every": 59, "skill": 4210033, "target": "tank", "warn": "Away from it!", "note": "time guessed" },
+        { "at": 34.2, "every": 59, "skill": 4210034, "warn": "The poison in you bursts: spread out!", "note": "time guessed" },
+        { "at": 41.9, "every": 59, "skill": 4210035, "warn": "Poison rain: keep moving!", "note": "time guessed" },
+        { "at": 53.2, "every": 59, "skill": 4210248, "target": "tank", "warn": "Look away!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

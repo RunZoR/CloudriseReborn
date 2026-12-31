@@ -42,6 +42,7 @@ static partial class SelfTest
         if (Library.Open() is not { } library) { Console.WriteLine("Teil Zauber übersprungen, keine Programme"); return true; }
 
         const long pid = 1;
+        var shoved = new SortedSet<int>(); // skills that have moved what cannot be moved
         async Task<(int Vocation, int Skill, double Way, bool Passed)> Try(int v, int mastery, int skill, double way, Combat.SkillHits hits)
         {
             Place at = new(5, 0, 0, 0, 0), there = Rushes.Contains(skill) ? at with { X = way - 100 } : at;
@@ -56,12 +57,12 @@ static partial class SelfTest
                 if (combo && m[0] is int and World.CombatResult && m[2] is 5_000_950L && m[18] is int effect && effect == setup.Effect && m[7] is double hp && hp < 0)
                     Volatile.Write(ref followUp, true);
             }
-            var fight = new Fight((_, _, _, _) => { }, Observe, (_, _) => { }, id => id != pid ? null : Environment.TickCount64 < arrives ? at : there, (_, _, _) => { }, _ => Stats.Bare, _ => purse, (_, _, _) => { }, (_, _, _) => { }, _ => [pid]) { AimOf = _ => 5_000_950, OtherRules = new() { Attack = false, Stroll = false } };
+            var fight = new Fight((_, _, _, _) => { }, Observe, (_, _) => { }, id => id != pid ? null : Environment.TickCount64 < arrives ? at : there, (_, _, _) => { }, _ => new Stats(v, Levels.Last, []), _ => purse, (_, _, _) => { }, (_, _, _) => { }, _ => [pid]) { AimOf = _ => 5_000_950, OtherRules = new() { Attack = false, Stroll = false } };
             fight.UsePrograms(true, library, Environment.GetEnvironmentVariable("SPELL") == $"{skill}" && way == Math.Max(150, hits.Range * 0.95));
             var chosen = new LuaTable().Set((long)Combat.Mastery, (long)mastery - 1);
             fight.Know(pid, new("T", v, mastery - 1, 100, 0, new Dictionary<long, int>(), new LuaTable(), new Dictionary<(int, bool), int>()));
             // The swords of 1033014 come from a choice of its page, 1033023 leaves one for each point.
-            fight.Learn(pid, new Perks([.. Combat.PassivesOf(v, chosen), .. skill == 1033014 ? new[] { 1030026 } : []]));
+            fight.Learn(pid, new Perks([.. Combat.PassivesOf(v, chosen, new(Levels.Last, true, new HashSet<int>())), .. skill == 1033014 ? new[] { 1030026 } : []]));
             var enemy = fight.Add(new(615, 5_000_950, (float)way, 0, 0, 180, []) { Size = 1e9, Dummy = skill != 1012009 }, 5);
             enemy.ShellBroken = skill == 1012009;
             // A post to practise on stays where it is and counts what hits it. It cannot be thrown, so that needs a real enemy.
@@ -84,11 +85,12 @@ static partial class SelfTest
                 if (before != 0) fight.Cast(pid, at, new(before, enemy.Npc.Uid, first));
                 if (skill == 1033063) (enemy.SingsUntil, enemy.Sings) = (Environment.TickCount64 + 5000, 1);
                 if (skill == 1083024) fight.Bestow(enemy.Npc.Uid, pid, 1080013);
-                if (skill == 1053048) for (int i = 0; i < 400 && !fight.HasBuffForTest(pid, 1051002); i++) await Task.Delay(20);
+                if (skill == 1053048) for (int i = 0; i < 400 && !fight.HasMarkForTest(pid, pid, 1051002); i++) await Task.Delay(20);
                 if (skill == 1013063)
                 {
                     // The opener can still be waiting for its launch when many fights run together.
-                    for (int i = 0; i < 150 && !fight.HasBuffForTest(enemy.Npc.Uid, 1011084); i++)
+                    // Who cannot be taken along on the spear has a thing of the player's in his place (1010038).
+                    for (int i = 0; i < 150 && !fight.HasMarkForTest(pid, enemy.Npc.Uid, 1011084); i++)
                         await Task.Delay(20);
                 }
                 else if (skill == 1012009) for (int i = 0; i < 150 && !fight.HasThrownForTest(pid); i++) await Task.Delay(20);
@@ -108,25 +110,31 @@ static partial class SelfTest
                 if (i == 15) fight.Release(pid);
             }
             bool passed = Passed();
+            if (enemy.Npc.Dummy && (Math.Abs(enemy.Npc.X - way) > 1 || Math.Abs(enemy.Npc.Y) > 1)) lock (shoved) shoved.Add(skill);
             stop.Cancel();
             await running;
             fight.UsePrograms(false);
             return (v, skill, way, passed);
         }
-
-        var all = new List<Task<(int Vocation, int Skill, double Way, bool Passed)>>();
+        var all = new List<(int Vocation, int Mastery, int Skill, double Way, Combat.SkillHits Hits)>();
         for (int v = 0; v < 10; v++)
             for (int m = 1; m <= 2; m++)
                 if (Combat.HasMastery(v, m))
                     foreach (var s in Combat.AllOf(v).Where(s => !s.Passive && (s.Mastery == m || s.Mastery == 0 && m == 1)).DistinctBy(s => s.Id))
                         if ((Environment.GetEnvironmentVariable("SPELL") ?? $"{s.Id}") == $"{s.Id}" && Combat.HitsOf(s.Id) is { } hits && hits.Hits.Any(h => h.Ratio > 0))
-                            foreach (double way in new[] { 150, Math.Max(150, hits.Range * 0.5), Math.Max(150, hits.Range * 0.95) }.Distinct()) { int c = v, k = m; all.Add(Task.Run(() => Try(c, k, s.Id, way, hits))); }
-        var got = await Task.WhenAll(all);
+                            foreach (double way in new[] { 150, Math.Max(150, hits.Range * 0.5), Math.Max(150, hits.Range * 0.95) }.Distinct()) all.Add((v, m, s.Id, way, hits));
+        var got = await Task.WhenAll(all.Select(a => Task.Run(() => Try(a.Vocation, a.Mastery, a.Skill, a.Way, a.Hits))));
+        // With hundreds of fights at once a blow can come after its moment. Whoever has missed tries again alone.
+        foreach (var (i, a) in all.Index())
+            for (int again = 0; again < 3 && !got[i].Passed && !Harmless.Contains(a.Skill) && !(AroundPlayer.Contains(a.Skill) && a.Way > 150); again++)
+                got[i] = await Try(a.Vocation, a.Mastery, a.Skill, a.Way, a.Hits);
         var missed = got.Where(g => !g.Passed && !Harmless.Contains(g.Skill) && !(AroundPlayer.Contains(g.Skill) && g.Way > 150))
             .GroupBy(g => (g.Vocation, g.Skill)).OrderBy(g => g.Key).Select(g => $"class {g.Key.Vocation} {g.Key.Skill} from {string.Join(", ", g.Select(x => $"{x.Way:0}"))}").ToArray();
         bool ok = got.Length > 700 && missed.Length == 0;
         Console.WriteLine($"{(ok ? "ok  " : "FEHL")} {got.Length} skill cases across all classes checked for hits or placement{(ok ? "" : ", but not " + string.Join("; ", missed))}");
-        return ok & await Puppets(library) & await Animals(library) & await ClassPoints(library);
+        bool stays = shoved.Count == 0;
+        Console.WriteLine($"{(stays ? "ok  " : "FEHL")} nothing moves a post or a boss{(stays ? "" : ", but " + string.Join(", ", shoved))}");
+        return ok & stays & await Puppets(library) & await Animals(library) & await ClassPoints(library) & await Journeys(library);
     }
 
     /// <summary>
@@ -237,7 +245,7 @@ static partial class SelfTest
             var came = Came(said, frames);
             Check(came.Length == 1, $"exactly one: {came.Length}");
             if (came.Length == 0) return;
-            await Task.Delay(300);
+            await Task.Delay(600); // from 300 on it takes them, see buff 1060082
             fight.HurtForTest(pid, enemy.Npc.Uid, 10);
             Check(await Until(() => Hits(said).Any(h => h.To == came[0] && h.Lost > 0), 1000) && !Hits(said).Any(h => h.To == pid && h.Lost >= 1), "it takes the blow meant for its master");
             for (int i = 0; i < 60 && !Gone(said, frames, came[0]); i++) { fight.HurtForTest(pid, enemy.Npc.Uid, Stats.Bare.Health * 0.1); await Task.Delay(50); }

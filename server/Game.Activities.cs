@@ -81,6 +81,7 @@ sealed partial class Game
             if ((bits & Activities.Paid) != 0) await c.Send(stop, Biographies.QuestDone, quest, false);
             else await c.Send(stop, Biographies.QuestStopped, quest);
         }
+        await SendPracticeList(c, stop);
         foreach (var (scheme, (a, s)) in now)
         {
             int quest = Activities.QuestOf(a, s).Id;
@@ -137,24 +138,60 @@ sealed partial class Game
         await ItemNews(c, stop);
     }
 
-    /// <summary>The window for practice asks for its quests when it opens.</summary>
+    /// <summary>The window for practice asks for its quests again.</summary>
     async Task<bool> PracticeButton(Connection c, object?[] values, CancellationToken stop)
     {
-        if (c.Items is not { } bag) return true;
+        c.PracticeTold = null;
         await SendActivities(c, stop);
+        return true;
+    }
+
+    /// <summary>
+    /// Fills the list of the window. The client asks for it only after it was told of a new day (seen with its own scripts), so it gets it on arrival and whenever another quest is up.
+    /// Without this the window stays empty.
+    /// </summary>
+    async Task SendPracticeList(Connection c, CancellationToken stop)
+    {
+        if (c.Items is not { } bag) return;
+        var now = DateTime.Now;
+        var all = ActivitiesOf(bag, now).ToArray();
+        // World bosses have no quest, the window reads a value of the character. They pay once a week here.
+        long bosses = bag.ClaimsSince(Loot.Period(3, now), (map, mode, _) => map > 0 && mode == WorldClaim);
+        var described = Activities.OnlyDescribed.Where(a => a.IsFor(bag.Level)).ToArray();
+        string news = string.Join(' ', all.Concat(described.Select(a => (Of: a, Now: default(Activities.State)))).Select(x => $"{x.Of.Scheme}:{Activities.QuestOf(x.Of, x.Now).Id}:{x.Now.Choice}")) + $" {bosses} {now:d}";
+        if (c.PracticeTold == news) return;
+        if (c.PracticeTold is not null)
+        {
+            await c.Send(stop, World.InvokeClient, PracticeWindow, "UpdateDateChangeTime"); // the window counts the hours to six o'clock from midnight
+            await c.Send(stop, World.InvokeClient, PracticeWindow, "UpdateActivityDate");
+        }
+        c.PracticeTold = news;
         var (templates, schemes) = (new LuaTable(), new LuaTable());
-        foreach (var (a, s) in ActivitiesOf(bag, DateTime.Now))
+        foreach (var (a, s) in all.Concat(described.Select(a => (a, default(Activities.State)))))
         {
             int quest = Activities.QuestOf(a, s).Id;
             templates.Set(quest, Activities.Template(a, s, PayOf(a)));
-            schemes.Set(a.Scheme, new LuaTable((long)quest));
+            schemes.Set((long)a.Scheme, new LuaTable((long)quest));
         }
-        await c.Send(stop, DailyTemplates, templates);
-        // World bosses have no quest, the window reads a value of the character. They pay once a week here.
-        long bosses = bag.ClaimsSince(Loot.Period(3, DateTime.Now), (map, mode, _) => map > 0 && mode == WorldClaim);
-        await c.Send(stop, CustomValues, Pid(c.Selected!), new LuaTable().Set(PracticeValue + "world_boss.nFinishNumber", bosses), false, new LuaTable());
+        foreach (var (group, none) in Agenda.QuestsOfTheDay().Hash) if (schemes[group] is null) schemes.Set(group, none); // the window breaks if one it always looks for is missing
+        if (templates.Hash.Count > 0) await c.Send(stop, DailyTemplates, templates);
+        await c.Send(stop, CustomValues, Pid(c.Selected!), new LuaTable().Set(PracticeValue + "world_boss.nFinishNumber", bosses).Set("\0\0RandomDungeonInfo.Count", (long)bag.ActivityOf(RandomDungeon).In(Loot.Period(1, now))), false, new LuaTable());
         await c.Send(stop, World.InvokeClient, PracticeWindow, "SetActivitiesTables", schemes);
-        return true;
+    }
+
+    const int RandomDungeon = 1069; // the client's number of the entrance that leads into one of several dungeons
+    const int MostRandom = 4;       // so many it counts in a day
+
+    /// <summary>A dungeon of the search by chance is finished. The window of the queue shows how many of them there were today.</summary>
+    async Task CountRandom(Connection c, CancellationToken stop)
+    {
+        if (c.Items is not { } bag) return;
+        long today = Loot.Period(1, DateTime.Now);
+        int done = bag.ActivityOf(RandomDungeon).In(today);
+        if (done >= MostRandom) return;
+        bag.SetActivity(RandomDungeon, new(today, 0, done + 1));
+        Store(c, ItemKey, bag.Save());
+        await c.Send(stop, CustomValues, Pid(c.Selected!), new LuaTable().Set("\0\0RandomDungeonInfo.Count", done + 1L), false, new LuaTable());
     }
 
     /// <summary>Where to go for an activity: the enemies of a bounty, or the entrance of the dungeon.</summary>

@@ -1,0 +1,21 @@
+{
+  "boss": 12545,
+  "name": "Wuling",
+  "basic": 4003286,
+  "names": ["wuling"],
+  "modes": [4, 7],
+  "note": "Skills and targets follow the dungeon journal. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 3, "every": 57, "skill": 4003290, "target": "tank", "warn": "Tank: reduce damage!", "color": "yellow", "note": "time guessed" },
+        { "at": 10.4, "every": 82.4, "skill": 4003294, "lasts": 5, "warn": "He pushes everybody back!", "note": "recorded" },
+        { "at": 23.4, "every": 82.4, "skill": 4003291, "target": "random", "warn": "Out of his line!", "note": "recorded" },
+        { "at": 41.8, "every": 60.6, "skill": 4003293, "target": "random", "warn": "Three strikes on one of you: share them!", "note": "recorded" },
+        { "at": 50.4, "every": 57, "skill": 4003287, "target": "tank", "warn": "Out of the lightning, mind the balls!", "color": "yellow", "note": "recorded" },
+        { "at": 62, "every": 60, "skill": 4003300, "target": "near", "warn": "Away from his formation!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Table = System.Collections.Generic.Dictionary<object, object?>;
+using LootLists = System.Collections.Generic.SortedDictionary<(int Map, int Npc), System.Collections.Generic.SortedDictionary<int, System.Collections.Generic.SortedSet<int>>>;
 
 namespace CloudriseReborn;
 

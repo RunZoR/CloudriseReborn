@@ -42,12 +42,11 @@ static partial class SelfTest
             var serve = Program.Serve(listener, game, stop.Token);
             _ = game.RunWorld(stop.Token);
             int[] classes = [.. Enumerable.Range(0, 10).Where(v => Combat.IsClass(v))];
-            accounts.SetPassword("Wanderer", "ein gutes Wort", true);
             accounts.SetPassword("Listener", "ein gutes Wort", true);
             foreach (int v in classes) accounts.SetPassword("Teller" + v, "ein gutes Wort", true);
             var all = new Tale();
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            await Task.WhenAll([Ways(game, (IPEndPoint)listener.LocalEndpoint, accounts, stop.Token), ActedTalks(game, (IPEndPoint)listener.LocalEndpoint, accounts, stop.Token), .. classes.Select(v => Tells(game, (IPEndPoint)listener.LocalEndpoint, accounts, v, all, stop.Token))]);
+            await Task.WhenAll([ActedTalks(game, (IPEndPoint)listener.LocalEndpoint, accounts, stop.Token), .. classes.Select(v => Tells(game, (IPEndPoint)listener.LocalEndpoint, accounts, v, all, stop.Token))]);
             Console.WriteLine($"     Hauptgeschichte: {classes.Length} Klassen, {all.Quests} Quests in {clock.Elapsed.TotalSeconds:0} s: {all.Talks} Gespräche, {all.Things} Personen oder Dinge als Ziel, {all.Places} Orte, {all.Foes} Kämpfe, {all.Excluded.Count} Quests schließt eine andere aus");
             Console.WriteLine($"     Auf eine andere Karte nach einer Abgabe: {all.Led.Count} mit Hilfe des Servers ({string.Join(", ", all.Led)}), {all.Alone.Count} allein ({string.Join(", ", all.Alone)})");
             Console.WriteLine($"     Mit !story zurück auf eine versteckte Karte: {string.Join(", ", all.Back)}");
@@ -142,74 +141,7 @@ static partial class SelfTest
         Expect(await walker.Until(() => c.InWorld && c.Place.Map == q.Map && !c.Talks.Waiting.Any(t => t.Map == 3), walker.Look) && !Heard().Contains(needs), "Gespielte Gespräche: auf einer anderen Karte wartet keines mehr");
     }
 
-    /// <summary>When the server takes somebody to a place of the story without a travel point, and when it does not.</summary>
-    static async Task Ways(Game game, IPEndPoint at, Accounts accounts, CancellationToken stop)
-    {
-        const int Touched = 496, Beyond = 1019, Core = 4262; // whoever touches the core of fire on map 17 is in the realm behind it
-        var (p, tcp, _) = await Enter(at, accounts.Issue(accounts.Find("Wanderer")!, IPAddress.Loopback), "Wanderer", stop);
-        using var closing = tcp;
-        p.WithWays = true;
-        var walker = new Walker(game, p, stop);
-        var c = await walker.Arrive("Wanderer", 0);
-        var s = c.Quests!;
-        var home = Travel.Command("!map 17", 0)!;
-        bool There() => c.InWorld && c.Place.Map == Beyond;
-        bool Told(string text) => walker.Said.Any(m => m.OfType<string>().Any(t => t.Contains(text)));
-        async Task Home() { await game.GoForTest(c, home, stop); await walker.Until(() => c.InWorld && c.Place.Map == home.Map); walker.Said.Clear(); }
-        async Task<bool> Stays() { for (int i = 0; i < 5; i++) await walker.Look(); await walker.Sync(); return c.InWorld && c.Place.Map == home.Map; }
-
-        // Everything is done but the last steps before that realm and what comes after
-        var after = new HashSet<int> { Touched };
-        while (Quests.All.Where(q => q.Value.Pre.Any(after.Contains)).Count(q => after.Add(q.Key)) > 0) ;
-        s.Active.Clear();
-        s.Done.UnionWith(Quests.All.Keys.Except(after));
-        foreach (var x in Story.All) s.Seen.Add(x.Id);
-        c.Way = new();
-        await Home();
-        Expect(await Stays() && !Told("!story"), "Hinreise: ohne einen Schritt an einem verborgenen Ort geschieht nichts");
-        c.Watching = ("", long.MaxValue);
-        await game.EndForTest(c, Touched, stop);
-        Expect(await Stays() && c.Way.Due is not null, "Hinreise: während einer Szene wartet sie");
-        c.Watching = null;
-        Expect(await walker.Until(There, walker.Look) && Told("!story brings you back"), "Hinreise: danach führt der Server hin und sagt, wie es zurückgeht");
-        await Home();
-        Expect(await Stays() && !Told("!story"), "Hinreise: wer dort weggeht, wird nicht wieder geholt");
-        await walker.Say(115, 0, "!story 9");
-        Expect(await Stays() && Told("Use a number"), "Hinreise: eine falsche Nummer führt nirgends hin");
-        await walker.Say(115, 0, "!story");
-        Expect(await walker.Until(There), "Hinreise: !story führt zurück");
-        await walker.Say(115, 0, "!story");
-        Expect(await walker.Until(() => Told("is on this map")) && There(), "Hinreise: wer schon dort ist, bleibt");
-        await Home();
-        var core = Quests.On(home.Map).First(n => n.Tid == Core);
-        c.Place = c.Place with { X = core.X + 100, Y = core.Y, Z = core.Z };
-        Expect(await walker.Until(There, () => walker.Say(11, core.Uid)), "Hinreise: auch der Kern führt zurück, wie es im Text der Quest steht");
-        await Home();
-        c.Way = new(); // as after signing in
-        Expect(await Stays() && Told("!story brings you there"), "Hinreise: nach dem Anmelden gibt es nur einen Hinweis");
-        // Once more, but the player travels on before the server can lead the way
-        s.Done.ExceptWith(after);
-        s.Active.Clear();
-        await walker.Look();
-        await walker.Sync();
-        c.Watching = ("", long.MaxValue);
-        await game.EndForTest(c, Touched, stop);
-        bool planned = c.Way.Due is not null;
-        await game.GoForTest(c, Travel.Command("!map 14", 0)!, stop);
-        await walker.Until(() => c.InWorld && c.Place.Map == 14);
-        c.Watching = null;
-        walker.Said.Clear();
-        for (int i = 0; i < 5; i++) await walker.Look();
-        await walker.Sync();
-        Expect(planned && c.InWorld && c.Place.Map == 14 && c.Way.Due is null && Told("!story brings you there"), "Hinreise: wer inzwischen selbst weitergereist ist, wird nicht geholt");
-        await Home();
-        s.Level--;
-        c.Way = new() { Known = [], Done = s.Done.Count, Level = s.Level - 1 }; // as after a new level that opens the step
-        walker.Said.Clear();
-        Expect(await Stays() && Told("!story brings you there") && c.Way.Due is null, "Hinreise: nach einem Stufenaufstieg ebenso");
-    }
-
-    const string Hidden = "hidden";
+    const string OutOfSight = "hidden";
 
     static async Task Tells(Game game, IPEndPoint at, Accounts accounts, int vocation, Tale all, CancellationToken stop)
     {
@@ -252,7 +184,7 @@ static partial class SelfTest
             }
             again = false;
             string? fault = Biographies.StepOf(s, quest) is var (to, off) ? await Step(quest, to, off) : "nowhere to go on";
-            if (fault == Hidden) { waiting.Add(quest); continue; }
+            if (fault == OutOfSight) { waiting.Add(quest); continue; }
             moved = true;
             if (fault is not null)
             {
@@ -312,7 +244,7 @@ static partial class SelfTest
             {
                 Interlocked.Increment(ref all.Things);
                 var thing = Quests.On(to.Map).First(n => goal.Tids.Contains(n.Tid));
-                return !await Appears(thing) ? Hidden : await Clicks(thing.Uid, Moved) ? null : $"target {thing.Tid}";
+                return !await Appears(thing) ? OutOfSight : await Clicks(thing.Uid, Moved) ? null : $"target {thing.Tid}";
             }
             Interlocked.Increment(ref all.Foes);
             all.Hunting[walker.Pid] = (c.Place.Scene, goal.Tids);
@@ -332,7 +264,7 @@ static partial class SelfTest
             async Task<string?> Speak(int tid, string role)
             {
                 var npc = Quests.On(to.Map).First(n => n.Tid == tid);
-                if (!await Appears(npc)) return Hidden;
+                if (!await Appears(npc)) return OutOfSight;
                 Interlocked.Increment(ref all.Talks);
                 return await Clicks(npc.Uid, Moved) ? null : $"{role} {tid}";
             }
@@ -376,12 +308,13 @@ static partial class SelfTest
                 await walker.Say(11, guide.Npc.Uid);
                 return await walker.Until(There);
             }
-            if (await walker.Until(There, walker.Look, 700)) return true; // the server brings the player there
-            var places = Story.Hidden(s).Where(x => x.At.Map != c.Place.Map).Select(x => x.At.Map).Distinct().ToList();
-            if (!places.Contains(map)) return false;
-            lock (all) all.Back.Add($"{last}→{map}"); // left before the story was done there
-            if (!visited.Contains(map)) all.Fault(vocation, $"not led to map {map}");
-            await walker.Say(115, 0, $"!story {places.IndexOf(map) + 1}");
+            // No road leads there. The server asks whether to go, see Secluded, and with !story it asks again, for one place after the other.
+            async Task<bool> Asked() => await walker.Until(() => c.Way?.To.Map == map, walker.Look, 700);
+            bool led = await Asked();
+            for (int i = 0; i < 12 && !led; i++) { await walker.Say(115, 0, "!story"); led = await Asked(); }
+            if (!led || c.Way is not { } way) return false;
+            if (visited.Contains(map)) lock (all) all.Back.Add($"{last}→{map}"); // left before the story was done there
+            await walker.Say(24, way.Box, 0L);
             return await walker.Until(There);
         }
     }

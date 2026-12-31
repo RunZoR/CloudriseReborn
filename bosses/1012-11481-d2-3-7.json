@@ -1,0 +1,16 @@
+{
+  "boss": 11481,
+  "name": "Essence Pearl",
+  "stays": true,
+  "modes": [2, 3, 7],
+  "note": "It takes in its golden water again, and with a hundred stacks it bursts. How fast is guessed.",
+  "phases": [
+    {
+      "name": "Fills",
+      "waits": true,
+      "steps": [
+        { "at": 2, "every": 1, "buff": 3333140, "stacks": 2, "note": "time guessed. At a hundred its program lets it burst (4101370)" }
+      ]
+    }
+  ]
+}

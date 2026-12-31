@@ -1,0 +1,18 @@
+{
+  "boss": 5297,
+  "name": "Vixen Yuzao",
+  "modes": [1, 2, 4],
+  "note": "Skills and targets follow the dungeon journal. She fights together with Shi Dao. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6.8, "every": 15.6, "skill": 4104048, "target": "random", "warn": "Leave the ring of fire!", "color": "yellow", "note": "recorded" },
+        { "at": 17, "every": 62.7, "skill": 4104050, "target": "near", "warn": "Away from her tail!", "color": "yellow", "note": "time guessed" },
+        { "at": 27, "every": 62.7, "skill": 4104051, "target": "random", "warn": "Do not stand in front of her!", "note": "time guessed" },
+        { "at": 42, "every": 62.7, "skill": 4104052, "target": "random", "warn": "Dodge the balls of fire!", "color": "yellow", "note": "time guessed" },
+        { "at": 62.7, "every": 62.7, "skill": 4104049, "breakable": true, "warn": "Interrupt or stop attacking!", "note": "recorded" }
+      ]
+    }
+  ]
+}

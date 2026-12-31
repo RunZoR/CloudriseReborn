@@ -1,0 +1,68 @@
+{
+  "boss": 13687,
+  "name": "Dark Plume Demon",
+  "basic": 4003335,
+  "breaks": 4003339,
+  "modes": [4, 5, 6, 7],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The health at which a phase ends is guessed. It does not carry anybody into the air.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 55,
+      "steps": [
+        { "at": 8.8, "every": 20.9, "skill": 4003336, "target": "tank", "warn": "Change tanks!", "color": "yellow", "note": "recorded. Tinnitus" },
+        { "at": 20.5, "every": 34, "skill": 4003362, "target": "near", "warn": "Away from it, mind the feathers behind you!", "color": "yellow", "note": "recorded" },
+        { "at": 30.7, "every": 64.2, "skill": 4003345, "target": "random", "warn": "Get out with the feather!", "note": "recorded" },
+        { "at": 46.6, "every": 90.3, "skill": 4003337, "warn": "Spread out!", "note": "recorded" },
+        { "at": 61.1, "every": 85.9, "skill": 4003343, "target": "random", "warn": "Dodge the feathers!", "color": "yellow", "note": "recorded" },
+        { "at": 91, "every": 77.6, "skill": 4003344, "target": "random", "warn": "It grabs somebody!", "color": "yellow", "note": "recorded" },
+        { "at": 95.2, "every": 77.6, "skill": 4003351, "warn": "It carries somebody away!", "note": "recorded. It circles with whoever it has grabbed and throws him down in the end" }
+      ]
+    },
+    {
+      "name": "Behind its wings",
+      "untilSeconds": 52,
+      "basic": 4003340,
+      "steps": [
+        { "at": 1, "skill": 4003338, "warn": "Destroy the nests!", "note": "time guessed. Calls nests and small ones, takes little damage" },
+        { "at": 9, "every": 12, "skill": 4003340, "target": "tank", "note": "time guessed" },
+        { "at": 50, "skill": 4003376, "note": "recorded" }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 20,
+      "steps": [
+        { "at": 8.8, "every": 20.9, "skill": 4003336, "target": "tank", "warn": "Change tanks!", "color": "yellow", "note": "recorded. Tinnitus" },
+        { "at": 20.5, "every": 34, "skill": 4003362, "target": "near", "warn": "Away from it, mind the feathers behind you!", "color": "yellow", "note": "recorded" },
+        { "at": 30.7, "every": 64.2, "skill": 4003345, "target": "random", "warn": "Get out with the feather!", "note": "recorded" },
+        { "at": 46.6, "every": 90.3, "skill": 4003337, "warn": "Spread out!", "note": "recorded" },
+        { "at": 61.1, "every": 85.9, "skill": 4003343, "target": "random", "warn": "Dodge the feathers!", "color": "yellow", "note": "recorded" },
+        { "at": 91, "every": 77.6, "skill": 4003344, "target": "random", "warn": "It grabs somebody!", "color": "yellow", "note": "recorded" },
+        { "at": 95.2, "every": 77.6, "skill": 4003351, "warn": "It carries somebody away!", "note": "recorded. It circles with whoever it has grabbed and throws him down in the end" }
+      ]
+    },
+    {
+      "name": "Behind its wings 2",
+      "untilSeconds": 52,
+      "basic": 4003340,
+      "steps": [
+        { "at": 1, "skill": 4003338, "warn": "Destroy the nests!", "note": "time guessed. Calls nests and small ones, takes little damage" },
+        { "at": 9, "every": 12, "skill": 4003340, "target": "tank", "note": "time guessed" },
+        { "at": 50, "skill": 4003376, "note": "recorded" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 8.8, "every": 20.9, "skill": 4003336, "target": "tank", "warn": "Change tanks!", "color": "yellow", "note": "recorded. Tinnitus" },
+        { "at": 20.5, "every": 34, "skill": 4003362, "target": "near", "warn": "Away from it, mind the feathers behind you!", "color": "yellow", "note": "recorded" },
+        { "at": 30.7, "every": 64.2, "skill": 4003345, "target": "random", "warn": "Get out with the feather!", "note": "recorded" },
+        { "at": 46.6, "every": 90.3, "skill": 4003337, "warn": "Spread out!", "note": "recorded" },
+        { "at": 61.1, "every": 85.9, "skill": 4003343, "target": "random", "warn": "Dodge the feathers!", "color": "yellow", "note": "recorded" },
+        { "at": 91, "every": 77.6, "skill": 4003344, "target": "random", "warn": "It grabs somebody!", "color": "yellow", "note": "recorded" },
+        { "at": 95.2, "every": 77.6, "skill": 4003351, "warn": "It carries somebody away!", "note": "recorded. It circles with whoever it has grabbed and throws him down in the end" }
+      ]
+    }
+  ]
+}

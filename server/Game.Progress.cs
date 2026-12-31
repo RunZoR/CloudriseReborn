@@ -23,10 +23,10 @@ sealed partial class Game
     /// <summary>What the window shows on this copy: its number and its lines.</summary>
     (long List, Progress.Row[] Rows) ListOf(Instance copy, Progress progress)
     {
-        if (!AtSecret(copy)) return (Dungeons.Mode.List(copy.Map, copy.Difficulty), progress.Rows);
-        var secret = Dungeons.All[copy.Map].Finale(copy.Difficulty)!;
-        string text = Dungeons.All[copy.Map].Modes[copy.Difficulty].Secret ?? secret.Bosses[0].Template["prop_base_name"].GetString() ?? "";
-        return (Dungeons.Mode.SecretList(copy.Map, copy.Difficulty), [new(text, copy.HasSeen("finale-over") ? 1 : 0, 1, 100, false)]);
+        if (!AtSecret(copy)) return (Dungeons.ListOf(copy.Book, copy.Difficulty), progress.Rows);
+        var secret = Dungeons.All[copy.Book].Finale(copy.Difficulty)!;
+        string text = Dungeons.All[copy.Book].Modes[copy.Difficulty].Secret ?? secret.Bosses[0].Template["prop_base_name"].GetString() ?? "";
+        return (Dungeons.SecretListOf(copy.Book, copy.Difficulty), [new(text, copy.HasSeen("finale-over") ? 1 : 0, 1, 100, false)]);
     }
 
     // The texts of the client come in its own language if it looks them up itself.
@@ -43,10 +43,11 @@ sealed partial class Game
         {
             CloseProgress(c);
             var (list, rows) = ListOf(copy, progress);
-            var templ = new LuaTable().Set("Name", Wording(Dungeons.All[copy.Map].Name)).Set("Description", "");
-            // The client looks for TargetMonster1 to TargetMonster8 here, but for plain lists in the progress.
-            foreach (var (i, r) in rows.Index()) templ.Set($"TargetMonster{i + 1}", new LuaTable().Set("Max", r.Max).Set("Description", Wording(r.Text)).Set("Weight", r.Weight).Set("IsBar", 0)
-                .Set("RewardNpc", 0).Set("Hint", r.Ordinary ? "0" : "")); // "0" keeps every ordinary enemy out of the chat
+            var templ = new LuaTable().Set("Name", Wording(Dungeons.All[copy.Book].Name)).Set("Description", "");
+            // The client looks for TargetMonster1 to TargetMonster8 here, but for plain lists in the progress. As in recordings of the original the ordinary enemies have a bar with percent,
+            // and a small gift stands beside every line with a chest.
+            foreach (var (i, r) in rows.Index()) templ.Set($"TargetMonster{i + 1}", new LuaTable().Set("Max", r.Max).Set("Description", Wording(r.Text)).Set("Weight", r.Weight).Set("IsBar", r.Ordinary ? 1 : 0)
+                .Set("RewardNpc", r.Gift).Set("Hint", r.Ordinary ? "0" : "")); // "0" keeps every ordinary enemy out of the chat
             c.Traced = list;
             c.Post(World.ScriptFrame, Pickle.Pack(ProgressOpen, new LuaTable().Set("ID", list).Set("status", 1).Set("endtime", AtSecret(copy) || progress.Complete ? 0L : progress.EndsAt).Set("level", "RewardNone")
                 .Set("templ", templ)
@@ -89,8 +90,8 @@ sealed partial class Game
     void Advance(Instance copy, Enemy enemy, IReadOnlyDictionary<long, double> shares)
     {
         if (copy.Progress is not { } progress) return;
-        var dungeon = Dungeons.All[copy.Map];
-        var alive = _fight.On(copy.Uid).Where(e => e.Npc.Boss).Select(e => e.Npc.Tid).ToHashSet();
+        var dungeon = Dungeons.All[copy.Book];
+        var alive = Standing(copy);
         if (AtSecret(copy))
         {
             if (enemy.Npc.Boss && !dungeon.Finale(copy.Difficulty)!.Bosses.Any(b => alive.Contains(b.Tid)) && copy.See("finale-over")) TellProgress(copy, progress, true);
@@ -113,8 +114,9 @@ sealed partial class Game
     /// <summary>100 percent: the last chest, and in time the secret encounter.</summary>
     void FinishProgress(Instance copy, Progress progress, Enemy? last)
     {
-        var dungeon = Dungeons.All[copy.Map];
+        var dungeon = Dungeons.All[copy.Book];
         RewardCompletion(copy, progress, last);
+        foreach (var o in OnScene(copy.Uid)) { o.Cleared = copy; if (copy.HasSeen(ByChance)) o.Achieved.Enqueue((Activities.Random, copy.Map)); }
         lock (_world) foreach (long pid in progress.Fighters) if (_online.TryGetValue(pid, out var c)) c.Achieved.Enqueue((Activities.Dungeon, copy.Map));
         if (dungeon.Finale(copy.Difficulty) is null || copy.HasSeen("finale-lost")) return;
         copy.See("finale-ready");
@@ -127,9 +129,9 @@ sealed partial class Game
 
     void BeginProgress(Instance copy, Progress progress)
     {
-        bool secret = Dungeons.All[copy.Map].Finale(copy.Difficulty) is not null;
+        bool secret = Dungeons.All[copy.Book].Finale(copy.Difficulty) is not null;
         long now = ServerClock;
-        if (!progress.Begin(now, secret ? Loot.Now.Progress.MinutesFor(copy.Map) : 0) || progress.EndsAt == 0) return;
+        if (!progress.Begin(now, secret ? Loot.Now.Progress.MinutesFor(copy.Book) : 0) || progress.EndsAt == 0) return;
         if (SecretTime is { } own) progress.Shorten(now + own);
         foreach (var o in OnScene(copy.Uid)) ShowProgress(o); // now with its clock
     }
@@ -152,8 +154,8 @@ sealed partial class Game
     }
 
     /// <summary>
-    /// 100 percent must always be possible, also if enemies stand where nobody gets to or finds them. Once all bosses are defeated
-    /// the missing ones come to the last arena, a few at a time, and never more are asked for than there are.
+    /// 100 percent must always be possible, so never more enemies are asked for than there are. If the owner of the server wants it, the missing ones also come to the
+    /// last arena once all bosses are defeated, a few at a time. The original did not do that.
     /// </summary>
     void Gather(Instance copy, Progress progress)
     {
@@ -167,6 +169,7 @@ sealed partial class Game
             FinishProgress(copy, progress, null);
             return;
         }
+        if (GatherTime is null && Loot.Now.Progress.GatherMinutes == 0) return; // as in the original: whoever wants all of them has to look for them
         if (Environment.TickCount64 - progress.ChangedAt < (GatherTime ?? Loot.Now.Progress.GatherMinutes * 60_000L) || living.Any(e => progress.Gathered.Contains(e.Home.Uid) && e.Attackers.Count > 0)) return;
         progress.Wait();
         var arena = progress.Stops[^1];

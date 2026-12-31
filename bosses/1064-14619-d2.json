@@ -2,6 +2,7 @@
   "boss": 14619,
   "name": "Yunqing",
   "basic": 3007222,
+  "distance": 1200,
   "modes": [2],
   "note": "First casts and measured repeats follow a player's warning files of 2022, the other repeats are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard the zones hit is our own choice. The flute counts for nothing: neither walking nor being hit makes Roaring Sound come sooner, it follows the clock.",
   "phases": [

@@ -1,0 +1,17 @@
+{
+  "boss": 2679,
+  "name": "Priest of Punishment",
+  "basic": 4210039,
+  "distance": 1200,
+  "modes": [4, 5, 6, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. For one who fights beside a boss.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 8, "every": 28, "skill": 4210044, "target": "random", "warn": "Leave the formation!", "color": "yellow", "note": "time guessed" },
+        { "at": 21.0, "every": 28, "skill": 4210040, "target": "random", "note": "time guessed" }
+      ]
+    }
+  ]
+}

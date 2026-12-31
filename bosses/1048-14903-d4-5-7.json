@@ -1,0 +1,29 @@
+{
+  "boss": 14903,
+  "name": "Human-headed Owl",
+  "basic": 4003709,
+  "modes": [4, 5, 7],
+  "note": "Skills and targets follow the dungeon journal. For one who fights beside a boss. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilSeconds": 129,
+      "steps": [
+        { "at": 8, "every": 50, "skill": 4003713, "target": "tank", "warn": "Do not stand in front of the owl!", "color": "yellow", "note": "time guessed" },
+        { "at": 16.6, "every": 50, "skill": 4003712, "target": "random", "warn": "Share the damage!", "note": "recorded" },
+        { "at": 21.3, "every": 50, "skill": 4003714, "target": "far", "warn": "Out of the way of the tornadoes!", "note": "recorded" },
+        { "at": 31.1, "every": 50, "skill": 4003710, "warn": "Do not touch the echoes!", "color": "yellow", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "Claws",
+      "steps": [
+        { "at": 5.5, "every": 15.2, "skill": 4003715, "target": "random", "warn": "Away from the claw!", "color": "yellow", "note": "recorded" },
+        { "at": 10, "every": 50, "skill": 4003713, "target": "tank", "warn": "Do not stand in front of the owl!", "color": "yellow", "note": "time guessed" },
+        { "at": 17, "every": 50, "skill": 4003712, "target": "random", "warn": "Share the damage!", "note": "recorded" },
+        { "at": 24, "every": 50, "skill": 4003714, "target": "far", "warn": "Out of the way of the tornadoes!", "note": "recorded" },
+        { "at": 38, "every": 50, "skill": 4003710, "warn": "Do not touch the echoes!", "color": "yellow", "note": "recorded" }
+      ]
+    }
+  ]
+}

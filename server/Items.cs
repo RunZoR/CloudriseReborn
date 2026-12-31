@@ -13,14 +13,20 @@ static class Items
         public int[] Save() => [Slots, Storage, Stack, Sell, Vocations, Level, Discard ? 1 : 0, Capacity, Buy];
     }
 
-    /// <summary>What using an item does. Consume is how many are used up. Gear: it holds a random piece of equipment of this item level. Any: one of these items. Exterior: clothes for the wardrobe.</summary>
-    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0, int[]? Pool = null, int[]? Any = null, int Exterior = 0, int Title = 0, int Portrait = 0);
+    /// <summary>What using an item does. Consume is how many are used up. Gear: it holds a random piece of equipment of this item level. Any: one of these items. Exterior: clothes for the wardrobe. Portrait: see <see cref="Portraits"/>, Title: <see cref="Titles"/>.</summary>
+    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0, int[]? Pool = null, int[]? Any = null, int Exterior = 0, int Portrait = 0, int Title = 0, int[][]? Elixirs = null);
 
-    sealed record File(Dictionary<int, int[]> Items, Dictionary<int, Use> Uses, Dictionary<int, int[]> Rewards, Dictionary<int, Dictionary<int, SortedDictionary<int, int[]>>> Drops, int[] Common, Find[] Finds, Dictionary<int, int> Most);
+    /// <summary>How long an item cannot be used again, in ms, and the shared cooldowns it starts. Potions of all kinds rest together, for instance.</summary>
+    public sealed record Pause(int Time, int[] Together);
+
+    sealed record File(Dictionary<int, int[]> Items, Dictionary<int, Use> Uses, Dictionary<int, int[]> Rewards, Dictionary<int, Dictionary<int, SortedDictionary<int, int[]>>> Drops, int[] Common, Find[] Finds, Dictionary<int, int> Most, Dictionary<int, Pause>? Pauses = null, Dictionary<int, int>? Shared = null);
 
     /// <summary>What the client lists for all enemies of a map by their rank there (1 ordinary, 2 elite, 3 boss) and level. To 0: at every level.</summary>
     public sealed record Find(int Map, int From, int To, int[] Ranks, int[] Items);
 
+    public static Pause? PauseOf(int tid) => Data.Pauses?.GetValueOrDefault(tid);
+    /// <summary>How long a shared cooldown lasts, by its number.</summary>
+    public static int SharedPause(int id) => Data.Shared?.GetValueOrDefault(id) ?? 0;
     static readonly Dictionary<int, Template> All;
     static readonly File Data;
 
@@ -33,6 +39,8 @@ static class Items
     public static int Count => All.Count;
     public static Template? Of(int tid) => All.GetValueOrDefault(tid);
     public static Use? UseOf(int tid) => Data.Uses.GetValueOrDefault(tid);
+    /// <summary>What fills an elixir, see <see cref="CloudriseReborn.Elixirs"/>.</summary>
+    public static IEnumerable<int> Flasks => Data.Uses.Where(u => u.Value.Elixirs is { Length: > 0 }).Select(u => u.Key).Order();
     /// <summary>What a merchant asks for. Never less than he pays, or selling would make money out of nothing.</summary>
     public static long PriceOf(int tid) => Of(tid) is { } t ? Math.Max(1, Math.Max(t.Buy, t.Sell)) : 0;
     /// <summary>One that gives the bag or the bank more room, for the self-test.</summary>
@@ -55,8 +63,12 @@ static class Items
     /// <summary>Everybody on this map for whom the client lists loot.</summary>
     public static IEnumerable<int> SourcesOf(int map) => Data.Drops.GetValueOrDefault(map)?.Keys ?? Enumerable.Empty<int>();
 
+    /// <summary>What the client lists for a boss or a chest of a dungeon at exactly this difficulty.</summary>
     public static int[] ExactLoot(int map, int source, int mode) =>
-        Data.Drops.GetValueOrDefault(LootMap(map, source))?.GetValueOrDefault(source)?.GetValueOrDefault(mode) ?? [];
+        Data.Drops.GetValueOrDefault(LootMap(map, source))?.GetValueOrDefault(source)?.GetValueOrDefault(mode)
+        // A raid in two halves: the list of the extreme form stands under the other one.
+        ?? (Dungeons.All.TryGetValue(map, out var d) && d.Modes.TryGetValue(mode, out var m) && m.Like != 0
+            ? Data.Drops.Where(o => Dungeons.All.ContainsKey(o.Key)).Select(o => o.Value.GetValueOrDefault(source)?.GetValueOrDefault(mode)).FirstOrDefault(l => l is not null) : null) ?? [];
 
     /// <summary>
     /// What the client lists for this enemy on this map at this difficulty of a dungeon. If it has no list for that one, the
@@ -99,7 +111,7 @@ static class Items
 /// The items of one character: bag, bank and equipment. The client keeps the same list and is told every change.
 /// Places as in the client: 2 bag, 3 bank, 4 bag extensions, 6 quest items, 7 currency, 8 items of a map, from 9 on the sets of equipment, of which one is worn.
 /// </summary>
-sealed class Bag
+sealed partial class Bag
 {
     public const int Pack = 2, Bank = 3, Extensions = 4, BankExtensions = 5, FirstSet = 9, Sets = 6;
     const int PackSize = 24, BankSize = 16, ExtensionSlots = 4, BankExtensionSlots = 8, SpecialSlots = 128, WornSlots = 22; // the client's own start values
@@ -111,6 +123,7 @@ sealed class Bag
         public readonly int Tid = tid;
         public int Count = count;
         public bool Bound = bound;
+        public bool Locked; // the player has put a lock on it, so that he does not sell or throw it away by mistake
         public Equips.Value[] Basic = [], Random = []; // the values of equipment
         public Upgrade Up = Upgrade.None;
 
@@ -118,17 +131,17 @@ sealed class Bag
     }
 
     readonly SortedDictionary<(int Place, int Slot), Item> _items = [];
-    readonly Queue<(int Tid, int Count)> _waiting = []; // there was no room for these yet
+    readonly Queue<(int Tid, int Count, bool Bound)> _waiting = []; // there was no room for these yet
     /// <summary>How many stacks wait for room.</summary>
     public int Waiting => _waiting.Count;
     public const int MostWaiting = 20; // what comes on top is lost, or farming with a full bag would grow without end
 
     /// <summary>Loot: true if it is in the bag, false if it waits for room, null if it is lost.</summary>
-    public bool? Loot(int tid, int count)
+    public bool? Loot(int tid, int count, bool bound = false)
     {
         if (Waiting >= MostWaiting) return null;
         int before = Waiting;
-        Give(tid, count);
+        Await(tid, count, bound);
         return Waiting == before;
     }
     // Saved together with the items. One entry per source, replaced at the next reset.
@@ -253,7 +266,8 @@ sealed class Bag
     static long _lastUid = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 1000; // unique over restarts
     static long NextUid() => Interlocked.Increment(ref _lastUid);
 
-    public static Bag From(LuaTable? t, int vocation)
+    /// <summary>The bag as the database keeps it, and what it has no column for (<see cref="Rest"/>).</summary>
+    public static Bag From(LuaTable? t, int vocation, LuaTable? rest = null)
     {
         var bag = new Bag(vocation) { _oldSave = true };
         if (t is null)
@@ -282,11 +296,13 @@ sealed class Bag
                 {
                     (i.Basic, i.Random) = (Values(basic), Values(random));
                     if (more is [var up, ..] && Items.IsEquip(i.Tid)) i.Up = Upgrade.From(up);
+                    if (basic is null && random is null) i.Drawn();
                 }
                 else i.Drawn(); // from before equipment had values
             }
         foreach (var x in (t["waiting"] as LuaTable)?.Array ?? [])
-            if (x is LuaTable { Array: [var tid, var count] }) bag._waiting.Enqueue(((int)N(tid), (int)N(count)));
+            if (x is LuaTable { Array: [var tid, var count, ..] }) bag._waiting.Enqueue(((int)N(tid), (int)N(count), false));
+        if (rest is not null) bag.TakeRest(rest);
         return bag;
     }
 
@@ -306,10 +322,14 @@ sealed class Bag
 
     /// <summary>The attributes the worn equipment gives. What is completely worn out gives nothing.</summary>
     public Stats Stats() => new(_vocation, Level, _items.Where(i => i.Key.Place == Worn && !i.Value.Up.Broken).Select(i => (i.Key.Slot, i.Value.Tid, Worth(i.Value).Concat(OfGems(i.Value)))),
-        Meal.Count == 0 ? Stars : Stars.Concat(Meal).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.Sum(p => p.Value)), Mastery);
-    /// <summary>The way of fighting in use, from 0. Some values of the equipment depend on it. Nothing of the bag itself, but it counts at the same place.</summary>
-    public int Mastery { get; set; }
-    /// <summary>What the dish eaten last gives, as long as its buff lasts. Not saved: buffs end when the character leaves.</summary>
+        Meal.Count == 0 ? Stars : Stars.Concat(Meal).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.Sum(p => p.Value)), Vigour, Way, Most);
+    /// <summary>The highest level of equipment that counts where the character is, 0 for no limit.</summary>
+    public int Most { get; set; }
+    /// <summary>The way of fighting of the character, 0 or 1. Some values of the equipment go by it.</summary>
+    public int Way { get; set; }
+    /// <summary>How much health buffs leave or add, 1 is normal.</summary>
+    public double Vigour { get; set; } = 1;
+    /// <summary>What the dish eaten last gives, as long as its buff lasts.</summary>
     public IReadOnlyDictionary<string, double> Meal { get; set; } = new Dictionary<string, double>();
 
     IEnumerable<Equips.Value> OfGems(Item i) => i.Up.Gems == "" ? [] : Gems.Parse(i.Up.Gems).Where((gem, socket) => Gems.Fits(gem, i.Tid, socket)).SelectMany(gem => Gems.ValuesOf(gem, i.Tid, _vocation, Level));
@@ -358,50 +378,13 @@ sealed class Bag
     /// <summary>A thing of the player by its own number, wherever it lies.</summary>
     public LuaTable? RecordOf(long uid) => _items.Values.FirstOrDefault(i => i.Uid == uid) is { } i ? Record(i) : null;
 
-    /// <summary>For prop_sys_equip_solutions, the names of the sets.</summary>
-    public LuaTable SetNames() => new([.. SetOrder().Select(i => (object?)new LuaTable().Set("loc", FirstSet + i).Set("name", _sets[i].Name).Set("simpleName", _sets[i].Short))]);
-
-    // The order in which the window lists the sets, one octal digit per set from the first place of the list on.
-    const int SetPlaces = -100;
-    /// <summary>The sets from 0 in the order of the window. The client names a set in its list by its position there.</summary>
-    int[] SetOrder()
-    {
-        long packed = _claims.GetValueOrDefault((0, SetPlaces, 0));
-        int[] order = [.. Enumerable.Range(0, Sets).Select(n => (int)(packed >> 3 * n & 7) - 1)];
-        return order.Order().SequenceEqual(Enumerable.Range(0, Sets)) ? order : [.. Enumerable.Range(0, Sets)];
-    }
-
-    /// <summary>Moves a set of the list one place up or down. Number is its position there, from 1.</summary>
-    public void MoveSet(int number, bool up)
-    {
-        int from = number - 1, to = up ? from - 1 : from + 1;
-        if (from is < 0 or >= Sets || to is < 0 or >= Sets) return;
-        var order = SetOrder();
-        (order[from], order[to]) = (order[to], order[from]);
-        Claim(0, SetPlaces, 0, order.Select((set, n) => (long)(set + 1) << 3 * n).Sum());
-        SetsChanged = true;
-    }
     /// <summary>For prop_sys_container_lock_mask: one bit for each set that can be used.</summary>
     public const int OpenSets = ((1 << Sets) - 1) << FirstSet;
-
-    public void WearSet(int place)
-    {
-        if (!IsSet(place) || place == Worn) return;
-        Worn = place;
-        WornChanged = true;
-        _news.Add([SetSwitch, place]);
-    }
-
-    public void NameSet(int number, string name, string brief)
-    {
-        if (number is < 1 or > Sets || name.Length is 0 or > 40 || brief.Length is 0 or > 8) return;
-        _sets[SetOrder()[number - 1]] = (name, brief);
-        SetsChanged = true;
-    }
 
     static LuaTable Record(Item i)
     {
         var t = new LuaTable().Set("ver", 1).Set("uid", i.Uid).Set("tid", i.Tid).Set("count", i.Count).Set("level", Equips.Of(i.Tid)?.Level ?? 1).Set("bind", i.Bound ? 2 : 1);
+        if (i.Locked) t.Set("mplock", true);
         if (Equips.Of(i.Tid) is not { } kind) return t;
         return t.Set("equip_prop", EquipRecord(i));
     }
@@ -422,6 +405,14 @@ sealed class Bag
                 ? new LuaTable().Set("sock_mask", mask).Set("gem_id", g.Id).Set("gem_lv", g.Level).Set("item_id", gems[n]) : new LuaTable().Set("sock_mask", mask)))]));
         }
         return t;
+    }
+
+    /// <summary>The lock in the bag. The client neither sells nor mails, trades, strengthens or throws away what has one.</summary>
+    public void Lock(int place, int slot, bool on)
+    {
+        if (_items.GetValueOrDefault((place, slot)) is not { } i || i.Locked == on) return;
+        i.Locked = on;
+        _news.Add([Forge.Update, i.Uid, new LuaTable(new LuaTable("mplock", on))]);
     }
 
     /// <summary>Tells the client that a piece of equipment is not as it was.</summary>
@@ -553,6 +544,34 @@ sealed class Bag
         return $"{(other ? "New weapon" : "For the weapon")} {tid}: {needs.Values.Sum()} material, {money} silver{(charm == 0 ? ", there is no enchantment for it" : $", enchantment {charm}")}";
     }
 
+    /// <summary>The level of the worn equipment on average, empty places count as nothing.</summary>
+    public int GearLevel => (int)Math.Round(_items.Where(i => i.Key.Place == Worn).Sum(i => Equips.Of(i.Value.Tid)?.Level ?? 0) / (double)Outfits.Places);
+
+    /// <summary>
+    /// For testing: a complete outfit, put on at once. What was worn goes into the bag. Each piece comes into the bag first, as the client is used to.
+    /// Returns how many are missing because the bag was full.
+    /// </summary>
+    public int PutOn(IReadOnlyDictionary<int, int> outfit, bool strong)
+    {
+        int missing = 0;
+        foreach (var (slot, tid) in outfit)
+        {
+            int most = strong ? Forge.MostOf(tid) : 0;
+            if (_items.GetValueOrDefault((Worn, slot)) is not { } worn || worn.Tid != tid)
+            {
+                if (Free(Pack) is not (> 0 and var free) || IsHeld(Worn, slot)) { missing++; continue; }
+                Created(Pack, free, _items[(Pack, free)] = new Item(NextUid(), tid, 1, true) { Up = Upgrade.None with { Strength = most } }.Drawn());
+                if (!Move(Pack, free, Worn, slot)) missing++;
+            }
+            else if (worn.Up.Strength < most)
+            {
+                worn.Up = worn.Up with { Strength = most };
+                Changed(Worn, worn);
+            }
+        }
+        return missing;
+    }
+
     /// <summary>
     /// For testing: the best gems for the worn pieces with sockets. If there is none, the best piece with the most sockets comes along.
     /// Returns what the administrator reads, null if there is nothing for this level.
@@ -649,10 +668,13 @@ sealed class Bag
     }
 
     /// <summary>New items. What finds no room waits and comes when there is some.</summary>
-    public void Give(int tid, int count)
+    public void Give(int tid, int count) => Await(tid, count, false);
+
+    /// <summary>The same. What is bound cannot be passed on.</summary>
+    public void Await(int tid, int count, bool bound)
     {
         if (count <= 0 || Items.Of(tid) is null) return;
-        _waiting.Enqueue((tid, count));
+        _waiting.Enqueue((tid, count, bound));
         Deliver();
     }
 
@@ -662,11 +684,11 @@ sealed class Bag
     {
         for (int n = _waiting.Count; n > 0; n--)
         {
-            var (tid, count) = _waiting.Dequeue();
+            var (tid, count, bound) = _waiting.Dequeue();
             if (Items.Of(tid) is not { } t) continue;
             int place = PlaceOf(t), stack = Math.Max(1, t.Stack);
             foreach (var ((p, slot), i) in _items)
-                if (count > 0 && p == place && i.Tid == tid && !i.Bound && i.Count < stack && !Held.Contains(i.Uid))
+                if (count > 0 && p == place && i.Tid == tid && i.Bound == bound && i.Count < stack && !Held.Contains(i.Uid))
                 {
                     int add = Math.Min(count, stack - i.Count);
                     i.Count += add;
@@ -675,11 +697,11 @@ sealed class Bag
                 }
             while (count > 0 && Free(place) is var slot and > 0)
             {
-                var i = _items[(place, slot)] = new Item(NextUid(), tid, Math.Min(count, stack), false).Drawn();
+                var i = _items[(place, slot)] = new Item(NextUid(), tid, Math.Min(count, stack), bound).Drawn();
                 count -= i.Count;
                 Created(place, slot, i);
             }
-            if (count > 0) _waiting.Enqueue((tid, count));
+            if (count > 0) _waiting.Enqueue((tid, count, bound));
         }
     }
 
@@ -749,7 +771,7 @@ sealed class Bag
 
     public bool Discard(int place, int slot)
     {
-        if (place is not (Pack or Bank) || Closed(place) || IsHeld(place, slot) || _items.GetValueOrDefault((place, slot)) is not { } i || !Items.Of(i.Tid)!.Discard) { Unlock(place, slot); return false; }
+        if (place is not (Pack or Bank) || Closed(place) || IsHeld(place, slot) || _items.GetValueOrDefault((place, slot)) is not { Locked: false } i || !Items.Of(i.Tid)!.Discard) { Unlock(place, slot); return false; }
         Take(place, slot, i, i.Count);
         Deliver();
         return true;
@@ -784,18 +806,18 @@ sealed class Bag
     }
 
     /// <summary>Uses an item: money, healing or a box with other items. Returns how much it heals, null if it does nothing yet.</summary>
-    public int? UseItem(int place, int slot)
+    /// <param name="mastery">The way of fighting, for a box with equipment. -1: any.</param>
+    public int? UseItem(int place, int slot, int mastery = -1)
     {
         if (place != Pack || IsHeld(place, slot) || _items.GetValueOrDefault((place, slot)) is not { } i || Items.UseOf(i.Tid) is not { } use || i.Count < use.Consume) { Unlock(place, slot); return null; }
         int Piece(Func<int, bool> fits) => use.Pool is { } pool ? Equips.FromPool(pool.Where(fits), _vocation, use.Gear) : Equips.Piece(use.Gear, _vocation, Level, true, fits);
-        int piece = use.Gear > 0 && CloudriseReborn.Loot.Now.WantsNew ? Piece(id => !Owns(id)) : 0;
-        if (use.Gear > 0 && piece == 0) piece = Piece(_ => true);
+        int piece = use.Gear > 0 ? CloudriseReborn.Loot.Choose(Piece, CloudriseReborn.Loot.Now.WantsNew ? Owns : null, mastery < 0 ? null : id => Equips.Suits(id, _vocation, mastery)) : 0;
         if (use.Gear > 0 && piece == 0) { Unlock(place, slot); return null; }
         if (use.Consume > 0) Take(place, slot, i, use.Consume); else Unlock(place, slot);
         Pay(use.Money);
         foreach (var g in use.Gives) Give(g[0], g[1]);
-        if (piece != 0) Give(piece, 1);
-        if (use.Any is { Length: > 0 } any) Give(any[Random.Shared.Next(any.Length)], 1);
+        if (piece != 0) Await(piece, 1, i.Bound);
+        if (use.Any is { Length: > 0 } any) Await(any[Random.Shared.Next(any.Length)], 1, i.Bound);
         Deliver();
         return use.Heal;
     }
@@ -904,7 +926,7 @@ sealed class Bag
     /// <summary>The whole stack.</summary>
     public bool Sell(long uid, int slot)
     {
-        if (IsHeld(Pack, slot) || _items.GetValueOrDefault((Pack, slot)) is not { } i || i.Uid != uid || Items.Of(i.Tid)!.Sell <= 0 && Treasures.SaleOf(i.Tid) is null) { Unlock(Pack, slot); return false; }
+        if (IsHeld(Pack, slot) || _items.GetValueOrDefault((Pack, slot)) is not { Locked: false } i || i.Uid != uid || Items.Of(i.Tid)!.Sell <= 0 && Treasures.SaleOf(i.Tid) is null) { Unlock(Pack, slot); return false; }
         int count = i.Count;
         if (Treasures.SaleOf(i.Tid) is { } sale) // for another item, and for good
         {

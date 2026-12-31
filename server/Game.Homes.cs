@@ -373,6 +373,7 @@ sealed partial class Game
         if (home is null) { await Tell(c, "This plot is not free", stop); return; }
         await ItemNews(c, stop);
         c.Log($"Home {home.Id} bought on planet {planet}, island {island}");
+        HomeGrown(home);
         TellOwner(home, HomeBought, home.Planet, home.Island, InMilliseconds(home.Bought), home.Name, null);
         foreach (var o in SignedIn().Where(o => o.InWorld && Owns(o, home))) await SendOwnHome(o, stop);
         PlotChanged(home.Planet, home.Island);

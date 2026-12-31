@@ -31,10 +31,18 @@ static partial class SelfTest
         var made = Team(await Get(a, 572));
         long team = (long)made["team_id"]!;
         Expect(Knows(made, pidA) && Equals(made["leader_id"], pidA) && Equals(made["tag"], Dungeon) && Equals(made["max_num"], 10L) && made["desc"] is string { Length: 80 } text && text[0] == 'x'
-            && Equals(made["tag_check"], 15L) && made["auto_team"] is false && made["equip_limit"] is null && made["timestamp"] is long, "Listings: one alone gets a group with its listing");
+            && Equals(made["tag_check"], 15L) && made["auto_team"] is false && made["equip_limit"] is 50L && made["timestamp"] is long, "Listings: one alone gets a group with its listing");
         long since = (long)made["timestamp"]!;
         await Say(a, 269, Dungeon, 1, "Welcome", 5, false, null);
-        Expect(await Get(a, 654) is [_, long id, Dungeon, 5L, "Welcome", 5L, false, null, long still] && id == team && still == since, "Listings: changed, but not renewed");
+        Expect(await Get(a, 654) is [_, long id, Dungeon, 5L, "Welcome", 5L, false, 0L, long still] && id == team && still == since, "Listings: changed, but not renewed");
+
+        // The least equipment. The client of c locks its button, whoever sends the message anyway is told why
+        await Say(a, 269, Dungeon, 1, "Welcome", 5, false, 9000);
+        Expect((await Get(a, 654))[7] is 9000L && await Listed(c, Dungeon) is [var picky] && picky["equip_limit"] is 9000L, "Listings: a leader can ask for equipment");
+        await Say(c, 139, team, "Hello", null);
+        while (!(await Get(c, World.ChatMessage)).Any(v => v is string line && line.Contains("9000"))) { } // told why
+        await Say(a, 269, Dungeon, 1, "Welcome", 5, false, null);
+        Expect(await Get(a, 557, 654) is [654L, _, _, _, _, _, _, 0L, _], "Listings: whoever has too little does not reach the leader");
 
         Expect((await Listed(c, Raid)).Length == 0, "Listings: other goals stay empty");
         Expect(await Listed(c, Dungeon) is [var line] && Equals(line["team_id"], team) && Equals(line["leader_id"], pidA) && line["leader_name"] is string { Length: > 0 } && Equals(line["tag"], Dungeon)
@@ -89,6 +97,13 @@ static partial class SelfTest
         await Say(c, 131);
         await Get(a, 739);
         Expect((await Listed(a, Duo)).Length == 1, "Listings: with a free place it is shown again");
+
+        // The client says itself when somebody has never worn anything better
+        a.WithBounties = true; // the same kind of message
+        await Say(a, 115, 0, "!gear 50");
+        Expect(await Get(a, 744) is [_, long whose, LuaTable best, false, LuaTable news] && whose == pidA && best["\0\0Equip.PVEHistoryMaxEval"] is long level && level > 0 && news["MaxEvalChange|\0\0Equip.PVEHistoryMaxEval"] is true,
+            "Listings: the client hears of the best equipment so far");
+        a.WithBounties = false;
 
         // disbanded
         await Say(a, 9);

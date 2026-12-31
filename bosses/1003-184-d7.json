@@ -14,7 +14,7 @@
         { "at": 13.9, "every": 23.7, "skill": 4101014, "target": "far", "warn": "Take the ring to the edge!", "color": "yellow", "note": "recorded" },
         { "at": 21.6, "every": 54.5, "skill": 4101074, "target": "tank", "warn": "Out of the area!", "note": "recorded. Rams the pole into the ground and throws it" },
         { "at": 63.6, "every": 61.2, "skill": 4101071, "warn": "Kill the helper first!", "note": "recorded. Otherwise he goes wild" },
-        { "at": 65, "every": 61.2, "spawn": 182, "count": 1, "distance": 1000, "ifAtMost": 1 }
+        { "at": 65, "every": 61.2, "spawn": 182, "by": 4101071, "count": 1, "distance": 1000, "ifAtMost": 1 }
       ]
     },
     {
@@ -33,7 +33,7 @@
         { "at": 13.9, "every": 23.7, "skill": 4101014, "target": "far", "warn": "Take the ring to the edge!", "color": "yellow", "note": "recorded" },
         { "at": 21.6, "every": 54.5, "skill": 4101074, "target": "tank", "warn": "Out of the area!", "note": "recorded. Rams the pole into the ground and throws it" },
         { "at": 63.6, "every": 61.2, "skill": 4101071, "warn": "Kill the helper first!", "note": "recorded. Otherwise he goes wild" },
-        { "at": 65, "every": 61.2, "spawn": 182, "count": 1, "distance": 1000, "ifAtMost": 1 }
+        { "at": 65, "every": 61.2, "spawn": 182, "by": 4101071, "count": 1, "distance": 1000, "ifAtMost": 1 }
       ]
     }
   ]

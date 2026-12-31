@@ -5,7 +5,7 @@ Add-Type -AssemblyName PresentationFramework, System.Windows.Forms
 $window = [Windows.Markup.XamlReader]::Parse([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'launcher.xaml')))
 $window.MaxHeight = [System.Windows.SystemParameters]::WorkArea.Height * 0.94
 $ui = @{}
-foreach ($name in 'Local','Hosting','Public','Joining','Inputs','Hint','Remote','Invitation','Target','Manual','Details','Outside','Reach','Server','Port','LoginPort','Fingerprint','WithPassword','Account','Credentials','Secret','Keep','Create','Confirmation','Repeat','Folder','Browse','OnlyServer','Status','Guests','Invite','GuestsHint','Copy','Launch','Shop','ShopLink','ShopAddress','ShopCopy') {
+foreach ($name in 'Local','Hosting','Public','Joining','Inputs','Hint','Remote','Invitation','Target','Manual','Details','Outside','Reach','Server','Port','LoginPort','Fingerprint','WithPassword','Account','Credentials','Secret','Keep','Create','Confirmation','Repeat','Folder','Browse','OnlyServer','Status','Guests','Invite','GuestsHint','Copy','Launch','Shop','Master','ShopLink','ShopAddress','ShopCopy') {
     $ui[$name] = $window.FindName($name)
     if (-not $ui[$name]) { throw "The window has no field $name" }
 }
@@ -109,6 +109,7 @@ function Update-SavedPassword {
 
 if (-not $Selbsttest) {
     if (Test-Path -LiteralPath $known) { $ui.Folder.Text = [IO.File]::ReadAllText($known).Trim() }
+    else { try { $ui.Folder.Text = [string](& (Join-Path $PSScriptRoot 'find-game.ps1')) } catch { } }      # wer nur mitspielt, hat keinen Server, der danach sucht
     if (Test-Path -LiteralPath $settings) {
         try {
             $config = (@(Get-Content -LiteralPath $settings -Encoding UTF8) -notmatch '^\s*//') -join "`n" | ConvertFrom-Json
@@ -130,6 +131,12 @@ $job = @{ Shell = $null; Pending = $null; Password = $null; Options = $null }
 function Read-Invitation([string]$Text) {
     if ($Text -notmatch 'cloudrise:([^:\s]*):(\d{1,5}):(\d{1,5}):([0-9A-Fa-f]{64})(?![0-9A-Fa-f])') { return }
     [pscustomobject]@{ Server = ($Matches[1] -replace '^<.*>$', ''); Port = $Matches[2]; LoginPort = $Matches[3]; Fingerprint = $Matches[4].ToUpperInvariant() }
+}
+
+# Mit Tailscale oder etwas Ähnlichem braucht niemand Einstellungen am Router. Die Adresse dieses PCs dort steht schon in der Einladung.
+function Get-TunnelAddress {
+    if ($Selbsttest) { return }
+    try { Get-NetIPAddress -AddressFamily IPv4 -ErrorAction Stop | Where-Object { $_.InterfaceAlias -like 'Tailscale*' -and $_.IPAddress -like '100.*' } | Select-Object -First 1 -ExpandProperty IPAddress } catch { }
 }
 
 function Test-ServerAddress([string]$Address) {
@@ -176,6 +183,7 @@ function Update-ShopLink {
     $address = if ($state.ShopPage -and -not $ui.Joining.IsChecked) { Get-ShopAddress }
     $ui.ShopAddress.Text = [string]$address
     $ui.ShopLink.Visibility = if ($address) { 'Visible' } else { 'Collapsed' }
+    $ui.Master.Visibility = $ui.ShopLink.Visibility
 }
 
 function Update-Launcher {
@@ -272,6 +280,7 @@ foreach ($mode in $ui.Local,$ui.Hosting,$ui.Public,$ui.Joining) {
             $ui.Account.Text = $state.Names[$group]
         }
         if (-not $ui.Local.IsChecked) { Update-AccountChoice }
+        if ($ui.Public.IsChecked -and -not $ui.Reach.Text.Trim()) { $ui.Reach.Text = [string](Get-TunnelAddress) }
         Update-Launcher
     })
 }
@@ -308,6 +317,14 @@ $ui.Shop.Add_Click({
         if ($address) { Start-Process $address; Set-LauncherStatus 'The shop management opens in your browser.'; return }
         Start-Process (Join-Path $PSScriptRoot 'shop.cmd')
         Set-LauncherStatus 'The shop management opens in your browser. Leave its window open while you use it.'
+    } catch { Set-LauncherStatus $_.Exception.GetBaseException().Message $true }
+})
+$ui.Master.Add_Click({
+    try {
+        $address = Get-ShopAddress
+        if (-not $address) { throw 'Start the server first.' }
+        Start-Process $address.Replace('/#', '/master#')
+        Set-LauncherStatus 'The window of the game master opens in your browser. Its buttons appear once your character is in the game.'
     } catch { Set-LauncherStatus $_.Exception.GetBaseException().Message $true }
 })
 $ui.ShopCopy.Add_Click({
@@ -407,6 +424,7 @@ $ui.Launch.Add_Click({
 $window.Add_Closing({ param($sender, $eventArgs)
     if ($job.Pending) { $eventArgs.Cancel = $true; Set-LauncherStatus 'Please wait until the start has finished.' }
 })
+if (-not $Selbsttest -and -not (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'server'))) { $ui.Joining.IsChecked = $true }      # hier gibt es nur etwas zum Mitspielen
 if (-not $ui.Local.IsChecked -or $ui.WithPassword.IsChecked) { Update-AccountChoice }
 Update-Launcher
 

@@ -1,0 +1,18 @@
+{
+  "boss": 13844,
+  "name": "Phantom Xu Yanfeng",
+  "basic": 4003499,
+  "modes": [4, 5, 6, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. For one who fights beside a boss.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 9, "every": 36, "skill": 4003500, "target": "tank", "warn": "Do not stand in front of Xu Yanfeng!", "color": "yellow", "note": "time guessed" },
+        { "at": 20.0, "every": 36, "skill": 4003501, "target": "tank", "note": "time guessed" },
+        { "at": 30.7, "every": 36, "skill": 4003502, "target": "far", "warn": "Xu Yanfeng leaps at the one furthest away!", "note": "recorded" },
+        { "at": 72.9, "skill": 4003722, "note": "recorded. Calls a warrior" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "boss": 11262,
+  "name": "Blightbeast",
+  "basic": 4003079,
+  "names": ["feishou"],
+  "modes": [6],
+  "note": "Skills and targets follow the dungeon journal. Meijia does her part unseen, and Zhenren Nanxun is missing. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 8, "every": 50.2, "skill": 4003084, "target": "random", "warn": "Out of the line of its eyes!", "color": "yellow", "note": "time guessed" },
+        { "at": 14, "every": 50.2, "skill": 4003085, "warn": "Earthquake: heal!", "note": "time guessed" },
+        { "at": 20, "every": 60, "spawn": 11263, "count": 2, "distance": 900, "ifAtMost": 2, "note": "time guessed" },
+        { "at": 23, "every": 51.2, "skill": 4003082, "target": "far", "breakable": true, "warn": "Out of its way, or interrupt it together!", "note": "recorded" },
+        { "at": 28, "every": 45, "skill": 4003077, "aside": true, "target": "random", "warn": "Water behind you: move!", "color": "yellow", "note": "time guessed" },
+        { "at": 32.9, "every": 50.3, "skill": 4003080, "target": "tank", "warn": "Tank: it throws you behind it!", "color": "yellow", "note": "recorded" },
+        { "at": 41.6, "every": 50.2, "skill": 4003083, "warn": "Away from the poisonous blood!", "note": "recorded" },
+        { "at": 50, "every": 45, "skill": 4003100, "aside": true, "note": "time guessed. Meijia: turbulence" },
+        { "at": 448, "every": 30.6, "skill": 4003081, "breakable": true, "warn": "Interrupt!", "note": "recorded" }
+      ]
+    }
+  ]
+}

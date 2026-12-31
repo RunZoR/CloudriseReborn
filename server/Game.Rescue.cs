@@ -23,6 +23,37 @@ sealed partial class Game
         foreach (var mate in _teams.Mates(me)) if (mate != c) mate.Post(World.ScriptFrame, line);
     }
 
+    /// <summary>A Reaper brings a fallen friend to his side (1063012). Neither the friend's client nor those of the others find out about it by themselves.</summary>
+    async Task Drag(long pid, Place to)
+    {
+        Connection? c;
+        lock (_world) c = _online.GetValueOrDefault(pid);
+        if (c is null) return;
+        await With(c, CancellationToken.None, () =>
+        {
+            if (!c.InWorld || c.Place.Scene != to.Scene || _fight.DeathOf(pid) is null) return Task.CompletedTask;
+            c.Post(World.MoveToPosition, World.Shove(pid, c.Place, to, short.MaxValue, 0, true));
+            c.Place = to;
+            c.Watch.Steps.Fill();
+            Moved(c);
+            return Task.CompletedTask;
+        });
+    }
+
+    const double HearsOfIt = 4000;
+
+    /// <summary>Everybody of the group nearby reads who has made an enemy stop (combat_interface of the client, HitByCounterEffect), in yellow at the top and in the window for warnings.</summary>
+    void Stopped(long pid, Enemy enemy)
+    {
+        Connection? c;
+        lock (_world) c = _online.GetValueOrDefault(pid);
+        if (c?.Selected is null) return;
+        string text = $"{NameOf(c)} interrupted {(enemy.Run?.Plan.Name is { Length: > 0 } name ? name : "the enemy")}";
+        foreach (var mate in _teams.Mates(pid).Append(c).Distinct())
+            if (mate.Place.Scene == c.Place.Scene && Math.Abs(mate.Place.X - c.Place.X) + Math.Abs(mate.Place.Y - c.Place.Y) < HearsOfIt)
+                foreach (long channel in (long[])[59, 64]) mate.Post(World.ScriptFrame, Pickle.Pack(World.ChatMessage, channel, "", text, null));
+    }
+
     /// <summary>A button appears in the window of the fallen player, with the name of who has raised it.</summary>
     async Task Offer(long pid, long from, long death)
     {

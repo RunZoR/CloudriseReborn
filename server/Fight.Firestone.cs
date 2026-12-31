@@ -92,7 +92,7 @@ sealed partial class Fight
     }
 
     /// <summary>A stone face spits fire: a wall that grows across the place where the boss is now.</summary>
-    async Task Wall(Enemy e, long target, Choreography.Step step, Choreography.Zone z, Dictionary<long, long> next, Place at)
+    async Task FireWall(Enemy e, long target, Choreography.Step step, Choreography.Zone z, Dictionary<long, long> next, Place at)
     {
         var run = e.Run;
         long began = Environment.TickCount64, thing;

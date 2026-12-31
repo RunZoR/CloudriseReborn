@@ -2,15 +2,15 @@
 id: SYS-PROGRAMS
 type: system
 implementation: partial
-reviewed_at: 2026-12-30
-source_digest: 1490811e6cdf45258a3d244e5ff110230c0e0d8f8bec544442dcd73ab186b8ed
+reviewed_at: 2026-12-31
+source_digest: 413f25627cb0b6143f6a43db97c20b6307cc90a14efac80b751e7a674bf66614
 review_interval_days: 30
-sources: [server/Fight.Hearts.cs, server/Fight.Music.cs, server/Fight.BossPrograms.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Control.cs, server/Buffs.cs]
-tests: [K05, K09, K10, K18, T02, T03]
+sources: [server/Fight.Hearts.cs, server/Fight.Rescue.cs, server/Fight.Stealth.cs, server/Fight.Ties.cs, server/Fight.Together.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/Fight.Creatures.cs, server/TinyMt.cs, server/LuaPatterns.cs]
+tests: [K05, K09, K10, K54, K56, K57, K58, K59, K60, K70, K72, K73, K74, K77, K78, K79, K80, T03, D08, D57, K81, K18, T02, K88]
 ---
 # Skill programs
 
-Much of what a skill, buff or passive does is in no table but in small Lua 5.3 programs that the client carries inside its own executable. The client runs its half (pictures, sounds, moves), the original server ran the other half. Skill programs run by default without detailed logging. An explicit `skillPrograms: false` in `data/server.json` selects tables on startup. Missing programs use the tables. Use `!scripts on` for detailed logging and `!scripts quiet` to restore the normal mode.
+Much of what a skill, buff or passive does is in no table but in small Lua 5.3 programs that the client carries inside its own executable. The client runs its half (pictures, sounds, moves), the original server ran the other half. This server can do the same. For enemies `enemies.programs` in `data/server.json` stands for it, for players `skillPrograms`, both are on by default. An explicit `false` selects the tables, and so does a program that is missing or fails. `!scripts on` also writes down what they do, `!scripts quiet` goes back to the normal mode.
 
 `ClientScripts` reads the programs from the installed `gujianol.exe` into `scripts.bin`, `Content.Scripts` collects the table rows that the classes can reach into `rows.bin`. Neither file nor any program is part of the project. The interpreter only offers what `Fight.Figures` lists, stops after three million steps per call and an error ends that call only.
 
@@ -20,48 +20,84 @@ Sprint, glide, landing, mount boost and gestures keep their dedicated handlers t
 
 - **Skill**: start, `cast_time`, cost, charge, `sing_time`, launch, combo, ending. At each point first the watching passives (`Before…`), then the skill's own program (`On…`), then the usual table effects unless it returned false, then the passives again (`After…`). What the previous skill still has due is finished before the next one reads its row, otherwise a buff that makes it instant comes too late.
 - **Effect**: starts when the running program is through, flies, looks for targets, then per target `OnEffectHit`, damage, `OnEffectBeforeCount`, result, and finally `OnEffectAfterHit`.
-- **Buff**: `OnBuffStart`, `OnStackNumChanged`, `OnTimeChanged`, `OnBuffEnd`. Values handed over by the skill reach the program.
+- **Buff**: `OnBuffStart`, `OnStackNumChanged` (also for the first stacks, from 0), `OnTimeChanged`, `OnBuffEnd`. Values handed over by the skill reach the program.
+- **Why a buff ends**: `OnBuffEnd` gets 0 if a program takes it, 1 if it takes it for good, 2 driven out or freed, 3 its time is over, 4 another one takes its place, 5 its owner falls, 6 he leaves, 7 he puts it away by hand, 8 the map ends it. Runes of a Summoner and shadows of a Reaper come back after 0 only. Taking a buff means one stack unless the program names another number, a number below 0 means all of them, and a third value of true means for good.
+- **Who is woken**: effects with `dont_trigger_passive` do not wake the buffs and passives that wait for a hit, unless they asked for every hit or their row has `no_event_filter`. Otherwise two of them could wake each other for ever.
+- **Waiting for something**: a program that has asked for an event (`RegEvent`) gets its process, the two values it gave with the request, whom it happened to, and then the values of the event.
+- **Where it came from**: an effect that starts another one passes on its source and the values of the skill (`Origin`, combat/default/source_data).
 - **Row changes**: `AddPropScope` alters table fields for as long as its owner runs (0 add, 1 and 6 share, 2 replace, 3 share of the rest). Costs, charges and cooldowns follow.
+- **Whose effect**: what a buff starts has the carrier of the buff as its owner and middle, and whoever gave the buff as the one it belongs to. That one decides who is hit. So a mark of a boss on a player bursts around the player and hits the others, and buffs that players give each other inside the program of a boss work on for the boss (`Act.Hostile`). Helpers have their boss as master.
 
 ## Cast timing
 
-The [stat guide](https://fayiette.com/guides/solo-stats/) links haste to skill timing. The installed combat/process/base_skill multiplies cast_time by property 1366 and by one plus 1377 before the skill starts, unless ignore_cast_acc is set. The server estimates 1366 as the reciprocal of one plus haste, with a minimum speed of 0.1. Haste includes displayed equipment and star rating (835), passive and buff additions and the installed Blade Heart bonus. The rating divisor of 5000 is an estimate. A 1100 ms cast takes 1000 ms at 10% haste. Instant casts, hold time, swing, cooldowns and flight are unchanged.
+The [stat guide](https://fayiette.com/guides/solo-stats/) links haste to skill timing. The installed combat/process/base_skill multiplies cast_time by property 1366 and by one plus 1377 before the skill starts, unless ignore_cast_acc is set. Here haste also shortens cooldowns, channels and ticks, see [Combat](Combat.md#haste). A 1100 ms cast takes 1000 ms at 10% haste. The rate counts from the beginning of a cast, the original can still change it in the middle.
 
-The server snapshots the rate when casting and sends changes between casts. The original can adjust during a cast. The server allows one repeat of the same skill in the last 150 ms before a cast, swing or scheduled launch effect completes, excluding held skills. This is a latency allowance. The repeat reads its row after the previous launch effects. No timer is advanced to accommodate the next key. Falling interrupts the active skill and discards an unreleased repeat. Check [T02](../CLIENT-TESTS.md) for client timing.
+When the next skill comes, what was due before still happens, by the two times the client gives for both skills (`CatchUp`). Falling ends the skill that runs. Check [T02](../CLIENT-TESTS.md) for client timing.
 
 ## Travelling effects
 
 The [Summoner gameplay overview](https://www.youtube.com/watch?v=Pu9hgtosmDc) describes attacking while moving. For timing, the installed combat/default/instant_effect_default handler distinguishes positive speed, zero and negative fixed delay. Positive speed uses the distance at launch divided by speed and rounds up to milliseconds. The offset pairs 10, 11 and 12 in fly_gfx_params shift the origin with the caster's facing. Counting elevation in the distance is an estimate. Zero resolves immediately. A negative value gives the wait in milliseconds.
 
-Targeted effects use the target position at launch for travel time. Ground areas check occupants at impact. Changing scene visits, the defeat of the target or replacing it invalidates an outstanding hit. This isolation rule is local. Interrupting a boss or breaking its shell only ends what the boss itself had begun, shots on their way to it still land. A pushed target is still hit once, and protection counts at the impact. The automated test uses synthetic rows at 5 and 15 m. Compare a moving caster and target on level and sloping ground in [T02](../CLIENT-TESTS.md).
+Targeted effects use the target position at launch for travel time. Ground areas check occupants at impact. Changing scene visits, the defeat of the target or replacing it invalidates an outstanding hit. This isolation rule is local. Interrupting a boss or breaking its shell only ends what the boss itself had begun, shots on their way to it still land. A pushed target is still hit once, and protection counts at the impact. The automated test uses synthetic rows at 5 and 15 m. Compare a moving caster and target on level and sloping ground in [T02](../CLIENT-TESTS.md). Separate projectile actors with their own collision paths are still open. Projectiles that fly by themselves are described under [Enemies](#enemies).
 
-## Where an attack lands
+## Every attack from every distance
 
-The installed scripts (module/effect, projectile_default) decide the centre by target_require: 1 is the place the effect was given, 2 the target, 3 the attacker. The client sends its own position as long as nobody chose a place, seen in all 4014 casts of one log, so a skill without a chosen place aims at its target. That a chosen place comes first in the message is an inference.
+`--selftest zauber` casts every attack of every class with the programs of the client, from 150 units and from half and 95 percent of its distance (`SelfTest.Spells.cs`, from the main line). A thing that hangs above a place, such as those of 1083029 and 1093015, uses its own skill on that place. Whoever is aimed at counts 60 units further away, an estimate: the client lets a skill begin from 4 metres whose area is 3 metres deep, takes the player there, and what it tells of his way comes later. A skill without a chosen place counts from where its target stands (`new_skill` of the client). Whether a step ends a cast is up to the client, which says so (461).
 
-- **Projectiles:** fly straight with the speed, lifetime and radius of their row and launch its effects on the enemies they touch. The chosen target counts 60 units further aside or away, an estimate. Walls are ignored.
-- **Shapes:** range type 5 is a beam from the caster to the target, 6 a ring.
-- **Leaps:** movement towards the target does not break a skill, movement elsewhere does. Our own rule.
-- **Test:** `--selftest zauber` casts every attack of every class from 150 units, half and 95 percent of its distance. See [follow-up skills](#follow-up-skills) and [puppets](#puppets). The remaining Harmless entries have no positive damage assertion.
+## Hiding
 
-## Pushing, immunity and stealth
+Effect 12 of a buff hides its owner (property 20, `Fight.Stealth`). The clients do the rest (modules/hide): friends see a shade, for everybody else he is gone and no longer their target. Enemies do not notice somebody hidden, blows on an area still reach him. What ends it stands in the programs of the buffs. Buff 1060001 (skill 1063003 of the Reaper) ends with an attack or a step and makes all enemies let go, unless somebody else on the copy fights a boss. In his smoke (1060030) a Reaper goes on fighting, but his anger with every enemy starts again at one. For that the threat list of a player had to be the enemies who are after him. How somebody is pushed and what he is immune to stands in [Losing control](Control.md).
 
-Searches for guides, patch notes and forum posts on 2026-12-30 found no rules for these effects in this game. The rules below come from the installed scripts, tables and skill descriptions. Skill descriptions match the table values where compared: Foxtrot pushes 5 m, Sitting on Waves up to 12 m, Shade Strike leaves a fight.
+## Whoever carries somebody
 
-- **Pushing and pulling** (`addition_result` 1, combat/default/instant_effect_result_addition): distance (negative pulls), units per second or up to 10 the seconds it takes, counted from the target or from the caster, and one of four directions. It fails against a whole golden shell, standing firm and protection from pushing unless the effect ignores them, and against stunned targets unless the effect allows it. The server moves enemies along known ground and stops before a wall, a gap or a step above 60 units. Pushes under 50 units, which the tables attach to many blows, are left out. Opponents in a duel get the same move, their client reports the new place.
-- **Immunity**: buff effect 10 protects from every attack up to a level (default 9), `ignore_invincible` of an effect gets through. The clients see the immune sign and neither damage nor buffs follow. Effect 16 takes all damage away. Both are only used for buffs of at most a minute, because a few helper and scene buffs would otherwise protect without an end. Effect 9 stands firm against every control up to its level, 1 to 6 and 18 against one kind each, 8 against pushing. Programs reach the same values with `ProvideUnstoppableLevel` and `AddPropertyMinimum`.
-- **Stealth**: buff effect 12 sets property 20. The client draws friends as a shade and hides others. Enemies do not notice a hidden player. The program of buff 1060001 makes those who fight the player let go and ends with an attack or a step, more than 300 ms after hiding. Area hits still reach a hidden player.
-- **Bosses**: they cannot be held or pushed, control breaks their shell or cast instead. A boss that others still fight keeps a hidden player on its list. A boss alone with the player goes home and heals. Never pushing a boss, even with a broken shell, is an estimate.
+`SetBindMaster` ties an actor to another one: to whom, on which place of his (a row of `model_binds`), an offset, for how many milliseconds at most, and more exactly where. The clients show it with message 484 (modules/bind), so no steps of the one who is carried are passed on. On the server he is where the other one is (`Fight.Ties`), and set down there when the program ends it or one of the two has gone or fallen. An enemy who hangs on a player does nothing meanwhile. Used by the Reaper (1063037, in the body of his victim), the Spearmaster (1012010 and 1012014), the wolf (1025068), the Fox Mage (1081033) and many bosses.
 
-Refused buffs show no sign yet. Open are blinking to a place, pushes by enemies, pushes started by programs, the shorter control on players after repeated use and whether the client of a pushed player follows the move. Check [T03](../CLIENT-TESTS.md).
+Some of it needs the yes of somebody else. `AddMessageBox` puts a question to a player, the client has the words for it (addons/MsgBox) and calls `OnResponse` of the same file with message 467 (`Fight.Together`). Only the one who was asked can answer, once and in time.
 
 ## Things on the ground and helpers
 
 Effects can leave a thing (formation, bursting notes, fan) or call a helper (cauldron). Things are actors of their own kind with a program, a life time, collisions and movement. Leaving the map or the fight removes them. A click on the cauldron gives its master and the party the pill.
 
+Some skills put up somebody who stays there (`Fight.Creatures`): the phantoms of a Berserker, the flower of a Fox Mage, the doll of a Reaper. For the client each is an NPC with a master that runs a buff, and the program of that buff does everything. Enemies cannot hurt them here. In the original only a blow aimed at one of them did.
+
+## Enemies
+
+`Content.Scripts` also writes the rows the skills of enemies need (`rows-bosses.bin`). The server still decides when which skill comes, the program decides what happens then. `Perform` starts it, damage is scaled to the strength the skill has in the tables. Programs know places and helpers by nicknames, `Named` resolves those that can be derived or that an [encounter file](Bosses.md) names. What they change in the look of an enemy (body, weapon, visibility, size, name) reaches the clients and is undone after the fight.
+
+- **Random numbers**: the message of a skill carries a seed, client and server draw the same numbers from it (`TinyMt`).
+- **Projectiles** (`Fight.Shots`): speed, gravity, tracking, chains and barrages. They end at the first victim, a wall, the ground or their life span. Both sides count them the same way.
+- **Things** move in lines, circles and spirals, follow somebody and can touch each other.
+- **Chase**: skills with `tracking` let the caster run after its target until it is near. Then `OnTrackingReach` follows, whoever stands in the way is hit.
+- **Somebody falls**: programs can wait for it (events 16 and 17) and let somebody fall (`Kill`). For players only the programs of the classes do that so far, because those of bosses have not been checked for whom they mean. A cage or a block of ice ends that way as soon as others have broken it.
+- **Buttons**: a program can lend a player a skill for a while. The client shows it beside the bars, and it works without `skillPrograms` and without having learned it.
+- **Windows of the client**: other calls of that kind (guiding lines, icons that light up, scenery that moves) go through to the player.
+
+- **Where an area is**: for a skill of a player the middle is where its target stands when it hits (`target_require` 2), where the caster stands (3), or the chosen place (1). The aim in the client's message is only used for the last kind.
+- **Time**: the next skill lets the one before run on until the moment the client has begun the new one, by the two times in its messages and at most a second, so that hits do not get lost when messages arrive close together (`CatchUp`).
+- **Leaps**: a program that moves its caster moves players too, except with `client_move`, where the client has already done so.
+
+## Beasts of the Summoner
+
+Buffs 1050041 and 1050042 call a tiger (10000086) and a healer (10000087), an actor with a master (property 28) whose number the master knows (30). The skills of the Summoner tell the beast what to do. Walking, biting on its own and healing are our own rules (`Fight.Beasts`).
+
+## Another body and another bar
+
+A buff of type 10 changes the body of a player (`transform_params`: 1 the model, 2 and 12 the sets of moves outside and in a fight), `action_bar_params` gives him a bar in place of his own ones (`skill_transform`). `Fight.Forms` does what the common program of all buffs did on the original server. Companions wait meanwhile and come back. While such a bar lasts the client allows only its skills, and the server accepts them without their having been learned. It ends with a skill of the bar, a right click on the buff if the table allows it, or the button beside the bar if the bar has one (message 14). What a form forbids (jumping, gestures, using items) is not told to the client yet, nor the extra health and energy some bars bring.
+
+## Skills the client asks for
+
+The client begins most skills by itself and tells the server. On a mount, with the buffs 1025065 (wolf) and 1081032 (fox) and for the few rows with `no_preview` it sends message 112 instead and does nothing before frame 15 comes back, which the caster gets like everybody else. The number of such a skill is the moment the server began it, for the caster too. Frame 15 also goes to the caster when a program lets him use a skill in a part that only the server runs: the sword skills at a broken shell, for example. `Lua.Sides.cs` finds those parts by following `IsServer` and `IsClient` through the compiled function.
+
+## Driving out
+
+Effects with the addition 9 take from their target what `stack_lose_on_driven_out` of each buff says: nothing without a value, all stacks below zero, otherwise so many. The program of the buff ends with the reason 2, then whoever carried it, gave it and drove it out hears event 35. Being freed of control has the same reason.
+
+## What the original server did itself
+
+The client carries most of the engine of the original server as well: `combat/combat_interface` has every function the programs can call, `combat/module/buff` how buffs meet, `combat/combat_require` what a skill needs, `combat/server/mastery` what a change of the way of fighting takes along. Compare with these before writing a function of `Fight.Figures` anew. `combat/server/simulation/player_profiles` has rotations the developers wrote to measure six of the classes. All of them run through here.
 ## Follow-up skills
 
-The [class changes](https://gameforge.com/sl-SI/play/swords_of_legends_online/news/893349e0-6ec4-410e-8618-6f12b15f7c5d) describe multiple Berserker phantoms. The installed skill programs distinguish two kinds. Skill 1023024 creates two ground actors (1020001) for 1023032. Skill 1023045 calls NPC 10000114 for 1023048. An ordinary clickable helper was invisible to the program. These NPCs now use the puppet lifecycle. Script range queries include only phantoms of the caster, while automatic targeting excludes them. The one-minute maximum lifetime is an estimate. Check expiry, repeated summons and two players side by side in K18.
+The [class changes](https://gameforge.com/sl-SI/play/swords_of_legends_online/news/893349e0-6ec4-410e-8618-6f12b15f7c5d) describe multiple Berserker phantoms. The installed skill programs distinguish two kinds. Skill 1023024 creates two ground actors (1020001) for 1023032. Skill 1023045 calls NPC 10000114 for 1023048. `GetRangeActors` tells a program of its own creatures as well (`Creations` in `Near`), areas that look for targets by themselves leave them out. A phantom stays 25 seconds at most, an estimate. Check expiry, repeated summons and two players side by side in K18.
 
 The spell test checks the specific damaging effect after each opener. It uses 1013063 during the mark from 1013058 and 1023051 after an incoming hit during 1023050. For 1012009 the test throws up a boss with a broken shell through 1013022, as the effect asks. For 1012013 it still supplies the target the opener would record, because the opener asks for state 1, which the server never gives an enemy. The installed control_skill script writes __dir. With direction 1, skill 1033018 creates marker 1030011 20 m ahead and gives buff 1034014. The test checks placement. No direct damage was seen in this test. Check movement, other directions and any later damage in T02.
 
@@ -77,15 +113,20 @@ Three rules of the client were missing and cost several skills their damage:
 
 ## Blade Heart
 
-The [2021 Western discussion](https://www.reddit.com/r/SwordsOfLegends/comments/op19ll) describes a shared pool for damage and revivals. The [April 2022 guide](https://wiki.biligame.com/gjqtwiki/%E5%89%91%E5%BF%83%E6%9C%BA%E5%88%B6) distinguishes a gold heart for damage from green hearts for healing. This fits the installed Western build better. The party panel has two switches, the combat requirements skip LB_DPS_POINT when checking LB_POINT, and the damage effect grants an eight-minute marker. Export 95 reads both costs from the skill table. Eleven damage skills use one gold heart each. Five class revivals cost one green heart each. Row 1358 also names LB_POINT but is outside the normal class lists.
+The skills of Blade Heart belong to the group. A [Chinese wiki on dungeons](https://wiki.biligame.com/gjqtwiki/%E7%A7%98%E5%A2%83%E5%89%AF%E6%9C%AC) counts one gold heart (战) and one green heart (愈) for five to seven players, two green ones for eight to fifteen and three for sixteen to twenty. An [older guide](http://gjol.17173.com/content/08222018/134841187.shtml) says that they are full again with every boss and do not come back during a fight. The text of the rescue skills says that they are won in fights against bosses and shared by the group.
 
-A private dungeon or raid copy shares one gold heart and a fixed rescue allowance from the start of the boss fight. Up to seven players get one rescue, eight to fifteen get two, and larger groups get three. Below five is a custom extension. The server counts everyone present at the start, treats simultaneous bosses as one fight and does not add a training bonus. Accepted casts spend immediately, including interrupted casts. These choices need verification. No refill on joining. Gold returns after eight minutes, green only with the next attempt. Outside boss attempts, ordinary rescues remain unlimited.
+- **Gold**, `LB_DPS_POINT`, eleven skills: everybody on the map of a dungeon is stronger for 30 seconds, and nobody there can do it again for eight minutes (buffs 1090044 and 1090045). The second buff survives a fall and a change of the map, so it also counts across attempts. The client asks for it by itself. It works with and without the programs. What programs write into the lasting effects of their own buff counts, as do the values from its table row.
+- **Green**, `LB_POINT`, five skills of healers: one rescue each, for the whole group and only for somebody who lies there (`Fight.Hearts`). Every attempt at a boss begins with all of them, bosses who fight together count as one attempt. A rescue that is broken off is lost, as in the reckoning of the client. A spirit of class 5 takes one for himself (passive 1060214), and so does the tiger with which a Summoner guards a friend: it leaves him half of his health instead of a deadly blow (buff 1050056). It goes at once if the group has none.
 
-With skill programs, effect 6630171 gives the living players in the same copy buffs 1090044 and 1090045. The first increases critical chance for 30 seconds from the installed program (normally ten percentage points). The cast bonus follows the same program for eligible spells. Mastery and penetration are not yet calculated. Selecting the physical or magical branch from the class main stat is an estimate. Without the programs, the damage cast is refused. See [wire fields](../04-Protocol/Combat.md#raising-the-fallen) and [CMB-002](../05-Development/Tasks/CMB-002.md).
+Our own rules: fewer than five players have one green heart as well, the number of players at the start of the attempt counts, and outside of such a fight raising costs nothing. The training form of a raid gave more in the original.
+
+## Whom a heal reaches
+
+A raid consists of groups of five (`GetSquadID`, by the place in the group window). Most heals look for the hurt around the caster or the target and take whoever lies lowest. Some, by themselves or with a glyph, only take the five of the own group (`GetSquadOnlineMembersList`). Who gets how much is the program of the effect, the server only answers who belongs to whom.
 
 ## Mastery checks
 
-The [class overview in this review](https://zapzockt.de/en/swords-of-legends-online-review-test/) describes separate passive choices per path. It predates the full roster. Export 95 has two mastery pages for nine of the ten character creation classes. Class 8 has no second page and keeps most attacks under shared skills. The server uses those for its first default bar and mouse buttons in book order. The exact starting layout is an estimate. Existing saved layouts take precedence.
+The [class overview in this review](https://zapzockt.de/en/swords-of-legends-online-review-test/) describes separate passive choices per path. It predates the full roster. The installed tables have two mastery pages for nine of the ten character creation classes. Class 8 has no second page and keeps most attacks under shared skills. The server uses those for its first default bar and mouse buttons in book order. The exact starting layout is an estimate. Existing saved layouts take precedence.
 
 The skill book shows choices for both paths. Only the current mastery and configuration grant casts from choices, including their additional skills. The new resource pool is installed before initializing the new passives. No change to stored preferences or protocol.
 
@@ -137,11 +178,21 @@ Cloud Dragon Strike (1033011) takes one sword each 340 ms while it is charged. T
 
 ### Taking the player to a place
 
-Most movement is done by the client itself. The server moves the player only where the programs leave it to the server: the second press of 1033018 to the thrown sword (1033019), 1083018 towards a target that cannot be pulled, and the returns 1063022 and 1083514. The way ends where the known ground does (own rule). Others of this kind, 1083026, 1063038 and 1023032, are not built.
+Most movement is done by the client itself. The server moves the player only where the programs leave it to the server: the second press of 1033018 to the thrown sword (1033019), 1083018 towards a target that cannot be pulled, and the returns 1063022 and 1083514. The way ends where the known ground does (own rule).
+
+Three skills take somebody farther (`Fight.Journeys.cs`):
+
+| Skill | What happens |
+| --- | --- |
+| Reaper 1063012 | A fallen friend of the group comes to the Reaper's side and still has to be raised. Bit 32 of `target_type` stands for fallen players, 1 for those who stand |
+| Reaper 1063004, 1063005 | The first opens the map. The travel point comes with 262 and `true`, and the server begins the second with the place in its table: 3 s under the ground, not in a fight, three minutes of rest |
+| Spellsword 1033069, 1053062 | A marker, and 8 s later a formation that brings the group within 2.5 m to it |
+
+A way of up to 100 m is one step (message 15). Anything farther, and `BlinkToPositionWithBlackScreen`, changes the place like a travel point does. The limit is an own rule.
 
 ## Puppets
 
-Class 5 calls NPC 10000115 with two skills. 1063024 sends one after an enemy, which it strikes every two seconds. 1063013, available with passive 1627, sets one up that takes the blows meant for its master until its health is used up. The puppet has no program of its own, its buffs 1060035 and 1060081 do everything. The server gives it health, shows it as a helper and sends notes of a program on a buff as message 156. A puppet stays a minute at most, which is an estimate. Enemies do not attack puppets themselves. Self-test only.
+Class 5 calls NPC 10000115 with two skills. 1063024 sends one after an enemy, which it strikes every two seconds. 1063013, available with passive 1627, sets one up that takes the blows meant for its master until its health is used up. The puppet has no program of its own, its buffs 1060035 and 1060081 do everything. The server gives it health, shows it as a helper and sends notes of a program on a buff as message 156. `Fight.Creatures` keeps what it has lost (`Suffer`). A puppet stays 30 seconds unless its buff says otherwise. Enemies do not attack puppets themselves. Self-test only.
 
 ## Animals of the summoners
 
@@ -151,6 +202,6 @@ Pylon and beaver share one place on the bar. With Radiant Skylight (1050105, cho
 
 ## Limits
 
-Missing: pushes by enemies, haste during channels and cooldowns, programs of enemies beyond [Gua Dazhuang](Bosses.md). His two supported steps load rows-bosses.bin on demand without exposing enemy rows to player skills. The pill's 6% health is displayed but not counted. Lines beginning with `Programs:` in the log name functions that are not built.
+Nicknames that only the original scenes knew stay unknown, such a call does nothing. Files that only the original server had count as empty. Lines beginning with `Programs:` in the log name functions that are not built.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Programs.md)

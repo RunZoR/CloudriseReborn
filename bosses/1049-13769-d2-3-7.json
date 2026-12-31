@@ -1,0 +1,11 @@
+{
+  "boss": 13769,
+  "name": "Shunwang's head",
+  "airy": true,
+  "carried": 1802,
+  "modes": [2, 3, 7],
+  "note": "Lies there after somebody has interrupted Shunwang (4101405). Whoever picks it up bleeds, and has two skills: throw it to somebody (4101417) and put it down (4101418).",
+  "phases": [
+    { "name": "Head", "steps": [] }
+  ]
+}

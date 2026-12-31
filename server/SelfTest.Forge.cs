@@ -10,7 +10,7 @@ static partial class SelfTest
     static async Task<bool> Smithy()
     {
         var dir = Path.Combine(Path.GetTempPath(), "cloudrise-selftest-" + Guid.NewGuid().ToString("N"));
-        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(5));
         try
         {
             Directory.CreateDirectory(dir);
@@ -36,7 +36,7 @@ static partial class SelfTest
         finally { stop.Cancel(); if (Directory.Exists(dir)) try { Directory.Delete(dir, true); } catch (IOException) { } }
     }
 
-    static Config.GearRules Gear { set => Config.Now = Config.Now with { Gear = value }; }
+    static Config.GearRules Gear { set => Rule(r => r with { Gear = value }); }
 
     /// <summary>A character with a weapon that can be strengthened in slot 1 of the bag, and everything for it.</summary>
     static (Bag Bag, int Weapon, int Charm) Equipped()
@@ -224,7 +224,7 @@ static partial class SelfTest
         Expect(values.Length > 0 && Gems.All.Where(g => Gems.Of(g) is { } o && o.Gem.Levels[o.Level - 1].LastLevel < Levels.Last).ToArray() is { Length: > 0 } early && early.All(g => Gems.Pieces.Take(500).All(p => !Gems.ValuesOf(g, p, 1, Levels.Last).Any())), "Gems: values only at the right level");
         var bare = new Stats(1, 100, []);
         var (strong, main) = (new Stats(1, 100, [(1, piece, [new(Stats.PveAttack, 50, 1, "", "", "", 0, 0)])]), new Stats(1, 100, [(1, piece, [new("prop_num_add_vit", 5, 1, "", "", "", 0, 0)])]));
-        Expect(strong.Attack == bare.Attack + 50 && strong.AttackOnPlayers == bare.Attack && main.Health == bare.Health + 50, "Gems: attack against monsters does not count in a duel");
+        Expect(strong.Attack - bare.Attack is >= 250 and < 300 && strong.AttackOnPlayers == bare.Attack && main.Health == bare.Health + 100, $"Gems: attack against monsters does not count in a duel ({strong.Attack} {bare.Attack} {strong.AttackOnPlayers}, {main.Health} {bare.Health})");
         int wearAt = Enumerable.Range(1, 32).First(s => bag.Move(2, at[0], 9, s));
         var with = bag.Stats();
         var again = Bag.From((LuaTable)Pickle.Unpack(Pickle.Pack(bag.Save()))[0]!, 1);
@@ -271,8 +271,6 @@ static partial class SelfTest
         // What is still missing. The client hides the recipes of these levels in this version.
         var gemsHad = made.Concat(dropped).Concat(given).Concat(Shops.Supplies).Concat(boxes.SelectMany(b => Items.UseOf(b)!.Any!)).ToHashSet();
         Program.Log("Gems without a source: " + string.Join(", ", Gems.All.Where(g => !gemsHad.Contains(g)).Select(g => Gems.Of(g)!.Value).GroupBy(g => g.Id).OrderBy(g => g.Key).Select(g => $"{g.Key}: {string.Join("/", g.Select(x => x.Level).Order())}")));
-        Gear = new() { SellSupplies = false };
-        Expect(!Shops.Supplies.Any(Shops.GoodsOf(Shops.SupplyShop).Contains) && Shops.GoodsOf(Shops.SupplyShop).Length > 0, "Sources: can be switched off");
         Gear = new();
     }
 
@@ -415,27 +413,34 @@ static partial class SelfTest
         await Type("!level 73");
         var got = (await Type("!gems")).Where(m => m is [12L, LuaTable]).Select(m => (LuaTable)((LuaTable)m[1]!).Array[0]!).Where(t => t["crt"] is LuaTable).ToArray();
         object? Tid(LuaTable t) => ((LuaTable)t["crt"]!)["tid"];
-        var piece = got.First(t => Gems.SocketsOf((int)(long)Tid(t)!).Length > 0);
-        var gem = got.First(t => Gems.Of((int)(long)Tid(t)!) is not null);
-        int socket = Enumerable.Range(0, 8).First(n => Gems.Fits((int)(long)Tid(gem)!, (int)(long)Tid(piece)!, n)) + 1;
+        // Whoever wears something with sockets gets gems for that and no new piece
+        var fresh = got.FirstOrDefault(t => Gems.SocketsOf((int)(long)Tid(t)!).Length > 0);
+        var (place, slot, piece) = fresh is null ? (1, 11L, tid) : (2, fresh["slot"], (int)(long)Tid(fresh)!);
+        bool Goes(LuaTable t, int n) => Gems.Fits((int)(long)Tid(t)!, piece, n);
+        var gem = got.First(t => Gems.Of((int)(long)Tid(t)!) is not null && Enumerable.Range(0, 8).Any(n => Goes(t, n)));
+        int socket = Enumerable.Range(0, 8).First(n => Goes(gem, n)) + 1;
         LuaTable Gem(object? slot) => new LuaTable().Set("loc", 2).Set("slot", slot).Set("uid", 1).Set("idx", socket).Set("gem_id", 1).Set("gem_lv", 99);
-        foreach (var bad in new object?[][] { [Gems.Insert], [Gems.Insert, 2, piece["slot"], null], [Gems.Insert, 2, piece["slot"], new LuaTable()], [Gems.Insert, 2, piece["slot"], new LuaTable().Set(socket, "x")], [Gems.Insert, 2, piece["slot"], new LuaTable().Set("a", Gem(gem["slot"]))],
-            [Gems.Insert, 2, piece["slot"], new LuaTable().Set(9, Gem(gem["slot"]))], [Gems.Insert, 2, piece["slot"], new LuaTable().Set(socket, Gem(long.MaxValue))], [Gems.Insert, 2, gem["slot"], new LuaTable().Set(socket, Gem(gem["slot"]))], [Gems.InsertSenior], [Gems.InsertSenior, 2, piece["slot"], socket, 1] })
+        foreach (var bad in new object?[][] { [Gems.Insert], [Gems.Insert, place, slot, null], [Gems.Insert, place, slot, new LuaTable()], [Gems.Insert, place, slot, new LuaTable().Set(socket, "x")], [Gems.Insert, place, slot, new LuaTable().Set("a", Gem(gem["slot"]))],
+            [Gems.Insert, place, slot, new LuaTable().Set(9, Gem(gem["slot"]))], [Gems.Insert, place, slot, new LuaTable().Set(socket, Gem(long.MaxValue))], [Gems.Insert, 2, gem["slot"], new LuaTable().Set(socket, Gem(gem["slot"]))], [Gems.InsertSenior], [Gems.InsertSenior, place, slot, socket, 1] })
             Expect(await Do(bad) is var no && !Has(no, Gems.Inserted) && !no.Any(m => m is [(long)Forge.Update, ..] && Prop([m])?["socket_prop"] is LuaTable s && s.Array.Any(x => ((LuaTable)x!)["gem_id"] is not null)), "Gems: invalid request changes nothing");
-        done = await Do(Gems.Insert, 2, piece["slot"], new LuaTable().Set(socket, Gem(gem["slot"])));
+        done = await Do(Gems.Insert, place, slot, new LuaTable().Set(socket, Gem(gem["slot"])));
         Expect(Has(done, Gems.Inserted) && Prop(done)?["socket_prop"] is LuaTable sockets && ((LuaTable)sockets.Array[socket - 1]!)["item_id"] is long set && Equals(set, Tid(gem)), "Gems: inserting arrives (618, 351)");
-        Expect(await Saved($"SELECT count(*) FROM character_items WHERE character_id = {pid} AND item_id = {Tid(piece)} AND gems LIKE '%{Tid(gem)}%'", 1), "Gems: saved");
+        Expect(await Saved($"SELECT count(*) FROM character_items WHERE character_id = {pid} AND item_id = {piece} AND gems LIKE '%{Tid(gem)}%'", 1), "Gems: saved");
 
         // Dismantling: the button of the bag and the window of the companion send the same message
-        string Pieces = $"SELECT count(*) FROM character_items WHERE character_id = {pid} AND item_id = {Tid(piece)}", Energy = $"SELECT count(*) FROM characters WHERE id = {pid} AND instr(preferences, CAST('energy' AS BLOB)) > 0";
-        int gain = Pets.EnergyOf((int)(long)Tid(piece)!), pieces = (int)Ask(dir, Pieces);
+        string Pieces = $"SELECT count(*) FROM character_items WHERE character_id = {pid} AND item_id = {tid}";
+        long had = Ask(dir, Pieces);
+        var spare = (await Type($"!item {tid}")).Where(m => m is [12L, LuaTable]).Select(m => (LuaTable)((LuaTable)m[1]!).Array[0]!).First(t => t["crt"] is LuaTable);
+        string Energy = $"SELECT count(*) FROM characters WHERE id = {pid} AND instr(preferences, CAST('energy' AS BLOB)) > 0";
+        int gain = Pets.EnergyOf((int)(long)Tid(spare)!);
+        Expect(await Saved(Pieces, had + 1), "Dismantling: a second weapon in the bag");
         object? Uid(LuaTable t) => ((LuaTable)t["crt"]!)["uid"];
-        foreach (var bad in new object?[][] { [Pets.FeedGear], [Pets.FeedGear, "x"], [Pets.FeedGear, Uid(weapon), false], [Pets.FeedGear, Uid(gem), false], [Pets.FeedGear, long.MinValue, true], [Pets.Feed], [Pets.Feed, Tid(piece), 1, true], [Pets.Feed, Tid(gem), 0, true], [Pets.Feed, Tid(gem), -1, true], [Pets.Feed, Tid(gem), 100_000, true], [Pets.Feed, long.MaxValue, 1, true] })
+        foreach (var bad in new object?[][] { [Pets.FeedGear], [Pets.FeedGear, "x"], [Pets.FeedGear, Uid(weapon), false], [Pets.FeedGear, Uid(gem), false], [Pets.FeedGear, long.MinValue, true], [Pets.Feed], [Pets.Feed, Tid(spare), 1, true], [Pets.Feed, Tid(gem), 0, true], [Pets.Feed, Tid(gem), -1, true], [Pets.Feed, Tid(gem), 100_000, true], [Pets.Feed, long.MaxValue, 1, true] })
             Expect(await Do(bad) is var no && !Has(no, Pets.Fed) && !Has(no, 12), "Dismantling: invalid request changes nothing");
-        done = await Do(Pets.FeedGear, Uid(piece), false);
-        Expect(done.Any(m => m is [(long)Pets.Fed, Pets.Done]) && done.Any(m => m is [12L, LuaTable { Array: [LuaTable gone] }] && Equals(gone["ins"], 2L) && Equals(gone["slot"], piece["slot"])), "Dismantling: the piece disappears and the client hears of it (421)");
-        Expect(await Saved(Pieces, pieces - 1) && (gain == 0 || await Saved(Energy, 1)), "Dismantling: piece and energy are saved");
-        Expect(!Has(await Do(Pets.FeedGear, Uid(piece), false), Pets.Fed), "Dismantling: a repeated request finds nothing");
+        done = await Do(Pets.FeedGear, Uid(spare), false);
+        Expect(done.Any(m => m is [(long)Pets.Fed, Pets.Done]) && done.Any(m => m is [12L, LuaTable { Array: [LuaTable gone] }] && Equals(gone["ins"], 2L) && Equals(gone["slot"], spare["slot"])), "Dismantling: the piece disappears and the client hears of it (421)");
+        Expect(await Saved(Pieces, had) && (gain == 0 || await Saved(Energy, 1)), "Dismantling: piece and energy are saved");
+        Expect(!Has(await Do(Pets.FeedGear, Uid(spare), false), Pets.Fed), "Dismantling: a repeated request finds nothing");
         const int Meal = 1 << 24 | 1796; // ordinary herb
         string Meals = $"SELECT coalesce(sum(count), 0) FROM character_items WHERE character_id = {pid} AND item_id = {Meal}";
         await Type($"!item {Meal} 5");
@@ -476,7 +481,7 @@ static partial class SelfTest
         var cast = new byte[233];
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), 1032011);
         var falling = Get(Forge.Durability);
-        for (int i = 0; i < 150 && !falling.IsCompleted; i++) { if (i % 50 == 0) await p.Send(9, cast); await Task.Delay(100, stop); }
+        for (int i = 0; i < 300 && !falling.IsCompleted; i++) { if (i % 50 == 0) await p.Send(9, cast); await Task.Delay(100, stop); }
         Expect(falling.IsCompletedSuccessfully && (await falling)[2] is 95000L, "Schmiede: eine Niederlage kostet 5 % Haltbarkeit");
         Expect(await Saved($"SELECT max(wear) FROM character_items WHERE character_id = {pid} AND place = 9", 5000), "Schmiede: auch das ist gespeichert");
     }

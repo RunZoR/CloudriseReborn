@@ -5,8 +5,8 @@ implementation: partial
 reviewed_at: 2026-12-31
 source_digest: db0f58dbd4baa00fb9ad09d99ab08c00cd4a983ad5b4cc4dd16b35e5fd24d9e7
 review_interval_days: 30
-sources: [server/Content.cs, server/OnlineTime.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Quests.Talks.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Game.StoryWays.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Walker.cs, server/SelfTest.MainStory.cs, server/SelfTest.Spots.cs, server/Content.Friendship.cs, server/Friendship.cs, server/Game.Friendship.cs, server/SelfTest.Friendship.cs, server/Items.cs]
-tests: [W01, W02, W10, W11, W12, W13, W14, W16, W17, W18, W19, W20, W21, W22]
+sources: [server/Content.cs, server/OnlineTime.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Crowd.cs, server/Quests.Talks.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Walker.cs, server/SelfTest.MainStory.cs, server/SelfTest.Spots.cs, server/Content.Friendship.cs, server/Friendship.cs, server/Game.Friendship.cs, server/SelfTest.Friendship.cs, server/Items.cs, server/Chapters.cs, server/Game.Chapters.cs, server/Game.Signs.cs, server/Secluded.cs, server/Game.Secluded.cs]
+tests: [W01, W02, W10, W11, W12, W13, W14, W16, W17, W18, W19, W20, W21, W22, W52, W53, W64]
 ---
 # Quests
 
@@ -17,6 +17,26 @@ Internal level 37 displays as 1. Experience approximates three same-level quests
 On map 5 the scene zones `huangling` and `gear_260` (the mausoleum) occupy the place of the sword terrace. The cutscene script of the client switches between the two. The server hides the mausoleum on entry. While one of the quests 2941 to 2944, 2946 to 2948 or 2952 to 2955 is active it shows the mausoleum, hides the terrace and sets the player down at the door. This begins within 15 m of the door or of a figure of the hall. The seven enemies are sent only during the vision, and outside of it they neither notice a player nor can be hit. The phantom 5637 of 2944 is one of them (`Goal.Hunt`). The client calls its goal a scripted one, but has it as an elite of a hostile faction and without any words, so it is defeated here. That is our reading. A fall leads back to the door and leaves the terrace visible as well.
 
 The hall goes on behind the last enemy 5633: north, then east, under a roof until 80 m before the swords of 2952 to 2954 at (45573, -45186). The height map has a floor all the way (`Game.Hall`). About 25 m of it, around (31000, -54500), lie in filled space 26 m high whose purpose is unknown, perhaps the gate the hint of 2946 names. Whether the client lets one through has not been seen. Behind the roof the terrace is shown again, because the platform of the swords may be one of the hidden parts. The vision ends there after 2955. NPC 5615 of 2956 stands 770 m lower, so the server takes the player down once the scene after 2955 is over. That a script did so in the original is our conclusion. Places of the enemies and of the phantom in this hall are set by hand from the height map (source `hand` in the export), since export 135 along the dry corridor from the door to 5652. The places to reach in 2946 and 2947 are those of their enemies, because the texts say to go on. Beside the corridor are ponds. The height map has a floor at their surface too, told apart only by its mask: bit 1 is ground, bit 2 without it is filled space such as water, but also the inside of houses on map 3. The server does not use the mask yet, so ways of enemies can lead over water. It is assumed that zones are visible by default and that collision follows visibility. The lighting of the hall is not switched.
+
+Only the 16 nearest NPCs show their sign, and the server exchanges them while the player walks. The client has room for 36 at once and would leave out some close by on the busiest map, see [QST-002](../05-Development/Tasks/QST-002.md).
+
+## Opponents for one step
+
+Some quests end in a fight with somebody who otherwise stands there in peace: the masters of the classes on Cloudrise test their pupils, a friend has gone mad. The script of the quest called an opponent for it. An enemy with the name of a peaceful person on the same map, whom exactly one goal of one quest names alone, is such an opponent (`Quests.Npc.Rival`, 22 of them, custom rule). `Game.Rivals` lets him come at the place of the goal when somebody with that step is on the map, and he leaves when nobody needs him any more. Everybody on the map can see him and help. He does not attack first.
+
+## Places without a road
+
+The maps of games (`Travel.IsPlayground`, the snowball fight 2018 and the fight of the ducks 2547) count as such places although the table has travel points for them. 37 maps with quests have no travel point and are no dungeon with an entrance: visions, memories, hidden caves, the first map and the training platform (`Secluded`). On the original server the script of the quest set the player down there, many descriptions say so ("touch the core to enter the vision"). Here the server asks with the client's own window, message 656 with the tag `scene`: "Enter ...?" (custom rule for when it asks, the window is the original one).
+
+- It asks when the next step of a quest is on such a map, when the one who gives the following quest stands there, and from there when nothing is left to do or the quest goes on elsewhere. After a login it asks once for the quests that are open.
+- One arrives in front of the person or thing that is meant, 9 m or more from enemies, or right at the place that has to be reached.
+- Talking again to whoever sent the player there asks again. So does `!story`, for one place after the other, at last also for places where quests begin that nothing leads to. `!leave` leads back to where the player was before, without that to the travel point closest to the next step. Whoever falls there gets up where he arrived.
+
+A simulated Bard went through the whole story over the network on 2026-12-29 with nothing but these ways, the travel points and the entrances of the three dungeons one can enter alone, a Berserker as well: 2841 and 2819 quests, level 1 to 73, the window asked 118 times and nothing got stuck. What stays closed to a single player are 18 quests that lead into dungeons for five or ten, with about 100 behind them.
+
+Steps of the running biography are the exception: there the server takes the player along without asking, and the way back is the same.
+
+`!quest ID` lets administrators begin anywhere.
 
 ## Places of goals
 
@@ -41,6 +61,10 @@ The client table `cutscene_replay` names the quests of each story scene. 146 of 
 
 Open: about 20 scenes that are missing in this client, and the exact moments.
 
+## Chapters
+
+The window with the storyline (`addons/QuestChapter`) has the chapters of the story for each class, from the client table `quest_chapter`. The client works out the progress by itself, but it shows nothing before it knows which rewards were taken. A chapter can have one reward for its quests and one for everything it asks for: level, quests, biographies. The server checks the same conditions (`Chapters`). What asks for reputation, an achievement or one of the two camps stays closed, because nobody has them here. Reputation as a reward is left out.
+
 ## The main story from end to end
 
 The self-test group hauptgeschichte plays all main quests with each of the ten classes over the connection, in the order they open (`SelfTest.MainStory.cs`). It uses only the ways a player has: travel points, guides, dungeons with an entrance, and wherever the server brings somebody. A fault is noted, the step is taken by force and the story goes on, so one run finds all. `KnownStoryFaults` lists them with their classes. A new one fails the test, and so does a line that is no longer true. On 2026-12-31 it found 41, and 37 of them were repaired on the same day. What is left are 4 scenes that never play, because the client files them under another map than the one where their quest ends (1845, 2643, 4325 twice).
@@ -61,11 +85,11 @@ The queue, the choice of the figure and the order with scenes are our own choice
 
 ### Places without a travel point
 
-Twelve maps of the main story have no travel point: 1, 5, 20, 24, 1019, 1020, 1023, 1030, 1031, 2001, 2535 and 2550 beside the dungeons, map 5 being the first map of the older classes. `Game.StoryWays.cs` takes the player there once, as soon as the next step is there, whether it is to accept, to do or to hand in something. Scenes, fights, dungeons and the spirit realm come first. Whoever travels on before that is left alone.
+Twelve maps of the main story have no travel point: 1, 5, 20, 24, 1019, 1020, 1023, 1030, 1031, 2001, 2535 and 2550 beside the dungeons, map 5 being the first map of the older classes. The way there is the one for all quests (`Secluded`, described above): the server asks with the client's own window as soon as the next step is there, and after the last one whether to go back. Main built a second way for the main story on 2026-12-31 (`Game.StoryWays.cs`). It is left out here so that there is only one, but what it knew about the way back is in.
 
-After signing in or with a new level there is only a hint in the chat. `!story` leads back after leaving. If the story waits in several such places, `!story 2` takes the next one.
+`!story` asks again after leaving. If quests wait in several such places, type it again for the next one.
 
-Evidence: the texts of the quests on 1019, 1030 and 1031 say that whoever leaves can touch the core of fire, metal or water on map 17 again. Those are the things 4262, 4274 and 4280, which quests 496, 464 and 470 touch right before. For 2001 they name meditation at the stone of the swordsmen (4705 on 3002) and playing for the master of class 3 (3343 on 3003). A click on them leads back while the story is there. That the server takes the player to the other maps, when it does so, the place of arrival next to the goal, the hint and the command are our own choice.
+Evidence: the texts of the quests on 1019, 1030 and 1031 say that whoever leaves can touch the core of fire, metal or water on map 17 again. Those are the things 4262, 4274 and 4280, which quests 496, 464 and 470 touch right before. For 2001 they name meditation at the stone of the swordsmen (4705 on 3002) and playing for the master of class 3 (3343 on 3003). A click on them asks as well while a quest waits there (`Story.Gates`). That the server takes the player to the other maps, when it does so, the place of arrival next to the goal, the hint and the command are our own choice.
 
 Class 8 has no first map of its own in this client. The export lets it take part in everything the first six classes can do, since export 130 also in their cutscenes. With the scene after quest 2956 comes the journey to map 1.
 
@@ -115,7 +139,7 @@ Only biography 103 of the released set asks for friendship (master 5 level 3 and
 
 ## Daily and weekly activities
 
-The window for practice (问道修行) lists activities with a reset. Those the server has something for begin on their own with the level, stand in the list of quests, and their reward is taken from the window:
+The window for practice (问道修行) lists activities with a reset. Those the server has something for begin on their own with the level, and their reward is taken from the window. They only show there: the client leaves quests with `Repeat` 2 out of its list of quests and out of the lines beside the map. That the original marked these so is an estimate: the rows of the client only hold names, goals and conversations.
 
 | Activity | Reset at 6:00 | What to do |
 |---|---|---|
@@ -132,7 +156,11 @@ The quest texts name the dungeons: 天荒魔渚 and 鼎湖 for grown characters,
 
 Estimates: the order of dungeons and bounties, one biography and three spirits as the number needed, that any difficulty and any biography counts, that the whole sum of the text is paid at the end (part of it came from events within the dungeon), paying forgotten rewards. The client resets world bosses twice a week, here they pay once.
 
-Left out: arenas, battlefields, small games, seasonal events, 步云任侠, whose enemies the client does not name, and bounties on map 33, which has no travel point.
+The window is empty until the server fills it. The client asks for the list only after `UpdateActivityDate` has told it of a new day, so the server sends it on arrival, with a new level, after a defeated world boss and at six in the morning.
+
+The button of the dungeon of the day opens the [search for one of several dungeons](Finder.md#one-of-several-dungeons). The dungeon counts however one gets there.
+
+Left out: arenas, battlefields, small games, seasonal events, 步云任侠, whose enemies the client does not name, and bounties on map 33, which has no travel point. The window shows them all the same, with the text of the quest they had. For twelve of them the server sends that text and nothing else (`Activities.OnlyDescribed`), no quest is accepted and no reward is promised.
 
 Public sources, read 2026-12-30: [player wiki on 秘境讨伐](https://wiki.biligame.com/gjqtwiki/秘境讨伐) (daily, one random small dungeon to 100 percent, new at 6:00), [on 问道修行](https://wiki.biligame.com/gjqtwiki/问道修行) (general). Nothing was found on the weekly ones.
 

@@ -40,8 +40,6 @@ sealed partial class Fight
         }
     }
 
-    /// <summary>Flying or gliding.</summary>
-    public bool IsAloft(long pid) { lock (_lock) return Buffs.Has(pid, Mounts.Flying) || Buffs.Has(pid, Combat.GlideBuff); }
     public bool HasWings(long pid) { lock (_lock) return Buffs.Has(pid, Mounts.Flying); }
 
     // Flying begins and ends in the client, this buff only allows it.
@@ -49,7 +47,7 @@ sealed partial class Fight
     {
         bool may = mount.Flies && _pilots.Contains(pid) && Mounts.CanFlyOn(at.Map);
         if (may == Buffs.Has(pid, Mounts.Flying)) return;
-        if (may) Buffs.Give(pid, Mounts.Flying, 1, 0, pid); else { Touchdown(pid); Buffs.Remove(pid, Mounts.Flying); }
+        if (may) { Tether(pid, true); Buffs.Give(pid, Mounts.Flying, 1, 0, pid); } else { Touchdown(pid); Buffs.Remove(pid, Mounts.Flying); Tether(pid, false); }
         frameToViewers(at.Scene, pid, World.SyncUpdate, World.Wings(pid, may));
     }
 
@@ -64,9 +62,12 @@ sealed partial class Fight
     }
     readonly Dictionary<long, Soaring> _soaring = [];
     readonly Dictionary<long, (double Z, long At)> _leapt = []; // where the last jump began
+    /// <summary>In the air after a jump. The client only tells when one begins, and none takes longer than this.</summary>
+    internal bool Leaps(long pid) => _leapt.TryGetValue(pid, out var leap) && Environment.TickCount64 - leap.At < 900;
     const double TakesOff = 60, NearGround = 150; // how far up it is no hill any more, and how much higher than the start it lands at once
     const int Lands = 300, LandsHigh = 3000; // milliseconds without moving after coming down
 
+    public bool IsGliding(long pid) { lock (_lock) return Buffs.Has(pid, Combat.GlideBuff); }
     public bool IsSoaring(long pid) { lock (_lock) return _soaring.GetValueOrDefault(pid) is { Up: true }; }
 
     void Hover(long pid, Place at)
@@ -132,6 +133,7 @@ sealed partial class Fight
                 frameToViewers(at.Scene, pid, World.SyncUpdate, World.Riding(pid, null));
                 if (flew) frameToViewers(at.Scene, pid, World.SyncUpdate, World.Wings(pid, false));
             }
+            if (flew) Tether(pid, false);
             Pace(pid);
             return true;
         }
@@ -192,19 +194,18 @@ sealed partial class Fight
         }
     }
 
-    /// <summary>The player ends a buff by hand. Only possible for a mount, the boost and a meal.</summary>
+    /// <summary>The player ends a buff by hand. Only possible for a mount, the boost, a meal and what the client's table allows.</summary>
     public bool EndByHand(long pid, long uid)
     {
         lock (_lock)
         {
             int tid = Buffs.TidOf(pid, uid);
-            if (Cooking.BuffOf(tid) is not null)
-            {
-                Buffs.Remove(pid, tid);
-                Pace(pid);
-                return true;
-            }
-            return _riding.TryGetValue(pid, out var mount) && (tid == mount.Buff ? Dismount(pid) : tid == Mounts.Boost && Brake(pid));
+            if (tid is Mounts.Navigation or Mounts.Following) { Buffs.Remove(pid, tid); return true; }
+            if (_riding.TryGetValue(pid, out var mount) && (tid == mount.Buff || tid == Mounts.Boost)) return tid == mount.Buff ? Dismount(pid) : Brake(pid);
+            if (Cooking.BuffOf(tid) is null && _stage?.MayEnd(tid) != true) return false;
+            Buffs.Remove(pid, tid, Buffs.ByHand);
+            Pace(pid);
+            return true;
         }
     }
 }

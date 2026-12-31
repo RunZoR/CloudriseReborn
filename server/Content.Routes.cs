@@ -8,17 +8,20 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    /// <summary>Set by hand for one dungeon: where one arrives, which bosses are reached on foot, and which enemies stand before each of them.</summary>
-    sealed record Route(float[] Start, Dictionary<int, float[]> Enters, int[] OnFoot, int[][] Kinds);
+    /// <summary>Set by hand for one dungeon: where the way to a boss begins, which bosses are reached on foot, and which enemies stand before each of them.</summary>
+    sealed record Route(Dictionary<int, float[]> Enters, int[] OnFoot, int[][] Kinds);
 
     static readonly Dictionary<int, Route> Routes = new()
     {
-        // Yemo City. The way begins where the client's own trigger lets the spider down (maps/d55/client_triggers.tab, a little before it is our guess) and runs along
+        // Yemo City. The way begins a little before the client's own trigger that lets the spider down (maps/d55/client_triggers.tab, see Starts) and runs along
         // both patrols to Wu Yeyu. No way on foot leads on from there: cutscene cg_d55_03 shows the player arriving in front of the palace, that is where the portal
         // leads. From the palace on everything is connected. Its enemies are the soldiers of Hezhao (5712 to 5717), after Mengdu the changed ones (5718 to 5720).
-        [1028] = new([-13500, 10900, 6420, 45], new() { [1] = [23855, 2924, 8518, 225] }, [2],
+        [1028] = new(new() { [1] = [23855, 2924, 8518, 225] }, [2],
             [[5714, 5713, 5715, 5712, 5716, 5717], [5713, 5715, 5712, 5714, 5717, 5716], [5718, 5719, 5718, 5720]]),
     };
+
+    /// <summary>Where one arrives in a dungeon, as the owner remembers it (30 December 2026, he stood there and pressed the button). Everything else of it is found as usual.</summary>
+    static readonly Dictionary<int, float[]> Starts = new() { [1001] = [-2667, -30158, 8260, 102], [1028] = [-15505, 10763, 6300, 336] };
 
     const double Steepest = 0.8, LongestLeg = 70000;
     const double Steep = 5; // on the net made from the heights every connection can be walked
@@ -27,6 +30,32 @@ static partial class Content
     static float[][] PatrolsOf(Source from, int map) => [.. (Sub(from.Tables["path_infos"], (long)map)?.Values.OfType<Table>() ?? [])
         .Select(p => Sub(p, "tPosList")?.Values.OfType<Table>().FirstOrDefault()).OfType<Table>()
         .Select(p => new[] { (float)Num(p, "fX"), (float)Num(p, "fY"), (float)Num(p, "fZ") })];
+
+    /// <summary>
+    /// The ways of the patrols: in a circle (loop) or there and back. Those that end somewhere (none) belong to scenes. A script of the way says who walks it only in one case: "shuiyuansu",
+    /// the spirits of water. The scripts themselves are not in the client.
+    /// </summary>
+    internal static Dungeons.Round[] RoundsOf(Table? ways, Table? npcs, int map, int[] kinds) => [.. (Sub(ways, (long)map)?.OrderBy(p => p.Key is long n ? n : 0).Select(p => p.Value).OfType<Table>() ?? [])
+        .Select(p => (Info: Sub(p, "info"), At: (Table[])[.. Sub(p, "tPosList")?.OrderBy(x => x.Key is long n ? n : 0).Select(x => x.Value).OfType<Table>() ?? []]))
+        .Where(p => p.Info is not null && Str(p.Info, "szPathType") is "loop" or "back" && p.At.Length > 1)
+        .Select(p => new Dungeons.Round(Str(p.Info!, "szPathType") == "loop", [.. p.At.Select(x => new[] { (float)Num(x, "fX"), (float)Num(x, "fY"), (float)Num(x, "fZ") })], [.. p.At.Select(x => Math.Clamp(Int(x, "dwWaitMS"), 0, 60_000))])
+            { Kinds = Str(p.Info!, "szScripts").Contains("shuiyuansu") ? [.. kinds.Where(k => Str(Sub(npcs, (long)k), "prop_base_name").Contains("水灵"))] : [] })
+        .Where(r => Far(r.Points[0], r.Points[1]) > 100)];
+
+    /// <summary>A group of three at the beginning of each patrol, side by side and looking along its way.</summary>
+    static float[][][] WatchOf(Source from, int map)
+    {
+        var all = new List<float[][]>();
+        foreach (var path in Sub(from.Tables["path_infos"], (long)map)?.Values.OfType<Table>() ?? [])
+        {
+            var way = (Sub(path, "tPosList")?.OrderBy(p => p.Key is long n ? n : 0).Select(p => p.Value).OfType<Table>() ?? []).Select(p => new[] { (float)Num(p, "fX"), (float)Num(p, "fY"), (float)Num(p, "fZ") }).ToArray();
+            if (way.Length < 2 || Far(way[0], way[1]) < 1 || all.Any(g => Far(g[0], way[0]) < 1200)) continue;
+            float face = Toward(way[0], way[1]);
+            double side = (face + 90) * Math.PI / 180;
+            all.Add([.. new[] { 0, 220, -220 }.Select(d => new[] { way[0][0] + (float)(d * Math.Cos(side)), way[0][1] + (float)(d * Math.Sin(side)), way[0][2], face })]);
+        }
+        return [.. all];
+    }
 
     static double Far(float[] a, float[] b) => Math.Sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
     static float Toward(float[] from, float[] to) => (float)((Math.Atan2(to[1] - from[1], to[0] - from[0]) * 180 / Math.PI + 360) % 360);
@@ -43,7 +72,17 @@ static partial class Content
         var ways = bosses.Select(b => ground?.WaysFrom(b, Steepest)).ToArray();
         var patrols = PatrolsOf(from, map);
 
-        float[] start = hand?.Start ?? StartOf(ground, ways[0], ways.Length > 1 ? ways[1] : null, patrols) ?? stops[0].Arrive;
+        // Some raids keep their ground to themselves. Where their patrols begin somebody stood for sure, so there is a group at each of them.
+        if (ground is null)
+        {
+            if (crowded)
+                foreach (var here in WatchOf(from, map).GroupBy(p => Enumerable.Range(0, bosses.Length).MinBy(i => Far(bosses[i], p[0]))))
+                    if (here.Where(p => bosses.All(b => Far(b, p[0]) >= 1800)).ToArray() is { Length: > 0 } packs)
+                        stops[here.Key] = stops[here.Key] with { Packs = packs, Known = packs.Length, Way = 1 };
+            return ([.. stops.Select((s, i) => s with { Enter = s.Arrive })], stops[0].Arrive);
+        }
+
+        float[] start = Starts.GetValueOrDefault(map) ?? StartOf(ground, ways[0], ways.Length > 1 ? ways[1] : null, patrols) ?? stops[0].Arrive;
         var taken = new List<float[]>(bosses) { start };
         foreach (var s in stops) taken.AddRange([s.Arrive, s.Gate]);
         if (hand is not null) taken.AddRange(hand.Enters.Values);
@@ -68,11 +107,11 @@ static partial class Content
     /// <summary>The groups on the way to a boss, and how many of them stand where the client has a patrol. Their places are added to the taken ones.</summary>
     static (float[][][] Packs, int Known) LegContent(Ground ground, float[][] path, float[][] patrols, List<float[]> taken)
     {
-        // Patrols that belong to this leg: they stand on it, or a little off it
-        var sure = patrols.Where(p => path.Min(n => Far(n, p)) < 2500 && taken.All(t => Far(t, p) >= 1800)).ToArray();
+        // Patrols that belong to this leg: they stand on it, or a little off it. They have been there for sure, so they may come closer to a boss than others.
+        var sure = patrols.Where(p => path.Min(n => Far(n, p)) < 2500 && Far(path[0], p) >= 1800 && taken.All(t => Far(t, p) >= 1000)).ToArray();
         var known = new List<float[][]>();
         foreach (var p in sure)
-            if (known.All(k => Far(k[0], p) >= 1200) && PackAt(ground, p, path) is { } pack) { known.Add(pack); taken.Add(pack[0]); }
+            if (known.All(k => Far(k[0], p) >= 800) && PackAt(ground, p, path) is { } pack) { known.Add(pack); taken.Add(pack[0]); }
         var others = new List<float[][]>();
         double since = 0;
         for (int n = 1; n < path.Length; n++)
@@ -121,7 +160,7 @@ static partial class Content
             float[]? origin = null;
             if (i == 0)
             {
-                if (!Reached(enter) || stop.Packs.Length == 0) enter = StartOf(mesh, ways, stops.Count > 1 ? mesh.WaysFrom(bosses[1], Steep) : null, patrols) ?? stop.Arrive;
+                if (!Starts.ContainsKey(map) && (!Reached(enter) || stop.Packs.Length == 0)) enter = StartOf(mesh, ways, stops.Count > 1 ? mesh.WaysFrom(bosses[1], Steep) : null, patrols) ?? stop.Arrive;
                 start = enter;
                 origin = enter;
             }

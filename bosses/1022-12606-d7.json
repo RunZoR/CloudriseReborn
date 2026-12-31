@@ -3,41 +3,23 @@
   "name": "Langren Hatemonger",
   "basic": 4101274,
   "modes": [7],
-  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard zones hit is our own choice. He lets go of the power of his sword before each element. The lightning is counted from how many stand together instead of jumping. That tanks take less of the cleave is missing.",
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed.",
   "phases": [
     {
-      "name": "Blade",
-      "untilSeconds": 42.6,
+      "name": "Fight",
       "steps": [
-        { "at": 8, "every": 35, "skill": 4101275, "target": "tank", "damage": 0.6, "note": "time guessed" },
-        { "at": 16, "every": 35, "skill": 4101277, "target": "random", "damage": 0.45, "note": "time guessed" },
-        { "at": 24, "every": 35, "skill": 4101279, "target": "tank", "damage": 0.4, "rush": [1.6, 3.6], "note": "time guessed" },
-        { "at": 30, "every": 90, "skill": 4101286, "target": "tank", "damage": 0, "note": "time guessed" },
-        { "at": 30.4, "every": 90, "spawn": 13954, "count": 2, "distance": 500, "ifAtMost": 2 },
-        { "at": 33, "every": 35, "skill": 4101281, "target": "random", "damage": 0.5, "note": "time guessed" }
-      ]
-    },
-    {
-      "name": "Power",
-      "steps": [
-        { "at": 0, "every": 196.0, "skill": 4101282, "target": "tank", "damage": 0, "buff": 100000 },
-        { "at": 7.5, "every": 196.0, "skill": 4101284, "target": "random", "damage": 0, "rush": [4.25, 6.05], "zones": [{"on": "boss", "at": 3.23, "times": 2, "pause": 0.44, "every": 0.4, "radius": 450, "angle": 60, "ratio": 0.8, "effect": 14330296}, {"on": "boss", "at": 4.25, "times": 8, "pause": 0.25, "every": 0.25, "radius": 400, "ratio": 0.3, "effect": 14330294}, {"on": "boss", "turns": [90, -90, 0, 180, 45, -130, 135, -45], "at": 4.4, "times": 2, "pause": 1, "shoots": 1000, "thing": 100004, "carries": "npc/boss_hrhmf_strike015", "radius": 100, "lasts": 4, "every": 2, "ratio": 0.8, "effect": 14330298}], "warn": "Fire: out of his way, dodge the whirls!" },
-        { "at": 18, "every": 196.0, "skill": 4101276, "target": "tank", "damage": 0.6, "note": "time guessed" },
-        { "at": 27, "every": 196.0, "skill": 4101278, "target": "random", "damage": 0.45, "note": "time guessed" },
-        { "at": 36, "every": 196.0, "skill": 4101280, "target": "tank", "damage": 0.4, "rush": [1.6, 3.6], "note": "time guessed" },
-        { "at": 46, "every": 196.0, "skill": 4101281, "target": "random", "damage": 0.5, "note": "time guessed" },
-        { "at": 53, "every": 196.0, "skill": 4101479, "target": "tank", "damage": 0, "note": "time guessed" },
-        { "at": 53.4, "every": 196.0, "spawn": 13955, "count": 2, "distance": 500, "ifAtMost": 2 },
-        { "at": 60.5, "every": 196.0, "skill": 4101282, "target": "tank", "damage": 0, "buff": 100000 },
-        { "at": 68.0, "every": 196.0, "skill": 4101285, "target": "tank", "damage": 0, "zones": [{"on": "all", "at": 3.1, "times": 7, "pause": 1.6, "radius": 500, "crowded": true, "ratio": 0.35, "effect": 14330299}], "warn": "Thunder: stay away from each other!" },
-        { "at": 84, "every": 196.0, "skill": 4101276, "target": "tank", "damage": 0.6, "note": "time guessed" },
-        { "at": 92, "every": 196.0, "skill": 4101278, "target": "random", "damage": 0.45, "note": "time guessed" },
-        { "at": 100, "every": 196.0, "skill": 4101280, "target": "tank", "damage": 0.4, "rush": [1.6, 3.6], "note": "time guessed" },
-        { "at": 108, "every": 196.0, "skill": 4101281, "target": "random", "damage": 0.5, "note": "time guessed" },
-        { "at": 113.5, "every": 196.0, "skill": 4101286, "target": "tank", "damage": 0, "note": "time guessed" },
-        { "at": 113.9, "every": 196.0, "spawn": 13954, "count": 2, "distance": 500, "ifAtMost": 2 },
-        { "at": 118.7, "every": 196.0, "skill": 4101282, "target": "tank", "damage": 0, "buff": 100000 },
-        { "at": 126.2, "every": 196.0, "skill": 4101283, "target": "tank", "damage": 0, "busy": 63.8, "zones": [{"on": "boss", "at": 1.5, "radius": 5000, "ratio": 0.8, "effect": 14330291}, {"on": "boss", "at": 2.4, "radius": 5000, "lasts": 59, "every": 1, "ratio": 0.21, "effect": 14330292}], "warn": "Ice: heal, and defeat him before you freeze!" }
+        { "at": 6, "every": 28, "skill": 4101275, "target": "tank", "note": "time guessed" },
+        { "at": 12.5, "every": 55.5, "skill": 4101277, "target": "random", "warn": "Away from the spinning sword!", "color": "yellow", "note": "recorded" },
+        { "at": 25.4, "every": 47.1, "skill": 4101279, "target": "random", "warn": "Get out of the line!", "color": "yellow", "note": "recorded" },
+        { "at": 33.2, "every": 47.7, "skill": 4101281, "target": "random", "warn": "Step out of the line!", "color": "yellow", "note": "recorded" },
+        { "at": 45.3, "every": 102, "skill": 4101284, "target": "far", "warn": "Out of his way, beware of the whirls of fire!", "note": "recorded" },
+        { "at": 51.9, "every": 62.6, "skill": 4101278, "target": "random", "note": "recorded" },
+        { "at": 61.1, "every": 120, "skill": 4101286, "warn": "Defeat the scouts, dodge the circles!", "color": "yellow", "note": "recorded" },
+        { "at": 62, "every": 120, "spawn": 13954, "count": 2, "distance": 700, "by": 4101286, "ifAtMost": 2 },
+        { "at": 100.4, "every": 102, "skill": 4101285, "target": "random", "lasts": 6, "warn": "Lightning: spread out and heal!", "note": "recorded" },
+        { "at": 121, "every": 120, "skill": 4101479, "note": "time guessed" },
+        { "at": 122, "every": 120, "spawn": 13955, "count": 2, "distance": 700, "by": 4101479, "ifAtMost": 2 },
+        { "at": 136.9, "every": 150, "skill": 4101283, "lasts": 8, "warn": "Destroy the ice before everybody freezes!", "note": "recorded" }
       ]
     }
   ]

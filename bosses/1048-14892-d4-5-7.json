@@ -1,0 +1,19 @@
+{
+  "boss": 14892,
+  "name": "Qigong Giant Spirit",
+  "basic": 1208,
+  "combo": [1209],
+  "modes": [4, 5, 7],
+  "note": "Skills and targets follow the dungeon journal. What each number does was matched to the journal by the warnings of that file. The pioneers who carry metal to him, the ballistas and the pieces of metal to hide behind are missing. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 18, "every": 40, "skill": 1214, "warn": "Beam: do not stand in front of him!", "color": "yellow", "note": "time guessed" },
+        { "at": 62.6, "every": 60.7, "skill": 1213, "warn": "The whole field shakes: reduce damage!", "note": "recorded" },
+        { "at": 75.5, "every": 37.4, "skill": 1211, "target": "random", "warn": "He leaps at one of you: out of the circle!", "color": "yellow", "note": "recorded" },
+        { "at": 331.3, "every": 60, "skill": 1217, "target": "random", "warn": "Balls of lightning: dodge!", "note": "recorded" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "boss": 205,
+  "name": "Tongpi",
+  "basic": 3007005,
+  "modes": [2, 3],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 13.5, "every": 21.4, "skill": 4102004, "target": "far", "warn": "Dodge his leap!", "color": "yellow", "note": "recorded" },
+        { "at": 16.3, "every": 21.4, "skill": 4103001, "target": "tank", "note": "recorded" },
+        { "at": 30.9, "every": 370.4, "skill": 4102007, "warn": "Lightning: leave the purple rings!", "note": "recorded" },
+        { "at": 40.8, "every": 31.5, "skill": 4102003, "target": "tank", "warn": "Away from him!", "color": "yellow", "note": "recorded" },
+        { "at": 123.5, "every": 370.4, "skill": 4102010, "warn": "Tank: keep him out of the green rings!", "color": "yellow", "note": "recorded. They reduce his damage" },
+        { "at": 216.1, "every": 370.4, "skill": 4102008, "warn": "Dodge the rings of ice!", "color": "yellow", "note": "recorded" },
+        { "at": 308.7, "every": 370.4, "skill": 4102009, "warn": "Dodge the rings of fire!", "color": "yellow", "note": "recorded" }
+      ]
+    }
+  ]
+}

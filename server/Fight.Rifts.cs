@@ -36,7 +36,7 @@ sealed partial class Fight
             if (open.Length == 0) return;
             int next = open[Random.Shared.Next(open.Length)];
             foreach (string name in (string[])[$"{run.Platform}_{next}", $"{next}_{run.Platform}"])
-                if (!IsOpen(run, name) && Appear(e, rifts.Npc, Spot(e, rifts.Doors[name]), true) is { } door) run.Open[name] = door;
+                if (!IsOpen(run, name) && Appear(e, rifts.Npc, PlaceOn(e, rifts.Doors[name]), true) is { } door) run.Open[name] = door;
             long now = Environment.TickCount64;
             (run.Platform, run.FetchAt) = (next, now + WaitsFor);
             run.Behind.Clear();
@@ -46,7 +46,7 @@ sealed partial class Fight
     }
 
     bool IsOpen(Choreography.Run run, string name) => run.Open.TryGetValue(name, out var door) && _enemies.ContainsKey(door.Npc.Uid);
-    static Place Spot(Enemy e, double[] at) => new(e.Map, at[0], at[1], at[2], at[3]);
+    static Place PlaceOn(Enemy e, double[] at) => new(e.Map, at[0], at[1], at[2], at[3]);
 
     /// <summary>It is somewhere else at once. The clients get it anew, so that nobody sees it fly there.</summary>
     void Shift(Enemy e, double[] to)
@@ -115,7 +115,7 @@ sealed partial class Fight
     void Shake(Enemy e, long pid, Choreography.Rifts rifts, List<(long, long)> fell)
     {
         foreach (var (buff, lasts) in rifts.Shocks) Buffs.Give(pid, buff, 1, lasts, e.Npc.Uid);
-        Hurt(pid, e.Npc.Uid, Stats.EnemyBlow(e.Npc.Level) * e.Npc.Power * rifts.Hurt, false, 0, rifts.Effect, false, fell);
+        Hurt(pid, e.Npc.Uid, Worth(e, 0) * rifts.Hurt, false, 0, rifts.Effect, false, fell);
     }
 
     /// <summary>The fight is over. Without rifts nobody gets down from a platform, so everybody comes back to the first.</summary>
@@ -128,7 +128,7 @@ sealed partial class Fight
         {
             lock (_lock)
                 foreach (long pid in playersOn(e.Scene))
-                    if (where(pid) is { } at && at.Scene == e.Scene && PlatformOf(rifts, at) != 0) Carry(pid, Spot(e, rifts.Places[0]), 0.5, FarthestRift);
+                    if (where(pid) is { } at && at.Scene == e.Scene && PlatformOf(rifts, at) != 0) Carry(pid, PlaceOn(e, rifts.Places[0]), 0.5, FarthestRift);
         });
     }
 
@@ -137,8 +137,10 @@ sealed partial class Fight
     {
         if (e.Run is not { Plan.Rifts: { } rifts } run) return;
         int to = (run.Platform + 1 + Random.Shared.Next(rifts.Places.Length - 1)) % rifts.Places.Length;
-        run.Passed[pid] = Environment.TickCount64 + 1500;
-        Carry(pid, Spot(e, rifts.Places[to]), 0.5, FarthestRift);
+        long now = Environment.TickCount64;
+        run.Passed[pid] = now + 1500;
+        run.FetchAt = Math.Max(run.FetchAt, now + WaitsFor); // whoever is alone would be back at once
+        Carry(pid, PlaceOn(e, rifts.Places[to]), 0.5, FarthestRift);
     }
 
     /// <summary>A ball goes slowly ahead of the boss and hurts whoever it touches. An open rift takes it to the other side.</summary>
@@ -191,7 +193,7 @@ sealed partial class Fight
                 {
                     if (next.GetValueOrDefault(pid) > now || where(pid) is not { } there || Math.Abs(there.Z + 300 - at.Z) > 500 || Way(there, at) > z.Radius + Body) continue;
                     next[pid] = now + (long)(z.Every * 1000) - 50;
-                    Hurt(pid, e.Npc.Uid, Stats.EnemyBlow(e.Npc.Level) * e.Npc.Power * Buffs.AttackOf(e.Npc.Uid) * z.Ratio, false, step.Skill, z.Effect, false, fell);
+                    Hurt(pid, e.Npc.Uid, Worth(e, 0) * Buffs.AttackOf(e.Npc.Uid) * z.Ratio, false, step.Skill, z.Effect, false, fell);
                 }
             }
             foreach (var (pid, death) in fell) playerDied(pid, death, true);
@@ -199,16 +201,14 @@ sealed partial class Fight
         frameToViewers(e.Scene, e.Npc.Uid, World.SyncLeave, World.Leave([uid]));
     }
 
-    /// <summary>With its shell broken it falls apart, lies there and gets up in a whirl.</summary>
-    int Collapse(Enemy e, int skill)
+    /// <summary>A player is taken to another place of the fight. False if he has fallen, is there already, or it is too far.</summary>
+    bool Carry(long pid, Place to, double seconds, double farthest)
     {
-        var attack = Scripted(Combat.AttacksOf(e.Npc.Tid), skill);
-        var at = Feet(e);
-        frameToViewers(e.Scene, e.Npc.Uid, World.MoveCombat, World.Casting(e.Npc.Uid, at, skill, e.Aim, at));
-        long life = e.Life, target = e.Aim;
-        foreach (var hit in Combat.HitsOf(skill)?.Hits ?? []) _ = Later(attack.Sing + hit.Time, () => Land(e, life, target, at, at, attack, hit, null));
-        e.NextAct = Environment.TickCount64 + attack.Lasts + 200;
-        e.Run!.Hold(attack.Lasts);
-        return attack.Sing;
+        if (_fallen.ContainsKey(pid) || where(pid) is not { } at || at.Map != to.Map) return false;
+        double way = Math.Sqrt((to.X - at.X) * (to.X - at.X) + (to.Y - at.Y) * (to.Y - at.Y) + (to.Z - at.Z) * (to.Z - at.Z));
+        if (way < 1 || way > farthest) return false;
+        Halt(pid);
+        if (way > StepAtMost) Lifted?.Invoke(pid, at with { X = to.X, Y = to.Y, Z = to.Z }); else Carry(pid, to.X, to.Y, to.Z, way / seconds);
+        return true;
     }
 }

@@ -1,0 +1,22 @@
+{
+  "boss": 15040,
+  "name": "Que Gui's Doppelgänger",
+  "stays": true,
+  "dying": 3007284,
+  "strengths": {"3007284": 0.5},
+  "modes": [2, 3],
+  "note": "A double of Que Gui (1064-14816). His relocations (3007289, 3007290, 3007292, 3007293) give it a buff that says which blow comes next, and it strikes when he does. The blow of its death is half as strong as in the table, our own choice.",
+  "phases": [
+    {
+      "name": "Double",
+      "waits": true,
+      "steps": [
+        { "at": 4, "every": 8, "skill": 3007296, "target": "random", "note": "time guessed" },
+        { "at": 0.5, "every": 1, "when": 2504, "skill": 3007294, "aside": true, "damage": 0.7, "note": "lane" },
+        { "at": 0.5, "every": 1, "when": 2505, "skill": 3007295, "aside": true, "damage": 0.7, "note": "fan" },
+        { "at": 0.5, "every": 1, "when": 2519, "skill": 3007302, "aside": true, "damage": 0.7, "note": "the other lane" },
+        { "at": 0.5, "every": 1, "when": 2520, "skill": 3007303, "aside": true, "damage": 0.7, "note": "the other fan" }
+      ]
+    }
+  ]
+}

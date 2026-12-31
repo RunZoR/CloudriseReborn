@@ -1,0 +1,17 @@
+{
+  "boss": 2681,
+  "name": "Priest of Blessing",
+  "basic": 4210039,
+  "distance": 1200,
+  "modes": [4, 5, 6, 7],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. For one who fights beside a boss.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 14, "every": 28, "skill": 4210043, "target": "random", "warn": "Away from the three who are chained!", "note": "time guessed" },
+        { "at": 27.5, "every": 28, "skill": 4210040, "target": "random", "note": "time guessed" }
+      ]
+    }
+  ]
+}

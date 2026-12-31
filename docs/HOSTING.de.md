@@ -6,7 +6,8 @@ Hier geht es um einen Server, den jeder aus dem Internet erreichen kann. Für de
 Ohne `-Internet` (Startskript) oder `--internet` (Server) kann sich von außen niemand verbinden. Das ändert sich nicht von selbst.
 
 **Geprüft ist:** der Selbsttest unter Windows und unter Ubuntu 24.04 (in WSL2), und ein Server unter Ubuntu, dem ein Testspieler von Windows aus
-auf demselben PC über die verschlüsselte Verbindung beigetreten ist. **Noch nicht geprüft:** das echte Spiel über diese Verbindung, zwei PCs in
+auf demselben PC über die verschlüsselte Verbindung beigetreten ist. Zwei simulierte Spieler haben mit den Skripten für Anmeldung und Verbindung und mit 70 bis 700 ms
+Antwortzeit einen ganzen Abend durchgespielt: Chat, Gruppe, Handel, Dungeon mit Boss, Abbruch und neue Anmeldung. **Noch nicht geprüft:** das echte Spiel über diese Verbindung, zwei PCs in
 verschiedenen Netzen, ein gemieteter Server und viele Spieler über lange Zeit. Fang klein an, mit Leuten, die du kennst.
 
 ## Was geschützt ist und was nicht
@@ -31,7 +32,20 @@ verschiedenen Netzen, ein gemieteter Server und viele Spieler über lange Zeit. 
 Nur diese beiden öffnen. Ändern lassen sie sich in `data\server.json` mit `port` und `loginPort`.
 
 Zu Hause leitest du beide im Router an den PC mit dem Server weiter. Der Server benutzt IPv4. Hat dein Anschluss keine öffentliche IPv4-Adresse
-(oft DS-Lite oder CGNAT genannt), erreicht dich niemand. Dann brauchst du einen gemieteten Server.
+(oft DS-Lite oder CGNAT genannt), erreicht dich niemand. Dann hilft der nächste Abschnitt oder ein gemieteter Server.
+
+### Zu Hause ohne Einstellungen am Router
+
+Mit einem kostenlosen Programm wie Tailscale entsteht ein eigenes Netz zwischen deinem PC und denen deiner Mitspieler. Der Router bleibt, wie er ist, und es geht auch ohne
+öffentliche IPv4-Adresse. Der Server läuft trotzdem mit `-Internet`, also mit Passwörtern und TLS.
+
+1. Alle installieren [Tailscale](https://tailscale.com/download) und melden sich an, jeder mit seinem eigenen Konto.
+2. Auf der Seite [Machines](https://console.tailscale.com/admin/machines) gibst du nur deinen PC frei: im Menü neben ihm „Share“, den Link kopieren und deinem Mitspieler schicken.
+   Er öffnet ihn und nimmt an. Mehr als diesen einen PC sieht er nicht.
+3. `launcher.cmd`, „Host internet“. Die Adresse deines PCs bei Tailscale (sie beginnt mit `100.`) steht schon im Feld und damit in der Einladung.
+4. Fragt Windows nach der Firewall, genügt „Private Netzwerke“.
+
+Jeder Mitspieler hat dabei seine eigene Adresse, die Grenzen je Adresse greifen also weiter.
 
 ## Windows
 

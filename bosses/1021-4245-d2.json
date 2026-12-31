@@ -1,0 +1,61 @@
+{
+  "boss": 4245,
+  "name": "Four-Armed Ghoul",
+  "basic": 4210008,
+  "modes": [2],
+  "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 60,
+      "steps": [
+        { "at": 6, "every": 78, "skill": 4210009, "target": "tank", "warn": "Do not stand in front of it!", "color": "yellow", "note": "time guessed" },
+        { "at": 17.0, "every": 78, "skill": 4210010, "target": "tank", "warn": "Do not stand in front of it!", "color": "yellow", "note": "time guessed" },
+        { "at": 27.7, "every": 78, "skill": 4210068, "target": "tank", "warn": "Tank: with your back to a wall!", "color": "yellow", "note": "time guessed" },
+        { "at": 37.7, "every": 78, "skill": 4210015, "target": "random", "warn": "It tears at somebody: heal!", "note": "time guessed" },
+        { "at": 46.6, "every": 78, "skill": 4210013, "target": "random", "lasts": 8, "warn": "It hunts somebody: run!", "note": "time guessed" },
+        { "at": 64.6, "every": 78, "skill": 4210011, "target": "far", "warn": "Away from where it lands!", "color": "yellow", "note": "time guessed" },
+        { "at": 74.0, "every": 78, "skill": 4210258, "target": "far", "warn": "Corpse poison: cleanse!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Screech",
+      "untilSeconds": 9,
+      "steps": [
+        { "at": 1, "skill": 4210012, "warn": "Falling rocks: leave the circles!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 25,
+      "steps": [
+        { "at": 6, "every": 78, "skill": 4210009, "target": "tank", "warn": "Do not stand in front of it!", "color": "yellow", "note": "time guessed" },
+        { "at": 17.0, "every": 78, "skill": 4210010, "target": "tank", "warn": "Do not stand in front of it!", "color": "yellow", "note": "time guessed" },
+        { "at": 27.7, "every": 78, "skill": 4210068, "target": "tank", "warn": "Tank: with your back to a wall!", "color": "yellow", "note": "time guessed" },
+        { "at": 37.7, "every": 78, "skill": 4210015, "target": "random", "warn": "It tears at somebody: heal!", "note": "time guessed" },
+        { "at": 46.6, "every": 78, "skill": 4210013, "target": "random", "lasts": 8, "warn": "It hunts somebody: run!", "note": "time guessed" },
+        { "at": 64.6, "every": 78, "skill": 4210011, "target": "far", "warn": "Away from where it lands!", "color": "yellow", "note": "time guessed" },
+        { "at": 74.0, "every": 78, "skill": 4210258, "target": "far", "warn": "Corpse poison: cleanse!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "Screech 2",
+      "untilSeconds": 9,
+      "steps": [
+        { "at": 1, "skill": 4210012, "warn": "Falling rocks: leave the circles!", "note": "time guessed" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 71, "skill": 4210009, "target": "tank", "warn": "Do not stand in front of it!", "color": "yellow", "note": "time guessed" },
+        { "at": 16.0, "every": 71, "skill": 4210010, "target": "tank", "warn": "Do not stand in front of it!", "color": "yellow", "note": "time guessed" },
+        { "at": 25.7, "every": 71, "skill": 4210068, "target": "tank", "warn": "Tank: with your back to a wall!", "color": "yellow", "note": "time guessed" },
+        { "at": 34.7, "every": 71, "skill": 4210015, "target": "random", "warn": "It tears at somebody: heal!", "note": "time guessed" },
+        { "at": 42.6, "every": 71, "skill": 4210013, "target": "random", "lasts": 8, "warn": "It hunts somebody: run!", "note": "time guessed" },
+        { "at": 59.6, "every": 71, "skill": 4210011, "target": "far", "warn": "Away from where it lands!", "color": "yellow", "note": "time guessed" },
+        { "at": 68.0, "every": 71, "skill": 4210258, "target": "far", "warn": "Corpse poison: cleanse!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

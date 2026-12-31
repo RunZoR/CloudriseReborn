@@ -39,13 +39,17 @@ static partial class Quests
 
     /// <summary>Who has more than one number on this map, and whether the player should see them now.</summary>
     /// <param name="sees">Whom the player sees already. As long as no quest needs another one, that one stays.</param>
-    public static IEnumerable<(Npc Npc, bool Shown)> DoublesFor(State s, int map, Func<long, bool> sees) => Cast(map, tid => NeedOf(s, map, tid), sees);
+    /// <param name="there">Some people of a dungeon only come when a boss has fallen. They do not count before, and afterwards they are the ones to see.</param>
+    public static IEnumerable<(Npc Npc, bool Shown)> DoublesFor(State s, int map, Func<long, bool> sees, Func<Npc, bool>? there = null) => Cast(map, tid => NeedOf(s, map, tid), sees, there);
 
-    internal static IEnumerable<(Npc Npc, bool Shown)> Cast(int map, Func<int, int> need, Func<long, bool> sees)
+    internal static IEnumerable<(Npc Npc, bool Shown)> Cast(int map, Func<int, int> need, Func<long, bool> sees, Func<Npc, bool>? there = null)
     {
-        foreach (var one in Doubles.GetValueOrDefault(map, []))
+        bool dungeon = there is not null && Dungeons.All.ContainsKey(map);
+        foreach (var all in Doubles.GetValueOrDefault(map, []))
         {
-            var shown = one.Where(n => Lasting.Contains((map, n.Uid))).ToList();
+            var one = there is null ? all : [.. all.Where(there)];
+            if (one.Length == 0) continue;
+            var shown = one.Where(n => Lasting.Contains((map, n.Uid)) || dungeon && Dungeons.ComesAfter(map, n) >= 0).ToList();
             int lasting = shown.Count;
             foreach (var n in one.Except(shown).Select(n => (Npc: n, Need: need(n.Tid))).Where(x => x.Need > 0).OrderByDescending(x => x.Need).Select(x => x.Npc).ToArray())
                 if (shown.Skip(lasting).All(o => Apart(o, n) > SideBySide)) shown.Add(n);

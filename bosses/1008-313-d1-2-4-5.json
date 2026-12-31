@@ -1,0 +1,18 @@
+{
+  "boss": 313,
+  "name": "Angry Wild Spectre",
+  "basic": 4001060,
+  "modes": [1, 2, 4, 5],
+  "note": "For the ghosts Qiu Ying calls. Skills follow the dungeon journal, all times are guessed. After a while its rancour breaks out, so the next one should not find it alive.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 4, "every": 15, "skill": 4001050, "target": "random", "breakable": true, "warn": "Interrupt the ghost!", "color": "yellow", "note": "time guessed" },
+        { "at": 10, "every": 15, "skill": 4001051, "note": "time guessed" },
+        { "at": 55, "skill": 4001037, "warn": "The ghost rages: defeat it!", "note": "time guessed" },
+        { "at": 58.2, "buff": 4001034, "note": "time guessed" }
+      ]
+    }
+  ]
+}

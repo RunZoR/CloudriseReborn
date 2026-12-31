@@ -1,0 +1,11 @@
+{
+  "boss": 1487,
+  "name": "Firestone Slab",
+  "stays": true,
+  "shatters": 3324016,
+  "modes": [2, 3, 7],
+  "note": "Eight of them fall from the sky (4101104) and stick in the ground. Those still whole rise as a ring around the giant half a minute later (4101105), and each of them blows everybody in its direction away. Whoever has destroyed one has made a gap to stand in. The programs count all eight, so a destroyed one stays hidden until the next fall.",
+  "phases": [
+    { "name": "Slab", "waits": true, "steps": [] }
+  ]
+}

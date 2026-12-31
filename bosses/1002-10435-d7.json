@@ -1,0 +1,17 @@
+{
+  "boss": 10435,
+  "name": "Imperial Guard Officer",
+  "modes": [7],
+  "protects": 4101043,
+  "becomes": 10436,
+  "note": "Two of them protect the Nightmare Demon General. Defeated, each leaves a core behind. The times are guessed.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 40, "spawn": 10440, "distance": 300, "ifAtMost": 1, "note": "time guessed" },
+        { "at": 7, "every": 40, "spawn": 10441, "distance": 300, "ifAtMost": 1, "note": "time guessed" }
+      ]
+    }
+  ]
+}

@@ -19,14 +19,26 @@ static class Activities
     }
 
     /// <summary>What a character has of an activity. Choice is the quest or the dungeon it got, Bits what is done of it, see <see cref="Paid"/>.</summary>
-    public readonly record struct State(long Period, int Choice, int Bits);
+    public readonly record struct State(long Period, int Choice, int Bits)
+    {
+        /// <summary>What is done of it in this period, nothing if it is from an older one.</summary>
+        public int In(long period) => Period == period ? Bits : 0;
+    }
 
     public const string Dungeon = "dungeon", Spirit = "spirit", Bounty = "bounty", Biography = "biography";
+    /// <summary>One the server does not have yet, such as the arenas. The window only tells what it is about and promises no reward.</summary>
+    public const string Described = "described";
+    public const string Random = "random"; // not one of them: a dungeon of the search that leads into one of several
+    /// <summary>The client leaves a quest that repeats in this way out of its list of quests and out of the lines beside the map. It only shows in the window for practice.</summary>
+    const int OnlyInWindow = 2;
     public const int Paid = 8;          // the bit for a reward that was taken, below it are up to three goals or a number
     public const int Choices = 60;      // no more fit into the saved number
     public const int SpiritsWanted = 3; // our own estimate
 
-    public static readonly Activity[] All = [.. Content.Load<Activity[]>("activities.json").Where(a => a.Quests.Length is > 0 and <= Choices)];
+    static readonly Activity[] Listed = [.. Content.Load<Activity[]>("activities.json").Where(a => a.Quests.Length is > 0 and <= Choices)];
+    public static readonly Activity[] All = [.. Listed.Where(a => a.Kind != Described)];
+    /// <summary>Those the window has a text for and nothing else.</summary>
+    public static readonly Activity[] OnlyDescribed = [.. Listed.Where(a => a.Kind == Described)];
     static readonly HashSet<int> Numbers = [.. All.SelectMany(a => a.Quests).Select(q => q.Id)];
     public static bool Knows(long quest) => quest is > 0 and < int.MaxValue && Numbers.Contains((int)quest);
 
@@ -82,7 +94,7 @@ static class Activities
             .Set("Name", new LText(q.Name)).Set("Description", new LText(q.Description)).Set("Summary", "").Set("FinishTraceHint", "")
             .Set("Type", 1).Set("IconType", 1).Set("Lv", Math.Max(q.Level, Levels.First)).Set("LimitLvMin", Math.Max(q.Level, 1)).Set("LimitCamp", 0)
             .Set("SubmitID", 0).Set("SceneID", map << 4).Set("SubmitSceneID", 0).Set("AutoAcceptID", 0)
-            .Set("AutoSubmit", 1).Set("Repeat", 0).Set("NpcDifficulty", 0xFFFF).Set("CanGiveup", 0)
+            .Set("AutoSubmit", 1).Set("Repeat", OnlyInWindow).Set("NpcDifficulty", 0xFFFF).Set("CanGiveup", 0)
             .Set("LimitQuestIDs", new LuaTable()).Set("LimitPreMainIDs", new LuaTable())
             .Set("RewardMoney", money).Set("RewardCoin", 0).Set("RewardEnergy", 0).Set("RewardExp", 0).Set("RewardExpPVP", 0).Set("RewardGalaxy", 0).Set("RewardCoefficientID", 0);
         foreach (var (i, g) in Given(a).Index())
@@ -91,7 +103,7 @@ static class Activities
         if (a.Kind == Bounty)
             foreach (var (i, g) in q.Goals.Index())
                 t.Set(GoalKind(a) + (i + 1), Line($"L(\"{WorldBosses.BountyOf(g.Map, g.Tid)?.Name}\")", 1, g.Map).Set("IDs", new LuaTable((long)g.Tid)));
-        else t.Set(GoalKind(a) + 1, Line(a.Kind == Dungeon ? CloudriseReborn.Dungeons.All[MapOf(s)].Name : q.Name, Full(a, s), map));
+        else if (a.Kind != Described) t.Set(GoalKind(a) + 1, Line(a.Kind == Dungeon ? CloudriseReborn.Dungeons.All[MapOf(s)].Name : q.Name, Full(a, s), map));
         return t;
     }
 

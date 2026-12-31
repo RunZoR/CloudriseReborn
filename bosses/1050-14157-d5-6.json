@@ -1,0 +1,18 @@
+{
+  "boss": 14157,
+  "name": "Demon Core Cluster",
+  "airy": true,
+  "stays": true,
+  "modes": [5, 6],
+  "note": "Takes the infection from players who come near and uses it every fifteen seconds (4003534, by the program of 4109312), the more the harder.",
+  "phases": [
+    {
+      "name": "Takes in",
+      "waits": true,
+      "steps": [
+        { "at": 0.1, "buff": 4109312 },
+        { "at": 2, "every": 1, "effect": 12400386, "note": "time guessed" }
+      ]
+    }
+  ]
+}

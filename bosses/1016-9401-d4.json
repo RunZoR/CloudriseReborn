@@ -1,0 +1,33 @@
+{
+  "boss": 9401,
+  "name": "Spirit – Jadewater Spirit",
+  "basic": 4003029,
+  "names": ["yupo"],
+  "strengths": { "40011043": 0.4 },
+  "modes": [4],
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. If nobody steps into the circles of a trial, nothing happens. In the original that was the end of everybody.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 2, "every": 28.3, "skill": 4003030, "target": "tank", "warn": "Share the thrust with the tank!", "note": "recorded" },
+        { "at": 2.2, "every": 37, "skill": 4003048, "target": "random", "aside": true, "damage": 0.7, "warn": "Move once the circle is under you!", "color": "yellow", "note": "recorded" },
+        { "at": 6.1, "every": 124, "skill": 4003043, "aside": true, "warn": "Beams of light: to the middle or far away!", "note": "recorded" },
+        { "at": 10.9, "skill": 4003031, "warn": "Trial: two of you into the two circles!", "color": "yellow", "note": "recorded on difficulty 5. Binds two players who have to move the same way" },
+        { "at": 271, "skill": 4003032, "warn": "Trial: two others into the circles, then stay together!", "color": "yellow", "note": "recorded on difficulty 5. They share their damage, 15 m apart is the end of both" },
+        { "at": 530, "skill": 4003033, "warn": "Final trial: two more into the circles, then stay together!", "note": "time guessed. It lasts until the end of the fight, the swords below give the two more time" },
+        { "at": 548, "every": 18, "skill": 4003034, "aside": true, "note": "the sword formations: whoever is bound has to pass through one every 45 s. Time guessed" },
+        { "at": 17.5, "every": 62, "skill": 4003042, "target": "far", "note": "time guessed" },
+        { "at": 17.2, "every": 45.9, "skill": 4003049, "target": "random", "aside": true, "warn": "Mind the circles above you!", "color": "yellow", "note": "recorded" },
+        { "at": 24, "every": 130, "skill": 4003047, "target": "random", "aside": true, "damage": 0.4, "warn": "Dodge the balls of ice!", "color": "yellow", "note": "time guessed" },
+        { "at": 36, "every": 62, "skill": 4003037, "target": "random", "note": "time guessed" },
+        { "at": 42.5, "every": 124.3, "skill": 4003036, "target": "tank", "warn": "Hide from the thorns, stand in the gaps!", "note": "recorded" },
+        { "at": 56.9, "every": 130, "skill": 4003039, "warn": "Close to her: endure the frost!", "note": "recorded" },
+        { "at": 71, "every": 62, "skill": 4003041, "target": "tank", "warn": "Do not stand in front of her!", "color": "yellow", "note": "time guessed" },
+        { "at": 78.4, "every": 130, "skill": 4003054, "target": "tank", "warn": "Behind her: fans of ice!", "note": "recorded" },
+        { "at": 101.2, "every": 130, "skill": 4003038, "warn": "Keep moving in a circle!", "note": "recorded" },
+        { "at": 124.8, "every": 130, "skill": 4003040, "target": "tank", "warn": "Further than 6 m, nearer than 8 m!", "note": "recorded" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "boss": 14240,
+  "name": "Baizu Mutation",
+  "also": [14491],
+  "modes": [4, 5, 6, 7],
+  "note": "Four of them come with the blood moon (4003601, on the hard difficulties 14491 with 4003666). Skills from the dungeon journal, their times are guessed. The puddle each of them leaves is missing.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 4, "every": 5, "skill": 4003599, "target": "random", "modes": [4, 7], "note": "time guessed" },
+        { "at": 4, "every": 5, "skill": 4003667, "target": "random", "modes": [5, 6], "note": "time guessed" },
+        { "at": 14, "every": 30, "skill": 4003600, "modes": [4, 7], "warn": "Interrupt the tornado!", "note": "time guessed" },
+        { "at": 14, "every": 30, "skill": 4003668, "modes": [5, 6], "warn": "Interrupt the tornado!", "note": "time guessed" }
+      ]
+    }
+  ]
+}

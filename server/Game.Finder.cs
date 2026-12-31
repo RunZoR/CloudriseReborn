@@ -4,6 +4,7 @@ namespace CloudriseReborn;
 sealed partial class Game
 {
     readonly Finder _finder;
+    const string ByChance = "by chance"; // what a copy remembers if the search has chosen the dungeon
 
     bool FinderMessage(Connection c, int msg, object?[] a) => msg is Finder.Join or Finder.Cancel or Finder.Answer or Finder.Ask or Finder.Roles && _finder.Handle(c, msg, a);
 
@@ -21,6 +22,7 @@ sealed partial class Game
                     {
                         if (!c.InWorld || c.Selected is null || c.Team != team) return;
                         await EnterDungeon(c, group.Map, group.Difficulty, CancellationToken.None, true);
+                        if (group.ByChance) c.Place.Copy?.See(ByChance);
                         if (c.Place.Copy is null) await Tell(c, "Your group is in the dungeon. You can follow through its entrance", CancellationToken.None);
                     });
                 }

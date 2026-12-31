@@ -6,7 +6,7 @@ namespace CloudriseReborn;
 static partial class SelfTest
 {
     /// <summary>One quest that asks to defeat an enemy: skills, damage, death.</summary>
-    static async Task Fighting(Peer c)
+    static async Task Fighting(Peer c, Fight fight)
     {
         var updates = new List<byte[]>();
         // The client takes the hostile factions from message 658 and paints every other NPC as neutral, which skills with a target refuse.
@@ -18,6 +18,7 @@ static partial class SelfTest
         }
         Expect(Quests.Enemies.Values.SelectMany(e => e).All(n => Hostile(n, 1.0)) && Enumerable.Range(1, 5000).All(m => Quests.On(m).All(n => !Hostile(n, null))), "Gegner gelten beim Client als feindlich, andere NPCs nicht");
         Expect(c.Reputations > 0, "und der Client bekommt die Liste dazu");
+        Expect(c.Chapters > 0, "er bekommt auch die Belohnungen der Kapitel, ohne die er keines zeigt (265)");
         async Task<object?[]> Get(long id)
         {
             while (true)
@@ -34,7 +35,8 @@ static partial class SelfTest
         await Go(q.AcceptNpc);
         await c.Send(0xFF, Pickle.Pack(307, id, 0));
         Expect(Equals((await Get(636))[0], 636L), $"Quest {id} mit Gegner angenommen");
-        await c.Send(0xFF, Pickle.Pack(115, 0, "!stufe 1")); // weak enough that the enemy gets to strike
+        await c.Send(0xFF, Pickle.Pack(115, 0, "!stufe 1")); // weak enough that the enemy gets to strike, but it does not come alone
+        await c.Send(0xFF, Pickle.Pack(115, 0, "!gear 10"));
         var enemy = Quests.Enemies[q.Map].First(n => q.Goals[0].Tids.Contains(n.Tid));
         double offset = 200;
         Task Stand() => c.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", enemy.X - offset).Set("y", (double)enemy.Y).Set("z", (double)enemy.Z)));
@@ -47,14 +49,23 @@ static partial class SelfTest
         long self = 0;
         while (damage < Stats.EnemyHealth(enemy.Level) * enemy.Size)
         {
-            await c.Send(9, cast);
+            // With half of its health left it gets its turn first, some of its attacks take their time.
+            if (back || damage < Stats.EnemyHealth(enemy.Level) / 2) await c.Send(9, cast);
             var hit = await Get(348);
             if (!Equals(hit[2], enemy.Uid) && Quests.Enemies[q.Map].Any(n => Equals(hit[2], n.Uid))) continue; // the box reaches others behind it
-            if (!Equals(hit[2], enemy.Uid)) { back = true; self = (long)hit[2]!; hurt = BinaryPrimitives.ReadDoubleLittleEndian((await c.Next()).AsSpan(10)); continue; } // it fights back
+            if (!Equals(hit[2], enemy.Uid)) // it fights back
+            {
+                back = true;
+                self = (long)hit[2]!;
+                hurt = BinaryPrimitives.ReadDoubleLittleEndian((await c.Next()).AsSpan(10));
+                fight.OtherRules = Config.Now.Enemies with { Damage = 0.05 }; // without equipment the fight takes longer than the figure could bear. Only here: other checks run at the same time
+                continue;
+            }
             if (damage == 0) Expect(Equals(hit[2], enemy.Uid) && (await c.Next()) is var f && c.LastType == 10 && BinaryPrimitives.ReadInt64LittleEndian(f) == enemy.Uid, "Treffer und neue Lebenspunkte kommen an");
             damage -= Convert.ToDouble(hit[7]);
             await Task.Delay(300);
         }
+        fight.OtherRules = null;
         await Task.Delay(50);
         await Stand();
         Expect(Equals(((LuaTable)(await Get(100))[1]!)["status"], 4L), "Gegner besiegt, Questziel erfüllt");
@@ -70,7 +81,7 @@ static partial class SelfTest
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), Combat.AnyHeal);
         await c.Send(9, cast);
         var healed = await Get(348);
-        for (int i = 0; i < 20 && Convert.ToDouble(healed[7]) < 0; i++) healed = await Get(348); // the last blows at those around are still on their way
+        while (Equals(healed[2], self) && !Equals(healed[1], self)) { hurt = BinaryPrimitives.ReadDoubleLittleEndian((await c.Next()).AsSpan(10)); healed = await Get(348); } // others the box has reached still fight back
         Expect(Equals(healed[1], self) && Equals(healed[2], self) && Convert.ToDouble(healed[7]) >= 1 && Equals(healed[9], (long)Combat.AnyHeal), "Heilung als Zahl (348, positiv)");
         var life = await Life();
         Expect(life.Fighting && life.Part > hurt, $"Heilung wirkt ({hurt:0.00} auf {life.Part:0.00})");
@@ -93,7 +104,8 @@ static partial class SelfTest
         var landing = await Own(Buffs.Begin);
         Expect(updates.Any(f => f.SequenceEqual(World.GlideGravity(self, true))) && updates.Any(f => f.SequenceEqual(World.GlideGravity(self, false))), "Schwerkraft beim Gleiten und nach der Landung");
         Expect(landing[10] is (long)Combat.LandingBuff && landing[4] is 1000L && landing[6] is true, "Landung aktiviert den Folgesprung");
-        Expect(Equals((await Own(Buffs.End))[2], landing[11]), "Folgesprung endet nach einer Sekunde");
+        var landed = await Own(Buffs.End);
+        Expect(Equals(landed[2], landing[11]), $"Folgesprung endet nach einer Sekunde ({string.Join(' ', landed)}, Sprint {sprint[11]}, Landung {landing[11]})");
         await Task.Delay(1200);
         await Stand();
         Expect(Equals((await Own(Buffs.End))[2], sprint[11]), "im Stehen endet der Sprint");
@@ -117,8 +129,8 @@ static partial class SelfTest
         Expect(await Qi() < has, "der Client erfährt die Kosten");
         var sword = new Resources(2, false);
         int full = (int)sword.Points;
-        sword.Rest(60000, true);
-        sword.Gain(true, 1, 0);
+        sword.Rest(60000, new(true));
+        sword.Gain(Resources.OfPoints, 1, 0);
         Expect(full == 5 && sword.Points == 5, "Punkte einer Klasse haben ein Maximum");
         const int Rests = 1033011; // 1.5 seconds
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), Rests);
@@ -130,8 +142,10 @@ static partial class SelfTest
         Expect((long)(await Get(Cooldowns.One))[3]! > (long)early[3]!, "Abklingzeit: danach geht es wieder");
         const int Charged = 1033013; // 4 charges, one comes back in 9 seconds
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), Charged);
-        for (int i = 0; i < 5; i++) await c.Send(9, cast);
+        int pause = Combat.SharedBy(Charged).Select(s => s.Time).Append(0).Max() + 60; // between two of them, all skills like this one rest for a moment
+        await Task.Delay(pause);
         long used = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        for (int i = 0; i < 5; i++) { await c.Send(9, cast); await Task.Delay(pause); }
         var none = (LuaTable)((LuaTable)(await Get(Cooldowns.SomeCharges))[1]!)[(long)Charged]!;
         Expect(Equals(none["curr_layer"], 0L) && (long)none["end_time"]! - used is > 8000 and <= 9500 && (long)none["end_time"]! - (long)none["start_time"]! == 9000, "nach 4 Ladungen ist Schluss (460)");
         await c.Send(0xFF, Pickle.Pack(115, 0, "!karte 3")); await Get(772); await c.Send(3, new byte[21]); await Get(546);

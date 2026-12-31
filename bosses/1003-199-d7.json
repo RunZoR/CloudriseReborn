@@ -3,12 +3,13 @@
   "name": "Li Xiaotang",
   "basic": 4101001,
   "modes": [7],
-  "note": "Times from a recorded fight (difficulty 7). The formation came after 108 and 286 s there, the health is guessed. The shadow sword is missing.",
+  "note": "Times from a recorded fight (difficulty 7). The formation came after 108 and 286 s there, the health is guessed. The shadow swords come from the program of a buff.",
   "phases": [
     {
       "name": "Fight",
       "untilHealth": 65,
       "steps": [
+        { "at": 0.5, "buff": 4101040, "note": "every 45 s its program lets shadow swords feed her from the edge, one more each time: whoever stands in between gets the power himself" },
         { "at": 7.6, "every": 21.2, "skill": 4101008, "target": "tank", "note": "recorded. Freezes: tank reduces, cleanse afterwards" },
         { "at": 16.2, "every": 47, "skill": 4101075, "target": "tank", "warn": "Melee: step back!", "note": "recorded. Sword force in a line, 30 m" },
         { "at": 21.1, "every": 37.5, "skill": 4101004, "target": "near", "warn": "Do not stand in front of her!", "color": "yellow", "note": "recorded" },
