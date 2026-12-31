@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- New: **Sorting equipment sets** The sets of equipment can now be moved up and down, are no longer switched in a fight and only take pieces your level allows.
+  - EQP-005: message 337, order kept among the claims, level check for set places. The plans of the gear planner stay in the client. Self-test only, T59 open, no export or database step.
+
 - New: **Firestone Grave of Dreams** Its four bosses now fight in their own way, with darkness, burning lines, stone slabs to break through and firestones that explode.
   - 2525: 1472, 1473, 1474 and 1475 on 2, 3 and 7. New phases with `quiet`, `wears`, `found` and `gloom`, `rooted`, steps with `alone`, `together`, `ring` and `as`, zones with `pair`, `grows`, `swells`, `first`, `meets`, `bursts`, `wakes`, `feeds` and `calls`. `prop_num_erat_ad` counts as attack now. Times partly from warning files of a player, many guessed. BOS-001, self-test only, check T51. Export 138, no database step.
 

@@ -72,7 +72,7 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 | 4 | 2 | [BNK-001](Tasks/BNK-001.md) · Share storage between characters on one account | review | — | T33, B06 |
 | 4 | 2 | [EQP-002](Tasks/EQP-002.md) · Recover materials by dismantling gear | review | — | T28 |
 | 4 | 2 | [VND-001](Tasks/VND-001.md) · Build the merchants that are still missing | review | — | B09, B11, B12 |
-| 4 | 3 | [EQP-005](Tasks/EQP-005.md) · Save and switch equipment sets | backlog | — | T59 |
+| 4 | 3 | [EQP-005](Tasks/EQP-005.md) · Save and switch equipment sets | review | — | T59 |
 
 ## Life skills
 

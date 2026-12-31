@@ -11,13 +11,13 @@ namespace CloudriseReborn;
 /// </summary>
 static partial class SelfTest
 {
-    /// <summary>The parts do not touch each other and run at the same time. "spiel", "schutz", "post", "auktion", "gilden", "schmiede", "dungeons", "housing", "sterne", "dinge", "bosse", "biografien", "geschichten", "hauptgeschichte", "fortschritt", "laterne", "taten", "lager" or "zauber" runs only one.</summary>
+    /// <summary>The parts do not touch each other and run at the same time. "spiel", "schutz", "post", "auktion", "gilden", "schmiede", "dungeons", "housing", "sterne", "dinge", "bosse", "biografien", "geschichten", "hauptgeschichte", "fortschritt", "laterne", "taten", "lager", "sets" or "zauber" runs only one.</summary>
     public static async Task<bool> Run(string part)
     {
         Config.Now = Config.Now with { Bosses = new() { Health = 0.05 }, Enemies = new() { Attack = false, Stroll = false } }; // the fights should not take minutes
         Loot.Now = new() { Field = Loot.FieldRules.Off };
         var parts = new List<Task<bool>>();
-        bool Wanted(string name) => part == name || part is not ("spiel" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons" or "housing" or "sterne" or "dinge" or "bosse" or "biografien" or "geschichten" or "hauptgeschichte" or "fortschritt" or "laterne" or "karten" or "lektionen" or "taten" or "lager" or "zauber");
+        bool Wanted(string name) => part == name || part is not ("spiel" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons" or "housing" or "sterne" or "dinge" or "bosse" or "biografien" or "geschichten" or "hauptgeschichte" or "fortschritt" or "laterne" or "karten" or "lektionen" or "taten" or "lager" or "sets" or "zauber");
         if (Wanted("spiel")) parts.Add(Playing());
         if (Wanted("schutz")) parts.Add(Task.Run(Protection));
         if (Wanted("post")) parts.Add(Task.Run(Post));
@@ -38,6 +38,7 @@ static partial class SelfTest
         if (Wanted("lektionen")) parts.Add(Task.Run(LessonPart));
         if (Wanted("taten")) parts.Add(Task.Run(ActivityPart));
         if (Wanted("lager")) parts.Add(Task.Run(SharedBankPart));
+        if (Wanted("sets")) parts.Add(Task.Run(SetPart));
         bool ok = (await Task.WhenAll(parts)).All(x => x);
         if (Wanted("zauber")) ok &= await Spells(); // hundreds of fights at once would slow the others down
         Console.WriteLine(ok ? "Selbsttest bestanden" : "Selbsttest FEHLGESCHLAGEN, siehe oben");

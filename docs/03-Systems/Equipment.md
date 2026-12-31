@@ -2,11 +2,11 @@
 id: SYS-EQUIPMENT
 type: system
 implementation: partial
-reviewed_at: 2026-12-30
-source_digest: 97e3c21246a91fcc3fa37d5de0043cdfeb7b5a879587d7a3b03daa45a0bcdc09
+reviewed_at: 2026-12-31
+source_digest: 4ad638dd13f3e3a631a15652afff22e50929e311af7bcf3af4c04d5c333a27f1
 review_interval_days: 30
-sources: [server/Forge.cs, server/Gems.cs, server/Game.Forge.cs, server/Equips.cs, server/Shops.cs, server/SelfTest.Forge.cs]
-tests: [B04, B05, B07]
+sources: [server/Forge.cs, server/Gems.cs, server/Game.Forge.cs, server/Equips.cs, server/Shops.cs, server/SelfTest.Forge.cs, server/SelfTest.Sets.cs]
+tests: [B04, B05, B07, T59]
 ---
 # Equipment
 
@@ -17,6 +17,28 @@ Sockets follow from the item alone (12992 pieces), only the gems in them are sto
 Senior gems are refused: what they do ran in scripts of the original server that the client does not contain. Their sockets are shown empty.
 
 Stones for strengthening come from recipes, bosses and quests that the client names. Our own rule (`gear.sellSupplies`): grocers also sell first level gems, the first stone of each kind and stones without another source, for the client's prices. The self-test checks that none of the 21 stones is left without a source.
+
+## Sets and planner
+
+Two windows of the client are easy to confuse. Read from its scripts on 2026-12-31, nothing of it was seen in the client.
+
+**Sets of the character window** (modules/item/equip_solution). Six of them, each holds its own pieces.
+
+- A set is switched, named and moved up or down in the list. Order, names and the set in use are kept per character. The window has no way to delete one.
+- **From the client:** switching is refused to the fallen and in a fight. The server refuses it as well.
+- A set takes only what the class can wear and, since 2026-12-31, what the level allows. Pieces already in a set stay.
+- A slot without a piece stays bare. Switching moves nothing, so a full bag does not matter.
+- **Estimate:** an arrow moves a set by one place.
+- Open: single pieces can still be changed in a fight. Whether the original allowed that was not checked.
+
+**Gear planner** (addon EquipConfiguration, 配装器). It plans with pieces, gems and enchantments the character need not own.
+
+- Saving, listing, renaming and deleting plans happens in a file of the client, without the server.
+- It puts nothing on. The button for that shows only in the server states `ptr` and `GM`.
+- "Apply values" (属性应用) tries a plan at the home of the class and moves no item. The server does not answer it, nor the requests for the list of pieces, the enchantments and a recommended plan. Whether one can fill a plan from what is worn without that list is untested.
+- The main script of this addon is in the client, but `analyse/werkzeuge/skripte-auspacken.js` leaves it out: it reads only two parts of a split script and this one has three. It was read with a changed copy of the tool.
+
+Public sources: a guide names [six sets that take no room in the bag](https://mein-mmo.de/en/swords-of-legends-everything-about-equipment-upgrades-and-sockets,679924). Chinese notes of August 2020 introduce the planner, seen only as a search summary: [20 August](https://gjol.wangyuan.com/2020/08/19/016332.shtml), [27 August](http://gjol.wangyuan.com/2020/08/26/016345.shtml). No source on fights or ordering was found.
 
 ## Values by mastery
 

@@ -359,7 +359,28 @@ sealed class Bag
     public LuaTable? RecordOf(long uid) => _items.Values.FirstOrDefault(i => i.Uid == uid) is { } i ? Record(i) : null;
 
     /// <summary>For prop_sys_equip_solutions, the names of the sets.</summary>
-    public LuaTable SetNames() => new([.. _sets.Select((s, i) => (object?)new LuaTable().Set("loc", FirstSet + i).Set("name", s.Name).Set("simpleName", s.Short))]);
+    public LuaTable SetNames() => new([.. SetOrder().Select(i => (object?)new LuaTable().Set("loc", FirstSet + i).Set("name", _sets[i].Name).Set("simpleName", _sets[i].Short))]);
+
+    // The order in which the window lists the sets, one octal digit per set from the first place of the list on.
+    const int SetPlaces = -100;
+    /// <summary>The sets from 0 in the order of the window. The client names a set in its list by its position there.</summary>
+    int[] SetOrder()
+    {
+        long packed = _claims.GetValueOrDefault((0, SetPlaces, 0));
+        int[] order = [.. Enumerable.Range(0, Sets).Select(n => (int)(packed >> 3 * n & 7) - 1)];
+        return order.Order().SequenceEqual(Enumerable.Range(0, Sets)) ? order : [.. Enumerable.Range(0, Sets)];
+    }
+
+    /// <summary>Moves a set of the list one place up or down. Number is its position there, from 1.</summary>
+    public void MoveSet(int number, bool up)
+    {
+        int from = number - 1, to = up ? from - 1 : from + 1;
+        if (from is < 0 or >= Sets || to is < 0 or >= Sets) return;
+        var order = SetOrder();
+        (order[from], order[to]) = (order[to], order[from]);
+        Claim(0, SetPlaces, 0, order.Select((set, n) => (long)(set + 1) << 3 * n).Sum());
+        SetsChanged = true;
+    }
     /// <summary>For prop_sys_container_lock_mask: one bit for each set that can be used.</summary>
     public const int OpenSets = ((1 << Sets) - 1) << FirstSet;
 
@@ -374,7 +395,7 @@ sealed class Bag
     public void NameSet(int number, string name, string brief)
     {
         if (number is < 1 or > Sets || name.Length is 0 or > 40 || brief.Length is 0 or > 8) return;
-        _sets[number - 1] = (name, brief);
+        _sets[SetOrder()[number - 1]] = (name, brief);
         SetsChanged = true;
     }
 
@@ -665,7 +686,7 @@ sealed class Bag
     int Free(int place) { for (int s = 1; s <= SizeOf(place); s++) if (!_items.ContainsKey((place, s))) return s; return 0; }
 
     bool Fits(Item? i, int place, int slot) => i is null || Items.Of(i.Tid) is { } t && slot >= 1 && slot <= SizeOf(place)
-        && (IsSet(place) ? (t.Slots & 1 << slot) != 0 && (t.Vocations == 0 || (t.Vocations & 1 << _vocation) != 0) : (t.Storage & 1 << place) != 0);
+        && (IsSet(place) ? (t.Slots & 1 << slot) != 0 && (t.Vocations == 0 || (t.Vocations & 1 << _vocation) != 0) && t.Level <= Level : (t.Storage & 1 << place) != 0);
 
     /// <summary>Whether the player stands at a warehouse. Only there the bank can be used.</summary>
     public bool AtBank;

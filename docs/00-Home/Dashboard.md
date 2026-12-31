@@ -35,7 +35,7 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 | [Crafting](../03-Systems/Crafting.md) | partial | B01, B02, B03 |
 | [Dungeons](../03-Systems/Dungeons.md) | partial | D01, D02, D04, D12, D13 |
 | [Enemies](../03-Systems/Enemies.md) | partial | K03, K11, K12, K13 |
-| [Equipment](../03-Systems/Equipment.md) | partial | B04, B05, B07 |
+| [Equipment](../03-Systems/Equipment.md) | partial | B04, B05, B07, T59 |
 | [Finder](../03-Systems/Finder.md) | partial | D05, D07 |
 | [Friends](../03-Systems/Friends.md) | partial | S01 |
 | [Guilds](../03-Systems/Guilds.md) | partial | S04, S05 |

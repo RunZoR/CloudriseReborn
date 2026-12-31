@@ -24,12 +24,18 @@ sealed partial class Game
                 bag.TakeOff((int)part, (int)(At(a, 1) ?? Bag.Pack), (int?)At(a, 2));
                 await ItemNews(c, stop);
                 break;
-            case 127 when c.Items is { } bag && At(a, 0) is { } set: // wear another set of equipment
+            case 127 when c.InWorld && c.Items is { } bag && At(a, 0) is { } set: // wear another set of equipment
+                // The client's window refuses this to the fallen and in a fight as well
+                if (_fight.IsFighting(Pid(c.Selected!)) || _fight.DeathOf(Pid(c.Selected!)) is not null) { await Tell(c, "Not possible during a fight or while fallen", stop); break; }
                 bag.WearSet((int)set);
                 await ItemNews(c, stop);
                 break;
             case 298 when c.Items is { } bag && At(a, 0) is { } set && a.ElementAtOrDefault(1) is string name && a.ElementAtOrDefault(2) is string brief: // name it
                 bag.NameSet((int)set, name, brief);
+                await ItemNews(c, stop);
+                break;
+            case 337 when c.Items is { } bag && At(a, 0) is { } set && a.ElementAtOrDefault(1) is bool up: // move it in the list
+                bag.MoveSet((int)Math.Clamp(set, 0, Bag.Sets + 1), up);
                 await ItemNews(c, stop);
                 break;
             case 222 when c.Items is { } bag && At(a, 0) is { } uid && At(a, 1) is { } place && At(a, 2) is { } slot && At(a, 3) is { } count: // split a stack
