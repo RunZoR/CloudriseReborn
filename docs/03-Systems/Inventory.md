@@ -3,10 +3,10 @@ id: SYS-INVENTORY
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: 5180ac23d9d9576cad5782117fba1f9c48f2151d29c9bbfd53fc9e647601b7c7
+source_digest: 6736a32a6d9841e44eb3e21133160e2f61d010430507a9515be56c2790948e66
 review_interval_days: 30
-sources: [server/Items.cs, server/Bag.Sets.cs, server/Bag.Rest.cs, server/Cooldowns.cs, server/Game.Items.cs, server/Equips.cs, server/SharedBank.cs, server/Game.SharedBank.cs]
-tests: [B06, B51, B52, W05, T28, T33]
+sources: [server/Items.cs, server/Bag.Sets.cs, server/Bag.Rest.cs, server/Cooldowns.cs, server/Game.Items.cs, server/Equips.cs, server/SharedBank.cs, server/Game.SharedBank.cs, server/SelfTest.Sets.cs, server/SelfTest.SetSwitching.cs]
+tests: [B06, B51, B52, W05, T28, T33, T59]
 ---
 # Inventory
 
@@ -37,6 +37,24 @@ Public sources name only the personal bank with its extensions ([Biligame wiki](
 ## Sets of equipment
 
 A character has six sets, one of them is worn. The menu beside a worn piece has a check mark for each set. With it the piece belongs to that set as well: it stays where it is and comes along when the player changes to the other set, also out of the bag. What the other set had in that place goes into the bag. The client needs property 417 for this menu, `{[set] = {[place] = number of the item}}`. How many of a kind may be worn at once is only checked by the client.
+
+The window of the character also names a set and moves it in the list. It has no way to delete one. The rules below are from its scripts, read on 2026-12-31, nothing of it was seen in the client.
+
+- **From the client:** switching is refused to the fallen and in a fight. The server refuses it as well.
+- A set takes only what the class can wear and, since 2026-12-31, what the level allows. Pieces already in a set stay.
+- A slot without a piece stays bare. A shared piece that lies in the bank stays there, one that is gone is forgotten. Changing needs no free room in the bag.
+- Open: single pieces can still be put on in a fight. Whether the original allowed that was not checked.
+
+### Gear planner
+
+The addon EquipConfiguration (配装器) is another thing: it plans with pieces, gems and enchantments the character need not own.
+
+- Saving, listing, renaming and deleting plans happens in a file of the client, without the server.
+- It puts nothing on. The button for that shows only in the server states `ptr` and `GM`.
+- "Apply values" (属性应用) tries a plan at the home of the class and moves no item. The server does not answer it, nor the requests for the list of pieces, the enchantments and a recommended plan. Whether one can fill a plan from what is worn without that list is untested.
+- Its main script is in the client, but `analyse/werkzeuge/skripte-auspacken.js` leaves it out: it reads only two parts of a split script and this one has three. It was read with a changed copy of the tool.
+
+Public sources: a guide names [six sets that take no room in the bag](https://mein-mmo.de/en/swords-of-legends-everything-about-equipment-upgrades-and-sockets,679924). Chinese notes of August 2020 introduce the planner, seen only as a search summary: [20 August](https://gjol.wangyuan.com/2020/08/19/016332.shtml), [27 August](http://gjol.wangyuan.com/2020/08/26/016345.shtml). No source on switching in fights was found.
 
 ## What is saved where
 

@@ -712,7 +712,7 @@ sealed partial class Bag
     int Free(int place) { for (int s = 1; s <= SizeOf(place); s++) if (!_items.ContainsKey((place, s))) return s; return 0; }
 
     bool Fits(Item? i, int place, int slot) => i is null || Items.Of(i.Tid) is { } t && slot >= 1 && slot <= SizeOf(place)
-        && (IsSet(place) ? (t.Slots & 1 << slot) != 0 && (t.Vocations == 0 || (t.Vocations & 1 << _vocation) != 0) : (t.Storage & 1 << place) != 0);
+        && (IsSet(place) ? (t.Slots & 1 << slot) != 0 && (t.Vocations == 0 || (t.Vocations & 1 << _vocation) != 0) && t.Level <= Level : (t.Storage & 1 << place) != 0);
 
     /// <summary>Whether the player stands at a warehouse. Only there the bank can be used.</summary>
     public bool AtBank;

@@ -7,6 +7,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - New: **Collections** Books, curios and toys you find or get from quests are kept in the window for collections, and some biographies ask for them.
   - COL-001: `Collectibles`, `collections.json` (1227 entries), hidden places in `Content.Collectibles.cs`, messages 277, 558, 261 and 53, `Biographies.Allows` checks `LimitCollection`, `!collection`. Export 140, database step 27 (`character_collections`, `account_collections`). Self-test only, W72 open.
 
+- Improved: **Switching equipment sets** Sets of equipment are no longer switched in a fight or while fallen and only take pieces your level allows.
+  - EQP-005: check on message 127 and on set places. The plans of the gear planner stay in the client. Self-test only, T59 open, no export or database step.
+
 - Improved: **Classes, bosses and dungeons** A contributor's work on class skills, boss fights, dungeons and new windows is now part of the server.
   - Pull request 7 joined. Portraits and the choice for grocers, movement of players and downloads stay as before. Fixed on the way: a player who is being moved can only go about that far, `trustPlayers` counts for nobody in internet mode, a kick from the window of the game master names its reason, quest places far below the fall limit of their map can be stayed at, and a boss without the programs no longer stands still for a minute after a skill that leaves an effect. Export 139, database step 26. Self-test only.
 
