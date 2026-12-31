@@ -86,6 +86,8 @@ label.tick { display: inline-flex; align-items: center; gap: 7px; cursor: pointe
 .entry > div:first-child { flex: 1 1 200px; min-width: 0; }
 .entry small { display: block; color: var(--muted); }
 .entry .buttons small { display: inline; margin-left: 3px; }
+#own .buttons + .line, #own .buttons + .switch { margin-top: 10px; }
+#ownFound { max-height: 360px; overflow: auto; margin-bottom: 14px; padding-right: 6px; }
 .entry button.link { background: none; padding: 0; min-height: 0; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
 .q3 { color: #7fd38a; } .q4 { color: #8cc6ff; } .q5 { color: #d6a5ff; } .q6, .q7 { color: #ffb45c; }
 .harms { color: #ffb3a4; }

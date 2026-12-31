@@ -32,12 +32,12 @@ sealed partial class Game
     /// </summary>
     void BringWanted(Connection c, Instance copy)
     {
-        if (c.Quests is not { } s || !Dungeons.All.TryGetValue(copy.Map, out var dungeon) || dungeon.Hidden is not { } hidden || dungeon.Finale(copy.Difficulty) is not null) return;
+        if (c.Quests is not { } s || !Dungeons.All.TryGetValue(copy.Book, out var dungeon) || dungeon.Hidden is not { } hidden || dungeon.Finale(copy.Difficulty) is not null) return;
         foreach (var (id, status) in s.Active.ToArray())
         {
             if (status != Quests.Accepted || !Quests.All.TryGetValue(id, out var q)) continue;
             foreach (var (i, g) in q.Goals.Index())
-                if (g.Kind == "TargetMonster" && g.Map == copy.Map && !s.Has(id, i) && Quests.Enemies.GetValueOrDefault(g.Map, []).FirstOrDefault(n => g.Tids.Contains(n.Tid) && hidden.Bosses.Any(b => b.Tid == n.Tid)) is { } wanted
+                if (g.Kind == "TargetMonster" && g.Map == copy.Book && !s.Has(id, i) && Quests.Enemies.GetValueOrDefault(g.Map, []).FirstOrDefault(n => g.Tids.Contains(n.Tid) && hidden.Bosses.Any(b => b.Tid == n.Tid)) is { } wanted
                     && _fight.On(copy.Uid).All(e => e.Npc.Tid != wanted.Tid))
                 {
                     var enemy = _fight.Add(Dungeons.Wanted(wanted, copy.Difficulty), copy.Map, copy.Uid);

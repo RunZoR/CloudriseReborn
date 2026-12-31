@@ -70,6 +70,7 @@ sealed partial class Fight
         {
             WalkedWhileActing(pid, at);
             Fence(pid, at);
+            HoldBack(pid, at);
             Hover(pid, at);
             Tread(pid, at);
             if (!_sprinting.TryGetValue(pid, out var last)) return;

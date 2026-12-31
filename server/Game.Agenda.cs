@@ -27,24 +27,24 @@ sealed partial class Game
     /// <summary>A boss of a dungeon has fallen.</summary>
     async Task AgendaVictory(Connection c, int tid, CancellationToken stop)
     {
-        if (c.Place.Copy is not { } copy || !Dungeons.All.TryGetValue(copy.Map, out var dungeon)) return;
+        if (c.Place.Copy is not { } copy || !Dungeons.All.TryGetValue(copy.Book, out var dungeon)) return;
         bool Here(Dungeons.Stop s) => s.Bosses.Any(b => b.Tid == tid);
-        if ((Dungeons.StopsOf(copy.Map, copy.Difficulty).FirstOrDefault(Here) ?? (dungeon.Finale(copy.Difficulty) is { } secret && Here(secret) ? secret : null)) is not { } fight) return;
-        await LineDone(c, copy, Agenda.LineOf(copy.Map, copy.Difficulty, fight), stop);
+        if ((Dungeons.StopsOf(copy.Book, copy.Difficulty).FirstOrDefault(Here) ?? (dungeon.Finale(copy.Difficulty) is { } secret && Here(secret) ? secret : null)) is not { } fight) return;
+        await LineDone(c, copy, Agenda.LineOf(copy.Book, copy.Difficulty, fight), stop);
     }
 
     /// <summary>A dungeon is at 100 percent: that is the line of the ordinary enemies.</summary>
-    Task AgendaCleared(Connection c, Instance copy, CancellationToken stop) => LineDone(c, copy, Agenda.RestOf(copy.Map, copy.Difficulty), stop);
+    Task AgendaCleared(Connection c, Instance copy, CancellationToken stop) => LineDone(c, copy, Agenda.RestOf(copy.Book, copy.Difficulty), stop);
 
     async Task LineDone(Connection c, Instance copy, int line, CancellationToken stop)
     {
         if (line == 0 || c.Items is not { } bag || c.Selected is not { } actor || !Holds(c)) return;
-        if (Agenda.Done(bag, copy.Map, copy.Difficulty, line))
+        if (Agenda.Done(bag, copy.Book, copy.Difficulty, line))
         {
             Store(c, ItemKey, bag.Save());
             await c.SendFrame(World.SyncUpdate, World.BeatenNow(Pid(actor), Agenda.BeatenBy(bag)), stop);
         }
-        if (Agenda.Reached(actor[IStorage.PreferenceKey] as LuaTable, copy.Map, copy.Difficulty, line) is not var (next, goals)) return;
+        if (Agenda.Reached(actor[IStorage.PreferenceKey] as LuaTable, copy.Book, copy.Difficulty, line) is not var (next, goals)) return;
         KeepAgenda(c, next);
         c.Log($"Reached {goals.Length} goals of the season: {string.Join(", ", goals)}");
         if (c.AgendaTold) await Told(c, Agenda.News(Pid(actor), next, goals), stop);

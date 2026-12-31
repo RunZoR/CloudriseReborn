@@ -97,6 +97,11 @@ sealed partial class Game
     /// <summary>The same dungeon from the beginning, for everybody in it, right in front of the boss they stood nearest to.</summary>
     async Task<string> Again(Connection c, CancellationToken stop)
     {
+        if (c.Place.Copy is { Site: { } site } own)
+        {
+            string sorry = await EnterSite([.. Inside(own).Where(o => o.InWorld).OrderBy(o => o == c ? 0 : 1)], site.Plan.Name, false, true, stop);
+            return sorry.Length > 0 ? sorry : "The dungeon begins again";
+        }
         if (c.Place.Copy is not { } old || !Dungeons.All.TryGetValue(old.Map, out var dungeon)) return "You are not in a dungeon";
         var there = Inside(old).Where(o => o.InWorld).OrderBy(o => o == c ? 0 : 1).ToArray();
         double Far(Place p, float[] b) => Math.Abs(p.X - b[0]) + Math.Abs(p.Y - b[1]) + Math.Abs(p.Z - b[2]);

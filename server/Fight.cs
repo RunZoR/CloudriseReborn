@@ -8,6 +8,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public double Times = npc.Boss ? BossHealth.Of(npc.Tid) : 1;
     public int For = 1; // a boss on a copy: for how many players its health is, see Fight.Fit
     public Quests.Npc Npc = npc; // with its current position
+    public (double X, double Y, double Z) Off; // how far from its own room a dungeon of somebody's own has put a boss, for the fixed places in its file
     public Quests.Npc Home = npc; // where it belongs. A patrol belongs where it is, see Fight.Patrols.cs
     public readonly int Map = map, Scene = scene; // see Place.Scene
     /// <summary>Half as wide as its body and as tall, for what hits it.</summary>
@@ -452,6 +453,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         {
             foreach (var e in _enemies.Values.Where(e => e.Scene == scene).ToArray()) { e.Attackers.Clear(); Buffs.Clear(e.Npc.Uid); _stage?.Leave(e.Npc.Uid); _enemies.Remove(e.Npc.Uid); }
             _stage?.Empty(scene);
+            _lines.Remove(scene);
         }
     }
 

@@ -4,6 +4,13 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- New: **Build dungeons of your own.** In the window of the game master you put bosses, enemies, walls, portals and chests where you stand, and play the result with your group.
+  - W71, tab "Own dungeons", `!own` in the chat. `OwnDungeons`, `Game.Builder.cs` and `Fight.Lines.cs`. Asked for by a player who tests here. The original had nothing like it, and nothing changes for whoever does not use it.
+  - A dungeon has parts. When all enemies of one have fallen and its switches are pulled its walls of light open, its portal and its chests appear, and the next begins. Groups can walk to and fro or come only when their part begins. It can begin empty on any map or with everything a dungeon has on this server.
+  - Bosses and enemies are as strong as in their own dungeon at the chosen difficulty, a chest has the loot and the limits of its boss. No daily task, achievement or progress counts there.
+  - "Entrance here" puts a portal with the name of the dungeon into the open world. Everybody can go in through it, each group into a copy of its own.
+  - Each is one file in `data/dungeons`, which can be given to others. Whoever builds stands on a copy where nothing fights, every step is saved at once. A deleted one keeps its file with the ending `.removed`.
+  - What the rules of the original dungeons ask for goes by `Instance.Book` now, which is 0 on such a copy. No export or storage change. Self-test only, the page was tried in Chrome.
 - Fixed: **Reapers and Spellswords take their friends along.** A Reaper brings a fallen friend to his side and dives to a travel point of the map. A Spellsword brings whoever stands around her to her marker.
   - K91, K92, `Fight.Journeys.cs`. The big test of all skills left 26 without any effect. These three were missing, the others only need a state that test does not have, except for the merchant 1014014.
   - 1063012: bit 32 of `target_type` stands for fallen players. Effects found only those who stand. The fallen one lies at the new place for everybody (message 15) and still has to be raised.

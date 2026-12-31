@@ -7,7 +7,13 @@ const $ = id => app.querySelector('#' + id); // the window may lie in another do
 const Words = {
   en: {
     title: 'Game master', who: 'Who takes part', strength: 'How hard enemies hit', strengthHint: 'Large dungeons are made for 5 to 20 players. For two of you less is fairer. Counts at once, until the server stops.',
-    start: 'Start', dungeons: 'Dungeons', travel: 'Travel', things: 'Items', buffs: 'Buffs', test: 'Test', more: 'More',
+    start: 'Start', dungeons: 'Dungeons', travel: 'Travel', things: 'Items', buffs: 'Buffs', own: 'Own dungeons', test: 'Test', more: 'More',
+    ownHint: 'Put together a dungeon of your own: bosses, enemies, walls, portals and chests of the game, where you want them. Each is a file in data/dungeons that you can give to others.', ownName: 'Name of the new dungeon', ownCreate: 'Create and build',
+    ownMap: 'Map', ownHere: 'where I stand', ownWith: 'Begins', ownEmpty: 'empty', ownFilled: 'with everything of "{0}"', ownList: 'Your dungeons', ownNone: 'None yet.', ownSize: '{0} pieces, {1} parts', ownPlay: 'Play', ownBuild: 'Build', ownRemove: 'Delete', ownSure: 'Really delete?', ownDoor: 'Entrance here', ownNoDoor: 'Remove entrance', ownDoorAt: 'Entrance: {0}',
+    ownPlaying: 'You play "{0}": part {1} of {2}', ownOver: 'You play "{0}": everything is done', ownBuilding: 'You build "{0}"', ownBuildHint: 'Go where something shall be and press a button. It looks where you look. Nothing fights while you build, and everything is saved at once.',
+    ownPart: 'Part', ownPartHint: 'When all enemies of a part have fallen and its switches are pulled its walls open, its portal and its chests appear, and the next part begins.', ownWall: 'Wall: one end here', ownWallEnd: 'Wall: other end here', ownPortal: 'Portal here', ownSwitch: 'Switch here', ownWalk: 'Walk to here and back', ownStand: 'Stand still', ownLater: 'Comes with its part', ownSooner: 'There from the start', pieceSwitch: 'Switch', ownStart: 'Players arrive here', ownStartPart: 'Part {0} begins here',
+    ownWords: 'Text here', ownWordsBox: 'What players read when they come close', ownBosses: 'Bosses', ownEnemies: 'Enemies', ownChests: 'Chests', ownSeek: 'Search for a name or a dungeon', ownCount: 'How many', ownPieces: 'In part {0}', ownNothing: 'Nothing yet.', ownGo: 'Go there', ownMove: 'Move here', ownTake: 'Take away',
+    ownTry: 'Try it out', ownLeave: 'Leave', ownHealth: 'Health', pieceWall: 'Wall', piecePortal: 'Portal to part {0}', pieceOut: 'Portal that leads out', pieceStart: 'Beginning of the part', pieceChest: 'Chest: {0}', pieceWords: 'Text: {0}',
     you: 'you', level: 'Level {0}', gear: 'gear {0}', noGear: 'no gear', loading: 'loading', fallen: 'has fallen', saved: 'saved {0}×', safeOn: 'cannot fall',
     bring: 'Bring here', visit: 'Go there', heal: 'Heal', safe: 'Cannot fall', warnings: 'Boss warnings', leave: 'Out of the dungeon', group: 'Form a group',
     again: 'Begin again', slay: 'Boss falls now', here: 'Go', defeated: 'defeated', hidden: 'comes later', phase: 'Jump to phase',
@@ -38,7 +44,13 @@ const Words = {
   },
   de: {
     title: 'Spielleitung', who: 'Wer macht mit?', strength: 'So stark schlagen Gegner zu', strengthHint: 'Große Dungeons sind für 5 bis 20 Spieler gemacht. Zu zweit ist weniger fairer. Gilt sofort, bis der Server beendet wird.',
-    start: 'Start', dungeons: 'Dungeons', travel: 'Reisen', things: 'Gegenstände', buffs: 'Buffs', test: 'Test', more: 'Mehr',
+    start: 'Start', dungeons: 'Dungeons', travel: 'Reisen', things: 'Gegenstände', buffs: 'Buffs', own: 'Eigene Dungeons', test: 'Test', more: 'Mehr',
+    ownHint: 'Bau dir einen eigenen Dungeon: Bosse, Gegner, Wände, Portale und Truhen aus dem Spiel, wo du sie haben willst. Jeder ist eine Datei in data/dungeons, die du auch weitergeben kannst.', ownName: 'Name des neuen Dungeons', ownCreate: 'Anlegen und bauen',
+    ownMap: 'Karte', ownHere: 'wo ich stehe', ownWith: 'Beginnt', ownEmpty: 'leer', ownFilled: 'mit allem aus „{0}“', ownList: 'Deine Dungeons', ownNone: 'Noch keiner.', ownSize: '{0} Teile, {1} Abschnitte', ownPlay: 'Spielen', ownBuild: 'Bauen', ownRemove: 'Löschen', ownSure: 'Wirklich löschen?', ownDoor: 'Eingang hier', ownNoDoor: 'Eingang weg', ownDoorAt: 'Eingang: {0}',
+    ownPlaying: 'Du spielst „{0}“: Abschnitt {1} von {2}', ownOver: 'Du spielst „{0}“: alles geschafft', ownBuilding: 'Du baust „{0}“', ownBuildHint: 'Geh dorthin, wo etwas stehen soll, und drück einen Knopf. Es schaut dahin, wo du hinschaust. Beim Bauen kämpft niemand, und alles wird sofort gespeichert.',
+    ownPart: 'Abschnitt', ownPartHint: 'Sind alle Gegner eines Abschnitts besiegt und seine Schalter gezogen, gehen seine Wände auf, sein Portal und seine Truhen erscheinen, und der nächste Abschnitt beginnt.', ownWall: 'Wand: ein Ende hier', ownWallEnd: 'Wand: anderes Ende hier', ownPortal: 'Portal hier', ownSwitch: 'Schalter hier', ownWalk: 'Bis hierher und zurück laufen', ownStand: 'Stehen bleiben', ownLater: 'Kommt erst mit dem Abschnitt', ownSooner: 'Von Anfang an da', pieceSwitch: 'Schalter', ownStart: 'Spieler kommen hier an', ownStartPart: 'Abschnitt {0} beginnt hier',
+    ownWords: 'Text hier', ownWordsBox: 'Was Spieler lesen, wenn sie näher kommen', ownBosses: 'Bosse', ownEnemies: 'Gegner', ownChests: 'Truhen', ownSeek: 'Name oder Dungeon suchen', ownCount: 'Wie viele', ownPieces: 'In Abschnitt {0}', ownNothing: 'Noch nichts.', ownGo: 'Hingehen', ownMove: 'Hierher setzen', ownTake: 'Wegnehmen',
+    ownTry: 'Ausprobieren', ownLeave: 'Verlassen', ownHealth: 'Leben', pieceWall: 'Wand', piecePortal: 'Portal zu Abschnitt {0}', pieceOut: 'Portal nach draußen', pieceStart: 'Anfang des Abschnitts', pieceChest: 'Truhe: {0}', pieceWords: 'Text: {0}',
     you: 'du', level: 'Stufe {0}', gear: 'Ausrüstung {0}', noGear: 'ohne Ausrüstung', loading: 'lädt', fallen: 'liegt am Boden', saved: '{0}× gerettet', safeOn: 'kann nicht sterben',
     bring: 'Zu mir holen', visit: 'Hingehen', heal: 'Heilen', safe: 'Kann nicht sterben', warnings: 'Boss-Ansagen', leave: 'Raus aus dem Dungeon', group: 'Gruppe bilden',
     again: 'Neu beginnen', slay: 'Boss fällt sofort', here: 'Hin', defeated: 'besiegt', hidden: 'kommt später', phase: 'Zu Phase springen',
@@ -78,6 +90,12 @@ const Answers = [
   [/^Something keeps this buff away$/, 'Dieser Buff hält hier nicht, etwas verhindert ihn'],
   [/^Choose a boss or an NPC as your target first$/, 'Wähle zuerst einen Boss oder NPC als Ziel'], [/^Choose a boss as your target first$/, 'Wähle zuerst einen Boss als Ziel'],
   [/^Nobody is chosen who is on a map right now$/, 'Von den Ausgewählten ist gerade niemand in der Welt'], [/^Somebody has just left$/, 'Jemand ist gerade gegangen, bitte noch einmal'],
+  [/^There is no dungeon with this name$/, 'Einen Dungeon mit diesem Namen gibt es nicht'], [/^The dungeon needs a name$/, 'Der Dungeon braucht einen Namen'], [/^There is a dungeon with this name already$/, 'So heißt schon einer'],
+  [/^No dungeon can be built on this map$/, 'Auf dieser Karte kann man nichts bauen'], [/^Nobody can travel to this map$/, 'Zu dieser Karte kommt niemand'], [/^(.+) is gone\. Its file stays in data\/dungeons with the ending \.removed$/, '$1 ist weg. Die Datei liegt noch in data/dungeons, mit der Endung .removed'],
+  [/^The entrance has to stand in the open world$/, 'Der Eingang muss in der offenen Welt stehen'], [/^The entrance to (.+) stands here, for everybody$/, 'Der Eingang zu $1 steht jetzt hier, für alle'], [/^(.+) has no entrance any more$/, '$1 hat keinen Eingang mehr'],
+  [/^Open a dungeon to build first$/, 'Öffne zuerst einen Dungeon zum Bauen'], [/^This boss has no chest$/, 'Dieser Boss hat keine Truhe'], [/^Both ends are at the same place\. Go to the other end first$/, 'Beide Enden sind am selben Platz. Geh zuerst zum anderen Ende'],
+  [/^One end of the wall is here\. Go to the other end and press the button again$/, 'Ein Ende der Wand ist hier. Geh zum anderen Ende und drück den Knopf noch einmal'], [/^The players arrive here$/, 'Hier kommen die Spieler an'],
+  [/^Write down first what the players shall read$/, 'Schreib zuerst auf, was die Spieler lesen sollen'], [/^A dungeon has room for (\d+) pieces$/, 'In einen Dungeon passen $1 Teile'], [/^This (?:cannot be put here|place cannot be used)$/, 'Das geht hier nicht'], [/^This cannot be done$/, 'Das geht nicht'],
   [/^No administrator is in the game right now$/, 'Gerade ist kein Verwalter im Spiel'], [/^Too many dungeons are open right now, please try again later$/, 'Gerade sind zu viele Dungeons offen'],
 ];
 
@@ -444,6 +462,7 @@ const Panes = {
       make('div', { className: 'choose' }, make('label', { className: 'tick' }, t('buffFor'), whom), make('label', { className: 'tick' }, t('lasts'), lasts), make('label', { className: 'tick' }, t('stacks'), stacks)), found,
       make('h3', { textContent: t('worn') }), make('ul', { id: 'worn', className: 'worn' }), make('h3', { textContent: t('wornTarget') }), make('ul', { id: 'wornTarget', className: 'worn' })];
   },
+  own() { return [make('div', { id: 'own' })]; },
   test() { return [make('div', { id: 'trial' }), make('p', { className: 'hint', textContent: t('testHint') }), make('div', { id: 'trials' })]; },
   more() {
     const output = make('ul', { className: 'output' });
@@ -494,10 +513,100 @@ function showTrial() {
     make('div', {}, `${x.number}. ${x.title}`, make('small', { className: 'answer-' + x.answer, textContent: [x.pair && t('pair'), t(x.answer || 'open'), x.note].filter(Boolean).join(', ') })), button(t('repeat'), () => say('test ' + x.number)))));
 }
 
+// ---- dungeons of somebody's own ----
+
+let choices = null, part = 1, sort = 'bosses';
+const own = (what, about = {}, name = '') => wish('own', { text: what, value: part, ...about }, name);
+const option = (value, text) => make('option', { value, textContent: text });
+
+function showOwn() {
+  const box = $('panes').querySelector('#own');
+  if (!box || !state?.own || !lists) return;
+  const here = state.own.here, view = JSON.stringify([language, here?.name, here?.building]), now = JSON.stringify([state.own, part]);
+  if (box.dataset.view !== view) {
+    box.dataset.view = view;
+    part = 1;
+    box.replaceChildren(...(here?.building ? builder(here) : shelf()));
+  } else if (box.dataset.now === now) return;
+  box.dataset.now = now;
+  if (here?.building) showPieces(box, here); else showPlans(box, here);
+  showWork();
+}
+
+/** What there is, and a new one. */
+function shelf() {
+  const name = make('input', { maxLength: 40, placeholder: t('ownName'), 'aria-label': t('ownName'), onkeydown: e => { if (e.key === 'Enter') create(); } }), like = make('select');
+  const map = make('select', { onchange: () => like.replaceChildren(option(0, t('ownEmpty')), ...(lists.dungeons.find(d => d.id === Number(map.value))?.modes ?? []).map(m => option(m.id, t('ownFilled', modeName(Number(map.value), m.id) || m.id)))) },
+    option(0, t('ownHere')), ...[...lists.dungeons].sort((a, b) => named(a.name).localeCompare(named(b.name))).map(d => option(d.id, named(d.name))));
+  const create = () => { if (name.value.trim()) own('new', { name: name.value, id: Number(map.value), mode: Number(like.value), on: like.value !== '0' }, name.value); else name.focus(); };
+  like.append(option(0, t('ownEmpty')));
+  return [make('p', { className: 'hint', textContent: t('ownHint') }), make('div', { id: 'ownNow' }), make('div', { className: 'line' }, name, button(t('ownCreate'), create)),
+    make('div', { className: 'choose' }, make('label', { className: 'tick' }, t('ownMap'), map), make('label', { className: 'tick' }, t('ownWith'), like)), make('h3', { textContent: t('ownList') }), make('div', { id: 'ownPlans' })];
+}
+
+function showPlans(box, here) {
+  box.querySelector('#ownNow').replaceChildren(...(here ? [make('p', { textContent: here.part > here.parts ? t('ownOver', here.name) : t('ownPlaying', here.name, here.part, here.parts) }),
+    make('div', { className: 'buttons' }, button(t('again'), () => wish('again')), button(t('ownBuild'), () => own('build', { name: here.name }, here.name)))] : []));
+  box.querySelector('#ownPlans').replaceChildren(...(state.own.plans.length ? state.own.plans.map(p => make('div', { className: 'entry' },
+    make('div', {}, p.name, make('small', { textContent: [named(p.mapName), t('ownSize', p.pieces, p.parts), p.door && t('ownDoorAt', named(p.door))].filter(Boolean).join(', ') })),
+    make('div', { className: 'buttons' }, button(t('ownPlay'), () => own('play', { name: p.name, on: true }, p.name), { className: 'main' }), button(t('ownBuild'), () => own('build', { name: p.name }, p.name)), button(t(p.door ? 'ownNoDoor' : 'ownDoor'), () => own('door', { name: p.name, on: !p.door }, p.name)),
+      button(t('ownRemove'), e => { if (e.target.dataset.sure) own('remove', { name: p.name }, p.name); else { e.target.dataset.sure = 'yes'; e.target.textContent = t('ownSure'); } }, { className: 'danger' })))) : [make('p', { textContent: t('ownNone') })]));
+}
+
+/** What can be put where one stands. */
+function builder(here) {
+  const found = make('div', { id: 'ownFound' }), count = make('input', { type: 'number', min: 1, max: 10, value: 3, 'aria-label': t('ownCount') }), words = make('input', { maxLength: 200, placeholder: t('ownWordsBox'), 'aria-label': t('ownWordsBox') });
+  const seek = make('input', { type: 'search', placeholder: t('ownSeek'), 'aria-label': t('ownSeek'), oninput: () => find() });
+  const many = make('label', { className: 'tick', hidden: sort !== 'enemies' }, t('ownCount'), count);
+  const kinds = make('div', { className: 'switch', role: 'group' }, ...[['bosses', 'ownBosses'], ['enemies', 'ownEnemies'], ['chests', 'ownChests']].map(([k, word]) => button(t(word), e => {
+    sort = k;
+    for (const b of e.target.parentNode.children) b.classList.toggle('on', b === e.target);
+    many.hidden = k !== 'enemies';
+    find();
+  }, { className: k === sort ? 'on' : '' })));
+  async function find() {
+    choices ??= await api('/api/game/own').catch(e => { log(e.message, true); return null; });
+    if (!choices) return;
+    const text = seek.value.trim().toLowerCase(), map = mine()?.map, all = (sort === 'enemies' ? choices.enemies : choices.bosses).map(x => ({ ...x, modes: sort === 'chests' ? x.chests : x.modes })).filter(x => x.modes.length);
+    const fits = all.filter(x => text ? both(x.name).includes(text) || dungeonName(x.map).toLowerCase().includes(text) : x.map === map), shown = (fits.length || text ? fits : all).slice(0, 30);
+    found.replaceChildren(...(shown.length ? shown.map(x => make('div', { className: 'entry' }, make('div', {}, named(x.name), make('small', { textContent: dungeonName(x.map) })),
+      make('div', { className: 'buttons' }, ...x.modes.map(m => button(modeName(x.map, m) || String(m), () => own({ bosses: 'boss', enemies: 'pack', chests: 'chest' }[sort], { id: x.tid, mode: m, target: x.map, count: Number(count.value) || 1 }, named(x.name))))))) : [make('p', { textContent: t('nothing') })]));
+  }
+  find();
+  return [
+    make('h3', { textContent: t('ownBuilding', here.name) }), make('p', { className: 'hint', textContent: t('ownBuildHint') }),
+    make('div', { className: 'choose' }, make('span', { textContent: t('ownPart') }), make('div', { id: 'ownParts', className: 'switch', role: 'group' })), make('p', { className: 'hint', textContent: t('ownPartHint') }),
+    make('div', { className: 'buttons' }, button('', () => own('wall', {}, t('pieceWall')), { id: 'ownWall' }), button(t('ownPortal'), () => own('portal', {}, t('ownPortal'))), button(t('ownSwitch'), () => own('switch', {}, t('ownSwitch'))), button('', e => own('start', {}, e.target.textContent), { id: 'ownStart' })),
+    make('div', { className: 'line' }, words, button(t('ownWords'), () => { if (words.value.trim()) own('words', { name: words.value }, t('ownWords')).then(() => { words.value = ''; }); else words.focus(); })),
+    kinds, make('div', { className: 'choose' }, seek, many), found,
+    make('h3', { id: 'ownTitle' }), make('div', { id: 'ownPieces' }),
+    make('div', { className: 'buttons' }, button(t('ownTry'), () => own('play', { name: here.name, on: true }, here.name), { className: 'main' }), button(t('ownLeave'), () => wish('leave', { who: [state.me] }, t('ownLeave')))),
+  ];
+}
+
+function showPieces(box, here) {
+  const parts = Math.max(here.parts, part);
+  box.querySelector('#ownParts').replaceChildren(...Array.from({ length: Math.min(parts + 1, 12) }, (_, i) => i + 1).map(n => button(n > parts ? '+' : String(n), () => { part = n; showOwn(); }, { className: n === part ? 'on' : '' })));
+  box.querySelector('#ownWall').textContent = t(here.begun ? 'ownWallEnd' : 'ownWall');
+  box.querySelector('#ownStart').textContent = part === 1 ? t('ownStart') : t('ownStartPart', part);
+  box.querySelector('#ownTitle').textContent = t('ownPieces', part);
+  const what = p => p.kind === 'boss' ? named(p.name) : p.kind === 'pack' ? `${p.count}× ${named(p.name)}` : p.kind === 'chest' ? t('pieceChest', named(p.name)) : p.kind === 'words' ? t('pieceWords', p.text) : p.kind === 'wall' ? t('pieceWall') : p.kind === 'switch' ? t('pieceSwitch') : p.kind === 'start' ? t('pieceStart') : p.part >= here.parts ? t('pieceOut') : t('piecePortal', p.part + 1);
+  const all = here.pieces.filter(p => p.part === part);
+  box.querySelector('#ownPieces').replaceChildren(...(all.length ? all.map(p => make('div', { className: 'entry' },
+    make('div', {}, what(p), p.from ? make('small', { textContent: `${dungeonName(p.from)}, ${modeName(p.from, p.mode)}` }) : null),
+    make('div', { className: 'buttons' }, ...(p.kind === 'boss' || p.kind === 'pack' ? [health(p), button(t(p.later ? 'ownLater' : 'ownSooner'), () => own('later', { id: p.id, on: !p.later }, what(p)))] : []), p.kind === 'pack' ? button(t(p.walks ? 'ownStand' : 'ownWalk'), () => own(p.walks ? 'stand' : 'walk', { id: p.id }, what(p))) : null, button(t('ownGo'), () => own('go', { id: p.id }, what(p))), button(t('ownMove'), () => own('move', { id: p.id }, what(p))), button(t('ownTake'), () => own('take', { id: p.id }, what(p)))))) : [make('p', { textContent: t('ownNothing') })]));
+}
+
+function health(p) {
+  const now = p.health || 1, box = make('select', { 'aria-label': t('ownHealth'), onchange: () => own('health', { id: p.id, value: Number(box.value) }, t('ownHealth')) }, ...[...new Set([0.1, 0.25, 0.5, 1, 2, 3, 5, 10, now])].sort((a, b) => a - b).map(x => option(x, `${t('ownHealth')} ${number(x)}×`)));
+  box.value = String(now);
+  return box;
+}
+
 function showTab() {
   for (const e of $('tabs').children) e.setAttribute('aria-selected', e.dataset.tab === tab);
   $('panes').replaceChildren(make('div', { className: 'pane' }, ...Panes[tab]()));
-  showWork(); showTrial(); if (state) { showStrength(); showAim(); showBuffs(); }
+  showWork(); showTrial(); if (state) { showStrength(); showAim(); showBuffs(); showOwn(); }
 }
 
 /** Everything that depends on the language. */
@@ -531,7 +640,7 @@ async function look() {
   notice(master ? '' : t(state.players.some(p => p.there) ? 'noMaster' : 'nobody'));
   $('desk').hidden = !master;
   if (!master) return;
-  showPlayers(); showFight(); showStrength(); showAim(); showBuffs(); showWork(); showTrial();
+  showPlayers(); showFight(); showStrength(); showAim(); showBuffs(); showOwn(); showWork(); showTrial();
 }
 
 // ---- above the game: browsers of the Chrome family can keep a small window in front of everything ----

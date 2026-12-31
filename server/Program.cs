@@ -147,6 +147,7 @@ static class Program
         Log($"Server \"{config.ServerName}\", realm \"{config.RealmName}\", rates: experience {config.Rates.Experience}, money {config.Rates.Money}, drops {config.Rates.Drops}");
         // Whoever lets other computers in has to use passwords. There is no switch to do without.
         var accounts = config.Lan || config.Internet || config.Passwords ? new Accounts(data) : null;
+        OwnDungeons.Open(data); // after the game data, it asks for bosses and enemies
         var game = new Game(data, accounts);
         var login = Task.CompletedTask;
         using var certificate = accounts is null ? null : LoginServer.Certificate(data);

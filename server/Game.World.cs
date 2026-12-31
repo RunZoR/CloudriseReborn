@@ -160,7 +160,7 @@ sealed partial class Game
                 c.Quests.Standing.Told = false;
                 var (daily, over) = ArrivingActivities(c);
                 var absent = Quests.DoublesFor(c.Quests, c.Place.Map, _ => false, n => !IsNotThereYet(c.Place, n)).Where(d => !d.Shown).Select(d => d.Npc.Uid).ToHashSet();
-                await Quests.Enter(c, c.Quests, stop, n => IsNotThereYet(c.Place, n) || IsPicked(pid, n.Uid) || IsOfMausoleum(c.Place.Map, n.Tid) || absent.Contains(n.Uid) || n.Tid == RespawnPoint && !UsesRespawnPoints(c), daily, over);
+                await Quests.Enter(c, c.Quests, stop, n => c.Place.Copy?.Site is not null || IsNotThereYet(c.Place, n) || IsPicked(pid, n.Uid) || IsOfMausoleum(c.Place.Map, n.Tid) || absent.Contains(n.Uid) || n.Tid == RespawnPoint && !UsesRespawnPoints(c), daily, over);
                 await Biographies.Send(c, c.Quests, stop);
                 PresentGates(c); // the last boss may have fallen while the player was still loading
                 PresentBarrier(c);
@@ -168,6 +168,8 @@ sealed partial class Game
                 await EnterMausoleumMap(c, stop);
                 await ShowZones(c, stop);
                 PresentChests(c);
+                _fight.Blank(pid);
+                PresentSite(c);
                 PresentTreasures(c);
                 ShowProgress(c);
                 if (c.Place.Copy is { } entered && Dungeons.All.ContainsKey(entered.Map) && !IsCleared(entered) && entered.See($"told/{pid}")) await Tell(c, "The way out appears after the last boss. To leave earlier use the button beside the map or type !leave", stop);

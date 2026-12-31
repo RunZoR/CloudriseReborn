@@ -3,7 +3,7 @@ id: SYS-COMBAT
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: f8b2581384d150ac99e0f03ad8148ecf482bc2dbb5d45b81ea05e49a294546e4
+source_digest: e03494ec972451501f762975f8b5a3e3c3d29466e2b51e20806b58d7756a3f25
 review_interval_days: 30
 sources: [server/Fight.Hearts.cs, server/Fight.Rescue.cs, server/Combat.cs, server/Fight.cs, server/Fight.Enemies.cs, server/Game.Rescue.cs, server/Game.Inspect.cs, server/Game.Fight.cs, server/Resources.cs, server/Might.cs, server/Fight.Might.cs, server/Fight.Counter.cs, server/Fight.Haste.cs, server/Fight.Dress.cs, server/Fight.Beasts.cs, server/Groundwork.cs, server/Buffs.cs, server/Cooldowns.cs, server/Talents.cs, server/Game.Talents.cs, server/Content.Attacks.cs]
 tests: [K03, K04, K05, K08, K09, K15, K17, K18, K55, K63, K64, K65, K66, K68, K69, K70, K71, K72, K75, K76, K77, K78, K81]
@@ -65,7 +65,7 @@ The character window shows the values of the moment (`TellMight`). The part of a
 - 1083011 calls NPC 13265 in the shape of that creature for 15 minutes, 1083036 sends it away. It comes along to the next map, there its buff begins anew for the rest of the time.
 - With passive 1082003 its buff 1080007 starts a wave every 1.5 seconds, shortened by haste, while its master fights: 12340168 harms, 12340169 heals up to ten within five metres. That is everything it does. Its blows are only seen, the original program takes the effects out of them as well.
 - 1083013 sends it to an enemy, or to a friend if its master is a healer. Otherwise it goes for the target of its master or stays beside him.
-- Open: 1083037 asks a Summoner of the group for the shape of his tiger, 1083522 invites somebody to ride on the fox. Their programs `combat/yf_pet_smsumpet` and `combat/yf_ride` are not in the export, and boxes that ask another player are not built for programs.
+- 1083037 asks a Summoner of the group for the looks of her rabbit, 1083522 asks somebody whether the little fox may sit on him, and a wolf offers his back from the menu of another player. The client shows the question and calls the program with the answer (`Fight.Together`, message 467).
 
 ## Breaking off what an enemy prepares
 

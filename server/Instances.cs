@@ -17,6 +17,10 @@ sealed class Instance(int uid, int map, int difficulty, string owner, Place entr
     public bool Matched;
     /// <summary>What has been done in a dungeon, null on other maps.</summary>
     public Progress? Progress;
+    /// <summary>A dungeon somebody has put together himself, null for all others.</summary>
+    public Site? Site;
+    /// <summary>The dungeon of the original whose rules count here: that of the map, 0 for one of somebody's own.</summary>
+    public int Book => Site is null ? Map : 0;
 
     readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _seen = [];
     /// <summary>The cutscenes that have played here, see Game.Scenes. See says whether this is the first time.</summary>
@@ -44,23 +48,29 @@ sealed class Instances
         lock (_lock)
         {
             foreach (var owner in owners)
-                if (_all.Values.FirstOrDefault(i => i.Map == map && i.Owner == owner) is { } found) { found.UsedAt = Environment.TickCount64; return found; }
+                if (_all.Values.FirstOrDefault(i => i.Book == map && i.Owner == owner) is { } found) { found.UsedAt = Environment.TickCount64; return found; }
             return null;
         }
+    }
+
+    /// <summary>The copies of somebody's own dungeon that belong to this owner, or to anybody.</summary>
+    public Instance[] Sites(string? plan, string? owner = null)
+    {
+        lock (_lock) return [.. _all.Values.Where(i => i.Site is { } site && (plan is null || site.Plan.Name.Equals(plan, StringComparison.OrdinalIgnoreCase)) && (owner is null || i.Owner == owner))];
     }
 
     /// <summary>
     /// The copy this owner has of the map, or a new one. `fill` puts there what belongs on it, before anybody else can get the copy.
     /// Null if there are too many copies.
     /// </summary>
-    public Instance? Open(string owner, Place entry, int difficulty, int most, Action<Instance> fill)
+    public Instance? Open(string owner, Place entry, int difficulty, int most, Action<Instance> fill, Site? site = null)
     {
         lock (_lock)
         {
-            if (Find(entry.Map, owner) is { } mine) return mine;
+            if (site is null && Find(entry.Map, owner) is { } mine) return mine;
             if (_all.Count >= most) return null;
             int uid = ++_last;
-            var copy = new Instance(uid, entry.Map, difficulty, owner, entry);
+            var copy = new Instance(uid, entry.Map, difficulty, owner, entry) { Site = site };
             fill(copy);
             return _all[uid] = copy;
         }

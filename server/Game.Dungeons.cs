@@ -51,28 +51,29 @@ sealed partial class Game
     // ---- what is there only after a victory ----
 
     /// <summary>Whether somebody of a copy has yet to come: the next one in turn.</summary>
-    static bool IsToCome(Instance copy, Dungeons.Boss b) => Dungeons.Waits(copy.Map, b.Tid) && b.Difficulties.Contains(copy.Difficulty) && !copy.HasSeen(Came(b.Tid));
+    static bool IsToCome(Instance copy, Dungeons.Boss b) => Dungeons.Waits(copy.Book, b.Tid) && b.Difficulties.Contains(copy.Difficulty) && !copy.HasSeen(Came(b.Tid));
     static string Came(int tid) => $"came/{tid}";
 
     /// <summary>The bosses of a copy that are not defeated, also those who only come when others have fallen. Without the helpers they have called.</summary>
     HashSet<int> Standing(Instance copy) => [.. _fight.On(copy.Uid).Where(e => e is { Npc.Boss: true, CalledBy: 0 }).Select(e => e.Npc.Tid),
-        .. Dungeons.All.TryGetValue(copy.Map, out var dungeon) ? dungeon.Stops.SelectMany(s => s.Bosses).Where(b => IsToCome(copy, b)).Select(b => b.Tid) : []];
+        .. Dungeons.All.TryGetValue(copy.Book, out var dungeon) ? dungeon.Stops.SelectMany(s => s.Bosses).Where(b => IsToCome(copy, b)).Select(b => b.Tid) : []];
 
     /// <summary>Whether all bosses of a stop are defeated on a copy, and their cutscene is over.</summary>
-    bool IsOver(Instance copy, int stop) => !IsAlive(copy, stop) && Released(copy, DefeatScene(copy.Map, stop));
+    bool IsOver(Instance copy, int stop) => !IsAlive(copy, stop) && Released(copy, DefeatScene(copy.Book, stop));
 
     /// <summary>Whether all bosses of a dungeon are defeated, with the secret ones if they have come. What has opened then stays open.</summary>
     bool IsCleared(Instance copy)
     {
         if (copy.HasSeen("way-out")) return true;
-        var dungeon = Dungeons.All[copy.Map];
+        if (copy.Site is { } site) return site.Over;
+        var dungeon = Dungeons.All[copy.Book];
         if (copy.HasSeen("finale-ready") && dungeon.Finale(copy.Difficulty) is not null && (!copy.HasSeen("finale-started") || IsHiddenAlive(copy))) return false;
-        return Enumerable.Range(0, dungeon.Stops.Length).All(i => !IsAlive(copy, i)) && Released(copy, DefeatScene(copy.Map, dungeon.Stops.Length - 1));
+        return Enumerable.Range(0, dungeon.Stops.Length).All(i => !IsAlive(copy, i)) && Released(copy, DefeatScene(copy.Book, dungeon.Stops.Length - 1));
     }
 
     /// <summary>The secret encounter of some dungeons has a place of its own, away from the last bosses. Then the last portal leads there while it goes on.</summary>
-    bool LeadsToSecret(Instance copy) => copy.HasSeen("finale-started") && IsHiddenAlive(copy) && Dungeons.All[copy.Map] is { Hidden: { } hidden } dungeon && Dungeons.IsApart(hidden, dungeon.Stops[^1]);
-    static Place SecretArrival(Instance copy) => Dungeons.SecretArrival(copy.Map) with { Copy = copy };
+    bool LeadsToSecret(Instance copy) => copy.HasSeen("finale-started") && IsHiddenAlive(copy) && Dungeons.All[copy.Book] is { Hidden: { } hidden } dungeon && Dungeons.IsApart(hidden, dungeon.Stops[^1]);
+    static Place SecretArrival(Instance copy) => Dungeons.SecretArrival(copy.Book) with { Copy = copy };
 
     /// <summary>
     /// The portals of a dungeon stay hidden until the bosses next to them are defeated, the two that lead out until all of them are. Whoever wants to leave before that uses the
@@ -80,23 +81,23 @@ sealed partial class Game
     /// </summary>
     bool IsNotThereYet(Place at, Quests.Npc npc)
     {
-        if (at.Copy is not { } copy || !Dungeons.All.ContainsKey(copy.Map)) return false;
-        int stop = Dungeons.ComesAfter(copy.Map, npc);
-        if (Dungeons.LeadsOut(copy.Map, npc.Uid, copy.Difficulty)) return !IsCleared(copy) && !(stop >= 0 && LeadsToSecret(copy));
+        if (at.Copy is not { } copy || !Dungeons.All.ContainsKey(copy.Book)) return false;
+        int stop = Dungeons.ComesAfter(copy.Book, npc);
+        if (Dungeons.LeadsOut(copy.Book, npc.Uid, copy.Difficulty)) return !IsCleared(copy) && !(stop >= 0 && LeadsToSecret(copy));
         if (stop < 0) return false;
-        return Dungeons.After(copy.Map, stop, copy.Difficulty) < 0 ? !IsCleared(copy) : !IsOver(copy, stop); // who comes after the last bosses waits for the secret one too
+        return Dungeons.After(copy.Book, stop, copy.Difficulty) < 0 ? !IsCleared(copy) : !IsOver(copy, stop); // who comes after the last bosses waits for the secret one too
     }
     bool IsNotThereYet(Place at, long uid) => Quests.On(at.Map).FirstOrDefault(n => n.Uid == uid) is { } npc && IsNotThereYet(at, npc);
 
     /// <summary>Bosses are defeated, or the cutscene after them is over: the portal to the next ones appears, or the two that lead out.</summary>
     void OpenGates(Instance copy)
     {
-        if (!Dungeons.All.TryGetValue(copy.Map, out var dungeon)) return;
+        if (!Dungeons.All.TryGetValue(copy.Book, out var dungeon)) return;
         if (IsCleared(copy)) { if (copy.See("way-out")) TellCopy(copy, "The portal that leads out has opened"); }
         else if (LeadsToSecret(copy) && copy.See("way-in")) TellCopy(copy, "A portal to a secret enemy has opened where the last boss stood");
         foreach (var (i, _) in dungeon.Stops.Index())
-            if (Dungeons.After(copy.Map, i, copy.Difficulty) >= 0 && Dungeons.ByPortal(copy.Map, i) && dungeon.Stops[i].Bosses.Any(b => b.Difficulties.Contains(copy.Difficulty)) && IsOver(copy, i) && copy.See($"gate/{i}"))
-                TellCopy(copy, OwnPortals.Of(copy.Map, i)?.Opens is null ? "A portal to the next boss has opened where this one stood" : "The portal to the next part has opened");
+            if (Dungeons.After(copy.Book, i, copy.Difficulty) >= 0 && Dungeons.ByPortal(copy.Book, i) && dungeon.Stops[i].Bosses.Any(b => b.Difficulties.Contains(copy.Difficulty)) && IsOver(copy, i) && copy.See($"gate/{i}"))
+                TellCopy(copy, OwnPortals.Of(copy.Book, i)?.Opens is null ? "A portal to the next boss has opened where this one stood" : "The portal to the next part has opened");
         foreach (var o in OnScene(copy.Uid)) if (o.InWorld) PresentGates(o);
     }
 
@@ -107,7 +108,7 @@ sealed partial class Game
     /// </summary>
     string PlacePortal(Connection me, string what, int tid = 0)
     {
-        if (me.Place.Copy is not { } copy || !Dungeons.All.TryGetValue(copy.Map, out var dungeon)) return "Portals can only be placed inside a dungeon";
+        if (me.Place.Copy is not { } copy || !Dungeons.All.TryGetValue(copy.Book, out var dungeon)) return "Portals can only be placed inside a dungeon";
         double Off(Dungeons.Boss b) => Math.Sqrt(Math.Pow(b.Place[0] - me.Place.X, 2) + Math.Pow(b.Place[1] - me.Place.Y, 2) + Math.Pow(b.Place[2] - me.Place.Z, 2));
         const double Beside = 8000;
         var there = dungeon.Stops.Index().Where(s => s.Item.Bosses.Any(b => b.Difficulties.Contains(copy.Difficulty))).ToArray();
@@ -117,19 +118,19 @@ sealed partial class Game
             : what == "" && closest.Item.Bosses.Min(Off) > Beside ? there.Where(s => !IsAlive(copy, s.Index)).Select(s => s.Index).DefaultIfEmpty(closest.Index).Last() : closest.Index;
         if (stop < 0) return "This boss has no portal of its own";
         float[] here = [(float)me.Place.X, (float)me.Place.Y, (float)me.Place.Z, (float)me.Place.Face];
-        var was = OwnPortals.Of(copy.Map, stop) ?? new();
+        var was = OwnPortals.Of(copy.Book, stop) ?? new();
         string which = $"{stop + 1}";
         if (what is not ("" or "begin" or "off")) return "Use !portal, !portal begin or !portal off";
-        OwnPortals.Set(copy.Map, stop, what switch { "" => was with { Opens = here }, "begin" => was with { Begins = here }, _ => null });
+        OwnPortals.Set(copy.Book, stop, what switch { "" => was with { Opens = here }, "begin" => was with { Begins = here }, _ => null });
         // Everybody in a copy of this dungeon sees it there at once, if it is open
-        long uid = Dungeons.GateNumber(copy.Map, stop);
+        long uid = Dungeons.GateNumber(copy.Book, stop);
         if (Dungeons.GateOf(copy.Map, stop) is { } gate) Quests.Put(copy.Map, gate); else Quests.Take(copy.Map, uid);
-        foreach (var o in SignedIn().Where(o => o.InWorld && o.Place.Copy?.Map == copy.Map))
+        foreach (var o in SignedIn().Where(o => o.InWorld && o.Place.Copy?.Book == copy.Book))
         {
             if (o.Hide(uid)) o.Post(World.SyncLeave, World.Leave([uid]));
             PresentGates(o);
         }
-        me.Log($"Portal of stop {stop} on {copy.Map}: {(what == "" ? "opens" : what)} at {me.Place.X:0} {me.Place.Y:0} {me.Place.Z:0}");
+        me.Log($"Portal of stop {stop} on {copy.Book}: {(what == "" ? "opens" : what)} at {me.Place.X:0} {me.Place.Y:0} {me.Place.Z:0}");
         return what switch
         {
             "" => IsOver(copy, stop) ? $"The portal after boss {which} is here from now on" : $"The portal after boss {which} opens here from now on, once he has fallen",
@@ -141,15 +142,15 @@ sealed partial class Game
     /// <summary>What a player on a copy has not been shown yet. Also after an entry, a boss may have fallen while the player was still loading.</summary>
     void PresentGates(Connection c)
     {
-        if (c.Place.Copy is not { } copy || !Dungeons.All.ContainsKey(copy.Map)) return;
+        if (c.Place.Copy is not { } copy || !Dungeons.All.ContainsKey(copy.Book)) return;
         foreach (var npc in Quests.On(copy.Map))
-            if ((Dungeons.ComesAfter(copy.Map, npc) >= 0 || Dungeons.IsExit(copy.Map, npc.Uid)) && !IsNotThereYet(c.Place, npc)) Present(c, npc);
+            if ((Dungeons.ComesAfter(copy.Book, npc) >= 0 || Dungeons.IsExit(copy.Book, npc.Uid)) && !IsNotThereYet(c.Place, npc)) Present(c, npc);
     }
 
     /// <summary>The next boss in turn comes a moment after the one before has fallen.</summary>
     async Task Unveil(Instance copy, Enemy fallen)
     {
-        if (fallen.CalledBy != 0 || Dungeons.Following(copy.Map, copy.Difficulty, fallen.Npc.Tid) is not { } next) return;
+        if (fallen.CalledBy != 0 || Dungeons.Following(copy.Book, copy.Difficulty, fallen.Npc.Tid) is not { } next) return;
         await Task.Delay(NextAfter);
         lock (_world) if (!_online.Values.Any(o => o.Place.Copy == copy)) return; // nobody is there any more
         if (copy.Closed || !copy.See(Came(next.Tid))) return;
@@ -207,11 +208,12 @@ sealed partial class Game
     /// <summary>Where one comes in again: the way behind the bosses that are defeated need not be walked twice.</summary>
     Place BackTo(Instance copy)
     {
-        if (!Dungeons.All.ContainsKey(copy.Map)) return copy.Entry with { Copy = copy };
+        if (copy.Site is not null) return SiteStart(copy);
+        if (!Dungeons.All.ContainsKey(copy.Book)) return copy.Entry with { Copy = copy };
         // Only ordinary enemies are missing for 100 percent: from the start one passes all of them, the portals are open.
-        if (copy.Progress is { BossesDone: true, Complete: false }) return Dungeons.Arrival(copy.Map, 0) with { Copy = copy };
+        if (copy.Progress is { BossesDone: true, Complete: false }) return Dungeons.Arrival(copy.Book, 0) with { Copy = copy };
         if (LeadsToSecret(copy)) return SecretArrival(copy);
-        return Dungeons.Return(copy.Map, copy.Difficulty, Standing(copy).Contains) with { Copy = copy };
+        return Dungeons.Return(copy.Book, copy.Difficulty, Standing(copy).Contains) with { Copy = copy };
     }
 
     /// <summary>"Reset" in the same window: dungeon and its name.</summary>
@@ -283,7 +285,7 @@ sealed partial class Game
             try
             {
                 if (!c.InWorld || c.Selected is null || c.Place.Copy != copy) continue;
-                if (Scenes.TryGetValue(copy.Map, out var scenes))
+                if (Scenes.TryGetValue(copy.Book, out var scenes))
                 {
                     await WatchScenes(c, stop);
                     foreach (var scene in scenes.Where(s => s.Near is null && !Released(copy, s.Name)))
@@ -292,6 +294,7 @@ sealed partial class Game
                 }
                 WatchProgress(c, copy);
                 BringWanted(c, copy);
+                ReadWords(c, copy);
                 if (copy.HasSeen("finale-ready") && !copy.HasSeen("finale-started")) StartFinale(copy);
                 if (Belongs(c, copy)) { c.StrangerSince = null; continue; }
                 if (c.StrangerSince is null)

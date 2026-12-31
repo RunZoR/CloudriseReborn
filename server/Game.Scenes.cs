@@ -64,7 +64,7 @@ sealed partial class Game
     /// </summary>
     internal static LuaTable? ZonesOf(Instance copy)
     {
-        if (copy.Map != 1028) return null;
+        if (copy.Book != 1028) return null;
         bool free = copy.HasSeen("cg_d55_02"), fallen = copy.HasSeen("cg_d55_04");
         return new LuaTable().Set("bai", !free).Set("hei", free).Set("diban", true).Set("binglong", !fallen).Set("texiao", false).Set("binglong01", fallen);
     }
@@ -92,7 +92,7 @@ sealed partial class Game
     /// <summary>Called while a player walks in a dungeon.</summary>
     async Task WatchScenes(Connection c, CancellationToken stop)
     {
-        if (c.Place.Copy is not { } copy || !Scenes.TryGetValue(copy.Map, out var scenes)) return;
+        if (c.Place.Copy is not { } copy || !Scenes.TryGetValue(copy.Book, out var scenes)) return;
         long now = Environment.TickCount64;
         if (c.Watching is var (_, until) && now > until) await EndScene(c, stop); // a client that cannot play it never reports the end
         long pid = Pid(c.Selected!);
@@ -110,16 +110,16 @@ sealed partial class Game
             }
             else
             {
-                if (!Dungeons.All[copy.Map].Stops[scene.Stop].Bosses.Any(b => b.Difficulties.Contains(copy.Difficulty))) { if (copy.See(key)) ReleaseScene(copy, scene.Name); continue; } // nobody to defeat in this mode
+                if (!Dungeons.All[copy.Book].Stops[scene.Stop].Bosses.Any(b => b.Difficulties.Contains(copy.Difficulty))) { if (copy.See(key)) ReleaseScene(copy, scene.Name); continue; } // nobody to defeat in this mode
                 if (IsAlive(copy, scene.Stop)) { copy.Ready.TryRemove(key, out _); continue; }
                 if (now - copy.Ready.GetOrAdd(key, now) < AfterDefeat) continue;
             }
             // A distant peer must not skip the sequence for the players still at the boss.
-            if (scene.Near is null && Far(Dungeons.All[copy.Map].Stops[scene.Stop].Bosses[0].Place, c.Place) > SceneReach
-                && Inside(copy).Any(o => o.InWorld && Far(Dungeons.All[copy.Map].Stops[scene.Stop].Bosses[0].Place, o.Place) <= SceneReach)) continue;
+            if (scene.Near is null && Far(Dungeons.All[copy.Book].Stops[scene.Stop].Bosses[0].Place, c.Place) > SceneReach
+                && Inside(copy).Any(o => o.InWorld && Far(Dungeons.All[copy.Book].Stops[scene.Stop].Bosses[0].Place, o.Place) <= SceneReach)) continue;
             if (!copy.See(key)) continue;
             // Everybody went on by the portal before it began: only the map changes
-            if (scene.Near is null && Far(Dungeons.All[copy.Map].Stops[scene.Stop].Bosses[0].Place, c.Place) > SceneReach) { await ShowZones(c, stop); ReleaseScene(copy, scene.Name); continue; }
+            if (scene.Near is null && Far(Dungeons.All[copy.Book].Stops[scene.Stop].Bosses[0].Place, c.Place) > SceneReach) { await ShowZones(c, stop); ReleaseScene(copy, scene.Name); continue; }
             foreach (var o in scene.Every ? [c] : Inside(copy).Where(o => o.InWorld && (o == c || Far([(float)c.Place.X, (float)c.Place.Y, (float)c.Place.Z], o.Place) < SceneReach))) Play(o, scene);
             if (scene.Near is null) copy.Ready["playing/" + scene.Name] = now + scene.Film.Length + 5000;
             return;
@@ -131,10 +131,10 @@ sealed partial class Game
     bool IsAlive(Instance copy, int stop)
     {
         var standing = Standing(copy);
-        return Dungeons.All[copy.Map].Stops[stop].Bosses.Any(b => standing.Contains(b.Tid));
+        return Dungeons.All[copy.Book].Stops[stop].Bosses.Any(b => standing.Contains(b.Tid));
     }
 
-    bool IsHiddenAlive(Instance copy) => Dungeons.All[copy.Map].Hidden is { } hidden && _fight.On(copy.Uid).Any(e => hidden.Bosses.Any(b => b.Tid == e.Npc.Tid));
+    bool IsHiddenAlive(Instance copy) => Dungeons.All[copy.Book].Hidden is { } hidden && _fight.On(copy.Uid).Any(e => hidden.Bosses.Any(b => b.Tid == e.Npc.Tid));
 
     /// <summary>Nobody notices the player as long as it runs.</summary>
     void Play(Connection c, Scene scene)
@@ -157,7 +157,7 @@ sealed partial class Game
         await EndStory(c, stop);
         if (c.Place.Copy is { } copy && watching is { } played)
         {
-            if (Scenes.GetValueOrDefault(copy.Map)?.FirstOrDefault(s => s.Name == played.Scene)?.Wakes is { } bed)
+            if (Scenes.GetValueOrDefault(copy.Book)?.FirstOrDefault(s => s.Name == played.Scene)?.Wakes is { } bed)
                 await LiftTo(c, c.Place with { X = bed[0], Y = bed[1], Z = bed[2], Face = bed[3] }, stop);
             if (copy.Ready.ContainsKey(played.Scene)) ReleaseScene(copy, played.Scene);
             else PresentChests(c);

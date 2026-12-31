@@ -65,6 +65,7 @@ sealed partial class Game
         ("enemy", "!enemy ID: put an enemy here, for testing"),
         ("partner", "!partner: a friend with little health to practise healing, shields and driving out on. !partner fall: he has to be raised. !partner off: he goes"),
         ("tryout", "!tryout: posts to press every skill of your class at once, the server writes down what each one does. Again: what is left. !tryout off ends it"),
+        ("own", "!own: the dungeons somebody has built himself. !own NAME: play one with your group. They are built in the window of the game master"),
         ("portal", "!portal: inside a dungeon, the portal after the closest boss opens where you stand from now on. !portal begin: the way to this boss begins here. !portal off: both as before"),
         ("dummy", "!dummy (LEVEL): put a post here to practise on, it tells the damage per second. !dummy off takes away everything you put on this map"),
         ("phase", "!phase NUMBER or NAME: let the boss you fight jump to a phase of its file, for testing"),
@@ -502,6 +503,10 @@ sealed partial class Game
                 var standing = _fight.Add(post, c.Place.Map, c.Place.Scene);
                 foreach (var o in OnScene(standing.Scene)) Present(o, standing);
                 await Say($"A post of level {strong}. It tells your damage when you have stopped for a while");
+                break;
+            case "own":
+                if (w.Length < 2) { await Say(OwnDungeons.All is { Count: > 0 } own ? $"Own dungeons: {string.Join(", ", own.Select(p => p.Name))}" : "Nobody has built a dungeon yet"); break; }
+                if (await EnterSite([c, .. _teams.Mates(Pid(c.Selected!)).Where(m => m != c && m.InWorld && m.Selected is not null)], string.Join(' ', w[1..]), false, false, stop) is { Length: > 0 } why) await Say(why);
                 break;
             case "portal":
                 await Say(PlacePortal(c, w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? ""));

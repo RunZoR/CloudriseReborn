@@ -12,8 +12,8 @@ sealed partial class Game
                 await Quests.SendAcceptable(c, q, stop, a.FirstOrDefault() as long?);
                 break;
             case 11 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long uid: // talk to an NPC
-                if (await ChestTalk(c, uid, stop) || await BarrierTalk(c, uid, stop) || await TreasureTalk(c, uid, stop) || _fight.Take(Pid(c.Selected!), uid) || !CanTalk(c, n => n.Uid == uid)) break;
-                if (!await DungeonTalk(c, uid, stop) && !await HomeTalk(c, uid, stop) && !await Quests.Interact(c, q, uid, stop) && !await WayAgain(c, q, uid, stop) && !await CraftTalk(c, uid, stop) && !GuildChest(c, uid)) c.Log("This NPC has nothing for the player right now");
+                if (await ChestTalk(c, uid, stop) || await SiteTalk(c, uid, stop) || await BarrierTalk(c, uid, stop) || await TreasureTalk(c, uid, stop) || _fight.Take(Pid(c.Selected!), uid) || !CanTalk(c, n => n.Uid == uid)) break;
+                if (!await DungeonTalk(c, uid, stop) && !await OwnDoorTalk(c, uid, stop) && !await HomeTalk(c, uid, stop) && !await Quests.Interact(c, q, uid, stop) && !await WayAgain(c, q, uid, stop) && !await CraftTalk(c, uid, stop) && !GuildChest(c, uid)) c.Log("This NPC has nothing for the player right now");
                 await SaveQuests(c, stop);
                 break;
             case 307 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long id: // accept a quest

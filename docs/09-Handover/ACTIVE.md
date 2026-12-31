@@ -28,7 +28,7 @@ For whoever reviews or merges [pull request 7](https://github.com/RunZoR/Cloudri
 | Loot | The rules of main. `dungeons.lootLimits` switches the limits per day and week off. |
 | Releases | `$source` in `get-server.ps1` is empty here, so that no download replaces this server. In main it has to be `RunZoR/CloudriseReborn` again. |
 
-Checks and cases of this line begin at 51 (K51 to K92, D51 to D96, W51 to W70), so numbers of main never meet them.
+Checks and cases of this line begin at 51 (K51 to K92, D51 to D96, W51 to W71), so numbers of main never meet them.
 
 ## If main has moved on
 
@@ -41,8 +41,8 @@ So that nobody builds it twice, in this order:
 1. The course of a fight as the client knows it: some buffs nothing in the client gives, so the original server gave them, and their programs decide when a part begins, see [Bosses](../03-Systems/Bosses.md#where-the-course-of-a-fight-is). The fights of [BOS-001](../05-Development/Tasks/BOS-001.md) and [BOS-002](../05-Development/Tasks/BOS-002.md) all have files, with recorded times wherever public warning files name them.
 2. The parts of raid fights that run as programs once somebody finds the right name, buff or helper: the signs of Cen Ying, the mirror of Yuanji and the banners of Xingzhi are done. Notes in the files say what is still missing.
 3. Windows: elixirs and the texts of the activities are there since export 127, next are the four lessons for everybody.
-4. A tool in the game to put together a dungeon of one's own. It changes nothing for others.
+4. Dungeons of one's own ([Game master](../03-Systems/GameMaster.md#own-dungeons)) are built since 31 December. What comes next there depends on what whoever builds with it misses.
 
 ## Next step
 
-Repeat the complete self-test on Windows, then play D71, D72, D73, D74, D75, D76, D77, D78, D79, D80, D81, D82, D83, D84, D85, D86, D87, D88, D89, D90, D91, D92, D93, D94, D95, D96, W70, K90, K91, K92, T11, T31 and T51.
+Repeat the complete self-test on Windows, then play D71, D72, D73, D74, D75, D76, D77, D78, D79, D80, D81, D82, D83, D84, D85, D86, D87, D88, D89, D90, D91, D92, D93, D94, D95, D96, W70, W71, K90, K91, K92, T11, T31 and T51.

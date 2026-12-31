@@ -37,6 +37,7 @@ sealed partial class Game
             lock (_world) foreach (long pid in shares.Keys) if (_online.TryGetValue(pid, out var c)) c.FieldDrops.Enqueue((pid, enemy.Npc, enemy.Map));
         if (difficulty != 0 && _instances.ByUid(enemy.Scene) is { } copy)
         {
+            if (copy.Site is not null) { SiteFallen(copy, enemy); return; }
             if (enemy is { Npc.Boss: true, CalledBy: 0 }) { RewardEncounter(copy, enemy, shares); CountBoss(copy, enemy, shares); }
             Advance(copy, enemy, shares);
             if (enemy.Npc.Boss) return;
@@ -192,7 +193,7 @@ sealed partial class Game
     /// </summary>
     void ShareGear(Instance copy, int source, IReadOnlyDictionary<long, double> shares)
     {
-        if (copy.Matched || !Dungeons.IsRaid(copy.Map) || Dungeons.All[copy.Map].Modes[copy.Difficulty] is not { Gear: > 0 } mode || Loot.Now.Enemies.ContainsKey(source)) return;
+        if (copy.Matched || !Dungeons.IsRaid(copy.Book) || Dungeons.All[copy.Book].Modes[copy.Difficulty] is not { Gear: > 0 } mode || Loot.Now.Enemies.ContainsKey(source)) return;
         // The groups first: their lock must not be taken while holding the list of players.
         var groups = shares.Keys.ToDictionary(pid => pid, pid => _teams!.LootRules(pid));
         long period = Loot.Period(mode.Refresh, DateTime.Now);
@@ -202,15 +203,15 @@ sealed partial class Game
                 .GroupBy(pid => groups[pid]!.Team, pid => (Pid: pid, Conn: _online[pid])))
             {
                 var members = party.ToList();
-                if (members.Count < 2 || members.Any(m => m.Conn.Items!.Claimed(copy.Map, copy.Difficulty, source, period) || m.Conn.Items.Claimed(copy.Map, copy.Difficulty, -source, period))) continue;
+                if (members.Count < 2 || members.Any(m => m.Conn.Items!.Claimed(copy.Book, copy.Difficulty, source, period) || m.Conn.Items.Claimed(copy.Book, copy.Difficulty, -source, period))) continue;
                 int[] pieces = [.. Enumerable.Range(0, Loot.PiecesFor(members.Count))
-                    .Select(_ => members[Random.Shared.Next(members.Count)].Conn).Select(o => Loot.Now.GearOf(copy.Map, copy.Difficulty, source, o.Items!.Vocation, null, id => Equips.Suits(id, o.Items!.Vocation, WayOf(o)))).Where(id => id != 0)];
+                    .Select(_ => members[Random.Shared.Next(members.Count)].Conn).Select(o => Loot.Now.GearOf(copy.Book, copy.Difficulty, source, o.Items!.Vocation, null, id => Equips.Suits(id, o.Items!.Vocation, WayOf(o)))).Where(id => id != 0)];
                 if (pieces.Length == 0) continue;
                 foreach (int item in pieces) HandOut(groups[members[0].Pid], item, 1, Binds(item), members);
                 foreach (var (pid, conn) in members)
                 {
                     copy.See(SharedKey(source, pid));
-                    conn.Items!.Claim(copy.Map, copy.Difficulty, -source, period);
+                    conn.Items!.Claim(copy.Book, copy.Difficulty, -source, period);
                     claimed.Add(conn);
                 }
             }
@@ -224,7 +225,7 @@ sealed partial class Game
         lock (_world)
         {
             var who = pids.ToDictionary(pid => pid, pid => _online.GetValueOrDefault(pid) is { Items: { } bag } o ? (Class: bag.Vocation, Spec: Combat.MasteryOf(o.Selected?[IStorage.PreferenceKey] as LuaTable)) : (Class: -1, Spec: 0));
-            bool limited = Loot.Now.Fairness.ClassLimits && !copy.Matched && Dungeons.IsRaid(copy.Map);
+            bool limited = Loot.Now.Fairness.ClassLimits && !copy.Matched && Dungeons.IsRaid(copy.Book);
             return who.ToDictionary(w => w.Key, w => !limited || w.Value.Class < 0 ? 1 : Loot.CrowdFactor(who.Count, who.Values.Count(o => o == w.Value), who.Values.Count(o => o.Class == w.Value.Class)));
         }
     }

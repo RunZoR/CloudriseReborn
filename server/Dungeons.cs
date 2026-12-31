@@ -225,6 +225,36 @@ static class Dungeons
         return done == 0 ? Arrival(map, 0) : At(map, stops[done - 1].Arrive);
     }
 
+    static int TidOf(Dictionary<string, JsonElement> kind) => kind.TryGetValue("tid", out var tid) ? tid.GetInt32() : 0;
+
+    // ---- for dungeons of somebody's own, see OwnDungeons ----
+
+    /// <summary>A boss as he is in his own dungeon at this difficulty, null if he is not there.</summary>
+    public static Boss? BossOf(int map, int difficulty, int tid) => !All.TryGetValue(map, out var d) || !d.Modes.ContainsKey(difficulty) ? null
+        : d.Stops.Append(d.Hidden).OfType<Stop>().SelectMany(s => s.Bosses).FirstOrDefault(b => b.Tid == tid && b.Difficulties.Contains(difficulty));
+    /// <summary>The ordinary enemies of a dungeon, each kind once.</summary>
+    public static Dictionary<string, JsonElement>[] CommonOf(int map) => !All.TryGetValue(map, out var d) ? [] : [.. d.Stops.SelectMany(s => s.Ordinary).Concat(d.Ordinary).DistinctBy(TidOf)];
+    public static bool IsCommon(int map, int difficulty, int tid) => All.TryGetValue(map, out var d) && d.Modes.ContainsKey(difficulty) && CommonOf(map).Any(k => TidOf(k) == tid);
+    /// <summary>The boss in a place of somebody's own, as strong as in his dungeon.</summary>
+    public static Quests.Npc Guest(int map, int difficulty, Boss boss, float[] at) => Spawn(All[map].Modes[difficulty], difficulty, boss with { Place = at }, All[map].Raid);
+    /// <summary>One ordinary enemy somewhere else, made for the same players as the first boss of its dungeon.</summary>
+    public static Quests.Npc? Common(int map, int difficulty, int tid, float[] at) => IsCommon(map, difficulty, tid) && StopsOf(map, difficulty) is [var first, ..]
+        ? One(All[map], difficulty, first.Bosses.First(b => b.Difficulties.Contains(difficulty)), CommonOf(map).First(k => TidOf(k) == tid), at) : null;
+
+    static Quests.Npc One(Dungeon d, int difficulty, Boss guarded, Dictionary<string, JsonElement> kind, float[] spot)
+    {
+        var (health, foe) = Against(d.Modes[difficulty], difficulty, guarded); // made for the same equipment as the boss they guard
+        return At(Interlocked.Increment(ref _nextUid), spot, kind) with { Level = d.Modes[difficulty].Level, Mode = difficulty, Size = health, Power = foe > 0 ? Fight.OfHelper : 1, Foe = foe, Party = d.Modes[difficulty].Min, Tier = health,
+            MadeFor = guarded.Levels.GetValueOrDefault(difficulty) };
+    }
+    /// <summary>The chest with the loot of a boss at this difficulty, null if he has none.</summary>
+    public static Chest? ChestOf(int map, int difficulty, int tid) => !All.TryGetValue(map, out var d) ? null
+        : d.Stops.Append(d.Hidden).OfType<Stop>().FirstOrDefault(s => s.Bosses.Any(b => b.Tid == tid && b.Difficulties.Contains(difficulty))) is { } stop ? ChestAt(stop.Chests, difficulty, map) : null;
+    /// <summary>The portal between two parts, and the one that leads out.</summary>
+    public static Quests.Npc PortalAt(long uid, float[] at, bool leadsOut, string? name = null) => At(uid, at, name is null ? leadsOut ? Data.Exit : Data.Gate
+        : new(leadsOut ? Data.Exit : Data.Gate) { ["prop_base_name"] = JsonSerializer.SerializeToElement(name) });
+    public static Quests.Npc SwitchAt(long uid, float[] at) => At(uid, at, Barriers.Lever!);
+
     static Dictionary<string, JsonElement>[] KindsOf(Dungeon d, Stop stop) => stop.Ordinary.Length > 0 ? stop.Ordinary : d.Ordinary;
 
     /// <summary>How many ordinary enemies stand on a new copy, without those of quests.</summary>
@@ -332,16 +362,13 @@ static class Dungeons
         IEnumerable<Quests.Npc> Group(Stop stop, float[][] pack, Round? round)
         {
             var guarded = stop.Bosses.First(bosses.Contains);
-            var (health, foe) = Against(d.Modes[difficulty], difficulty, guarded); // made for the same equipment as the boss they guard
             var kinds = KindsOf(d, stop);
-            static int TidOf(Dictionary<string, JsonElement> k) => k.TryGetValue("tid", out var tid) ? tid.GetInt32() : 0;
             // Whom the way names, otherwise somebody whom one sees walk
             if (round is not null && (round.Kinds.Length > 0 ? d.Ordinary.Where(k => round.Kinds.Contains(TidOf(k))) : kinds.Where(k => Combat.Strolls(TidOf(k)))).ToArray() is { Length: > 0 } walkers) kinds = walkers;
             if (kinds.Length == 0) yield break;
             long band = round is null ? 0 : Interlocked.Increment(ref _nextUid);
             foreach (var spot in pack.Take(members))
-                yield return At(Interlocked.Increment(ref _nextUid), spot, kinds[kind++ % kinds.Length]) with { Level = level, Mode = difficulty, Size = health, Power = foe > 0 ? Fight.OfHelper : 1, Foe = foe, Party = d.Modes[difficulty].Min, Tier = health,
-                    MadeFor = guarded.Levels.GetValueOrDefault(difficulty), Walks = round is null ? null : new(round, band, spot[0] - round.Points[0][0], spot[1] - round.Points[0][1]) };
+                yield return One(d, difficulty, guarded, kinds[kind++ % kinds.Length], spot) with { Walks = round is null ? null : new(round, band, spot[0] - round.Points[0][0], spot[1] - round.Points[0][1]) };
         }
     }
 }

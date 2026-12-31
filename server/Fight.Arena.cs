@@ -29,9 +29,11 @@ sealed partial class Fight
     IEnumerable<Enemy> BossesFighting(int scene) => _enemies.Values.Where(e => Fences(e) && e.Scene == scene);
     static bool Fences(Enemy e) => e.Npc.Boss && !e.Dead && e.Scene != e.Map && e.CalledBy == 0 && !e.Npc.Dummy && e.Attackers.Count > 0;
 
-    static double ArenaOf(Enemy e) => Arenas.ShapeOf(e.Map, e.Npc.Tid) is { } own ? own.Reach : e.Arena > 0 ? e.Arena : e.Arena = Arenas.Of(e.Npc.Tid, e.Map, e.Home.X, e.Home.Y, e.Home.Z);
+    /// <summary>What somebody has walked off for a boss. It counts for him in his own room, not where a dungeon of somebody's own has put him.</summary>
+    static Arenas.Shape? ShapeFor(Enemy e) => Arenas.ShapeOf(e.Map, e.Npc.Tid) is { } own && own.Holds(e.Home.X, e.Home.Y) ? own : null;
+    static double ArenaOf(Enemy e) => ShapeFor(e) is { } own ? own.Reach : e.Arena > 0 ? e.Arena : e.Arena = Arenas.Of(e.Npc.Tid, e.Map, e.Home.X, e.Home.Y, e.Home.Z);
     /// <summary>A boss goes as far as the place somebody has walked off for him.</summary>
-    static double ShapeLeash(Enemy e) => Arenas.ShapeOf(e.Map, e.Npc.Tid) is { } own ? Way(e.Home, own.X, own.Y) + own.Reach + 500 : 0;
+    static double ShapeLeash(Enemy e) => ShapeFor(e) is { } own ? Way(e.Home, own.X, own.Y) + own.Reach + 500 : 0;
 
     /// <summary>Where bosses fight at the moment. Those who stand together share a place that has room for all of them. Called with the lock held.</summary>
     IEnumerable<Ring> Rings(IEnumerable<Enemy> fighting)
@@ -42,7 +44,7 @@ sealed partial class Fight
             var first = left[0];
             var all = left.Where(e => e.Scene == first.Scene && Way(first.Home, e.Home.X, e.Home.Y) < Together).ToArray();
             left.RemoveAll(all.Contains);
-            var own = all.Select(e => Arenas.ShapeOf(e.Map, e.Npc.Tid)).FirstOrDefault(s => s is not null);
+            var own = all.Select(ShapeFor).FirstOrDefault(s => s is not null);
             yield return new(first, first.Home, own?.Reach ?? Math.Min(Arenas.Most, all.Max(e => Math.Max(ArenaOf(e), Way(first.Home, e.Home.X, e.Home.Y) + 1000))), all, own);
         }
     }
@@ -70,6 +72,7 @@ sealed partial class Fight
                 foreach (var boss in ring.All) if (!boss.Attackers.Contains(pid)) Engage(boss, pid);
             }
         ShowWalls(rings);
+        foreach (var (scene, lines) in _lines) ShowLines(scene, lines);
         // What everybody carries in this fight, such as a button to struggle free, only reached whoever had struck first
         foreach (var e in _enemies.Values.Where(e => !e.Dead && e.Run is { Handed.Count: > 0 }).ToArray())
             foreach (int buff in e.Run!.Handed.ToArray())
@@ -93,7 +96,7 @@ sealed partial class Fight
             foreach (long pid in here)
             {
                 if (where(pid) is not { } at || Way(ring.Home, at.X, at.Y) > ring.Far + 6000 || !seen.Add(pid)) continue;
-                for (int n = 0; n < pieces.Length; n++) frameToPlayer(pid, World.ScriptFrame, Pickle.Pack(WallPiece(ring, pieces[n], n)));
+                for (int n = 0; n < pieces.Length; n++) frameToPlayer(pid, World.ScriptFrame, Pickle.Pack(WallPiece(boss, ring.Home.Z, pieces[n], WallName + n)));
             }
         }
     }
@@ -126,8 +129,8 @@ sealed partial class Fight
     }
 
     /// <summary>One piece of the wall. In the original it was drawn 65 m around the middle, five times its size and 20 m below the ground, a smaller circle takes less of each.</summary>
-    static object?[] WallPiece(Ring ring, (double X, double Y, double Turn, double Size) at, int n) =>
-        [469L, ring.Boss.Npc.Uid, Arenas.Look, 10L, at.X, 11L, at.Y, 12L, ring.Home.Z - 400 * at.Size, 13L, at.Turn, 17L, at.Size, 1L, WallName + n, 4L, 1000L];
+    static object?[] WallPiece(long owner, double ground, (double X, double Y, double Turn, double Size) at, string name) =>
+        [469L, owner, Arenas.Look is { Length: > 0 } look ? look : Wall, 10L, at.X, 11L, at.Y, 12L, ground - 400 * at.Size, 13L, at.Turn, 17L, at.Size, 1L, name, 4L, 1000L];
 
     void TakeWall(long boss)
     {

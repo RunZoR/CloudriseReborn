@@ -23,10 +23,10 @@ sealed partial class Game
     /// <summary>What the window shows on this copy: its number and its lines.</summary>
     (long List, Progress.Row[] Rows) ListOf(Instance copy, Progress progress)
     {
-        if (!AtSecret(copy)) return (Dungeons.ListOf(copy.Map, copy.Difficulty), progress.Rows);
-        var secret = Dungeons.All[copy.Map].Finale(copy.Difficulty)!;
-        string text = Dungeons.All[copy.Map].Modes[copy.Difficulty].Secret ?? secret.Bosses[0].Template["prop_base_name"].GetString() ?? "";
-        return (Dungeons.SecretListOf(copy.Map, copy.Difficulty), [new(text, copy.HasSeen("finale-over") ? 1 : 0, 1, 100, false)]);
+        if (!AtSecret(copy)) return (Dungeons.ListOf(copy.Book, copy.Difficulty), progress.Rows);
+        var secret = Dungeons.All[copy.Book].Finale(copy.Difficulty)!;
+        string text = Dungeons.All[copy.Book].Modes[copy.Difficulty].Secret ?? secret.Bosses[0].Template["prop_base_name"].GetString() ?? "";
+        return (Dungeons.SecretListOf(copy.Book, copy.Difficulty), [new(text, copy.HasSeen("finale-over") ? 1 : 0, 1, 100, false)]);
     }
 
     // The texts of the client come in its own language if it looks them up itself.
@@ -43,7 +43,7 @@ sealed partial class Game
         {
             CloseProgress(c);
             var (list, rows) = ListOf(copy, progress);
-            var templ = new LuaTable().Set("Name", Wording(Dungeons.All[copy.Map].Name)).Set("Description", "");
+            var templ = new LuaTable().Set("Name", Wording(Dungeons.All[copy.Book].Name)).Set("Description", "");
             // The client looks for TargetMonster1 to TargetMonster8 here, but for plain lists in the progress. As in recordings of the original the ordinary enemies have a bar with percent,
             // and a small gift stands beside every line with a chest.
             foreach (var (i, r) in rows.Index()) templ.Set($"TargetMonster{i + 1}", new LuaTable().Set("Max", r.Max).Set("Description", Wording(r.Text)).Set("Weight", r.Weight).Set("IsBar", r.Ordinary ? 1 : 0)
@@ -90,7 +90,7 @@ sealed partial class Game
     void Advance(Instance copy, Enemy enemy, IReadOnlyDictionary<long, double> shares)
     {
         if (copy.Progress is not { } progress) return;
-        var dungeon = Dungeons.All[copy.Map];
+        var dungeon = Dungeons.All[copy.Book];
         var alive = Standing(copy);
         if (AtSecret(copy))
         {
@@ -114,7 +114,7 @@ sealed partial class Game
     /// <summary>100 percent: the last chest, and in time the secret encounter.</summary>
     void FinishProgress(Instance copy, Progress progress, Enemy? last)
     {
-        var dungeon = Dungeons.All[copy.Map];
+        var dungeon = Dungeons.All[copy.Book];
         RewardCompletion(copy, progress, last);
         foreach (var o in OnScene(copy.Uid)) { o.Cleared = copy; if (copy.HasSeen(ByChance)) o.Achieved.Enqueue((Activities.Random, copy.Map)); }
         lock (_world) foreach (long pid in progress.Fighters) if (_online.TryGetValue(pid, out var c)) c.Achieved.Enqueue((Activities.Dungeon, copy.Map));
@@ -126,9 +126,9 @@ sealed partial class Game
 
     void BeginProgress(Instance copy, Progress progress)
     {
-        bool secret = Dungeons.All[copy.Map].Finale(copy.Difficulty) is not null;
+        bool secret = Dungeons.All[copy.Book].Finale(copy.Difficulty) is not null;
         long now = ServerClock;
-        if (!progress.Begin(now, secret ? Loot.Now.Progress.MinutesFor(copy.Map) : 0) || progress.EndsAt == 0) return;
+        if (!progress.Begin(now, secret ? Loot.Now.Progress.MinutesFor(copy.Book) : 0) || progress.EndsAt == 0) return;
         if (SecretTime is { } own) progress.Shorten(now + own);
         foreach (var o in OnScene(copy.Uid)) ShowProgress(o); // now with its clock
     }

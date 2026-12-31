@@ -18,6 +18,9 @@ static class Barriers
         [1003] = new(1, 365, [-11450, 10900, 1030, 0], 364, [[-12700, 14000, 170, 0], [-12200, 8600, 1840, 0]], [-8100, 10700, 825, 180]),
     };
 
+    /// <summary>The switch of the client, for dungeons of somebody's own. Null with an export from before.</summary>
+    public static Dictionary<string, System.Text.Json.JsonElement>? Lever => Known.Select(b => Dungeons.All.GetValueOrDefault(b.Key)?.Pieces.GetValueOrDefault(b.Value.Switch)).FirstOrDefault(k => k is not null);
+
     /// <summary>What the export has to know about: the pieces of this map.</summary>
     public static int[] PiecesOf(int map) => Known.TryGetValue(map, out var b) ? [b.Gate, b.Switch] : [];
     /// <summary>The gate of a dungeon at this difficulty. Null without one, and with an export from before.</summary>

@@ -27,6 +27,7 @@ static partial class SelfTest
             await Hidden(Path.Combine(dir, "story"), accounts, stop.Token);
             await Learning(Path.Combine(dir, "learning"), accounts, stop.Token);
             await Gates(Path.Combine(dir, "gates"), accounts, stop.Token);
+            await OwnDungeon(Path.Combine(dir, "own"), accounts, stop.Token);
             Console.WriteLine("Teil Dungeons bestanden");
             return true;
         }

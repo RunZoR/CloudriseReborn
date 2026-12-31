@@ -11,7 +11,11 @@ sealed partial class Game
 {
     /// <summary>How long opening one takes, our own rule. The self-test does not want to wait.</summary>
     public static int OpenTime = 2000;
-    sealed record Chest(Quests.Npc Npc, Instance Copy, string? After, ConcurrentDictionary<long, double> Remaining);
+    sealed record Chest(Quests.Npc Npc, Instance Copy, string? After, ConcurrentDictionary<long, double> Remaining)
+    {
+        /// <summary>The dungeon and difficulty whose loot it has.</summary>
+        public (int Map, int Mode) Of { get; init; } = (Copy.Map, Copy.Difficulty);
+    }
 
     long _lastChest = 4_500_000;
     readonly ConcurrentDictionary<long, Chest> _chests = [];
@@ -19,7 +23,7 @@ sealed partial class Game
 
     void RewardEncounter(Instance copy, Enemy enemy, IReadOnlyDictionary<long, double> shares)
     {
-        if (!Dungeons.All.TryGetValue(copy.Map, out var dungeon)) return;
+        if (!Dungeons.All.TryGetValue(copy.Book, out var dungeon)) return;
         int mode = copy.Difficulty;
         var hidden = dungeon.Finale(mode);
         bool Includes(Dungeons.Stop s) => s.Bosses.Any(b => b.Tid == enemy.Npc.Tid);
@@ -27,7 +31,7 @@ sealed partial class Game
         if (stop is null) return;
         var standing = Standing(copy);
         if (stop.Bosses.Any(b => b.Difficulties.Contains(mode) && standing.Contains(b.Tid))) return; // they fight together, or one after the other
-        var after = DefeatScene(copy.Map, Array.IndexOf(dungeon.Stops, stop));
+        var after = DefeatScene(copy.Book, Array.IndexOf(dungeon.Stops, stop));
         if (after is not null) copy.Ready.TryAdd(after, Environment.TickCount64);
         var crowd = CrowdOf(copy, shares.Keys);
         void Direct(int source)
@@ -35,11 +39,11 @@ sealed partial class Game
             if (!_chestsPut.TryAdd((copy.Uid, source), 0)) return;
             lock (_world) foreach (long pid in shares.Keys)
                 if (_online.TryGetValue(pid, out var player) && player.Place.Copy == copy)
-                    player.DungeonDrops.Enqueue((pid, copy.Map, mode, source, crowd[pid]));
+                    player.DungeonDrops.Enqueue((pid, copy.Book, mode, source, crowd[pid]));
         }
-        var own = Dungeons.ChestAt(stop.Chests, mode, copy.Map);
+        var own = Dungeons.ChestAt(stop.Chests, mode, copy.Book);
         if ((own?.Tid ?? stop.Direct) is > 0 and var from && copy.See($"sharing/{from}")) ShareGear(copy, from, shares);
-        if (own is not null) PutChest(copy, own, ChestPlace(copy.Map, stop), after, enemy.Npc.Level, crowd);
+        if (own is not null) PutChest(copy, own, ChestPlace(copy.Book, stop), after, enemy.Npc.Level, crowd);
         else if (stop.Direct > 0) Direct(stop.Direct);
         if (Loot.Now.Enemies.ContainsKey(enemy.Npc.Tid)) Direct(enemy.Npc.Tid);
     }
@@ -55,17 +59,17 @@ sealed partial class Game
     /// <summary>The dungeon is at 100 percent: the chest for all of it, next to the last bosses or where the last ordinary enemy fell.</summary>
     void RewardCompletion(Instance copy, Progress progress, Enemy? last)
     {
-        var dungeon = Dungeons.All[copy.Map];
-        if (Dungeons.ChestAt(dungeon.Rewards, copy.Difficulty, copy.Map) is not { } reward
-            || Items.ExactLoot(copy.Map, reward.Tid, copy.Difficulty).Length == 0 && !Loot.Now.Enemies.ContainsKey(reward.Tid)) return;
+        var dungeon = Dungeons.All[copy.Book];
+        if (Dungeons.ChestAt(dungeon.Rewards, copy.Difficulty, copy.Book) is not { } reward
+            || Items.ExactLoot(copy.Book, reward.Tid, copy.Difficulty).Length == 0 && !Loot.Now.Enemies.ContainsKey(reward.Tid)) return;
         float[] at = last is null or { Npc.Boss: true } ? progress.Stops[^1].RewardAt : [(float)last.Npc.X, (float)last.Npc.Y, (float)last.Npc.Z, (float)last.Npc.Face];
-        PutChest(copy, reward, at, DefeatScene(copy.Map, dungeon.Stops.Length - 1), dungeon.Modes[copy.Difficulty].Level, CrowdOf(copy, progress.Fighters));
+        PutChest(copy, reward, at, DefeatScene(copy.Book, dungeon.Stops.Length - 1), dungeon.Modes[copy.Difficulty].Level, CrowdOf(copy, progress.Fighters));
     }
 
     void StartFinale(Instance copy)
     {
-        if (!copy.HasSeen("finale-ready") || copy.Closed || !Dungeons.All.TryGetValue(copy.Map, out var dungeon)
-            || dungeon.Finale(copy.Difficulty) is not { } hidden || !Released(copy, DefeatScene(copy.Map, dungeon.Stops.Length - 1))
+        if (!copy.HasSeen("finale-ready") || copy.Closed || !Dungeons.All.TryGetValue(copy.Book, out var dungeon)
+            || dungeon.Finale(copy.Difficulty) is not { } hidden || !Released(copy, DefeatScene(copy.Book, dungeon.Stops.Length - 1))
             || Inside(copy).Any(o => o.InWorld && o.Watching is not null) || !copy.See("finale-starting")) return;
         foreach (var boss in hidden.Bosses.Where(b => b.Difficulties.Contains(copy.Difficulty)))
         {
@@ -73,7 +77,7 @@ sealed partial class Game
             foreach (var player in OnScene(copy.Uid)) if (player.InWorld) Present(player, enemy);
         }
         copy.See("finale-started");
-        if (Scenes.GetValueOrDefault(copy.Map)?.Any(s => s.Secret) == true) foreach (var player in Inside(copy).Where(o => o.InWorld)) _fight.Spare(Pid(player.Selected!), SceneGrace); // its scene comes first
+        if (Scenes.GetValueOrDefault(copy.Book)?.Any(s => s.Secret) == true) foreach (var player in Inside(copy).Where(o => o.InWorld)) _fight.Spare(Pid(player.Selected!), SceneGrace); // its scene comes first
         foreach (var player in OnScene(copy.Uid)) ShowProgress(player);
         OpenGates(copy);
     }
@@ -116,7 +120,7 @@ sealed partial class Game
         {
             if (!Available(c, chest) || !Holds(c) || !Allowed(c, IsNear(c.Place, chest.Npc), "chest too far away")) return false;
             long pid = Pid(c.Selected!);
-            if (!await PersonalLoot(c, chest.Copy.Map, chest.Copy.Difficulty, chest.Npc.Tid, chest.Remaining.GetValueOrDefault(pid, 1), CancellationToken.None)) return false;
+            if (!await PersonalLoot(c, chest.Of.Map, chest.Of.Mode, chest.Npc.Tid, chest.Remaining.GetValueOrDefault(pid, 1), CancellationToken.None)) return false;
             chest.Remaining.TryRemove(pid, out _);
             if (chest.Remaining.IsEmpty) _chests.TryRemove(uid, out _);
             if (c.Hide(uid)) c.Post(World.SyncLeave, World.Leave([uid]));

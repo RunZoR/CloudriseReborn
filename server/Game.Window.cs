@@ -20,6 +20,7 @@ sealed partial class Game
         public bool On { get; init; }
         public bool Strong { get; init; }
         public string Text { get; init; } = "";
+        public string Name { get; init; } = "";
         public long Target { get; init; }
         public Dictionary<long, int> Ways { get; init; } = [];
     }
@@ -48,11 +49,11 @@ sealed partial class Game
         }
         object? Fight()
         {
-            if (me?.Place.Copy is not { } copy || !Dungeons.All.TryGetValue(copy.Map, out var dungeon)) return null;
+            if (me?.Place.Copy is not { } copy || !Dungeons.All.TryGetValue(copy.Book, out var dungeon)) return null;
             var alive = _fight.On(copy.Uid).Where(e => e is { Npc.Boss: true, CalledBy: 0 }).ToArray();
             return new
             {
-                map = copy.Map, mode = copy.Difficulty, look = Arenas.Look, looks = Arenas.Looks.Length, lookNumber = Array.IndexOf(Arenas.Looks, Arenas.Look) + 1,
+                map = copy.Book, mode = copy.Difficulty, look = Arenas.Look, looks = Arenas.Looks.Length, lookNumber = Array.IndexOf(Arenas.Looks, Arenas.Look) + 1,
                 bosses = dungeon.Stops.SelectMany(s => s.Bosses).Concat(dungeon.Finale(copy.Difficulty)?.Bosses ?? []).Where(b => b.Difficulties.Contains(copy.Difficulty)).Select(b =>
                 {
                     var e = alive.FirstOrDefault(a => a.Npc.Tid == b.Tid);
@@ -60,7 +61,7 @@ sealed partial class Game
                     int stop = Array.FindIndex(dungeon.Stops, s => s.Bosses.Contains(b));
                     return new
                     {
-                        tid = b.Tid, stop, opens = OwnPortals.Of(copy.Map, stop)?.Opens is not null, begins = OwnPortals.Of(copy.Map, stop)?.Begins is not null, uid = e?.Npc.Uid ?? 0, size = e?.Npc.Scale ?? 1, times = BossHealth.Of(b.Tid), arena = e is null ? 0 : Math.Round(Arenas.ShapeOf(copy.Map, b.Tid)?.Size / 100 ?? _fight.ArenaOf(e.Npc.Uid)), shape = Arenas.ShapeOf(copy.Map, b.Tid) is { } own ? own.IsBox ? "box" : "round" : "", marks = e is null ? 0 : _marks.GetValueOrDefault(e.Npc.Uid)?.Length ?? 0, name = plan?.Name ?? "", life = e is null ? 0 : Math.Round(Math.Max(0, e.Hp / e.MaxHp), 4), most = e is null ? 0 : Math.Round(e.MaxHp), hidden = e is null && (IsToCome(copy, b) || dungeon.Hidden?.Bosses.Contains(b) == true && !copy.HasSeen("finale-started")),
+                        tid = b.Tid, stop, opens = OwnPortals.Of(copy.Book, stop)?.Opens is not null, begins = OwnPortals.Of(copy.Book, stop)?.Begins is not null, uid = e?.Npc.Uid ?? 0, size = e?.Npc.Scale ?? 1, times = BossHealth.Of(b.Tid), arena = e is null ? 0 : Math.Round(Arenas.ShapeOf(copy.Book, b.Tid)?.Size / 100 ?? _fight.ArenaOf(e.Npc.Uid)), shape = Arenas.ShapeOf(copy.Book, b.Tid) is { } own ? own.IsBox ? "box" : "round" : "", marks = e is null ? 0 : _marks.GetValueOrDefault(e.Npc.Uid)?.Length ?? 0, name = plan?.Name ?? "", life = e is null ? 0 : Math.Round(Math.Max(0, e.Hp / e.MaxHp), 4), most = e is null ? 0 : Math.Round(e.MaxHp), hidden = e is null && (IsToCome(copy, b) || dungeon.Hidden?.Bosses.Contains(b) == true && !copy.HasSeen("finale-started")),
                         phase = e?.Run?.Phase.Name ?? "", phases = plan?.Phases.Select(p => p.Name) ?? [],
                     };
                 }),
@@ -75,7 +76,7 @@ sealed partial class Game
         var trial = me is null ? null : trials.FirstOrDefault(t => t.Title == me.Trial);
         return new
         {
-            me = me is null ? 0 : Pid(me.Selected!), language = me?.Language ?? "", players = SignedIn().Where(o => o.Selected is not null).Select(Player), fight = Fight(), aim = Aim(),
+            me = me is null ? 0 : Pid(me.Selected!), language = me?.Language ?? "", players = SignedIn().Where(o => o.Selected is not null).Select(Player), fight = Fight(), aim = Aim(), own = OwnOverview(me),
             buffs = new { mine = me is null ? [] : Wears(Pid(me.Selected!)), target = chosen == 0 || me is not null && chosen == Pid(me.Selected!) ? null : Wears(chosen) },
             rules = new { damage = Config.Now.Enemies.Damage, health = Config.Now.Bosses.Health, trust = Config.Now.TrustPlayers, walk = Config.Now.WalkToTravelPoints, limits = Config.Now.Dungeons.LootLimits, fit = Config.Now.Dungeons.FitEquipment, queue = Config.Now.Dungeons.FinderPlayers },
             trials = trials.Select((t, i) => new { number = i + 1, title = t.Title, pair = t.Together, answer = results.GetValueOrDefault(t.Title)?.Answer ?? "", note = results.GetValueOrDefault(t.Title)?.Note ?? "" }),
@@ -220,7 +221,7 @@ sealed partial class Game
             await Bring(who, to, stop);
         }
 
-        string[] alone = ["dungeon", "again", "boss", "phase", "slay", "strength", "health", "trust", "walk", "limits", "fit", "say", "line", "test", "dummy", "size", "times", "arena", "wall", "look", "portal", "queue"];
+        string[] alone = ["dungeon", "again", "boss", "phase", "slay", "strength", "health", "trust", "walk", "limits", "fit", "say", "line", "test", "dummy", "size", "times", "arena", "wall", "look", "portal", "queue", "own"];
         if (who.Length == 0 && !alone.Contains(o.Do) && !(o.Do == "buff" && o.Strong)) return ["Nobody is chosen who is on a map right now"];
         switch (o.Do)
         {
@@ -258,6 +259,7 @@ sealed partial class Game
             case "look": said.Add(ChooseLook((int)Math.Clamp(o.Value, -1000, 1000))); break;
             case "arena" when Arenas.Fits(o.Value): said.Add(Enclose(me, o.Target != 0 ? o.Target : me.Target, Math.Round(o.Value))); break;
             case "portal": said.Add(PlacePortal(me, o.Text, o.Id)); break;
+            case "own": said.Add(await BuildWish(me, o, who, stop)); break;
             case "times" when BossHealth.Fits(o.Value): said.Add(Toughen(me, o.Target != 0 ? o.Target : me.Target, Math.Round(o.Value, 2))); break;
             case "buff" when BuffNames.KindOf(o.Id) is not null: // for the chosen players, or for whatever the administrator has as his target
                 long aim = o.Target != 0 ? o.Target : me.Target;

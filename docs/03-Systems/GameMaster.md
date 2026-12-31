@@ -3,10 +3,10 @@ id: SYS-GAMEMASTER
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: eeb9cf1688f595923bef7251e5cb3041bb88a37a7fa987cfa77306aa34da9f6e
+source_digest: a504444df291e1100104dd42c98fc4157a0516bec22e95a477b2744180d8a193
 review_interval_days: 30
-sources: [server/Game.Master.cs, server/Game.Window.cs, server/Outfits.cs, server/ShopAdmin.cs, server/Travel.cs, server/BuffNames.cs, server/Sizes.cs]
-tests: [W51, W57]
+sources: [server/Game.Master.cs, server/Game.Window.cs, server/Outfits.cs, server/ShopAdmin.cs, server/Travel.cs, server/BuffNames.cs, server/Sizes.cs, server/OwnDungeons.cs, server/Game.Builder.cs, server/Fight.Lines.cs]
+tests: [W51, W57, W71]
 ---
 # Game master
 
@@ -39,5 +39,27 @@ Rules refuse what the server does not believe an ordinary player (`Allowed`). Th
 The tab with the dungeons shows the level of equipment each difficulty is made for and chooses whether equipment counts in full there or only up to that level (`dungeons.fitEquipment`, see [Dungeons](Dungeons.md)). It counts at once, also for those who are inside.
 
 The tab with the rules also switches the limits per day and week for loot off and on (`dungeons.lootLimits`, see [Loot](Loot.md)), like the others until the server stops.
+
+## Own dungeons
+
+A tool of this server, not of the original. The tab "Own dungeons" makes a plan (`OwnDungeons.Plan`, one file in `data/dungeons`): a map, a place to arrive at and up to 300 pieces, each with a place and the number of its part.
+
+| Piece | What it does |
+| --- | --- |
+| boss | Any boss of the dungeons at one of its difficulties, with his file from `bosses/` and the health, blows and equipment level he has there. Places a file names for his own room move with him (`Enemy.Off`). His programs in the client can still name fixed places |
+| pack | One to ten ordinary enemies of a dungeon, as strong as those in front of its first boss. With a second place they walk there and back like a patrol |
+| wall | A line of light between two places (`Fight.Lines.cs`), drawn like the walls around bosses. The server sets back whoever walks through it |
+| portal | Leads to the beginning of the next part, in the last part out |
+| chest | The chest of a boss with his loot, its limits count as in his dungeon |
+| switch | The switch of Chou Prison. All of a part have to be pulled as well before it is over |
+| start, words | Where a part begins and where one comes back to after a defeat, and a text for whoever comes within 15 m |
+
+A part is over when all its enemies have fallen and its switches are pulled. Then its walls open and its portals and chests appear. A boss or a group can also come only when its part begins, which makes waves. Enemies behind a wall or a portal wait until then, like the bosses behind the gate of Chou Prison. Without a portal in the last part one opens where the last enemy stood.
+
+To build there is one copy for all administrators. Nothing fights there and everything is visible, a change comes and goes for everybody on it and is saved at once. To play each group has a copy (`Site`, `Instance.Site`). On both, everything that belongs to the dungeons of the original is off, because it asks for `Instance.Book` and not for the map: progress, cutscenes, gates, daily tasks, achievements, reputation. NPCs of the map are not shown.
+
+An entrance (`Plan.Door`) is a portal in the open world with the name of the dungeon, for everybody. A click leads into the copy of the group, or a new one if there is none or its last run is over. The plans are read after the game data, because they ask for bosses and enemies (`Program.cs`).
+
+A plan can begin with what the server has for a dungeon and a difficulty: bosses, groups, portals and chests. A file that names something this version of the client does not have loses only that piece.
 
 [Client checks](../CLIENT-TESTS.md)

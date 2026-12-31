@@ -238,6 +238,7 @@ sealed partial class ShopAdmin
         {
             case ("GET", "/api/game"): return Json(_game.Overview(long.TryParse(r.Query, out long me) ? me : 0));
             case ("GET", "/api/game/lists"): return Json(new { lists = Game.Lists(), classes = _art.Vocations, server = Config.Now.ServerName });
+            case ("GET", "/api/game/own"): return Json(Game.OwnChoices());
             case ("GET", "/api/game/items"): return Json(Game.FindItems(Uri.UnescapeDataString(r.Query)));
             case ("GET", "/api/game/buffs"): return Json(Game.FindBuffs(Uri.UnescapeDataString(r.Query)));
             case ("POST", "/api/game") when IsJson(r):

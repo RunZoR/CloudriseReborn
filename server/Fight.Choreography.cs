@@ -235,7 +235,7 @@ sealed partial class Fight
         var boss = by.CalledBy == 0 ? by : _enemies.GetValueOrDefault(by.CalledBy);
         if (boss is not { Dead: false }) return;
         var origin = step.While != 0 ? Called(boss, step.While)?.Npc : null; // the helper they come out of
-        var (x, y, z) = step.Place is [var px, var py, var pz] ? (px, py, pz) : origin is not null ? ((double)origin.X, origin.Y, origin.Z) : by == boss ? (boss.Home.X, boss.Home.Y, boss.Home.Z) : ((double)by.Npc.X, by.Npc.Y, by.Npc.Z);
+        var (x, y, z) = step.Place is [var px, var py, var pz] ? (px + boss.Off.X, py + boss.Off.Y, pz + boss.Off.Z) : origin is not null ? ((double)origin.X, origin.Y, origin.Z) : by == boss ? (boss.Home.X, boss.Home.Y, boss.Home.Z) : ((double)by.Npc.X, by.Npc.Y, by.Npc.Z);
         double around = step.Place is null ? step.Distance : 0;
         for (int i = 0; i < step.Count; i++)
         {
