@@ -10,3 +10,4 @@
 | — | 1 | [HOU-002](Tasks/HOU-002.md) · Place furniture on the building plot | done | — | H03, H06 |
 | — | 1 | [HOU-003](Tasks/HOU-003.md) · Restore a blueprint | done | — | H04 |
 | — | 1 | [HOU-004](Tasks/HOU-004.md) · Verify workshops and daily rewards | done | — | H05, H09 |
+| 2 | 3 | [WIN-002](Tasks/WIN-002.md) · Let the list of rewards on the left edge disappear | done | — | W23 |
