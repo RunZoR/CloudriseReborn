@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Improved: **Main story under review** Missing scenes and journeys of the main story are now collected so they can be brought back step by step.
+  - New task QST-004 and client check W17. Records only, no server, export or storage change.
+
 - New: **Jing Yao** The hidden enemy of Three-Legged Sea now waits in its own arena and jumps through rifts between four platforms, and you can follow it.
   - 1049: 13647 on 3 and 7, placed as skill 4101369 of the client says. New `rifts`, `rift`, `rises`, zones with `sends` and `drifts`. First casts from warning files of a player, repeats guessed. BOS-001, self-test only, check T51. Export 125, no database step.
 
