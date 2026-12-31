@@ -8,7 +8,7 @@ dotnet run -c Release --project server -- --selftest
 powershell -STA -ExecutionPolicy Bypass -File launcher.ps1 -Selbsttest
 ```
 
-If the executable is locked, build to a fresh temporary folder with -o and run CloudriseReborn.exe --selftest there. Never replace a live server or clear player data. Individual diagnostic selectors are spiel, schutz, post, auktion, gilden, schmiede, dungeons, housing, sterne, dinge, bosse, biografien, geschichten, fortschritt, laterne, taten, lager and zauber. The group geschichten plays every biography over the connection and names each step that cannot be done. The complete run is required after server edits. A bot verifies our interpretation only.
+If the executable is locked, build to a fresh temporary folder with -o and run CloudriseReborn.exe --selftest there. Never replace a live server or clear player data. Individual diagnostic selectors are spiel, schutz, post, auktion, gilden, schmiede, dungeons, housing, sterne, dinge, bosse, biografien, geschichten, hauptgeschichte, fortschritt, laterne, taten, lager and zauber. The group geschichten plays every biography over the connection and names each step that cannot be done. The group hauptgeschichte does the same for the main story with all ten classes and compares the faults with `KnownStoryFaults`. Whoever repairs one removes its line. The complete run is required after server edits. A bot verifies our interpretation only.
 
 ## Real client
 

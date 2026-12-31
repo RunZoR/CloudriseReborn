@@ -40,6 +40,9 @@ sealed partial class Fight
         }
     }
 
+    /// <summary>After how many milliseconds ordinary enemies stand there again. A test that plays the whole story does not wait for them.</summary>
+    internal int EnemiesReturn = ReturnTime;
+
     /// <summary>A living enemy of one of these kinds. Only for the self-test, like the rest here.</summary>
     internal Enemy? Find(int scene, int[] tids) { lock (_lock) return _enemies.Values.FirstOrDefault(e => e.Scene == scene && !e.Dead && tids.Contains(e.Npc.Tid)); }
 

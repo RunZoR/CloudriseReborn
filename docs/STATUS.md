@@ -2,7 +2,7 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
-**2026-12-31 main story.** The owner reported missing cutscenes and journeys after quests of the main story. [QST-004](05-Development/Tasks/QST-004.md) records what is missing and in which order it comes back, beginning with a test that plays the whole main story. Nothing is repaired yet. No server, export or storage change. Check [W17](CLIENT-TESTS.md).
+**2026-12-31 main story.** The owner reported missing cutscenes and journeys after quests of the main story. [QST-004](05-Development/Tasks/QST-004.md): the self-test now plays the whole main story with all ten classes and finds 41 faults. 18 steps are on maps nobody can reach, class 8 lacks 18 scenes and the journey to map 1, and 4 scenes never play. They are listed as known and nothing is repaired yet. Acted talks after a quest are missing too and not covered by the test. Self-test only, export 126 (marks main quests), no database step. Next is step 2 of the task, check [W17](CLIENT-TESTS.md), see [Quests](03-Systems/Quests.md#the-main-story-from-end-to-end).
 
 **2026-12-31 Jing Yao.** [BOS-001](05-Development/Tasks/BOS-001.md): the hidden enemy of map 1049 has its own fight on difficulties 3 and 7. It stands at its original place behind Ye Changgeng and moves between four platforms through rifts. Players follow through them or are fetched. Places and skills come from the client, first casts from a player of 2022, all repeats and waiting times are guessed. Being taken 50 m in half a second has never been seen in the client. Self-test only, export 125, no database step. Check [T51](CLIENT-TESTS.md), see [Bosses](03-Systems/Bosses.md#the-hidden-jing-yao).
 

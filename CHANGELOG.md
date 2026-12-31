@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Improved: **Main story played through** The whole main story is now checked automatically with every class, which found 41 places to repair next.
+  - New self-test group `hauptgeschichte` with `KnownStoryFaults`, shared `Walker` with the biographies, `Quest.Main`. QST-004 step 1, nothing repaired yet. Export 126, no database step.
+
 - Improved: **Main story under review** Missing scenes and journeys of the main story are now collected so they can be brought back step by step.
   - New task QST-004 and client check W17. Records only, no server, export or storage change.
 

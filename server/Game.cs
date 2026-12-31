@@ -114,6 +114,13 @@ sealed partial class Game
     internal Fight FightForTest => _fight;
     internal Connection? PlayerForTest(long pid) { lock (_world) return _online.GetValueOrDefault(pid); }
     internal Task GoForTest(Connection c, Place to, CancellationToken stop) => With(c, stop, () => GoTo(c, to, stop));
+    /// <summary>Ends a quest whatever is left to do for it, so that a test can go on behind a fault.</summary>
+    internal Task EndForTest(Connection c, int quest, CancellationToken stop) => With(c, stop, async () =>
+    {
+        c.Quests!.Active[quest] = Quests.Ready;
+        await Quests.Submit(c, c.Quests, quest, stop);
+        await SaveQuests(c, stop);
+    });
     readonly Fight _fight;
     readonly Teams _teams;
     readonly Trades _trades;

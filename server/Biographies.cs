@@ -199,22 +199,26 @@ static class Biographies
     public static (int Quest, Place At, double Off)? Next(Quests.State s)
     {
         if (!List.TryGetValue(s.Biography, out var b)) return null;
+        foreach (int id in b.Playable) if (StepOf(s, id) is var (at, off)) return (id, at, off);
+        return null;
+    }
+
+    /// <summary>The next thing to do for one quest, and where. Null if there is nothing to do or the place is not known.</summary>
+    public static (Place At, double Off)? StepOf(Quests.State s, int id)
+    {
         const double Foe = 1200, Friend = 300;
-        foreach (int id in b.Playable)
+        var q = Quests.All[id];
+        if (s.Active.TryGetValue(id, out int status))
         {
-            var q = Quests.All[id];
-            if (s.Active.TryGetValue(id, out int status))
+            if (status == Quests.Ready) return On(Quests.On(q.SubmitMap), q.SubmitMap, [q.SubmitNpc]) is { } end ? (end, Friend) : null;
+            foreach (var (i, g) in q.Goals.Index())
             {
-                if (status == Quests.Ready) { if (On(Quests.On(q.SubmitMap), q.SubmitMap, [q.SubmitNpc]) is { } end) return (id, end, Friend); continue; }
-                foreach (var (i, g) in q.Goals.Index())
-                {
-                    if (s.Has(id, i)) continue;
-                    if (g.Tids.Length == 0) { if (g.Place is { } p) return (id, new(g.Map, p[0], p[1], p[2], 0), 0); }
-                    else if (On(g.Kind == "TargetMonster" ? Quests.Enemies.GetValueOrDefault(g.Map, []) : Quests.On(g.Map), g.Map, g.Tids) is { } at) return (id, at, g.Kind == "TargetMonster" ? Foe : Friend);
-                }
+                if (s.Has(id, i)) continue;
+                if (g.Tids.Length == 0) { if (g.Place is { } p) return (new(g.Map, p[0], p[1], p[2], 0), 0); }
+                else if (On(g.Kind == "TargetMonster" ? Quests.Enemies.GetValueOrDefault(g.Map, []) : Quests.On(g.Map), g.Map, g.Tids) is { } at) return (at, g.Kind == "TargetMonster" ? Foe : Friend);
             }
-            else if (q.AcceptNpc != 0 && s.CanAccept(id) && On(Quests.On(q.Map), q.Map, [q.AcceptNpc]) is { } giver) return (id, giver, Friend);
         }
+        else if (q.AcceptNpc != 0 && s.CanAccept(id) && On(Quests.On(q.Map), q.Map, [q.AcceptNpc]) is { } giver) return (giver, Friend);
         return null;
         static Place? On(Quests.Npc[] all, int map, int[] tids) => all.FirstOrDefault(n => tids.Contains(n.Tid)) is { } n ? new(map, n.X, n.Y, n.Z, 0) : null;
     }

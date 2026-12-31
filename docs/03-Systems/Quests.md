@@ -5,8 +5,8 @@ implementation: partial
 reviewed_at: 2026-12-30
 source_digest: ff50232e9305aeefbe76d86ea5149c09b3c9f815354b284c17780a90396a6f5e
 review_interval_days: 30
-sources: [server/Content.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Spots.cs]
-tests: [W01, W02, W10, W11, W12, W13, W14, W16]
+sources: [server/Content.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Walker.cs, server/SelfTest.MainStory.cs, server/SelfTest.Spots.cs]
+tests: [W01, W02, W10, W11, W12, W13, W14, W16, W17]
 ---
 # Quests
 
@@ -38,6 +38,18 @@ Different people a cutscene puts closer than 1.5 m step a few meters aside, the 
 The client table `cutscene_replay` names the quests of each story scene. 146 of its scenes are in this client and have a quest, 135 of them a loaded one. The place comes from the scene file for 113. Encrypted files are left alone, their scenes play without a known place. `Story.Due` decides the moment, which is our own rule: near the stage once everything else in the quest is done, on arriving if the quest leads there, at the latest on submission. Each plays once per character, saved in `character_cutscenes`. 2956 leads on to map 1 and 943 to map 14 after their scene. Whoever leaves during such a scene, or handed the quest in before export 90, gets it again on that map until a later quest is done. 791 begins with the flight to its landing place. Parts of the map that a scene switches are the business of the client. On map 5 the server restores its own state afterwards.
 
 Open: about 20 scenes that are missing in this client, and the exact moments.
+
+## The main story from end to end
+
+The self-test group hauptgeschichte plays all main quests with each of the ten classes over the connection, in the order they open (`SelfTest.MainStory.cs`). It uses only the ways a player has: travel points, guides, dungeons with an entrance, and wherever the server brings somebody. A fault is noted, the step is taken by force and the story goes on, so one run finds all. `KnownStoryFaults` lists them with their classes. A new one fails the test, and so does a line that is no longer true. On 2026-12-31 it found 41 in 10169 quests, the same ones in every run:
+
+- 17 quests lead to a map nobody can reach: 1019, 1020, 1023, 1030, 1031, 2001, 2535, 2550, 20 and 24. One more goes on in 1023 after the player has left it.
+- 4 scenes never play, because the client files them under another map than the one where their quest ends (1845, 2643, 4325 twice).
+- Class 8 plays the story of the first six classes, but their scenes are not for it. 18 are missing, and with that of 2956 the journey to map 1, which it cannot reach otherwise. The export widens the classes of these quests and not those of their scenes.
+
+After a quest that is handed in the story goes on another map 77 more times, besides the two journeys above, and the player travels alone. The test prints them. Whether the original brought the player there is not known for most.
+
+The test starts at the highest level, puts the player next to each goal and ends the fights itself. Dungeons are entered by command. It does not know the acted talks, the levels on the way or what the client shows. See [QST-004](../05-Development/Tasks/QST-004.md).
 
 ## Biographies
 
