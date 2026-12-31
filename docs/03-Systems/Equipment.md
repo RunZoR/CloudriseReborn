@@ -51,7 +51,7 @@ Pieces that belong together give more when enough of them are worn. This is not 
 
 **Special effects** (`prop_num_suite_*`) are passives of the client, 44 in all, named by `prop_passive`. The server hands them out like those of a talent and tells the client (448, 72, and 310 on arrival). The hint in the client says that they do nothing from level 73 on, so they only count from the level the pieces ask for up to 72. One of them (1220002, from armour against players, 5 percent more damage to marked targets) asks a filter that is not in the client. It takes every blow of the wearer here, an estimate.
 
-**Gathering**: a chance of 5 percent for more and 15 percent less time at item level 45. The client does not say how much more, one piece is our own choice. **Treasure maps**: 5 percent more chance of an extra find, 30 percent less time to dig, and a more exact place on the map, added to what the compass gives.
+**Gathering**: a chance of 5 percent for more and 15 percent less time at item level 45. The client does not say how much more, one piece is our own choice. **Treasure maps**: 5 percent more chance of an extra find, 30 percent less time to dig, and a more exact place on the map, added to what the compass gives. **Fishing**: chances to keep the bait and for a second catch, and a shorter wait, see [Fishing](Fishing.md#the-set-for-fishing).
 
 Where the pieces come from: of the sets only those of item level 45 have a source for certain, their recipes. The rest comes from boxes, chance or commands, if at all.
 
@@ -59,7 +59,7 @@ Open:
 
 - Values against players (`pvp_reduce`, `pvp_converse`) have no effect yet, on single pieces neither.
 - The sixth piece for gatherers has a chance for a buff that shows the way. That buff does not exist here.
-- The set for fishing does nothing yet. Fishing exists since [FSH-001](../05-Development/Tasks/FSH-001.md), but does not ask for its values: `prop_num_rat_fish_no_cost`, `_extra` and `_time_reduce` are already in `Bag.OfSuites()`.
+- Enchantments of fishing pieces for a second catch and a wider ring are not asked for yet, see [Fishing](Fishing.md#not-built).
 - Nothing found in the client asks for passive 1260002, so it does nothing.
 - Sets 2201 to 2208 have a bonus with a level limit but no piece names them.
 - Six buffs ask the same filter (`CheckHitEvent`) with other values and stay without it, as before.

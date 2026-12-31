@@ -19,6 +19,7 @@ sealed partial class Game
     {
         [("scripts/common/player.lua", "OnPlayerClickReviveButton")] = ReviveButton,
         [(ComplaintScript, "Complaint")] = ComplaintButton,
+        [(FishingScript, "GetGDMFishBookInfo")] = FishInfoButton,
         [("scripts/emotionaction/finger_guess.lua", "EmotionChooseResponse")] = GuessButton,
         [("scripts/combat/buff/2015.lua", "OnFollowPlayer")] = FollowButton,
         [("scripts/common/dance_beili.lua", "OnPlayerDanceEnd")] = DanceButton,

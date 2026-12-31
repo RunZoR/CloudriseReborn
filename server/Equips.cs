@@ -278,6 +278,8 @@ sealed class Stats
         Show(803, Critical, false); Show(806, Might.UsualBonus, false); Show(807, Might.UsualBonus, false); Show(828, mastery);
         Show(313, Might.UsualFocus + Percent(focus, PerFocus), false); Show(314, Percent(_evasion, PerFocus), false); Show(799, Reduction, false); Show(800, Reduction, false);
         foreach (int n in (int[])[825, 826, 827]) Show(n, Mastery, false);                            // what mastery adds, for the window and for both kinds of skills it strengthens
+        // The program of the cast shortens the wait for the bite by this share, on the client as on the server, so both have to know it (prop_num_rat_fish_time_reduce)
+        Show(887, sum.GetValueOrDefault("prop_num_rat_fish_time_reduce"), false);
         Haste = Percent(haste, PerHaste); // told apart from the rest, buffs change it: see Fight.TellHaste
         _original = [Of("pd"), Of("md"), strength, strength, mastery, critical, critical, Of("cri_res_lv"), focus, _evasion, haste, Of("pdef_lv"), Of("mdef_lv"), Health];
     }

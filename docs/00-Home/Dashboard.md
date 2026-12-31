@@ -40,7 +40,7 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 | [Enemies](../03-Systems/Enemies.md) | partial | K03, K11, K12, K13 |
 | [Equipment](../03-Systems/Equipment.md) | partial | B04, B05, B07, B13, K62, D65 |
 | [Finder](../03-Systems/Finder.md) | partial | D05, D07, W65 |
-| [Fishing](../03-Systems/Fishing.md) | partial | T18 |
+| [Fishing](../03-Systems/Fishing.md) | partial | T18, T19 |
 | [Friends](../03-Systems/Friends.md) | partial | S01 |
 | [GameMaster](../03-Systems/GameMaster.md) | partial | W51, W57, W71 |
 | [Guilds](../03-Systems/Guilds.md) | partial | S04, S05 |

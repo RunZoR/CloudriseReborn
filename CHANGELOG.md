@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- New: **Fish book** Your catches and their weights now appear in the fish book, and the fishing equipment set gives its bonuses.
+  - FSH-002: `Game.FishBook.cs`, custom values 744, weekly record by click, set values of EQP-051 (bait kept, second catch, shorter wait through property 887). Weights are estimates. No export or database step. Self-test only, check T19.
+
 - Fixed: **A steadier check of threat** The server's own test no longer reports a fault when a busy computer starts a fight a moment late.
   - "Bedrohung: die Werte kommen nach" struck twice after fixed waits. With the clock of the fight 2.5 seconds late the old check fails and the new one passes: it waits for the first news before the second blow. Test only, no server, export or storage change.
 

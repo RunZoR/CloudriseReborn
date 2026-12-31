@@ -1517,6 +1517,13 @@ sealed class Database : IStorage
         }
     }
 
+    public (long Pid, long Value, string Name, int Class)? BestClaim(int mode, int source, long from, long below)
+    {
+        lock (_reading)
+            return Rows(_read, "SELECT c.id, l.period, c.name, c.class FROM character_dungeon_loot l JOIN characters c ON c.id = l.character_id WHERE l.map = 0 AND l.difficulty = @0 AND l.source = @1 AND l.period >= @2 AND l.period < @3 ORDER BY l.period DESC, c.id LIMIT 1", mode, source, from, below)
+                .Select(r => ((long, long, string, int)?)((long)r[0]!, (long)r[1]!, (string)r[2]!, (int)(long)r[3]!)).FirstOrDefault();
+    }
+
     public long GuildOf(long pid)
     {
         var open = UnwrittenGuilds();

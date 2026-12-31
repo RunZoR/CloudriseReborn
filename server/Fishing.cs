@@ -31,6 +31,22 @@ static class Fishing
     public const int Worm = 16777312, Shrimp = 16777313, Scented = 16777301;
     public static readonly (int Item, int Skill, int Buff)[] Baits = [(Worm, 113, 5000146), (Shrimp, 311, 5000147), (Scented, 315, 5000179)];
     public static bool IsRod(int tid) => Rods.ContainsKey(tid);
+
+    // ---- The fish book of the client, addons/FishBook ----
+
+    /// <summary>What its window lists, by the number in table 1: the bounty and other fish of its first page and the fish that are sold for fish bones of its second. The third page shows the rods.</summary>
+    static readonly HashSet<int> Booked = [.. new[] { 4724, 4725, 4726, 4727, 4730, 60021, 60028, 60087, 60088, 60089 }, .. Enumerable.Range(60001, 7), .. Enumerable.Range(60156, 8), .. Enumerable.Range(4751, 15)];
+    /// <summary>The number the book knows an item by, 0 if it does not list it as a fish.</summary>
+    public static int InBook(int tid) => tid >> 24 == 1 && Booked.Contains(tid & 0xFFFFFF) ? tid & 0xFFFFFF : 0;
+    public static int FromBook(int number) => Booked.Contains(number) ? 1 << 24 | number : 0;
+    /// <summary>The limit the window of the client draws its bar against, in 两.</summary>
+    public const int Heaviest = 50;
+    /// <summary>The client names no weight of any fish. Our own estimate: all alike from 1 to the limit, the better of two after a ring stopped in the middle.</summary>
+    public static int Weigh(long how, Random chance)
+    {
+        int one = chance.Next(1, Heaviest + 1);
+        return how == Perfect ? Math.Max(one, chance.Next(1, Heaviest + 1)) : one;
+    }
     public static bool IsBait(int tid) => Array.Exists(Baits, b => b.Item == tid);
     /// <summary>Skills whose program decides on the server whether they may begin at all.</summary>
     public static bool Decides(int skill) => skill == Cast || Array.Exists(Baits, b => b.Skill == skill);

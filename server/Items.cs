@@ -192,6 +192,24 @@ sealed partial class Bag
     const int GleamPlace = -100;
     public bool HasEmptied(int map, int spot, long week) => Claimed(map, GleamPlace, spot, week);
     public void Empties(int map, int spot, long week) => Claim(map, GleamPlace, spot, week);
+    // The fish book: how much was ever caught, the heaviest one of each fish (a rod has 1, it only was had) and the heaviest of the week, the week and the weight in one number.
+    const int CaughtTotal = -101, CaughtBest = -102;
+    public const int CaughtWeek = -103;
+    public long FishCaught => _claims.GetValueOrDefault((0, CaughtTotal, 0));
+    public int HeaviestOf(int tid) => (int)_claims.GetValueOrDefault((0, CaughtBest, tid));
+    public int HeaviestOf(int tid, long week) => _claims.GetValueOrDefault((0, CaughtWeek, tid)) is var v && v / PerPeriod == week ? (int)(v % PerPeriod) : 0;
+    public bool InFishBook(int tid) => _claims.ContainsKey((0, CaughtBest, tid));
+    public IEnumerable<int> FishBook() => _claims.Keys.Where(k => k is { Map: 0, Mode: CaughtBest }).Select(k => k.Source).Order();
+    /// <summary>A rod the character has had. False if the book has it already.</summary>
+    public bool BookRod(int tid) => !InFishBook(tid) && _claims.TryAdd((0, CaughtBest, tid), 1);
+    /// <summary>One thing that came out of the water. Weight: 0 for what the book does not list as a fish.</summary>
+    public void BookCatch(int tid, int weight, long week)
+    {
+        Claim(0, CaughtTotal, 0, FishCaught + 1);
+        if (weight <= 0) return;
+        Claim(0, CaughtBest, tid, Math.Max(HeaviestOf(tid), weight));
+        Claim(0, CaughtWeek, tid, week * PerPeriod + Math.Max(HeaviestOf(tid, week), weight));
+    }
     public int MapResets(long day) => Counted((0, MapReset, 0), day);
     public void CountMapReset(long day) => CountOne((0, MapReset, 0), day);
     public long CompassExperience { get => _claims.GetValueOrDefault((0, CompassPlace, 0)); set => Claim(0, CompassPlace, 0, Math.Min(value, Treasures.MostExperience)); }

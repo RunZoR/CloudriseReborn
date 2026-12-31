@@ -25,6 +25,11 @@ sealed partial class Game
         if (c.Items is not { } bag || bag.At(place, slot) is not { } item || !Fishing.Rods.TryGetValue(item.Tid, out int buff)) return false;
         long pid = Pid(c.Selected!);
         bag.Refuse(place, slot); // it is not used up
+        if (bag.BookRod(item.Tid))
+        {
+            Store(c, ItemKey, bag.Save());
+            await SendFishBook(c, stop);
+        }
         if (place != Bag.Pack || !_fight.IsCalm(pid) || c.Watching is not null || _fight.Ridden(pid) is not null) await Tell(c, "The rod cannot be used now.", stop);
         else
         {
@@ -44,7 +49,13 @@ sealed partial class Game
         foreach (var (index, spot) in c.Gleaming) Present(c, Fishing.FigureOf(index, spot));
     }
 
-    /// <summary>The end of a cast. Bait, catch and spot change together or not at all, and nothing is lost to a full bag.</summary>
+    /// <summary>What the set for fishing adds, the client says nothing but the share: bait that is kept, and one more of what was caught.</summary>
+    internal static double KeepsBaitOf(Bag bag) => bag.OfSuites().GetValueOrDefault("prop_num_rat_fish_no_cost");
+    internal static double OneMoreOf(Bag bag) => bag.OfSuites().GetValueOrDefault("prop_num_rat_fish_extra");
+    /// <summary>Draws the set bonuses and the weight of the fish. A test puts its own here.</summary>
+    internal Random FishingDice = Random.Shared;
+
+    /// <summary>The end of a cast. Bait, catch, spot and the fish book change together or not at all, and nothing is lost to a full bag.</summary>
     async Task Land(long pid, Fight.Catch it)
     {
         Connection? c;
@@ -57,16 +68,25 @@ sealed partial class Game
             if (it.Spot >= 0 && bag.HasEmptied(it.Map, it.Spot, week)) return;
             if (bag.Count(it.Bait) < 1) { await Tell(c, "The bait is gone, and so is the fish.", CancellationToken.None); return; }
             if (!bag.CanHold([new(it.Item, 1)])) { await Tell(c, "Your bag is full. The fish got away, your bait is still there.", CancellationToken.None); return; }
-            if (!bag.Remove(it.Bait, 1)) return;
-            bag.Give(it.Item, 1);
+            // Whether a missed ring can bring two is not said anywhere. Here only a stopped one can, and only if there is room
+            int count = it.How is Fishing.Perfect or Fishing.Hit && FishingDice.NextDouble() < OneMoreOf(bag) && bag.CanHold([new(it.Item, 2)]) ? 2 : 1;
+            bool kept = FishingDice.NextDouble() < KeepsBaitOf(bag);
+            if (!kept && !bag.Remove(it.Bait, 1)) return;
+            bag.Give(it.Item, count);
+            int number = Fishing.InBook(it.Item);
+            for (int i = 0; i < count; i++) bag.BookCatch(it.Item, number != 0 ? Fishing.Weigh(it.How, FishingDice) : 0, week);
             if (it.Spot >= 0)
             {
                 bag.Empties(it.Map, it.Spot, week);
                 c.Gleaming = [.. c.Gleaming.Where(s => s.Index != it.Spot)];
                 if (c.Hide(Fishing.UidOf(it.Spot))) c.Post(World.SyncLeave, World.Leave([Fishing.UidOf(it.Spot)]));
             }
-            c.Log($"Caught {it.Item} with {it.Bait}{(it.Spot >= 0 ? $" at spot {it.Spot}" : "")}, ring {it.How}");
+            c.Log($"Caught {count} x {it.Item} with {it.Bait}{(kept ? ", which was kept" : "")}{(it.Spot >= 0 ? $" at spot {it.Spot}" : "")}, ring {it.How}");
+            if (kept) await Tell(c, "Your equipment kept the bait on the hook.", CancellationToken.None);
             await ItemNews(c, CancellationToken.None);
+            if (number != 0) Heaviest(it.Item, week, me, bag);
+            await SendFishBook(c, CancellationToken.None, it.Item);
+            await c.Send(CancellationToken.None, World.InvokeClient, "FishBook", "RefreshFishBook", (long)(it.Item & 0xFFFFFF), bag.FishCaught);
             PackTackle(c);
             _fight.Baited(pid, it.Hooks, bag.Count(it.Bait));
         });

@@ -176,6 +176,7 @@ sealed partial class Game
                 PresentSite(c);
                 PresentTreasures(c);
                 PresentGleaming(c);
+                await ArriveAtFishBook(c, stop);
                 PresentThings(c);
                 ShowProgress(c);
                 if (c.Place.Copy is { } entered && Dungeons.All.ContainsKey(entered.Map) && !IsCleared(entered) && entered.See($"told/{pid}")) await Tell(c, "The way out appears after the last boss. To leave earlier use the button beside the map or type !leave", stop);

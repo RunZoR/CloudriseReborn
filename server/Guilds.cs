@@ -508,6 +508,7 @@ sealed partial class Guilds(IStorage store, Func<long, Connection?> playing, Fun
     }
 
     Guild? GuildOf(long pid) => store.GuildOf(pid) is > 0 and var id ? Load(id) : null;
+    public string NameOfGuildOf(long pid) { lock (_lock) return GuildOf(pid)?.Name ?? ""; }
 
     /// <summary>
     /// The guild as it is saved. People can change the file by hand, so missing ranks are filled in, and there is always exactly one leader:

@@ -12,6 +12,12 @@
 | 524 | Client | Start and end of the ring in milliseconds of the client's clock. Only the difference counts |
 | 469 | Server | Picture of the catch above the water |
 | 12 | Server | Bait and catch in the bag |
+| 744 | Server | Values of the fish book for the player: `FishSystem.PlayerInfo.nTotalFishNum` and `FishSystem.FishBook.<id>.bHas`, `.nWeight`, `.nCurMaxWeight`, each name led by two zero bytes. On arrival, after a catch and with an answer |
+| 467 | Client | `fishing.lua`, `GetGDMFishBookInfo`, table with `dwFishTID`: who caught the heaviest one this week |
+| 714 | Server | `"FishBook", "UpdateInfo"` and a table: weight, name, class, guild, id. `"FishBook", "RefreshFishBook"`, id and total after a catch |
+| 10 | Server | Property 887 among those of the player: share the wait for the bite is shortened by |
+
+In the book `<id>` is the item's number in table 1 (tid minus 1<<24).
 
 Gleaming spots are NPC figures with IDs from 8910000 on. They are sent on arrival, only to the player they belong to, and taken away with a leave frame once emptied.
 

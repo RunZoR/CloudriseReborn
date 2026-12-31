@@ -60,6 +60,8 @@ interface IStorage : IDisposable
     Guild? Guild(long id);
     /// <summary>The guild somebody belongs to, 0 for none.</summary>
     long GuildOf(long pid);
+    /// <summary>Who has the highest claim of this kind from and below the given numbers, and what it is. Only what is written already, see <see cref="Game"/> for the fish book.</summary>
+    (long Pid, long Value, string Name, int Class)? BestClaim(int mode, int source, long from, long below);
     /// <summary>The guilds somebody has applied to.</summary>
     List<long> GuildsAskedBy(long pid);
     /// <summary>What the list of guilds shows, in the order they were founded.</summary>
