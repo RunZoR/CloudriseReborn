@@ -4,6 +4,13 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- New: **Ghosts, souls and a growing cold.** Horror of Huaixiu and Waves in a Tempest have the parts of the original fights.
+  - Horror of Huaixiu (1007, 1008): her golden shell holds while her ghosts live, then she calls the souls from the middle of the place for a minute, loses a quarter of her health and takes twice as much. Twice, then she rages. Ghost 313, vampire 320, soul 323 and talisman 322 have files of their own.
+  - Waves in a Tempest (1013, 1017): the shared cold from 70 % of his health on, thorns and a cold that grows from 40 % on, a blow that breaks the armour of the tank, frost when he gets up again on hard and extreme.
+  - New fields of a boss file: `farFrom`, `rises`, `seeks`, `untilFallen`, `untilBroken`, `loses`. What asks for no move of a boss (helpers, buffs, warnings, `aside`) no longer waits until a long skill of his is over, in all fights.
+  - A program can reach what its effect has put down (`GetAdditionDummy`, `GetAdditionNpc`), so the balls of the second boss of 1010 (4104012) jump at somebody instead of at himself.
+  - The course follows the dungeon journal and public guides of 2021, times say `recorded` or `time guessed`. The lantern of 1007 on extreme is missing. Self-test only. Export 126, no storage change. D77, D78.
+
 - Fixed: **A piece in several sets.** The tick beside a worn ring or weapon puts it into the other set of equipment, where it used to do the opposite.
   - The third value of message 231 says what the tick was before the click (`addons/Avatar/EquipSolution`), so false adds and true removes. The log of an evening showed seven clicks with false and nothing kept. Now tested over the wire (`Carrying`). No export or storage change. B51.
 

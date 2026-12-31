@@ -48,6 +48,7 @@ sealed partial class Fight
         }
         if (!e.Puppet) TurnTo(e, target.Pid);
         if (e.Idle) { e.NextAct = now + 1000; return; }
+        if (e.CalledBy != 0 && e.Role?.Seeks is { } errand) { Seek(e, errand, now); return; }
         TurnTo(e, target.Pid);
         var attacks = Combat.AttacksOf(e.Npc.Tid) is { Length: > 0 } own ? own : [Plain];
         var run = Follows(e, now);
@@ -71,8 +72,7 @@ sealed partial class Fight
                 chosen = usual with { Strength = usual.Strength * step.Damage, Part = step.Damage, Lasts = step.Lasts > 0 ? usual.Sing + (int)(step.Lasts * 1000) : usual.Lasts };
                 if (step.Aside)
                 {
-                    if (_stage is { } beside && beside.Knows(step.Skill)) beside.Perform(beside.Of(e.Npc.Uid)!, usual, step.Damage, goal.Pid, new(goal.At.X, goal.At.Y, goal.At.Z, e.Npc.Face), aside: true);
-                    Note(e, now, $"skill {step.Skill} beside");
+                    Accompany(e, step, usual, goal, now);
                     e.NextAct = now;
                     return;
                 }
@@ -82,9 +82,10 @@ sealed partial class Fight
             else if (run.Phase.Waits || e.Puppet) { Stand(e, now); e.NextAct = Math.Min(now + 250, run.NextAt); return; }
             else
             {
-                chosen = target.Way <= attacks[0].Reach ? attacks[0] : run.Plan.Far > 0 ? Scripted(attacks, run.Plan.Far) : null;
+                chosen = target.Way <= attacks[0].Reach ? attacks[0] : run.Plan.Far > 0 && target.Way > run.Plan.FarFrom && now >= e.NextFar ? Scripted(attacks, run.Plan.Far) : null;
                 // Better a short wait than a step that comes too late.
                 if (chosen is not null && run.NextAt < now + chosen.Lasts + 200) { e.NextAct = run.NextAt; return; }
+                if (run.Plan.FarFrom > 0 && chosen?.Skill == run.Plan.Far) e.NextFar = now + chosen.Lasts + FarAgain;
                 e.NextAct = Math.Min(e.NextAct, run.NextAt);
             }
         }
@@ -555,7 +556,13 @@ sealed partial class Fight
             int away = e.Npc.Spirit ? SpiritsReturn ?? e.Npc.ReturnMinutes * 60_000 : e.Npc.Boss ? Config.Now.Bosses.ReturnMinutes * 60_000 : ReturnTime;
             e.Back = DateTime.UtcNow.AddMilliseconds(away);
             if (e.CalledBy == 0) killed(e, by); // helpers leave nothing, otherwise a boss could be used to collect
-            else lock (_lock) { _stage?.Leave(e.Npc.Uid); _enemies.Remove(e.Npc.Uid); }
+            else
+                lock (_lock)
+                {
+                    if (!e.Airy && _enemies.GetValueOrDefault(e.CalledBy)?.Run is { } theirs) theirs.Fell();
+                    _stage?.Leave(e.Npc.Uid);
+                    _enemies.Remove(e.Npc.Uid);
+                }
             _ = Later(CorpseTime, () =>
             {
                 frameToViewers(e.Scene, e.Npc.Uid, World.SyncLeave, World.Leave(e.Rider is { } rider ? [rider.Uid, e.Npc.Uid] : [e.Npc.Uid]));

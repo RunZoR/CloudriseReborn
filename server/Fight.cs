@@ -59,6 +59,8 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public bool Puppet; // a program says what it does, so it does nothing by itself
     public bool Ends; // its last skill runs, then it goes
     public bool Airy; // only there to be seen or to mark a place: nobody can hit it
+    public long After, Since; // for a helper that walks to somebody: which player, and since when it is on its way
+    public long NextFar; // when it leaps again at a target that stays away
     public double Arena; // how far the place of its fight reaches, 0 before somebody asked, see Fight.Arena.cs
     public bool Floats; // it hangs in the air where it is, see Choreography.Plan.Height
     public readonly HashSet<int> Called = []; // which NPCs the programs of its skills have called
@@ -174,7 +176,8 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
                 Stride(e, now);
                 TurnCorner(e, now);
                 if (e.Attackers.Count > 0 || e.Listed.Count > 0) TellThreat(e, now);
-                if (e.Attackers.Count == 0 && e.Aim == 0 || e.Dead || now < e.NextAct) continue; // with an aim but no attackers left it goes home
+                if (e.Attackers.Count == 0 && e.Aim == 0 || e.Dead) continue; // with an aim but no attackers left it goes home
+                if (now < e.NextAct) { Beside(e, now); continue; }
                 e.NextAct = now + ActEvery;
                 if (e.Npc.Dummy) { Endure(e, now); continue; }
                 if (e.Puppet && (e.CalledBy == 0 || e.Ends || Follows(e, now) is null)) continue; // one with a file of its own does what that says

@@ -1,0 +1,15 @@
+{
+  "boss": 320,
+  "name": "Soul Vampire",
+  "airy": true,
+  "seeks": { "to": "player", "speed": 300, "touch": 160, "lasts": 25, "skill": 4001035 },
+  "strengths": { "1020058": 0.05 },
+  "modes": [1, 2, 4, 5],
+  "note": "Follows somebody until it touches a player or its time is over. In the table its touch kills. The guides speak of a reduction of damage that gets one through it, so it takes half of the health here.",
+  "phases": [
+    {
+      "name": "Follows",
+      "steps": []
+    }
+  ]
+}

@@ -118,6 +118,7 @@ sealed partial class Fight
         _stage?.Changes(e.Npc.Uid, 282, false, true);
         LightUp(e, false);
         if (!lay) return;
+        e.Run?.Rose();
         Pose(e, 6);
         long turn = ++e.ShellTurn;
         _ = Later(GetsUp, () => { lock (_lock) if (e.ShellTurn == turn && !e.Dead && !e.ShellBroken) Pose(e, 0); });

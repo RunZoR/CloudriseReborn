@@ -1,0 +1,42 @@
+{
+  "boss": 203,
+  "name": "Jiagong",
+  "basic": 4002001,
+  "far": 4002006,
+  "farFrom": 1500,
+  "modes": [1],
+  "note": "Skills and targets follow the dungeon journal, the three parts and what comes with them public guides of 2021. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",
+  "phases": [
+    {
+      "name": "Cold",
+      "untilHealth": 70,
+      "steps": [
+        { "at": 0.5, "gives": 4001004, "note": "The cold that eats at everybody until the end. It is shared, so it hurts more the fewer are left" },
+        { "at": 6, "every": 22, "skill": 4002003, "target": "tank", "warn": "Tank: take the blow and change after it, it breaks your armour!", "color": "yellow", "note": "time guessed" },
+        { "at": 30.5, "every": 46.1, "skill": 4002004, "warn": "Pushes everybody away: dodge the tornadoes!", "note": "recorded" },
+        { "at": 62.2, "every": 72.9, "skill": 4002009, "warn": "Ice from the sky: leave the circles!", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "Flowers",
+      "untilHealth": 40,
+      "steps": [
+        { "at": 4, "every": 52.6, "skill": 4002011, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "recorded. The flowers draw together" },
+        { "at": 12, "every": 20, "skill": 4002003, "target": "tank", "warn": "Tank: take the blow and change after it, it breaks your armour!", "color": "yellow", "note": "time guessed" },
+        { "at": 20, "every": 46.1, "skill": 4002004, "warn": "Pushes everybody away: dodge the tornadoes!", "note": "recorded" },
+        { "at": 36, "every": 72.9, "skill": 4002009, "warn": "Ice from the sky: leave the circles!", "note": "recorded" }
+      ]
+    },
+    {
+      "name": "Thorns",
+      "steps": [
+        { "at": 0.5, "gives": 4001052, "note": "From here on the cold grows by a twentieth every three seconds" },
+        { "at": 3, "every": 91.5, "skill": 4002007, "target": "random", "warn": "Thorns from the ground: move!", "color": "yellow", "note": "recorded" },
+        { "at": 10, "every": 20, "skill": 4002003, "target": "tank", "warn": "Tank: take the blow and change after it, it breaks your armour!", "color": "yellow", "note": "time guessed" },
+        { "at": 18, "every": 52.6, "skill": 4002011, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "recorded. The flowers draw together" },
+        { "at": 28, "every": 46.1, "skill": 4002004, "warn": "Pushes everybody away: dodge the tornadoes!", "note": "recorded" },
+        { "at": 42, "every": 72.9, "skill": 4002009, "warn": "Ice from the sky: leave the circles!", "note": "recorded" }
+      ]
+    }
+  ]
+}

@@ -10,8 +10,8 @@ For whoever reviews or merges [pull request 7](https://github.com/RunZoR/Cloudri
 ## State
 
 - Branch `classes-and-dungeons` of Titanciv/CloudriseReborn: `main` at b576877 and everything built here since 28 December. Commits are only added, never rewritten. Nothing is uncommitted.
-- Both lines had used export 122 for different content, so this went on with 123 and is 125 now. The game data is read again on the first start. No database step. Titles saved by exports 118 and 119 of this line move from the settings to the bag on entering (`Honors`, `MoveTitles`).
-- A complete self-test on Windows with the installed game and export 123 passed all 3794 checks on 31 December (commit 1e39fa3). Two runs before had shown one fault of the server, the hearts of a group in the first second of a fight against a boss, and checks that disturbed each other. The commits after it, with export 125, have passed part by part on tables made for them, not yet with the installed game.
+- Both lines had used export 122 for different content, so this went on with 123 and is 126 now. The game data is read again on the first start. No database step. Titles saved by exports 118 and 119 of this line move from the settings to the bag on entering (`Honors`, `MoveTitles`).
+- A complete self-test on Windows with the installed game and export 125 passed all 3825 checks on 31 December (commit f762ab3). The commits after it, with export 126, have passed part by part on tables made for them, not yet with the installed game.
 - The joined version has not been played. What was seen before it is in the [test evidence](../CLIENT-TESTS.md) and nowhere else.
 
 ## How both lines fit together
@@ -28,20 +28,21 @@ For whoever reviews or merges [pull request 7](https://github.com/RunZoR/Cloudri
 | Loot | The rules of main. `dungeons.lootLimits` switches the limits per day and week off. |
 | Releases | `$source` in `get-server.ps1` is empty here, so that no download replaces this server. In main it has to be `RunZoR/CloudriseReborn` again. |
 
-Checks and cases of this line begin at 51 (K51 to K90, D51 to D76, W51 to W69), so numbers of main never meet them.
+Checks and cases of this line begin at 51 (K51 to K90, D51 to D78, W51 to W69), so numbers of main never meet them.
 
 ## If main has moved on
 
-Conflicts come in `CHANGELOG.md`, `docs/STATUS.md`, `docs/CLIENT-TESTS.md` and the dashboard. Keep both sides, the dashboard is written anew by `sync-docs.ps1`. Raise the export above 125 only if its content changes.
+Conflicts come in `CHANGELOG.md`, `docs/STATUS.md`, `docs/CLIENT-TESTS.md` and the dashboard. Keep both sides, the dashboard is written anew by `sync-docs.ps1`. Raise the export above 126 only if its content changes.
 
 ## Worked on here next
 
 So that nobody builds it twice, in this order:
 
-1. Yemo City: stones during the fight against Mengdu, if the original had them.
-2. Windows: elixirs in the book of skills, the ring of a second set of equipment, texts missing in the week, lessons every class has, light in the morning.
-3. A tool in the game to put together a dungeon of one's own. It changes nothing for others.
+1. The fights of [BOS-001](../05-Development/Tasks/BOS-001.md) and [BOS-002](../05-Development/Tasks/BOS-002.md) have files for all bosses but five. Their guessed times are being replaced by those recorded in public warning profiles of 2021 and 2022, map by map, then Horror of Huaixiu and Waves in a Tempest follow their guides.
+2. Files for the last five: 14923, 14909, 14891 and 14892 on 1048, 11455 on 1040.
+3. Windows: elixirs in the book of skills, texts missing for activities without a quest here, the four lessons for everybody.
+4. A tool in the game to put together a dungeon of one's own. It changes nothing for others.
 
 ## Next step
 
-Repeat the complete self-test on Windows, then play D71, D72, D73, D74, D75, D76, K90, T11, T31 and T51.
+Repeat the complete self-test on Windows, then play D71, D72, D73, D74, D75, D76, D77, D78, K90, T11, T31 and T51.

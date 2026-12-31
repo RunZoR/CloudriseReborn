@@ -72,6 +72,7 @@ static partial class SelfTest
         for (int i = 0; i < 1000 && !fights.All(Done); i++)
         {
             await Task.Delay(50, stop);
+            foreach (var f in fights) fight.LifeForTest(f.Pid, 1); // larvae come while the king is still busy, and they are as strong as ever
             foreach (var f in fights) foreach (var s in f.Plan.Phases[0].Steps) if (s.Mark > 0 && fight.HasBuffForTest(f.Pid, s.Mark)) marks.Add((f.Pid, s.Mark));
         }
         string late = string.Join(", ", fights.Where(f => !Done(f)).Select(f => $"{f.Plan.Boss} d{f.Plan.Modes[0]}: {string.Join(' ', casts.Where(c => c.Who == f.Boss.Npc.Uid).Select(c => c.Skill))}"));

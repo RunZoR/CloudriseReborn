@@ -3,7 +3,7 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: c0b4ea921009b27f5285efe3457ff64c2af0617a74baa48b8490cb8dbd1d66d8
+source_digest: 0e29ae2e8bc0a224a29aa06996f40e05478acbfbd0558804d76bc39036cbf335
 review_interval_days: 30
 sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Fight.Zones.cs, server/SelfTest.HeartDemon.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Fight.Blows.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Arena.cs, server/Arenas.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
 tests: [D03, D08, D09, D10, D51, D52, D54, D56, D58, D62, D63, D64, D66, T51]
@@ -17,7 +17,7 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | Field | Meaning |
 |---|---|
 | `boss`, `name`, `modes`, `note` | NPC ID, label, difficulties, where the times come from and what is missing. An NPC that a boss calls can have a file of its own |
-| `basic`, `combo`, `far` | Usual attack between the steps, others that follow it in turn, the one it uses when nobody is close |
+| `basic`, `combo`, `far`, `farFrom` | Usual attack between the steps, others that follow it in turn, the one it uses when nobody is close. With `farFrom` only beyond this distance, at most every six seconds, below it the boss walks |
 | `distance`, `stays` | Distance a shooter keeps (100 units are one meter), the boss does not leave its place |
 | `music`, `forms`, `start` | Sound event, bodies with rider, the body to begin with |
 | `strengths` | Share of the usual damage for single skills, effects, buffs or projectiles by number, for blows whose remedy is not built yet or that kill |
@@ -25,21 +25,33 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | `protects`, `guardedBy` | A buff the boss carries while this helper lives, one stack for each of them. The IDs of the helpers who keep everything away from this one while they live |
 | `strongerBeside` | `npc` with `within` (8 m without a value): beside that one it does the share `damage` more and gets the share `heals` of its health back each second, `buff` shows it, `warn` is what those read who want warnings. It ends 2 m further apart than it begins |
 | `becomes`, `falls`, `dying`, `last` | What this NPC turns into when players defeat it, effects at that place, the skill it uses instead of falling, and the skill it uses when a program takes it away |
+| `rises` | The skill it uses first when it gets up after its golden shell was broken |
+| `seeks` | A helper that only walks: `to` the boss or one player, at `speed`. It uses `skill` and is gone when it meets a player (`touch`) or after `lasts` seconds. One that reaches the boss mends `feeds` percent of its golden shell |
 | `names`, `values` | What the programs of the client call the boss and which values they expect. The scene scripts of the original server gave both, some skills do nothing without |
-| `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`), `next`, `immune`, `music`, `waits` (the boss only does its steps while others fight for it), `basic` and `combo` of its own, `by` (the phase begins when the program of this skill asks for it, without programs it is left out) |
+| `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`, `untilFallen` with the number of called helpers that have to be defeated, `untilBroken` when the boss is back on its feet after its golden shell broke), `next`, `immune`, `music`, `waits` (the boss only does its steps while others fight for it), `basic` and `combo` of its own, `by` (the phase begins when the program of this skill asks for it, without programs it is left out) |
 | step, when | `modes` (only these difficulties), `when` (only while the boss carries this buff), `noted` (a note of the scene that programs read, `#` counts), `turns` (the NPC becomes this other one), `last` (it is gone after this skill) |
 | step | `at` and `every` in seconds, `skill` with `target` (tank, random, other (anybody but the tank), far, near, home (its own place, only for a rush back there)), `aside` (the skill runs beside what the boss does, without a move), `rush` with optional `away`, `breakable`, `damage`, `lasts` |
 | step, helpers | `spawn` with `count`, `distance` or an exact `place` (x, y, z), `ifAtMost`, `health` (percent of the boss, they hit 0.6 times as hard), `named` (`stone#` is stone1, stone2 …), `by` (skill whose program calls these helpers, then the step does not) |
 | step, new | `mark` with `markLasts` (a buff for the target of a skill, for what only a script of the original gave), `idle` (this helper only stands there), `while` (only as long as this helper lives, others come out of it) |
-| step, rest | `buff` for the boss with `lasts`, `ends` (buffs of the boss that end), `gives` (a buff for every player; without `lasts` also for those who join later or have been raised), `effect` (a single effect), `form`, `say`, `voice`, `warn` with `color` |
+| step, rest | `buff` for the boss with `lasts`, `ends` (buffs of the boss that end), `loses` (percent of its health that a step costs the boss, it never dies of it), `gives` (a buff for every player; without `lasts` also for those who join later or have been raised), `effect` (a single effect), `form`, `say`, `voice`, `warn` with `color` |
 
-The clock of a phase starts with the phase. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line to those who want it (`!warnings on`, for everybody with `enemies.warnings`), `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice`, `!music` and `!slay` help while building.
+The clock of a phase starts with the phase. A step without a move of the boss (helpers, buffs, `warn`, `say`, `aside`) comes at its time even while a long skill of his runs, all others wait for its end. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line to those who want it (`!warnings on`, for everybody with `enemies.warnings`), `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice`, `!music` and `!slay` help while building.
 
 ## Shipped encounters
 
 All 31 dungeons have encounter files for all their bosses except Chiya and Huo Dou (14923, 14909) and the Qigong pair (14891, 14892) of 1048, whose skills only export 73 brings. Times come from recordings of real fights for 40 of 104 bosses, the others are guessed: skills and targets follow the dungeon journal, the order follows what the skills do. The health at which a phase ends is guessed everywhere except for 5663. Each file says so in `note` and names the parts of a fight that are missing, each step says `recorded` or `time guessed`. The files hold our own timings and skill numbers, no text or data of the client.
 
 Every file was played on the server with five standing or circling players without equipment. Except for mechanics they did not answer (sharing a charge, breaking a shield, fire and ice) nobody fell.
+
+## Horror of Huaixiu (1007, 1008)
+
+Qiu Ying (324) is one fight of five parts. *Hatred*: buff 3009010 keeps her golden shell whole while her ghosts live. A ghost (313) comes with her out of the ground three times, two at once on hard and extreme, each with a Soul Vampire (320) that follows somebody for 25 seconds. The part ends with the last ghost. *Souls*: she calls from the middle of the place for a minute (4001032), pays a quarter of her health and takes twice the damage (4001026). Three souls (323) walk in from the edge every eight seconds, mend her shell by 8 % each and burst at a player who stands in their way. The part ends after 68 seconds or when her shell broke and she is up again. Both parts once more, then she rages (4001028, six times the attack). A ghost left alone for 55 seconds rages too, its 4001050 can be interrupted. Lightning leaves a talisman (322) that draws more of it. Whoever stays more than 12 m away gets 4001047.
+
+Skills follow the dungeon journal, the parts public guides of 2021. Recorded are lightning, burrow and chains, everything else is guessed. In the table the touch of 320 kills. The guides get through it with less damage taken, so it takes half of the health here. The lantern that swallows some of the players on extreme is missing.
+
+## Waves in a Tempest (1013, 1017)
+
+Jiagong (203) has three parts, by public guides at 70 and 40 % of his health. In the second everybody carries the cold (4001004) until the end. It is shared, so it hurts more the fewer are left. In the third it grows by a twentieth every three seconds (4001052). 4002003 breaks the armour of the tank for 25 seconds, up to a change of tanks. On hard and extreme frost breaks out of him when he gets up again (4002013). Whoever stays more than 15 m away gets 4002006.
 
 ## What helpers do
 

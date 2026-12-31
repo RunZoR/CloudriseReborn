@@ -75,8 +75,55 @@ sealed partial class Fight
             if (Warns is { } warns) warns(e.Scene, e.Npc.Uid, step.Color, step.Warn); else messageToViewers(e.Scene, e.Npc.Uid, World.Warning(step.Color, step.Warn));
             Note(e, now, "warns");
         }
+        if (step.Loses > 0) Leaves(e, Math.Max(e.MaxHp / 100, e.Hp - e.MaxHp * step.Loses / 100));
         if (step.Spawn != 0 && !(step.By != 0 && _stage?.Knows(step.By) == true) && (step.IfAtMost is not { } most || (e.CalledBy == 0 ? _enemies.Values.Count(o => o.CalledBy == e.Npc.Uid && !o.Dead && !o.Airy)
             : _enemies.Values.Count(o => o.CalledBy == e.CalledBy && !o.Dead && o.Npc.Tid == step.Spawn)) <= most)) Call(e, step);
+    }
+
+    const int FarAgain = 6000; // between two leaps at somebody who stays away
+
+    /// <summary>A helper that only walks to somebody. It ends where it meets a player, where it reaches the boss, or when its time is over.</summary>
+    void Seek(Enemy e, Choreography.Errand errand, long now)
+    {
+        if (e.Ends) { e.NextAct = now + 1000; return; }
+        if (_enemies.GetValueOrDefault(e.CalledBy) is not { Dead: false } boss) { Dismiss(e); return; }
+        if (e.Since == 0) e.Since = now;
+        var players = Fighters(e).Select(pid => (Pid: pid, At: where(pid))).Where(p => p.At is not null).ToArray();
+        if (errand.Lasts > 0 && now - e.Since >= errand.Lasts * 1000 || players.Any(p => Way(e.Npc, p.At!.X, p.At.Y) <= errand.Touch))
+        {
+            if (errand.Skill > 0) Finish(e, errand.Skill); else Dismiss(e);
+            return;
+        }
+        if (errand.To == "player" && !players.Any(p => p.Pid == e.After)) e.After = players.Length > 0 ? players[Random.Shared.Next(players.Length)].Pid : 0;
+        var goal = errand.To == "boss" ? new Place(e.Map, boss.Npc.X, boss.Npc.Y, boss.Npc.Z, 0) : players.FirstOrDefault(p => p.Pid == e.After).At;
+        if (goal is null) { Stand(e, now); e.NextAct = now + 500; return; }
+        if (errand.To == "boss" && Way(e.Npc, goal.X, goal.Y) <= errand.Touch)
+        {
+            if (errand.Feeds > 0 && boss.MostShell > 0 && !boss.ShellBroken) { boss.Shell = Math.Min(boss.MostShell, boss.Shell + boss.MostShell * errand.Feeds / 100); TellShell(boss); }
+            Note(boss, now, $"takes in NPC {e.Npc.Tid}");
+            Dismiss(e);
+            return;
+        }
+        Walk(e, goal.X, goal.Y, goal.Z, errand.Speed, now);
+        e.NextAct = now + WalkEvery - 50;
+    }
+
+    /// <summary>What asks for no move of the boss does not wait until his own is over: helpers come, a buff begins, something falls from the sky. Some of his skills take a minute.</summary>
+    void Beside(Enemy e, long now)
+    {
+        if (e.Run is not { } run || e.ShellBroken || run.BesideAt > now || Foremost(e, now) is not { At: { } at } target || run.Take(now, buff => Buffs.Has(e.Npc.Uid, buff), beside: true) is not { } step) return;
+        if (step.While != 0 && Called(e, step.While) is null) return;
+        Extras(e, step, now);
+        var goal = Aimed(e, step.Target, (target.Pid, at, target.Way));
+        if (step.Effect != 0) _stage?.Spark(e, step.Effect, goal.Pid, goal.At);
+        if (step.Aside) Accompany(e, step, Scripted([], step.Skill), goal, now);
+    }
+
+    /// <summary>A skill of the boss without a move of his.</summary>
+    void Accompany(Enemy e, Choreography.Step step, Combat.Attack attack, (long Pid, Place At, double Way) goal, long now)
+    {
+        if (_stage is { } stage && stage.Knows(step.Skill)) stage.Perform(stage.Of(e.Npc.Uid)!, attack, step.Damage, goal.Pid, new(goal.At.X, goal.At.Y, goal.At.Z, e.Npc.Face), aside: true);
+        Note(e, now, $"skill {step.Skill} beside");
     }
 
     void Hand(Enemy e, long pid, int buff, int ms)

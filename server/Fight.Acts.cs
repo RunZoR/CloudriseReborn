@@ -384,6 +384,7 @@ sealed partial class Fight
         public sealed class EffectAct : Act
         {
             public Figure? Target;
+            public Figure? Brought; // the thing it has put on the ground or whom it has called, for its program
             public Spot At;
             public Figure? Spared { get; init; }
             /// <summary>Where it starts, and whom its program calls the owner: whoever carries the buff it comes from. Owner is whose doing it is, whose strength and friends count.</summary>

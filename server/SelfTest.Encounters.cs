@@ -131,6 +131,8 @@ static partial class SelfTest
         await Closed();
         await Chased();
         await Guards();
+        try { await Souls(); }
+        finally { Choreography.Open(Path.Combine(Path.GetTempPath(), "none-" + Guid.NewGuid().ToString("N"), "data")); } // what follows counts who stands in a dungeon, without riders and helpers
     }
 
     /// <summary>Whoever is near a boss that fights belongs to the fight, gets what everybody carries in it, and stays inside.</summary>

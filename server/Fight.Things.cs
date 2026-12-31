@@ -95,6 +95,8 @@ sealed partial class Fight
 
             public long Ends { get; private set; } = Clock + 60_000;
             public Figure? Prey => S.Of(_aim);
+            /// <summary>Whom the skill it uses in the end is meant for.</summary>
+            public void AimAt(long uid) => _aim = uid;
 
             public Spot Spot
             {
@@ -301,8 +303,8 @@ sealed partial class Fight
         {
             if (Lua.Number(p[1L]) is not (long and > 0 and var tid) || Beside(p, e.Front.Spot, place ?? target.Spot) is not { } at) return;
             if (Lua.Number(p[11L]) is 1L || helper) at.Z = Floor.At(by.Map, at.X, at.Y, at.Z);
-            if (!helper) Put(by, (int)tid, at, null, place is null ? target.Uid : 0, e, place); // target is the player himself if it is for a place
-            else if (by.Real.Enemy is not null) Summon(by, (int)tid, at, at.W, 0);
+            if (!helper) e.Brought = Put(by, (int)tid, at, null, place is null ? target.Uid : 0, e, place)?.Body; // target is the player himself if it is for a place
+            else if (by.Real.Enemy is not null) e.Brought = Summon(by, (int)tid, at, at.W, 0);
             else if (Creatures.ContainsKey((int)tid)) CallCreature(by.Real, (int)tid, at, at.W);
             else if (F.PlaceOf(by.Real.Uid) is { } here) F.CallHelper(by.Real.Uid, (int)tid, here with { X = at.X, Y = at.Y, Z = at.Z, Face = at.W });
         }
