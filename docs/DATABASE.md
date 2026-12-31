@@ -55,6 +55,7 @@ Never delete `players.db-wal` or `players.db-shm` while they are there. They bel
 | `character_cutscenes` | Cutscenes of the story a character has already seen |
 | `character_biographies` | Biographies: how many times each was played to the end, and which one is running |
 | `character_biography_steps` | Quests done in the current run of a biography |
+| `character_biography_marks` | Version 26. Time online (`online_ms`) at the step a biography counts from, by `biography_id` |
 | `character_biography_weeks` | Biographies of the day in this week, and the last day of one |
 | `character_reputations` | Points with each faction |
 | `character_reputation_rewards` | Chapters (kind 0) and biographies (kind 1) whose reputation was already given |
@@ -142,6 +143,7 @@ Es geht auch bei laufendem Server, mit zwei Regeln:
 | `character_cutscenes` | Zwischensequenzen der Geschichte, die ein Charakter schon gesehen hat |
 | `character_biographies` | Biografien: wie oft jede zu Ende gespielt wurde und welche gerade läuft |
 | `character_biography_steps` | Aufgaben, die im laufenden Durchgang einer Biografie erledigt sind |
+| `character_biography_marks` | Version 26. Zeit online (`online_ms`) beim Schritt, ab dem eine Biografie zählt, je `biography_id` |
 | `character_biography_weeks` | Biografien des Tages in dieser Woche und der letzte Tag davon |
 | `character_reputations` | Punkte bei jeder Fraktion |
 | `character_reputation_rewards` | Kapitel (kind 0) und Biografien (kind 1), deren Ruf schon vergeben ist |

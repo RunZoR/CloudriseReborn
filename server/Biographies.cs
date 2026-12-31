@@ -10,6 +10,8 @@ static class Biographies
     public sealed record Biography(string Title, int Level, int Vocations, int[] Quests, int[] Before, int[] Steps, long Exp, long Money, Crafting.Need[] Items, Reputations.Gain[] Reputation)
     {
         [System.Text.Json.Serialization.JsonIgnore] public int[] Playable { get; init; } = [];
+        /// <summary>The reputation it asks for, levels as the client's tables count them.</summary>
+        public Reputations.Need[] Needs { get; init; } = [];
     }
 
     // To the client
@@ -32,17 +34,50 @@ static class Biographies
 
     // ---- what is open ----
 
-    /// <summary>
-    /// Collections, achievements, the friendship with the masters (<see cref="Friendship.Meets"/>), time online and map visits are not checked yet, that is BIO-001. Reputation does not
-    /// count either as long as some factions have too few sources here. Otherwise nobody could ever open those biographies. For the ones of the day the client itself drops everything but level and class.
-    /// </summary>
+    /// <summary>Level, class, quests and earlier biographies. For the ones of the day the client itself drops everything but level and class. The other conditions are in <see cref="Allows"/>.</summary>
     public static bool IsOpen(Quests.State s, int id, int[] today) => List.TryGetValue(id, out var b) && (id == s.Biography || s.Told.ContainsKey(id)
         || (b.Vocations & 1 << s.Vocation) != 0 && s.Level >= b.Level && (today.Contains(id) || b.Quests.All(q => s.Done.Contains(q) || !s.ForMe(CloudriseReborn.Quests.All[q])) && b.Before.All(p => !List.ContainsKey(p) || s.Told.ContainsKey(p))));
 
-    /// <summary>As the client reads it: 1 open, 2 played to the end, and above that how many times.</summary>
-    static long StateOf(Quests.State s, int id, int[] today) => (IsOpen(s, id, today) ? 1L : 0L) | (s.Told.TryGetValue(id, out int times) ? 2L | (long)times << 32 : 0L);
+    // Three biographies name a condition in their own words, which the client cannot check. Its text is all there is, so they stand here.
+    const int Sword = 35, Mourning = 45, Clouds = 49, Highland = 16; // the map 渭川塬
+    const long Hour = 3_600_000;
+    static readonly Dictionary<int, long> Waits = new() { [Sword] = 15 * Hour, [Mourning] = 2 * Hour, [Clouds] = 0 };
 
-    const long OwnConditions = 7; // the client names up to three conditions of its own for each, one bit says that it is met
+    /// <summary>
+    /// Remembers the steps the own conditions count from: quest 138 handed in, biography 44 told, the map visited. For a step taken before the server noted it,
+    /// the wait begins now. Returns whether something is new and has to be saved.
+    /// </summary>
+    public static bool Note(Quests.State s, int map, long online)
+    {
+        bool news = false;
+        if (s.Done.Contains(138)) news |= s.Marks.TryAdd(Sword, online);
+        if (s.Told.ContainsKey(44)) news |= s.Marks.TryAdd(Mourning, online);
+        if (map == Highland) news |= s.Marks.TryAdd(Clouds, online);
+        return news;
+    }
+
+    static bool Waited(Quests.State s, int id, long online) => !Waits.TryGetValue(id, out long wait) || s.Marks.TryGetValue(id, out long since) && online - since >= wait;
+
+    /// <summary>
+    /// Reputation, the friendship with the masters and the own conditions. What runs or was played to the end stays open. Reputation counts only where the server
+    /// can give enough of it again and again, otherwise the biography could never open. Collections and achievements are not checked, the server has neither.
+    /// </summary>
+    public static bool Allows(Quests.State s, Bag? bag, long online, int id, int[] today) => id == s.Biography || s.Told.ContainsKey(id)
+        || Waited(s, id, online) && (today.Contains(id) // the client asks neither for reputation nor friendship then
+            || List[id].Needs.All(n => !Reputations.CanEarn(n) || s.Standing.Meets(n)) && (bag is null ? !Friendship.Data.Needs.ContainsKey(id) : Friendship.Meets(bag, s, id)));
+
+    static long Online(Connection c) => c.Online?.At(Environment.TickCount64) ?? 0;
+
+    static bool Open(Connection c, Quests.State s, int id, int[] today) => IsOpen(s, id, today) && Allows(s, c.Items, Online(c), id, today);
+
+    /// <summary>As the client reads it: 1 open, 2 played to the end, and above that how many times.</summary>
+    static long StateOf(Connection c, Quests.State s, int id, int[] today) => (Open(c, s, id, today) ? 1L : 0L) | (s.Told.TryGetValue(id, out int times) ? 2L | (long)times << 32 : 0L);
+
+    /// <summary>The client names up to three conditions of its own for each, one bit says that it is met.</summary>
+    static long OwnConditions(Connection c, Quests.State s, int id) => id == s.Biography || s.Told.ContainsKey(id) || Waited(s, id, Online(c)) ? 7 : 6;
+
+    /// <summary>Whether a wait the client was told about has ended since.</summary>
+    public static bool IsDue(Connection c, Quests.State s) => s.Unmet.Any(id => OwnConditions(c, s, id) == 7);
 
     // ---- three of the day ----
 
@@ -111,9 +146,11 @@ static class Biographies
     public static Task Send(Connection c, Quests.State s, CancellationToken stop)
     {
         var (quest, today) = Today(s, DateTime.Now);
-        (s.Open, s.Day, s.DayQuest) = ([.. List.Keys.Where(id => IsOpen(s, id, today))], (int)Loot.Period(1, DateTime.Now), quest);
+        Note(s, c.Place.Map, Online(c));
+        (s.Open, s.Day, s.DayQuest) = ([.. List.Keys.Where(id => Open(c, s, id, today))], (int)Loot.Period(1, DateTime.Now), quest);
+        s.Unmet = [.. Waits.Keys.Where(id => List.ContainsKey(id) && OwnConditions(c, s, id) != 7)];
         var (states, limits) = (new LuaTable(), new LuaTable());
-        foreach (int id in List.Keys) { states.Set((long)id, StateOf(s, id, today)); limits.Set((long)id, OwnConditions); }
+        foreach (int id in List.Keys) { states.Set((long)id, StateOf(c, s, id, today)); limits.Set((long)id, OwnConditions(c, s, id)); }
         return c.Send(stop, All, s.Biography, states, limits, quest, new LuaTable([.. today.Select(id => (object?)(long)id)]));
     }
 
@@ -123,23 +160,29 @@ static class Biographies
         if (s.Open is not { } open) return; // not told anything yet
         var (quest, today) = Today(s, DateTime.Now);
         if (quest != s.DayQuest) await c.Send(stop, Daily, s.DayQuest = quest, new LuaTable([.. today.Select(id => (object?)(long)id)]));
+        Note(s, c.Place.Map, Online(c));
         foreach (int id in List.Keys)
-            if (IsOpen(s, id, today) is var now && now != open.Contains(id))
+            if (Open(c, s, id, today) is var now && now != open.Contains(id))
             {
                 if (now) open.Add(id); else open.Remove(id);
-                if (now) await c.Send(stop, Unlocked, id, StateOf(s, id, today));
-                else await c.Send(stop, Changed, id, StateOf(s, id, today), OwnConditions);
+                if (now) await c.Send(stop, Unlocked, id, StateOf(c, s, id, today));
+                else await c.Send(stop, Changed, id, StateOf(c, s, id, today), OwnConditions(c, s, id));
             }
+        foreach (int id in s.Unmet.Where(id => OwnConditions(c, s, id) == 7).ToArray())
+        {
+            s.Unmet.Remove(id);
+            await c.Send(stop, Changed, id, StateOf(c, s, id, today), 7L);
+        }
         await Check(c, s, stop);
     }
 
     public static async Task Play(Connection c, Quests.State s, int id, CancellationToken stop)
     {
         var today = Today(s, DateTime.Now).Biographies;
-        if (id == s.Biography || !IsOpen(s, id, today)) { c.Log($"Biography {id} cannot be started now"); return; }
+        if (id == s.Biography || !Open(c, s, id, today)) { c.Log($"Biography {id} cannot be started now"); return; }
         if (s.Biography != 0) await Leave(c, s, stop);
         await Change(c, s, id, () => Begin(s, id), stop);
-        await c.Send(stop, Started, id, StateOf(s, id, today));
+        await c.Send(stop, Started, id, StateOf(c, s, id, today));
         c.Log($"→ Biography {id} begins");
         await Quests.Begin(c, s, stop);
         await Check(c, s, stop);
@@ -153,7 +196,7 @@ static class Biographies
         foreach (int q in b.Playable)
             if (s.Active.Remove(q)) { s.Got.Remove(q); await c.Send(stop, QuestStopped, q); }
         await Change(c, s, id, () => { s.Biography = 0; s.Round.Clear(); }, stop);
-        await c.Send(stop, Stopped, id, StateOf(s, id, Today(s, DateTime.Now).Biographies));
+        await c.Send(stop, Stopped, id, StateOf(c, s, id, Today(s, DateTime.Now).Biographies));
         await Quests.SendAcceptable(c, s, stop);
     }
 
@@ -183,7 +226,7 @@ static class Biographies
             bag.Give(DailyItem.Id, DailyItem.Count, true);
         }, stop);
         c.Achieved.Enqueue((Activities.Biography, id));
-        await c.Send(stop, Ended, id, StateOf(s, id, []));
+        await c.Send(stop, Ended, id, StateOf(c, s, id, []));
         c.Log($"→ Biography {id} is over{(daily ? ", one of the day" : "")}");
         await Refresh(c, s, stop);
     }

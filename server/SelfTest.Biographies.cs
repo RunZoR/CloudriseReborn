@@ -14,6 +14,7 @@ static partial class SelfTest
         {
             Directory.CreateDirectory(dir);
             BiographyRules();
+            BiographyConditionRules();
             FriendshipRules();
             ReputationRules();
             await OneBiography(dir, new Accounts(dir), stop.Token);
@@ -107,6 +108,52 @@ static partial class SelfTest
         able.Weekly = able.Weekly with { Count = Biographies.PerWeek };
         Expect(Biographies.Today(able, monday.AddDays(2)).Quest == 0 && Biographies.Today(able, monday.AddDays(3)).Quest != 0, "Biografien: drei in der Woche, am Donnerstag geht es weiter");
         Expect(Biographies.Today(new Quests.State(1), monday).Quest == 0, "Biografien: am Anfang gibt es noch keine");
+    }
+
+    /// <summary>Gives what a biography asks for beyond level and quests.</summary>
+    static void Fulfil(Connection c, Quests.State s, int id)
+    {
+        s.Marks[id] = -1_000_000_000_000; // long ago
+        foreach (var need in Biographies.List[id].Needs) s.Standing.Add(need.Faction, 100_000);
+        foreach (var need in Friendship.Data.Needs.GetValueOrDefault(id, [])) c.Items!.Claim(0, Bag.Favour, need.Npc, 100_000);
+    }
+
+    static void BiographyConditionRules()
+    {
+        const int Masters = 103, Sword = 35, Mourning = 45, Clouds = 49;
+        const long Hour = 3_600_000;
+        var s = new Quests.State(1) { Level = Levels.Last };
+        var bag = Bag.From(null, 1);
+        bool Allows(int id, long online = 0, params int[] today) => Biographies.Allows(s, bag, online, id, today);
+        void Pay(int id) { foreach (var need in Biographies.List[id].Needs) s.Standing.Add(need.Faction, 100_000); }
+        var asking = Biographies.List.Where(b => b.Value.Needs.Length > 0 && b.Key is not (Sword or Mourning or Clouds) && !Friendship.Data.Needs.ContainsKey(b.Key)).ToArray();
+
+        int reputed = asking.First(b => b.Value.Needs.All(Reputations.CanEarn)).Key;
+        Expect(!Allows(reputed) && Allows(reputed, 0, reputed), $"Biografien: {reputed} braucht Ruf, als eine des Tages nicht");
+        Pay(reputed);
+        Expect(Allows(reputed), "Biografien: mit dem Ruf geht sie auf");
+        int waived = asking.First(b => !b.Value.Needs.Any(Reputations.CanEarn)).Key;
+        Expect(Allows(waived), $"Biografien: {waived} verlangt Ruf, den es nicht genug gibt, und bleibt offen");
+
+        Expect(!Allows(Masters) && Allows(Masters, 0, Masters), "Biografien: ohne Freundschaft bleibt sie zu");
+        foreach (var need in Friendship.Data.Needs[Masters]) bag.Claim(0, Bag.Favour, need.Npc, 100_000);
+        Expect(Allows(Masters), "Biografien: mit der Freundschaft geht sie auf");
+
+        foreach (int id in new[] { Sword, Mourning, Clouds }) Pay(id);
+        Expect(!Allows(Sword, 100 * Hour) && !Biographies.Note(s, 1, 0), "Biografien: vor dem Schritt zählt keine Zeit");
+        s.Done.Add(138);
+        Expect(Biographies.Note(s, 1, 100) && !Biographies.Note(s, 1, 200), "Biografien: der Schritt wird einmal gemerkt");
+        Expect(!Allows(Sword, 100 + 15 * Hour - 1) && !Allows(Sword, 100 + 15 * Hour - 1, Sword) && Allows(Sword, 100 + 15 * Hour), "Biografien: fünfzehn Stunden nach der Aufgabe");
+        s.Told[44] = 1;
+        Expect(Biographies.Note(s, 1, 500) && !Allows(Mourning, 500 + 2 * Hour - 1) && Allows(Mourning, 500 + 2 * Hour), "Biografien: zwei Stunden nach der Biografie davor");
+        Expect(!Allows(Clouds) && Biographies.Note(s, 16, 0) && Allows(Clouds), "Biografien: nach dem Besuch der Karte");
+        var loaded = Quests.State.From(s.Save(), 1);
+        Expect(loaded.Marks.SequenceEqual(s.Marks), "Biografien: die gemerkten Zeitpunkte werden gespeichert");
+
+        s = new Quests.State(1) { Biography = reputed };
+        Expect(Allows(reputed), "Biografien: was läuft, bleibt offen");
+        (s.Biography, s.Told[reputed]) = (0, 1);
+        Expect(Allows(reputed), "Biografien: was zu Ende ist, auch");
     }
 
     static async Task OneBiography(string dir, Accounts accounts, CancellationToken all)
@@ -231,6 +278,16 @@ static partial class SelfTest
         Expect(One(sent, 719) is [_, 1L, LuaTable, 30L, 1L, _] && One(sent, 268) is [_, 1L, 30L], "Friendship: gift and points over the connection");
         Expect(One(await Do(a, 479, 1, 2), 342) == null, "Friendship: a locked picture stays locked");
         Expect(One(await Do(a, 63, 1), 757) is [_, 1L, LuaTable, LuaTable, LuaTable] && One(await Do(a, 479, 1, 2), 342) is [_, 1L, 2L], "Friendship: unlock and select a picture");
+        // A condition that is met while playing opens the biography at once
+        var (reputed, need) = Biographies.List.Where(b => b.Value.Needs is [_] && (b.Value.Vocations & 1 << 1) != 0 && b.Value.Level <= 80 && b.Key is not (35 or 45 or 49) && !Friendship.Data.Needs.ContainsKey(b.Key)
+            && Reputations.CanEarn(b.Value.Needs[0]) && !c.Quests!.Standing.Meets(b.Value.Needs[0])).Select(b => (b.Key, b.Value.Needs[0])).First();
+        c.Quests!.Done.UnionWith(Biographies.List[reputed].Quests);
+        foreach (int before2 in Biographies.List[reputed].Before) c.Quests.Told.TryAdd(before2, 1);
+        var shut = await Do(a, 115, 0, "!level 80");
+        Expect(!shut.Any(m => m is [152L, long id, _] && id == reputed), "Biografien: ohne Ruf bleibt sie zu");
+        var earned = await Do(a, 115, 0, $"!reputation {need.Faction} 100000");
+        Expect(earned.Any(m => m is [152L, long id, 1L] && id == reputed), "Biografien: mit dem Ruf geht sie gleich auf");
+
         stop.Cancel();
         await serve;
         await game.Closed(TimeSpan.FromSeconds(3));

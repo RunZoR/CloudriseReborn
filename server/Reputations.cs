@@ -52,6 +52,11 @@ static class Reputations
             yield return (rules.Key, m.Grade * PerGrade + (dungeon.Raid ? ForRaid : 0), rules.Any(r => r.Below == 0) ? 0 : rules.Max(r => r.Below));
     }
 
+    /// <summary>Whether this level can always be reached: a boss of some dungeon gives points with the faction up to it.</summary>
+    public static bool CanEarn(Need need) => Data.Factions.TryGetValue(need.Faction, out var f) && need.Level <= f.Most
+        && Data.Rules.Any(r => r.Faction == need.Faction && (r.Below == 0 || r.Below >= need.Level) && Dungeons.All.Values.Any(d => (r.Raid is null || r.Raid == d.Raid)
+            && (r.Names.Length == 0 || r.Names.Any(d.Name.Contains)) && d.Modes.Values.Any(m => r.Grades.Contains(m.Grade))));
+
     public sealed class State(int vocation)
     {
         const int OfChapter = 0, OfBiography = 1;

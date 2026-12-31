@@ -78,7 +78,7 @@ sealed partial class Game
         if (c.Quests is not null)
         {
             await Biographies.Refresh(c, c.Quests, stop);
-            await SettleReputation(c, stop);
+            if (await SettleReputation(c, stop)) await Biographies.Refresh(c, c.Quests, stop);
             Store(c, QuestKey, c.Quests.Save());
             await RefreshFriendship(c, arriving, stop);
         }

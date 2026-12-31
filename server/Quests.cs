@@ -172,6 +172,8 @@ static partial class Quests
         public HashSet<int>? Open;                   // the biographies the client knows to be open. Null before it was told, not saved
         public readonly Reputations.State Standing = new(vocation);
         public int Day, DayQuest;                    // for which day it was told those of the day
+        public readonly SortedDictionary<int, long> Marks = []; // by biography: the time online when the step its own condition counts from was taken
+        public HashSet<int> Unmet = [];              // own conditions the client was told are not met yet, not saved
         public bool Has(int id, int goal) => Active.GetValueOrDefault(id) == Ready || (Got.GetValueOrDefault(id) & 1 << goal) != 0;
 
         public static State From(LuaTable? t, int vocation)
@@ -197,6 +199,8 @@ static partial class Quests
                     if (running == 1 && Biographies.List.ContainsKey((int)id)) s.Biography = (int)id;
                 }
             foreach (var x in (t?["round"] as LuaTable)?.Array ?? []) if (Biographies.Of((int)(long)x!) is var of && of == s.Biography && of != 0) s.Round.Add((int)(long)x!);
+            foreach (var row in (t?["marks"] as LuaTable)?.Array ?? [])
+                if (row is LuaTable { Array: [long id, long since] }) s.Marks[(int)id] = since;
             if ((t?["weekly"] as LuaTable)?.Array is [LuaTable { Array: [long week, long played, long last] }]) s.Weekly = ((int)week, (int)played, (int)last);
             s.Standing.Load(t);
             s.CatchUp();
@@ -226,6 +230,7 @@ static partial class Quests
             .Set("seen", new LuaTable([.. Seen.Order().Select(x => (object?)(long)x)]))
             .Set("residence", new LuaTable([.. Residence.Select(r => (object?)new LuaTable((long)r.Key, (long)r.Value.Day, (long)r.Value.Count, r.Value.Claimed ? 1L : 0L))]))
             .Set("biographies", new LuaTable([.. Told.Keys.Append(Biography).Where(b => b != 0).Distinct().Order().Select(b => (object?)new LuaTable((long)b, (long)Told.GetValueOrDefault(b), b == Biography ? 1L : 0L))]))
+            .Set("marks", new LuaTable([.. Marks.Select(m => (object?)new LuaTable((long)m.Key, m.Value))]))
             .Set("round", new LuaTable([.. Round.Order().Select(x => (object?)(long)x)]))
             .Set("weekly", Weekly.Week == 0 ? new LuaTable() : new LuaTable(new LuaTable((long)Weekly.Week, (long)Weekly.Count, (long)Weekly.Day)))
             .Set("done", new LuaTable([.. Done.Order().Select(x => (object?)(long)x)]))

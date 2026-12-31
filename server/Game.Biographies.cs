@@ -18,6 +18,9 @@ sealed partial class Game
     {
         if (c.Quests is not { } s || !c.InWorld) return;
         if (s.Open is not null && s.Day != Loot.Period(1, DateTime.Now)) await Biographies.Send(c, s, stop);
+        // a visit or the end of a wait can open one without anything else happening
+        if (Biographies.Note(s, c.Place.Map, c.Online?.At(Environment.TickCount64) ?? 0)) { await Biographies.Refresh(c, s, stop); Store(c, QuestKey, s.Save()); }
+        else if (Biographies.IsDue(c, s)) await Biographies.Refresh(c, s, stop);
         if (s.Biography == 0 || Biographies.Next(s) is not var (quest, at, off) || c.Brought == (quest, at.Map)) return;
         long pid = Pid(c.Selected!);
         if (at.Map == c.Place.Map || !Biographies.IsHidden(at.Map) || c.Place.Copy is not null || c.Watching is not null || c.Lifting is not null || _fight.DeathOf(pid) is not null || _fight.IsFighting(pid)) return;

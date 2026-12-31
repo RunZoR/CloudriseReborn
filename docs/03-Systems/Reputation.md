@@ -3,7 +3,7 @@ id: SYS-REPUTATION
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: 31c6bbbd570c757818450736cc017ee3f5cf9c9f08c104f66b5715ff68f39631
+source_digest: c3ddfacb30ef3111917c313090d38a8d92ba6f2f8b1e04bf038c5c0efab57b01
 review_interval_days: 30
 sources: [server/Reputations.cs, server/Game.Reputation.cs, server/Content.Reputations.cs, server/SelfTest.Reputations.cs]
 tests: [W15, W14, K20]
@@ -32,7 +32,7 @@ Recipes that ask for a reputation can be learned with enough of it. Among those 
 ## Open
 
 - Shop 539 of the last class. The other shops are built, see [Vendors](Vendors.md#merchants-of-the-factions)
-- Reputation as a condition of biographies stays waived, some factions have too few sources: [BIO-001](../05-Development/Tasks/BIO-001.md)
+- Biographies ask for reputation only with factions that dungeon bosses give. Factions 30, 47 and 49 lack such a source and stay waived: [BIO-001](../05-Development/Tasks/BIO-001.md)
 - Lantern hunt (10 to 60 points for faction 30), fishing with its catches and tasks of the guild need their own systems first. Finds from [treasure maps](Treasure-Maps.md) give reputation when sold
 
 Public sources: [声望](https://wiki.biligame.com/gjqtwiki/声望) describes quests and daily activities as sources and shops that open with the level, without numbers. Sharing between the characters of an account came with version 4.2, so it is left out here. No English guide with numbers was found.

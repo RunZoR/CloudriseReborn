@@ -3,10 +3,10 @@ id: SYS-QUESTS
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: 77217da07a53a4b52df954c58638231cbcad9dfcc89b39508acb0df83bb3d894
+source_digest: 55ae06582e86f9f659946678c0f6252ae1bc6bdb6167d9cfed28197034eb8ecb
 review_interval_days: 30
-sources: [server/Content.cs, server/OnlineTime.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Chapters.cs, server/Game.Chapters.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Walker.cs, server/SelfTest.MainStory.cs, server/SelfTest.Spots.cs, server/Game.Signs.cs, server/Secluded.cs, server/Game.Secluded.cs]
-tests: [W01, W02, W10, W11, W12, W13, W14, W16, W17, W18, W19, W52, W53, W64]
+sources: [server/Content.cs, server/OnlineTime.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Chapters.cs, server/Game.Chapters.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Walker.cs, server/SelfTest.MainStory.cs, server/SelfTest.Spots.cs, server/Game.Signs.cs, server/Secluded.cs, server/Game.Secluded.cs, server/Content.Friendship.cs, server/Friendship.cs, server/Game.Friendship.cs, server/SelfTest.Friendship.cs, server/Items.cs]
+tests: [W01, W02, W10, W11, W12, W13, W14, W16, W17, W18, W19, W52, W53, W64, W21]
 ---
 # Quests
 
@@ -95,9 +95,15 @@ Quests the export takes out because a place is unknown used to cut the chain beh
 
 Side stories apart from the main story, started in their own window (Ctrl+L, tab for biographies). The button there hands out the first quest. Only one runs at a time, starting another gives up the first. Each can be repeated, the reward comes only the first time. The client table `biography` has 121, of which 94 are released and have at least one quest here, 822 of their 902 quests. Quests that are missing here count as done with the one in front of them. The unreleased ones (version from 3000) are not offered, their quests stay ordinary ones.
 
-Conditions checked: level, class, quests and earlier biographies. Waived until [BIO-001](../05-Development/Tasks/BIO-001.md) applies them: collections, achievements, friendship with the masters, and the conditions 35, 45 and 49 have of their own (15 or 2 hours online, visiting a map). A condition on a quest that is missing here does not count either. Reputation is waived too as long as some factions have too few sources. Rewards are experience, money and up to four bound items. [Reputation](Reputation.md) comes with them.
+Conditions checked: level, class, quests and earlier biographies, and since 2026-12-31 (`Biographies.Allows`):
 
-Online time is kept as milliseconds per character, apart from the quests (`OnlineTime`, database step 23), from first world entry through map loads until logout or disconnection. It is saved on logout and on position-driven checkpoints roughly 30 seconds apart. A crash can lose time since the last checkpoint, and a client that sends no positions can leave a longer gap. The client data asks for the time after a step: biography 35 for 15 hours after main quest 138 (水牢剑影), biography 45 for 2 hours after biography 44. BIO-001 therefore has to remember the counter value when that step is finished and compare against it. For a character who finished the step before that exists, the moment is unknown and counting from then on is an estimate. Play from before this counter cannot be recovered. A [player guide](https://gameskeys.net/game-basics-level-1-37-guide-swords-of-legends-online/) and a [second guide](https://massivelyop.com/2021/07/10/four-winds-massivelyops-guide-to-getting-started-in-swords-of-legends-online/) mention biographies without explaining their time conditions. W18 is open.
+- [Reputation](Reputation.md), only with factions that bosses of dungeons give again and again (`Reputations.CanEarn`). Factions 30, 47 and 49 are paid once by chapters and biographies, so asking for them could lock a biography for good. They stay waived.
+- [Friendship with the masters](#friendship-with-the-masters), biography 103.
+- The own conditions, whose text the client has but no rule: 15 hours online after quest 138 for biography 35, 2 hours after biography 44 for biography 45, and a visit to the map 渭川塬 (16) for biography 49. The server notes the counter value at that step (`character_biography_marks`, database step 26). For a step taken before, the wait begins when the server first sees it, an earlier visit of the map is not known. Which map the text means is inferred from its name.
+
+A biography that runs or was played to the end stays open. One of the day needs neither reputation nor friendship, because the client's script (`modules/biography`, `GetBiographyLimit`) leaves them out then. The own conditions still count. Collections and achievements are missing on the server and stay waived until [BIO-001](../05-Development/Tasks/BIO-001.md), as does a condition on a quest that is missing here. Rewards are experience, money and up to four bound items. Reputation comes with them. Self-test only, W21 is open.
+
+Online time is kept as milliseconds per character, apart from the quests (`OnlineTime`, database step 23), from first world entry through map loads until logout or disconnection. It is saved on logout and on position-driven checkpoints roughly 30 seconds apart. A crash can lose time since the last checkpoint, and a client that sends no positions can leave a longer gap. The client data asks for the time after a step: biography 35 for 15 hours after main quest 138 (水牢剑影), biography 45 for 2 hours after biography 44. Play from before this counter cannot be recovered. A [player guide](https://gameskeys.net/game-basics-level-1-37-guide-swords-of-legends-online/) and a [second guide](https://massivelyop.com/2021/07/10/four-winds-massivelyops-guide-to-getting-started-in-swords-of-legends-online/) mention biographies without explaining their time conditions. W18 is open.
 
 What was done before there were biographies counts in the first run, and a quest that was active stays active. If everything was done already, starting it brings the end and the reward at once.
 
@@ -125,7 +131,7 @@ Export 132 reads ten masters from npcfav_templ, ten level costs from npcfav_lv, 
 
 Estimates include enabling the book on arrival, carrying excess points to the next level, stopping gifts at ten, doubling preferred gifts and counting one unit per selected stack up to three per master per day from 06:00. The bag saves points from gifts, day, count, last reward level and selected picture with the items. Level rewards are taken in order, bound items go straight to the bag instead of mail. The client handles its own pictures and dialogue. Invitations and voting are outside this task.
 
-Only biography 103 of the released set asks for friendship (master 5 level 3 and master 3 level 2). The raw table also names 106, 110 and 119. Friendship.Meets exposes the condition for BIO-001. [W19](../CLIENT-TESTS.md) is open. See [messages](../04-Protocol/Quests.md#book-of-aeons).
+Only biography 103 of the released set asks for friendship (master 5 level 3 and master 3 level 2). The raw table also names 106, 110 and 119. `Friendship.Meets` checks it before the biography opens. [W19](../CLIENT-TESTS.md) is open. See [messages](../04-Protocol/Quests.md#book-of-aeons).
 
 ## Daily and weekly activities
 

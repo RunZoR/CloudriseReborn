@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Improved: **Biography requirements** Some side stories now ask for reputation, friendship, time played or a visit to a place before they start.
+  - BIO-001 without collections and achievements. Factions 30, 47 and 49 stay waived. Self-test only, W21 open. Export 134, database step 26. One dungeon stroll check failed once in a complete run.
+  - Joined with main up to b76931c, here with export 136.
 - Improved: **Friends see your portrait.** Friends and guild members see the portrait you chose, also while you are away, and your group sees a new one at once.
   - Joined with main up to 804b82d. From main: friendship with the masters, reports and mutes, the acted talks of quest 3605 as a first try.
   - Portraits were built twice. Those of this line stay (`Honors`, unlocked and chosen for each character, seen in the real client on 2026-12-30), `Portraits.cs` of main is left out. From main only: a merchant does not sell a portrait you have, groups and friends are told about a new one. The choice is also written to `character_properties`, where lists of players look for it.
