@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-31 plan for steadier tests.** [OPS-006](05-Development/Tasks/OPS-006.md) collects the checks of the self-test that fail on a busy computer although the server is right. Five complete runs failed that way in one day, each on another check, and those five are corrected. Nothing else is changed yet.
+
 **2026-12-31 check of a full bag.** "Fishing: a full bag costs neither bait nor spot" failed once in a complete run, because chance drew the same item as before and it rightly went onto its stack. The test takes the first one out now. No server, export or storage change.
 
 **2026-12-31 check of warmth.** "Senses: everybody begins warm" failed once in a complete run. The value it looks for lasts half a second, and while all groups of the self-test start, up to a second was measured between two looks. It now reads the first message to the clients instead. No server, export or storage change.

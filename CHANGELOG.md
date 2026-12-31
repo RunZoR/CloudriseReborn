@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Improved: **A plan for steadier tests** The checks that fail now and then on a busy computer are to be found and corrected together.
+  - OPS-006 is on the task board. Documentation only, no server, export or storage change.
+
 - Fixed: **A steadier check of a full bag** The server's own test of fishing no longer depends on which fish bites.
   - "Fishing: a full bag costs neither bait nor spot" failed when chance drew the same item twice, which rightly went onto its stack in the full bag. The first one is taken out before. Test only, no server, export or storage change.
 
