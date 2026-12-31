@@ -5,7 +5,7 @@ implementation: partial
 reviewed_at: 2026-12-30
 source_digest: ff50232e9305aeefbe76d86ea5149c09b3c9f815354b284c17780a90396a6f5e
 review_interval_days: 30
-sources: [server/Content.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Walker.cs, server/SelfTest.MainStory.cs, server/SelfTest.Spots.cs]
+sources: [server/Content.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Game.StoryWays.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Walker.cs, server/SelfTest.MainStory.cs, server/SelfTest.Spots.cs]
 tests: [W01, W02, W10, W11, W12, W13, W14, W16, W17]
 ---
 # Quests
@@ -41,15 +41,23 @@ Open: about 20 scenes that are missing in this client, and the exact moments.
 
 ## The main story from end to end
 
-The self-test group hauptgeschichte plays all main quests with each of the ten classes over the connection, in the order they open (`SelfTest.MainStory.cs`). It uses only the ways a player has: travel points, guides, dungeons with an entrance, and wherever the server brings somebody. A fault is noted, the step is taken by force and the story goes on, so one run finds all. `KnownStoryFaults` lists them with their classes. A new one fails the test, and so does a line that is no longer true. On 2026-12-31 it found 41 in 10169 quests, the same ones in every run:
+The self-test group hauptgeschichte plays all main quests with each of the ten classes over the connection, in the order they open (`SelfTest.MainStory.cs`). It uses only the ways a player has: travel points, guides, dungeons with an entrance, and wherever the server brings somebody. A fault is noted, the step is taken by force and the story goes on, so one run finds all. `KnownStoryFaults` lists them with their classes. A new one fails the test, and so does a line that is no longer true. On 2026-12-31 it found 41, and 37 of them were repaired on the same day. What is left are 4 scenes that never play, because the client files them under another map than the one where their quest ends (1845, 2643, 4325 twice).
 
-- 17 quests lead to a map nobody can reach: 1019, 1020, 1023, 1030, 1031, 2001, 2535, 2550, 20 and 24. One more goes on in 1023 after the player has left it.
-- 4 scenes never play, because the client files them under another map than the one where their quest ends (1845, 2643, 4325 twice).
-- Class 8 plays the story of the first six classes, but their scenes are not for it. 18 are missing, and with that of 2956 the journey to map 1, which it cannot reach otherwise. The export widens the classes of these quests and not those of their scenes.
-
-After a quest that is handed in the story goes on another map 77 more times, besides the two journeys above, and the player travels alone. The test prints them. Whether the original brought the player there is not known for most.
+The test prints where the story goes on another map after a quest was handed in and the player travels alone. Whether the original brought the player there is not known for most.
 
 The test starts at the highest level, puts the player next to each goal and ends the fights itself. Dungeons are entered by command. It does not know the acted talks, the levels on the way or what the client shows. See [QST-004](../05-Development/Tasks/QST-004.md).
+
+### Places without a travel point
+
+Twelve maps of the main story have no travel point: 1, 5, 20, 24, 1019, 1020, 1023, 1030, 1031, 2001, 2535 and 2550 beside the dungeons, map 5 being the first map of the older classes. `Game.StoryWays.cs` takes the player there once, as soon as the next step is there, whether it is to accept, to do or to hand in something. Scenes, fights, dungeons and the spirit realm come first. Whoever travels on before that is left alone.
+
+After signing in or with a new level there is only a hint in the chat. `!story` leads back after leaving. If the story waits in several such places, `!story 2` takes the next one.
+
+Evidence: the texts of the quests on 1019, 1030 and 1031 say that whoever leaves can touch the core of fire, metal or water on map 17 again. Those are the things 4262, 4274 and 4280, which quests 496, 464 and 470 touch right before. For 2001 they name meditation at the stone of the swordsmen (4705 on 3002) and playing for the master of class 3 (3343 on 3003). A click on them leads back while the story is there. That the server takes the player to the other maps, when it does so, the place of arrival next to the goal, the hint and the command are our own choice.
+
+Class 8 has no first map of its own in this client. The export lets it take part in everything the first six classes can do, since export 130 also in their cutscenes. With the scene after quest 2956 comes the journey to map 1.
+
+Quests the export takes out because a place is unknown used to cut the chain behind them. 27 quests, 12 of them of the main story, were therefore offered without what comes before them. They follow on the last one that is left now, and 16 of them begin on their own again, as the client says.
 
 ## Biographies
 

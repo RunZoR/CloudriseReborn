@@ -21,6 +21,7 @@ static partial class SelfTest
         public bool WithTalents; // the list of passives at each entry
         public bool WithThings; // and that of the things for quests
         public bool WithHints; // and the hints for beginners
+        public bool WithWays; // that the story goes on in a hidden place
         public bool WithActivities; // and the quests of the daily and weekly activities
         public bool WithCalendar; // and the window of the calendar, which opens by itself
         public bool WithTitles; // and the list of titles, which comes with every arrival
@@ -98,6 +99,7 @@ static partial class SelfTest
                         if (!WithTalents && LastType == 0 && p is [_, 3 or 4, ..] or [0xFF, ..] && Id(p) is Talents.All or Astral.All or Combat.ConfigurationSync or Fight.CastChanged) continue;
                         if (!WithThings && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == Quests.QuestThings) continue;
                         if (!WithHints && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Hints.Started or Hints.Ended) continue;
+                        if (!WithWays && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.ChatMessage && Pickle.Unpack(p) is [_, _, _, string told, ..] && told.StartsWith("Server: " + Game.StoryWaits)) continue;
                         if (!WithActivities && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 636 or 100 or 480 or 231 or 372 && Pickle.Unpack(p) is [_, var quest, ..]
                             && Activities.Knows((quest is LuaTable of ? of["ID"] : quest) as long? ?? 0)) continue;
                         if (!WithBiographies && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Biographies.All or Biographies.Unlocked or Biographies.Changed or Biographies.Daily) continue;

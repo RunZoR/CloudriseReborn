@@ -369,7 +369,9 @@ static partial class SelfTest
         const string Seen = "\"at\":0,\"skill\":3007228,\"damage\":0,";
         var four = new Dictionary<long, Place> { [1] = P(300), [2] = P(0, 1500), [3] = P(0, -1500), [4] = P(1100, 1100) };
         var lanes = Play(Plan("{" + Seen + "\"zones\":[{\"on\":\"boss\",\"at\":0.2,\"turns\":[90,-90],\"radius\":2000,\"width\":200,\"ratio\":1}]}"), four, [4500]);
-        var freed = Play(Plan("{" + Seen + "\"mark\":2077,\"markLasts\":30,\"zones\":[{\"on\":\"boss\",\"at\":2,\"radius\":1000,\"ratio\":0.1,\"frees\":[2077]}]}"), new() { [1] = P(300) }, [1000, 6500], 2077);
+        async Task<bool> Soon(Func<bool> what, int ms) { for (int i = 0; i < ms / 50 && !what(); i++) await Task.Delay(50, stop); return what(); }
+        var freed = FoughtOn(Plan("{" + Seen + "\"mark\":2077,\"markLasts\":30,\"zones\":[{\"on\":\"boss\",\"at\":2,\"radius\":1000,\"ratio\":0.1,\"frees\":[2077]}]}"), new() { [1] = new(99_999, 300, 0, 0, 0) }, stop, async (fight, _, _, _) =>
+            Expect(await Soon(() => fight.HasBuffForTest(1, 2077), 5000) && await Soon(() => !fight.HasBuffForTest(1, 2077), 8000), "Turned: somebody buried is freed by the one who passes"));
         var split = Play(Plan("{\"at\":0,\"skill\":4101470,\"damage\":0,\"splits\":[2104,2105]}"), four, [5000], 2104, 2105);
         // 1 stands in front of it, 2 and 3 beside it. Nobody has the first effect, so whoever is hit gets the second
         var swings = Play(Plan("{\"at\":0,\"skill\":4101438,\"swings\":[2104,2105]}"), new() { [1] = P(300), [2] = P(0, 1500), [3] = P(0, -1500) }, [6000], 2104, 2105);
@@ -379,7 +381,6 @@ static partial class SelfTest
         await Task.WhenAll(lanes, freed, split, swings, loses, full, goes);
         double Life(long pid) => lanes.Result.Fight.LifeOf(pid);
         Expect(Life(1) == 1 && Life(2) < 1 && Life(3) < 1 && Life(4) == 1, $"Turned: lanes to both sides hit nobody in front or between them ({Life(1)} {Life(2)} {Life(3)} {Life(4)})");
-        Expect(freed.Result.Seen.SequenceEqual(["1", ""]), $"Turned: somebody buried is freed by the one who passes ({string.Join('|', freed.Result.Seen)})");
         Expect(split.Result.Seen[0].Split(' ') is [{ Length: 2 }, { Length: 2 }] halves && halves[0].Intersect(halves[1]).Count() == 0, $"Turned: half of them get this and half of them that ({split.Result.Seen[0]})");
         Expect(swings.Result.Seen[0] == " 1", $"Turned: front and back give the second effect, the sides do not ({swings.Result.Seen[0]})");
         Expect(loses.Result.Seen.SequenceEqual(["1 ", " "]), $"Turned: whoever has the first loses it ({string.Join('|', loses.Result.Seen)})");

@@ -36,6 +36,8 @@ Players who register themselves are never administrators.
 
 `!biography` brings you back to the place of the running biography if no travel point leads there. It works for every player.
 
+`!story` brings you to the place where the main story goes on if no travel point leads there. If there are several, `!story 2` takes the second one. It works for every player.
+
 `!compass` uses the treasure compass. At a Dragonstar it surveys your treasure maps of that place, elsewhere it switches its pointing on and off.
 
 `!hints off` ends the hints for beginners, `!hints on` shows all of them again.
