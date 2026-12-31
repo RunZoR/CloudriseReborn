@@ -25,6 +25,7 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | stopping a skill | `breakable` with `prepares` (seconds), `quicker` (times this after each stop) and `stopped` (a buff for the boss). Steps with `afterStop` only come then, `at` counts from there, `busy` lets it lie. `to` sends a skill to a helper |
 | plan | `cold` (`buff`, `frozen`, `fire`, `burning`, `shatters`) with `cools` in a step, `moods` (`joy`, `worry`, `others`, `strength`) with `drains`, `guard` (`skill`, `buff`, `health` in percent, `damage`, `cools`, `warn`), `rises` (a skill it lies down and gets up with once its shell is broken) |
 | more | `or` (one of these helpers instead of `spawn`, by chance), `safe` (nobody can hurt the helper), `ifAll` (only when everybody has as much of a buff as possible), `spiral` (speed, degrees a tenth of a second, how much less each time, seconds), plan `wounds` (buffs that lose a stack in full health) |
+| prisons and friends | plan `jail` (`buff`, `from` how many layers, `holds`, `npc` to destroy) with `jails` in a step, `near` (`npcs` it fights along with, `buff` for each second one is within `reach`), `steady` (with this buff nobody stops its skills). In a step `hunts` (speed, seconds: it runs after its target), `clears` (things that go), `mends` (percent of the health that helpers give unless somebody stands in between) |
 | other places | plan `rifts` (`npc`, `places`, `doors` such as `0_1`, `hurt`, `effect`, `shocks`, `lures`, `lured`), a step with `rift` takes the boss to another place |
 
 The clock of a phase starts with the phase. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line, `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice` and `!music` help while building.
@@ -64,6 +65,8 @@ Many skills only hit through a script of the original: circles under the players
 | `sends`, `drifts` | Whoever stands there is taken to another place. `thing` floats ahead of the boss, so many units a second |
 | `circles`, `shoots`, `chases` | `thing` goes around the place of the fight, flies away from the boss for each of `turns` (below 0 back to it), or goes after a player, a tenth faster for each stack of `scent`. So many units a second |
 | `ahead`, `bound`, `push` | How far in front of the boss the `thing` appears, that it goes with the phase, how far and in how many seconds those hit are pushed (below 0 towards the boss) |
+| `box`, `row`, `low` | Four things like walls around each place, so many that shoot side by side, whoever jumps is not hit |
+| `reacts`, `into` | The thing meets one of these: both go, and these zones come in their place |
 | `stacks`, `frees` | How much of the buff, which buffs end for those hit |
 | `buff` with `buffLasts`, `stands`, `leaves` | A buff for those hit, an NPC to destroy in time, an NPC that stays |
 
@@ -133,6 +136,18 @@ Files since 2026-12-31 for the Hundred-Eyed Envoy, Miemeng and Li Xiaotang on di
 - Li Xiaotang lays circles that fade from sight after 5 seconds, others that go around the arena, and whirlwinds that push. Three phantoms hold a field that hurts until they are destroyed. On 7 everybody falls after 45 more seconds.
 - Baie stuns one and strikes nine times, everybody close shares it. Angry it stays in the middle and splits the ground. A crack kills whoever crosses it and stays for a minute, a guess. The one hit by its axe bleeds until in full health. It gets angry at half of its health, a guess, or after 106 seconds as measured.
 - Missing: Miemeng's throw and the coloured lights of 7, the silence of Li Xiaotang's circles and the skill that ends her phantoms (another one stands in), stronger thralls when one dies, Baie's chains between players on 7, and the achievements.
+
+## Jubao Residence (1041)
+
+Files since 2026-12-31 for Gui Shouchang, Long Qigong and the Zhenbao Mountain Spirit on difficulties 2, 3 and 7, and for the hidden A Leng, A Jin and A Yin (10646 to 10648) on 3 and 7. Self-test only.
+
+- From the client: journal, skill table, scripts of skills, ground objects and buffs, and the helpers 10650, 11561, 11564 and 11565. First casts and some repeats come from the warning files named under Wild Demon Isle. Each `note` says what is guessed, for A Leng all times are.
+- Gui Shouchang wets everybody (1621). With five layers, a guess, one is locked up in water (1630) until somebody destroys the prison. Four walls of water stand around a player for 15 seconds, on 7 also around him. Water spirits come by time, in the original by his health.
+- Long Qigong falls over after each skill and hits everybody. Stopped in time he does not. As a spinning top he runs after one player and cannot be hurt. On 7 he leaves cracks and later nobody can stop him (1732).
+- The Mountain Spirit fills its place with mist. A player with miasma drops it after 6 seconds. Where it meets mist both blow up and leave green water. The spirit takes in the innermost mist, on 7 all of it and gets stronger (2231).
+- The hidden three stand on a plateau of their own now, about 64 m from the last boss. Script 4101140 of the client names the place, it has ground and one can walk there. A Jin gets stronger near A Yin (1488). A mushroom mends all three unless somebody stands in between, the share is a guess.
+- Toads roll low, so whoever is 50 cm above the ground is not hit. Whether the client reports the height of a jump is open.
+- Missing: toads that chase somebody when they die or split, falls that hurt more each time, the three other mushrooms of 7, A Jin and A Yin changing places, riding and calming A Leng, slime that sticks to others, and the achievements.
 
 ## Golden shell
 

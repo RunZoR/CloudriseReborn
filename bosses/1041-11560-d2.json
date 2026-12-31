@@ -1,0 +1,20 @@
+{
+  "boss": 11560,
+  "name": "Long Qigong",
+  "basic": 4101310,
+  "modes": [2],
+  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard zones hit is our own choice. After each skill he falls over and hits everybody, stopped in time he does not.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 11.4, "every": 20.8, "skill": 4101311, "target": "tank", "zones": [], "breakable": true, "warn": "Interrupt him!", "color": "yellow" },
+        { "at": 23, "every": 45, "skill": 4101312, "target": "tank", "zones": [], "breakable": true, "note": "time guessed" },
+        { "at": 46.7, "every": 56.0, "skill": 4101313, "target": "random", "rush": [1.2, 1.6], "zones": [], "breakable": true, "warn": "Interrupt him!", "color": "yellow" },
+        { "at": 62, "every": 56, "skill": 4101314, "target": "random", "zones": [], "breakable": true, "note": "time guessed" },
+        { "at": 81.5, "every": 98.0, "skill": 4101317, "target": "random", "damage": 0, "mark": 1625, "rush": [2.2, 3.1], "zones": [{"on": "target", "follow": true, "at": 3.2, "radius": 250, "ratio": 7, "share": true, "effect": 12400193}, {"on": "boss", "at": 7, "radius": 2500, "ratio": 1.0, "effect": 12400185}], "warn": "Stand together and share the blow!", "color": "green" },
+        { "at": 125.7, "every": 120, "skill": 4101315, "target": "random", "damage": 0, "busy": 22.6, "buff": 1886, "lasts": 20, "hunts": [500, 16], "zones": [{"on": "boss", "radius": 200, "every": 1, "ratio": 1.0, "effect": 12400194}, {"on": "boss", "thing": 332095, "radius": 150, "lasts": 5, "every": 1, "ratio": 0.6, "effect": 12400195}, {"on": "boss", "after": 2.1, "radius": 2500, "ratio": 1.0, "effect": 12400185}], "warn": "Run from the spinning top!", "note": "the repeat is guessed" }
+      ]
+    }
+  ]
+}

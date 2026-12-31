@@ -1,0 +1,20 @@
+{
+  "boss": 10646,
+  "name": "A Leng",
+  "basic": 4101089,
+  "modes": [7],
+  "near": {"npcs": [10647, 10648], "buff": 0},
+  "note": "All times are guessed, skills and difficulties follow the dungeon journal. Nobody can ride and calm it, and it carries nobody.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 7, "every": 20, "skill": 4101090, "target": "tank" },
+        { "at": 16, "every": 24, "skill": 4101091, "target": "near", "warn": "8 m away from its tail!", "color": "yellow" },
+        { "at": 26, "every": 30, "skill": 4101092, "target": "random", "rush": [2.0, 3.2] },
+        { "at": 38, "every": 45, "skill": 4101093, "target": "tank", "buff": 1489, "note": "happy, it hits everybody and gets stronger" },
+        { "at": 60, "every": 60, "skill": 4101099, "target": "random", "rush": [0.1, 0.9], "warn": "Away from it, 20 m if you can!" }
+      ]
+    }
+  ]
+}

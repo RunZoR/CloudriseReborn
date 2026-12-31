@@ -13,7 +13,7 @@ static partial class SelfTest
         {
             await Task.WhenAll(HeartDemon(1047, [14811, 14812, 14813, 14814], [2, 3], stop.Token), HeartDemon(1064, [14619, 14815, 14816, 14620], [2, 3], stop.Token),
                 HeartDemon(1042, [13759, 13760, 13761, 13762], [2, 3, 7], stop.Token), Turned(stop.Token),
-                HeartDemon(1049, [13644, 13645, 13646, 13647], [2, 3, 7], stop.Token), HeartDemon(1040, [11137, 11455, 11456, 11141], [2, 3, 7], stop.Token), Senses(stop.Token), Rifts(stop.Token), Roams(stop.Token), Zones(stop.Token));
+                HeartDemon(1049, [13644, 13645, 13646, 13647], [2, 3, 7], stop.Token), HeartDemon(1040, [11137, 11455, 11456, 11141], [2, 3, 7], stop.Token), HeartDemon(1041, [11563, 11560, 11559, 10646, 10647, 10648], [2, 3, 7], stop.Token), Senses(stop.Token), Rifts(stop.Token), Jails(stop.Token), Roams(stop.Token), Zones(stop.Token));
             return true;
         }
         catch (Exception e) { Console.WriteLine("Teil Bosse FEHLGESCHLAGEN: " + e); return false; }
@@ -26,7 +26,7 @@ static partial class SelfTest
             if (Directory.Exists(Path.Combine(up.FullName, "bosses")) && Directory.GetFiles(Path.Combine(up.FullName, "bosses"), $"{Map}-*.json").Length > 0) folder = Path.Combine(up.FullName, "bosses");
         if (folder is null) return; // a server without the shipped files
         var plans = Directory.GetFiles(folder, $"{Map}-*.json").Select(f => Choreography.Read(File.ReadAllText(f))).ToArray();
-        Expect(plans.SelectMany(p => p.Modes.Select(m => (p.Boss, m))).Order().SequenceEqual(bosses.Order().SelectMany(b => modes.Where(m => b is not (13647 or 11141) || m != 2).Select(m => (b, m)))), "Heart Demon: every boss on both difficulties");
+        Expect(plans.SelectMany(p => p.Modes.Select(m => (p.Boss, m))).Order().SequenceEqual(bosses.Order().SelectMany(b => modes.Where(m => b is not (13647 or 11141 or 10646 or 10647 or 10648) || m != 2).Select(m => (b, m)))), "Heart Demon: every boss on both difficulties");
         Expect(plans.All(p => p.Phases.SelectMany(o => o.Steps).Where(s => s.Mark > 0 && s.MarkLasts == 0 && Combat.BuffOf(s.Mark) is { Time: 0, Beats.Length: > 0 }).All(s => p.Wounds.Contains(s.Mark))), "Heart Demon: what bleeds without an end can be healed");
         var steps = plans.SelectMany(p => p.Phases).SelectMany(p => p.Steps).ToArray();
         Expect(steps.Where(s => s is { Skill: > 0, Damage: > 0 }).All(s => Combat.HitsOf(s.Skill)?.Hits.Length > 0 || s.Mark > 0 || s.Zones.Length > 0), "Heart Demon: every skill hits or does something to its target");
@@ -55,7 +55,7 @@ static partial class SelfTest
             fights.Add((plan, boss, number));
         }
         // Every step once, whichever phase it belongs to, and nothing keeps the boss busy for longer than its move
-        foreach (var (i, plan) in plans.Select(p => p with { Phases = [p.Phases[0] with { UntilHealth = null, Steps = [.. p.Phases.SelectMany(o => o.Steps).SelectMany(s => s.Or.Append(s.Spawn).Select(kind => s with { Spawn = kind, Or = [] })).Select(s => s with { Busy = 0, AfterStop = false, IfAll = 0 })] }] }).Index())
+        foreach (var (i, plan) in plans.Select(p => p with { Phases = [p.Phases[0] with { UntilHealth = null, Steps = [.. p.Phases.SelectMany(o => o.Steps).SelectMany(s => s.Or.Append(s.Spawn).Select(kind => s with { Spawn = kind, Or = [] })).Select(s => s with { Busy = 0, AfterStop = false, IfAll = 0, Jails = false })] }] }).Index())
         {
             // The same skill at another time needs no second look. Where no step waits for another one, two halves run side by side.
             var all = plan.Phases.Single().Steps;
@@ -92,6 +92,109 @@ static partial class SelfTest
         Expect(came.All(h => h.Scene != fights[^1].Boss.Scene), "Heart Demon: and without one none come");
     }
 
+    /// <summary>What Jubao Residence brought: prisons, walls, clouds that react, a boss who runs after somebody, helpers who mend and friends who make stronger.</summary>
+    static async Task Jails(CancellationToken stop)
+    {
+        Place P(double x, double y = 0, double z = 0) => new(99_999, x, y, z, 0);
+        string Plan(string steps, string top = "") => "{\"boss\":9009,\"name\":\"x\"," + top + "\"phases\":[{\"name\":\"A\",\"steps\":[" + steps + "]}]}";
+        string Wrong(string step) { try { Choreography.Read(Plan(step)); return ""; } catch (InvalidDataException e) { return e.Message; } }
+        const string Blow = "\"skill\":4101409,\"damage\":0,", Hits = "\"buff\":1490,\"every\":1,\"ratio\":0.1,";
+        async Task<bool> Soon(Func<bool> what, int ms) { for (int i = 0; i < ms / 50 && !what(); i++) await Task.Delay(50, stop); return what(); }
+        Expect(Wrong("{\"at\":1," + Blow + "\"jails\":true}").Contains("jail") && Wrong("{\"at\":1," + Blow + "\"hunts\":[500,5]}").Contains("hunts") && Wrong("{\"at\":1," + Blow + "\"mends\":5}").Contains("mends")
+            && Wrong("{\"at\":1," + Blow + "\"zones\":[{\"radius\":5,\"box\":50}]}").Contains("box") && Wrong("{\"at\":1," + Blow + "\"zones\":[{\"radius\":5,\"thing\":3,\"lasts\":5,\"reacts\":[4]}]}").Contains("reacts"), "Jails: mistakes in the new fields are named");
+
+        await Task.WhenAll(
+            // Only the first has enough layers. Once the prison is destroyed he is free.
+            FoughtOn(Plan("{\"at\":1," + Blow + "\"jails\":true}", "\"jail\":{\"buff\":1621,\"from\":3,\"holds\":1630,\"npc\":11565},"), new() { [1] = P(200), [2] = P(300) }, stop, async (fight, boss, _, came) =>
+            {
+                for (int i = 0; i < 3; i++) fight.Bestow(1, boss.Npc.Uid, 1621);
+                fight.Bestow(2, boss.Npc.Uid, 1621);
+                Expect(await Soon(() => fight.HasBuffForTest(1, 1630), 8000) && came.Count == 1 && !fight.HasBuffForTest(1, 1621) && !fight.HasBuffForTest(2, 1630), "Jails: whoever has enough layers is locked up");
+                fight.LoseForTest(came.First(), 2, 1e9);
+                Expect(await Soon(() => !fight.HasBuffForTest(1, 1630), 3000), "Jails: and free once the prison is destroyed");
+            }),
+            FoughtOn(Plan("{\"at\":1," + Blow + "\"jails\":true}", "\"jail\":{\"buff\":1621,\"from\":1,\"holds\":1630,\"npc\":11565},"), new() { [1] = P(200) }, stop, async (fight, boss, _, _) =>
+            {
+                fight.Bestow(1, boss.Npc.Uid, 1621);
+                Expect(await Soon(() => fight.HasBuffForTest(1, 1630), 8000), "Jails: one alone is locked up");
+                fight.LoseForTest(boss, 1, 1e12);
+                Expect(await Soon(() => !fight.HasBuffForTest(1, 1630), 1000), "Jails: and free when the boss dies");
+            }),
+            // Whoever stands still inside is safe
+            FoughtOn(Plan("{\"at\":0.3," + Blow + "\"zones\":[{" + Hits + "\"on\":\"target\",\"box\":110,\"thing\":332096,\"inner\":150,\"radius\":151,\"lasts\":8}]}"), new() { [1] = P(300), [2] = P(300, 150) }, stop, async (fight, _, _, _) =>
+            {
+                Expect(await Soon(() => fight.HasBuffForTest(2, 1490), 4000) && !fight.HasBuffForTest(1, 1490), "Jails: walls hurt outside, not in the middle");
+            }),
+            // Miasma under the first one, mist beside it: both go, the blast reaches the second
+            FoughtOn(Plan("{\"at\":0.3," + Blow + "\"zones\":[{\"on\":\"boss\",\"thing\":332086,\"radius\":300,\"lasts\":30,\"bound\":true,\"every\":1,\"ratio\":0.01},{\"on\":\"target\",\"at\":1,\"thing\":332093,\"radius\":300,\"lasts\":30,\"ratio\":0.01,\"reacts\":[332086],\"into\":[{" + Hits + "\"radius\":300}]}]}"), new() { [1] = P(200), [2] = P(300) }, stop, async (fight, boss, _, _) =>
+            {
+                Expect(await Soon(() => fight.HasBuffForTest(1, 1490) && fight.HasBuffForTest(2, 1490), 6000), "Jails: miasma and mist blow up together");
+                Expect(await Soon(() => boss.Run!.Clouds.Count == 0, 1000), "Jails: and both are gone");
+            }),
+            FoughtOn(Plan("{\"at\":0.3," + Blow + "\"zones\":[{\"on\":\"boss\",\"thing\":332086,\"radius\":300,\"lasts\":30,\"bound\":true}]},{\"at\":3,\"skill\":4101249,\"damage\":0,\"clears\":[332086]}"), new() { [1] = P(200) }, stop, async (_, boss, _, _) =>
+            {
+                Expect(await Soon(() => boss.Run!.Clouds.Count == 1, 3000) && await Soon(() => boss.Run!.Clouds.Count == 0, 9000), "Jails: a boss takes in the mist");
+            }),
+            // He gets to somebody far away and falls at the end
+            FoughtOn(Plan("{\"at\":0.3," + Blow + "\"target\":\"far\",\"busy\":9,\"hunts\":[500,3],\"zones\":[{" + Hits + "\"on\":\"boss\",\"radius\":100},{\"thing\":332095,\"radius\":100,\"lasts\":2},{\"radius\":3000,\"buff\":1489}]}"), new() { [1] = P(-300), [2] = P(1200) }, stop, async (fight, boss, _, _) =>
+            {
+                Expect(await Soon(() => fight.HasBuffForTest(2, 1490), 8000) && boss.Npc.X > 900 && !fight.HasBuffForTest(1, 1490), "Jails: he runs after his target");
+                Expect(await Soon(() => fight.HasBuffForTest(1, 1489), 5000), "Jails: and what comes at the end reaches everybody");
+            }),
+            // Low things: the second one is in the air
+            FoughtOn(Plan("{\"at\":0.3," + Blow + "\"zones\":[{" + Hits + "\"on\":\"boss\",\"turns\":[0],\"ahead\":800,\"row\":12,\"thing\":332078,\"shoots\":-700,\"radius\":50,\"lasts\":3,\"low\":true}]}"), new() { [1] = P(300), [2] = P(300, 200, 150) }, stop, async (fight, _, _, _) =>
+            {
+                Expect(await Soon(() => fight.HasBuffForTest(1, 1490), 5000), "Jails: a row of toads rolls over somebody");
+                await Task.Delay(800, stop);
+                Expect(!fight.HasBuffForTest(2, 1490), "Jails: and under whoever jumps");
+            }),
+            // The mushroom stands wherever chance puts it, so the player stands right in it or far away
+            Mended(false), Mended(true));
+
+        async Task Mended(bool between)
+        {
+            var places = new Dictionary<long, Place> { [1] = P(200) };
+            await FoughtOn(Plan("{\"at\":0.2,\"spawn\":10650,\"distance\":1000,\"idle\":true},{\"at\":3,\"every\":1,\"skill\":4101157,\"by\":10650,\"damage\":0,\"mends\":5}", "\"near\":{\"npcs\":[9010],\"buff\":1488},"), places, stop, async (fight, boss, _, came) =>
+            {
+                var friend = fight.Add(new(9010, 9_900_012, 100, 0, 0, 0, []) { Boss = true, Power = 0.0001 }, 99_999);
+                fight.LoseForTest(boss, 1, boss.MaxHp / 2);
+                fight.LoseForTest(friend, 1, friend.MaxHp / 2);
+                double was = boss.Hp, his = friend.Hp;
+                await Soon(() => came.Any(h => h.Npc.Tid == 10650), 4000);
+                var mushroom = came.First(h => h.Npc.Tid == 10650);
+                double turn = Math.Atan2(mushroom.Npc.Y, mushroom.Npc.X), far = between ? 150 : -400;
+                lock (places) places[1] = P(Math.Cos(turn) * far, Math.Sin(turn) * far);
+                if (between)
+                {
+                    lock (places) places[1] = P(mushroom.Npc.X, mushroom.Npc.Y);
+                    await Task.Delay(5500, stop);
+                    Expect(boss.Hp <= was && friend.Hp <= his, "Jails: whoever stands in between keeps a mushroom from mending");
+                    return;
+                }
+                Expect(await Soon(() => boss.Hp > was && friend.Hp > his, 9000), "Jails: a mushroom mends the boss and its friend");
+                Expect(fight.HasBuffForTest(boss.Npc.Uid, 1488), "Jails: and with a friend close by it gets stronger");
+            });
+        }
+    }
+
+    /// <summary>A boss of its own on an empty map follows this plan, and these players stand there.</summary>
+    static async Task FoughtOn(string plan, Dictionary<long, Place> places, CancellationToken stop, Func<Fight, Enemy, ConcurrentQueue<(long Who, int Type, byte[] Frame)>, ConcurrentQueue<Enemy>, Task> then)
+    {
+        var sent = new ConcurrentQueue<(long, int, byte[])>();
+        var came = new ConcurrentQueue<Enemy>();
+        var fight = new Fight((_, _, type, frame) => { if (type == World.MoveToPosition) sent.Enqueue((BinaryPrimitives.ReadInt64LittleEndian(frame), type, frame)); }, (_, _, _) => { }, (_, _) => { }, pid => { lock (places) return places.GetValueOrDefault(pid); }, (_, _, _) => { },
+            _ => Stats.Bare, _ => null, (_, _, _) => { }, (_, _, _) => { }, _ => { lock (places) return [.. places.Keys]; });
+        fight.Returned += came.Enqueue;
+        var boss = fight.Add(new(9009, 9_900_010, 0, 0, 0, 0, []) { Boss = true, Power = 0.05 }, 99_999);
+        boss.Run = new(Choreography.Read(plan), Environment.TickCount64);
+        foreach (long pid in places.Keys) boss.Attackers.Add(pid);
+        boss.Threat[1] = 100;
+        using var end = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        _ = fight.Run(end.Token);
+        await then(fight, boss, sent, came);
+        end.Cancel();
+    }
+
     /// <summary>What Wuyu Hummock Forest brought: things that circle, fly out and chase, pushes, a flight in a spiral, wounds, and helpers nobody can hurt.</summary>
     static async Task Roams(CancellationToken stop)
     {
@@ -102,22 +205,7 @@ static partial class SelfTest
         Expect(Wrong("{\"at\":1," + Blow + "\"zones\":[{\"radius\":5,\"circles\":50}]}").Contains("circles") && Wrong("{\"at\":1," + Blow + "\"zones\":[{\"radius\":5,\"chases\":50}]}").Contains("chases") && Wrong("{\"at\":1," + Blow + "\"zones\":[{\"radius\":5,\"shoots\":50}]}").Contains("shoots")
             && Wrong("{\"at\":1," + Blow + "\"zones\":[{\"radius\":5,\"push\":[0,1]}]}").Contains("push") && Wrong("{\"at\":1," + Blow + "\"spiral\":[500,1,1,9]}").Contains("spiral") && Wrong("{\"at\":1," + Blow + "\"safe\":true}").Contains("safe"), "Roams: mistakes in the new fields are named");
 
-        async Task Fought(string plan, Dictionary<long, Place> places, Func<Fight, Enemy, ConcurrentQueue<(long Who, int Type, byte[] Frame)>, ConcurrentQueue<Enemy>, Task> then)
-        {
-            var sent = new ConcurrentQueue<(long, int, byte[])>();
-            var came = new ConcurrentQueue<Enemy>();
-            var fight = new Fight((_, _, type, frame) => { if (type == World.MoveToPosition) sent.Enqueue((BinaryPrimitives.ReadInt64LittleEndian(frame), type, frame)); }, (_, _, _) => { }, (_, _) => { }, pid => { lock (places) return places.GetValueOrDefault(pid); }, (_, _, _) => { },
-                _ => Stats.Bare, _ => null, (_, _, _) => { }, (_, _, _) => { }, _ => { lock (places) return [.. places.Keys]; });
-            fight.Returned += came.Enqueue;
-            var boss = fight.Add(new(9009, 9_900_010, 0, 0, 0, 0, []) { Boss = true, Power = 0.05 }, 99_999);
-            boss.Run = new(Choreography.Read(plan), Environment.TickCount64);
-            foreach (long pid in places.Keys) boss.Attackers.Add(pid);
-            boss.Threat[1] = 100;
-            using var end = CancellationTokenSource.CreateLinkedTokenSource(stop);
-            _ = fight.Run(end.Token);
-            await then(fight, boss, sent, came);
-            end.Cancel();
-        }
+        Task Fought(string plan, Dictionary<long, Place> places, Func<Fight, Enemy, ConcurrentQueue<(long Who, int Type, byte[] Frame)>, ConcurrentQueue<Enemy>, Task> then) => FoughtOn(plan, places, stop, then);
         async Task<bool> Soon(Func<bool> what, int ms) { for (int i = 0; i < ms / 50 && !what(); i++) await Task.Delay(50, stop); return what(); }
         string Zone(string rest) => "{\"at\":0.3," + Blow + "\"zones\":[{\"buff\":1490,\"every\":1,\"ratio\":0.1,\"thing\":332072," + rest + "}]}";
 
@@ -129,7 +217,7 @@ static partial class SelfTest
                 Expect(sent.Any(m => m.Who == 2) && sent.All(m => m.Who != 1), "Roams: and pushes whoever it touches");
             }),
             // Three ways out, nobody stands in the fourth
-            Fought(Plan(Zone("\"on\":\"boss\",\"turns\":[0,90,180],\"shoots\":800,\"radius\":150,\"lasts\":3")), new() { [1] = P(400), [2] = P(0, 1500), [3] = P(0, -1500) }, async (fight, _, _, _) =>
+            Fought(Plan(Zone("\"on\":\"boss\",\"turns\":[0,90,180],\"shoots\":800,\"radius\":150,\"lasts\":3")), new() { [1] = P(200), [2] = P(0, 1500), [3] = P(0, -1500) }, async (fight, _, _, _) =>
             {
                 Expect(await Soon(() => fight.HasBuffForTest(2, 1490) && fight.HasBuffForTest(1, 1490), 5000), "Roams: arrows fly away from the boss");
                 await Task.Delay(1500, stop);

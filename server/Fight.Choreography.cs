@@ -50,6 +50,7 @@ sealed partial class Fight
             Note(e, now, voice == "" ? "says a line without a voice" : $"says {voice}");
         }
         if (step.Warn != "") { messageToViewers(e.Scene, e.Npc.Uid, World.Warning(step.Color, step.Warn)); Note(e, now, "warns"); }
+        if (step.Clears.Length > 0) foreach (var cloud in e.Run!.Clouds) if (step.Clears.Contains(cloud.Thing)) cloud.Gone = true;
         if (step.Dismiss != 0) foreach (var h in Kind(e, step.Dismiss)) Dismiss(h);
         if (step.Spawn != 0 && (step.IfAtMost is not { } most || _enemies.Values.Count(o => o.CalledBy == e.Npc.Uid && !o.Dead) <= most)) Call(e, step);
     }
@@ -209,7 +210,11 @@ sealed partial class Fight
     }
 
     /// <summary>The fight is over, the helpers go.</summary>
-    void SendAway(Enemy boss) { foreach (var h in _enemies.Values.Where(o => o.CalledBy == boss.Npc.Uid && !o.Dead).ToArray()) Dismiss(h); }
+    void SendAway(Enemy boss)
+    {
+        foreach (var h in _enemies.Values.Where(o => o.CalledBy == boss.Npc.Uid && !o.Dead).ToArray()) Dismiss(h);
+        if (boss.Run is { } run) Unlock(run, all: true);
+    }
 
     void Dismiss(Enemy helper)
     {

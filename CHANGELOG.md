@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- New: **Jubao Residence** Its three bosses and the hidden A Leng, A Jin and A Yin now fight in their own way, with water prisons, a spinning top, exploding mist and rolling toads.
+  - 1041: 11563, 11560 and 11559 on 2, 3 and 7, 10646 to 10648 on 3 and 7, placed as skill 4101140 of the client says. New `jail`, `jails`, `near`, `steady`, `hunts`, `clears`, `mends`, zones with `box`, `row`, `low`, `reacts` and `into`. Times partly from warning files of a player, many guessed. BOS-001, self-test only, check T51. Export 127, no database step.
+
 - New: **Wuyu Hummock Forest** Its three bosses and the hidden Baie now fight in their own way, with plague thralls, a hunting light, fading circles and a ground that splits.
   - 1040: 11137, 11455 and 11456 on 2, 3 and 7, 11141 on 3 and 7. New `or`, `safe`, `ifAll`, `spiral`, `taken`, `wounds`, zones with `circles`, `shoots`, `chases`, `ahead`, `bound` and `push`. Times partly from warning files of a player, many guessed. BOS-001, self-test only, check T51. Export 126, no database step.
 

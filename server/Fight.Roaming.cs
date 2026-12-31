@@ -8,26 +8,30 @@ sealed partial class Fight
     /// <summary>A thing goes around the place of the fight, away from the boss, or after whoever smells most. The clients are told of every stretch.</summary>
     async Task Roam(Enemy e, long target, Choreography.Step step, Choreography.Zone z, Dictionary<long, long> next, Place at)
     {
-        long uid = Interlocked.Increment(ref _nextThing), ends = Environment.TickCount64 + (long)(z.Lasts * 1000), caught = 0;
+        long life = e.Life, uid = Interlocked.Increment(ref _nextThing), ends = Environment.TickCount64 + (long)(z.Lasts * 1000), caught = 0;
         Choreography.Run? run;
         Choreography.Phase? phase;
+        var cloud = new Choreography.Run.Cloud(z.Thing, z.Radius);
+        bool turns = false;
         if (z.Shoots != 0 && z.Ahead > 0) at = Before(at, z.Ahead);
         double turned = at.Face * Math.PI / 180;
         lock (_lock)
         {
             (run, phase) = (e.Run, e.Run?.Phase);
+            cloud.At = at;
+            run?.Clouds.Add(cloud);
             frameToViewers(e.Scene, e.Npc.Uid, World.SyncEnter, World.EnterDummy(uid, z.Thing, at, e.Npc.Uid, 0, z.Radius, true, ""));
             frameToViewers(e.Scene, e.Npc.Uid, World.SyncEnterFinish, World.EnterFinish(uid));
         }
         double far = Way(e.Ground, at.X, at.Y), angle = Math.Atan2(at.Y - e.Ground.Y, at.X - e.Ground.X);
-        for (long last = Environment.TickCount64; caught == 0;)
+        for (long last = Environment.TickCount64; caught == 0 && !turns;)
         {
             await Task.Delay(RoamBeat);
             var fell = new List<(long Pid, long Death)>();
             lock (_lock)
             {
                 long now = Environment.TickCount64;
-                if (now >= ends || e.Dead || e.Run != run || e.Attackers.Count == 0 || z.Bound && run?.Phase != phase) break;
+                if (now >= ends || e.Dead || e.Run != run || e.Attackers.Count == 0 || z.Bound && run?.Phase != phase || cloud.Gone) break;
                 double passed = (now - last) / 1000.0, speed = Math.Abs(z.Circles + z.Shoots);
                 last = now;
                 var to = at;
@@ -51,13 +55,53 @@ sealed partial class Fight
                 }
                 to = to with { Z = Floor.At(e.Map, to.X, to.Y, at.Z) };
                 if (speed > 0) frameToViewers(e.Scene, e.Npc.Uid, World.MoveToPosition, World.MoveTo(uid, at, to, Math.Max(50, speed)));
-                at = to;
+                cloud.At = at = to;
+                if (z.Reacts.Length > 0 && run?.Clouds.Find(c => !c.Gone && z.Reacts.Contains(c.Thing) && c.At is { } there && Way(there, at) < (c.Radius + z.Radius) * 0.7) is { } other) { other.Gone = turns = true; continue; }
                 int hit = Strike(e, target, step, z, next, at, now, fell);
                 if (z.Chases > 0) caught = hit;
             }
             foreach (var (pid, death) in fell) playerDied(pid, death, true);
         }
+        lock (_lock) { cloud.Gone = true; run?.Clouds.Remove(cloud); }
         frameToViewers(e.Scene, e.Npc.Uid, World.SyncLeave, World.Leave([uid]));
+        if (turns) foreach (var into in z.Into) _ = Later((int)(into.After * 1000), () => Burst(e, life, target, step, into, [], 0, at, null));
+    }
+
+    /// <summary>It runs after its target and hurts whoever is in its way. What it leaves behind is the second zone.</summary>
+    async Task Chase(Enemy e, long life, long target, Choreography.Step step)
+    {
+        const int Beat = 150, Drops = 600;
+        var next = new Dictionary<long, long>();
+        var left = new Dictionary<long, long>();
+        long began = Environment.TickCount64, last = began, dropped = began, ends = began + (long)(step.Hunts[1] * 1000);
+        while (last < ends)
+        {
+            await Task.Delay(Beat);
+            var fell = new List<(long Pid, long Death)>();
+            Place at;
+            lock (_lock)
+            {
+                if (e.Dead || e.Life != life || e.Run is null) return;
+                long now = Environment.TickCount64;
+                double passed = (now - last) / 1000.0;
+                last = now;
+                var there = Fighters(e);
+                if (!there.Contains(target)) target = there.FirstOrDefault();
+                var from = Feet(e);
+                if (target != 0 && where(target) is { } goal && Way(e.Npc, goal.X, goal.Y) is > 30 and var way)
+                {
+                    double part = Math.Min(1, step.Hunts[0] * passed / way), x = e.Npc.X + (goal.X - e.Npc.X) * part, y = e.Npc.Y + (goal.Y - e.Npc.Y) * part;
+                    if (Way(e.Ground, x, y) <= 2500)
+                        e.Npc = e.Npc with { X = (float)x, Y = (float)y, Z = (float)Floor.At(e.Map, x, y, e.Npc.Z), Face = (float)(Math.Atan2(goal.Y - y, goal.X - x) * 180 / Math.PI) };
+                }
+                frameToViewers(e.Scene, e.Npc.Uid, World.MoveToPosition, World.MoveTo(e.Npc.Uid, from, Feet(e), step.Hunts[0]));
+                at = new Place(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, 0);
+                Strike(e, target, step, step.Zones[0], next, at, now, fell);
+                if (step.Zones.Length > 1 && now - dropped >= Drops) { dropped = now; _ = Later((int)(step.Zones[1].After * 1000), () => Burst(e, life, target, step, step.Zones[1], left, 0, at, null)); }
+            }
+            foreach (var (pid, death) in fell) playerDied(pid, death, true);
+        }
+        if (step.Zones.Length > 2) _ = Later((int)(step.Zones[2].After * 1000), () => Burst(e, life, target, step, step.Zones[2], [], 0, Feet(e), null));
     }
 
     /// <summary>As in skill 4101236 of the client: it always flies ahead and turns a little less each time, so its way becomes wider and wider.</summary>
