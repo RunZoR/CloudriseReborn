@@ -1,0 +1,19 @@
+{
+  "boss": 1473,
+  "name": "Stone-Faced Divine General",
+  "basic": 4101116,
+  "modes": [3],
+  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard zones hit is our own choice. Where the stone faces stand is not in the client, so the fire starts anywhere 20 m from the place of the fight. The line between the two players is not drawn before it burns.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 5, "every": 9, "as": 4101108, "target": "tank", "zones": [{"on": "random", "at": 0, "after": 2.5, "sign": "npc/boss_rider_seal003", "size": 0.8, "radius": 300, "ratio": 0.6, "effect": 620107, "buff": 3333041}], "note": "it never stops, how often is guessed" },
+        { "at": 8, "every": 25, "skill": 4101117, "target": "tank", "damage": 0.7, "warn": "A blow in front of him!", "color": "yellow", "note": "time guessed" },
+        { "at": 16.6, "every": 67.4, "skill": 4101119, "target": "random", "damage": 0, "zones": [{"on": "pair", "at": 3.3, "after": 5, "binds": 3333052, "width": 120, "radius": 4200, "thing": 332026, "lasts": 210, "every": 1, "ratio": 0.5, "effect": 620108}], "warn": "Two are linked: lay the burning line at the edge!" },
+        { "at": 32.4, "every": 90.1, "skill": 4101123, "target": "tank", "breakable": true, "warn": "Interrupt it!" },
+        { "at": 51.0, "every": 61.7, "skill": 4101113, "target": "tank", "damage": 0, "zones": [{"on": "around", "count": 1, "within": [2000, 2000], "at": 5.0, "width": 1300, "radius": 5000, "grows": 500, "thing": 332027, "lasts": 15, "every": 0.5, "ratio": 0.5, "effect": 600026}], "warn": "A stone face spits fire: out of its way!" }
+      ]
+    }
+  ]
+}

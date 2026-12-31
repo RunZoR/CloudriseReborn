@@ -5,7 +5,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 ## 2026-12-31
 
 - Improved: **Classes, bosses and dungeons** A contributor's work on class skills, boss fights, dungeons and new windows is now part of the server.
-  - Pull request 7 joined. Portraits and the choice for grocers, movement of players and downloads stay as before. Fixed on the way: a player who is being moved can only go about that far, `trustPlayers` counts for nobody in internet mode, a kick from the window of the game master names its reason, quest places far below the fall limit of their map can be stayed at, and a boss without the programs no longer stands still for a minute after a skill that leaves an effect. Export 138, database step 26. Self-test only.
+  - Pull request 7 joined. Portraits and the choice for grocers, movement of players and downloads stay as before. Fixed on the way: a player who is being moved can only go about that far, `trustPlayers` counts for nobody in internet mode, a kick from the window of the game master names its reason, quest places far below the fall limit of their map can be stayed at, and a boss without the programs no longer stands still for a minute after a skill that leaves an effect. Export 139, database step 26. Self-test only.
+
+- New: **Firestone Grave of Dreams** Its four bosses now fight in their own way, with darkness, burning lines, stone slabs to break through and firestones that explode.
+  - 2525: 1472, 1473, 1474 and 1475 on 2, 3 and 7. New phases with `quiet`, `wears`, `found` and `gloom`, `rooted`, steps with `alone`, `together`, `ring` and `as`, zones with `pair`, `grows`, `swells`, `first`, `meets`, `bursts`, `wakes`, `feeds` and `calls`. `prop_num_erat_ad` counts as attack now. Times partly from warning files of a player, many guessed. BOS-001, self-test only, check T51. Export 138, no database step.
 
 - Fixed: **Way through the mausoleum** The enemies of the vision can be targeted, the phantom is a fight, and the hall now leads on to the swords.
   - QST-003, export 137, self-test only, W11 open. Property 23 is sent as false for enemies, `Goal.Hunt` for the phantom 5637, the vision lasts until 2955, `Game.Hall` is the way by the height map, and after 2955 the server takes the player to NPC 5615.

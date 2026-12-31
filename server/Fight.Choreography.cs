@@ -21,6 +21,7 @@ sealed partial class Fight
             if (e.Busy > now + 5000 && e.NextAct == e.Busy) _stage?.Interrupt(e.Npc.Uid, 3);
             Note(e, now, $"phase \"{e.Run.Phase.Name}\" at {e.Hp / e.MaxHp:P0}");
         }
+        Attire(e, e.Run);
         return e.Run;
     }
 
@@ -208,10 +209,12 @@ sealed partial class Fight
     }
 
     /// <summary>Somebody has stopped the skill the boss was preparing.</summary>
-    internal void Break(Enemy e)
+    internal void Break(Enemy e, long by = 0)
     {
         long now = Environment.TickCount64;
         if (now >= e.SingsUntil) return;
+        if (e.Needed > 1 && e.Stoppers.Add(by) && e.Stoppers.Count < e.Needed) { Note(e, now, $"{e.Stoppers.Count} of {e.Needed} to stop it"); return; }
+        if (e.Stoppers.Count < e.Needed && e.Needed > 1) return; // the same one again
         e.SingsUntil = 0;
         e.Life++; // its hits do not land any more
         e.NextAct = now + 1000;

@@ -601,7 +601,7 @@ sealed partial class Fight
                     {
                         // A share of the health of whom it hits is meant as it is said: the whole of it is the end of an ordinary enemy.
                         if (property == HealthOfTarget && type == 1) how = how with { Kind = 4 };
-                        var (damage, critical) = enemy is not null ? S.F.Blow(enemy, might!, mean, how, focused) : S.F.BlowOn(target.Uid, might!, mean, how, focused);
+                        var (damage, critical) = enemy is not null ? S.F.Blow(enemy, might!, mean, how, focused, by.Real.Uid) : S.F.BlowOn(target.Uid, might!, mean, how, focused);
                         (r["hp"], r["is_cri"]) = (-damage, critical);
                     }
                 }

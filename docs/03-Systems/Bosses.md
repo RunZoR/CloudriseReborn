@@ -40,6 +40,10 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | step, rest | `buff` for the boss with `lasts` and `stacks`, `ends` (buffs of the boss that end), `loses` (percent of its health that a step costs the boss, it never dies of it), `gives` (a buff for every player; without `lasts` also for those who join later or have been raised), `effect` (a single effect), `form`, `say`, `voice`, `warn` with `color` |
 | stopping a skill | `breakable` with `prepares` (seconds), `quicker` (times this after each stop) and `stopped` (a buff for the boss, also without `prepares`). With `shifts` a skill nobody has stopped takes the fight to the phase of that name, and the boss loses the buff from stops. Steps with `afterStop` only come then, `at` counts from there, `busy` lets it lie. `to` sends a skill to a helper |
 | waiting for a blow | `parry` in a step: `buff` while it waits, `from` when on and how long it `lasts`, `struck` (the buff it gets if a player strikes it). Steps with `afterBlow` only come then, `at` counts from there |
+| hiding and darkness | A phase with `quiet` (the boss only does its steps), `wears` (buffs of the boss as long as the phase), `found` (`npc`, `reach`, `blast`: it ends when such a helper falls that close to the boss, a zone hits wherever it falls) and `gloom` (`buff`, `npcs`, `souls`, `reach`, `sign`: more of the buff each second, except near these helpers or where a soul was set free) |
+| a boss that stays | plan `rooted`, a step with `alone` (only if nobody is that close), `ring` (`npc`, `far`, `speed` in degrees a second, `lasts`, `buff`, `wind`: these helpers go around the boss, each keeps off attacks from an eighth of the circle) |
+| several to stop it | `together` with `breakable`: it takes half of the players |
+| zones without a skill | `as` names the skill for the message, the boss goes on meanwhile. `ifAtMost` also holds for skills |
 
 Things with `circles`, `chases` or `shoots` hurt along their whole way, looked at in pieces of 1 m, also when the server is late.
 
@@ -161,7 +165,7 @@ They count where the server does not run the program of a skill. With `enemies.p
 
 | Field | Meaning |
 |---|---|
-| `on`, `count`, `within` | `all`, `target`, `random` (count players), `boss` or `around` (count places between two distances from the place of the fight) |
+| `on`, `count`, `within` | `all`, `target`, `random` (count players), `boss`, `pair` (a lane through two players, linked by `binds` until it comes) or `around` (count places between two distances from the place of the fight) |
 | `at`, `times`, `pause` | From the start of the skill, how often and how far apart, in seconds |
 | `after`, `follow` | Time from the sign to the hit. With `follow` it hits where the player is by then |
 | `sign` with `size`, `shows`, `thing` | What the client draws: an effect, a ground object as a warning, another one from the hit on |
@@ -171,6 +175,8 @@ They count where the server does not run the program of a skill. With `enemies.p
 | `melts` | What `stands` there goes when somebody is this close, otherwise it becomes an enemy |
 | `sends`, `drifts` | Whoever stands there is taken to another place. `thing` floats ahead of the boss, so many units a second |
 | `circles`, `shoots`, `chases` | `thing` goes around the place of the fight, flies away from the boss for each of `turns` (below 0 back to it), or goes after a player, a tenth faster for each stack of `scent`. So many units a second |
+| `grows` | A wall as wide as `width` that starts `around` the fight, faces the boss and grows so many units a second up to `radius` |
+| `swells` | A wave from `radius` to here while it `lasts`, hits everybody once |
 | `hatches` | An egg: the `thing` goes when somebody steps on it, otherwise one of these NPCs comes out when it `lasts` no longer |
 | `carries` | An effect a moving `thing` wears, as large as `size` |
 | `stays` | It goes on when somebody stops the boss |
@@ -179,8 +185,10 @@ They count where the server does not run the program of a skill. With `enemies.p
 | `has` | Only for those who have this buff |
 | `box`, `row`, `low` | Four things like walls around each place, so many that shoot side by side, whoever jumps is not hit |
 | `reacts`, `into` | The thing meets one of these: both go, and these zones come in their place |
+| `first`, `meets`, `bursts`, `feeds` | For such a thing: how hard it lands, from how far it reacts, that both do their own `into`, a buff for the boss while it stands in it |
+| `wakes` | A place that sets off such things this close |
 | `stacks`, `frees` | How much of the buff, which buffs end for those hit |
-| `buff` with `buffLasts`, `stands`, `leaves` | A buff for those hit, an NPC to destroy in time, an NPC that stays |
+| `buff` with `buffLasts`, `stands`, `leaves`, `calls` | A buff for those hit, an NPC to destroy in time, an NPC that stays, one that fights |
 
 A step also knows `with` and `by` (helpers use the skill together with the boss or in its place) and `cover` (who stands behind such a helper is safe, 12 m long and 6 m wide as in the client, and the helpers break).
 
@@ -303,6 +311,19 @@ Files since 2026-12-31 for the Elemental Guardian, the Langren Hatemonger and Yi
 - The spider shakes its web, whoever jumps is safe. Three threads (1666) bind for eleven seconds (1665). Its eggs hatch after 20 seconds unless somebody steps on them. On 7 the web becomes smooth or sticky and lightning strikes it.
 - The scripts name the middle of its web, about 380 m below Yin Xiangtian, where nobody can walk. How players got there in the original is unknown. Here the portal beside him leads there once it has appeared, and one of its own leads out after its defeat. Both are our own choice.
 - Missing: that water and all five protect the golden shell, spirits that melt together, the smaller share of the cleave for tanks, lightning that is seen jumping, two of the three leaps of the spider, whoever it grabs, and the achievements.
+
+## Firestone Grave of Dreams (2525)
+
+Files since 2026-12-31 for the Firestarter Grave Guardian, the Stone-Faced Divine General, the Xiefang Colossus and Jiang Kanhua on difficulties 2, 3 and 7. The journal names no hidden enemy. Self-test only.
+
+- From the client: journal, skill table, scripts of skills, buffs and ground objects, and the helpers 1487, 1489, 1558 and 1560. First casts and most repeats come from three warning files of the player named under Wild Demon Isle, one per difficulty. A search for guides in English and Chinese on 2026-12-31 found none. Each `note` says what is guessed.
+- The guardian puts out the light after 46 seconds, cannot be seen or hurt and lets fire rain in six rings. A fire snake comes. If it falls within 5 m of him he is found, for about a minute. After 90 seconds he comes out by himself, our own choice. On 7 the darkness wounds more and more (3333104), four captured souls have to be freed first and he sets the tank on fire (3333065) until full health.
+- The general links two players, five seconds later the ground burns on the line through both for three and a half minutes. On 7 each burn makes the next one worse (3333111). Stone faces send a wall of fire 13 m wide, two on 7. World-Ending has to be interrupted, on 7 by half of the players. Stone traps come under somebody again and again.
+- The colossus never moves and shakes the earth while nobody is within 6 m. Eight slabs fall. What is left of them after about 70 seconds goes around him for 30 seconds, keeps off attacks and blows wind. On 7 rocks fall on players, and dangerous slabs push everybody nearby away unless destroyed in time.
+- Jiang Kanhua leaves poison where he stands, inside he hits half as hard again (3333040). Firestones fall on somebody, three on 7. Stones within 9 m of each other or of poison burst, both send out a wave. Falling stones set off what lies there.
+- Guessed or our own choice: where the stone faces are, how fast the slabs go around and that they come again after 135 seconds, that poison and stones go after four minutes, all strengths of zones.
+- Missing: the eight fires as figures, the beam between linked players and to the target of a stone, the higher defence of Jiang Kanhua in poison, the lying and rising of the slabs. Whether the client lets one attack a captured soul is unknown, so a snake also comes after 50 seconds.
+- The buff property `prop_num_erat_ad` was ignored until 2026-12-31. The server now counts it as attack, read from its name and from the journal, which says the poison strengthens the boss. This also makes the change of the Elemental Guardian, the power of the Langren Hatemonger and other buffs of enemies and players work.
 
 ## Golden shell
 

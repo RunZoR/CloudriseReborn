@@ -43,10 +43,10 @@ sealed partial class Fight
     internal double FocusOn(Might? might, long target) => Math.Clamp((might?.Focus ?? 1) - (_enemies.ContainsKey(target) ? Might.Layers(p => Buffs.Sum(target, p), 0, "con_res") : MightOf(target).Evasion), 0, 1);
 
     /// <summary>How hard an enemy is hit by a player.</summary>
-    internal (double Damage, bool Critical) Blow(Enemy e, Might might, double mean, Stroke how, bool focused = true)
+    internal (double Damage, bool Critical) Blow(Enemy e, Might might, double mean, Stroke how, bool focused = true, long by = 0)
     {
         long uid = e.Npc.Uid;
-        if (e.Safe || IsGuarded(e)) return (0, false);
+        if (e.Safe || IsGuarded(e) || e.Run is { Walls.Length: > 0 } walled && Walled(e, walled, by)) return (0, false);
         mean *= Buffs.Through(uid) * (e.Run?.Phase.Taken ?? 1);
         if (how.Kind == 4) return Rolled(mean, 1, 0, 0, how);
         mean *= might.Dealt * Math.Max(0, 1 + Buffs.Sum(uid, Buffs.Armor)) * (how.Pure ? 1 : 1 - Stats.EnemyDefence(e.Npc.Level)) * (focused ? 1 : 1 - Might.SeenThrough);

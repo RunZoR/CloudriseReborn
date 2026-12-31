@@ -16,6 +16,7 @@ static partial class SelfTest
                 PlainFights(1042, [13759, 13760, 13761, 13762], [2, 3, 7], stop.Token), PlainFights(1049, [13644, 13645, 13646, 13647], [2, 3, 7], stop.Token), PlainFights(1040, [11137, 11455, 11456, 11141], [2, 3, 7], stop.Token),
                 PlainFights(1041, [11563, 11560, 11559, 10646, 10647, 10648], [2, 3, 7], stop.Token), PlainFights(1012, [11479, 11477, 11478, 11480], [2, 3, 7], stop.Token),
                 PlainFights(1022, [12605, 12606, 12607, 12608], [2, 3, 7], stop.Token), Elements(stop.Token),
+                PlainFights(2525, [1472, 1473, 1474, 1475], [2, 3, 7], stop.Token), Firestone(stop.Token),
                 Turned(stop.Token), Senses(stop.Token), Rifts(stop.Token), Roams(stop.Token), Jails(stop.Token), Stops(stop.Token));
             return true;
         }

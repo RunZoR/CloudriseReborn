@@ -47,7 +47,7 @@ static partial class SelfTest
             fights.Add((plan, boss, number));
         }
         // Every step once, whichever phase it belongs to, and nothing keeps the boss busy for longer than its move
-        foreach (var (i, plan) in plans.Select(p => p with { Phases = [p.Phases[0] with { UntilHealth = null, Steps = [.. p.Phases.SelectMany(o => o.Steps).SelectMany(s => s.Or.Append(s.Spawn).Select(kind => s with { Spawn = kind, Or = [] })).Select(s => s with { Busy = 0, AfterStop = false, AfterBlow = false, Shifts = "", IfAtMost = null, IfAll = 0, Jails = false })] }] }).Index())
+        foreach (var (i, plan) in plans.Select(p => p with { Phases = [p.Phases[0] with { UntilHealth = null, Steps = [.. p.Phases.SelectMany(o => o.Steps).SelectMany(s => s.Or.Append(s.Spawn).Select(kind => s with { Spawn = kind, Or = [] })).Select(s => s with { Busy = 0, AfterStop = false, AfterBlow = false, Shifts = "", Alone = 0, IfAtMost = null, IfAll = 0, Jails = false })] }] }).Index())
         {
             // The same skill at another time needs no second look. Where no step waits for another one, two halves run side by side.
             var all = plan.Phases.Single().Steps;
@@ -287,6 +287,75 @@ static partial class SelfTest
                 Expect(fight.HarderForTest(boss, worse, 1) == 1 + 0.5 * fight.StackForTest(1, 1489) && fight.HarderForTest(boss, worse, 3) == 1, "Elements: and those who were hit before");
                 return Task.CompletedTask;
             }));
+    }
+
+    /// <summary>What the Firestone Grave of Dreams brought: a boss who hides until it is found, darkness, a burning line, a wall of fire, waves, stones that set each other off, slabs around the boss and skills it takes several to stop.</summary>
+    static async Task Firestone(CancellationToken stop)
+    {
+        Place P(double x, double y = 0) => new(99_999, x, y, 0, 0);
+        string Plan(string steps, string phase = "", string top = "") => "{\"boss\":9009,\"name\":\"x\"," + top + "\"phases\":[{\"name\":\"A\"," + phase + "\"steps\":[" + steps + "]},{\"name\":\"B\",\"steps\":[{\"at\":0.1,\"buff\":1490}]}]}";
+        string Wrong(string step, string phase = "") { try { Choreography.Read(Plan(step, phase)); return ""; } catch (InvalidDataException e) { return e.Message; } }
+        async Task<bool> Soon(Func<bool> what, int ms) { for (int i = 0; i < ms / 50 && !what(); i++) await Task.Delay(50, stop); return what(); }
+        const string Blow = "\"skill\":4101409,\"damage\":0,", Hits = "\"buff\":1490,\"ratio\":0.1,", Slab = "\"spawn\":11481,\"distance\":400,\"idle\":true";
+        string Zone(string rest) => "{\"at\":1," + Blow + "\"zones\":[{\"radius\":50," + rest + "}]}";
+        Expect(Wrong(Zone("\"on\":\"pair\"")).Contains("pair") && Wrong(Zone("\"grows\":500")).Contains("grows") && Wrong(Zone("\"swells\":500")).Contains("swells") && Wrong(Zone("\"feeds\":5")).Contains("feeds")
+            && Wrong("{\"at\":1," + Blow + "\"together\":true}").Contains("together") && Wrong("{\"at\":1," + Blow + "\"as\":5}").Contains("as belongs") && Wrong("{\"at\":1,\"as\":5,\"zones\":[{\"on\":\"boss\",\"radius\":50}]}").Contains("stay")
+            && Wrong("{\"at\":1," + Slab + "}", "\"found\":{\"npc\":11481,\"reach\":500},").Contains("found") && Wrong("{\"at\":1," + Slab + "},{\"at\":1," + Blow + "\"ring\":{\"npc\":11481,\"far\":850,\"speed\":12,\"lasts\":30,\"wind\":{\"on\":\"boss\",\"radius\":50}}}").Contains("ring"), "Firestone: mistakes in the new fields are named");
+
+        string Hidden(int reach) => Plan("{\"at\":0.2," + Slab + "}", "\"untilSeconds\":60,\"immune\":true,\"quiet\":true,\"wears\":[1488],\"gloom\":{\"buff\":1619,\"npcs\":[11481],\"reach\":600},\"found\":{\"npc\":11481,\"reach\":" + reach + ",\"blast\":{\"radius\":3000,\"after\":0.2,\"buff\":1489}},");
+        // The helper stands 400 away from the boss, whoever is right beside the boss has its light
+        Task Sought(bool near) => FoughtOn(Hidden(near ? 500 : 200), new() { [1] = P(50), [2] = P(2000) }, stop, async (fight, boss, _, came) =>
+        {
+            Expect(await Soon(() => came.Count > 0 && fight.StackForTest(2, 1619) >= 2, 6000) && fight.HasBuffForTest(boss.Npc.Uid, 1488), "Firestone: it hides, and it gets darker");
+            Expect(await Soon(() => !fight.HasBuffForTest(1, 1619), 3000), "Firestone: but not where a light is");
+            fight.LoseForTest(came.First(), 1, 1e9);
+            Expect(await Soon(() => fight.HasBuffForTest(1, 1489), 3000), "Firestone: what carried the light bursts");
+            if (near) Expect(await Soon(() => boss.Run!.Phase.Name == "B" && !fight.HasBuffForTest(boss.Npc.Uid, 1488) && !fight.HasBuffForTest(2, 1619), 5000), "Firestone: close to the boss that ends the darkness");
+            else { await Task.Delay(1500, stop); Expect(boss.Run!.Phase.Name == "A" && fight.HasBuffForTest(boss.Npc.Uid, 1488), "Firestone: farther away it does not"); }
+        });
+        string Lies(int thing, string rest) => "\"thing\":" + thing + ",\"radius\":100,\"lasts\":30,\"ratio\":0,\"meets\":900,\"bursts\":true,\"into\":[{" + Hits + "\"radius\":2500}]," + rest;
+        await Task.WhenAll(Sought(true), Sought(false),
+            FoughtOn(Plan("{\"at\":0.3," + Blow + "\"zones\":[{\"on\":\"pair\",\"at\":0.5,\"after\":2,\"binds\":1488,\"width\":120,\"radius\":4200,\"thing\":332026,\"lasts\":30,\"every\":0.5,\"buffLasts\":1," + Hits[..^1] + "}]}"), new() { [1] = P(300), [2] = P(300, 800) }, stop, async (fight, _, _, _) =>
+            {
+                Expect(await Soon(() => fight.HasBuffForTest(1, 1488) && fight.HasBuffForTest(2, 1488), 4000) && !fight.HasBuffForTest(1, 1490), "Firestone: two are linked first");
+                Expect(await Soon(() => fight.HasBuffForTest(1, 1490) && fight.HasBuffForTest(2, 1490), 5000), "Firestone: then the line through both burns");
+            }),
+            FoughtOn(Plan("{\"at\":0.3," + Blow + "\"zones\":[{\"on\":\"around\",\"within\":[2000,2000],\"width\":1300,\"radius\":5000,\"grows\":500,\"thing\":332027,\"lasts\":15,\"every\":0.5," + Hits[..^1] + "}]}"), new() { [1] = P(100) }, stop, async (fight, _, _, _) =>
+            {
+                await Task.Delay(1800, stop);
+                Expect(!fight.HasBuffForTest(1, 1490), "Firestone: a wall of fire needs its time");
+                Expect(await Soon(() => fight.HasBuffForTest(1, 1490), 9000), "Firestone: and comes to where the boss was");
+            }),
+            FoughtOn(Plan("{\"at\":0.3," + Blow + "\"zones\":[{\"on\":\"boss\",\"radius\":100,\"swells\":2000,\"lasts\":4,\"thing\":3324025,\"buffLasts\":1," + Hits[..^1] + "}]}"), new() { [1] = P(300), [2] = P(1800) }, stop, async (fight, _, _, _) =>
+            {
+                Expect(await Soon(() => fight.HasBuffForTest(1, 1490), 4000) && !fight.HasBuffForTest(2, 1490), "Firestone: a wave runs outwards");
+                Expect(await Soon(() => fight.HasBuffForTest(2, 1490), 6000) && !fight.HasBuffForTest(1, 1490), "Firestone: and has passed whoever is closer");
+            }),
+            FoughtOn(Plan("{\"at\":0.3," + Blow + "\"zones\":[{\"on\":\"boss\"," + Lies(3324023, "\"feeds\":3333040,\"reacts\":[3324023]") + "}]},{\"at\":4,\"as\":4101126,\"zones\":[{\"on\":\"target\",\"radius\":100,\"wakes\":600}]}"), new() { [1] = P(400) }, stop, async (fight, boss, _, _) =>
+            {
+                Expect(await Soon(() => fight.HasBuffForTest(boss.Npc.Uid, 3333040), 3000) && fight.AttackForTest(boss.Npc.Uid) >= 1.5, "Firestone: the boss feeds on what it stands in, and hits harder");
+                Expect(!fight.HasBuffForTest(1, 1490) && await Soon(() => fight.HasBuffForTest(1, 1490), 7000), "Firestone: a blow close by sets it off, not before");
+            }),
+            FoughtOn(Plan("{\"at\":0.3," + Blow + "\"zones\":[{\"on\":\"boss\"," + Lies(3324023, "\"reacts\":[3332028]") + "},{\"on\":\"target\",\"at\":2.5," + Lies(3332028, "\"reacts\":[5]").Replace("1490", "1489") + "}]}"), new() { [1] = P(400) }, stop, async (fight, _, _, _) =>
+                Expect(await Soon(() => fight.HasBuffForTest(1, 1490) && fight.HasBuffForTest(1, 1489), 8000), "Firestone: two that meet both burst")),
+            FoughtOn(Plan("{\"at\":0.3," + Blow + "\"breakable\":true,\"prepares\":6,\"together\":true},{\"at\":0.1,\"afterStop\":true,\"buff\":1488}"), new() { [1] = P(300), [2] = P(350), [3] = P(400), [4] = P(450) }, stop, async (fight, boss, _, _) =>
+            {
+                await Task.Delay(1500, stop);
+                fight.BreakForTest(boss, 1); fight.BreakForTest(boss, 1);
+                Expect(boss.SingsUntil > 0, "Firestone: one alone does not stop it");
+                fight.BreakForTest(boss, 2);
+                Expect(await Soon(() => fight.HasBuffForTest(boss.Npc.Uid, 1488), 4000), "Firestone: two of four do");
+            }),
+            FoughtOn(Plan("{\"at\":0.2," + Slab + ",\"count\":8},{\"at\":1," + Blow + "\"busy\":20,\"ring\":{\"npc\":11481,\"far\":850,\"speed\":12,\"lasts\":18,\"wind\":{\"on\":\"boss\",\"angle\":45,\"radius\":3000," + Hits[..^1] + "}}},{\"at\":1.5,\"alone\":600,\"buff\":1488}", top: "\"rooted\":true,"), new() { [1] = P(1500) }, stop, async (fight, boss, _, came) =>
+            {
+                Expect(await Soon(() => boss.Run!.Walls.Length == 8 && fight.HasBuffForTest(1, 1490), 6000), "Firestone: the slabs stand around it, and wind comes from them");
+                Expect(fight.BlowForTest(boss, 1, 1000) <= 1, "Firestone: nothing gets past them");
+                foreach (var s in came) fight.LoseForTest(s, 1, 1e9);
+                Expect(fight.BlowForTest(boss, 1, 1000) > 1, "Firestone: destroyed they protect nobody");
+                Expect(boss.Npc.X == 0 && boss.Npc.Y == 0, "Firestone: it stays at its place");
+            }),
+            FoughtOn(Plan("{\"at\":0.3,\"alone\":600,\"buff\":1488}"), new() { [1] = P(300) }, stop, async (fight, boss, _, _) => { await Task.Delay(2000, stop); Expect(!fight.HasBuffForTest(boss.Npc.Uid, 1488), "Firestone: somebody stands next to it"); }),
+            FoughtOn(Plan("{\"at\":0.3,\"alone\":600,\"buff\":1488}", top: "\"rooted\":true,"), new() { [1] = P(1200) }, stop, async (fight, boss, _, _) => Expect(await Soon(() => fight.HasBuffForTest(boss.Npc.Uid, 1488), 4000), "Firestone: nobody does")));
     }
 
     static async Task FoughtOn(string plan, Dictionary<long, Place> places, CancellationToken stop, Func<Fight, Enemy, ConcurrentQueue<(long Who, int Type, byte[] Frame)>, ConcurrentQueue<Enemy>, Task> then, double power = 0.05)
