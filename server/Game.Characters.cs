@@ -113,6 +113,7 @@ sealed partial class Game
         foreach (var x in list)
         {
             var outfit = SavedOutfit(x, wallet);
+            ShowSavedPortrait(x);
             x.Hash.RemoveAll(kv => IStorage.Parts.Contains(kv.Key));
             outfit.Show(x);
         }
@@ -135,6 +136,8 @@ sealed partial class Game
         var actor = new LuaTable();
         actor.Set("prop_base_name", name.Trim());
         foreach (var (k, v) in wish.Hash) if (k is string and not ("pid" or "slot" or "prop_base_name") && !IStorage.Parts.Contains(k)) actor.Set(k, v);
+        Portraits.Set(actor, Portraits.AtCreation(actor));
+        actor.Hash.RemoveAll(kv => kv.Key is "prop_sys_portrait_list" or "prop_switch_portrait" or "prop_switch_add_portrait");
         try { Pickle.PackUpTo(MostActorData, actor); }
         catch (InvalidDataException) { await Refuse("too much data", NameForbidden); return; } // there is no text for this, and the real client never sends that much
         bool full = false;
@@ -203,5 +206,10 @@ sealed partial class Game
     }
 
     public bool HasCharacters(string account) => _store.HasCharacters(account);
+    static void ShowSavedPortrait(LuaTable actor, Bag? bag = null)
+    {
+        bag ??= Bag.From(actor[ItemKey] as LuaTable, actor["prop_base_vocation"] is long v ? (int)v : 0);
+        Portraits.Set(actor, bag.ChosenPortrait ?? Portraits.AtCreation(actor));
+    }
     List<LuaTable> Load(string account) => _store.Load(account);
 }

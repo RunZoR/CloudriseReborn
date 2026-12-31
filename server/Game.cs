@@ -185,7 +185,7 @@ sealed partial class Game
         or MakeRecipe or CookRecipe or StudyRecipe or RefineMaterial or ExtractFromSlot or ExtractByItem or CookIngredients
         or BuyHome or BuyFreeHome or MoveHome or ReturnHome or HomesOfPlanet or SavePlan or LoadPlan or KeepPrefab
         or Combat.Choose or Combat.ChangeMastery or Combat.ChangeConfiguration or Combat.SwitchGlyph
-        or Pets.Change or Pets.Feed or Pets.FeedGear or Astral.Light or Titles.Wear or Titles.TakeOff
+        or Pets.Change or Pets.Feed or Pets.FeedGear or Astral.Light or Titles.Wear or Titles.TakeOff or Portraits.Select
         or 167; // mounts
 
     async Task Dispatch(Connection c, int msg, object?[] a, CancellationToken stop)
@@ -210,6 +210,7 @@ sealed partial class Game
             await AstralMessage(c, msg, a, stop) ||
             await InspectMessage(c, msg, a, stop) ||
             await TitleMessage(c, msg, a, stop) ||
+            PortraitMessage(c, msg, a) ||
             await TeamMessage(c, msg, a, stop) ||
             c.InWorld && DropMessage(c, msg, a) ||
             c.InWorld && FinderMessage(c, msg, a) ||

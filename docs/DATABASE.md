@@ -29,6 +29,7 @@ Never delete `players.db-wal` or `players.db-shm` while they are there. They bel
 | `account_bank_items` | Storage shared by the characters of an account: `account`, `slot` 1 to 16, the rest as in `character_items`. Only change them while the server is off |
 | `account_exteriors` | Clothes from the shop window, for all characters of the account: `exterior_id`, `price` paid, `bought_at` (UTC) |
 | `account_mounts` | Unlocked mounts, for all characters of the account: `mount_id`, `unlocked_at` (UTC) |
+| `account_portraits` | Version 24. Unlocked avatar images and frames for all characters of the account. The selected portrait is saved per character. |
 | `character_outfits` | What a character wears of these clothes: `slot`, `exterior_id` |
 | `character_favourite_mounts` | Mounts the mount key may take: `mount_id` |
 | `character_contacts` | Friends and ignored players: `character_id`, `contact_id`, `relation` (`friend`, `requested` or `ignored`), `since` (UTC). A friendship has two rows, one for each side. A request has one, from the player who asks. The view `contacts_by_name` shows the same with names, it is only for reading |
@@ -115,6 +116,7 @@ Es geht auch bei laufendem Server, mit zwei Regeln:
 | `account_bank_items` | Gemeinsames Lager der Charaktere eines Kontos: `account`, `slot` 1 bis 16, der Rest wie in `character_items`. Nur bei ausgeschaltetem Server ändern |
 | `account_exteriors` | Kleidung aus dem Shopfenster, für alle Charaktere des Kontos: `exterior_id`, `price` bezahlter Preis, `bought_at` Zeit in UTC |
 | `account_mounts` | Freigeschaltete Mounts, für alle Charaktere des Kontos: `mount_id`, `unlocked_at` Zeit in UTC |
+| `account_portraits` | Version 24. Freigeschaltete Avatarbilder und Rahmen für alle Figuren des Kontos. Die Auswahl wird je Figur gespeichert. |
 | `character_outfits` | Was ein Charakter von dieser Kleidung trägt: `slot` Platz, `exterior_id` |
 | `character_favourite_mounts` | Mounts, die die Reittaste nehmen darf: `mount_id` |
 | `character_contacts` | Freunde und Ignorierte: `character_id`, `contact_id`, `relation` (`friend` Freund, `requested` angefragt, `ignored` ignoriert), `since` Zeit in UTC. Eine Freundschaft hat zwei Zeilen, eine je Seite. Eine Anfrage hat eine, vom Fragenden. Die Ansicht `contacts_by_name` zeigt dasselbe mit Namen und ist nur zum Lesen da |

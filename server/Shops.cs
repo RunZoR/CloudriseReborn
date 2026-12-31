@@ -211,6 +211,11 @@ static class Shops
         }
         var (currency, each) = CoinsFor(s, tid);
         if (NeedOf(s, tid) is { } need && c.Quests?.Standing.Meets(need) != true) return $"This needs level {need.Level - Reputations.Hidden} of the reputation with this faction.";
+        if (Items.UseOf(tid)?.Portrait is > 0 and var portrait)
+        {
+            if (!Game.MayGetPortrait(c, portrait)) return "You already have this portrait or your character cannot use it.";
+            if (count != 1 || c.Items!.Count(tid) > 0) return "One of these is enough.";
+        }
         if (currency != 0 || s.ForFriends)
         {
             // These are for good, a second one would be lost

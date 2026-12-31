@@ -79,6 +79,16 @@ sealed partial class Game
                         break;
                     }
                     int title = used is { } deed && Items.UseOf(deed) is { } honour ? honour.Title : 0;
+                    if (used is { } voucher && Items.UseOf(voucher)?.Portrait is > 0 and var portrait)
+                    {
+                        if (!UsePortraitItem(c, bag, portrait, (int)place, (int)slot))
+                        {
+                            bag.Refuse((int)place, (int)slot);
+                            await Tell(c, "You already have this portrait or your character cannot use it.", stop);
+                        }
+                        await ItemNews(c, stop);
+                        break;
+                    }
                     if (title != 0 && !MayGetTitle(c, title)) // nothing is used up
                     {
                         await Tell(c, "You already have this title or your character cannot wear it.", stop);

@@ -3,7 +3,7 @@
 
 [Current work](../STATUS.md) · [Roadmap](../ROADMAP.md) · [Task board](../05-Development/Task-Board.md) · [Workflow](../01-Project/Workflow.md)
 
-Content export **130** · SQLite schema **24** · No active handover
+Content export **131** · SQLite schema **25** · No active handover
 
 ## Knowledge
 
@@ -48,7 +48,7 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 | [Movement](../03-Systems/Movement.md) | partial | K01, K08, K17, W02 |
 | [Parties](../03-Systems/Parties.md) | partial | S06, S07, K08, T35 |
 | [Practice](../03-Systems/Practice.md) | implemented | K10, W08, W09, T60 |
-| [Preferences](../03-Systems/Preferences.md) | partial | K05, K06, W05 |
+| [Preferences](../03-Systems/Preferences.md) | partial | K05, K06, W05, T39 |
 | [Programs](../03-Systems/Programs.md) | partial | K05, K09, K10, K18, T02, T03 |
 | [PvP](../03-Systems/PvP.md) | partial | K08, S08 |
 | [Quests](../03-Systems/Quests.md) | partial | W01, W02, W10, W11, W12, W13, W14, W16, W17, W18 |

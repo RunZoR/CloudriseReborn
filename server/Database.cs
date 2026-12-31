@@ -23,9 +23,17 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets, DungeonClaims, Cutscenes, BiographyTables, ReputationTables, AccountBankTable, OnlineTime, ModerationTables];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets, DungeonClaims, Cutscenes, BiographyTables, ReputationTables, AccountBankTable, OnlineTime, AccountPortraits, ModerationTables];
 
     const string OnlineTime = "ALTER TABLE characters ADD COLUMN online_ms INTEGER NOT NULL DEFAULT 0 CHECK (online_ms >= 0);";
+
+    const string AccountPortraits = """
+        CREATE TABLE account_portraits (
+            account TEXT NOT NULL REFERENCES account_shop(account) ON DELETE CASCADE,
+            portrait_id INTEGER NOT NULL,
+            PRIMARY KEY (account, portrait_id)
+        );
+        """;
 
     // What players report, and who may not write in the chat, see Moderation. Reports stay when a character is deleted, but only for a time.
     const string ModerationTables = """
@@ -1084,6 +1092,10 @@ sealed class Database : IStorage
         Do(_write, "UPDATE characters SET money = @1, level = @2, experience = @3, equipment_set = @4 WHERE id = @0", pid, Math.Max(0, N(b["money"])), Math.Max(1, N(b["level"]) - Uncounted), Math.Max(0, N(b["exp"])), N(b["set"]));
         Sync("character_equipment_sets", pid, ["number"], ["name", "short_name"], List(b["sets"]).OfType<LuaTable>().Select((s, i) => new[] { i + 1L, s.Array[0], s.Array[1] }));
         Sync("character_dungeon_loot", pid, ["map", "difficulty", "source"], ["period"], List(b["claims"]).OfType<LuaTable>().Select(s => s.Array.ToArray()));
+        foreach (var claim in List(b["claims"]).OfType<LuaTable>())
+            if (claim.Array is [0L, (long)Bag.PortraitChoice, 0L, long packed] && packed is > 0 and <= (long)uint.MaxValue + 1)
+                Do(_write, "INSERT INTO character_properties (character_id, name, value) VALUES (@0, @1, @2) ON CONFLICT (character_id, name) DO UPDATE SET value = excluded.value",
+                    pid, Portraits.Property, packed - 1);
         Sync("character_waiting_items", pid, ["position"], ["item_id", "count"], List(b["waiting"]).OfType<LuaTable>().Where(s => N(s.Array[1]) > 0).Select((s, i) => new object?[] { i + 1L, N(s.Array[0]), N(s.Array[1]) }));
         Sync("character_items", pid, ["place", "slot"], ["uid", "item_id", "count", "bound", "basic_values", "random_values", "strength_level", "wear", "enchant_item", "gems"], List(b["items"]).OfType<LuaTable>().Where(i => N(i.Array[4]) > 0).Select(i =>
         {
@@ -1097,6 +1109,7 @@ sealed class Database : IStorage
         Do(_write, "INSERT INTO account_shop (account, coins) VALUES (@0, @1) ON CONFLICT (account) DO UPDATE SET coins = excluded.coins", account, Math.Max(0, N(w["coins"])));
         Sync("account_exteriors", account, ["exterior_id"], ["price", "bought_at"], List(w["exteriors"]).OfType<LuaTable>().Select(o => o.Array.ToArray()), "account");
         Sync("account_mounts", account, ["mount_id"], ["unlocked_at"], List(w["mounts"]).OfType<LuaTable>().Select(o => o.Array.ToArray()), "account");
+        Sync("account_portraits", account, ["portrait_id"], [], List(w["portraits"]).OfType<LuaTable>().Select(o => o.Array.ToArray()), "account");
     }
 
     void Write(long pid, long other, string? relation)
@@ -1361,7 +1374,8 @@ sealed class Database : IStorage
             using var t = _read.BeginTransaction(deferred: true);
             LuaTable Of(string columns, string table) => new([.. Rows(_read, $"SELECT {columns} FROM {table} WHERE account = @0 ORDER BY {columns}", account).Select(r => (object?)new LuaTable(r))]);
             return new LuaTable().Set("coins", Rows(_read, "SELECT coins FROM account_shop WHERE account = @0", account).FirstOrDefault()?[0])
-                .Set("exteriors", Of("exterior_id, price, bought_at", "account_exteriors")).Set("mounts", Of("mount_id, unlocked_at", "account_mounts"));
+                .Set("exteriors", Of("exterior_id, price, bought_at", "account_exteriors")).Set("mounts", Of("mount_id, unlocked_at", "account_mounts"))
+                .Set("portraits", Of("portrait_id", "account_portraits"));
         }
     }
 

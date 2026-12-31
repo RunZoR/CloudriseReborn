@@ -14,7 +14,7 @@ static class Items
     }
 
     /// <summary>What using an item does. Consume is how many are used up. Gear: it holds a random piece of equipment of this item level. Any: one of these items. Exterior: clothes for the wardrobe.</summary>
-    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0, int[]? Pool = null, int[]? Any = null, int Exterior = 0, int Title = 0);
+    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0, int[]? Pool = null, int[]? Any = null, int Exterior = 0, int Title = 0, int Portrait = 0);
 
     sealed record File(Dictionary<int, int[]> Items, Dictionary<int, Use> Uses, Dictionary<int, int[]> Rewards, Dictionary<int, Dictionary<int, SortedDictionary<int, int[]>>> Drops, int[] Common, Find[] Finds, Dictionary<int, int> Most);
 
@@ -197,6 +197,9 @@ sealed class Bag
     public void TakeSignExtra(int day) => _claims[(0, SignExtra, day)] = SignRound;
     // The titles: until when each lasts, in milliseconds, and which one is worn at each place.
     const int TitlePlace = -80, TitleWorn = -81;
+    internal const int PortraitChoice = -82;
+    public long? ChosenPortrait => _claims.TryGetValue((0, PortraitChoice, 0), out long saved) ? saved - 1 : null;
+    public void ChoosePortrait(long packed) => Claim(0, PortraitChoice, 0, packed + 1);
     public const long ForGood = 1;
     public IEnumerable<(int Title, long Ends)> Titles() => _claims.Where(c => c.Key is { Map: 0, Mode: TitlePlace }).Select(c => (c.Key.Source, c.Value));
     /// <summary>Until when the character has this title, 0 if it has none.</summary>

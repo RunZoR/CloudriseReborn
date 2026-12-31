@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 130; // raise it when the exported files change, then they are created again
+    public const int Version = 131; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -100,7 +100,7 @@ static partial class Content
         ["shops"] = 3, ["helper_guide"] = 2, ["npcs"] = 3, ["npc_function"] = 2,
         ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 12,
         ["player_course_lv"] = 3, ["tutorials"] = 2, ["recruitment"] = 3, ["reputation"] = 3, ["npcorg"] = 2, ["repute_levelup"] = 2, ["quest_chapter"] = 5,
-        ["exteriors"] = 4, ["title"] = 4, ["achieve_list"] = 3,
+        ["exteriors"] = 4, ["title"] = 4, ["achieve_list"] = 3, ["portraits"] = 2, ["vocation_skel_templ"] = 4,
         ["collection"] = 5, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
         ["submaps"] = 3, ["areas"] = 3, ["path_infos"] = 5,
@@ -189,6 +189,7 @@ static partial class Content
         WriteAstral(from); // after the fight, which reads the programs
         WritePets(from);
         WriteTitles(from);
+        WritePortraits(from);
         if (archive.Fault is { } fault) throw new InvalidDataException(fault);
     }
 
@@ -1080,7 +1081,9 @@ static partial class Content
                 boxNames[tid] = named.Groups[1].Value;
             int clothes = int.TryParse(Str(effects, "Effect_exterior"), out int e) && wearable.Contains(e) ? e : 0;
             int title = TitleOf(t, i);
-            if (money != 0 || heal != 0 || gives.Length > 0 || mount != 0 || pet != 0 || gear != 0 || clothes != 0 || title != 0) uses[tid] = new(Int(i, "consume_count"), money, heal, gives, mount, pet, gear, Exterior: clothes, Title: title);
+            int portrait = PortraitOf(t, i);
+            if (money != 0 || heal != 0 || gives.Length > 0 || mount != 0 || pet != 0 || gear != 0 || clothes != 0 || title != 0 || portrait != 0)
+                uses[tid] = new(Int(i, "consume_count"), money, heal, gives, mount, pet, gear, Exterior: clothes, Title: title, Portrait: portrait);
         }
         var rewards = new SortedDictionary<int, SortedSet<int>>();
         // The client lists the loot of an enemy for every difficulty of its map, with the numbers its dungeons use.
@@ -1310,14 +1313,14 @@ static partial class Content
         return places;
     }
 
-    /// <summary>Whether this server knows what the item does. Portraits, name cards, music and effects of a week are missing.</summary>
+    /// <summary>Whether this server knows what the item does. Name cards, music and effects of a week are missing.</summary>
     static bool IsOfUse(Dictionary<string, Table> t, int tid)
     {
         if (Sub(t["items"], (long)tid) is not { } item) return false;
         var effects = Sub(item, "effects");
         return IsScroll(t["items"], t["recipe"], tid) || Sub(item, "enchant") is not null || Int(item, "capacity") > 0
             || Int(item, "klass") == 6 && tid >> 24 == 4
-            || PetLook(effects) != 0 || tid == SignIn.Bell || TitleOf(t, item) != 0
+            || PetLook(effects) != 0 || tid == SignIn.Bell || TitleOf(t, item) != 0 || PortraitOf(t, item) != 0
             || int.TryParse(Str(effects, "Effect_home_recipe"), out int plan) && Sub(t["home_recipe_learn_templates"], (long)plan) is { } lesson && Int(lesson, "learn_type") != 1
             || int.TryParse(Str(effects, "Effect_mount"), out int mount) && Int(Sub(t["collection"], (long)mount), "klass") == Mounts.Kind
             || int.TryParse(Str(effects, "Effect_exterior"), out int clothes) && t["exteriors"].Values.OfType<Table>().Any(x => Int(x, "tid") == clothes && IsClothing(x));
