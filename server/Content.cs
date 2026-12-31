@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 130; // raise it when the exported files change, then they are created again
+    public const int Version = 131; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -92,7 +92,7 @@ static partial class Content
     static readonly Dictionary<string, int> Depths = new()
     {
         ["scene"] = 3, ["traffic"] = 6, ["biography"] = 5,
-        ["quest_name"] = 5, ["quest"] = 6, ["quest_target"] = 5, ["new_npcs"] = 5, ["quest_camera"] = 10, ["quest_level"] = 3, ["cutscene"] = 2, ["cutscene_replay"] = 3,
+        ["quest_name"] = 5, ["quest"] = 6, ["quest_dialog"] = 4, ["quest_target"] = 5, ["new_npcs"] = 5, ["quest_camera"] = 10, ["quest_level"] = 3, ["cutscene"] = 2, ["cutscene_replay"] = 3,
         ["skill_book_by_vocation"] = 4, ["skill_choice"] = 4, ["skill_upgrade"] = 5, ["skill_group_set"] = 3, ["remnant_page"] = 3, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
         ["model_avatar_configs"] = 2, ["weapon_avatar_configs"] = 2, ["passive_skill"] = 3,
         ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6, ["cook_recipe"] = 5, ["pocket_upgrade"] = 3, ["cook_pool"] = 9,
@@ -1762,7 +1762,7 @@ static partial class Content
             if (goals.Length == 0 && replaced.Contains(id) && Fighting.IsMatch(Str(q, "name") + Str(q, "description") + Str(q, "finish_hint"))) continue;
             quests[id] = new(Str(q, "name"), Str(q, "description"), Str(q, "finish_hint"), accept, submit, map, submitMap, WithHomeless(t, Int(q, "vocation")),
                 [], Int(q, "pre_op") == 1, Ints(Sub(q, "mutex_ids")), goals,
-                Sub(d, "Accept")?.GetValueOrDefault("text") as string, Sub(d, "Submit")?.GetValueOrDefault("text") as string, LevelOf(id), q.GetValueOrDefault("main") is true);
+                Sub(d, "Accept")?.GetValueOrDefault("text") as string, Sub(d, "Submit")?.GetValueOrDefault("text") as string, LevelOf(id), q.GetValueOrDefault("main") is true, ActsOf(Sub(t["quest_dialog"], (long)id)));
         }
         // A quest in front that the server does not have yet is replaced by the ones before it, so the order stays.
         foreach (int id in quests.Keys.ToArray())
@@ -2062,6 +2062,14 @@ static partial class Content
 
     // The client stores a map as "map << 4 | part".
     static int Map(Table q, string field) => (Int(q, field) is var packed and not 0 ? packed : Int(q, "scene_id")) >> 4;
+
+    /// <summary>The client gives up a whole text if one of its lines has no [d_perform], so such a one is left out. The text cannot be mended: the client looks up its translation by it.</summary>
+    static Quests.Acts? ActsOf(Table? of)
+    {
+        string? Text(string part) => Sub(of, part)?.GetValueOrDefault("text") is string text && text.Split('\n').All(line => line.Contains("[d_perform ")) ? text : null;
+        var acts = new Quests.Acts(Text("AcceptAction"), Text("FinishAction"), Text("SubmitAction"));
+        return acts is { Accepted: null, Finished: null, Submitted: null } ? null : acts;
+    }
 
     static int DialogMap(Table? target, int i) => (int)(target?.GetValueOrDefault("TargetDialogTraceScene" + i) switch { long n => n, Table s => Num(s, 1L), _ => 0 }) >> 4;
 

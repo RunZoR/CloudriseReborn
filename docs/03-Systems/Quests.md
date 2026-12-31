@@ -45,7 +45,15 @@ The self-test group hauptgeschichte plays all main quests with each of the ten c
 
 The test prints where the story goes on another map after a quest was handed in and the player travels alone. Whether the original brought the player there is not known for most.
 
-The test starts at the highest level, puts the player next to each goal and ends the fights itself. Dungeons are entered by command. It does not know the acted talks, the levels on the way or what the client shows. See [QST-004](../05-Development/Tasks/QST-004.md).
+The test starts at the highest level, puts the player next to each goal and ends the fights itself. Dungeons are entered by command. It does not know whether all acted talks come, the levels on the way or what the client shows. See [QST-004](../05-Development/Tasks/QST-004.md).
+
+### Acted talks
+
+The client table `quest_dialog` has short talks that play without a window, 2026 in all: 782 after accepting, 786 after the last goal and 458 after handing in. The export has them for the loaded quests (`Quest.Acts`), except texts with a line the client cannot read. The server sends them with [message 643](../04-Protocol/Quests.md), for now only those of quest 3605 (`Quests.Acted`), because nobody has seen the message in the client.
+
+Quest 3605 is a side quest on map 6, from level 37 on (the client counts it as 73), without anything before it. It has a line after accepting and one at its goal, both spoken by the player, without a voice. The self-test checks both and that another quest stays silent.
+
+About 670 lines belong to figures that are looked up by a nickname, which needs property 3. Two texts right after each other, such as the end of one quest and the start of the next, would play at the same time. A quest without a goal does not play its second text yet. All three are open until the first try.
 
 ### Places without a travel point
 
