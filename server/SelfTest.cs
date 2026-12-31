@@ -112,6 +112,7 @@ static partial class SelfTest
             await Carrying(c);
             await Trading(c);
             await CoinTrading(c);
+            await SightRequests(c);
             await c.Send(2, new byte[13]);
             byte[] sync;
             do { sync = await c.Next(); } while (c.LastType == World.SyncUpdate || c.LastType == 0 && Id(sync) == Buffs.End);

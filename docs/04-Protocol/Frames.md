@@ -9,7 +9,9 @@ Connection handles a 64-byte greeting, length-prefixed packets, ping replies and
 | Direction | Frame | Payload |
 |---|---|---|
 | Client | 3, 4 | Map ready, leave world (330) |
-| Client | 5, 6 | Actor position request, filter type/count and i64 IDs |
+| Client | 5 | SYNC_FILTER_SET: i64 actor, i32 filter, 6 bytes of its own state. No answer |
+| Client | 6 | QUERY_ACTOR_POS: i32 kind, i32 count, i64 IDs. See [sight requests](#sight-requests) |
+| Client | 7 | QUERY_ACTOR_MOVE_CMD: i32 count, i64 IDs. See [sight requests](#sight-requests) |
 | Client | 8, 9, 10 | Movement, cast and charge end |
 | Server | 1 | Reason in plain text, then the server closes. See [Login](Login.md#closing-with-a-reason) |
 | Server | 7 | i64 ID, u8 kind 1 player, 2 NPC or 4 thing on the ground, u8 difficulty (255 for players), u32 template and properties |
@@ -19,6 +21,12 @@ Connection handles a 64-byte greeting, length-prefixed packets, ping replies and
 The table includes client formats beyond the implemented handlers. WorldFrame takes facing from client frame 8. Position comes from script message 97. HandleNative routes frames to WorldFrame and FightFrame. Current movement broadcasts use 14, 15 and 19.
 
 Movement timestamps must be multiples of 16 ms. After the actor ID use time, xyz and facing. Frame 14 adds destination, yaw, speed, flags and route (−1 none). Replay landing after 0.5 s because a jump can suppress frame 14. Stationary turns use equal endpoints. Switches 975–978 and 982 gate jump, dodge, double/triple jump and falling.
+
+## Sight requests
+
+Names and numbers of client frames 5 to 7 come from the protocol list and the senders in the client. Frame 5 follows `actor_filter.lua`, which wants to hear less of others when the connection is busy, 32 marks an actor that fights the player. Every 1600 ms frame 6 with kind 0 asks where all actors more than 10000 units (100 m) away are. Kind 1 has not been seen. Frame 7 asks once for the move of each actor that has come closer than that.
+
+The server accepts all three without an answer, because it tells everybody on the map about each move of an NPC, and players leave the sight at 120 m. Which frame the original answered with is unknown. If the server ever limits moves of NPCs by distance, it has to answer 6 and 7. Frames of a wrong length are still logged as unknown.
 
 ## Pickle
 
