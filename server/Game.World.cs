@@ -132,6 +132,7 @@ sealed partial class Game
                 c.Items.CatchUp(c.Quests.Done.Where(Quests.All.ContainsKey).Select(id => Quests.All[id].Level));
                 c.Quests.Level = c.Items.Level;
                 OpenWallet(c, actor);
+                MovePortraits(c);
                 ShowSavedPortrait(actor, c.Items);
                 LearnToFly(c);
                 UseStars(c);

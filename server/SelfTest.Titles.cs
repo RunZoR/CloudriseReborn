@@ -80,7 +80,8 @@ static partial class SelfTest
         var c = game.PlayerForTest(pid)!;
         var (b, other) = await Join("Zuschauer");
         using var watching = other;
-        await Say(b, 10, await Make(b, "Zuschauer"));
+        long viewer = await Make(b, "Zuschauer");
+        await Say(b, 10, viewer);
         await Arrive(b);
 
         async Task<(List<object?[]> Said, List<(int Type, byte[] Frame)> Shown)> Use(int tid) { var (uid, place, slot) = In(c.Items!, tid); return await Do(a, 502, uid, place, slot); }
@@ -88,6 +89,15 @@ static partial class SelfTest
         int originalIcon = (int)((long)c.Selected![Portraits.Property]! >> 16);
         Expect(originalIcon > 0 && Portraits.All[0].Frame && Items.UseOf(PortraitVoucher)?.Portrait == Avatar, "Portraits: starter icon, base frame and voucher come from the client tables");
         long packed = Portraits.Pack(Avatar, 0);
+
+        // Another line of this server kept them with the settings of the character
+        var moved = game.PlayerForTest(viewer)!;
+        var settings = moved.Selected![IStorage.PreferenceKey] as LuaTable;
+        moved.Selected = PlayerPreferences.With(moved.Selected, IStorage.PreferenceKey, PlayerPreferences.With(settings, "honors",
+            new LuaTable().Set("portraits", new LuaTable().Set((long)Avatar, true).Set(65000L, true)).Set("portrait", Portraits.Pack(Avatar, Frame))));
+        game.MovePortraits(moved);
+        Expect(moved.Mall!.Wallet.PortraitIds.SequenceEqual([Frame, Avatar]) && moved.Items!.ChosenPortrait == Portraits.Pack(Avatar, Frame) && Equals(moved.Selected[Portraits.Property], Portraits.Pack(Avatar, Frame))
+            && Honors.OldPortraits(moved.Selected[IStorage.PreferenceKey] as LuaTable) is null, "Portraits: those kept with the settings move to the account, the one shown stays, unknown ones are left out");
         await Do(a, Portraits.Select, Avatar, 0);
         await Do(a, Portraits.Select, originalIcon, Avatar);
         Expect(c.Items!.ChosenPortrait is null, "Portraits: locked and wrong-slot choices are refused");
@@ -205,6 +215,7 @@ static partial class SelfTest
         await game.Closed(TimeSpan.FromSeconds(3));
         using var reopened = new Database(dir);
         var storedWallet = Wallet.From(reopened.LoadAccount("Titel"));
+        Expect(Wallet.From(reopened.LoadAccount("Zuschauer")).PortraitIds.SequenceEqual([Frame, Avatar]) && reopened.People([viewer])[viewer].Portrait == Portraits.Pack(Avatar, Frame), "Portraits: moved ones are saved");
         Expect(storedWallet.HasPortrait(Avatar) && storedWallet.HasPortrait(Frame) && reopened.People([pid])[pid].Portrait == packed,
             "Portraits: account unlocks and the public choice persist after a database reopen");
     }
