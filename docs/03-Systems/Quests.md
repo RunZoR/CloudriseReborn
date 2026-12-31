@@ -3,10 +3,10 @@ id: SYS-QUESTS
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: 4521cb88220753e81577ea6e9e81df34d1ad85a166c6de8b535ec144fb362274
+source_digest: db0f58dbd4baa00fb9ad09d99ab08c00cd4a983ad5b4cc4dd16b35e5fd24d9e7
 review_interval_days: 30
-sources: [server/Content.cs, server/OnlineTime.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Game.StoryWays.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Walker.cs, server/SelfTest.MainStory.cs, server/SelfTest.Spots.cs]
-tests: [W01, W02, W10, W11, W12, W13, W14, W16, W17, W18]
+sources: [server/Content.cs, server/OnlineTime.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Game.StoryWays.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Walker.cs, server/SelfTest.MainStory.cs, server/SelfTest.Spots.cs, server/Content.Friendship.cs, server/Friendship.cs, server/Game.Friendship.cs, server/SelfTest.Friendship.cs, server/Items.cs]
+tests: [W01, W02, W10, W11, W12, W13, W14, W16, W17, W18, W19]
 ---
 # Quests
 
@@ -63,7 +63,7 @@ Quests the export takes out because a place is unknown used to cut the chain beh
 
 Side stories apart from the main story, started in their own window (Ctrl+L, tab for biographies). The button there hands out the first quest. Only one runs at a time, starting another gives up the first. Each can be repeated, the reward comes only the first time. The client table `biography` has 121, of which 94 are released and have at least one quest here, 822 of their 902 quests. Quests that are missing here count as done with the one in front of them. The unreleased ones (version from 3000) are not offered, their quests stay ordinary ones.
 
-Conditions checked: level, class, quests and earlier biographies. Waived until BIO-001 applies them: collections, achievements, friendship with the masters, and the conditions 35, 45 and 49 have of their own (15 or 2 hours online, visiting a map). A condition on a quest that is missing here does not count either. Reputation is waived too as long as some factions have too few sources. Rewards are experience, money and up to four bound items. [Reputation](Reputation.md) comes with them.
+Conditions checked: level, class, quests and earlier biographies. Waived until [BIO-001](../05-Development/Tasks/BIO-001.md) applies them: collections, achievements, friendship with the masters, and the conditions 35, 45 and 49 have of their own (15 or 2 hours online, visiting a map). A condition on a quest that is missing here does not count either. Reputation is waived too as long as some factions have too few sources. Rewards are experience, money and up to four bound items. [Reputation](Reputation.md) comes with them.
 
 Online time is kept as milliseconds per character, apart from the quests (`OnlineTime`, database step 23), from first world entry through map loads until logout or disconnection. It is saved on logout and on position-driven checkpoints roughly 30 seconds apart. A crash can lose time since the last checkpoint, and a client that sends no positions can leave a longer gap. The client data asks for the time after a step: biography 35 for 15 hours after main quest 138 (水牢剑影), biography 45 for 2 hours after biography 44. BIO-001 therefore has to remember the counter value when that step is finished and compare against it. For a character who finished the step before that exists, the moment is unknown and counting from then on is an estimate. Play from before this counter cannot be recovered. A [player guide](https://gameskeys.net/game-basics-level-1-37-guide-swords-of-legends-online/) and a [second guide](https://massivelyop.com/2021/07/10/four-winds-massivelyops-guide-to-getting-started-in-swords-of-legends-online/) mention biographies without explaining their time conditions. W18 is open.
 
@@ -84,6 +84,16 @@ The client ranks enemies as ordinary, elite and boss. Of the 121 enemies of biog
 Estimates: finished quests stay done when a first run is given up, a repeated run starts over. The order of the groups of the day and whether their reward was meant for each one. The quests of the scenes.
 
 Public sources, read 2026-12-29: [official guide](https://gjol.wangyuan.com/2022/12/14/019202.shtml) (what unlocks one, Ctrl+L, the button accepts the first quest), [player wiki](https://wiki.biligame.com/gjqtwiki/列传) (one at a time, reward once, three of the day, three a week), [Steam discussion](https://steamcommunity.com/app/1418100/discussions/0/5197701062324764889/) (requirements in the hint of a locked one). None says what happens to progress on giving up.
+
+## Friendship with the masters
+
+[Gamepur's Destiny guide](https://www.gamepur.com/guides/how-to-raise-affection-with-npcs-in-swords-of-legends-online) describes meeting story characters through quests, giving presents in the Book of Aeons and unlocking pictures and interactions. The [Steam news archive](https://steamcommunity.com/app/1418100/announcements/) did not establish exact rates. The installed Favorite scripts open the gift picker at level 3 and start with three gifts left. The book works remotely. No visit to the NPC is required.
+
+Export 132 reads ten masters from npcfav_templ, ten level costs from npcfav_lv, 318 positive Effect_fav_value items and npclvup_reward. The character's completed quests and biographies supply 254 and 54 of 706 favor_reward rows respectively. Matching the source by exact title is inferred. For 45 rows several IDs share the name and any one counts once. Old completions count, replays give no extra points. Other sources including achievements and collections are missing. Master 10 is hidden by the client's IsCommonLocale branch in some locales and has only 13 matched points here. Check visibility and whether each class can reach 115 points with the others.
+
+Estimates include enabling the book on arrival, carrying excess points to the next level, stopping gifts at ten, doubling preferred gifts and counting one unit per selected stack up to three per master per day from 06:00. The bag saves points from gifts, day, count, last reward level and selected picture with the items. Level rewards are taken in order, bound items go straight to the bag instead of mail. The client handles its own pictures and dialogue. Invitations and voting are outside this task.
+
+Only biography 103 of the released set asks for friendship (master 5 level 3 and master 3 level 2). The raw table also names 106, 110 and 119. Friendship.Meets exposes the condition for BIO-001. [W19](../CLIENT-TESTS.md) is open. See [messages](../04-Protocol/Quests.md#book-of-aeons).
 
 ## Daily and weekly activities
 

@@ -102,6 +102,7 @@ static partial class SelfTest
                         if (!WithWays && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.ChatMessage && Pickle.Unpack(p) is [_, _, _, string told, ..] && told.StartsWith("Server: " + Game.StoryWaits)) continue;
                         if (!WithActivities && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 636 or 100 or 480 or 231 or 372 && Pickle.Unpack(p) is [_, var quest, ..]
                             && Activities.Knows((quest is LuaTable of ? of["ID"] : quest) as long? ?? 0)) continue;
+                        if (!WithBiographies && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 168 or 784 or 719) continue;
                         if (!WithBiographies && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Biographies.All or Biographies.Unlocked or Biographies.Changed or Biographies.Daily) continue;
                         if (!WithFriends && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Friends.About or Friends.FriendList or Friends.IgnoredList or Friends.Change) continue;
                         return p;

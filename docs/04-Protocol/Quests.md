@@ -30,3 +30,21 @@ NPC uid normally equals 100000 + template. Decode scene as map shifted left four
 MapQuest and MapRaderQuestTarget skip entries without position [1]. For 546 include npc, name, icon_type, acceptable and the 528-style position with fX, fY, fZ, uid, tid and area. Icon 1 is inferred.
 
 Signs (property 1254) are 1 not yet available, 2 waits for the end (both grey), 3 has a quest, 4 takes a finished one, 5 is to be spoken to. The kind of the quest × 16 on top changes the color. Goals mark their targets through `IDs`, `Npc` and `TraceNpcs`, and `NpcDifficulty` has to contain the bit of the NPC's difficulty.
+
+## Book of Aeons
+
+Inferred from modules/favorite and addons/Favorite. No client verification yet.
+
+| Direction | Message | Arguments |
+|---|---|---|
+| Server | 168 | Enable after initial state |
+| Client | 27 | Open flag, true from the book |
+| Server | 784 | Masters keyed by npc_id, memories keyed by reward_id with repeat_num, open flag. Also sent without opening on entry, new memories and daily reset |
+| Client | 188 | Array of one to three distinct stack UIDs, master ID, optional context. The book has no physical target |
+| Server | 719 | Master ID, full row, points, source (1 gift, 2 quest, 3 biography), source ID |
+| Server | 268 | Master ID, points after a gift |
+| Client | 63 | Master ID for next earned reward |
+| Server | 757 | Master ID, received_reward keyed by level, acquired_memoirist array, picture_ids array |
+| Client / server | 479 / 342 | Master ID and unlocked picture ID |
+
+A master row includes npc_id, init, favor_lv, favor_val within this level, daily_remain_send_gifts, the three reward fields above and picture_id. Invitation fields stay at zero and false.

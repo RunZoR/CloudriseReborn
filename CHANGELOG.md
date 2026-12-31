@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- New: **Friendship with story characters** Quests, biographies and gifts build friendships and unlock pictures in the Book of Aeons.
+  - FRI-001, export 132, no database step. Self-test only. Check gift limits, points and pictures in W19.
+
 - New: **Report and mute players** You can report a player from the menu of a name, and administrators can read the reports and mute somebody for a time.
   - New `Moderation.cs` and `Game.Moderation.cs`, commands `!reports`, `!mute` and `!unmute`, 467 `complaint.lua`, error -3797719970702283149. Reports go after 90 days and stay out of the log. `IStorage.OwnerOf` also knows a character that is not written yet. OPS-003, self-test only, check T63. Database step 25, no export change.
 

@@ -67,6 +67,7 @@ sealed partial class Game
             await Biographies.Refresh(c, c.Quests, stop);
             await SettleReputation(c, stop);
             Store(c, QuestKey, c.Quests.Save());
+            await RefreshFriendship(c, arriving, stop);
         }
         if (c.Quests is { JustDone: > 0 }) await SkillNews(c, stop);
         for (; c.Quests is { JustDone: > 0 }; c.Quests.JustDone--) _guilds.QuestFinished(c);

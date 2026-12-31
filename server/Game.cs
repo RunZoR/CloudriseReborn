@@ -168,7 +168,7 @@ sealed partial class Game
 
     /// <summary>Messages that read or write files. One player asking for them without end would hold up everybody.</summary>
     static bool IsHeavy(int msg) => msg is 292 or 304 or 166 or 10 or 262 or World.Unstuck // characters, travelling
-        or 11 or 307 or 172 or Biographies.Start or Biographies.Stop // quests
+        or 11 or 307 or 172 or Biographies.Start or Biographies.Stop or 27 or 188 or 63 or 479 // quests and friendship
         or 258 or 198 or 434 or 395 or 127 or 298 or 222 or 140 or 502 // items
         or 29 or 158 or 287 or 243 // shops, trading
         or Forge.Strengthen or Forge.Enchanting or Forge.Repair
@@ -197,6 +197,7 @@ sealed partial class Game
             await TalentMessage(c, msg, a, stop) ||
             await QuestMessage(c, msg, a, stop) ||
             await BiographyMessage(c, msg, a, stop) ||
+            await FriendshipMessage(c, msg, a, stop) ||
             await ItemMessage(c, msg, a, stop) ||
             await ShopMessage(c, msg, a, stop) ||
             await SharedBankMessage(c, msg, a, stop) ||
