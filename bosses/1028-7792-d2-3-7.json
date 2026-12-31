@@ -9,6 +9,7 @@
     {
       "name": "Fight",
       "steps": [
+        { "at": 0.2, "spawn": 7822, "idle": true, "unseen": true, "named": "sboss2", "modes": [7], "note": "the program of 4210254 also looks for the pools of Mona, who has gone" },
         { "at": 10.6, "every": 22.9, "skill": 4210212, "target": "tank", "note": "recorded. Tank: reduce, dodge to the side" },
         { "at": 15.8, "every": 20.1, "skill": 4210213, "target": "near", "note": "recorded. Safe from 3.5 m" },
         { "at": 90.2, "every": 136.7, "skill": 4210214, "note": "recorded. Dodge the circles" },

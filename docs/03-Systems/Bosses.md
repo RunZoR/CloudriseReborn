@@ -26,7 +26,7 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | `strongerBeside` | `npc` with `within` (8 m without a value): beside that one it does the share `damage` more and gets the share `heals` of its health back each second, `buff` shows it, `warn` is what those read who want warnings. It ends 2 m further apart than it begins |
 | `becomes`, `falls`, `dying`, `last` | What this NPC turns into when players defeat it, effects at that place, the skill it uses instead of falling, and the skill it uses when a program takes it away |
 | `rises`, `breaks`, `takes` | The skill it uses first when it gets up after its golden shell was broken. `breaks` is the skill it uses in place of just lying there, its new shell comes when that is over. `takes` is for a helper: when players defeat it, the boss loses one stack of this buff |
-| `carried`, `shatters`, `clears` | For a helper that lies there: whoever uses it gets this buff, whose program ties it to him. `shatters` is the buff of a helper that players have beaten but the programs still need: it stays hidden until one of them gives it health again. `clears` is the buff that the one it has grown on loses when it falls |
+| `carried`, `shatters`, `clears` | For a helper that lies there: whoever uses it gets this buff, whose program ties it to him. `shatters` is the buff of a helper that players have beaten but the programs still need: it stays hidden until one of them gives it health again. It also stays half as long again as its program says, because the boss may come late after a broken shell. `clears` is the buff that the one it has grown on loses when it falls |
 | `swaps` | For a boss: a buff for the number of a helper, `{ "14169": 4109274 }`. When players defeat that helper the boss loses the buff, or gets it if he does not carry it |
 | `thorns` | For a boss: `{ "npcs": [7822], "share": 0.02 }`. Whoever hurts him loses that share of the damage himself, once for each of these helpers that stands |
 | `shelteredBy` | For a boss: a buff for the number of a helper, like `swaps`, but he only ever loses it when that helper falls. It also brings buffs into the export that a program takes from a list |
@@ -107,7 +107,7 @@ The client lists twelve bosses without saying where they stand, all for the diff
 
 ## Bosses who take turns
 
-The last three of Yemo City fight one after another (`Dungeons.Turns`): Yi Siwen, Mona, Yi Jiatuo, each 2.5 seconds after the one before has fallen. The programs name them sboss1 to sboss3, guides of the Chinese version speak of three fights in a row. On extreme the one who is next stands at the side (7818, 7819, called act_sboss2_7 and act_sboss3_7) and casts when the fighter's skill tells it (4210240, 4210241, 4210252). The chest and the portal come after the last one. The absorbing of Yi Jiatuo's pools (4210254) is still missing.
+The last three of Yemo City fight one after another (`Dungeons.Turns`): Yi Siwen, Mona, Yi Jiatuo, each 2.5 seconds after the one before has fallen. The programs name them sboss1 to sboss3, guides of the Chinese version speak of three fights in a row. On extreme the one who is next stands at the side (7818, 7819, called act_sboss2_7 and act_sboss3_7) and casts when the fighter's skill tells it (4210240, 4210241, 4210252). The chest and the portal come after the last one. On extreme Yi Jiatuo takes in the pools of sboss2 and sboss3 (4210254), 15 % more damage for each. Mona has gone by then, so an unseen stand-in carries her name.
 
 ## The closed fight
 

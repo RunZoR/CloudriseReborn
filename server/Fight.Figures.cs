@@ -443,6 +443,9 @@ sealed partial class Fight
             }
 
             public static string Key(object?[] a, int from, int to) => string.Join('.', a[from..to].Select(Lua.Show));
+            /// <summary>What counts for an achievement begins at 0, the scripts of the original server had set it. Anything else is not there yet.</summary>
+            public static object? Counted(string key) => key.StartsWith("Achieve.", StringComparison.Ordinal) ? 0L : null;
+            object? Noted(string key) => Note(key) ?? Counted(key);
             public static double Angle(Spot from, Spot to) => (Math.Atan2(to.Y - from.Y, to.X - from.X) * 180 / Math.PI + 360) % 360;
 
             static readonly Dictionary<string, Lua.Native> Own = Methods<Figure>(new(OfEnemies)
@@ -520,7 +523,7 @@ sealed partial class Fight
                 ["AddChargeLayers"] = (f, a) => { f.S.Recharge(f.Real, (int)N(a, 1), (int)N(a, 2), 0); return null; }, ["AddChargeTimes"] = (f, a) => { f.S.Recharge(f.Real, (int)N(a, 1), 0, N(a, 2)); return null; },
                 // what the programs remember of somebody
                 ["GetCombatCustomValue"] = (f, a) => f.Note("c:" + Key(a, 1, Math.Min(3, a.Length))), ["SetCombatCustomValue"] = (f, a) => { f.Remember("c:" + Key(a, 1, Math.Min(3, a.Length)), V(a, 3), D(a, 4)); return null; },
-                ["GetCustomValue"] = (f, a) => f.Note(Key(a, 1, a.Length)), ["SetCustomValue"] = (f, a) => { if (a.Length > 2) f.Remember(Key(a, 1, a.Length - 1), a[^1]); return null; }, ["DeleteCustomValues"] = (f, a) => { f.Remember(Key(a, 1, a.Length), null); return null; },
+                ["GetCustomValue"] = (f, a) => f.Noted(Key(a, 1, a.Length)), ["SetCustomValue"] = (f, a) => { if (a.Length > 2) f.Remember(Key(a, 1, a.Length - 1), a[^1]); return null; }, ["DeleteCustomValues"] = (f, a) => { f.Remember(Key(a, 1, a.Length), null); return null; },
                 ["SetTeamCustomData"] = (_, _) => null, ["AddCollection"] = (_, _) => null, ["RemoveCollection"] = (_, _) => null, ["IsAchieveComplete"] = (_, _) => false, ["AddAchieveProgress"] = (_, _) => null,
                 // things put somewhere
                 ["GetDummys"] = (f, _) => Lua.Table.Of([.. f.Real.Things.Where(d => d.Beast is null).Select(d => (object?)d.Body)]), ["GetDummyData"] = (f, a) => V(a, 1) is { } key ? f.Dummy?.Row[key] : null, ["SetDummyData"] = (f, a) => { if (f.Dummy is { } d && V(a, 1) is { } key) d.Row[key] = V(a, 2); return null; },

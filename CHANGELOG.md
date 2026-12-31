@@ -4,6 +4,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Fixed: **The giant's slabs wait for him.** They no longer vanish just before the storm when a broken shell has held him up.
+  - Map 2525, D87. A program gives them 80 seconds, and our bosses fall behind the recorded times by a broken shell. Those a program needs again (`shatters`) stay half as long again.
+  - On extreme Yi Jiatuo really takes in his pools now, 15 % more damage for each (4210254 also asks for Mona, who is gone by then). Counters for achievements that a program keeps on the boss himself begin at 0 as well (4101283).
+  - All 108 bosses of dungeons and raids were played on each of their difficulties, 345 fights against five players who strike without a pause and never fall. Every boss can be defeated. Only Cen Ying on hard and extreme stays out of reach when somebody destroys every sign.
 - Improved: **Que Gui's doubles strike together with him.** They change places with him and attack when he does, and one that falls hurts everybody. Find the real one.
   - Map 1064, D93. The programs know him and the doubles as quegui_1, quegui_2 and so on and keep a list of nine places. 3007283 calls them, 3007289, 3007290, 3007292 and 3007293 send all to the edge or to the middle and give each double the buff that says which blow comes next, 3007288 sends them back. The blow of their death (3007284) is half as strong as in the table, our own choice.
   - A step that waits for a buff (`when`) and is done beside something else (`aside`) comes the moment the buff is there, also while its owner is busy.

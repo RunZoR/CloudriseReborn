@@ -401,7 +401,7 @@ sealed partial class Fight
             F.Enter(helper);
             Note(() => $"  calls NPC {tid} at {at.X:0} {at.Y:0}{(life > 0 ? $" for {life:0} ms" : "")}");
             var figure = Of(helper.Npc.Uid)!;
-            if (life > 0) figure.Vanish(life);
+            if (life > 0) figure.Vanish(helper.Role is { Shatters: > 0 } ? life * 1.5 : life); // the boss counts on them, and after a broken shell he may come late
             return figure;
         }
 
@@ -517,8 +517,8 @@ sealed partial class Fight
                 ["GetAllPlayersNonwild"] = (t, _) => t.Players(), ["GetAllPlayersWild"] = (t, _) => t.Players(), ["GetPlayersInRange"] = (t, a) => t.Players(D(a, 2, 1000), SpotOf(V(a, 1)) ?? t.Who.Spot),
                 // The zones of the maps are not in the client. Those of a boss are the place he fights at.
                 ["GetActorsByTrigger"] = (t, _) => Lua.Table.Of([.. t.S.Near(t.Who, 3, t.Who.Spot, 6000, 0)]),
-                ["SetCustomValue"] = (t, a) => { if (a.Length > 2) t.S._sceneNotes[(t.Who.Scene, Figure.Key(a, 1, a.Length - 1))] = a[^1]; return null; }, ["GetCustomValue"] = (t, a) => Figure.Key(a, 1, a.Length) is var key && t.S._sceneNotes.TryGetValue((t.Who.Scene, key), out var noted) ? noted : key.StartsWith("Achieve.", StringComparison.Ordinal) ? 0L : null, // the scripts of the place began to count at 0
-                ["GetAttachedGroundZ"] = (t, a) => t.Who.Ground(SpotOf(V(a, 1)) ?? t.Who.Spot).Z, ["SetFightNpcFightPos"] = (_, _) => null, ["Trail_IsTrailDungeon"] = (_, _) => false, ["SetFightNpcFightingMessage"] = (_, _) => null, ["SetFightNpcAvoidArea"] = (_, _) => null, ["SetSceneAreaGroup"] = (_, _) => null, ["SetSceneZoneVisible"] = (_, _) => null,
+                ["SetCustomValue"] = (t, a) => { if (a.Length > 2) t.S._sceneNotes[(t.Who.Scene, Figure.Key(a, 1, a.Length - 1))] = a[^1]; return null; }, ["GetCustomValue"] = (t, a) => Figure.Key(a, 1, a.Length) is var key && t.S._sceneNotes.TryGetValue((t.Who.Scene, key), out var noted) ? noted : Figure.Counted(key),
+                ["GetAttachedGroundZ"] = (t, a) => t.Who.Ground(SpotOf(V(a, 1)) ?? t.Who.Spot).Z, ["SetFightNpcFightPos"] = (_, _) => null, ["UnSetSpanMask"] = (_, _) => null, ["Trail_IsTrailDungeon"] = (_, _) => false, ["SetFightNpcFightingMessage"] = (_, _) => null, ["SetFightNpcAvoidArea"] = (_, _) => null, ["SetSceneAreaGroup"] = (_, _) => null, ["SetSceneZoneVisible"] = (_, _) => null,
             };
         }
         /// <summary>Places of a map the programs ask for by name. Their outlines were on the original server. These are circles around the points the programs themselves send somebody to.</summary>
