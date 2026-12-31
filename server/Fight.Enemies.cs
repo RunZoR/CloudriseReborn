@@ -558,6 +558,11 @@ sealed partial class Fight
             if (role.Clears > 0) foreach (var o in _enemies.Values.Where(o => o.CalledBy == e.CalledBy && o != e && !o.Dead && Way(o.Npc, e.Npc.X, e.Npc.Y) < 250).ToArray()) Buffs.Remove(o.Npc.Uid, role.Clears);
             if (role.Becomes > 0) Appear(master, role.Becomes, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face);
         }
+        if (_enemies.GetValueOrDefault(e.CalledBy) is { Dead: false, Run.Plan.Swaps: var swaps } lord && swaps.TryGetValue(e.Npc.Tid, out int blessing))
+        {
+            if (Buffs.Has(lord.Npc.Uid, blessing)) Buffs.Remove(lord.Npc.Uid, blessing);
+            else if (_stage is { ForEnemies: true } own) own.Take(lord, blessing, 0); else Buffs.Give(lord.Npc.Uid, blessing, 1, 0, lord.Npc.Uid);
+        }
         _stage?.Fell(e.Npc.Uid, pid);
         if (e.Holds is { } cage) Buffs.Remove(cage.Pid, cage.Buff);
         _stage?.Quiet(e.Npc.Uid);

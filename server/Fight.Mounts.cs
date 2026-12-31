@@ -62,6 +62,8 @@ sealed partial class Fight
     }
     readonly Dictionary<long, Soaring> _soaring = [];
     readonly Dictionary<long, (double Z, long At)> _leapt = []; // where the last jump began
+    /// <summary>In the air after a jump. The client only tells when one begins, and none takes longer than this.</summary>
+    internal bool Leaps(long pid) => _leapt.TryGetValue(pid, out var leap) && Environment.TickCount64 - leap.At < 900;
     const double TakesOff = 60, NearGround = 150; // how far up it is no hill any more, and how much higher than the start it lands at once
     const int Lands = 300, LandsHigh = 3000; // milliseconds without moving after coming down
 

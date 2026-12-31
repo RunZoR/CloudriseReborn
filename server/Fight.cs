@@ -19,6 +19,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public int BesideBuff;
     public long NextRest;
     public bool Idle; // it only stands there
+    public bool Unseen; // no client hears of it
     public Choreography.Form? Form; // its body at the moment, if it is not its own
     public Quests.Npc? Rider; // who sits on it
     public long RiderBefore; // who sat there last, to take it away

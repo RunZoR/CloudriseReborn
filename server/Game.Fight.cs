@@ -96,6 +96,7 @@ sealed partial class Game
 
     static void Present(Connection to, Enemy e)
     {
+        if (e.Unseen) return;
         to.Show(e.Npc.Uid);
         // It enters with one point more: the client passes over a value that stays the same, and its health is told once more after the plate
         to.Post(World.SyncEnter, World.EnterNpc(e.Npc, e.Hp / e.MaxHp, e.MaxHp + 1, e.RisesUntil > Environment.TickCount64));

@@ -373,7 +373,14 @@ sealed partial class Fight
             var from = by.Real.Enemy ?? F._enemies.Values.Where(e => e.Scene == by.Scene && !e.Dead && e.Attackers.Contains(by.Real.Uid)).OrderByDescending(e => e.Npc.Boss).ThenBy(e => Way(e.Npc, by.Spot.X, by.Spot.Y)).FirstOrDefault();
             if (from is not { Dead: false }) return null;
             var boss = from.CalledBy != 0 && F._enemies.GetValueOrDefault(from.CalledBy) is { } first ? first : from;
-            if (boss.Run?.Plan.Forms.Values.Any(f => f.Rider?.Npc == tid) == true || F._enemies.Values.Count(o => o.CalledBy == boss.Npc.Uid) >= MostCalled) return null;
+            if (boss.Run?.Plan.Forms.Values.Any(f => f.Rider?.Npc == tid) == true) return null;
+            var theirs = F._enemies.Values.Where(o => o.CalledBy == boss.Npc.Uid).ToArray();
+            if (theirs.Length >= MostCalled)
+            {
+                // Rocks and the like that nobody has touched stay for the whole fight. The oldest one makes room, somebody new may be needed.
+                if (theirs.Where(o => o.Airy && !o.Unseen && o.Role is null).MinBy(o => o.Npc.Uid) is not { } old) return null;
+                F.Dismiss(old);
+            }
             if (Combat.Create(tid, new Place(boss.Map, at.X, at.Y, at.Z, face)) is not { } npc) { Tell($"there is no NPC {tid} to call"); return null; }
             // The file says how much health they have if it names the skill whose program calls them.
             npc = AsHelper(boss, npc, boss.Run?.Plan.Phases.SelectMany(p => p.Steps).FirstOrDefault(s => s.Spawn == tid && s.By != 0)?.Health ?? 0);
@@ -519,6 +526,9 @@ sealed partial class Fight
             [(1049, "boss4_0")] = (330, 48700, -2560, 2900), [(1049, "boss4_1")] = (-4462, 50157, -1390, 1900), [(1049, "boss4_2")] = (4770, 46761, 370, 1900), [(1049, "boss4_3")] = (380, 52449, 2020, 3800),
         };
 
+        static bool Inside(Figure f, string area) => area.EndsWith("trigger", StringComparison.Ordinal)
+            || Areas.TryGetValue((f.Map, area), out var there) && f.Spot is var at && Math.Abs(at.Z - there.Z) < 700 && Math.Sqrt((at.X - there.X) * (at.X - there.X) + (at.Y - there.Y) * (at.Y - there.Y)) < there.Wide;
+
         /// <summary>
         /// Somebody by the name the programs have given it. The bosses have theirs from the scripts of the dungeons, which only the original server had. So a name with "boss" is
         /// the one who asks or the one it fights for, and the middle of its place of fight is where it stood at first.
@@ -613,7 +623,7 @@ sealed partial class Fight
                 ["SearchActorsAround"] = (f, a) => Lua.Table.Of([.. f.S.Near(f, 3, f.Spot, D(a, 1, 1000), 0)]), ["GetViewPlayers"] = (f, _) => Lua.Table.Of([.. f.S.F.PlayersOn(f.Scene).Select(p => (object?)f.S.Of(p)).OfType<Figure>()]),
                 ["GetSlaveNpcs"] = (f, _) => Lua.Table.Of([.. f.S.F._enemies.Values.Where(e => e.CalledBy == f.Uid && !e.Dead).Select(e => (object?)f.S.Of(e.Npc.Uid))]),
                 ["RemoveAllBuffs"] = (f, _) => { if (!f.IsPlayer) f.S.F.Buffs.Clear(f.Real.Uid); return null; },
-                ["IsInTrigger"] = (f, a) => T(a, 1) is var area && (area.EndsWith("trigger", StringComparison.Ordinal) || Areas.TryGetValue((f.Map, area), out var there) && f.Spot is var at && Math.Abs(at.Z - there.Z) < 700 && Math.Sqrt((at.X - there.X) * (at.X - there.X) + (at.Y - there.Y) * (at.Y - there.Y)) < there.Wide), ["IsRangedMastery"] = (f, _) => f.Real.Person is { } p && Combat.Shoots(p.Vocation, p.Mastery), ["ClearThreatList"] = (f, _) => { if (f.IsPlayer) f.S.F.LoseSightOf(f.Uid); return null; }, ["CopyThreat"] = (_, _) => null,
+                ["IsInTrigger"] = (f, a) => Inside(f, T(a, 1)), ["IsInTriggers"] = (f, a) => V(a, 1) is Lua.Table areas && Enumerable.Range(1, areas.Length).Any(i => areas[(long)i] is string area && Inside(f, area)), ["IsJumping"] = (f, _) => f.IsPlayer && f.S.F.Leaps(f.Uid), ["IsRangedMastery"] = (f, _) => f.Real.Person is { } p && Combat.Shoots(p.Vocation, p.Mastery), ["ClearThreatList"] = (f, _) => { if (f.IsPlayer) f.S.F.LoseSightOf(f.Uid); return null; }, ["CopyThreat"] = (_, _) => null,
                 // what a class fights with: 1 strength, 2 magic, 3 it protects, 4 it heals
                 ["CheckProperty"] = (f, _) => f.Real.Person is { } p && Combat.MainOf(p.Vocation) == "prop_num_add_tech" ? 20L : 17L, // which kind of attack the class has
                 ["GetMasteryPropType"] = (f, _) => f.Real.Person is { } p ? Combat.RoleOf(p.Vocation, p.Mastery) switch { Combat.Tank => 3L, Combat.Healer => 4L, _ => Combat.MainOf(p.Vocation) == "prop_num_add_tech" ? 2L : 1L } : 0L,

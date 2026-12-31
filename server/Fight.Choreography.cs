@@ -240,7 +240,7 @@ sealed partial class Fight
         for (int i = 0; i < step.Count; i++)
         {
             double angle = 2 * Math.PI * i / step.Count + Random.Shared.NextDouble() * 0.5;
-            if (Appear(boss, step.Spawn, x + Math.Cos(angle) * around, y + Math.Sin(angle) * around, z, step.Place is null ? 0 : (Math.Atan2(boss.Home.Y - y, boss.Home.X - x) * 180 / Math.PI + 360) % 360, step.Health) is not { } helper) return;
+            if (Appear(boss, step.Spawn, x + Math.Cos(angle) * around, y + Math.Sin(angle) * around, z, step.Place is null ? 0 : (Math.Atan2(boss.Home.Y - y, boss.Home.X - x) * 180 / Math.PI + 360) % 360, step.Health, step.Unseen) is not { } helper) return;
             helper.Idle = step.Idle;
             if (step.Named != "") _stage?.Name(boss.Scene, step.Named.Replace("#", (i + 1).ToString()), helper.Npc.Uid);
             if (step.Noted != "") _stage?.Enlist(boss.Scene, step.Noted, helper.Npc.Uid);
@@ -254,7 +254,7 @@ sealed partial class Fight
         with { Foe = boss.Npc.Foe, Party = boss.Npc.Party, Tier = boss.Npc.Tier, MadeFor = boss.Npc.MadeFor };
 
     /// <summary>Somebody who fights for a boss appears at a place. Health: in percent of the boss, 0 for an ordinary enemy.</summary>
-    Enemy? Appear(Enemy boss, int tid, double x, double y, double z, double face, double health = 0)
+    Enemy? Appear(Enemy boss, int tid, double x, double y, double z, double face, double health = 0, bool unseen = false)
     {
         if (Combat.Create(tid, new(boss.Map, x, y, z, face)) is not { } npc) { Program.Log($"Boss {boss.Npc.Tid}: there is no NPC {tid} to call"); return null; }
         npc = AsHelper(boss, npc, health);
@@ -265,6 +265,7 @@ sealed partial class Fight
             helper.Seen[58] = false; // nobody can select it
             helper.NextAct = Environment.TickCount64;
         }
+        if (unseen) helper.Airy = helper.Puppet = helper.Unseen = true;
         if (helper.Role is { Height: > 0 and var height })
         {
             helper.Floats = true;

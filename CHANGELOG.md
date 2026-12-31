@@ -4,6 +4,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- New: **Eight signs stand around Cen Ying.** Destroy the one that belongs to her blessing and she loses it. A wrong one gives her another.
+  - Map 1050, D89. The program of 4003437 calls a sign (14169 to 14176) at each of the eight formation stones and gives her a blessing, on hard two at once. There each one also takes 40 % of the damage she suffers, so without the signs nobody could hurt her after the second change. Which sign belongs to which blessing stands in the file (`swaps`).
+  - The programs look for the stones by their names. Their number is not known yet, so places no client hears of stand in for them (`unseen`). Players cannot travel from stone to stone yet, she can.
+  - Three more functions for programs: `UnSetAllBindings` (somebody lets go of everybody), `IsInTriggers` and `IsJumping`. Self-test only.
 - New: **The Heart Demon plays his three games.** He steals your soul, sends a claw after each of you, and calls a blood moon.
   - Map 1057, D84. One game after each quarter of his health, in the order of the dungeon journal. Soul: 4003570 (hard 4003735) leaves everybody one point of life while his body lies at the edge. Ten fragments fill Full Soul Power (4109371), then it finds back into the body. Claws: 4003571 gives everybody two skills for a minute. Concentration parries the claw, only Consciousness Ward helps against Baizu, who takes all health otherwise (14340460). Moon: four mutants (4003601, hard 4003666).
   - What the programs needed for it: `SetHP` for players, their body as property 6, the looks and the name of a player for his copy (`CloneEquips`, property 223 with the table the client makes of a player), and a helper called on behalf of a player hunts that one.

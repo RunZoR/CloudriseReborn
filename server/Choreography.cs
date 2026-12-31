@@ -37,6 +37,8 @@ static class Choreography
         public int Breaks { get; init; }
         /// <summary>For a helper that grows on another one: the buff that one loses when players defeat it, so that something can grow there again.</summary>
         public int Clears { get; init; }
+        /// <summary>For a boss, by the number of a helper: the buff he loses when players defeat that one, or gets if he does not carry it. The right stone takes a blessing from him, a wrong one adds another.</summary>
+        public Dictionary<int, int> Swaps { get; init; } = [];
         /// <summary>For a helper the programs need again: the buff it carries when players have taken all its health. It lies there until a program gives it health.</summary>
         public int Shatters { get; init; }
         /// <summary>For a helper that somebody can pick up: the buff of the player who carries it.</summary>
@@ -253,6 +255,8 @@ static class Choreography
         public double MarkLasts { get; init; }
         /// <summary>The helpers only stand there, to be destroyed.</summary>
         public bool Idle { get; init; }
+        /// <summary>Nobody sees the helper and nobody can hit it. It is only the place the programs look for by its name.</summary>
+        public bool Unseen { get; init; }
         /// <summary>Only while a helper of this kind is left. Others who are called come out of it.</summary>
         public int While { get; init; }
         public Zone[] Zones { get; init; } = [];
@@ -287,6 +291,7 @@ static class Choreography
         Check(plan.Start == "" || plan.Forms.ContainsKey(plan.Start), $"there is no form \"{plan.Start}\" to start with");
         Check(plan is { Basic: >= 0, Far: >= 0, Distance: >= 0 and <= 3000 }, "basic and far are numbers of skills, distance at most 3000");
         Check(plan is { Breaks: >= 0, Carried: >= 0, Shatters: >= 0, Clears: >= 0 }, "breaks is a skill, carried, shatters and clears are buffs");
+        Check(plan.Swaps.All(s => s is { Key: > 0, Value: > 0 }), "swaps gives a buff for the number of a helper");
         Check(plan is { FarFrom: 0, Rises: >= 0 } or { Far: > 0, FarFrom: > 0 and <= 5000, Rises: >= 0 }, "farFrom needs far and is at most 5000, rises is a skill");
         Check(plan.Seeks is null or { To: "boss" or "player", Speed: >= 20 and <= 1000, Touch: >= 30 and <= 1000, Lasts: >= 0 and <= 600, Skill: >= 0, Wakes: >= 0, Feeds: >= 0 and <= 100 }, "seeks goes to \"boss\" or \"player\" with a speed from 20 to 1000, touch from 30 to 1000, lasts at most 600 seconds and feeds at most 100 percent");
         Check(plan.Combo.All(c => c > 0) && (plan.Combo.Length == 0 || plan.Basic > 0), "combo names the usual attacks after basic");
@@ -321,6 +326,7 @@ static class Choreography
                 Check(s.Ends.All(b => b > 0) && s.Loses is >= 0 and <= 90 && s.Stacks is >= 1 and <= 100, at + "ends lists the numbers of buffs, loses is at most 90 percent, stacks are from 1 to 100");
                 Check(s is { Mark: 0, MarkLasts: 0 } || s is { Mark: > 0, Skill: > 0, MarkLasts: >= 0 and <= 600 }, at + "mark is a buff for the target of a skill, markLasts at most 600 seconds");
                 Check(!s.Idle || s.Spawn > 0, at + "only helpers can be idle");
+                Check(!s.Unseen || s.Idle && s.Named != "", at + "only an idle helper with a name can be unseen");
                 int by = s.Spawn > 0 ? 0 : s.By;
                 foreach (int kind in new[] { s.While, s.With, by, s.Cover })
                     Check(kind == 0 || plan.Phases.Any(o => o.Steps.Any(h => h.Spawn == kind || h.Zones.Any(z => z.Stands == kind || z.Leaves == kind))), at + $"it waits for helper {kind}, which nobody calls");
@@ -397,7 +403,7 @@ static class Choreography
             var plans = Files.Values.Select(f => f.Plan).OfType<Plan>().ToArray();
             var steps = plans.SelectMany(p => p.Phases).SelectMany(p => p.Steps).ToArray();
             int[] skills = [.. plans.SelectMany(p => (int[])[p.Basic, p.Far, .. p.Combo]), .. plans.SelectMany(p => p.Phases).SelectMany(p => (int[])[p.Basic, .. p.Combo]), .. steps.Select(s => s.Skill), .. plans.SelectMany(p => (int[])[p.Last, p.Dying, p.Rises, p.Breaks, p.Seeks?.Skill ?? 0, p.Seeks?.Wakes ?? 0])];
-            return [.. skills.Select(id => ("skill", id)).Concat(steps.Select(s => s.Effect).Concat(plans.SelectMany(p => p.Falls)).Select(id => ("effect", id))).Concat(steps.SelectMany(s => (int[])[s.Buff, s.Gives, s.When, .. s.Ends]).Concat(plans.SelectMany(p => (int[])[p.Protects, p.Takes, p.Carried, p.Shatters, p.Clears])).Concat(plans.SelectMany(p => p.Phases).SelectMany(p => (int[])[p.UntilWithout, p.UntilWith])).Select(id => ("buff", id))).Where(n => n.Item2 > 0).Distinct()];
+            return [.. skills.Select(id => ("skill", id)).Concat(steps.Select(s => s.Effect).Concat(plans.SelectMany(p => p.Falls)).Select(id => ("effect", id))).Concat(steps.SelectMany(s => (int[])[s.Buff, s.Gives, s.When, .. s.Ends]).Concat(plans.SelectMany(p => (int[])[p.Protects, p.Takes, p.Carried, p.Shatters, p.Clears, .. p.Swaps.Values])).Concat(plans.SelectMany(p => p.Phases).SelectMany(p => (int[])[p.UntilWithout, p.UntilWith])).Select(id => ("buff", id))).Where(n => n.Item2 > 0).Distinct()];
         }
     }
 
