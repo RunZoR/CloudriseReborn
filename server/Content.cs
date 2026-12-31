@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 126; // raise it when the exported files change, then they are created again
+    public const int Version = 128; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -509,8 +509,9 @@ static partial class Content
             Refresh = Int(row, "dwRefreshType"), Token = token };
     }
 
-    // Where a secret enemy fights, from its skill 4101369. The first one is where it begins, the others are platforms.
-    static readonly Dictionary<int, float[][]> Lairs = new() { [1049] = [[72, 48053, -2680, 275], [-4462, 50157, -1390, 275], [4770, 46761, 370, 195], [380, 52449, 2020, 267]] };
+    // Where secret enemies fight, from their skills 4101369 and 4101140. The first one is where they begin, the others are platforms.
+    static readonly Dictionary<int, float[][]> Lairs = new() { [1049] = [[72, 48053, -2680, 275], [-4462, 50157, -1390, 275], [4770, 46761, 370, 195], [380, 52449, 2020, 267]],
+        [1041] = [[-7258, 5371, 17310, 162]] };
 
     static Dungeons.File DungeonContent(Source from)
     {

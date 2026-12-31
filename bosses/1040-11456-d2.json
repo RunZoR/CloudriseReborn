@@ -1,0 +1,32 @@
+{
+  "boss": 11456,
+  "name": "Li Xiaotang",
+  "basic": 3302197,
+  "modes": [2],
+  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard zones hit is our own choice. The strength of the field between the phantoms is our own choice. The silence of the moving circles is missing.",
+  "phases": [
+    {
+      "name": "Blades",
+      "untilSeconds": 137.8,
+      "steps": [
+        { "at": 9.1, "every": 20.8, "skill": 4101160, "target": "tank" },
+        { "at": 16.6, "every": 33.7, "skill": 4101161, "target": "near", "warn": "7 m away from her!", "color": "yellow" },
+        { "at": 20.5, "every": 36.4, "skill": 4101162, "target": "far", "rush": [1.8, 2.5], "warn": "Dodge her dash!", "color": "yellow" },
+        { "at": 27, "every": 40, "skill": 4101172, "target": "far", "rush": [0.2, 0.6], "note": "time guessed" },
+        { "at": 32.4, "every": 92.8, "skill": 4101165, "target": "tank", "damage": 0, "zones": [{"on": "around", "count": 2, "within": [500, 700], "at": 1.8, "thing": 332074, "radius": 400, "lasts": 30, "every": 3, "ratio": 1.7, "effect": 12400102, "buff": 4102024}, {"on": "around", "count": 10, "within": [700, 2000], "at": 1.8, "thing": 332074, "radius": 400, "lasts": 30, "every": 3, "ratio": 1.7, "effect": 12400102, "buff": 4102024}], "warn": "Remember the circles, they fade!", "color": "yellow" },
+        { "at": 48, "every": 45, "skill": 4101173, "target": "tank", "note": "time guessed. Her sword formation hits everybody" },
+        { "at": 64.1, "every": 92.2, "skill": 4101164, "target": "tank", "damage": 0, "zones": [{"on": "around", "count": 2, "within": [400, 500], "at": 1.8, "thing": 332073, "circles": 150, "radius": 400, "lasts": 30, "every": 2, "ratio": 0.85, "effect": 12400101, "buff": 4102024}, {"on": "around", "count": 2, "within": [700, 1000], "at": 1.8, "thing": 332073, "circles": 150, "radius": 400, "lasts": 30, "every": 2, "ratio": 0.85, "effect": 12400101, "buff": 4102024}, {"on": "around", "count": 2, "within": [1000, 1300], "at": 1.8, "thing": 332073, "circles": 150, "radius": 400, "lasts": 30, "every": 2, "ratio": 0.85, "effect": 12400101, "buff": 4102024}, {"on": "around", "count": 2, "within": [1300, 1600], "at": 1.8, "thing": 332073, "circles": 150, "radius": 400, "lasts": 30, "every": 2, "ratio": 0.85, "effect": 12400101, "buff": 4102024}, {"on": "around", "count": 2, "within": [1600, 1900], "at": 1.8, "thing": 332073, "circles": 150, "radius": 400, "lasts": 30, "every": 2, "ratio": 0.85, "effect": 12400101, "buff": 4102024}, {"on": "around", "count": 2, "within": [1900, 2200], "at": 1.8, "thing": 332073, "circles": 150, "radius": 400, "lasts": 30, "every": 2, "ratio": 0.85, "effect": 12400101, "buff": 4102024}], "warn": "Keep out of the moving circles!", "color": "yellow" },
+        { "at": 92.5, "every": 92.2, "skill": 4101163, "target": "tank", "zones": [{"on": "around", "count": 4, "within": [500, 1500], "at": 2, "thing": 332071, "circles": 250, "radius": 200, "lasts": 30, "every": 1, "ratio": 0.85, "effect": 12400106, "buff": 4102024, "push": [300, 0.5]}, {"on": "around", "count": 4, "within": [500, 1500], "at": 2, "thing": 332072, "circles": -250, "radius": 200, "lasts": 30, "every": 1, "ratio": 0.85, "effect": 12400106, "buff": 4102024, "push": [300, 0.5]}], "warn": "Don't get blown away!", "note": "the repeat is guessed" }
+      ]
+    },
+    {
+      "name": "Phantoms",
+      "untilHelpersGone": true,
+      "next": "Blades",
+      "steps": [
+        { "at": 0, "every": 0, "skill": 4101166, "target": "tank", "damage": 0, "buff": 4102000, "lasts": 60, "zones": [{"on": "boss", "at": 2.3, "thing": 332075, "radius": 4000, "lasts": 60, "every": 1, "ratio": 0.15, "effect": 12400108, "buff": 4102024, "bound": true}], "warn": "Destroy the phantoms!" },
+        { "at": 2.2, "spawn": 11482, "count": 3, "distance": 1500, "idle": true }
+      ]
+    }
+  ]
+}

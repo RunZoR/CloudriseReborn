@@ -10,12 +10,73 @@ sealed partial class Fight
     /// <summary>Called for each boss in a fight, does something twice a second.</summary>
     void Sense(Enemy e, long now)
     {
-        if (e.Run is not { } run || now < run.SensesAt || run.Plan is { Cold: null, Moods: null }) return;
+        if (e.Run is not { } run || now < run.SensesAt || run.Plan is { Cold: null, Moods: null, Wounds: [], Jail: null, Near: null }) return;
         run.SensesAt = now + 500;
         run.Senses++;
         var there = Fighters(e).Select(pid => (Pid: pid, At: where(pid)!)).ToArray();
         if (run.Plan.Cold is { } cold) Chill(e, run, cold, there, now);
+        if (run.Senses % 2 == 0) foreach (var (pid, _) in there) if (LifeOf(pid) >= 0.999) foreach (int wound in run.Plan.Wounds) if (Buffs.Has(pid, wound)) Buffs.Lose(pid, wound, 1);
+        if (run.Held.Count > 0) Unlock(run);
+        if (run.Senses % 2 == 0 && run.Plan.Near is { Buff: > 0 } near && Friends(e).Any(o => Way(e.Npc, o.Npc.X, o.Npc.Y) <= near.Reach)) Buffs.Give(e.Npc.Uid, near.Buff, 1, 0, e.Npc.Uid);
         if (run.Plan.Moods is { } moods && run.Senses % 2 == 0) Feel(e, run, moods, there);
+    }
+
+    /// <summary>The others it fights along with, see <see cref="Choreography.Near"/>.</summary>
+    Enemy[] Friends(Enemy e) => e.Run?.Plan.Near is { } near ? [.. _enemies.Values.Where(o => o != e && o.Scene == e.Scene && !o.Dead && near.Npcs.Contains(o.Npc.Tid))] : [];
+
+    IEnumerable<long> Guilty(Enemy e) => e.Run?.Plan.Jail is { } jail ? Fighters(e).Where(pid => !e.Run.Held.ContainsKey(pid) && Buffs.Find(pid, jail.Buff)?.Stack >= jail.From) : [];
+
+    /// <summary>Everybody with enough of the buff is locked up until somebody destroys the prison.</summary>
+    void Lock(Enemy e, long life)
+    {
+        lock (_lock)
+        {
+            if (e.Dead || e.Life != life || e.Run is not { Plan.Jail: { } jail } run) return;
+            foreach (long pid in Guilty(e).ToArray())
+            {
+                if (where(pid) is not { } at || Appear(e, jail.Npc, at, true) is not { } prison) continue;
+                Buffs.Remove(pid, jail.Buff);
+                Bless(pid, e.Npc.Uid, [new(jail.Holds, 1, 0)]);
+                run.Held[pid] = prison;
+                Note(e, Environment.TickCount64, "locks somebody up");
+            }
+        }
+    }
+
+    void Unlock(Choreography.Run run, bool all = false)
+    {
+        foreach (var (pid, prison) in run.Held.ToArray())
+        {
+            bool open = prison.Dead || !_enemies.ContainsKey(prison.Npc.Uid);
+            if (!all && !open && !_fallen.ContainsKey(pid)) continue;
+            run.Held.Remove(pid);
+            if (!open) Dismiss(prison);
+            Buffs.Remove(pid, run.Plan.Jail!.Holds);
+            Pace(pid);
+        }
+    }
+
+    /// <summary>Each helper of this kind mends the boss and its friends, unless a player stands between them.</summary>
+    void Mend(Enemy e, Choreography.Step step, int after)
+    {
+        long life = e.Life;
+        _ = Later(after, () =>
+        {
+            lock (_lock)
+            {
+                if (e.Dead || e.Life != life) return;
+                var there = Fighters(e, true).Select(pid => where(pid)!).ToArray();
+                foreach (var h in Kind(e, step.By))
+                    foreach (var o in Friends(e).Prepend(e))
+                    {
+                        double way = Way(h.Npc, o.Npc.X, o.Npc.Y);
+                        var line = Feet(h) with { Face = Math.Atan2(o.Npc.Y - h.Npc.Y, o.Npc.X - h.Npc.X) * 180 / Math.PI };
+                        if (o.Hp >= o.MaxHp || there.Any(p => Covers(line, p.X, p.Y, p.Z, 4, way, 100))) continue;
+                        o.Hp = Math.Min(o.MaxHp, o.Hp + o.MaxHp * step.Mends / 100);
+                        frameToViewers(o.Scene, o.Npc.Uid, World.SyncUpdate, World.Health(o.Npc.Uid, o.Hp / o.MaxHp, true));
+                    }
+            }
+        });
     }
 
     /// <summary>

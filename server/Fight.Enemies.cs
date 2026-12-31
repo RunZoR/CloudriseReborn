@@ -56,13 +56,15 @@ sealed partial class Fight
             if (run.Take(now) is { } step)
             {
                 if (step.While != 0 && Called(e, step.While) is null) { e.NextAct = now; return; }
+                if (step.IfAll != 0 && !(Fighters(e) is { Length: > 0 } there && there.All(pid => Buffs.Find(pid, step.IfAll)?.Stack >= Combat.BuffOf(step.IfAll)?.Stacks))) { e.NextAct = now; return; }
+                if (step.Jails && !Guilty(e).Any()) { e.NextAct = now; return; }
                 Extras(e, step, now);
                 if (step.Skill == 0) { if (step.Busy > 0) Stand(e, now); e.NextAct = now + (long)(step.Busy * 1000); return; } // the next one may be due as well
                 doing = step;
                 chosen = Scripted(attacks, step.Skill) is var usual ? usual with { Strength = usual.Strength * step.Damage, Swings = step.Swings, Cools = step.Cools } : null;
                 target = Aimed(e, step.Target, target);
                 if (step.To != 0 && Called(e, step.To)?.Npc is { } goal) target = (target.Pid, new(e.Map, goal.X, goal.Y, goal.Z, 0), Way(e.Npc, goal.X, goal.Y));
-                if (step.By != 0) { Join(e, step.By, chosen!, step, target.Pid); e.NextAct = now; return; }
+                if (step.By != 0) { if (step.Mends > 0) Mend(e, step, chosen!.Sing + 1000); Lay(e, e.Life, target.Pid, step, 0); Join(e, step.By, chosen!, step, target.Pid); e.NextAct = now; return; }
             }
             else
             {
@@ -100,14 +102,17 @@ sealed partial class Fight
         frameToViewers(e.Scene, target.Pid, World.MoveCombat, World.Casting(e.Npc.Uid, Feet(e), attack.Skill, target.Pid, target.At));
         e.NextAct = now + Math.Max(ActEvery, doing is { Busy: > 0 } ? (int)(doing.Busy * 1000) + late : attack.Lasts + 200); // it stands still until the move is over
         if (e.Run is not null && attack.Skill != attacks[0].Skill) Note(e, now, $"skill {attack.Skill}");
-        (e.SingsUntil, e.Sings) = (doing is { Breakable: true } ? now + attack.Sing : 0, attack.Skill);
+        (e.SingsUntil, e.Sings) = (doing is { Breakable: true } && !(run!.Plan.Steady is > 0 and var steady && Buffs.Has(e.Npc.Uid, steady)) ? now + attack.Sing : 0, attack.Skill);
         var rush = doing?.Rush is { } times ? Rush(e, at, target.At, [times[0] + late / 1000.0, times[1] + late / 1000.0], doing.Away) : null;
         long life = e.Life;
         if (doing is { Mark: > 0 }) _ = Later(attack.Sing, () => Mark(e, life, target.Pid, doing));
         if (doing is { Splits.Length: > 0 }) _ = Later(attack.Sing, () => Split(e, life, doing.Splits));
+        if (doing is { Jails: true }) _ = Later(attack.Sing, () => Lock(e, life));
         if (doing is { Rift: true }) _ = Later(attack.Sing + 500, () => Cross(e, life));
         if (doing is { Drains: true }) _ = Later(attack.Sing, () => Drain(e, life));
-        if (doing is { Zones.Length: > 0 }) Lay(e, life, target.Pid, doing, late);
+        if (doing is { Spiral.Length: > 0 }) _ = Later(attack.Sing, () => _ = Soar(e, life, target.Pid, doing));
+        else if (doing is { Hunts.Length: > 0 }) _ = Later(attack.Sing, () => _ = Chase(e, life, target.Pid, doing));
+        else if (doing is { Zones.Length: > 0 }) Lay(e, life, target.Pid, doing, late);
         if (doing is { With: > 0 }) Join(e, doing.With, attack, doing, target.Pid);
         if (doing is { Cover: > 0 }) _ = Later(attack.Lasts, () => { lock (_lock) foreach (var o in Kind(e, doing.Cover)) Dismiss(o); });
         if (doing is { Damage: > 0 } && BossSkill(e, attack, target.Pid, target.At)) return;
@@ -420,7 +425,8 @@ sealed partial class Fight
     (double Damage, bool Critical) Blow(Enemy e, long pid, Stats stats, double mean, bool pure)
     {
         // The order of the client's combat/compute_result_system: amount plus share of the attack, then the defence, then a critical hit.
-        if (e.Run is { Phase.Immune: true }) mean = 0;
+        if (e.Safe || e.Run is { Phase.Immune: true }) mean = 0;
+        mean *= e.Run?.Phase.Taken ?? 1;
         mean *= Buffs.Through(e.Npc.Uid) * (pure ? 1 : 1 - Math.Max(0, Stats.EnemyDefence(e.Npc.Level) - Buffs.Sum(e.Npc.Uid, Buffs.Armor)));
         return Damage(mean, ChanceOf(pid, stats), Buffs.Sum(pid, Buffs.CriticalBonus));
     }
