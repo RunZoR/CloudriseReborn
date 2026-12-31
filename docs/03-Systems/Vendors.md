@@ -97,6 +97,7 @@ The client table `helper_guide` names merchant, place and currency. All five sta
 
 - Estimates: every price, and where they look. No source with the original prices was found. In Dew coins a stone costs 10, an enchantment 20, a recipe 60, a piece of clothing 100, a title 150, a weapon look 250, a bag 300 and a mount 700. The factor is 1.3 for 檀金钞, 2 for 步云令 and 20 for 梦之砂, after what one boss gives. `merchants.prices` multiplies all, `merchants.enabled` closes the shops.
 - The original also asked for reputation. That is still waived for these five.
+- Shop 39 (NPC 2328, map 14) sells bait and rods, see [Fishing](Fishing.md). Food merchant 5521 stood on the same spot after a cutscene and makes room, because the guide of the client names the place of 2328.
 - Portrait vouchers use the existing merchant currencies and gates. See [Portraits and frames](Preferences.md#portraits-and-frames).
 - Left out, because the server lacks the effect: name cards, music, collection books, the vials that last a week, 玉蕊璎珞, 五石指环 and 秘文残片·动态. Shops 513, 510 and 17 are not built. The other missing merchants are listed in [VND-001](../05-Development/Tasks/VND-001.md).
 - Clothes, titles and mounts are sold once and only to a character who can use them. Clothes go to the wardrobe of the account.

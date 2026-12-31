@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 139; // raise it when the exported files change, then they are created again
+    public const int Version = 141; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, along the dry corridor of its floor (see Game.Mausoleum), at least 3 m from the ponds beside it.
@@ -97,7 +97,7 @@ static partial class Content
         ["quest_name"] = 5, ["quest"] = 6, ["quest_dialog"] = 4, ["quest_target"] = 5, ["new_npcs"] = 5, ["quest_camera"] = 10, ["quest_level"] = 3, ["cutscene"] = 2, ["cutscene_replay"] = 3,
         ["skill_book_by_vocation"] = 4, ["prop_mastery"] = 3, ["skill_choice"] = 4, ["skill_upgrade"] = 5, ["skill_group_set"] = 3, ["remnant_page"] = 3, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["public_cd"] = 1, ["skill_pub_cd_info"] = 2, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["vocation_skill_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
         ["model_avatar_configs"] = 2, ["weapon_avatar_configs"] = 2, ["passive_skill"] = 3,
-        ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6, ["cook_recipe"] = 5, ["pocket_upgrade"] = 3, ["cook_pool"] = 9,
+        ["items"] = 5, ["item_source"] = 3, ["fishdropinfo"] = 2, ["recipe"] = 5, ["material"] = 6, ["cook_recipe"] = 5, ["pocket_upgrade"] = 3, ["cook_pool"] = 9,
         ["equip_pool"] = 8, ["equip_rand_mother"] = 12, ["gems"] = 10,
         ["shops"] = 3, ["helper_guide"] = 2, ["npcs"] = 3, ["npc_function"] = 2,
         ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 12,
@@ -186,6 +186,7 @@ static partial class Content
         WriteLessons(from);
         WriteSpirits(from);
         WriteTreasures(from);
+        WriteFishing(from);
         WriteChoreography(from);
         WriteVoices(from);
         WriteBuffNames(from); // after the fight, which knows the buffs
@@ -1389,7 +1390,8 @@ static partial class Content
     {
         [51] = (0, []), [37] = (0, []), [11] = (CloudriseReborn.Shops.Token, []),
         [506] = (0, [134217898, 16783903, 16843245, 16843288, 16843289, 16843291, 67109131, 67109132]), // bag, mount, recipes, stones
-        [540] = (0, [16783912]) // a mount
+        [540] = (0, [16783912]), // a mount
+        [Fishing.Shop] = (Fishing.Coin, [])
     };
 
     /// <summary>The shops of six classes. Those of the later ones are 504 and 505. 539 is on a map nobody can travel to yet.</summary>
@@ -1419,8 +1421,8 @@ static partial class Content
         foreach (var (shop, (currency, _)) in CoinShops)
         {
             if (guide.FirstOrDefault(g => Int(g, "shop_id") == shop) is not { } entry || !int.TryParse(Str(entry, "shop_npc"), out int npc)
-                || guide.FirstOrDefault(g => Int(g, "npc_id") == npc) is not { } person || !int.TryParse(Str(person, "npc_scene"), out int map)
-                || Str(person, "npc_location").Split(';').Select(n => float.TryParse(n, System.Globalization.CultureInfo.InvariantCulture, out float v) ? v : float.NaN).ToArray() is not [var x, var y, var z] || float.IsNaN(x + y + z)
+                || guide.FirstOrDefault(g => Int(g, "npc_id") == npc) is not { } person || !int.TryParse(Unwrapped(Str(person, "npc_scene")).Split('#')[0], out int map)
+                || Unwrapped(Str(person, "npc_location")).Split('#')[0].Split(';').Select(n => float.TryParse(n, System.Globalization.CultureInfo.InvariantCulture, out float v) ? v : float.NaN).ToArray() is not [var x, var y, var z] || float.IsNaN(x + y + z)
                 || (System.Text.RegularExpressions.Regex.Match(Str(entry, "shop_des"), @"tid=\\?""(\d+)") is { Success: true } named ? int.Parse(named.Groups[1].Value) : currency) is not (> 0 and var coin))
             {
                 Program.Log($"Shop {shop}: the client does not say who runs it where");
@@ -1455,7 +1457,7 @@ static partial class Content
         if (Sub(t["items"], (long)tid) is not { } item) return false;
         var effects = Sub(item, "effects");
         return IsScroll(t["items"], t["recipe"], tid) || Sub(item, "enchant") is not null || Int(item, "capacity") > 0
-            || Int(item, "klass") == 6 && tid >> 24 == 4
+            || Int(item, "klass") == 6 && tid >> 24 == 4 || Fishing.IsBait(tid) || Fishing.IsRod(tid)
             || PetLook(effects) != 0 || tid == SignIn.Bell || TitleOf(t, item) != 0 || PortraitOf(t, item) != 0
             || int.TryParse(Str(effects, "Effect_home_recipe"), out int plan) && Sub(t["home_recipe_learn_templates"], (long)plan) is { } lesson && Int(lesson, "learn_type") != 1
             || int.TryParse(Str(effects, "Effect_mount"), out int mount) && Int(Sub(t["collection"], (long)mount), "klass") == Mounts.Kind

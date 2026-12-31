@@ -3,7 +3,7 @@
 
 [Current work](../STATUS.md) · [Roadmap](../ROADMAP.md) · [Task board](../05-Development/Task-Board.md) · [Workflow](../01-Project/Workflow.md)
 
-Content export **139** · SQLite schema **26** · No active handover
+Content export **141** · SQLite schema **26** · No active handover
 
 ## Knowledge
 
@@ -39,6 +39,7 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 | [Enemies](../03-Systems/Enemies.md) | partial | K03, K11, K12, K13 |
 | [Equipment](../03-Systems/Equipment.md) | partial | B04, B05, B07, K62, D65 |
 | [Finder](../03-Systems/Finder.md) | partial | D05, D07, W65 |
+| [Fishing](../03-Systems/Fishing.md) | partial | T18 |
 | [Friends](../03-Systems/Friends.md) | partial | S01 |
 | [GameMaster](../03-Systems/GameMaster.md) | partial | W51, W57, W71 |
 | [Guilds](../03-Systems/Guilds.md) | partial | S04, S05 |

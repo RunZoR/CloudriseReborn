@@ -62,7 +62,7 @@ sealed partial class Game
                 var pause = before is { } it ? Items.PauseOf(it.Tid) : null;
                 bool worked = false;
                 if (pause is not null && _cooldowns.Rests(Pid(c.Selected!), before!.Value.Tid, pause)) { bag.Refuse((int)place, (int)slot); await ItemNews(c, stop); break; }
-                if (bag.Is((int)place, (int)slot, uid) && !await RingBell(c, (int)place, (int)slot, stop) && !await Scroll(c, (int)place, (int)slot, stop) && !await UseForHome(c, (int)place, (int)slot, stop)
+                if (bag.Is((int)place, (int)slot, uid) && !await RingBell(c, (int)place, (int)slot, stop) && !await UseRod(c, (int)place, (int)slot, stop) && !await Scroll(c, (int)place, (int)slot, stop) && !await UseForHome(c, (int)place, (int)slot, stop)
                     && !await Eat(c, (int)place, (int)slot, stop) && !await TreasureBox(c, (int)place, (int)slot, stop))
                 {
                     int? used = bag.At((int)place, (int)slot)?.Tid;

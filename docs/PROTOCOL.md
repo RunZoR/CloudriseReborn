@@ -15,6 +15,7 @@ Numbers overlap across directions, frames, properties and script messages. Read 
 - [Duels](04-Protocol/Duels.md)
 - [Equipment](04-Protocol/Equipment.md)
 - [Finder](04-Protocol/Finder.md)
+- [Fishing](04-Protocol/Fishing.md)
 - [Friends](04-Protocol/Friends.md)
 - [Guilds](04-Protocol/Guilds.md)
 - [Housing](04-Protocol/Housing.md)

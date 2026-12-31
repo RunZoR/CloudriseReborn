@@ -186,6 +186,10 @@ sealed partial class Bag
         NewMaps.Add(scene);
         return m;
     }
+    // The gleaming spots in the water: which one was emptied in which week.
+    const int GleamPlace = -100;
+    public bool HasEmptied(int map, int spot, long week) => Claimed(map, GleamPlace, spot, week);
+    public void Empties(int map, int spot, long week) => Claim(map, GleamPlace, spot, week);
     public int MapResets(long day) => Counted((0, MapReset, 0), day);
     public void CountMapReset(long day) => CountOne((0, MapReset, 0), day);
     public long CompassExperience { get => _claims.GetValueOrDefault((0, CompassPlace, 0)); set => Claim(0, CompassPlace, 0, Math.Min(value, Treasures.MostExperience)); }

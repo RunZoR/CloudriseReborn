@@ -429,7 +429,7 @@ sealed partial class Fight
         public Figure? Of(long uid)
         {
             if (uid == 0) return null;
-            if (_figures.TryGetValue(uid, out var known)) return known;
+            if (_figures.TryGetValue(uid, out var known) || _gleaming.TryGetValue(uid, out known)) return known;
             return F._enemies.ContainsKey(uid) || F.PlaceOf(uid) is not null || _passives.ContainsKey(uid) ? _figures[uid] = new(this, uid) : null;
         }
 
@@ -637,6 +637,7 @@ sealed partial class Fight
             with ??= new();
             with["__dir"] ??= 0L; // where the player walks meanwhile, which his client tells
             var act = new SkillAct(this, who, skill, row.Copy(true), target, aim, with) { Started = started, Seen = seen != 0 ? seen : started, Told = who.IsPlayer ? told : 0, Same = new(seed) };
+            if (skill == Fishing.Cast && who.IsPlayer) (act.Row["launch_time"], act.Row["ending_time"]) = (act.Number("launch_time") + AnswerTakes, Math.Max(1, act.Number("ending_time") - AnswerTakes));
             act.Begin();
             return act;
         }

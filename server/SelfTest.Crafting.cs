@@ -216,7 +216,7 @@ static partial class SelfTest
         hungry.Meal = new Dictionary<string, double> { ["prop_num_add_hp_max"] = 500 };
         Expect(hungry.Stats().Health == before + 500, "die Werte des Essens zählen");
 
-        // Pigments are recipes of the kitchen like any other; only fishing would bring their ingredients.
+        // Pigments are recipes of the kitchen like any other; fishing brings their ingredients.
         Expect(Cooking.Dishes.Where(d => d.Id > 90000).Any(d =>
         {
             var put = new Dictionary<int, int>();

@@ -42,6 +42,12 @@ sealed partial class Game
             return;
         }
         if (look is { } face) c.Place = c.Place with { Face = face };
+        if (Fishing.Decides(cast.Skill))
+        {
+            // Here the client asks the program of the server first. It has told the player why not, and his own client may have begun already.
+            PackTackle(c);
+            if (!_fight.MayBegin(me, cast.Skill)) { await c.Send(stop, 694, me, 3L); return; }
+        }
         object?[]? Rest() => _cooldowns.Use(me, cast.Skill, c.Perks, c.Perks.HasBar(cast.Skill));
         object?[]? refusal;
         if (Combat.HeartOf(cast.Skill) is { } heart)

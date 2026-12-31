@@ -121,6 +121,53 @@ sealed class HeightMap
         return [.. all];
     }
 
+    /// <summary>
+    /// The surface of open water in squares of this size, by the middle of each: number of the square in x and y, height. Water under a bridge counts if somebody
+    /// has room between the two, water inside of a rock does not. Only the parts of the map with one of these places in or near them are read, because unpacking all of a map takes long.
+    /// </summary>
+    public IEnumerable<(int X, int Y, int Z)> Water(int size, IEnumerable<float[]> near)
+    {
+        const int Room = 150;
+        const double Reach = 1200;
+        double breadth = (double)_across * Side * Cell, depth = (double)_down * Side * Cell;
+        var wanted = new HashSet<(int, int)>();
+        foreach (var p in near)
+            foreach (double off in new[] { -Reach, Reach })
+                foreach (double aside in new[] { -Reach, Reach }) wanted.Add(((int)Math.Floor((p[0] + off - _x) / breadth), (int)Math.Floor((p[1] + aside - _y) / depth)));
+        // Block by block and none of them kept: whoever walks over a whole map would hold all of it in memory otherwise.
+        for (int down = 0; down * _down < _high; down++)
+            for (int across = 0; across * _across < _wide; across++)
+            {
+                int wide = Math.Min(_across, _wide - across * _across), high = Math.Min(_down, _high - down * _down);
+                if (!wanted.Contains((across, down)) || BlockAt(across, down) is not { } tiles) continue;
+                double left = _x + across * _across * Side * Cell, bottom = _y + down * _down * Side * Cell;
+                for (int y = (int)Math.Ceiling(bottom / size - 0.5); (y + 0.5) * size < bottom + high * Side * Cell; y++)
+                    for (int x = (int)Math.Ceiling(left / size - 0.5); (x + 0.5) * size < left + wide * Side * Cell; x++)
+                    {
+                        int cx = (int)(((x + 0.5) * size - left) / Cell), cy = (int)(((y + 0.5) * size - bottom) / Cell);
+                        var tile = tiles[cy / Side * wide + cx / Side];
+                        byte[] b = tile.Data;
+                        int at = tile.PlaceOf((cy & 15) << 4 | cx & 15), floors = b[at];
+                        int Of(int floor, int of) => BinaryPrimitives.ReadInt16LittleEndian(b.AsSpan(at + 3 + 7 * floor + of)) * Step;
+                        for (int f = 0; f < floors; f++)
+                        {
+                            if ((b[at + 3 + 7 * f] & 3) != 2) continue;
+                            int surface = Of(f, 1);
+                            bool open = true;
+                            for (int o = 0; o < floors && open; o++) open = o == f || Of(o, 1) <= surface || Of(o, 3) >= surface + Room;
+                            if (open) yield return (x, y, surface);
+                        }
+                    }
+            }
+    }
+
+    Tile[]? BlockAt(int across, int down)
+    {
+        try { return _file($"{across}_{down}.block") is { } b ? Read(b, Math.Min(_across, _wide - across * _across), Math.Min(_down, _high - down * _down)) : null; }
+        catch (ArgumentOutOfRangeException) { throw new InvalidDataException("a block is cut off"); }
+        catch (IndexOutOfRangeException) { throw new InvalidDataException("a block is cut off"); }
+    }
+
     short[] Tops(double x, double y) => TileAt(x, y) is (var tile, var cell) ? tile.At(cell) : [];
 
     (Tile Tile, int Cell)? TileAt(double x, double y)
@@ -132,9 +179,7 @@ sealed class HeightMap
         int wide = Math.Min(_across, _wide - at.X * _across);
         if (!_blocks.TryGetValue(at, out var tiles))
         {
-            try { tiles = _file($"{at.X}_{at.Y}.block") is { } b ? Read(b, wide, Math.Min(_down, _high - at.Y * _down)) : null; }
-            catch (ArgumentOutOfRangeException) { throw new InvalidDataException("a block is cut off"); }
-            catch (IndexOutOfRangeException) { throw new InvalidDataException("a block is cut off"); }
+            tiles = BlockAt(at.X, at.Y);
             _blocks[at] = tiles;
         }
         return tiles is null ? null : (tiles[(ty - at.Y * _down) * wide + tx - at.X * _across], ((int)cy & 15) << 4 | (int)cx & 15);

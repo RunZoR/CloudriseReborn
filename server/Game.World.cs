@@ -173,6 +173,7 @@ sealed partial class Game
                 _fight.Blank(pid);
                 PresentSite(c);
                 PresentTreasures(c);
+                PresentGleaming(c);
                 ShowProgress(c);
                 if (c.Place.Copy is { } entered && Dungeons.All.ContainsKey(entered.Map) && !IsCleared(entered) && entered.See($"told/{pid}")) await Tell(c, "The way out appears after the last boss. To leave earlier use the button beside the map or type !leave", stop);
                 await c.Send(stop, ExteriorAll, c.Mall!.Wardrobe());

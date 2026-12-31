@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- New: **Fishing** Buy a rod and bait in Cloudrise, cast your line and stop the ring in time to catch fish.
+  - FSH-001: programs of skill 50 and the rods, message 524, own spots with a weekly limit, water from the height data, shop 39. Chances, prices and places are estimates. Export 141, no database step, self-test only, T18 open.
+
 - Improved: **Switching equipment sets** Sets of equipment are no longer switched in a fight or while fallen and only take pieces your level allows.
   - EQP-005: check on message 127 and on set places. The plans of the gear planner stay in the client. Self-test only, T59 open, no export or database step.
 

@@ -29,6 +29,7 @@ static partial class SelfTest
         public bool WithBiographies; // and which of the biographies are open
         const long RowsChange = 523; // what the passives change comes at any moment, the tests of the programs look at it without a client
         public bool WithLight; // and which light a map has
+        public bool WithGleaming; // and the gleaming spots in the water
 
         public async Task Start()
         {
@@ -88,6 +89,7 @@ static partial class SelfTest
                             Around.Add(who);
                         }
                         if (LastType == World.SyncLeave) for (int i = 0; i + 8 <= p.Length; i += 8) Around.Remove(BinaryPrimitives.ReadInt64LittleEndian(p.AsSpan(i)));
+                        if (!WithGleaming && LastType is (World.SyncEnter or World.SyncEnterFinish) && p.Length >= 8 && Fishing.IndexOf(BinaryPrimitives.ReadInt64LittleEndian(p)) >= 0) continue;
                         // What is told of an enemy as soon as it stands there: the number over it, whether it can be pushed, and its level and health once more
                         if (!WithPlates && LastType == World.SyncUpdate && p.Length >= 10 && BinaryPrimitives.ReadInt64LittleEndian(p) > 100_000 && (BinaryPrimitives.ReadUInt16LittleEndian(p.AsSpan(8)) & 0xFFF) is 86 or World.PushProof or 9) continue;
                         if (!WithElixirs && LastType == World.SyncUpdate && p.Length >= 10 && (BinaryPrimitives.ReadUInt16LittleEndian(p.AsSpan(8)) & 0xFFF) == Elixirs.Supply) continue;
