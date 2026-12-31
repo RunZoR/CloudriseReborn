@@ -42,10 +42,11 @@ static partial class SelfTest
             var serve = Program.Serve(listener, game, stop.Token);
             _ = game.RunWorld(stop.Token);
             int[] classes = [.. Enumerable.Range(0, 10).Where(v => Combat.IsClass(v))];
+            accounts.SetPassword("Listener", "ein gutes Wort", true);
             foreach (int v in classes) accounts.SetPassword("Teller" + v, "ein gutes Wort", true);
             var all = new Tale();
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            await Task.WhenAll(classes.Select(v => Tells(game, (IPEndPoint)listener.LocalEndpoint, accounts, v, all, stop.Token)));
+            await Task.WhenAll([ActedTalks(game, (IPEndPoint)listener.LocalEndpoint, accounts, stop.Token), .. classes.Select(v => Tells(game, (IPEndPoint)listener.LocalEndpoint, accounts, v, all, stop.Token))]);
             Console.WriteLine($"     Hauptgeschichte: {classes.Length} Klassen, {all.Quests} Quests in {clock.Elapsed.TotalSeconds:0} s: {all.Talks} Gespräche, {all.Things} Personen oder Dinge als Ziel, {all.Places} Orte, {all.Foes} Kämpfe, {all.Excluded.Count} Quests schließt eine andere aus");
             Console.WriteLine($"     Auf eine andere Karte nach einer Abgabe: {all.Led.Count} mit Hilfe des Servers ({string.Join(", ", all.Led)}), {all.Alone.Count} allein ({string.Join(", ", all.Alone)})");
             Console.WriteLine($"     Mit !story zurück auf eine versteckte Karte: {string.Join(", ", all.Back)}");
@@ -63,6 +64,38 @@ static partial class SelfTest
         }
         catch (Exception e) { Console.WriteLine("Teil Hauptgeschichte FEHLGESCHLAGEN: " + e); return false; }
         finally { stop.Cancel(); if (Directory.Exists(dir)) try { Directory.Delete(dir, true); } catch (IOException) { } }
+    }
+
+    /// <summary>The texts that are played without a window: they come once, right after their step, and only with the quests they are tried with.</summary>
+    static async Task ActedTalks(Game game, IPEndPoint at, Accounts accounts, CancellationToken stop)
+    {
+        const int Tried = 3605, Other = 2290; // both have such a text, the second one is not tried yet
+        string?[] texts = [.. Quests.All.Values.SelectMany(q => new[] { q.Acts?.Accepted, q.Acts?.Finished, q.Acts?.Submitted }).Where(t => t is not null)];
+        Expect(texts.Length > 1000 && texts.All(t => t!.StartsWith("L(\"") && t.Split('\n').All(line => line.Contains("[d_perform type="))), $"Gespielte Gespräche: {texts.Length} Texte, die der Client Zeile für Zeile lesen kann");
+        var (p, tcp, _) = await Enter(at, accounts.Issue(accounts.Find("Listener")!, IPAddress.Loopback), "Listener", stop);
+        using var closing = tcp;
+        var walker = new Walker(game, p, stop);
+        var c = await walker.Arrive("Listener", 0);
+        var s = c.Quests!;
+        // The step has to be told before the text: the client shows the quest first
+        bool Heard(int step, string? text) => walker.Said.FindIndex(m => m is [long id, ..] && id == step) is >= 0 and var told && walker.Said.FindIndex(m => m is [643L, ..]) > told && walker.Said.Count(m => m is [643L, LText t] && t.Code == text) == 1 && walker.Said.Count(m => m is [643L, ..]) == 1;
+        async Task Beside(int map, int tid)
+        {
+            var npc = Quests.On(map).First(n => n.Tid == tid);
+            await game.GoForTest(c, new(map, npc.X + 100, npc.Y, npc.Z, 0), stop);
+            await walker.Until(() => c.InWorld && c.Place.Map == map);
+            walker.Said.Clear();
+        }
+        var (q, other) = (Quests.All[Tried], Quests.All[Other]);
+        Expect(q.Acts is { Accepted: not null, Finished: not null } && other.Acts?.Accepted is not null, "Gespielte Gespräche: die Quests dafür haben ihre Texte");
+        await Beside(q.Map, q.AcceptNpc);
+        await walker.Say(307, Tried, 0);
+        Expect(await walker.Until(() => s.Active.ContainsKey(Tried)) && Heard(636, q.Acts!.Accepted), "Gespielte Gespräche: nach dem Annehmen kommt der erste Text");
+        await Beside(q.SubmitMap, q.SubmitNpc);
+        Expect(await walker.Until(() => s.Active.GetValueOrDefault(Tried) == Quests.Ready, walker.Look) && Heard(100, q.Acts!.Finished), "Gespielte Gespräche: am Ziel kommt der zweite");
+        await Beside(other.Map, other.AcceptNpc);
+        await walker.Say(307, Other, 0);
+        Expect(await walker.Until(() => s.Active.ContainsKey(Other)) && !walker.Said.Any(m => m is [643L, ..]), "Gespielte Gespräche: eine andere Quest bleibt noch stumm");
     }
 
     const string OutOfSight = "hidden";

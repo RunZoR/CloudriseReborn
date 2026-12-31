@@ -9,9 +9,9 @@ For whoever reviews or merges [pull request 7](https://github.com/RunZoR/Cloudri
 
 ## State
 
-- Branch `classes-and-dungeons` of Titanciv/CloudriseReborn: `main` at 584907c and everything built here since 28 December. Commits are only added, never rewritten. Nothing is uncommitted.
-- Both lines had used export 122 for different content, so this went on with 123 and is 134 now. The game data is read again on the first start. Database step 23 comes from main. Titles saved by exports 118 and 119 of this line move from the settings to the bag on entering (`Honors`, `MoveTitles`).
-- A complete self-test on Windows with the installed game and export 125 passed all 3825 checks on 31 December (commit f762ab3). The commits after it, with exports up to 134, have passed part by part on tables made for them, not yet with the installed game.
+- Branch `classes-and-dungeons` of Titanciv/CloudriseReborn: `main` at 804b82d and everything built here since 28 December. Commits are only added, never rewritten. Nothing is uncommitted.
+- Both lines had used export 122 for different content, so this went on with 123 and is 135 now. The game data is read again on the first start. The database steps come from main. Titles saved by exports 118 and 119 of this line move from the settings to the bag on entering (`Honors`, `MoveTitles`).
+- A complete self-test on Windows with the installed game and export 125 passed all 3825 checks on 31 December (commit f762ab3). The commits after it, with exports up to 135, have passed part by part on tables made for them, not yet with the installed game.
 - The joined version has not been played. What was seen before it is in the [test evidence](../CLIENT-TESTS.md) and nowhere else.
 
 ## How both lines fit together
@@ -26,6 +26,7 @@ For whoever reviews or merges [pull request 7](https://github.com/RunZoR/Cloudri
 | Titles, treasure maps, calendar, lessons, reasons for a disconnect, game pack, test channel | From main, unchanged. |
 | Animals of the Summoners, movement of others | Both lines had found the same fault on their own. `SeenWith` tells what is said about a thing to those who see its master, `DummyAct.Casts` announces its skills. The way ahead of main counts on the ground, and whether somebody stands on the ground comes from the layers of height the client names (`Floor.Holds`). |
 | Phantoms, puppets, interrupts, reach of skills | Solved in both lines, the way of this one stayed. The checks of main for them run and pass (`SelfTest.Classes.cs` and part `zauber`). |
+| Portraits | Built twice as well. Ours stay (`Honors.cs`, `Game.Honors.cs`), for each character. `Portraits.cs` of main keeps them for the account and is left out, its table stays empty. |
 | Places of a quest without a travel point | Built twice. The way of this line stayed (`Secluded.cs`, `Game.Secluded.cs`), because it is for all quests, asks with the window of the client, leads back out and knows where a fallen player gets up. `Game.StoryWays.cs` and `Story.Hidden` are gone, `Story.Gates` is used. `SelfTest.MainStory.cs` answers the window. |
 | Merchants | Grocers sell food only. `gear.sellSupplies` brings the gems, stones and crystals of main back. |
 | Loot | The rules of main. `dungeons.lootLimits` switches the limits per day and week off. |
@@ -35,7 +36,7 @@ Checks and cases of this line begin at 51 (K51 to K93, D51 to D96, W51 to W71), 
 
 ## If main has moved on
 
-Conflicts come in `CHANGELOG.md`, `docs/STATUS.md`, `docs/CLIENT-TESTS.md` and the dashboard. Keep both sides, the dashboard is written anew by `sync-docs.ps1`. Raise the export above 134 only if its content changes.
+Conflicts come in `CHANGELOG.md`, `docs/STATUS.md`, `docs/CLIENT-TESTS.md` and the dashboard. Keep both sides, the dashboard is written anew by `sync-docs.ps1`. Raise the export above 135 only if its content changes.
 
 ## Worked on here next
 

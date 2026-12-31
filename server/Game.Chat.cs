@@ -9,6 +9,9 @@ sealed partial class Game
         {
             case 115 when !Allowed(c, c.Watch.Lines.Take(), "too many chat lines"):
                 break;
+            case 115 when _moderation.MutedFor(c.Account) is { } left: // every channel, whispers too
+                await c.Send(stop, Friends.Error, ChatForbidden, Moderation.Words(left));
+                break;
             case 115 when c.InWorld && a.Length > 1 && a[0] is long channel && a[1] is string { Length: > 0 and <= 1000 } text:
                 await Chat(c, channel, text, a.ElementAtOrDefault(2), stop);
                 break;

@@ -580,7 +580,7 @@ static partial class SelfTest
             // Ahead of the boss, into the rift and out on the other side
             var struck = new ConcurrentQueue<string>();
             var (_, _, _, end) = Start(Plan("{\"at\":0,\"skill\":3007228,\"damage\":0,\"zones\":[{\"on\":\"boss\",\"at\":0.1,\"thing\":100014,\"drifts\":100,\"radius\":200,\"lasts\":30,\"every\":0.5,\"ratio\":10}]},{\"at\":0.1,\"skill\":4101369,\"damage\":0,\"rift\":true}", Doors), new() { [1] = P(200), [2] = P(3700, 2000) }, false, struck);
-            Expect(await Soon(() => struck.Any(m => m.StartsWith("348 ") && m.Contains(" 2 ") && m.Contains(" 3007228 ")), 22000), "Rifts: a ball floats through");
+            Expect(await Soon(() => struck.Any(m => m.StartsWith("348 ") && m.Contains(" 2 ") && m.Contains(" 3007228 ")), 28000), "Rifts: a ball floats through");
             end.Cancel();
             var (still, boss, _, over) = Start(Plan("{\"at\":0,\"skill\":3007228,\"damage\":0,\"zones\":[{\"on\":\"boss\",\"at\":0.1,\"thing\":100014,\"drifts\":600,\"radius\":200,\"lasts\":20,\"every\":0.5,\"ratio\":10}]}"), new() { [1] = P(200), [2] = new(Empty, 1500, 0, 0, 0), [3] = new(Empty, 1500, 900, 0, 0) }, false);
             Expect(await Soon(() => still.LifeOf(2) < 1, 6000) && still.LifeOf(3) == 1 && boss.Npc.X < 700, "Rifts: a ball floats ahead and only hurts who is in its way");

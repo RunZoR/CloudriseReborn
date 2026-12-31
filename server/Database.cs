@@ -23,9 +23,43 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets, DungeonClaims, Cutscenes, BiographyTables, ReputationTables, AccountBankTable, OnlineTime];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets, DungeonClaims, Cutscenes, BiographyTables, ReputationTables, AccountBankTable, OnlineTime, AccountPortraits, ModerationTables];
 
     const string OnlineTime = "ALTER TABLE characters ADD COLUMN online_ms INTEGER NOT NULL DEFAULT 0 CHECK (online_ms >= 0);";
+
+    // Where main keeps portraits. Here they are with the settings of a character, see Honors, but the steps have to stay the same in both.
+    const string AccountPortraits = """
+        CREATE TABLE account_portraits (
+            account TEXT NOT NULL REFERENCES account_shop(account) ON DELETE CASCADE,
+            portrait_id INTEGER NOT NULL,
+            PRIMARY KEY (account, portrait_id)
+        );
+        """;
+
+    // What players report, and who may not write in the chat, see Moderation. Reports stay when a character is deleted, but only for a time.
+    const string ModerationTables = """
+        CREATE TABLE player_reports (
+            id               INTEGER PRIMARY KEY AUTOINCREMENT,
+            reported_at      TEXT    NOT NULL,
+            reporter_id      INTEGER NOT NULL,
+            reporter_name    TEXT    NOT NULL,
+            reporter_account TEXT    NOT NULL COLLATE NOCASE,
+            target_id        INTEGER NOT NULL,
+            target_name      TEXT    NOT NULL,
+            target_account   TEXT    NOT NULL COLLATE NOCASE,
+            reason           TEXT    NOT NULL,
+            content          TEXT    NOT NULL DEFAULT '',
+            closed_at        TEXT,
+            closed_by        TEXT
+        ) STRICT;
+        CREATE INDEX player_reports_by_reporter ON player_reports (reporter_account, reported_at);
+        CREATE TABLE account_mutes (
+            account  TEXT NOT NULL COLLATE NOCASE PRIMARY KEY,
+            until    TEXT NOT NULL,
+            muted_by TEXT NOT NULL,
+            muted_at TEXT NOT NULL
+        ) STRICT;
+        """;
 
     // What the characters of an account share. It stays when one of them is deleted.
     const string AccountBankTable = """
@@ -1042,7 +1076,13 @@ sealed class Database : IStorage
                 .DistinctBy(r => r[0]));
         }
         if (c.Mall is { } m) Sync("character_outfits", pid, ["slot"], ["exterior_id"], m.Array.OfType<LuaTable>().Select(o => o.Array.ToArray()));
-        if (c.Preferences is { } preferences) Do(_write, "UPDATE characters SET preferences = @1 WHERE id = @0", pid, Pickle.Pack(preferences));
+        if (c.Preferences is { } preferences)
+        {
+            Do(_write, "UPDATE characters SET preferences = @1 WHERE id = @0", pid, Pickle.Pack(preferences));
+            long portrait = Honors.Shown(preferences); // the lists of friends and guilds look for it with the properties, also when somebody is away
+            if (Do(_write, "UPDATE character_properties SET value = @2 WHERE character_id = @0 AND name = @1", pid, Honors.Actor, portrait) == 0 && portrait != 0)
+                Do(_write, "INSERT INTO character_properties (character_id, name, value) VALUES (@0, @1, @2)", pid, Honors.Actor, portrait);
+        }
         if (c.Craft is { } craft)
         {
             Sync("character_recipes", pid, ["recipe_id"], ["crafted", "next_at"], List(craft["recipes"]).OfType<LuaTable>().Select(o => o.Array.ToArray()));
@@ -1251,6 +1291,18 @@ sealed class Database : IStorage
     readonly HashSet<string> _unreadable = [];
 
     public List<string> Names() { lock (_reading) return [.. Rows(_read, "SELECT name FROM characters").Select(r => (string)r[0]!)]; }
+
+    public (string Name, string Account)? OwnerOf(long pid)
+    {
+        Change?[] open; // older first. Taken before reading: what is written in between is found in the file
+        lock (_gate) open = [_writing.GetValueOrDefault(pid), _pending.GetValueOrDefault(pid)];
+        (string Name, string Account)? found;
+        lock (_reading) found = Rows(_read, "SELECT name, account FROM characters WHERE id = @0", pid).Select(r => ((string, string)?)((string)r[0]!, (string)r[1]!)).FirstOrDefault();
+        foreach (var change in open.OfType<Change>())
+            if (change.Gone) found = null;
+            else if (change.Account is { } account && (change.Whole?["prop_base_name"] as string ?? found?.Name) is { } name) found = (name, account);
+        return found;
+    }
 
     public IEnumerable<string> CharacterAccounts(string name)
     {

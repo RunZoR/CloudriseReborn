@@ -14,7 +14,7 @@ static class Items
     }
 
     /// <summary>What using an item does. Consume is how many are used up. Gear: it holds a random piece of equipment of this item level. Any: one of these items. Exterior: clothes for the wardrobe. Portrait and Title: see <see cref="Honors"/>.</summary>
-    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0, int[]? Pool = null, int[]? Any = null, int Exterior = 0, int Portrait = 0, int Title = 0, int[][]? Elixirs = null);
+    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0, int[]? Pool = null, int[]? Any = null, int Exterior = 0, int Title = 0, int Portrait = 0, int[][]? Elixirs = null);
 
     /// <summary>How long an item cannot be used again, in ms, and the shared cooldowns it starts. Potions of all kinds rest together, for instance.</summary>
     public sealed record Pause(int Time, int[] Together);
@@ -209,6 +209,14 @@ sealed partial class Bag
     public bool HasSignExtra(int day) => SignRound > 0 && _claims.GetValueOrDefault((0, SignExtra, day)) == SignRound;
     public void TakeSignExtra(int day) => _claims[(0, SignExtra, day)] = SignRound;
     // The titles: until when each lasts, in milliseconds, and which one is worn at each place.
+    // Book of Aeons. Keep the gift and its cost in one inventory save.
+    public const int Favour = -90, GiftDay = -91, GiftCount = -92, ReturnedGift = -93, Portrait = -94;
+    public (int Place, int Slot, int Tid)? GiftStack(long uid) =>
+        _items.FirstOrDefault(x => x.Value.Uid == uid) is { Value: { } i } stack && !Held.Contains(uid) && i.Count > 0
+            && stack.Key.Place == PlaceOf(Items.Of(i.Tid)!) ? (stack.Key.Place, stack.Key.Slot, i.Tid) : null;
+
+    public long MasterValue(int kind, int npc) => _claims.GetValueOrDefault((0, kind, npc));
+
     const int TitlePlace = -80, TitleWorn = -81;
     public const long ForGood = 1;
     public IEnumerable<(int Title, long Ends)> Titles() => _claims.Where(c => c.Key is { Map: 0, Mode: TitlePlace }).Select(c => (c.Key.Source, c.Value));

@@ -3,7 +3,7 @@ id: SYS-VENDORS
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: e499732c8d167e16ad6d2cb215ce2b5908189df554e3fdbf4cee911b5098783a
+source_digest: 2fdbc182cbb0231288dae37557a2bdb39d282ea05c15afd01ac5dcc95d9ca5c5
 review_interval_days: 30
 sources: [server/Shops.cs, server/Game.Shops.cs, server/SelfTest.Coins.cs]
 tests: [B05, B09, B10, B11, B12, W02]
@@ -60,7 +60,7 @@ Sixteen merchants sell for money to those with enough [reputation](Reputation.md
 - The window of reputation shows the goods of a faction from anywhere. Buying needs the merchant.
 - Clothes, weapon looks, titles and companions are sold once and only to a character who can use them.
 - Shop 60 with NPC 2075 on map 14 takes 应卯签, which boxes give. It sells a home recipe, one piece of clothing and the bell of the [calendar](Windows.md#dragonstar-calendar), prices are estimates.
-- Not built: 78 sells only things for friendship, which waits for [FRI-001](../05-Development/Tasks/FRI-001.md). 539 stands on map 3007, which nobody can travel to. Portraits, music and collection books are left out as below.
+- Not built: 78 sells only things for friendship, which waits for [FRI-001](../05-Development/Tasks/FRI-001.md). 539 stands on map 3007, which nobody can travel to. Music and collection books are left out as below.
 
 ## Equipment against players
 
@@ -97,7 +97,8 @@ The client table `helper_guide` names merchant, place and currency. All five sta
 
 - Estimates: every price, and where they look. No source with the original prices was found. In Dew coins a stone costs 10, an enchantment 20, a recipe 60, a piece of clothing 100, a title 150, a weapon look 250, a bag 300 and a mount 700. The factor is 1.3 for 檀金钞, 2 for 步云令 and 20 for 梦之砂, after what one boss gives. `merchants.prices` multiplies all, `merchants.enabled` closes the shops.
 - The original also asked for reputation. That is still waived for these five.
-- Left out, because the server lacks the effect: portraits, name cards, music, collection books, the vials that last a week, 玉蕊璎珞, 五石指环 and 秘文残片·动态. Shops 513, 510 and 17 are not built. The other missing merchants are listed in [VND-001](../05-Development/Tasks/VND-001.md).
+- Portrait vouchers use the existing merchant currencies and gates. Who has one already cannot buy it again. See [Portraits and titles](Windows.md#portraits-and-titles).
+- Left out, because the server lacks the effect: name cards, music, collection books, the vials that last a week, 玉蕊璎珞, 五石指环 and 秘文残片·动态. Shops 513, 510 and 17 are not built. The other missing merchants are listed in [VND-001](../05-Development/Tasks/VND-001.md).
 - Clothes, titles and mounts are sold once and only to a character who can use them. Clothes go to the wardrobe of the account.
 - 7589 moved from the place a cutscene shows to this one, and quests 3387 and 5682 lead there.
 

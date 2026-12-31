@@ -4,6 +4,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Improved: **Friends see your portrait.** Friends and guild members see the portrait you chose, also while you are away, and your group sees a new one at once.
+  - Joined with main up to 804b82d. From main: friendship with the masters, reports and mutes, the acted talks of quest 3605 as a first try.
+  - Portraits were built twice. Those of this line stay (`Honors`, unlocked and chosen for each character, seen in the real client on 2026-12-30), `Portraits.cs` of main is left out. From main only: a merchant does not sell a portrait you have, groups and friends are told about a new one. The choice is also written to `character_properties`, where lists of players look for it.
+  - Export 135, database steps up to 25. The table `account_portraits` of main stays empty here. Self-test only.
 - New: **Shouts for your skills.** In the skill window you can write lines your character says by itself, for a skill, when it falls or when somebody joins your group.
   - K93, `addons/TeamShout`. The client still has the programs of the original server for it (450223 to 450226, 450234, 450235, 450241, 450242), they run here with what they asked for: text, names, list of skills (`Shouts`, `Fight.Shouts.cs`, `Game.Shouts.cs`, `Content.Shouts.cs`).
   - Six moments no program waits for come from the server: logging in and out, joining a group or a guild, and others doing so. `Teams.Grew`, `Guilds.Grew`. Lines carry `[teamshout]`, so everybody can hide them in the settings of the chat.
@@ -174,6 +178,18 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
   - The hearts of a fight were only counted out at the next tick, up to a second later (`PoolOf`). A check failed on a busy computer because of it.
   - Six more checks no longer depend on the speed of the computer or on chance: zones on the ground count from the moment the boss begins and he does not strike in between, the blow with which a summoned animal leaps is a certain one (`forced_state` 1), because one in five is seen through and moves nobody, as in the original (`effect_do_result` in the client's `combat/server/combat_system`).
   - A handover for the join is in [docs/09-Handover/ACTIVE.md](docs/09-Handover/ACTIVE.md). No export or storage change. Self-test only.
+
+- New: **First acted talk** One side quest in the open world now plays its short talk after you accept it and when you reach its goal.
+  - Message 643 for quest 3605 only, as a try. `Quest.Acts` from `quest_dialog`, `Quests.Acted`. QST-004 step 3, self-test only, W20 open. Export 133, no database step.
+
+- New: **Friendship with story characters** Quests, biographies and gifts build friendships and unlock pictures in the Book of Aeons.
+  - FRI-001, export 132, no database step. Self-test only. Check gift limits, points and pictures in W19.
+
+- New: **Report and mute players** You can report a player from the menu of a name, and administrators can read the reports and mute somebody for a time.
+  - New `Moderation.cs` and `Game.Moderation.cs`, commands `!reports`, `!mute` and `!unmute`, 467 `complaint.lua`, error -3797719970702283149. Reports go after 90 days and stay out of the log. `IStorage.OwnerOf` also knows a character that is not written yet. OPS-003, self-test only, check T63. Database step 25, no export change.
+
+- New: **Portraits and frames** Unlock portraits and frames from vouchers and choose how your character appears to other players.
+  - SOC-003. Account-wide unlocks and per-character choices. Export 131, database step 24. Server self-test only, real-client check T39 remains open.
 
 - New: **Character online time** Each character now keeps its time spent online.
   - Counts after entering the world, including map loads. Earlier time is unavailable; biography conditions remain for BIO-001. Saved apart from the quests, so a second sign-in cannot touch quest progress. Self-test only, database step 23, W18 open.

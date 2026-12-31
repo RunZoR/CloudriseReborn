@@ -117,6 +117,7 @@ static partial class SelfTest
                             && Activities.Knows((quest is LuaTable of ? of["ID"] : quest) as long? ?? 0)) continue;
                         if (!WithActivities && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 67 or World.InvokeClient
                             && Pickle.Unpack(p) is [67L, ..] or [_, Agenda.Window, "SetActivitiesTables" or "UpdateActivityDate" or "UpdateDateChangeTime", ..]) continue;
+                        if (!WithBiographies && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 168 or 784 or 719) continue;
                         if (!WithBiographies && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Biographies.All or Biographies.Unlocked or Biographies.Changed or Biographies.Daily) continue;
                         if (!WithFriends && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is Friends.About or Friends.FriendList or Friends.IgnoredList or Friends.Change) continue;
                         return p;

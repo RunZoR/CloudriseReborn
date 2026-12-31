@@ -125,6 +125,7 @@ sealed partial class Game
             Program.Log(_fight.UsePrograms(set.SkillPrograms, enemies: set.Enemies.Programs) ? $"The skills of {(!set.SkillPrograms ? "the enemies" : set.Enemies.Programs ? "players and enemies" : "the players")} follow the programs of the client"
                 : "The programs of the client are not there, the skills go by the tables");
         _homes = new(_store);
+        _moderation = new(dataDir);
         OldSaves.Import(dataDir, _store);
         _lastPid = Math.Max(1000, _store.LastId());
         foreach (var name in _store.Names()) CountName(name, 1);
@@ -154,7 +155,7 @@ sealed partial class Game
     readonly SharedBank _shared;
     readonly AuctionHouse _auction;
     readonly Cooldowns _cooldowns = new();
-    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop), RunLessons(stop), RunMail(stop), RunGuilds(stop), RunDaylight(stop), RunAuction(stop), RunDungeons(stop));
+    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop), RunLessons(stop), RunMail(stop), RunGuilds(stop), RunDaylight(stop), RunAuction(stop), RunDungeons(stop), RunReports(stop));
 
     readonly HashSet<Task> _playing = [];
 
@@ -191,7 +192,7 @@ sealed partial class Game
 
     /// <summary>Messages that read or write files. One player asking for them without end would hold up everybody.</summary>
     static bool IsHeavy(int msg) => msg is 292 or 304 or 166 or 10 or 262 or World.Unstuck // characters, travelling
-        or 11 or 307 or 172 or Biographies.Start or Biographies.Stop or Chapters.Take // quests
+        or 11 or 307 or 172 or Biographies.Start or Biographies.Stop or Chapters.Take or 27 or 188 or 63 or 479 // quests and friendship
         or 258 or 198 or 434 or 395 or 127 or 298 or Bag.ShareSet or Bag.OrderSet or 222 or 140 or 502 // items
         or 29 or 158 or 287 or 243 // shops, trading
         or Forge.Strengthen or Forge.Enchanting or Forge.Repair
@@ -221,6 +222,7 @@ sealed partial class Game
             await QuestMessage(c, msg, a, stop) ||
             await BiographyMessage(c, msg, a, stop) ||
             await ChapterMessage(c, msg, a, stop) ||
+            await FriendshipMessage(c, msg, a, stop) ||
             await ItemMessage(c, msg, a, stop) ||
             await ShopMessage(c, msg, a, stop) ||
             await SharedBankMessage(c, msg, a, stop) ||
@@ -236,8 +238,8 @@ sealed partial class Game
             await PetMessage(c, msg, a, stop) ||
             await AstralMessage(c, msg, a, stop) ||
             await InspectMessage(c, msg, a, stop) ||
-            await PortraitMessage(c, msg, a) ||
             await TitleMessage(c, msg, a, stop) ||
+            await PortraitMessage(c, msg, a) ||
             await TeamMessage(c, msg, a, stop) ||
             c.InWorld && DropMessage(c, msg, a) ||
             c.InWorld && FinderMessage(c, msg, a) ||

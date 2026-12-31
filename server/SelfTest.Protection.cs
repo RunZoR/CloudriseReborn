@@ -29,6 +29,7 @@ static partial class SelfTest
             OldAccounts(Path.Combine(dir, "alte-konten"));
             Tickets(dir);
             AccountRoles(Path.Combine(dir, "roles"));
+            Moderating(Path.Combine(dir, "moderation"));
             await AccountFile(Path.Combine(dir, "account-file"));
             var accounts = new Accounts(dir);
             using (var db = new Database(dir)) // somebody played here without a password before

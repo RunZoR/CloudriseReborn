@@ -3,7 +3,7 @@ id: SYS-WINDOWS
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: e482aa72c17ff885531fefdb9beb41c8d735ab4a406211fb8454ba4d79328dca
+source_digest: 20d19c344ebc8da6d574a71477de01c7ddc2e57f696a1e3c226e924865c009bc
 review_interval_days: 30
 sources: [server/Game.Windows.cs, server/Gestures.cs, server/Fight.Gestures.cs, server/GuildRules.cs, server/Cards.cs, server/Visible.cs, server/Daylight.cs, server/Game.Daylight.cs, server/Agenda.cs, server/Game.Agenda.cs, server/SignIn.cs, server/Game.SignIn.cs, server/Game.Gear.cs, server/Shouts.cs, server/Game.Shouts.cs, server/Fight.Shouts.cs, server/Content.Shouts.cs, server/SelfTest.Shouts.cs, server/Achievements.cs, server/Game.Achievements.cs, server/Content.Achievements.cs, server/SelfTest.Achievements.cs, server/Titles.cs, server/Game.Titles.cs, server/Content.Titles.cs]
 tests: [K07, K93, S10, T27, W58, W59, W60, W61, W62, W65, W66, W67, W68, T31]
@@ -89,7 +89,7 @@ A comparison of all messages the scripts of the client can send with those this 
 
 ## Portraits and titles
 
-The client has the tables of both, the server says who owns what (`Honors`). A portrait is picture * 65536 + frame in property 105, the owned ones stand in 394, and 1049 opens the window for changes. Owned are the pictures of the class and the plain frames from the beginning, a guess, everything else comes with an item that says `Effect_portrait`. Titles are told after a login (461) and one by one (242), property 175 holds those somebody wears by number: one before the name, one as a line of its own. Both are kept with the settings of the character (`honors`).
+The client has the tables of both, the server says who owns what (`Honors`). A portrait is picture * 65536 + frame in property 105, the owned ones stand in 394, and 1049 opens the window for changes. Owned are the pictures of the class and the plain frames from the beginning, a guess, everything else comes with an item that says `Effect_portrait`. Titles are told after a login (461) and one by one (242), property 175 holds those somebody wears by number: one before the name, one as a line of its own. Both are kept with the settings of the character (`honors`). The shown portrait is also written to `character_properties`, so friends and guilds see it while its owner is away.
 
 ## What opens the entries of the menu
 

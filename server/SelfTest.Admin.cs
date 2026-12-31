@@ -54,7 +54,7 @@ static partial class SelfTest
             while (true) { var f = await p.Next(); if (p.LastType == World.TimeSync) return all; if (p.LastType == 0) all.Add(Pickle.Unpack(f)); }
         }
 
-        var (boss, tcpBoss, _) = await Join("Meister", "Spielleiter");
+        var (boss, tcpBoss, bossPid) = await Join("Meister", "Spielleiter");
         using var closingBoss = tcpBoss;
         var (guest, tcpGuest, guestPid) = await Join("Opfer", "Mit Leerzeichen");
         using var closingGuest = tcpGuest;
@@ -66,7 +66,7 @@ static partial class SelfTest
         bool IsWhoHelp(object?[] m) => Equals(m[0], 378L) && m.ElementAtOrDefault(3) is string text && text.Contains("!who: players online");
 
         foreach (var line in new[] { "!help", "!who", "!level 50", "!money 1000", "!coins 5", "!item 17077317", "!heal", "!summon Spielleiter", "!tp Spielleiter", "!announce Hallo",
-            "!kick Spielleiter", "!ban Spielleiter", "!unban Opfer", "!grantadmin Opfer", "!revokeadmin Meister", "!map 3", "!TP Cloudrise", "!enemy", "!buff 1034052" }) await Type(guest, line);
+            "!kick Spielleiter", "!ban Spielleiter", "!unban Opfer", "!grantadmin Opfer", "!revokeadmin Meister", "!mute 5m Spielleiter", "!unmute Opfer", "!mute", "!reports", "!reports 1", "!map 3", "!TP Cloudrise", "!enemy", "!buff 1034052" }) await Type(guest, line);
         Expect((await Until(guest)).Count == 0 && (await Until(boss)).Count == 0 && accounts.Find("Meister") is { Admin: true, Banned: false }
             && accounts.Find("Opfer") is { Admin: false }, "an ordinary player cannot use administrator commands");
 
@@ -113,6 +113,9 @@ static partial class SelfTest
         await Type(boss, "!announce Neustart in 5 Minuten");
         var said = await Get(guest, 378);
         Expect((long)said[1]! == 5 && (string)said[3]! == "Server: Neustart in 5 Minuten", "Servernachricht an alle");
+        await Until(boss);
+
+        guest = await Moderated(boss, bossPid, guest, guestPid, accounts, game, Answer, Until, Get, stop);
         await Until(boss);
 
         accounts.SetPassword("Spielleiter", "ein gutes Wort", false);

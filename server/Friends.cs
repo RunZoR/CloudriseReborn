@@ -92,6 +92,16 @@ sealed class Friends(IStorage store, Func<long, Connection?> playing)
         }
     }
 
+    public void PortraitChanged(Connection c, long value)
+    {
+        lock (_lock)
+        {
+            if (!c.Friends.Announced) return;
+            long pid = PidOf(c);
+            foreach (var o in Watching(store.Contacts(pid), pid)) Tell(o, Change, pid, "portrait", value);
+        }
+    }
+
     public void Left(Connection c)
     {
         lock (_lock)

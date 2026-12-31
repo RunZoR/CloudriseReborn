@@ -18,6 +18,12 @@ static partial class SelfTest
             Expect(db.Load("a").Single()["prop_base_name"] is "Ärmel" && db.Contacts(1).Count == 0, "Freunde: ältere Datenbank erweitert, Charaktere unverändert");
             Expect(db.Search("äRM", 10).Select(p => p.Pid).SequenceEqual([1, 2]) && db.Search("ärm", 1).Count == 1 && db.Search("%", 10).Count == 0 && db.Search("' OR 1=1 --", 10).Count == 0, "Freunde: Suche nach Teilen des Namens, auch mit Umlaut");
             Expect(db.People([1, 1, 99]) is { Count: 1 } found && found[1].Level == Levels.First + 4 && found[1].Seen.Year == 2026, "Freunde: Angaben zu Abgemeldeten");
+            var chosen = new LuaTable().Set(Honors.Key, new LuaTable().Set("portrait", 357L << 16 | 105));
+            foreach (var settings in new[] { chosen, chosen, new LuaTable() }) // twice, then the one from the beginning again
+            {
+                db.Save(1, IStorage.PreferenceKey, settings);
+                Expect(SpinWait.SpinUntil(() => db.People([1])[1].Portrait == Honors.Shown(settings), 5000), "Freunde: auch wer abgemeldet ist, zeigt sein Porträt");
+            }
             using (db.Together())
             {
                 db.SaveContact(1, 2, Contact.Friend);

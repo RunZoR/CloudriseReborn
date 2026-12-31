@@ -29,6 +29,7 @@ Never delete `players.db-wal` or `players.db-shm` while they are there. They bel
 | `account_bank_items` | Storage shared by the characters of an account: `account`, `slot` 1 to 16, the rest as in `character_items`. Only change them while the server is off |
 | `account_exteriors` | Clothes from the shop window, for all characters of the account: `exterior_id`, `price` paid, `bought_at` (UTC) |
 | `account_mounts` | Unlocked mounts, for all characters of the account: `mount_id`, `unlocked_at` (UTC) |
+| `account_portraits` | Version 24. Stays empty. Main keeps unlocked portraits for the whole account here, this line keeps them with the settings of each character. |
 | `character_outfits` | What a character wears of these clothes: `slot`, `exterior_id` |
 | `character_favourite_mounts` | Mounts the mount key may take: `mount_id` |
 | `character_contacts` | Friends and ignored players: `character_id`, `contact_id`, `relation` (`friend`, `requested` or `ignored`), `since` (UTC). A friendship has two rows, one for each side. A request has one, from the player who asks. The view `contacts_by_name` shows the same with names, it is only for reading |
@@ -64,6 +65,8 @@ Never delete `players.db-wal` or `players.db-shm` while they are there. They bel
 | `character_residence_tasks` | Version 16. Day number, progress and reward claim per character and residence task. The server day starts at 06:00 |
 | `character_properties` | Everything else the game client sent when the character was made, mostly the looks |
 | `accounts` | Accounts with a password. `role`: `player` or `admin`. `banned`: 0 or 1 |
+| `account_mutes` | Accounts that may not write in the chat: `account`, `until` (UTC), `muted_by`, `muted_at`. Only change them while the server is off |
+| `player_reports` | Reports of players about others: `reported_at` (UTC), who sent it, who is meant, `reason`, `content` (sent along, not checked), `closed_at` and `closed_by`. Deleted after 90 days |
 | `imported_files` | Which files from before the database have been taken over |
 
 - **New item:** add a row to `character_items` with `character_id`, `place` 2, a free `slot` (from 1), `item_id` and `count`. Leave `uid`, `basic_values` and `random_values` empty (NULL), the server fills them in.
@@ -113,6 +116,7 @@ Es geht auch bei laufendem Server, mit zwei Regeln:
 | `account_bank_items` | Gemeinsames Lager der Charaktere eines Kontos: `account`, `slot` 1 bis 16, der Rest wie in `character_items`. Nur bei ausgeschaltetem Server ändern |
 | `account_exteriors` | Kleidung aus dem Shopfenster, für alle Charaktere des Kontos: `exterior_id`, `price` bezahlter Preis, `bought_at` Zeit in UTC |
 | `account_mounts` | Freigeschaltete Mounts, für alle Charaktere des Kontos: `mount_id`, `unlocked_at` Zeit in UTC |
+| `account_portraits` | Version 24. Bleibt leer. Die Hauptlinie speichert hier freigeschaltete Porträts für das ganze Konto, diese Linie bei den Einstellungen jeder Figur. |
 | `character_outfits` | Was ein Charakter von dieser Kleidung trägt: `slot` Platz, `exterior_id` |
 | `character_favourite_mounts` | Mounts, die die Reittaste nehmen darf: `mount_id` |
 | `character_contacts` | Freunde und Ignorierte: `character_id`, `contact_id`, `relation` (`friend` Freund, `requested` angefragt, `ignored` ignoriert), `since` Zeit in UTC. Eine Freundschaft hat zwei Zeilen, eine je Seite. Eine Anfrage hat eine, vom Fragenden. Die Ansicht `contacts_by_name` zeigt dasselbe mit Namen und ist nur zum Lesen da |
@@ -148,6 +152,8 @@ Es geht auch bei laufendem Server, mit zwei Regeln:
 | `character_residence_tasks` | Version 16. Tagesnummer, Fortschritt und abgeholte Belohnung je Figur und Wohnaufgabe. Tagesbeginn um 6 Uhr Serverzeit |
 | `character_properties` | Alles Übrige, was der Client beim Erstellen geschickt hat, vor allem das Aussehen |
 | `accounts` | Konten mit Passwort. `role`: `player` Spieler oder `admin` Verwalter. `banned` gesperrt: 0 oder 1 |
+| `account_mutes` | Konten, die nicht im Chat schreiben dürfen: `account`, `until` bis wann (UTC), `muted_by` von wem, `muted_at` seit wann. Nur bei ausgeschaltetem Server ändern |
+| `player_reports` | Meldungen von Spielern über andere: `reported_at` Zeit (UTC), wer gemeldet hat, wer gemeint ist, `reason` Grund, `content` mitgeschickter Text (ungeprüft), `closed_at` und `closed_by`. Werden nach 90 Tagen gelöscht |
 | `imported_files` | Welche Dateien aus der Zeit vor der Datenbank schon übernommen sind |
 
 - **Neuer Gegenstand:** Zeile in `character_items` mit `character_id`, `place` 2, einem freien `slot` (ab 1), `item_id` und `count` anlegen. `uid`, `basic_values` und `random_values` leer lassen (NULL), die füllt der Server.

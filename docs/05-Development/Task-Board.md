@@ -22,7 +22,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 |---|---|---|---|---|---|
 | 1 | 1 | [CMB-004](Tasks/CMB-004.md) · Align projectile travel and cast timing with haste | in-progress | — | T02, K17, K18, K15 |
 | 2 | 1 | [DNG-001](Tasks/DNG-001.md) · Reach and finish every dungeon by its original route | in-progress | — | T06, D01, D02, D04, D12, D13, D15 |
-| 2 | 1 | [QST-004](Tasks/QST-004.md) · Restore missing scenes and journeys of the main story | in-progress | — | W17, W12, W13 |
+| 2 | 1 | [QST-004](Tasks/QST-004.md) · Restore missing scenes and journeys of the main story | in-progress | — | W17, W20, W12, W13 |
 | 3 | 1 | [BOS-001](Tasks/BOS-001.md) · Give the remaining dungeon bosses their own fights | in-progress | [CMB-001](Tasks/CMB-001.md) | T51, D08 |
 | 3 | 2 | [BOS-002](Tasks/BOS-002.md) · Give the raid bosses their own fights | in-progress | [BOS-001](Tasks/BOS-001.md) | T52, D14 |
 | 5 | 1 | [PVP-001](Tasks/PVP-001.md) · Verify duel boundaries | in-progress | — | K08, S08 |
@@ -60,6 +60,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | 4 | 2 | [VND-001](Tasks/VND-001.md) · Build the merchants that are still missing | review | — | B09, B11, B12 |
 | 4 | 3 | [ACT-003](Tasks/ACT-003.md) · Collect daily sign-in rewards | review | — | T27 |
 | 6 | 1 | [ACH-001](Tasks/ACH-001.md) · Build achievements | review | — | W14, W68 |
+| 6 | 2 | [FRI-001](Tasks/FRI-001.md) · Build friendship with the masters | review | — | W14, W19 |
 | 6 | 2 | [SOC-003](Tasks/SOC-003.md) · Choose portraits and avatars | review | — | T39 |
 | 6 | 2 | [TTL-001](Tasks/TTL-001.md) · Unlock and display titles | review | — | T31 |
 | 6 | 3 | [ONL-001](Tasks/ONL-001.md) · Count the time online | review | — | W14, W18 |
@@ -104,7 +105,6 @@ No tasks.
 | 6 | 2 | [EXP-002](Tasks/EXP-002.md) · Show exploration progress and area rewards | backlog | — | T12 |
 | 6 | 2 | [EXP-004](Tasks/EXP-004.md) · Join public area quests | backlog | — | T14 |
 | 6 | 2 | [EXP-005](Tasks/EXP-005.md) · Discover encounters while exploring | backlog | — | T15 |
-| 6 | 2 | [FRI-001](Tasks/FRI-001.md) · Build friendship with the masters | backlog | — | W14 |
 | 6 | 2 | [FSH-002](Tasks/FSH-002.md) · Record catches in the fish book | backlog | [FSH-001](Tasks/FSH-001.md), [COL-001](Tasks/COL-001.md) | T19 |
 | 6 | 2 | [PET-001](Tasks/PET-001.md) · Feed and develop companions | backlog | — | T22, W07 |
 | 6 | 2 | [PET-002](Tasks/PET-002.md) · Name companions and use their skills | backlog | [PET-001](Tasks/PET-001.md) | T23, W07 |
@@ -125,6 +125,6 @@ No tasks.
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
 | 3 | 1 | [OPS-001](Tasks/OPS-001.md) · Carry many players at once | backlog | — | T62 |
-| 3 | 1 | [OPS-003](Tasks/OPS-003.md) · Report and mute players | backlog | — | T63, W06 |
+| 3 | 1 | [OPS-003](Tasks/OPS-003.md) · Report and mute players | review | — | T63, W06 |
 | 3 | 2 | [OPS-002](Tasks/OPS-002.md) · Install and join from other computers | backlog | — | N04, N02, N03 |
 | 3 | 2 | [OPS-005](Tasks/OPS-005.md) · Give servers without the game their data | review | — | N05 |

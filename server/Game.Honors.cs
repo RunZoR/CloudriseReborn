@@ -12,8 +12,13 @@ sealed partial class Game
         long pid = Pid(c.Selected!);
         var frame = World.Portrait(pid, Honors.Shown(next));
         lock (_world) foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, frame);
+        _friends.PortraitChanged(c, Honors.Shown(next));
+        _teams.PortraitChanged(c);
         return Task.FromResult(true);
     }
+
+    /// <summary>Whether an item with this portrait would be of any use to the character.</summary>
+    internal static bool MayGetPortrait(Connection c, int id) => c is { Selected: { } actor, Items: { } bag } && Honors.AddPortrait(actor[IStorage.PreferenceKey] as LuaTable, bag.Vocation, id) is not null;
 
     void KeepHonors(Connection c, LuaTable next)
     {

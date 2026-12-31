@@ -108,6 +108,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
 
     /// <summary>Bosses of dungeons that have fallen, for the reputation.</summary>
     public LuaTable Titles = new(); // the titles it wears, replaced and never changed, because others read it
+    public HashSet<int> Memories = [];
     public bool CalendarShown; // the calendar opens by itself once per login
     public long BountyDay; // for which day the client knows the bounties
     public readonly System.Collections.Concurrent.ConcurrentQueue<(long Player, int Map, int Mode, int Boss)> Beaten = [];
@@ -379,7 +380,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
             Log($"← Type {type}, {payload.Length} bytes cannot be read ({e.Message}): {Convert.ToHexString(payload.AsSpan(0, Math.Min(64, payload.Length)))}");
             return;
         }
-        if (v.Length > 0 && v[0] is not 97L) Log($"← Type 0x{type:X2}: {(v[0] is long n && IsPrivate(n) ? n + " (Chat)" : string.Join(", ", v.Select(Pickle.Dump)))}");
+        if (v.Length > 0 && v[0] is not 97L) Log($"← Type 0x{type:X2}: {(v[0] is long n && IsPrivate(n) ? n + " (Chat)" : v is [_, Game.ComplaintScript, ..] ? $"{v[0]} (Report)" : string.Join(", ", v.Select(Pickle.Dump)))}");
         if (v.Length > 0 && v[0] is long msg) await game.Handle(this, (int)msg, v[1..], stop);
     }
 
