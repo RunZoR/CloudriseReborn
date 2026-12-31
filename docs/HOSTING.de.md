@@ -190,7 +190,7 @@ Charaktere gehören zum Kontonamen. Auf dem eigenen PC ohne Passwort ist das `lo
 Von außen kann niemand `local` oder einen Namen beanspruchen, der schon Charaktere hat. Ein Passwort bekommen sie nur von dir, am Server. Spielst du lokal
 unter einem anderen Namen, gib ihm ein Passwort, bevor du andere hereinlässt.
 
-Im Spiel zeigt `!help` die Befehle für Verwalter, darunter `!kick`, `!ban` und `!unban`, siehe [COMMANDS.md](COMMANDS.md) (englisch).
+Im Spiel zeigt `!help` die Befehle für Verwalter, darunter `!kick`, `!ban`, `!unban`, `!mute` und `!reports`, siehe [COMMANDS.md](COMMANDS.md) (englisch).
 
 ## Der Shop
 

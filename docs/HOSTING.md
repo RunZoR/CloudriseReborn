@@ -190,7 +190,7 @@ Characters belong to the account name. On your own PC without a password that na
 Nobody can claim `local`, or a name that already has characters, from outside. Only you can give them a password, on the server. Choose the name you play
 with locally and give it a password before you let others in.
 
-In the game, administrators type `!help`. It includes `!kick`, `!ban` and `!unban`, see [COMMANDS.md](COMMANDS.md).
+In the game, administrators type `!help`. It includes `!kick`, `!ban`, `!unban`, `!mute` and `!reports`, see [COMMANDS.md](COMMANDS.md).
 
 ## The shop
 

@@ -50,6 +50,9 @@ sealed partial class Game
         ("kick", "!kick player: disconnect a player"),
         ("ban", "!ban player or account: lock the account and disconnect"),
         ("unban", "!unban account: unlock it"),
+        ("mute", "!mute TIME player or account: no chat for that time, e.g. 30m, 2h or 7d. You can specify account:NAME or character:NAME. !mute alone lists who is muted"),
+        ("unmute", "!unmute player or account: may write in the chat again"),
+        ("reports", "!reports (NUMBER or player): open reports of players, one of them in full, or all about a player. !reports done NUMBER closes one"),
         ("grantadmin", "!grantadmin account or character: grant administrator rights. You can specify account:NAME or character:NAME"),
         ("revokeadmin", "!revokeadmin account or character: remove administrator rights. You can specify account:NAME or character:NAME"),
         ("test", "!test: a guided test of what is new. It prepares everything, says what to do and asks. Answer with !yes, !no WHAT HAPPENED or !skip. !test list shows all, !test NUMBER a certain one"),
@@ -434,6 +437,15 @@ sealed partial class Game
             case "ban" or "unban":
                 await Ban(c, w[0].Equals("ban", StringComparison.OrdinalIgnoreCase), From(1), stop);
                 break;
+            case "mute" or "unmute":
+                bool mute = w[0].Equals("mute", StringComparison.OrdinalIgnoreCase);
+                try { await MuteCommand(c, mute, w, From(mute ? 2 : 1), stop); }
+                catch (IOException e) when (e.InnerException is Microsoft.Data.Sqlite.SqliteException) { await Say(e.Message); }
+                break;
+            case "reports":
+                try { await ReportsCommand(c, w, From(1), stop); }
+                catch (IOException e) when (e.InnerException is Microsoft.Data.Sqlite.SqliteException) { await Say(e.Message); }
+                break;
             case "grantadmin" or "revokeadmin":
                 await ChangeAdmin(c, w[0].Equals("grantadmin", StringComparison.OrdinalIgnoreCase), w.Length > 1 ? line[(line.IndexOf(' ') + 1)..].Trim() : "", stop);
                 break;
@@ -499,25 +511,12 @@ sealed partial class Game
     {
         Task Say(string text) => Tell(c, text, stop);
         if (accounts is null) { await Say("Administrator roles require accounts with passwords"); return; }
-        const string accountPrefix = "account:", characterPrefix = "character:";
-        bool accountOnly = who.StartsWith(accountPrefix, StringComparison.OrdinalIgnoreCase);
-        bool characterOnly = who.StartsWith(characterPrefix, StringComparison.OrdinalIgnoreCase);
-        string name = (accountOnly ? who[accountPrefix.Length..] : characterOnly ? who[characterPrefix.Length..] : who).Trim();
-        if (name.Length == 0)
+        if (who.Length == 0)
         {
             await Say("Use: " + Help.First(h => h.Name == (grant ? "grantadmin" : "revokeadmin")).Text);
             return;
         }
-
-        var matches = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (!characterOnly && accounts.Find(name) is { } direct) matches.Add(direct.Name);
-        if (!accountOnly)
-            lock (_lock)
-                matches.UnionWith(_store.CharacterAccounts(NameKey(name)));
-        if (matches.Count == 0) { await Say("No matching account or character"); return; }
-        if (matches.Count > 1) { await Say("That name matches several accounts. Use account:NAME to choose the account"); return; }
-
-        string account = matches.Single();
+        if (await OneAccount(c, who, stop) is not { } account) return;
         var result = accounts.SetAdmin(account, grant, by: c.Account);
         if (result == Accounts.AdminChange.Changed && !grant)
             foreach (var online in SignedIn().Where(o => o.Account.Equals(account, StringComparison.OrdinalIgnoreCase)))
@@ -532,6 +531,24 @@ sealed partial class Game
             _ => grant ? $"Account {account} is now an administrator. Sign in again to use the role"
                 : $"Account {account} is no longer an administrator",
         });
+    }
+
+    /// <summary>The account of this name or of the character of this name, also offline. Null after an answer if there is none or more than one. Only with passwords.</summary>
+    async Task<string?> OneAccount(Connection c, string who, CancellationToken stop)
+    {
+        Task Say(string text) => Tell(c, text, stop);
+        const string accountPrefix = "account:", characterPrefix = "character:";
+        bool accountOnly = who.StartsWith(accountPrefix, StringComparison.OrdinalIgnoreCase);
+        bool characterOnly = who.StartsWith(characterPrefix, StringComparison.OrdinalIgnoreCase);
+        string name = (accountOnly ? who[accountPrefix.Length..] : characterOnly ? who[characterPrefix.Length..] : who).Trim();
+        var matches = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!characterOnly && accounts!.Find(name) is { } direct) matches.Add(direct.Name);
+        if (!accountOnly)
+            lock (_lock)
+                matches.UnionWith(_store.CharacterAccounts(NameKey(name)));
+        if (matches.Count == 0) { await Say("No matching account or character"); return null; }
+        if (matches.Count > 1) { await Say("That name matches several accounts. Use account:NAME to choose the account"); return null; }
+        return matches.Single();
     }
 
     async Task Ban(Connection c, bool ban, string who, CancellationToken stop)

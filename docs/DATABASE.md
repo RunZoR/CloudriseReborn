@@ -64,6 +64,8 @@ Never delete `players.db-wal` or `players.db-shm` while they are there. They bel
 | `character_residence_tasks` | Version 16. Day number, progress and reward claim per character and residence task. The server day starts at 06:00 |
 | `character_properties` | Everything else the game client sent when the character was made, mostly the looks |
 | `accounts` | Accounts with a password. `role`: `player` or `admin`. `banned`: 0 or 1 |
+| `account_mutes` | Accounts that may not write in the chat: `account`, `until` (UTC), `muted_by`, `muted_at`. Only change them while the server is off |
+| `player_reports` | Reports of players about others: `reported_at` (UTC), who sent it, who is meant, `reason`, `content` (sent along, not checked), `closed_at` and `closed_by`. Deleted after 90 days |
 | `imported_files` | Which files from before the database have been taken over |
 
 - **New item:** add a row to `character_items` with `character_id`, `place` 2, a free `slot` (from 1), `item_id` and `count`. Leave `uid`, `basic_values` and `random_values` empty (NULL), the server fills them in.
@@ -148,6 +150,8 @@ Es geht auch bei laufendem Server, mit zwei Regeln:
 | `character_residence_tasks` | Version 16. Tagesnummer, Fortschritt und abgeholte Belohnung je Figur und Wohnaufgabe. Tagesbeginn um 6 Uhr Serverzeit |
 | `character_properties` | Alles Übrige, was der Client beim Erstellen geschickt hat, vor allem das Aussehen |
 | `accounts` | Konten mit Passwort. `role`: `player` Spieler oder `admin` Verwalter. `banned` gesperrt: 0 oder 1 |
+| `account_mutes` | Konten, die nicht im Chat schreiben dürfen: `account`, `until` bis wann (UTC), `muted_by` von wem, `muted_at` seit wann. Nur bei ausgeschaltetem Server ändern |
+| `player_reports` | Meldungen von Spielern über andere: `reported_at` Zeit (UTC), wer gemeldet hat, wer gemeint ist, `reason` Grund, `content` mitgeschickter Text (ungeprüft), `closed_at` und `closed_by`. Werden nach 90 Tagen gelöscht |
 | `imported_files` | Welche Dateien aus der Zeit vor der Datenbank schon übernommen sind |
 
 - **Neuer Gegenstand:** Zeile in `character_items` mit `character_id`, `place` 2, einem freien `slot` (ab 1), `item_id` und `count` anlegen. `uid`, `basic_values` und `random_values` leer lassen (NULL), die füllt der Server.

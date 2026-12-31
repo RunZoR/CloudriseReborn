@@ -6,6 +6,7 @@
 |---|---|---|
 | 467 | Client | RemoteInvokeToServer, allowlisted script and method |
 | 714 | Server | RemoteInvokeToClient, exported handler |
+| 467 | Client | Report a player: `scripts/common/complaint.lua`, Complaint with reason, pid, name and for `advertisement` and `rude` the source text of the chat line, if there is one. Reasons: negative, afk, advertisement, rude, waigua (cheating), gongzuoshi (gold farming). `custom` has reason, pid, text. No answer is known, the server writes a chat line. Read from the client scripts, not seen in the real client yet |
 | 714 | Server | DesignFunction.SetSceneZoneListVisible with {zone = bool}, shows and hides named parts of the current map. Read from the client scripts, not seen in the real client yet |
 | 467 → 714 | Client | Calendar: play_somethings_scheduler.RefreshRewardItem asks for ActivityRun.SetSignRewardTables with {{ID, szName, szTitle, szSignHelps, tSignRewards = {{tid, count}, ...}}}, number 0 for a day without a reward |
 | 467 → 744 | Client | Calendar: play_somethings_scheduler.OnPlaySomethingsSigninRequesting signs in, activity_run.GetActivityRunReward("DailySign_1", day) takes an extra reward. Answer: SignDaily.bTodaySign, SignDaily.FirstSignTime (ms), Almanac.good1.dwBuffTID, ActivityRun.DailySign_1.Start, .State (days) and .GetReward.day, with the event AR_SignUpdate |

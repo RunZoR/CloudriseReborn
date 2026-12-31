@@ -23,7 +23,32 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets, DungeonClaims, Cutscenes, BiographyTables, ReputationTables, AccountBankTable];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets, DungeonClaims, Cutscenes, BiographyTables, ReputationTables, AccountBankTable, ModerationTables];
+
+    // What players report, and who may not write in the chat, see Moderation. Reports stay when a character is deleted, but only for a time.
+    const string ModerationTables = """
+        CREATE TABLE player_reports (
+            id               INTEGER PRIMARY KEY AUTOINCREMENT,
+            reported_at      TEXT    NOT NULL,
+            reporter_id      INTEGER NOT NULL,
+            reporter_name    TEXT    NOT NULL,
+            reporter_account TEXT    NOT NULL COLLATE NOCASE,
+            target_id        INTEGER NOT NULL,
+            target_name      TEXT    NOT NULL,
+            target_account   TEXT    NOT NULL COLLATE NOCASE,
+            reason           TEXT    NOT NULL,
+            content          TEXT    NOT NULL DEFAULT '',
+            closed_at        TEXT,
+            closed_by        TEXT
+        ) STRICT;
+        CREATE INDEX player_reports_by_reporter ON player_reports (reporter_account, reported_at);
+        CREATE TABLE account_mutes (
+            account  TEXT NOT NULL COLLATE NOCASE PRIMARY KEY,
+            until    TEXT NOT NULL,
+            muted_by TEXT NOT NULL,
+            muted_at TEXT NOT NULL
+        ) STRICT;
+        """;
 
     // What the characters of an account share. It stays when one of them is deleted.
     const string AccountBankTable = """
