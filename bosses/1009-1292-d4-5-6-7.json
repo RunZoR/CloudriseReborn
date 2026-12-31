@@ -11,7 +11,8 @@
       "name": "Beside her",
       "waits": true,
       "steps": [
-        { "at": 9, "every": 24, "skill": 4109075, "target": "random", "note": "time guessed" }
+        { "at": 9, "every": 24, "skill": 4109075, "target": "random", "note": "time guessed" },
+        { "at": 27, "every": 20.4, "skill": 4109071, "target": "random", "note": "recorded, the first time is guessed" }
       ]
     }
   ]

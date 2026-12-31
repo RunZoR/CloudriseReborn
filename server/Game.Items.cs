@@ -87,6 +87,14 @@ sealed partial class Game
                         await ItemNews(c, stop);
                         break;
                     }
+                    int[][] charges = used is { } flask && Items.UseOf(flask)?.Elixirs is { } fills ? fills : [];
+                    if (charges.Length > 0 && !FitsElixirs(c, charges)) // nothing is used up
+                    {
+                        await Tell(c, "This elixir is full.", stop);
+                        bag.Refuse((int)place, (int)slot);
+                        await ItemNews(c, stop);
+                        break;
+                    }
                     int clothes = used is { } worn && Items.UseOf(worn) is { } piece ? piece.Exterior : 0;
                     if (clothes != 0 && (c.Mall is not { } wardrobe || wardrobe.Has(clothes) || !wardrobe.Fits(clothes))) // nothing is used up
                     {
@@ -109,6 +117,7 @@ sealed partial class Game
                     if (heal is not null && clothes != 0) await UnlockClothes(c, clothes, stop);
                     if (heal is not null && mount != 0) await UnlockMount(c, mount, stop);
                     if (heal is not null && pet != 0) await UnlockLook(c, pet, stop);
+                    if (heal is not null && charges.Length > 0) await FillElixirs(c, charges, stop); // saved together with the item that is gone
                     worked = heal is not null;
                     if (heal is null) c.Log($"Item {used} has no effect yet");
                     else if (heal > 0) _fight.Heal(Pid(c.Selected!), heal.Value);

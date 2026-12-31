@@ -51,10 +51,10 @@ sealed partial class Fight
     /// <summary>Only for the self-test.</summary>
     internal void Taunt(long uid, long pid, int lasts) { lock (_lock) Provoke(_enemies[uid], pid, lasts); }
 
-    /// <summary>Whom it goes for: the one who has taunted it, then the one with the most threat, then the nearest. Nobody who has run too far away.</summary>
+    /// <summary>Whom it goes for: the one its programs let it hunt or who has taunted it, then the one with the most threat, then the nearest. Nobody who has run too far away.</summary>
     (long Pid, Place At, double Way) Foremost(Enemy e, long now)
     {
-        long taunt = now < e.Provoked.Until ? e.Provoked.By : 0;
+        long taunt = e.Attackers.Contains(e.Locked) ? e.Locked : now < e.Provoked.Until ? e.Provoked.By : 0;
         return e.Attackers.Select(pid => (Pid: pid, At: where(pid))).Where(t => t.At is { } at && at.Scene == e.Scene && Way(e.Home, at.X, at.Y) <= LeashOf(e))
             .Select(t => (t.Pid, At: t.At!, Way: Way(e.Npc, t.At!.X, t.At.Y))).OrderByDescending(t => t.Pid == taunt)
             .ThenByDescending(t => e.Threat.GetValueOrDefault(t.Pid) * (t.Pid == e.Aim ? Overtake : 1)).ThenBy(t => t.Way).FirstOrDefault();

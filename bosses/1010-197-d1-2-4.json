@@ -1,17 +1,22 @@
 {
   "boss": 197,
   "name": "Undead Daoist",
-  "basic": 3007058,
+  "names": ["JinLaoShi"],
+  "basic": 3002070,
   "distance": 1200,
   "modes": [1, 2, 4],
-  "note": "Skills and targets follow the dungeon journal, the times are guessed. What he does himself besides his usual attack is not in the client.",
+  "note": "Skills and targets follow the dungeon journal and the programs of the client, two of the times are from warning files of players. The programs know the three by their names: whoever is hit by Charred Bones is hunted by the Slave of Darkness, and his protection goes to the weakest of the three.",
   "phases": [
     {
       "name": "Fight",
       "steps": [
         { "at": 1.5, "spawn": 185, "count": 1, "distance": 300, "health": 25, "note": "Slave of Fire" },
         { "at": 2, "spawn": 183, "count": 1, "distance": 300, "health": 25, "note": "Slave of Darkness" },
-        { "at": 3, "warn": "Two slaves: keep them away from each other!", "color": "yellow" }
+        { "at": 3, "warn": "Two slaves: keep the Slave of Fire out of the dark puddles!", "color": "yellow" },
+        { "at": 7, "every": 15.5, "skill": 3002070, "target": "random", "note": "time guessed" },
+        { "at": 11.4, "every": 31.4, "skill": 3002069, "warn": "He protects the weakest: attack another one!", "note": "recorded" },
+        { "at": 19.7, "every": 30.7, "skill": 3002068, "target": "random", "warn": "The Slave of Darkness hunts whoever is hit!", "note": "recorded" },
+        { "at": 27, "every": 31, "skill": 3002067, "target": "of 185", "warn": "Fireball: more for whoever burns inside!", "color": "yellow", "note": "time guessed" }
       ]
     }
   ]

@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 126; // raise it when the exported files change, then they are created again
+    public const int Version = 127; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -101,7 +101,7 @@ static partial class Content
         ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 12,
         ["player_course_lv"] = 3, ["tutorials"] = 2, ["recruitment"] = 3, ["reputation"] = 3, ["npcorg"] = 2, ["repute_levelup"] = 2, ["quest_chapter"] = 5,
         ["exteriors"] = 4, ["portraits"] = 2, ["title"] = 4, ["achieve_list"] = 5, ["achieve_tree"] = 2,
-        ["collection"] = 5, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
+        ["collection"] = 5, ["medicine"] = 3, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
         ["submaps"] = 3, ["areas"] = 3, ["path_infos"] = 5,
         ["dungeons"] = 3, ["dungeon_process"] = 2, ["lv_templates"] = 2, ["pubquest_target"] = 2, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2, ["daily_practice"] = 3, ["chiyujinling_bosses"] = 7, ["jambu_bosses"] = 7,
@@ -126,6 +126,7 @@ static partial class Content
         public SortedDictionary<int, Combat.Buff> OtherBuffs = []; // those with a name that no skill gives, known once the fight is written
         public SortedSet<int> Helpers = []; // whom the programs of the skills call, known then too
         public (int[] Still, SortedDictionary<int, int> Stances) Steps = ([], []); // see StepContent, known once the attacks are
+        public SortedDictionary<int, Combat.Attack[]> Partings = []; // what somebody does when he falls, see AddBosses, known then too
         public SortedDictionary<int, Travel.Station> Stations = [];
         public SortedDictionary<int, Travel.MapInfo> Maps = [];
         public readonly SortedDictionary<int, SortedDictionary<int, int>> Merchants = []; // by map, known once the quests are written
@@ -161,6 +162,7 @@ static partial class Content
         WriteTravel(from); // first: the others need the travel points
         WriteCombat(from);
         WriteItems(from);
+        WriteElixirs(from);
         WriteEquips(from);
         from.Story = StoryScenes(from);
         WriteQuests(from);
@@ -1202,8 +1204,9 @@ static partial class Content
                 boxNames[tid] = named.Groups[1].Value;
             int clothes = int.TryParse(Str(effects, "Effect_exterior"), out int e) && wearable.Contains(e) ? e : 0;
             var (portrait, title) = (HonorOf(t, effects, "Effect_portrait", "portraits"), TitleOf(t, i));
-            if (money != 0 || heal != 0 || gives.Length > 0 || mount != 0 || pet != 0 || gear != 0 || clothes != 0 || portrait != 0 || title != 0)
-                uses[tid] = new(Int(i, "consume_count"), money, heal, gives, mount, pet, gear, Exterior: clothes, Portrait: portrait, Title: title);
+            var elixirs = ChargesOf(t, effects);
+            if (money != 0 || heal != 0 || gives.Length > 0 || mount != 0 || pet != 0 || gear != 0 || clothes != 0 || portrait != 0 || title != 0 || elixirs.Length > 0)
+                uses[tid] = new(Int(i, "consume_count"), money, heal, gives, mount, pet, gear, Exterior: clothes, Portrait: portrait, Title: title, Elixirs: elixirs.Length > 0 ? elixirs : null);
         }
         var rewards = new SortedDictionary<int, SortedSet<int>>();
         var common = new SortedSet<int>();
@@ -1456,7 +1459,7 @@ static partial class Content
             || PetLook(effects) != 0 || tid == SignIn.Bell || TitleOf(t, item) != 0
             || int.TryParse(Str(effects, "Effect_home_recipe"), out int plan) && Sub(t["home_recipe_learn_templates"], (long)plan) is { } lesson && Int(lesson, "learn_type") != 1
             || int.TryParse(Str(effects, "Effect_mount"), out int mount) && Int(Sub(t["collection"], (long)mount), "klass") == Mounts.Kind
-            || HonorOf(t, effects, "Effect_portrait", "portraits") != 0
+            || HonorOf(t, effects, "Effect_portrait", "portraits") != 0 || ChargesOf(t, effects).Length > 0
             || int.TryParse(Str(effects, "Effect_exterior"), out int clothes) && t["exteriors"].Values.OfType<Table>().Any(x => Int(x, "tid") == clothes && IsClothing(x));
     }
 
@@ -1640,7 +1643,7 @@ static partial class Content
         foreach (var all in places.Values) groups.UnionWith(all.Where(g => g != 0));
         Program.Log($"{places.Count} places for one of several skills");
         // Also what the files of the boss fights name. Some of it stands neither in the tables of the enemies nor in the dungeon book.
-        var enemies = attacks.Values.SelectMany(a => a).Select(a => a.Skill).Concat(Choreography.Named().Where(n => n.Kind == "skill").Select(n => n.Id)).ToHashSet();
+        var enemies = attacks.Values.Concat(from.Partings.Values).SelectMany(a => a).Select(a => a.Skill).Concat(Choreography.Named().Where(n => n.Kind == "skill").Select(n => n.Id)).ToHashSet();
         // For the files in data/bosses: every skill of an enemy, also those the dungeon book does not name
         var booked = Booked(t);
         Program.Log($"{booked.Count} skills outside the usual range are in the dungeon book");
@@ -1811,7 +1814,7 @@ static partial class Content
         // Skills that rest together. The table says which ones wait, the skills themselves which of them start it.
         var shared = sharedBy.Where(s => Num(t["public_cd"], (long)s.Key) > 0)
             .ToDictionary(s => s.Key, s => new Combat.CommonRest((int)Num(t["public_cd"], (long)s.Key), [.. Numbers(Sub(t["skill_pub_cd_info"], (long)s.Key)).Select(n => (int)n).Union(s.Value).Order()], [.. s.Value.Order()]));
-        return new { attacks, passives, fighters, mains, ways, meanings, skills, choices, glyphs, hits, threats, cooldowns, shared, charges, costs, gains, points, gives, buffs, equips, weapons, times, paced, minds, hearts, still = from.Steps.Still, stances = from.Steps.Stances, upgrades = upgrades.Active, passiveUpgrades = upgrades.Passive, sets = places, monsters = monsters.ToDictionary(m => m.Key, m => LookOf(m.Value, called: true)) };
+        return new { attacks, partings = from.Partings, passives, fighters, mains, ways, meanings, skills, choices, glyphs, hits, threats, cooldowns, shared, charges, costs, gains, points, gives, buffs, equips, weapons, times, paced, minds, hearts, still = from.Steps.Still, stances = from.Steps.Stances, upgrades = upgrades.Active, passiveUpgrades = upgrades.Passive, sets = places, monsters = monsters.ToDictionary(m => m.Key, m => LookOf(m.Value, called: true)) };
     }
 
     /// <summary>The developers have left some quests in the tables that say so in their name: "deprecated", "out of use for now", "placeholder", or that have none.</summary>

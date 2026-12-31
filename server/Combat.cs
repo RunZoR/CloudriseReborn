@@ -70,7 +70,7 @@ static class Combat
     sealed record File(Dictionary<int, Passive> Passives, Dictionary<int, Attack[]> Attacks, Dictionary<int, Skill[]> Skills, Dictionary<int, SkillHits> Hits, Dictionary<int, int> Cooldowns, Dictionary<int, Charge> Charges, Dictionary<int, Cost[]> Costs, Dictionary<int, Gain[]> Gains, Dictionary<int, int[]> Points, Dictionary<int, Give[]> Gives, Dictionary<int, Buff> Buffs, Dictionary<int, Dictionary<string, JsonElement>> Monsters,
         Dictionary<int, Dictionary<int, long>> Equips, Dictionary<int, int> Weapons, Dictionary<int, double[]> Fighters, Dictionary<int, string> Mains, Dictionary<int, Choice[]>? Choices = null, Glyph[]? Glyphs = null, Dictionary<int, int[]>? Times = null, Dictionary<int, Upgrade>? Upgrades = null, Dictionary<int, Upgrade>? PassiveUpgrades = null, Dictionary<int, int[]>? Sets = null, HashSet<int>? Paced = null,
         Dictionary<long, Mind>? Minds = null, HashSet<int>? Still = null, Dictionary<int, int>? Stances = null, Dictionary<int, double[]>? Threats = null, Dictionary<int, HeartCost>? Hearts = null,
-        Dictionary<int, Way[]>? Ways = null, Dictionary<string, Dictionary<int, Dictionary<string, double>>>? Meanings = null, Dictionary<int, CommonRest>? Shared = null);
+        Dictionary<int, Way[]>? Ways = null, Dictionary<string, Dictionary<int, Dictionary<string, double>>>? Meanings = null, Dictionary<int, CommonRest>? Shared = null, Dictionary<int, Attack[]>? Partings = null);
     /// <summary>One of the ways of fighting of a class: its main attribute, and what kind of fighter it is. 1 physical, 2 magical, 3 tank, 4 healer.</summary>
     public sealed record Way(string Main, int Kind);
 
@@ -126,6 +126,8 @@ static class Combat
     public static int AnyHeal => Data.Gains.First(g => g.Value.Any(x => x is { Resource: 1, Property: 95, Ratio: > 0 }) && CooldownOf(g.Key) == 0 && !Data.Hits.ContainsKey(g.Key)).Key;
     /// <summary>What the enemy fights with, the usual attack first. Empty if its body has no moves for any skill we know.</summary>
     public static Attack[] AttacksOf(int tid) => Data.Attacks.GetValueOrDefault(tid, []);
+    /// <summary>The skill somebody uses when he falls, such as a spider that bursts, on this difficulty of a dungeon (0: outside of one). 0 for most.</summary>
+    public static int PartingOf(int tid, int mode) => Data.Partings?.GetValueOrDefault(tid)?.FirstOrDefault(a => mode == 0 || a.Modes is not { Length: > 0 } || a.Modes.Contains(mode))?.Skill ?? 0;
     /// <summary>How long a skill of the dungeons is prepared and then lasts, in milliseconds.</summary>
     public static (int Sing, int Launch)? TimeOf(int skill) => Data.Times?.GetValueOrDefault(skill) is [var sing, var launch] ? (sing, launch) : null;
     /// <summary>

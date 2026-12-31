@@ -1,6 +1,7 @@
 {
   "boss": 5276,
   "name": "Shi Dao",
+  "names": ["Boss_shidao"],
   "basic": 4104054,
   "modes": [1, 2, 4],
   "note": "Skills and targets follow the dungeon journal. He fights together with Vixen Yuzao. Her rosemary heals and strengthens him when he touches it, and the journal tells the tank to keep the two apart. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",

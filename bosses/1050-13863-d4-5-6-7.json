@@ -53,7 +53,8 @@
         { "at": 1, "every": 24, "skill": 4003396, "warn": "Damage for everybody: heal!", "note": "time guessed" },
         { "at": 8, "every": 24, "skill": 4003392, "warn": "Pull him out of the circle, do not touch it!", "note": "time guessed" },
         { "at": 14, "every": 24, "skill": 4003389, "target": "tank", "warn": "Tank: his strongest arrow!", "color": "yellow", "note": "time guessed" },
-        { "at": 19, "every": 24, "skill": 4003394, "target": "random", "warn": "Leave the circle: arrows!", "color": "yellow", "note": "time guessed" }
+        { "at": 19, "every": 24, "skill": 4003394, "target": "random", "warn": "Leave the circle: arrows!", "color": "yellow", "note": "time guessed" },
+        { "at": 11, "every": 19.9, "skill": 4003616, "target": "tank", "warn": "Out of the line of his arrow!", "note": "recorded, the first time is guessed" }
       ]
     }
   ]

@@ -10,7 +10,8 @@
       "steps": [
         { "at": 9, "every": 36, "skill": 4003500, "target": "tank", "warn": "Do not stand in front of Xu Yanfeng!", "color": "yellow", "note": "time guessed" },
         { "at": 20.0, "every": 36, "skill": 4003501, "target": "tank", "note": "time guessed" },
-        { "at": 30.7, "every": 36, "skill": 4003502, "target": "far", "warn": "Xu Yanfeng leaps at the one furthest away!", "note": "recorded" }
+        { "at": 30.7, "every": 36, "skill": 4003502, "target": "far", "warn": "Xu Yanfeng leaps at the one furthest away!", "note": "recorded" },
+        { "at": 72.9, "skill": 4003722, "note": "recorded. Calls a warrior" }
       ]
     }
   ]

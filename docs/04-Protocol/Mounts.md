@@ -6,7 +6,7 @@
 |---|---|---|
 | 713, 587, 471 | Server | Collection on entry |
 | 277 | Server | Unlock notification with collection ID, record and zero |
-| 85 | Client | Use collection ID. 2602 is the gesture of unfolding a map, sent when the map opens and closes |
+| 85 | Client | Use collection ID. 2602 is the gesture of unfolding a map, sent when the map opens and closes. 1701 to 1796 are [elixirs](../03-Systems/Elixirs.md) |
 | 96 | Client | Cancel buff manually |
 | 167 | Client | Toggle favorite, followed by a frame 10 update of property 466 |
 | 542 | Server | Mount model |

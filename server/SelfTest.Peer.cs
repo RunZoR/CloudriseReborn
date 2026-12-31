@@ -25,6 +25,7 @@ static partial class SelfTest
         public bool WithPlates; // what the clients hear of an enemy as soon as it stands there
         public bool WithCalendar; // and the window of the calendar, which opens by itself
         public bool WithTitles; // and the list of titles, which comes with every arrival
+        public bool WithElixirs; // and how full the elixirs are
         public bool WithBiographies; // and which of the biographies are open
         const long RowsChange = 523; // what the passives change comes at any moment, the tests of the programs look at it without a client
         public bool WithLight; // and which light a map has
@@ -89,6 +90,7 @@ static partial class SelfTest
                         if (LastType == World.SyncLeave) for (int i = 0; i + 8 <= p.Length; i += 8) Around.Remove(BinaryPrimitives.ReadInt64LittleEndian(p.AsSpan(i)));
                         // What is told of an enemy as soon as it stands there: the number over it, whether it can be pushed, and its level and health once more
                         if (!WithPlates && LastType == World.SyncUpdate && p.Length >= 10 && BinaryPrimitives.ReadInt64LittleEndian(p) > 100_000 && (BinaryPrimitives.ReadUInt16LittleEndian(p.AsSpan(8)) & 0xFFF) is 86 or World.PushProof or 9) continue;
+                        if (!WithElixirs && LastType == World.SyncUpdate && p.Length >= 10 && (BinaryPrimitives.ReadUInt16LittleEndian(p.AsSpan(8)) & 0xFFF) == Elixirs.Supply) continue;
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.Reputations) { Reputations++; continue; }
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == CloudriseReborn.Chapters.Taken) { Chapters++; if (!WithCalendar) continue; }
                         if (!WithCalendar && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is World.InvokeClient or Agenda.Values

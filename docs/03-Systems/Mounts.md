@@ -3,7 +3,7 @@ id: SYS-MOUNTS
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: 5156ab3fc04b85c00ee9e042c4c20f519b823f68b3d65c766b236a4e93b60885
+source_digest: 171c3f05b187e26872ef2d6936b447b178d5d1a431278289c07be357524b9895
 review_interval_days: 30
 sources: [server/Mounts.cs, server/Game.Mounts.cs, server/Fight.Mounts.cs]
 tests: [K02, W03]

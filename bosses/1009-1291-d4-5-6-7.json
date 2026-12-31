@@ -11,7 +11,8 @@
       "name": "Beside her",
       "waits": true,
       "steps": [
-        { "at": 9, "every": 24, "skill": 4109074, "target": "random", "note": "time guessed" }
+        { "at": 9, "every": 24, "skill": 4109074, "target": "random", "note": "time guessed" },
+        { "at": 17, "every": 20.4, "skill": 4109070, "target": "random", "warn": "Run from the beam of the snake!", "note": "recorded, the first time is guessed" }
       ]
     }
   ]

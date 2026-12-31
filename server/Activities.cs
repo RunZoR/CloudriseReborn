@@ -26,6 +26,8 @@ static class Activities
     }
 
     public const string Dungeon = "dungeon", Spirit = "spirit", Bounty = "bounty", Biography = "biography";
+    /// <summary>One the server does not have yet, such as the arenas. The window only tells what it is about and promises no reward.</summary>
+    public const string Described = "described";
     public const string Random = "random"; // not one of them: a dungeon of the search that leads into one of several
     /// <summary>The client leaves a quest that repeats in this way out of its list of quests and out of the lines beside the map. It only shows in the window for practice.</summary>
     const int OnlyInWindow = 2;
@@ -33,7 +35,10 @@ static class Activities
     public const int Choices = 60;      // no more fit into the saved number
     public const int SpiritsWanted = 3; // our own estimate
 
-    public static readonly Activity[] All = [.. Content.Load<Activity[]>("activities.json").Where(a => a.Quests.Length is > 0 and <= Choices)];
+    static readonly Activity[] Listed = [.. Content.Load<Activity[]>("activities.json").Where(a => a.Quests.Length is > 0 and <= Choices)];
+    public static readonly Activity[] All = [.. Listed.Where(a => a.Kind != Described)];
+    /// <summary>Those the window has a text for and nothing else.</summary>
+    public static readonly Activity[] OnlyDescribed = [.. Listed.Where(a => a.Kind == Described)];
     static readonly HashSet<int> Numbers = [.. All.SelectMany(a => a.Quests).Select(q => q.Id)];
     public static bool Knows(long quest) => quest is > 0 and < int.MaxValue && Numbers.Contains((int)quest);
 
@@ -98,7 +103,7 @@ static class Activities
         if (a.Kind == Bounty)
             foreach (var (i, g) in q.Goals.Index())
                 t.Set(GoalKind(a) + (i + 1), Line($"L(\"{WorldBosses.BountyOf(g.Map, g.Tid)?.Name}\")", 1, g.Map).Set("IDs", new LuaTable((long)g.Tid)));
-        else t.Set(GoalKind(a) + 1, Line(a.Kind == Dungeon ? CloudriseReborn.Dungeons.All[MapOf(s)].Name : q.Name, Full(a, s), map));
+        else if (a.Kind != Described) t.Set(GoalKind(a) + 1, Line(a.Kind == Dungeon ? CloudriseReborn.Dungeons.All[MapOf(s)].Name : q.Name, Full(a, s), map));
         return t;
     }
 

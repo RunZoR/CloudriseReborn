@@ -12,8 +12,13 @@ sealed class Cooldowns
     public const int AllCharges = 149, SomeCharges = 460;
     /// <summary>Some skills rest together: number of the shared cooldown, from when, until when. The client holds them for 200 ms by itself and then goes by this message.</summary>
     public const int Together = 780;
-    /// <summary>Items rest too: one of them (number, how long, from when). And all of it for whoever enters a map: shared cooldowns {[number] = end}, items {[number] = {from when, how long}}.</summary>
-    public const int Item = 450, AllItems = 281;
+    /// <summary>
+    /// Items rest too: one of them (number, how long, from when), likewise the elixirs, which are collections. And all of it for whoever enters a map: shared cooldowns {[number] = end},
+    /// items and collections {[number] = {from when, how long}}.
+    /// </summary>
+    public const int Item = 450, Collection = 454, AllItems = 281;
+    /// <summary>Items have their kind in the highest byte, collections are plain small numbers.</summary>
+    static bool IsCollection(int item) => item < 1 << 24;
     const int Tolerance = 300; // the messages do not always travel equally fast
 
     readonly Dictionary<(long Player, int Skill), long> _ends = [];
@@ -92,7 +97,7 @@ sealed class Cooldowns
         var told = pause.Together.Select(t => Share(player, t, Items.SharedPause(t))).ToList();
         if (pause.Time <= 0) return told;
         lock (_ends) _items[(player, item)] = (now, pause.Time);
-        told.Add([Item, item, pause.Time, now]);
+        told.Add([IsCollection(item) ? Collection : Item, item, pause.Time, now]);
         return told;
     }
 
@@ -100,13 +105,13 @@ sealed class Cooldowns
     public object?[]? ItemsOf(long player)
     {
         long now = Now;
-        var (shared, items) = (new LuaTable(), new LuaTable());
+        var (shared, items, collections) = (new LuaTable(), new LuaTable(), new LuaTable());
         lock (_ends)
         {
             foreach (var (key, end) in _together.ToArray()) if (end <= now) _together.Remove(key); else if (key.Player == player) shared.Set((long)key.Shared, end);
-            foreach (var (key, it) in _items.ToArray()) if (it.From + it.Time <= now) _items.Remove(key); else if (key.Player == player) items.Set((long)key.Item, new LuaTable(it.From, (long)it.Time));
+            foreach (var (key, it) in _items.ToArray()) if (it.From + it.Time <= now) _items.Remove(key); else if (key.Player == player) (IsCollection(key.Item) ? collections : items).Set((long)key.Item, new LuaTable(it.From, (long)it.Time));
         }
-        return shared.Hash.Count + items.Hash.Count == 0 ? null : [AllItems, shared, items];
+        return shared.Hash.Count + items.Hash.Count + collections.Hash.Count == 0 ? null : [AllItems, shared, items, collections];
     }
 
     /// <summary>How long a skill still rests, in milliseconds.</summary>

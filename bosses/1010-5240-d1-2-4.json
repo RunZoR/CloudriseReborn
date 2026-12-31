@@ -1,6 +1,7 @@
 {
   "boss": 5240,
   "name": "Fei Chi",
+  "names": ["yeji"],
   "basic": 3002086,
   "modes": [1, 2, 4],
   "note": "Skills and targets follow the dungeon journal. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed. The health at which a phase ends is guessed.",

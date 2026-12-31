@@ -8,6 +8,7 @@ sealed partial class Fight
 {
     /// <summary>How long an enemy waits before it uses an attack of this kind again, in milliseconds. Its usual attack does not rest.</summary>
     static readonly Dictionary<string, int> Rests = new() { ["heavy"] = 8000, ["area"] = 11000, ["combo"] = 14000, ["ranged"] = 5000, ["basic"] = 0 };
+    const int Between = 5000; // two special attacks of an ordinary enemy
     // For bodies without moves of their own: the basic attack most monsters share.
     static readonly Combat.Attack Plain = new(2154, "basic", 0, 1500, Reach, 1);
     static readonly Combat.Hit[] PlainHits = [new(13860663, 300, 1, 0, 0, 1, 1)];
@@ -282,12 +283,16 @@ sealed partial class Fight
     static Combat.Attack? Choose(Enemy e, Combat.Attack[] attacks, double way, long now)
     {
         if (e.Npc.Boss) return Skill(e, attacks, way, now);
+        double part = e.Hp / e.MaxHp;
         foreach (var a in attacks[1..])
         {
-            // At the beginning of a fight none is ready.
-            if (!e.Rested.TryGetValue(a.Skill, out long ready)) e.Rested[a.Skill] = ready = now + Rests[a.Kind] / 2;
-            if (ready > now || way > a.Reach) continue;
-            e.Rested[a.Skill] = now + Rests[a.Kind];
+            if (part > a.Below || e.Npc.Mode != 0 && a.Modes is { Length: > 0 } && !a.Modes.Contains(e.Npc.Fights)) continue;
+            // At the beginning of a fight none is ready. One of the book says itself how long it rests.
+            int rest = a.Rest > 0 ? a.Rest : Rests[a.Kind];
+            if (!e.Rested.TryGetValue(a.Skill, out long ready)) e.Rested[a.Skill] = ready = now + rest / 2;
+            if (ready > now || now < e.NextSpecial || way > a.Reach) continue;
+            e.Rested[a.Skill] = now + rest;
+            e.NextSpecial = now + a.Lasts + Between; // one with many skills does not do more than others
             return a;
         }
         return way <= attacks[0].Reach ? attacks[0] : null;
@@ -515,7 +520,7 @@ sealed partial class Fight
         Wake(e.Npc.Uid);
         if (e.Npc.Dummy) damage = Count(e, pid, damage, critical);
         damage = Math.Min(damage, e.Hp);
-        if (damage >= e.Hp && e is { Role.Dying: > 0 and var parting, Ends: false } && _stage?.Knows(parting) == true)
+        if (damage >= e.Hp && !e.Ends && (e.Role is { Dying: > 0 } last ? last.Dying : e.Npc.Boss ? 0 : Combat.PartingOf(e.Npc.Tid, e.Npc.Fights)) is > 0 and var parting && _stage?.Knows(parting) == true)
         {
             // It is as good as dead, but it still has something to do.
             damage = Math.Max(0, e.Hp - 1);
@@ -523,7 +528,7 @@ sealed partial class Fight
             e.Airy = true;
             messageToViewers(e.Scene, pid, World.HitMessage(pid, e.Npc.Uid, damage, source, effect, critical, buff, kind: kind, focused: focused));
             Leaves(e, 1);
-            Finish(e, parting);
+            Finish(e, parting, pid);
             return;
         }
         if (damage >= e.Hp) _stage?.Saves(e.Npc.Uid, 2, pid, damage); // the programs hear of it, but no enemy is saved: only the original server would know when to let it die
@@ -579,7 +584,7 @@ sealed partial class Fight
                 if (e.Npc.Rival) lock (_lock) { _stage?.Leave(e.Npc.Uid); _enemies.Remove(e.Npc.Uid); }
             });
             if (e.Returns && e.Npc.Spirit) _ = Later(away, () => Reappear(e));
-            else if (e.Returns && !e.Npc.Rival) _ = Later(away, () => { lock (_lock) { e.Hp = e.MaxHp; (e.Shell, e.ShellBroken) = (e.MostShell, false); e.ShellTurn++; e.Npc = e.Home; Prepare(e); } Enter(e); });
+            else if (e.Returns && !e.Npc.Rival) _ = Later(away, () => { lock (_lock) { e.Hp = e.MaxHp; if (e.Ends) e.Ends = e.Puppet = e.Airy = false; (e.Shell, e.ShellBroken) = (e.MostShell, false); e.ShellTurn++; e.Npc = e.Home; Prepare(e); } Enter(e); });
         }
     }
 

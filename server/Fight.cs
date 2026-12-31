@@ -38,6 +38,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public readonly Dictionary<int, long> Rested = []; // when it may use a special attack again, by skill
     public readonly Dictionary<long, double> Threat = []; // by player, see Fight.Menace. It goes for the most
     public (long By, long Until) Provoked; // who has taunted it, and until when nobody else counts
+    public long Locked; // whom one of its programs lets it hunt, until the program lets go of him
     public readonly Dictionary<long, long> Listed = []; // the threat by player as the clients know it
     public long ListedAt;
     public long NextSpecial; // a boss pauses between two of them
@@ -68,7 +69,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public readonly Dictionary<long, Fight.Practice> Practised = []; // what a dummy has endured, by player
 
     /// <summary>The fight is over.</summary>
-    public void Calm() { Called.Clear(); Attackers.Clear(); Rested.Clear(); Threat.Clear(); Provoked = default; NextSpecial = 0; Run = null; SingsUntil = 0; }
+    public void Calm() { Called.Clear(); Attackers.Clear(); Rested.Clear(); Threat.Clear(); Provoked = default; Locked = 0; NextSpecial = 0; Run = null; SingsUntil = 0; }
 }
 
 /// <summary>
@@ -612,6 +613,19 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             Pace(pid);
         }
     }
+    /// <summary>Somebody drinks an elixir. Its buff hears how strong it is and which one it was, its program does the rest. False if that is not possible now.</summary>
+    public bool Drink(long pid, Elixirs.Elixir e, double strength)
+    {
+        lock (_lock)
+        {
+            if (_fallen.ContainsKey(pid) || Buffs.IsHelpless(pid)) return false;
+            if (_stage is { ForPlayers: true } stage) stage.Give(pid, e.Buff, pid, 0, Elixirs.Along(e, strength)); else Buffs.Give(pid, e.Buff, 1, 0, pid);
+            Pace(pid);
+        }
+        Settle();
+        return true;
+    }
+
     /// <summary>The blessing of the calendar for so many milliseconds, instead of another one. 0 for none.</summary>
     public void Blessed(long pid, int buff, int time)
     {

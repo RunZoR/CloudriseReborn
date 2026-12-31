@@ -34,6 +34,8 @@ sealed partial class Fight
         if (whom == "tank") return tank;
         if (whom == "home") return (tank.Pid, new(e.Map, e.Home.X, e.Home.Y, e.Home.Z, e.Home.Face), Way(e.Npc, e.Home.X, e.Home.Y));
         var all = Fighters(e).Select(pid => (Pid: pid, At: where(pid)!)).Select(p => (p.Pid, p.At, Way: Way(e.Npc, p.At.X, p.At.Y))).OrderBy(p => p.Way).ToArray();
+        if (Choreography.AfterHelper(whom) is > 0 and var helper)
+            return _enemies.Values.FirstOrDefault(o => !o.Dead && o.CalledBy == e.Npc.Uid && o.Npc.Tid == helper) is { } one && Array.FindIndex(all, p => p.Pid == one.Aim) is >= 0 and var goal ? all[goal] : tank;
         if (whom == "other" && all.Length > 1) all = [.. all.Where(p => p.Pid != tank.Pid)]; // anybody but the one he is after
         return all.Length == 0 ? tank : whom switch { "far" => all[^1], "near" => all[0], _ => all[Random.Shared.Next(all.Length)] };
     }
@@ -256,15 +258,19 @@ sealed partial class Fight
         return helper;
     }
 
-    /// <summary>A helper uses its last skill where it stands, then it goes.</summary>
-    internal void Finish(Enemy e, int skill)
+    /// <summary>A helper uses its last skill where it stands, then it goes. An ordinary enemy falls then, by the hand of whoever has defeated it.</summary>
+    internal void Finish(Enemy e, int skill, long by = 0)
     {
         if (e.Ends) return;
         (e.Puppet, e.Ends) = (true, true);
         var attack = Scripted([], skill);
         Stand(e, Environment.TickCount64);
         Use(e, attack, null, (e.Npc.Uid, new(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face), 0), Environment.TickCount64, false);
-        _ = Later(attack.Lasts + 100, () => { lock (_lock) if (!e.Dead && _enemies.GetValueOrDefault(e.Npc.Uid) == e) Dismiss(e); });
+        _ = Later(attack.Lasts + 100, () =>
+        {
+            if (by != 0 && e.CalledBy == 0) { Slay(e.Npc.Uid, by); return; }
+            lock (_lock) if (!e.Dead && _enemies.GetValueOrDefault(e.Npc.Uid) == e) Dismiss(e);
+        });
     }
 
     /// <summary>A helper goes, and another one comes in its place.</summary>

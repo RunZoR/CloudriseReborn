@@ -157,7 +157,8 @@ sealed partial class Game
         var all = ActivitiesOf(bag, now).ToArray();
         // World bosses have no quest, the window reads a value of the character. They pay once a week here.
         long bosses = bag.ClaimsSince(Loot.Period(3, now), (map, mode, _) => map > 0 && mode == WorldClaim);
-        string news = string.Join(' ', all.Select(x => $"{x.Of.Scheme}:{Activities.QuestOf(x.Of, x.Now).Id}:{x.Now.Choice}")) + $" {bosses} {now:d}";
+        var described = Activities.OnlyDescribed.Where(a => a.IsFor(bag.Level)).ToArray();
+        string news = string.Join(' ', all.Concat(described.Select(a => (Of: a, Now: default(Activities.State)))).Select(x => $"{x.Of.Scheme}:{Activities.QuestOf(x.Of, x.Now).Id}:{x.Now.Choice}")) + $" {bosses} {now:d}";
         if (c.PracticeTold == news) return;
         if (c.PracticeTold is not null)
         {
@@ -166,7 +167,7 @@ sealed partial class Game
         }
         c.PracticeTold = news;
         var (templates, schemes) = (new LuaTable(), new LuaTable());
-        foreach (var (a, s) in all)
+        foreach (var (a, s) in all.Concat(described.Select(a => (a, default(Activities.State)))))
         {
             int quest = Activities.QuestOf(a, s).Id;
             templates.Set(quest, Activities.Template(a, s, PayOf(a)));

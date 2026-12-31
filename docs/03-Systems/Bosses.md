@@ -3,7 +3,7 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: 02a6050cb75e2b09b9171f29d8562da774a1e1e47dc3cbaded1be944f57009d8
+source_digest: f19d7fdaa3b2c98ecaf99a57f650866d3363d0a98d727e2bb40e820161846104
 review_interval_days: 30
 sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Fight.Zones.cs, server/SelfTest.HeartDemon.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Fight.Blows.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Arena.cs, server/Arenas.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
 tests: [D03, D08, D09, D10, D51, D52, D54, D56, D58, D62, D63, D64, D66, T51]
@@ -25,17 +25,30 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | `protects`, `guardedBy` | A buff the boss carries while this helper lives, one stack for each of them. The IDs of the helpers who keep everything away from this one while they live |
 | `strongerBeside` | `npc` with `within` (8 m without a value): beside that one it does the share `damage` more and gets the share `heals` of its health back each second, `buff` shows it, `warn` is what those read who want warnings. It ends 2 m further apart than it begins |
 | `becomes`, `falls`, `dying`, `last` | What this NPC turns into when players defeat it, effects at that place, the skill it uses instead of falling, and the skill it uses when a program takes it away |
-| `rises`, `takes` | The skill it uses first when it gets up after its golden shell was broken. `takes` is for a helper: when players defeat it, the boss loses one stack of this buff |
+| `rises`, `breaks`, `takes` | The skill it uses first when it gets up after its golden shell was broken. `breaks` is the skill it uses in place of just lying there, its new shell comes when that is over. `takes` is for a helper: when players defeat it, the boss loses one stack of this buff |
 | `seeks` | A helper that only walks: `to` the boss or one player, at `speed`. It uses `skill` and is gone when it meets a player (`touch`) or after `lasts` seconds. One that reaches the boss mends `feeds` percent of its golden shell, or the boss uses the skill `wakes`. With `passes` players do not stop it, and its `skill` is for when it arrives |
 | `names`, `values` | What the programs of the client call the boss and which values they expect. The scene scripts of the original server gave both, some skills do nothing without |
 | `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`, `untilFallen` with the number of called helpers that have to be defeated, `untilBroken` when the boss is back on its feet after its golden shell broke, `untilWithout` when the boss has lost this buff), `next`, `immune`, `music`, `waits` (the boss only does its steps while others fight for it), `basic` and `combo` of its own, `by` (the phase begins when the program of this skill asks for it, without programs it is left out) |
 | step, when | `modes` (only these difficulties), `when` (only while the boss carries this buff), `noted` (a note of the scene that programs read, `#` counts), `turns` (the NPC becomes this other one), `last` (it is gone after this skill) |
-| step | `at` and `every` in seconds, `skill` with `target` (tank, random, other (anybody but the tank), far, near, home (its own place, only for a rush back there)), `aside` (the skill runs beside what the boss does, without a move), `rush` with optional `away`, `breakable`, `damage`, `lasts` |
+| step | `at` and `every` in seconds, `skill` with `target` (tank, random, other (anybody but the tank), far, near, home (its own place, only for a rush back there), of 185 (whom helper 185 goes for)), `aside` (the skill runs beside what the boss does, without a move), `rush` with optional `away`, `breakable`, `damage`, `lasts` |
 | step, helpers | `spawn` with `count`, `distance` or an exact `place` (x, y, z), `ifAtMost`, `health` (percent of the boss, they hit 0.6 times as hard), `named` (`stone#` is stone1, stone2 …), `by` (skill whose program calls these helpers, then the step does not) |
 | step, new | `mark` with `markLasts` (a buff for the target of a skill, for what only a script of the original gave), `idle` (this helper only stands there), `while` (only as long as this helper lives, others come out of it) |
 | step, rest | `buff` for the boss with `lasts` and `stacks`, `ends` (buffs of the boss that end), `loses` (percent of its health that a step costs the boss, it never dies of it), `gives` (a buff for every player; without `lasts` also for those who join later or have been raised), `effect` (a single effect), `form`, `say`, `voice`, `warn` with `color` |
 
 The clock of a phase starts with the phase. A step without a move of the boss (helpers, buffs, `warn`, `say`, `aside`) comes at its time even while a long skill of his runs, all others wait for its end. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line to those who want it (`!warnings on`, for everybody with `enemies.warnings`), `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice`, `!music` and `!slay` help while building.
+
+## Names
+
+A program finds others by a name (`GetNpcByNickName`), which the scripts of the original gave. Without it the program often does nothing or only half. `names` in a file gives one to a boss or a helper, a helper needs a file for it. A name that begins with "boss" and that nobody has stands for the boss himself, one with "cent" in it for the middle of his place. These are asked for by skills in use and still belong to nobody, mostly because the thing they mean is not built:
+
+| Map | Names | What they are |
+|---|---|---|
+| 1010 | `ball_yinxie` | a ball the Awakener Silver Scorpion turns to (4104016) |
+| 1014, 1016, 1034 | `bigice`, `cuiyuanzhi` | ice and a friend beside the Jadewater Spirit and the Blightbeast |
+| 1028 | `baihu_7`, `act_sboss2_7`, `act_sboss3_7` | helpers of the highest difficulty |
+| 1048 | `longzhou`, `lanxiang`, `qiuchu`, `boss3_huopen_1` and more | the boat and two friends of Madam Bei Li, braziers of Xinhe |
+| 1050 | `yunwuyue_moyin_1` to `3` | seals in the fight against Phantom Yun Wuyue, difficulty 6 |
+| 2525 | `boss1_firewood_1` and more, `boss2_fire_face_1` and more, `wanhuo_stone` | fires of the first two bosses, a stone of the third |
 
 ## Shipped encounters
 
@@ -76,7 +89,7 @@ The programs hear when a boss loses health or shell (properties 1458 and 284) an
 
 ## What helpers do
 
-The program of a skill calls most helpers itself, and a file under the ID of the helper says what it does. Built this way and played on the server only: the phantoms of Zhaoli and the mushrooms of 1001, officers and hearts of 1002, the shadow swords of 1003, the trials of 1014 and 1016, the phantoms of Ismael (1021), the cocoons of 1026, tiger and mutated servants of 1028 and the eye of 1040. Their times are guessed. What an enemy puts on the ground belongs to the map the enemy stands on.
+The program of a skill calls most helpers itself, and a file under the ID of the helper says what it does. One without a file fights with [what the book names for it](Enemies.md#skills). Built this way and played on the server only: the phantoms of Zhaoli and the mushrooms of 1001, officers and hearts of 1002, the shadow swords of 1003, the trials of 1014 and 1016, the phantoms of Ismael (1021), the cocoons of 1026, tiger and mutated servants of 1028 and the eye of 1040. Their times are guessed. What an enemy puts on the ground belongs to the map the enemy stands on.
 
 ## Plaguebringer (5693)
 

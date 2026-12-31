@@ -47,7 +47,8 @@
         { "at": 8, "every": 28.3, "skill": 4109032, "warn": "Damage for everybody: heal!", "note": "recorded" },
         { "at": 18, "every": 27.8, "skill": 4109040, "target": "random", "warn": "Out of the beam!", "note": "recorded" },
         { "at": 30, "every": 42, "skill": 4109033, "target": "tank", "warn": "Do not stand in front of her!", "note": "time guessed" },
-        { "at": 46, "every": 56, "skill": 4109060, "warn": "Ice from the ground: keep moving!", "color": "yellow", "note": "time guessed" }
+        { "at": 46, "every": 56, "skill": 4109060, "warn": "Ice from the ground: keep moving!", "color": "yellow", "note": "time guessed" },
+        { "at": 64, "every": 120, "skill": 4109065, "warn": "Two beams turn around her: walk with them!", "note": "time guessed. For one minute" }
       ]
     }
   ]

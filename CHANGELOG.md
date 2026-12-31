@@ -4,6 +4,23 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Improved: **The Undead Daoist fights with his two slaves.** Whoever his dark ball hits is hunted, and the Slave of Fire bursts into flames after three dark puddles.
+  - His four skills were in the client all along (3002067 to 3002070), the old note said they were not. The programs of the three know each other by name, so the files give them their names. Charred Bones, protection, puddles and the skills of the Slave of Darkness come at recorded times. Map 1010, D83.
+  - The same for Fei Chi, Shi Dao, Ismael, Huo Dou, Chiya and the Mistblade Demon beside Eyang: of Huo Dou and Chiya the healthier one gets angry when the other falls ten percent behind.
+  - A program can aim a skill at somebody without turning the enemy to him (slot 3 of `SetTarget` and `GetTarget`), and let an enemy hunt somebody until it lets go (slot 4). The server knew only one target, so a protection for a friend reached nobody and a hunt ended after two seconds. `target` of a step can also be "of" and the number of a helper: whom that one goes for.
+  - Recordings showed skills some files did not have: the Dark Plume Demon carries somebody away (4003351) and lies on the ground in his own way while his shell is broken (4003339, new field `breaks`), Tao Pianxian turns two beams around her (4109065) and her snakes send one each, the phantoms of map 1050 call warriors, Eyang strikes the ground (4003477). The names still missing are listed in Bosses. No storage change. Self-test only.
+
+- New: **Helpers and enemies of dungeons use their own skills.** Spiders, priests, scorpions and many more fight as the dungeon book describes them, some burst when they fall.
+  - The book names a skill of a helper or an ordinary enemy as "somebody: skill". The export now looks for that name in the same folder of the table `npcs` and joins the skill by its short name (`Content.AddBosses`). In the tables at hand that gives 81 of them skills of their own, before they had those any body can make. What the book calls the usual attack is their usual attack.
+  - A skill for the moment of their death comes with the last blow, then they fall (`Combat.PartingOf`, `partings` in `combat.json`). Export 127, no storage change. Self-test only. D82.
+
+- New: **Elixirs heal and strengthen.** The page Elixirs of the skill book has a healing elixir for everybody that fills up at a Dragonstar, and the items for the others fill them.
+  - `Elixirs`, `Game.Elixirs.cs`, `Content.Elixirs.cs`. The supply is property 407, a use is message 85 with the collection of the elixir (17xx) and rests by message 454, the items name theirs in `Effect_medicine_charge`. What each does is a buff with a program of the client (10001 to 10053), which hears how strong it is (`GetMedicineBuffCoef` in `combat/extra_global_interface.share`).
+  - The supply is kept among the preferences of a character, no storage change. Export 127, new file `elixirs.json`. Self-test only. W70.
+
+- Improved: **The week's activities say what they are about.** The arenas, Battle of the Continents, Hidden Treasures, the Cloudrise Knight and five others show their description in the window.
+  - The window takes the text from the first quest of an activity, and for those the server has nothing for it got none. They come as templates only, without a quest for the character and without a reward (`Activities.OnlyDescribed`). Export 127, no storage change. W65.
+
 - Fixed: **Two bosses can be defeated again.** Tao Pianxian and the Firestarter Grave Guardian no longer stay out of reach for good, and her dreams follow the original.
   - The end of buff 4108082 gives her 4108083 at once. The file had put an ordinary part between them, in which nothing could hurt her for two minutes. Now the parts follow the programs, and her snakes (1291, 1292), eggs (1285) and ghouls (1296) have files of their own.
   - 1472 on map 2525 hid in the darkness (3333035, 3333025) and never came out of it. Without the fires, which are not built, it ends by the clock.

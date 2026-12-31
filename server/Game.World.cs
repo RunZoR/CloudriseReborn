@@ -174,6 +174,7 @@ sealed partial class Game
                 await c.Send(stop, ExteriorAll, c.Mall!.Wardrobe());
                 await SendCoins(c, stop);
                 await SendMounts(c, stop);
+                await TellElixirs(c, stop);
                 await SendBounties(c, stop);
                 await SendSpirits(c, stop);
                 await SendTreasures(c, stop);

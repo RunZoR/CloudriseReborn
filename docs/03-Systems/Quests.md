@@ -3,7 +3,7 @@ id: SYS-QUESTS
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: 02d24ffef25604f1ddb8af829e5254ad742dbe740f8d2f3f80bc69216d407f25
+source_digest: b33edfc6df68d795a0bb9ddc0c58e77d16ccb3179e39503fd5bdaf7b895872b2
 review_interval_days: 30
 sources: [server/Content.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Chapters.cs, server/Game.Chapters.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/Game.Signs.cs, server/Secluded.cs, server/Game.Secluded.cs]
 tests: [W01, W02, W10, W11, W12, W13, W14, W16, W52, W53, W64]
@@ -110,7 +110,7 @@ The window is empty until the server fills it. The client asks for the list only
 
 The button of the dungeon of the day opens the [search for one of several dungeons](Finder.md#one-of-several-dungeons). The dungeon counts however one gets there.
 
-Left out: arenas, battlefields, small games, seasonal events, 步云任侠, whose enemies the client does not name, and bounties on map 33, which has no travel point.
+Left out: arenas, battlefields, small games, seasonal events, 步云任侠, whose enemies the client does not name, and bounties on map 33, which has no travel point. The window shows them all the same, with the text of the quest they had. For twelve of them the server sends that text and nothing else (`Activities.OnlyDescribed`), no quest is accepted and no reward is promised.
 
 Public sources, read 2026-12-30: [player wiki on 秘境讨伐](https://wiki.biligame.com/gjqtwiki/秘境讨伐) (daily, one random small dungeon to 100 percent, new at 6:00), [on 问道修行](https://wiki.biligame.com/gjqtwiki/问道修行) (general). Nothing was found on the weekly ones.
 

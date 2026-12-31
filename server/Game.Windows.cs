@@ -159,6 +159,7 @@ sealed partial class Game
         await CloseRevivePanel(c, stop);
         await GoTo(c, c.Place.Copy is { } copy ? BackTo(copy) : RealmStart(c.Place.Map) ?? CampOf(c) ?? Travel.Command($"!karte {c.Place.Map}", 0) ?? Travel.BirthOf(c.Items!.Vocation), stop);
         SavePlace(c);
+        await RefillElixirs(c, stop);
     }
 
     static Task CloseRevivePanel(Connection c, CancellationToken stop) => c.Send(stop, World.InvokeClient, "RevivePanel", "Close");

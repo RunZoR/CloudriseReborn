@@ -11,6 +11,7 @@ static partial class SelfTest
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(90));
         try
         {
+            BookOfADungeon();
             await Task.WhenAll(HeartDemon(1047, [14811, 14812, 14813, 14814], stop.Token), HeartDemon(1064, [14619, 14815, 14816, 14620], stop.Token), Zones(stop.Token));
             return true;
         }

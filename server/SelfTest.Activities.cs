@@ -19,6 +19,8 @@ static partial class SelfTest
             TitleRules();
             await TitleLife(Directory.CreateDirectory(Path.Combine(dir, "titles")).FullName, stop.Token);
             await SignInLife(Directory.CreateDirectory(Path.Combine(dir, "calendar")).FullName, stop.Token);
+            ElixirRules();
+            await ElixirLife(Directory.CreateDirectory(Path.Combine(dir, "elixirs")).FullName, stop.Token);
             Console.WriteLine("Teil Taten bestanden");
             return true;
         }
@@ -105,10 +107,13 @@ static partial class SelfTest
         var window = await Open();
         var templates = window.FirstOrDefault(m => m[0] is 67L)?[1] as LuaTable;
         var schemes = window.FirstOrDefault(m => m is [714L, "PracticeRouteNew", "SetActivitiesTables", LuaTable])?[3] as LuaTable;
-        Expect(templates is not null && schemes?.Hash.Count(s => s.Value is LuaTable { Array.Count: > 0 }) == 4 && new[] { hunt, dungeon, story, ghosts }.All(x => schemes[(long)x.Scheme] is LuaTable l && Equals(l.Array.Single(), (long)Now(x).Id) && templates[(long)Now(x).Id] is LuaTable)
+        Expect(templates is not null && schemes?.Hash.Count(s => s.Value is LuaTable { Array.Count: > 0 }) == 4 + Activities.OnlyDescribed.Count(x => x.IsFor(73)) && new[] { hunt, dungeon, story, ghosts }.All(x => schemes[(long)x.Scheme] is LuaTable l && Equals(l.Array.Single(), (long)Now(x).Id) && templates[(long)Now(x).Id] is LuaTable)
             && window.Any(m => m is [744L, _, LuaTable v, ..] && v["\0\0PracticeRoute.Activity.world_boss.nFinishNumber"] is 0L), "Activities: the window gets its quests, their goals and the world bosses");
         Expect(first.Any(Fills) && grown.Any(Fills) && !(await Move()).Any(Fills) && Agenda.QuestsOfTheDay().Hash.All(p => schemes![p.Key] is LuaTable), "Activities: the list comes by itself on arrival and with a new level, with every group the client looks for");
         Expect(templates!.Hash.All(t => ((LuaTable)t.Value!)["Repeat"] is 2L), "Activities: they stay out of the list of quests, the window shows them");
+        Expect(Activities.OnlyDescribed.Length >= 12 && Activities.OnlyDescribed.All(x => x.Money == 0 && x.Gifts.Length == 0 && x.Quests.Single().Description.Length > 10) && Activities.OnlyDescribed.Where(x => x.IsFor(73)).All(x =>
+            schemes![(long)x.Scheme] is LuaTable { Array: [long told] } && templates[told] is LuaTable t && t["RewardMoney"] is 0L && t["Description"] is LText && t["TargetCustom1"] is null && !Began(grown, (int)told)),
+            "Activities: the window tells what the arenas and the others are about, without a quest for them");
         Expect(((LuaTable)templates![(long)Now(hunt).Id]!)["TargetMonster3"] is LuaTable { } line && line["IDs"] is LuaTable && ((LuaTable)templates[(long)Now(ghosts).Id]!)["TargetCustom1"] is LuaTable three && three["Max"] is 3L,
             "Activities: the goals of the bounties and of the spirits");
 

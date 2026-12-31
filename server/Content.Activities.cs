@@ -44,7 +44,7 @@ static partial class Content
             if (Sub(t["daily_practice"], key) is not { } a) return;
             long money = 0;
             var gifts = new List<Activities.Gift>();
-            foreach (Match m in Regex.Matches(Unwrapped(Str(a, "reward_total_des")), @"([^\s*（]+)\*([\d.]+)"))
+            if (kind != Activities.Described) foreach (Match m in Regex.Matches(Unwrapped(Str(a, "reward_total_des")), @"([^\s*（]+)\*([\d.]+)"))
             {
                 double number = double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
                 if (m.Groups[1].Value == MoneyWord) money = (long)Math.Round(number * 1000);
@@ -64,6 +64,10 @@ static partial class Content
         Add("chiyujinling", Activities.Bounty, 187, bounties.Where(q => q.Goals.Length > 1 && q.Level >= Grown));
         Add("chiyujinling_licheng", Activities.Bounty, 453, bounties.Where(q => q.Goals.Length > 1 && q.Level < Grown));
         Add("chiyujinling_week", Activities.Bounty, 274, bounties.Where(q => q.Goals.Length == 1 && q.Level >= Grown));
+        // The window takes the text of these from the first quest they had. In the arena of Chang'an every class has one of its own, all with the same text.
+        foreach (var (key, quest) in new[] { ("arena", 1574), ("battle", 1573), ("bigbrother_daily", 3293), ("bigbrother_weekly", 3476), ("treasure_seekers", 4859), ("buyun_aq", 6691), ("buyun_aq_licheng", 6691),
+            ("heartstring_daily", 4858), ("socialmasterquest", 4905), ("console_card", 4921), ("console_card_daily", 4924), ("favorite", 4938) })
+            if (Int(Sub(t["daily_practice"], key), "dwQuestTotal") is > 0 and var pool) Add(key, Activities.Described, pool, [QuestOf(quest, [])]);
         return [.. all];
     }
 }

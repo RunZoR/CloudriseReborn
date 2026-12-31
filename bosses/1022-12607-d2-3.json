@@ -18,7 +18,8 @@
         { "at": 84, "every": 74.2, "skill": 4101353, "target": "random", "warn": "Away from him!", "color": "yellow", "note": "recorded" },
         { "at": 87.2, "every": 74.2, "skill": 4101353, "target": "random", "note": "recorded" },
         { "at": 90.4, "every": 74.2, "skill": 4101353, "target": "random", "note": "recorded" },
-        { "at": 104.8, "every": 74.2, "skill": 4101350, "target": "tank", "note": "recorded. Tank: reduce damage" }
+        { "at": 104.8, "every": 74.2, "skill": 4101350, "target": "tank", "note": "recorded. Tank: reduce damage" },
+        { "at": 96.2, "every": 74.2, "skill": 4003164, "note": "recorded. He drinks" }
       ]
     }
   ]

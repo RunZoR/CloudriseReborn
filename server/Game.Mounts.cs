@@ -11,6 +11,7 @@ sealed partial class Game
         {
             case 85 when c.InWorld && c.Mounts is { } own && At(a, 0) is { } id: // use a collection, by the window or the mount key
             {
+                if (await UseElixir(c, a[0], stop)) break;
                 long pid = Pid(c.Selected!);
                 if (id == Spirits.Lantern) { await UseLantern(c, stop); break; }
                 if (id == Treasures.Compass) { await UseCompass(c, stop); break; }

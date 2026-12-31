@@ -83,29 +83,31 @@ sealed partial class Fight
     void Shatter(Enemy e)
     {
         long now = Environment.TickCount64;
+        // Some have a skill for it, whose program shows how the boss lies there and what it does at the end.
+        int own = e.Run?.Plan.Breaks ?? 0, lies = own > 0 ? Scripted([], own).Lasts : ShellReturns;
         e.ShellBroken = true;
         Learnt?.Invoke(e, Lessons.Shell);
         TellShell(e);
         _stage?.Changes(e.Npc.Uid, 282, true, false);
         LightUp(e, true);
-        _ = Later(ShellReturns + 500, () => { lock (_lock) LightUp(e, false); }); // also when it dies or goes home meanwhile
+        _ = Later(lies + 500, () => { lock (_lock) LightUp(e, false); }); // also when it dies or goes home meanwhile
         Stand(e, now);
         e.Life++; // what it has begun does not land any more
         _stage?.Interrupt(e.Npc.Uid, 3);
         e.SingsUntil = 0;
-        e.NextAct = now + ShellReturns + GetsUp;
-        e.NextSpecial = Math.Max(e.NextSpecial, e.NextAct + 1000);
-        if (e.Run is { } run) { run.Hold(ShellReturns + GetsUp); Note(e, now, "the shell breaks"); }
-        Pose(e, 5);
+        e.NextAct = own > 0 ? now : now + ShellReturns + GetsUp;
+        e.NextSpecial = Math.Max(e.NextSpecial, now + lies + GetsUp + 1000);
+        if (e.Run is { } run) { run.Hold(lies + GetsUp); Note(e, now, "the shell breaks"); if (own > 0) run.Soon(own); }
+        if (own == 0) Pose(e, 5);
         // Not e.Life: whoever stuns or interrupts it while it lies there would keep it from ever getting a new shell.
         long turn = ++e.ShellTurn;
         void Then(int ms, Action does) => _ = Later(ms, () => { lock (_lock) if (e.ShellTurn == turn && !e.Dead && e.ShellBroken) does(); });
         for (int i = 1; i < 8; i++)
         {
             double part = i / 8.0;
-            Then(i * ShellReturns / 8, () => { e.Shell = e.MostShell * part; TellShell(e); });
+            Then(i * lies / 8, () => { e.Shell = e.MostShell * part; TellShell(e); });
         }
-        Then(ShellReturns, () => Restore(e));
+        Then(lies, () => Restore(e));
     }
 
     /// <summary>

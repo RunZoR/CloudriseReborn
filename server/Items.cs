@@ -14,7 +14,7 @@ static class Items
     }
 
     /// <summary>What using an item does. Consume is how many are used up. Gear: it holds a random piece of equipment of this item level. Any: one of these items. Exterior: clothes for the wardrobe. Portrait and Title: see <see cref="Honors"/>.</summary>
-    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0, int[]? Pool = null, int[]? Any = null, int Exterior = 0, int Portrait = 0, int Title = 0);
+    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0, int[]? Pool = null, int[]? Any = null, int Exterior = 0, int Portrait = 0, int Title = 0, int[][]? Elixirs = null);
 
     /// <summary>How long an item cannot be used again, in ms, and the shared cooldowns it starts. Potions of all kinds rest together, for instance.</summary>
     public sealed record Pause(int Time, int[] Together);
@@ -39,6 +39,8 @@ static class Items
     public static int Count => All.Count;
     public static Template? Of(int tid) => All.GetValueOrDefault(tid);
     public static Use? UseOf(int tid) => Data.Uses.GetValueOrDefault(tid);
+    /// <summary>What fills an elixir, see <see cref="CloudriseReborn.Elixirs"/>.</summary>
+    public static IEnumerable<int> Flasks => Data.Uses.Where(u => u.Value.Elixirs is { Length: > 0 }).Select(u => u.Key).Order();
     /// <summary>What a merchant asks for. Never less than he pays, or selling would make money out of nothing.</summary>
     public static long PriceOf(int tid) => Of(tid) is { } t ? Math.Max(1, Math.Max(t.Buy, t.Sell)) : 0;
     /// <summary>One that gives the bag or the bank more room, for the self-test.</summary>

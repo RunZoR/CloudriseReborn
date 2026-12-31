@@ -1,6 +1,7 @@
 {
   "boss": 4246,
   "name": "Ismael",
+  "names": ["ysmer"],
   "basic": 4210017,
   "modes": [1, 4],
   "note": "Skills and targets follow the dungeon journal, the times are guessed. The health at which a phase ends is guessed. Which phantom is the false one and what happens to the others is in the programs, see 4247 and 4437.",

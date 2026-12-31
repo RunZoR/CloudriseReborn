@@ -33,6 +33,8 @@ static class Choreography
         public double FarFrom { get; init; }
         /// <summary>The skill it uses as soon as it is back on its feet, after its shell has broken.</summary>
         public int Rises { get; init; }
+        /// <summary>The skill it uses in place of lying there when its golden shell breaks. It is on its feet with a new shell when that is over.</summary>
+        public int Breaks { get; init; }
         /// <summary>For helpers that do nothing but walk to somebody: a soul on its way back, a ghost behind a player.</summary>
         public Errand? Seeks { get; init; }
         /// <summary>What the programs of the client call this boss ("feishou"). The scripts of the original server gave these names, and some skills do nothing until they find it.</summary>
@@ -264,6 +266,8 @@ static class Choreography
         ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
     static readonly string[] Places = ["all", "target", "random", "boss", "around"];
+    /// <summary>The helper whose target a step is meant for ("of 185"), 0 if it is meant for somebody else.</summary>
+    public static int AfterHelper(string target) => target.StartsWith("of ", StringComparison.Ordinal) && int.TryParse(target.AsSpan(3), out int tid) ? tid : 0;
     static readonly string[] Targets = ["tank", "random", "other", "far", "near", "home"], Colors = ["red", "yellow", "green"];
 
     /// <summary>Reads a file. What is wrong with it is said in the exception.</summary>
@@ -274,6 +278,7 @@ static class Choreography
         Check(plan.Phases.Length > 0, "there is no phase");
         Check(plan.Start == "" || plan.Forms.ContainsKey(plan.Start), $"there is no form \"{plan.Start}\" to start with");
         Check(plan is { Basic: >= 0, Far: >= 0, Distance: >= 0 and <= 3000 }, "basic and far are numbers of skills, distance at most 3000");
+        Check(plan.Breaks >= 0, "breaks is a skill");
         Check(plan is { FarFrom: 0, Rises: >= 0 } or { Far: > 0, FarFrom: > 0 and <= 5000, Rises: >= 0 }, "farFrom needs far and is at most 5000, rises is a skill");
         Check(plan.Seeks is null or { To: "boss" or "player", Speed: >= 20 and <= 1000, Touch: >= 30 and <= 1000, Lasts: >= 0 and <= 600, Skill: >= 0, Wakes: >= 0, Feeds: >= 0 and <= 100 }, "seeks goes to \"boss\" or \"player\" with a speed from 20 to 1000, touch from 30 to 1000, lasts at most 600 seconds and feeds at most 100 percent");
         Check(plan.Combo.All(c => c > 0) && (plan.Combo.Length == 0 || plan.Basic > 0), "combo names the usual attacks after basic");
@@ -327,7 +332,7 @@ static class Choreography
                 Check(s.Target != "home" || s.Rush is not null && !s.Away, at + "the target home is for a rush back to its own place, so it needs rush and no away");
                 Check(s.Damage is >= 0 and <= 100 && s.Lasts is >= 0 and <= 3600 && s.Say.Length <= 300 && s.IfAtMost is null or >= 0, at + "damage is between 0 and 100, lasts is at most 3600 seconds, a line at most 300 characters long");
                 Check(s.Warn.Length <= 200 && Colors.Contains(s.Color), at + $"a warning is at most 200 characters long, its color is {string.Join(", ", Colors)}");
-                Check(Targets.Contains(s.Target), at + $"\"{s.Target}\" is no target, there are {string.Join(", ", Targets)}");
+                Check(Targets.Contains(s.Target) || AfterHelper(s.Target) > 0, at + $"\"{s.Target}\" is no target, there are {string.Join(", ", Targets)}, and \"of\" with the number of a helper for the one that helper goes for");
                 Check(s.Place is null || s.Spawn > 0 && s.Place.Length == 3, at + "place is for helpers and has x, y and z");
                 Check(s.Count is >= 1 and <= 40 && s.Distance is >= 0 and <= 3000 && s.Health is >= 0 and <= 100, at + "at most 40 helpers, at most 3000 away, each with at most 100 percent of the health of the boss");
             }
@@ -383,7 +388,7 @@ static class Choreography
             Look();
             var plans = Files.Values.Select(f => f.Plan).OfType<Plan>().ToArray();
             var steps = plans.SelectMany(p => p.Phases).SelectMany(p => p.Steps).ToArray();
-            int[] skills = [.. plans.SelectMany(p => (int[])[p.Basic, p.Far, .. p.Combo]), .. plans.SelectMany(p => p.Phases).SelectMany(p => (int[])[p.Basic, .. p.Combo]), .. steps.Select(s => s.Skill), .. plans.SelectMany(p => (int[])[p.Last, p.Dying, p.Rises, p.Seeks?.Skill ?? 0, p.Seeks?.Wakes ?? 0])];
+            int[] skills = [.. plans.SelectMany(p => (int[])[p.Basic, p.Far, .. p.Combo]), .. plans.SelectMany(p => p.Phases).SelectMany(p => (int[])[p.Basic, .. p.Combo]), .. steps.Select(s => s.Skill), .. plans.SelectMany(p => (int[])[p.Last, p.Dying, p.Rises, p.Breaks, p.Seeks?.Skill ?? 0, p.Seeks?.Wakes ?? 0])];
             return [.. skills.Select(id => ("skill", id)).Concat(steps.Select(s => s.Effect).Concat(plans.SelectMany(p => p.Falls)).Select(id => ("effect", id))).Concat(steps.SelectMany(s => (int[])[s.Buff, s.Gives, s.When, .. s.Ends]).Concat(plans.SelectMany(p => (int[])[p.Protects, p.Takes])).Concat(plans.SelectMany(p => p.Phases).Select(p => p.UntilWithout)).Select(id => ("buff", id))).Where(n => n.Item2 > 0).Distinct()];
         }
     }

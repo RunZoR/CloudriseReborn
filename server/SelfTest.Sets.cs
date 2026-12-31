@@ -38,7 +38,7 @@ static partial class SelfTest
     /// <summary>Potions and other things rest after their use, some of them together.</summary>
     static void Pauses()
     {
-        const int Potion = 5, Other = 6, Kind = 7;
+        const int Potion = 1 << 24 | 5, Other = 1 << 24 | 6, Kind = 7, Elixir = 1721;
         var cool = new Cooldowns();
         Items.Pause potion = new(1500, [Kind]), other = new(0, [Kind]);
         Expect(!cool.Rests(1, Potion, potion) && cool.ItemsOf(1) is null, "ein Trank ist am Anfang bereit");
@@ -46,8 +46,10 @@ static partial class SelfTest
         Expect(told is [[Cooldowns.Together, Kind, ..], [Cooldowns.Item, Potion, 1500, long]] && cool.Rests(1, Potion, potion) && !cool.Rests(2, Potion, potion), "danach ruht er (450), aber nur bei dem, der ihn getrunken hat");
         Expect(!cool.Rests(1, Other, other), "ein anderer Trank ruht erst mit, wenn beide eine gemeinsame Pause haben");
         cool.Share(1, Kind, 3000);
-        Expect(cool.Rests(1, Other, other) && cool.ItemsOf(1) is [Cooldowns.AllItems, LuaTable { Hash.Count: 1 }, LuaTable { Hash.Count: 1 } items] && items[(long)Potion] is LuaTable { Array: [long, 1500L] } && cool.ItemsOf(2) is null,
+        Expect(cool.Rests(1, Other, other) && cool.ItemsOf(1) is [Cooldowns.AllItems, LuaTable { Hash.Count: 1 }, LuaTable { Hash.Count: 1 } items, LuaTable { Hash.Count: 0 }] && items[(long)Potion] is LuaTable { Array: [long, 1500L] } && cool.ItemsOf(2) is null,
             "und auf der nächsten Karte erfährt der Client beides (281)");
+        Expect(cool.Used(1, Elixir, new(2000, [])) is [[Cooldowns.Collection, Elixir, 2000, long]] && cool.ItemsOf(1) is [_, _, LuaTable { Hash.Count: 1 }, LuaTable { Hash.Count: 1 } drunk] && drunk[(long)Elixir] is LuaTable { Array: [long, 2000L] },
+            "ein Elixier ist eine Sammlung und ruht in einer eigenen Liste (454)");
     }
 
     /// <summary>The rewards of the chapters of the story.</summary>

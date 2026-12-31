@@ -592,6 +592,7 @@ static class World
     /// <summary>prop_sys_scene_markinfo: the bosses of the open world this player has defeated this week.</summary>
     public static byte[] Beaten(long id, LuaTable marks) { var p = new Props(); p.Add(458, marks); return Update(id, p); }
     public static byte[] Breath(long id, double left) { var p = new Props(); p.Add(778, (long)Fight.MaxBreath); p.Add(772, (long)left); return Update(id, p); }
+    public static byte[] Elixirs(long id, LuaTable supply) { var p = new Props(); p.Add(CloudriseReborn.Elixirs.Supply, supply); return Update(id, p); }
     public static byte[] FavouriteMounts(long id, Mounts.State s) { var p = new Props(); p.Add(466, s.Favourites()); return Update(id, p); }
 
     /// <summary>Message 542 puts a player on a model, or down again. The last value (a model of its own) is not needed.</summary>

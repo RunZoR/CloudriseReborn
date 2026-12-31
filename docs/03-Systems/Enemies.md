@@ -3,7 +3,7 @@ id: SYS-ENEMIES
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: 00d162ab407f3c0e38b8a81cf44a6ba4e8b70d5f91e9cf88b50a26337e104d03
+source_digest: d1cf86c35e0a3858ffc88a855d345e6f343eb3422d97f5214383b2db1d364742
 review_interval_days: 30
 sources: [server/Fight.cs, server/Fight.Enemies.cs, server/Fight.Threat.cs, server/Content.Enemies.cs, server/Content.Attacks.cs, server/Crowd.cs, server/Walkways.cs, server/Floor.cs, server/HeightMap.cs]
 tests: [K03, K11, K12, K13]
@@ -25,6 +25,8 @@ The client ranks each enemy (`prop_npc_intensity`): ordinary, elite or boss, not
 Each enemy follows whoever has the most threat. Damage counts fully, healing half and split between the enemies, hits of a tank five times, a taunt (buff 18) puts the tank on top. Five and one half are custom rules. The client shows the list in its damage meter, in red names and in the bars for one's own enemies.
 
 ## Skills
+
+The dungeon book of the client also names what helpers of a boss and ordinary enemies of a dungeon do, as "somebody: skill". Since export 127 they do it: the one the text calls the usual attack is theirs, the others come every 10 to 16 seconds, one that belongs to their death comes with the last blow. Whom a skill is for is found by name, in the same folder of the table `npcs` as the boss. A helper gets at most two blows into one skill, our own limit. Everybody the book does not name fights with the skills his body has the moves for.
 
 Ordinary enemies use the same [programs](Programs.md) as bosses. `enemies.programs` set to false goes back to the tables. Hard blows stop them, stuns, pushes and throws work on them as [on players](Control.md).
 

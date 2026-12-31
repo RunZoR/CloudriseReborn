@@ -286,6 +286,20 @@ sealed partial class Fight
             public long[] Threats => Enemy is { } e ? [.. e.Attackers.OrderByDescending(p => e.Threat.GetValueOrDefault(p))]
                 : IsPlayer ? [.. S.F._enemies.Values.Where(o => !o.Dead && o.Attackers.Contains(Uid)).OrderByDescending(o => o.Threat.GetValueOrDefault(Uid)).Select(o => o.Npc.Uid)] : [];
             public void LookAt(Spot to) { if (Enemy is { } e && Spot.Way(to) > 1) e.Npc = e.Npc with { Face = (float)Angle(Spot, to) }; }
+
+            // Somebody has several targets at once (TARGET_SLOT in share/enum_base): the one selected, the one its skill is meant for, the one it is locked on.
+            const int OfSkill = 3, OfHunt = 4;
+            Figure? AimedAt(long slot) => slot == OfSkill && Using is { Target: not 0 } now ? S.Of(now.Target) is { IsGone: false } one ? one : null : Target;
+            void AimAt(long uid, long slot)
+            {
+                if (slot == OfSkill) { if (Using is { } now) now.Target = uid; return; }
+                if (Enemy is not { Dead: false } e) return;
+                if (slot == OfHunt) e.Locked = uid;
+                if (uid == 0) e.Provoked = default;
+                if (!e.Attackers.Contains(uid)) return;
+                if (slot != OfHunt) e.Provoked = (uid, Math.Max(e.Provoked.Until, Environment.TickCount64 + 2000));
+                S.F.TurnTo(e, uid);
+            }
             /// <summary>The programs name others by their number or as a figure.</summary>
             static long Whom(object?[] a) => V(a, 1) is Figure o ? o.Real.Uid : N(a, 1);
             void Threaten(long pid, double threat)
@@ -456,8 +470,8 @@ sealed partial class Fight
                 // friend and enemy
                 ["IsEnemy"] = (f, a) => f.Relation(V(a, 1) as Figure) < 0, ["IsFriendly"] = (f, a) => f.Relation(V(a, 1) as Figure) > 0, ["IsTeammate"] = (f, a) => V(a, 1) is Figure o && f.S.F.TeamOf(f.Real.Uid).Contains(o.Real.Uid), ["GetActorFightRelation"] = (f, a) => f.Relation(V(a, 1) as Figure),
                 ["IsInPvpState"] = (f, _) => f.S.F.IsRival(f.Real.Uid), ["IsInvincible"] = (f, a) => f.S.F.Buffs.LevelOf(f.Real.Uid, Buffs.Invincible) > Math.Max(0, D(a, 1)), ["IsTransforming"] = (f, _) => f.S.IsTransformed(f.Real.Uid), ["IsRiding"] = (f, _) => f.S.F._riding.ContainsKey(f.Uid), ["IsBindingState"] = (f, _) => f.S.F.CarrierOf(f.Uid) != 0, ["IsElevatorState"] = (_, _) => false, ["HasEndureBar"] = (f, _) => f.Enemy is { MostShell: > 0 },
-                ["GetTarget"] = (f, a) => f.Dummy is { Beast: not null } beast ? beast.AimOf(N(a, 1, 1)) : f.Target,
-                ["SetTarget"] = (f, a) => { if (f.Dummy is { Beast: not null } beast) beast.Aim(N(a, 2, 1), (V(a, 1) as Figure)?.Uid ?? N(a, 1)); else if (f.Dummy is { } thing) thing.AimAt((V(a, 1) as Figure)?.Uid ?? N(a, 1)); else if (f.Enemy is { Dead: false } e && Whom(a) is var pid && e.Attackers.Contains(pid)) { e.Provoked = (pid, Math.Max(e.Provoked.Until, Environment.TickCount64 + 2000)); f.S.F.TurnTo(e, pid); } return null; }, ["GetTeamOnlineMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]), ["GetTeamMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]),
+                ["GetTarget"] = (f, a) => f.Dummy is { Beast: not null } beast ? beast.AimOf(N(a, 1, 1)) : f.AimedAt(N(a, 1, 1)),
+                ["SetTarget"] = (f, a) => { if (f.Dummy is { Beast: not null } beast) beast.Aim(N(a, 2, 1), (V(a, 1) as Figure)?.Uid ?? N(a, 1)); else if (f.Dummy is { } thing) thing.AimAt((V(a, 1) as Figure)?.Uid ?? N(a, 1)); else f.AimAt(Whom(a), N(a, 2, 1)); return null; }, ["GetTeamOnlineMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]), ["GetTeamMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Select(m => (object?)m)]),
                 // shape (2 a circle, 3 a part of it, 4 a box in front), place, length, width or angle. Everybody there, the programs sort them out. What it has put there as well:
                 // a phantom is called back that way (1023048), and a spear that stands for a boss who cannot be taken along (1013063).
                 ["GetRangeActors"] = (f, a) => (SpotOf(V(a, 2)) ?? f.Spot) is var at && N(a, 1, 2) is >= 3 and <= 4 and var shape
@@ -773,7 +787,7 @@ sealed partial class Fight
         /// <summary>Whoever is held by something is free again.</summary>
         void Free(Figure who) { foreach (var b in F.Buffs.AllOf(who.Uid)) if (Buffs.KindOf(b.Tid) is { Control: not 0 }) F.Buffs.Alter(who.Uid, b.Uid, stack: 0, why: Buffs.DrivenOut); }
 
-        public void Give(long pid, int buff, long from, int ms) => Safely($"buff {buff}", () => Give(Player(pid), buff, from, 1, ms));
+        public void Give(long pid, int buff, long from, int ms, Lua.Table? along = null) => Safely($"buff {buff}", () => Give(Player(pid), buff, from, 1, ms, along));
         /// <summary>An enemy gives himself a buff, also one no skill leads to.</summary>
         public void Take(Enemy e, int buff, int ms, int stacks = 1) => Safely($"buff {buff}", () => { if (Of(e.Npc.Uid) is { } who) Give(who, buff, e.Npc.Uid, stacks, ms); });
         Lua.Table? _along; // what a program gives a buff along
@@ -988,6 +1002,11 @@ sealed partial class Fight
             Add("ClientLoadScriptFileElement", Look);
             Add("InvokeScriptFileFunction", a => Look(a) is Lua.Function f ? Call(f, Path(T(a, 0)), a[2..]) : null);
             foreach (var text in new[] { "_L", "_N", "_LF" }) Add(text, a => V(a, 0) ?? "");
+            // Elixirs: number, (nothing), level, class, what makes all of them stronger, name of a resource
+            Add("GetMedicineBuffCoef", a => Elixirs.Strength((int)N(a, 0), (int)N(a, 2), D(a, 4), V(a, 5) as string ?? ""));
+            Add("GetMedicineDescription", a => Elixirs.TextOf((int)N(a, 0), D(a, 1)));
+            Add("GetMedicineCollectionIDByIndex", a => (long)(Elixirs.All.GetValueOrDefault((int)N(a, 0))?.Collection ?? 0));
+            Add("GetCollectionTemplateByTID", a => Elixirs.ByCollection(N(a, 0)) is { } e ? new Lua.Table { ["GetName"] = (Lua.Native)(_ => [e.Name]) } : null);
             Add("GetMasteryType", a => (long)Combat.RoleOf((int)N(a, 0), (int)N(a, 1)));
             return t;
         }

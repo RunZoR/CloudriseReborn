@@ -1,6 +1,7 @@
 {
   "boss": 14909,
   "name": "Huo Dou",
+  "names": ["boss_1_dog"],
   "basic": 1187,
   "modes": [4, 5, 7],
   "note": "Skills and targets follow the dungeon journal. He keeps the clock of Chiya (14923). What the crash into Chiya does to the shell and the part in which both are one (15012) are missing. Times marked \"recorded\" come from public warning files of 2021 and 2022, the others are guessed.",

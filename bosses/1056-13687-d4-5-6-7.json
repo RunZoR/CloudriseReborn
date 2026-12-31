@@ -2,6 +2,7 @@
   "boss": 13687,
   "name": "Dark Plume Demon",
   "basic": 4003335,
+  "breaks": 4003339,
   "modes": [4, 5, 6, 7],
   "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The health at which a phase ends is guessed. It does not carry anybody into the air.",
   "phases": [
@@ -15,7 +16,7 @@
         { "at": 46.6, "every": 90.3, "skill": 4003337, "warn": "Spread out!", "note": "recorded" },
         { "at": 61.1, "every": 85.9, "skill": 4003343, "target": "random", "warn": "Dodge the feathers!", "color": "yellow", "note": "recorded" },
         { "at": 91, "every": 77.6, "skill": 4003344, "target": "random", "warn": "It grabs somebody!", "color": "yellow", "note": "recorded" },
-        { "at": 96, "every": 77.6, "skill": 4003342, "target": "tank", "warn": "It slams its prey down: away from it!", "note": "time guessed" }
+        { "at": 95.2, "every": 77.6, "skill": 4003351, "warn": "It carries somebody away!", "note": "recorded. It circles with whoever it has grabbed and throws him down in the end" }
       ]
     },
     {
@@ -38,7 +39,7 @@
         { "at": 46.6, "every": 90.3, "skill": 4003337, "warn": "Spread out!", "note": "recorded" },
         { "at": 61.1, "every": 85.9, "skill": 4003343, "target": "random", "warn": "Dodge the feathers!", "color": "yellow", "note": "recorded" },
         { "at": 91, "every": 77.6, "skill": 4003344, "target": "random", "warn": "It grabs somebody!", "color": "yellow", "note": "recorded" },
-        { "at": 96, "every": 77.6, "skill": 4003342, "target": "tank", "warn": "It slams its prey down: away from it!", "note": "time guessed" }
+        { "at": 95.2, "every": 77.6, "skill": 4003351, "warn": "It carries somebody away!", "note": "recorded. It circles with whoever it has grabbed and throws him down in the end" }
       ]
     },
     {
@@ -60,7 +61,7 @@
         { "at": 46.6, "every": 90.3, "skill": 4003337, "warn": "Spread out!", "note": "recorded" },
         { "at": 61.1, "every": 85.9, "skill": 4003343, "target": "random", "warn": "Dodge the feathers!", "color": "yellow", "note": "recorded" },
         { "at": 91, "every": 77.6, "skill": 4003344, "target": "random", "warn": "It grabs somebody!", "color": "yellow", "note": "recorded" },
-        { "at": 96, "every": 77.6, "skill": 4003342, "target": "tank", "warn": "It slams its prey down: away from it!", "note": "time guessed" }
+        { "at": 95.2, "every": 77.6, "skill": 4003351, "warn": "It carries somebody away!", "note": "recorded. It circles with whoever it has grabbed and throws him down in the end" }
       ]
     }
   ]
