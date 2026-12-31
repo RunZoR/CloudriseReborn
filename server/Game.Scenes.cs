@@ -104,6 +104,7 @@ sealed partial class Game
             if (scene.Near is { } spot)
             {
                 if (spot.Length < 3 || Far(spot, c.Place) > scene.Radius) continue;
+                if (!scene.Secret && ShutOn(copy)?.Stop == scene.Stop) continue; // nobody meets a boss through a shut gate
                 if (scene.Secret ? !copy.HasSeen("finale-started") || !IsHiddenAlive(copy) : !scene.Every && (!IsAlive(copy, scene.Stop) || scene.Stop > 0 && IsAlive(copy, scene.Stop - 1))) continue;
                 if (_fight.IsFighting(pid)) continue; // the enemies on the way come first
             }

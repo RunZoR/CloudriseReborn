@@ -48,6 +48,7 @@ sealed partial class Game
                         await WatchTitles(c, stop);
                         await WatchMausoleum(c, stop);
                         await WatchStory(c, stop);
+                        await HoldAtGate(c, stop);
                         await WatchScenes(c, stop);
                         await WatchBiography(c, stop);
                         if (!c.InWorld) break; // it can lead to another map
@@ -162,6 +163,7 @@ sealed partial class Game
                 await Quests.Enter(c, c.Quests, stop, n => IsNotThereYet(c.Place, n) || IsPicked(pid, n.Uid) || IsOfMausoleum(c.Place.Map, n.Tid) || absent.Contains(n.Uid) || n.Tid == RespawnPoint && !UsesRespawnPoints(c), daily, over);
                 await Biographies.Send(c, c.Quests, stop);
                 PresentGates(c); // the last boss may have fallen while the player was still loading
+                PresentBarrier(c);
                 await SaveQuests(c, stop, arriving: true); // some begin and end on arrival
                 await EnterMausoleumMap(c, stop);
                 await ShowZones(c, stop);

@@ -105,6 +105,8 @@ static class Dungeons
         public Chest[] Rewards { get; init; } = [];
         /// <summary>The ways of its patrols.</summary>
         public Round[] Rounds { get; init; } = [];
+        /// <summary>A gate and its switches by number, see <see cref="Barriers"/>.</summary>
+        public Dictionary<int, Dictionary<string, JsonElement>> Pieces { get; init; } = [];
     }
     /// <summary>
     /// The way of a patrol (path_infos): its points, how many milliseconds somebody waits at each, and whether he walks in a circle or there and back. Kinds: who walks it, if its script says so.
@@ -209,7 +211,7 @@ static class Dungeons
 
     static Place At(int map, float[] p) => new(map, p[0], p[1], p[2], p[3]);
     /// <summary>Where the way to these bosses begins.</summary>
-    public static Place Arrival(int map, int stop) => At(map, OwnPortals.Of(map, stop)?.Begins ?? All[map].Stops[stop].Enter);
+    public static Place Arrival(int map, int stop) => At(map, OwnPortals.Of(map, stop)?.Begins ?? Barriers.ArrivalOf(map, stop) ?? All[map].Stops[stop].Enter);
     public static Place SecretArrival(int map) => At(map, All[map].Hidden!.Enter);
     /// <summary>Whether the secret encounter is somewhere else than the last bosses.</summary>
     public static bool IsApart(Stop hidden, Stop last) => hidden.Bosses[0].Place is var a && last.Bosses[0].Place is var b
@@ -227,7 +229,7 @@ static class Dungeons
 
     /// <summary>How many ordinary enemies stand on a new copy, without those of quests.</summary>
     public static int Crowd(int map, int difficulty, int packs, int members) =>
-        StopsOf(map, difficulty).Sum(s => s.Groups(packs).Sum(p => Math.Min(members, p.Length)));
+        StopsOf(map, difficulty).Sum(s => s.Groups(packs).Sum(p => Math.Min(members, p.Length))) + (packs > 0 ? Barriers.Guards(map, difficulty).Length * Math.Min(members, 3) : 0);
 
     /// <summary>The stops that have a boss at this difficulty.</summary>
     public static Stop[] StopsOf(int map, int difficulty) => [.. All[map].Stops.Where(s => s.Bosses.Any(b => b.Difficulties.Contains(difficulty)))];
@@ -315,19 +317,31 @@ static class Dungeons
             if (bosses.All(b => b.Tid != n.Tid) && d.Hidden?.Bosses.Any(b => b.Tid == n.Tid) != true) yield return Wanted(n, difficulty);
         int kind = 0;
         foreach (var stop in d.Stops.Where(s => s.Bosses.Any(bosses.Contains)))
+            foreach (var pack in stop.Groups(packs))
+                foreach (var n in Group(stop, pack, d.Rounds.FirstOrDefault(r => r.BeginsAt(pack[0])))) yield return n;
+        // Beside a switch they are half as strong again, see Barriers
+        if (packs > 0 && Barriers.Of(map, difficulty) is { } gate)
+            foreach (var round in Barriers.Guards(map, difficulty))
+            {
+                var (p, next) = (round.Points[0], round.Points[1]);
+                double side = Math.Atan2(next[1] - p[1], next[0] - p[0]) + Math.PI / 2, face = side * 180 / Math.PI - 90;
+                foreach (var n in Group(d.Stops[gate.Stop], [.. new[] { 0, 220, -220 }.Select(o => new[] { p[0] + (float)(o * Math.Cos(side)), p[1] + (float)(o * Math.Sin(side)), p[2], (float)((face + 360) % 360) })], round))
+                    yield return n with { Size = n.Size * 1.5 };
+            }
+
+        IEnumerable<Quests.Npc> Group(Stop stop, float[][] pack, Round? round)
         {
             var guarded = stop.Bosses.First(bosses.Contains);
             var (health, foe) = Against(d.Modes[difficulty], difficulty, guarded); // made for the same equipment as the boss they guard
-            foreach (var pack in stop.Groups(packs))
-            {
-                var kinds = KindsOf(d, stop);
-                var round = d.Rounds.FirstOrDefault(r => r.BeginsAt(pack[0]));
-                if (round is { Kinds.Length: > 0 } && d.Ordinary.Where(k => k.TryGetValue("tid", out var tid) && round.Kinds.Contains(tid.GetInt32())).ToArray() is { Length: > 0 } walkers) kinds = walkers;
-                long band = round is null ? 0 : Interlocked.Increment(ref _nextUid);
-                foreach (var spot in pack.Take(members))
-                    yield return At(Interlocked.Increment(ref _nextUid), spot, kinds[kind++ % kinds.Length]) with { Level = level, Mode = difficulty, Size = health, Power = foe > 0 ? Fight.OfHelper : 1, Foe = foe, Party = d.Modes[difficulty].Min, Tier = health,
-                        MadeFor = guarded.Levels.GetValueOrDefault(difficulty), Walks = round is null ? null : new(round, band, spot[0] - round.Points[0][0], spot[1] - round.Points[0][1]) };
-            }
+            var kinds = KindsOf(d, stop);
+            static int TidOf(Dictionary<string, JsonElement> k) => k.TryGetValue("tid", out var tid) ? tid.GetInt32() : 0;
+            // Whom the way names, otherwise somebody whom one sees walk
+            if (round is not null && (round.Kinds.Length > 0 ? d.Ordinary.Where(k => round.Kinds.Contains(TidOf(k))) : kinds.Where(k => Combat.Strolls(TidOf(k)))).ToArray() is { Length: > 0 } walkers) kinds = walkers;
+            if (kinds.Length == 0) yield break;
+            long band = round is null ? 0 : Interlocked.Increment(ref _nextUid);
+            foreach (var spot in pack.Take(members))
+                yield return At(Interlocked.Increment(ref _nextUid), spot, kinds[kind++ % kinds.Length]) with { Level = level, Mode = difficulty, Size = health, Power = foe > 0 ? Fight.OfHelper : 1, Foe = foe, Party = d.Modes[difficulty].Min, Tier = health,
+                    MadeFor = guarded.Levels.GetValueOrDefault(difficulty), Walks = round is null ? null : new(round, band, spot[0] - round.Points[0][0], spot[1] - round.Points[0][1]) };
         }
     }
 }

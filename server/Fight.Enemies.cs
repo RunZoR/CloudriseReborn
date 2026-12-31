@@ -250,7 +250,7 @@ sealed partial class Fight
         if (players.Count == 0) return;
         foreach (var e in _enemies.Values)
         {
-            if (e.Dead || e.Attackers.Count > 0 || !players.Contains(e.Scene)) continue;
+            if (e.Dead || e.Airy || e.Attackers.Count > 0 || !players.Contains(e.Scene)) continue;
             Fit(e);
             if (Combat.AttacksOf(e.Npc.Tid).Length == 0) continue; // a dummy to practise on has no skills of its own. Who goes home does not turn round
             if (rules.Attack && e.Aim == 0 && !(e.Npc.Boss && e.Returns) && (e.Goal is not { } way || way.Speed <= PatrolSpeed))

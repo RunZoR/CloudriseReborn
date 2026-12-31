@@ -241,7 +241,7 @@ sealed partial class Game
             case "boss":
                 if (me.Place.Copy is not { } copy || _fight.On(copy.Uid).FirstOrDefault(e => e.Npc.Uid == o.Target) is not { } boss) { said.Add("This boss is not here any more"); break; }
                 if (who.Length == 0) who = [me];
-                await Travelling(BeforeIt(me.Place, boss.Npc), guests: true);
+                await Travelling(Visiting(me.Place, boss.Npc), guests: true);
                 break;
             case "phase": said.Add(_fight.Skip(me.Place.Scene, o.Text) ?? "No boss with a file is fighting here"); break;
             case "slay": said.Add(_fight.Slay(Pid(me.Selected!))); break;

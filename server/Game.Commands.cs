@@ -444,7 +444,7 @@ sealed partial class Game
                 if (bosses.Length == 0) await Say("No boss is left here");
                 else if (!Number(1, out int chosen) || chosen < 1 || chosen > bosses.Length)
                     await Say(string.Join(", ", bosses.Select((e, i) => $"{i + 1}: {Choreography.Of(e.Npc.Tid, e.Npc.Fights)?.Name ?? $"NPC {e.Npc.Tid}"}")));
-                else await With(c, stop, () => LiftTo(c, BeforeIt(c.Place, bosses[chosen - 1].Npc), stop));
+                else await With(c, stop, () => LiftTo(c, Visiting(c.Place, bosses[chosen - 1].Npc), stop));
                 break;
             }
             case "boss":

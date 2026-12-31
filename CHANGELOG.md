@@ -4,6 +4,12 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- New: **Two switches in Chou Prison.** A gate keeps you from Li Xiaotang until both switches of the prison are pulled, and stronger patrols guard them.
+  - `Barriers.cs` and `Game.Barriers.cs`: switch 364 and iron gate 365 are the client's, their places are the owner's (30 December 2026) and the stair into the round hall of the boss. While the gate is shut nobody gets past it (`HoldAtGate` sets him down in front of it), the boss cannot be hit and notices nobody (`Fight.Shut`). A switch takes two seconds and counts for the whole copy.
+  - Three patrols of the client walk right beside the switches, on floors where nobody stood before. They have half as much health again, because the owner remembers them as harder. How much is a guess.
+  - The portal after Zi Sanqian leads into the corridor in front of the gate, no longer behind the boss. `!boss`, `!again` and the window of the game master open the gate by themselves.
+  - Export 125 (`Pieces`), no storage change. Without the pieces in the export there is no gate. Self-test only, D76.
+
 - New: **Enemies on patrol.** In the dungeons groups of enemies walk their rounds as they did in the original, and whoever attacks one has the whole group against them.
   - The ways are the client's (`path_infos`): points, waiting times, in a circle or there and back. The export keeps them for each dungeon (`Rounds`). Who walked them it does not say, so the group that already stood where a way begins walks it. Only the script `shuiyuansu_pathall` names somebody, the spirits of water: 9012 and 9013 on five ways between the second and third boss of 1001.
   - `Fight.Patrols.cs`: a group walks in step at 1.5 m a second while a player is within 90 m, waits for whoever is behind, fights together, comes back to where the fight began and goes on. `enemies.stroll` turns it off. That a group fights together is what the owner remembers, not proven.

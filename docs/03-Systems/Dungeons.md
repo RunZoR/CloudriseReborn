@@ -3,7 +3,7 @@ id: SYS-DUNGEONS
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: e685c0d932e999b1203985362aa5932548c611092c1c27d33807cb0becf5bbd3
+source_digest: ee3366482d2c6afda3b7a54043dc2b013c1d45d3e3211d23f69cbe6823b5c03d
 review_interval_days: 30
 sources: [server/Instances.cs, server/Dungeons.cs, server/Game.Dungeons.cs, server/Game.Scenes.cs, server/Story.cs, server/Content.Scenes.cs, server/Progress.cs, server/Game.Progress.cs, server/Ground.Heights.cs, server/Content.Packs.cs, server/Content.Routes.cs, server/Content.Chests.cs]
 tests: [D01, D02, D04, D12, D13, D62, D65]
@@ -87,6 +87,8 @@ Since export 90, 62 scenes of 23 dungeons play, listed in `Game.Scenes`. Three m
 ## Places that do something
 
 The scripts of the maps are not in the client, but some buffs belong to one map alone (`scene_restrict_list`) and their programs show what happened there. `Fight.Haunts` gives such a buff to whoever is in a place and takes it away outside. What comes from it is nobody's doing: it hurts everybody alike, no enemy, and starts no fight. So far the stones on the way to Mengdu (4210116 on map 1028) and the lake around the last place there (4210060, "may not be entered"). Water counts by the height of the feet: its surface is in the map of the client (`<waters>` in `maps/d55/elems.xml`), a haunt with `Under` only holds below it. The other two waters of the same kind on that map lie off every way and do nothing. An achievement of the client (1344) fails when one hits.
+
+Chou Prison (1003) has a gate (`Barriers`). NPC 364 is the switch and 365 the iron gate, both under the category of this dungeon in the table `npcs`. The owner went to both switches: (-12700, 14000) at height 170 and (-12200, 8600) at 1840, one floor below and one above the hall of Li Xiaotang. Patrols 9, 10 and 11 of `path_infos` walk within 18 m of them. The heights show one way into her hall, a stair in the east between 820 and 1030, so the gate stands at its upper end. Its exact place, its size and whether the original locked a gate or let the stair down are open. A copy remembers `switch/1`, `switch/2` and `barrier/open`.
 
 Where one arrives and where the ways begin comes from the net of ways and the patrols (`Content.Routes`). For 1001 and 1028 the owner stood at the beginning he remembers (`Starts`).
 

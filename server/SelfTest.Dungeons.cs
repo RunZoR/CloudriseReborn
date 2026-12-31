@@ -26,6 +26,7 @@ static partial class SelfTest
             await Spoiled(Path.Combine(dir, "loot"), accounts, stop.Token);
             await Hidden(Path.Combine(dir, "story"), accounts, stop.Token);
             await Learning(Path.Combine(dir, "learning"), accounts, stop.Token);
+            await Gates(Path.Combine(dir, "gates"), accounts, stop.Token);
             Console.WriteLine("Teil Dungeons bestanden");
             return true;
         }
@@ -51,7 +52,7 @@ static partial class SelfTest
         {
             int alone = Dungeons.Enemies(d.Key, m.Key, 0, 5).Count();
             var some = Dungeons.Enemies(d.Key, m.Key, 2, 3).ToArray();
-            int stops = d.Value.Stops.Where(s => s.Bosses.Any(b => b.Difficulties.Contains(m.Key))).Sum(s => s.Groups(2).Sum(p => Math.Min(3, p.Length)));
+            int stops = d.Value.Stops.Where(s => s.Bosses.Any(b => b.Difficulties.Contains(m.Key))).Sum(s => s.Groups(2).Sum(p => Math.Min(3, p.Length))) + Barriers.Guards(d.Key, m.Key).Length * 3;
             return some.Length == alone + stops && some.TakeLast(stops).All(e => e.Level == m.Value.Level) && some.Select(e => e.Uid).Distinct().Count() == some.Length;
         })), $"Dungeons: gewöhnliche Gegner in {crowded.Length}, so viele wie eingestellt und auf der Stufe der Schwierigkeit");
         var hard = Dungeons.Enemies(crowded[0].Key, crowded[0].Value.Modes.Keys.Last(), 1, 1).ToArray();

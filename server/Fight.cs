@@ -435,6 +435,9 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     /// <summary>The living enemies on a map or a copy, for a player who arrives there.</summary>
     public Enemy[] On(int scene) { lock (_lock) return [.. _enemies.Values.Where(e => e.Scene == scene && !e.Dead)]; }
 
+    /// <summary>These bosses are behind a gate that is shut, or open now. Nobody can hit them there.</summary>
+    public void Shut(int scene, int[] tids, bool shut) { lock (_lock) foreach (var e in _enemies.Values) if (e.Scene == scene && e.CalledBy == 0 && tids.Contains(e.Npc.Tid)) e.Airy = shut; }
+
     /// <summary>The copy is gone, and all enemies on it.</summary>
     public void Clear(int scene)
     {

@@ -105,7 +105,7 @@ sealed partial class Game
         if (OpenCopy(old.Owner, old.Map, old.Difficulty) is not { } copy) return "Too many dungeons are open right now, please try again later";
         var boss = near is null ? null : _fight.On(copy.Uid).FirstOrDefault(e => e.Npc.Boss && e.Npc.Tid == near.Tid);
         var at = copy.Entry with { Copy = copy };
-        await Bring(there, boss is null || Far(c.Place, near!.Place) > Far(copy.Entry, near.Place) ? at : BeforeIt(at, boss.Npc), stop);
+        await Bring(there, boss is null || Far(c.Place, near!.Place) > Far(copy.Entry, near.Place) ? at : Visiting(at, boss.Npc), stop);
         return "The dungeon begins again";
     }
 
@@ -134,6 +134,7 @@ sealed partial class Game
             var all = Dungeons.Enemies(map, difficulty, rules.Groups, rules.GroupSize).ToArray();
             i.Progress = new(map, difficulty, all.Where(n => !n.Boss).Select(n => n.Uid), Dungeons.Crowd(map, difficulty, rules.Groups, rules.GroupSize));
             foreach (var npc in all) _fight.Add(npc, map, i.Uid);
+            LockUp(i);
             Program.Log($"Copy {i.Uid} of map {map}, difficulty {difficulty}, for {i.Owner}");
         });
     }
