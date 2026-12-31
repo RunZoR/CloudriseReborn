@@ -1,0 +1,36 @@
+{
+  "boss": 11141,
+  "name": "Baie",
+  "basic": 3008003,
+  "modes": [3],
+  "wounds": [1379],
+  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard zones hit is our own choice. That it gets angry at half of its health, or after 106 seconds as measured, is guessed.",
+  "phases": [
+    {
+      "name": "Hunt",
+      "untilHealth": 50,
+      "untilSeconds": 105.9,
+      "steps": [
+        { "at": 9, "every": 25, "skill": 4101147, "target": "tank", "warn": "Out of its front!", "color": "yellow", "note": "time guessed" },
+        { "at": 16, "every": 27, "skill": 4101149, "target": "tank", "note": "time guessed" },
+        { "at": 23.7, "every": 38.2, "skill": 4101148, "target": "near", "warn": "5 m away from it!" },
+        { "at": 35, "every": 45, "skill": 4101151, "target": "random", "note": "time guessed" },
+        { "at": 46.1, "every": 48.4, "skill": 4101150, "target": "tank", "zones": [{"on": "around", "count": 6, "within": [300, 1800], "at": 1, "after": 0.7, "radius": 250, "shows": 100011, "ratio": 1.4, "effect": 12400043}], "warn": "Out of the red circles!", "color": "yellow" },
+        { "at": 57.2, "every": 58.9, "skill": 4101152, "target": "random", "damage": 0, "mark": 1459, "markLasts": 4.5, "rush": [1.3, 1.8], "zones": [{"on": "target", "follow": true, "at": 1.85, "times": 9, "pause": 0.33, "radius": 400, "ratio": 0.8, "share": true, "effect": 12400046}], "warn": "Stand together and share the blows!", "color": "green", "note": "it stuns one, everybody close shares the damage" }
+      ]
+    },
+    {
+      "name": "Rage",
+      "steps": [
+        { "at": 0, "every": 0, "skill": 4101217, "target": "tank", "damage": 0, "buff": 1380, "warn": "Tank: never leave the middle now!" },
+        { "at": 4, "every": 48, "skill": 4101153, "target": "tank", "note": "time guessed, pushes everybody away", "zones": [{"on": "boss", "at": 1.1, "radius": 2500, "push": [300, 0.2]}] },
+        { "at": 9, "every": 46, "skill": 4101155, "target": "random", "mark": 1379, "warn": "Heal the wounded one to full!", "color": "green", "note": "time guessed. Bleeds until the health is full" },
+        { "at": 15.9, "every": 20.6, "skill": 4101218, "target": "tank", "zones": [{"on": "boss", "at": 3.1, "width": 200, "radius": 2500, "thing": 332069, "ahead": 1400, "lasts": 60, "every": 1, "ratio": 10, "effect": 12400051}], "warn": "Dodge the crack and never cross it!", "note": "the crack stays a minute, our own choice" },
+        { "at": 22, "every": 38.2, "skill": 4101148, "target": "near", "note": "continues" },
+        { "at": 30, "every": 48.4, "skill": 4101150, "target": "tank", "zones": [{"on": "around", "count": 6, "within": [300, 1800], "at": 1, "after": 0.7, "radius": 250, "shows": 100011, "ratio": 1.4, "effect": 12400043}], "warn": "Out of the red circles!", "color": "yellow" },
+        { "at": 43, "every": 58.9, "skill": 4101154, "target": "random", "damage": 0, "zones": [{"on": "target", "at": 1.5, "radius": 150, "push": [-3000, 0.5]}], "note": "its chains pull one close" },
+        { "at": 45.5, "every": 58.9, "skill": 4101152, "target": "random", "damage": 0, "mark": 1459, "markLasts": 4.5, "rush": [1.3, 1.8], "zones": [{"on": "target", "follow": true, "at": 1.85, "times": 9, "pause": 0.33, "radius": 400, "ratio": 0.8, "share": true, "effect": 12400046}], "warn": "Stand together and share the blows!", "color": "green", "note": "it stuns one, everybody close shares the damage" }
+      ]
+    }
+  ]
+}

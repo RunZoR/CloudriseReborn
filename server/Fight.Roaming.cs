@@ -1,0 +1,97 @@
+namespace CloudriseReborn;
+
+/// <summary>What moves during a fight beside the boss itself: things that go around the place or after somebody. And a boss who flies in a spiral. See <see cref="Choreography.Zone"/>.</summary>
+sealed partial class Fight
+{
+    const int RoamBeat = 200;
+
+    /// <summary>A thing goes around the place of the fight, away from the boss, or after whoever smells most. The clients are told of every stretch.</summary>
+    async Task Roam(Enemy e, long target, Choreography.Step step, Choreography.Zone z, Dictionary<long, long> next, Place at)
+    {
+        long uid = Interlocked.Increment(ref _nextThing), ends = Environment.TickCount64 + (long)(z.Lasts * 1000), caught = 0;
+        Choreography.Run? run;
+        Choreography.Phase? phase;
+        if (z.Shoots != 0 && z.Ahead > 0) at = Before(at, z.Ahead);
+        double turned = at.Face * Math.PI / 180;
+        lock (_lock)
+        {
+            (run, phase) = (e.Run, e.Run?.Phase);
+            frameToViewers(e.Scene, e.Npc.Uid, World.SyncEnter, World.EnterDummy(uid, z.Thing, at, e.Npc.Uid, 0, z.Radius, true, ""));
+            frameToViewers(e.Scene, e.Npc.Uid, World.SyncEnterFinish, World.EnterFinish(uid));
+        }
+        double far = Way(e.Ground, at.X, at.Y), angle = Math.Atan2(at.Y - e.Ground.Y, at.X - e.Ground.X);
+        for (long last = Environment.TickCount64; caught == 0;)
+        {
+            await Task.Delay(RoamBeat);
+            var fell = new List<(long Pid, long Death)>();
+            lock (_lock)
+            {
+                long now = Environment.TickCount64;
+                if (now >= ends || e.Dead || e.Run != run || e.Attackers.Count == 0 || z.Bound && run?.Phase != phase) break;
+                double passed = (now - last) / 1000.0, speed = Math.Abs(z.Circles + z.Shoots);
+                last = now;
+                var to = at;
+                if (z.Circles != 0)
+                {
+                    angle += z.Circles * passed / Math.Max(50, far);
+                    to = at with { X = e.Ground.X + Math.Cos(angle) * far, Y = e.Ground.Y + Math.Sin(angle) * far };
+                }
+                else if (z.Shoots != 0) to = at with { X = at.X + Math.Cos(turned) * z.Shoots * passed, Y = at.Y + Math.Sin(turned) * z.Shoots * passed };
+                else if (z.Chases > 0)
+                {
+                    int Scent(long pid) => z.Scent == 0 ? 0 : Buffs.Find(pid, z.Scent)?.Stack ?? 0;
+                    var there = Fighters(e, true);
+                    if (there.Length == 0) continue;
+                    // It stays with its target unless somebody else is easier to see.
+                    target = there.OrderByDescending(Scent).ThenByDescending(pid => pid == target).First();
+                    speed = z.Chases * (1 + Scent(target) / 10.0);
+                    var goal = where(target)!;
+                    double way = Way(at, goal), part = way < 1 ? 1 : Math.Min(1, speed * passed / way);
+                    to = at with { X = at.X + (goal.X - at.X) * part, Y = at.Y + (goal.Y - at.Y) * part };
+                }
+                to = to with { Z = Floor.At(e.Map, to.X, to.Y, at.Z) };
+                if (speed > 0) frameToViewers(e.Scene, e.Npc.Uid, World.MoveToPosition, World.MoveTo(uid, at, to, Math.Max(50, speed)));
+                at = to;
+                int hit = Strike(e, target, step, z, next, at, now, fell);
+                if (z.Chases > 0) caught = hit;
+            }
+            foreach (var (pid, death) in fell) playerDied(pid, death, true);
+        }
+        frameToViewers(e.Scene, e.Npc.Uid, World.SyncLeave, World.Leave([uid]));
+    }
+
+    /// <summary>As in skill 4101236 of the client: it always flies ahead and turns a little less each time, so its way becomes wider and wider.</summary>
+    async Task Soar(Enemy e, long life, long target, Choreography.Step step)
+    {
+        const int Turns = 100; // ms, the unit of the plan
+        var z = step.Zones[0];
+        var next = new Dictionary<long, long>();
+        double speed = step.Spiral[0], turn = step.Spiral[1], less = step.Spiral[2];
+        long began = Environment.TickCount64;
+        int done = 0, all = (int)(step.Spiral[3] * 1000 / Turns);
+        while (done < all)
+        {
+            await Task.Delay(Turns * 2);
+            var fell = new List<(long Pid, long Death)>();
+            lock (_lock)
+            {
+                if (e.Dead || e.Life != life || e.Run is null) return;
+                long now = Environment.TickCount64;
+                var from = Feet(e);
+                double x = e.Npc.X, y = e.Npc.Y, face = e.Npc.Face;
+                for (int due = Math.Min(all, (int)((now - began) / Turns)); done < due; done++)
+                {
+                    face += turn;
+                    turn -= less;
+                    x += Math.Cos(face * Math.PI / 180) * speed * Turns / 1000;
+                    y += Math.Sin(face * Math.PI / 180) * speed * Turns / 1000;
+                }
+                e.Npc = e.Npc with { X = (float)x, Y = (float)y, Z = (float)Floor.At(e.Map, x, y, e.Npc.Z), Face = (float)Math.IEEERemainder(face, 360) };
+                var at = Feet(e);
+                frameToViewers(e.Scene, e.Npc.Uid, World.MoveToPosition, World.MoveTo(e.Npc.Uid, from, at, speed));
+                Strike(e, target, step, z, next, at, now, fell);
+            }
+            foreach (var (pid, death) in fell) playerDied(pid, death, true);
+        }
+    }
+}

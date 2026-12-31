@@ -28,6 +28,8 @@ static class Choreography
         public Moods? Moods { get; init; }
         public Guard? Guard { get; init; }
         public Rifts? Rifts { get; init; }
+        /// <summary>Wounds that do not close by themselves: they lose one stack each time their bearer is in full health.</summary>
+        public int[] Wounds { get; init; } = [];
         /// <summary>With its shell broken the boss does this instead of falling: it lies there as long as the skill is prepared, then its hits come.</summary>
         public int Rises { get; init; }
     }
@@ -80,6 +82,8 @@ static class Choreography
         public string Next { get; init; } = "";
         /// <summary>The boss takes no damage in this phase.</summary>
         public bool Immune { get; init; }
+        /// <summary>How much of the damage it takes in this phase, 1 is all of it.</summary>
+        public double Taken { get; init; } = 1;
         /// <summary>Other music from this phase on, until a later phase names some.</summary>
         public string Music { get; init; } = "";
         public string Note { get; init; } = "";
@@ -131,6 +135,19 @@ static class Choreography
         public bool Sends { get; init; }
         /// <summary>The thing goes ahead of the boss, so far in a second, and hurts whoever it touches.</summary>
         public double Drifts { get; init; }
+        /// <summary>The things go around the place of the fight, each as far away as it stands, so far in a second. Below 0 clockwise.</summary>
+        public double Circles { get; init; }
+        /// <summary>The thing goes after the target, so far in a second, and is gone once it has caught somebody. Each stack of the buff Scent makes it a tenth faster, and those with most of it are its targets.</summary>
+        public double Chases { get; init; }
+        public int Scent { get; init; }
+        /// <summary>Things fly straight away from the boss, one for each of Turns, so far in a second. Below 0 they come back to it from as far as Ahead.</summary>
+        public double Shoots { get; init; }
+        /// <summary>The thing appears so far in front of the boss.</summary>
+        public double Ahead { get; init; }
+        /// <summary>It goes with the phase, however long it could last.</summary>
+        public bool Bound { get; init; }
+        /// <summary>Whoever is hit is pushed away: how far, and in how many seconds. Below 0 towards the boss.</summary>
+        public double[] Push { get; init; } = [];
         /// <summary>Or a sector of so many degrees.</summary>
         public double Angle { get; init; }
         /// <summary>What stands there goes as soon as somebody is so close, and becomes a real enemy if nobody came in time.</summary>
@@ -151,12 +168,18 @@ static class Choreography
         public int Spawn { get; init; }
         public int Count { get; init; } = 1;
         public double Distance { get; init; } = 800;
+        /// <summary>One of these comes instead of Spawn, or Spawn itself, by chance.</summary>
+        public int[] Or { get; init; } = [];
+        /// <summary>Only if everybody there has as much of this buff as there can be.</summary>
+        public int IfAll { get; init; }
         /// <summary>Helpers only come while not more than so many are left.</summary>
         public int? IfAtMost { get; init; }
         /// <summary>From when to when after the start of the skill the boss rushes to its target, in seconds.</summary>
         public double[]? Rush { get; init; }
         /// <summary>It leaps away from the target instead.</summary>
         public bool Away { get; init; }
+        /// <summary>The boss flies in a spiral once the skill is prepared: units in a second, degrees it turns in a tenth of a second, how much less each tenth, and for how many seconds. Its first zone is what it does on the way.</summary>
+        public double[] Spiral { get; init; } = [];
         /// <summary>Whoever stuns or silences the boss while it prepares the skill stops it.</summary>
         public bool Breakable { get; init; }
         /// <summary>How much of its usual damage the skill does, 0 if it is only seen.</summary>
@@ -196,6 +219,8 @@ static class Choreography
         public int Dismiss { get; init; }
         /// <summary>The helpers only stand there, to be destroyed.</summary>
         public bool Idle { get; init; }
+        /// <summary>And nobody can hurt them.</summary>
+        public bool Safe { get; init; }
         /// <summary>Only while a helper of this kind is left. Others who are called come out of it.</summary>
         public int While { get; init; }
         public Zone[] Zones { get; init; } = [];
@@ -230,7 +255,7 @@ static class Choreography
         Check(plan.Basic >= 0 && plan.Distance is >= 0 and <= 3000, "basic is the number of a skill, distance at most 3000");
         Check(plan.Cold is null or { Buff: > 0, Frozen: > 0, Fire: >= 0, Burning: >= 0 }, "cold needs two buffs");
         Check(plan.Moods is null or { Joy: > 0, Worry: > 0, Strength: > 0 }, "moods need three buffs");
-        Check(plan.Rises >= 0, "rises is a skill");
+        Check(plan.Rises >= 0 && plan.Wounds.All(b => b > 0), "rises is a skill, wounds are buffs");
         Check(plan.Rifts is null or { Npc: > 0, Places.Length: >= 2 and <= 9, Hurt: >= 0 and <= 5, Lures: >= 0 } && plan.Rifts?.Places.Concat(plan.Rifts.Doors.Values).All(p => p.Length == 4) != false && (plan.Rifts is not { Lures: > 0 } || plan.Rifts.Lured > 0)
             && plan.Rifts?.Doors.Keys.All(k => k.Length == 3 && k[1] == '_' && k[0] - '0' is var a && k[2] - '0' is var b && a != b && a >= 0 && b >= 0 && a < plan.Rifts.Places.Length && b < plan.Rifts.Places.Length) != false, "rifts need an NPC, places and doors such as \"0_1\", each with four numbers, and lures a buff");
         Check(plan.Guard is null or { Skill: > 0, Buff: > 0, Health: > 0 and <= 50, Damage: >= 0 and <= 20, Cools: >= 0 }, "a guard needs a skill, a buff and at most 50 percent of the health");
@@ -242,6 +267,7 @@ static class Choreography
             string at = $"phase \"{p.Name}\": ";
             Check(p.Next == "" || plan.Phases.Any(o => o.Name == p.Next), at + $"there is no phase \"{p.Next}\" to go on with");
             Check(p.UntilHealth is null or (> 0 and < 100), at + "untilHealth is a percentage between 0 and 100");
+            Check(p.Taken is >= 0.05 and <= 1, at + "taken is a share of the damage from 0.05 to 1, for less there is immune");
             Check(p.UntilSeconds is null or > 0, at + "untilSeconds has to be more than 0");
             Check(!p.UntilHelpersGone || p.Steps.Any(s => s.Spawn != 0), at + "it waits for helpers, but nobody is called");
             Check(!p.Immune || p.UntilSeconds is not null || p.UntilHelpersGone, at + "it would never end: the boss is immune, so it needs untilSeconds or untilHelpersGone");
@@ -258,9 +284,12 @@ static class Choreography
                 Check(!s.Rift || s.Skill > 0 && plan.Rifts is not null, at + "rift needs a skill and rifts");
                 Check(!s.Drains || s.Skill > 0 && plan.Moods is not null, at + "drains needs a skill and moods");
                 Check(!s.Idle || s.Spawn > 0, at + "only helpers can be idle");
+                Check(!s.Safe || s.Spawn > 0, at + "only helpers can be safe");
+                Check((s.Or.Length == 0 || s.Spawn > 0) && s.Or.All(o => o > 0) && s.IfAll >= 0, at + "or names other helpers beside spawn, ifAll a buff");
+                Check(s.Spiral is [] || s is { Skill: > 0, Rush: null, Zones.Length: 1, Spiral: [> 0 and <= 1500, > 0 and <= 60, >= 0 and <= 1, > 0 and <= 30] } && s.Zones[0].On == "boss" && s.Spiral[1] - s.Spiral[2] * s.Spiral[3] * 10 > 0, at + "spiral needs a skill, one zone at the boss and four numbers, such as [500, 18, 0.1, 15], and may never turn the other way");
                 foreach (int kind in new[] { s.While, s.With, s.By, s.Cover, s.Dismiss, s.To })
-                    Check(kind == 0 || plan.Phases.Any(o => o.Steps.Any(h => h.Spawn == kind || h.Zones.Any(z => z.Stands == kind || z.Leaves == kind))), at + $"it waits for helper {kind}, which nobody calls");
-                Check(s is { With: 0, By: 0, Cover: 0, Zones: [] } || s.Skill > 0 && (s.By == 0 || s is { With: 0, Zones: [], Rush: null, Mark: 0 }), at + "with, by, cover and zones belong to a skill, and by goes with none of the others");
+                    Check(kind == 0 || plan.Phases.Any(o => o.Steps.Any(h => h.Spawn == kind || h.Or.Contains(kind) || h.Zones.Any(z => z.Stands == kind || z.Leaves == kind))), at + $"it waits for helper {kind}, which nobody calls");
+                Check(s is { With: 0, By: 0, Cover: 0, Zones: [] } || s.Skill > 0 && (s.By == 0 || s is { With: 0, Rush: null, Mark: 0 }), at + "with, by, cover and zones belong to a skill, and by goes with zones, but none of the others");
                 foreach (var z in s.Zones)
                 {
                     string zone = at + $"a zone of the step at {s.At}: ";
@@ -269,8 +298,14 @@ static class Choreography
                     Check(z.At is >= 0 and <= 60 && z.Times is >= 1 and <= 40 && z.Pause is >= 0.05 and <= 10 && z.After is >= 0 and <= 30 && z.Lasts is >= 0 and <= 60 && z.Every is >= 0.25 and <= 10, zone + "a time is out of range");
                     Check(z.Radius is > 0 and <= 5000 && z.Inner >= 0 && z.Inner < z.Radius && z.Ratio is >= 0 and <= 20 && z.Size is > 0 and <= 20, zone + "it needs a radius, ratio is at most 20, size at most 20");
                     Check(z.Sign.Length <= 100 && z is { Shows: >= 0, Thing: >= 0, Effect: >= 0, Buff: >= 0, BuffLasts: >= 0 and <= 600, Stands: >= 0, Leaves: >= 0 }, zone + "a number is out of range");
-                    Check(z.Stacks is >= 1 and <= 100 && z.Frees.All(b => b > 0) && z.Width is >= 0 and <= 5000 && (z is { Width: 0, Angle: 0, Turns: [] } || z is { Inner: 0, On: "boss" } && z.Width > 0 != z.Angle > 0) && z.Angle is >= 0 and <= 360 && z.Melts is >= 0 and <= 2000 && (z.Melts == 0 || z.Stands > 0), zone + "lanes and sectors start at the boss and need a width or an angle, stacks is at most 100, melts needs stands");
+                    Check(z.Stacks is >= 1 and <= 100 && z.Frees.All(b => b > 0) && z.Width is >= 0 and <= 5000 && (z is { Width: 0, Angle: 0, Turns: [] } || z is { Shoots: not 0, Width: 0, Angle: 0 } || z is { Inner: 0, On: "boss" } && z.Width > 0 != z.Angle > 0) && z.Angle is >= 0 and <= 360 && z.Melts is >= 0 and <= 2000 && (z.Melts == 0 || z.Stands > 0), zone + "lanes and sectors start at the boss and need a width or an angle, stacks is at most 100, melts needs stands");
                     Check((!z.Sends || plan.Rifts is not null) && (z.Drifts == 0 || z is { Drifts: > 0 and <= 1000, On: "boss", Thing: > 0, Width: 0, Angle: 0, Times: 1 }), zone + "sends needs rifts, drifts is for a thing at the boss");
+                    Check(z.Circles == 0 || z is { Circles: >= -1000 and <= 1000, On: "around", Thing: > 0, Drifts: 0, Chases: 0, Times: 1, Lasts: > 0 }, zone + "circles is for things around the place of the fight that last");
+                    Check(z is { Chases: 0, Scent: 0 } || z is { Chases: > 0 and <= 1000, Scent: >= 0, On: "boss", Thing: > 0, Drifts: 0, Width: 0, Angle: 0, Times: 1, Lasts: > 0 }, zone + "chases is for a thing at the boss that lasts, scent belongs to it");
+                    Check(z.Shoots == 0 || z is { Shoots: >= -2000 and <= 2000, On: "boss", Thing: > 0, Drifts: 0, Chases: 0, Lasts: > 0, Turns.Length: > 0 and <= 40 } && (z.Shoots > 0 || z.Ahead > 0), zone + "shoots is for things from the boss that last, with turns, and those that come back need ahead");
+                    Check(z.Ahead == 0 || z is { Ahead: > 0 and <= 4000, On: "boss", Thing: > 0 }, zone + "ahead is for a thing at the boss");
+                    Check(!z.Bound || z is { Thing: > 0, Lasts: > 0, Drifts: 0 }, zone + "bound is for a thing that lasts");
+                    Check(z.Push is [] or [>= -3000 and <= 3000 and not 0, > 0 and <= 5], zone + "push is a distance and seconds, such as [300, 0.5]");
                     Check(!z.Follow || z.On is "all" or "target" or "random", zone + "only a place under a player can follow");
                 }
                 Check(s.Form == "" || plan.Forms.ContainsKey(s.Form), at + $"there is no form \"{s.Form}\"");

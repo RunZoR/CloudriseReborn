@@ -190,9 +190,11 @@ sealed partial class Fight
             var from = (step.While != 0 ? Called(boss, step.While)?.Npc : null) ?? boss.Ground;
             var at = new Place(boss.Map, from.X, from.Y, from.Z, 0);
             at = at with { X = at.X + Math.Cos(angle) * step.Distance, Y = at.Y + Math.Sin(angle) * step.Distance };
-            if (Appear(boss, step.Spawn, at, step.Idle) is null) return;
+            int kind = step.Or.Length == 0 ? step.Spawn : step.Or.Append(step.Spawn).ElementAt(Random.Shared.Next(step.Or.Length + 1));
+            if (Appear(boss, kind, at, step.Idle) is not { } came) return;
+            came.Safe = step.Safe;
+            Note(boss, Environment.TickCount64, $"NPC {kind}");
         }
-        Note(boss, Environment.TickCount64, $"{step.Count} × NPC {step.Spawn}");
     }
 
     /// <summary>A helper of the boss comes, exactly there.</summary>

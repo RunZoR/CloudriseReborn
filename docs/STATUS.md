@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-31 Wuyu Hummock Forest.** [BOS-001](05-Development/Tasks/BOS-001.md): the three bosses of map 1040 have their own fights on difficulties 2, 3 and 7, the hidden Baie on 3 and 7: thralls to defeat, a light that hunts whoever wears most colours, circles that fade from sight, phantoms and a ground that splits. Rules come from the scripts of the client, many times from a player of 2022, the rest is guessed. Things that move on the ground are new, whether the client also moves them by itself is open. Self-test only, export 126, no database step. Check [T51](CLIENT-TESTS.md), see [Bosses](03-Systems/Bosses.md#wuyu-hummock-forest-1040).
+
 **2026-12-31 main story.** The owner reported missing cutscenes and journeys after quests of the main story. [QST-004](05-Development/Tasks/QST-004.md) records what is missing and in which order it comes back, beginning with a test that plays the whole main story. Nothing is repaired yet. No server, export or storage change. Check [W17](CLIENT-TESTS.md).
 
 **2026-12-31 Jing Yao.** [BOS-001](05-Development/Tasks/BOS-001.md): the hidden enemy of map 1049 has its own fight on difficulties 3 and 7. It stands at its original place behind Ye Changgeng and moves between four platforms through rifts. Players follow through them or are fetched. Places and skills come from the client, first casts from a player of 2022, all repeats and waiting times are guessed. Being taken 50 m in half a second has never been seen in the client. Self-test only, export 125, no database step. Check [T51](CLIENT-TESTS.md), see [Bosses](03-Systems/Bosses.md#the-hidden-jing-yao).

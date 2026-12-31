@@ -19,11 +19,12 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | `boss`, `name`, `modes`, `note` | NPC ID, label, difficulties, where the times come from and what is missing |
 | `basic`, `distance` | Usual attack between the steps, distance a shooter keeps (100 units are one meter) |
 | `music`, `forms`, `start` | Sound event, bodies with rider, the body to begin with |
-| `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`), `next`, `immune`, `music` |
+| `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`), `next`, `immune`, `taken` (share of the damage it takes), `music` |
 | step | `at` and `every` in seconds, `skill` with `target` (tank, random, far, near), `rush` with optional `away`, `spawn` with `count` and `ifAtMost`, `buff` with `lasts`, `form`, `say`, `voice`, `warn` with `color`, `breakable`, `damage`, `mark` with `markLasts` (a buff for the target of the skill, for what only a script of the original gave), `idle` (helpers only stand there), `while` (only as long as a helper of this kind is left, others come out of it), `dismiss` (helpers of this kind go), `busy` (seconds the skill keeps the boss, instead of the table), `markStacks` |
 | two effects | `splits` (two buffs, each half of the players gets one), `swings` (two buffs, a hit takes 30 of the first, without it gives 30 of the second), `full` beside `basic` (a buff at its highest turns into another one) |
 | stopping a skill | `breakable` with `prepares` (seconds), `quicker` (times this after each stop) and `stopped` (a buff for the boss). Steps with `afterStop` only come then, `at` counts from there, `busy` lets it lie. `to` sends a skill to a helper |
 | plan | `cold` (`buff`, `frozen`, `fire`, `burning`, `shatters`) with `cools` in a step, `moods` (`joy`, `worry`, `others`, `strength`) with `drains`, `guard` (`skill`, `buff`, `health` in percent, `damage`, `cools`, `warn`), `rises` (a skill it lies down and gets up with once its shell is broken) |
+| more | `or` (one of these helpers instead of `spawn`, by chance), `safe` (nobody can hurt the helper), `ifAll` (only when everybody has as much of a buff as possible), `spiral` (speed, degrees a tenth of a second, how much less each time, seconds), plan `wounds` (buffs that lose a stack in full health) |
 | other places | plan `rifts` (`npc`, `places`, `doors` such as `0_1`, `hurt`, `effect`, `shocks`, `lures`, `lured`), a step with `rift` takes the boss to another place |
 
 The clock of a phase starts with the phase. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line, `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice` and `!music` help while building.
@@ -61,6 +62,8 @@ Many skills only hit through a script of the original: circles under the players
 | `width`, `turns` | Lanes from the boss instead of a circle, `radius` long, turned by these degrees. `angle` makes it a sector |
 | `melts` | What `stands` there goes when somebody is this close, otherwise it becomes an enemy |
 | `sends`, `drifts` | Whoever stands there is taken to another place. `thing` floats ahead of the boss, so many units a second |
+| `circles`, `shoots`, `chases` | `thing` goes around the place of the fight, flies away from the boss for each of `turns` (below 0 back to it), or goes after a player, a tenth faster for each stack of `scent`. So many units a second |
+| `ahead`, `bound`, `push` | How far in front of the boss the `thing` appears, that it goes with the phase, how far and in how many seconds those hit are pushed (below 0 towards the boss) |
 | `stacks`, `frees` | How much of the buff, which buffs end for those hit |
 | `buff` with `buffLasts`, `stands`, `leaves` | A buff for those hit, an NPC to destroy in time, an NPC that stays |
 
@@ -119,6 +122,17 @@ Files since 2026-12-31 for 13647 on difficulties 3 and 7. Self-test only. The cl
 - A ball floats ahead for a minute and goes through rifts. It does not pull anybody here.
 - After the fight everybody is brought back to the ground, where the chest stands. That is our own choice, because the rifts close.
 - First casts come from the same warning files, every repeat is a guess. Missing: damage for falling from a platform, and the achievements.
+
+## Wuyu Hummock Forest (1040)
+
+Files since 2026-12-31 for the Hundred-Eyed Envoy, Miemeng and Li Xiaotang on difficulties 2, 3 and 7, and for the hidden Baie (11141) on 3 and 7. Self-test only.
+
+- From the client: journal, skill table, scripts of skills, ground objects and buffs, and the helpers 11138 to 11140, 11482, 11998 and 12110. First casts and some repeats come from the warning files named under Wild Demon Isle. Each `note` says what is guessed.
+- The Envoy calls one of three plague thralls by chance, on 7 all of them. Meanwhile it takes a fifth of the damage, on 7 none. The journal only says that it takes little, the fifth is our own choice. The preacher leaves black water, the devastator makes its blows bleed. What is left after 45 seconds, a guess, makes the Envoy stronger. Its 18 arrows fly outwards, on 7 also inwards.
+- Miemeng dyes everybody (1490, up to 10). A light from its eye goes after whoever wears most, faster with each colour, and frightens whoever it catches. With all in full colour the eye hits everybody. Its flight follows the script of 4101236, a spiral that becomes wider. The basic speed of the light, 2.5 m a second, and the place of the eye are guesses. Nobody can hurt the eye, our own choice.
+- Li Xiaotang lays circles that fade from sight after 5 seconds, others that go around the arena, and whirlwinds that push. Three phantoms hold a field that hurts until they are destroyed. On 7 everybody falls after 45 more seconds.
+- Baie stuns one and strikes nine times, everybody close shares it. Angry it stays in the middle and splits the ground. A crack kills whoever crosses it and stays for a minute, a guess. The one hit by its axe bleeds until in full health. It gets angry at half of its health, a guess, or after 106 seconds as measured.
+- Missing: Miemeng's throw and the coloured lights of 7, the silence of Li Xiaotang's circles and the skill that ends her phantoms (another one stands in), stronger thralls when one dies, Baie's chains between players on 7, and the achievements.
 
 ## Golden shell
 

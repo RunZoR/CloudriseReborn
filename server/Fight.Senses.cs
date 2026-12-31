@@ -10,11 +10,12 @@ sealed partial class Fight
     /// <summary>Called for each boss in a fight, does something twice a second.</summary>
     void Sense(Enemy e, long now)
     {
-        if (e.Run is not { } run || now < run.SensesAt || run.Plan is { Cold: null, Moods: null }) return;
+        if (e.Run is not { } run || now < run.SensesAt || run.Plan is { Cold: null, Moods: null, Wounds: [] }) return;
         run.SensesAt = now + 500;
         run.Senses++;
         var there = Fighters(e).Select(pid => (Pid: pid, At: where(pid)!)).ToArray();
         if (run.Plan.Cold is { } cold) Chill(e, run, cold, there, now);
+        if (run.Senses % 2 == 0) foreach (var (pid, _) in there) if (LifeOf(pid) >= 0.999) foreach (int wound in run.Plan.Wounds) if (Buffs.Has(pid, wound)) Buffs.Lose(pid, wound, 1);
         if (run.Plan.Moods is { } moods && run.Senses % 2 == 0) Feel(e, run, moods, there);
     }
 
