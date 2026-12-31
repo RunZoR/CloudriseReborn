@@ -6,7 +6,7 @@ namespace CloudriseReborn;
 /// </summary>
 sealed partial class Bag
 {
-    /// <summary>From the client: a worn piece belongs to another set as well, or no longer (place, set, yes or no). A set goes up or down in the list (number, up or down).</summary>
+    /// <summary>From the client: a worn piece belongs to another set as well, or no longer (place, set, whether it did before the click). A set goes up or down in the list (number, up or down).</summary>
     public const int ShareSet = 231, OrderSet = 337;
     readonly int[] _order = [.. Enumerable.Range(0, Sets)]; // which set stands where in the list
     readonly SortedDictionary<(int Place, int Slot), long> _shared = []; // pieces that belong to a set but lie somewhere else, by their own number

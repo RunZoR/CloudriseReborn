@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Fixed: **A piece in several sets.** The tick beside a worn ring or weapon puts it into the other set of equipment, where it used to do the opposite.
+  - The third value of message 231 says what the tick was before the click (`addons/Avatar/EquipSolution`), so false adds and true removes. The log of an evening showed seven clicks with false and nothing kept. Now tested over the wire (`Carrying`). No export or storage change. B51.
+
 - Fixed: **The sword skill plays its scene.** When your great skill meets a broken golden body, you see your character call the sword, for about five seconds and with its own view.
   - The program of the great skill lets the player use the sword skill of his class only on the server (`effect/6630093` starts 1043119 for the Bard). The server did it, with its damage, but told nobody. It now sends frame 15 to everybody who sees him, himself included. That covers the sword skills of Spearmaster, Berserker, Bard, Summoner, Reaper, class 6 and class 10, and other skills only the server starts, such as the follow-up of the Berserker (1023005).
   - Which calls only the server makes is found in the programs themselves (`Lua.Sides.cs`): the server follows each function as a client would, where `IsServer` says no and `IsClient` yes. A skill the client starts by itself is not announced, or it would begin twice. 409 of 938 such calls are for the server alone.

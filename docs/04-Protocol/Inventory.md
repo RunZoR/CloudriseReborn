@@ -14,7 +14,7 @@
 | 434, 395 | Client | Equip or unequip |
 | 222, 198, 140, 502 | Client | Split, merge, discard and use |
 | 127, 298 | Client | Switch or name set |
-| 231 | Client | A worn piece belongs to another set as well or no longer: place, set, true or false. Property 417 has all sets with the numbers of their items |
+| 231 | Client | A click on the tick of a set for a worn piece: place, set, and whether the tick was there before. False puts it into the set too, true takes it out. Property 417 has all sets with the numbers of their items |
 | 337 | Client | A set goes up or down in the list: its place, true for up. Property 416 has the list in its order |
 | 450 | Server | An item rests: template, how long, from when |
 | 780 | Server | A shared pause: its number in `public_cd`, from when, until when. The same as for skills |

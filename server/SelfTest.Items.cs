@@ -30,6 +30,16 @@ static partial class SelfTest
         Expect(Equals((await Get(35))[1], 10L) && (await c.Next()).Length > 0 && c.LastType == 10, "zweites Ausrüstungsset");
         await Ask(127, 9);
         Expect(Equals((await Get(35))[1], 9L), "zurück zum ersten Set");
+        // The tick beside a worn piece. The client sends what it was before the click.
+        await Ask(Bag.ShareSet, 11, 10, false); await Ask(127, 10);
+        Expect(Moved(await Get(611), 9, 11, 10, 11) && Equals((await Get(35))[1], 10L), "ein Häkchen nimmt die Waffe ins zweite Set mit");
+        await Ask(127, 9);
+        Expect(Moved(await Get(611), 10, 11, 9, 11) && Equals((await Get(35))[1], 9L), "und wieder zurück");
+        await Ask(Bag.ShareSet, 11, 10, true); await Ask(127, 10);
+        object?[] then; do then = await c.Next() is var p && c.LastType == 0 ? Pickle.Unpack(p) : []; while (then is not [611L or 35L, ..]);
+        Expect(then[0] is 35L, "ohne Häkchen bleibt sie liegen");
+        await Ask(127, 9);
+        Expect(Equals((await Get(35))[1], 9L), "das erste Set liegt wieder an");
         const int Potion = 17077317; // heals, stacks
         int stack = Items.Of(Potion)!.Stack;
         await Ask(115, 0, $"!item {Potion} {stack + 2}");

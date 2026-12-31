@@ -29,7 +29,8 @@ sealed partial class Game
                 await ItemNews(c, stop);
                 break;
             case Bag.ShareSet when c.Items is { } bag && At(a, 0) is { } slot && At(a, 1) is { } set: // a worn piece belongs to another set as well
-                if (c.Place is not null && !_fight.IsFighting(Pid(c.Selected!))) bag.Share((int)slot, (int)set, a.ElementAtOrDefault(2) is true or 1L);
+                // The third value is what the tick was before the click: false puts the piece into the set, true takes it out.
+                if (c.Place is not null && !_fight.IsFighting(Pid(c.Selected!))) bag.Share((int)slot, (int)set, a.ElementAtOrDefault(2) is false);
                 await ItemNews(c, stop);
                 break;
             case Bag.OrderSet when c.Items is { } bag && At(a, 0) is { } set: // one place up or down in the list
