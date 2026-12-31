@@ -30,10 +30,13 @@ sealed partial class Fight
         if (target.At is null) // nobody left to fight: home, healed
         {
             if (e.CalledBy != 0) { Dismiss(e); return; }
+            Gather(e, false);
             _stage?.Quiet(e.Npc.Uid);
             SendAway(e);
             Calmed(e);
             Buffs.Clear(e.Npc.Uid);
+            Buffs.Release(e.Npc.Uid);
+            e.Guard = 0;
             Unhand(e.Npc.Uid, told: true);
             TurnTo(e, 0);
             e.Hp = e.MaxHp;
@@ -53,6 +56,7 @@ sealed partial class Fight
         TurnTo(e, target.Pid);
         var attacks = Combat.AttacksOf(e.Npc.Tid) is { Length: > 0 } own ? own : [Plain];
         var run = Follows(e, now);
+        if (run is not null && !Here(e, target.At)) { Stand(e, now); run.Hold(500); e.NextAct = now + 500; return; } // on another platform, see Shifts
         double off = run?.Plan.Distance ?? 0; // some shoot, and want to stand away from their target
         if ((e.Form is { Basic: > 0 } form ? form.Basic : run?.Basic ?? 0) is > 0 and var basic)
             attacks = [Scripted(attacks, basic) with { Kind = "basic", Reach = off > 0 ? off * 1.4 : MeleeOf(basic) }, .. attacks[1..]];
@@ -63,14 +67,15 @@ sealed partial class Fight
             if (run.Take(now, buff => Buffs.Has(e.Npc.Uid, buff)) is { } step)
             {
                 if (step.While != 0 && Called(e, step.While) is null) { e.NextAct = now; return; }
+                if (step.IfAll != 0 && !(Fighters(e) is { Length: > 0 } there && there.All(pid => Buffs.Find(pid, step.IfAll)?.Stack >= Combat.BuffOf(step.IfAll)?.Stacks))) { e.NextAct = now; return; }
                 Extras(e, step, now);
                 if (step.Turns != 0) { Turn(e, step.Turns, now); return; }
                 if (step.Last && e.CalledBy != 0) { Finish(e, step.Skill); return; }
                 var goal = Aimed(e, step.Target, target);
                 if (step.Effect != 0) _stage?.Spark(e, step.Effect, goal.Pid, goal.At);
-                if (step.Skill == 0) { e.NextAct = now; return; } // the next one may be due as well
+                if (step.Skill == 0) { if (step.Busy > 0) Stand(e, now); e.NextAct = now + (long)(step.Busy * 1000); return; } // the next one may be due as well
                 var usual = Scripted(attacks, step.Skill);
-                chosen = usual with { Strength = usual.Strength * step.Damage, Part = step.Damage, Lasts = step.Lasts > 0 ? usual.Sing + (int)(step.Lasts * 1000) : usual.Lasts };
+                chosen = usual with { Strength = usual.Strength * step.Damage, Part = step.Damage, Lasts = step.Lasts > 0 ? usual.Sing + (int)(step.Lasts * 1000) : usual.Lasts, Swings = step.Swings, Cools = step.Cools };
                 if (step.Aside)
                 {
                     Accompany(e, step, usual, goal, now);
@@ -78,7 +83,8 @@ sealed partial class Fight
                     return;
                 }
                 (doing, target) = (step, goal);
-                if (step.By != 0 && step.Spawn == 0) { Join(e, step.By, chosen, step, goal.Pid); e.NextAct = now; return; }
+                if (step.To != 0 && Called(e, step.To)?.Npc is { } aim) target = (target.Pid, new(e.Map, aim.X, aim.Y, aim.Z, 0), Way(e.Npc, aim.X, aim.Y));
+                if (step.By != 0 && step.Spawn == 0) { Lay(e, e.Life, target.Pid, step, 0); Join(e, step.By, chosen, step, goal.Pid); e.NextAct = now; return; }
             }
             else if (run.Phase.Waits || e.Puppet) { Stand(e, now); e.NextAct = Math.Min(now + 250, run.NextAt); return; }
             else
@@ -119,11 +125,16 @@ sealed partial class Fight
             if (all.Length > 0 && all[Random.Shared.Next(all.Length)] is var any && where(any) is { } there) target = (any, there, Way(e.Npc, there.X, there.Y));
         }
         var stage = _stage?.Knows(attack.Skill) == true ? _stage : null;
+        if (doing is { Prepares: > 0 } && e.Run is { } going)
+        {
+            int sing = (int)(doing.Prepares * 1000 * Math.Pow(doing.Quicker, going.Stopped));
+            attack = attack with { Sing = sing, Lasts = attack.Lasts - attack.Sing + sing };
+        }
         bool home = doing?.Target == "home";
         if (!home && stage?.KeepsLooking(attack.Skill) != true) e.Npc = e.Npc with { Face = (float)(Math.Atan2(target.At.Y - e.Npc.Y, target.At.X - e.Npc.X) * 180 / Math.PI) };
         var at = new Place(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face);
         if (stage is null) frameToViewers(e.Scene, target.Pid, World.MoveCombat, World.Casting(e.Npc.Uid, Feet(e), attack.Skill, target.Pid, target.At));
-        e.NextAct = now + Math.Max(ActEvery, attack.Lasts + 200); // it stands still until the move is over
+        e.NextAct = now + Math.Max(ActEvery, doing is { Busy: > 0 } ? (int)(doing.Busy * 1000) + late : attack.Lasts + 200); // it stands still until the move is over
         if (stage is not null && doing is not { Lasts: > 0 }) Linger(e, attack, now);
         if (e.Run is not null && special) Note(e, now, $"skill {attack.Skill}");
         (e.SingsUntil, e.Sings) = (doing is { Breakable: true } ? now + attack.Sing : 0, attack.Skill);
@@ -139,7 +150,11 @@ sealed partial class Fight
         var rush = doing?.Rush is { } times ? Rush(e, at, target.At, [times[0] + late / 1000.0, times[1] + late / 1000.0], doing.Away, home) : null;
         long life = e.Life;
         if (doing is { Mark: > 0 }) _ = Later(attack.Sing, () => Mark(e, life, target.Pid, doing));
-        if (doing is { Zones.Length: > 0 }) Lay(e, life, target.Pid, doing, late);
+        if (doing is { Splits.Length: > 0 }) _ = Later(attack.Sing, () => Split(e, life, doing.Splits));
+        if (doing is { Rift: true }) _ = Later(attack.Sing + 500, () => Cross(e, life));
+        if (doing is { Drains: true }) _ = Later(attack.Sing, () => Drain(e, life));
+        if (doing is { Spiral.Length: > 0 }) _ = Later(attack.Sing, () => _ = Soar(e, life, target.Pid, doing));
+        else if (doing is { Zones.Length: > 0 }) Lay(e, life, target.Pid, doing, late);
         if (doing is { Cover: > 0 }) _ = Later(attack.Lasts, () => { lock (_lock) foreach (var o in Kind(e, doing.Cover)) Dismiss(o); });
         var gives = Combat.GivesOf(attack.Skill).ToList();
         foreach (var hit in doing is { Damage: 0 } ? [] : attack == Plain ? PlainHits : Combat.HitsOf(attack.Skill)?.Hits ?? (attack.Strength > 0 ? PlainHits : []))
@@ -325,7 +340,7 @@ sealed partial class Fight
     }
 
     /// <summary>Everybody the enemy fights.</summary>
-    long[] Fighters(Enemy e) => [.. e.Attackers.Where(pid => !_fallen.ContainsKey(pid) && where(pid) is { } p && p.Scene == e.Scene && Way(e.Home, p.X, p.Y) <= LeashOf(e))];
+    long[] Fighters(Enemy e, bool everywhere = false) => [.. e.Attackers.Where(pid => !_fallen.ContainsKey(pid) && where(pid) is { } p && p.Scene == e.Scene && Within(e, p) && (everywhere || Here(e, p)))];
 
     /// <summary>The players see whom an enemy goes for.</summary>
     void TurnTo(Enemy e, long pid)
@@ -352,16 +367,28 @@ sealed partial class Fight
             if (hit is null && give!.Self) { Bless(e.Npc.Uid, e.Npc.Uid, give.Buffs); return; }
             if (hit is null && !give!.Enemies) return; // helping other enemies is not built yet
             var (shape, a, b, most) = hit is null ? (give!.Shape, give.A, give.B, give.Max) : (hit.Shape, hit.A, hit.B, hit.Max);
+            var (turn, ahead, beside) = hit is null ? (give!.Turn, give.Ahead, give.Beside) : (hit.Turn, hit.Ahead, hit.Beside);
+            at = Shifted(at, turn, ahead, beside);
             var struck = attack.Whom == 2 && !IsArea(shape) ? Fighters(e) : Struck(e, target, attack.Kind == "ranged" && shape == 2 ? aim : at, attack.Reach, shape, a, b, most);
             double each = Each(e, hit is null ? 0 : (int)RowOf(hit.Id, "shared_damage_min"), attack.Shared, struck.Length);
             foreach (long pid in struck)
             {
                 if (cover != 0 && Hides(e, cover, pid)) continue;
                 if (hit is not null && Buffs.Allows(pid, hit.Unless)) Hurt(pid, e.Npc.Uid, Worth(e, attack.Kind == "basic" ? Tanks : (int)RowOf(hit.Id, "property1")) * each * Buffs.AttackOf(e.Npc.Uid) * (e.Npc.Foe > 0 ? attack.Part : attack.Strength) * hit.Ratio, hit.Pure, attack.Skill, hit.Id, false, fell, hit.Jolt);
+                if (hit is not null && attack.Swings is [var falls, var grows] && !_fallen.ContainsKey(pid)) Swing(e, pid, falls, grows);
+                if (hit is not null && !_fallen.ContainsKey(pid)) Cool(e, pid, attack.Cools, fell);
                 if (give is { Enemies: true } && !_fallen.ContainsKey(pid) && Buffs.Allows(pid, give.Unless)) Bless(pid, e.Npc.Uid, give.Buffs);
             }
         }
         foreach (var (pid, death) in fell) playerDied(pid, death, true);
+    }
+
+    /// <summary>An area does not always lie in front of the one who hits: it can be turned, or begin somewhere else.</summary>
+    public static Place Shifted(Place at, double turn, double ahead, double beside)
+    {
+        double face = at.Face * Math.PI / 180;
+        return turn == 0 && ahead == 0 && beside == 0 ? at
+            : at with { X = at.X + ahead * Math.Cos(face) - beside * Math.Sin(face), Y = at.Y + ahead * Math.Sin(face) + beside * Math.Cos(face), Face = at.Face + turn };
     }
 
     long[] Struck(Enemy e, long target, Place at, double reach, int shape, double a, double b, int most)
@@ -520,6 +547,7 @@ sealed partial class Fight
     {
         Wake(e.Npc.Uid);
         if (e.Npc.Dummy) damage = Count(e, pid, damage, critical);
+        if (e.Guard > 0) damage = AgainstGuard(e, damage);
         damage = Math.Min(damage, e.Hp);
         if (damage >= e.Hp && !e.Ends && (e.Role is { Dying: > 0 } last ? last.Dying : e.Npc.Boss ? 0 : Combat.PartingOf(e.Npc.Tid, e.Npc.Fights)) is > 0 and var parting && _stage?.Knows(parting) == true)
         {
@@ -569,10 +597,12 @@ sealed partial class Fight
         if (e.Holds is { } cage) Buffs.Remove(cage.Pid, cage.Buff);
         _stage?.Quiet(e.Npc.Uid);
         e.Deaths++;
+        Gather(e, true);
         SendAway(e);
         Calmed(e);
         TurnTo(e, 0);
         Buffs.Clear(e.Npc.Uid);
+        Buffs.Release(e.Npc.Uid);
         Unhand(e.Npc.Uid, told: false);
     }
 

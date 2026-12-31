@@ -14,7 +14,7 @@ static class Combat
     /// <summary>Range is the distance to the target. Shape, A and B: see <see cref="Fight"/>. Ratio is the share of the attack value, Amount comes on top. Pure damage ignores the defence. Unless: who has this buff is not hit again.
     /// Where the area lies (target_require): 1 at a chosen place, 2 around the target, everything else at the attacker.</summary>
     public sealed record SkillHits(int Range, Hit[] Hits);
-    public sealed record Hit(int Id, int Time, int Shape, double A, double B, double Ratio, int Max, double Amount = 0, bool Pure = false, int Unless = 0, double? Dent = null, Jolt? Jolt = null, int Where = 0);
+    public sealed record Hit(int Id, int Time, int Shape, double A, double B, double Ratio, int Max, double Amount = 0, bool Pure = false, int Unless = 0, double? Dent = null, Jolt? Jolt = null, int Where = 0, double Turn = 0, double Ahead = 0, double Beside = 0);
     /// <summary>A hard blow: how long whoever it hits flinches, and to which side, L, M or R.</summary>
     public sealed record Jolt(int Time, string Way)
     {
@@ -22,7 +22,7 @@ static class Combat
         public static string From(double angle) => ((angle % 360 + 360) % 360) switch { < 170 => "R", > 190 => "L", _ => "M" };
     }
     /// <summary>An effect of a skill gives buffs: to the enemies in the area, to the player itself or to other players. Unless: not to those who have this buff, below 0 only to those. Where: as for a hit.</summary>
-    public sealed record Give(int Id, int Time, bool Enemies, bool Self, int Shape, double A, double B, int Max, int Unless, Given[] Buffs, int Where = 0);
+    public sealed record Give(int Id, int Time, bool Enemies, bool Self, int Shape, double A, double B, int Max, int Unless, Given[] Buffs, int Where = 0, double Turn = 0, double Ahead = 0, double Beside = 0);
     /// <summary>Lasts is 0 if the buff has its usual time.</summary>
     public sealed record Given(int Buff, int Stack, int Lasts)
     {
@@ -58,6 +58,10 @@ static class Combat
     {
         /// <summary>What the file of a fight makes of its usual damage, already part of Strength.</summary>
         public double Part { get; init; } = 1;
+        /// <summary>See <see cref="Choreography.Step.Swings"/>.</summary>
+        public int[] Swings { get; init; } = [];
+        /// <summary>See <see cref="Choreography.Step.Cools"/>.</summary>
+        public int Cools { get; init; }
     }
     /// <summary>
     /// How an enemy behaves. Sight: from how far it attacks somebody on its own, 0 if it only fights back. Range: how far it goes from its place.

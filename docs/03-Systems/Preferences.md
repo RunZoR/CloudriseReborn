@@ -3,7 +3,7 @@ id: SYS-PREFERENCES
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: d41eb86be7869f800b95a70a6a769affbc745bd395332f857bd5decf0e2b5ada
+source_digest: f63a28ffe1836bea7a8dbce81d8ec7d5a8d440719ea38a0d482d1f05dc26dd14
 review_interval_days: 30
 sources: [server/PlayerPreferences.cs, server/Game.Preferences.cs, server/Combat.cs]
 tests: [K05, K06, W05]

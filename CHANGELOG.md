@@ -4,6 +4,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Improved: **Boss fights without programs** A server that runs without the skill programs of the game now has full fights in three more dungeons.
+  - Joined with main up to ab17c9d. Its files for 1040, 1042 and 1049 are in `bosses/plain` and count where `enemies.programs` is off, the files in `bosses` count everywhere else. `rises` of those files is `breaks` here, because `rises` already meant something else.
+  - Kept from main for every server: areas that are turned or shifted (`range_offset`), effects without an end go when the fight of their boss is over, the place of 13647 behind the last arena, and the fields of the three dungeons (`Fight.Rifts.cs`, `Fight.Senses.cs`, `Fight.Roaming.cs`).
+  - Whoever is alone and sent to another platform is fetched after 12 seconds, not at once. Export 131, no database step. `SelfTest.Plain.cs`, self-test only.
 - Improved: **Less traffic with many players.** Messages that wait leave together. With twenty players in a raid the server needs about a third less upload.
   - `Connection.Write`. Every frame was a packet of its own, and most of them are shorter than what a packet costs. Nothing waits longer than before, only what is in the queue already goes along.
   - Measured with 20 bots who run and strike without a pause on map 1048: 1091 to 710 kB a second over the loopback for all of them in both directions, a third of one processor core, 480 messages a second for each client. No export or storage change. Self-test and bots only.
@@ -160,6 +164,28 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
   - The hearts of a fight were only counted out at the next tick, up to a second later (`PoolOf`). A check failed on a busy computer because of it.
   - Six more checks no longer depend on the speed of the computer or on chance: zones on the ground count from the moment the boss begins and he does not strike in between, the blow with which a summoned animal leaps is a certain one (`forced_state` 1), because one in five is seen through and moves nobody, as in the original (`effect_do_result` in the client's `combat/server/combat_system`).
   - A handover for the join is in [docs/09-Handover/ACTIVE.md](docs/09-Handover/ACTIVE.md). No export or storage change. Self-test only.
+
+- New: **Wuyu Hummock Forest** Its three bosses and the hidden Baie now fight in their own way, with plague thralls, a hunting light, fading circles and a ground that splits.
+  - 1040: 11137, 11455 and 11456 on 2, 3 and 7, 11141 on 3 and 7. New `or`, `safe`, `ifAll`, `spiral`, `taken`, `wounds`, zones with `circles`, `shoots`, `chases`, `ahead`, `bound` and `push`. Times partly from warning files of a player, many guessed. BOS-001, self-test only, check T51. Export 126, no database step.
+
+- Improved: **Main story under review** Missing scenes and journeys of the main story are now collected so they can be brought back step by step.
+  - New task QST-004 and client check W17. Records only, no server, export or storage change.
+
+- New: **Jing Yao** The hidden enemy of Three-Legged Sea now waits in its own arena and jumps through rifts between four platforms, and you can follow it.
+  - 1049: 13647 on 3 and 7, placed as skill 4101369 of the client says. New `rifts`, `rift`, `rises`, zones with `sends` and `drifts`. First casts from warning files of a player, repeats guessed. BOS-001, self-test only, check T51. Export 125, no database step.
+
+- New: **Three-Legged Sea** Its three bosses now fight in their own way on all three difficulties, with cold to survive, a shield to break and a head that comes off.
+  - 1049: 13644 to 13646 on 2, 3 and 7. New `cold`, `moods`, `guard`, `afterStop`, `prepares`, `quicker`, `stopped`, `to`, `cools`, `drains`, zones with `angle` and `melts`. Times partly from warning files of a player, many guessed. Jing Yao (13647) is still generic. BOS-001, self-test only, check T51. Export 124, no database step.
+
+- Fixed: **Effects after a boss fight** Effects a boss gives you now end with the fight.
+  - Buffs without a time (2104, 2105, 2235) stayed until defeat or logout. They go when their boss dies, resets or its copy closes. Self-test only.
+
+- New: **Wild Demon Isle** Its four bosses now fight in their own way on all three difficulties, with buried players to free, flying blades and effects that split the group.
+  - 1042: 13759 to 13762 on 2, 3 and 7. New fields `splits`, `swings`, `full`, `busy`, `dismiss`, `markStacks`, zones with `width`, `turns`, `stacks`, `frees`. Times partly from warning files of a player, many guessed, see the notes. BOS-001, self-test only, check T51. Export 123, no database step.
+
+- Fixed: **Attacks to the back and sides** Enemy attacks that go backwards or sideways now hit there instead of in front.
+  - `range_offset_w`, `_x` and `_y` of the client were ignored, about 110 skills of enemies. Self-test only.
+
 - Improved: **Summoner animals confirmed** Golden Feather and Spirit Beaver were seen in the game, and movement looks better.
   - Reported by the owner. Stone Pylon shares its place with the beaver and needs glyph 572 switched off, it is not seen yet. K17 and K18 are partial. Records only, no server, export or storage change.
 

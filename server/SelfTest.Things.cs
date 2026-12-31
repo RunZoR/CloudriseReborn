@@ -200,7 +200,7 @@ static partial class SelfTest
         long life = boss.Life;
         boss.Shell = 1;
         Blow();
-        Expect(await Until(() => boss.ShellBroken) && Shows(World.Shell(boss.Npc.Uid, 0, boss.MostShell, false)), "Goldkörper: er zerbricht");
+        Expect(await Until(() => boss.ShellBroken && Shows(World.Shell(boss.Npc.Uid, 0, boss.MostShell, false))), "Goldkörper: er zerbricht");
         Expect(await Until(() => Lies(5)) && Told(m => m is [694L, long who, 3L] && who == boss.Npc.Uid) && boss.Life > life && boss.NextAct > Environment.TickCount64 + 1200, "Goldkörper: der Boss bricht ab, was er tut, und fällt um");
         Expect(await Until(() => boss.Shell > boss.MostShell * 0.4) && boss.ShellBroken, "Goldkörper: im Liegen füllt er sich wieder");
         Expect(await Until(() => !boss.ShellBroken) && boss.Shell == boss.MostShell && Lies(6) && await Until(() => Lies(0)), "Goldkörper: ist er voll, steht der Boss wieder auf");

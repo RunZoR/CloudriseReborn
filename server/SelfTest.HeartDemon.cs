@@ -12,7 +12,9 @@ static partial class SelfTest
         try
         {
             BookOfADungeon();
-            await Task.WhenAll(HeartDemon(1047, [14811, 14812, 14813, 14814], stop.Token), HeartDemon(1064, [14619, 14815, 14816, 14620], stop.Token), Zones(stop.Token));
+            await Task.WhenAll(HeartDemon(1047, [14811, 14812, 14813, 14814], stop.Token), HeartDemon(1064, [14619, 14815, 14816, 14620], stop.Token), Zones(stop.Token),
+                PlainFights(1042, [13759, 13760, 13761, 13762], [2, 3, 7], stop.Token), PlainFights(1049, [13644, 13645, 13646, 13647], [2, 3, 7], stop.Token), PlainFights(1040, [11137, 11455, 11456, 11141], [2, 3, 7], stop.Token),
+                Turned(stop.Token), Senses(stop.Token), Rifts(stop.Token), Roams(stop.Token));
             return true;
         }
         catch (Exception e) { Console.WriteLine("Teil Bosse FEHLGESCHLAGEN: " + e); return false; }

@@ -55,6 +55,17 @@ static class Choreography
         public Dictionary<string, double> Values { get; init; } = [];
         /// <summary>How much of its usual damage a skill, buff or projectile of this fight does, by its number. For blows whose remedy the server does not have yet.</summary>
         public Dictionary<int, double> Strengths { get; init; } = [];
+        // ---- for a server without the programs of the client, whose skills do these things themselves, see bosses/plain ----
+
+        /// <summary>A buff that has grown as high as it can turns into another one.</summary>
+        public Dictionary<int, int> Full { get; init; } = [];
+        public Cold? Cold { get; init; }
+        public Moods? Moods { get; init; }
+        public Guard? Guard { get; init; }
+        public Rifts? Rifts { get; init; }
+        /// <summary>Wounds that do not close by themselves: they lose one stack each time their bearer is in full health.</summary>
+        public int[] Wounds { get; init; } = [];
+
         /// <summary>For helpers. Nobody can hit it and it does not count as one of those who have to be defeated: it only does what the programs of the boss tell it.</summary>
         public bool Airy { get; init; }
         /// <summary>For helpers. So far above the ground it hangs in the air, such as an eye that looks down. 100 is a metre.</summary>
@@ -77,6 +88,26 @@ static class Choreography
 
     /// <summary>Whoever hurts the boss loses this share of that damage himself, once for each of these helpers.</summary>
     public sealed record Thorns(int[] Npcs, double Share);
+    /// <summary>The boss fights on several places, each [x, y, z, face], the first is where it begins. A step with Rift takes it to another one. Doors are the rifts, "0_1" stands on place 0 and leads to 1. Npc is what such a rift looks like.</summary>
+    public sealed record Rifts(int Npc, double[][] Places, Dictionary<string, double[]> Doors)
+    {
+        /// <summary>What going through costs, and its effect and buffs with their milliseconds.</summary>
+        public double Hurt { get; init; } = 0.2;
+        public int Effect { get; init; }
+        public Dictionary<int, int> Shocks { get; init; } = [];
+        /// <summary>What comes out of a rift if somebody stays beside it, and the buff that counts the seconds.</summary>
+        public int Lures { get; init; }
+        public int Lured { get; init; }
+    }
+
+    /// <summary>It is cold here. Buff counts the warmth of everybody, Frozen is for those without any. Fire is the helper to warm oneself at, as long as it has the buff Burning. Shatters: a hit kills whoever is frozen.</summary>
+    public sealed record Cold(int Buff, int Frozen) { public int Fire { get; init; } public int Burning { get; init; } public bool Shatters { get; init; } }
+
+    /// <summary>Buffs for what players feel. A step with Drains takes them all, and Others too, and the boss gets Strength for it.</summary>
+    public sealed record Moods(int Joy, int Worry, int Strength) { public int[] Others { get; init; } = []; internal int[] All => [Joy, Worry, .. Others]; }
+
+    /// <summary>The boss prepares this skill once its golden shell is gone, behind a shield of so many percent of its health. Broken in time it falls, otherwise the skill hits and the shell is whole again.</summary>
+    public sealed record Guard(int Skill, int Buff, double Health) { public double Damage { get; init; } = 1; public int Cools { get; init; } public string Warn { get; init; } = ""; }
 
     /// <summary>
     /// As long as this NPC stands within so many units (100 is a metre) it does this share more damage and gets this share of all its health back each second. Buff: what shows it.
@@ -143,6 +174,8 @@ static class Choreography
         public string Next { get; init; } = "";
         /// <summary>The boss takes no damage in this phase.</summary>
         public bool Immune { get; init; }
+        /// <summary>How much of the damage it takes in this phase, 1 is all of it.</summary>
+        public double Taken { get; init; } = 1;
         /// <summary>Other music from this phase on, until a later phase names some.</summary>
         public string Music { get; init; } = "";
         /// <summary>The boss stands and watches: it only does its steps, while others fight for it.</summary>
@@ -191,6 +224,33 @@ static class Choreography
         public int Effect { get; init; }
         public int Buff { get; init; }
         public double BuffLasts { get; init; }
+        public int Stacks { get; init; } = 1;
+        /// <summary>Whoever is hit loses these buffs: freed.</summary>
+        public int[] Frees { get; init; } = [];
+        /// <summary>Lanes from the boss instead of a circle: Radius long and so wide, turned by these degrees from where it looks.</summary>
+        public double Width { get; init; }
+        public double[] Turns { get; init; } = [];
+        /// <summary>Whoever stands there is taken to another platform, see Rifts.</summary>
+        public bool Sends { get; init; }
+        /// <summary>The thing goes ahead of the boss, so far in a second, and hurts whoever it touches.</summary>
+        public double Drifts { get; init; }
+        /// <summary>The things go around the place of the fight, each as far away as it stands, so far in a second. Below 0 clockwise.</summary>
+        public double Circles { get; init; }
+        /// <summary>The thing goes after the target, so far in a second, and is gone once it has caught somebody. Each stack of the buff Scent makes it a tenth faster, and those with most of it are its targets.</summary>
+        public double Chases { get; init; }
+        public int Scent { get; init; }
+        /// <summary>Things fly straight away from the boss, one for each of Turns, so far in a second. Below 0 they come back to it from as far as Ahead.</summary>
+        public double Shoots { get; init; }
+        /// <summary>The thing appears so far in front of the boss.</summary>
+        public double Ahead { get; init; }
+        /// <summary>It goes with the phase, however long it could last.</summary>
+        public bool Bound { get; init; }
+        /// <summary>Whoever is hit is pushed away: how far, and in how many seconds. Below 0 towards the boss.</summary>
+        public double[] Push { get; init; } = [];
+        /// <summary>Or a sector of so many degrees.</summary>
+        public double Angle { get; init; }
+        /// <summary>What stands there goes as soon as somebody is so close, and becomes a real enemy if nobody came in time.</summary>
+        public double Melts { get; init; }
         /// <summary>An NPC that stands there from the sign on: destroyed in time, nothing happens. Leaves: one that appears with the hit and stays.</summary>
         public int Stands { get; init; }
         public int Leaves { get; init; }
@@ -260,6 +320,37 @@ static class Choreography
         public int Mark { get; init; }
         /// <summary>How long that lasts in seconds, 0 for as long as its table says.</summary>
         public double MarkLasts { get; init; }
+        /// <summary>One of these comes instead of Spawn, or Spawn itself, by chance.</summary>
+        public int[] Or { get; init; } = [];
+        /// <summary>Only if everybody there has as much of this buff as there can be.</summary>
+        public int IfAll { get; init; }
+        /// <summary>The boss flies in a spiral once the skill is prepared: units in a second, degrees it turns in a tenth of a second, how much less each tenth, and for how many seconds. Its first zone is what it does on the way.</summary>
+        public double[] Spiral { get; init; } = [];
+        public int MarkStacks { get; init; } = 1;
+        /// <summary>Two buffs, everybody gets one of them when the skill is prepared, half of them each.</summary>
+        public int[] Splits { get; init; } = [];
+        /// <summary>Two buffs: whoever the skill hits loses 30 of the first, or without it gets 30 more of the second.</summary>
+        public int[] Swings { get; init; } = [];
+        /// <summary>How long the skill keeps the boss busy in seconds, 0 for as long as its table says. After a stop also without a skill: it lies there.</summary>
+        public double Busy { get; init; }
+        /// <summary>For a breakable skill: how many seconds it is prepared, times Quicker for each time it was stopped before, and a buff the boss gets when that happens.</summary>
+        public double Prepares { get; init; }
+        public double Quicker { get; init; } = 1;
+        public int Stopped { get; init; }
+        /// <summary>Only comes when somebody has stopped a skill, At counts from there.</summary>
+        public bool AfterStop { get; init; }
+        /// <summary>The skill goes for the place of this helper instead of a player.</summary>
+        public int To { get; init; }
+        /// <summary>How much warmth each hit takes, see Cold.</summary>
+        public int Cools { get; init; }
+        /// <summary>The boss feeds on the moods of everybody, see Moods.</summary>
+        public bool Drains { get; init; }
+        /// <summary>The boss leaves for another place, see Rifts.</summary>
+        public bool Rift { get; init; }
+        /// <summary>The helpers of this kind go.</summary>
+        public int Dismiss { get; init; }
+        /// <summary>And nobody can hurt them.</summary>
+        public bool Safe { get; init; }
         /// <summary>The helpers only stand there, to be destroyed.</summary>
         public bool Idle { get; init; }
         /// <summary>Nobody sees the helper and nobody can hit it. It is only the place the programs look for by its name.</summary>
@@ -295,6 +386,12 @@ static class Choreography
         var plan = JsonSerializer.Deserialize<Plan>(json, Format) ?? throw new InvalidDataException("the file is empty");
         void Check(bool fine, string wrong) { if (!fine) throw new InvalidDataException(wrong); }
         Check(plan.Phases.Length > 0, "there is no phase");
+        Check(plan.Cold is null or { Buff: > 0, Frozen: > 0, Fire: >= 0, Burning: >= 0 }, "cold needs two buffs");
+        Check(plan.Moods is null or { Joy: > 0, Worry: > 0, Strength: > 0 }, "moods need three buffs");
+        Check(plan.Rises >= 0 && plan.Wounds.All(b => b > 0), "rises is a skill, wounds are buffs");
+        Check(plan.Rifts is null or { Npc: > 0, Places.Length: >= 2 and <= 9, Hurt: >= 0 and <= 5, Lures: >= 0 } && plan.Rifts?.Places.Concat(plan.Rifts.Doors.Values).All(p => p.Length == 4) != false && (plan.Rifts is not { Lures: > 0 } || plan.Rifts.Lured > 0)
+            && plan.Rifts?.Doors.Keys.All(k => k.Length == 3 && k[1] == '_' && k[0] - '0' is var a && k[2] - '0' is var b && a != b && a >= 0 && b >= 0 && a < plan.Rifts.Places.Length && b < plan.Rifts.Places.Length) != false, "rifts need an NPC, places and doors such as \"0_1\", each with four numbers, and lures a buff");
+        Check(plan.Guard is null or { Skill: > 0, Buff: > 0, Health: > 0 and <= 50, Damage: >= 0 and <= 20, Cools: >= 0 }, "a guard needs a skill, a buff and at most 50 percent of the health");
         Check(plan.Start == "" || plan.Forms.ContainsKey(plan.Start), $"there is no form \"{plan.Start}\" to start with");
         Check(plan is { Basic: >= 0, Far: >= 0, Distance: >= 0 and <= 3000 }, "basic and far are numbers of skills, distance at most 3000");
         Check(plan is { Breaks: >= 0, Carried: >= 0, Shatters: >= 0, Clears: >= 0 }, "breaks is a skill, carried, shatters and clears are buffs");
@@ -325,28 +422,46 @@ static class Choreography
             foreach (var s in p.Steps)
             {
                 Check(s.At >= 0 && s.Every is 0 or >= 1, at + "a step starts at 0 or later and comes again after 1 second at the earliest");
+                Check(s.Splits.Length is 0 or 2 && s.Swings.Length is 0 or 2 && s.Splits.Concat(s.Swings).All(b => b > 0) && (s is { Splits: [], Swings: [] } || s.Skill > 0) && (s.Busy == 0 || s.Skill > 0 || s.AfterStop) && s.Busy is >= 0 and <= 120 && s.MarkStacks is >= 1 and <= 100,
+                    at + "splits and swings are two buffs, they belong to a skill, busy to one or to what comes after a stop, busy is at most 120 seconds, markStacks at most 100");
+                Check(s is { Prepares: 0, Quicker: 1, Stopped: 0 } || s is { Breakable: true, Prepares: > 0 and <= 60, Quicker: > 0 and <= 1, Stopped: >= 0 }, at + "prepares, quicker and stopped belong to a breakable skill");
+                Check(!s.AfterStop || s.Every == 0 && p.Steps.Any(o => o.Breakable), at + "afterStop needs a breakable skill in the same phase and does not repeat");
+                Check(s is { Cools: 0 } || s is { Cools: > 0 and <= 100, Skill: > 0 } && plan.Cold is not null, at + "cools needs a skill and cold");
+                Check(!s.Rift || s.Skill > 0 && plan.Rifts is not null, at + "rift needs a skill and rifts");
+                Check(!s.Drains || s.Skill > 0 && plan.Moods is not null, at + "drains needs a skill and moods");
+                Check(!s.Safe || s.Spawn > 0, at + "only helpers can be safe");
+                Check((s.Or.Length == 0 || s.Spawn > 0) && s.Or.All(o => o > 0) && s.IfAll >= 0, at + "or names other helpers beside spawn, ifAll a buff");
+                Check(s.Spiral is [] || s is { Skill: > 0, Rush: null, Zones.Length: 1, Spiral: [> 0 and <= 1500, > 0 and <= 60, >= 0 and <= 1, > 0 and <= 30] } && s.Zones[0].On == "boss" && s.Spiral[1] - s.Spiral[2] * s.Spiral[3] * 10 > 0, at + "spiral needs a skill, one zone at the boss and four numbers, such as [500, 18, 0.1, 15], and may never turn the other way");
                 Check(s.Modes.All(m => plan.Modes.Length == 0 || plan.Modes.Contains(m)), at + "a step is for difficulties the file does not have");
                 Check(s.By == 0 || s.By > 0 && s.Spawn > 0 != s.Skill > 0, at + "by is the skill that calls the helpers of spawn, or the kind of helper who uses the skill");
                 Check(!s.Aside || s.Skill > 0, at + "aside needs a skill");
                 Check((s.Named == "" || s.Spawn > 0 && s.Named.Length <= 60) && (s.Noted == "" || s.Spawn > 0 && s.Noted.Length <= 60), at + "named and noted are for helpers, so they need spawn");
                 Check(s is { Turns: >= 0, When: >= 0 } && (!s.Last || s.Skill > 0), at + "turns is an NPC, when is a buff, last needs a skill");
-                Check(s is { Skill: >= 0, Spawn: >= 0, Buff: >= 0, Effect: >= 0, Gives: >= 0 } && !(s.Skill > 0 && s.Spawn > 0) && (s.Skill > 0 || s.Spawn > 0 || s.Turns > 0 || s.Buff > 0 || s.Gives > 0 || s.Ends.Length > 0 || s.Effect > 0 || s.Loses > 0 || s.Form != "" || s.Say != "" || s.Voice != "" || s.Warn != "") && (s.Voice == "" || s.Voice.StartsWith("event:/")), at + $"the step at {s.At} needs a skill, a spawn, a form, a buff or something to say, and not a skill and a spawn at once");
+                Check(s is { Skill: >= 0, Spawn: >= 0, Buff: >= 0, Effect: >= 0, Gives: >= 0 } && !(s.Skill > 0 && s.Spawn > 0) && (s.Skill > 0 || s.Spawn > 0 || s.Turns > 0 || s.Buff > 0 || s.Gives > 0 || s.Ends.Length > 0 || s.Effect > 0 || s.Loses > 0 || s.Form != "" || s.Say != "" || s.Voice != "" || s.Warn != "" || s.Dismiss > 0) && (s.Voice == "" || s.Voice.StartsWith("event:/")), at + $"the step at {s.At} needs a skill, a spawn, a form, a buff or something to say, and not a skill and a spawn at once");
                 Check(s.Ends.All(b => b > 0) && s.Loses is >= 0 and <= 90 && s.Stacks is >= 1 and <= 100, at + "ends lists the numbers of buffs, loses is at most 90 percent, stacks are from 1 to 100");
                 Check(s is { Mark: 0, MarkLasts: 0 } || s is { Mark: > 0, Skill: > 0, MarkLasts: >= 0 and <= 600 }, at + "mark is a buff for the target of a skill, markLasts at most 600 seconds");
                 Check(!s.Idle || s.Spawn > 0, at + "only helpers can be idle");
                 Check(!s.Unseen || s.Idle && s.Named != "", at + "only an idle helper with a name can be unseen");
                 int by = s.Spawn > 0 ? 0 : s.By;
-                foreach (int kind in new[] { s.While, s.With, by, s.Cover })
-                    Check(kind == 0 || plan.Phases.Any(o => o.Steps.Any(h => h.Spawn == kind || h.Zones.Any(z => z.Stands == kind || z.Leaves == kind))), at + $"it waits for helper {kind}, which nobody calls");
-                Check(by == 0 && s is { With: 0, Cover: 0, Zones: [] } || s.Skill > 0 && (by == 0 || s is { With: 0, Zones: [], Rush: null, Mark: 0 }), at + "with, by, cover and zones belong to a skill, and by goes with none of the others");
+                foreach (int kind in new[] { s.While, s.With, by, s.Cover, s.Dismiss, s.To })
+                    Check(kind == 0 || plan.Phases.Any(o => o.Steps.Any(h => h.Spawn == kind || h.Or.Contains(kind) || h.Zones.Any(z => z.Stands == kind || z.Leaves == kind))), at + $"it waits for helper {kind}, which nobody calls");
+                Check(by == 0 && s is { With: 0, Cover: 0, Zones: [] } || s.Skill > 0 && (by == 0 || s is { With: 0, Rush: null, Mark: 0 }), at + "with, by, cover and zones belong to a skill, and by goes with zones, but none of the others");
                 foreach (var z in s.Zones)
                 {
                     string zone = at + $"a zone of the step at {s.At}: ";
                     Check(Places.Contains(z.On), zone + $"\"{z.On}\" is no place, there are {string.Join(", ", Places)}");
                     Check(z.Count is >= 1 and <= 40 && z.Within is [>= 0, <= 4000] && z.Within[0] <= z.Within[1], zone + "at most 40 places, within such as [500, 2500]");
-                    Check(z.At is >= 0 and <= 30 && z.Times is >= 1 and <= 40 && z.Pause is >= 0.05 and <= 10 && z.After is >= 0 and <= 30 && z.Lasts is >= 0 and <= 60 && z.Every is >= 0.25 and <= 10, zone + "a time is out of range");
+                    Check(z.At is >= 0 and <= 60 && z.Times is >= 1 and <= 40 && z.Pause is >= 0.05 and <= 10 && z.After is >= 0 and <= 30 && z.Lasts is >= 0 and <= 60 && z.Every is >= 0.25 and <= 10, zone + "a time is out of range");
                     Check(z.Radius is > 0 and <= 5000 && z.Inner >= 0 && z.Inner < z.Radius && z.Ratio is >= 0 and <= 20 && z.Size is > 0 and <= 20, zone + "it needs a radius, ratio is at most 20, size at most 20");
                     Check(z.Sign.Length <= 100 && z is { Shows: >= 0, Thing: >= 0, Effect: >= 0, Buff: >= 0, BuffLasts: >= 0 and <= 600, Stands: >= 0, Leaves: >= 0 }, zone + "a number is out of range");
+                    Check(z.Stacks is >= 1 and <= 100 && z.Frees.All(b => b > 0) && z.Width is >= 0 and <= 5000 && (z is { Width: 0, Angle: 0, Turns: [] } || z is { Shoots: not 0, Width: 0, Angle: 0 } || z is { Inner: 0, On: "boss" } && z.Width > 0 != z.Angle > 0) && z.Angle is >= 0 and <= 360 && z.Melts is >= 0 and <= 2000 && (z.Melts == 0 || z.Stands > 0), zone + "lanes and sectors start at the boss and need a width or an angle, stacks is at most 100, melts needs stands");
+                    Check((!z.Sends || plan.Rifts is not null) && (z.Drifts == 0 || z is { Drifts: > 0 and <= 1000, On: "boss", Thing: > 0, Width: 0, Angle: 0, Times: 1 }), zone + "sends needs rifts, drifts is for a thing at the boss");
+                    Check(z.Circles == 0 || z is { Circles: >= -1000 and <= 1000, On: "around", Thing: > 0, Drifts: 0, Chases: 0, Times: 1, Lasts: > 0 }, zone + "circles is for things around the place of the fight that last");
+                    Check(z is { Chases: 0, Scent: 0 } || z is { Chases: > 0 and <= 1000, Scent: >= 0, On: "boss", Thing: > 0, Drifts: 0, Width: 0, Angle: 0, Times: 1, Lasts: > 0 }, zone + "chases is for a thing at the boss that lasts, scent belongs to it");
+                    Check(z.Shoots == 0 || z is { Shoots: >= -2000 and <= 2000, On: "boss", Thing: > 0, Drifts: 0, Chases: 0, Lasts: > 0, Turns.Length: > 0 and <= 40 } && (z.Shoots > 0 || z.Ahead > 0), zone + "shoots is for things from the boss that last, with turns, and those that come back need ahead");
+                    Check(z.Ahead == 0 || z is { Ahead: > 0 and <= 4000, On: "boss", Thing: > 0 }, zone + "ahead is for a thing at the boss");
+                    Check(!z.Bound || z is { Thing: > 0, Lasts: > 0, Drifts: 0 }, zone + "bound is for a thing that lasts");
+                    Check(z.Push is [] or [>= -3000 and <= 3000 and not 0, > 0 and <= 5], zone + "push is a distance and seconds, such as [300, 0.5]");
                     Check(!z.Follow || z.On is "all" or "target" or "random", zone + "only a place under a player can follow");
                 }
                 Check(s.Form == "" || plan.Forms.ContainsKey(s.Form), at + $"there is no form \"{s.Form}\"");
@@ -365,7 +480,9 @@ static class Choreography
     public static bool IsMusic(string name) => name.Length is > 7 and <= 200 && name.StartsWith("event:/", StringComparison.Ordinal) && !name.Any(char.IsControl);
 
     static readonly Lock Gate = new();
+    const string Plain = "plain";
     static string _dir = "", _shipped = "";
+    static bool IsPlain(string file) => Path.GetFileName(Path.GetDirectoryName(file)) == Plain;
     static readonly Dictionary<string, (DateTime Changed, Plan? Plan)> Files = [];
     static long _looked = long.MinValue;
 
@@ -380,14 +497,17 @@ static class Choreography
         }
     }
 
-    /// <summary>The file for a boss on this difficulty. An own one comes before one that is shipped, and one that names the difficulty before one for all.</summary>
-    public static Plan? Of(int tid, int mode)
+    /// <summary>
+    /// The file for a boss on this difficulty. An own one comes before one that is shipped, and one that names the difficulty before one for all. Plain: for a fight without the programs of the
+    /// client. Some bosses have a file for that in bosses/plain, which does by hand what the programs do. It also counts for a boss who has no other.
+    /// </summary>
+    public static Plan? Of(int tid, int mode, bool plain = false)
     {
         lock (Gate)
         {
             long now = Environment.TickCount64;
             if (_looked == long.MinValue || now - _looked > 2000) { _looked = now; Look(); }
-            return Files.Where(f => f.Value.Plan is { } p && (p.Boss == tid || p.Also.Contains(tid)) && (p.Modes.Length == 0 || p.Modes.Contains(mode))).OrderByDescending(f => Path.GetDirectoryName(f.Key) == _dir)
+            return Files.Where(f => f.Value.Plan is { } p && (p.Boss == tid || p.Also.Contains(tid)) && (p.Modes.Length == 0 || p.Modes.Contains(mode))).OrderByDescending(f => IsPlain(f.Key) == plain).ThenByDescending(f => Path.GetDirectoryName(f.Key) == _dir)
                 .ThenByDescending(f => f.Value.Plan!.Modes.Length > 0).ThenBy(f => f.Key, StringComparer.Ordinal).Select(f => For(f.Value.Plan!, mode)).FirstOrDefault();
         }
     }
@@ -410,15 +530,18 @@ static class Choreography
             Look();
             var plans = Files.Values.Select(f => f.Plan).OfType<Plan>().ToArray();
             var steps = plans.SelectMany(p => p.Phases).SelectMany(p => p.Steps).ToArray();
-            int[] skills = [.. plans.SelectMany(p => (int[])[p.Basic, p.Far, .. p.Combo]), .. plans.SelectMany(p => p.Phases).SelectMany(p => (int[])[p.Basic, .. p.Combo]), .. steps.Select(s => s.Skill), .. plans.SelectMany(p => (int[])[p.Last, p.Dying, p.Rises, p.Breaks, p.Seeks?.Skill ?? 0, p.Seeks?.Wakes ?? 0])];
-            return [.. skills.Select(id => ("skill", id)).Concat(steps.Select(s => s.Effect).Concat(plans.SelectMany(p => p.Falls)).Select(id => ("effect", id))).Concat(steps.SelectMany(s => (int[])[s.Buff, s.Gives, s.When, .. s.Ends]).Concat(plans.SelectMany(p => (int[])[p.Protects, p.Takes, p.Carried, p.Shatters, p.Clears, .. p.Swaps.Values, .. p.ShelteredBy.Values])).Concat(plans.SelectMany(p => p.Phases).SelectMany(p => (int[])[p.UntilWithout, p.UntilWith])).Select(id => ("buff", id))).Where(n => n.Item2 > 0).Distinct()];
+            int[] skills = [.. plans.SelectMany(p => (int[])[p.Basic, p.Far, .. p.Combo]), .. plans.SelectMany(p => p.Phases).SelectMany(p => (int[])[p.Basic, .. p.Combo]), .. steps.Select(s => s.Skill), .. plans.SelectMany(p => (int[])[p.Last, p.Dying, p.Rises, p.Breaks, p.Seeks?.Skill ?? 0, p.Seeks?.Wakes ?? 0, p.Guard?.Skill ?? 0])];
+            // What a file does by hand for a server without programs.
+            int[] byHand = [.. steps.SelectMany(s => (int[])[s.Mark, s.IfAll, s.Stopped, .. s.Splits, .. s.Swings, .. s.Zones.SelectMany(z => z.Frees.Append(z.Buff))]),
+                .. plans.SelectMany(p => (int[])[.. p.Full.Values, .. p.Wounds, p.Cold?.Buff ?? 0, p.Cold?.Frozen ?? 0, p.Cold?.Burning ?? 0, .. p.Moods?.All ?? [], p.Moods?.Strength ?? 0, p.Guard?.Buff ?? 0, .. p.Rifts?.Shocks.Keys.ToArray() ?? [], p.Rifts?.Lured ?? 0])];
+            return [.. skills.Select(id => ("skill", id)).Concat(steps.Select(s => s.Effect).Concat(plans.SelectMany(p => p.Falls)).Select(id => ("effect", id))).Concat(steps.SelectMany(s => (int[])[s.Buff, s.Gives, s.When, .. s.Ends]).Concat(plans.SelectMany(p => (int[])[p.Protects, p.Takes, p.Carried, p.Shatters, p.Clears, .. p.Swaps.Values, .. p.ShelteredBy.Values])).Concat(plans.SelectMany(p => p.Phases).SelectMany(p => (int[])[p.UntilWithout, p.UntilWith])).Concat(byHand).Select(id => ("buff", id))).Where(n => n.Item2 > 0).Distinct()];
         }
     }
 
     static void Look()
     {
         bool first = Files.Count == 0;
-        string[] there = [.. new[] { _dir, _shipped }.Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d, "*.json"))];
+        string[] there = [.. new[] { _dir, _shipped }.SelectMany(d => new[] { d, Path.Combine(d, Plain) }).Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d, "*.json"))];
         foreach (var gone in Files.Keys.Except(there).ToArray()) Files.Remove(gone);
         foreach (var file in there)
         {
@@ -463,7 +586,29 @@ static class Choreography
         readonly Queue<Step> _soon = [];
         long[] _due = Begin(plan.Phases[0], now);
 
-        static long[] Begin(Phase p, long now) => [.. p.Steps.Select(s => now + (long)(s.At * 1000))];
+        static long[] Begin(Phase p, long now) => [.. p.Steps.Select(s => s.AfterStop ? long.MaxValue : now + (long)(s.At * 1000))];
+        /// <summary>For cold and moods, see Fight.Senses.cs: who has been frozen since when, which fire is out until when, how somebody has felt for how many seconds.</summary>
+        internal long SensesAt;
+        internal int Senses;
+        internal readonly Dictionary<long, long> Frozen = [], Dark = [];
+        internal readonly Dictionary<long, (bool Well, int Seconds)> Felt = [];
+
+        /// <summary>For rifts, see Fight.Rifts.cs: where it is, which are open, when it may fetch somebody, who has just gone through until when and who stayed behind since when.</summary>
+        internal int Platform;
+        internal long FetchAt, LureAt;
+        internal readonly Dictionary<string, Enemy> Open = [];
+        internal readonly Dictionary<long, long> Passed = [], Behind = [];
+
+        /// <summary>How often somebody has stopped a skill.</summary>
+        public int Stopped { get; private set; }
+
+        /// <summary>Somebody has stopped it. Returns the buff the boss gets for that.</summary>
+        public int Break(long now)
+        {
+            Stopped++;
+            for (int i = 0; i < _due.Length; i++) if (Phase.Steps[i].AfterStop) _due[i] = now + (long)(Phase.Steps[i].At * 1000);
+            return Phase.Steps.FirstOrDefault(s => s.Stopped > 0)?.Stopped ?? 0;
+        }
 
         public void Enter(int phase, long now)
         {

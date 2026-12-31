@@ -22,6 +22,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 |---|---|---|---|---|---|
 | 1 | 1 | [CMB-004](Tasks/CMB-004.md) · Align projectile travel and cast timing with haste | in-progress | — | T02, K17, K18, K15 |
 | 2 | 1 | [DNG-001](Tasks/DNG-001.md) · Reach and finish every dungeon by its original route | in-progress | — | T06, D01, D02, D04, D12, D13, D15 |
+| 2 | 1 | [QST-004](Tasks/QST-004.md) · Restore missing scenes and journeys of the main story | in-progress | — | W17, W12, W13 |
 | 3 | 1 | [BOS-001](Tasks/BOS-001.md) · Give the remaining dungeon bosses their own fights | in-progress | [CMB-001](Tasks/CMB-001.md) | T51, D08 |
 | 3 | 2 | [BOS-002](Tasks/BOS-002.md) · Give the raid bosses their own fights | in-progress | [BOS-001](Tasks/BOS-001.md) | T52, D14 |
 | 5 | 1 | [PVP-001](Tasks/PVP-001.md) · Verify duel boundaries | in-progress | — | K08, S08 |

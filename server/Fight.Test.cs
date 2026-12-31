@@ -22,6 +22,10 @@ sealed partial class Fight
 
     /// <summary>Wears the golden shell of an enemy down.</summary>
     internal void DentForTest(Enemy e, double by) { lock (_lock) Dent(e, by); }
+    internal void LoseForTest(Enemy e, long pid, double damage) { lock (_lock) Lose(e, pid, damage, false, 0, 0, false, []); }
+    internal void BreakForTest(Enemy e) { lock (_lock) Break(e); }
+    /// <summary>What is left of a hit that goes through any armour.</summary>
+    internal double BlowForTest(Enemy e, long pid, double mean) { lock (_lock) return Blow(e, MightOf(pid), mean, new(1)).Damage; }
 
     /// <summary>Nobody fights this player any more, and it is calm at once.</summary>
     internal void Appease(long pid) { lock (_lock) { foreach (var e in _enemies.Values) if (e.Attackers.Remove(pid)) e.Threat.Remove(pid); _players.Remove(pid); } }

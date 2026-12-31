@@ -8,6 +8,10 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public double Times = npc.Boss ? BossHealth.Of(npc.Tid) : 1;
     public int For = 1; // a boss on a copy: for how many players its health is, see Fight.Fit
     public Quests.Npc Npc = npc; // with its current position
+    public Quests.Npc? Base; // where it fights at the moment, if not at home, see Fight.Rifts.cs
+    public Quests.Npc Ground => Base ?? Home;
+    public bool Safe; // nobody can hurt it
+    public double Guard; // what is left of the shield it put up before it falls
     public (double X, double Y, double Z) Off; // how far from its own room a dungeon of somebody's own has put a boss, for the fixed places in its file
     public Quests.Npc Home = npc; // where it belongs. A patrol belongs where it is, see Fight.Patrols.cs
     public readonly int Map = map, Scene = scene; // see Place.Scene
@@ -180,6 +184,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
                 Stride(e, now);
                 TurnCorner(e, now);
                 if (e.Attackers.Count > 0 || e.Listed.Count > 0) TellThreat(e, now);
+                if (!e.Dead) { Sense(e, now); Shifts(e, now, fell); }
                 if (e.Attackers.Count == 0 && e.Aim == 0 || e.Dead) continue; // with an aim but no attackers left it goes home
                 if (now < e.NextAct) { Beside(e, now); continue; }
                 e.NextAct = now + ActEvery;
@@ -451,7 +456,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     {
         lock (_lock)
         {
-            foreach (var e in _enemies.Values.Where(e => e.Scene == scene).ToArray()) { e.Attackers.Clear(); Buffs.Clear(e.Npc.Uid); _stage?.Leave(e.Npc.Uid); _enemies.Remove(e.Npc.Uid); }
+            foreach (var e in _enemies.Values.Where(e => e.Scene == scene).ToArray()) { e.Attackers.Clear(); Buffs.Clear(e.Npc.Uid); Buffs.Release(e.Npc.Uid); _stage?.Leave(e.Npc.Uid); _enemies.Remove(e.Npc.Uid); }
             _stage?.Empty(scene);
             _lines.Remove(scene);
         }

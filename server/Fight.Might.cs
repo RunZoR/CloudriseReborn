@@ -46,8 +46,8 @@ sealed partial class Fight
     internal (double Damage, bool Critical) Blow(Enemy e, Might might, double mean, Stroke how, bool focused = true)
     {
         long uid = e.Npc.Uid;
-        if (IsGuarded(e)) return (0, false);
-        mean *= Buffs.Through(uid);
+        if (e.Safe || IsGuarded(e)) return (0, false);
+        mean *= Buffs.Through(uid) * (e.Run?.Phase.Taken ?? 1);
         if (how.Kind == 4) return Rolled(mean, 1, 0, 0, how);
         mean *= might.Dealt * Math.Max(0, 1 + Buffs.Sum(uid, Buffs.Armor)) * (how.Pure ? 1 : 1 - Stats.EnemyDefence(e.Npc.Level)) * (focused ? 1 : 1 - Might.SeenThrough);
         if (e.MostShell > 0) mean *= Math.Max(0, 1 + (e.ShellBroken ? might.OnBroken : might.OnShell));

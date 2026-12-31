@@ -20,7 +20,7 @@ sealed partial class Fight
             if (!e.Npc.Boss || e.Dead || e.Attackers.Count == 0) continue;
             string music = e.Run?.Music is { Length: > 0 } own ? own : OtherMusic ?? Config.Now.Bosses.Music;
             if (music == "") continue;
-            foreach (long pid in e.Returns ? Fighters(e) : playersOn(e.Scene)) wanted[pid] = music;
+            foreach (long pid in e.Returns ? Fighters(e, true) : playersOn(e.Scene)) wanted[pid] = music;
         }
         RefillHearts([.. _enemies.Values.Where(Fences).Select(e => e.Scene)]);
         foreach (long pid in _music.Keys.Where(pid => !wanted.ContainsKey(pid)).ToArray())

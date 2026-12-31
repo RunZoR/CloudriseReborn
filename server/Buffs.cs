@@ -245,6 +245,8 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     /// <summary>A program makes somebody invulnerable without a buff (SetInvincibleLevel), a boss that rises into the air for example. 0 ends it.</summary>
     public void Shelter(long owner, double level) { if (level > 0) _sheltered[owner] = level; else _sheltered.Remove(owner); }
 
+    /// <summary>Its fight is over: what it gave to others and what has no end of its own goes with it.</summary>
+    public void Release(long from) { foreach (var (owner, list) in _all.ToArray()) if (owner != from) Take(owner, list, b => b.From == from && b.Time == 0, Leaves); }
     public void Remove(long owner, int tid, int why = Taken) { if (_all.TryGetValue(owner, out var list)) Take(owner, list, b => b.Tid == tid, why); }
     /// <summary>Which buff has this uid, 0 for none.</summary>
     public int TidOf(long owner, long uid) => _all.GetValueOrDefault(owner, []).Find(b => b.Uid == uid)?.Tid ?? 0;

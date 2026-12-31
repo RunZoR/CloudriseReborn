@@ -80,6 +80,14 @@ static partial class SelfTest
                     || Fights(o.Plan.Boss, m, file.Split('-')[0]) && Combat.Create(plan.Boss, Place.Birth) is not null)));
                 string[] lost = [.. shipped.Where(s => !s.Plan.Modes.All(m => Fights(s.Plan.Boss, m, "")) && !Called(s.File, s.Plan)).Select(s => s.File)];
                 Expect(lost.Length == 0, $"jeder ist für einen Boss, den es auf dieser Stufe gibt, oder für jemanden, den er ruft {string.Join(' ', lost)}");
+                // Those for a server without the programs of the client are only for bosses as well, and two never fight over the same one.
+                if (Path.Combine(there, "plain") is var byHand && Directory.Exists(byHand))
+                {
+                    var plain = Directory.GetFiles(byHand, "*.json").Select(f => (File: Path.GetFileName(f), Plan: Choreography.Read(File.ReadAllText(f)))).ToArray();
+                    bool Known(int boss, int mode) => Fights(boss, mode, "") || Dungeons.All.Values.Any(d => d.Modes.ContainsKey(mode) && d.Finale(mode)?.Bosses.Any(b => b.Tid == boss) == true);
+                    string[] stray = [.. plain.Where(s => !s.Plan.Modes.All(m => Known(s.Plan.Boss, m))).Select(s => s.File)];
+                    Expect(plain.SelectMany(s => s.Plan.Modes.Select(m => (s.Plan.Boss, m))).GroupBy(b => b).All(g => g.Count() == 1) && stray.Length == 0, $"{plain.Length} Bossabläufe ohne die Programme des Clients, je Boss und Stufe höchstens einer {string.Join(' ', stray)}");
+                }
                 // The other way round. A boss whose number or difficulty no file names falls back to a pattern of his own, without a word.
                 string[] bare = [.. Dungeons.All.SelectMany(d => d.Value.Modes.Keys.SelectMany(m => Dungeons.StopsOf(d.Key, m).Concat(d.Value.Finale(m) is { } secret ? [secret] : []).SelectMany(s => s.Bosses).Select(b => (d.Key, b.Tid, m)))).Distinct()
                     .Where(b => !shipped.Any(s => (s.Plan.Boss == b.Tid || s.Plan.Also.Contains(b.Tid)) && (s.Plan.Modes.Length == 0 || s.Plan.Modes.Contains(b.m)))).Select(b => $"{b.Key}/{b.Tid} auf {b.m}")];
@@ -97,6 +105,10 @@ static partial class SelfTest
         Directory.CreateDirectory(Path.Combine(root, "bosses"));
         File.WriteAllText(Path.Combine(root, "bosses", "a.json"), Json.Replace("\"Test\"", "\"Shipped\""));
         File.WriteAllText(Path.Combine(root, "bosses", "b.json"), Json.Replace("\"Test\"", "\"Only shipped\"").Replace("990001", "990005"));
+        // Two for a server without the programs of the client. One of them is the only one for its boss.
+        Directory.CreateDirectory(Path.Combine(root, "bosses", "plain"));
+        File.WriteAllText(Path.Combine(root, "bosses", "plain", "b.json"), Json.Replace("\"Test\"", "\"By hand\"").Replace("990001", "990005"));
+        File.WriteAllText(Path.Combine(root, "bosses", "plain", "c.json"), Json.Replace("\"Test\"", "\"Only by hand\"").Replace("990001", "990006"));
         Directory.CreateDirectory(Path.Combine(dir, "bosses"));
         var file = Path.Combine(dir, "bosses", "test.json");
         File.WriteAllText(file, Json);
@@ -105,6 +117,8 @@ static partial class SelfTest
         {
             Place At(int copy, double x) => new(5, x, 0, 0, 0) { Copy = new Instance(copy, 5, 0, "test", new(5, 0, 0, 0, 0)) };
             Expect(Choreography.Of(990001, 0)?.Name == "Test" && Choreography.Of(990005, 0)?.Name == "Only shipped" && Choreography.Of(1, 0) is null, "eine eigene Datei geht vor der mitgelieferten");
+            Expect(Choreography.Of(990005, 0, plain: true)?.Name == "By hand" && Choreography.Of(990006, 0)?.Name == "Only by hand" && Choreography.Of(990001, 0, plain: true)?.Name == "Test",
+                "ohne die Programme des Clients gilt die Datei aus bosses/plain, und jede gilt, wenn es keine andere gibt");
             Directory.Delete(Path.Combine(root, "bosses"), true);
             var places = new Dictionary<long, Place> { [1] = At(77, 100), [2] = At(77, 900), [3] = At(78, 100) };
             int scene = places[1].Scene;

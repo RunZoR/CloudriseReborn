@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 130; // raise it when the exported files change, then they are created again
+    public const int Version = 131; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -574,8 +574,10 @@ static partial class Content
     /// <summary>Where secret bosses fight: the middle of the places that their skills mark, throw things at or go to.</summary>
     static readonly Dictionary<int, float[]> Hidden = new()
     {
-        [205] = [-13180, 10880, 1030, 90], [2637] = [7946, 30072, -10657, 90], [12608] = [9960, -14897, 53848, 90], [13647] = [260, 50030, -2480, 90],
+        [205] = [-13180, 10880, 1030, 90], [2637] = [7946, 30072, -10657, 90], [12608] = [9960, -14897, 53848, 90], [13647] = [72, 48053, -2680, 275], // skill 4101369 names it, and three platforms above
     };
+    /// <summary>More places of theirs, so that the server knows the ground there.</summary>
+    static readonly Dictionary<int, float[][]> Lairs = new() { [13647] = [[-4462, 50157, -1390, 275], [4770, 46761, 370, 195], [380, 52449, 2020, 267]] };
 
     // Practice and extreme have no entrance gear level. Their numeric difficulty varies by map.
     static Dungeons.Mode DungeonMode(Table? row, int level, int min, int max, Dungeons.Search? search)
@@ -705,7 +707,7 @@ static partial class Content
                 hidden = new(arena.Arrive, arena.Gate, [.. who.Select((n, i) => new Dungeons.Boss(n, i == 0 ? spot : Beside(spot, 300, i * 90), when, Template(n)))]);
                 if (Dungeons.IsApart(hidden, arena)) hidden = Beside(spot, 1500) is var arrive ? new(arrive, Beside(arrive, 400, 90), hidden.Bosses) : hidden;
                 hidden = WithChests(hidden, spot);
-                foreach (var b in hidden.Bosses) from.Lives(id, b.Place);
+                foreach (var b in hidden.Bosses) { from.Lives(id, b.Place); foreach (var at in Lairs.GetValueOrDefault(b.Tid, [])) from.Lives(id, at); }
                 stops.Add(hidden);
                 break;
             }
@@ -1621,6 +1623,7 @@ static partial class Content
         // Everybody hostile with a name and a body: bosses call helpers no quest asks for
         foreach (var n in t["new_npcs"].Values.OfType<Table>())
             if (Int(n, "prop_npc_org") == Hostile && Str(n, "prop_base_name") != "" && Str(n, "prop_base_model_id") != "" && Int(n, "ID") is > 0 and var foe) monsters.TryAdd(foe, n);
+        foreach (int figure in Figures) if (Sub(t["new_npcs"], (long)figure) is { } stone) monsters.TryAdd(figure, stone);
         var sizes = t["new_npcs"].Values.OfType<Table>().Select(n => (Id: Int(n, "ID"), Boss: Str(n, "prop_npc_intensity") == "BOSS", Scale: ScaleOf(n))).Where(n => n.Scale is not null).ToArray();
         Program.Log($"{sizes.Length} NPCs are larger or smaller than their model, {sizes.Count(n => n.Boss)} of them bosses: {string.Join(", ", sizes.Where(n => n.Boss).Take(12).Select(n => FormattableString.Invariant($"{n.Id} {n.Scale![0]}-{n.Scale[1]}")))}");
         Program.Log($"{skills.Values.Sum(s => s.Length)} skills, {choices.Values.Sum(c => c.Length)} skill choices, {glyphs.Length} glyphs and {monsters.Count} enemies");
@@ -1763,13 +1766,13 @@ static partial class Content
                     if (given.Length > 0)
                         // Raising somebody works when the bar of the player is full. It shows launch_time, the effect has no time of its own.
                         give.Add(new((int)effect, given.Any(g => g.Buff == Combat.Rescue) && !(Num(whens, n) > 0) ? Math.Max(200, Int(s, "launch_time")) : When(n, e), Int(e, "IFF") != 2, Int(e, "target_relation") == 5, Int(e, "range_type"), Num(e, "range_param1"), Num(e, "range_param2"),
-                            Int(e, "max_effected"), Unless(e), given, Int(e, "target_require")));
+                            Int(e, "max_effected"), Unless(e), given, Int(e, "target_require"), Num(e, "range_offset_w"), Num(e, "range_offset_x"), Num(e, "range_offset_y")));
                 }
             if (give.Count > 0) gives[id] = [.. give];
             var list = new List<Combat.Hit>();
             foreach (var (n, v) in Sub(s, "ie_id") ?? [])
                 if (v is long effect && Sub(t["instant_effect"], effect) is { } e && Int(e, "effect_type") is >= 1 and <= 4 && Int(e, "IFF") == 1 && Num(e, "ratio1") > 0)
-                    list.Add(new((int)effect, When(n, e), Int(e, "range_type"), Num(e, "range_param1"), Num(e, "range_param2"), Num(e, "ratio1"), Int(e, "max_effected"), Num(e, "basic_value"), Int(e, "effect_type") == 4, Unless(e), DentOf(e), JoltOf(e), Int(e, "target_require")));
+                    list.Add(new((int)effect, When(n, e), Int(e, "range_type"), Num(e, "range_param1"), Num(e, "range_param2"), Num(e, "ratio1"), Int(e, "max_effected"), Num(e, "basic_value"), Int(e, "effect_type") == 4, Unless(e), DentOf(e), JoltOf(e), Int(e, "target_require"), Num(e, "range_offset_w"), Num(e, "range_offset_x"), Num(e, "range_offset_y")));
             // Projectiles and scripts are not evaluated yet: such a skill hits its target once.
             if (list.Count == 0 && Int(s, "cast_target_relation") == 1 && Ints(Sub(s, "ie_id")) is { Length: > 0 } any) list.Add(new(any[0], 300, 1, 0, 0, 1, 1));
             if (list.Count > 0) hits[id] = new(Int(s, "cast_distance"), [.. list]);

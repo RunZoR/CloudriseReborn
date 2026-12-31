@@ -3,13 +3,16 @@ namespace CloudriseReborn;
 /// <summary>Bosses that follow a file, see <see cref="Choreography"/>. Everything runs on the server and goes to all viewers, so every player sees the same fight.</summary>
 sealed partial class Fight
 {
+    /// <summary>The file of a boss. Without the programs of the client the one that does their work by hand, if there is one.</summary>
+    Choreography.Plan? PlanOf(int tid, int mode) => Choreography.Of(tid, mode, plain: _stage is not { ForEnemies: true });
+
     /// <summary>The course of this fight, started with the first blow. Moves on to the next phase when it is time.</summary>
     Choreography.Run? Follows(Enemy e, long now)
     {
         if (!e.Npc.Boss && e.CalledBy == 0) return null; // a helper can have a file of its own
         if (e.Run is null)
         {
-            if (Choreography.Of(e.Npc.Tid, e.Npc.Fights) is not { } plan) return null;
+            if (PlanOf(e.Npc.Tid, e.Npc.Fights) is not { } plan) return null;
             e.Run = new(plan, now);
             Note(e, now, $"phase \"{e.Run.Phase.Name}\", {e.MaxHp:0} health for {e.For}");
         }
@@ -73,6 +76,7 @@ sealed partial class Fight
             Note(e, now, $"buff {step.Buff}");
         }
         foreach (int buff in step.Ends) Buffs.Remove(e.Npc.Uid, buff);
+        if (step.Dismiss != 0) foreach (var h in Kind(e, step.Dismiss)) Dismiss(h);
         if (step.Gives != 0)
         {
             if (step.Lasts == 0) e.Run!.Handed.Add(step.Gives);
@@ -162,7 +166,7 @@ sealed partial class Fight
     void Prepare(Enemy e)
     {
         if (!e.Npc.Boss) return;
-        var form = Choreography.Of(e.Npc.Tid, e.Npc.Fights) is { Start: not "" } plan ? plan.Forms[plan.Start] : null;
+        var form = PlanOf(e.Npc.Tid, e.Npc.Fights) is { Start: not "" } plan ? plan.Forms[plan.Start] : null;
         if (form == e.Form) { if (form is { Buff: not 0 }) Buffs.Give(e.Npc.Uid, form.Buff, 1, 0, e.Npc.Uid); return; }
         Wear(e, form ?? new(e.Home.Text("prop_base_model_id")));
         if (_enemies.ContainsKey(e.Npc.Uid)) Dressed?.Invoke(e); // otherwise nobody has seen it yet
@@ -190,7 +194,7 @@ sealed partial class Fight
         double dx = aim.X - start.X, dy = aim.Y - start.Y, way = Math.Max(1, Math.Sqrt(dx * dx + dy * dy)), far = away ? -900 : exactly ? way : Math.Clamp(way + 300, 300, 2500);
         var to = start with { X = start.X + dx / way * far, Y = start.Y + dy / way * far, Z = start.Z + (aim.Z - start.Z) * Math.Clamp(far / way, 0, 1) };
         // It stays at its place of fight.
-        if (Way(e.Home, to.X, to.Y) is > 2500 and var off) to = to with { X = e.Home.X + (to.X - e.Home.X) * 2500 / off, Y = e.Home.Y + (to.Y - e.Home.Y) * 2500 / off };
+        if (Way(e.Ground, to.X, to.Y) is > 2500 and var off) to = to with { X = e.Ground.X + (to.X - e.Ground.X) * 2500 / off, Y = e.Ground.Y + (to.Y - e.Ground.Y) * 2500 / off };
         if (!exactly && Clear(start, to) is < 0.999 and var clear) to = to with { X = start.X + (to.X - start.X) * clear, Y = start.Y + (to.Y - start.Y) * clear };
         long life = e.Life;
         Place On(double part)
@@ -213,7 +217,9 @@ sealed partial class Fight
         Learnt?.Invoke(e, Lessons.Interrupt);
         if (_stage is { ForEnemies: true } stage) { stage.Interrupt(e.Npc.Uid, 2); messageToViewers(e.Scene, e.Npc.Uid, [694L, e.Npc.Uid, 2L]); }
         else frameToViewers(e.Scene, e.Npc.Uid, World.MoveCombat, World.Casting(e.Npc.Uid, Feet(e), Plain.Skill, e.Aim, Feet(e)));
-        if (e.Run is not null) Note(e, now, "interrupted");
+        if (e.Run is not { } run) return;
+        Note(e, now, "interrupted");
+        if (run.Break(now) is > 0 and var buff) Buffs.Give(e.Npc.Uid, buff, 1, 0, e.Npc.Uid);
     }
 
     Enemy? Called(Enemy boss, int kind) => _enemies.Values.FirstOrDefault(o => o.CalledBy == boss.Npc.Uid && o.Npc.Tid == kind && !o.Dead);
@@ -224,8 +230,38 @@ sealed partial class Fight
         lock (_lock)
         {
             if (e.Dead || e.Life != life || Buffs.IsHelpless(e.Npc.Uid) || !Fighters(e).Contains(target)) return;
-            Buffs.Give(target, step.Mark, 1, (int)(step.MarkLasts * 1000), e.Npc.Uid);
+            Grow(e, target, step.Mark, step.MarkStacks, (int)(step.MarkLasts * 1000));
             Note(e, Environment.TickCount64, $"mark {step.Mark}");
+        }
+    }
+
+    /// <summary>More of a buff. The plan can name another one that comes in its place once it has grown as high as it can.</summary>
+    void Grow(Enemy e, long pid, int buff, int stacks, int lasts = 0)
+    {
+        Buffs.Give(pid, buff, stacks, lasts, e.Npc.Uid);
+        if (e.Run?.Plan.Full.GetValueOrDefault(buff) is not (> 0 and var full) || Buffs.Find(pid, buff) is not { } now || now.Stack < Combat.BuffOf(buff)!.Stacks) return;
+        Buffs.Remove(pid, buff);
+        Bless(pid, e.Npc.Uid, [new(full, 1, 0)]);
+    }
+
+    /// <summary>Two buffs against each other: whoever has the first loses a part of it, everybody else gets more of the second.</summary>
+    void Swing(Enemy e, long pid, int falls, int grows)
+    {
+        const int Part = 30; // as in the effects 14340369 to 14340381 of the client
+        if (Buffs.Has(pid, falls)) Buffs.Lose(pid, falls, Part);
+        else Grow(e, pid, grows, Part);
+    }
+
+    /// <summary>Everybody gets one of the two, half of them this and half of them that. Whoever has one keeps it.</summary>
+    void Split(Enemy e, long life, int[] buffs)
+    {
+        lock (_lock)
+        {
+            if (e.Dead || e.Life != life || Buffs.IsHelpless(e.Npc.Uid)) return;
+            var all = Fighters(e);
+            int first = all.Count(p => Buffs.Has(p, buffs[0])), second = all.Count(p => !Buffs.Has(p, buffs[0]) && Buffs.Has(p, buffs[1]));
+            foreach (long pid in all.Where(p => !buffs.Any(b => Buffs.Has(p, b))).OrderBy(_ => Random.Shared.Next()).ToArray())
+                Grow(e, pid, first < second || first == second && Random.Shared.Next(2) == 0 ? (first++, buffs[0]).Item2 : (second++, buffs[1]).Item2, 1);
         }
     }
 
@@ -240,8 +276,10 @@ sealed partial class Fight
         for (int i = 0; i < step.Count; i++)
         {
             double angle = 2 * Math.PI * i / step.Count + Random.Shared.NextDouble() * 0.5;
-            if (Appear(boss, step.Spawn, x + Math.Cos(angle) * around, y + Math.Sin(angle) * around, z, step.Place is null ? 0 : (Math.Atan2(boss.Home.Y - y, boss.Home.X - x) * 180 / Math.PI + 360) % 360, step.Health, step.Unseen) is not { } helper) return;
+            int kind = step.Or.Length == 0 ? step.Spawn : step.Or.Append(step.Spawn).ElementAt(Random.Shared.Next(step.Or.Length + 1));
+            if (Appear(boss, kind, x + Math.Cos(angle) * around, y + Math.Sin(angle) * around, z, step.Place is null ? 0 : (Math.Atan2(boss.Home.Y - y, boss.Home.X - x) * 180 / Math.PI + 360) % 360, step.Health, step.Unseen) is not { } helper) return;
             helper.Idle = step.Idle;
+            helper.Safe = step.Safe;
             if (step.Named != "") _stage?.Name(boss.Scene, step.Named.Replace("#", (i + 1).ToString()), helper.Npc.Uid);
             if (step.Noted != "") _stage?.Enlist(boss.Scene, step.Noted, helper.Npc.Uid);
         }
@@ -253,13 +291,21 @@ sealed partial class Fight
         (health > 0 ? npc with { Size = boss.Npc.Size * boss.For * health / 100, Power = boss.Npc.Power * InPlace } : npc with { Size = npc.Size * boss.For * boss.Npc.Tier, Power = boss.Npc.Foe > 0 ? OfHelper : npc.Power })
         with { Foe = boss.Npc.Foe, Party = boss.Npc.Party, Tier = boss.Npc.Tier, MadeFor = boss.Npc.MadeFor };
 
+    /// <summary>A helper of the boss comes, exactly there.</summary>
+    Enemy? Appear(Enemy boss, int tid, Place at, bool idle)
+    {
+        if (Appear(boss, tid, at.X, at.Y, at.Z, at.Face) is not { } helper) return null;
+        helper.Idle = idle;
+        return helper;
+    }
+
     /// <summary>Somebody who fights for a boss appears at a place. Health: in percent of the boss, 0 for an ordinary enemy.</summary>
     Enemy? Appear(Enemy boss, int tid, double x, double y, double z, double face, double health = 0, bool unseen = false)
     {
         if (Combat.Create(tid, new(boss.Map, x, y, z, face)) is not { } npc) { Program.Log($"Boss {boss.Npc.Tid}: there is no NPC {tid} to call"); return null; }
         npc = AsHelper(boss, npc, health);
         var helper = new Enemy(npc with { X = (float)x, Y = (float)y, Z = (float)z, Face = (float)face, Level = boss.Npc.Level, Mode = boss.Npc.Mode, Like = boss.Npc.Like }, boss.Map, boss.Scene) { CalledBy = boss.Npc.Uid, NextAct = Environment.TickCount64 + 2000 };
-        if ((helper.Role = Choreography.Of(tid, boss.Npc.Fights)) is { Airy: true })
+        if ((helper.Role = PlanOf(tid, boss.Npc.Fights)) is { Airy: true })
         {
             helper.Airy = helper.Puppet = true;
             helper.Seen[58] = false; // nobody can select it

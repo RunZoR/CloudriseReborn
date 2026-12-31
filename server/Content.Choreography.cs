@@ -8,8 +8,14 @@ static partial class Content
 {
     /// <summary>The skills of the dungeons have these numbers, those of Flight from the Heart Demon the second ones.</summary>
     static bool Choreographed(int id) => id is >= 4_000_000 and < 5_000_000 or >= 3_007_216 and <= 3_007_310;
-    /// <summary>What only their scripts give: caught in a sticky web, swallowed, a shell of needles, held by claws, poison that grows.</summary>
-    static readonly int[] ScriptedBuffs = [2407, 2439, 2449, 2450, 2468];
+    /// <summary>What only their scripts give: caught in a sticky web, swallowed, a shell of needles, held by claws, poison that grows, demonic qi and lost memory, warmth, a burning fire, a shield, a lost head, moods.</summary>
+    static readonly int[] ScriptedBuffs = [2407, 2439, 2449, 2450, 2468, 2104, 2105,
+        1879, 2028, 2016, 2032, 2008, 2014, 2036, 2045, 2046, 2047, 2048, 2049, 2050, 2051, 2055,
+        1724, 1809, 2310,
+        1369, 1379, 1380, 1517, 2304];
+
+    /// <summary>Stone figures without a name, a fire, a head, a lantern and a rift, which only stand there during a fight.</summary>
+    static readonly int[] Figures = [13942, 13944, 13685, 13769, 13755, 13035];
 
     /// <summary>
     /// The other skills the dungeon book tells of. It only has their names, sometimes with the one who uses them in front ("赤岩：横砍"), so everything with such a name counts that
