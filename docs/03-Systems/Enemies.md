@@ -3,7 +3,7 @@ id: SYS-ENEMIES
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: a852bc8b10f858a5966b95e171c53577df8ae7b3d1b09230a74e877d7ba404b4
+source_digest: 54a6fbcff5a188f9abc9951dcfc1974a067f673b118b3f39696418ea67fb549c
 review_interval_days: 30
 sources: [server/Fight.cs, server/Fight.Enemies.cs, server/Fight.Threat.cs, server/Content.Enemies.cs, server/Content.Attacks.cs, server/Crowd.cs, server/Walkways.cs, server/Floor.cs, server/HeightMap.cs]
 tests: [K03, K11, K12, K13]

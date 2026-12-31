@@ -3,7 +3,7 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: 2e65dc9b3760fb7c4cbf181fb6ebe1a4b552cfe6fe9616d5e34dfd744084490d
+source_digest: 7c5f5d4b4d956e5cb1b735d15ece80a06380230894ded606d16daec246edb409
 review_interval_days: 30
 sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Fight.Zones.cs, server/SelfTest.HeartDemon.cs, server/SelfTest.Plain.cs, server/Fight.Rifts.cs, server/Fight.Senses.cs, server/Fight.Roaming.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Fight.Blows.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Arena.cs, server/Arenas.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
 tests: [D03, D08, D09, D10, D51, D52, D54, D56, D58, D62, D63, D64, D66, T51]
@@ -109,7 +109,7 @@ The two who clean her boat need NPCs whose numbers are not known yet.
 
 ## Hidden last bosses
 
-The client lists twelve bosses without saying where they stand, all for the difficulties 3 and 7 only. Four have a place of their own, taken from their skills: 205, 2637, 12608 and 13647. The other eight (9010, 331, 5666, 11480, 11141, 10646 to 10648) come five seconds after the last of the bosses before them has fallen, at that place (`After` in `dungeons.json`, `Unveil`, custom rule).
+The client lists twelve bosses without saying where they stand, all for the difficulties 3 and 7 only. Seven have a place of their own, taken from their skills: 205, 2637, 12608, 13647 and 10646 with 10647 and 10648. The other five (9010, 331, 5666, 11480, 11141) come five seconds after the last of the bosses before them has fallen, at that place (`After` in `dungeons.json`, `Unveil`, custom rule).
 
 ## Bosses who take turns
 
@@ -168,6 +168,9 @@ They count where the server does not run the program of a skill. With `enemies.p
 | `sends`, `drifts` | Whoever stands there is taken to another place. `thing` floats ahead of the boss, so many units a second |
 | `circles`, `shoots`, `chases` | `thing` goes around the place of the fight, flies away from the boss for each of `turns` (below 0 back to it), or goes after a player, a tenth faster for each stack of `scent`. So many units a second |
 | `ahead`, `bound`, `push` | How far in front of the boss the `thing` appears, that it goes with the phase, how far and in how many seconds those hit are pushed (below 0 towards the boss) |
+| `has` | Only for those who have this buff |
+| `box`, `row`, `low` | Four things like walls around each place, so many that shoot side by side, whoever jumps is not hit |
+| `reacts`, `into` | The thing meets one of these: both go, and these zones come in their place |
 | `stacks`, `frees` | How much of the buff, which buffs end for those hit |
 | `buff` with `buffLasts`, `stands`, `leaves` | A buff for those hit, an NPC to destroy in time, an NPC that stays |
 
@@ -190,7 +193,7 @@ Files since 2026-12-30 for Yunqing, Zombie General, Que Gui and Yunqing - Desola
 
 ## Without the programs of the client
 
-`bosses/plain` holds a second set of files. The main line wrote them on 2026-12-31 for 1040, 1042 and 1049, while the branch `classes-and-dungeons` already let the same bosses run their own programs. A server with `enemies.programs` off takes them first, every other server the files in `bosses`. Where only one of the two exists it counts for both. A file in `data/bosses/plain` wins over a shipped one.
+`bosses/plain` holds a second set of files. The main line wrote them on 2026-12-31 for 1012, 1040, 1041, 1042 and 1049, while the branch `classes-and-dungeons` already let the same bosses run their own programs. A server with `enemies.programs` off takes them first, every other server the files in `bosses`. Where only one of the two exists it counts for both. A file in `data/bosses/plain` wins over a shipped one.
 
 They do by hand what a program does otherwise, so they also describe these fights best. The fields of the table above work in them too. These are only for them, because a program would do the same a second time:
 
@@ -200,6 +203,7 @@ They do by hand what a program does otherwise, so they also describe these fight
 | stopping a skill | `breakable` with `prepares` (seconds), `quicker` (times this after each stop) and `stopped` (a buff for the boss). Steps with `afterStop` only come then, `at` counts from there, `busy` lets it lie. `to` sends a skill to a helper |
 | plan | `cold` (`buff`, `frozen`, `fire`, `burning`, `shatters`) with `cools` in a step, `moods` (`joy`, `worry`, `others`, `strength`) with `drains`, `guard` (`skill`, `buff`, `health` in percent, `damage`, `cools`, `warn`) |
 | more | `or` (one of these helpers instead of `spawn`, by chance), `safe` (nobody can hurt the helper), `ifAll` (only when everybody has as much of a buff as possible), `spiral` (speed, degrees a tenth of a second, how much less each time, seconds), plan `wounds` (buffs that lose a stack in full health) |
+| prisons and friends | plan `jail` (`buff`, `from` how many layers, `holds`, `npc` to destroy) with `jails` in a step, `near` (`npcs` it fights along with, `buff` for each second one is within `reach`), `steady` (with this buff nobody stops its skills), `shakes` (buffs that lose so many stacks in the air). In a step `channels` (so many seconds longer a skill can be stopped), `of` (with `afterStop`: only after this skill), `rolls` (distance, seconds: the helper named by `while` rolls at the target), `hunts` (speed, seconds: it runs after its target), `clears` (things that go), `mends` (percent of the health that helpers give unless somebody stands in between) |
 | other places | plan `rifts` (`npc`, `places`, `doors` such as `0_1`, `hurt`, `effect`, `shocks`, `lures`, `lured`), a step with `rift` takes the boss to another place |
 | the rest | `taken` in a phase (the share of the damage that reaches the boss), `dismiss` in a step (helpers of this kind go), `markStacks` (how much of a `mark`), `busy` (seconds a skill keeps the boss, instead of the table) |
 
@@ -255,6 +259,30 @@ Files since 2026-12-31 for the Hundred-Eyed Envoy, Miemeng and Li Xiaotang on di
 - Li Xiaotang lays circles that fade from sight after 5 seconds, others that go around the arena, and whirlwinds that push. Three phantoms hold a field that hurts until they are destroyed. On 7 everybody falls after 45 more seconds.
 - Baie stuns one and strikes nine times, everybody close shares it. Angry it stays in the middle and splits the ground. A crack kills whoever crosses it and stays for a minute, a guess. The one hit by its axe bleeds until in full health. It gets angry at half of its health, a guess, or after 106 seconds as measured.
 - Missing: Miemeng's throw and the coloured lights of 7, the silence of Li Xiaotang's circles and the skill that ends her phantoms (another one stands in), stronger thralls when one dies, Baie's chains between players on 7, and the achievements.
+
+### Jubao Residence (1041)
+
+Files since 2026-12-31 for Gui Shouchang, Long Qigong and the Zhenbao Mountain Spirit on difficulties 2, 3 and 7, and for the hidden A Leng, A Jin and A Yin (10646 to 10648) on 3 and 7. Self-test only.
+
+- From the client: journal, skill table, scripts of skills, ground objects and buffs, and the helpers 10650, 11561, 11564 and 11565. First casts and some repeats come from the warning files named under Wild Demon Isle. Each `note` says what is guessed, for A Leng all times are.
+- Gui Shouchang wets everybody (1621). With five layers, a guess, one is locked up in water (1630) until somebody destroys the prison. Four walls of water stand around a player for 15 seconds, on 7 also around him. Water spirits come by time, in the original by his health.
+- Long Qigong falls over after each skill and hits everybody. Stopped in time he does not. As a spinning top he runs after one player and cannot be hurt. On 7 he leaves cracks and later nobody can stop him (1732).
+- The Mountain Spirit fills its place with mist. A player with miasma drops it after 6 seconds. Where it meets mist both blow up and leave green water. The spirit takes in the innermost mist, on 7 all of it and gets stronger (2231).
+- The hidden three stand on a plateau of their own now, about 64 m from the last boss. Script 4101140 of the client names the place, it has ground and one can walk there. A Jin gets stronger near A Yin (1488). A mushroom mends all three unless somebody stands in between, the share is a guess.
+- Toads roll low, so whoever is 50 cm above the ground is not hit. Whether the client reports the height of a jump is open.
+- Missing: toads that chase somebody when they die or split, falls that hurt more each time, the three other mushrooms of 7, A Jin and A Yin changing places, riding and calming A Leng, slime that sticks to others, and the achievements.
+
+### Rotting Grotto (1012)
+
+Files since 2026-12-31 for the Gold-melting Spider Demon, the Obsidian Giant Mosquito and the Demonic Dung Beetle on difficulties 2, 3 and 7, and for the hidden Yao'an (11480) on 3 and 7. Self-test only.
+
+- From the client: journal, skill table, scripts of skills, ground objects and buffs, and the helpers 11481 and 12032. First casts and some repeats come from the warning files named under Wild Demon Isle. Each `note` says what is guessed.
+- The spider pulls everybody in front of it close and strikes right after. Sticky threads (1537) are pulled later, who still has one lands in silk. Silk (1619) grows to ten layers and then wraps one up. A jump takes three layers, on 7 one. Whether the client reports the height of a jump is open.
+- The mosquito has three skills to stop. Its Overlapping Sword (4101185) should not be stopped: then it leaps back and strikes again, on 7 with the deadly stroke. It calls dying guards.
+- The beetle brings a pearl that has to be destroyed before it bursts, and rolls it at somebody.
+- Yao'an leaves frost swords in the ground. Two that touch set each other off. His frost has to be stopped while it already hurts, ten layers (1622) freeze (1623).
+- Areas that lie on the ground keep hurting when somebody stops the boss. Until now they were still seen but harmless, on every map.
+- Missing: threads between players and their length, poison that jumps to others, the mosquito's leaps between players and its last words, gold that runs back to the pearl, the player Yao'an carries away, his sword in the hand, and the achievements.
 
 ## Golden shell
 

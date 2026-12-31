@@ -99,6 +99,7 @@ sealed partial class Fight
         if (step.Loses > 0) Leaves(e, Math.Max(e.MaxHp / 100, e.Hp - e.MaxHp * step.Loses / 100));
         if (step.Spawn != 0 && !(step.By != 0 && _stage?.Knows(step.By) == true) && (step.IfAtMost is not { } most || (e.CalledBy == 0 ? _enemies.Values.Count(o => o.CalledBy == e.Npc.Uid && !o.Dead && !o.Airy)
             : _enemies.Values.Count(o => o.CalledBy == e.CalledBy && !o.Dead && o.Npc.Tid == step.Spawn)) <= most)) Call(e, step);
+        if (step.Clears.Length > 0) foreach (var cloud in e.Run!.Clouds) if (step.Clears.Contains(cloud.Thing)) cloud.Gone = true;
     }
 
     const int FarAgain = 6000; // between two leaps at somebody who stays away
@@ -219,7 +220,7 @@ sealed partial class Fight
         else frameToViewers(e.Scene, e.Npc.Uid, World.MoveCombat, World.Casting(e.Npc.Uid, Feet(e), Plain.Skill, e.Aim, Feet(e)));
         if (e.Run is not { } run) return;
         Note(e, now, "interrupted");
-        if (run.Break(now) is > 0 and var buff) Buffs.Give(e.Npc.Uid, buff, 1, 0, e.Npc.Uid);
+        if (run.Break(now, e.Sings) is > 0 and var buff) Buffs.Give(e.Npc.Uid, buff, 1, 0, e.Npc.Uid);
     }
 
     Enemy? Called(Enemy boss, int kind) => _enemies.Values.FirstOrDefault(o => o.CalledBy == boss.Npc.Uid && o.Npc.Tid == kind && !o.Dead);
@@ -239,6 +240,11 @@ sealed partial class Fight
     void Grow(Enemy e, long pid, int buff, int stacks, int lasts = 0)
     {
         Buffs.Give(pid, buff, stacks, lasts, e.Npc.Uid);
+        Ripen(e, pid, buff);
+    }
+
+    void Ripen(Enemy e, long pid, int buff)
+    {
         if (e.Run?.Plan.Full.GetValueOrDefault(buff) is not (> 0 and var full) || Buffs.Find(pid, buff) is not { } now || now.Stack < Combat.BuffOf(buff)!.Stacks) return;
         Buffs.Remove(pid, buff);
         Bless(pid, e.Npc.Uid, [new(full, 1, 0)]);
@@ -387,7 +393,11 @@ sealed partial class Fight
     }
 
     /// <summary>The fight is over, the helpers go.</summary>
-    void SendAway(Enemy boss) { foreach (var h in _enemies.Values.Where(o => o.CalledBy == boss.Npc.Uid && !o.Dead).ToArray()) Dismiss(h); }
+    void SendAway(Enemy boss)
+    {
+        foreach (var h in _enemies.Values.Where(o => o.CalledBy == boss.Npc.Uid && !o.Dead).ToArray()) Dismiss(h);
+        if (boss.Run is { } run) Unlock(run, all: true);
+    }
 
     void Dismiss(Enemy helper)
     {

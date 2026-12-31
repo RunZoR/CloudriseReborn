@@ -19,7 +19,7 @@ static partial class SelfTest
         if (part.Split(':')[0] == "rundgang") return await EveryDungeon(part); // these two take long and only run when asked for
         if (part.Split(':')[0] == "kaempfe") return await EveryFight(part);
         var parts = new List<Task<bool>>();
-        bool Wanted(string name) => part == name || part is not ("spiel" or "lektionen" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons" or "housing" or "sterne" or "dinge" or "fenster" or "bosse" or "biografien" or "geschichten" or "fortschritt" or "laterne" or "karten" or "taten" or "lager" or "zauber");
+        bool Wanted(string name) => part == name || part is not ("spiel" or "lektionen" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons" or "housing" or "sterne" or "dinge" or "fenster" or "bosse" or "biografien" or "geschichten" or "hauptgeschichte" or "fortschritt" or "laterne" or "karten" or "taten" or "lager" or "zauber");
         if (Wanted("spiel")) parts.Add(Playing());
         if (Wanted("schutz")) parts.Add(Task.Run(Protection));
         if (Wanted("post")) parts.Add(Task.Run(Post));
@@ -31,6 +31,7 @@ static partial class SelfTest
         if (Wanted("sterne")) parts.Add(Task.Run(StarPart));
         if (Wanted("fortschritt")) parts.Add(Task.Run(ProgressPart));
         if (Wanted("geschichten")) parts.Add(Task.Run(StoryPart));
+        if (Wanted("hauptgeschichte")) parts.Add(Task.Run(MainStoryPart));
         if (Wanted("biografien")) parts.Add(Task.Run(BiographyPart));
         if (Wanted("dinge")) parts.Add(Task.Run(ThingPart));
         if (Wanted("fenster")) parts.Add(Task.Run(WindowPart));

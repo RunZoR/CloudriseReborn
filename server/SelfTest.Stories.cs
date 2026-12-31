@@ -78,50 +78,15 @@ static partial class SelfTest
     {
         var (p, tcp, _) = await Enter(at, accounts.Issue(accounts.Find(account)!, IPAddress.Loopback), account, stop);
         using var closing = tcp;
-        var said = new List<object?[]>();
-        var struck = new HashSet<object?>(); // the enemies that have hit this player
-        Task Say(params object?[] m) => p.Send(0xFF, Pickle.Pack(m));
-        long pid = 0;
-        bool calm = true;
-        async Task Sync() // everything the server has sent so far. Another map is entered at once
-        {
-            for (bool more = true; more;)
-            {
-                more = false;
-                await p.Send(World.ClientTimeSync, new byte[13]);
-                while (true)
-                {
-                    var f = await p.Next();
-                    if (p.LastType == World.TimeSync) break;
-                    if (p.LastType == World.ScriptFrame && Pickle.Unpack(f) is [348L, var from, var whom, ..] && Equals(whom, pid)) struck.Add(from);
-                    if (p.LastType != 0 || Pickle.Unpack(f) is not { Length: > 0 } m) continue;
-                    said.Add(m);
-                    if (m[0] is (long)World.CutsceneStart) await p.Send(0xFF, Pickle.Pack(World.CutsceneEnded, true)); // a lift
-                    if (m[0] is 772L) { await p.Send(World.ClientEnter, new byte[21]); more = true; }
-                }
-            }
-        }
-        async Task<bool> Until(Func<bool> done, Func<Task>? again = null, int patience = 8000)
-        {
-            for (long end = Environment.TickCount64 + patience; ; await Task.Delay(15, stop))
-            {
-                if (calm) game.FightForTest.Appease(pid); // others attack on the way, and nothing goes on during a fight
-                await Sync();
-                if (done()) return true;
-                if (Environment.TickCount64 > end) return false;
-                if (again is not null) await again();
-            }
-        }
+        var walker = new Walker(game, p, stop);
+        var (said, struck) = (walker.Said, walker.Struck);
+        Task Say(params object?[] m) => walker.Say(m);
+        Task Sync() => walker.Sync();
+        Task<bool> Until(Func<bool> done, Func<Task>? again = null, int patience = 8000) => walker.Until(done, again, patience);
 
         string name = account + (char)('A' + vocation) + stories[0];
-        await Say(304, new LuaTable().Set("prop_base_name", name).Set("prop_base_vocation", vocation).Set("prop_base_skeleton", 1));
-        await Until(() => said.Any(m => m[0] is 628L));
-        pid = (long)((LuaTable)said.First(m => m[0] is 628L)[1]!)["pid"]!;
-        await Say(10, pid);
-        await Until(() => game.PlayerForTest(pid) is { InWorld: true });
-        var c = game.PlayerForTest(pid)!;
-        await Say(115, 0, "!level 73");
-        await Until(() => c.Quests!.Level == Levels.Last);
+        var c = await walker.Arrive(name, vocation);
+        long pid = walker.Pid;
         var s = c.Quests!;
         s.Done.UnionWith(Quests.All.Keys.Where(q => Biographies.Of(q) == 0));
         s.Active.Clear();
@@ -143,7 +108,7 @@ static partial class SelfTest
             c.Place = c.Place with { X = to.X, Y = to.Y, Z = to.Z, Face = to.Face };
             return true;
         }
-        Task Look() { c.LookedAround = 0; return Say(97, new LuaTable().Set("x", c.Place.X).Set("y", c.Place.Y).Set("z", c.Place.Z)); }
+        Task Look() => walker.Look();
 
         foreach (int story in stories)
         {
@@ -211,10 +176,10 @@ static partial class SelfTest
                         var foe = game.FightForTest.Find(scene, goal.Tids)!;
                         c.Place = c.Place with { X = foe.Npc.X - 100, Y = foe.Npc.Y, Z = foe.Npc.Z };
                         count.Foes++;
-                        calm = false;
+                        walker.Calm = false;
                         if (await Until(() => struck.Contains(foe.Npc.Uid), () => { game.FightForTest.Provoke(foe, pid); return Task.CompletedTask; }, patience: 25000)) count.Struck++; // another reader may have just defeated it
                         else lock (all) all.Silent.Add($"enemy {foe.Npc.Tid} of {quest} does not strike");
-                        calm = true;
+                        walker.Calm = true;
                         if (!await Until(Moved, () => { game.FightForTest.Finish(scene, e => goal.Tids.Contains(e.Npc.Tid), pid); return Look(); })) { fault = $"quest {quest}: the defeat does not count"; break; }
                     }
                 }

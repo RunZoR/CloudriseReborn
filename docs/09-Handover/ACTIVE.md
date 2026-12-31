@@ -9,9 +9,9 @@ For whoever reviews or merges [pull request 7](https://github.com/RunZoR/Cloudri
 
 ## State
 
-- Branch `classes-and-dungeons` of Titanciv/CloudriseReborn: `main` at ab17c9d and everything built here since 28 December. Commits are only added, never rewritten. Nothing is uncommitted.
-- Both lines had used export 122 for different content, so this went on with 123 and is 131 now. The game data is read again on the first start. No database step. Titles saved by exports 118 and 119 of this line move from the settings to the bag on entering (`Honors`, `MoveTitles`).
-- A complete self-test on Windows with the installed game and export 125 passed all 3825 checks on 31 December (commit f762ab3). The commits after it, with exports up to 131, have passed part by part on tables made for them, not yet with the installed game.
+- Branch `classes-and-dungeons` of Titanciv/CloudriseReborn: `main` at d19c306 and everything built here since 28 December. Commits are only added, never rewritten. Nothing is uncommitted.
+- Both lines had used export 122 for different content, so this went on with 123 and is 132 now. The game data is read again on the first start. No database step. Titles saved by exports 118 and 119 of this line move from the settings to the bag on entering (`Honors`, `MoveTitles`).
+- A complete self-test on Windows with the installed game and export 125 passed all 3825 checks on 31 December (commit f762ab3). The commits after it, with exports up to 132, have passed part by part on tables made for them, not yet with the installed game.
 - The joined version has not been played. What was seen before it is in the [test evidence](../CLIENT-TESTS.md) and nowhere else.
 
 ## How both lines fit together
@@ -21,7 +21,7 @@ For whoever reviews or merges [pull request 7](https://github.com/RunZoR/Cloudri
 | Skills of players and enemies | The programs of the client run for both (`skillPrograms` and `enemies.programs` in `server.json`, on by default). `Library.cs` opens them, `Fight.Stage.cs`, `Fight.Acts.cs`, `Fight.Figures.cs` and `Fight.Scripted.cs` run them. The tables are the way without them. Read [Programs](../03-Systems/Programs.md) before changing a skill. |
 | `Fight.BossPrograms.cs`, `Fight.Projectiles.cs` | Gone. The programs do for every enemy what they did for some. |
 | Encounter files | All fields of both lines work. With the program of a skill `zones`, `cover`, `mark` and `rush` leave the work to it. `by` means the skill that calls the helpers beside `spawn`, and the helper who uses it beside `skill`. The files for 1047 and 1064 are those of main, with the button to struggle free for 14811. See [Bosses](../03-Systems/Bosses.md). |
-| Bosses of 1040, 1042 and 1049 | Built twice on 31 December. The files of this line run the programs of the client and count by default. Those of main are in `bosses/plain`, for a server with `enemies.programs` off, see [Bosses](../03-Systems/Bosses.md#without-the-programs-of-the-client). `PlanOf` in `Fight.Choreography.cs` chooses. 1041, 1012, 1022 and 2525 are done here as well. |
+| Bosses of 1012, 1040, 1041, 1042 and 1049 | Built twice on 31 December. The files of this line run the programs of the client and count by default. Those of main are in `bosses/plain`, for a server with `enemies.programs` off, see [Bosses](../03-Systems/Bosses.md#without-the-programs-of-the-client). `PlanOf` in `Fight.Choreography.cs` chooses. 1022 and 2525 are done here as well. |
 | Fields of main in encounter files | All of them work (`cold`, `moods`, `guard`, `rifts`, `splits`, `swings`, `spiral` and the rest). Only `rises` is called `breaks` here. Checked with the programs off in `SelfTest.Plain.cs`. |
 | Titles, treasure maps, calendar, lessons, reasons for a disconnect, game pack, test channel | From main, unchanged. |
 | Animals of the Summoners, movement of others | Both lines had found the same fault on their own. `SeenWith` tells what is said about a thing to those who see its master, `DummyAct.Casts` announces its skills. The way ahead of main counts on the ground, and whether somebody stands on the ground comes from the layers of height the client names (`Floor.Holds`). |
@@ -34,7 +34,7 @@ Checks and cases of this line begin at 51 (K51 to K92, D51 to D96, W51 to W71), 
 
 ## If main has moved on
 
-Conflicts come in `CHANGELOG.md`, `docs/STATUS.md`, `docs/CLIENT-TESTS.md` and the dashboard. Keep both sides, the dashboard is written anew by `sync-docs.ps1`. Raise the export above 131 only if its content changes.
+Conflicts come in `CHANGELOG.md`, `docs/STATUS.md`, `docs/CLIENT-TESTS.md` and the dashboard. Keep both sides, the dashboard is written anew by `sync-docs.ps1`. Raise the export above 132 only if its content changes.
 
 ## Worked on here next
 

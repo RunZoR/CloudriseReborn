@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Fixed: **Nothing jumps over you.** Fast things that roll or fly across the arena now hit everybody they pass, not only those near the places where the server looked.
+  - `Roam` strikes at every place between two of its steps, at least once per radius. Seen with the toads of 1041, 7 m a second and 1 m wide.
+  - Joined with main up to d19c306: 1012 and 1041 for a server without programs are in `bosses/plain`, the main story plays through with the 41 known faults only (`hauptgeschichte`), A Yin and the others of 1041 wait at their own place (skill 4101140). Export 132, no database step. Self-test only.
 - Improved: **Boss fights without programs** A server that runs without the skill programs of the game now has full fights in three more dungeons.
   - Joined with main up to ab17c9d. Its files for 1040, 1042 and 1049 are in `bosses/plain` and count where `enemies.programs` is off, the files in `bosses` count everywhere else. `rises` of those files is `breaks` here, because `rises` already meant something else.
   - Kept from main for every server: areas that are turned or shifted (`range_offset`), effects without an end go when the fight of their boss is over, the place of 13647 behind the last arena, and the fields of the three dungeons (`Fight.Rifts.cs`, `Fight.Senses.cs`, `Fight.Roaming.cs`).
@@ -164,6 +167,18 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
   - The hearts of a fight were only counted out at the next tick, up to a second later (`PoolOf`). A check failed on a busy computer because of it.
   - Six more checks no longer depend on the speed of the computer or on chance: zones on the ground count from the moment the boss begins and he does not strike in between, the blow with which a summoned animal leaps is a certain one (`forced_state` 1), because one in five is seen through and moves nobody, as in the original (`effect_do_result` in the client's `combat/server/combat_system`).
   - A handover for the join is in [docs/09-Handover/ACTIVE.md](docs/09-Handover/ACTIVE.md). No export or storage change. Self-test only.
+
+- New: **Rotting Grotto** Its three bosses and the hidden Yao'an now fight in their own way, with sticky silk, a deadly stroke to interrupt, a rolling pearl and frost swords.
+  - 1012: 11479, 11477 and 11478 on 2, 3 and 7, 11480 on 3 and 7. New `channels`, `of`, `rolls`, `shakes` and zones with `has`. Times partly from warning files of a player, many guessed. Three checks of the boss group no longer depend on chance. BOS-001, self-test only, check T51. Export 129, no database step.
+
+- Fixed: **Dangerous ground stays dangerous** Areas on the ground still hurt after somebody has interrupted the boss.
+  - They were still shown but did nothing, since a stop ended everything the boss had begun. All encounter files, self-test only.
+
+- Improved: **Main story played through** The whole main story is now checked automatically with every class, which found 41 places to repair next.
+  - New self-test group `hauptgeschichte` with `KnownStoryFaults`, shared `Walker` with the biographies, `Quest.Main`. The check for a circle that takes somebody away no longer depends on the moment. QST-004 step 1, nothing repaired yet. Export 128, no database step.
+
+- New: **Jubao Residence** Its three bosses and the hidden A Leng, A Jin and A Yin now fight in their own way, with water prisons, a spinning top, exploding mist and rolling toads.
+  - 1041: 11563, 11560 and 11559 on 2, 3 and 7, 10646 to 10648 on 3 and 7, placed as skill 4101140 of the client says. New `jail`, `jails`, `near`, `steady`, `hunts`, `clears`, `mends`, zones with `box`, `row`, `low`, `reacts` and `into`. Times partly from warning files of a player, many guessed. BOS-001, self-test only, check T51. Export 127, no database step.
 
 - New: **Wuyu Hummock Forest** Its three bosses and the hidden Baie now fight in their own way, with plague thralls, a hunting light, fading circles and a ground that splits.
   - 1040: 11137, 11455 and 11456 on 2, 3 and 7, 11141 on 3 and 7. New `or`, `safe`, `ifAll`, `spiral`, `taken`, `wounds`, zones with `circles`, `shoots`, `chases`, `ahead`, `bound` and `push`. Times partly from warning files of a player, many guessed. BOS-001, self-test only, check T51. Export 126, no database step.

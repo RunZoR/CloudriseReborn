@@ -1,0 +1,24 @@
+{
+  "boss": 11563,
+  "name": "Gui Shouchang",
+  "basic": 4101319,
+  "modes": [3],
+  "jail": {"buff": 1621, "from": 5, "holds": 1630, "npc": 11565},
+  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard zones hit is our own choice. The original brought the spirits at certain shares of its health that are unknown, here they come by time.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 8, "every": 16, "skill": 4101320, "target": "tank", "note": "time guessed" },
+        { "at": 15, "every": 19, "skill": 4101321, "target": "near", "note": "time guessed" },
+        { "at": 40.0, "every": 51.2, "skill": 4101322, "target": "random", "damage": 0, "zones": [{"on": "target", "at": 2, "after": 0.7, "thing": 332113, "radius": 400, "lasts": 10, "every": 1, "ratio": 1.0, "effect": 12400206, "buff": 1621}], "warn": "Out of the waterspout!", "color": "yellow" },
+        { "at": 47, "every": 29, "skill": 4101325, "target": "tank", "damage": 0, "jails": true, "warn": "Destroy the water prison!", "note": "locks up everybody with five layers, both guessed" },
+        { "at": 54, "every": 60, "skill": 4101362, "target": "tank", "damage": 0, "zones": [{"on": "boss", "at": 1, "times": 4, "pause": 1.5, "radius": 4000, "ratio": 0.25, "effect": 12400216}], "note": "time guessed, it rains" },
+        { "at": 54, "every": 60, "spawn": 11564, "count": 2, "distance": 900, "ifAtMost": 2 },
+        { "at": 60, "every": 16, "skill": 4101328, "target": "tank", "by": 11564, "note": "only while spirits are left, time guessed" },
+        { "at": 76.1, "every": 78.2, "skill": 4101324, "target": "random", "damage": 0, "rush": [1.0, 4.0], "zones": [{"on": "boss", "at": 1.1, "times": 10, "pause": 0.3, "radius": 150, "ratio": 1.2, "effect": 12400215, "buff": 1621, "push": [300, 0.2]}], "warn": "Dodge its shell!", "color": "yellow" },
+        { "at": 81.7, "every": 61.2, "skill": 4101363, "target": "tank", "damage": 0, "zones": [{"on": "random", "at": 2.2, "box": 110, "thing": 332096, "inner": 150, "radius": 151, "lasts": 15, "every": 1, "ratio": 1.1, "effect": 12400207, "buff": 1621}], "warn": "Water walls: don't move!", "note": "four walls around a player, whoever touches them is hurt" }
+      ]
+    }
+  ]
+}

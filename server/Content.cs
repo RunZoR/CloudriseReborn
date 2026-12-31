@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 131; // raise it when the exported files change, then they are created again
+    public const int Version = 132; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -575,6 +575,7 @@ static partial class Content
     static readonly Dictionary<int, float[]> Hidden = new()
     {
         [205] = [-13180, 10880, 1030, 90], [2637] = [7946, 30072, -10657, 90], [12608] = [9960, -14897, 53848, 90], [13647] = [72, 48053, -2680, 275], // skill 4101369 names it, and three platforms above
+        [10646] = [-7258, 5371, 17310, 162], // skill 4101140 lets mushrooms come around it
     };
     /// <summary>More places of theirs, so that the server knows the ground there.</summary>
     static readonly Dictionary<int, float[][]> Lairs = new() { [13647] = [[-4462, 50157, -1390, 275], [4770, 46761, 370, 195], [380, 52449, 2020, 267]] };
@@ -1903,7 +1904,7 @@ static partial class Content
             if (goals.Length == 0 && replaced.Contains(id) && Fighting.IsMatch(Str(q, "name") + Str(q, "description") + Str(q, "finish_hint"))) continue;
             quests[id] = new(Str(q, "name"), Str(q, "description"), Str(q, "finish_hint"), accept, submit, map, submitMap, Classes(Int(q, "vocation")),
                 [], Int(q, "pre_op") == 1, Ints(Sub(q, "mutex_ids")), goals,
-                Sub(d, "Accept")?.GetValueOrDefault("text") as string, Sub(d, "Submit")?.GetValueOrDefault("text") as string, LevelOf(id));
+                Sub(d, "Accept")?.GetValueOrDefault("text") as string, Sub(d, "Submit")?.GetValueOrDefault("text") as string, LevelOf(id), q.GetValueOrDefault("main") is true);
         }
         // A quest in front that the server does not have yet is replaced by the ones before it, so the order stays.
         foreach (int id in quests.Keys.ToArray())

@@ -74,7 +74,7 @@ The client has a window for it and the lines of every dungeon and difficulty (`p
 - At 100 percent the completion chest appears next to the last boss, or where the last ordinary enemy fell. It belongs to everybody who helped against at least one boss.
 - If the bosses are done first, whoever leaves and enters again, or falls, begins at the start. The portals stay open.
 - 100 percent must always be possible. If all bosses are defeated and no enemy has fallen for `progress.gatherMinutes` minutes (0 by default, then none come: the original had nothing like it), up to four of the missing ones come to the place of the last boss, again and again until it is done. Never more are asked for than still live, once that shortage has lasted for half a second, because enemies that fall together are counted one after the other.
-- On difficulties with a secret encounter the clock starts with the first fight: 30 minutes, 45 in 1001 and 1011 (`progress.secretMinutes`). Only 100 percent in time brings it, the completion chest can still be reached later. It comes to the last arena, on 1049 to its own one behind it.
+- On difficulties with a secret encounter the clock starts with the first fight: 30 minutes, 45 in 1001 and 1011 (`progress.secretMinutes`). Only 100 percent in time brings it, the completion chest can still be reached later. It comes to the last arena, on 1049 and 1041 to its own one behind it.
 
 Weights, share and the exact moment are estimates in loot.json. All of it is self-test only, see D13. Until 2026-12-30 the window had no lines in the real client, because they were sent under the wrong keys, see [Progress](../04-Protocol/Progress.md).
 

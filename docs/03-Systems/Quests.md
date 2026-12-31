@@ -3,10 +3,10 @@ id: SYS-QUESTS
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: 9f5904a199189f774f14ac0dc5829bea14abb700fe3bf4fcaa96bb1d3ec9abee
+source_digest: ab3f0a13d67b317491ac627afbe6f0c0d2e0f495989f14f6c8bbc9bd6a731d27
 review_interval_days: 30
-sources: [server/Content.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Chapters.cs, server/Game.Chapters.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/Game.Signs.cs, server/Secluded.cs, server/Game.Secluded.cs]
-tests: [W01, W02, W10, W11, W12, W13, W14, W16, W52, W53, W64]
+sources: [server/Content.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Chapters.cs, server/Game.Chapters.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Walker.cs, server/SelfTest.MainStory.cs, server/SelfTest.Spots.cs, server/Game.Signs.cs, server/Secluded.cs, server/Game.Secluded.cs]
+tests: [W01, W02, W10, W11, W12, W13, W14, W16, W17, W52, W53, W64]
 ---
 # Quests
 
@@ -62,6 +62,18 @@ Open: about 20 scenes that are missing in this client, and the exact moments.
 ## Chapters
 
 The window with the storyline (`addons/QuestChapter`) has the chapters of the story for each class, from the client table `quest_chapter`. The client works out the progress by itself, but it shows nothing before it knows which rewards were taken. A chapter can have one reward for its quests and one for everything it asks for: level, quests, biographies. The server checks the same conditions (`Chapters`). What asks for reputation, an achievement or one of the two camps stays closed, because nobody has them here. Reputation as a reward is left out.
+
+## The main story from end to end
+
+The self-test group hauptgeschichte plays all main quests with each of the ten classes over the connection, in the order they open (`SelfTest.MainStory.cs`). It uses only the ways a player has: travel points, guides, dungeons with an entrance, and wherever the server brings somebody. A fault is noted, the step is taken by force and the story goes on, so one run finds all. `KnownStoryFaults` lists them with their classes. A new one fails the test, and so does a line that is no longer true. On 2026-12-31 it found 41 in 10169 quests, the same ones in every run:
+
+- 17 quests lead to a map nobody can reach: 1019, 1020, 1023, 1030, 1031, 2001, 2535, 2550, 20 and 24. One more goes on in 1023 after the player has left it.
+- 4 scenes never play, because the client files them under another map than the one where their quest ends (1845, 2643, 4325 twice).
+- Class 8 plays the story of the first six classes, but their scenes are not for it. 18 are missing, and with that of 2956 the journey to map 1, which it cannot reach otherwise. The export widens the classes of these quests and not those of their scenes.
+
+After a quest that is handed in the story goes on another map 77 more times, besides the two journeys above, and the player travels alone. The test prints them. Whether the original brought the player there is not known for most.
+
+The test starts at the highest level, puts the player next to each goal and ends the fights itself. Dungeons are entered by command. It does not know the acted talks, the levels on the way or what the client shows. See [QST-004](../05-Development/Tasks/QST-004.md).
 
 ## Biographies
 

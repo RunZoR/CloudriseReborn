@@ -68,6 +68,7 @@ sealed partial class Fight
             {
                 if (step.While != 0 && Called(e, step.While) is null) { e.NextAct = now; return; }
                 if (step.IfAll != 0 && !(Fighters(e) is { Length: > 0 } there && there.All(pid => Buffs.Find(pid, step.IfAll)?.Stack >= Combat.BuffOf(step.IfAll)?.Stacks))) { e.NextAct = now; return; }
+                if (step.Jails && !Guilty(e).Any()) { e.NextAct = now; return; }
                 Extras(e, step, now);
                 if (step.Turns != 0) { Turn(e, step.Turns, now); return; }
                 if (step.Last && e.CalledBy != 0) { Finish(e, step.Skill); return; }
@@ -84,7 +85,7 @@ sealed partial class Fight
                 }
                 (doing, target) = (step, goal);
                 if (step.To != 0 && Called(e, step.To)?.Npc is { } aim) target = (target.Pid, new(e.Map, aim.X, aim.Y, aim.Z, 0), Way(e.Npc, aim.X, aim.Y));
-                if (step.By != 0 && step.Spawn == 0) { Lay(e, e.Life, target.Pid, step, 0); Join(e, step.By, chosen, step, goal.Pid); e.NextAct = now; return; }
+                if (step.By != 0 && step.Spawn == 0) { if (step.Mends > 0) Mend(e, step, chosen.Sing + 1000); Lay(e, e.Life, target.Pid, step, 0); Join(e, step.By, chosen, step, goal.Pid); e.NextAct = now; return; }
             }
             else if (run.Phase.Waits || e.Puppet) { Stand(e, now); e.NextAct = Math.Min(now + 250, run.NextAt); return; }
             else
@@ -137,7 +138,7 @@ sealed partial class Fight
         e.NextAct = now + Math.Max(ActEvery, doing is { Busy: > 0 } ? (int)(doing.Busy * 1000) + late : attack.Lasts + 200); // it stands still until the move is over
         if (stage is not null && doing is not { Lasts: > 0 }) Linger(e, attack, now);
         if (e.Run is not null && special) Note(e, now, $"skill {attack.Skill}");
-        (e.SingsUntil, e.Sings) = (doing is { Breakable: true } ? now + attack.Sing : 0, attack.Skill);
+        (e.SingsUntil, e.Sings) = (doing is { Breakable: true } && !(e.Run?.Plan.Steady is > 0 and var steady && Buffs.Has(e.Npc.Uid, steady)) ? now + attack.Sing + (int)(doing.Channels * 1000) : 0, attack.Skill);
         if (stage is not null)
         {
             // The table knows best when and where it leaps. Only leaping away is our own.
@@ -151,9 +152,12 @@ sealed partial class Fight
         long life = e.Life;
         if (doing is { Mark: > 0 }) _ = Later(attack.Sing, () => Mark(e, life, target.Pid, doing));
         if (doing is { Splits.Length: > 0 }) _ = Later(attack.Sing, () => Split(e, life, doing.Splits));
+        if (doing is { Jails: true }) _ = Later(attack.Sing, () => Lock(e, life));
         if (doing is { Rift: true }) _ = Later(attack.Sing + 500, () => Cross(e, life));
         if (doing is { Drains: true }) _ = Later(attack.Sing, () => Drain(e, life));
         if (doing is { Spiral.Length: > 0 }) _ = Later(attack.Sing, () => _ = Soar(e, life, target.Pid, doing));
+        else if (doing is { Hunts.Length: > 0 }) _ = Later(attack.Sing, () => _ = Chase(e, life, target.Pid, doing));
+        else if (doing is { Rolls.Length: > 0 }) _ = Later(attack.Sing, () => _ = Roll(e, life, target.Pid, doing));
         else if (doing is { Zones.Length: > 0 }) Lay(e, life, target.Pid, doing, late);
         if (doing is { Cover: > 0 }) _ = Later(attack.Lasts, () => { lock (_lock) foreach (var o in Kind(e, doing.Cover)) Dismiss(o); });
         var gives = Combat.GivesOf(attack.Skill).ToList();
@@ -633,7 +637,7 @@ sealed partial class Fight
     {
         foreach (var (e, by) in died)
         {
-            int away = e.Npc.Spirit ? SpiritsReturn ?? e.Npc.ReturnMinutes * 60_000 : e.Npc.Boss ? Config.Now.Bosses.ReturnMinutes * 60_000 : ReturnTime;
+            int away = e.Npc.Spirit ? SpiritsReturn ?? e.Npc.ReturnMinutes * 60_000 : e.Npc.Boss ? Config.Now.Bosses.ReturnMinutes * 60_000 : EnemiesReturn;
             e.Back = DateTime.UtcNow.AddMilliseconds(away);
             if (e.CalledBy == 0) killed(e, by); // helpers leave nothing, otherwise a boss could be used to collect
             else

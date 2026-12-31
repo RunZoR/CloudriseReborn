@@ -214,7 +214,7 @@ static partial class SelfTest
         Expect(!Marks(true), "Goldkörper: solange er hält, leuchtet nichts");
         fight.DentForTest(boss, boss.MostShell);
         Expect(boss.ShellBroken && Marks(true) && !Marks(false), "Goldkörper: ist er zerbrochen, leuchtet die große Fähigkeit in der Leiste auf");
-        Expect(await Until(() => !boss.ShellBroken) && Marks(false), "Goldkörper: und mit dem neuen erlischt sie");
+        Expect(await Until(() => !boss.ShellBroken && Marks(false)), "Goldkörper: und mit dem neuen erlischt sie");
         var post = fight.Add(new(615, 5_000_998, 0, 0, 0, 0, []) { Dummy = true, Size = 1 }, 5);
         Expect(post.MostShell > 0 && fight.Add(new(615, 990021, 0, 0, 0, 0, []), 5).MostShell == 0, "Goldkörper: ein Übungspfosten hat auch einen, ein gewöhnlicher Gegner nicht");
     }

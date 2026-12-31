@@ -1,0 +1,23 @@
+{
+  "boss": 11480,
+  "name": "Yao'an",
+  "basic": 4101193,
+  "modes": [7],
+  "full": {"1622": 1623},
+  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard zones hit is our own choice. He carries nobody away, whoever he holds stays where they are. That he puts his sword away is not shown.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 8, "every": 22, "skill": 4101195, "target": "tank", "note": "time guessed" },
+        { "at": 23.8, "every": 27.9, "skill": 4101196, "target": "tank", "damage": 0, "zones": [{"on": "boss", "at": 1.2, "ahead": 300, "thing": 332079, "radius": 250, "lasts": 60, "every": 1, "ratio": 0.4, "effect": 13710135, "reacts": [332079], "into": [{"on": "boss", "radius": 900, "ratio": 1.2, "effect": 13710091}]}], "warn": "Keep the frost swords apart!", "color": "yellow", "note": "two that touch set each other off" },
+        { "at": 34, "every": 48, "skill": 4101194, "target": "random", "damage": 0, "busy": 2.2, "rush": [0.2, 1.6], "zones": [{"on": "boss", "at": 0.4, "times": 5, "pause": 0.3, "every": 2, "radius": 200, "ratio": 0.9, "effect": 13710141, "push": [700, 0.4]}, {"on": "target", "follow": true, "at": 1.75, "radius": 150, "effect": 13710090, "buff": 1669, "buffLasts": 4}], "warn": "He charges!", "color": "yellow", "note": "time guessed" },
+        { "at": 36.4, "every": 48, "skill": 4101211, "target": "near", "mark": 1442, "note": "follows the charge" },
+        { "at": 46.7, "every": 48.2, "skill": 4101240, "target": "random", "damage": 0, "mark": 1439, "markLasts": 6, "busy": 7.5, "spiral": [1000, 10, 0, 6], "zones": [{"on": "boss", "radius": 300, "every": 1.5, "ratio": 0.5, "effect": 13710140, "buff": 1626}], "warn": "He runs: don't follow!" },
+        { "at": 56, "every": 48, "skill": 4101234, "target": "tank", "damage": 0, "zones": [{"on": "boss", "at": 0.4, "radius": 1000, "ratio": 0.8, "effect": 13710136, "push": [800, 0.3]}], "note": "time guessed" },
+        { "at": 65.4, "every": 92.6, "skill": 4101197, "target": "tank", "damage": 0, "breakable": true, "channels": 15.5, "zones": [{"on": "boss", "at": 2.4, "times": 15, "pause": 1, "every": 0.5, "radius": 2000, "ratio": 0.36, "effect": 13710075, "buff": 1622}], "warn": "Interrupt him before you freeze!" },
+        { "at": 88, "every": 95, "skill": 4101233, "target": "tank", "damage": 0.4, "warn": "He despairs: heal!", "note": "time guessed" }
+      ]
+    }
+  ]
+}
