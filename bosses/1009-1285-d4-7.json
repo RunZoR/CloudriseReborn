@@ -1,0 +1,17 @@
+{
+  "boss": 1285,
+  "name": "Worm Spawn",
+  "takes": 4108140,
+  "stays": true,
+  "modes": [4, 7],
+  "note": "An egg of the nightmare of Tao Pianxian. Whoever smashes it takes a stack of her protection.",
+  "phases": [
+    {
+      "name": "Lies there",
+      "waits": true,
+      "steps": [
+        { "at": 4, "every": 9, "skill": 4109117, "note": "time guessed. Sprays poison in all directions" }
+      ]
+    }
+  ]
+}

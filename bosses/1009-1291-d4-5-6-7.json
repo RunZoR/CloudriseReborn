@@ -1,0 +1,18 @@
+{
+  "boss": 1291,
+  "name": "Dragonfly",
+  "names": ["GirlSnakeL"],
+  "airy": true,
+  "stays": true,
+  "modes": [4, 5, 6, 7],
+  "note": "One of the two snakes of Tao Pianxian. The programs of her nightmare find it by its name and let it spit eggs. Its own times are guessed.",
+  "phases": [
+    {
+      "name": "Beside her",
+      "waits": true,
+      "steps": [
+        { "at": 9, "every": 24, "skill": 4109074, "target": "random", "note": "time guessed" }
+      ]
+    }
+  ]
+}

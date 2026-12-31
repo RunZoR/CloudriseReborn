@@ -1,0 +1,15 @@
+{
+  "boss": 1296,
+  "name": "Four-Armed Ghoul",
+  "seeks": { "to": "boss", "speed": 140, "touch": 300, "passes": true, "skill": 4109130, "wakes": 4109064 },
+  "modes": [4, 5, 6, 7],
+  "note": "Walks to Tao Pianxian and wakes her from her dream. How fast it walks is guessed.",
+  "phases": [
+    {
+      "name": "Walks",
+      "steps": [
+        { "at": 3, "every": 6, "skill": 4109130, "aside": true, "note": "time guessed. Wails on its way" }
+      ]
+    }
+  ]
+}

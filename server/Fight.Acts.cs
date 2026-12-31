@@ -493,6 +493,7 @@ sealed partial class Fight
                 {
                     Says("OnEffectHit", this, It, Front, target, (long)hit.Length + 1);
                     if (Over) return;
+                    if (target.Dummy is not null && Owner.Real.Enemy is not null) { hit.Add(target); continue; } // a thing has no health
                     if (Count(target) is not { } result) continue;
                     hit.Add(target);
                     results[target.Uid] = result;
@@ -578,7 +579,7 @@ sealed partial class Fight
                     double told = basic == (Lua.Number(S.Library.Row("effect", Tid)?["basic_value"]) is { } usual ? Lua.Real(usual) : 0) ? 0 : basic;
                     if (enemy is null && resource is 0 or 1 && (ratio > 0 || told > 0))
                     {
-                        double each = factor * _each * S.F.Share(by.Uid, Root.Tid, Tid), part = ratio * each;
+                        double each = factor * _each * S.F.Share(by.Uid, Root.Tid, Tid), part = property == 0 && told > 0 ? 0 : ratio * each; // without a property the share is of nothing: all but one point of his health
                         var (damage, critical) = property == HealthOfTarget && ratio > 0 ? (S.F.PartOf(target.Uid, part, type == 4), false) : S.F.BlowBy(attacker, target.Uid, part * Strength(), property, how, focused, told * each);
                         (r["hp"], r["is_cri"]) = (-damage, critical);
                     }

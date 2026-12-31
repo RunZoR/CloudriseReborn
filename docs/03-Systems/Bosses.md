@@ -3,7 +3,7 @@ id: SYS-BOSSES
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: 0e29ae2e8bc0a224a29aa06996f40e05478acbfbd0558804d76bc39036cbf335
+source_digest: 02a6050cb75e2b09b9171f29d8562da774a1e1e47dc3cbaded1be944f57009d8
 review_interval_days: 30
 sources: [server/Choreography.cs, server/Fight.Choreography.cs, server/Fight.Zones.cs, server/SelfTest.HeartDemon.cs, server/Content.Choreography.cs, server/Fight.Shell.cs, server/Fight.Blows.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Fight.Enemies.cs, server/Fight.Arena.cs, server/Arenas.cs, server/Fight.Music.cs, server/Music.cs, server/Voices.cs, server/Game.Dungeons.cs, server/Dungeons.cs]
 tests: [D03, D08, D09, D10, D51, D52, D54, D56, D58, D62, D63, D64, D66, T51]
@@ -25,15 +25,15 @@ One JSON file describes one boss for the difficulties in `modes`. The project sh
 | `protects`, `guardedBy` | A buff the boss carries while this helper lives, one stack for each of them. The IDs of the helpers who keep everything away from this one while they live |
 | `strongerBeside` | `npc` with `within` (8 m without a value): beside that one it does the share `damage` more and gets the share `heals` of its health back each second, `buff` shows it, `warn` is what those read who want warnings. It ends 2 m further apart than it begins |
 | `becomes`, `falls`, `dying`, `last` | What this NPC turns into when players defeat it, effects at that place, the skill it uses instead of falling, and the skill it uses when a program takes it away |
-| `rises` | The skill it uses first when it gets up after its golden shell was broken |
-| `seeks` | A helper that only walks: `to` the boss or one player, at `speed`. It uses `skill` and is gone when it meets a player (`touch`) or after `lasts` seconds. One that reaches the boss mends `feeds` percent of its golden shell |
+| `rises`, `takes` | The skill it uses first when it gets up after its golden shell was broken. `takes` is for a helper: when players defeat it, the boss loses one stack of this buff |
+| `seeks` | A helper that only walks: `to` the boss or one player, at `speed`. It uses `skill` and is gone when it meets a player (`touch`) or after `lasts` seconds. One that reaches the boss mends `feeds` percent of its golden shell, or the boss uses the skill `wakes`. With `passes` players do not stop it, and its `skill` is for when it arrives |
 | `names`, `values` | What the programs of the client call the boss and which values they expect. The scene scripts of the original server gave both, some skills do nothing without |
-| `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`, `untilFallen` with the number of called helpers that have to be defeated, `untilBroken` when the boss is back on its feet after its golden shell broke), `next`, `immune`, `music`, `waits` (the boss only does its steps while others fight for it), `basic` and `combo` of its own, `by` (the phase begins when the program of this skill asks for it, without programs it is left out) |
+| `phases` | `name`, `steps`, an end (`untilHealth` in percent, `untilSeconds`, `untilHelpersGone`, `untilFallen` with the number of called helpers that have to be defeated, `untilBroken` when the boss is back on its feet after its golden shell broke, `untilWithout` when the boss has lost this buff), `next`, `immune`, `music`, `waits` (the boss only does its steps while others fight for it), `basic` and `combo` of its own, `by` (the phase begins when the program of this skill asks for it, without programs it is left out) |
 | step, when | `modes` (only these difficulties), `when` (only while the boss carries this buff), `noted` (a note of the scene that programs read, `#` counts), `turns` (the NPC becomes this other one), `last` (it is gone after this skill) |
 | step | `at` and `every` in seconds, `skill` with `target` (tank, random, other (anybody but the tank), far, near, home (its own place, only for a rush back there)), `aside` (the skill runs beside what the boss does, without a move), `rush` with optional `away`, `breakable`, `damage`, `lasts` |
 | step, helpers | `spawn` with `count`, `distance` or an exact `place` (x, y, z), `ifAtMost`, `health` (percent of the boss, they hit 0.6 times as hard), `named` (`stone#` is stone1, stone2 …), `by` (skill whose program calls these helpers, then the step does not) |
 | step, new | `mark` with `markLasts` (a buff for the target of a skill, for what only a script of the original gave), `idle` (this helper only stands there), `while` (only as long as this helper lives, others come out of it) |
-| step, rest | `buff` for the boss with `lasts`, `ends` (buffs of the boss that end), `loses` (percent of its health that a step costs the boss, it never dies of it), `gives` (a buff for every player; without `lasts` also for those who join later or have been raised), `effect` (a single effect), `form`, `say`, `voice`, `warn` with `color` |
+| step, rest | `buff` for the boss with `lasts` and `stacks`, `ends` (buffs of the boss that end), `loses` (percent of its health that a step costs the boss, it never dies of it), `gives` (a buff for every player; without `lasts` also for those who join later or have been raised), `effect` (a single effect), `form`, `say`, `voice`, `warn` with `color` |
 
 The clock of a phase starts with the phase. A step without a move of the boss (helpers, buffs, `warn`, `say`, `aside`) comes at its time even while a long skill of his runs, all others wait for its end. A rush is one movement order with the speed that fits plus a final position. `warn` shows a large line to those who want it (`!warnings on`, for everybody with `enemies.warnings`), `say` names a sound event only, the words are read from the installed client. `!phase`, `!voice`, `!music` and `!slay` help while building.
 
@@ -55,22 +55,24 @@ Jiagong (203) has three parts, by public guides at 70 and 40 % of his health. In
 
 ## Where the course of a fight is
 
-The scripts of the original AI are not in the client, but a good part of what they did is. A buff that no program and no table of the client gives, and whose program uses skills of a boss, watches his health or counts its own stacks, was given by the original server when the fight or a part of it began. The program then does the rest. Found so far, most of it is not built yet:
+The scripts of the original AI are not in the client, but a good part of what they did is. A buff that no program and no table of the client gives, and whose program uses skills of a boss, watches his health or counts its own stacks, was given by the original server when the fight or a part of it began. The program then does the rest, so a file only has to give the buff at the right time. Found so far:
 
-| Boss | Buff | What its program does |
-|---|---|---|
-| 203 (1013, 1017) | 4001042 | Ten seconds after his shell broke 4002013, again every 35 seconds while he lies there |
-| 1290 (1009) | 4108082, 4108083, 4108081 | Nightmare, dream and anger follow each other: the end of one gives the next. In the nightmare 4108140 protects her until the eggs (1285) are smashed, the dream lasts 121 seconds at most |
-| 2699 (1034) | 4109023 with 8 stacks | Eight pieces of armour, NPCs of their own fixed to him, one falls for every twelfth of his health |
-| 11267 (1034) | 4109125 | Three quick blows, each one of 4003139, 4003298 and 4003299 |
-| 13644 (1049) | 2029 | 4101414 when his shell falls below a tenth, not at a share of his health |
-| 13647 (1049) | 2072 with 5 stacks, 7 on extreme | Runs to the edge and changes the platform (4101369) at shares of his health, from 80 or 85 % on. Portals (13035) let the players follow |
-| 13687 (1056) | 4109248 | 4003410 once below half of his health |
-| 13840 (1050) | 4109375 | Block: whoever hits him with a weapon gets 4003549, after five times 4003550 |
-| 13863 (1050) | 4109312 | 4003534 after five seconds and then every 15 |
-| 14892 (1048) | 3333350 | Below 30 % the part with the crossbows of the engineers (3333349, 3333503) |
+| Boss | Buff | What its program does | Built |
+|---|---|---|---|
+| 203 (1013, 1017) | 4001042 | Ten seconds after his shell broke 4002013, again every 35 seconds while he lies there | as `rises` |
+| 1290 (1009) | 4108082, 4108083, 4108081 | Nightmare, dream and anger follow each other: the end of one gives the next. In the nightmare 4108140 protects her until the eggs (1285) are smashed, the dream lasts 121 seconds at most | yes |
+| 2699 (1034) | 4109023 with 8 stacks | Eight pieces of armour, NPCs of their own fixed to him, one falls for every twelfth of his health | no, the numbers of the pieces are missing |
+| 11267 (1034) | 4109125 | Three quick blows, each one of 4003139, 4003298 and 4003299 | as `combo` |
+| 13644 (1049) | 2029 | 4101414 when his shell falls below a tenth, not at a share of his health | yes |
+| 13647 (1049) | 2072 with 5 stacks, 7 on extreme | Runs to the edge and changes the platform (4101369) at shares of his health, from 80 or 85 % on. Portals (13035) let the players follow | yes |
+| 13688, the nest of 13687 (1056) | 4109248 | Throws damage back once below half of its health (4003410), on difficulty 6 | yes |
+| 11477 (1012) | 1444, by skill 4101338 | Holds his breath: every blow takes stacks, without any he leaps back, at a hundred he strikes | yes |
+| 11481, the pearl of 11478 (1012) | 3333140 | Bursts with a hundred stacks (4101370) | yes, how fast it fills is guessed |
+| 13840 (1050) | 4109375 | Block: whoever hits him with a weapon gets 4003549, after five times 4003550 | yes, when he blocks is guessed |
+| 14157, the demon core of 13863 (1050) | 4109312 | 4003534 after five seconds and then every 15, on difficulties 5 and 6 | yes |
+| 14892 (1048) | 3333350 | Below 30 % he hangs in chains, nothing hurts him, and the engineers have to pull him apart with their winches (3333349, 3333503) | no, without the winches he could not be defeated |
 
-A skill that such a program or another skill uses by itself must not stand in the steps of a file as well, or it comes twice. 3333342 and 4109001 set property 456 of all players at shares of the health of a boss: which part of the fight it is, probably for the music.
+The programs hear when a boss loses health or shell (properties 1458 and 284) and may set the shell (282, 284). A skill with `instant_skill` runs beside whatever the boss does. A skill that such a program or another skill uses by itself must not stand in the steps of a file as well, or it comes twice. 3333342 and 4109001 set property 456 of all players at shares of the health of a boss: which part of the fight it is, probably for the music.
 
 ## What helpers do
 

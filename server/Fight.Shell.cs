@@ -59,8 +59,25 @@ sealed partial class Fight
     void Dent(Enemy e, double by)
     {
         if (e.MostShell <= 0 || e.ShellBroken || e.Dead || by <= 0 || IsGuarded(e) || Buffs.Any(e.Npc.Uid, Buffs.Locked) || Buffs.Any(e.Npc.Uid, Buffs.Invincible)) return;
+        double was = e.Shell;
         e.Shell = Math.Max(0, e.Shell - by);
+        _stage?.Changes(e.Npc.Uid, 284, Math.Round(was), Math.Round(e.Shell));
+        if (e.ShellBroken) return; // a program has done something about it
         if (e.Shell > 0) TellShell(e); else Shatter(e);
+    }
+
+    /// <summary>A program says how much of its shell an enemy has (284), or whether it has one at all (282).</summary>
+    void Shells(Enemy e, double left, bool whole)
+    {
+        if (e.MostShell <= 0 || e.Dead) return;
+        left = Math.Clamp(left, 0, e.MostShell);
+        if (e.ShellBroken) { if (whole && left > 0) Restore(e); return; }
+        if (left > 0 && (whole || left == e.Shell)) return;
+        double was = e.Shell;
+        e.Shell = left;
+        _stage?.Changes(e.Npc.Uid, 284, Math.Round(was), Math.Round(left));
+        if (e.ShellBroken) return;
+        if (left > 0) TellShell(e); else Shatter(e);
     }
 
     void Shatter(Enemy e)

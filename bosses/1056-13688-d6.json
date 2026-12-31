@@ -1,0 +1,16 @@
+{
+  "boss": 13688,
+  "name": "Nest",
+  "stays": true,
+  "modes": [6],
+  "note": "Below half of its health it throws all damage back once (4003410, by the program of 4109248).",
+  "phases": [
+    {
+      "name": "Stands there",
+      "waits": true,
+      "steps": [
+        { "at": 0.1, "buff": 4109248 }
+      ]
+    }
+  ]
+}

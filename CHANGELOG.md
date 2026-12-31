@@ -4,6 +4,18 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- Fixed: **Two bosses can be defeated again.** Tao Pianxian and the Firestarter Grave Guardian no longer stay out of reach for good, and her dreams follow the original.
+  - The end of buff 4108082 gives her 4108083 at once. The file had put an ordinary part between them, in which nothing could hurt her for two minutes. Now the parts follow the programs, and her snakes (1291, 1292), eggs (1285) and ghouls (1296) have files of their own.
+  - 1472 on map 2525 hid in the darkness (3333035, 3333025) and never came out of it. Without the fires, which are not built, it ends by the clock.
+  - New fields of a boss file: `stacks`, `untilWithout`, `takes`, and `wakes` and `passes` in `seeks`. All 205 fights were played to the end by five bots with the programs of the client, these two were the only ones that hung. No storage change. D79.
+
+- New: **Bosses curl up, block and change the place.** The Giant Frost Beast hibernates before its shell breaks, Devil's Bones moves between four platforms, Beiluo strikes back.
+  - The programs of the client decide it, the files only give the buff that carries them: 2029, 2072, 4109375, 4109248, 4109312, 3333140, 1444. They hear now when a boss loses health or shell (properties 1458 and 284) and can set the shell (282, 284). What had stood in the steps as well is gone, so nothing comes twice: 4101185, 4101189, 4101211, 4101240, 4101369, 4101414, 1150.
+  - A skill marked `instant_skill` that a program lets a boss use runs beside what he does. A part of a fight can end while he is busy. Self-test only. Export 126, no storage change. D80, D81.
+
+- Fixed: **A breath of life stays a breath of life.** The Spring Plague General in map 1011 leaves everybody one point of health instead of killing the whole group.
+  - An amount that a program puts into an effect without a property was added to a full blow (4201046, effect 620065). No export or storage change. D81.
+
 - Improved: **Bosses keep the times of the original.** In most dungeons and raids they use their skills in the order and at the times of recorded fights.
   - First casts and repeats come from public warning files of 2021 and 2022 for the Captain's Assistant of the client, one for each difficulty, by one player (hkurosagi). Only their times are used, the files are not in the repository. 98 of 108 bosses have some, each step says `recorded` or `time guessed`.
   - Phases that turned out to follow the clock do so now: the lightning of 11267 after two minutes, horses and arrows of 331, frenzy of 378, sand and stones, the tremor of Wu Yeyu. A repeat is the average of what was measured, the original drew from groups of skills. Self-test only. No export or storage change. T51, T52.

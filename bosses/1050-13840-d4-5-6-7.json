@@ -23,6 +23,7 @@
       "steps": [
         { "at": 6, "every": 57, "skill": 4003542, "target": "tank", "note": "time guessed" },
         { "at": 11.6, "every": 57, "skill": 4003547, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "time guessed" },
+        { "at": 17, "every": 29, "skill": 4003848, "buff": 4109375, "lasts": 3.4, "warn": "He blocks: no blows with weapons now!", "color": "yellow", "note": "time guessed. Whoever hits him with a weapon is struck back (4003549), the fifth time harder (4003550)" },
         { "at": 21.3, "every": 57, "skill": 4003551, "target": "far", "note": "time guessed. Throws his dagger" },
         { "at": 26.6, "every": 57, "skill": 4003543, "target": "tank", "note": "time guessed" },
         { "at": 32.3, "every": 57, "skill": 4003548, "target": "near", "warn": "Away from him!", "note": "time guessed" },
@@ -38,6 +39,7 @@
         { "at": 2, "every": 60, "skill": 4003560, "note": "time guessed. Fire on his weapon" },
         { "at": 6, "every": 68, "skill": 4003544, "target": "tank", "note": "time guessed" },
         { "at": 12.3, "every": 68, "skill": 4003562, "target": "random", "warn": "Dodge the waves of his sword!", "color": "yellow", "note": "time guessed" },
+        { "at": 17, "every": 29, "skill": 4003848, "buff": 4109375, "lasts": 3.4, "warn": "He blocks: no blows with weapons now!", "color": "yellow", "note": "time guessed. Whoever hits him with a weapon is struck back (4003549), the fifth time harder (4003550)" },
         { "at": 21.7, "every": 94, "skill": 4003553, "warn": "Defeat the small beast, or pull him away: it heals him!", "note": "recorded" },
         { "at": 25.3, "every": 68, "skill": 4003548, "target": "near", "warn": "Away from him!", "note": "time guessed" },
         { "at": 32, "every": 60, "skill": 4003561, "note": "time guessed. Gold on his weapon" },

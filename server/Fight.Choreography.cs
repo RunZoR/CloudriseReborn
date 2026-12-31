@@ -13,7 +13,7 @@ sealed partial class Fight
             e.Run = new(plan, now);
             Note(e, now, $"phase \"{e.Run.Phase.Name}\", {e.MaxHp:0} health for {e.For}");
         }
-        if (e.Run.Advance(e.Hp / e.MaxHp, _enemies.Values.Any(o => o.CalledBy == e.Npc.Uid && !o.Dead && !o.Airy), now, skill => _stage?.Knows(skill) == true)) Note(e, now, $"phase \"{e.Run.Phase.Name}\" at {e.Hp / e.MaxHp:P0}");
+        if (e.Run.Advance(e.Hp / e.MaxHp, _enemies.Values.Any(o => o.CalledBy == e.Npc.Uid && !o.Dead && !o.Airy), now, skill => _stage?.Knows(skill) == true, buff => Buffs.Has(e.Npc.Uid, buff))) Note(e, now, $"phase \"{e.Run.Phase.Name}\" at {e.Hp / e.MaxHp:P0}");
         return e.Run;
     }
 
@@ -52,7 +52,7 @@ sealed partial class Fight
         if (step.Form != "") { Wear(e, e.Run!.Plan.Forms[step.Form]); Dressed?.Invoke(e); Note(e, now, $"form \"{step.Form}\""); }
         if (step.Buff != 0)
         {
-            if (_stage is { ForEnemies: true } own) own.Take(e, step.Buff, (int)(step.Lasts * 1000)); else Buffs.Give(e.Npc.Uid, step.Buff, 1, (int)(step.Lasts * 1000), e.Npc.Uid);
+            if (_stage is { ForEnemies: true } own) own.Take(e, step.Buff, (int)(step.Lasts * 1000), step.Stacks); else Buffs.Give(e.Npc.Uid, step.Buff, step.Stacks, (int)(step.Lasts * 1000), e.Npc.Uid);
             Note(e, now, $"buff {step.Buff}");
         }
         foreach (int buff in step.Ends) Buffs.Remove(e.Npc.Uid, buff);
@@ -88,8 +88,9 @@ sealed partial class Fight
         if (e.Ends) { e.NextAct = now + 1000; return; }
         if (_enemies.GetValueOrDefault(e.CalledBy) is not { Dead: false } boss) { Dismiss(e); return; }
         if (e.Since == 0) e.Since = now;
+        if (Follows(e, now) is not null) Beside(e, now); // it may use skills on its way
         var players = Fighters(e).Select(pid => (Pid: pid, At: where(pid))).Where(p => p.At is not null).ToArray();
-        if (errand.Lasts > 0 && now - e.Since >= errand.Lasts * 1000 || players.Any(p => Way(e.Npc, p.At!.X, p.At.Y) <= errand.Touch))
+        if (errand.Lasts > 0 && now - e.Since >= errand.Lasts * 1000 || !errand.Passes && players.Any(p => Way(e.Npc, p.At!.X, p.At.Y) <= errand.Touch))
         {
             if (errand.Skill > 0) Finish(e, errand.Skill); else Dismiss(e);
             return;
@@ -100,8 +101,9 @@ sealed partial class Fight
         if (errand.To == "boss" && Way(e.Npc, goal.X, goal.Y) <= errand.Touch)
         {
             if (errand.Feeds > 0 && boss.MostShell > 0 && !boss.ShellBroken) { boss.Shell = Math.Min(boss.MostShell, boss.Shell + boss.MostShell * errand.Feeds / 100); TellShell(boss); }
+            if (errand.Wakes > 0) boss.Run?.Soon(errand.Wakes);
             Note(boss, now, $"takes in NPC {e.Npc.Tid}");
-            Dismiss(e);
+            if (errand is { Passes: true, Skill: > 0 }) Finish(e, errand.Skill); else Dismiss(e);
             return;
         }
         Walk(e, goal.X, goal.Y, goal.Z, errand.Speed, now);
@@ -111,7 +113,7 @@ sealed partial class Fight
     /// <summary>What asks for no move of the boss does not wait until his own is over: helpers come, a buff begins, something falls from the sky. Some of his skills take a minute.</summary>
     void Beside(Enemy e, long now)
     {
-        if (e.Run is not { } run || e.ShellBroken || run.BesideAt > now || Foremost(e, now) is not { At: { } at } target || run.Take(now, buff => Buffs.Has(e.Npc.Uid, buff), beside: true) is not { } step) return;
+        if (e.Run is null || e.ShellBroken || Follows(e, now) is not { } run || run.BesideAt > now || Foremost(e, now) is not { At: { } at } target || run.Take(now, buff => Buffs.Has(e.Npc.Uid, buff), beside: true) is not { } step) return;
         if (step.While != 0 && Called(e, step.While) is null) return;
         Extras(e, step, now);
         var goal = Aimed(e, step.Target, (target.Pid, at, target.Way));

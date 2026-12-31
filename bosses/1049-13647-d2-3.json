@@ -8,9 +8,9 @@
     {
       "name": "Fight",
       "steps": [
+        { "at": 0.1, "buff": 2072, "stacks": 5, "note": "Its program: at certain shares of his health, first at 80 %, he runs to the edge and goes to another platform (4101369). A portal on each of them lets the players follow" },
         { "at": 5.6, "every": 19.1, "skill": 4101456, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "recorded" },
         { "at": 17, "every": 93.4, "skill": 4101454, "target": "far", "warn": "Out of his way!", "color": "yellow", "note": "recorded" },
-        { "at": 28.1, "every": 67.1, "skill": 4101369, "target": "random", "warn": "A rift: look where he comes out!", "color": "yellow", "note": "recorded" },
         { "at": 31.7, "every": 61.9, "skill": 4101453, "target": "tank", "warn": "Close to him or far away!", "color": "yellow", "note": "recorded" },
         { "at": 35.4, "every": 46.8, "skill": 4101451, "target": "near", "warn": "Away from him!", "color": "yellow", "note": "recorded" },
         { "at": 48.6, "every": 47.2, "skill": 4101452, "target": "random", "warn": "Do not get drawn in!", "color": "yellow", "note": "recorded" },

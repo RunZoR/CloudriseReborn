@@ -14,7 +14,7 @@
         { "at": 23.4, "every": 59, "skill": 4101372, "target": "tank", "warn": "Leave the golden water!", "color": "yellow", "note": "recorded" },
         { "at": 35.5, "every": 59, "skill": 4101375, "target": "random", "warn": "Dodge the orbs!", "color": "yellow", "note": "recorded" },
         { "at": 44, "every": 59, "skill": 4101373, "target": "far", "warn": "Away from where he lands!", "color": "yellow", "note": "time guessed" },
-        { "at": 52, "every": 59, "skill": 4101189, "target": "random", "note": "time guessed. Pushes the pearl" }
+        { "at": 52, "every": 59, "skill": 4101191, "target": "random", "note": "time guessed. Digs to the pearl and pushes it at somebody (4101189, by its program)" }
       ]
     }
   ]

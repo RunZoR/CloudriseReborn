@@ -519,6 +519,7 @@ sealed partial class Fight
         {
             // It is as good as dead, but it still has something to do.
             damage = Math.Max(0, e.Hp - 1);
+            Missed(e);
             e.Airy = true;
             messageToViewers(e.Scene, pid, World.HitMessage(pid, e.Npc.Uid, damage, source, effect, critical, buff, kind: kind, focused: focused));
             Leaves(e, 1);
@@ -527,6 +528,7 @@ sealed partial class Fight
         }
         if (damage >= e.Hp) _stage?.Saves(e.Npc.Uid, 2, pid, damage); // the programs hear of it, but no enemy is saved: only the original server would know when to let it die
         e.Hp -= damage;
+        _stage?.Changes(e.Npc.Uid, 1458, Math.Round(e.Hp + damage), Math.Round(e.Hp));
         Menace(e, pid, damage, threat ?? Combat.ThreatOf(effect));
         messageToViewers(e.Scene, pid, World.HitMessage(pid, e.Npc.Uid, damage, source, effect, critical, buff, dent: e.ShellBroken || e.MostShell <= 0 ? 0 : dent, kind: kind, jolt: jolt, focused: focused, broken: broken));
         frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Health(e.Npc.Uid, e.Hp / e.MaxHp, !e.Dead));
@@ -549,6 +551,14 @@ sealed partial class Fight
         Unhand(e.Npc.Uid, told: false);
     }
 
+    /// <summary>Whoever has called this one notices that players have defeated it.</summary>
+    void Missed(Enemy e)
+    {
+        if (e.CalledBy == 0 || _enemies.GetValueOrDefault(e.CalledBy) is not { } caller) return;
+        if (!e.Airy) caller.Run?.Fell();
+        if (e.Role?.Takes is > 0 and var shield) Buffs.Lose(caller.Npc.Uid, shield, 1);
+    }
+
     void Bury(List<(Enemy Enemy, long[] By)> died)
     {
         foreach (var (e, by) in died)
@@ -559,7 +569,7 @@ sealed partial class Fight
             else
                 lock (_lock)
                 {
-                    if (!e.Airy && _enemies.GetValueOrDefault(e.CalledBy)?.Run is { } theirs) theirs.Fell();
+                    Missed(e);
                     _stage?.Leave(e.Npc.Uid);
                     _enemies.Remove(e.Npc.Uid);
                 }

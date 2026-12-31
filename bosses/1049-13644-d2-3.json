@@ -3,45 +3,12 @@
   "name": "Giant Frost Beast",
   "basic": 4101409,
   "modes": [2, 3],
-  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed. The health at which a phase ends is guessed.",
+  "note": "Times from recorded fights with a warning profile, marked \"recorded\". The others are guessed.",
   "phases": [
     {
       "name": "Fight",
-      "untilHealth": 60,
       "steps": [
-        { "at": 9, "every": 45, "skill": 4101410, "target": "tank", "note": "time guessed" },
-        { "at": 16.5, "every": 45.1, "skill": 4101412, "target": "tank", "warn": "Away from it!", "color": "yellow", "note": "recorded. Tank and melee" },
-        { "at": 31.7, "every": 45, "skill": 4101413, "target": "tank", "warn": "Dodge the thorn of its tail!", "color": "yellow", "note": "recorded" },
-        { "at": 46.6, "every": 45, "skill": 4101411, "target": "far", "warn": "Out of its way!", "note": "recorded" }
-      ]
-    },
-    {
-      "name": "Hibernation",
-      "untilSeconds": 14,
-      "steps": [
-        { "at": 1, "skill": 4101414, "warn": "Break its shield!", "note": "time guessed" }
-      ]
-    },
-    {
-      "name": "Fight 2",
-      "untilHealth": 25,
-      "steps": [
-        { "at": 9, "every": 45, "skill": 4101410, "target": "tank", "note": "time guessed" },
-        { "at": 16.5, "every": 45.1, "skill": 4101412, "target": "tank", "warn": "Away from it!", "color": "yellow", "note": "recorded. Tank and melee" },
-        { "at": 31.7, "every": 45, "skill": 4101413, "target": "tank", "warn": "Dodge the thorn of its tail!", "color": "yellow", "note": "recorded" },
-        { "at": 46.6, "every": 45, "skill": 4101411, "target": "far", "warn": "Out of its way!", "note": "recorded" }
-      ]
-    },
-    {
-      "name": "Hibernation 2",
-      "untilSeconds": 14,
-      "steps": [
-        { "at": 1, "skill": 4101414, "warn": "Break its shield!", "note": "time guessed" }
-      ]
-    },
-    {
-      "name": "End",
-      "steps": [
+        { "at": 0.1, "buff": 2029, "note": "Its program: with less than a tenth of its shell left it hibernates (4101414), as often as that happens. Break its shield in eight seconds, or it gets its whole shell back" },
         { "at": 9, "every": 45, "skill": 4101410, "target": "tank", "note": "time guessed" },
         { "at": 16.5, "every": 45.1, "skill": 4101412, "target": "tank", "warn": "Away from it!", "color": "yellow", "note": "recorded. Tank and melee" },
         { "at": 31.7, "every": 45, "skill": 4101413, "target": "tank", "warn": "Dodge the thorn of its tail!", "color": "yellow", "note": "recorded" },

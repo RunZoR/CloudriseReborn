@@ -26,14 +26,18 @@ sealed partial class Fight
     void Mend(Enemy e, double by)
     {
         if (e.Dead || e.Hp >= e.MaxHp) return;
+        double was = e.Hp;
         e.Hp = Math.Min(e.MaxHp, e.Hp + Math.Min(by, e.MaxHp * 0.1));
+        _stage?.Changes(e.Npc.Uid, 1458, Math.Round(was), Math.Round(e.Hp));
         frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Health(e.Npc.Uid, e.Hp / e.MaxHp, true));
     }
 
     /// <summary>A program sets the health of an enemy: ice that cracks, a boss who heals. Only the players defeat somebody, so a little always stays.</summary>
     void Leaves(Enemy e, double health)
     {
+        double was = e.Hp;
         e.Hp = Math.Clamp(health, 1, e.MaxHp);
+        _stage?.Changes(e.Npc.Uid, 1458, Math.Round(was), Math.Round(e.Hp));
         frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Health(e.Npc.Uid, e.Hp / e.MaxHp, true));
     }
 
@@ -197,14 +201,16 @@ sealed partial class Fight
             int late = Combat.SingAt(skill, attack.Sing, boss.Npc.Mode, Dungeons.IsRaid(boss.Map)) - attack.Sing;
             attack = attack with { Sing = attack.Sing + late, Lasts = attack.Lasts + late };
             var aim = SpotOf(at) ?? Of(whom)?.Spot ?? who.Spot;
-            if (who.Enemy is { } own)
+            // Some run beside whatever it does (instant_skill): shots from its back, a circle under its feet.
+            bool aside = Library.Row("skill", skill)?["instant_skill"] is { } instant && Lua.True(instant) && instant is not 0L;
+            if (who.Enemy is { } own && !aside)
             {
                 if (own.CalledBy != 0) own.Puppet = true;
                 if (whom != own.Npc.Uid) who.LookAt(aim);
                 F.Stand(own, Environment.TickCount64);
                 own.NextAct = Math.Max(own.NextAct, Environment.TickCount64 + attack.Lasts + 200);
             }
-            Perform(who, attack, 1, whom, aim, with);
+            Perform(who, attack, 1, whom, aim, with, aside: aside);
             return 0;
         }
 
@@ -247,6 +253,8 @@ sealed partial class Fight
             bool Works(Figure t) => t != e.Spared && !t.IsGone && t.Dummy is null && t.Scene == by.Scene && Suits(by, t, whom) && (!t.IsPlayer || F.MayStrike(from, t.Uid)) && Fits(e, t);
             if (range <= 1)
             {
+                // Some are only meant for a thing (16 of target_type): it is told, and its program goes on.
+                if (e.Target is { Dummy.Over: false } thing && ((int)D("target_type") & 16) != 0 && D("effect_type") == 0) return [thing];
                 if (e.Target is not { } one || !Works(one)) return [];
                 // Whoever has run away in time is not hit.
                 bool blow = whom == 1 && D("effect_type") is >= 1 and <= 4 && e.Source is SkillAct;
@@ -480,6 +488,12 @@ sealed partial class Fight
                 ["GetAttachedGroundZ"] = (t, a) => t.Who.Ground(SpotOf(V(a, 1)) ?? t.Who.Spot).Z, ["SetFightNpcFightPos"] = (_, _) => null, ["Trail_IsTrailDungeon"] = (_, _) => false, ["SetFightNpcFightingMessage"] = (_, _) => null, ["SetFightNpcAvoidArea"] = (_, _) => null, ["SetSceneAreaGroup"] = (_, _) => null, ["SetSceneZoneVisible"] = (_, _) => null,
             };
         }
+        /// <summary>Places of a map the programs ask for by name. Their outlines were on the original server. These are circles around the points the programs themselves send somebody to.</summary>
+        static readonly Dictionary<(int Map, string Name), (double X, double Y, double Z, double Wide)> Areas = new()
+        {
+            [(1049, "boss4_0")] = (330, 48700, -2560, 2900), [(1049, "boss4_1")] = (-4462, 50157, -1390, 1900), [(1049, "boss4_2")] = (4770, 46761, 370, 1900), [(1049, "boss4_3")] = (380, 52449, 2020, 3800),
+        };
+
         /// <summary>
         /// Somebody by the name the programs have given it. The bosses have theirs from the scripts of the dungeons, which only the original server had. So a name with "boss" is
         /// the one who asks or the one it fights for, and the middle of its place of fight is where it stood at first.
@@ -555,7 +569,7 @@ sealed partial class Fight
             static Dictionary<string, Func<Figure, object?[], object?>> OfEnemies => new()
             {
                 // at once, how, where, what to do there and when something is in the way, one unused, how fast. Or at once, how, where, in what time, what to do there
-                ["MoveToPos"] = (f, a) => { if (SpotOf(V(a, 3)) is { } to) f.Go(to, D(a, 7) is > 0 and var speed ? speed : Normal, V(a, 4)); return null; }, ["StopMove"] = (f, _) => { f.Go(f.Spot, Normal, null); return null; },
+                ["MoveToPos"] = (f, a) => { if (SpotOf(V(a, 3)) is { } to) f.Go(to, D(a, 7) is > 0 and var speed ? speed : Normal, V(a, 4), V(a, 6)); return null; }, ["StopMove"] = (f, _) => { f.Go(f.Spot, Normal, null); return null; },
                 // On and on in a direction, so far at most. The program that lets a bird circle its nest turns it a little every time. 1638 is how fast.
                 ["MoveToAngle"] = (f, a) => { double turn = D(a, 3) * Math.PI / 180, far = D(a, 4, 300); var here = f.Spot; f.Go(new(here.X + Math.Cos(turn) * far, here.Y + Math.Sin(turn) * far, here.Z, D(a, 3)), f._set.GetValueOrDefault(1638) is { } fast && Lua.Number(fast) is { } n && Lua.Real(n) > 0 ? Lua.Real(n) : 500, null); return null; },
                 ["MoveToPosByTime"] = (f, a) => { if (SpotOf(V(a, 3)) is { } to) f.Go(to, f.Spot.Way(to) / Math.Max(0.02, D(a, 4, 1000) / 1000), V(a, 5)); return null; },
@@ -573,7 +587,8 @@ sealed partial class Fight
                 ["GetActorsRandomInThreatList"] = (f, a) => Into(V(a, 1), f.Threats.OrderBy(_ => f.S.Dice.Next()).Take((int)Math.Clamp(N(a, 2, 1), 0, 40)).Select(p => (object?)f.S.Of(p))),
                 ["SearchActorsAround"] = (f, a) => Lua.Table.Of([.. f.S.Near(f, 3, f.Spot, D(a, 1, 1000), 0)]), ["GetViewPlayers"] = (f, _) => Lua.Table.Of([.. f.S.F.PlayersOn(f.Scene).Select(p => (object?)f.S.Of(p)).OfType<Figure>()]),
                 ["GetSlaveNpcs"] = (f, _) => Lua.Table.Of([.. f.S.F._enemies.Values.Where(e => e.CalledBy == f.Uid && !e.Dead).Select(e => (object?)f.S.Of(e.Npc.Uid))]),
-                ["IsInTrigger"] = (_, a) => T(a, 1).EndsWith("trigger", StringComparison.Ordinal), ["IsRangedMastery"] = (f, _) => f.Real.Person is { } p && Combat.Shoots(p.Vocation, p.Mastery), ["ClearThreatList"] = (f, _) => { if (f.IsPlayer) f.S.F.LoseSightOf(f.Uid); return null; }, ["CopyThreat"] = (_, _) => null,
+                ["RemoveAllBuffs"] = (f, _) => { if (!f.IsPlayer) f.S.F.Buffs.Clear(f.Real.Uid); return null; },
+                ["IsInTrigger"] = (f, a) => T(a, 1) is var area && (area.EndsWith("trigger", StringComparison.Ordinal) || Areas.TryGetValue((f.Map, area), out var there) && f.Spot is var at && Math.Abs(at.Z - there.Z) < 700 && Math.Sqrt((at.X - there.X) * (at.X - there.X) + (at.Y - there.Y) * (at.Y - there.Y)) < there.Wide), ["IsRangedMastery"] = (f, _) => f.Real.Person is { } p && Combat.Shoots(p.Vocation, p.Mastery), ["ClearThreatList"] = (f, _) => { if (f.IsPlayer) f.S.F.LoseSightOf(f.Uid); return null; }, ["CopyThreat"] = (_, _) => null,
                 // what a class fights with: 1 strength, 2 magic, 3 it protects, 4 it heals
                 ["CheckProperty"] = (f, _) => f.Real.Person is { } p && Combat.MainOf(p.Vocation) == "prop_num_add_tech" ? 20L : 17L, // which kind of attack the class has
                 ["GetMasteryPropType"] = (f, _) => f.Real.Person is { } p ? Combat.RoleOf(p.Vocation, p.Mastery) switch { Combat.Tank => 3L, Combat.Healer => 4L, _ => Combat.MainOf(p.Vocation) == "prop_num_add_tech" ? 2L : 1L } : 0L,
@@ -595,10 +610,11 @@ sealed partial class Fight
             };
 
             /// <summary>It goes to a place. A player is carried there, whatever he does himself.</summary>
-            public void Go(Spot to, double speed, object? then)
+            /// <summary>It goes somewhere. A program can name a function for when it is there, which gets the one who walked and what the program gave along.</summary>
+            public void Go(Spot to, double speed, object? then, object? with = null)
             {
                 string program = S._program;
-                void There() { if ((then is string name ? S.World(program)?[name] : then) is { } does) S.Safely(program, () => S.Call(does, program, [this])); }
+                void There() { if ((then is string name ? S.World(program)?[name] : then) is { } does) S.Safely(program, () => S.Call(does, program, [this, with])); }
                 if (Dummy is { } d) d.Go(to, speed, then is null ? null : There);
                 else if (Enemy is { Dead: false } e) S.F.Slide(e, new(e.Map, to.X, to.Y, to.Z, Spot.Way(to) > 1 ? Angle(Spot, to) : e.Npc.Face), (int)Math.Clamp(Spot.Way(to) / Math.Max(1, speed) * 1000, 1, 60_000), then is null ? null : There);
                 else if (IsPlayer)

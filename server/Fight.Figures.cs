@@ -414,7 +414,7 @@ sealed partial class Fight
             void Set(int n, object? value)
             {
                 double v = Lua.Number(value) is { } number ? Lua.Real(number) : 0;
-                if (n == 284 && Enemy is { } shell) { if (v < shell.Shell) S.F.Dent(shell, shell.Shell - v); return; }
+                if (n is 282 or 284 && Enemy is { } shell) { S.F.Shells(shell, n == 284 ? v : value is true ? shell.MostShell : 0, whole: n == 282); return; }
                 if (Dummy is { Stands: true } creature && n == 2171 && v > 0) { creature.Live(v); return; }
                 if (n == CloudriseReborn.World.Rescues) { S.F.LeaveHearts(Scene, (int)v); return; }
                 value = Looks(n, value);
@@ -689,9 +689,7 @@ sealed partial class Fight
                 F.Engage(enemy, by.Uid);
                 double dent = Math.Max(0, -Of("endure_bar"));
                 if (hp >= 0) { F.Dent(enemy, dent); return; }
-                double was = enemy.Hp;
                 F.Lose(enemy, by.Uid, Math.Round(-hp), Lua.True(r["is_cri"]), root.Tid, e.Tid, buff, F._died, ThreatOf(e.Row), dent, kind, jolt, !Is("is_con", false), broken);
-                Changes(target.Uid, 1458, Math.Round(was), Math.Round(enemy.Hp));
                 return;
             }
             if (hp <= -1 && (by.Enemy is not null || e.OfPlace || F.Foes(by.Uid, target.Uid))) F.Harm(target.Uid, e.OfPlace ? target.Uid : by.Uid, Math.Round(-hp), Lua.True(r["is_cri"]), root.Tid, e.Tid, buff, F._fell, r, kind, jolt, !Is("is_con", false), broken);
@@ -777,7 +775,7 @@ sealed partial class Fight
 
         public void Give(long pid, int buff, long from, int ms) => Safely($"buff {buff}", () => Give(Player(pid), buff, from, 1, ms));
         /// <summary>An enemy gives himself a buff, also one no skill leads to.</summary>
-        public void Take(Enemy e, int buff, int ms) => Safely($"buff {buff}", () => { if (Of(e.Npc.Uid) is { } who) Give(who, buff, e.Npc.Uid, 1, ms); });
+        public void Take(Enemy e, int buff, int ms, int stacks = 1) => Safely($"buff {buff}", () => { if (Of(e.Npc.Uid) is { } who) Give(who, buff, e.Npc.Uid, stacks, ms); });
         Lua.Table? _along; // what a program gives a buff along
         public Item? Give(Figure who, int tid, long from, int stack, int time, Lua.Table? custom = null, bool stays = false)
         {

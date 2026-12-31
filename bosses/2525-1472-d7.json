@@ -9,6 +9,7 @@
       "name": "Fight",
       "untilSeconds": 44.9,
       "steps": [
+        { "at": 0, "ends": [3333035, 3333025, 3333036, 3333110], "note": "He comes out of the darkness and can be hurt again" },
         { "at": 10.4, "every": 30, "skill": 4101110, "target": "tank", "warn": "Away from him!", "color": "yellow", "note": "recorded" }
       ]
     },

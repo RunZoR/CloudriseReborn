@@ -36,6 +36,9 @@ sealed partial class Fight
     /// <summary>What a row says for somebody at the moment, with all that his passives and buffs change.</summary>
     internal double NumberForTest(long who, string kind, int id, string name) { lock (_lock) return Lua.Number(_stage?.Row(who, kind, id)?[name]) is { } n ? Lua.Real(n) : double.NaN; }
 
+    /// <summary>How much of his health a player has left.</summary>
+    internal double LifeOfTest(long pid) { lock (_lock) return _fallen.ContainsKey(pid) ? 0 : _players.TryGetValue(pid, out var p) ? p.Part : 1; }
+
     /// <summary>So much of his health a player has from now on.</summary>
     internal void LifeForTest(long pid, double part) { lock (_lock) if (_players.TryGetValue(pid, out var p)) p.Part = part; }
 
