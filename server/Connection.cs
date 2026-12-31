@@ -86,6 +86,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
 
     /// <summary>Bosses of dungeons that have fallen, for the reputation.</summary>
     public LuaTable Titles = new(); // the titles it wears, replaced and never changed, because others read it
+    public HashSet<int> Memories = [];
     public bool CalendarShown; // the calendar opens by itself once per login
     public long BountyDay; // for which day the client knows the bounties
     public readonly System.Collections.Concurrent.ConcurrentQueue<(long Player, int Map, int Mode, int Boss)> Beaten = [];

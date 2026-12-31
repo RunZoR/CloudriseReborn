@@ -14,6 +14,7 @@ static partial class SelfTest
         {
             Directory.CreateDirectory(dir);
             BiographyRules();
+            FriendshipRules();
             ReputationRules();
             await OneBiography(dir, new Accounts(dir), stop.Token);
             Console.WriteLine("Teil Biografien bestanden");
@@ -147,6 +148,7 @@ static partial class SelfTest
         await Say(a, 10, pid);
         var first = One((await Arrive(a)).Said, Biographies.All);
         Expect(first is [_, 0L, LuaTable states, LuaTable limits, 0L, LuaTable] && states[(long)Wedding] is 0L && limits[(long)Wedding] is 7L, "Biografien: beim Betreten sind alle zu");
+        Expect(One(await Do(a, 27, true), 784) is [_, LuaTable book, LuaTable, true] && book[1L] is LuaTable master && master["favor_lv"] is 1L, "Book of Aeons: open with a new character");
         Expect(One(await Do(a, Biographies.Start, Wedding), Biographies.Started) is null, "Biografien: eine verschlossene beginnt nicht");
         var grown = await Do(a, 115, 0, "!level 10");
         Expect(grown.Any(m => m is [152L, (long)Wedding, 1L]), "Biografien: mit der Stufe geht eine auf");
@@ -219,10 +221,20 @@ static partial class SelfTest
         Expect(One(await Do(a, 97, new LuaTable().Set("x", c.Place.X).Set("y", c.Place.Y).Set("z", c.Place.Z)), 772) is null, "Biografien: wer dort weggeht, wird nicht wieder geholt");
         await Say(a, 115, 0, "!biography");
         Expect((await Arrive(a)).Map == Quests.All[story[hidden]].Goals[0].Map, "Biografien: !biography bringt zurück");
+        var inventory = c.Items!;
+        inventory.Claim(0, Bag.Favour, 1, 115);
+        inventory.Give(16780186, 1);
+        var tea = ((LuaTable)inventory.Save()["items"]!).Array.OfType<LuaTable>().First(i => i.Array[3] is 16780186L);
+        var sent = await Do(a, 188, new LuaTable(tea.Array[2]), 1, null);
+        Expect(One(sent, 719) is [_, 1L, LuaTable, 30L, 1L, _] && One(sent, 268) is [_, 1L, 30L], "Friendship: gift and points over the connection");
+        Expect(One(await Do(a, 479, 1, 2), 342) == null, "Friendship: a locked picture stays locked");
+        Expect(One(await Do(a, 63, 1), 757) is [_, 1L, LuaTable, LuaTable, LuaTable] && One(await Do(a, 479, 1, 2), 342) is [_, 1L, 2L], "Friendship: unlock and select a picture");
         stop.Cancel();
         await serve;
         await game.Closed(TimeSpan.FromSeconds(3));
         using var saved = new Database(dir);
+        var savedBag = Bag.From(saved.Load("Leser").Single()[IStorage.ItemKey] as LuaTable, 1);
+        Expect(savedBag.MasterValue(Bag.Portrait, 1) == 2 && savedBag.MasterValue(Bag.Favour, 1) == 145 && savedBag.Count(16780186) == 0, "Friendship: portrait, points and cost stored together");
         var kept = Quests.State.From(saved.Load("Leser").Single()[IStorage.QuestKey] as LuaTable, 1);
         Expect(kept.Biography == Island && kept.Told[Wedding] == 2 && kept.Round.IsSupersetOf(story[..hidden]) && kept.Standing.PointsOf(52) == liked + 60 + 30 && kept.Standing.PointsOf(26) > 51600 && kept.Standing.Settle(kept).Count == 0, "Biografien: der Stand ist gespeichert");
     }
