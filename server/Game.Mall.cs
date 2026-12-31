@@ -160,6 +160,7 @@ sealed partial class Game
         {
             var wallet = SignedIn().Where(o => o != c && o.Account == c.Account).Select(o => o.Mall?.Wallet).FirstOrDefault(w => w is not null) ?? Wallet.From(_store.LoadAccount(c.Account), ShopRules.StartCoins);
             c.Mounts = MountsOf(wallet, actor);
+            c.Collected = CollectionsOf(wallet, actor);
             c.Mall = MallOf(wallet, actor);
             c.Mall.Rules = () => ShopRules;
             if (wallet.IsNew) SaveWallet(c); // the starting coins, once

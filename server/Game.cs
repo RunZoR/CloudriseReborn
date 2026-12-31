@@ -194,6 +194,7 @@ sealed partial class Game
     static bool IsHeavy(int msg) => msg is 292 or 304 or 166 or 10 or 262 or World.Unstuck // characters, travelling
         or 11 or 307 or 172 or Biographies.Start or Biographies.Stop or 27 or 188 or 63 or 479 or Chapters.Take // quests and friendship
         or 258 or 198 or 434 or 395 or 127 or 298 or Bag.ShareSet or Bag.OrderSet or 222 or 140 or 502 // items
+        or RaiseCollection
         or 29 or 158 or 287 or 243 // shops, trading
         or Forge.Strengthen or Forge.Enchanting or Forge.Repair
         or 177 or 34 or 429 or 322 // shop window, wardrobe
@@ -234,6 +235,7 @@ sealed partial class Game
             await GestureMessage(c, msg, a, stop) || // before the mounts, both use 85
             await ExitMessage(c, msg, stop) ||
             await MountMessage(c, msg, a, stop) ||
+            await CollectionMessage(c, msg, a, stop) ||
             await FormMessage(c, msg, a, stop) ||
             await PetMessage(c, msg, a, stop) ||
             await AstralMessage(c, msg, a, stop) ||

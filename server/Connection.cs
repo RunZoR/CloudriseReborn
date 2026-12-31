@@ -36,6 +36,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public Bag? Items;
     public Mall.State? Mall; // shop coins and wardrobe
     public Mounts.State? Mounts;
+    public Collectibles.State? Collected;
     public Crafting.State? Craft;
     public Game.Work? Casting; // what is being gathered or made right now
     public Resources? Resources;

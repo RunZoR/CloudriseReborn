@@ -94,7 +94,7 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 | 4 | 1 | [REP-001](Tasks/REP-001.md) · Build reputation with the factions | review | — | W15, W14 |
 | 4 | 3 | [ACT-003](Tasks/ACT-003.md) · Collect daily sign-in rewards | review | — | T27 |
 | 6 | 1 | [ACH-001](Tasks/ACH-001.md) · Build achievements | review | — | W14, W68 |
-| 6 | 1 | [COL-001](Tasks/COL-001.md) · Build collections | backlog | — | W14 |
+| 6 | 1 | [COL-001](Tasks/COL-001.md) · Build collections | review | — | W72, W21 |
 | 6 | 2 | [FRI-001](Tasks/FRI-001.md) · Build friendship with the masters | review | — | W14, W19 |
 | 6 | 2 | [TTL-001](Tasks/TTL-001.md) · Unlock and display titles | review | — | T31 |
 | 6 | 3 | [ACT-002](Tasks/ACT-002.md) · Show upcoming activities and reset times | backlog | [ACT-001](Tasks/ACT-001.md) | T26 |

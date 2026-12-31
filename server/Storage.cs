@@ -8,8 +8,8 @@ interface IStorage : IDisposable
 {
     /// <summary>Parts of a character that are never sent to the client.</summary>
     const string QuestKey = "server_quests", PlaceKey = "server_place", ItemKey = "server_items", MallKey = "server_mall", MountKey = "server_mounts";
-    const string PreferenceKey = "server_preferences", CraftKey = "server_crafting", OnlineKey = "server_online";
-    static readonly string[] Parts = [QuestKey, PlaceKey, ItemKey, MallKey, MountKey, PreferenceKey, CraftKey, OnlineKey];
+    const string PreferenceKey = "server_preferences", CraftKey = "server_crafting", OnlineKey = "server_online", CollectionKey = "server_collections";
+    static readonly string[] Parts = [QuestKey, PlaceKey, ItemKey, MallKey, MountKey, PreferenceKey, CraftKey, OnlineKey, CollectionKey];
 
     /// <summary>The names of all characters, a name can be there more than once.</summary>
     List<string> Names();

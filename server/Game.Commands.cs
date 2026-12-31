@@ -44,6 +44,7 @@ sealed partial class Game
         ("wear", "!wear PERCENT (player): wear out what is worn, to try repairs"),
         ("fly", "!fly (on or off) (player): allow flying without the quest, off takes that back"),
         ("lantern", "!lantern (on, off or a spirit's ID) (player): give the Underworld Lantern without its quest, take that back, or travel to a spirit"),
+        ("collection", "!collection ID (player): give a collection, e.g. one a biography asks for. !collection find ID: travel to a hidden one"),
         ("treasure", "!treasure N (player): a treasure map of this place, N from 1 to 5. !treasure go: next to a surveyed one of this place"),
         ("pet", "!pet all, NUMBER or off (player): looks for the companion. Without a word it lists them"),
         ("unlock", "!unlock (player): everything a quest unlocks counts as unlocked, flying and levels of skills. !fly off takes it back"),
@@ -387,6 +388,26 @@ sealed partial class Game
                     Store(t, ItemKey, t.Items.Save());
                     if (word != "off") await LightLantern(t, stop); else t.LanternTold = HasLantern(t);
                     await Say(HasLantern(t) ? $"{NameOf(t)} has the lantern" : $"{NameOf(t)} needs the quest for the lantern again");
+                });
+                break;
+            }
+            case "collection":
+            {
+                bool find = w.ElementAtOrDefault(1) == "find";
+                if (!Number(find ? 2 : 1, out int id) || !Collectibles.All.TryGetValue(id, out var entry)) { await Usage("collection"); break; }
+                if (find)
+                {
+                    if (Collectibles.Hidden.TryGetValue(id, out var spot)) await GoTo(c, new(spot.Map, spot.Place[0] - 200, spot.Place[1], spot.Place[2], 0), stop);
+                    else await Say("Hidden collections: " + string.Join(", ", Collectibles.Hidden.Select(h => $"{h.Key} on map {h.Value.Map}")));
+                    break;
+                }
+                await OnTarget(c, From(2), stop, async t =>
+                {
+                    if (t.Collected?.Add(id) != true) { await Say($"{NameOf(t)} has {entry.Name} already or cannot use it"); return; }
+                    SaveCollections(t);
+                    await TellCollected(t, id, 0, stop);
+                    if (t.Quests is { } s) await Biographies.Refresh(t, s, stop);
+                    await Say($"{NameOf(t)} has {entry.Name} now");
                 });
                 break;
             }

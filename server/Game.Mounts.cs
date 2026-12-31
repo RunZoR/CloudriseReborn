@@ -17,6 +17,7 @@ sealed partial class Game
                 if (id == Treasures.Compass) { await UseCompass(c, stop); break; }
                 if (id == WorldBosses.Seal) { await Tell(c, "The bosses with a bounty stand in the open here. The seal shows them on the map.", stop); break; }
                 if (!Allowed(c, c.Watch.Casts.Take(), "too many skills at once")) break;
+                if (id <= int.MaxValue && c.Collected?.Has((int)id) == true) { await Tell(c, "This collection has no effect on this server yet.", stop); break; } // the client opens books itself
                 // The mount key sends one of the favourites at random, also to get off.
                 if (_fight.Dismount(pid)) break;
                 if (id is < 1 or > int.MaxValue || !own.Has((int)id) || !own.Fits((int)id)) { c.Log($"Mount {id} does not belong to the character"); break; }
@@ -72,7 +73,7 @@ sealed partial class Game
     {
         await c.Send(stop, CollectionClear);
         c.LanternTold = HasLantern(c);
-        await c.Send(stop, CollectionAll, new LuaTable([.. c.Mounts!.List().Array, .. Gestures.List(), SealOf(c.Items!), CompassOf(c.Items!), .. c.LanternTold ? (object?[])[LanternOf(c.Items!)] : []]));
+        await c.Send(stop, CollectionAll, new LuaTable([.. c.Mounts!.List().Array, .. Gestures.List(), SealOf(c.Items!), CompassOf(c.Items!), .. c.LanternTold ? (object?[])[LanternOf(c.Items!)] : [], .. c.Collected?.List() ?? []]));
         await c.Send(stop, CollectionReady);
     }
 

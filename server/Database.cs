@@ -23,7 +23,27 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets, DungeonClaims, Cutscenes, BiographyTables, ReputationTables, AccountBankTable, OnlineTime, AccountPortraits, ModerationTables, BiographyMarks];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets, DungeonClaims, Cutscenes, BiographyTables, ReputationTables, AccountBankTable, OnlineTime, AccountPortraits, ModerationTables, BiographyMarks, CollectionTables];
+
+    // Collections, see Collectibles: most belong to one character, some to all of an account. Experience counts from the first level on.
+    const string CollectionTables = """
+        CREATE TABLE character_collections (
+            character_id  INTEGER NOT NULL REFERENCES characters (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            collection_id INTEGER NOT NULL,
+            level         INTEGER NOT NULL CHECK (level > 0),
+            experience    INTEGER NOT NULL CHECK (experience >= 0),
+            since         TEXT    NOT NULL,
+            PRIMARY KEY (character_id, collection_id)
+        ) STRICT;
+        CREATE TABLE account_collections (
+            account       TEXT    NOT NULL REFERENCES account_shop (account) ON DELETE CASCADE,
+            collection_id INTEGER NOT NULL,
+            level         INTEGER NOT NULL CHECK (level > 0),
+            experience    INTEGER NOT NULL CHECK (experience >= 0),
+            since         TEXT    NOT NULL,
+            PRIMARY KEY (account, collection_id)
+        ) STRICT;
+        """;
 
     // The time online at which a character took the step a biography counts from, see Biographies.Note.
     const string BiographyMarks = """
@@ -773,11 +793,11 @@ sealed class Database : IStorage
 
     /// <summary>What has changed for one character. Whole is a new character without its parts.</summary>
     sealed record Change(string? Account = null, LuaTable? Whole = null, bool Gone = false, LuaTable? Items = null, LuaTable? Quests = null,
-        LuaTable? Place = null, LuaTable? Mall = null, LuaTable? Mounts = null, LuaTable? Preferences = null, LuaTable? Craft = null, LuaTable? Online = null)
+        LuaTable? Place = null, LuaTable? Mall = null, LuaTable? Mounts = null, LuaTable? Preferences = null, LuaTable? Craft = null, LuaTable? Online = null, LuaTable? Collections = null)
     {
         public Change Then(Change later) => Gone ? this : later.Gone ? later
             : new(later.Account ?? Account, later.Whole ?? Whole, false, later.Items ?? Items, later.Quests ?? Quests, later.Place ?? Place,
-                later.Mall ?? Mall, later.Mounts ?? Mounts, later.Preferences ?? Preferences, later.Craft ?? Craft, later.Online ?? Online);
+                later.Mall ?? Mall, later.Mounts ?? Mounts, later.Preferences ?? Preferences, later.Craft ?? Craft, later.Online ?? Online, later.Collections ?? Collections);
 
         public static Change Part(string part, LuaTable value) => part switch
         {
@@ -789,6 +809,7 @@ sealed class Database : IStorage
             IStorage.PreferenceKey => new(Preferences: value),
             IStorage.CraftKey => new(Craft: value),
             IStorage.OnlineKey => new(Online: value),
+            IStorage.CollectionKey => new(Collections: value),
             _ => throw new ArgumentException(part),
         };
 
@@ -797,7 +818,7 @@ sealed class Database : IStorage
             var whole = new LuaTable();
             whole.Hash.AddRange(actor.Hash.Where(kv => !IStorage.Parts.Contains(kv.Key)));
             return new(account, whole, false, actor[IStorage.ItemKey] as LuaTable, actor[IStorage.QuestKey] as LuaTable, actor[IStorage.PlaceKey] as LuaTable,
-                actor[IStorage.MallKey] as LuaTable, actor[IStorage.MountKey] as LuaTable, actor[IStorage.PreferenceKey] as LuaTable, actor[IStorage.CraftKey] as LuaTable, actor[IStorage.OnlineKey] as LuaTable);
+                actor[IStorage.MallKey] as LuaTable, actor[IStorage.MountKey] as LuaTable, actor[IStorage.PreferenceKey] as LuaTable, actor[IStorage.CraftKey] as LuaTable, actor[IStorage.OnlineKey] as LuaTable, actor[IStorage.CollectionKey] as LuaTable);
         }
     }
 
@@ -1099,6 +1120,7 @@ sealed class Database : IStorage
             Sync("character_favourite_mounts", pid, ["mount_id"], [], r.Array.Select(id => new[] { id }));
             Do(_write, "UPDATE characters SET may_fly = @1 WHERE id = @0", pid, r["flying"] is 1L ? 1L : 0L);
         }
+        if (c.Collections is { } own) Sync("character_collections", pid, ["collection_id"], ["level", "experience", "since"], own.Array.OfType<LuaTable>().Select(o => o.Array.ToArray()));
         if (c.Items is not { } b) return;
         Do(_write, "UPDATE characters SET money = @1, level = @2, experience = @3, equipment_set = @4 WHERE id = @0", pid, Math.Max(0, N(b["money"])), Math.Max(1, N(b["level"]) - Uncounted), Math.Max(0, N(b["exp"])), N(b["set"]));
         Sync("character_equipment_sets", pid, ["number"], ["name", "short_name"], List(b["sets"]).OfType<LuaTable>().Select((s, i) => new[] { i + 1L, s.Array[0], s.Array[1] }));
@@ -1121,6 +1143,7 @@ sealed class Database : IStorage
         Sync("account_exteriors", account, ["exterior_id"], ["price", "bought_at"], List(w["exteriors"]).OfType<LuaTable>().Select(o => o.Array.ToArray()), "account");
         Sync("account_mounts", account, ["mount_id"], ["unlocked_at"], List(w["mounts"]).OfType<LuaTable>().Select(o => o.Array.ToArray()), "account");
         Sync("account_portraits", account, ["portrait_id"], [], List(w["portraits"]).OfType<LuaTable>().Select(o => o.Array.ToArray()), "account");
+        Sync("account_collections", account, ["collection_id"], ["level", "experience", "since"], List(w["collections"]).OfType<LuaTable>().Select(o => o.Array.ToArray()), "account");
     }
 
     void Write(long pid, long other, string? relation)
@@ -1370,7 +1393,7 @@ sealed class Database : IStorage
             }
             if (actor is null) continue;
             foreach (var (part, value) in new[] { (IStorage.ItemKey, change.Items), (IStorage.QuestKey, change.Quests), (IStorage.PlaceKey, change.Place),
-                (IStorage.MallKey, change.Mall), (IStorage.MountKey, change.Mounts), (IStorage.PreferenceKey, change.Preferences), (IStorage.CraftKey, change.Craft), (IStorage.OnlineKey, change.Online) })
+                (IStorage.MallKey, change.Mall), (IStorage.MountKey, change.Mounts), (IStorage.PreferenceKey, change.Preferences), (IStorage.CraftKey, change.Craft), (IStorage.OnlineKey, change.Online), (IStorage.CollectionKey, change.Collections) })
                 if (value is not null) Replace(actor, part, value);
             if (change.Items is { } bag) ShowLevel(actor, N(bag["level"]));
         }
@@ -1386,7 +1409,7 @@ sealed class Database : IStorage
             LuaTable Of(string columns, string table) => new([.. Rows(_read, $"SELECT {columns} FROM {table} WHERE account = @0 ORDER BY {columns}", account).Select(r => (object?)new LuaTable(r))]);
             return new LuaTable().Set("coins", Rows(_read, "SELECT coins FROM account_shop WHERE account = @0", account).FirstOrDefault()?[0])
                 .Set("exteriors", Of("exterior_id, price, bought_at", "account_exteriors")).Set("mounts", Of("mount_id, unlocked_at", "account_mounts"))
-                .Set("portraits", Of("portrait_id", "account_portraits"));
+                .Set("portraits", Of("portrait_id", "account_portraits")).Set("collections", Of("collection_id, level, experience, since", "account_collections"));
         }
     }
 
@@ -1606,6 +1629,7 @@ sealed class Database : IStorage
         if (recipes.Array.Count + materials.Array.Count > 0 || life[0] is not 1L || life[1] is not 0L)
             actor.Set(IStorage.CraftKey, new LuaTable().Set("recipes", recipes).Set("materials", materials).Set("life", new LuaTable(life)));
         if (Rows(_read, "SELECT online_ms FROM characters WHERE id = @0", pid) is [[long and > 0 and var online, ..], ..]) actor.Set(IStorage.OnlineKey, new LuaTable().Set("ms", online));
+        if (Lines("collection_id, level, experience, since", "character_collections") is { Array.Count: > 0 } collected) actor.Set(IStorage.CollectionKey, collected);
         return actor.Set(IStorage.PlaceKey, new LuaTable(r[8..13]))
             .Set(IStorage.QuestKey, new LuaTable()
                 .Set("seen", new LuaTable([.. Of("cutscene_id", "character_cutscenes").Select(row => row[0])]))

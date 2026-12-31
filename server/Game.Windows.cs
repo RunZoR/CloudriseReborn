@@ -47,7 +47,7 @@ sealed partial class Game
         [(TreasureScript, "MarkTreasureMap")] = MarkTreasureButton,
         [(TreasureScript, "ResetTreasureMap")] = ResetTreasureButton,
         [(TreasureScript, "DiscardTreasureMap")] = DiscardTreasureButton,
-        [(TreasureHover, "OnTreasureHover")] = async (c, v, stop) => v is [long uid, ..] && (await TreasureTalk(c, uid, stop) || true),
+        [(TreasureHover, "OnTreasureHover")] = async (c, v, stop) => v is [long uid, ..] && (await TreasureTalk(c, uid, stop) || await HiddenTalk(c, uid, stop) || true),
         [(TreasureHover, "OnTreasureInit")] = (_, _, _) => Task.FromResult(true),
         [(HomeScript, "PlayerTransport")] = HomeTravelButton,
         [("scripts/activities/guide.lua", "AcceptGuideQuest")] = AcceptHomeGuide,
