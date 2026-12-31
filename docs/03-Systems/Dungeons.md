@@ -3,7 +3,7 @@ id: SYS-DUNGEONS
 type: system
 implementation: partial
 reviewed_at: 2026-12-31
-source_digest: c60b0434654872aba5a8736120898de690588e9bc530d96d614624b788a66215
+source_digest: f2a701f67f88e61b132ede6acd6bced849edd2e813e895c80623e8d30e05c0d2
 review_interval_days: 30
 sources: [server/Instances.cs, server/Dungeons.cs, server/Game.Dungeons.cs, server/Game.Scenes.cs, server/Story.cs, server/Content.Scenes.cs, server/Progress.cs, server/Game.Progress.cs, server/Ground.Heights.cs, server/Content.Packs.cs, server/Content.Routes.cs, server/Content.Chests.cs]
 tests: [D01, D02, D04, D12, D13, D62, D65]
@@ -86,7 +86,7 @@ Since export 90, 62 scenes of 23 dungeons play, listed in `Game.Scenes`. Three m
 
 ## Places that do something
 
-The scripts of the maps are not in the client, but some buffs belong to one map alone (`scene_restrict_list`) and their programs show what happened there. `Fight.Haunts` gives such a buff to whoever is in a place and takes it away outside. What comes from it is nobody's doing: it hurts everybody alike, no enemy, and starts no fight. So far the stones on the way to Mengdu (4210116 on map 1028). An achievement of the client (1344) fails when one hits.
+The scripts of the maps are not in the client, but some buffs belong to one map alone (`scene_restrict_list`) and their programs show what happened there. `Fight.Haunts` gives such a buff to whoever is in a place and takes it away outside. What comes from it is nobody's doing: it hurts everybody alike, no enemy, and starts no fight. So far the stones on the way to Mengdu (4210116 on map 1028) and the lake around the last place there (4210060, "may not be entered"). Water counts by the height of the feet: its surface is in the map of the client (`<waters>` in `maps/d55/elems.xml`), a haunt with `Under` only holds below it. The other two waters of the same kind on that map lie off every way and do nothing. An achievement of the client (1344) fails when one hits.
 
 Where one arrives and where the ways begin comes from the net of ways and the patrols (`Content.Routes`). For 1001 and 1028 the owner stood at the beginning he remembers (`Starts`).
 

@@ -4,6 +4,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- New: **The water of the Yin Spring.** In the last part of Yemo City the lake hurts whoever steps into it and washes off the rage of the last fight.
+  - `Haunts` has a second place: the lake around the last fight of 1028. Whoever has his feet below its surface (5732 in `maps/d55/elems.xml`, the dry floor is 5740) carries 4210060. The client's program does the rest: a twentieth of the health and twenty stacks of the Five Clouds of Evil (4210061) each second. Wu Yeyu gives those with every blow, at a hundred the player loses his mind.
+  - The dungeon journal says that only this water weakens them. The surface comes from the map of the client. The water is reachable inside the ring, 15 to 40 m from its middle. No export or storage change. Self-test only, D73.
+
 - Fixed: **Checks that do not disturb each other.** The server's own test no longer reports faults that are none when everything is tested at once.
   - A complete run on Windows with export 123 passed 3786 of 3788 checks on 31 December (commit 4d0c9ab). Two deadly blows took a fifth of the health only, because the check of a first fight weakens all enemies to 5 % and every part shares the settings. Another part could put that back later on and leave it so until the end.
   - The weaker enemies now belong to that one fight (`OtherRules`, also for `damage`), and a check only puts back the setting it has changed (`Rule`). No change for players, export or storage. Self-test only.

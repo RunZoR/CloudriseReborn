@@ -40,6 +40,8 @@ sealed partial class Fight
     internal void LifeForTest(long pid, double part) { lock (_lock) if (_players.TryGetValue(pid, out var p)) p.Part = part; }
 
     internal int HeartsForTest(int scene) { lock (_lock) return HeartsOn(scene); }
+    /// <summary>So many stacks of a buff at once, from somebody.</summary>
+    internal void GiveForTest(long who, int buff, long from, int stacks) { lock (_lock) Buffs.Give(who, buff, stacks, 0, from); }
 
     /// <summary>Posts to practise on cannot be thrown. This supplies just the target the opening effect would have noted.</summary>
     internal bool HasBuffForTest(long uid, int tid) { lock (_lock) return Buffs.Has(uid, tid); }

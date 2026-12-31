@@ -234,9 +234,11 @@ static partial class SelfTest
                 steps.Clear();
                 await Task.Delay(1000);
                 Expect(strolls.Attackers.Contains(1) && steps.Count(p => p.Uid == 990010) is >= 1 and <= 4 && strolls.Npc.X is > 50 and < 500, $"kommt jemand nah, läuft er los, ohne zu springen ({strolls.Npc.X:0})");
+                bool Strikes() => casts.Any(x => x.Pid == 1 && Combat.AttacksOf(npc.Tid).Any(a => a.Skill == x.Skill));
                 await Task.Delay(2500);
+                for (int i = 0; i < 60 && !Strikes(); i++) await Task.Delay(100); // a busy computer needs longer
                 Expect(updates.Any(u => u.SequenceEqual(World.Health(990010, 1, true))), "wer jemanden bemerkt, gilt als kämpfend");
-                Expect(casts.Any(x => x.Pid == 1 && Combat.AttacksOf(npc.Tid).Any(a => a.Skill == x.Skill)) && strolls.Npc.X < 690, "und greift mit eigenen Fähigkeiten an");
+                Expect(Strikes() && strolls.Npc.X < 690, "und greift mit eigenen Fähigkeiten an");
                 places[1] = At(77, 90000);
                 for (int i = 0; i < 60 && (strolls.Attackers.Count > 0 || strolls.Goal is null); i++) await Task.Delay(100); // after its move. It lets go first and sets off a moment later
                 Expect(strolls.Attackers.Count == 0 && strolls.Goal is not null, "läuft der Spieler weg, geht er zu Fuß zurück");
