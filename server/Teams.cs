@@ -149,6 +149,15 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
         }
     }
 
+    public void PortraitChanged(Connection c)
+    {
+        lock (_lock)
+        {
+            long pid = PidOf(c);
+            if (_of.GetValueOrDefault(pid) is { } team && team.Find(pid) is { } member) Refresh(team, member);
+        }
+    }
+
     /// <summary>The player has left the world. It stays in its group.</summary>
     public void Left(Connection c)
     {

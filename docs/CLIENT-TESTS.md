@@ -139,7 +139,7 @@ These scenarios describe acceptance goals. Confirm version support and rules bef
 | T36 | open | GRP-003 — Lose a member mid-run, fill the vacancy and check copy identity, spawn safety and earlier boss rewards. |  |
 | T37 | open | SOC-001 — Invite, decline, accept, relog and end the relationship. Verify both lists and repeated reward handling. |  |
 | T38 | open | SOC-002 — Edit and cancel, then save and relog. Inspect from another account and check ownership. |  |
-| T39 | open | SOC-003 — Unlock a portrait, select it and switch back. Compare peer views after relog and try a locked choice. |  |
+| T39 | open | SOC-003 — With two ordinary accounts, buy a portrait voucher from a supported merchant, use it and select the image and a frame through Change Avatar. Compare the owner, nearby peer, party, friends and inspection. Reconnect and verify the character selection screen, saved choice and ownership on a second eligible character of the same account. Switch back to the starter image and base frame. Try a locked choice and a duplicate voucher. | 2026-12-31 server self-test covers a merchant purchase, image and frame unlocks, duplicate use, locked and wrong-slot selection, switch-back, peer updates, reconnect and database reopen. Real client open. |
 | T40 | open | GLD-001 — Compare officer and member starts, join together and check guild progress, rewards and repeat limits. |  |
 | T41 | open | GLD-002 — Visit as a member and outsider, change rank and leave the guild. Check access and safe return. |  |
 | T42 | open | GLD-003 — Enroll two eligible guilds, contest an objective and check results, departure and cleanup. |  |

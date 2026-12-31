@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-31
 
+- New: **Portraits and frames** Unlock portraits and frames from vouchers and choose how your character appears to other players.
+  - SOC-003. Account-wide unlocks and per-character choices. Export 131, database step 24. Server self-test only, real-client check T39 remains open.
+
 - New: **Character online time** Each character now keeps its time spent online.
   - Counts after entering the world, including map loads. Earlier time is unavailable; biography conditions remain for BIO-001. Saved apart from the quests, so a second sign-in cannot touch quest progress. Self-test only, database step 23, W18 open.
 

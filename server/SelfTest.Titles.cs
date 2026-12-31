@@ -84,6 +84,35 @@ static partial class SelfTest
         await Arrive(b);
 
         async Task<(List<object?[]> Said, List<(int Type, byte[] Frame)> Shown)> Use(int tid) { var (uid, place, slot) = In(c.Items!, tid); return await Do(a, 502, uid, place, slot); }
+        const int PortraitVoucher = 16786986, Avatar = 357, FrameVoucher = 16844321, Frame = 105, FrameShop = 33;
+        int originalIcon = (int)((long)c.Selected![Portraits.Property]! >> 16);
+        Expect(originalIcon > 0 && Portraits.All[0].Frame && Items.UseOf(PortraitVoucher)?.Portrait == Avatar, "Portraits: starter icon, base frame and voucher come from the client tables");
+        long packed = Portraits.Pack(Avatar, 0);
+        await Do(a, Portraits.Select, Avatar, 0);
+        await Do(a, Portraits.Select, originalIcon, Avatar);
+        Expect(c.Items!.ChosenPortrait is null, "Portraits: locked and wrong-slot choices are refused");
+        await Do(a, 115, 0, $"!item {PortraitVoucher} 2");
+        var reward = await Use(PortraitVoucher);
+        Expect(reward.Said.Any(m => m is [(long)Portraits.Unlocked, (long)Avatar]) && c.Items.Count(PortraitVoucher) == 1, "Portraits: a voucher is consumed and announces its unlock");
+        Expect((await Use(PortraitVoucher)).Said.All(m => m is not [(long)Portraits.Unlocked, ..]) && c.Items.Count(PortraitVoucher) == 1, "Portraits: a duplicate voucher is retained");
+        var savedPlace = c.Place;
+        var frameSeller = Shops.On(3).First(s => s.Shop == FrameShop).Npc;
+        int frameSlot = Array.IndexOf(Shops.GoodsOf(FrameShop), FrameVoucher) + 1;
+        Expect(frameSlot > 0 && Items.UseOf(FrameVoucher)?.Portrait == Frame, "Portraits: the faction merchant offers a frame voucher");
+        c.Place = savedPlace with { Map = 3, X = frameSeller.X, Y = frameSeller.Y, Z = frameSeller.Z };
+        c.Items.Pay(10_000_000);
+        await Do(a, 115, 0, $"!reputation {Shops.FactionOf(FrameShop)} 100000");
+        Expect(Shops.Buy(c, frameSeller.Uid, FrameShop, frameSlot, 1) is null && c.Items.Count(FrameVoucher) == 1, "Portraits: the merchant sells the frame");
+        c.Place = savedPlace;
+        Expect((await Use(FrameVoucher)).Said.Any(m => m is [(long)Portraits.Unlocked, (long)Frame]), "Portraits: the frame voucher unlocks its frame");
+        await Do(a, Portraits.Select, Avatar, 0);
+        bool PortraitInUpdate(List<(int Type, byte[] Frame)> frames, long value) => frames.Any(f => f.Type == World.SyncUpdate && f.Frame.AsSpan().SequenceEqual(World.Portrait(pid, value)));
+        Expect(c.Items.ChosenPortrait == packed && PortraitInUpdate((await Until(b)).Shown, packed), "Portraits: the peer receives the new icon");
+        await Do(a, Portraits.Select, originalIcon, 0);
+        Expect(PortraitInUpdate((await Until(b)).Shown, Portraits.Pack(originalIcon, 0)), "Portraits: the peer receives the starter icon again");
+        packed = Portraits.Pack(Avatar, Frame);
+        await Do(a, Portraits.Select, Avatar, Frame);
+        Expect(PortraitInUpdate((await Until(b)).Shown, packed), "Portraits: icon and frame are selected together");
         const int Reward = 16782234, OfReward = 24, Weekly = 16778616, OfWeekly = 118, Womans = 16778052;
         int beside = Titles.ByItem.First(i => Titles.All[i.Value] is { Place: 2, Time: 0 } t && t.Fits(1)).Key, atSide = Titles.Of(beside);
 
@@ -138,8 +167,14 @@ static partial class SelfTest
         await Say(a, 10, pid);
         var back = await Arrive(a);
         c = game.PlayerForTest(pid)!;
+        var portraitProp = new Props();
+        portraitProp.Add(Portraits.Active, packed);
+        bool PortraitOnEntry(List<(int Type, byte[] Frame)> frames) => frames.Any(f => f.Type == World.SyncEnter && BinaryPrimitives.ReadInt64LittleEndian(f.Frame) == pid && f.Frame.AsSpan().IndexOf(portraitProp.ToArray()) >= 0);
+        Expect(PortraitOnEntry(back.Shown) && c.Mall!.Wallet.HasPortrait(Avatar), "Portraits: selection and unlock survive reconnect");
         Expect(back.Said.Any(m => m is [(long)Titles.Whole, LuaTable list] && list[(long)OfReward] is LuaTable && list[(long)atSide] is LuaTable) && Tells(back.Shown, pid, OfReward), "Titles: still there and worn after a new login");
-        Expect(Tells((await Until(b)).Shown, pid, OfReward), "Titles: whoever meets the player sees it");
+        var peerAfterRelog = (await Until(b)).Shown;
+        Expect(Tells(peerAfterRelog, pid, OfReward), "Titles: whoever meets the player sees it");
+        Expect(PortraitOnEntry(peerAfterRelog), "Portraits: the peer sees the saved portrait");
 
         // From a quest whose achievement has a title
         var (quest, deed) = Titles.ByQuest.First();
@@ -167,5 +202,9 @@ static partial class SelfTest
         stop.Cancel();
         await serve;
         await game.Closed(TimeSpan.FromSeconds(3));
+        using var reopened = new Database(dir);
+        var storedWallet = Wallet.From(reopened.LoadAccount("Titel"));
+        Expect(storedWallet.HasPortrait(Avatar) && storedWallet.HasPortrait(Frame) && reopened.People([pid])[pid].Portrait == packed,
+            "Portraits: account unlocks and the public choice persist after a database reopen");
     }
 }

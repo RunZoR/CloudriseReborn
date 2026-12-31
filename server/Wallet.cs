@@ -9,6 +9,7 @@ sealed class Wallet
     public readonly Lock Gate = new();
     readonly SortedDictionary<int, (int Price, string At)> _clothes = [];
     readonly SortedDictionary<int, string> _mounts = [];
+    readonly SortedSet<int> _portraits = [];
     long _coins;
 
     public long Coins { get { lock (Gate) return _coins; } }
@@ -33,13 +34,17 @@ sealed class Wallet
     public bool AddMount(int id) { lock (Gate) return _mounts.TryAdd(id, Database.Now); }
     public int[] MountIds { get { lock (Gate) return [.. _mounts.Keys]; } }
     public string? MountSince(int id) { lock (Gate) return _mounts.GetValueOrDefault(id); }
+    public bool HasPortrait(int id) { lock (Gate) return _portraits.Contains(id); }
+    public bool AddPortrait(int id) { lock (Gate) return _portraits.Add(id); }
+    public int[] PortraitIds { get { lock (Gate) return [.. _portraits]; } }
 
     public LuaTable Save()
     {
         lock (Gate)
             return new LuaTable().Set("coins", _coins)
                 .Set("exteriors", new LuaTable([.. _clothes.Select(o => (object?)new LuaTable((long)o.Key, (long)o.Value.Price, o.Value.At))]))
-                .Set("mounts", new LuaTable([.. _mounts.Select(m => (object?)new LuaTable((long)m.Key, m.Value))]));
+                .Set("mounts", new LuaTable([.. _mounts.Select(m => (object?)new LuaTable((long)m.Key, m.Value))]))
+                .Set("portraits", new LuaTable([.. _portraits.Select(id => (object?)new LuaTable((long)id))]));
     }
 
     public static Wallet From(LuaTable saved, int? startCoins = null)
@@ -50,6 +55,8 @@ sealed class Wallet
             if (o.Array is [long id, long price, string at]) w._clothes[(int)id] = ((int)price, at);
         foreach (var o in (saved["mounts"] as LuaTable)?.Array.OfType<LuaTable>() ?? [])
             if (o.Array is [long id, string at]) w._mounts[(int)id] = at;
+        foreach (var p in (saved["portraits"] as LuaTable)?.Array.OfType<LuaTable>() ?? [])
+            if (p.Array is [long id and > 0 and <= ushort.MaxValue]) w._portraits.Add((int)id);
         return w;
     }
 }

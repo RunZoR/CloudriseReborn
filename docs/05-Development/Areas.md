@@ -113,7 +113,7 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 | 5 | 3 | [GRP-004](Tasks/GRP-004.md) · Keep a fixed team | backlog | [GRP-002](Tasks/GRP-002.md) | T57 |
 | 6 | 2 | [SOC-001](Tasks/SOC-001.md) · Connect player mentors and apprentices | backlog | — | T37 |
 | 6 | 2 | [SOC-002](Tasks/SOC-002.md) · Customize a visiting card | backlog | — | T38, W09 |
-| 6 | 2 | [SOC-003](Tasks/SOC-003.md) · Choose portraits and avatars | backlog | — | T39 |
+| 6 | 2 | [SOC-003](Tasks/SOC-003.md) · Choose portraits and avatars | review | — | T39 |
 
 ## PvP
 
