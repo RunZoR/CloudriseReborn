@@ -4,3 +4,4 @@
 
 - 🔒 [QST-004](https://github.com/RunZoR/CloudriseReborn/blob/main/docs/05-Development/Tasks/QST-004.md) · Chris-Claude-Q · 2026-12-31T12:42:18.447Z · `51620cb9-d69c-41ca-acfd-1c5f7ebdfccd`
 - 🔒 [FSH-001](https://github.com/RunZoR/CloudriseReborn/blob/main/docs/05-Development/Tasks/FSH-001.md) · Orch-C · 2026-12-31T18:20:42.358Z · `ca8af6e9-f17c-461f-9188-9cd6a8270004`
+- 🔒 [EQP-051](https://github.com/RunZoR/CloudriseReborn/blob/main/docs/05-Development/Tasks/EQP-051.md) · Orch-D · 2026-12-31T21:20:41.237Z · `cc1681b5-0216-4f8c-a468-e5f9394ca488`
