@@ -30,6 +30,7 @@ sealed partial class Fight
         {
             if (e.Dead || e.Life != life) return;
             var fighters = Fighters(e).Where(p => z.Has == 0 || Buffs.Has(p, z.Has)).ToArray();
+            if (z.On == "pair") { Link(e, life, target, step, z, next, fighters); return; }
             var helper = step.By != 0 ? Called(e, step.By) : null;
             if (step.By != 0 && helper is null) return; // destroyed before it was done
             var from = helper?.Npc ?? e.Npc;
@@ -78,11 +79,15 @@ sealed partial class Fight
                 if (_fallen.ContainsKey(pid) || where(pid) is not { } now || now.Scene != e.Scene) return;
                 at = now with { Face = 0 };
             }
+            if (z.Wakes > 0) foreach (var c in e.Run?.Clouds ?? []) if (c.Bursts && c.At is { } lies && Way(lies, at) < z.Wakes) c.SetOff = true;
+            if (z.Grows > 0) { _ = Wall(e, target, step, z, next, at); return; }
+            if (z.Swells > 0) { _ = Swell(e, target, step, z, next, at); return; }
             if (z.Drifts > 0) { _ = Drift(e, step, z); return; }
             if (z.Circles != 0 || z.Chases > 0 || z.Shoots != 0 || z.Bound || z.Reacts.Length > 0 || z.Hatches.Length > 0) { _ = Roam(e, target, step, z, next, at); return; }
             if (z.Box > 0) for (int i = 0; i < 4; i++) Set(e, z.Thing, Before(at with { Face = i * 90 }, z.Box), z.Radius, Math.Max(0.5, z.Lasts));
             else if (z.Thing != 0) Set(e, z.Thing, z.Ahead > 0 && z.Width > 0 ? Before(at, z.Ahead) : at, z.Radius, Math.Max(0.5, z.Lasts));
             if (z.Leaves != 0) Appear(e, z.Leaves, at, true);
+            if (z.Calls != 0) Appear(e, z.Calls, at, false);
         }
         Beat(e, life, e.Run, target, step, z, next, at, Environment.TickCount64 + (long)(z.Lasts * 1000));
     }
@@ -109,7 +114,7 @@ sealed partial class Fight
         foreach (long pid in struck)
         {
             next[pid] = now + (long)(z.Every * 1000) - 50;
-            if (z.Ratio > 0) Hurt(pid, e.Npc.Uid, Stats.EnemyBlow(e.Npc.Level) * e.Npc.Power * Buffs.AttackOf(e.Npc.Uid) * z.Ratio * Harder(e, z, pid) / (z.Share ? struck.Length : 1), false, step.Skill, z.Effect, false, fell);
+            if (z.Ratio > 0) Hurt(pid, e.Npc.Uid, Stats.EnemyBlow(e.Npc.Level) * e.Npc.Power * Buffs.AttackOf(e.Npc.Uid) * z.Ratio * Harder(e, z, pid) / (z.Share ? struck.Length : 1), false, step.Skill != 0 ? step.Skill : step.As, z.Effect, false, fell);
             if (z.Buff != 0 && !_fallen.ContainsKey(pid)) { Bless(pid, e.Npc.Uid, [new(z.Buff, z.Stacks, (int)(z.BuffLasts * 1000))]); Ripen(e, pid, z.Buff); }
             foreach (int buff in z.Frees) Buffs.Remove(pid, buff);
             if (z.Sends && !_fallen.ContainsKey(pid)) Send(e, pid);

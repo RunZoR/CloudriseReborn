@@ -19,6 +19,8 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public long RiderBefore; // who sat there last, to take it away
     public long SingsUntil; // until then a breakable skill can be stopped
     public int Sings; // which one
+    public int Needed; // how many it takes to stop it
+    public readonly HashSet<long> Stoppers = []; // who has tried
     public bool Returns => Scene == Map && CalledBy == 0; // on a copy the defeated stay away until it is reset
     public DateTime Back; // when it returns after its defeat
     public double Hp = Stats.EnemyHealth(npc.Level) * npc.Size;

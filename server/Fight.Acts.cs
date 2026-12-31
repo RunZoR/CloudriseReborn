@@ -441,7 +441,7 @@ sealed partial class Fight
                 if (Row["is_counter"] is not 0L && Lua.True(Row["is_counter"]) && S.F._enemies.GetValueOrDefault(target.Uid) is { } singer && by.Relation(target) < 0 && Environment.TickCount64 < singer.SingsUntil)
                 {
                     r["counter_tid"] = (long)Math.Max(1, singer.Sings);
-                    S.F.Break(singer);
+                    S.F.Break(singer, by.Real.Uid);
                 }
                 S.Emit(by.Uid, 10, r);
                 S.Emit(target.Uid, 11, r);

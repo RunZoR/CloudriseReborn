@@ -1,0 +1,18 @@
+{
+  "boss": 1475,
+  "name": "Jiang Kanhua",
+  "basic": 4101115,
+  "modes": [3],
+  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard zones hit is our own choice. Stones and poison lie for four minutes at most.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 10.8, "every": 41.4, "skill": 4101124, "target": "tank", "damage": 0, "zones": [{"on": "boss", "at": 2.6, "radius": 250, "ratio": 1.0, "effect": 620114}, {"on": "boss", "at": 4.6, "thing": 3332028, "radius": 250, "lasts": 240, "every": 0.5, "ratio": 0.12, "effect": 620117, "feeds": 3333040, "reacts": [3324023], "meets": 900, "bursts": true, "into": [{"after": 1.2, "radius": 4000, "ratio": 0.5, "effect": 600021}, {"after": 1.2, "radius": 100, "swells": 1300, "lasts": 5.2, "thing": 3324026, "ratio": 0.7, "effect": 6600009, "push": [800, 0.5]}]}], "warn": "Pull him out of the poison!" },
+        { "at": 23.7, "every": 62.7, "skill": 4101120, "target": "tank", "damage": 0.5, "warn": "He spits poison in front of him!" },
+        { "at": 31.0, "every": 47.6, "skill": 4101127, "target": "random", "damage": 0, "zones": [{"on": "random", "count": 1, "follow": true, "at": 5.6, "thing": 3324023, "radius": 500, "lasts": 240, "every": 0.5, "ratio": 0.06, "first": 1.6, "effect": 620116, "buff": 3333033, "reacts": [3324023, 3332028], "meets": 900, "bursts": true, "into": [{"after": 1.2, "radius": 4000, "ratio": 0.5, "effect": 600021}, {"after": 1.2, "radius": 100, "swells": 1300, "lasts": 5.2, "thing": 3324025, "ratio": 0.5, "effect": 6600010}]}], "warn": "Firestone: away from other stones and the poison!" },
+        { "at": 114.7, "every": 57.4, "skill": 4101126, "target": "tank", "damage": 0, "zones": [{"on": "around", "count": 6, "within": [0, 1400], "at": 1.5, "times": 10, "pause": 2, "after": 1.5, "stays": true, "sign": "npc/boss_rider_seal003", "size": 0.6, "radius": 200, "ratio": 0.8, "effect": 620115, "wakes": 600}], "warn": "Falling stones: they set off what lies there!", "color": "yellow" }
+      ]
+    }
+  ]
+}

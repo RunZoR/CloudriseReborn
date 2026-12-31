@@ -16,7 +16,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     /// <summary>Properties that protect from one kind of control up to a level, and its bits (module/buff, immune_prop__crowd_control_map).</summary>
     public static readonly (string Prop, int Control)[] Immunities = [("prop_combat_slow_down_immune_lv", 33), ("prop_combat_stun_immune_lv", 66), ("prop_combat_freeze_immune_lv", 4), ("prop_combat_immobilize_immune_lv", 136),
         ("prop_combat_silence_immune_lv", 272), ("prop_combat_sleep_immune_lv", 1536), ("prop_combat_charm_immune_lv", 6144)];
-    static readonly string[] Speed = ["prop_num_erat_speed", "prop_num_eadd_speed"], Slower = ["prop_num_erat_speed_slow", "prop_num_eadd_speed_slow"], Attack = ["prop_num_rat_pd", "prop_num_erat_pd", "prop_num_erat_md", "prop_num_erat_main"];
+    static readonly string[] Speed = ["prop_num_erat_speed", "prop_num_eadd_speed"], Slower = ["prop_num_erat_speed_slow", "prop_num_eadd_speed_slow"], Attack = ["prop_num_rat_pd", "prop_num_erat_ad", "prop_num_erat_pd", "prop_num_erat_md", "prop_num_erat_main"];
     // Kinds of control as bits, from the client's combat_crowd_control
     const int Slowed = 1 | 32, Stunned = 2 | 64, Helpless = 2 | 64 | 4 | 512 | 1024 | 2048 | 4096, Rooted = 8 | 128;
 

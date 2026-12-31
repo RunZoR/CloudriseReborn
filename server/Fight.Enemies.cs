@@ -58,7 +58,10 @@ sealed partial class Fight
                 if (step.While != 0 && Called(e, step.While) is null) { e.NextAct = now; return; }
                 if (step.IfAll != 0 && !(Fighters(e) is { Length: > 0 } there && there.All(pid => Buffs.Find(pid, step.IfAll)?.Stack >= Combat.BuffOf(step.IfAll)?.Stacks))) { e.NextAct = now; return; }
                 if (step.Jails && !Guilty(e).Any()) { e.NextAct = now; return; }
+                if (step.Alone > 0 && Fighters(e).Any(pid => where(pid) is { } p && Way(e.Npc, p.X, p.Y) <= step.Alone)) { e.NextAct = now; return; }
+                if (step is { Skill: > 0, IfAtMost: { } most } && _enemies.Values.Count(o => o.CalledBy == e.Npc.Uid && !o.Dead) > most) { e.NextAct = now; return; }
                 Extras(e, step, now);
+                if (step is { Skill: 0, Zones.Length: > 0 }) Lay(e, e.Life, Aimed(e, step.Target, target).Pid, step, 0);
                 if (step.Skill == 0) { if (step.Busy > 0) Stand(e, now); e.NextAct = now + (long)(step.Busy * 1000); return; } // the next one may be due as well
                 doing = step;
                 chosen = Scripted(attacks, step.Skill) is var usual ? usual with { Strength = usual.Strength * step.Damage, Swings = step.Swings, Cools = step.Cools } : null;
@@ -68,6 +71,7 @@ sealed partial class Fight
             }
             else
             {
+                if (run.Phase.Quiet) { Stand(e, now); e.NextAct = Math.Min(run.NextAt, now + 500); return; }
                 chosen = target.Way <= attacks[0].Reach ? attacks[0] : null;
                 // Better a short wait than a step that comes too late.
                 if (chosen is not null && run.NextAt < now + chosen.Lasts + 200) { e.NextAct = run.NextAt; return; }
@@ -78,7 +82,7 @@ sealed partial class Fight
         if (chosen is not { } attack)
         {
             e.NextAct = Math.Min(e.NextAct, now + WalkEvery - 50); // the clock is never exact, and a beat left out lets it stop on its way
-            if (Buffs.IsRooted(e.Npc.Uid)) { Stand(e, now); return; }
+            if (Buffs.IsRooted(e.Npc.Uid) || run?.Plan.Rooted == true) { Stand(e, now); return; }
             double part = Math.Max(0, (target.Way - attacks[0].Reach * 0.6) / Math.Max(1, target.Way));
             var (leadX, leadY) = Lead(e, target.Pid, target.At, now);
             Walk(e, e.Npc.X + (target.At.X - e.Npc.X) * part + leadX, e.Npc.Y + (target.At.Y - e.Npc.Y) * part + leadY, target.At.Z, PaceTo(e, target.Way) * (Buffs.IsSlowed(e.Npc.Uid) ? Slow : 1), now);
@@ -103,6 +107,8 @@ sealed partial class Fight
         e.NextAct = now + Math.Max(ActEvery, doing is { Busy: > 0 } ? (int)(doing.Busy * 1000) + late : attack.Lasts + 200); // it stands still until the move is over
         if (e.Run is not null && attack.Skill != attacks[0].Skill) Note(e, now, $"skill {attack.Skill}");
         (e.SingsUntil, e.Sings) = (doing is { Breakable: true } && !(run!.Plan.Steady is > 0 and var steady && Buffs.Has(e.Npc.Uid, steady)) ? now + attack.Sing + (int)(doing!.Channels * 1000) : 0, attack.Skill);
+        e.Stoppers.Clear();
+        e.Needed = doing is { Together: true } ? Math.Max(1, Fighters(e).Length / 2) : 1;
         var rush = doing?.Rush is { } times ? Rush(e, at, target.At, [times[0] + late / 1000.0, times[1] + late / 1000.0], doing.Away) : null;
         long life = e.Life;
         if (doing is { Mark: > 0 }) _ = Later(attack.Sing, () => Mark(e, life, target.Pid, doing));
@@ -116,6 +122,7 @@ sealed partial class Fight
         else if (doing is { Hunts.Length: > 0 }) _ = Later(attack.Sing, () => _ = Chase(e, life, target.Pid, doing));
         else if (doing is { Rolls.Length: > 0 }) _ = Later(attack.Sing, () => _ = Roll(e, life, target.Pid, doing));
         else if (doing is { Zones.Length: > 0 }) Lay(e, life, target.Pid, doing, late);
+        if (doing is { Ring: { } ring }) _ = Later(attack.Sing, () => _ = Turn(e, life, target.Pid, doing, ring));
         if (doing is { With: > 0 }) Join(e, doing.With, attack, doing, target.Pid);
         if (doing is { Cover: > 0 }) _ = Later(attack.Lasts, () => { lock (_lock) foreach (var o in Kind(e, doing.Cover)) Dismiss(o); });
         if (doing is { Damage: > 0 } && BossSkill(e, attack, target.Pid, target.At)) return;
@@ -376,7 +383,7 @@ sealed partial class Fight
         if (e is not null && buffs.FirstOrDefault(b => b.Buff == Combat.Taunt) is { } taunt && where(from) is not null) Provoke(e, from, taunt.Lasts); // a boss as well
         if (firm && buffs.Where(b => Combat.BuffOf(b.Buff) is { Control: not 0 }).ToArray() is { Length: > 0 } holds)
         {
-            Break(e!);
+            Break(e!, from);
             // With its shell it cannot be held, but that costs the shell as much as an attack of that length.
             if (dents) Dent(e!, holds.Sum(b => Math.Clamp(b.Lasts > 0 ? b.Lasts : Combat.BuffOf(b.Buff)!.Time, 0, 6000)) / 10.0);
         }
@@ -430,6 +437,7 @@ sealed partial class Fight
         // The order of the client's combat/compute_result_system: amount plus share of the attack, then the defence, then a critical hit.
         if (e.Safe || e.Run is { Phase.Immune: true }) mean = 0;
         mean *= e.Run?.Phase.Taken ?? 1;
+        if (e.Run is { Walls.Length: > 0 } walled && Walled(e, walled, pid)) mean = 0;
         mean *= Buffs.Through(e.Npc.Uid) * (pure ? 1 : 1 - Math.Max(0, Stats.EnemyDefence(e.Npc.Level) - Buffs.Sum(e.Npc.Uid, Buffs.Armor)));
         return Damage(mean, ChanceOf(pid, stats), Buffs.Sum(pid, Buffs.CriticalBonus));
     }
@@ -452,6 +460,7 @@ sealed partial class Fight
         died.Add((e, [.. e.Attackers.Where(e.Threat.ContainsKey)])); // not those it has only noticed
         e.Life++;
         e.Deaths++;
+        Fallen(e);
         Gather(e, true);
         SendAway(e);
         Calmed(e);

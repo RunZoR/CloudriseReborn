@@ -8,10 +8,11 @@ sealed partial class Fight
     internal int StackForTest(long uid, int tid) { lock (_lock) return Buffs.Find(uid, tid)?.Stack ?? 0; }
     internal void DentForTest(Enemy e, double by) { lock (_lock) Dent(e, by); }
     internal void LoseForTest(Enemy e, long pid, double damage) { lock (_lock) Lose(e, pid, damage, false, 0, 0, false, []); }
-    internal void BreakForTest(Enemy e) { lock (_lock) Break(e); }
+    internal void BreakForTest(Enemy e, long by = 0) { lock (_lock) Break(e, by); }
     internal double HarderForTest(Enemy e, Choreography.Zone z, long pid) { lock (_lock) return Harder(e, z, pid); }
     /// <summary>How hard a blow of this strength would hit an enemy.</summary>
     internal double BlowForTest(Enemy e, long pid, double mean) { lock (_lock) return Blow(e, pid, Stats.Bare, mean, true).Damage; }
+    internal double AttackForTest(long uid) { lock (_lock) return Buffs.AttackOf(uid); }
     internal bool HasBuffForTest(long uid, int tid) { lock (_lock) return Buffs.Has(uid, tid); }
     internal bool HasMarkerForTest(long pid) { lock (_lock) return _stage!.Of(pid)!.Things.Any(d => d.Tid == 1030011 && d.Spot.X == 2000 && d.Spot.Y == 0); }
 

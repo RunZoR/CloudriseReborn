@@ -1,0 +1,22 @@
+{
+  "boss": 1474,
+  "name": "Xiefang Colossus",
+  "basic": 4101101,
+  "modes": [7],
+  "rooted": true,
+  "note": "First casts follow a player's warning files of 2022, repeats without a measurement are guessed. Skills, targets and difficulties follow the dungeon journal, zones and helpers the installed scripts, how hard zones hit is our own choice. How fast the slabs go around him and when they come again is guessed. Each keeps off attacks from an eighth of the circle.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 3, "every": 5.1, "skill": 4101107, "target": "tank", "damage": 0.5, "alone": 600, "warn": "Somebody has to stand next to him!", "note": "only when nobody is within his reach" },
+        { "at": 14, "every": 31, "skill": 4101102, "target": "random", "damage": 0, "zones": [{"on": "target", "follow": true, "at": 5.2, "radius": 500, "ratio": 3.5, "share": true, "effect": 620057}], "warn": "Share the boulder!", "note": "time guessed" },
+        { "at": 20, "every": 23, "as": 4101130, "target": "tank", "zones": [{"on": "random", "at": 0, "after": 2, "sign": "npc/boss_rider_seal003", "radius": 300, "ratio": 1.0, "effect": 620116}], "note": "time guessed" },
+        { "at": 31.2, "every": 135.0, "skill": 4101104, "target": "tank", "damage": 0, "zones": [{"on": "around", "count": 8, "within": [900, 1700], "at": 2.3, "after": 1.5, "sign": "npc/boss_rider_seal003", "radius": 300, "ratio": 0.6, "effect": 600025, "leaves": 1487}], "warn": "Destroy the slabs!", "color": "yellow" },
+        { "at": 35.1, "every": 45.1, "skill": 4101103, "target": "random", "damage": 0, "zones": [{"on": "boss", "turns": [0], "at": 2.17, "radius": 2000, "width": 500, "ratio": 1.6, "effect": 620060, "push": [1500, 0.2]}], "warn": "He hits somebody far away: out of the lane!" },
+        { "at": 45, "every": 40, "as": 4101131, "target": "tank", "zones": [{"on": "around", "count": 2, "within": [800, 1600], "at": 0, "after": 12, "stands": 1560, "radius": 900, "ratio": 2.5, "effect": 600025, "push": [2000, 0.5]}], "warn": "Dangerous slabs: destroy them or get away!", "color": "yellow", "note": "time guessed" },
+        { "at": 102.8, "every": 135.0, "skill": 4101105, "target": "tank", "damage": 0, "busy": 32, "zones": [{"on": "boss", "at": 2.1, "radius": 1000, "push": [1000, 0.3]}], "ring": {"npc": 1487, "far": 850, "speed": 12, "lasts": 30, "buff": 3324015, "wind": {"on": "boss", "angle": 45, "radius": 3000, "every": 1, "ratio": 0.08, "effect": 600028, "buff": 3333033}}, "warn": "Attack through the gap between the slabs!" }
+      ]
+    }
+  ]
+}
