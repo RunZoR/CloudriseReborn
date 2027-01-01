@@ -187,6 +187,13 @@ sealed partial class Ground
         return Math.Abs(n.X - x) < 500 && Math.Abs(n.Y - y) < 500 ? [x, y, n.Z, 0] : null;
     }
 
+    /// <summary>The spot of the net closest to a place, whatever its height. Unlike <see cref="At"/> one can stand there for certain. Null if there is none nearby.</summary>
+    public float[]? SpotAt(float x, float y)
+    {
+        var n = _nodes.MinBy(n => (n.X - x) * (n.X - x) + (n.Y - y) * (n.Y - y));
+        return Math.Abs(n.X - x) < 500 && Math.Abs(n.Y - y) < 500 ? [n.X, n.Y, n.Z] : null;
+    }
+
     /// <summary>The spot closest to the wanted distance and direction from a place, on about the same height. Null if there is none nearby.</summary>
     public float[]? Near(float[] at, double distance, double angle, float[]? taken = null)
     {

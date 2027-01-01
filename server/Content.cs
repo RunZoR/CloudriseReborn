@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 147; // raise it when the exported files change, then they are created again
+    public const int Version = 148; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, along the dry corridor of its floor (see Game.Mausoleum), at least 3 m from the ponds beside it.
@@ -2186,7 +2186,7 @@ static partial class Content
             if (groundOf(x.Map)?.At(at[0], at[1]) is { } below) Put(x, [at[0], at[1], below[2]], Num(Sub(shot, "tOri"), 1L) + 180, "camera");
         }
         foreach (var x in talks)
-            if (AreaOf(t, x.Map, x.Tid) is var (ax, ay) && groundOf(x.Map)?.At(ax, ay) is { } below) Put(x, [ax, ay, below[2]], 0, "area");
+            if (AreaOf(t, x.Map, x.Tid) is var (ax, ay) && groundOf(x.Map)?.SpotAt(ax, ay) is { } spot) Put(x, [spot[0], spot[1], spot[2]], 0, "area"); // the middle itself can be inside a building or a rock
     }
 
     /// <summary>

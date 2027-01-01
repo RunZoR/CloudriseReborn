@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2027-01-01
 
+- Fixed: **The story goes on after An Ominous Message** The person who gives the next quest stands in the open now and can be talked to.
+  - PRG-001: NPC 20049 (quests 844 and 5591) stood in the middle of a named area, where the waypoint net of maps 1 and 22 has a gap. Places taken from an area are now the nearest spot of the net. Export 148, no database step. Self-test only, W17 open.
 - Fixed: **Story no longer stands still after a fight** Summoners get out of a fight again, so scenes and journeys of the story go on.
   - PRG-001: Buffs on a removed thing of the table `dummy` were never ended, so 1051029 to 1051031 went on casting 1054003 to 1054005. Walking beasts forget fallen targets and those more than 50 m from their master. Scene 116 and the journey to NPC 5615 after 2955 had waited for that. Self-test only, no export or database step, W11 and K18 open.
 - Improved: **Quest objects appear when they are needed** Things you only need for a quest show up with its step and vanish after use.
