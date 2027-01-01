@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Diagnostics;
 
 namespace CloudriseReborn;
 
@@ -9,13 +10,13 @@ static partial class SelfTest
         const long pid = 1;
         var at = new Place(5, 0, 0, 0, 0);
         var stats = Stats.Bare;
-        long impact = 0;
+        long release = 0, impact = 0;
         var hits = new System.Collections.Concurrent.ConcurrentQueue<long>();
         var fight = new Fight((_, _, _, _) => { }, (_, _, m) =>
         {
             if (m[0] is World.CombatResult && m[2] is long target)
             {
-                Interlocked.Exchange(ref impact, Environment.TickCount64);
+                Interlocked.Exchange(ref impact, Stopwatch.GetTimestamp());
                 hits.Enqueue(target);
             }
         }, (_, _) => { }, id => id == pid ? at : null, (_, _, _) => { }, _ => stats, _ => null,
@@ -32,6 +33,10 @@ static partial class SelfTest
             _ => null
         };
         fight.UsePrograms(true, new Library(_ => null, Row));
+        fight.FlightStartedForTest = effect =>
+        {
+            if (effect == 900403) Interlocked.Exchange(ref release, Stopwatch.GetTimestamp());
+        };
         Expect(fight.ProbeFlight(pid, 2500, 500, 0, 0) == 200 && fight.ProbeFlight(pid, 2500, 1500, 0, 0) == 600,
             "The same projectile takes three times as long over fifteen metres as over five");
         Expect(fight.ProbeFlight(pid, 0, 500, 0, 0) == 0 && fight.ProbeFlight(pid, -170, 1500, 0, 0) == 170
@@ -89,12 +94,17 @@ static partial class SelfTest
                 fight.InterruptForTest(pid);
                 Shoot(target, 900404);
                 Expect(hits.Count == count + 1 && hits.Last() == target, "An instant strike lands immediately");
-                long start = Environment.TickCount64;
+                Interlocked.Exchange(ref release, 0);
+                long start = Stopwatch.GetTimestamp();
                 Shoot(target, 900403);
                 for (int i = 0; i < 600 && hits.Count < count + 2; i++) await Task.Delay(10);
-                long elapsed = Interlocked.Read(ref impact) - start;
-                Expect(hits.Count == count + 2 && hits.Last() == target && elapsed >= cast + flight - 20,
-                    $"A {cast} ms cast followed by {flight} ms of flight lands once, never early ({elapsed} ms)");
+                long released = Interlocked.Read(ref release);
+                double castElapsed = Stopwatch.GetElapsedTime(start, released).TotalMilliseconds;
+                double flightElapsed = Stopwatch.GetElapsedTime(released, Interlocked.Read(ref impact)).TotalMilliseconds;
+                // The scheduler rounds each deadline to whole milliseconds.
+                Expect(hits.Count == count + 2 && hits.Last() == target && released >= start
+                    && castElapsed >= cast - 1 && flightElapsed >= flight - 1,
+                    $"A {cast} ms cast followed by {flight} ms of flight lands once, never early (cast {castElapsed:F1} ms, flight {flightElapsed:F1} ms)");
             }
         }
         Expect(hits.Count(h => h == entered.Npc.Uid) == 1, "No interrupted cast hits the earlier ground area occupant");

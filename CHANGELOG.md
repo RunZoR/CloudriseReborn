@@ -7,6 +7,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - Improved: **More reliable spirit hunt and lesson checks**
   - OPS-006: The lantern test checks rewards and respawns after a controlled defeat. Lesson 36 targets the training figure by its NPC template. Server self-tests only, no export or storage change.
 
+- Improved: **Cast and projectile diagnostics** The combat self-test reports cast and flight times separately.
+
+- Improved: **Heart Demon dungeon guide** now documents the two finder difficulties.
+
 - Improved: **Combat test notes** now include delays seen under load.
   Record intermittent lantern and lesson failures during integration.
 

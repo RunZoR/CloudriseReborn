@@ -446,6 +446,7 @@ sealed partial class Fight
                 long? targetVisit = target?.Real.Visit;
                 var enemy = target?.Enemy;
                 long? deaths = enemy?.Deaths;
+                S.F.FlightStartedForTest?.Invoke(Tid);
                 Wait(ms, () =>
                 {
                     if (Owner.Scene != scene || Owner.Real.Visit != visit || Owner.Real.Enemy != source || source?.Life != sourceLife
