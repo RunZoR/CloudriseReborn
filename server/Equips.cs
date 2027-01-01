@@ -218,6 +218,24 @@ sealed class Stats
     public const string PveAttack = "prop_num_pve_d_pmth";
     /// <summary>Without equipment.</summary>
     public static readonly Stats Bare = new(0, Levels.First, []);
+    /// <summary>A battle companion: what the client's table says for its level and role, without equipment.</summary>
+    public static Stats Ally(double health, double attack, double healing, double defence) => new(health, attack, healing, defence);
+    readonly bool _ally;
+    const double AllyCritical = 0.05; // of a companion, an estimate
+    Stats(double health, double attack, double healing, double defence)
+    {
+        (_ally, _main, _ease, Pieces, Power) = (true, "agi", 1, [], 1);
+        (Health, Attack, AttackOnPlayers, Healing, Critical, Reduction) = (Math.Round(health), Math.Round(attack), Math.Round(attack), Math.Round(healing), AllyCritical, defence);
+    }
+    /// <summary>A companion has no ratings that would have to be turned into something first, so the buffs work on its values.</summary>
+    Might OfAlly(Func<string, double> sum)
+    {
+        double L(double own, string name) => Might.Layers(sum, own, name);
+        double attack = Math.Max(0, Math.Round(L(L(Attack, "pd"), "main") * L(1, "ad")));
+        return new(0, attack, attack, Math.Max(0, Math.Round(L(Healing, "heal_value"))), Math.Clamp(L(Critical, "cri"), 0, 1), Math.Max(0, L(Might.UsualBonus, "cri_mul")), Math.Max(0, L(Might.UsualBonus, "cri_mul_heal")), 1, 0, 0,
+            Math.Clamp(L(Reduction, "pdef"), -1, 0.95), Math.Clamp(L(Reduction, "mdef"), -1, 0.95), Math.Max(0, 1 + sum("prop_num_compute_ad")) * Math.Max(0, 1 + sum("prop_num_compute_ad_extra")),
+            sum("prop_num_result_levitate_mul"), sum("prop_num_combat_dmg_endure"), sum("prop_num_combat_dmg_endure_f"));
+    }
 
     /// <summary>
     /// Stars: what the Astral Essence adds, by the same names, see <see cref="Astral.Gains"/>. Way: the way of fighting, 0 or 1. Most: no piece counts for more than one of this level, 0 for
@@ -292,6 +310,7 @@ sealed class Stats
     /// <summary>The same with what buffs and passives change at the moment. Sum: all changes of a property together.</summary>
     public Might With(Func<string, double> sum)
     {
+        if (_ally) return OfAlly(sum);
         double L(double own, string name) => Might.Layers(sum, own, name);
         double Percent(double rating, double points) => rating / (points * _ease * 100);
         string own = _main is "tech" or "spi" ? "m" : "p"; // magical or physical

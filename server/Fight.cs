@@ -33,6 +33,7 @@ sealed class Enemy(Quests.Npc npc, int map, int scene)
     public long SingsUntil; // until then a breakable skill can be stopped
     public int Sings; // which one
     public int Needed; // how many it takes to stop it
+    public (Combat.Attack Attack, long Began, Place Aim)? Doing; // its last skill, for companions who step aside
     public readonly HashSet<long> Stoppers = []; // who has tried
     public bool Returns => Scene == Map && CalledBy == 0 && !Npc.Event; // on a copy the defeated stay away until it is reset
     public DateTime Back; // when it returns after its defeat
@@ -181,6 +182,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             March(now);
             Gather(now);
             KeepTies();
+            Assist(now);
             foreach (var e in _enemies.Values.ToArray()) // a boss may call others
             {
                 if (_bonds.TryGetValue(e.Npc.Uid, out var bond) && !_enemies.ContainsKey(bond.Carrier)) continue; // it hangs on somebody
@@ -237,11 +239,13 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         StopActing(pid);
         Dismount(pid);
         Unhand(pid, told: true);
-        frameToViewers(scene, pid, World.SyncUpdate, World.Health(pid, 0, fighting));
+        var ally = AllyOf(pid);
+        frameToViewers(scene, pid, World.SyncUpdate, World.Health(pid, ally is null ? 0 : 0.001, fighting && ally is null));
         Buffs.Fall(pid);
         Pace(pid);
         foreach (var enemy in _enemies.Values) { enemy.Attackers.Remove(pid); enemy.Threat.Remove(pid); }
         _stage?.Changes(pid, 15, 0L, 1L);
+        if (ally is not null) LieDown(ally);
         return death;
     }
 
@@ -257,6 +261,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         {
             if (where(pid) is not { } at || !_fallen.Remove(pid)) return false;
             _spared[pid] = Environment.TickCount64 + SpareFor;
+            if (AllyOf(pid) is { } ally) { Buffs.Lose(pid, Combat.Rescue, 0); _lent.Remove(pid); GetUp(ally); return true; } // always with all of its health (buff 3002044)
             frameToViewers(at.Scene, pid, World.SyncUpdate, World.Risen(pid));
             Buffs.Lose(pid, Combat.Rescue, 0); // with its end the clients show the light of whoever has raised it
             _stage?.Restart(pid);
@@ -706,7 +711,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     /// <summary>The chosen player, the player itself, or those around.</summary>
     long[] Friends(long pid, Place now, World.Cast cast, int shape, double radius, int most) =>
         shape == 1 ? [cast.Target != 0 && !Apart(pid, cast.Target) && where(cast.Target) is { } there && there.Scene == now.Scene && Math.Abs(there.X - now.X) < HelpReach && Math.Abs(there.Y - now.Y) < HelpReach ? cast.Target : pid]
-            : [.. playersOn(now.Scene).Where(o => !Apart(pid, o) && where(o) is { } p && Math.Sqrt((p.X - now.X) * (p.X - now.X) + (p.Y - now.Y) * (p.Y - now.Y)) <= radius).Take(Math.Clamp(most, 1, 100))];
+            : [.. TroopOn(now.Scene).Where(o => !Apart(pid, o) && where(o) is { } p && Math.Sqrt((p.X - now.X) * (p.X - now.X) + (p.Y - now.Y) * (p.Y - now.Y)) <= radius).Take(Math.Clamp(most, 1, 100))];
 
     readonly Dictionary<long, double> _pace = [];
     /// <summary>How fast a player may run at the moment, 1 is normal.</summary>
@@ -753,7 +758,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             if (_hidden.Contains(owner)) frames.Add((World.SyncUpdate, World.Stealth(owner, true)));
             if (_bonds.TryGetValue(owner, out var bond)) frames.Add((World.ScriptFrame, Pickle.Pack(bond.Told)));
             if (FoeOf(owner) is { } foe) frames.Add((World.SyncUpdate, World.Duels(owner, foe)));
-            if (_fallen.ContainsKey(owner)) frames.Add((World.SyncUpdate, World.Health(owner, 0, false)));
+            if (_fallen.ContainsKey(owner)) frames.Add((World.SyncUpdate, World.Health(owner, IsAlly(owner) ? 0.001 : 0, false)));
             else if (_players.TryGetValue(owner, out var p)) frames.Add((World.SyncUpdate, World.Health(owner, p.Part, true)));
             if (_enemies.TryGetValue(owner, out var enemy) && ThreatsOf(enemy) is { } threats) frames.Add((World.ScriptFrame, threats));
             _stage?.Introduce(owner, viewer == owner, frames);

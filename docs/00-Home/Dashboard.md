@@ -28,6 +28,7 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 |---|---|---|
 | [Astral](../03-Systems/Astral.md) | partial | K14 |
 | [Auction](../03-Systems/Auction.md) | partial | S03 |
+| [Battle-Companions](../03-Systems/Battle-Companions.md) | partial | T07 |
 | [Bosses](../03-Systems/Bosses.md) | partial | D03, D08, D09, D10, D51, D52, D54, D56, D58, D62, D63, D64, D66, T51 |
 | [Collections](../03-Systems/Collections.md) | partial | W72, T22 |
 | [Combat](../03-Systems/Combat.md) | partial | K03, K04, K05, K08, K09, K15, K17, K18, K55, K63, K64, K65, K66, K68, K69, K70, K71, K72, K75, K76, K77, K78, K81 |

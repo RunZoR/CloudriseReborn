@@ -108,7 +108,7 @@ sealed partial class Fight
     void StopSteps(long who)
     {
         if (_enemies.TryGetValue(who, out var e)) Stand(e, Environment.TickCount64);
-        else if (where(who) is { } at) { Halt(who); frameToPlayer(who, World.MoveStop, World.Halt(who, at)); }
+        else if (where(who) is { } at) { Halt(who); Moves(who, World.MoveStop, World.Halt(who, at), at); }
     }
 
     /// <summary>Whoever is charmed takes a slow step towards the one who has done it, once a second (charmed_move).</summary>
@@ -120,7 +120,7 @@ sealed partial class Fight
         {
             var next = Along(at, at.X + dx / way * 100, at.Y + dy / way * 100);
             if (_enemies.TryGetValue(who, out var e)) Walk(e, next.X, next.Y, next.Z, 100, Environment.TickCount64);
-            else { Carried(who, 1000, 100); frameToPlayer(who, World.MoveToPosition, World.Shove(who, at, next, 100, 0, true)); }
+            else { Carried(who, 1000, 100); Moves(who, World.MoveToPosition, World.Shove(who, at, next, 100, 0, true), next); }
         }
         _ = Later(1000, () => { lock (_lock) Lure(who); });
     }
@@ -229,7 +229,7 @@ sealed partial class Fight
         Reel(who, Pushed, 600);
         int ms = (int)(time * 1000);
         if (_enemies.TryGetValue(who, out var e)) Slide(e, to, ms, frame: World.Shove(who, Feet(e), OnFeet(to), speed, pull, true));
-        else { Halt(who); Carried(who, ms, length); frameToPlayer(who, World.MoveToPosition, World.Shove(who, at, to, speed, pull, true)); }
+        else { Halt(who); Carried(who, ms, length); Moves(who, World.MoveToPosition, World.Shove(who, at, to, speed, pull, true), to); }
     }
 
     /// <summary>A program moves a player to a place, whatever he does himself.</summary>
@@ -240,7 +240,7 @@ sealed partial class Fight
         Halt(pid);
         double far = Math.Sqrt((x - at.X) * (x - at.X) + (y - at.Y) * (y - at.Y));
         Carried(pid, (int)(far / Math.Max(1, speed) * 1000), far + Math.Max(0, to.Z - at.Z));
-        frameToPlayer(pid, World.MoveToPosition, World.Shove(pid, at, to, Math.Clamp(speed, 1, short.MaxValue), 0, true));
+        Moves(pid, World.MoveToPosition, World.Shove(pid, at, to, Math.Clamp(speed, 1, short.MaxValue), 0, true), to);
     }
 
     readonly Dictionary<long, (long Until, double Reach)> _carried = [];
@@ -406,7 +406,7 @@ sealed partial class Fight
         t.Ground = Along(start, at.X + Math.Cos(way) * distance, at.Y + Math.Sin(way) * distance);
         t.Downs = 0;
         var fling = World.Fling(who, start, t.Ground, ms, height);
-        if (_enemies.TryGetValue(who, out var e)) Slide(e, t.Ground, ms, frame: fling, how: World.MoveJump); else frameToPlayer(who, World.MoveJump, fling);
+        if (_enemies.TryGetValue(who, out var e)) Slide(e, t.Ground, ms, frame: fling, how: World.MoveJump); else Moves(who, World.MoveJump, fling, t.Ground);
         Goes(who, t, 7, start, ms, (_, _) => Lies(who, t, lies));
     }
 

@@ -132,6 +132,8 @@
     //   finderPlayers: how many players the group finder brings together, 0 takes the numbers of the game (10 or 20).
     //   lootLimits: everybody gets the loot of each boss once a day or a week, as the game names it for the difficulty, and of each world boss once a week. false: every time.
     //   fitEquipment: equipment counts only up to the level the dungeon is made for, so that old bosses last as long as they did. In story it is always like that.
+    //   companions: figures of the story who fight along, up to two for somebody alone or the leader of a group. level: 1 to 270, like the level of equipment. fit: no stronger than the dungeon asks for.
+    //     strength: factor for health, attack and healing, 0.1 to 20. fromLevel: who has them. groups: which ones, 5 Li Lingshuang, 7 Wu Mang, 8 Yilang.
     "dungeons": {
         "keepMinutes": 10,
         "leaveSeconds": 60,
@@ -141,7 +143,8 @@
         "groupSize": 3,
         "finderPlayers": 0,
         "lootLimits": true,
-        "fitEquipment": false
+        "fitEquipment": false,
+        "companions": { "on": true, "level": 160, "fit": true, "strength": 1, "fromLevel": 30, "groups": [5, 7, 8] }
     },
 
     // Ordinary enemies. attack: they attack players who come near, except for those with a yellow name. sight: how far they notice them, 1 is as in the original, 0.1 to 5.

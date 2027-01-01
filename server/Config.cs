@@ -119,6 +119,20 @@ sealed record Config
         public double HealthOf(int rank) => rank switch { 2 => Boss, 1 => Elite, _ => 1 };
     }
 
+    /// <summary>The battle companions. Level: how strong they are, by the table of the client, 160 is what the original gave everybody since version 2.0. Strength makes more or less of it.
+    /// FromLevel: from which level on a character has them. Groups: who can be chosen, the three of the Western version are 5, 7 and 8.</summary>
+    public sealed record Companions
+    {
+        public bool On { get; init; } = true;
+        public int Level { get; init; } = 160;
+        /// <summary>Their level counts only up to the equipment a difficulty is made for. Off: it counts in full, except in story.</summary>
+        public bool Fit { get; init; } = true;
+        public double Strength { get; init; } = 1;
+        public int FromLevel { get; init; } = 30;
+        public int[] Groups { get; init; } = Western;
+        static readonly int[] Western = [5, 7, 8]; // always the same one, so that two untouched settings are equal
+    }
+
     /// <summary>The copies of the dungeons. Our own rules, except that the client names the group sizes that fullGroups asks for.</summary>
     public sealed record Copies
     {
@@ -135,6 +149,7 @@ sealed record Config
         public bool LootLimits { get; init; } = true;
         /// <summary>Whether equipment counts only up to the level the dungeon is made for. In story it always does.</summary>
         public bool FitEquipment { get; init; }
+        public Companions Companions { get; init; } = new();
     }
 
     /// <summary>Gathering. These are our own rules, the original ones ran on the server of the game.</summary>
@@ -263,6 +278,8 @@ sealed record Config
             "crafting needs gatherSeconds 0 to 60, gatherAmount 1 to 99, regrowSeconds 0 to 86400, rarePercent 0 to 100 and nodesPerKind 1 to 6");
         Need(Housing is { FirstPrice: >= 0 and <= 1_000_000_000, NextPrice: >= 0 and <= 1_000_000_000 }, "housing needs firstPrice and nextPrice between 0 and 1000000000");
         Need(Dungeons is { KeepMinutes: >= 1 and <= 1440, LeaveSeconds: >= 0 and <= 3600, MostCopies: >= 1 and <= 5000, Groups: >= 0 and <= 6, GroupSize: >= 1 and <= 5, FinderPlayers: >= 0 and <= 20 }, "dungeons needs keepMinutes 1 to 1440, leaveSeconds 0 to 3600, mostCopies 1 to 5000, groups 0 to 6, groupSize 1 to 5 and finderPlayers 0 to 20");
+        Need(Dungeons.Companions is { Level: >= 1 and <= 270, Strength: >= 0.1 and <= 20, FromLevel: >= 1 and <= 100, Groups: { Length: <= 20 } },
+            "dungeons.companions needs level 1 to 270, strength 0.1 to 20, fromLevel 1 to 100 and at most 20 groups");
         Need(Enemies is { Sight: >= 0.1 and <= 5, Damage: >= 0 and <= 100, Elite: >= 0.1 and <= 100, Boss: >= 0.1 and <= 100 }, "enemies needs sight 0.1 to 5, damage 0 to 100, elite and boss 0.1 to 100");
         Need(Events is { Open: >= 1 and <= 10, Minutes: >= 1 and <= 1440, PauseSeconds: >= 0 and <= 86_400, Health: >= 0.01 and <= 100, PerPlayer: >= 0 and <= 10, LevelsBelow: >= 0 and <= 100,
                 Experience: >= 0 and <= 100, Money: >= 0 and <= 100, Tokens: >= 0 and <= 1000 },

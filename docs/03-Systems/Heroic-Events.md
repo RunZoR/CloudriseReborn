@@ -3,7 +3,7 @@ id: SYS-HEROIC-EVENTS
 type: system
 implementation: partial
 reviewed_at: 2027-01-01
-source_digest: 0000000000000000000000000000000000000000000000000000000000000000
+source_digest: 9154b9892d1547a0fb868ca20ea3387c56edd4680c22b8e201ce6d0429aa5ad4
 review_interval_days: 30
 sources: [server/HeroicEvents.cs, server/Game.Events.cs, server/Fight.Events.cs, server/Content.Events.cs]
 tests: [T14]

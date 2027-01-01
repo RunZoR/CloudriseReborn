@@ -36,12 +36,12 @@ sealed partial class Game
             {
                 double worth = enemy.Npc.Boss ? 10 : _instances.DifficultyOf(enemy.Scene) == 0 ? Loot.Now.Field.WorthOf(enemy.Npc.Rank) : 1; // our own rule
                 Program.Log($"Enemy {enemy.Npc.Tid} defeated by {string.Join(", ", by)}");
-                var shares = _teams!.Share(by);
+                var shares = _teams!.Share(_fight!.Credited(by));
                 lock (_world) foreach (var (pid, share) in shares) if (_online.TryGetValue(pid, out var o)) o.Defeated.Enqueue((enemy.Npc.Tid, enemy.Npc.Level, share * worth));
                 Spoils(enemy, shares);
                 if (enemy.Npc.Boss && _instances.ByUid(enemy.Scene) is { } copy) { _ = Unveil(copy, enemy); OpenGates(copy); }
             },
-            pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Place ?? PartnerOf(pid)?.At; },
+            pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Place ?? PartnerOf(pid)?.At ?? _fight?.AllyOf(pid)?.At; },
             (pid, death, defeated) =>
             {
                 Connection? c;
@@ -51,7 +51,7 @@ sealed partial class Game
                 _ = Fallen(c, pid, death);
                 if (defeated) _ = WearOut(c);
             },
-            pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Stats ?? PartnerOf(pid)?.Outfit.Stats ?? Stats.Bare; },
+            pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Stats ?? PartnerOf(pid)?.Outfit.Stats ?? _fight?.AllyOf(pid)?.Stats ?? Stats.Bare; },
             pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Resources; },
             (pid, type, frame) => { Connection? c; lock (_world) c = _online.GetValueOrDefault(pid); c?.Post(type, frame); },
             (pid, owner, frames) =>
@@ -94,7 +94,7 @@ sealed partial class Game
         _fight.Shouted += (pid, channel, text) => _ = Task.Run(() => Shout(pid, channel, text));
         _teams.Grew += (who, others) => Welcomed(who, others, Shouts.Moment.JoinsGroup, Shouts.Moment.GroupGrows);
         _guilds.Grew += (who, others) => Welcomed(who, others, Shouts.Moment.JoinsGuild, Shouts.Moment.GuildGrows);
-        _fight.Raised += (pid, by, death) => { if (!PartnerRises(pid)) _ = Offer(pid, by, death); };
+        _fight.Raised += (pid, by, death) => { if (!PartnerRises(pid) && !AllyRises(pid)) _ = Offer(pid, by, death); };
         _fight.Interrupted += Stopped;
         _fight.DidNothing += NothingHappened;
         _fight.HasTried += pid => _ = Task.Run(() => WriteTryout(pid));
@@ -125,8 +125,9 @@ sealed partial class Game
         _fight.Caught = (pid, tid) => _ = Task.Run(() => KeepSpirit(pid, tid));
         _fight.Taught = Teach;
         _fight.Victor = pid => { lock (_world) _online.GetValueOrDefault(pid)?.Happened.Enqueue(Achievements.DuelWon); };
-        _fight.AimOf = pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Target ?? 0; };
-        _fight.SquadOf = pid => { lock (_world) return _online.GetValueOrDefault(PartnerOf(pid)?.Owner ?? pid)?.Squad ?? 1; };
+        _fight.AimOf = pid => _fight.AllyOf(pid) is { } ally ? ally.Aim : Target(pid);
+        long Target(long pid) { lock (_world) return _online.GetValueOrDefault(pid)?.Target ?? 0; }
+        _fight.SquadOf = pid => { lock (_world) return _online.GetValueOrDefault(PartnerOf(pid)?.Owner ?? _fight.AllyOf(pid)?.Owner ?? pid)?.Squad ?? 1; };
         _fight.TeamOf = pid => { lock (_world) return MatesOf(pid); };
         _fight.LooksOf = pid => { lock (_world) return _online.GetValueOrDefault(pid) is { Selected: { } actor, Outfit: { } outfit } ? Visible.Of(actor, outfit.Worn) : null; };
         if (Config.Now is var set && (set.SkillPrograms || set.Enemies.Programs))

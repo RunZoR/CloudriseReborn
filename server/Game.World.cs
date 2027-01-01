@@ -188,6 +188,7 @@ sealed partial class Game
                 await TellElixirs(c, stop);
                 await ShowShouts(c, stop);
                 await SendBounties(c, stop);
+                await SendAllies(c, stop);
                 await SendSpirits(c, stop);
                 await SendTreasures(c, stop);
                 TellCompass(c);
@@ -213,6 +214,7 @@ sealed partial class Game
                 await EnterHints(c, stop);
                 ShowRespawnPoints(c); // only now a character that had fallen is alive again
                 ShareEffects(pid, met);
+                BringAllies(c);
                 _teams.Entered(c);
                 _friends.Entered(c);
                 _mail.Entered(c);

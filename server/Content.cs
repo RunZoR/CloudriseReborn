@@ -109,6 +109,7 @@ static partial class Content
         ["dungeons"] = 3, ["dungeon_process"] = 2, ["lv_templates"] = 2, ["pubquest_target"] = 2, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2, ["daily_practice"] = 3, ["chiyujinling_bosses"] = 7, ["jambu_bosses"] = 7, ["areaquest"] = 4,
         ["home_templates"] = 4, ["facility_templates"] = 5, ["homeland_templates"] = 4, ["seed_templates"] = 4, ["seed_extra_templates"] = 3, ["prefab_limit_templates"] = 3,
         ["galaxy"] = 8, ["lesson"] = 10, ["pets"] = 5, ["equip_breakinfo"] = 1, ["ai_data"] = 2,
+        ["fightnpc_list"] = 3,
         ["home_objects"] = 3, ["home_recipe_templates"] = 5, ["home_recipe_learn_templates"] = 5, ["model_binds_home"] = 2, ["quest_templates"] = 5,
         ["model_avatar_configs"] = 2,
     };
@@ -165,6 +166,7 @@ static partial class Content
         WriteCombat(from);
         WriteItems(from);
         WriteElixirs(from);
+        WriteAllies(from);
         WriteEquips(from);
         WriteSuites(from);
         from.Story = StoryScenes(from);
@@ -1794,7 +1796,7 @@ static partial class Content
         foreach (var (b, _, changes) in Buffs.OfCompany) if (Keep(b) && buffs[b] is { Changes.Length: 0 } band) buffs[b] = band with { Changes = changes };
         foreach (var (id, b) in t["buff"]) if (id is long n && n > 0 && b is Table other && Str(other, "name") != "" && !buffs.ContainsKey((int)n)) from.OtherBuffs[(int)n] = Kept(other, true);
         // Whom the programs of the skills call: many of them have no name, some are only there to be seen or to mark a place
-        foreach (int n in from.Helpers.Concat(Fight.Pills.Keys)) if (Sub(t["new_npcs"], (long)n) is { } helper && Str(helper, "prop_base_model_id") != "") monsters.TryAdd(n, helper);
+        foreach (int n in from.Helpers.Concat(Fight.Pills.Keys).Concat(AllyContent(t).Kinds.Select(k => k.Tid))) if (Sub(t["new_npcs"], (long)n) is { } helper && Str(helper, "prop_base_model_id") != "") monsters.TryAdd(n, helper);
         Program.Log($"{hits.Count} skills with hits, {gives.Count} with {buffs.Count} buffs");
         // How much threat an effect makes, where it is not simply as much as the damage
         var threats = new SortedDictionary<int, double[]>();

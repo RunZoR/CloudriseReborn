@@ -19,8 +19,9 @@ sealed partial class Game
     /// <summary>Whom the skills for a group reach: the partner belongs to whoever has called it.</summary>
     long[] MatesOf(long pid)
     {
-        long owner = PartnerOf(pid)?.Owner ?? pid;
+        long owner = PartnerOf(pid)?.Owner ?? _fight.AllyOf(pid)?.Owner ?? pid;
         long[] team = _online.GetValueOrDefault(owner) is { Team: not 0 } c ? [.. _online.Where(o => o.Value.Team == c.Team).Select(o => o.Key)] : [owner];
+        team = [.. team, .. _fight.AlliesOf(team)];
         return _partners.Count == 0 ? team : [.. team, .. team.Where(_partners.ContainsKey).Select(p => _partners[p].Id)];
     }
 

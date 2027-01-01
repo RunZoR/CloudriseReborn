@@ -269,7 +269,7 @@ sealed partial class Fight
     {
         lock (_lock)
         {
-            if (e.Dead || e.Life != life || Buffs.IsHelpless(e.Npc.Uid) || !Fighters(e).Contains(target)) return;
+            if (e.Dead || e.Life != life || Buffs.IsHelpless(e.Npc.Uid) || !Fighters(e).Contains(target) && !(IsAlly(target) && e.Attackers.Contains(target))) return;
             Grow(e, target, step.Mark, step.MarkStacks, (int)(step.MarkLasts * 1000));
             Note(e, Environment.TickCount64, $"mark {step.Mark}");
         }

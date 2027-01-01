@@ -708,6 +708,29 @@ static class World
         return Frame(id, 2, n.Tid, p, 0);
     }
 
+    /// <summary>A battle companion: an NPC with the group of the player it came with (102). Property 40 is 9 for its kind (client/actor_interface, IsFightNpc), and nobody can fight it.</summary>
+    public static byte[] EnterAlly(long id, Quests.Npc n, string name, Place at, long team, int level, double most)
+    {
+        var p = new Props();
+        p.Add(1098, 2);
+        if (n.Text("prop_base_model_id") is { Length: > 0 } model && model != "nil") p.Add(2, model);
+        AddSize(p, n);
+        p.AddVector(16, (float)at.X, (float)at.Y, (float)at.Z, (float)at.Face);
+        p.Add(38, n.Int("prop_npc_race"));
+        p.Add(40, 9);
+        p.Add(42, NeutralFaction);
+        foreach (int property in (int[])[58, 59, 67, 68]) p.Add(property, true);
+        p.Add(51, false);
+        if (n.Text("prop_npc_weapon_right") is { Length: > 0 } right) p.Add(72, right);
+        if (n.Text("prop_npc_weapon_left") is { Length: > 0 } left) p.Add(73, left);
+        if (team != 0) p.Add(102, team);
+        p.Add(MayWalk, 1);
+        p.Add(1325, 100);
+        p.Add(9, level); p.Add(304, (long)most); p.Add(300, 1.0); p.Add(1099, n.Tid);
+        p.Add(1, name.Length > 0 ? new LText(name) : new LText(n.Text("prop_base_name"))); // last, see EnterNpc
+        return Frame(id, 2, n.Tid, p, 0);
+    }
+
     /// <summary>Message 484 sets an actor onto another one: bind is a row of model_binds. Without a master it gets off. (modules/bind, OnActorBindInfoChanged)</summary>
     public static object?[] Seat(long rider, long master, int bind) => [484, rider, master, bind, null, true];
 
