@@ -6,7 +6,7 @@ reviewed_at: 2026-12-31
 source_digest: 944d7cce015f35ed0a678049c9d0abf31ab2038d3ff2086ce820691c2a1f59b1
 review_interval_days: 30
 sources: [server/Instances.cs, server/Dungeons.cs, server/Game.Dungeons.cs, server/Game.Scenes.cs, server/Story.cs, server/Content.Scenes.cs, server/Progress.cs, server/Game.Progress.cs, server/Ground.Heights.cs, server/Content.Packs.cs, server/Content.Routes.cs, server/Content.Chests.cs]
-tests: [D01, D02, D04, D12, D13, D62, D65]
+tests: [D01, D02, D04, D12, D13, D62, D65, T54]
 ---
 # Dungeons
 
@@ -91,6 +91,18 @@ The scripts of the maps are not in the client, but some buffs belong to one map 
 Chou Prison (1003) has a gate (`Barriers`). NPC 364 is the switch and 365 the iron gate, both under the category of this dungeon in the table `npcs`. The owner went to both switches: (-12700, 14000) at height 170 and (-12200, 8600) at 1840, one floor below and one above the hall of Li Xiaotang. Patrols 9, 10 and 11 of `path_infos` walk within 18 m of them. The heights show one way into her hall, a stair in the east between 820 and 1030, so the gate stands at its upper end. Its exact place, its size and whether the original locked a gate or let the stair down are open. A copy remembers `switch/1`, `switch/2` and `barrier/open`.
 
 Where one arrives and where the ways begin comes from the net of ways and the patrols (`Content.Routes`). For 1001 and 1028 the owner stood at the beginning he remembers (`Starts`).
+
+## No trial memories in version 2.1
+
+The Memory Box (记忆之匣, addon TrailNew) let a group fight a single boss again from an item. It was closed in the Western version with 2.0, before the version this server is for, and nothing was found that reopened it. It is therefore not built.
+
+- It came with the [Forbidden Court](https://store.steampowered.com/news/posts/?enddate=1637600000&feed=steam_community_announcements&appids=1418100) (notes of 2021-11-17): groups of 5 to 10, "Dusty Training Memories" from the Book of Mysteries, a higher tier after each success.
+- The [notes of the Firestone Legacy](https://store.steampowered.com/news/posts/?enddate=1646900000&feed=steam_community_announcements&appids=1418100) (2.0, 2022-03-02) say: "The memory box has closed for patch 2.0. It might find its way back in future content updates."
+- The notes on Steam from 2.0.4 to 2.0.14 and from 2.1.2 to 2.1.19 that were found do not mention it. None were found for 2.0.1 to 2.0.3, 2.1.1, 2.1.6, 2.1.15, 2.1.17 and 2.1.18. Those of 2.1 itself were a PDF that no longer loads, so they are unread. A return with 2.1 is unlikely, but not excluded by them.
+- The installed client agrees. Its menu hides the entry when `IsCommonLocale` is true, and that function always returns true. `TrailNew.toc` is one of two addons of 258 marked as not loaded by default. The reward of a week ends at equipment level 120 (`newtrail_monster_level`), while 2.1 goes up to 270.
+- In China it was still played in [May 2022](https://gjol.wangyuan.com/2022/05/26/017921.shtml). The [wiki](https://wiki.biligame.com/gjqtwiki/记忆之匣) of 2021 and the [notes of 2019](https://gjol.wangyuan.com/2019/08/28/012809.shtml) describe that version: memories from sign-ins and hard dungeons, the reward for the owner, a pearl for helpers. That says nothing about the Western one.
+
+Three traces are left in the client and here. Row 71 of its activity guide still shows the Memory Box, and this server reports that guide as finished. NPC 2005 on map 14 offers the quests 5004, 6605 and 5006 about it, which only consist of talks. Two conditions of shops read the highest level reached. None of them leads to a fight.
 
 ## Instance lifecycle
 

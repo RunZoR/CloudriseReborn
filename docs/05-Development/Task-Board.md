@@ -53,6 +53,7 @@ Now holds at most three tasks to build and one [play session](../06-Testing/Play
 | 4 | 1 | [ECO-001](Tasks/ECO-001.md) · Verify mail settlement and auction trading | review | — | T09, S02, S03 |
 | 4 | 1 | [LNT-001](Tasks/LNT-001.md) · Hunt spirits with the Underworld Lantern | review | — | T53 |
 | 4 | 1 | [REP-001](Tasks/REP-001.md) · Build reputation with the factions | review | — | W15, W14 |
+| 4 | 1 | [TRM-001](Tasks/TRM-001.md) · Challenge bosses through trial memories | review | [GRP-001](Tasks/GRP-001.md) | T54 |
 | 4 | 1 | [WBO-001](Tasks/WBO-001.md) · Locate and track world bosses | review | — | T16, K20 |
 | 4 | 2 | [BNK-001](Tasks/BNK-001.md) · Share storage between characters on one account | review | — | T33, B06 |
 | 4 | 2 | [EQP-002](Tasks/EQP-002.md) · Recover materials by dismantling gear | review | — | T28 |
@@ -91,7 +92,6 @@ No tasks.
 | 2 | 1 | [QST-001](Tasks/QST-001.md) · Verify quest offers on both maps | backlog | — | W02 |
 | 3 | 2 | [DNG-002](Tasks/DNG-002.md) · Bring NPC allies into small dungeon parties | backlog | [DNG-001](Tasks/DNG-001.md) | T07 |
 | 3 | 2 | [GRP-003](Tasks/GRP-003.md) · Replace missing dungeon players | backlog | [GRP-001](Tasks/GRP-001.md) | T36, D05, D07 |
-| 4 | 1 | [TRM-001](Tasks/TRM-001.md) · Challenge bosses through trial memories | backlog | [GRP-001](Tasks/GRP-001.md) | T54 |
 | 4 | 2 | [TWR-001](Tasks/TWR-001.md) · Climb the spirit gate | backlog | [BAL-001](Tasks/BAL-001.md) | T55 |
 | 5 | 1 | [PVP-003](Tasks/PVP-003.md) · Enter arenas and earn currency | backlog | [PVP-001](Tasks/PVP-001.md) | T44 |
 | 5 | 2 | [CMP-001](Tasks/CMP-001.md) · Join a faction and fight in the open world | backlog | [PVP-001](Tasks/PVP-001.md) | T56 |

@@ -35,7 +35,7 @@ Implementation describes scope. Linked test IDs may include other systems. Consu
 | [Control](../03-Systems/Control.md) | partial | K51, K52, K53, K61, K74 |
 | [Cooking](../03-Systems/Cooking.md) | partial | B02 |
 | [Crafting](../03-Systems/Crafting.md) | partial | B01, B02, B03 |
-| [Dungeons](../03-Systems/Dungeons.md) | partial | D01, D02, D04, D12, D13, D62, D65 |
+| [Dungeons](../03-Systems/Dungeons.md) | partial | D01, D02, D04, D12, D13, D62, D65, T54 |
 | [Elixirs](../03-Systems/Elixirs.md) | partial | W70 |
 | [Enemies](../03-Systems/Enemies.md) | partial | K03, K11, K12, K13 |
 | [Equipment](../03-Systems/Equipment.md) | partial | B04, B05, B07, B13, K62, D65 |
