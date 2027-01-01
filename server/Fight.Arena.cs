@@ -69,7 +69,7 @@ sealed partial class Fight
         _gathered = now;
         var rings = Rings(_enemies.Values.Where(Fences)).ToArray();
         foreach (var ring in rings)
-            foreach (long pid in playersOn(ring.Boss.Scene))
+            foreach (long pid in TroopOn(ring.Boss.Scene))
             {
                 if (_fallen.ContainsKey(pid) || now < _spared.GetValueOrDefault(pid) || where(pid) is not { } at || !ring.Holds(at)) continue;
                 foreach (var boss in ring.All) if (!boss.Attackers.Contains(pid)) Engage(boss, pid);

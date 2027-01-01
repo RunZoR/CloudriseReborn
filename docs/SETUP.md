@@ -127,6 +127,7 @@ Dungeons are set under `dungeons`: how long an empty one stays as it is, when so
 at the same time and whether the smallest group size of the game counts. Setting `fullGroups` to `false` removes the minimum party size for direct entry. Level and difficulty checks remain. `mostCopies` includes active housing planets.
 `groups` (0 to 6) says how many groups of ordinary enemies wait on each 100 meters of the way to a boss, or before the boss where the way is unknown. `groupSize` (1 to 5) is how many are in one. `finderPlayers` is how many players the group finder
 puts together: 0 means the numbers of the game (10, or 20 for the large dungeons), a small server may want 2 to 5. A positive override can reduce the target but cannot exceed the queue's original size.
+`companions` are figures of the story who fight along: `on` switches them, `strength` is a factor for health, attack and healing, `fromLevel` (30) is when a character has them, `level` (160) is how strong they get and `fit` keeps them from being stronger than a dungeon asks for. With one of them the smallest group size does not count. See [Battle companions](03-Systems/Battle-Companions.md).
 
 Enemies are set under `enemies`: `attack` and `stroll` say whether they attack on their own and walk about, `sight` is a factor for how far they see. `elite` (3) and `boss` (10) say how many times the health of an ordinary enemy those have outside of dungeons.
 

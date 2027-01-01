@@ -10,7 +10,7 @@ tests: [D01, D02, D04, D12, D13, D62, D65, T54]
 ---
 # Dungeons
 
-C4 uses Place.Copy and Scene to isolate parties. Persist the return location so logout, restart or disconnect cannot trap players. Default empty lifetime 10 minutes, membership grace 60 seconds, cap 200. Of 31 dungeons, 30 have entrances. Use !dungeon 1064 D for the last one, see [Entrances](#entrances). An administrator can go straight from one dungeon into another. Packs are absent in 1013–1017 except 1015, 1064, 1033, 1040, 1050 and 1056. In 1009, 1021 and 1057, where the client keeps its ground to itself, three enemies stand at the beginning of each patrol. Check ground near inferred spawns. Companions remain open. Loot resets are independent of copy resets. Reward chests are described in [Loot](Loot.md).
+C4 uses Place.Copy and Scene to isolate parties. Persist the return location so logout, restart or disconnect cannot trap players. Default empty lifetime 10 minutes, membership grace 60 seconds, cap 200. Of 31 dungeons, 30 have entrances. Use !dungeon 1064 D for the last one, see [Entrances](#entrances). An administrator can go straight from one dungeon into another. Packs are absent in 1013–1017 except 1015, 1064, 1033, 1040, 1050 and 1056. In 1009, 1021 and 1057, where the client keeps its ground to itself, three enemies stand at the beginning of each patrol. Check ground near inferred spawns. Figures who fight along are described in [Battle companions](Battle-Companions.md). Loot resets are independent of copy resets. Reward chests are described in [Loot](Loot.md).
 
 ## Entrances
 

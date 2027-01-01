@@ -10,6 +10,8 @@ tests: [W07, T22, T28]
 ---
 # Companions
 
+These are the pets. Figures who fight along are [battle companions](Battle-Companions.md).
+
 Every character has one companion. The window needs property 1024 and a companion record, otherwise it does not open. Looks have a body and up to three accessories, items with `Effect_pet_illusion` unlock more. Others see the companion through property 228 while 146 is true. Walking and gestures are the client's own. The first look only becomes visible after a choice.
 
 This client cannot rename a companion, its code for that calls a function that is not there. `!pet all` unlocks every look for testing.

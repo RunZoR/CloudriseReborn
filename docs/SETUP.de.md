@@ -128,6 +128,7 @@ Dungeons stehen unter `dungeons`: wie lange ein leerer bleibt, wie er ist, wann 
 es gleichzeitig geben darf und ob die kleinste Gruppengröße des Spiels gilt. Mit `fullGroups` auf `false` entfällt die Mindestgruppengröße beim direkten Eintritt. Stufe und Schwierigkeit werden weiterhin geprüft. `mostCopies` zählt auch aktive Housing-Planeten.
 `groups` (0 bis 6) bestimmt, wie viele Gruppen gewöhnlicher Gegner auf je 100 Metern Weg zu einem Boss warten, oder vor dem Boss, wo der Weg unbekannt ist. `groupSize` (1 bis 5) ist die Zahl der Gegner in einer Gruppe. `finderPlayers` ist die Zahl der Spieler, die
 die Gruppensuche zusammenbringt: 0 heißt wie im Spiel (10, große Dungeons 20), für einen kleinen Server passen 2 bis 5. Ein positiver Wert kann die Zielgröße der Warteschlange nur verkleinern.
+`companions` sind Figuren der Geschichte, die mitkämpfen: `on` schaltet sie ein oder aus, `strength` ist ein Faktor für Leben, Angriff und Heilung, ab Stufe `fromLevel` (30) hat ein Charakter sie, `level` (160) sagt, wie stark sie werden, und mit `fit` sind sie nie stärker, als der Dungeon es verlangt. Mit einem von ihnen zählt die kleinste Gruppengröße nicht. Siehe [Battle companions](03-Systems/Battle-Companions.md).
 
 Gegner stehen unter `enemies`: `attack` und `stroll` sagen, ob sie von selbst angreifen und umherlaufen, `sight` ist ein Faktor für ihre Sichtweite. `elite` (3) und `boss` (10) sagen, wie viel mal so viel Leben diese außerhalb der Dungeons haben wie normale Gegner.
 

@@ -13,7 +13,7 @@ sealed partial class Fight
     const int NewsEvery = 1000;
     readonly Dictionary<long, HashSet<long>> _foes = []; // the enemies on the own list of each player, as its client knows it
 
-    bool IsTank(long pid) => _people.GetValueOrDefault(pid) is { } p && Combat.RoleOf(p.Vocation, p.Mastery) == Combat.Tank;
+    bool IsTank(long pid) => AllyOf(pid) is { } ally ? ally.Tank : _people.GetValueOrDefault(pid) is { } p && Combat.RoleOf(p.Vocation, p.Mastery) == Combat.Tank;
 
     /// <summary>The enemy likes the player less for what one effect has done. Called with the lock held.</summary>
     void Menace(Enemy e, long pid, double amount, (double Rate, double Own) of)

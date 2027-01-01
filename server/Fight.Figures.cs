@@ -360,6 +360,7 @@ sealed partial class Fight
             public object? Property(int n)
             {
                 if (_set.TryGetValue(n, out var set)) return set;
+                if (OfAlly(n) is { } own) return own;
                 if (Gleams != 0 && n == 40) return 2L; // what the program of the cast looks for
                 if (RowKinds.TryGetValue(n, out var kind)) return new Lua.Table { Meta = new Lua.Table().With("__index", (Lua.Native)(a => [S.Row(Real.Uid, kind, (int)N(a, 1))])) };
                 if (Dummy is null && S.F.HoldOf(Uid, n) is { } held) return held;
@@ -457,7 +458,7 @@ sealed partial class Fight
             object? Noted(string key) => Note(key) ?? Counted(key);
             public static double Angle(Spot from, Spot to) => (Math.Atan2(to.Y - from.Y, to.X - from.X) * 180 / Math.PI + 360) % 360;
 
-            static readonly Dictionary<string, Lua.Native> Own = Methods<Figure>(new(OfEnemies.Concat(OfFishing))
+            static readonly Dictionary<string, Lua.Native> Own = Methods<Figure>(new(OfEnemies.Concat(OfFishing).Concat(AllyMethods))
             {
                 // Many programs of bosses do this too. As long as nobody has checked that they mean the right ones, only those of the classes let a player fall.
                 ["Kill"] = (f, a) => { if (!f.IsPlayer) { if (f.Dummy is null) f.Perish(); } else if (IsOfClass(f.S._program)) f.S.F.LetFall(f.Uid, (int)N(a, 1), N(a, 2)); return null; },
@@ -465,8 +466,8 @@ sealed partial class Fight
                 ["GetSquadOnlineMembersList"] = (f, _) => Lua.Table.Of([.. f.S.F.TeamOf(f.Real.Uid).Where(m => f.S.F.SquadOf(m) == f.S.F.SquadOf(f.Real.Uid)).Select(m => (object?)m)]),
                 ["GetComputeConRatio"] = (f, a) => V(a, 1) is Figure o ? f.S.F.FocusOn(f.Real.IsPlayer ? f.S.F.MightOf(f.Real.Uid) : null, o.Real.Uid) : 1.0,
                 ["GetRank"] = (f, _) => f.Enemy is { } e ? e.Npc.Boss ? 3L : e.Npc.Rank + 1L : 1L, ["CanAnimusInArea"] = (_, _) => true,
-                ["GetUID"] = (f, _) => f.Uid, ["IsValid"] = (f, _) => f.Dummy is { } d ? !d.Over : f.Enemy is not null || !f.IsGone || f.S.F.PlaceOf(f.Uid) is not null, ["IsPlayer"] = (f, _) => f.IsPlayer, ["IsNpc"] = (f, _) => f.Enemy is not null || f.Dummy is { Beast: not null }, ["IsFightNpc"] = (_, _) => false /* a companion that fights in the place of a player, not built */,
-                ["IsDummy"] = (f, _) => f.Dummy is { Beast: null }, ["IsLocal"] = (_, _) => false, ["IsClientActor"] = (_, _) => false, ["IsDead"] = (f, _) => f.IsGone, ["IsFighting"] = (f, _) => f.Fights, ["GetTID"] = (f, _) => f.Enemy?.Npc.Tid ?? f.Dummy?.Tid ?? f.Gleams,
+                ["GetUID"] = (f, _) => f.Uid, ["IsValid"] = (f, _) => f.Dummy is { } d ? !d.Over : f.Enemy is not null || !f.IsGone || f.S.F.PlaceOf(f.Uid) is not null, ["IsPlayer"] = (f, _) => f.IsPlayer && f.Ally is null, ["IsNpc"] = (f, _) => f.Enemy is not null || f.Ally is not null || f.Dummy is { Beast: not null },
+                ["IsDummy"] = (f, _) => f.Dummy is { Beast: null }, ["IsLocal"] = (_, _) => false, ["IsClientActor"] = (_, _) => false, ["IsDead"] = (f, _) => f.IsGone, ["IsFighting"] = (f, _) => f.Fights, ["GetTID"] = (f, _) => f.Enemy?.Npc.Tid ?? f.Dummy?.Tid ?? f.Ally?.Kind.Tid ?? f.Gleams,
                 ["GetMaster"] = (f, _) => f.Dummy is null ? null : f.Real, ["GetMasterActor"] = (f, _) => f.Real, ["GetDummyMaster"] = (f, _) => f.Dummy is null ? null : f.Real, ["GetMasterPlayer"] = (f, _) => f.Real is { IsPlayer: true } p ? p : null, ["GetMasterUID"] = (f, _) => f.Dummy is null ? f.Enemy?.CalledBy ?? 0L : f.Real.Uid,
                 ["SetMasterUID"] = (_, _) => null, ["GetCombatPetUID"] = (f, _) => f._set.GetValueOrDefault(30) ?? 0L, ["SetCombatPetUID"] = (f, a) => { f.Set(30, N(a, 1)); return null; }, ["GetBelongerUID"] = (f, _) => f.Real.Uid, ["GetProcess"] = (f, _) => f.Dummy,
                 ["GetPropertyValue"] = (f, a) => f.Property((int)N(a, 1)), ["SetPropertyValue"] = (f, a) => { f.Set((int)N(a, 1), V(a, 2)); return null; },
@@ -604,7 +605,7 @@ sealed partial class Fight
             var all = new List<Figure>();
             if ((kinds & 2) != 0) all.AddRange(F._enemies.Values.Where(e => e.Scene == scene && !e.Dead && (!by.Real.IsPlayer || F.Meets(by.Real.Uid, e))).Select(e => Of(e.Npc.Uid)!));
             var foe = F.FoeOf(by.Real.Uid);
-            all.AddRange(F.PlayersOn(scene).Where(p => !F._fallen.ContainsKey(p) && (kinds & (p == foe ? 2 : 1)) != 0).Select(Of).OfType<Figure>());
+            all.AddRange(F.TroopOn(scene).Where(p => !F._fallen.ContainsKey(p) && (kinds & (p == foe ? 2 : 1)) != 0).Select(Of).OfType<Figure>());
             if ((kinds & 4) != 0) all.AddRange(_figures.Values.Where(f => f.Dummy is { Over: false } && f != by && f.Scene == scene));
             else if ((kinds & Creations) != 0) all.AddRange(by.Real.Things.Where(d => !d.Over && d.Body != by).Select(d => d.Body));
             var place = at.At(by.Map);
@@ -658,7 +659,7 @@ sealed partial class Fight
             var center = new Spot(at.X + x * Math.Cos(turn) - y * Math.Sin(turn), at.Y + x * Math.Sin(turn) + y * Math.Cos(turn), at.Z + D("range_offset_z"), (at.W + D("range_offset_w") + 360) % 360).At(by.Map);
             var near = new List<Figure>();
             if (!help && !e.OfPlace) near.AddRange(F._enemies.Values.Where(o => o.Scene == by.Scene && !o.Dead && !o.Airy && (!by.Real.IsPlayer || F.Meets(by.Real.Uid, o))).Select(o => Of(o.Npc.Uid)!));
-            if (whom != 1) near.AddRange(F.PlayersOn(by.Scene).Select(Of).OfType<Figure>()); else if (F.FoeOf(by.Real.Uid) is { } foe && Of(foe) is { } other) near.Add(other);
+            if (whom != 1) near.AddRange(F.TroopOn(by.Scene).Select(Of).OfType<Figure>()); else if (F.FoeOf(by.Real.Uid) is { } foe && Of(foe) is { } other) near.Add(other);
             // Whoever is aimed at counts a little further away: the client lets a skill begin from 4 metres whose area is 3 metres deep and takes the player there, and what it tells of his way comes later.
             var prey = e.Root is SkillAct skill ? Of(skill.Target) : target;
             return [.. near.Where(o => Touches(center, o, range, D, a + (o == prey ? Generous : 0), b) && Works(o)).OrderByDescending(o => o == target).ThenBy(o => o.Spot.Way(at)).Take(Math.Clamp((int)D("max_effected"), 1, 100))];

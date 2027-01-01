@@ -295,7 +295,7 @@ sealed partial class Fight
             var here = center.At(by.Map);
             var near = new List<Figure>();
             if (whom != 1) near.AddRange(F._enemies.Values.Where(o => o.Scene == by.Scene && !o.Dead).Select(o => Of(o.Npc.Uid)!));
-            if (whom is 0 or 1 or 3) near.AddRange(F.PlayersOn(by.Scene).Select(Of).OfType<Figure>());
+            if (whom is 0 or 1 or 3) near.AddRange(F.TroopOn(by.Scene).Select(Of).OfType<Figure>());
             return [.. near.Where(o => Touches(here, o, range, D, a, b) && Works(o)).OrderByDescending(o => o == e.Target).ThenBy(o => o.Spot.Way(center)).Take(Math.Clamp((int)D("max_effected"), 1, 100))];
         }
 
@@ -315,7 +315,7 @@ sealed partial class Fight
         void Leap(EffectAct e, Figure by, Figure? target, Lua.Table p, bool atOnce)
         {
             if (by.Enemy is { Dead: true } || e.Root is SkillAct { Blow.Stays: true }) return;
-            if (by.IsPlayer && !OnlyHere.Contains(e.Tid) && e.Root is SkillAct { Row: var skill } && Lua.True(skill["client_move"]) && skill["client_move"] is not 0L) return;
+            if (by.IsPlayer && by.Ally is null && !OnlyHere.Contains(e.Tid) && e.Root is SkillAct { Row: var skill } && Lua.True(skill["client_move"]) && skill["client_move"] is not 0L) return;
             if (Watched(by.Real.Uid)?.Now is { } tried) tried.Moves = true;
             double Of(long n) => Lua.Number(p[n]) is { } v ? Lua.Real(v) : 0;
             var own = by.Spot.Copy();

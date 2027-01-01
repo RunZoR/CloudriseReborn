@@ -140,6 +140,7 @@ sealed partial class Fight
         var at = new Place(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face);
         if (stage is null) frameToViewers(e.Scene, target.Pid, World.MoveCombat, World.Casting(e.Npc.Uid, Feet(e), attack.Skill, target.Pid, target.At));
         e.NextAct = now + Math.Max(ActEvery, doing is { Busy: > 0 } ? (int)(doing.Busy * 1000) + late : attack.Lasts + 200); // it stands still until the move is over
+        e.Doing = (attack, now, target.At);
         if (stage is not null && doing is not { Lasts: > 0 }) Linger(e, attack, now);
         if (e.Run is not null && special) Note(e, now, $"skill {attack.Skill}");
         (e.SingsUntil, e.Sings) = (doing is { Breakable: true } && !(e.Run?.Plan.Steady is > 0 and var steady && Buffs.Has(e.Npc.Uid, steady)) ? now + attack.Sing + (int)(doing.Channels * 1000) : 0, attack.Skill);
@@ -352,8 +353,12 @@ sealed partial class Fight
         return way <= attacks[0].Reach ? attacks[0] : null;
     }
 
-    /// <summary>Everybody the enemy fights.</summary>
-    long[] Fighters(Enemy e, bool everywhere = false) => [.. e.Attackers.Where(pid => !_fallen.ContainsKey(pid) && where(pid) is { } p && p.Scene == e.Scene && Within(e, p) && (everywhere || Here(e, p)))];
+    /// <summary>Every player the enemy fights. Companions only if there is nobody else: what a boss does to somebody it picks is meant for players.</summary>
+    long[] Fighters(Enemy e, bool everywhere = false)
+    {
+        long[] all = [.. e.Attackers.Where(pid => !_fallen.ContainsKey(pid) && where(pid) is { } p && p.Scene == e.Scene && Within(e, p) && (everywhere || Here(e, p)))];
+        return !_allies.IsEmpty && all.Where(pid => !IsAlly(pid)).ToArray() is { Length: > 0 } players ? players : all;
+    }
 
     /// <summary>The players see whom an enemy goes for.</summary>
     void TurnTo(Enemy e, long pid)
@@ -408,7 +413,7 @@ sealed partial class Fight
     {
         if (!IsArea(shape))
             return e.Attackers.Contains(target) && !_fallen.ContainsKey(target) && where(target) is { } there && there.Scene == e.Scene && Way(e.Npc, there.X, there.Y) <= reach + Follow ? [target] : [];
-        return [.. playersOn(e.Scene).Where(pid => !_fallen.ContainsKey(pid) && (e.Attackers.Contains(pid) || _players.ContainsKey(pid)) && where(pid) is { } p && p.Scene == e.Scene && Covers(at, p.X, p.Y, p.Z, shape, a, b, body: PlayerBody))
+        return [.. TroopOn(e.Scene).Where(pid => !_fallen.ContainsKey(pid) && (e.Attackers.Contains(pid) || _players.ContainsKey(pid)) && where(pid) is { } p && p.Scene == e.Scene && Covers(at, p.X, p.Y, p.Z, shape, a, b, body: PlayerBody))
             .OrderByDescending(pid => pid == target).Take(Math.Clamp(most, 1, 100))];
     }
 
@@ -475,6 +480,7 @@ sealed partial class Fight
         if (p.Part <= 0) { _stage?.Fell(pid, from); fell.Add((pid, MarkFallen(pid, at.Scene, true))); return; }
         frameToViewers(at.Scene, pid, World.SyncUpdate, World.Health(pid, p.Part, true));
         if (absorbed.Length > 0) Pace(pid);
+        if (kind == 5 && _enemies.ContainsKey(from)) Burns(pid, source);
         _stage?.Changes(pid, 1458, Math.Round(was * stats.Health), Math.Round(p.Part * stats.Health));
         if (lost is not null && Foes(pid, from)) Decide(lost, from);
     }

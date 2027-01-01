@@ -8,6 +8,7 @@ Numbers overlap across directions, frames, properties and script messages. Read 
 - [Auction](04-Protocol/Auction.md)
 - [Bosses](04-Protocol/Bosses.md)
 - [Combat](04-Protocol/Combat.md)
+- [Battle companions](04-Protocol/Battle-Companions.md)
 - [Companions](04-Protocol/Companions.md)
 - [Control](04-Protocol/Control.md)
 - [Cooking](04-Protocol/Cooking.md)

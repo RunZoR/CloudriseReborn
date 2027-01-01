@@ -29,7 +29,7 @@ No trace at all was found of better mounts or of two riders ([MNT-001](../05-Dev
 
 The order follows what helps two to five players most. It is our own judgement.
 
-1. [DNG-002](../05-Development/Tasks/DNG-002.md): battle companions. [2.0.12](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/4292505348821579560) opened them for five more dungeons.
+1. [DNG-002](../05-Development/Tasks/DNG-002.md): battle companions, built and not yet seen in the client. [2.0.12](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/4292505348821579560) opened them for five more dungeons.
 2. [EXP-004](../05-Development/Tasks/EXP-004.md): area events. [2.1.2](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/4474904295751628071) added two.
 3. [MIN-001](../05-Development/Tasks/MIN-001.md): cards against figures first, then a game of Leisureland.
 4. [EVT-001](../05-Development/Tasks/EVT-001.md): flying competition. [2.1](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/6214419130142722862) added two maps.

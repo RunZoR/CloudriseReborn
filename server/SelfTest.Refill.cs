@@ -81,6 +81,19 @@ static partial class SelfTest
         static LuaTable Spot(float[] s, double aside = 0) => new LuaTable().Set("x", (double)s[0] + aside).Set("y", (double)s[1]).Set("z", (double)s[2]);
         static bool IsAt(LuaTable here, Place there) => Math.Abs(Convert.ToDouble(here.Array[0]) - there.X) < 1 && Math.Abs(Convert.ToDouble(here.Array[1]) - there.Y) < 1;
         static long[] Boxes(List<(int Type, long Id)> frames) => [.. frames.Where(f => f.Type == World.SyncEnter && f.Id is > 4_500_000 and < 5_000_000).Select(f => f.Id)];
+        // The chests that appear for somebody. A scene of the dungeon may just have begun and holds them back until it is over.
+        async Task<long[]> Chests(Peer p, List<object?[]> heard)
+        {
+            long[] boxes = [];
+            for (int i = 0; i < 200 && boxes.Length == 0; i++)
+            {
+                if (i > 0) await Task.Delay(100, all);
+                if (heard.Any(m => m[0] is (long)World.CutsceneStart)) await Say(p, World.CutsceneEnded, true);
+                (heard, var frames) = await Until(p);
+                boxes = Boxes(frames);
+            }
+            return boxes;
+        }
         // Alone into the queue. Drop-in is the tick of the client's entrance window, then tank, damage, healing
         async Task Queue(Peer p, bool dropIn, bool tank, bool damage, bool healer) { await Say(p, 528, search, true, dropIn, tank, damage, healer); await Get(p, 540); }
         async Task Accept(Peer p) { var offer = await Get(p, 514); await Say(p, 430, search, offer[2], 3); }
@@ -115,7 +128,7 @@ static partial class SelfTest
 
         // The first boss falls to these four, the healer takes the reward and goes
         fight.Finish(copy, x => x.Npc.Tid == stops[0].Bosses[0].Tid, pidA, pidB, pidC, pidD);
-        long box = Boxes((await Until(b)).Frames).Single();
+        long box = (await Chests(b, inside[1].Said)).Single();
         long Claims(long pid) => Ask(dir, $"SELECT count(*) FROM character_dungeon_loot WHERE character_id = {pid} AND map = {Map} AND difficulty = {Difficulty}");
         // False if the chest says that its reward has been taken before
         async Task<bool> Open(Peer p, long pid, Quests.Npc chest)
@@ -174,16 +187,7 @@ static partial class SelfTest
 
         // What falls from now on is for the new one too
         fight.Finish(copy, x => x.Npc.Tid == second.Tid, pidA, pidC, pidD, pidE);
-        // The scene after the boss that fell before may just begin for the new one too. It sees the chest once that is over.
-        var heard = late.Said;
-        long[] boxes = [];
-        for (int i = 0; i < 200 && boxes.Length == 0; i++)
-        {
-            if (i > 0) await Task.Delay(100, all);
-            if (heard.Any(m => m[0] is (long)World.CutsceneStart)) await Say(e, World.CutsceneEnded, true);
-            (heard, var frames) = await Until(e);
-            boxes = Boxes(frames);
-        }
+        long[] boxes = await Chests(e, late.Said);
         Expect(boxes.Length == 1 && Claims(pidE) == 0, "Refill: the last boss leaves a chest for the new one");
 
         // Who has left begins again alone: what was taken is not given twice

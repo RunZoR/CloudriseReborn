@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2027-01-01
 
+- New: **Companions for dungeons** In ten small dungeons you can take up to two figures of the story along, who protect, heal or fight beside you.
+  - DNG-002: fourth value of 467 PlayerEnterDungens, values `player.Fightnpc` by 744. Three figures with eight roles in all from `fightnpc_list`, strength from `fight_npc_prop` up to the level of the dungeon. No loot, progress or place in the group, boss health by players only. New settings `dungeons.companions`, new self-test group helfer. The check of GRP-003 for a chest waits for a dungeon scene that has just begun. Export 146, no database step, self-test only, T07 open.
+
 - New: **Find a replacement in a dungeon** When somebody leaves a group from the group search, its leader can look for a new member, and the last one of a group keeps the dungeon.
   - GRP-003: 467 ReplenishPlayer, third value of 528, group type 1 for the leader while a place is free. Small dungeons on normal and hard by `arena_queue.is_replenish`. No entry into a running boss fight, no reward for earlier bosses. Invited members are no longer refused as too small a group. New self-test group nachruecken. Export 145, no database step, self-test only, T36 open.
 
