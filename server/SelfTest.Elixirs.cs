@@ -92,8 +92,7 @@ static partial class SelfTest
         used = await Until(a);
         Expect(game.FightForTest.DeathOf(pid) is null && Elixirs.Of(Kept(c), basic).Left == basic.Most && Tells(used.Shown, Kept(c)), "Elixirs: full again after getting up at a Dragonstar");
 
-        tcp.Close();
-        await Task.Delay(300, all);
+        await Closes(game, tcp);
         (a, tcp) = await Join();
         await Say(a, 10, pid);
         await Arrive(a);
@@ -117,8 +116,7 @@ static partial class SelfTest
         else Console.WriteLine("     no item of the export fills an elixir");
         await Until(a);
 
-        tcp.Close();
-        await Task.Delay(300, all);
+        await Closes(game, tcp);
         (a, tcp) = await Join();
         using var closing = tcp;
         await Say(a, 10, pid);

@@ -7,7 +7,9 @@ namespace CloudriseReborn;
 /// </summary>
 sealed partial class Game
 {
-    internal static int MostSigns = 16, SignsEvery = 2000; // milliseconds
+    internal static int MostSigns = 16;
+    internal static int SignsEvery { get => OwnSignsEvery.Now; set => OwnSignsEvery.Now = value; } // milliseconds
+    static readonly Setting<int> OwnSignsEvery = new(2000);
     const double SignsAfter = 1500; // 15 metres
 
     /// <summary>What a client has been told. All: there are so few on the map that nothing changes by walking.</summary>

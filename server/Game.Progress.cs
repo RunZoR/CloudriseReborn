@@ -9,10 +9,12 @@ sealed partial class Game
     const int ProgressOpen = 582, ProgressClose = 208, ProgressNews = 301, ProgressDone = 252;
 
     /// <summary>Overrides the time for the secret encounter in milliseconds, only for the self-test.</summary>
-    internal static long? SecretTime;
+    internal static long? SecretTime { get => OwnSecretTime.Now; set => OwnSecretTime.Now = value; }
+    static readonly Setting<long?> OwnSecretTime = new(null);
 
     /// <summary>Milliseconds until the missing enemies gather, only for the self-test.</summary>
-    internal static long? GatherTime;
+    internal static long? GatherTime { get => OwnGatherTime.Now; set => OwnGatherTime.Now = value; }
+    static readonly Setting<long?> OwnGatherTime = new(null);
 
     readonly Lock _tracing = new(); // the messages of one window have to stay in order
 

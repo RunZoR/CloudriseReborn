@@ -28,7 +28,8 @@ static partial class SelfTest
             BinaryPrimitives.WriteInt32LittleEndian(body, Combat.AnyBlow);
             BinaryPrimitives.WriteInt64LittleEndian(body.AsSpan(4), uid);
             fight.Cast(pid, at, new(Combat.AnyBlow, uid, body));
-            await Task.Delay(1100); // longer than the hit takes
+            await Task.Delay(1100);
+            await Comes(() => hits.Count > i, 5000); // later on a busy computer
             least = Math.Min(least, post.Hp);
         }
         Expect(hits.Count == 4 && least > 0 && done.IsEmpty, "Übungspfosten: er fällt nicht, auch ohne Leben");

@@ -143,7 +143,8 @@ static class Combat
     /// <summary>As the client looks it up: at this difficulty, at any, the one for all.</summary>
     public static Mind? MindOf(int tid, int mode) => (OtherMinds ?? Data.Minds) is { } all ? all.GetValueOrDefault(((long)mode << 32) + tid) ?? all.GetValueOrDefault(tid) ?? all.GetValueOrDefault(0) : null;
     /// <summary>Only for the self-test.</summary>
-    internal static Dictionary<long, Mind>? OtherMinds;
+    internal static Dictionary<long, Mind>? OtherMinds { get => OwnOtherMinds.Now; set => OwnOtherMinds.Now = value; }
+    static readonly Setting<Dictionary<long, Mind>?> OwnOtherMinds = new(null);
     /// <summary>Whether one can see an enemy walk about in peace.</summary>
     public static bool Strolls(int tid) => Data.Still?.Contains(tid) != true;
     /// <summary>The set of moves an enemy fights with, if its own one has no steps. 0 for all others.</summary>
@@ -154,7 +155,8 @@ static class Combat
     /// </summary>
     public static int SightOf(Quests.Npc n) => n.Dummy || n.Meek && !n.Boss ? 0 : Math.Min(5000, MindOf(n.Tid, n.Fights)?.Sight ?? (n.Boss || n.Int("prop_npc_org") is 0 or ActiveFaction ? UsualSight : 0));
     const int UsualSight = 800, ActiveFaction = 15;
-    internal static Dictionary<int, int>? OtherStances;
+    internal static Dictionary<int, int>? OtherStances { get => OwnOtherStances.Now; set => OwnOtherStances.Now = value; }
+    static readonly Setting<Dictionary<int, int>?> OwnOtherStances = new(null);
     public static bool IsClass(long vocation) => vocation is >= 0 and < 100 && Of((int)vocation).Length > 0;
     /// <summary>Whether the class has the skill, whatever its number.</summary>
     public static bool Knows(int vocation, int skill) => AllOf(vocation).Any(s => s.Id == skill);

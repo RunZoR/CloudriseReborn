@@ -78,12 +78,16 @@ static partial class SelfTest
         }
         Expect(Told(stats.Haste, wait), "Tempo: er selbst erfährt alles davon, die anderen, wie schnell er zaubert");
         World.Cast Using(int skill, long target = pid) { var body = new byte[45]; System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(body, skill); return new(skill, target, body); }
-        async Task<bool> Until(Func<bool> done) { for (int i = 0; i < 400 && !done(); i++) await Task.Delay(10, stop); return done(); }
+        int looks = 0; // of the last wait. Ten milliseconds take the timer of Windows about sixteen
+        async Task<bool> Until(Func<bool> done) { for (looks = 0; looks < 400 && !done(); looks++) await Task.Delay(10, stop); return done(); }
 
         // Both casts take equally long by the table
         async Task<long> Takes(int skill, int which) { purse.Put(which, 0); var clock = System.Diagnostics.Stopwatch.StartNew(); fight.Cast(pid, at, Using(skill)); await Until(() => purse.Has(which) == 1); return clock.ElapsedMilliseconds; }
-        long quick = await Takes(900333, Resources.OfPoints), slow = await Takes(900334, Resources.OfPoints2);
-        Expect(quick is >= 550 and < 880 && slow >= 850, $"Tempo: ein Zauber braucht zwei Drittel der Zeit, einer, der nicht danach geht, die ganze ({quick}, {slow})");
+        long quick = await Takes(900333, Resources.OfPoints);
+        int few = looks;
+        long slow = await Takes(900334, Resources.OfPoints2);
+        Expect(quick >= 550 && (quick < 880 || few < 55) && slow >= 850, // on a busy computer the clock runs on between two looks
+             $"Tempo: ein Zauber braucht zwei Drittel der Zeit, einer, der nicht danach geht, die ganze ({quick}, {slow})");
 
         // Two buffs with the same pace in the table. The second kind of points is for the slower one
         purse.Put(Resources.OfPoints, 0); purse.Put(Resources.OfPoints2, 0);

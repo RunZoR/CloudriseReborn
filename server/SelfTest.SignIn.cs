@@ -114,8 +114,7 @@ static partial class SelfTest
 
         // After a new login the blessing is there again, the window stays closed until the next day
         blessing = c.Items.Blessing;
-        tcp.Close();
-        await Task.Delay(300, all);
+        await Closes(game, tcp);
         (a, tcp) = await Join();
         await Say(a, 10, pid);
         var back = await Arrive(a);
@@ -128,8 +127,7 @@ static partial class SelfTest
         c.Items.TakeSignExtra(3);
         await Do(a, 97, new LuaTable().Set("x", c.Place.X).Set("y", c.Place.Y).Set("z", c.Place.Z));
         await Do(a, 115, 0, "!item 16778477 1"); // anything that saves the character
-        tcp.Close();
-        await Task.Delay(300, all);
+        await Closes(game, tcp);
         (a, tcp) = await Join();
         using var closing = tcp;
         await Say(a, 10, pid);

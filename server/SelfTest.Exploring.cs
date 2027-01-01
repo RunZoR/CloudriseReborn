@@ -189,8 +189,7 @@ static partial class SelfTest
         Expect(Told(two, City) == (known + 1, false) && Told(two, Village) is null && c.Deeds.NowOf(Village) == before + 1 && c.Deeds.Has(250), "Exploring: another map is counted apart, and the first visit of the city counts");
 
         // After a new login everything is still there, and the rest is found with a full bag
-        tcp.Close();
-        await Task.Delay(300, all);
+        await Closes(game, tcp);
         var (again, tcpAgain, _) = await Join("Wanderer", true, pid);
         using var closingAgain = tcpAgain;
         a = again;

@@ -99,7 +99,7 @@ static partial class SelfTest
         fight.Freed(pid);
         bool cheated = Pose(0);
         await Task.Delay(1000, stop);
-        fight.Freed(pid);
+        for (int i = 0; i < 60 && !Pose(0); i++) { fight.Freed(pid); if (!Pose(0)) await Task.Delay(50, stop); } // it begins later on a busy computer
         lock (sent) Expect(!cheated && Pose(0) && frames.Any(f => f.Type == World.MoveCombat && f.Uid == pid && new World.Cast(0, 0, f.Frame[31..]) is not null && BinaryPrimitives.ReadInt32LittleEndian(f.Frame.AsSpan(31)) == 1000045), "Wurf: links und rechts im Wechsel, und er rollt sich frei");
         Expect(Own().Any(m => m is [377L, 1L]), "Wurf: die Maustasten verschwinden");
 

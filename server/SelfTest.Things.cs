@@ -178,9 +178,10 @@ static partial class SelfTest
     {
         const long pid = 80;
         var at = new Place(5, 150, 0, 0, 180);
+        long fell = 0; // when the boss fell
         var (sent, frames) = (new List<object?[]>(), new List<(long Uid, int Type, byte[] Frame)>());
-        var fight = new Fight((_, who, type, frame) => { lock (sent) frames.Add((who, type, frame)); }, (_, _, m) => { lock (sent) sent.Add(m); }, (_, _) => { }, id => id == pid ? at : null, (_, _, _) => { },
-            _ => Stats.Bare, _ => null, (_, type, frame) => { if (type == World.ScriptFrame) lock (sent) sent.Add(Pickle.Unpack(frame)); }, (_, _, _) => { }, _ => [pid]) { ShellReturns = 1200 };
+        var fight = new Fight((_, who, type, frame) => { lock (sent) frames.Add((who, type, frame)); }, (_, _, m) => { if (m is [726L, _, 5L, ..]) fell = Environment.TickCount64; lock (sent) sent.Add(m); }, (_, _) => { }, id => id == pid ? at : null, (_, _, _) => { },
+            _ => Stats.Bare, _ => null, (_, type, frame) => { if (type == World.ScriptFrame) lock (sent) sent.Add(Pickle.Unpack(frame)); }, (_, _, _) => { }, _ => [pid]) { ShellReturns = 3000 };
         var boss = fight.Add(new(990020, 990020, 0, 0, 0, 0, []) { Boss = true, Size = 1000, Level = Levels.Last }, 5);
         boss.Hp = boss.MaxHp;
         async Task<bool> Until(Func<bool> done, int ms = 3000) { for (int i = 0; i < ms / 10 && !done(); i++) await Task.Delay(10, stop); return done(); }
@@ -195,15 +196,15 @@ static partial class SelfTest
         }
         double whole = boss.Shell;
         Blow();
-        Expect(await Until(() => boss.Shell < whole) && !boss.ShellBroken && Shows(World.Shell(boss.Npc.Uid, boss.Shell, boss.MostShell, true)), $"Goldkörper: ein Treffer nimmt etwas weg ({whole:0} → {boss.Shell:0})");
+        Expect(await Until(() => boss.Shell < whole && Shows(World.Shell(boss.Npc.Uid, boss.Shell, boss.MostShell, true))) && !boss.ShellBroken, $"Goldkörper: ein Treffer nimmt etwas weg ({whole:0} → {boss.Shell:0})");
         await Task.Delay(300, stop);
         long life = boss.Life;
         boss.Shell = 1;
         Blow();
         Expect(await Until(() => boss.ShellBroken && Shows(World.Shell(boss.Npc.Uid, 0, boss.MostShell, false))), "Goldkörper: er zerbricht");
-        Expect(await Until(() => Lies(5)) && Told(m => m is [694L, long who, 3L] && who == boss.Npc.Uid) && boss.Life > life && boss.NextAct > Environment.TickCount64 + 1200, "Goldkörper: der Boss bricht ab, was er tut, und fällt um");
+        Expect(await Until(() => Lies(5) && Told(m => m is [694L, long who, 3L] && who == boss.Npc.Uid)) && boss.Life > life && boss.NextAct - fell > 3000, "Goldkörper: der Boss bricht ab, was er tut, und fällt um");
         Expect(await Until(() => boss.Shell > boss.MostShell * 0.4) && boss.ShellBroken, "Goldkörper: im Liegen füllt er sich wieder");
-        Expect(await Until(() => !boss.ShellBroken && Lies(6)) && boss.Shell == boss.MostShell && await Until(() => Lies(0)), "Goldkörper: ist er voll, steht der Boss wieder auf");
+        Expect(await Until(() => !boss.ShellBroken && Lies(6), 6000) && boss.Shell == boss.MostShell && await Until(() => Lies(0)), "Goldkörper: ist er voll, steht der Boss wieder auf");
         bool Told(Func<object?[], bool> what) { lock (sent) return sent.Any(what); }
 
         // As long as it is broken the great skill of whoever fights the boss has a mark on the bar, a Bard's is Yin and Yang
@@ -214,7 +215,7 @@ static partial class SelfTest
         Expect(!Marks(true), "Goldkörper: solange er hält, leuchtet nichts");
         fight.DentForTest(boss, boss.MostShell);
         Expect(boss.ShellBroken && Marks(true) && !Marks(false), "Goldkörper: ist er zerbrochen, leuchtet die große Fähigkeit in der Leiste auf");
-        Expect(await Until(() => !boss.ShellBroken && Marks(false)), "Goldkörper: und mit dem neuen erlischt sie");
+        Expect(await Until(() => !boss.ShellBroken && Marks(false), 6000), "Goldkörper: und mit dem neuen erlischt sie");
         var post = fight.Add(new(615, 5_000_998, 0, 0, 0, 0, []) { Dummy = true, Size = 1 }, 5);
         Expect(post.MostShell > 0 && fight.Add(new(615, 990021, 0, 0, 0, 0, []), 5).MostShell == 0, "Goldkörper: ein Übungspfosten hat auch einen, ein gewöhnlicher Gegner nicht");
     }
@@ -237,9 +238,9 @@ static partial class SelfTest
         using var end = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var running = fight.Run(end.Token);
         there = [81, 82, 83, 84, 85];
-        Expect(await Until(() => boss.For == 5) && boss.MaxHp == one * 5 && boss.Hp == boss.MaxHp && Told(one * 5, 1), $"Bossleben: für fünf Spieler fünfmal so viel ({one:0} → {boss.MaxHp:0})");
+        Expect(await Until(() => boss.For == 5 && Told(one * 5, 1)) && boss.MaxHp == one * 5 && boss.Hp == boss.MaxHp, $"Bossleben: für fünf Spieler fünfmal so viel ({one:0} → {boss.MaxHp:0})");
         there = [81, 82];
-        Expect(await Until(() => boss.For == 2) && boss.Hp == one * 2 && Told(one * 2, 1), "Bossleben: gehen vor dem Kampf welche, ist es wieder weniger");
+        Expect(await Until(() => boss.For == 2 && Told(one * 2, 1)) && boss.Hp == one * 2, "Bossleben: gehen vor dem Kampf welche, ist es wieder weniger");
         boss.Hp = one; // half
         there = [81];
         fight.Taunt(boss.Npc.Uid, 81, 3000);

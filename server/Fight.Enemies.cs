@@ -689,7 +689,8 @@ sealed partial class Fight
     public Enemy[] Away(int scene) { lock (_lock) return [.. _enemies.Values.Where(e => e.Scene == scene && e.Dead && e.Returns && e.Back > DateTime.UtcNow)]; }
 
     /// <summary>For the self-test: how long spirits stay away, in milliseconds.</summary>
-    internal static int? SpiritsReturn;
+    internal static int? SpiritsReturn { get => OwnSpiritsReturn.Now; set => OwnSpiritsReturn.Now = value; }
+    static readonly Setting<int?> OwnSpiritsReturn = new(null);
 
     /// <summary>A spirit comes back with a new difficulty, which changes its level and health. So a new one takes its place.</summary>
     void Reappear(Enemy e)

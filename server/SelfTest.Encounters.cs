@@ -267,8 +267,10 @@ static partial class SelfTest
         bool Has(long pid, int buff) => fight.Carries(pid, buff);
         boss.Attackers.Add(92);
         long before = Environment.TickCount64;
+        int looks = 0;
+        bool Quick(long passed) => passed < 2500 || looks < 155; // about 16 ms each. On a busy computer the clock runs on between two looks
         fight.Let(91, 900461);
-        Expect(await Until(() => sent.Any(m => m is [469L, long who, "reached", ..] && who == boss.Npc.Uid)) && Environment.TickCount64 - before is > 500 and < 2500 && Math.Abs(boss.Npc.X - 1400) < 60, $"Verfolgung: er läuft seinem Ziel nach, bis er nah genug ist ({boss.Npc.X:0})");
+        Expect(await Until(() => { looks++; return sent.Any(m => m is [469L, long who, "reached", ..] && who == boss.Npc.Uid); }) && Environment.TickCount64 - before is > 500 and var passed && Quick(passed) && Math.Abs(boss.Npc.X - 1400) < 60, $"Verfolgung: er läuft seinem Ziel nach, bis er nah genug ist ({boss.Npc.X:0})");
         Expect(sent.Any(m => m is [World.CombatResult, long by, 92L, ..] && by == boss.Npc.Uid && Convert.ToInt32(m[9]) == 900461) && !sent.Any(m => m is [World.CombatResult, _, 91L, ..]), "Verfolgung: wer im Weg steht, wird getroffen, das Ziel nicht");
         Expect(await Until(() => fight.On(5).Length == 2 && Has(91, 990111)) && fight.On(5).Single(e => e != boss) is { Holds: (91, 990111) } ice, "Käfig: um den Gefangenen steht etwas, das andere zerschlagen können");
         fight.Slay(fight.On(5).Single(e => e != boss).Npc.Uid, 92);

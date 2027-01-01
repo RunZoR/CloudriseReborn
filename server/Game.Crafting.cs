@@ -13,7 +13,8 @@ sealed partial class Game
 
     const double StationReach = 800, CastDrift = 100; // the client looks for the table within 5 metres. A metre is left for somebody who has just come to a stop
     /// <summary>The self-test does not want to wait for the cast bars.</summary>
-    internal static double CastScale = 1;
+    internal static double CastScale { get => OwnCastScale.Now; set => OwnCastScale.Now = value; }
+    static readonly Setting<double> OwnCastScale = new(1);
 
     static long Seconds => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
     static Crafting.State Craft(Connection c) => c.Craft ??= Crafting.State.From(c.Selected?[IStorage.CraftKey] as LuaTable);

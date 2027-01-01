@@ -607,19 +607,21 @@ static class Choreography
 
     static readonly Lock Gate = new();
     const string Plain = "plain";
-    static string _dir = "", _shipped = "";
+    /// <summary>Where the files lie and what was read from them.</summary>
+    sealed class Shelf(string dir, string shipped)
+    {
+        public readonly string Dir = dir, Shipped = shipped;
+        public readonly Dictionary<string, (DateTime Changed, Plan? Plan)> Files = [];
+        public long Looked = long.MinValue;
+    }
+    static readonly Setting<Shelf> Used = new(new("", ""));
     static bool IsPlain(string file) => Path.GetFileName(Path.GetDirectoryName(file)) == Plain;
-    static readonly Dictionary<string, (DateTime Changed, Plan? Plan)> Files = [];
-    static long _looked = long.MinValue;
 
     public static void Open(string dataDir)
     {
         lock (Gate)
         {
-            _dir = Path.Combine(dataDir, "bosses");
-            _shipped = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(dataDir)) ?? "", "bosses");
-            Files.Clear();
-            _looked = long.MinValue;
+            Used.Now = new(Path.Combine(dataDir, "bosses"), Path.Combine(Path.GetDirectoryName(Path.GetFullPath(dataDir)) ?? "", "bosses"));
         }
     }
 
@@ -632,8 +634,9 @@ static class Choreography
         lock (Gate)
         {
             long now = Environment.TickCount64;
-            if (_looked == long.MinValue || now - _looked > 2000) { _looked = now; Look(); }
-            return Files.Where(f => f.Value.Plan is { } p && (p.Boss == tid || p.Also.Contains(tid)) && (p.Modes.Length == 0 || p.Modes.Contains(mode))).OrderByDescending(f => IsPlain(f.Key) == plain).ThenByDescending(f => Path.GetDirectoryName(f.Key) == _dir)
+            var shelf = Used.Now;
+            if (shelf.Looked == long.MinValue || now - shelf.Looked > 2000) { shelf.Looked = now; Look(shelf); }
+            return shelf.Files.Where(f => f.Value.Plan is { } p && (p.Boss == tid || p.Also.Contains(tid)) && (p.Modes.Length == 0 || p.Modes.Contains(mode))).OrderByDescending(f => IsPlain(f.Key) == plain).ThenByDescending(f => Path.GetDirectoryName(f.Key) == shelf.Dir)
                 .ThenByDescending(f => f.Value.Plan!.Modes.Length > 0).ThenBy(f => f.Key, StringComparer.Ordinal).Select(f => For(f.Value.Plan!, mode)).FirstOrDefault();
         }
     }
@@ -653,8 +656,9 @@ static class Choreography
     {
         lock (Gate)
         {
-            Look();
-            var plans = Files.Values.Select(f => f.Plan).OfType<Plan>().ToArray();
+            var shelf = Used.Now;
+            Look(shelf);
+            var plans = shelf.Files.Values.Select(f => f.Plan).OfType<Plan>().ToArray();
             var steps = plans.SelectMany(p => p.Phases).SelectMany(p => p.Steps).ToArray();
             int[] skills = [.. plans.SelectMany(p => (int[])[p.Basic, p.Far, .. p.Combo]), .. plans.SelectMany(p => p.Phases).SelectMany(p => (int[])[p.Basic, .. p.Combo]), .. steps.Select(s => s.Skill), .. plans.SelectMany(p => (int[])[p.Last, p.Dying, p.Rises, p.Breaks, p.Seeks?.Skill ?? 0, p.Seeks?.Wakes ?? 0, p.Guard?.Skill ?? 0])];
             // What a file does by hand for a server without programs.
@@ -664,29 +668,30 @@ static class Choreography
         }
     }
 
-    static void Look()
+    static void Look(Shelf shelf)
     {
-        bool first = Files.Count == 0;
-        string[] there = [.. new[] { _dir, _shipped }.SelectMany(d => new[] { d, Path.Combine(d, Plain) }).Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d, "*.json"))];
-        foreach (var gone in Files.Keys.Except(there).ToArray()) Files.Remove(gone);
+        var files = shelf.Files;
+        bool first = files.Count == 0;
+        string[] there = [.. new[] { shelf.Dir, shelf.Shipped }.SelectMany(d => new[] { d, Path.Combine(d, Plain) }).Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d, "*.json"))];
+        foreach (var gone in files.Keys.Except(there).ToArray()) files.Remove(gone);
         foreach (var file in there)
         {
             var changed = File.GetLastWriteTimeUtc(file);
-            if (Files.TryGetValue(file, out var known) && known.Changed == changed || new FileInfo(file).Length == 0) continue; // where nothing can be deleted, empty means gone
+            if (files.TryGetValue(file, out var known) && known.Changed == changed || new FileInfo(file).Length == 0) continue; // where nothing can be deleted, empty means gone
             try
             {
                 var plan = Read(File.ReadAllText(file));
                 if (IsPlain(file)) plan = plan with { ByHand = true };
-                Files[file] = (changed, plan);
+                files[file] = (changed, plan);
                 if (!first) Program.Log($"Boss {plan.Boss} {plan.Name}: {plan.Phases.Length} phases from {Path.GetFileName(file)}");
             }
             catch (Exception e) when (e is JsonException or InvalidDataException or IOException or UnauthorizedAccessException)
             {
-                Files[file] = (changed, known.Plan); // what worked before stays
+                files[file] = (changed, known.Plan); // what worked before stays
                 Program.Log($"{Path.GetFileName(file)} is not used: {e.Message}");
             }
         }
-        if (first && Files.Count > 0) Program.Log($"{Files.Values.Count(f => f.Plan is not null)} boss encounters from files");
+        if (first && files.Count > 0) Program.Log($"{files.Values.Count(f => f.Plan is not null)} boss encounters from files");
     }
 
     /// <summary>One fight along a plan. It only decides what is due, <see cref="Fight"/> does it.</summary>

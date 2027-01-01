@@ -9,7 +9,8 @@ sealed partial class Fight
 {
     public const int DuelOff = 491;
     const int DuelPrepared = 316, DuelBegun = 483, DuelDone = 347;
-    internal static int Countdown = 10_000;  // the window of the client counts that long
+    internal static int Countdown { get => OwnCountdown.Now; set => OwnCountdown.Now = value; }  // the window of the client counts that long
+    static readonly Setting<int> OwnCountdown = new(10_000);
     const int FlagFirst = 200;               // the client looks for the flag as soon as it hears of the duel
     const int DuelLasts = 300_000;           // that long it draws the circle around the flag
     const int MayStray = 5_000;              // outside of the circle, before it counts as lost

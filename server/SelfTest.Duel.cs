@@ -23,10 +23,11 @@ static partial class SelfTest
             _ => null,
         }));
         // Everything a skill has done: who, to whom, how much
-        async Task<(long, long, double)[]> Use(long by, int skill, long target)
+        async Task<(long, long, double)[]> Use(long by, int skill, long target, bool lands = false)
         {
             lock (sent) sent.Clear();
             fight.Cast(by, places[by], new World.Cast(skill, target, new byte[45]));
+            if (lands) await Comes(() => { lock (sent) return sent.Any(m => m[0] is World.CombatResult); }, 5000);
             await Task.Delay(150);
             lock (sent) return [.. sent.Where(m => m[0] is World.CombatResult).Select(m => ((long)m[1]!, (long)m[2]!, Math.Abs((double)m[7]!)))];
         }
@@ -37,11 +38,11 @@ static partial class SelfTest
         Expect(await Use(1, Strikes, 2) is [], "Duell: vor dem Beginn trifft niemand");
         for (int i = 0; i < 100 && !fight.IsFighting(1); i++) await Task.Delay(50);
         double full = Stats.Bare.Attack * Stats.Bare.Power * 0.15 * 2 * (1 - Stats.Bare.Reduction), most = Math.Round(Stats.Bare.Health * 0.12);
-        var hit = await Use(1, Strikes, 2);
+        var hit = await Use(1, Strikes, 2, true);
         Expect(hit is [(1, 2, var hard)] && hard >= Math.Min(most, Math.Floor(full * 0.9)) && hard <= most, $"Duell: im Duell trifft er, mit einem Teil der Stärke: {string.Join(", ", hit)} von {full:0}, höchstens {most}");
-        Expect((await Use(1, Bursts, 0)) is [(1, 2, > 0)], "Duell: eine Fläche trifft nur den Gegner, nicht den Zuschauer");
+        Expect((await Use(1, Bursts, 0, true)) is [(1, 2, > 0)], "Duell: eine Fläche trifft nur den Gegner, nicht den Zuschauer");
         Expect(await Use(3, Strikes, 2) is [] && await Use(3, Heals, 2) is [] && await Use(1, Strikes, 3) is [], "Duell: ein Dritter hat damit nichts zu tun");
-        Expect(await Use(2, Strikes, 1) is [(2, 1, > 0)] && await Use(1, Heals, 2) is [(1, 1, > 0)], "Duell: eine Heilung geht nie an den Gegner, sondern an einen selbst");
+        Expect(await Use(2, Strikes, 1, true) is [(2, 1, > 0)] && await Use(1, Heals, 2, true) is [(1, 1, > 0)], "Duell: eine Heilung geht nie an den Gegner, sondern an einen selbst");
         places[2] = places[2] with { X = 9000 };
         for (int i = 0; i < 160 && fight.FlagsOn(5).Length > 0; i++) await Task.Delay(50);
         Expect(fight.FlagsOn(5).Length == 0 && await Use(1, Strikes, 2) is [], "Duell: wer zu lange weg ist, hat verloren");

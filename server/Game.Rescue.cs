@@ -8,7 +8,8 @@ sealed partial class Game
 {
     const int ReviveByFriend = 4;          // helpReviveButton in addons/RevivePanel
     const int OfferLasts = 30_000;         // the buff lasts a second and a half longer
-    internal static int OfferAfter = 1500; // from the program of the buff
+    internal static int OfferAfter { get => OwnOfferAfter.Now; set => OwnOfferAfter.Now = value; } // from the program of the buff
+    static readonly Setting<int> OwnOfferAfter = new(1500);
     const double RescuedHealth = 0.35;     // our own number
     readonly System.Collections.Concurrent.ConcurrentDictionary<long, (string By, long Death, long Until)> _offers = []; // by the fallen player
 

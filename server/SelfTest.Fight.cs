@@ -81,7 +81,11 @@ static partial class SelfTest
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), Combat.AnyHeal);
         await c.Send(9, cast);
         var healed = await Get(348);
-        while (Equals(healed[2], self) && !Equals(healed[1], self)) { hurt = BinaryPrimitives.ReadDoubleLittleEndian((await c.Next()).AsSpan(10)); healed = await Get(348); } // others the box has reached still fight back
+        while (!Equals(healed[1], self) || !Equals(healed[2], self)) // others the box has reached still fight back, and a blow of his own may land late
+        {
+            if (Equals(healed[2], self)) hurt = BinaryPrimitives.ReadDoubleLittleEndian((await c.Next()).AsSpan(10));
+            healed = await Get(348);
+        }
         Expect(Equals(healed[1], self) && Equals(healed[2], self) && Convert.ToDouble(healed[7]) >= 1 && Equals(healed[9], (long)Combat.AnyHeal), "Heilung als Zahl (348, positiv)");
         var life = await Life();
         Expect(life.Fighting && life.Part > hurt, $"Heilung wirkt ({hurt:0.00} auf {life.Part:0.00})");
@@ -111,9 +115,11 @@ static partial class SelfTest
         Expect(Equals((await Own(Buffs.End))[2], sprint[11]), "im Stehen endet der Sprint");
         // A buff on the player itself: 30 % faster for 20 seconds, then a map change
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), 1033053);
+        long Now() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        long asked = Now(); // the answer may take long on a busy computer
         await c.Send(9, cast);
         var buff = await Own(Buffs.Begin);
-        Expect(Equals(buff[1], self) && Equals(buff[4], 20000L) && Equals(buff[8], self) && Equals(buff[10], 1034052L) && (long)buff[5]! - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() is > 19000 and <= 20000, "ein Buff beginnt (567)");
+        Expect(Equals(buff[1], self) && Equals(buff[4], 20000L) && Equals(buff[8], self) && Equals(buff[10], 1034052L) && (long)buff[5]! - asked > 19000 && (long)buff[5]! - Now() <= 20000, "ein Buff beginnt (567)");
         while (true) if ((await c.Next()).AsSpan().SequenceEqual(World.Pace(self, 1.3)) && c.LastType == World.SyncUpdate) break;
         Expect(true, "er macht schneller");
         BuffRules();
@@ -134,9 +140,10 @@ static partial class SelfTest
         Expect(full == 5 && sword.Points == 5, "Punkte einer Klasse haben ein Maximum");
         const int Rests = 1033011; // 1.5 seconds
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), Rests);
+        asked = Now();
         await c.Send(9, cast); await c.Send(9, cast);
         var early = await Get(Cooldowns.One);
-        Expect(Equals(early[2], (long)Rests) && (long)early[3]! - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() is > 500 and <= 1500, "Abklingzeit: zu früh wird abgelehnt");
+        Expect(Equals(early[2], (long)Rests) && (long)early[3]! - asked > 500 && (long)early[3]! - Now() <= 1500, "Abklingzeit: zu früh wird abgelehnt");
         await Task.Delay(1600);
         await c.Send(9, cast); await c.Send(9, cast);
         Expect((long)(await Get(Cooldowns.One))[3]! > (long)early[3]!, "Abklingzeit: danach geht es wieder");

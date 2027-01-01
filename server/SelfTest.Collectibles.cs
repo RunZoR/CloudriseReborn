@@ -218,13 +218,11 @@ static partial class SelfTest
             Expect((await Until(a)).Any(m => m is [277L, (long)Collectibles.Mirror, LuaTable, 0L]), "Collections: the quest gives the mirror");
 
             // Another character of the account, then the first one again
-            tcp.Close();
-            await Task.Delay(300, all);
+            await Closes(game, tcp);
             var (b, tcpB, _) = await Join("Sammler", "Geschwister");
             var second = await Arrive(b);
             Expect(Listed(second, shared) is not null && Listed(second, Letter) is null, "Collections: another character of the account has only the shared ones");
-            tcpB.Close();
-            await Task.Delay(300, all);
+            await Closes(game, tcpB);
             var (again, tcpAgain, _) = await Join("Sammler", "Sammler", pid);
             using var closing = tcpAgain;
             var back = await Arrive(again);

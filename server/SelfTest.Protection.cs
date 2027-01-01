@@ -56,7 +56,7 @@ static partial class SelfTest
             await Malls(at, accounts, stop.Token);
             await Befriending(at, accounts, game, dir, stop.Token);
             await RiderInFight(stop.Token);
-            await Riders(at, accounts, stop.Token);
+            await Riders(at, accounts, game, stop.Token);
             await Garbage(at, accounts, stop.Token);
             await Encrypted(Path.Combine(dir, "tls"), accounts, certificate, stop.Token);
             Expect(!serve.IsCompleted && !login.IsCompleted, "der Server läuft nach allem noch");

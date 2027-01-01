@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2027-01-01
 
+- Improved: **Steadier checks before each update** The server's own test no longer reports faults that only came from a busy computer.
+  - OPS-006: 64 pool threads kept ready in the self-test (delay at the start 2.4 s before, 43 ms after), `Setting` for values that each group changes for itself, waiting for events instead of fixed times, `Closes` after a logout. Changed checks still fail with the rules broken on purpose. No export or storage change.
+
 - Fixed: **Exploring counts in the right places** Every named area now counts where it really lies, so more maps can be explored completely.
   - EXP-002: areas are found by layer, the cave of map 15 has a reach, shortened city names are recognized. Biographies 25, 34, 58 and 59 ask for their achievement now. Bound rewards waiting for room stay bound after a new login. Export 144, no database step, self-test only, T12 open.
 

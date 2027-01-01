@@ -305,17 +305,17 @@ static partial class SelfTest
         {
             fight.Know(pid, new("T", 3, 0, 100, 0, new Dictionary<long, int>(), new LuaTable(), new Dictionary<(int, bool), int>(), new Dictionary<int, double> { [695] = star }));
             if (perks.Passives.Length == 1) fight.Learn(pid, perks = new Perks([900001, 2101999]));
-            double sum = 0;
+            double had = enemy.Hp;
+            int before = Hits();
             for (int i = 0; i < 8; i++)
             {
                 fight.Give(pid, 1090002);
                 fight.Give(pid, 1090002);
-                double had = enemy.Hp;
                 fight.Cast(pid, at, new World.Cast(900301, enemy.Npc.Uid, body));
-                sum += had - enemy.Hp;
                 await Task.Delay(100, stop); // the skill is over and its buffs are gone
             }
-            return sum;
+            await Until(() => Hits() >= before + 8); // one lands later when its buffs were over before the skill began
+            return had - enemy.Hp;
         }
         double without = await Blow(0), with = await Blow(9);
         Expect(with > without * 5 && with < without * 20, $"Programme: ein Stern macht jeden Treffer stärker: {without:0} und {with:0}");

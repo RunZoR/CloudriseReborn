@@ -49,11 +49,11 @@ static partial class SelfTest
         double least = 1;
         async Task<bool> Until(Func<bool> so, int ms = 15000)
         {
-            for (long last = Environment.TickCount64 + ms; !so(); await Task.Delay(20, stop))
+            for (int i = 0; !so(); await Task.Delay(20, stop)) // counted, not timed: while the computer is busy the fight waits as well
             {
                 fight.LifeForTest(1, 1); fight.LifeForTest(2, 1);
                 least = Math.Min(least, fight.LifeOfTest(3));
-                if (Environment.TickCount64 > last) return false;
+                if (i++ > ms / 20) return false;
             }
             return true;
         }

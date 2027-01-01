@@ -48,7 +48,8 @@ sealed partial class Fight
     /// Some buffs hold a player without an end of their own: the original server lets go of him when the boss goes on, or when he presses a button this server does not know.
     /// So that nobody is caught for good, they end after this time. Not while there is something around him that others can break, that has four times as long.
     /// </summary>
-    internal static int LongestHold = 8000;
+    internal static int LongestHold { get => OwnLongestHold.Now; set => OwnLongestHold.Now = value; }
+    static readonly Setting<int> OwnLongestHold = new(8000);
     readonly HashSet<long> _loosening = [];
 
     void Loosen(long pid, long buff, int after, int round = 1)

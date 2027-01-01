@@ -170,8 +170,7 @@ static partial class SelfTest
         await Do(a, Titles.Wear, OfReward);
 
         // After a new login, for oneself and for whoever is there
-        tcp.Close();
-        await Task.Delay(300, all);
+        await Closes(game, tcp);
         await Until(b);
         (a, tcp) = await Join("Titel");
         using var closing = tcp;

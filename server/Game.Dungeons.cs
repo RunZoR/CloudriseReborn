@@ -9,7 +9,8 @@ sealed partial class Game
     const int ReviveLeave = 5; // "leave the scene" in addons/RevivePanel
 
     /// <summary>Seconds before a stranger is brought out, only for the self-test. Otherwise the setting counts.</summary>
-    public static int? LeaveAfter;
+    public static int? LeaveAfter { get => OwnLeaveAfter.Now; set => OwnLeaveAfter.Now = value; }
+    static readonly Setting<int?> OwnLeaveAfter = new(null);
 
     readonly Instances _instances = new();
 

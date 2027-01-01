@@ -125,13 +125,15 @@ static partial class SelfTest
             return row;
         });
         int skill = Combat.AllOf(1).First(s => !s.Passive && s.Mastery is 0 or 1 && Combat.HitsOf(s.Id) is { Hits: [{ Ratio: > 0 }], Range: > 200 } && Combat.CostsOf(s.Id).Length == 0 && !After.ContainsKey(s.Id) && !Rushes.Contains(s.Id)).Id;
+        // Sure of his blows: one in five is seen through otherwise and keeps less than a third
+        var sure = new Stats(1, Levels.Last, [], new Dictionary<string, double> { ["prop_num_add_con_lv"] = 1e6 });
         async Task<double> Hurts(bool passive, bool mark)
         {
             const long pid = 1;
             Place at = new(5, 0, 0, 0, 0);
             var purse = new Resources(1, false);
             purse.Fill();
-            var fight = new Fight((_, _, _, _) => { }, (_, _, _) => { }, (_, _) => { }, id => id == pid ? at : null, (_, _, _) => { }, _ => new Stats(1, Levels.Last, []), _ => purse, (_, _, _) => { }, (_, _, _) => { }, _ => [pid]) { AimOf = _ => 5_000_953, OtherRules = new() { Attack = false, Stroll = false } };
+            var fight = new Fight((_, _, _, _) => { }, (_, _, _) => { }, (_, _) => { }, id => id == pid ? at : null, (_, _, _) => { }, _ => sure, _ => purse, (_, _, _) => { }, (_, _, _) => { }, _ => [pid]) { AimOf = _ => 5_000_953, OtherRules = new() { Attack = false, Stroll = false } };
             fight.UsePrograms(true, library);
             fight.Know(pid, new("T", 1, 0, 100, 0, new Dictionary<long, int>(), new LuaTable(), new Dictionary<(int, bool), int>()));
             fight.Learn(pid, new Perks(passive ? [Marked] : []));
