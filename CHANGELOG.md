@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2027-01-01
 
+- Improved: **Dyeing looked into** This version of the game has no way to colour clothing, so no dyeing was added.
+  - DYE-001: no window, message or colour value of looks in the installed client, Chinese dyeing of April 2022 not in it. Pigment recipes use treasure fragments, not catches or food; the kitchen still accepts food for them (open). Documents only, T21 open.
+
 - New: **The companion's pearl** Finishing the quest about companions now gives a pearl that brings a little more loot and speed.
   - PET-001: collection 1796 by quests 1123, 940, 626 and 5567, class 10 by level. Loot chance, sprint and automatic travel 5% each. Skills, feeding and energy were removed in version 2.0.5 and are not built, 189 and 527 are refused without a cost. Energy and looks stay. New self-test group begleiter. No export or database step, self-test only, T22 open.
 

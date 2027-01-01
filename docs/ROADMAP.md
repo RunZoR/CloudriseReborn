@@ -40,7 +40,7 @@ Use verified duels as the basis for team duels, arenas, battlegrounds and weekly
 
 ## Phase six — A living world
 
-Follow a catch from fishing to the fish book, cooking and dyeing. Add collections, achievements, titles, public quests, encounters and area rewards. Develop pets, read books, customize profiles and build player mentoring. Apply biography conditions incrementally. Investigate races, parkour, card games and seasonal activities. The button and window for daily quests come last.
+Follow a catch from fishing to the fish book and cooking. Dyeing is absent from this client. Add collections, achievements, titles, public quests, encounters and area rewards. Develop pets, read books, customize profiles and build player mentoring. Apply biography conditions incrementally. Investigate races, parkour, card games and seasonal activities. The button and window for daily quests come last.
 
 **Exit check** — Complete a noncombat activity chain and verify its collection and appearance changes after relog.
 

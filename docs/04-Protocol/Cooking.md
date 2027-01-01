@@ -15,3 +15,13 @@
 | 502 | Client | Eat a dish: uid, location, slot |
 | 567 | Server | Begin of the meal buff, as for every buff |
 | 96 | Client | End the meal buff by uid |
+
+## Pigment window
+
+Read from the scripts of the client, none of it is built or answered by the server. The window is the client's only one with pigments and colours no clothing, see [Pigments](../03-Systems/Cooking.md#pigments).
+
+| ID | Starts at | Meaning |
+|---|---|---|
+| 465 | Server | Open the window, one value (the script takes it as the NPC to stay near) |
+| 18 | Client | Make a pigment: a list of up to three rows with tid and number 1 |
+| 362 | Server | Success, two values, the second with tid and count of the product |
