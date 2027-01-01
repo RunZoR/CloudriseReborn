@@ -49,6 +49,7 @@ static partial class SelfTest
                   { "name": "B", "untilWithout": 2036, "waits": true, "steps": [ { "at": 0.5, "every": 4, "skill": 4101403 } ] },
                   { "name": "C", "waits": true, "steps": [] } ] }
                 """);
+            fight.Keep(1, true); // who carries the head bleeds, and it can lie so far away that he would fall before the boss is there
             await Until(() => boss.SingsUntil > 0, 5000);
             await Task.Delay(700, stop);
             fight.Break(boss);
