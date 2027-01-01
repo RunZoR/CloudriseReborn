@@ -124,11 +124,29 @@ sealed partial class Fight
             void Live()
             {
                 Wait(Often, (Action)Live, null, "live");
+                LetGo();
                 if (S.F.PlaceOf(Owner.Uid)?.Scene != _scene || Body.Using is { Over: false } || Clock < _until) return; // it is busy
                 Settle();
                 if (_orders.TryDequeue(out int next)) Use(next, true);
                 else if (!Habit()) Walk();
             }
+
+            /// <summary>
+            /// It forgets whoever has fallen or is too far from its master. A fallen enemy comes back under its old number: the beast stayed there and struck it again and again,
+            /// and its master never got out of the fight, however far away.
+            /// </summary>
+            void LetGo()
+            {
+                foreach (var (kind, uid) in _aims.ToArray())
+                {
+                    if (S.Of(uid) is { IsGone: false } f && f.Scene == _scene && !IsLost(f)) continue;
+                    Aim(kind, 0);
+                    if (kind == Marked) S.F.Buffs.Lose(uid, Tid == Spirit ? MarkOfSpirit : MarkOfPrey, 0);
+                }
+            }
+
+            /// <summary>Too far from its master to fight for him, as far as the beast itself may be before it is put back beside him. The distance is our own choice.</summary>
+            bool IsLost(Figure who) => who.Uid != Owner.Uid && Owner.Spot.Way(who.Spot) > Lost;
 
             /// <summary>The way a program has sent it is over.</summary>
             void Settle() { var here = Spot; (_at.X, _at.Y, _at.Z, _at.W, _moves, _to, _follows) = (here.X, here.Y, here.Z, here.W, 0, null, null); }
@@ -143,7 +161,7 @@ sealed partial class Fight
             }
 
             bool Heals => Tid == Healer || Tid == Spirit && Owner.Person is { } who && Combat.RoleOf(who.Vocation, who.Mastery) == Combat.Healer;
-            Figure? Quarry => !Heals && (AimOf(Selected) ?? (Tid == Spirit && Owner.Fights ? Owner.Target : null)) is { IsGone: false } prey && prey.Scene == _scene && Body.Relation(prey) < 0 ? prey : null;
+            Figure? Quarry => !Heals && (AimOf(Selected) ?? (Tid == Spirit && Owner.Fights ? Owner.Target : null)) is { IsGone: false } prey && prey.Scene == _scene && !IsLost(prey) && Body.Relation(prey) < 0 ? prey : null;
             Figure Friend => Alive(Followed) is { } friend && Body.Relation(friend) > 0 ? friend : Owner;
             bool IsRed => S.F.Buffs.Find(Body.Uid, Red) is not null;
 

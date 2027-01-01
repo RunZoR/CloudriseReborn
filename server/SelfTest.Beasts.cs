@@ -140,6 +140,21 @@ static partial class SelfTest
             Expect(await Until(() => Petals() == 2), $"Kosten: eine Fähigkeit verbraucht die Stapel, die sie braucht ({Petals()})");
             Expect(await Until(() => Of(spirit, World.MoveToPosition).Any(f => BinaryPrimitives.ReadInt64LittleEndian(f.Frame.AsSpan(31)) > 300)), "Geist: er geht auf den Gegner los, zu dem er geschickt wird");
             if (Combat.AttacksOf(615).Any(a => a.Kind == "basic")) Expect(await Until(() => Skills(spirit).Length > 0) && Combat.AttacksOf(615).Any(a => a.Skill == Skills(spirit)[0]), "Geist: und schlägt zu wie das Wesen, das er war");
+            // Whoever has fallen returns under the same number. He is forgotten until he is meant again, and so is an enemy his master has left behind.
+            async Task<bool> Rests() { await Task.Delay(700, stop); int struck = Skills(spirit).Length; await Task.Delay(3000, stop); return Skills(spirit).Length == struck; }
+            enemy.Hp = 0;
+            await Task.Delay(1000, stop);
+            enemy.Hp = 1e9;
+            Expect(await Rests(), "Geist: wer gefallen ist und wiederkommt, wird nicht von allein angegriffen");
+            for (int i = 0; i < 2; i++) fight.GiveKnown(pid, 1080017);
+            Cast(900325, enemy.Npc.Uid);
+            int already = Skills(spirit).Length;
+            Expect(await Until(() => Skills(spirit).Length > already), "Geist: erst wieder, wenn er geschickt wird");
+            at = at with { X = -6000 };
+            Expect(await Rests() && Of(spirit, World.MoveToPosition).Any(f => BinaryPrimitives.ReadInt64LittleEndian(f.Frame.AsSpan(31)) < -5000), "Geist: geht sein Herr weit weg, lässt er vom Gegner ab und kommt nach");
+            at = at with { X = 2000 };
+            await Until(() => Petals() == 0, 8000); // the rest of them runs out
+            for (int i = 0; i < 2; i++) fight.GiveKnown(pid, 1080017);
             Way(1);
             int before = Of(spirit, World.MoveToPosition).Length;
             Cast(900325, mate);

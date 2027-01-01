@@ -435,7 +435,7 @@ static partial class Quests
         // A character saved before these quests existed has finished the quest in front of them already.
         foreach (var (id, q) in All) if (q.AcceptNpc == 0 && (q.Pre.Length > 0 || Biographies.Of(id) != 0) && s.CanAccept(id)) await Accept(c, s, id, stop);
         await SendAcceptable(c, s, stop);
-        if (here.Where(n => Things.Contains(n.Tid)).Select(n => (object?)(long)n.Tid).Distinct().ToArray() is { Length: > 0 } things) await c.Send(stop, QuestThings, new LuaTable(things));
+        if (On(c.Place.Map).Where(n => Things.Contains(n.Tid)).Select(n => (object?)(long)n.Tid).Distinct().ToArray() is { Length: > 0 } things) await c.Send(stop, QuestThings, new LuaTable(things)); // also those that come later
     }
 
     /// <summary>To the client: the sign above one NPC, the signs above several, and which NPCs are things for quests. Those shine while a quest needs them, and cannot be clicked otherwise.</summary>

@@ -183,11 +183,16 @@ static partial class SelfTest
                     missing = $"came {came != 0}, model {model}, acts {acts}, marks {marks}, leaves {leaves}";
                 }
             }
+            // Once it is gone nothing of it goes on: its buff has no end of its own and went on striking, and its master never got out of the fight
+            int Strikes() { lock (said) return frames.Count(f => f.Type == World.MoveCombat && BinaryPrimitives.ReadInt64LittleEndian(f.Frame) == came); }
+            int struck = Strikes();
+            await Task.Delay(4000);
+            int ghostly = Strikes() - struck;
             stop.Cancel();
             await running;
             fight.UsePrograms(false);
-            bool ok = all && strangers == 0;
-            Console.WriteLine($"{(ok ? "ok  " : "FEHL")} Animals: {skill} {missing}, said about strangers {strangers}");
+            bool ok = all && strangers == 0 && ghostly == 0;
+            Console.WriteLine($"{(ok ? "ok  " : "FEHL")} Animals: {skill} {missing}, said about strangers {strangers}, strikes after it left {ghostly}");
             return ok;
         }
         return (await Task.WhenAll(One(1053003, 1050003, 1051031, 1054005, 1052035), One(1053001, 1050001, 1051029, 1054003, 0), One(1053002, 1050002, 1051030, 1054004, 0))).All(ok => ok);

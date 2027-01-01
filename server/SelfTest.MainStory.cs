@@ -43,10 +43,11 @@ static partial class SelfTest
             _ = game.RunWorld(stop.Token);
             int[] classes = [.. Enumerable.Range(0, 10).Where(v => Combat.IsClass(v))];
             accounts.SetPassword("Listener", "ein gutes Wort", true);
+            accounts.SetPassword("Seeker", "ein gutes Wort", true);
             foreach (int v in classes) accounts.SetPassword("Teller" + v, "ein gutes Wort", true);
             var all = new Tale();
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            await Task.WhenAll([ActedTalks(game, (IPEndPoint)listener.LocalEndpoint, accounts, stop.Token), .. classes.Select(v => Tells(game, (IPEndPoint)listener.LocalEndpoint, accounts, v, all, stop.Token))]);
+            await Task.WhenAll([ActedTalks(game, (IPEndPoint)listener.LocalEndpoint, accounts, stop.Token), QuestProps(game, (IPEndPoint)listener.LocalEndpoint, accounts, stop.Token), .. classes.Select(v => Tells(game, (IPEndPoint)listener.LocalEndpoint, accounts, v, all, stop.Token))]);
             Console.WriteLine($"     Hauptgeschichte: {classes.Length} Klassen, {all.Quests} Quests in {clock.Elapsed.TotalSeconds:0} s: {all.Talks} Gespräche, {all.Things} Personen oder Dinge als Ziel, {all.Places} Orte, {all.Foes} Kämpfe, {all.Excluded.Count} Quests schließt eine andere aus");
             Console.WriteLine($"     Auf eine andere Karte nach einer Abgabe: {all.Led.Count} mit Hilfe des Servers ({string.Join(", ", all.Led)}), {all.Alone.Count} allein ({string.Join(", ", all.Alone)})");
             Console.WriteLine($"     Mit !story zurück auf eine versteckte Karte: {string.Join(", ", all.Back)}");

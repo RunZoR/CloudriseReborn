@@ -73,6 +73,17 @@ sealed partial class Game
         if (gone.Length > 0) c.Post(World.SyncLeave, World.Leave(gone));
     }
 
+    /// <summary>What a quest asks for comes with its step and goes once it was used.</summary>
+    void ShowQuestThings(Connection c)
+    {
+        if (!c.InWorld || c.Quests is not { } s || c.Place.Copy?.Site is not null) return;
+        var gone = new List<long>();
+        foreach (var (npc, needed) in Quests.PropsFor(s, c.Place.Map))
+            if (!needed) { if (c.Hide(npc.Uid)) gone.Add(npc.Uid); }
+            else if (!c.Sees(npc.Uid) && !IsNotThereYet(c.Place, npc)) Present(c, npc);
+        if (gone.Count > 0) c.Post(World.SyncLeave, World.Leave([.. gone]));
+    }
+
     async Task SaveQuests(Connection c, CancellationToken stop, bool arriving = false)
     {
         if (c.Quests is not null)
@@ -96,6 +107,7 @@ sealed partial class Game
         await ItemNews(c, stop); // a finished quest gives something
         if (!arriving) { await OfferWay(c, stop); ShowRespawnPoints(c); } // a quest may need a respawn point, or no longer
         ShowDoubles(c);
+        ShowQuestThings(c);
         if (!arriving) ShowFigures(c);
         await WatchStory(c, stop);
     }

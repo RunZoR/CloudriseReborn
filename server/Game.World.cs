@@ -164,7 +164,7 @@ sealed partial class Game
                 c.Quests.Standing.Told = false;
                 var (daily, over) = ArrivingActivities(c);
                 var absent = Quests.DoublesFor(c.Quests, c.Place.Map, _ => false, n => !IsNotThereYet(c.Place, n)).Where(d => !d.Shown).Select(d => d.Npc.Uid).ToHashSet();
-                await Quests.Enter(c, c.Quests, stop, n => c.Place.Copy?.Site is not null || IsNotThereYet(c.Place, n) || IsPicked(pid, n.Uid) || IsOfMausoleum(c.Place.Map, n.Tid) || absent.Contains(n.Uid) || n.Tid == RespawnPoint && !UsesRespawnPoints(c), daily, over);
+                await Quests.Enter(c, c.Quests, stop, n => c.Place.Copy?.Site is not null || IsNotThereYet(c.Place, n) || IsPicked(pid, n.Uid) || IsOfMausoleum(c.Place.Map, n.Tid) || absent.Contains(n.Uid) || Quests.IsIdle(c.Quests, c.Place.Map, n) || n.Tid == RespawnPoint && !UsesRespawnPoints(c), daily, over);
                 await GrantCollections(c, stop, listed: true, back: true); // before the biographies, which can ask for them
                 await ShowDeeds(c, stop); // these too
                 await Biographies.Send(c, c.Quests, stop);

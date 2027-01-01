@@ -83,7 +83,7 @@ static partial class SelfTest
     {
         Expect(Id(await c.Next()) == 399 && Id(await c.Next()) == 494, "Tasche und Bank");
         var later = Quests.DoublesFor(new Quests.State(1), 5, _ => false).Where(d => !d.Shown).Select(d => d.Npc.Uid).ToHashSet(); // the same people in a later chapter
-        foreach (var n in Quests.Enemies.GetValueOrDefault(5, []).Concat(Quests.On(5).Where(n => !later.Contains(n.Uid))).Where(n => !Content.InMausoleum.ContainsKey((5, n.Tid)))) // those of the vision only come with it
+        foreach (var n in Quests.Enemies.GetValueOrDefault(5, []).Concat(Quests.On(5).Where(n => !later.Contains(n.Uid) && !Quests.IsIdle(new(1), 5, n))).Where(n => !Content.InMausoleum.ContainsKey((5, n.Tid)))) // those of the vision only come with it
         {
             var f = await c.Next();
             Expect(c.LastType == 7 && BinaryPrimitives.ReadInt64LittleEndian(f) == n.Uid && f[8] == 2, $"NPC {n.Tid} erscheint");
@@ -96,6 +96,7 @@ static partial class SelfTest
             {
                 var f = await c.Next();
                 if (c.LastType == 10) paid++; // the money of a finished quest
+                else if (c.LastType is World.SyncEnter or World.SyncEnterFinish or World.SyncLeave) continue; // the things for a quest come and go with it
                 else if (Pickle.Unpack(f) is var m && (long)m[0]! != 12) return m;
             }
         }

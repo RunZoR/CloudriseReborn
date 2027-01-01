@@ -145,7 +145,7 @@ sealed partial class Game
     {
         if (c.Place.Copy is not { } copy || !Dungeons.All.ContainsKey(copy.Book)) return;
         foreach (var npc in Quests.On(copy.Map))
-            if ((Dungeons.ComesAfter(copy.Book, npc) >= 0 || Dungeons.IsExit(copy.Book, npc.Uid)) && !IsNotThereYet(c.Place, npc)) Present(c, npc);
+            if ((Dungeons.ComesAfter(copy.Book, npc) >= 0 || Dungeons.IsExit(copy.Book, npc.Uid)) && !IsNotThereYet(c.Place, npc) && !(c.Quests is { } s && Quests.IsIdle(s, copy.Map, npc))) Present(c, npc);
     }
 
     /// <summary>The next boss in turn comes a moment after the one before has fallen.</summary>

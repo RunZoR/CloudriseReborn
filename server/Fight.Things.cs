@@ -261,12 +261,22 @@ sealed partial class Fight
                 End();
             }
 
+            bool _strips; // it is ending, and a program that hears of it may say so again
+
             public override void End()
             {
-                if (Over) return;
+                if (Over || _strips) return;
                 Body.Using?.End();
                 Owner.Real.Things.Remove(this);
                 if (Beast is not null) Depart();
+                else
+                {
+                    // What it carries ends with it, and the programs hear of that while it is still there. Some of it has no end of its own: an animal of a Summoner that had long gone
+                    // struck on unseen, and its master never got out of the fight.
+                    _strips = true;
+                    S.F.Buffs.Clear(Body.Uid);
+                    S._listeners.Remove(Body.Uid);
+                }
                 S._figures.Remove(Body.Uid);
                 S.F._things.TryRemove(Body.Uid, out _);
                 Tell(Wire.SyncLeave, Wire.Leave([Body.Uid]));
