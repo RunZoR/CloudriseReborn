@@ -14,6 +14,7 @@ static partial class SelfTest
     /// <summary>The parts do not touch each other and run at the same time. The name of one of them runs only this one.</summary>
     public static async Task<bool> Run(string part)
     {
+        if (part.StartsWith("load-", StringComparison.Ordinal)) return await Apart(() => LoadRun(part));
         Config.Now = Config.Now with { Bosses = new() { Health = 0.05 }, Enemies = new() { Attack = false, Stroll = false }, Events = new() { Enabled = false }, SkillsByLevel = false }; // the fights should not take minutes
         Loot.Now = new() { Field = Loot.FieldRules.Off };
         if (part.Split(':')[0] == "rundgang") return await EveryDungeon(part); // these two take long and only run when asked for

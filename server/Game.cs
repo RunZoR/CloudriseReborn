@@ -9,6 +9,7 @@ sealed partial class Game
 {
     const int Uid = 1, ServerId = 1;
     readonly Lock _lock = new();
+    internal int PendingChanges => _store.PendingChanges;
     readonly Database _store;
 
     /// <summary>Null: nobody needs a password and everybody is an administrator. Only for the own computer.</summary>

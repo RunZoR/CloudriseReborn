@@ -141,7 +141,7 @@ No tasks.
 
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
-| 3 | 1 | [OPS-001](Tasks/OPS-001.md) · Carry many players at once | backlog | — | T62 |
+| 3 | 1 | [OPS-001](Tasks/OPS-001.md) · Carry many players at once | review | — | T62 |
 | 3 | 1 | [OPS-003](Tasks/OPS-003.md) · Report and mute players | review | — | T63, W06 |
 | 3 | 2 | [OPS-002](Tasks/OPS-002.md) · Install and join from other computers | backlog | — | N04, N02, N03 |
 | 3 | 2 | [OPS-005](Tasks/OPS-005.md) · Give servers without the game their data | review | — | N05 |

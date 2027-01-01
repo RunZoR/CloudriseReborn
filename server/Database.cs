@@ -832,7 +832,8 @@ sealed class Database : IStorage
     Dictionary<long, Dictionary<(int Page, int Slot), Bag.Parcel>> _pendingBanks = [], _writingBanks = [];
     Dictionary<string, Dictionary<int, Bag.Parcel>> _pendingShared = new(StringComparer.OrdinalIgnoreCase), _writingShared = new(StringComparer.OrdinalIgnoreCase);
     Dictionary<long, Home> _pendingHomes = [], _writingHomes = [];
-    bool Waiting => _pendingShared.Count + _pendingHomes.Count + _pendingBanks.Count + _pending.Count + _pendingAccounts.Count + _pendingContacts.Count + _pendingLetters.Count + _pendingLots.Count + _pendingGuilds.Count > 0;
+    internal int PendingChanges { get { lock (_gate) return _pendingShared.Count + _pendingHomes.Count + _pendingBanks.Count + _pending.Count + _pendingAccounts.Count + _pendingContacts.Count + _pendingLetters.Count + _pendingLots.Count + _pendingGuilds.Count; } }
+    bool Waiting => PendingChanges > 0;
     bool Writing => _writingShared.Count + _writingHomes.Count + _writingBanks.Count + _writing.Count + _writingAccounts.Count + _writingContacts.Count + _writingLetters.Count + _writingLots.Count + _writingGuilds.Count > 0;
     int _together;
     bool _closing, _hurry, _ended;

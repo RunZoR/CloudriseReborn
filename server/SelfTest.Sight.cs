@@ -7,13 +7,13 @@ namespace CloudriseReborn;
 static partial class SelfTest
 {
     /// <summary>Restart on the saved test data. Fifty players meet, split up and meet again on map 5.</summary>
-    static async Task Crowd(string dir, CancellationToken stop)
+    static async Task Crowd(string dir, CancellationToken stop, int count = 0, bool spread = false)
     {
         using var running = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var game = new Game(dir);
         var listener = new TcpListener(IPAddress.Loopback, 0);
         var serve = Program.Serve(listener, game, running.Token);
-        var clients = Enumerable.Range(0, 50).Select(_ => new TcpClient { NoDelay = true }).ToArray();
+        var clients = Enumerable.Range(0, count == 0 ? 50 : count).Select(_ => new TcpClient { NoDelay = true }).ToArray();
         try
         {
             var players = await Task.WhenAll(clients.Select(async (tcp, i) =>
@@ -24,7 +24,7 @@ static partial class SelfTest
                 await p.Send(0, [.. new byte[22], .. Pickle.Pack("ticket", 0, $"bot{i}", 1, 1, "bot", "", 0, "x", "de")]);
                 await p.Next(); await p.Next();
                 Task Create(string name) => p.Send(0xFF, Pickle.Pack(304, new LuaTable().Set("prop_base_name", name).Set("prop_base_vocation", 1)));
-                if (i == 0)
+                if (count == 0 && i == 0)
                 {
                     await Create("Tester");
                     Expect(Pickle.Unpack(await p.Next()) is [270L, 5391046069930669593L], "Name nach dem Neustart noch vergeben");
@@ -36,6 +36,12 @@ static partial class SelfTest
                 await p.Send(World.ClientEnter, new byte[21]);
                 return (Peer: p, Id: pid, Side: i % 2, Seen: new HashSet<long>());
             }));
+
+            if (count != 0)
+            {
+                await MeasureLoad(game, players.Select(p => (p.Peer, p.Id)).ToArray(), spread, stop);
+                return;
+            }
 
             // First wait for every player's own move to be processed, then read the other players' changes too.
             Task Drain() => Task.WhenAll(players.Select(async player =>

@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2027-01-01
 
+- Improved: **Longer multiplayer checks** Fifty simulated players stayed connected for half an hour while moving, trading and duelling.
+  - OPS-001: Added an isolated load test with response times, process use and pending database changes. The player limit stays unchanged.
+
 - Fixed: **Story no longer stands still after a fight** Summoners get out of a fight again, so scenes and journeys of the story go on.
   - PRG-001: Buffs on a removed thing of the table `dummy` were never ended, so 1051029 to 1051031 went on casting 1054003 to 1054005. Walking beasts forget fallen targets and those more than 50 m from their master. Scene 116 and the journey to NPC 5615 after 2955 had waited for that. Self-test only, no export or database step, W11 and K18 open.
 - Improved: **Quest objects appear when they are needed** Things you only need for a quest show up with its step and vanish after use.
