@@ -5,6 +5,7 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 ## 2027-01-01
 
 - Improved: **Server update checks.** The server retries a failed game data refresh on the next start.
+  - OPS-005: The full integration self-test passed on retry after a dungeon boss reset check failed once.
 - Improved: **More reliable spirit hunt and lesson checks**
   - OPS-006: The lantern test checks rewards and respawns after a controlled defeat. Lesson 36 targets the training figure by its NPC template. Server self-tests only, no export or storage change.
 
