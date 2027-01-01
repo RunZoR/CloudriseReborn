@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2027-01-01
 
+- Improved: **Combat test notes** now include delays seen under load.
+  Record intermittent lantern and lesson failures during integration.
+
 - Improved: **Combat timing checks** now cover spells that travel after casting.
   Test instant and interrupted attacks alongside cast and flight times at two distances and two haste values.
 
