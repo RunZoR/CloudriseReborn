@@ -58,7 +58,7 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 | 3 | 1 | [BOS-001](Tasks/BOS-001.md) · Give the remaining dungeon bosses their own fights | in-progress | [CMB-001](Tasks/CMB-001.md) | T51, D08 |
 | 3 | 2 | [BOS-002](Tasks/BOS-002.md) · Give the raid bosses their own fights | in-progress | [BOS-001](Tasks/BOS-001.md) | T52, D14 |
 | 3 | 2 | [DNG-002](Tasks/DNG-002.md) · Bring NPC allies into small dungeon parties | backlog | [DNG-001](Tasks/DNG-001.md) | T07 |
-| 4 | 1 | [TRM-001](Tasks/TRM-001.md) · Challenge bosses through trial memories | backlog | [GRP-001](Tasks/GRP-001.md) | T54 |
+| 4 | 1 | [TRM-001](Tasks/TRM-001.md) · Challenge bosses through trial memories | review | [GRP-001](Tasks/GRP-001.md) | T54 |
 | 4 | 2 | [TWR-001](Tasks/TWR-001.md) · Climb the spirit gate | backlog | [BAL-001](Tasks/BAL-001.md) | T55 |
 
 ## Equipment and economy
