@@ -371,7 +371,7 @@ static class Combat
 
     /// <summary>
     /// The level of every skill of the class, by the rules of combat/combat_skill_upgrade (check_auto_learn). Without <see cref="Growth.Strict"/> everything has at least level 1:
-    /// our own rule, and the levels cost no money. With it those that have not come yet are not in the list.
+    /// our own rule for servers that want it (skillsByLevel false), and the levels cost no money. With it those that have not come yet are not in the list.
     /// </summary>
     public static Dictionary<(int Id, bool Passive), int> LevelsOf(int vocation, Growth? growth) => LevelsOf(Of(vocation), UpgradeOf, growth);
 

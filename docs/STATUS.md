@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2027-01-01 skills come with the level.** The owner noticed that a new character had every skill at once. `skillsByLevel` is on by default now: one begins with the two attacks on the mouse buttons and one to three more, which the client's own table names, the rest comes with levels and quests. Characters below the needed level lose skills until they reach it, and bars somebody arranged keep their places. `skillsByLevel` false in server.json or `!skills all` brings the old way back. Self-test only, no export or storage change. Check [K55](CLIENT-TESTS.md), see [Combat](03-Systems/Combat.md).
+
 **2027-01-01 lantern and lesson self-tests.** [OPS-006](05-Development/Tasks/OPS-006.md) makes the lantern test defeat one spirit at a time and wait for its rewards and return. It waits for the revival window before choosing the travel point. The lesson test targets the figure named by the training step and still breaks its golden shell with skills. Both groups passed in isolation and in the full suite. Server self-tests only, no export or storage change. Client checks [T53 and T60](CLIENT-TESTS.md) are open.
 
 **2027-01-01 timing diagnostics.** [CMB-004](05-Development/Tasks/CMB-004.md) measures cast start to flight scheduling and flight scheduling to impact separately. The isolated group and the full self-test passed, with up to 29 ms of combined delay in those samples. A deliberately shortened flight failed the flight check. The earlier 613 ms delay did not recur in those samples and cannot be assigned to either phase. The server schedules flight when the cast releases. See [T02](CLIENT-TESTS.md) for the open comparison on two clients.
@@ -341,8 +343,6 @@ Dungeon bosses had no loot except in some raids, because the lists of the client
 The health of dungeon bosses follows the number of players on the copy since 2026-12-29 ([Bosses](03-Systems/Bosses.md)). Alone it is what it was for the smallest group before. Check D54 with two clients. Equipment from these bosses is bound to its winner now (D55).
 
 Quests that go on at a place without a road ask with the client's own window now (`Secluded`, [Quests](03-Systems/Quests.md)). Simulated players of all ten classes reached level 73 with it, each with more than 2100 quests. Only those inside dungeons for groups were left over. Check W52 with `!quest 259`. The window is known from the client's scripts only, nobody has seen it in the game yet.
-
-`skillsByLevel` brings the skills of a class with its level, as in the original. It is off by default. Check K55 with `!skills level` and a new character.
 
 Only the 16 nearest quest givers get a sign above their head, because the client has room for 36 and map 14 has more. Check Gu Mingzhu (W10, `!npc 8465`). The list to switch sets of stars has names now (K14).
 

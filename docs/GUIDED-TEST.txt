@@ -173,8 +173,8 @@ Talk to the woman in front of you and accept her quest. A window should ask whet
 !skills level
 !level 13
 !level 15
-Open the skill book and look at the bars. Then type !skills all and !level 73
-? Did new skills appear with a light, a sound and an icon, does the book show the others as not learned yet, and was everything back at the end?
+Open the skill book and look at the bars. Then type !level 73
+? Did new skills appear with a light, a sound and an icon, did the book show the others as not learned yet, and were they there at the end?
 
 # Sets of stars
 !level 73
