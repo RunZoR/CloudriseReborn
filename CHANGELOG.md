@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2027-01-01
 
+- Improved: **Server update checks.** The server retries a failed game data refresh on the next start.
+
 - Improved: **Cast and projectile diagnostics** The combat self-test reports cast and flight times separately.
 
 - Improved: **Heart Demon dungeon guide** now documents the two finder difficulties.
