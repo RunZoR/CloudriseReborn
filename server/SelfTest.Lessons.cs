@@ -95,7 +95,10 @@ static partial class SelfTest
         static bool Loads(List<object?[]> said) => said.Any(m => m[0] is 772L);
         static bool Calls(List<object?[]> said, string function, params object?[] with) => said.Any(m => m is [714L, "SkillTrain", string f, ..] && f == function && m.Skip(3).SequenceEqual(with));
         static object? Told(List<object?[]> said, string value) => said.Where(m => m is [744L, _, LuaTable, ..]).Select(m => ((LuaTable)m[2]!)[Value + value]).LastOrDefault(v => v is not null);
-        static HashSet<long> Figures(List<(int Type, byte[] Body)> frames) => [.. frames.Where(f => f.Type == World.SyncEnter).Select(f => BinaryPrimitives.ReadInt64LittleEndian(f.Body)).Where(Combat.IsCreated)];
+        static HashSet<long> Figures(List<(int Type, byte[] Body)> frames) =>
+            [.. frames.Where(f => f.Type == World.SyncEnter && f.Body.Length >= 14 &&
+                BinaryPrimitives.ReadInt32LittleEndian(f.Body.AsSpan(10)) is Lessons.Post or Lessons.BigPost or Lessons.HealingPost or Lessons.Friend or Lessons.Foe)
+                .Select(f => BinaryPrimitives.ReadInt64LittleEndian(f.Body)).Where(Combat.IsCreated)];
         static Task Press(Peer p, string function, params object?[] values) => Say(p, [467, Script, function, .. values]);
         static Task Use(Peer p, int skill, long target)
         {
@@ -221,6 +224,7 @@ static partial class SelfTest
         await Until(b);
         var shell = await Do(b, 36, 1, 1, [], 1083021);
         shell = await Do(b, 36, 2, 1, shell.Foes, 1083017);
+        Expect(shell.Foes.Count == 1, "Lessons: the golden shell step has one target");
         shell = await Do(b, 36, 3, 1, shell.Foes, 1082001, 1083017, 1083021);
         end = await Do(b, 36, 4, 1, shell.Foes, 1083028);
         Expect(Calls(end.Said, "CompleteLesson"), "Lessons: the golden shell is broken");

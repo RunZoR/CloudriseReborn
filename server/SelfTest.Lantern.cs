@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
 
@@ -65,7 +64,11 @@ static partial class SelfTest
         var at = (IPEndPoint)listener.LocalEndpoint;
 
         static Task Say(Peer p, params object?[] m) => p.Send(0xFF, Pickle.Pack(m));
-        static async Task<object?[]> Get(Peer p, long id) { while (true) if (await p.Next() is var f && p.LastType == 0 && Pickle.Unpack(f) is var m && Equals(m[0], id)) return m; }
+        static async Task<object?[]> Get(Peer p, long id, Func<object?[], bool>? matches = null)
+        {
+            while (true)
+                if (await p.Next() is var f && p.LastType == 0 && Pickle.Unpack(f) is var m && Equals(m[0], id) && (matches is null || matches(m))) return m;
+        }
         // Everything up to the answer to a time request
         static async Task<(List<object?[]> Said, List<(int Type, long Id, byte[] Body)> Frames)> Until(Peer p)
         {
@@ -144,30 +147,36 @@ static partial class SelfTest
         var prey = Spirits.All.First(s => s.Map == Realm && s.Kind == 0);
         long uid = 7_500_000 + 1 + Spirits.All.ToList().IndexOf(prey);
         await Say(a, 115, 0, $"!lantern {prey.Tid}");
-        Expect((await Arrive(a)).Map == Realm, "Lantern: the command leads to a spirit");
+        var hunt = await Arrive(a);
+        Expect(hunt.Map == Realm, "Lantern: the command leads to a spirit");
+        var position = new LuaTable().Set("x", hunt.At[0]).Set("y", hunt.At[1]).Set("z", hunt.At[2]);
         long Notes() => Ask(dir, $"SELECT coalesce(sum(count), 0) FROM character_items WHERE character_id = {pidA} AND item_id = {Shops.SandalNote}");
         long Wallet() => Ask(dir, $"SELECT money FROM characters WHERE id = {pidA}");
         long before = Wallet();
         var heard = new List<object?[]>();
         var seen = new List<(int Type, long Id, byte[] Body)>();
-        int Counts(string what) => heard.Count(m => m is [744L, _, LuaTable v, ..] && v[$"\0\0JambuSystem.tRewardRecord.{prey.Tid}.{what}"] is long);
-        var cast = new byte[233];
-        BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), 1032011);
-        for (int i = 0; i < 900 && Counts("nCoreCount") < 3; i++) // a strong spirit stands longer
-        {
-            await Say(a, 97, new LuaTable().Set("x", (double)prey.Place[0] - 150).Set("y", (double)prey.Place[1]).Set("z", (double)prey.Place[2]));
-            await a.Send(8, new byte[27]);
-            await a.Send(9, cast);
-            await Task.Delay(100, all);
-            var (said, frames) = await Until(a);
-            heard.AddRange(said);
-            seen.AddRange(frames);
-        }
-        var told = heard.Where(m => m is [744L, ..]).Select(m => (LuaTable)m[2]!).ToArray();
         string record = $"\0\0JambuSystem.tRewardRecord.{prey.Tid}.";
+        bool IsReward(object?[] m) => m is [744L, _, LuaTable values, ..] && values[record + "nCoreCount"] is long;
+        int Rewards() => heard.Count(IsReward);
+        int Returns() => seen.Count(f => f.Type == World.SyncEnter && f.Id == uid);
+        // Exercise the real defeat and reward path without depending on combat damage or how long the spirit lives.
+        for (int defeat = 1; defeat <= 3; defeat++)
+        {
+            game.FightForTest.Slay(uid, pidA);
+            for (int i = 0; i < 200 && (Rewards() < defeat || defeat < 3 && Returns() < defeat); i++)
+            {
+                await Say(a, 97, position); // the regular position message processes pending rewards
+                var (said, frames) = await Until(a);
+                heard.AddRange(said);
+                seen.AddRange(frames);
+                if (Rewards() < defeat || defeat < 3 && Returns() < defeat) await Task.Delay(50, all);
+            }
+            Expect(Rewards() == defeat, $"Spirits: reward after defeat {defeat}");
+            if (defeat < 3) Expect(Returns() == defeat, $"Spirits: return after defeat {defeat}");
+        }
+        var told = heard.Where(IsReward).Select(m => (LuaTable)m[2]!).ToArray();
         Expect(told.Length == 3 && told[0][record + "nCoreCount"] is 1L && told[2][record + "nCoreCount"] is 1L && told[2][record + "nRepeatCount"] is 2L, "Spirits: once in full with a new lantern, then the small reward");
         Expect(heard.Any(m => m is [490L, (long)Realm, LuaTable v] && v[$"JambuBossReviveInfo.{prey.Tid}.qwReviveTimeStamp"] is long && Equals(v[$"JambuBossReviveInfo.{prey.Tid}.fX"], (double)prey.Place[0])), "Spirits: the map counts down to the return");
-        Expect(seen.Count(f => f.Type == World.SyncEnter && f.Id == uid) >= 2, "Spirits: it comes back");
         Expect(heard.Any(m => m is [558L, long lantern, 1L, long grown] && lantern == Spirits.Lantern && grown == prey.Core.Lantern[0]), "Lantern: it gathers experience");
         var mission = Activities.All.Single(x => x.Kind == Activities.Spirit && x.IsFor(Levels.Last));
         long task = mission.Quests[0].Id;
@@ -181,7 +190,7 @@ static partial class SelfTest
 
         // Falling there means standing up there, at the travel point. After a new login the player is with its body
         await Say(a, World.Unstuck);
-        await Get(a, 714);
+        await Get(a, 714, m => m is [714L, "RevivePanel", "Open", ..]);
         await Say(a, 467, "scripts/common/player.lua", "OnPlayerClickReviveButton", new LuaTable().Set("nReviveType", 3));
         var risen = await Arrive(a);
         var station = Travel.Command($"!map {Body}", 0)!;

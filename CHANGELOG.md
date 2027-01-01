@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2027-01-01
 
+- Improved: **More reliable spirit hunt and lesson checks**
+  - OPS-006: The lantern test checks rewards and respawns after a controlled defeat. Lesson 36 targets the training figure by its NPC template. Server self-tests only, no export or storage change.
+
 - Improved: **Combat test notes** now include delays seen under load.
   Record intermittent lantern and lesson failures during integration.
 
