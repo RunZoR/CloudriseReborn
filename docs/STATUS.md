@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2027-01-01 lantern and lesson self-tests.** [OPS-006](05-Development/Tasks/OPS-006.md) makes the lantern test defeat one spirit at a time and wait for its rewards and return. It waits for the revival window before choosing the travel point. The lesson test targets the figure named by the training step and still breaks its golden shell with skills. Both groups passed in isolation and in the full suite. Server self-tests only, no export or storage change. Client checks [T53 and T60](CLIENT-TESTS.md) are open.
+
 **2027-01-01 timing diagnostics.** [CMB-004](05-Development/Tasks/CMB-004.md) measures cast start to flight scheduling and flight scheduling to impact separately. The isolated group and the full self-test passed, with up to 29 ms of combined delay in those samples. A deliberately shortened flight failed the flight check. The earlier 613 ms delay did not recur in those samples and cannot be assigned to either phase. The server schedules flight when the cast releases. See [T02](CLIENT-TESTS.md) for the open comparison on two clients.
 
 **2027-01-01 Flight from the Heart Demon II.** [DNG-001](05-Development/Tasks/DNG-001.md) compared the Western release notes, the earlier Chinese release and export 147. Normal and Hard appear in the finder. The portal’s placement, interaction and prerequisites remain open. No gameplay, export or storage change. Ordinary-account entry and full runs remain under [T06](CLIENT-TESTS.md). See [Entrances](03-Systems/Dungeons.md#entrances).
