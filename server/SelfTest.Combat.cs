@@ -137,6 +137,12 @@ static partial class SelfTest
         static long?[] Clicks(LuaTable all, int way) => [.. ((LuaTable)((LuaTable)all.Array[way]!).Array[0]!).Array.Select(g => g as long?)];
         Expect(Clicks(Combat.MouseSkills(0), 0).SequenceEqual([1011001, 1012008]) && Clicks(Combat.MouseSkills(0), 1).SequenceEqual([1011001, 1012008]) && Clicks(Combat.MouseSkills(1), 0).SequenceEqual([1021001, 1022007]), "Maustasten: die Angriffe der Klasse");
         Expect(Enumerable.Range(0, 11).All(way => new[] { 0, 1 }.All(m => Clicks(Combat.MouseSkills(way), m) is [long left, long right] && left != right && !Combat.Resonates((int)left) && !Combat.Resonates((int)right))), "Maustasten: keine Klasse löst mit einem Klick ein Schwertherz aus");
+        foreach (int way in Enumerable.Range(0, 11))
+        {
+            var start = Combat.LevelsOf(way, new(Levels.First, false, new HashSet<int>(), true)).Keys.Where(k => !k.Passive).Select(k => k.Id).ToHashSet();
+            var has = Combat.AllOf(way).Where(s => start.Contains(s.Id)).Select(s => (long?)s.Group).ToHashSet();
+            Expect(Clicks(Combat.MouseSkills(way), 0).All(has.Contains), $"Class {way}: a new character has both skills of the mouse buttons");
+        }
         var kept = new LuaTable().Set((long)PlayerPreferences.MouseSkills, Combat.FormerMouseSkills(0));
         Expect(Clicks(PlayerPreferences.MouseLayout(kept, 0), 0).SequenceEqual([1011001, 1012008]) && Pickle.Pack(PlayerPreferences.MouseLayout(kept, 0)).AsSpan().SequenceEqual(Pickle.Pack(Combat.MouseSkills(0))), "Maustasten: was eine ältere Version gespeichert hat, wird ersetzt");
         var chosen = PlayerPreferences.WithMouseSkill(Combat.FormerMouseSkills(3), 1, 2, 1043061);

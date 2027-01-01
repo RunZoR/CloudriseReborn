@@ -139,6 +139,7 @@ static partial class SelfTest
         Expect(Config.Parse("{}") == new Config() && Config.Parse("// nur ein Name\r\n{\r\n  // Kommentar\r\n  \"realmName\": \"Jadewald // Süd\"\r\n}").RealmName == "Jadewald // Süd", "Einstellungen: was fehlt, bleibt die Vorgabe");
         Expect(new Config().Enemies is var usual && usual.HealthOf(0) == 1 && usual.HealthOf(1) == 3 && usual.HealthOf(2) == 10 && Bad("{\"enemies\": {\"boss\": 0}}"), "Elite und Bosse haben mehr Leben, einstellbar");
         Expect(Config.Parse("{\"enemies\": {\"attack\": false, \"sight\": 2, \"damage\": 0.25}}").Enemies is { Attack: false, Sight: 2, Stroll: true, Damage: 0.25 } && Bad("{\"enemies\": {\"sight\": 0}}") && Bad("{\"enemies\": {\"damage\": -1}}"), "Einstellungen: Gegner");
+        Expect(new Config().SkillsByLevel && !Config.Parse("{\"skillsByLevel\": false}").SkillsByLevel, "Settings: skills come with the level unless the owner wants all of them at once");
         Expect(!new Config().TrustPlayers && Config.Parse("{\"trustPlayers\": true}").TrustPlayers, "Einstellungen: Regeln gelten, bis der Besitzer etwas anderes will");
         Expect(Config.Parse("{\"bosses\": {\"health\": 2, \"world\": false}}").Bosses is { Health: 2, World: false, ReturnMinutes: 20 } && Bad("{\"bosses\": {\"health\": 0}}") && Bad("{\"bosses\": null}"), "Einstellungen: Bosse");
         Expect(Bad("") && Bad("{ \"prot\": 1 }") && Bad("{ \"port\": 80 }") && Bad("{ \"serverName\": \"a:b\" }") && Bad("{ \"serverName\": null }") && Bad("{ \"rates\": { \"money\": -1 } }") && Bad("{ \"rates\": null }")

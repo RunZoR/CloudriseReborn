@@ -9,6 +9,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - Improved: **Quest objects appear when they are needed** Things you only need for a quest show up with its step and vanish after use.
   - PRG-001: Targets of TargetGear that nobody else needs, per player, also after giving up and after a new entry. Message 73 still names all of a map. Self-test only, W17 open.
 
+- Improved: **Learn your skills step by step** New characters begin with their basic attacks and learn further skills by level and quests, as in the original.
+  - `skillsByLevel` is true by default. Levels come from the client table for upgrades. Lower-level characters lose skills until they reach them, arranged bars stay. False in server.json keeps all skills from the start. The self-test uses the old rule except for its own checks. No export or storage change, self-test only, K55 open.
+
 - Improved: **Server update checks.** The server retries a failed game data refresh on the next start.
   - OPS-005: The full integration self-test passed on retry after a dungeon boss reset check failed once.
 - Improved: **More reliable spirit hunt and lesson checks**

@@ -10,7 +10,7 @@ tests: [K03, K04, K05, K08, K09, K15, K17, K18, K55, K63, K64, K65, K66, K68, K6
 ---
 # Combat
 
-Known casts must pass Resources.Affords after talent cost adjustments. Allowed logs uncertain failures and permits administrators. A rejected cast resynchronizes resources. Buff renewal retains ticks, oldest shield absorbs first. Skills and passives rise with the character level or a quest (`combat_skill_upgrade`), without a price. By default every skill is there from the start with at least level 1 (custom rule). With `skillsByLevel` each one comes with its first level as in the original, those of a class that begins at level 10 there from the start, and extra skills come along with the one they belong to (`Combat.LevelsOf`). The damage grows with the level of a skill, passives and most glyphs only change a fight, while [skill programs](Programs.md) run.
+Known casts must pass Resources.Affords after talent cost adjustments. Allowed logs uncertain failures and permits administrators. A rejected cast resynchronizes resources. Buff renewal retains ticks, oldest shield absorbs first. Skills and passives rise with the character level or a quest (`combat_skill_upgrade`), without a price. By default (`skillsByLevel`) each skill comes with its first level as in the original: most classes begin with the two on the mouse buttons and one to three more, those of a class that begins at level 10 there from the start, and extra skills come along with the one they belong to (`Combat.LevelsOf`). With `skillsByLevel` false every skill is there from the start with at least level 1 (custom rule). The damage grows with the level of a skill, passives and most glyphs only change a fight, while [skill programs](Programs.md) run.
 
 ## Energy
 
