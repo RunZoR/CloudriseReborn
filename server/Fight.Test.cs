@@ -118,6 +118,10 @@ sealed partial class Fight
         Bury(died);
         return died.Count;
     }
+    /// <summary>A boss takes up the fight with a player.</summary>
+    internal void EngageForTest(int scene, int tid, long pid) { lock (_lock) foreach (var e in _enemies.Values.Where(e => e.Scene == scene && e.Npc.Tid == tid && !e.Dead).ToArray()) Engage(e, pid); }
+    /// <summary>The bosses of a copy let go of everybody.</summary>
+    internal void LetGoForTest(int scene) { lock (_lock) foreach (var e in _enemies.Values.Where(e => e.Scene == scene && e.Npc.Boss)) e.Calm(); }
     internal double HarderForTest(Enemy e, Choreography.Zone z, long pid) { lock (_lock) return Harder(e, z, pid); }
     internal int StackForTest(long uid, int tid) { lock (_lock) return Buffs.Find(uid, tid)?.Stack ?? 0; }
     internal double AttackForTest(long uid) { lock (_lock) return Buffs.AttackOf(uid); }

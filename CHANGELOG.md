@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2027-01-01
 
+- New: **Find a replacement in a dungeon** When somebody leaves a group from the group search, its leader can look for a new member, and the last one of a group keeps the dungeon.
+  - GRP-003: 467 ReplenishPlayer, third value of 528, group type 1 for the leader while a place is free. Small dungeons on normal and hard by `arena_queue.is_replenish`. No entry into a running boss fight, no reward for earlier bosses. Invited members are no longer refused as too small a group. New self-test group nachruecken. Export 145, no database step, self-test only, T36 open.
+
 - Improved: **Memory Box stays closed** The original had closed the Memory Box before this version of the game, so it is not part of this server.
   - TRM-001: closed in the Western version with 2.0 by its notes, entry hidden in the menu of the installed client. Notes of 2.1 unread, the PDF no longer loads. Quests 5004, 6605 and 5006 stay for now. Documentation only, T54 open.
 

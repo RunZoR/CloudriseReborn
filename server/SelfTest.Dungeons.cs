@@ -393,7 +393,11 @@ static partial class SelfTest
         await Say(b, 131); // leaves the group, which ends with it
         var warned = await Get(b, 378);
         Expect(warned[3] is string w && w.Contains("another group"), "Dungeon: wer die Gruppe verlässt, wird gewarnt");
-        Expect((await Arrive(b)).Copy == door.Map && (await Arrive(a)).Copy == door.Map, "Dungeon: und dann hinausgebracht, bei aufgelöster Gruppe alle");
+        Expect((await Arrive(b)).Copy == door.Map, "Dungeon: und dann hinausgebracht");
+        await Task.Delay(4500, all); // longer than a stranger has
+        Expect((await Until(a)).Said is var kept && !Loads(kept) && !Hears(kept, "another group") && game.PlaceForTest(pidA)!.Scene == ia.Copy, "Dungeon: the last one of a group keeps what it has begun");
+        await Say(a, 115, 0, "!leave");
+        Expect((await Arrive(a)).Copy == door.Map && Hears((await Do(a, Button("PlayerResetDungens", Cave, "x"))).Said, "has been reset"), "Dungeon: and may reset it like somebody who came alone");
 
         // Alone first, then with somebody else: the copy goes along
         await Say(b, Go(1));

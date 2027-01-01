@@ -118,7 +118,7 @@ sealed partial class Game
     {
         var dungeon = Dungeons.All[copy.Book];
         RewardCompletion(copy, progress, last);
-        foreach (var o in OnScene(copy.Uid)) { o.Cleared = copy; if (copy.HasSeen(ByChance)) o.Achieved.Enqueue((Activities.Random, copy.Map)); }
+        foreach (var o in OnScene(copy.Uid).Where(o => !copy.HasSeen(Late(Pid(o.Selected!))) || progress.Fighters.Contains(Pid(o.Selected!)))) { o.Cleared = copy; if (copy.HasSeen(ByChance)) o.Achieved.Enqueue((Activities.Random, copy.Map)); }
         lock (_world) foreach (long pid in progress.Fighters) if (_online.TryGetValue(pid, out var c)) c.Achieved.Enqueue((Activities.Dungeon, copy.Map));
         if (dungeon.Finale(copy.Difficulty) is null || copy.HasSeen("finale-lost")) return;
         copy.See("finale-ready");

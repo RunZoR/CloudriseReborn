@@ -15,6 +15,8 @@ sealed class Instance(int uid, int map, int difficulty, string owner, Place entr
     public bool Closed;
     /// <summary>Put together by the group finder. Its loot is always personal.</summary>
     public bool Matched;
+    /// <summary>What everybody the finder has brought here came for. Those who left stay in it, so that it is known what the group lacks.</summary>
+    public readonly System.Collections.Concurrent.ConcurrentDictionary<long, Finder.Role> Seats = [];
     /// <summary>What has been done in a dungeon, null on other maps.</summary>
     public Progress? Progress;
     /// <summary>A dungeon somebody has put together himself, null for all others.</summary>
@@ -52,6 +54,9 @@ sealed class Instances
             return null;
         }
     }
+
+    /// <summary>All copies of an owner.</summary>
+    public Instance[] Of(string owner) { lock (_lock) return [.. _all.Values.Where(i => i.Owner == owner)]; }
 
     /// <summary>The copies of somebody's own dungeon that belong to this owner, or to anybody.</summary>
     public Instance[] Sites(string? plan, string? owner = null)

@@ -2,8 +2,8 @@
 id: SYS-DUNGEONS
 type: system
 implementation: partial
-reviewed_at: 2026-12-31
-source_digest: 944d7cce015f35ed0a678049c9d0abf31ab2038d3ff2086ce820691c2a1f59b1
+reviewed_at: 2027-01-01
+source_digest: cebc8b6d320d291943ae9c2cd143a39e5538c070caf46a545b1aba397cd215f0
 review_interval_days: 30
 sources: [server/Instances.cs, server/Dungeons.cs, server/Game.Dungeons.cs, server/Game.Scenes.cs, server/Story.cs, server/Content.Scenes.cs, server/Progress.cs, server/Game.Progress.cs, server/Ground.Heights.cs, server/Content.Packs.cs, server/Content.Routes.cs, server/Content.Chests.cs]
 tests: [D01, D02, D04, D12, D13, D62, D65, T54]
@@ -106,6 +106,6 @@ Three traces are left in the client and here. Row 71 of its activity guide still
 
 ## Instance lifecycle
 
-The instance pool also serves housing planets. An existing solo instance can follow its owner into a party. With fullGroups enabled the minimum applies to a fresh direct entry. Finder matches and parties returning to their own started difficulty can enter below that minimum. Check the maximum separately. A stop with a hidden last boss counts as cleared when that one has fallen, see [Bosses](Bosses.md). Reset and difficulty changes require an empty instance and, for parties, the leader. A reset closes the copy. A subsequent entry creates a new one.
+The instance pool also serves housing planets. An existing solo instance can follow its owner into a party. With fullGroups enabled the minimum applies to a fresh direct entry. Finder matches, parties returning to their own started difficulty and members of somebody who has brought a started one along can enter below that minimum. Check the maximum separately, it counts only those who belong there. The last one of a group inherits its instances. Whoever enters while a boss fights at the usual place of return comes in at the start. A stop with a hidden last boss counts as cleared when that one has fallen, see [Bosses](Bosses.md). Reset and difficulty changes require an empty instance and, for parties, the leader. A reset closes the copy. A subsequent entry creates a new one.
 
 [Client checks](../CLIENT-TESTS.md) · [Protocol index](../PROTOCOL.md)

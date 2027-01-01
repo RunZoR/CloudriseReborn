@@ -2,8 +2,8 @@
 id: SYS-PARTIES
 type: system
 implementation: partial
-reviewed_at: 2026-12-31
-source_digest: 9ccb907dc2cca438286b5ad534ac2bd17e7d6e63329e3bdd74d84f8a11f3a4d9
+reviewed_at: 2027-01-01
+source_digest: 76ad6cc9bf0528cd83a7549b01fca0a9d13d2fc48add40b4d324e9284403717c
 review_interval_days: 30
 sources: [server/Teams.cs, server/Teams.Listings.cs, server/Game.Teams.cs, server/Game.Chat.cs, server/Game.World.cs]
 tests: [S06, S07, S52, K08, S53, T35]
@@ -11,6 +11,8 @@ tests: [S06, S07, S52, K08, S53, T35]
 # Parties
 
 Local rules cap parties at 40 and invitations at 60 seconds. For enemy rewards, Teams.Share selects online party members in the same scene within 80 m horizontally of each contributor. Each of N nearby members receives a weight of (1 + 0.1 × (N − 1)) / N. Overlapping groups of contributors use the highest weight for each character. For two nearby members the weight is 0.55 each. Check leadership after map changes, offline slots, markers, ready checks, group chat and late join. The server passes warnings of the client's fight monitor on to the party. Voice remains open.
+
+If everybody else has left, the group ends, and the dungeon it had begun belongs to the one who remains, also for somebody invited later. Ending the group on purpose brings everybody out after the membership grace. A group of the finder can look for new members, see [Finder](Finder.md#new-members-for-a-running-group).
 
 ## Advertised groups
 

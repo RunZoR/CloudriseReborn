@@ -46,12 +46,12 @@ static class Dungeons
     public static long ListOf(int map, int difficulty) => Mode.List(map, Lined(map, difficulty));
     public static long SecretListOf(int map, int difficulty) => Mode.SecretList(map, Lined(map, difficulty));
 
-    /// <summary>The number the client knows the search by, how many players it brings together, and the milliseconds everybody has to accept.</summary>
-    public sealed record Search(int Id, int Players, int Patience);
+    /// <summary>The number the client knows the search by, how many players it brings together, and the milliseconds everybody has to accept. Refills: a running group may look for others to take the places of those who left.</summary>
+    public sealed record Search(int Id, int Players, int Patience, bool Refills = false);
     /// <summary>A search of the client that leads into one of several dungeons by chance, like the one for the dungeon of the day.</summary>
     public sealed record Chance(int Id, int[] Maps, int Difficulty, int Level, int Players, int Patience);
     /// <summary>A search together with what it is for: one dungeon, or by chance one of several.</summary>
-    public sealed record Queue(int Id, int[] Maps, int Difficulty, int Level, int Players, int Patience)
+    public sealed record Queue(int Id, int[] Maps, int Difficulty, int Level, int Players, int Patience, bool Refills = false)
     {
         public int Map => Maps[0];
         public bool Mixed => Maps.Length > 1;
@@ -129,10 +129,12 @@ static class Dungeons
     public static bool IsRaid(int map) => All.TryGetValue(map, out var d) && d.Raid;
 
     static readonly Dictionary<long, Queue> Queues = All.SelectMany(d => d.Value.Modes.Where(m => m.Value.Search is not null)
-        .Select(m => new Queue(m.Value.Search!.Id, [d.Key], m.Key, m.Value.Level, m.Value.Search.Players, m.Value.Search.Patience)))
+        .Select(m => new Queue(m.Value.Search!.Id, [d.Key], m.Key, m.Value.Level, m.Value.Search.Players, m.Value.Search.Patience, m.Value.Search.Refills)))
         .Concat(Data.Chances.Select(q => new Queue(q.Id, q.Maps, q.Difficulty, q.Level, q.Players, q.Patience))).ToDictionary(q => (long)q.Id);
     public static IReadOnlyCollection<Queue> Searches => Queues.Values;
     public static Queue? QueueOf(long id) => Queues.GetValueOrDefault(id);
+    /// <summary>The search for exactly this dungeon, null if the client has none.</summary>
+    public static Queue? QueueFor(int map, int difficulty) => All.TryGetValue(map, out var d) && d.Modes.TryGetValue(difficulty, out var mode) && mode.Search is { } search ? Queues.GetValueOrDefault(search.Id) : null;
 
     // A book row can list the right chests in the wrong order (Wild Demon Isle).
     // Only switch within this encounter and only to a list for the requested mode.

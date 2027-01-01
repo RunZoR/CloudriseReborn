@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 144; // raise it when the exported files change, then they are created again
+    public const int Version = 145; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, along the dry corridor of its floor (see Game.Mausoleum), at least 3 m from the ponds beside it.
@@ -630,7 +630,7 @@ static partial class Content
         var ordinary = OrdinaryContent(from);
         // 3 and 6 are the kinds the entrance window of the client looks for: dungeons and large dungeons.
         var searches = from.Tables["arena_queue"].Values.OfType<Table>().Where(q => Int(q, "queue_type") is 3 or 6).OrderBy(q => Int(q, "id"))
-            .GroupBy(q => (Int(q, "scene_tid"), Int(q, "scene_lv"))).ToDictionary(g => g.Key, g => new Dungeons.Search(Int(g.First(), "id"), Int(g.First(), "max_num"), Int(g.First(), "commit_time")));
+            .GroupBy(q => (Int(q, "scene_tid"), Int(q, "scene_lv"))).ToDictionary(g => g.Key, g => new Dungeons.Search(Int(g.First(), "id"), Int(g.First(), "max_num"), Int(g.First(), "commit_time"), Int(g.First(), "is_replenish") == 2)); // the window of the group compares with exactly this number
         var process = from.Tables["dungeon_process"].Values.OfType<Table>().ToLookup(r => (Int(r, "dwSceneTID"), Int(r, "nDifficulty")));
         // The level of everybody for each difficulty, and which one is the normal one. Raids with a map of their own for the hard forms have it on the other map.
         int LevelOf(int tid, int difficulty) => Int(Sub(from.Tables["lv_templates"], ((long)difficulty << 32) + tid), "prop_num_result_tpl_lv");

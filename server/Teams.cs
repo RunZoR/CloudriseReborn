@@ -41,6 +41,8 @@ sealed class Team(int id)
     /// <summary>How loot is shared, see <see cref="LootRules"/>.</summary>
     public readonly Dictionary<string, object> Settings = new() { ["disp"] = 2L, ["drop_type"] = 1L, ["roll"] = 2L, ["is_locked"] = false, ["ban_ob"] = false };
     public long EmptySince;
+    /// <summary>What the leader is told about the kind of the group: 1 is one of the group finder. Only then the client shows the button that looks for new members.</summary>
+    public long Kind;
 
     public Member? Find(long pid) => Members.Find(m => m.Pid == pid);
     public bool Full => Members.Count >= Most;
@@ -53,7 +55,7 @@ sealed class Team(int id)
         foreach (var m in Members) members.Set(m.Pid, m.About);
         var marks = new LuaTable();
         foreach (var (i, mark) in Marks) marks.Set(i, mark);
-        var t = new LuaTable().Set("team_id", Id).Set("leader_id", Leader).Set("type", 0).Set("members", members).Set("slots", Slots())
+        var t = new LuaTable().Set("team_id", Id).Set("leader_id", Leader).Set("type", leading ? Kind : 0L).Set("members", members).Set("slots", Slots())
             .Set("targets", marks).Set("custom", new LuaTable());
         foreach (var (k, v) in Settings) t.Set(k, v);
         if (leading) t.Set("askers", new LuaTable([.. Askers.Values.Select(a => (object?)a.Card)]));
@@ -115,6 +117,8 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
 
     /// <summary>The classes of everybody in the group who is in the game. None without a group.</summary>
     public HashSet<int> Classes(long pid) { lock (_lock) return [.. (_of.GetValueOrDefault(pid)?.Members ?? []).Select(m => m.Conn?.Items?.Vocation).OfType<int>()]; }
+    /// <summary>Everybody in a group, also those who are not in the world. Empty if it is gone.</summary>
+    public long[] People(long team) { lock (_lock) return [.. (_of.Values.FirstOrDefault(t => t.Id == team)?.Members ?? []).Select(m => m.Pid)]; }
     public bool Leads(long pid) { lock (_lock) return _of.GetValueOrDefault(pid)?.Leader == pid; }
 
     /// <summary>How many are in the group, also those who are not in the world. 0 without a group.</summary>
@@ -152,7 +156,8 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
             me.Conn = c;
             Refresh(t, me);
             if (t.Find(t.Leader)?.Conn is null) Promote(t, pid);
-            Tell(c, Detail, t.Detail(t.Leader == pid));
+            bool told = t.Leader == pid && ShowKind(t);
+            if (!told) Tell(c, Detail, t.Detail(t.Leader == pid));
         }
     }
 
@@ -195,6 +200,7 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
                 foreach (var (pid, asker) in t.Askers.Where(a => a.Value.Until < Now).ToList()) if (asker.Applied) TurnDown(t, pid); else DropAsker(t, pid);
                 if (t.Listing is { } l && Expired(l)) { Unlist(t); if (t.Members.Count == 0) continue; }
                 foreach (var m in t.Members) Refresh(t, m);
+                ShowKind(t);
                 if (t.Members.TrueForAll(m => m.Conn is null) && Now - t.EmptySince > KeepEmpty) Dissolve(t);
             }
         }
@@ -278,6 +284,22 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
             var made = new Team(++_lastTeam) { Leader = PidOf(players[0]) };
             foreach (var c in players) Seat(made, c);
             foreach (var m in made.Members) Tell(m.Conn, Created, made.Detail());
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// The finder fills up a running group. Whoever searched together has had a group of its own, which ends. False if somebody or the group has gone, or there is no room for all.
+    /// </summary>
+    public bool Join(long team, Connection[] players, int most)
+    {
+        lock (_lock)
+        {
+            if (_of.Values.FirstOrDefault(t => t.Id == team) is not { } t || t.Members.Count + players.Length > Math.Min(most, Team.Most) || players.Any(c => !c.InWorld || online(PidOf(c)) != c)) return false;
+            var old = players.Select(c => _of.GetValueOrDefault(PidOf(c))).OfType<Team>().Distinct().ToArray();
+            if (old.Contains(t)) return false;
+            foreach (var before in old) Dissolve(before);
+            foreach (var c in players) Add(t, c);
             return true;
         }
     }
@@ -416,17 +438,39 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
     /// <summary>Somebody has come into a group: who, and who was there before.</summary>
     public event Action<Connection, Connection[]>? Grew;
 
+    /// <summary>Everybody else has left, so the group is about to end: who remains, and the group it was. Called with the lock held.</summary>
+    public event Action<long, long>? Alone;
+
+    /// <summary>Whether this leader may look for somebody to take a free place in a running dungeon, with so many in the group. May ask the fight and the list of players.</summary>
+    internal Func<Connection, int, bool> Refills { get; set; } = (_, _) => false;
+
+    /// <summary>
+    /// The leader's client shows its button for new members only in a group of the finder, but then it no longer lets him put anybody out. So it is told only while there is a place to fill
+    /// and nobody has lost the connection. The others always see an ordinary group. True if the leader has just been told everything.
+    /// </summary>
+    bool ShowKind(Team t)
+    {
+        if (t.Find(t.Leader)?.Conn is not { InWorld: true } c) return false;
+        long kind = t.Members.TrueForAll(m => m.Conn is not null) && Refills(c, t.Members.Count) ? 1 : 0;
+        if (kind == t.Kind) return false;
+        t.Kind = kind;
+        Tell(c, Detail, t.Detail(true));
+        return true;
+    }
+
     void Add(Team t, Connection c, long? role = null)
     {
         var before = t.Members.ToList();
         Seat(t, c, role);
         foreach (var m in before) Tell(m.Conn, Joined, t.Id, t.Members[^1].About);
         Tell(c, Detail, t.Detail()); // not 572, only this one shows the marks
+        ShowKind(t);
         Grew?.Invoke(c, [.. before.Select(m => m.Conn).OfType<Connection>()]);
     }
 
     void Promote(Team t, long pid)
     {
+        if (t.Kind != 0) { t.Kind = 0; Tell(t.Find(t.Leader)?.Conn, Detail, t.Detail()); } // the button goes along with the lead
         t.Leader = pid;
         TellAll(t, LeaderChanged, t.Id, pid);
         foreach (var a in t.Askers.Values) Tell(t.Find(pid)?.Conn, Asked, t.Id, a.Card); // now this one decides
@@ -441,7 +485,9 @@ sealed partial class Teams(Func<long, Connection?> online, Func<long, double> li
         if (by is { } leader) TellAll(t, Kicked, t.Id, pid, leader); else TellAll(t, Exited, t.Id, pid);
         t.Members.Remove(m);
         Loose(m);
-        if (t.Members.Count == 0 || t.Members.Count == 1 && t.Listing is null) Dissolve(t); // one alone may go on looking for others
+        if (t.Members.Count == 1 && t.Listing is null) { long last = t.Members[0].Pid; Alone?.Invoke(last, t.Id); Dissolve(t); } // one alone may go on looking for others
+        else if (t.Members.Count == 0) Dissolve(t);
+        else ShowKind(t);
     }
 
     void Dissolve(Team t, bool silent = false)

@@ -67,7 +67,12 @@ sealed partial class Game
             pid => { lock (_world) return _online.GetValueOrDefault(pid); },
             _fight.LifeOf,
             (pid, team) => { var frame = World.Team(pid, team); lock (_world) foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, frame); });
-        _finder = new(_teams.Mates, _teams.SizeOf, _teams.Leads, (c, level) => Allowed(c, (c.Items?.Level ?? 0) >= level, "level too low for the group search"), group => _ = Task.Run(() => EnterTogether(group)));
+        _finder = new(_teams.Mates, _teams.SizeOf, _teams.Leads, (c, level) => Allowed(c, (c.Items?.Level ?? 0) >= level, "level too low for the group search"), group => _ = Task.Run(() => EnterTogether(group)))
+        {
+            People = _teams.People, GoesOn = GoesOn, Fights = copy => _fight.IsBattle(copy.Uid), AddTo = _teams.Join, Returns = ReturnsTo,
+        };
+        _teams.Refills = (leader, size) => RefillOf(leader.Place.Copy) is { } queue && size < Finder.Needed(queue) && GoesOn(leader.Place.Copy!);
+        _teams.Alone += Inherit;
         _trades = new(pid => { lock (_world) return _online.GetValueOrDefault(pid); });
         _friends = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); });
         _mail = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep, (from, to) => _guilds!.Share(from, to, GuildRules.FreeLetters));

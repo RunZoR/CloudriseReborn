@@ -41,6 +41,7 @@ sealed partial class Game
         [(Agenda.Script, "SetExtendRedPoint")] = (_, _, _) => Task.FromResult(true),
         [(DungeonScript, "PlayerEnterDungens")] = EnterDungeonButton,
         [(DungeonScript, "PlayerResetDungens")] = ResetDungeonButton,
+        [(DungeonScript, "ReplenishPlayer")] = RefillButton,
         [(LessonScript, "StartLesson")] = StartLessonButton,
         [(LessonScript, "OnClientClickStart")] = StartStepButton,
         [(LessonScript, "OnExitScene")] = LeaveLessonButton,
