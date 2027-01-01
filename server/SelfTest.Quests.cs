@@ -45,6 +45,11 @@ static partial class SelfTest
         Expect(idle.Length == 0, $"jede Klasse bekommt am Anfang eine Quest{(idle.Length > 0 ? ", ohne: " + string.Join(", ", idle) : "")}");
         Expect(reached.Count > 500, "Questketten sind spielbar");
         Expect(Quests.Enemies.Values.SelectMany(e => e).Any(e => e.Level > Levels.First), "Gegner haben Stufen");
+        // Whoever only has the name of a part of the map as his place stands where one can walk, not in the middle of it: that can be inside a rock (quest 844)
+        var stuck = Quests.All.SelectMany(q => new[] { (q.Value.Map, Tid: q.Value.AcceptNpc), (Map: q.Value.SubmitMap, Tid: q.Value.SubmitNpc) }).Distinct()
+            .SelectMany(w => Quests.On(w.Map).Where(n => n.Tid == w.Tid && n.From == "area").Select(n => (w.Map, Npc: n)))
+            .Where(w => !Floor.Around(w.Map, w.Npc.X, w.Npc.Y, w.Npc.Z, 30).Any()).Select(w => $"{w.Npc.Tid} auf {w.Map}").ToArray();
+        Expect(stuck.Length == 0, $"wer nach einem Gebiet steht, hat Boden unter sich{(stuck.Length > 0 ? ", nicht: " + string.Join(", ", stuck) : "")}");
         // The signs that only come while a quest is open: whom to talk to, who waits for the end of it
         var (talk, about) = Quests.All.First(q => q.Value.SubmitNpc != 0 && q.Value.Goals is [{ Kind: "TargetDialog", Step: 0 } g] && g.Tids is [var asked] && asked != q.Value.SubmitNpc);
         var open = new Quests.State(0);
