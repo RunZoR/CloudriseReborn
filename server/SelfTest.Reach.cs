@@ -8,20 +8,26 @@ static partial class SelfTest
     {
         const long pid = 1;
         var at = new Place(5, 0, 0, 0, 0);
+        var stats = Stats.Bare;
+        long impact = 0;
         var hits = new System.Collections.Concurrent.ConcurrentQueue<long>();
         var fight = new Fight((_, _, _, _) => { }, (_, _, m) =>
         {
-            if (m[0] is World.CombatResult && m[2] is long target) hits.Enqueue(target);
-        }, (_, _) => { }, id => id == pid ? at : null, (_, _, _) => { }, _ => Stats.Bare, _ => null,
+            if (m[0] is World.CombatResult && m[2] is long target)
+            {
+                Interlocked.Exchange(ref impact, Environment.TickCount64);
+                hits.Enqueue(target);
+            }
+        }, (_, _) => { }, id => id == pid ? at : null, (_, _, _) => { }, _ => stats, _ => null,
             (_, _, _) => { }, (_, _, _) => { }, _ => [pid]);
         Lua.Table? Row(string kind, int id) => kind switch
         {
-            "skill" => new() { ["ie_id"] = Lua.Table.Of((long)id), ["ie_time"] = Lua.Table.Of(0L) },
+            "skill" => new() { ["cast_time"] = id == 900403 ? 900L : 0L, ["ie_id"] = Lua.Table.Of((long)id), ["ie_time"] = Lua.Table.Of(0L) },
             "effect" => new()
             {
                 ["effect_type"] = 4L, ["IFF"] = 1L, ["resource"] = 1L, ["basic_value"] = 5000L,
                 ["range_type"] = id == 900402 ? 2L : 1L, ["target_require"] = id == 900402 ? 1L : 2L, ["range_param1"] = 250L, ["max_effected"] = 5L,
-                ["fly_speed"] = id == 900402 ? -200L : 2500L
+                ["fly_speed"] = id switch { 900402 => -200L, 900404 => 0L, _ => 2500L }
             },
             _ => null
         };
@@ -71,6 +77,27 @@ static partial class SelfTest
         await Task.Delay(750);
         Expect(boss.Hp == whole, "Protection counts at the impact, not at the release");
         fight.Strip(boss.Npc.Uid, Ice);
+        foreach (bool fast in new[] { false, true })
+        {
+            if (fast) stats = new Stats(7, Levels.Last, [], new Dictionary<string, double> { ["prop_num_add_cd_accelerate_lv"] = 1200 });
+            int cast = fast ? 600 : 900;
+            foreach (var (target, flight) in new[] { (near.Npc.Uid, 200), (far.Npc.Uid, 600) })
+            {
+                int count = hits.Count;
+                Shoot(entered.Npc.Uid, 900403);
+                Expect(fight.ActiveCastTime(pid) == cast, $"The active cast takes {cast} ms before flight");
+                fight.InterruptForTest(pid);
+                Shoot(target, 900404);
+                Expect(hits.Count == count + 1 && hits.Last() == target, "An instant strike lands immediately");
+                long start = Environment.TickCount64;
+                Shoot(target, 900403);
+                for (int i = 0; i < 600 && hits.Count < count + 2; i++) await Task.Delay(10);
+                long elapsed = Interlocked.Read(ref impact) - start;
+                Expect(hits.Count == count + 2 && hits.Last() == target && elapsed >= cast + flight - 20,
+                    $"A {cast} ms cast followed by {flight} ms of flight lands once, never early ({elapsed} ms)");
+            }
+        }
+        Expect(hits.Count(h => h == entered.Npc.Uid) == 1, "No interrupted cast hits the earlier ground area occupant");
         fight.UsePrograms(false);
     }
 
