@@ -51,6 +51,7 @@ sealed partial class Game
                         await HoldAtGate(c, stop);
                         await WatchScenes(c, stop);
                         await WatchBiography(c, stop);
+                        await WatchEvents(c, stop);
                         await Quests.WatchTalks(c, stop);
                         if (!c.InWorld) break; // it can lead to another map
                     }
@@ -191,6 +192,7 @@ sealed partial class Game
                 await SendTreasures(c, stop);
                 TellCompass(c);
                 await SendWorldBosses(c, stop, arriving: true);
+                await ArriveAtEvents(c, stop);
                 await c.Send(stop, Talents.All, pid, Talents.List(Learn(c)));
                 var pages = c.Selected![IStorage.PreferenceKey] as LuaTable;
                 await c.Send(stop, Astral.All, Astral.Whole(c.Items.Vocation, pages));
@@ -350,6 +352,7 @@ sealed partial class Game
     void Vanish(Connection c)
     {
         _trades.Left(c); // first, the client still listens
+        LeaveEvents(c);
         lock (_world)
         {
             c.InWorld = false;

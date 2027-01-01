@@ -44,6 +44,7 @@ sealed partial class Game
         ("wear", "!wear PERCENT (player): wear out what is worn, to try repairs"),
         ("fly", "!fly (on or off) (player): allow flying without the quest, off takes that back"),
         ("lantern", "!lantern (on, off or a spirit's ID) (player): give the Underworld Lantern without its quest, take that back, or travel to a spirit"),
+        ("event", "!event: the Heroic Events that are open here. !event ID: open one and travel there. !event end: end all of this map"),
         ("collection", "!collection ID (player): give a collection, e.g. one a biography asks for. !collection find ID: travel to a hidden one"),
         ("treasure", "!treasure N (player): a treasure map of this place, N from 1 to 5. !treasure go: next to a surveyed one of this place"),
         ("pet", "!pet all, NUMBER or off (player): looks for the companion. Without a word it lists them"),
@@ -389,6 +390,21 @@ sealed partial class Game
                     if (word != "off") await LightLantern(t, stop); else t.LanternTold = HasLantern(t);
                     await Say(HasLantern(t) ? $"{NameOf(t)} has the lantern" : $"{NameOf(t)} needs the quest for the lantern again");
                 });
+                break;
+            }
+            case "event":
+            {
+                string word = w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "";
+                if (!Config.Now.Events.Enabled) await Say("Heroic Events are switched off in server.json.");
+                else if (word == "end") { EndEvents(c.Place.Map); await Say("All events of this map are over."); }
+                else if (int.TryParse(word, out int eventId) && HeroicEvents.Of(eventId) is { } chosen)
+                {
+                    OpenEvent(chosen);
+                    if (c.Quests is { } mine && !HeroicEvents.IsOpen(chosen, mine)) await Say($"You cannot take part yet, it needs quest {string.Join(chosen.Any ? " or " : " and ", chosen.Pre)}. !quest helps.");
+                    else if (c.Items is { } bag && !HeroicEvents.IsFor(chosen, bag.Level)) await Say("Your level is too low to take part. !level helps.");
+                    await GoTo(c, new(chosen.Map, chosen.Place[0], chosen.Place[1], chosen.Place[2], 0), stop);
+                }
+                else await Say($"{EventsNow(c.Place.Map)} All: {string.Join(", ", HeroicEvents.All.GroupBy(e => e.Map).Select(g => $"map {g.Key}: {string.Join(" ", g.Select(e => e.Id))}"))}");
                 break;
             }
             case "collection":

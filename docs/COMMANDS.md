@@ -73,6 +73,7 @@ Parts in parentheses are optional.
 | `!gems (player)` | Gems for the worn equipment with sockets. If nothing worn has sockets, a piece with sockets comes along. Shift and left click on the piece in the bag opens the window. Best tried at level 73 |
 | `!wear PERCENT (player)` | Adds 1–100 percent wear to equipped gear for repair tests |
 | `!fly (on or off) (player)` | Allow flying without the quest for it, for good. `off` takes that back, whoever has done the quest still flies |
+| `!event` | The Heroic Events that are open here, and the numbers of all. `!event ID` opens one and leads there, `!event end` ends all of this map |
 | `!lantern (on, off or a spirit's ID) (player)` | Give the Underworld Lantern without its quest, take that back, or travel to a spirit. An unknown number lists them |
 | `!collection ID (player)`, `!collection find ID` | Give a collection, for example one a biography asks for. `find` travels to a hidden one, without a number it lists them |
 | `!treasure N (player)`, `!treasure go` | Give a treasure map of this place, N from 1 (green) to 5 (red). `go` travels next to a surveyed one of this place |

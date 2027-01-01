@@ -27,6 +27,7 @@ sealed partial class Game
     {
         int difficulty = _instances.DifficultyOf(enemy.Scene); // 0 outside of dungeons
         TellReturn(enemy);
+        if (enemy.Npc.Event) CountEvent(enemy.Npc.Uid, shares.Keys);
         if (Spirits.Of(enemy.Npc.Uid) is not null)
         {
             lock (_world) foreach (long pid in shares.Keys) if (_online.TryGetValue(pid, out var c)) c.FieldDrops.Enqueue((pid, enemy.Npc, enemy.Map));

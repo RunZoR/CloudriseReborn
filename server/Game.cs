@@ -164,7 +164,7 @@ sealed partial class Game
     readonly SharedBank _shared;
     readonly AuctionHouse _auction;
     readonly Cooldowns _cooldowns = new();
-    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop), RunLessons(stop), RunMail(stop), RunGuilds(stop), RunDaylight(stop), RunAuction(stop), RunDungeons(stop), RunReports(stop));
+    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop), RunLessons(stop), RunEvents(stop), RunMail(stop), RunGuilds(stop), RunDaylight(stop), RunAuction(stop), RunDungeons(stop), RunReports(stop));
 
     readonly HashSet<Task> _playing = [];
 

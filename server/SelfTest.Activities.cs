@@ -32,9 +32,9 @@ static partial class SelfTest
 
     static void ActivityRules()
     {
-        Expect(Activities.All.Select(a => a.Scheme).Order().SequenceEqual([101, 187, 254, 274, 444, 446, 453, 545, 546]), "Activities: all nine are there");
+        Expect(Activities.All.Select(a => a.Scheme).Order().SequenceEqual([101, 187, 254, 274, 444, 445, 446, 453, 544, 545, 546]), "Activities: all eleven are there");
         foreach (var a in Activities.All)
-            Expect(a.Money > 0 && a.Gifts.Length >= 2 && a.Gifts.All(g => Items.Of(g.Item) is not null && g.Count > 0) && Activities.Given(a).Any() && a.Quests.All(q => q.Name.Length > 0 && q.Goals.Length <= 3)
+            Expect(a.Money > 0 && a.Gifts.Length >= (a.Kind == Activities.Event ? 1 : 2) && a.Gifts.All(g => Items.Of(g.Item) is not null && g.Count > 0) && Activities.Given(a).Any() && a.Quests.All(q => q.Name.Length > 0 && q.Goals.Length <= 3)
                 && a.Quests.All(q => q.Level <= Levels.Last) && a.Min <= a.Max && a.Refresh is >= 1 and <= 4, $"Activity {a.Key}: levels, reset and reward");
         var spirits = ActivityFor(Activities.Spirit, 74);
         Expect(spirits.Money == 12_540 && Activities.Given(spirits).Any(g => g == new Activities.Gift(Shops.SandalNote, 185)), "Activities: the reward is what the client says");
@@ -111,7 +111,7 @@ static partial class SelfTest
             && window.Any(m => m is [744L, _, LuaTable v, ..] && v["\0\0PracticeRoute.Activity.world_boss.nFinishNumber"] is 0L), "Activities: the window gets its quests, their goals and the world bosses");
         Expect(first.Any(Fills) && grown.Any(Fills) && !(await Move()).Any(Fills) && Agenda.QuestsOfTheDay().Hash.All(p => schemes![p.Key] is LuaTable), "Activities: the list comes by itself on arrival and with a new level, with every group the client looks for");
         Expect(templates!.Hash.All(t => ((LuaTable)t.Value!)["Repeat"] is 2L), "Activities: they stay out of the list of quests, the window shows them");
-        Expect(Activities.OnlyDescribed.Length >= 12 && Activities.OnlyDescribed.All(x => x.Money == 0 && x.Gifts.Length == 0 && x.Quests.Single().Description.Length > 10) && Activities.OnlyDescribed.Where(x => x.IsFor(73)).All(x =>
+        Expect(Activities.OnlyDescribed.Length >= 10 && Activities.OnlyDescribed.All(x => x.Money == 0 && x.Gifts.Length == 0 && x.Quests.Single().Description.Length > 10) && Activities.OnlyDescribed.Where(x => x.IsFor(73)).All(x =>
             schemes![(long)x.Scheme] is LuaTable { Array: [long told] } && templates[told] is LuaTable t && t["RewardMoney"] is 0L && t["Description"] is LText && t["TargetCustom1"] is null && !Began(grown, (int)told)),
             "Activities: the window tells what the arenas and the others are about, without a quest for them");
         Expect(((LuaTable)templates![(long)Now(hunt).Id]!)["TargetMonster3"] is LuaTable { } line && line["IDs"] is LuaTable && ((LuaTable)templates[(long)Now(ghosts).Id]!)["TargetCustom1"] is LuaTable three && three["Max"] is 3L,

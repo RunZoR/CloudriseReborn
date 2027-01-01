@@ -25,7 +25,7 @@ static class Activities
         public int In(long period) => Period == period ? Bits : 0;
     }
 
-    public const string Dungeon = "dungeon", Spirit = "spirit", Bounty = "bounty", Biography = "biography";
+    public const string Dungeon = "dungeon", Spirit = "spirit", Bounty = "bounty", Biography = "biography", Event = "event";
     /// <summary>One the server does not have yet, such as the arenas. The window only tells what it is about and promises no reward.</summary>
     public const string Described = "described";
     public const string Random = "random"; // not one of them: a dungeon of the search that leads into one of several
@@ -33,7 +33,7 @@ static class Activities
     const int OnlyInWindow = 2;
     public const int Paid = 8;          // the bit for a reward that was taken, below it are up to three goals or a number
     public const int Choices = 60;      // no more fit into the saved number
-    public const int SpiritsWanted = 3; // our own estimate
+    public const int SpiritsWanted = 3, EventsWanted = 3; // our own estimate
 
     static readonly Activity[] Listed = [.. Content.Load<Activity[]>("activities.json").Where(a => a.Quests.Length is > 0 and <= Choices)];
     public static readonly Activity[] All = [.. Listed.Where(a => a.Kind != Described)];
@@ -75,7 +75,7 @@ static class Activities
     public static int MapOf(State s) => Small[Math.Min(s.Choice, Small.Length - 1)];
 
     /// <summary>The value of <see cref="State.Bits"/> with everything done.</summary>
-    public static int Full(Activity a, State s) => a.Kind switch { Spirit => SpiritsWanted, Bounty => (1 << QuestOf(a, s).Goals.Length) - 1, _ => 1 };
+    public static int Full(Activity a, State s) => a.Kind switch { Spirit => SpiritsWanted, Event => EventsWanted, Bounty => (1 << QuestOf(a, s).Goals.Length) - 1, _ => 1 };
     public static bool IsReady(Activity a, State s) => s.Bits == Full(a, s);
     public static bool IsPaid(State s) => (s.Bits & Paid) != 0;
 

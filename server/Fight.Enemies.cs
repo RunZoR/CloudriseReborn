@@ -660,7 +660,7 @@ sealed partial class Fight
             _ = Later(CorpseTime, () =>
             {
                 frameToViewers(e.Scene, e.Npc.Uid, World.SyncLeave, World.Leave(e.Rider is { } rider ? [rider.Uid, e.Npc.Uid] : [e.Npc.Uid]));
-                if (e.Npc.Rival) lock (_lock) { _stage?.Leave(e.Npc.Uid); _enemies.Remove(e.Npc.Uid); }
+                if (e.Npc.Rival || e.Npc.Event) lock (_lock) { _stage?.Leave(e.Npc.Uid); _enemies.Remove(e.Npc.Uid); }
             });
             if (e.Returns && e.Npc.Spirit) _ = Later(away, () => Reappear(e));
             else if (e.Returns && !e.Npc.Rival) _ = Later(away, () => { lock (_lock) { e.Hp = e.MaxHp; if (e.Ends) e.Ends = e.Puppet = e.Airy = false; (e.Shell, e.ShellBroken) = (e.MostShell, false); e.ShellTurn++; e.Npc = e.Home; Prepare(e); } Enter(e); });

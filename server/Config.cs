@@ -65,6 +65,26 @@ sealed record Config
     }
 
     public EnemyRules Enemies { get; init; } = new();
+    public EventRules Events { get; init; } = new();
+
+    /// <summary>The events of the open world, see <see cref="HeroicEvents"/>. The client only knows what they are about, so all of this is our own.</summary>
+    public sealed record EventRules
+    {
+        public bool Enabled { get; init; } = true;
+        /// <summary>How many are open on a map at the same time, how long each waits for players, and how long it takes until another one follows.</summary>
+        public int Open { get; init; } = 3;
+        public double Minutes { get; init; } = 15;
+        public double PauseSeconds { get; init; } = 60;
+        /// <summary>Factor for the health of their enemies, and how much of it each further player adds.</summary>
+        public double Health { get; init; } = 1;
+        public double PerPlayer { get; init; } = 0.5;
+        /// <summary>How many levels below an event one may be.</summary>
+        public int LevelsBelow { get; init; } = 10;
+        /// <summary>Factors for what an event gives: the experience of a quest and money by its level. Tokens: how many Cloudrise Tokens, twice as many for the strong ones.</summary>
+        public double Experience { get; init; } = 0.5;
+        public double Money { get; init; } = 1;
+        public int Tokens { get; init; } = 5;
+    }
 
     /// <summary>Whether skills, buffs and passives follow the programs of the client, see Fight.Stage.cs. Without that they only do what its tables say.</summary>
     public bool SkillPrograms { get; init; } = true;
@@ -244,6 +264,9 @@ sealed record Config
         Need(Housing is { FirstPrice: >= 0 and <= 1_000_000_000, NextPrice: >= 0 and <= 1_000_000_000 }, "housing needs firstPrice and nextPrice between 0 and 1000000000");
         Need(Dungeons is { KeepMinutes: >= 1 and <= 1440, LeaveSeconds: >= 0 and <= 3600, MostCopies: >= 1 and <= 5000, Groups: >= 0 and <= 6, GroupSize: >= 1 and <= 5, FinderPlayers: >= 0 and <= 20 }, "dungeons needs keepMinutes 1 to 1440, leaveSeconds 0 to 3600, mostCopies 1 to 5000, groups 0 to 6, groupSize 1 to 5 and finderPlayers 0 to 20");
         Need(Enemies is { Sight: >= 0.1 and <= 5, Damage: >= 0 and <= 100, Elite: >= 0.1 and <= 100, Boss: >= 0.1 and <= 100 }, "enemies needs sight 0.1 to 5, damage 0 to 100, elite and boss 0.1 to 100");
+        Need(Events is { Open: >= 1 and <= 10, Minutes: >= 1 and <= 1440, PauseSeconds: >= 0 and <= 86_400, Health: >= 0.01 and <= 100, PerPlayer: >= 0 and <= 10, LevelsBelow: >= 0 and <= 100,
+                Experience: >= 0 and <= 100, Money: >= 0 and <= 100, Tokens: >= 0 and <= 1000 },
+            "events needs open 1 to 10, minutes 1 to 1440, pauseSeconds 0 to 86400, health 0.01 to 100, perPlayer 0 to 10, levelsBelow 0 to 100, experience and money 0 to 100 and tokens 0 to 1000");
         Need(Merchants is { Prices: >= 0.01 and <= 100 }, "merchants needs prices between 0.01 and 100");
         Need(Bosses is { Health: >= 0.01 and <= 100, ReturnMinutes: >= 1 and <= 1440 }, "bosses needs health 0.01 to 100 and returnMinutes 1 to 1440");
         Need(Bosses.Music == "" || Choreography.IsMusic(Bosses.Music), "the music of the bosses is the name of a sound, such as event:/bgm/...");

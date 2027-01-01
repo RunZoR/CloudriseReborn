@@ -170,6 +170,7 @@ sealed partial class Bag
     public void SetLesson(int id, int state) => Claim(0, LessonPlace, id, state);
     /// <summary>The daily and weekly activities by the number of the client: the period, the choice and what is done in one number.</summary>
     const int ActivityPlace = -40;
+    public const int EventPlace = -110; // the events of the open world, by the day of the last reward
     public Activities.State ActivityOf(int scheme) => _claims.GetValueOrDefault((0, ActivityPlace, scheme)) is var v ? new(v / PerPeriod, (int)(v % PerPeriod) / 16, (int)(v % PerPeriod) % 16) : default;
     public void SetActivity(int scheme, Activities.State s) => _claims[(0, ActivityPlace, scheme)] = s.Period * PerPeriod + s.Choice * 16 + s.Bits;
     // Treasure maps: one claim each with everything about it, the last number given out, the resets of the day and the experience of the compass.

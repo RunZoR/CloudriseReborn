@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 static partial class Content
 {
     const int UnknownGift = 16794217; // lies in the boxes of the calendar, but the client does not say what is in it. Nothing would happen with it here
-    public const int Version = 145; // raise it when the exported files change, then they are created again
+    public const int Version = 147; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, along the dry corridor of its floor (see Game.Mausoleum), at least 3 m from the ponds beside it.
@@ -106,7 +106,7 @@ static partial class Content
         ["collection"] = 5, ["medicine"] = 3, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
         ["submaps"] = 3, ["areas"] = 3, ["path_infos"] = 5,
-        ["dungeons"] = 3, ["dungeon_process"] = 2, ["lv_templates"] = 2, ["pubquest_target"] = 2, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2, ["daily_practice"] = 3, ["chiyujinling_bosses"] = 7, ["jambu_bosses"] = 7,
+        ["dungeons"] = 3, ["dungeon_process"] = 2, ["lv_templates"] = 2, ["pubquest_target"] = 2, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2, ["daily_practice"] = 3, ["chiyujinling_bosses"] = 7, ["jambu_bosses"] = 7, ["areaquest"] = 4,
         ["home_templates"] = 4, ["facility_templates"] = 5, ["homeland_templates"] = 4, ["seed_templates"] = 4, ["seed_extra_templates"] = 3, ["prefab_limit_templates"] = 3,
         ["galaxy"] = 8, ["lesson"] = 10, ["pets"] = 5, ["equip_breakinfo"] = 1, ["ai_data"] = 2,
         ["home_objects"] = 3, ["home_recipe_templates"] = 5, ["home_recipe_learn_templates"] = 5, ["model_binds_home"] = 2, ["quest_templates"] = 5,
@@ -187,6 +187,7 @@ static partial class Content
         WriteLessons(from);
         WriteSpirits(from);
         WriteTreasures(from);
+        WriteEvents(from); // after the quests, which know the levels, and before the floor
         WriteFishing(from);
         WriteChoreography(from);
         WriteVoices(from);

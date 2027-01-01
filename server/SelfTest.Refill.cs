@@ -111,6 +111,12 @@ static partial class SelfTest
         var inside = new[] { await Arrive(a), await Arrive(b), await Arrive(c), await Arrive(d) };
         int copy = (int)inside[0].Copy;
         Expect(inside.All(i => i.Copy == copy && i.Map == Map), "Refill: four found players in one copy");
+        // The dungeon opens with a scene. Nobody sees a chest while it plays, so all of them end it first.
+        foreach (var (p, i) in new[] { a, b, c, d }.Select((p, i) => (p, i)))
+        {
+            if (!inside[i].Said.Any(m => m[0] is (long)World.CutsceneStart)) await Get(p, World.CutsceneStart);
+            await Say(p, World.CutsceneEnded, true);
+        }
         Expect(Hears(await Do(a, Button("ReplenishPlayer")), "group is complete") && Hears(await Do(c, Button("ReplenishPlayer")), "Only the leader"), "Refill: refused while nobody is missing, and for everybody but the leader");
 
         // The first boss falls to these four, the healer takes the reward and goes

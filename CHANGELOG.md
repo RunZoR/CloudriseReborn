@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2027-01-01
 
+- New: **Heroic Events** Public events open in the world on six maps, and everybody who helps with one is rewarded once a day.
+  - EXP-004: 58 events of the client table areaquest, messages 108, 308, 10, 621, 513, 346, 453, 699, 194 and 676. Shared counters, joining midway, leaving and returning, a lost connection, expiry. Figures, places, times, chances and rewards are estimates, `events` in server.json. The daily activity of the events can be completed. `!event` for administrators. Map 32 and events without a visible figure are missing. Export 147, no database step, self-test group ereignisse, T14 open.
+
 - New: **Find a replacement in a dungeon** When somebody leaves a group from the group search, its leader can look for a new member, and the last one of a group keeps the dungeon.
   - GRP-003: 467 ReplenishPlayer, third value of 528, group type 1 for the leader while a place is free. Small dungeons on normal and hard by `arena_queue.is_replenish`. No entry into a running boss fight, no reward for earlier bosses. Invited members are no longer refused as too small a group. New self-test group nachruecken. Export 145, no database step, self-test only, T36 open.
 

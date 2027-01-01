@@ -172,13 +172,15 @@ Levels, resets and rewards come from the client's table `daily_practice`, goals 
 
 The quest texts name the dungeons: 天荒魔渚 and 鼎湖 for grown characters, 乌诏夜摩城, 梦魇慈恩寺 and 清凉道 on the journey. The first two need the highest level, so until then one of five other small ones comes up. Which one is up depends on day and level, so that a group gets the same.
 
+步云任侠 counts three different [Heroic Events](Heroic-Events.md) in a day. The client names no reward for it, 6 gold and 30 步云令 are an estimate.
+
 Estimates: the order of dungeons and bounties, one biography and three spirits as the number needed, that any difficulty and any biography counts, that the whole sum of the text is paid at the end (part of it came from events within the dungeon), paying forgotten rewards. The client resets world bosses twice a week, here they pay once.
 
 The window is empty until the server fills it. The client asks for the list only after `UpdateActivityDate` has told it of a new day, so the server sends it on arrival, with a new level, after a defeated world boss and at six in the morning.
 
 The button of the dungeon of the day opens the [search for one of several dungeons](Finder.md#one-of-several-dungeons). The dungeon counts however one gets there.
 
-Left out: arenas, battlefields, small games, seasonal events, 步云任侠, whose enemies the client does not name, and bounties on map 33, which has no travel point. The window shows them all the same, with the text of the quest they had. For twelve of them the server sends that text and nothing else (`Activities.OnlyDescribed`), no quest is accepted and no reward is promised.
+Left out: arenas, battlefields, small games, seasonal events and bounties on map 33, which has no travel point. The window shows them all the same, with the text of the quest they had. For ten of them the server sends that text and nothing else (`Activities.OnlyDescribed`), no quest is accepted and no reward is promised.
 
 Public sources, read 2026-12-30: [player wiki on 秘境讨伐](https://wiki.biligame.com/gjqtwiki/秘境讨伐) (daily, one random small dungeon to 100 percent, new at 6:00), [on 问道修行](https://wiki.biligame.com/gjqtwiki/问道修行) (general). Nothing was found on the weekly ones.
 

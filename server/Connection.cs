@@ -76,6 +76,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     /// <summary>For the cast of a fishing rod, which cannot wait for the bag: bait and room, and the gleaming spots of this map that are left.</summary>
     public volatile Fight.Tackle? Tackle;
     public volatile (int Index, Fishing.Spot Spot)[] Gleaming = [];
+    public Game.EventsTold? Events; // the events of this map as the client knows them, see Game.Events.cs
     public bool LanternTold;        // the client knows that the character has the lantern
     public Instance? Guest;         // the copy an administrator visits without belonging to it
     public readonly Game.HomeVisit Visit = new();

@@ -15,7 +15,7 @@ sealed partial class Game
     static IEnumerable<(Activities.Activity Of, Activities.State Now)> ActivitiesOf(Bag bag, DateTime now)
     {
         foreach (var a in Activities.All)
-            if (bag.ActivityOf(a.Scheme) is var s && s.Period == a.Period(now) && s.Period > 0 && (a.IsFor(bag.Level) || (Activities.IsReady(a, s) || Activities.IsPaid(s)) && Activities.TwinOf(a)?.IsFor(bag.Level) != true)) yield return (a, s);
+            if ((a.Kind != Activities.Event || Config.Now.Events.Enabled) && bag.ActivityOf(a.Scheme) is var s && s.Period == a.Period(now) && s.Period > 0 && (a.IsFor(bag.Level) || (Activities.IsReady(a, s) || Activities.IsPaid(s)) && Activities.TwinOf(a)?.IsFor(bag.Level) != true)) yield return (a, s);
     }
 
     /// <summary>Begins what is new since the last reset. Runs under the character gate.</summary>

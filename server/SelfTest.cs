@@ -14,7 +14,7 @@ static partial class SelfTest
     /// <summary>The parts do not touch each other and run at the same time. The name of one of them runs only this one.</summary>
     public static async Task<bool> Run(string part)
     {
-        Config.Now = Config.Now with { Bosses = new() { Health = 0.05 }, Enemies = new() { Attack = false, Stroll = false } }; // the fights should not take minutes
+        Config.Now = Config.Now with { Bosses = new() { Health = 0.05 }, Enemies = new() { Attack = false, Stroll = false }, Events = new() { Enabled = false } }; // the fights should not take minutes
         Loot.Now = new() { Field = Loot.FieldRules.Off };
         if (part.Split(':')[0] == "rundgang") return await EveryDungeon(part); // these two take long and only run when asked for
         if (part.Split(':')[0] == "kaempfe") return await EveryFight(part);
@@ -23,7 +23,7 @@ static partial class SelfTest
         ThreadPool.GetMinThreads(out int workers, out int ports);
         ThreadPool.SetMinThreads(Math.Max(workers, 64), ports);
         var parts = new List<Task<bool>>();
-        bool Wanted(string name) => part == name || part is not ("angeln" or "spiel" or "lektionen" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons" or "housing" or "sterne" or "dinge" or "fenster" or "bosse" or "biografien" or "geschichten" or "hauptgeschichte" or "fortschritt" or "laterne" or "karten" or "taten" or "lager" or "sammlungen" or "begleiter" or "erkundung" or "sets" or "nachruecken" or "zauber");
+        bool Wanted(string name) => part == name || part is not ("ereignisse" or "angeln" or "spiel" or "lektionen" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons" or "housing" or "sterne" or "dinge" or "fenster" or "bosse" or "biografien" or "geschichten" or "hauptgeschichte" or "fortschritt" or "laterne" or "karten" or "taten" or "lager" or "sammlungen" or "begleiter" or "erkundung" or "sets" or "nachruecken" or "zauber");
         if (Wanted("spiel")) parts.Add(Apart(Playing));
         if (Wanted("schutz")) parts.Add(Apart(Protection));
         if (Wanted("post")) parts.Add(Apart(Post));
@@ -51,6 +51,7 @@ static partial class SelfTest
         if (Wanted("erkundung")) parts.Add(Apart(ExplorationPart));
         if (Wanted("sets")) parts.Add(Apart(SetPart));
         if (Wanted("nachruecken")) parts.Add(Apart(RefillPart));
+        if (Wanted("ereignisse")) parts.Add(Apart(EventPart));
         bool ok = (await Task.WhenAll(parts)).All(x => x);
         if (Wanted("zauber")) ok &= await Spells(); // hundreds of fights at once would slow the others down
         Console.WriteLine(ok ? "Selbsttest bestanden" : "Selbsttest FEHLGESCHLAGEN, siehe oben");

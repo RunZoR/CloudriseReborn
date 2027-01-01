@@ -101,6 +101,23 @@
         "sellSupplies": true
     },
 
+    // Heroic Events, the public events of the open world. The game only says what they are about, all of these numbers are rules of this server.
+    //   open: how many at the same time on a map with players. minutes: how long each of them lasts. pauseSeconds: after the end of one until the next.
+    //   health: factor for their enemies. perPlayer: how much of it each further player adds. levelsBelow: how many levels below an event one may be.
+    //   experience, money: factors for the reward. tokens: Cloudrise Tokens, twice as many for the strong ones. Each event gives its reward once a day.
+    "events": {
+        "enabled": true,
+        "open": 3,
+        "minutes": 15,
+        "pauseSeconds": 60,
+        "health": 1,
+        "perPlayer": 0.5,
+        "levelsBelow": 10,
+        "experience": 0.5,
+        "money": 1,
+        "tokens": 5
+    },
+
     // The merchants on map 14 who take Dew coins and the currencies of the world bosses. Goods and places come from the game, the prices are estimates.
     //   enabled: whether they sell. prices: factor for all their prices, 0.01 to 100.
     "merchants": {

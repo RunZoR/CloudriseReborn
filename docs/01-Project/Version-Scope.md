@@ -30,7 +30,7 @@ No trace at all was found of better mounts or of two riders ([MNT-001](../05-Dev
 The order follows what helps two to five players most. It is our own judgement.
 
 1. [DNG-002](../05-Development/Tasks/DNG-002.md): battle companions. [2.0.12](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/4292505348821579560) opened them for five more dungeons.
-2. [EXP-004](../05-Development/Tasks/EXP-004.md): area events. [2.1.2](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/4474904295751628071) added two.
+2. [EXP-004](../05-Development/Tasks/EXP-004.md): area events, built as [Heroic Events](../03-Systems/Heroic-Events.md). [2.1.2](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/4474904295751628071) added two.
 3. [MIN-001](../05-Development/Tasks/MIN-001.md): cards against figures first, then a game of Leisureland.
 4. [EVT-001](../05-Development/Tasks/EVT-001.md): flying competition. [2.1](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/6214419130142722862) added two maps.
 5. [SOC-001](../05-Development/Tasks/SOC-001.md): mentoring, opened again with [2.1.7](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/4598757090446304051).

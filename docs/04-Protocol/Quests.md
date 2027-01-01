@@ -57,3 +57,30 @@ Inferred from modules/favorite and addons/Favorite. No client verification yet.
 | Client / server | 479 / 342 | Master ID and unlocked picture ID |
 
 A master row includes npc_id, init, favor_lv, favor_val within this level, daily_remain_send_gifts, the three reward fields above and picture_id. Invitation fields stay at zero and false.
+
+## Heroic Events
+
+Events of the open world, see [the system](../03-Systems/Heroic-Events.md). Read from `modules/areaquest` and the windows that use it, played by the self-test, not seen in the real client. All start at the server.
+
+| ID | Content | Meaning |
+|---|---|---|
+| 108 | List of records, list of 64-bit numbers | All open ones of a map. The client forgets them when it changes the map. Bit (ID - 1) % 64 of number (ID - 1) / 64: done before, the others are called "？？？？" until the player is there |
+| 10 | Record | A locked one (status 5). Only ID, status, endtime, templ and limit are read |
+| 308 | Record | One more is open. The client takes it only if it does not know it or has it as locked |
+| 621 | ID, trace | The player is there, the list beside the map shows it |
+| 453 | ID, trace | The places have changed |
+| 513 | ID | The player has left |
+| 346 | `{ID, status, progress}` | A step |
+| 699 | ID | Done, it disappears |
+| 194 | ID | Its time is over, it disappears |
+| 676 | ID, yes or no | Done before |
+| 538 | ID, list | Figures that do not count (not sent) |
+
+- Record: `ID`, `status` (1 open, 2 the player is there, 5 locked), `endtime` in milliseconds, `blacklist_npc`, `templ`, `progress`, `reward`, `limit`.
+- `templ`: `SceneID` (map * 16), `Name`, `Description`, `Lv`, `Shape` and `MapIconPosition`, `GameplayType` (1 hunt, 2 elite, 3 boss, 4 gather), and `TargetMonster1` or `TargetGear1` and so on with `Num`, `IDs`, `Description` and `Hint`.
+- `progress`: one list per kind of target, as in quests.
+- `reward`: `Money`, `Exp` and `ExpPVP` have to be numbers. `ItemIDs1`, `ItemNum1`, `ItemBind1` follow.
+- `limit`: `LimitPreMainIDs` and `LimitPreMainOp`, 0 for all of them and 1 for any.
+- Trace: `points` with fX, fY, fZ, uid and tid, and `regions`.
+
+Things to click have to be named in 73 on arrival, in addition to those of the quests. A click is message 11 as for every figure. Figures have the IDs from 9200000 on, each one a new one.
