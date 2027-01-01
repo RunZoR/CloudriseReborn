@@ -11,3 +11,8 @@
 | — | 1 | [HOU-003](Tasks/HOU-003.md) · Restore a blueprint | done | — | H04 |
 | — | 1 | [HOU-004](Tasks/HOU-004.md) · Verify workshops and daily rewards | done | — | H05, H09 |
 | 2 | 3 | [WIN-002](Tasks/WIN-002.md) · Let the list of rewards on the left edge disappear | done | — | W23 |
+| 4 | 2 | [TWR-001](Tasks/TWR-001.md) · Climb the spirit gate | done | [BAL-001](Tasks/BAL-001.md) | T55 |
+| 6 | 2 | [EXP-005](Tasks/EXP-005.md) · Discover encounters while exploring | done | — | T15 |
+| 6 | 2 | [PET-002](Tasks/PET-002.md) · Name companions and use their skills | done | [PET-001](Tasks/PET-001.md) | T23, W07 |
+| 6 | 3 | [EVT-003](Tasks/EVT-003.md) · Race boats | done | — | T49 |
+| 6 | 3 | [EXP-003](Tasks/EXP-003.md) · Send helpers on expeditions | done | — | T13 |
