@@ -7,6 +7,12 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - New: **Find a replacement in a dungeon** When somebody leaves a group from the group search, its leader can look for a new member, and the last one of a group keeps the dungeon.
   - GRP-003: 467 ReplenishPlayer, third value of 528, group type 1 for the leader while a place is free. Small dungeons on normal and hard by `arena_queue.is_replenish`. No entry into a running boss fight, no reward for earlier bosses. Invited members are no longer refused as too small a group. New self-test group nachruecken. Export 145, no database step, self-test only, T36 open.
 
+- Fixed: **No pigments from food** The kitchen no longer turns food into pigments, and this version of the game has no way to dye clothing.
+  - DYE-001: pigment rows use treasure-fragment colours, not food categories, and are left out when matching; dishes unchanged. No dyeing window, message or look value in the installed client, the Chinese dyeing of April 2022 is not in it. No export or storage change, self-test only, T21 open.
+
+- Improved: **A clearer plan for what comes next** Systems the original no longer had were taken off the list, and companions for dungeons come next.
+  - TWR-001, EXP-003, EXP-005, EVT-003 and PET-002 closed, MNT-001 blocked, EVT-004, CMP-001 and GLD-002 trimmed. Evidence in docs/01-Project/Version-Scope.md. Documentation only.
+
 - Improved: **Memory Box stays closed** The original had closed the Memory Box before this version of the game, so it is not part of this server.
   - TRM-001: closed in the Western version with 2.0 by its notes, entry hidden in the menu of the installed client. Notes of 2.1 unread, the PDF no longer loads. Quests 5004, 6605 and 5006 stay for now. Documentation only, T54 open.
 

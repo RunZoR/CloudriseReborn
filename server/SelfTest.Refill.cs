@@ -174,7 +174,17 @@ static partial class SelfTest
 
         // What falls from now on is for the new one too
         fight.Finish(copy, x => x.Npc.Tid == second.Tid, pidA, pidC, pidD, pidE);
-        Expect(Boxes((await Until(e)).Frames).Length == 1 && Claims(pidE) == 0, "Refill: the last boss leaves a chest for the new one");
+        // The scene after the boss that fell before may just begin for the new one too. It sees the chest once that is over.
+        var heard = late.Said;
+        long[] boxes = [];
+        for (int i = 0; i < 200 && boxes.Length == 0; i++)
+        {
+            if (i > 0) await Task.Delay(100, all);
+            if (heard.Any(m => m[0] is (long)World.CutsceneStart)) await Say(e, World.CutsceneEnded, true);
+            (heard, var frames) = await Until(e);
+            boxes = Boxes(frames);
+        }
+        Expect(boxes.Length == 1 && Claims(pidE) == 0, "Refill: the last boss leaves a chest for the new one");
 
         // Who has left begins again alone: what was taken is not given twice
         await Say(a, 115, 0, "!leave"); await Arrive(a);

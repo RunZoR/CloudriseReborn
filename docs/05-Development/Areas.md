@@ -45,9 +45,7 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 | 4 | 2 | [EXP-001](Tasks/EXP-001.md) · Follow treasure maps and recover buried loot | review | — | T11 |
 | 6 | 2 | [EXP-002](Tasks/EXP-002.md) · Show exploration progress and area rewards | review | — | T12 |
 | 6 | 2 | [EXP-004](Tasks/EXP-004.md) · Join public area quests | backlog | — | T14 |
-| 6 | 2 | [EXP-005](Tasks/EXP-005.md) · Discover encounters while exploring | backlog | — | T15 |
-| 6 | 3 | [EXP-003](Tasks/EXP-003.md) · Send helpers on expeditions | backlog | — | T13 |
-| 6 | 3 | [MNT-001](Tasks/MNT-001.md) · Improve mounts and ride together | backlog | — | T61, K02 |
+| 6 | 3 | [MNT-001](Tasks/MNT-001.md) · Improve mounts and ride together | blocked | — | T61, K02 |
 
 ## Dungeons and raids
 
@@ -59,7 +57,6 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 | 3 | 2 | [BOS-002](Tasks/BOS-002.md) · Give the raid bosses their own fights | in-progress | [BOS-001](Tasks/BOS-001.md) | T52, D14 |
 | 3 | 2 | [DNG-002](Tasks/DNG-002.md) · Bring NPC allies into small dungeon parties | backlog | [DNG-001](Tasks/DNG-001.md) | T07 |
 | 4 | 1 | [TRM-001](Tasks/TRM-001.md) · Challenge bosses through trial memories | review | [GRP-001](Tasks/GRP-001.md) | T54 |
-| 4 | 2 | [TWR-001](Tasks/TWR-001.md) · Climb the spirit gate | backlog | [BAL-001](Tasks/BAL-001.md) | T55 |
 
 ## Equipment and economy
 
@@ -80,10 +77,9 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
 | 6 | 1 | [FSH-001](Tasks/FSH-001.md) · Catch fish through the fishing interaction | review | — | T18 |
-| 6 | 2 | [DYE-001](Tasks/DYE-001.md) · Dye clothing with crafted pigments | backlog | [FSH-001](Tasks/FSH-001.md) | T21 |
+| 6 | 2 | [DYE-001](Tasks/DYE-001.md) · Dye clothing with crafted pigments | review | [FSH-001](Tasks/FSH-001.md) | T21 |
 | 6 | 2 | [FSH-002](Tasks/FSH-002.md) · Record catches in the fish book | review | [FSH-001](Tasks/FSH-001.md), [COL-001](Tasks/COL-001.md) | T19 |
 | 6 | 2 | [PET-001](Tasks/PET-001.md) · Feed and develop companions | review | — | T22, W07 |
-| 6 | 2 | [PET-002](Tasks/PET-002.md) · Name companions and use their skills | backlog | [PET-001](Tasks/PET-001.md) | T23, W07 |
 | 6 | 3 | [FSH-003](Tasks/FSH-003.md) · Compete in fishing matches | backlog | [FSH-001](Tasks/FSH-001.md) | T20 |
 
 ## Collections and rewards
@@ -134,8 +130,7 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 |---|---|---|---|---|---|
 | 6 | 2 | [EVT-001](Tasks/EVT-001.md) · Race along a flight course | backlog | [MOV-001](Tasks/MOV-001.md) | T47, K02 |
 | 6 | 2 | [EVT-002](Tasks/EVT-002.md) · Complete a parkour course | backlog | — | T48, K01 |
-| 6 | 3 | [EVT-003](Tasks/EVT-003.md) · Race boats | backlog | — | T49 |
-| 6 | 3 | [EVT-004](Tasks/EVT-004.md) · Investigate seasonal games and snowball fights | backlog | — | T50 |
+| 6 | 3 | [EVT-004](Tasks/EVT-004.md) · Investigate seasonal festivals | backlog | — | T50 |
 | 6 | 3 | [MIN-001](Tasks/MIN-001.md) · Identify playable card and leisure games | backlog | — | T25 |
 
 ## Housing

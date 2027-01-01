@@ -95,8 +95,11 @@ static partial class SelfTest
             Expect((long)(await Get(400))[1]! == kitchen.Uid, "Kochfenster öffnen");
             await Ask(525, stew);
             await ChatShows("missing ingredients or fuel");
-            await Ask(115, 0, $"!item {Fish} 2");
+            await Ask(115, 0, $"!item {Fish} 3");
             await Ask(115, 0, $"!item {Cooking.Fuel} 1");
+            // Three of these were a pigment once. Refused, and the fuel and the fish for the stew are still there.
+            await Ask(525, new LuaTable(Ingredient(Fish, 3), Ingredient(Cooking.Fuel, 1)));
+            await ChatShows("do not match a recipe");
             await Ask(525, stew);
             Expect((long)(await Get(88))[1]! == 1, "Eintopf am Herd gekocht");
             await Ask(525, stew);
@@ -216,17 +219,15 @@ static partial class SelfTest
         hungry.Meal = new Dictionary<string, double> { ["prop_num_add_hp_max"] = 500 };
         Expect(hungry.Stats().Health == before + 500, "die Werte des Essens zählen");
 
-        // Pigments are recipes of the kitchen like any other; fishing brings their ingredients.
-        Expect(Cooking.Dishes.Where(d => d.Id > 90000).Any(d =>
-        {
-            var put = new Dictionary<int, int>();
-            foreach (int kind in d.Ingredients)
-            {
-                int item = Cooking.Categories.First(c => c.Value.Contains(kind)).Key;
-                put[item] = put.GetValueOrDefault(item) + 1;
-            }
-            return Cooking.Match(put) is { Id: > 90000 };
-        }), "Farbstoffe lassen sich am Herd kochen");
+        // Pigments stand in the same table, but their numbers are pigment colours, not kinds of food: the kitchen makes none of them.
+        int Food(int kind) => Cooking.Categories.ContainsKey(kind) ? kind : Cooking.Categories.First(c => c.Value.Contains(kind)).Key;
+        Dictionary<int, int> Put(params int[] kinds) => kinds.GroupBy(Food).ToDictionary(g => g.Key, g => g.Count());
+        int[] colours = [.. Enumerable.Range(1, 6)];
+        var mixes = colours.Select(a => Put(a))
+            .Concat(colours.SelectMany(a => colours.Select(b => Put(a, b))))
+            .Concat(colours.SelectMany(a => colours.SelectMany(b => colours.Select(d => Put(a, b, d))))).Select(Cooking.Match).ToArray();
+        Expect(mixes.Any(m => m is null) && !mixes.Any(m => m?.Products.Any(p => p.Id is >= 16779297 and <= 16779302) == true), "Mischungen der Farbstoffe ergeben am Herd keinen Farbstoff");
+        Expect(Cooking.Dishes.Count() >= 12 && Cooking.Dishes.All(d => Cooking.Match(Put(d.Ingredients)) is not null), "die Gerichte lassen sich weiter kochen");
 
         // Scrolls of the reputation shops are sold for silver unless the owner says otherwise.
         var scrolls = Shops.ReputationScrolls;

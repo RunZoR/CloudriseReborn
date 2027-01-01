@@ -34,7 +34,7 @@ The higher number counts for the middle of the ring. The worm only finds a speci
 
 Gleaming spots are personal: only their finder is told of them, each can be emptied once a week (Sunday 6:00, as other weekly limits). 121 lie on eight maps: 2, 3, 4, 6, 15, 16, 17 and 2526. By the client's program a missed ring uses up bait and spot as well.
 
-15 special fish are sold for 5 to 20 fish bones (33554445) and reputation with faction 46, the four better rods cost fish bones. 44 of the 140 catches are ingredients of the [kitchen](Cooking.md), among them those of the pigments.
+15 special fish are sold for 5 to 20 fish bones (33554445) and reputation with faction 46, the four better rods cost fish bones. 44 of the 140 catches are ingredients of the [kitchen](Cooking.md). [Pigments](Cooking.md#pigments) are not made from fish in the original.
 
 ## The fish book
 

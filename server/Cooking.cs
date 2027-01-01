@@ -15,10 +15,13 @@ static class Cooking
     public sealed record File(Dictionary<int, int[]> Categories, Dish[] Dishes, Dictionary<int, Meal> Meals);
 
     static readonly File Data = Content.Load<File>("cooking.json");
+    // The six pigments stand in the same table of the client, but the numbers of their rows are pigment colours of treasure
+    // fragments, not kinds of food. The client makes them in a window of its own, which is not built, so the kitchen leaves them out.
+    static readonly Dish[] InKitchen = [.. Data.Dishes.Where(d => !d.Products.Any(p => p.Id is >= 16779297 and <= 16779302))];
     static readonly Lazy<Dictionary<int, Combat.Buff>> Buffs = new(() => Data.Meals.Values.DistinctBy(m => m.Buff).ToDictionary(m => m.Buff, m => new Combat.Buff(m.Time, 1, 0, true, [])));
 
     public static IReadOnlyDictionary<int, Meal> Meals => Data.Meals;
-    public static IEnumerable<Dish> Dishes => Data.Dishes;
+    public static IEnumerable<Dish> Dishes => InKitchen;
     public static IReadOnlyDictionary<int, int[]> Categories => Data.Categories;
     public static Meal? MealOf(int item) => Data.Meals.GetValueOrDefault(item);
     public static Combat.Buff? BuffOf(int tid) => Buffs.Value.GetValueOrDefault(tid);
@@ -59,7 +62,7 @@ static class Cooking
     {
         int[] items = [.. ingredients.Where(i => i.Key != Fuel).SelectMany(i => Enumerable.Repeat(i.Key, i.Value))];
         int[] used = new int[items.Length];
-        return Data.Dishes.FirstOrDefault(d => d.Ingredients.Length == items.Length && Fits(d.Ingredients, items, used, 0));
+        return InKitchen.FirstOrDefault(d => d.Ingredients.Length == items.Length && Fits(d.Ingredients, items, used, 0));
     }
 
     // An ingredient may be in several categories. Try each unused item for every slot so the order the player chose is irrelevant.
