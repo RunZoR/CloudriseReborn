@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2027-01-01
 
+- Improved: **Cast and projectile diagnostics** The combat self-test reports cast and flight times separately.
+
 - Improved: **Combat test notes** now include delays seen under load.
   Record intermittent lantern and lesson failures during integration.
 

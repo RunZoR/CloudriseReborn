@@ -2,8 +2,8 @@
 id: SYS-PROGRAMS
 type: system
 implementation: partial
-reviewed_at: 2026-12-31
-source_digest: 413f25627cb0b6143f6a43db97c20b6307cc90a14efac80b751e7a674bf66614
+reviewed_at: 2027-01-01
+source_digest: 6d01ef23ca39e2b8fd9a96db0644860f4882d1ffcc506e7ef864e01bb8467664
 review_interval_days: 30
 sources: [server/Fight.Hearts.cs, server/Fight.Rescue.cs, server/Fight.Stealth.cs, server/Fight.Ties.cs, server/Fight.Together.cs, server/Lua.cs, server/Library.cs, server/ClientScripts.cs, server/Content.Scripts.cs, server/Fight.Stage.cs, server/Fight.Acts.cs, server/Fight.Figures.cs, server/Fight.Things.cs, server/Fight.Shots.cs, server/Fight.Scripted.cs, server/Fight.Forms.cs, server/Fight.Rows.cs, server/Fight.Creatures.cs, server/TinyMt.cs, server/LuaPatterns.cs]
 tests: [K05, K09, K10, K54, K56, K57, K58, K59, K60, K70, K72, K73, K74, K77, K78, K79, K80, T03, D08, D57, K81, K18, T02, K88]
@@ -38,7 +38,7 @@ When the next skill comes, what was due before still happens, by the two times t
 
 The [Summoner gameplay overview](https://www.youtube.com/watch?v=Pu9hgtosmDc) describes attacking while moving. For timing, the installed combat/default/instant_effect_default handler distinguishes positive speed, zero and negative fixed delay. Positive speed uses the distance at launch divided by speed and rounds up to milliseconds. The offset pairs 10, 11 and 12 in fly_gfx_params shift the origin with the caster's facing. Counting elevation in the distance is an estimate. Zero resolves immediately. A negative value gives the wait in milliseconds.
 
-Targeted effects use the target position at launch for travel time. Ground areas check occupants at impact. Changing scene visits, the defeat of the target or replacing it invalidates an outstanding hit. This isolation rule is local. Interrupting a boss or breaking its shell only ends what the boss itself had begun, shots on their way to it still land. A pushed target is still hit once, and protection counts at the impact. The server test uses a synthetic 25 m/s projectile at 5 and 15 m. A 900 ms cast takes 600 ms at 50% haste. Flight adds 200 or 600 ms in either case. The test checks the active cast duration and rejects early hits with 20 ms clock tolerance. It sets no upper bound on scheduling delays. Compare a moving caster and target on level and sloping ground in [T02](../CLIENT-TESTS.md). Separate projectile actors with their own collision paths are still open. Projectiles that fly by themselves are described under [Enemies](#enemies).
+Targeted effects use the target position at launch for travel time. Ground areas check occupants at impact. Changing scene visits, the defeat of the target or replacing it invalidates an outstanding hit. This isolation rule is local. Interrupting a boss or breaking its shell only ends what the boss itself had begun, shots on their way to it still land. A pushed target is still hit once, and protection counts at the impact. The server test uses a synthetic 25 m/s projectile at 5 and 15 m. A 900 ms cast takes 600 ms at 50% haste. Flight adds 200 or 600 ms in either case. The test checks the active cast duration and measures cast start to flight scheduling and flight scheduling to impact separately, with 1 ms tolerance for rounding in each interval. Each deadline is relative to when its phase is scheduled, so a late cast can postpone the start of flight. The test allows scheduling delays within its wait for the hit. Compare a moving caster and target on level and sloping ground in [T02](../CLIENT-TESTS.md). Separate projectile actors with their own collision paths are still open. Projectiles that fly by themselves are described under [Enemies](#enemies).
 
 ## Every attack from every distance
 

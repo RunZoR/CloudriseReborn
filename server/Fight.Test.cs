@@ -4,6 +4,8 @@ sealed partial class Fight
 {
     internal void InterruptForTest(long pid) { lock (_lock) _stage!.Interrupt(pid); }
 
+    internal Action<int>? FlightStartedForTest { get; set; }
+
     internal double? ActiveCastTime(long pid) { lock (_lock) return _stage?.Of(pid)?.Using?.Number("cast_time"); }
 
     /// <summary>How long something flies to this place.</summary>
