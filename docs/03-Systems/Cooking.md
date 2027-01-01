@@ -20,7 +20,9 @@ Pigments (颜料, items 16779297 to 16779302: red, yellow, blue, black, white, r
 - The client has a window of its own for this (`addons/Pigment`), which takes up to three such fragments. NPC 10044 彭崎 is titled pigment maker (颜料制作商) and filed with the treasure hunters. A refusal text says that a character has not unlocked making pigments. How the window is unlocked is unknown.
 - None of this is built. No quest, shop, recipe or other table found in the client asks for any of the six items.
 
-**Fault of the server:** the kitchen matches the same numbers against its food categories, so ordinary food makes red, yellow, blue and black pigment where no dish fits, never white or rainbow. The fragments cannot be cooked. Fish play no part in the original.
+**The kitchen makes none of them** since 2027-01-01 (self-test only). Before, the server matched the same numbers against its food categories, so food made pigment where no dish fits: red, yellow, blue, black and rainbow, white never. The rows are left out when matching, without a change of the export, and all 12 dishes come out as before, compared over every mix of one to four ingredients. Such a mix is now answered like any other that fits no dish: one line in the chat, nothing taken. Pigments already made stay in the bag.
+
+The client's table also has a dish without ingredients, 新出炉的焦炭 (freshly made charcoal, recipe 9). Whether the original gave it for a mix that fits nothing is not known, the server does not make it.
 
 Clothing cannot be dyed, see [Shop](Shop.md#dyeing).
 
