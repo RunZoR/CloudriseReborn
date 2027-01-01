@@ -228,8 +228,7 @@ static partial class SelfTest
         Expect((await Arrive(b)).Map == home.Map, "Lessons: !leave leads back");
 
         // After a new login everything finished is known, and one stands where the lesson was begun
-        tcpA.Close();
-        await Task.Delay(300, all);
+        await Closes(game, tcpA);
         var (again, tcpAgain, _) = await Join("Lehrling", 1, false, pidA);
         using var closingA = tcpAgain;
         var back = await Arrive(again);

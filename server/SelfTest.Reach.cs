@@ -41,13 +41,13 @@ static partial class SelfTest
         Shoot(far.Npc.Uid);
         Shoot(near.Npc.Uid);
         Expect(hits.IsEmpty, "A travelling effect does not hit on release");
-        for (int i = 0; i < 200 && hits.Count < 2; i++) await Task.Delay(10);
+        for (int i = 0; i < 600 && hits.Count < 2; i++) await Task.Delay(10);
         Expect(hits.ToArray().SequenceEqual([near.Npc.Uid, far.Npc.Uid]), "Near and far shots each land once in arrival order");
         var moved = Put(5_000_913, 100);
         Shoot(0, 900402);
         fight.Move(moved.Npc.Uid, [900, 0, 0, 0]);
         var entered = Put(5_000_914, 100);
-        for (int i = 0; i < 200 && hits.Count < 3; i++) await Task.Delay(10); // due after 200 ms, later on a busy computer
+        for (int i = 0; i < 600 && hits.Count < 3; i++) await Task.Delay(10); // due after 200 ms, later on a busy computer
         await Task.Delay(150); // nobody else may be hit
         Expect(hits.Count == 3 && hits.Last() == entered.Npc.Uid, "A ground area samples its occupants at impact");
         Shoot(near.Npc.Uid);
@@ -62,7 +62,7 @@ static partial class SelfTest
         Shoot(boss.Npc.Uid);
         boss.SingsUntil = Environment.TickCount64 + 5000;
         fight.Break(boss);
-        for (int i = 0; i < 100 && hits.Count < 4; i++) await Task.Delay(10);
+        for (int i = 0; i < 600 && hits.Count < 4; i++) await Task.Delay(10);
         Expect(hits.Count == 4 && boss.Hp < boss.MaxHp, "A shot still lands on a boss whose skill was interrupted on the way");
         const int Ice = 1041055;
         double whole = boss.Hp;

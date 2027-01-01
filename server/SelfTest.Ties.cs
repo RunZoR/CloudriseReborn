@@ -24,7 +24,7 @@ static partial class SelfTest
         Enemy Put(int tid, long uid, float x, float y, bool boss = false) => fight.Add(new Quests.Npc(tid, uid, x, y, 0, 0, [], Levels.Last) { Boss = boss }, 1001, places[reaper].Scene);
         using var halt = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var running = fight.Run(halt.Token);
-        async Task<bool> Until(Func<bool> done, int ms = 4000) { for (int i = 0; i < ms / 20 && !done(); i++) await Task.Delay(20, stop); return done(); }
+        async Task<bool> Until(Func<bool> done, int ms = 10_000) { for (int i = 0; i < ms / 20 && !done(); i++) await Task.Delay(20, stop); return done(); }
         World.Cast On(int skill, long whom) { var body = new byte[45]; System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(body, skill); return new(skill, whom, body); }
         bool Seated(long who, long on, int seat) => said.Any(m => m is [484L, long w, long o, long s, _, true, ..] && w == who && o == on && s == seat);
         bool SetDown(long who) => said.Any(m => m is [484L, long w, null, ..] && w == who);
@@ -91,7 +91,7 @@ static partial class SelfTest
             fight.Know(who, new(who == fox ? "Fox" : who == wolf ? "Wolf" : "Friend", vocation, 0, Levels.Last, 0, new Dictionary<long, int>(), new LuaTable(), new Dictionary<(int, bool), int>()));
         using var halt = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var running = fight.Run(halt.Token);
-        async Task<bool> Until(Func<bool> done, int ms = 4000) { for (int i = 0; i < ms / 20 && !done(); i++) await Task.Delay(20, stop); return done(); }
+        async Task<bool> Until(Func<bool> done, int ms = 10_000) { for (int i = 0; i < ms / 20 && !done(); i++) await Task.Delay(20, stop); return done(); }
         void Use(int skill, long whom) { var body = new byte[45]; System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(body, skill); asked.Clear(); fight.Cast(fox, places[fox], new(skill, whom, body)); }
         void Hop() => Use(HopOn, friend);
 

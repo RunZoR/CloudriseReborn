@@ -18,7 +18,7 @@ static partial class SelfTest
             var game = new Game(dir, accounts);
             var listener = new TcpListener(IPAddress.Loopback, 0);
             var serve = Program.Serve(listener, game, stop.Token);
-            await Sharing((IPEndPoint)listener.LocalEndpoint, accounts, dir, stop.Token);
+            await Sharing((IPEndPoint)listener.LocalEndpoint, accounts, game, dir, stop.Token);
             Expect(!serve.IsCompleted, "Lager: der Server läuft nach allem noch");
             stop.Cancel();
             await serve;
@@ -53,7 +53,7 @@ static partial class SelfTest
         }
     }
 
-    static async Task Sharing(IPEndPoint game, Accounts accounts, string dir, CancellationToken stop)
+    static async Task Sharing(IPEndPoint game, Accounts accounts, Game running, string dir, CancellationToken stop)
     {
         async Task<object?[]> Get(Peer p, long id) { while (true) if (await p.Next() is var f && p.LastType == 0 && Pickle.Unpack(f) is var m && Equals(m[0], id)) return m; }
         async Task<List<object?[]>> Until(Peer p)
@@ -197,8 +197,7 @@ static partial class SelfTest
         // After signing in again
         potions = Ask(dir, $"SELECT slot FROM character_items WHERE character_id = {pidB} AND place = 2 AND item_id = {Stacking}");
         await Do(b, SharedBank.Put, 0, 2, potions, 9);
-        tcpB.Dispose();
-        await Task.Delay(200, stop);
+        await Closes(running, tcpB);
         (b, tcpB, _) = await Join("Familie", "Tochter", pidB);
         using var closingB = tcpB;
         await ToKeeper(b);

@@ -19,6 +19,22 @@ Two long parts run only when asked for. Use them after changes to dungeons, boss
 
 Both take maps behind a colon: `--selftest rundgang:1003,1028`. They show what hangs, not how hard a fight is.
 
+## Steady checks
+
+The groups run side by side, so any step can be held up for a second. A check has to fail when the server is wrong and only then:
+
+- Wait for what has to come (`Comes` in `SelfTest.cs`), never a fixed time. A generous limit costs nothing unless the check fails.
+- A fixed wait is right to show that something does not happen. It begins when the thing could happen.
+- After "exactly two came" a short wait still has to show that no third one follows.
+- What lasts a moment is read from the messages to the clients, not by looking again and again.
+- Count the looks of a waiting loop instead of comparing the clock. While the computer is busy the fight waits as well.
+- Compare a time the server names with the time before the question and the time after the answer, not with the clock at the check.
+- After closing a connection use `Closes`, which waits until the server has noticed and saved.
+- Ask for an answer that may be refused for a while again only after that very refusal, never after any failure.
+- Chance gets a fixed seed, or the check allows for everything that can be drawn. Whoever compares damage needs blows that are sure (`prop_num_add_con_lv`), or one in five is seen through.
+- What the whole server uses and a check changes belongs in a `Setting`. Each group has its own there. Never change another static value.
+- Prove a changed check: it still fails when the rule in the server is broken on purpose.
+
 ## Real client
 
 Use a fresh isolated checkout and disposable data. Before storage changes or destructive testing, stop your own server cleanly after notice and verify an external backup of data/. Check actual build and server mode. Launch start.cmd -Account TestA and optionally TestB. The default password-free mode grants administrator privileges. For negative permission tests, use N01 with an ordinary registered account. In particular, H07 requires an ordinary visitor because Allowed can let an administrator enter a closed home. Direct placement requires the owning account even for administrators. Check the server's Rule log and verify ownership independently. Admin commands prepare fixtures only. Exercise the normal UI. Run destructive cases last. Never open ports for routine testing.

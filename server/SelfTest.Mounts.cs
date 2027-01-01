@@ -64,7 +64,7 @@ static partial class SelfTest
 
     const int Lesson = 4891; // the quest for flying of the first six classes
 
-    static async Task Riders(IPEndPoint game, Accounts accounts, CancellationToken stop)
+    static async Task Riders(IPEndPoint game, Accounts accounts, Game running, CancellationToken stop)
     {
         accounts.SetPassword("Reiterin", "ein gutes Wort", false);
         accounts.SetPassword("Stallmeister", "ein gutes Wort", true);
@@ -247,8 +247,7 @@ static partial class SelfTest
         var learned = await Ask(502, ((LuaTable)sword["crt"]!)["uid"], 2, sword["slot"]);
         int flying = Items.UseOf(Mounts.FlyingSword)!.Mount;
         Expect(Of(learned.Said, 277)?[1] is long blade && blade == flying && Mounts.CanFlyOn(Quests.All[Lesson].SubmitMap) && Up(await Ask(85, flying), Mounts.All[flying], true), "Mounts: das Flugschwert aus der Quest fliegt");
-        tcpPupil.Dispose();
-        await Task.Delay(500, stop);
+        await Closes(running, tcpPupil);
         (rider, tcpPupil, pid, said) = await Join("Fliegerin", 990002);
         using var closingPupil = tcpPupil;
         Expect(Up(await Ask(85, flying), Mounts.All[flying], true), "Mounts: wer die Quest schon hat, fliegt nach der Anmeldung weiter");

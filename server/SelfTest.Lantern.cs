@@ -190,8 +190,7 @@ static partial class SelfTest
         Expect((await Arrive(a)).Map == Body, "Lantern: back without a known place of the body");
         await Use(a);
         await Arrive(a);
-        tcpA.Close();
-        await Task.Delay(300, all);
+        await Closes(game, tcpA);
         var (again, tcpAgain, _) = await Join("Sucherin", true, pidA);
         using var closingA = tcpAgain;
         again.WithBounties = again.WithMall = true;

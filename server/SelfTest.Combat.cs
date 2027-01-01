@@ -307,9 +307,10 @@ static partial class SelfTest
                 var f = await c.Next();
                 gone |= c.LastType == World.ScriptFrame && Pickle.Unpack(f) is [72L, _, 1020035L];
                 if (c.LastType == World.SyncUpdate && f.AsSpan().SequenceEqual(World.Fights(pid, way - 1))) return gone;
+                // The fight before may last longer on a busy computer
+                if (c.LastType == World.ScriptFrame && Pickle.Unpack(f) is [378L, _, _, string said, ..] && said.Contains("Not possible during a fight")) { await Task.Delay(500); await c.Send(0xFF, Pickle.Pack(Combat.ChangeMastery, way)); }
             }
         }
-        await Task.Delay(9000); // not during a fight
         Expect(await GoesBefore(2), "beim Wechsel der Kampfart geht das alte Talent zuerst (72 vor Eigenschaft 7)");
         async Task<bool> Back() { while (true) if (await Get(Talents.Add) is [_, _, 1020035L, 1L]) return true; } // among those that come with its skills
         Expect(!await GoesBefore(1) && await Back(), "und kommt mit der alten Kampfart zurück");

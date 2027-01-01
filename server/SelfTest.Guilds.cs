@@ -20,7 +20,7 @@ static partial class SelfTest
             var serve = Program.Serve(listener, game, stop.Token);
             var running = game.RunWorld(stop.Token);
 
-            await Guilding((IPEndPoint)listener.LocalEndpoint, accounts, dir, stop.Token);
+            await Guilding((IPEndPoint)listener.LocalEndpoint, accounts, game, dir, stop.Token);
             Expect(!serve.IsCompleted, "Gilden: der Server läuft nach allem noch");
             stop.Cancel();
             await serve;
@@ -74,7 +74,7 @@ static partial class SelfTest
         using (var db = new Database(dir)) Expect(db.Guild(5) is null && db.Guild(7) is not null, "Gilden: ohne Mitglieder verschwindet eine Gilde beim Start");
     }
 
-    static async Task Guilding(IPEndPoint game, Accounts accounts, string dir, CancellationToken stop)
+    static async Task Guilding(IPEndPoint game, Accounts accounts, Game running, string dir, CancellationToken stop)
     {
         var frames = new Dictionary<Peer, List<byte[]>>(); // property updates since the last look
         async Task<object?[]> Get(Peer p, long id) { while (true) if (await p.Next() is var f && p.LastType == 0 && Pickle.Unpack(f) is var m && Equals(m[0], id)) return m; }
@@ -229,16 +229,14 @@ static partial class SelfTest
         said = await Until(c);
         Expect(said.Count(m => m is [180L, ..]) == 1 && await Saved("SELECT count(*) FROM guild_members", 3) && await Saved("SELECT count(*) FROM guild_applications", 0), "Gilden: zwei nehmen zugleich an, einmal aufgenommen");
         await Do(x, 37, id);
-        tcpX.Dispose();
-        await Task.Delay(200, stop);
+        await Closes(running, tcpX);
         await Do(b, 450, pidX, 1);
         Expect(await Saved("SELECT count(*) FROM guild_applications", 0) && Ask(dir, $"SELECT count(*) FROM guild_members WHERE character_id = {pidX}") == 0, "Gilden: Bewerber abgelehnt, der abgemeldet ist");
         await Fails(b, 7550829887659513449, "wer sich nicht beworben hat", 450, pidX, 0);
         (x, tcpX, _, _) = await Join("Fremd", pidX);
         await Do(x, 37, id);
-        tcpX.Dispose();
+        await Closes(running, tcpX);
         await Until(b);
-        await Task.Delay(200, stop);
         await Do(b, 450, pidX, 0);
         said = await Until(a);
         Expect(Of(said, Guilds.Joined) is [_, _, LuaTable away] && away["online"] is false && (long)away["offline_time"]! > DateTimeOffset.UtcNow.AddMinutes(-5).ToUnixTimeMilliseconds(), "Gilden: aufgenommen, während er abgemeldet ist");
@@ -460,8 +458,7 @@ static partial class SelfTest
             Expect(await Saved($"SELECT count(*) FROM guild_abilities WHERE guild_id = {id}", 4) && await Saved($"SELECT tokens FROM guilds WHERE id = {id}", 500), "Gilden: Fähigkeiten gespeichert");
 
             // Tasks: the first login of a day, up to the reward
-            tcpM.Dispose();
-            await Task.Delay(200, stop);
+            await Closes(running, tcpM);
             await Until(l);
             await Saved($"SELECT count(*) FROM guild_ability_votes WHERE guild_id = {id}", 0);
             Outside(dir, $"UPDATE guild_members SET seen_day = '' WHERE character_id = {pidM}; DELETE FROM guild_tasks WHERE guild_id = {id}; INSERT INTO guild_tasks VALUES ({id}, 1, 59); UPDATE guilds SET activity = 249, day_exp = 0 WHERE id = {id}");
@@ -469,16 +466,14 @@ static partial class SelfTest
             using var closingM2 = tcpM;
             Expect(said.Any(x => x is [107L, _, 1L, 60L]) && Of(said, Guilds.ActivityNow) is [_, _, 1L, 251L] && Of(said, Guilds.MilestoneReached) is [_, 1L] && said.Any(x => x is [649L, _, "vitality", 585L, ..]) && Of(said, Guilds.Exp) is [_, _, 9500L, 500L], "Gilden: Aufgabe und Stufe der Aktivität erreicht, Belohnung für alle");
             Expect((await Until(l)).Any(x => x is [552L, _, LuaTable did] && Equals(did["pid"], pidM) && did["round_vitality"] is long points && (points & 0xFFFFFFFFFFFF) == 5 && points >> 48 > 400), "Gilden: Beitrag des Mitglieds");
-            tcpM.Dispose();
-            await Task.Delay(200, stop);
+            await Closes(running, tcpM);
             (m, tcpM, _, said) = await Join("Sparer", pidM);
             using var closingM3 = tcpM;
             Expect(Of(said, Guilds.TaskCount) is null && Of(said, Guilds.AllTasks) is [_, _, 251L, 0L, LuaTable counts, LuaTable stones] && counts[1L] is 60L && stones[1L] is true && stones[2L] is null, "Gilden: der Tag zählt nur einmal, der Stand kommt beim Anmelden");
             Expect(Of(await Do(l, 107, 2), Guilds.Field) is [_, _, "quest_progress_ready", 2L, ..] && await Saved($"SELECT next_activity_kind FROM guilds WHERE id = {id}", 2), "Gilden: Art der Aufgaben für die nächste Woche gewählt (107)");
             Outside(dir, $"UPDATE guilds SET week = '2020-01-02', day = '2020-01-02' WHERE id = {id}");
             said = await Do(l, 115, 0, "!guild exp 1");
-            tcpM.Dispose();
-            await Task.Delay(200, stop);
+            await Closes(running, tcpM);
             (m, tcpM, _, said) = await Join("Sparer", pidM);
             using var closingM4 = tcpM;
             Expect(Info(said) is var next && next["quest_progress_type"] is 2L && next["quest_progress_ready"] is 0L && next["daily_exp"] is 5000L && Of(said, Guilds.AllTasks) is [_, _, 0L, 0L, LuaTable { Hash.Count: 0, Array.Count: 0 }, _], "Gilden: eine neue Woche beginnt von vorn, mit der gewählten Art");

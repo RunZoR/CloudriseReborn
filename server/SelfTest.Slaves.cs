@@ -31,7 +31,7 @@ static partial class SelfTest
         long Who(int tid) => came.FirstOrDefault(h => h.Npc.Tid == tid)?.Npc.Uid ?? 0;
         async Task<bool> Until(Func<bool> so, int ms = 20000)
         {
-            for (long last = Environment.TickCount64 + ms; !so(); await Task.Delay(20, stop)) { fight.LifeForTest(1, 1); if (Environment.TickCount64 > last) return false; }
+            for (int i = 0; !so(); await Task.Delay(20, stop)) { fight.LifeForTest(1, 1); if (i++ > ms / 20) return false; } // counted, not timed: while the computer is busy the fight waits as well
             return true;
         }
         Expect(await Until(() => casts.Any(c => c.Who == Who(183) && c.Skill == Spray)), "Sklaven: der dunkle speit auf den Boden");

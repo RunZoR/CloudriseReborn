@@ -10,7 +10,8 @@ namespace CloudriseReborn;
 sealed partial class Game
 {
     /// <summary>How long opening one takes, our own rule. The self-test does not want to wait.</summary>
-    public static int OpenTime = 2000;
+    public static int OpenTime { get => OwnOpenTime.Now; set => OwnOpenTime.Now = value; }
+    static readonly Setting<int> OwnOpenTime = new(2000);
     sealed record Chest(Quests.Npc Npc, Instance Copy, string? After, ConcurrentDictionary<long, double> Remaining)
     {
         /// <summary>The dungeon and difficulty whose loot it has.</summary>

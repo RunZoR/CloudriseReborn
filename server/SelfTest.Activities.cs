@@ -153,8 +153,7 @@ static partial class SelfTest
         var older = await Do(a, 115, 0, "!level 38");
         Expect(older.Any(m => m is [372L, long id] && id == Now(ghosts).Id) && Began(older, Now(ActivityFor(Activities.Spirit, 74)).Id) && Began(older, Now(ActivityFor(Activities.Bounty, 74, 3)).Id)
             && !Began(older, Now(story).Id) && Activities.IsPaid(c.Items.ActivityOf(ActivityFor(Activities.Biography, 74).Scheme)), "Activities: a new level changes them, the same quest is not given twice");
-        tcp.Close();
-        await Task.Delay(300, all);
+        await Closes(game, tcp);
         (a, tcp) = await Join();
         using var closing = tcp;
         await Say(a, 10, pid);

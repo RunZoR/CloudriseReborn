@@ -383,8 +383,7 @@ static partial class SelfTest
         Expect((await Arrive(b)).Copy == door.Map, "Dungeon: nach dem Anmelden draußen");
         await Say(b, Go(1));
         Expect((await Arrive(b)).Copy == ia.Copy, "Dungeon: und wieder hinein zur Gruppe");
-        tcpB.Close();
-        await Task.Delay(300, all);
+        await Closes(game, tcpB);
         Expect(await SavedOutside(pidB), "Dungeon: verlorene Verbindung, gespeichert ist der Platz draußen");
         (b, tcpB, _) = await Join("Zweiter", at, pid: pidB);
         using var closingAgain = tcpB;

@@ -57,9 +57,12 @@ static partial class SelfTest
         BinaryPrimitives.WriteInt32LittleEndian(heal.AsSpan(165), Combat.AnyHeal);
         BinaryPrimitives.WriteInt64LittleEndian(heal.AsSpan(169), friend);
         await a.Send(9, heal);
-        await Task.Delay(3500); // the skill takes its time
+        // The skill takes its time
+        bool Healed(List<object?[]> said, long whom) => said.Any(m => Equals(m[0], 348L) && Equals(m[1], pidA) && Equals(m[2], whom) && Convert.ToDouble(m[7], System.Globalization.CultureInfo.InvariantCulture) >= 1);
+        bool healed = false;
+        for (int i = 0; i < 100 && !healed; i++) { await Task.Delay(100); healed = Healed(await Do(a, 115, 0, ""), friend); }
         var fallen = await send(a, [115, 0, "!partner fall"]);
-        Expect(fallen.Said.Any(m => Equals(m[0], 348L) && Equals(m[1], pidA) && Equals(m[2], friend) && Convert.ToDouble(m[7], System.Globalization.CultureInfo.InvariantCulture) >= 1), "Übungsfreund: er lässt sich heilen");
+        Expect(healed, "Übungsfreund: er lässt sich heilen");
         Expect(fallen.Frames.Any(f => Whose(f) == friend) && Lines(fallen.Said).Any(l => l.Contains("has fallen", StringComparison.Ordinal)), "Übungsfreund: er fällt, wenn man ihn darum bittet");
         Expect(Lines(await Do(a, 115, 0, "!partner off")).Any(l => l.Contains("has gone", StringComparison.Ordinal)) && Lines(await Do(a, 115, 0, "!partner off")).Any(l => l.Contains("Nobody", StringComparison.Ordinal)), "Übungsfreund: und er geht wieder");
 
@@ -67,7 +70,7 @@ static partial class SelfTest
         await Do(a, 115, 0, "!tryout");
         BinaryPrimitives.WriteInt64LittleEndian(heal.AsSpan(169), pidA);
         await a.Send(9, heal);
-        await Task.Delay(2500);
+        for (int i = 0; i < 100; i++) { await Task.Delay(100); if ((await Do(a, 115, 0, "")).Any(m => Equals(m[0], 348L) && Equals(m[1], pidA) && Equals(m[2], pidA))) break; }
         int way = (int)Combat.MasteryOf(null) + 1;
         await Do(a, Combat.ChangeMastery, 3L - way);
         async Task<bool> Until(Func<bool> done) { for (int i = 0; i < 300 && !done(); i++) await Task.Delay(10); return done(); }

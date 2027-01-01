@@ -126,7 +126,8 @@ sealed class Loot
     public int AssignSeconds { get; init; } = 120;
 
     /// <summary>What the running server uses.</summary>
-    public static Loot Now { get; set; } = new();
+    public static Loot Now { get => Used.Now; set => Used.Now = value; }
+    static readonly Setting<Loot> Used = new(new());
 
     static bool Happens(double percent, double factor) => Random.Shared.NextDouble() * 100 < percent * factor;
     static int Many(int min, int max) => Random.Shared.Next(min, max + 1);

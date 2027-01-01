@@ -51,7 +51,13 @@ static partial class SelfTest
             static bool Tells(List<object?[]> said, string text) => said.Any(m => m.OfType<string>().Any(s => s.Contains(text)) || m.OfType<LuaTable>().Any(t => Pickle.Dump(t).Contains(text)));
             static (double X, double Y)? Lifted(List<object?[]> said) => said.LastOrDefault(m => m is [772L, ..])?.OfType<LuaTable>().LastOrDefault(t => t.Array.Count == 4) is { } at ? (Convert.ToDouble(at.Array[0]), Convert.ToDouble(at.Array[1])) : null;
             async Task<List<object?[]>> Step(double x, double y, double z) { await Say(97, new LuaTable().Set("x", x).Set("y", y).Set("z", z)); await Task.Delay(60, all); return await Hear(); }
-            async Task<List<object?[]>> Click(int piece) { await Say(11, pieces[piece].Uid); await Task.Delay(400, all); return await Hear(); }
+            async Task<bool> Click(int piece, string answer)
+            {
+                await Say(11, pieces[piece].Uid);
+                var heard = await Hear();
+                for (int i = 0; i < 100 && !Tells(heard, answer); i++) { await Task.Delay(50, all); heard.AddRange(await Hear()); }
+                return Tells(heard, answer);
+            }
             async Task<int> Arrive() { int uid = (int)(long)((LuaTable)(await Get(772))[2]!)["scene_uid"]!; await p.Send(World.ClientEnter, new byte[21]); await Hear(); return uid; }
 
             await Say(304, new LuaTable().Set("prop_base_name", "Pforte").Set("prop_base_vocation", 3).Set("prop_base_skeleton", 1));
@@ -65,14 +71,12 @@ static partial class SelfTest
             Expect(pieces.All(n => there.Contains(n.Uid)) && Boss(scene).Airy, "Tor: es ist zu, mit zwei Schaltern, und der Boss dahinter wartet");
             var held = await Step(-12000, 10900, 1030);
             Expect(Lifted(held) is { } back && back.X > b.At[0] && Tells(held, "The gate is locked"), "Tor: niemand kommt daran vorbei");
-            Expect(Lifted(await Step(-12000, 10900, 170)) is null && Tells(await Click(0), "2 switches open it"), "Tor: ein Stockwerk tiefer schon, und ein Klick sagt, was fehlt");
+            Expect(Lifted(await Step(-12000, 10900, 170)) is null && await Click(0, "2 switches open it"), "Tor: ein Stockwerk tiefer schon, und ein Klick sagt, was fehlt");
             Game.CastScale = 0.05;
             await Step(b.Switches[0][0] + 100, b.Switches[0][1], b.Switches[0][2]);
-            var first = await Click(1);
-            Expect(Tells(first, "One more") && Boss(scene).Airy && Tells(await Click(1), "already") && Tells(await Click(0), "One more switch"), "Tor: ein Schalter reicht nicht");
+            Expect(await Click(1, "One more") && Boss(scene).Airy && await Click(1, "already") && await Click(0, "One more switch"), "Tor: ein Schalter reicht nicht");
             await Step(b.Switches[1][0] + 100, b.Switches[1][1], b.Switches[1][2]);
-            var second = await Click(2);
-            Expect(Tells(second, "is open") && !there.Contains(pieces[0].Uid) && there.Contains(pieces[1].Uid) && !Boss(scene).Airy, "Tor: mit dem zweiten geht es auf");
+            Expect(await Click(2, "is open") && !there.Contains(pieces[0].Uid) && there.Contains(pieces[1].Uid) && !Boss(scene).Airy, "Tor: mit dem zweiten geht es auf");
             Expect(Lifted(await Step(-12000, 10900, 1030)) is null, "Tor: und der Weg ist frei");
             await Say(115, 0, "!again"); // close to the boss: whoever only looks at a fight has no gate in the way
             int next = await Arrive();

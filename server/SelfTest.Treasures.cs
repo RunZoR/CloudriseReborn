@@ -228,8 +228,7 @@ static partial class SelfTest
             }
             var off = Ratio((await Do(a, 258, sixth.Uid, Bag.FirstSet, suit[^1].Slot, Bag.Pack, sixth.Slot)).Said);
             Expect(suit.Length == 6 && ratios[..5].All(r => r is null) && ratios[5] is double or long && off is double or long && !Equals(ratios[5], off), $"Treasure: a set shows the place more exactly ({ratios[5]}, without {off})");
-            tcp.Close();
-            await Task.Delay(300, all);
+            await Closes(game, tcp);
             var (again, tcpAgain, _) = await Join("Schatzsucher", false, pid);
             using var closingAgain = tcpAgain;
             var back = await Arrive(again);

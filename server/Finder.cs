@@ -17,7 +17,8 @@ sealed class Finder(Func<long, IReadOnlyList<Connection>> mates, Func<long, int>
     const int RolePatience = 20_000, AskAgain = 5_000;
 
     /// <summary>Size of a group and milliseconds to wait for answers, only for the self-test.</summary>
-    internal static (int Players, int Patience)? Test;
+    internal static (int Players, int Patience)? Test { get => OwnTest.Now; set => OwnTest.Now = value; }
+    static readonly Setting<(int Players, int Patience)?> OwnTest = new(null);
 
     [Flags] public enum Role { None = 0, Tank = 1, Healer = 2, Damage = 4 }
 

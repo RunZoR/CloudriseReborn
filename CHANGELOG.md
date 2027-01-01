@@ -7,6 +7,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - New: **The companion's pearl** Finishing the quest about companions now gives a pearl that brings a little more loot and speed.
   - PET-001: collection 1796 by quests 1123, 940, 626 and 5567, class 10 by level. Loot chance, sprint and automatic travel 5% each. Skills, feeding and energy were removed in version 2.0.5 and are not built, 189 and 527 are refused without a cost. Energy and looks stay. New self-test group begleiter. No export or database step, self-test only, T22 open.
 
+- Improved: **Steadier checks before each update** The server's own test no longer reports faults that only came from a busy computer.
+  - OPS-006: 64 pool threads kept ready in the self-test (delay at the start 2.4 s before, 43 ms after), `Setting` for values that each group changes for itself, waiting for events instead of fixed times, `Closes` after a logout. Changed checks still fail with the rules broken on purpose. No export or storage change.
+
 - Fixed: **Exploring counts in the right places** Every named area now counts where it really lies, so more maps can be explored completely.
   - EXP-002: areas are found by layer, the cave of map 15 has a reach, shortened city names are recognized. Biographies 25, 34, 58 and 59 ask for their achievement now. Bound rewards waiting for room stay bound after a new login. Export 144, no database step, self-test only, T12 open.
 

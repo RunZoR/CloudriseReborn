@@ -59,10 +59,10 @@ static partial class SelfTest
         var running = fight.Run(end.Token);
         async Task<bool> Until(Func<bool> so, int ms = 15000)
         {
-            for (long last = Environment.TickCount64 + ms; !so(); await Task.Delay(20, stop))
+            for (int i = 0; !so(); await Task.Delay(20, stop)) // counted, not timed: while the computer is busy the fight waits as well
             {
                 foreach (long pid in places.Keys) fight.LifeForTest(pid, 1); // the ghosts are as strong as ever
-                if (Environment.TickCount64 > last) return false;
+                if (i++ > ms / 20) return false;
             }
             return true;
         }
@@ -90,8 +90,7 @@ static partial class SelfTest
         Expect(await Until(() => Called(Soul, there) == 3), "Seelen: sie kommen vom Rand");
         var souls = came.Where(h => h.Scene == there && h.Npc.Tid == Soul).ToArray();
         Expect(souls.All(h => h.Airy && Math.Sqrt(h.Home.X * h.Home.X + h.Home.Y * h.Home.Y) is > 2000 and < 2400), "Seelen: niemand kann sie treffen");
-        await Task.Delay(1200, stop);
-        Expect(souls.All(h => Math.Sqrt(h.Npc.X * h.Npc.X + h.Npc.Y * h.Npc.Y) < 2150), "Seelen: sie gehen auf sie zu");
+        Expect(await Until(() => souls.All(h => Math.Sqrt(h.Npc.X * h.Npc.X + h.Npc.Y * h.Npc.Y) < 2150), 6000), "Seelen: sie gehen auf sie zu");
         fight.DentForTest(call, call.MostShell / 2);
         double half = call.Shell;
         foreach (var h in souls) (h.Npc, h.Goal) = (h.Npc with { X = 0, Y = h == souls[0] ? 340 : -600 }, null);

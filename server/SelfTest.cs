@@ -18,39 +18,46 @@ static partial class SelfTest
         Loot.Now = new() { Field = Loot.FieldRules.Off };
         if (part.Split(':')[0] == "rundgang") return await EveryDungeon(part); // these two take long and only run when asked for
         if (part.Split(':')[0] == "kaempfe") return await EveryFight(part);
+        // The groups start together and block threads while they read their tables. With one thread per processor everything else then waited
+        // for up to two seconds, although the computer had time: the pool only adds a thread now and then. This counts for the self-test alone.
+        ThreadPool.GetMinThreads(out int workers, out int ports);
+        ThreadPool.SetMinThreads(Math.Max(workers, 64), ports);
         var parts = new List<Task<bool>>();
         bool Wanted(string name) => part == name || part is not ("angeln" or "spiel" or "lektionen" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons" or "housing" or "sterne" or "dinge" or "fenster" or "bosse" or "biografien" or "geschichten" or "hauptgeschichte" or "fortschritt" or "laterne" or "karten" or "taten" or "lager" or "sammlungen" or "begleiter" or "erkundung" or "sets" or "zauber");
-        if (Wanted("spiel")) parts.Add(Playing());
-        if (Wanted("schutz")) parts.Add(Task.Run(Protection));
-        if (Wanted("post")) parts.Add(Task.Run(Post));
-        if (Wanted("auktion")) parts.Add(Task.Run(Auction));
-        if (Wanted("gilden")) parts.Add(Task.Run(GuildPart));
-        if (Wanted("dungeons")) parts.Add(Task.Run(DungeonPart));
-        if (Wanted("housing")) parts.Add(Task.Run(HousingPart));
-        if (Wanted("schmiede")) parts.Add(Task.Run(Smithy));
-        if (Wanted("sterne")) parts.Add(Task.Run(StarPart));
-        if (Wanted("fortschritt")) parts.Add(Task.Run(ProgressPart));
-        if (Wanted("geschichten")) parts.Add(Task.Run(StoryPart));
-        if (Wanted("hauptgeschichte")) parts.Add(Task.Run(MainStoryPart));
-        if (Wanted("biografien")) parts.Add(Task.Run(BiographyPart));
-        if (Wanted("dinge")) parts.Add(Task.Run(ThingPart));
-        if (Wanted("fenster")) parts.Add(Task.Run(WindowPart));
-        if (Wanted("bosse")) parts.Add(Task.Run(HeartDemonPart));
-        if (Wanted("laterne")) parts.Add(Task.Run(LanternPart));
-        if (Wanted("karten")) parts.Add(Task.Run(TreasurePart));
-        if (Wanted("angeln")) parts.Add(Task.Run(FishingPart));
-        if (Wanted("lektionen")) parts.Add(Task.Run(LessonPart));
-        if (Wanted("taten")) parts.Add(Task.Run(ActivityPart));
-        if (Wanted("sammlungen")) parts.Add(Task.Run(CollectionPart));
-        if (Wanted("begleiter")) parts.Add(Task.Run(PearlPart));
-        if (Wanted("erkundung")) parts.Add(Task.Run(ExplorationPart));
-        if (Wanted("lager")) parts.Add(Task.Run(SharedBankPart));
-        if (Wanted("sets")) parts.Add(Task.Run(SetPart));
+        if (Wanted("spiel")) parts.Add(Apart(Playing));
+        if (Wanted("schutz")) parts.Add(Apart(Protection));
+        if (Wanted("post")) parts.Add(Apart(Post));
+        if (Wanted("auktion")) parts.Add(Apart(Auction));
+        if (Wanted("gilden")) parts.Add(Apart(GuildPart));
+        if (Wanted("dungeons")) parts.Add(Apart(DungeonPart));
+        if (Wanted("housing")) parts.Add(Apart(HousingPart));
+        if (Wanted("schmiede")) parts.Add(Apart(Smithy));
+        if (Wanted("sterne")) parts.Add(Apart(StarPart));
+        if (Wanted("fortschritt")) parts.Add(Apart(ProgressPart));
+        if (Wanted("geschichten")) parts.Add(Apart(StoryPart));
+        if (Wanted("hauptgeschichte")) parts.Add(Apart(MainStoryPart));
+        if (Wanted("biografien")) parts.Add(Apart(BiographyPart));
+        if (Wanted("dinge")) parts.Add(Apart(ThingPart));
+        if (Wanted("fenster")) parts.Add(Apart(WindowPart));
+        if (Wanted("bosse")) parts.Add(Apart(HeartDemonPart));
+        if (Wanted("laterne")) parts.Add(Apart(LanternPart));
+        if (Wanted("karten")) parts.Add(Apart(TreasurePart));
+        if (Wanted("angeln")) parts.Add(Apart(FishingPart));
+        if (Wanted("lektionen")) parts.Add(Apart(LessonPart));
+        if (Wanted("taten")) parts.Add(Apart(ActivityPart));
+        if (Wanted("sammlungen")) parts.Add(Apart(CollectionPart));
+        if (Wanted("begleiter")) parts.Add(Apart(PearlPart));
+        if (Wanted("lager")) parts.Add(Apart(SharedBankPart));
+        if (Wanted("erkundung")) parts.Add(Apart(ExplorationPart));
+        if (Wanted("sets")) parts.Add(Apart(SetPart));
         bool ok = (await Task.WhenAll(parts)).All(x => x);
         if (Wanted("zauber")) ok &= await Spells(); // hundreds of fights at once would slow the others down
         Console.WriteLine(ok ? "Selbsttest bestanden" : "Selbsttest FEHLGESCHLAGEN, siehe oben");
         return ok;
     }
+
+    /// <summary>A part with settings of its own: what it changes in <see cref="Config"/>, <see cref="Loot"/> and the times of the game counts for its own servers only.</summary>
+    static Task<bool> Apart(Func<Task<bool>> part) => Task.Run(() => { Group.Begin(); return part(); });
 
     static async Task<bool> Playing()
     {
@@ -150,8 +157,19 @@ static partial class SelfTest
     }
 
     static long Id(byte[] p) => (long)Pickle.Unpack(p)[0]!;
+    /// <summary>Waits for something that has to come. A busy computer may take long for it, so the limit is generous: it only costs time when a check fails.</summary>
+    static async Task<bool> Comes(Func<bool> there, int ms = 20_000) { for (int i = 0; i < ms / 20 && !there(); i++) await Task.Delay(20); return there(); }
+
+    /// <summary>A player closes the game. The server needs a moment to notice and to save, which takes longer on a busy computer.</summary>
+    static async Task Closes(Game game, TcpClient client)
+    {
+        int there = game.SignedInForTest;
+        client.Dispose();
+        if (!await Comes(() => game.SignedInForTest < there)) throw new Exception("the server never noticed that a player has left");
+    }
+
     static readonly Lock Settings = new();
-    /// <summary>Changes one setting. All parts run at the same time and share the settings, so nobody puts back more than he has changed.</summary>
+    /// <summary>Changes one setting. Each part has its own, but some of its steps run at the same time, so nobody puts back more than he has changed.</summary>
     static void Rule(Func<Config, Config> change) { lock (Settings) Config.Now = change(Config.Now); }
     static void Expect(bool ok, string what) { Console.WriteLine((ok ? "ok   " : "FEHL ") + what); if (!ok) throw new Exception(what); }
 

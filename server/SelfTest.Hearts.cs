@@ -24,7 +24,13 @@ static partial class SelfTest
         Expect(!Raises(1, [548L]) && Sees(1, 1, 1), "Schwertherz: solange die Fähigkeit ruht, kostet sie auch nichts");
         Expect(Raises(1) && Sees(2, 0, 1) && !Raises(2), "Schwertherz: eine Rettung für die ganze Gruppe, und alle sehen es");
         boss.Calm();
-        using (var halt = CancellationTokenSource.CreateLinkedTokenSource(stop)) { halt.CancelAfter(900); await fight.Run(halt.Token); }
+        using (var halt = CancellationTokenSource.CreateLinkedTokenSource(stop))
+        {
+            var run = fight.Run(halt.Token);
+            await Comes(() => Sees(1, 1, 1) && Sees(3, 1, 1)); // the fight looks every quarter of a second, later on a busy computer
+            halt.Cancel();
+            await run;
+        }
         Expect(Sees(1, 1, 1) && Sees(3, 1, 1), "Schwertherz: nach dem Kampf ist es wieder da");
         fight.Rise(3);
         boss.Attackers.Add(1);

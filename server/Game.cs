@@ -137,6 +137,7 @@ sealed partial class Game
     readonly Homes _homes;
     internal Homes HomesForTest => _homes;
     internal Fight FightForTest => _fight;
+    internal int SignedInForTest { get { lock (_world) return _signedIn.Count; } }
     internal Connection? PlayerForTest(long pid) { lock (_world) return _online.GetValueOrDefault(pid); }
     internal Task GoForTest(Connection c, Place to, CancellationToken stop) => With(c, stop, () => GoTo(c, to, stop));
     /// <summary>Ends a quest whatever is left to do for it, so that a test can go on behind a fault.</summary>

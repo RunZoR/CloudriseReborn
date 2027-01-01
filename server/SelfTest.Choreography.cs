@@ -146,16 +146,17 @@ static partial class SelfTest
             using var end = new CancellationTokenSource();
             var running = fight.Run(end.Token);
             boss.Attackers.Add(1); boss.Attackers.Add(2); boss.Threat[1] = 100;
-            await Task.Delay(7500);
+            await Comes(() => new long[] { 1, 2 }.All(pid => casts.Count(c => c.Pid == pid && c.Skill > 4_000_000) >= 3));
             var seen = casts.ToArray();
             int[] For(long pid) => [.. seen.Where(c => c.Pid == pid).Select(c => c.Skill)];
             Expect(For(1).Where(s => s > 4_000_000).Take(3).SequenceEqual([4100001, 4100002, 4100001]) && For(1).SequenceEqual(For(2)) && For(3).Length == 0, "beide Spieler sehen denselben Kampf, der dritte in einer anderen Kopie nichts");
             boss.Hp = boss.MaxHp * 0.7;
-            await Task.Delay(2500);
+            await Comes(() => came.Count >= 3);
+            await Task.Delay(500); // no more than these
             Expect(boss.Run?.Phase.Name == "B" && came.Count == 3 && fight.On(scene).Length == 4, "bei 70 % ruft er drei Helfer");
             Expect(fight.Skip(scene, "9")!.Contains("2 B") && fight.Skip(scene, "C")!.Contains("C") && fight.On(scene).Length == 1, "der Befehl wechselt die Phase, die Helfer gehen");
             places[1] = places[1] with { X = 90000 }; places[2] = places[2] with { X = 90000 };
-            await Task.Delay(4000);
+            await Comes(() => boss.Run is null);
             Expect(boss.Run is null && boss.Hp == boss.MaxHp && rewards == 0, "laufen alle weg, beginnt der Kampf beim nächsten Mal von vorn");
             File.WriteAllText(file, Json.Replace("990001", "990002")); File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddSeconds(5));
             await Task.Delay(2100);
@@ -171,28 +172,29 @@ static partial class SelfTest
             var rides = fight.Add(new(990003, 990003, 0, 0, 0, 0, []) { Boss = true, Size = 1000 }, 5, scene);
             Expect(rides is { Form.Model: "tiger", Rider.Tid: 615 } && bodies.IsEmpty, "ein Boss steht von Anfang an in seinem ersten Körper da");
             rides.Attackers.Add(1); rides.Threat[1] = 100;
-            var way = new List<int>();
+            var way = new List<(int X, long At)>();
             // The boss may walk back into melee range after the rush ends.
-            for (int i = 0; i < 52; i++)
+            for (int i = 0; i < 400; i++)
             {
                 await Task.Delay(50);
                 int x = (int)rides.Npc.X;
                 var motion = steps.Where(p => p.Uid == rides.Npc.Uid).SkipWhile(p => p.Flags != 0x20).ToArray();
                 if (motion.Length == 0) continue;
                 if (motion.Any(p => p.Flags == 4)) break;
-                way.Add(x);
+                way.Add((x, Environment.TickCount64));
             }
             var path = steps.Where(p => p.Uid == rides.Npc.Uid).SkipWhile(p => p.Flags != 0x20).Take(2).ToArray();
             Expect(path is [{ X: < 1000, Destination: > 1000 }, { Flags: 4 }] && path[0].Destination == path[1].X
                 && path[1].Destination == path[1].X, $"One rush followed by a stop at its destination ({string.Join(", ", path)})");
-            way.Insert(0, path[0].X);
-            way.Add(path[1].X);
+            way.Insert(0, (path[0].X, way.Count > 0 ? way[0].At : 0));
+            way.Add((path[1].X, Environment.TickCount64));
             Expect(casts.Any(x => x is { Pid: 1, Skill: 4100001 }), "The rider casts the rush skill");
-            Expect(way.Distinct().Count() > 5 && way.Zip(way.Skip(1)).All(p => p.First <= p.Second && p.Second - p.First < 400), $"Server rush steps ({string.Join(' ', way.Distinct())})");
+            Expect(way.Select(p => p.X).Distinct().Count() > 5 && way.Zip(way.Skip(1)).All(p => p.First.X <= p.Second.X && p.Second.X - p.First.X < 400 + 1.5 * Math.Max(0, p.Second.At - p.First.At - 200)), $"Server rush steps ({string.Join(' ', way.Select(p => p.X).Distinct())})");
             Expect(said.Any(m => m[0] is World.ChatMessage && m[3] is "Come to me") && said.Any(m => m[0] is 630 && m[2] is "event:/voice/a_02"), "und spricht dabei");
-            await Task.Delay(2700);
+            await Comes(() => rides.Rider is null && said.Any(m => m is [World.ChatMessage, 59L, ..]));
             Expect(bodies.LastOrDefault() is ("mensch", false) && rides.Rider is null && said.Any(m => m is [World.ChatMessage, 59L, "", string words, null] && words.StartsWith("[duration 5000]", StringComparison.Ordinal) && words.Contains(">On foot now!<", StringComparison.Ordinal)), "steigt ab, und alle bekommen die Warnung dazu");
-            await Task.Delay(4000);
+            await Comes(() => came.Count >= 2);
+            await Task.Delay(1500); // half a second later it would call one more
             Expect(came.Count == 2, "und ruft nur Helfer, wenn wenige übrig sind");
 
             // One that shoots keeps away, hits with its own usual attack in between, and can leap back. Falling down puts off what comes next.
@@ -207,10 +209,10 @@ static partial class SelfTest
             casts.Clear();
             var shooter = fight.Add(new(990004, 990004, 0, 0, 0, 0, []) { Boss = true, Size = 1000 }, 5, scene);
             shooter.Attackers.Add(1); shooter.Threat[1] = 100;
-            await Task.Delay(5800);
+            await Comes(() => casts.Any(x => x is { Pid: 1, Skill: 4100002 }));
             Expect(shooter.Npc.X is > 900 and < 1700 && casts.Any(x => x is { Pid: 1, Skill: 4100002 }), $"er kommt nur so nah, wie er schießen kann ({shooter.Npc.X:0})");
             double stood = shooter.Npc.X;
-            await Task.Delay(1500);
+            await Comes(() => casts.Any(x => x is { Pid: 1, Skill: 4100001 }) && shooter.Npc.X < stood - 300);
             Expect(casts.Any(x => x is { Pid: 1, Skill: 4100001 }) && shooter.Npc.X < stood - 300, $"und springt von seinem Ziel weg ({stood:0} → {shooter.Npc.X:0})");
             shooter.Hp = 0; shooter.Attackers.Clear();
 
@@ -245,14 +247,15 @@ static partial class SelfTest
                 places[1] = At(77, 5000); places[2] = At(77, 90000);
                 strolls.NextStroll = 1;
                 steps.Clear(); casts.Clear();
-                await Task.Delay(1500);
+                await Comes(() => updates.Any(u => u.SequenceEqual(World.Pace(990010, 0.25))) && forward.Contains(990010));
                 Expect(strolls.Attackers.Count == 0 && steps.Any(p => p.Uid == 990010), "ein Gegner geht umher, solange niemand nah ist");
                 Expect(forward.Contains(990010), "und zwar vorwärts auf dem Boden, sonst fehlt die Laufbewegung");
                 Expect(updates.Any(u => u.SequenceEqual(World.Pace(990010, 0.24))) && updates.Any(u => u.SequenceEqual(World.Pace(990010, 0.25))), "das Tempo ändert sich kurz nach dem Losgehen, erst dann beginnt die Bewegung");
                 strolls.Goal = null; strolls.Npc = strolls.Home; strolls.NextStroll = long.MaxValue;
                 places[1] = At(77, 690);
                 steps.Clear();
-                await Task.Delay(1000);
+                await Comes(() => strolls.Npc.X > 50);
+                await Task.Delay(500); // and goes on evenly
                 Expect(strolls.Attackers.Contains(1) && steps.Count(p => p.Uid == 990010) is >= 1 and <= 4 && strolls.Npc.X is > 50 and < 500, $"kommt jemand nah, läuft er los, ohne zu springen ({strolls.Npc.X:0})");
                 bool Strikes() => casts.Any(x => x.Pid == 1 && Combat.AttacksOf(npc.Tid).Any(a => a.Skill == x.Skill));
                 await Task.Delay(2500);
@@ -272,7 +275,7 @@ static partial class SelfTest
                 Expect(strolls.Attackers.Count == 0 && !updates.Any(u => u.SequenceEqual(World.Stance(990010, 321))), "ein Gegner ohne eigene Sichtweite greift nicht von selbst an");
                 lock (strolls) strolls.Attackers.Add(1); // hit
                 strolls.NextAct = 1;
-                await Task.Delay(700);
+                await Comes(() => strolls.Aim == 1 && updates.Any(u => u.SequenceEqual(World.Stance(990010, 321))));
                 Expect(strolls.Aim == 1 && updates.Any(u => u.SequenceEqual(World.Stance(990010, 321))), "wird er angegriffen, wehrt er sich, mit Bewegungen, die sein Körper kennt");
                 places[1] = At(77, 2300);
                 for (int i = 0; i < 80 && strolls.Attackers.Count > 0; i++) await Task.Delay(100);

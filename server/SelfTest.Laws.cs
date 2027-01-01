@@ -117,6 +117,7 @@ static partial class SelfTest
             var body = new byte[45];
             BinaryPrimitives.WriteInt32LittleEndian(body, skill);
             fight.Cast(pid, new(5, 0, 0, 0, 0), new World.Cast(skill, 0, body));
+            await Comes(() => Said().Length > 0, 5000);
             await Task.Delay(150, stop);
             return string.Join(", ", Said());
         }

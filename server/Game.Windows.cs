@@ -115,7 +115,8 @@ sealed partial class Game
     const int ReviveHere = 1, ReviveAtStation = 3; // the numbers of the buttons in addons/RevivePanel
     const int HereRest = 180_000;                  // until the next time on the spot, our own rule
     /// <summary>Whoever does not choose stands up at the travel point after this time, in milliseconds. The self-test makes it shorter.</summary>
-    internal static int LongestFall = 60_000;
+    internal static int LongestFall { get => OwnLongestFall.Now; set => OwnLongestFall.Now = value; }
+    static readonly Setting<int> OwnLongestFall = new(60_000);
     readonly System.Collections.Concurrent.ConcurrentDictionary<long, long> _hereAgain = []; // by player, in ticks
 
     /// <summary>The character fell: shows the choice, and does not wait for it forever.</summary>

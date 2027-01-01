@@ -39,7 +39,7 @@ static partial class SelfTest
         var running = fight.Run(end.Token);
         async Task<bool> Until(Func<bool> so, int ms, Action? meanwhile = null)
         {
-            for (long last = Environment.TickCount64 + ms; !so(); await Task.Delay(20, stop)) { meanwhile?.Invoke(); if (Environment.TickCount64 > last) return false; }
+            for (int i = 0; !so(); await Task.Delay(20, stop)) { meanwhile?.Invoke(); if (i++ > ms / 20) return false; } // counted, not timed: while the computer is busy the fight waits as well
             return true;
         }
         void Go(double x, double y) => place = place with { X = x, Y = y };

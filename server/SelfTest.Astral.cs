@@ -81,7 +81,7 @@ static partial class SelfTest
             var game = new Game(dir, accounts);
             var listener = new TcpListener(IPAddress.Loopback, 0);
             var serve = Program.Serve(listener, game, stop.Token);
-            await StarsAndCompanions((IPEndPoint)listener.LocalEndpoint, accounts, dir, stop.Token);
+            await StarsAndCompanions((IPEndPoint)listener.LocalEndpoint, accounts, game, dir, stop.Token);
             await Rescued((IPEndPoint)listener.LocalEndpoint, accounts, stop.Token);
             await ShoutsHeard((IPEndPoint)listener.LocalEndpoint, accounts, stop.Token);
             await LearningRespawn((IPEndPoint)listener.LocalEndpoint, accounts, stop.Token);
@@ -115,7 +115,7 @@ static partial class SelfTest
         finally { stop.Cancel(); Astral.Replace(null); Pets.Replace(null); if (Directory.Exists(dir)) try { Directory.Delete(dir, true); } catch (IOException) { } }
     }
 
-    static async Task StarsAndCompanions(IPEndPoint server, Accounts accounts, string dir, CancellationToken stop)
+    static async Task StarsAndCompanions(IPEndPoint server, Accounts accounts, Game running, string dir, CancellationToken stop)
     {
         // Everything up to the answer to a clock message
         static async Task<(List<object?[]> Said, List<byte[]> Frames)> Until(Peer p)
@@ -225,8 +225,7 @@ static partial class SelfTest
         (said, frames) = await Do(a, Astral.Light, 2);
         Expect(said.Any(m => m is [(long)Astral.Lit, _, 5L]) && Health(frames) == strong && Within(frames, p => p.Add(Astral.Used, 2L)), "Fifth map gains health and spends its own points");
         for (int i = 0; i < 100 && Ask(dir, $"SELECT count(*) FROM characters WHERE id = {pidA} AND length(preferences) > 20") != 1; i++) await Task.Delay(50, stop);
-        closeA.Close();
-        await Task.Delay(300, stop);
+        await Closes(running, closeA);
         var (again, tcpAgain, _) = await SelfTest.Enter(server, accounts.Issue(accounts.Find("Sternig")!, IPAddress.Loopback), "Sternig", stop);
         using var closeAgain = tcpAgain;
         again.WithTalents = true;

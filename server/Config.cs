@@ -193,7 +193,8 @@ sealed record Config
     }
 
     /// <summary>What the running server uses.</summary>
-    public static Config Now { get; set; } = new();
+    public static Config Now { get => Used.Now; set => Used.Now = value; }
+    static readonly Setting<Config> Used = new(new());
 
     [JsonIgnore] public int ShopPageAt => Math.Min(Port + 200, 65535);
     [JsonIgnore] public int LoginAt => LoginPort == 0 ? Port + 100 : LoginPort;
