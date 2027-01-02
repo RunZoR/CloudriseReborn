@@ -2,6 +2,11 @@
 
 Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
+## 2027-01-02
+
+- Improved: **Tested player limit** New servers now allow up to 300 simultaneous connections by default.
+  - OPS-001: All eight half-hour local load tests finished without disconnects. Explicit limits still apply. The test does not predict internet performance.
+
 ## 2027-01-01
 
 - Improved: **Longer multiplayer checks** Fifty simulated players stayed connected for half an hour while moving, trading and duelling.

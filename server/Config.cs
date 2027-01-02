@@ -23,7 +23,7 @@ sealed record Config
     public string Address { get; init; } = "";
     public bool Passwords { get; init; }
     public bool Registration { get; init; } = true;
-    public int MaxPlayers { get; init; } = 1000;
+    public int MaxPlayers { get; init; } = 300;
     public bool ShopPage { get; init; } = true; // the shop management starts along with the server, on 127.0.0.1
     public Rate Rates { get; init; } = new();
     public Mall Shop { get; init; } = new();

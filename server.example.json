@@ -28,7 +28,7 @@
     "registration": true,
 
     // How many connections at the same time.
-    "maxPlayers": 1000,
+    "maxPlayers": 300,
 
     // The shop management starts along with the server, on this computer only (port of the game + 200). false: only with shop.cmd.
     "shopPage": true,
