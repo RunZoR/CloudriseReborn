@@ -46,7 +46,10 @@ if ($Server) {
     if (-not $LoginPort) { $LoginPort = $Port + 100 }
     if ($Account -eq 'local') { Stop-WithMessage 'Please give an account name of your own: start.cmd -Server <address> -Account <name>' }
     $known = Join-Path $PSScriptRoot 'data\client-path.txt'
-    if (-not $Client -and -not (Test-Path -LiteralPath $known)) { $Client = [string](& (Join-Path $PSScriptRoot 'find-game.ps1')) }
+    $finder = Join-Path $PSScriptRoot 'find-game.ps1'
+    if (-not $Client -and -not (Test-Path -LiteralPath $known) -and (Test-Path -LiteralPath $finder -PathType Leaf)) {
+        $Client = [string](& $finder)
+    }
     if (-not $Client -and -not (Test-Path -LiteralPath $known)) {
         if ($Fenster) { throw 'Please choose the game folder.' }
         $Client = (Read-Host 'Please enter the folder "Swords of Legends Online"').Trim('"', ' ')
@@ -110,7 +113,7 @@ if (-not $Client) {
 $find = @('--find-client', '--data', $data)
 if ($Client) { $find += '--client', $Client }
 & $exe @find 2>$null | Out-Null
-if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'There is no game in this folder (bin64\gujianol.exe is missing). Use: start.cmd -Client "<game folder>"' }
+if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'Please choose the game folder containing both bin64\gujianol.exe and data\_index. Use: start.cmd -Client "<game folder>"' }
 $ErrorActionPreference = 'Stop'
 $folder = (Get-Content -LiteralPath (Join-Path $data 'client-path.txt') -Raw -Encoding UTF8).Trim()
 Write-Host "Game: $folder"

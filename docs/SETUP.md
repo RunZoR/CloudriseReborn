@@ -16,13 +16,13 @@ It is the server's ID card: 64 characters that belong to this one server. With i
 
 ## From source
 
-The [releases](https://github.com/RunZoR/CloudriseReborn/releases/latest) bring the finished server. To build it yourself, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (not just the runtime) and get the source:
+The Windows ZIP on the [releases page](https://github.com/RunZoR/CloudriseReborn/releases/latest) includes the finished server and its .NET runtime. Extract the whole ZIP. To build the server from source, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and clone the repository.
 
 ```powershell
 git clone https://github.com/RunZoR/CloudriseReborn.git
 ```
 
-Then open `launcher.cmd` as usual. It builds the server before the start. Without the SDK it uses the server that is already there. It fetches none by itself, because the releases hold the main line and not this version (`$source` in `get-server.ps1`). Run `git pull` from time to time, so that the scripts fit. Everything below works the same in both.
+Open `launcher.cmd` inside the `CloudriseReborn` checkout. With a suitable SDK the launcher builds that checkout. Without one, the upstream checkout checks GitHub for the latest Windows release and downloads its finished server if needed. If GitHub is unavailable, the launcher can use an existing server executable. For a first setup offline, extract a Windows ZIP you already downloaded.
 
 ## Command line
 
@@ -50,7 +50,7 @@ The host manages accounts on the PC with the server:
 
 `--create-admin` creates a new account and exits with code 3 if that name already exists. Use `--grant-admin` for an existing account and `--set-password` to reset a password. A new administrator must sign in again. Revocation blocks administrator chat commands starting with the next command. The last administrator cannot be demoted.
 
-Other switches: start only the server, use another port, name the game folder.
+Use `-ServerOnly` to start the server without starting the game, and `-Port` to choose another port. If the launcher asks for your game folder, choose the directory containing both `bin64\gujianol.exe` and `data\_index`. Put the full path in quotes when passing it to `start.cmd`.
 
 ```powershell
 .\start.cmd -ServerOnly

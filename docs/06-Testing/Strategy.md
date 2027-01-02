@@ -19,6 +19,16 @@ Two long parts run only when asked for. Use them after changes to dungeons, boss
 
 Both take maps behind a colon: `--selftest rundgang:1003,1028`. They show what hangs, not how hard a fight is.
 
+## Windows startup
+
+From the checkout run the isolated startup test with Windows PowerShell 5.1.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/release/test-windows-start.ps1
+```
+
+The test uses temporary folders with spaces. It exercises release and SDK selection, the release checksum and cache fallback, and startup diagnostics with a local ZIP and a console executable that answers startup probes. SDK commands, network requests and process launch are replaced by test functions. The rehearsal requires no game or .NET SDK and leaves the real-device checks N02, N03 and N04 open.
+
 ## Steady checks
 
 The groups run side by side, so any step can be held up for a second. A check has to fail when the server is wrong and only then:

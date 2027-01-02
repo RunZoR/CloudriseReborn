@@ -16,13 +16,13 @@ Der Ausweis des Servers: 64 Zeichen, die nur zu diesem einen Server gehören. Da
 
 ## Aus dem Quelltext
 
-Die [Releases](https://github.com/RunZoR/CloudriseReborn/releases/latest) bringen den fertigen Server mit. Willst du ihn selbst bauen, installiere das [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (nicht nur die Runtime) und hole den Quelltext:
+Die Windows-ZIP-Datei auf der [Release-Seite](https://github.com/RunZoR/CloudriseReborn/releases/latest) enthält den fertigen Server samt .NET-Laufzeit. Entpacke die ganze ZIP-Datei. Wenn du den Server selbst bauen willst, installiere das [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) und klone das Repository.
 
 ```powershell
 git clone https://github.com/RunZoR/CloudriseReborn.git
 ```
 
-Danach wie gewohnt `launcher.cmd` öffnen. Es baut den Server vor dem Start. Ohne das SDK nimmt es den Server, der schon da ist. Von selbst lädt es keinen, denn die Releases enthalten die Hauptlinie und nicht diese Fassung (`$source` in `get-server.ps1`). Führe ab und zu `git pull` aus, damit die Skripte dazu passen. Alles Weitere gilt für beide Wege.
+Öffne `launcher.cmd` im geklonten Ordner `CloudriseReborn`. Mit einem passenden SDK baut der Launcher den Server aus diesem Ordner. Fehlt das passende SDK, prüft ein Klon des Original-Repositorys das neueste Windows-Release auf GitHub und lädt bei Bedarf den fertigen Server herunter. Ist GitHub nicht erreichbar, kann der Launcher eine vorhandene Server-EXE verwenden. Für die Ersteinrichtung ohne Internet entpacke eine bereits heruntergeladene Windows-ZIP-Datei.
 
 ## Kommandozeile
 
@@ -50,7 +50,7 @@ Konten verwaltet der Betreiber auf dem PC mit dem Server:
 
 `--create-admin` legt ein neues Verwalterkonto an und endet bei einem vergebenen Namen mit Code 3. Für vorhandene Konten verwende `--grant-admin`, für ein neues Passwort `--set-password`. Neue Verwalter melden sich erneut an. Ein Entzug greift ab dem nächsten Verwalterbefehl im Chat. Das letzte Verwalterkonto behält seine Rolle.
 
-Weitere Schalter: nur den Server starten, einen anderen Port nehmen, den Spielordner angeben.
+Mit `-NurServer` startest du nur den Server und mit `-Port` wählst du einen anderen Port. Wenn der Launcher nach dem Spielordner fragt, wähle den Ordner, der sowohl `bin64\gujianol.exe` als auch `data\_index` enthält. Setze den vollständigen Pfad für `start.cmd` in Anführungszeichen.
 
 ```powershell
 .\start.cmd -NurServer

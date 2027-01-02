@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2027-01-02
 
+- Improved: **Clearer Windows setup** The starter gives clearer directions when it cannot find your game.
+  - OPS-002 runs source builds from the checkout and rehearses the SDK and release paths with offline Windows fixtures.
+
 - Improved: **Heroic Event checks** Automated tests now check shared progress after each enemy falls.
   - OPS-006 waits for each listed enemy to appear and checks both runs of the daily event with its regular goal.
 

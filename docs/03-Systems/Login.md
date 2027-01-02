@@ -16,6 +16,8 @@ Administrator chat role changes use the same persistent account roles as the com
 
 A second sign-in with the same character, `!kick`, `!ban` and quitting the game close the connection with a reason the client can show. The character is saved and nothing the client still sends counts. The server then waits up to two seconds for the reason to arrive. Every refused creation of a character is answered. See [reasons and refusals](../04-Protocol/Login.md#closing-with-a-reason).
 
+On Windows, the [setup guide](../SETUP.md#from-source) describes release and SDK selection. The starter can ask for the game folder before it attempts a join when an unpacked release has no Steam finder and no saved path. The [offline rehearsal](../05-Development/Tasks/OPS-002.md#windows-startup-rehearsal) covers this startup path. Real sign-in from another computer is open under N04.
+
 ## Reports and mutes
 
 The client offers "report player" in the menu of a name, in the chat line and in some result windows, with six fixed reasons and one with a text of 5 to 40 characters. The server takes the name and account of the reported character from its own records. Only the text comes from the client, so it proves nothing. The reporter gets an answer in the chat, administrators in the game a line with the number. `!reports` lists, shows and closes them.

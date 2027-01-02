@@ -19,11 +19,17 @@ if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'server\CloudriseRebor
 $sdk = if (Get-Command dotnet -ErrorAction SilentlyContinue) { dotnet --list-sdks | Where-Object { $_ -match '^(\d+)\.' -and [int]$Matches[1] -ge 10 } }
 if ($sdk) {
     Write-Host 'Building the server ...'
-    if ($Output) { $exe = Join-Path $Output 'CloudriseReborn.exe' }
+    if ($Output) {
+        $Output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
+        $exe = Join-Path $Output 'CloudriseReborn.exe'
+    }
     # What a release left behind does not belong to a build of one's own.
     elseif (Test-Path -LiteralPath $note) { Remove-Item -LiteralPath $folder -Recurse -Force }
     $more = if ($Output) { @('-o', $Output) } else { @() }
-    $build = dotnet build (Join-Path $PSScriptRoot 'server') -c Release -v q --nologo @more
+    # The SDK looks for global.json from the working directory.
+    Push-Location -LiteralPath $PSScriptRoot
+    try { $build = dotnet build (Join-Path $PSScriptRoot 'server') -c Release -v q --nologo @more }
+    finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) {
         if ($Quiet) { throw "The server could not be built. Run start.cmd for details.`n$($build | Select-Object -Last 3 | Out-String)" }
         $build | Out-Host
@@ -50,7 +56,7 @@ try {
     $file = $latest.assets | Where-Object name -eq 'CloudriseReborn-windows-x64.zip'
     if (-not $file -or $file.digest -notmatch '\Asha256:([0-9a-f]{64})\z') { throw 'The newest release has no download for Windows.' }
     $sum = $Matches[1]
-    Write-Host "No .NET SDK found. Downloading the finished server $($latest.tag_name) from GitHub ($([math]::Round($file.size / 1MB)) MB) ..."
+    Write-Host "No SDK for .NET 10 found. Downloading the finished server $($latest.tag_name) from GitHub ($([math]::Round($file.size / 1MB)) MB) ..."
     if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
     New-Item -ItemType Directory $work | Out-Null
     $zip = Join-Path $work 'server.zip'
