@@ -154,16 +154,13 @@ static partial class SelfTest
         }
         var cast = new byte[233];
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), 1032011);
-        // One figure after the other until so many are counted
-        async Task Hunt(Guest g, int id, long until)
+        // Use the skill over the connection when it cannot advance several steps at once.
+        async Task Attack(Guest g, Func<bool> done)
         {
-            for (long end = Environment.TickCount64 + 40_000; (g.Steps(id)?[0] ?? 0) < until && !g.Heard(699, id) && Environment.TickCount64 < end;)
+            for (int i = 0; i < 60 && !done(); i++)
             {
-                var left = g.Figures(id).Where(f => !g.Seen.Any(s => s.Type == World.SyncLeave && s.Id == f.Uid)).ToArray();
-                // The one that stands most alone: the blow hits all around
-                if (left.OrderByDescending(f => left.Where(o => o.Uid != f.Uid).Select(o => Math.Pow(o.At[0] - f.At[0], 2) + Math.Pow(o.At[1] - f.At[1], 2)).DefaultIfEmpty(0).Min()).FirstOrDefault() is not { At: { } there }) { await g.Stands(); await Task.Delay(50, all); continue; }
-                g.At = [there[0] - 150, there[1], there[2]];
                 await g.Stands();
+                if (done()) break;
                 await g.P.Send(8, new byte[27]);
                 await g.P.Send(9, cast);
                 await Task.Delay(300, all);
@@ -176,7 +173,26 @@ static partial class SelfTest
         const int Hunting = 251, Picking = 250, Shut = 231;
         var (hunt, pick, shut) = (HeroicEvents.Of(Hunting)!, HeroicEvents.Of(Picking)!, HeroicEvents.Of(Shut)!);
         Expect(hunt.Map == pick.Map && hunt.Pre.Length == 0 && shut.Pre.Length > 0, "Events: those of this test are as it needs them");
-        hunt.Goals[0] = hunt.Goals[0] with { Num = 30 }; // one blow fells several, and there has to be enough left for every step
+        int goal = hunt.Goals.Single().Num;
+        // Use the normal defeat path for one visible enemy at a time. The last one falls to a skill.
+        async Task Hunt(Guest g, int first, int until)
+        {
+            for (int step = first; step <= until; step++)
+            {
+                bool Ready()
+                {
+                    var left = g.Figures(Hunting);
+                    return left.Length == goal - step + 1 && left.All(f => g.Seen.Contains((World.SyncEnter, f.Uid)));
+                }
+                Expect(await g.Until(Ready) && !g.Heard(699, Hunting), $"Events: the remaining enemies are visible before defeat {step}");
+                var (uid, there) = g.Figures(Hunting)[0];
+                g.At = [there[0] - 150, there[1], there[2]];
+                await g.Stands();
+                if (step == goal) await Attack(g, () => g.Heard(699, Hunting));
+                else game.FightForTest.Slay(uid, g.Pid);
+                Expect(await g.Until(() => g.Steps(Hunting) is [var count] && count == step), $"Events: defeat {step} of {goal} counts once");
+            }
+        }
         var a = await Join("Jagdherrin", true);
         var b = await Join("Mitstreiter");
         foreach (string who in new[] { "Jagdherrin", "Mitstreiter" }) await a.Say(115, 0, $"!level 73 {who}");
@@ -186,36 +202,31 @@ static partial class SelfTest
         await a.Say(115, 0, $"!event {Hunting}");
         await a.Arrives();
         Expect(a.Steps(Hunting) is [0] && a.Of(73).Any(m => ((LuaTable)m[1]!).Array.Contains((long)pick.Goals[0].Tids[0])), "Events: the map has them on arrival, and what can be clicked");
-        Expect(await a.Until(() => a.Figures(Hunting).Length == HeroicEvents.Most), $"Events: whoever comes to the place takes part, and {HeroicEvents.Most} enemies appear");
-        Expect(a.Figures(Hunting).All(f => a.Seen.Any(s => s.Type == World.SyncEnter && s.Id == f.Uid)), "Events: the client sees the enemies the list names");
-        await Hunt(a, Hunting, 1);
-        Expect(a.Steps(Hunting) is [>= 1], "Events: each defeat counts");
+        Expect(goal == HeroicEvents.Most && await a.Until(() => a.Figures(Hunting).Length == goal), $"Events: whoever comes to the place takes part, and {HeroicEvents.Most} enemies appear");
+        await Hunt(a, 1, 1);
         await a.Say(115, 0, "!summon Mitstreiter");
         await b.Arrives();
-        Expect(b.Steps(Hunting) is [>= 1] && await b.Until(() => b.Heard(621, Hunting)), "Events: whoever joins later sees how far it is");
+        Expect(b.Steps(Hunting) is [1] && await b.Until(() => b.Heard(621, Hunting)), "Events: whoever joins later sees how far it is");
         Expect(await Comes(() => game.FightForTest.On(hunt.Map).Where(e => e.Npc.Event && !e.Dead).All(e => e.Times == 2)), "Events: the enemies have more health for two");
-        long before = b.Steps(Hunting)![0];
-        for (int i = 0; i < 8 && !game.HelpersForTest(hunt.Map).Contains(b.Pid); i++) await Hunt(b, Hunting, b.Steps(Hunting)![0] + 1); // the blows of the first one go on for a moment
+        await Hunt(b, 2, 2);
         Expect(game.HelpersForTest(hunt.Map).Contains(b.Pid), "Events: the second one has done something");
-        for (int i = 0; i < 200 && a.Steps(Hunting)![0] != b.Steps(Hunting)![0]; i++) { await a.Stands(); await b.Stands(); await Task.Delay(50, all); } // both have to listen
-        Expect(b.Steps(Hunting)![0] >= before + 1 && a.Steps(Hunting)![0] == b.Steps(Hunting)![0], "Events: a defeat of one counts for both");
+        Expect(await a.Until(() => a.Steps(Hunting) is [2]), "Events: a defeat of one counts for both");
 
         // Out of the circle and back
         var outside = (X: hunt.Place[0] - HeroicEvents.Reach - 1200, Y: (double)hunt.Place[1], Z: (double)hunt.Place[2]);
         b.Said.RemoveAll(m => m[0] is 621L);
         await b.Walks(outside.X, outside.Y, outside.Z);
         Expect(await b.Until(() => b.Heard(513, Hunting)), "Events: whoever leaves the circle hears of it");
-        long then = a.Steps(Hunting)![0];
-        await Hunt(a, Hunting, then + 1);
-        Expect(await b.Until(() => b.Steps(Hunting)![0] > then) && !b.Heard(621, Hunting), "Events: it goes on without the one outside");
+        await Hunt(a, 3, 3);
+        Expect(await b.Until(() => b.Steps(Hunting) is [3]) && !b.Heard(621, Hunting), "Events: it goes on without the one outside");
         await b.Walks(hunt.Place[0], hunt.Place[1], hunt.Place[2]);
         Expect(await b.Until(() => b.Heard(621, Hunting)), "Events: and takes part again after coming back");
 
         // The second one leaves the game. The first one ends it, and both have their reward
         await Closes(game, b.Tcp);
         Expect(Tokens(a) == 0 && Tokens(b) == 0, "Events: no reward before the end");
-        await Hunt(a, Hunting, hunt.Goals[0].Num);
-        Expect(await a.Until(() => a.Heard(699, Hunting)) && a.Steps(Hunting)![0] == hunt.Goals[0].Num, "Events: done after the last one");
+        await Hunt(a, 4, goal);
+        Expect(await a.Until(() => a.Heard(699, Hunting)), "Events: done after the last one");
         int gives = HeroicEvents.TokensOf(hunt);
         Expect(await a.Until(() => a.Heard(676, Hunting)) && await Comes(() => Tokens(a) == gives), $"Events: {gives} tokens for the first");
         b = await Join("Mitstreiter", pid: b.Pid);
@@ -229,7 +240,7 @@ static partial class SelfTest
         await a.Say(115, 0, $"!event {Hunting}");
         await a.Arrives();
         Expect(a.Said.Any(m => m is [108L, _, LuaTable bits, ..] && ((long)bits.Array[3]! >> (Hunting - 193) & 1) == 1), "Events: the map marks those that were done before");
-        await Hunt(a, Hunting, hunt.Goals[0].Num);
+        await Hunt(a, 1, goal);
         Expect(await a.Until(() => a.Said.Any(m => m is [378L, _, _, string s, ..] && s.Contains("already had the reward"))) && Tokens(a) == gives, "Events: no second reward on the same day");
 
         // Things to gather: seen and taken only by those who take part, each of them once
@@ -237,10 +248,10 @@ static partial class SelfTest
         await a.Arrives();
         Expect(await a.Until(() => a.Figures(Picking).Length == pick.Goals[0].Num), "Events: the things lie there");
         var (thing, place) = a.Figures(Picking)[0];
-        Expect(a.Seen.Any(s => s.Type == World.SyncEnter && s.Id == thing), "Events: the client sees the things");
+        Expect(await a.Until(() => a.Seen.Contains((World.SyncEnter, thing))), "Events: the client sees the things");
         await a.Say(115, 0, "!summon Mitstreiter");
         await b.Arrives();
-        Expect(await b.Until(() => b.Seen.Any(s => s.Type == World.SyncEnter && s.Id == thing)), "Events: the second one sees them too");
+        Expect(await b.Until(() => b.Figures(Picking).Any(f => f.Uid == thing) && b.Seen.Contains((World.SyncEnter, thing))), "Events: the second one sees them too");
         var far = b.Figures(Picking).MaxBy(f => Math.Pow(f.At[0] - b.At[0], 2) + Math.Pow(f.At[1] - b.At[1], 2));
         await b.Say(11, far.Uid);
         await b.Hear();
@@ -279,13 +290,7 @@ static partial class SelfTest
         // Its own blow fells an enemy, which counts for nobody, and another one comes
         var prey = a.Figures(Hunting)[0];
         await b.Walks(prey.At[0] - 150, prey.At[1], prey.At[2]);
-        for (int i = 0; i < 60 && !b.Seen.Any(s => s.Type == World.SyncLeave && s.Id == prey.Uid); i++)
-        {
-            await b.Stands();
-            await b.P.Send(8, new byte[27]);
-            await b.P.Send(9, cast);
-            await Task.Delay(300, all);
-        }
+        await Attack(b, () => b.Seen.Contains((World.SyncLeave, prey.Uid)));
         Expect(b.Seen.Any(s => s.Type == World.SyncLeave && s.Id == prey.Uid) && await a.Until(() => a.Figures(Hunting) is { Length: HeroicEvents.Most } now && now.All(f => f.Uid != prey.Uid)) && a.Steps(Hunting) is [0],
             "Events: what it defeats does not count, and another enemy comes");
 

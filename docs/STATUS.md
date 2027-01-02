@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2027-01-02 Heroic Event self-test.** [OPS-006](05-Development/Tasks/OPS-006.md) checks all eight steps of event 251 twice and waits for the listed figures to appear. The original failures did not recur in the baseline run. Separate builds with a missing enemy or a missing progress message failed at the expected step. No gameplay, export or storage change. The two-player client check [T14](CLIENT-TESTS.md) remains open.
+
 **2027-01-02 multiplayer load.** [OPS-001](05-Development/Tasks/OPS-001.md) completed all eight 30-minute runs with 50 to 300 bots. No disconnects or reported server faults. The default connection limit is now 300, the highest tested count. Existing explicit limits still apply. A reply during the first minute with 200 bots together took 21.49 s, cause unknown. [T62](CLIENT-TESTS.md) covers local simulation only. See [measurements](03-Systems/Login.md#load-tests). No export or storage change.
 
 **2027-01-01 distributed load.** [OPS-001](05-Development/Tasks/OPS-001.md) ran 50 simulated players in five groups for 30 minutes on loopback. No disconnects or server faults. The slowest reply took 1.71 s. Its cause is unknown. The first attempt stopped early because the bots offered silver they did not have. Only the corrected run counts. No real clients, export, storage format or player limit change. The dense run and higher counts remain open under [T62](CLIENT-TESTS.md). See [Login](03-Systems/Login.md#load-tests). After merging export 148 the refill check for a repeat reward failed once. The isolated group and full retry passed. The cause remains open.
