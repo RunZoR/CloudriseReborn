@@ -2,8 +2,8 @@
 id: SYS-QUESTS
 type: system
 implementation: partial
-reviewed_at: 2027-01-01
-source_digest: dd135221982cf1bb6841a4b76c1bcd196303da2ce44e4e7f2f0084e4e010c252
+reviewed_at: 2027-01-02
+source_digest: e3ffccad8e9716332a12134388907dd68822ab65dd61f3d4a92cb68a6eb81374
 review_interval_days: 30
 sources: [server/Content.cs, server/OnlineTime.cs, server/Quests.cs, server/Quests.Doubles.cs, server/Quests.Things.cs, server/SelfTest.Props.cs, server/Crowd.cs, server/Quests.Talks.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs, server/SelfTest.Walker.cs, server/SelfTest.MainStory.cs, server/SelfTest.Spots.cs, server/Content.Friendship.cs, server/Friendship.cs, server/Game.Friendship.cs, server/SelfTest.Friendship.cs, server/Items.cs, server/Chapters.cs, server/Game.Chapters.cs, server/Game.Signs.cs, server/Secluded.cs, server/Game.Secluded.cs]
 tests: [W01, W02, W10, W11, W12, W13, W14, W16, W17, W18, W19, W20, W21, W22, W52, W53, W64]
@@ -19,6 +19,12 @@ On map 5 the scene zones `huangling` and `gear_260` (the mausoleum) occupy the p
 The hall goes on behind the last enemy 5633: north, then east, under a roof until 80 m before the swords of 2952 to 2954 at (45573, -45186). The height map has a floor all the way (`Game.Hall`). About 25 m of it, around (31000, -54500), lie in filled space 26 m high whose purpose is unknown, perhaps the gate the hint of 2946 names. Whether the client lets one through has not been seen. Behind the roof the terrace is shown again, because the platform of the swords may be one of the hidden parts. The vision ends there after 2955. NPC 5615 of 2956 stands 770 m lower, so the server takes the player down once the scene after 2955 is over. That a script did so in the original is our conclusion. Places of the enemies and of the phantom in this hall are set by hand from the height map (source `hand` in the export), since export 135 along the dry corridor from the door to 5652. The places to reach in 2946 and 2947 are those of their enemies, because the texts say to go on. Beside the corridor are ponds. The height map has a floor at their surface too, told apart only by its mask: bit 1 is ground, bit 2 without it is filled space such as water, but also the inside of houses on map 3. The server does not use the mask yet, so ways of enemies can lead over water. It is assumed that zones are visible by default and that collision follows visibility. The lighting of the hall is not switched.
 
 Only the 16 nearest NPCs show their sign, and the server exchanges them while the player walks. The client has room for 36 at once and would leave out some close by on the busiest map, see [QST-002](../05-Development/Tasks/QST-002.md).
+
+## Quest offers on the map
+
+The [map reply](../04-Protocol/Quests.md) lists quests the character can accept from a giver on the requested map. Each point uses that NPC's coordinates and the submap at that position. The limit of 16 nearby signs applies only above characters in the world.
+
+On map 5, quest 2932 starts at NPC 5595. After handing in 2933, NPC 5597 offers 2934. Accepting it removes its offer while the quest is still active. The connection test compares automatic updates and fresh requests. The two map views and their filters still need a client comparison in [W02](../CLIENT-TESTS.md).
 
 ## Opponents for one step
 

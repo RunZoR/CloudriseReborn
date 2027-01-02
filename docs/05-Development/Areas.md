@@ -27,7 +27,7 @@ The image may be cached. Run `node tools/docs/task-lock.mjs board` for current �
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
 | 2 | 1 | [PRG-001](Tasks/PRG-001.md) · Play from character creation to endgame without admin help | in-progress | — | T05, W01, W11, W12, W13, W17, K18 |
-| 2 | 1 | [QST-001](Tasks/QST-001.md) · Verify quest offers on both maps | backlog | — | W02 |
+| 2 | 1 | [QST-001](Tasks/QST-001.md) · Verify quest offers on both maps | review | — | W02 |
 | 2 | 1 | [QST-002](Tasks/QST-002.md) · Show every quest giver close by its sign | review | — | W10 |
 | 2 | 1 | [QST-003](Tasks/QST-003.md) · Fix Blossoming Flowers and the phantom in the water | review | — | W11 |
 | 2 | 1 | [QST-004](Tasks/QST-004.md) · Restore missing scenes and journeys of the main story | in-progress | — | W17, W20, W22, W12, W13 |

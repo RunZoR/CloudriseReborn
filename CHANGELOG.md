@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2027-01-02
 
+- Improved: **Quest marker checks** Automated tests now check where quest offers appear and when they disappear after acceptance.
+  - QST-001 compares the positions and submaps in requested lists and checks updates during the opening quests.
+
 - Improved: **Heroic Event checks** Automated tests now check shared progress after each enemy falls.
   - OPS-006 waits for each listed enemy to appear and checks both runs of the daily event with its regular goal.
 

@@ -83,6 +83,18 @@ static partial class SelfTest
         return default;
     }
 
+    // Both map views need the first array slot, including the submap of the giver.
+    static bool AtGiver(LuaTable offers, int id)
+    {
+        var q = Quests.All[id];
+        return offers[(long)id] is LuaTable { Array: [LuaTable point] } offer
+            && offer["name"] is LText && offer["acceptable"] is true && offer["icon_type"] is 1L
+            && Equals(offer["npc"], (long)q.AcceptNpc) && Equals(point["tid"], (long)q.AcceptNpc)
+            && Quests.On(q.Map).Any(n => n.Tid == q.AcceptNpc && Equals(point["uid"], n.Uid)
+                && Equals(point["fX"], (double)n.X) && Equals(point["fY"], (double)n.Y) && Equals(point["fZ"], (double)n.Z)
+                && Equals(point["area"], (long)Areas.At(q.Map, n.X, n.Y)));
+    }
+
     /// <summary>Plays the first five quests from talking to the first NPC to handing in the last one.</summary>
     static async Task Quest(Peer c)
     {
@@ -127,14 +139,29 @@ static partial class SelfTest
             Expect(signs.Hash.Count == all.Length && all.All(a => Equals(signs[100000L + a.Tid], a.Sign)), $"Zeichen über den NPCs {when}: {string.Join(", ", signs.Hash.Select(s => $"{s.Key} = {s.Value}"))}");
         }
         Expect(((LuaTable)(await Get(154))[1]!).Array.Count == 0, "noch keine Quest");
-        var offers = (LuaTable)(await Get(546))[2]!;
-        var giver = Quests.On(5).Single(n => n.Tid == 5595);
-        Expect(offers[2932L] is LuaTable { Array: [LuaTable point] } offer && offer["npc"] is 5595L && offer["name"] is LText
-            && offer["acceptable"] is true && offer["icon_type"] is 1L && point["uid"] is 105595L
-            && Equals(point["fX"], (double)giver.X) && Equals(point["area"], (long)Areas.At(5, giver.X, giver.Y)), "erste Quest mit Kartenposition und Teilkarte");
+        async Task<LuaTable> Offers(int? map = null)
+        {
+            await c.Send(0xFF, map is int scene ? Pickle.Pack(379, scene) : Pickle.Pack(379));
+            if (await Get(546) is [_, long reply, LuaTable rows] && reply == (map ?? 5)) return rows;
+            throw new Exception($"Offers: expected map {map ?? 5} in message 546");
+        }
+        Expect(await Get(546) is [_, 5L, LuaTable initial] && AtGiver(initial, 2932) && initial[2934L] is null
+            && initial[2932L] is LuaTable { Array: [LuaTable first] } && first["uid"] is 105595L,
+            "Offers: the first giver is marked on arrival and the later one is not");
         c.WithThings = true;
         Expect((await Get(Quests.QuestThings))[1] is LuaTable { Array: var things } && things.Contains(5624L) && !things.Contains(5595L), "was nur für Quests da ist, ist bekannt");
         c.WithThings = false;
+        // A request for another map must not change the default map of the next request.
+        var fresh = new Quests.State(1);
+        var available = Quests.All.Where(q => q.Value.AcceptNpc != 0 && fresh.CanAccept(q.Key)).ToLookup(q => q.Value.Map, q => q.Key);
+        foreach (int map in available.Select(g => g.Key).Append(3006).Distinct().Order())
+        {
+            var rows = await Offers(map);
+            Expect(rows.Array.Count == 0 && rows.Hash.Count == available[map].Count() && available[map].All(id => AtGiver(rows, id)),
+                $"Offers: map {map} lists exactly the eligible quests at their givers");
+        }
+        var here = await Offers();
+        Expect(AtGiver(here, 2932) && here[2934L] is null, "Offers: the default request still shows the starting map");
         await c.Send(0xFF, Pickle.Pack(323, 105597)); // nothing above this one: no answer
         await c.Send(0xFF, Pickle.Pack(323, 105595));
         Expect(await Get(Quests.Sign) is [_, 105595L, 3L], "Zeichen über dem Geber der ersten Quest");
@@ -144,7 +171,9 @@ static partial class SelfTest
         await c.Send(0xFF, Pickle.Pack(307, 2932, 105595));
         await Get(636); await Get(480); await Get(231);
         Expect((long)((LuaTable)(await Get(636))[1]!)["ID"]! == 2933, "nächste Quest beginnt von selbst");
-        await Get(546); await Get(546);
+        await Get(546);
+        Expect(await Get(546) is [_, 5L, LuaTable next] && next[2932L] is null && next[2934L] is null,
+            "Offers: the completed quest is gone and the next giver still waits");
         await Signs("nach der ersten Quest", (5595, 0), (5597, 4));
         // An der Klippe geht es nach oben, dorthin führt kein Weg.
         async Task Until(int type, long id) { while (true) { var f = await c.Next(); if (c.LastType == type && (type != 0 || Pickle.Unpack(f)[0] is long m && m == id)) return; } }
@@ -164,13 +193,16 @@ static partial class SelfTest
         await Until(2, 0);
         await Talk(5597, "quest_submit", 2933);
         await c.Send(0xFF, Pickle.Pack(172, 2933, 0, 105597));
-        await Get(480); await Get(231); await Get(546);
+        await Get(480); await Get(231);
+        Expect(await Get(546) is [_, 5L, LuaTable unlocked] && AtGiver(unlocked, 2934)
+            && AtGiver(await Offers(5), 2934), "Offers: both the update and the requested map show the new offer at NPC 5597");
         await Signs("nach der zweiten Quest", (5597, 3));
         await Talk(5597, "quest_accept", 2934);
         await c.Send(0xFF, Pickle.Pack(307, 2934, 105597));
         var wanted = (LuaTable)((LuaTable)(await Get(636))[1]!)["templ"]!;
         Expect(wanted["NpcDifficulty"] is 0xFFFFL && wanted["TargetGear1"] is LuaTable gears && gears["IDs"] is LuaTable { Array: var shine } && shine.Contains(5624L), "das Ding für die Quest wird genannt, damit es leuchtet");
-        await Get(546);
+        Expect(await Get(546) is [_, 5L, LuaTable accepted] && accepted[2934L] is null
+            && (await Offers(5))[2934L] is null, "Offers: an active quest disappears from the update and the requested map");
         await Signs("mit der dritten Quest", (5595, 0), (5597, 0));
         await c.Send(0xFF, Pickle.Pack(382, 2934, 5));
         Expect(((LuaTable)((LuaTable)(await Get(528))[3]!)["points"]!).Array.Count == 1, "Wegpunkt zum Questziel");
@@ -381,6 +413,13 @@ static partial class SelfTest
         async Task<object?[]> Get(long id) { while (true) if (await c.Next() is var p && c.LastType == 0 && Pickle.Unpack(p) is var m && Equals(m[0], id)) return m; }
         await c.Send(0xFF, Pickle.Pack(115, 0, "!stufe 73"));
         while (true) if (await c.Next() is var f && c.LastType == 0 && Pickle.Unpack(f)[0] is 546L) break; // now all quests are open
+        // A busy remote map has more offers than the limit for signs over nearby NPCs.
+        await c.Send(World.ClientTimeSync, new byte[13]);
+        do { await c.Next(); } while (c.LastType != World.TimeSync);
+        await c.Send(0xFF, Pickle.Pack(379, 14));
+        Expect(await Get(546) is [_, 14L, LuaTable remote] && remote.Hash.Count > Game.MostSigns
+            && remote.Hash.All(row => row.Key is long key && Quests.All.TryGetValue((int)key, out var quest)
+                && quest.Map == 14 && AtGiver(remote, (int)key)), "Offers: the remote map has positions beyond the nearby sign limit");
         var s = new Quests.State(1) { Level = Levels.Last };
         var (id, q) = Quests.All.First(x => x.Value.AcceptNpc != 0 && x.Value.SubmitNpc != 0 && x.Value.Goals is [{ Kind: "TargetRegion" }] && s.CanAccept(x.Key)
             && Quests.All.All(o => o.Key == x.Key || o.Value.AcceptNpc != x.Value.AcceptNpc && o.Value.AcceptNpc != x.Value.SubmitNpc));

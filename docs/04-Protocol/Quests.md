@@ -34,7 +34,9 @@ Quests of the activities are ordinary ones for the client: 636, 100, 172, 480 an
 
 NPC uid normally equals 100000 + template. Decode scene as map shifted left four bits plus part. Vocation is a bitmask. Targets use KindN with Num, Description, Hint and TraceScene. Progress maps kind to numbered counts. TargetCustom uses Max, up to four scripted steps. TargetCustomProgressesTraceNpcs key 1 holds templates. Triggers may give x,y or just a name. Region boundaries are missing. Infer arrival from 97.
 
-MapQuest and MapRaderQuestTarget skip entries without position [1]. For 546 include npc, name, icon_type, acceptable and the 528-style position with fX, fY, fZ, uid, tid and area. Icon 1 is inferred.
+A request 379 can name a map. Without a number the server uses the current map. Reply 546 carries the map number and a table keyed by quest ID. The server also sends 546 on entry and after quest changes. Asking about a different map leaves the current map unchanged.
+
+MapQuest and MapRaderQuestTarget skip entries without a position in array slot 1. Each offer has `npc`, `name`, `icon_type`, `acceptable` and a point in that slot with `fX`, `fY`, `fZ`, `uid`, `tid` and `area`. The server uses icon 1 for ordinary quests and 3 for biographies. The icon choice is inferred. The map filters are outside the server check in [W02](../CLIENT-TESTS.md).
 
 643 calls `DialogPlay` (`modules/dialog/sequence.lua`). Each line needs `[d_perform type time interval]`, one without it breaks the whole text. `time` is how long the line stays, `interval` the wait before it, both in milliseconds. Type 2 shows a line with a name from `d_player` or `d_npc`, nobody has to be there. Type 1 needs a figure: the own one, or the one whose property 3 (`prop_base_uuid`) equals `nickname`. NPCs get that property when a quest needs it, see [acted talks](../03-Systems/Quests.md#acted-talks). A line whose figure is not found is skipped, its time still passes. `q_sound` names the voice. The client's own overview of a chain (`TaskChainQuest`) calls the three texts after accepting, after finishing and after handing in.
 
