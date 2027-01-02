@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2027-01-02
 
+- Improved: **Game pack update checks** Release tests now check that accounts survive a failed update and a second attempt.
+  - OPS-005 checks an older export marker, two refusals of an incomplete test pack and the unchanged test database.
+
 - Improved: **Heroic Event checks** Automated tests now check shared progress after each enemy falls.
   - OPS-006 waits for each listed enemy to appear and checks both runs of the daily event with its regular goal.
 

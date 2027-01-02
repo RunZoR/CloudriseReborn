@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2027-01-02 game pack retry.** [OPS-005](05-Development/Tasks/OPS-005.md#local-upgrade-rehearsal) automates the synthetic upgrade and retry in the image smoke test. The local Windows run with export 148 rejected the incomplete pack twice, left no marker and preserved the test database and administrator. The container path was not run locally. A successful Linux update with a real pack and login as the same character remain open under [N05](CLIENT-TESTS.md). No server, export or storage change.
+
 **2027-01-02 Heroic Event self-test.** [OPS-006](05-Development/Tasks/OPS-006.md) checks all eight steps of event 251 twice and waits for the listed figures to appear. The original failures did not recur in the baseline run. Separate builds with a missing enemy or a missing progress message failed at the expected step. No gameplay, export or storage change. The two-player client check [T14](CLIENT-TESTS.md) remains open.
 
 **2027-01-02 multiplayer load.** [OPS-001](05-Development/Tasks/OPS-001.md) completed all eight 30-minute runs with 50 to 300 bots. No disconnects or reported server faults. The default connection limit is now 300, the highest tested count. Existing explicit limits still apply. A reply during the first minute with 200 bots together took 21.49 s, cause unknown. [T62](CLIENT-TESTS.md) covers local simulation only. See [measurements](03-Systems/Login.md#load-tests). No export or storage change.
